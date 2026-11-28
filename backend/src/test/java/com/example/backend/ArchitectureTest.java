@@ -1,0 +1,212 @@
+package com.example.backend;
+
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
+import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS;
+import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_THROW_GENERIC_EXCEPTIONS;
+import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_USE_FIELD_INJECTION;
+import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_USE_JAVA_UTIL_LOGGING;
+import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
+
+import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaModifier;
+import com.tngtech.archunit.core.importer.ImportOption;
+import com.tngtech.archunit.junit.AnalyzeClasses;
+import com.tngtech.archunit.junit.ArchTest;
+import com.tngtech.archunit.lang.ArchCondition;
+import com.tngtech.archunit.lang.ArchRule;
+import com.tngtech.archunit.lang.ConditionEvents;
+import com.tngtech.archunit.lang.SimpleConditionEvent;
+import java.util.Optional;
+
+@AnalyzeClasses(packages = ArchitectureTest.ROOT, importOptions = ImportOption.DoNotIncludeTests.class)
+class ArchitectureTest {
+
+    static final String ROOT = "com.example.backend";
+
+    private static final String WEB = "..web..";
+    private static final String APPLICATION = "..application..";
+    private static final String DOMAIN = "..domain..";
+    private static final String INFRASTRUCTURE = "..infrastructure..";
+
+    @ArchTest
+    static final ArchRule layersDependInward = layeredArchitecture()
+            .consideringOnlyDependenciesInLayers()
+            .withOptionalLayers(true)
+            .layer("Web")
+            .definedBy(WEB)
+            .layer("Application")
+            .definedBy(APPLICATION)
+            .layer("Domain")
+            .definedBy(DOMAIN)
+            .layer("Infrastructure")
+            .definedBy(INFRASTRUCTURE)
+            .whereLayer("Web")
+            .mayNotBeAccessedByAnyLayer()
+            .whereLayer("Infrastructure")
+            .mayNotBeAccessedByAnyLayer()
+            .whereLayer("Application")
+            .mayOnlyBeAccessedByLayers("Web", "Infrastructure")
+            .whereLayer("Domain")
+            .mayOnlyBeAccessedByLayers("Web", "Application", "Infrastructure");
+
+    @ArchTest
+    static final ArchRule domainIsPlainJava = noClasses()
+            .that()
+            .resideInAPackage(DOMAIN)
+            .should()
+            .dependOnClassesThat()
+            .resideInAnyPackage("org.springframework..", "jakarta.servlet..", "java.sql..", "javax.sql..")
+            .allowEmptyShould(true)
+            .because("the domain model must stay testable without Spring, HTTP or a database");
+
+    @ArchTest
+    static final ArchRule onlyWebUsesHttp = noClasses()
+            .that()
+            .resideOutsideOfPackage(WEB)
+            .should()
+            .dependOnClassesThat()
+            .resideInAnyPackage("org.springframework.web..", "org.springframework.http..", "jakarta.servlet..")
+            .because("HTTP concerns belong to the web layer");
+
+    @ArchTest
+    static final ArchRule onlyInfrastructureUsesJdbc = noClasses()
+            .that()
+            .resideOutsideOfPackage(INFRASTRUCTURE)
+            .should()
+            .dependOnClassesThat()
+            .resideInAnyPackage("org.springframework.jdbc..", "java.sql..", "javax.sql..")
+            .because("SQL access belongs to the infrastructure layer");
+
+    @ArchTest
+    static final ArchRule transactionsStartInApplication = noClasses()
+            .that()
+            .resideOutsideOfPackage(APPLICATION)
+            .should()
+            .beAnnotatedWith("org.springframework.transaction.annotation.Transactional")
+            .orShould()
+            .dependOnClassesThat()
+            .haveFullyQualifiedName("org.springframework.transaction.annotation.Transactional")
+            .because("use cases in the application layer own transaction boundaries");
+
+    @ArchTest
+    static final ArchRule controllersLiveInWeb = classes()
+            .that()
+            .areAnnotatedWith("org.springframework.web.bind.annotation.RestController")
+            .or()
+            .areAnnotatedWith("org.springframework.stereotype.Controller")
+            .should()
+            .resideInAPackage(WEB)
+            .andShould()
+            .haveSimpleNameEndingWith("Controller")
+            .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule repositoriesLiveInInfrastructure = classes()
+            .that()
+            .areAnnotatedWith("org.springframework.stereotype.Repository")
+            .should()
+            .resideInAPackage(INFRASTRUCTURE)
+            .allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule featuresAreFreeOfCycles =
+            slices().matching(ROOT + ".(*)..").should().beFreeOfCycles().allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule featuresTalkThroughApplicationOrDomain = classes()
+            .that()
+            .resideInAnyPackage(WEB, INFRASTRUCTURE)
+            .should(onlyBeAccessedFromTheirOwnFeature())
+            .allowEmptyShould(true)
+            .because("another feature may use only the application and domain layers of a feature");
+
+    @ArchTest
+    static final ArchRule sharedDependsOnNoFeature = noClasses()
+            .that()
+            .resideInAPackage(ROOT + ".shared..")
+            .should(dependOnAFeatureOtherThanShared())
+            .allowEmptyShould(true)
+            .because("shared code is reused by every feature, so it cannot know about any of them");
+
+    @ArchTest
+    static final ArchRule noFieldInjection = NO_CLASSES_SHOULD_USE_FIELD_INJECTION.allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule noStandardStreams = NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS;
+
+    @ArchTest
+    static final ArchRule noGenericExceptions = NO_CLASSES_SHOULD_THROW_GENERIC_EXCEPTIONS;
+
+    @ArchTest
+    static final ArchRule noJavaUtilLogging = NO_CLASSES_SHOULD_USE_JAVA_UTIL_LOGGING;
+
+    @ArchTest
+    static final ArchRule noLegacyDateTypes = noClasses()
+            .should()
+            .dependOnClassesThat()
+            .haveFullyQualifiedName("java.util.Date")
+            .orShould()
+            .dependOnClassesThat()
+            .haveFullyQualifiedName("java.util.Calendar")
+            .orShould()
+            .dependOnClassesThat()
+            .haveFullyQualifiedName("java.sql.Timestamp")
+            .because("use java.time types");
+
+    @ArchTest
+    static final ArchRule noPublicFieldsOutsideConstants =
+            noClasses().should(havePublicMutableFields()).because("expose state through methods or records");
+
+    private static Optional<String> featureOf(JavaClass javaClass) {
+        String pkg = javaClass.getPackageName();
+        if (!pkg.startsWith(ROOT + ".")) {
+            return Optional.empty();
+        }
+        String rest = pkg.substring(ROOT.length() + 1);
+        int dot = rest.indexOf('.');
+        return Optional.of(dot < 0 ? rest : rest.substring(0, dot));
+    }
+
+    private static ArchCondition<JavaClass> onlyBeAccessedFromTheirOwnFeature() {
+        return new ArchCondition<>("only be accessed from their own feature") {
+            @Override
+            public void check(JavaClass target, ConditionEvents events) {
+                Optional<String> targetFeature = featureOf(target);
+                target.getDirectDependenciesToSelf().forEach(dependency -> {
+                    Optional<String> originFeature = featureOf(dependency.getOriginClass());
+                    if (originFeature.isPresent() && !originFeature.equals(targetFeature)) {
+                        events.add(SimpleConditionEvent.violated(dependency, dependency.getDescription()));
+                    }
+                });
+            }
+        };
+    }
+
+    private static ArchCondition<JavaClass> dependOnAFeatureOtherThanShared() {
+        return new ArchCondition<>("depend on a feature package") {
+            @Override
+            public void check(JavaClass origin, ConditionEvents events) {
+                origin.getDirectDependenciesFromSelf().forEach(dependency -> {
+                    Optional<String> feature = featureOf(dependency.getTargetClass());
+                    if (feature.isPresent() && !feature.get().equals("shared")) {
+                        events.add(SimpleConditionEvent.satisfied(dependency, dependency.getDescription()));
+                    }
+                });
+            }
+        };
+    }
+
+    private static ArchCondition<JavaClass> havePublicMutableFields() {
+        return new ArchCondition<>("have public non-final fields") {
+            @Override
+            public void check(JavaClass javaClass, ConditionEvents events) {
+                javaClass.getFields().stream()
+                        .filter(field -> field.getModifiers().contains(JavaModifier.PUBLIC))
+                        .filter(field -> !field.getModifiers().contains(JavaModifier.FINAL))
+                        .forEach(field -> events.add(SimpleConditionEvent.satisfied(field, field.getDescription())));
+            }
+        };
+    }
+}

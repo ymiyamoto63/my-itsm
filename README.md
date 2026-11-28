@@ -67,6 +67,15 @@ JDK 25 が手元になくても、Gradle が自動でダウンロードします
 cd frontend && npm test
 ```
 
+## 品質チェック
+
+フォーマット、静的解析、アーキテクチャのルールは CI で強制します。内容は [docs/architecture.md](docs/architecture.md) を参照してください。
+
+```bash
+cd backend && ./gradlew spotlessApply check   # フォーマット修正 + すべてのチェックとテスト
+cd frontend && npm run format && npm run check
+```
+
 ## DB マイグレーション
 
 `backend/src/main/resources/db/migration/` に `V<番号>__<説明>.sql` を追加します。起動時に Flyway が適用します。適用済みのファイルは編集しないでください。

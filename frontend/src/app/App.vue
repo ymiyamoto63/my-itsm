@@ -16,5 +16,7 @@ onMounted(async () => {
 
 <template>
   <h1>my-jsm</h1>
-  <p>Backend: <output>{{ status }}</output></p>
+  <p>
+    Backend: <output>{{ status }}</output>
+  </p>
 </template>

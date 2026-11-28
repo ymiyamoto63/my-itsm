@@ -8,7 +8,14 @@
     "build": "vue-tsc --build && vite build",
     "preview": "vite preview",
     "type-check": "vue-tsc --build",
-    "test": "vitest run"
+    "test": "vitest run",
+    "lint": "eslint --max-warnings 0 .",
+    "lint:fix": "eslint --fix .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "deps:check": "depcruise src --config .dependency-cruiser.mjs",
+    "unused:check": "knip",
+    "check": "npm run format:check && npm run lint && npm run type-check && npm run deps:check && npm run unused:check && npm test"
   },
   "dependencies": {
     "vue": "3.5.46"
@@ -21,9 +28,16 @@
     "@types/jsdom": "30.0.0",
     "@types/node": "26.6.11",
     "@vitejs/plugin-vue": "6.0.11",
+    "@vue/eslint-config-prettier": "10.2.0",
+    "@vue/eslint-config-typescript": "14.9.0",
     "@vue/test-utils": "2.6.0",
     "@vue/tsconfig": "0.9.1",
+    "dependency-cruiser": "18.9.0",
+    "eslint": "10.16.0",
+    "eslint-plugin-vue": "10.12.1",
     "jsdom": "31.0.1",
+    "knip": "6.49.0",
+    "prettier": "3.10.1",
     "typescript": "6.0.3",
     "vite": "8.4.0",
     "vitest": "5.1.2",
