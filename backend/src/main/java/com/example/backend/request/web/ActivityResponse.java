@@ -2,6 +2,7 @@ package com.example.backend.request.web;
 
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
+import com.example.backend.request.domain.ApprovalDecision;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.StatusCategory;
 import com.example.backend.request.domain.StatusLabel;
@@ -17,7 +18,8 @@ record ActivityResponse(ParticipantResponse actor, Instant at, Change change) {
         @JsonSubTypes.Type(value = StatusChanged.class, name = "STATUS_CHANGED"),
         @JsonSubTypes.Type(value = AssigneeChanged.class, name = "ASSIGNEE_CHANGED"),
         @JsonSubTypes.Type(value = PriorityChanged.class, name = "PRIORITY_CHANGED"),
-        @JsonSubTypes.Type(value = Commented.class, name = "COMMENTED")
+        @JsonSubTypes.Type(value = Commented.class, name = "COMMENTED"),
+        @JsonSubTypes.Type(value = ApprovalDecided.class, name = "APPROVAL_DECIDED")
     })
     sealed interface Change {}
 
@@ -31,6 +33,8 @@ record ActivityResponse(ParticipantResponse actor, Instant at, Change change) {
     record PriorityChanged(Priority from, Priority to) implements Change {}
 
     record Commented(String body, boolean internal) implements Change {}
+
+    record ApprovalDecided(ApprovalDecision decision) implements Change {}
 
     static ActivityResponse of(Activity activity) {
         return new ActivityResponse(
@@ -47,6 +51,7 @@ record ActivityResponse(ParticipantResponse actor, Instant at, Change change) {
                         ParticipantResponse.ofNullable(assigneeChanged.to()));
             case ActivityChange.PriorityChanged(Priority from, Priority to) -> new PriorityChanged(from, to);
             case ActivityChange.Commented(String body, boolean internal) -> new Commented(body, internal);
+            case ActivityChange.ApprovalDecided(ApprovalDecision decision) -> new ApprovalDecided(decision);
         };
     }
 }

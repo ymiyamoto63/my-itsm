@@ -2,6 +2,14 @@ export const requestMessages = {
   request: {
     details: '詳細',
     sharedWith: '{name} に共有',
+    approval: {
+      waiting: '承認待ち',
+      approvers: '承認者: {names}',
+      yourTurn: 'あなたの承認を待っています。内容を確かめて、承認するか却下してください。',
+      approve: '承認する',
+      decline: '却下する',
+      failed: '承認の操作ができませんでした。',
+    },
     composer: {
       reply: '返信',
       internalNote: '社内メモ',
@@ -35,6 +43,8 @@ export const requestMessages = {
       assigned: '{actor} さんが担当者を {to} さんにしました',
       unassigned: '{actor} さんが担当者を外しました',
       priorityChanged: '{actor} さんが優先度を「{from}」から「{to}」に変更しました',
+      approved: '{actor} さんが承認しました',
+      declined: '{actor} さんが却下しました',
     },
   },
 }

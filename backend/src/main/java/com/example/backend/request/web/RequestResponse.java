@@ -23,12 +23,15 @@ record RequestResponse(
         ParticipantResponse reporter,
         @Nullable ParticipantResponse assignee,
         @Nullable SharedWith sharedWith,
+        @Nullable Approval approval,
         Instant createdAt,
         Instant updatedAt) {
 
     record Answer(UUID fieldId, String label, String value) {}
 
     record SharedWith(UUID id, String name) {}
+
+    record Approval(List<ParticipantResponse> approvers, boolean awaitsYou) {}
 
     static RequestResponse of(ServiceRequest request, User viewer) {
         return new RequestResponse(
@@ -51,6 +54,13 @@ record RequestResponse(
                         : new SharedWith(
                                 request.sharedWith().id().value(),
                                 request.sharedWith().name()),
+                request.approval() == null
+                        ? null
+                        : new Approval(
+                                request.approval().approvers().stream()
+                                        .map(ParticipantResponse::of)
+                                        .toList(),
+                                request.approval().awaits(viewer)),
                 request.createdAt(),
                 request.updatedAt());
     }

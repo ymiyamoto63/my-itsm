@@ -12,7 +12,7 @@ function follow() {
 }
 
 describe('followRequestUpdates', () => {
-  it('refreshes the changed request, my requests and the queue', () => {
+  it('refreshes the changed request, my requests, my approvals and the queue', () => {
     const { source, invalidated } = follow()
 
     source.dispatchEvent(new MessageEvent('request-changed', { data: 'IT-12' }))
@@ -20,6 +20,7 @@ describe('followRequestUpdates', () => {
     expect(invalidated()).toEqual([
       [{ queryKey: ['requests', 'IT-12'] }],
       [{ queryKey: ['requests', 'mine'] }],
+      [{ queryKey: ['requests', 'approvals'] }],
       [{ queryKey: ['queue'] }],
     ])
   })

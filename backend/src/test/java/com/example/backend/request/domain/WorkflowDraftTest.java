@@ -3,6 +3,8 @@ package com.example.backend.request.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.identity.domain.EmailAddress;
+import com.example.backend.request.domain.WorkflowDraft.ApprovalDraft;
 import com.example.backend.request.domain.WorkflowDraft.StatusDraft;
 import com.example.backend.request.domain.WorkflowDraft.TransitionDraft;
 import com.example.backend.shared.domain.InvalidInputException;
@@ -100,6 +102,56 @@ class WorkflowDraftTest {
     void closedStatusesAreFinal() {
         assertInvalid(
                 () -> new WorkflowDraft(List.of(WAITING, RESOLVED, CLOSED), 0, Set.of(new TransitionDraft(2, 1))));
+    }
+
+    @Test
+    void anApprovalNamesItsApproversAndWhereTheRequestGoesNext() {
+        StatusDraft asking = new StatusDraft(
+                null, "承認待ち", StatusCategory.WAITING_FOR_SUPPORT, new ApprovalDraft(List.of(email("a")), 1, 2));
+
+        assertThat(new WorkflowDraft(List.of(asking, RESOLVED, CLOSED), 0, Set.of())
+                        .statuses()
+                        .getFirst()
+                        .approval())
+                .isEqualTo(new ApprovalDraft(List.of(email("a")), 1, 2));
+        assertInvalid(() -> new ApprovalDraft(List.of(), 1, 2));
+        assertThat(new ApprovalDraft(emails(10), 1, 2).approvers()).hasSize(10);
+        assertInvalid(() -> new ApprovalDraft(emails(11), 1, 2));
+        assertInvalid(() -> new ApprovalDraft(List.of(email("a"), email("a")), 1, 2));
+    }
+
+    @Test
+    void anApprovalMovesTheRequestToAnotherStatusOfTheWorkflow() {
+        for (int[] outcomes : new int[][] {{-1, 1}, {3, 1}, {1, -1}, {1, 3}, {0, 1}, {1, 0}}) {
+            assertInvalid(() ->
+                    new WorkflowDraft(List.of(asking(outcomes[0], outcomes[1]), RESOLVED, CLOSED), 0, Set.of()));
+        }
+        assertInvalid(() -> new WorkflowDraft(
+                List.of(
+                        WAITING,
+                        RESOLVED,
+                        new StatusDraft(
+                                null, "完了", StatusCategory.CLOSED, new ApprovalDraft(List.of(email("a")), 0, 1))),
+                0,
+                Set.of()));
+    }
+
+    private static StatusDraft asking(int approved, int declined) {
+        return new StatusDraft(
+                null,
+                "承認待ち",
+                StatusCategory.WAITING_FOR_SUPPORT,
+                new ApprovalDraft(List.of(email("a")), approved, declined));
+    }
+
+    private static EmailAddress email(String name) {
+        return new EmailAddress(name + "@example.com");
+    }
+
+    private static List<EmailAddress> emails(int count) {
+        return IntStream.range(0, count)
+                .mapToObj(index -> email("user" + index))
+                .toList();
     }
 
     private static StatusDraft upper(String name) {

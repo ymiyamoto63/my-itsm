@@ -1,15 +1,22 @@
 package com.example.backend.request.domain;
 
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
-public record Workflow(List<WorkflowStatus> statuses, StatusId initial, Set<Transition> transitions) {
+public record Workflow(
+        List<WorkflowStatus> statuses,
+        StatusId initial,
+        Set<Transition> transitions,
+        Map<StatusId, ApprovalStep> approvals) {
 
     public record Transition(StatusId from, StatusId to) {}
 
     public Workflow {
         statuses = List.copyOf(statuses);
         transitions = Set.copyOf(transitions);
+        approvals = Map.copyOf(approvals);
     }
 
     public WorkflowStatus initialStatus() {
@@ -24,5 +31,9 @@ public record Workflow(List<WorkflowStatus> statuses, StatusId initial, Set<Tran
                 .filter(status -> status.category() == StatusCategory.RESOLVED)
                 .findFirst()
                 .orElseThrow();
+    }
+
+    public Optional<ApprovalStep> approvalAt(StatusId status) {
+        return Optional.ofNullable(approvals.get(status));
     }
 }

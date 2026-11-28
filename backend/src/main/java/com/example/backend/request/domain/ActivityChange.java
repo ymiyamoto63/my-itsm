@@ -40,4 +40,11 @@ public sealed interface ActivityChange {
             return !internal;
         }
     }
+
+    record ApprovalDecided(ApprovalDecision decision) implements ActivityChange {
+        @Override
+        public boolean visibleToCustomer() {
+            return true;
+        }
+    }
 }

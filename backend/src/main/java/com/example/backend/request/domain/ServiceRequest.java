@@ -21,6 +21,7 @@ public record ServiceRequest(
         Participant reporter,
         @Nullable Participant assignee,
         @Nullable Organization sharedWith,
+        @Nullable PendingApproval approval,
         Instant createdAt,
         Instant updatedAt) {
 
@@ -31,7 +32,8 @@ public record ServiceRequest(
     public boolean isVisibleTo(User viewer, Collection<OrganizationId> viewerOrganizations) {
         return viewer.role().isStaff()
                 || isReportedBy(viewer)
-                || (sharedWith != null && viewerOrganizations.contains(sharedWith.id()));
+                || (sharedWith != null && viewerOrganizations.contains(sharedWith.id()))
+                || (approval != null && approval.awaits(viewer));
     }
 
     public boolean isReportedBy(User viewer) {

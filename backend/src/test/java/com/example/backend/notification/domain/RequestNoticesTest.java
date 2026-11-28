@@ -6,6 +6,7 @@ import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
+import com.example.backend.request.domain.ApprovalDecision;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestKey;
@@ -15,6 +16,7 @@ import com.example.backend.request.domain.StatusLabel;
 import com.example.backend.request.domain.TestRequests;
 import java.net.URI;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -108,6 +110,29 @@ class RequestNoticesTest {
                 new Activity(AGENT, new ActivityChange.PriorityChanged(Priority.MEDIUM, Priority.HIGH), Instant.EPOCH);
 
         assertThat(notices.forActivity(request(AGENT), change)).isEmpty();
+    }
+
+    @Test
+    void approversAreAskedToDecide() {
+        assertThat(notices.forApproval(request(null), List.of(AGENT, ADMIN)))
+                .satisfiesExactly(
+                        notice -> {
+                            assertThat(notice.recipient()).isEqualTo(AGENT.id());
+                            assertThat(notice.subject()).isEqualTo("[IT-7] 承認をお願いします: PC が動かない");
+                            assertThat(notice.body())
+                                    .startsWith("担当者 さん\n")
+                                    .contains("アリス さんの依頼「PC が動かない」の承認をお願いします。")
+                                    .endsWith("https://desk.example.com/requests/IT-7\n");
+                        },
+                        notice -> assertThat(notice.recipient()).isEqualTo(ADMIN.id()));
+    }
+
+    @Test
+    void decisionsAreNotMailedOnTheirOwn() {
+        Activity decision =
+                new Activity(AGENT, new ActivityChange.ApprovalDecided(ApprovalDecision.APPROVED), Instant.EPOCH);
+
+        assertThat(notices.forActivity(request(AGENT), decision)).isEmpty();
     }
 
     private static ServiceRequest request(@Nullable Participant assignee) {

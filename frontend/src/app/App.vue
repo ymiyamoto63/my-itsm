@@ -42,6 +42,13 @@ function signOutAndLeave() {
             {{ t('portal.myRequests') }}
           </RouterLink>
           <RouterLink
+            :to="{ name: 'approvals' }"
+            :class="navItemClass"
+            :active-class="navItemActiveClass"
+          >
+            {{ t('portal.approvals.nav') }}
+          </RouterLink>
+          <RouterLink
             v-if="isStaff(user.role)"
             :to="{ name: 'queue' }"
             :class="navItemClass"

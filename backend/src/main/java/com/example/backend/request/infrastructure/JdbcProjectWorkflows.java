@@ -1,8 +1,13 @@
 package com.example.backend.request.infrastructure;
 
+import com.example.backend.identity.domain.EmailAddress;
+import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.ProjectId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.request.application.ProjectWorkflows;
+import com.example.backend.request.domain.ApprovalStep;
+import com.example.backend.request.domain.Approver;
+import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.StatusCategory;
 import com.example.backend.request.domain.StatusId;
 import com.example.backend.request.domain.Workflow;
@@ -14,8 +19,10 @@ import java.sql.Types;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -64,7 +71,40 @@ class JdbcProjectWorkflows implements ProjectWorkflows {
                 .map(row -> row.status().id())
                 .findFirst()
                 .orElseThrow();
-        return new Workflow(rows.stream().map(StatusRow::status).toList(), initial, transitions);
+        return new Workflow(rows.stream().map(StatusRow::status).toList(), initial, transitions, approvals(project));
+    }
+
+    private record ApproverRow(StatusId status, StatusId approved, StatusId declined, Approver approver) {}
+
+    private Map<StatusId, ApprovalStep> approvals(ProjectKey project) {
+        List<ApproverRow> rows = jdbc.sql("""
+                        SELECT s.id, s.approved_status_id, s.declined_status_id,
+                               u.id AS user_id, u.display_name, u.email
+                        FROM workflow_statuses s
+                        JOIN service_projects p ON p.id = s.project_id
+                        JOIN workflow_status_approvers a ON a.status_id = s.id
+                        JOIN users u ON u.id = a.user_id
+                        WHERE p.key = :project AND s.approved_status_id IS NOT NULL
+                        ORDER BY u.display_name, u.id
+                        """)
+                .param("project", project.value())
+                .query((rs, rowNum) -> new ApproverRow(
+                        new StatusId(rs.getObject("id", UUID.class)),
+                        new StatusId(rs.getObject("approved_status_id", UUID.class)),
+                        new StatusId(rs.getObject("declined_status_id", UUID.class)),
+                        new Approver(
+                                new Participant(
+                                        new UserId(rs.getObject("user_id", UUID.class)), rs.getString("display_name")),
+                                new EmailAddress(rs.getString("email")))))
+                .list();
+        return rows.stream().collect(Collectors.groupingBy(ApproverRow::status)).entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, entry -> {
+                    ApproverRow first = entry.getValue().getFirst();
+                    return new ApprovalStep(
+                            entry.getValue().stream().map(ApproverRow::approver).toList(),
+                            first.approved(),
+                            first.declined());
+                }));
     }
 
     @Override
@@ -84,6 +124,11 @@ class JdbcProjectWorkflows implements ProjectWorkflows {
         jdbc.sql("DELETE FROM workflow_transitions WHERE project_id = :project")
                 .param("project", project.value())
                 .update();
+        jdbc.sql("""
+                        UPDATE workflow_statuses
+                        SET initial = false, name = id::text, approved_status_id = NULL, declined_status_id = NULL
+                        WHERE project_id = :project
+                        """).param("project", project.value()).update();
         try {
             jdbc.sql("DELETE FROM workflow_statuses WHERE project_id = :project AND NOT id = ANY(:kept)")
                     .param("project", project.value())
@@ -92,9 +137,6 @@ class JdbcProjectWorkflows implements ProjectWorkflows {
         } catch (DataIntegrityViolationException e) {
             throw new ConflictException("a status that requests are in cannot be removed");
         }
-        jdbc.sql("UPDATE workflow_statuses SET initial = false, name = id::text WHERE project_id = :project")
-                .param("project", project.value())
-                .update();
         List<UUID> ids = new ArrayList<>();
         for (int position = 0; position < draft.statuses().size(); position++) {
             WorkflowDraft.StatusDraft status = draft.statuses().get(position);
@@ -115,6 +157,7 @@ class JdbcProjectWorkflows implements ProjectWorkflows {
                     .query(UUID.class)
                     .single());
         }
+        saveApprovals(draft, ids);
         for (WorkflowDraft.TransitionDraft transition : draft.transitions()) {
             jdbc.sql("""
                             INSERT INTO workflow_transitions (project_id, from_status_id, to_status_id)
@@ -124,6 +167,43 @@ class JdbcProjectWorkflows implements ProjectWorkflows {
                     .param("from", ids.get(transition.from()))
                     .param("to", ids.get(transition.to()))
                     .update();
+        }
+    }
+
+    private void saveApprovals(WorkflowDraft draft, List<UUID> ids) {
+        jdbc.sql("DELETE FROM workflow_status_approvers WHERE status_id = ANY(:ids)")
+                .param("ids", ids.toArray(UUID[]::new))
+                .update();
+        for (int position = 0; position < draft.statuses().size(); position++) {
+            WorkflowDraft.ApprovalDraft approval =
+                    draft.statuses().get(position).approval();
+            if (approval == null) {
+                continue;
+            }
+            UUID status = ids.get(position);
+            jdbc.sql("""
+                            UPDATE workflow_statuses
+                            SET approved_status_id = :approved, declined_status_id = :declined
+                            WHERE id = :status
+                            """)
+                    .param("approved", ids.get(approval.approved()))
+                    .param("declined", ids.get(approval.declined()))
+                    .param("status", status)
+                    .update();
+            int added = jdbc.sql("""
+                            INSERT INTO workflow_status_approvers (status_id, user_id)
+                            SELECT :status, id FROM users WHERE email = ANY(:emails)
+                            """)
+                    .param("status", status)
+                    .param(
+                            "emails",
+                            approval.approvers().stream()
+                                    .map(EmailAddress::value)
+                                    .toArray(String[]::new))
+                    .update();
+            if (added != approval.approvers().size()) {
+                throw new InvalidInputException("an approver has no account");
+            }
         }
     }
 }

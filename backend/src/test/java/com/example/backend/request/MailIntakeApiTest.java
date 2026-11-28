@@ -76,6 +76,15 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    void aMailedRequestAsksForApprovalLikeAnyOther() {
+        askForApprovalOnArrival(projectKey, List.of(agentEmail), admin);
+
+        String key = read(receive(mail(customerEmail, address, "備品の購入", "モニターを 1 台")), "$.request");
+
+        assertThat(readAll(get("/api/approvals", agent), "$[*].key")).containsExactly(key);
+    }
+
+    @Test
     void theSameMailIsOnlyTakenOnce() {
         String raw = mail(customerEmail, address, "二重送信", "本文");
 

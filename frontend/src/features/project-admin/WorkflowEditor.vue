@@ -14,8 +14,10 @@ import QueryState from '@/shared/ui/QueryState.vue'
 import { useSaveWorkflow, useWorkflow } from './workflow-api'
 import {
   addStatus,
+  askForApproval,
   canMove,
   draftFrom,
+  MAX_APPROVERS,
   MAX_NAME_LENGTH,
   MAX_STATUSES,
   problemsOf,
@@ -186,6 +188,71 @@ function submit() {
               </template>
             </div>
           </div>
+
+          <div
+            v-if="canMove(status)"
+            class="mt-3 border-t border-slate-100 pt-3 dark:border-slate-800"
+          >
+            <label class="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                :checked="status.approval !== null"
+                @change="askForApproval(status, ($event.target as HTMLInputElement).checked)"
+              />
+              {{ t('projectAdmin.workflow.askForApproval', { name: status.name }) }}
+            </label>
+            <div v-if="status.approval" class="mt-3 grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
+              <div class="space-y-1.5">
+                <label :for="`approvers-${status.key}`" class="block text-xs font-medium">
+                  {{ t('projectAdmin.workflow.approvers') }}
+                </label>
+                <textarea
+                  :id="`approvers-${status.key}`"
+                  v-model="status.approval.approvers"
+                  rows="2"
+                  :placeholder="t('projectAdmin.workflow.approversPlaceholder')"
+                  :class="inputClass"
+                />
+              </div>
+              <div class="space-y-1.5">
+                <label :for="`approved-${status.key}`" class="block text-xs font-medium">
+                  {{ t('projectAdmin.workflow.whenApproved') }}
+                </label>
+                <select
+                  :id="`approved-${status.key}`"
+                  v-model="status.approval.approved"
+                  :class="inputClass"
+                >
+                  <option value="" disabled>{{ t('projectAdmin.workflow.pickStatus') }}</option>
+                  <template v-for="target in draft.statuses" :key="target.key">
+                    <option v-if="target.key !== status.key" :value="target.key">
+                      {{ target.name }}
+                    </option>
+                  </template>
+                </select>
+              </div>
+              <div class="space-y-1.5">
+                <label :for="`declined-${status.key}`" class="block text-xs font-medium">
+                  {{ t('projectAdmin.workflow.whenDeclined') }}
+                </label>
+                <select
+                  :id="`declined-${status.key}`"
+                  v-model="status.approval.declined"
+                  :class="inputClass"
+                >
+                  <option value="" disabled>{{ t('projectAdmin.workflow.pickStatus') }}</option>
+                  <template v-for="target in draft.statuses" :key="target.key">
+                    <option v-if="target.key !== status.key" :value="target.key">
+                      {{ target.name }}
+                    </option>
+                  </template>
+                </select>
+              </div>
+              <p class="text-xs text-slate-500 sm:col-span-3 dark:text-slate-400">
+                {{ t('projectAdmin.workflow.approvalHint', { max: MAX_APPROVERS }) }}
+              </p>
+            </div>
+          </div>
         </li>
       </ol>
 
@@ -217,7 +284,12 @@ function submit() {
           class="w-full list-inside list-disc text-sm text-red-600 dark:text-red-400"
         >
           <li v-for="problem in problems" :key="problem">
-            {{ t(`projectAdmin.workflow.problems.${problem}`, { max: MAX_STATUSES }) }}
+            {{
+              t(`projectAdmin.workflow.problems.${problem}`, {
+                max: MAX_STATUSES,
+                approvers: MAX_APPROVERS,
+              })
+            }}
           </li>
         </ul>
         <p v-if="saveError" role="alert" class="w-full text-sm text-red-600 dark:text-red-400">

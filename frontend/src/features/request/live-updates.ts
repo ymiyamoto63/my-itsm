@@ -27,7 +27,12 @@ export function followRequestUpdates(source: EventTarget, queryClient: QueryClie
   })
   source.addEventListener('request-changed', (event) => {
     if (event instanceof MessageEvent && typeof event.data === 'string') {
-      void refresh(['requests', event.data], ['requests', 'mine'], ['queue'])
+      void refresh(
+        ['requests', event.data],
+        ['requests', 'mine'],
+        ['requests', 'approvals'],
+        ['queue'],
+      )
     }
   })
 }

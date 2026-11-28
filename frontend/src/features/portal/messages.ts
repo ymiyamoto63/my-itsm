@@ -7,6 +7,12 @@ export const portalMessages = {
     allRequests: 'すべて見る',
     myRequests: 'マイリクエスト',
     myRequestsLead: 'あなたが送った依頼と、組織に共有された依頼の対応状況です。',
+    approvals: {
+      nav: '承認',
+      title: '承認待ちの依頼',
+      lead: 'あなたの承認を待っている依頼です。開いて内容を確かめ、承認するか却下してください。',
+      empty: 'あなたの承認を待っている依頼はありません。',
+    },
     scope: {
       label: '表示する依頼',
       ALL: 'すべて',

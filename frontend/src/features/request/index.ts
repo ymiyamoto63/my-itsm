@@ -11,6 +11,7 @@ export {
   requestSchema,
   statusCategories,
   useActivity,
+  useApprovals,
   useChangeRequest,
   useMyRequests,
   useReporterAction,

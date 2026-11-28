@@ -39,6 +39,7 @@ public class RequestPortal {
     private final ApplicationEventPublisher events;
     private final Organizations organizations;
     private final ProjectWorkflows workflows;
+    private final ApprovalSteps approvalSteps;
 
     public RequestPortal(
             ProjectAdministration projects,
@@ -48,7 +49,8 @@ public class RequestPortal {
             StatusChanges statusChanges,
             ApplicationEventPublisher events,
             Organizations organizations,
-            ProjectWorkflows workflows) {
+            ProjectWorkflows workflows,
+            ApprovalSteps approvalSteps) {
         this.projects = projects;
         this.requests = requests;
         this.activities = activities;
@@ -57,6 +59,7 @@ public class RequestPortal {
         this.events = events;
         this.organizations = organizations;
         this.workflows = workflows;
+        this.approvalSteps = approvalSteps;
     }
 
     @Transactional
@@ -76,7 +79,8 @@ public class RequestPortal {
         ServiceRequest submitted =
                 requests.open(projects.getProject(projectKey), type, content, reporter.id(), sharedWith);
         events.publishEvent(new RequestSubmitted(submitted));
-        return submitted;
+        approvalSteps.entered(submitted, submitted.status().id());
+        return get(reporter, submitted.key());
     }
 
     @Transactional(readOnly = true)

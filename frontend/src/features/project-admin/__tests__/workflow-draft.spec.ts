@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   addStatus,
+  askForApproval,
   draftFrom,
   problemsOf,
   removeStatus,
@@ -18,10 +19,10 @@ const ids = {
 
 const stored: Workflow = {
   statuses: [
-    { id: ids.waiting, name: 'サポート待ち', category: 'WAITING_FOR_SUPPORT' },
-    { id: ids.working, name: '対応中', category: 'IN_PROGRESS' },
-    { id: ids.resolved, name: '解決済み', category: 'RESOLVED' },
-    { id: ids.closed, name: '完了', category: 'CLOSED' },
+    { id: ids.waiting, name: 'サポート待ち', category: 'WAITING_FOR_SUPPORT', approval: null },
+    { id: ids.working, name: '対応中', category: 'IN_PROGRESS', approval: null },
+    { id: ids.resolved, name: '解決済み', category: 'RESOLVED', approval: null },
+    { id: ids.closed, name: '完了', category: 'CLOSED', approval: null },
   ],
   initial: 0,
   transitions: [
@@ -51,7 +52,12 @@ describe('workflow draft', () => {
 
     const input = toInput(draft)
 
-    expect(input.statuses[4]).toEqual({ id: null, name: '承認待ち', category: 'IN_PROGRESS' })
+    expect(input.statuses[4]).toEqual({
+      id: null,
+      name: '承認待ち',
+      category: 'IN_PROGRESS',
+      approval: null,
+    })
     expect(input.transitions).toContainEqual({ from: 4, to: 2 })
     expect(input.transitions).not.toContainEqual({ from: 4, to: 0 })
   })
@@ -104,5 +110,70 @@ describe('workflow draft', () => {
 
     addStatus(draft, '多すぎる')
     expect(problemsOf(draft)).toEqual(['tooManyStatuses'])
+  })
+
+  it('asks the listed people for approval and remembers where requests go next', () => {
+    const draft = draftFrom(stored)
+    const waiting = draft.statuses[0]
+    if (waiting === undefined) throw new Error('missing status')
+    askForApproval(waiting, true)
+    expect(problemsOf(draft)).toEqual(['approvalWithoutApprovers', 'approvalWithoutOutcome'])
+    if (waiting.approval === null) throw new Error('missing approval')
+    waiting.approval.approvers = ' Boss@Example.com\nlead@example.com、boss@example.com '
+    waiting.approval.approved = ids.working
+    waiting.approval.declined = ids.resolved
+
+    const input = toInput(draft)
+
+    expect(problemsOf(draft)).toEqual([])
+    expect(input.statuses[0]?.approval).toEqual({
+      approvers: [
+        { email: 'boss@example.com', displayName: null },
+        { email: 'lead@example.com', displayName: null },
+      ],
+      approved: 1,
+      declined: 2,
+    })
+    expect(draftFrom(input).statuses[0]?.approval).toEqual({
+      approvers: 'boss@example.com\nlead@example.com',
+      approved: ids.working,
+      declined: ids.resolved,
+    })
+  })
+
+  it('forgets a removed outcome and drops approvals of closed statuses', () => {
+    const draft = draftFrom(stored)
+    const [waiting, , , closed] = draft.statuses
+    if (waiting === undefined || closed === undefined) throw new Error('missing status')
+    askForApproval(waiting, true)
+    askForApproval(closed, true)
+    if (waiting.approval === null) throw new Error('missing approval')
+    waiting.approval.approvers = 'boss@example.com'
+    waiting.approval.approved = ids.working
+    waiting.approval.declined = ids.resolved
+
+    removeStatus(draft, ids.working)
+
+    expect(waiting.approval.approved).toBe('')
+    expect(problemsOf(draft)).toEqual(['approvalWithoutOutcome'])
+    expect(toInput(draft).statuses[2]?.approval).toBeNull()
+    askForApproval(waiting, false)
+    expect(problemsOf(draft)).toEqual([])
+  })
+
+  it('limits the number of approvers', () => {
+    const draft = draftFrom(stored)
+    const waiting = draft.statuses[0]
+    if (waiting === undefined) throw new Error('missing status')
+    askForApproval(waiting, true)
+    if (waiting.approval === null) throw new Error('missing approval')
+    waiting.approval.approved = ids.working
+    waiting.approval.declined = ids.resolved
+    waiting.approval.approvers = Array.from(
+      { length: 11 },
+      (_, index) => `u${String(index)}@example.com`,
+    ).join(' ')
+
+    expect(problemsOf(draft)).toEqual(['tooManyApprovers'])
   })
 })

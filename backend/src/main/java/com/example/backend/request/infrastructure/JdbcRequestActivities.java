@@ -4,6 +4,7 @@ import com.example.backend.identity.domain.UserId;
 import com.example.backend.request.application.RequestActivities;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
+import com.example.backend.request.domain.ApprovalDecision;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestId;
@@ -29,7 +30,8 @@ class JdbcRequestActivities implements RequestActivities {
         STATUS_CHANGED,
         ASSIGNEE_CHANGED,
         PRIORITY_CHANGED,
-        COMMENTED
+        COMMENTED,
+        APPROVAL_DECIDED
     }
 
     private record Row(
@@ -123,6 +125,8 @@ class JdbcRequestActivities implements RequestActivities {
                 new Row(Kind.PRIORITY_CHANGED, from.name(), to.name(), null, null, null, null, null, false);
             case ActivityChange.Commented(String body, boolean internal) ->
                 new Row(Kind.COMMENTED, null, null, null, null, null, null, body, internal);
+            case ActivityChange.ApprovalDecided(ApprovalDecision decision) ->
+                new Row(Kind.APPROVAL_DECIDED, null, decision.name(), null, null, null, null, null, false);
         };
     }
 
@@ -145,6 +149,7 @@ class JdbcRequestActivities implements RequestActivities {
             case PRIORITY_CHANGED ->
                 new ActivityChange.PriorityChanged(Priority.valueOf(required(from)), Priority.valueOf(required(to)));
             case COMMENTED -> new ActivityChange.Commented(required(rs.getString("body")), rs.getBoolean("internal"));
+            case APPROVAL_DECIDED -> new ActivityChange.ApprovalDecided(ApprovalDecision.valueOf(required(to)));
         };
         return new Activity(
                 new Participant(new UserId(rs.getObject("actor_id", UUID.class)), rs.getString("actor_name")),

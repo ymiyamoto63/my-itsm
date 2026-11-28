@@ -11,6 +11,7 @@ import com.example.backend.project.domain.ServiceProject;
 import com.example.backend.request.application.ServiceRequests;
 import com.example.backend.request.domain.Answer;
 import com.example.backend.request.domain.Participant;
+import com.example.backend.request.domain.PendingApproval;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.QueueFilter;
 import com.example.backend.request.domain.RequestContent;
@@ -49,6 +50,21 @@ class JdbcServiceRequests implements ServiceRequests {
                    r.reporter_id, reporter.display_name AS reporter_name,
                    r.assignee_id, assignee.display_name AS assignee_name,
                    r.shared_with, shared.name AS shared_with_name,
+                   (SELECT json_build_object(
+                               'approvers', (SELECT json_agg(json_build_object(
+                                                     'id', approver.id, 'displayName', approver.display_name)
+                                                     ORDER BY approver.display_name, approver.id)
+                                             FROM request_approval_approvers ap
+                                             JOIN users approver ON approver.id = ap.user_id
+                                             WHERE ap.approval_id = a.id),
+                               'approved', json_build_object(
+                                   'id', approved.id, 'name', approved.name, 'category', approved.category),
+                               'declined', json_build_object(
+                                   'id', declined.id, 'name', declined.name, 'category', declined.category))
+                    FROM request_approvals a
+                    JOIN workflow_statuses approved ON approved.id = a.approved_status_id
+                    JOIN workflow_statuses declined ON declined.id = a.declined_status_id
+                    WHERE a.request_id = r.id AND a.status_id = r.status_id) AS approval,
                    r.created_at, r.updated_at
             FROM service_requests r
             JOIN service_projects p ON p.id = r.project_id
@@ -75,6 +91,10 @@ class JdbcServiceRequests implements ServiceRequests {
     private record AnswerRow(UUID fieldId, String label, String value) {}
 
     private record StatusRow(UUID id, String name, StatusCategory category) {}
+
+    private record ApproverRow(UUID id, String displayName) {}
+
+    private record ApprovalRow(List<ApproverRow> approvers, StatusRow approved, StatusRow declined) {}
 
     @Override
     public ServiceRequest open(
@@ -142,6 +162,20 @@ class JdbcServiceRequests implements ServiceRequests {
                            OR r.shared_with IN (SELECT organization_id FROM organization_members WHERE user_id = :customer)
                         """ + NEWEST_FIRST)
                 .param("customer", customer.value())
+                .query(this::map)
+                .list();
+    }
+
+    @Override
+    public List<ServiceRequest> findAwaitingApproval(UserId approver) {
+        return jdbc.sql(SELECT + """
+                        WHERE EXISTS (
+                            SELECT 1
+                            FROM request_approvals a
+                            JOIN request_approval_approvers ap ON ap.approval_id = a.id
+                            WHERE a.request_id = r.id AND a.status_id = r.status_id AND ap.user_id = :approver)
+                        """ + NEWEST_FIRST)
+                .param("approver", approver.value())
                 .query(this::map)
                 .list();
     }
@@ -218,6 +252,7 @@ class JdbcServiceRequests implements ServiceRequests {
     private ServiceRequest map(ResultSet rs, int rowNum) throws SQLException {
         UUID assigneeId = rs.getObject("assignee_id", UUID.class);
         UUID sharedWith = rs.getObject("shared_with", UUID.class);
+        String approval = rs.getString("approval");
         List<Answer> answers = json.readValue(rs.getString("answers"), ANSWER_ROWS).stream()
                 .map(row -> new Answer(new FieldId(row.fieldId()), row.label(), row.value()))
                 .toList();
@@ -231,7 +266,7 @@ class JdbcServiceRequests implements ServiceRequests {
                         rs.getString("status_name"),
                         StatusCategory.valueOf(rs.getString("status_category"))),
                 json.readValue(rs.getString("next_statuses"), STATUS_ROWS).stream()
-                        .map(row -> new WorkflowStatus(new StatusId(row.id()), row.name(), row.category()))
+                        .map(JdbcServiceRequests::status)
                         .toList(),
                 Priority.valueOf(rs.getString("priority")),
                 new Participant(new UserId(rs.getObject("reporter_id", UUID.class)), rs.getString("reporter_name")),
@@ -239,7 +274,21 @@ class JdbcServiceRequests implements ServiceRequests {
                 sharedWith == null
                         ? null
                         : new Organization(new OrganizationId(sharedWith), rs.getString("shared_with_name")),
+                approval == null ? null : pendingApproval(json.readValue(approval, ApprovalRow.class)),
                 rs.getObject("created_at", OffsetDateTime.class).toInstant(),
                 rs.getObject("updated_at", OffsetDateTime.class).toInstant());
+    }
+
+    private static PendingApproval pendingApproval(ApprovalRow row) {
+        return new PendingApproval(
+                row.approvers().stream()
+                        .map(approver -> new Participant(new UserId(approver.id()), approver.displayName()))
+                        .toList(),
+                status(row.approved()),
+                status(row.declined()));
+    }
+
+    private static WorkflowStatus status(StatusRow row) {
+        return new WorkflowStatus(new StatusId(row.id()), row.name(), row.category());
     }
 }

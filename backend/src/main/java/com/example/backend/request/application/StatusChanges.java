@@ -12,10 +12,12 @@ class StatusChanges {
 
     private final ServiceRequests requests;
     private final RequestHistory history;
+    private final ApprovalSteps approvalSteps;
 
-    StatusChanges(ServiceRequests requests, RequestHistory history) {
+    StatusChanges(ServiceRequests requests, RequestHistory history, ApprovalSteps approvalSteps) {
         this.requests = requests;
         this.history = history;
+        this.approvalSteps = approvalSteps;
     }
 
     void move(ServiceRequest request, Participant actor, WorkflowStatus to) {
@@ -26,5 +28,6 @@ class StatusChanges {
                 request,
                 actor,
                 new ActivityChange.StatusChanged(request.status().label(), to.label()));
+        approvalSteps.entered(request, to.id());
     }
 }

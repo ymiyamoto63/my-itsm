@@ -6,7 +6,18 @@ import { getJson, sendJson } from '@/shared/api/http'
 
 const workflowSchema = z.object({
   statuses: z.array(
-    z.object({ id: z.uuid().nullable(), name: z.string(), category: z.enum(statusCategories) }),
+    z.object({
+      id: z.uuid().nullable(),
+      name: z.string(),
+      category: z.enum(statusCategories),
+      approval: z
+        .object({
+          approvers: z.array(z.object({ email: z.string(), displayName: z.string().nullable() })),
+          approved: z.number().int(),
+          declined: z.number().int(),
+        })
+        .nullable(),
+    }),
   ),
   initial: z.number().int(),
   transitions: z.array(z.object({ from: z.number().int(), to: z.number().int() })),
