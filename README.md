@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | `web` | Vue 3 + Vite でビルドした静的ファイルを nginx で配信。`/api/` と `/actuator/health` を `backend` へ転送 | `8080` |
 | `backend` | Spring Boot 4 (Java 25) + Flyway + JDBC | 外部公開なし |
-| `db` | PostgreSQL 19 | `127.0.0.1:5432` |
+| `db` | PostgreSQL 18 | `127.0.0.1:5432` |
 
 ブラウザからは `web` だけが見えます。フロントエンドと API が同じオリジンになるので CORS 設定は不要です。
 
@@ -17,9 +17,9 @@
 | Java | 25 (LTS) | 最新は 27 だが非 LTS のため LTS を採用 |
 | Spring Boot | 4.2.0 | |
 | Gradle | 9.9.2 | Kotlin DSL |
-| Flyway | 13.13 (Spring Boot 管理) | PostgreSQL 19 は未検証という警告が出るが動作する |
+| Flyway | 13.13 (Spring Boot 管理) | |
 | Testcontainers | 2.0.x (Spring Boot 管理) | |
-| PostgreSQL | 19.0 | |
+| PostgreSQL | 18.7 | 19.0 は Flyway が未検証のため 18 系 |
 | Node.js | 26 (LTS) | |
 | Vue | 3.5.46 | |
 | Vite | 8.4.0 | |

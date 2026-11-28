@@ -2,7 +2,7 @@ name: my-jsm
 
 services:
   db:
-    image: postgres:19.0-alpine
+    image: postgres:18.7-alpine
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-app}
       POSTGRES_USER: ${POSTGRES_USER:-app}
