@@ -13,7 +13,7 @@ export const requestMessages = {
       sending: '送信中…',
       failed: '送信できませんでした。',
     },
-    status: {
+    category: {
       WAITING_FOR_SUPPORT: 'サポート待ち',
       IN_PROGRESS: '対応中',
       WAITING_FOR_CUSTOMER: 'お客様の返信待ち',

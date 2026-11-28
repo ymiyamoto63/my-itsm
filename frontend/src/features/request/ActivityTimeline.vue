@@ -14,8 +14,8 @@ function describe(activity: Activity): string {
     case 'STATUS_CHANGED':
       return t('request.activity.statusChanged', {
         actor,
-        from: t(`request.status.${change.from}`),
-        to: t(`request.status.${change.to}`),
+        from: change.from.name,
+        to: change.to.name,
       })
     case 'ASSIGNEE_CHANGED':
       return change.to === null

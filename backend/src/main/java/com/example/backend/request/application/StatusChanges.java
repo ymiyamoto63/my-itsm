@@ -2,8 +2,8 @@ package com.example.backend.request.application;
 
 import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Participant;
-import com.example.backend.request.domain.RequestStatus;
 import com.example.backend.request.domain.ServiceRequest;
+import com.example.backend.request.domain.WorkflowStatus;
 import com.example.backend.shared.domain.ConflictException;
 import org.springframework.stereotype.Component;
 
@@ -18,10 +18,13 @@ class StatusChanges {
         this.history = history;
     }
 
-    void move(ServiceRequest request, Participant actor, RequestStatus to) {
-        if (!requests.changeStatus(request.id(), request.status(), to)) {
+    void move(ServiceRequest request, Participant actor, WorkflowStatus to) {
+        if (!requests.changeStatus(request.id(), request.status().id(), to.id())) {
             throw new ConflictException("request " + request.key().value() + " was changed by someone else");
         }
-        history.record(request, actor, new ActivityChange.StatusChanged(request.status(), to));
+        history.record(
+                request,
+                actor,
+                new ActivityChange.StatusChanged(request.status().label(), to.label()));
     }
 }

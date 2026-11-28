@@ -37,7 +37,38 @@ export const projectAdminMessages = {
       requestTypes: 'リクエストタイプ',
       calendar: '営業時間',
       sla: 'SLA',
+      workflow: 'ワークフロー',
       email: 'メール',
+    },
+    workflow: {
+      lead: '依頼が通るステータスと、それぞれのステータスから移れる先を決めます。分類は SLA の計測、キューの絞り込み、ポータルでお客様ができる操作に使います。',
+      statusName: '{position} 番目のステータス名',
+      category: '{position} 番目のステータスの分類',
+      initial: '最初のステータス',
+      remove: '削除',
+      movesTo: '移れる先',
+      transition: '「{from}」から「{to}」に移れる',
+      final: '完了の分類のステータスからはどこにも移れません。',
+      add: 'ステータスを追加',
+      newStatusName: '新しいステータス',
+      saved: '保存しました',
+      inUse:
+        '依頼が残っているステータスは削除できません。先に依頼を別のステータスへ移してください。',
+      categories: {
+        WAITING_FOR_SUPPORT: 'サポート待ち',
+        IN_PROGRESS: '対応中',
+        WAITING_FOR_CUSTOMER: 'お客様の返信待ち',
+        RESOLVED: '解決済み',
+        CLOSED: '完了',
+      },
+      problems: {
+        tooManyStatuses: 'ステータスは {max} 個までです。',
+        blankName: 'ステータス名を入れてください。',
+        duplicateName: '同じ名前のステータスがあります。',
+        initialMustWaitForSupport:
+          '最初のステータスには、分類がサポート待ちのものを選んでください。',
+        noResolvedStatus: '分類が解決済みのステータスが 1 つは必要です。',
+      },
     },
     email: {
       lead: '受付アドレスに届いたメールから依頼を作ります。メールの中継サービスから、届いたメールを /api/inbound-mail に転送してください。',

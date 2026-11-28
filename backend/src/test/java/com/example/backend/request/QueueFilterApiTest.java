@@ -60,8 +60,7 @@ class QueueFilterApiTest extends ApiTest {
                 .hasStatusOk();
         assertThat(put("/api/requests/" + assigned + "/priority", Map.of("priority", "HIGH"), admin))
                 .hasStatusOk();
-        assertThat(post("/api/requests/" + resolved + "/transitions", Map.of("status", "RESOLVED"), admin))
-                .hasStatusOk();
+        assertThat(transition(resolved, "RESOLVED", admin)).hasStatusOk();
         String both = "project=" + project + "&project=" + otherProject;
 
         assertThat(queue(both, agent)).containsExactlyInAnyOrder(unassigned, assigned, resolved);

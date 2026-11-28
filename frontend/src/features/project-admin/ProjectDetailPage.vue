@@ -15,6 +15,7 @@ import BusinessCalendarEditor from './BusinessCalendarEditor.vue'
 import EmailChannelEditor from './EmailChannelEditor.vue'
 import RequestTypeEditor from './RequestTypeEditor.vue'
 import SlaGoalsEditor from './SlaGoalsEditor.vue'
+import WorkflowEditor from './WorkflowEditor.vue'
 
 const props = defineProps<{ projectKey: string }>()
 
@@ -25,7 +26,7 @@ const project = useProject(() => props.projectKey)
 const requestTypes = useRequestTypes(() => props.projectKey)
 const updateProject = useUpdateProject(() => props.projectKey)
 
-const sections = ['requestTypes', 'calendar', 'sla', 'email'] as const
+const sections = ['requestTypes', 'workflow', 'calendar', 'sla', 'email'] as const
 type Section = (typeof sections)[number]
 const section = computed<Section>(
   () => sections.find((candidate) => candidate === route.query.section) ?? 'requestTypes',
@@ -144,7 +145,11 @@ function saveSettings() {
           </RouterLink>
         </nav>
 
-        <div v-if="section === 'calendar'" class="mt-6">
+        <div v-if="section === 'workflow'" class="mt-6">
+          <WorkflowEditor :project-key="project.data.value.key" />
+        </div>
+
+        <div v-else-if="section === 'calendar'" class="mt-6">
           <BusinessCalendarEditor :project-key="project.data.value.key" />
         </div>
 

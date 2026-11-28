@@ -8,14 +8,13 @@ import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
-import com.example.backend.request.domain.RequestContent;
-import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
-import com.example.backend.request.domain.RequestStatus;
 import com.example.backend.request.domain.ServiceRequest;
+import com.example.backend.request.domain.StatusCategory;
+import com.example.backend.request.domain.StatusLabel;
+import com.example.backend.request.domain.TestRequests;
 import java.net.URI;
 import java.time.Instant;
-import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -73,7 +72,7 @@ class RequestNoticesTest {
 
     @Test
     void reporterHearsStatusChangesMadeByOthers() {
-        assertThat(notices.forActivity(request(AGENT), statusChange(AGENT, RequestStatus.RESOLVED)))
+        assertThat(notices.forActivity(request(AGENT), statusChange(AGENT, "解決済み")))
                 .singleElement()
                 .satisfies(notice -> {
                     assertThat(notice.recipient()).isEqualTo(ALICE.id());
@@ -83,22 +82,8 @@ class RequestNoticesTest {
                             .contains("依頼「PC が動かない」のステータスが「解決済み」になりました。")
                             .endsWith("https://desk.example.com/requests/IT-7\n");
                 });
-        assertThat(notices.forActivity(request(AGENT), statusChange(ALICE, RequestStatus.RESOLVED)))
+        assertThat(notices.forActivity(request(AGENT), statusChange(ALICE, "解決済み")))
                 .isEmpty();
-    }
-
-    @Test
-    void everyStatusHasAJapaneseLabel() {
-        assertThat(List.of(RequestStatus.values()).stream()
-                        .map(status -> notices.forActivity(request(AGENT), statusChange(AGENT, status))
-                                .getFirst()
-                                .subject()))
-                .containsExactly(
-                        "[IT-7] ステータスが「サポート待ち」になりました",
-                        "[IT-7] ステータスが「対応中」になりました",
-                        "[IT-7] ステータスが「お客様の返信待ち」になりました",
-                        "[IT-7] ステータスが「解決済み」になりました",
-                        "[IT-7] ステータスが「完了」になりました");
     }
 
     @Test
@@ -126,17 +111,12 @@ class RequestNoticesTest {
     }
 
     private static ServiceRequest request(@Nullable Participant assignee) {
-        return new ServiceRequest(
-                new RequestId(UUID.randomUUID()),
+        return TestRequests.request(
                 new RequestKey(new ProjectKey("IT"), 7),
-                "相談",
-                new RequestContent("PC が動かない", "", List.of()),
-                RequestStatus.IN_PROGRESS,
+                TestRequests.status(StatusCategory.IN_PROGRESS),
                 Priority.MEDIUM,
                 ALICE,
                 assignee,
-                null,
-                Instant.EPOCH,
                 Instant.EPOCH);
     }
 
@@ -144,8 +124,12 @@ class RequestNoticesTest {
         return new Activity(actor, new ActivityChange.Commented("本文", internal), Instant.EPOCH);
     }
 
-    private static Activity statusChange(Participant actor, RequestStatus to) {
-        return new Activity(actor, new ActivityChange.StatusChanged(RequestStatus.IN_PROGRESS, to), Instant.EPOCH);
+    private static Activity statusChange(Participant actor, String to) {
+        return new Activity(
+                actor,
+                new ActivityChange.StatusChanged(
+                        TestRequests.label(StatusCategory.IN_PROGRESS), new StatusLabel(to, StatusCategory.RESOLVED)),
+                Instant.EPOCH);
     }
 
     private static Activity assign(Participant actor, @Nullable Participant to) {

@@ -1,0 +1,229 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { StatusBadge, statusCategories } from '@/features/request'
+import { HttpError } from '@/shared/api/http'
+import {
+  cardClass,
+  inputClass,
+  primaryButtonClass,
+  quietButtonClass,
+  secondaryButtonClass,
+} from '@/shared/ui/classes'
+import QueryState from '@/shared/ui/QueryState.vue'
+import { useSaveWorkflow, useWorkflow } from './workflow-api'
+import {
+  addStatus,
+  canMove,
+  draftFrom,
+  MAX_NAME_LENGTH,
+  MAX_STATUSES,
+  problemsOf,
+  removeStatus,
+  toggleTransition,
+  toInput,
+  type WorkflowDraft,
+} from './workflow-draft'
+
+const props = defineProps<{ projectKey: string }>()
+
+const { t } = useI18n()
+const workflow = useWorkflow(() => props.projectKey)
+const save = useSaveWorkflow(() => props.projectKey)
+
+const draft = ref<WorkflowDraft | null>(null)
+const baseline = ref('')
+
+watch(
+  () => workflow.data.value,
+  (current) => {
+    if (current === undefined) return
+    draft.value = draftFrom(current)
+    baseline.value = JSON.stringify(toInput(draft.value))
+  },
+  { immediate: true },
+)
+
+const dirty = computed(
+  () => draft.value !== null && JSON.stringify(toInput(draft.value)) !== baseline.value,
+)
+const problems = computed(() => (draft.value === null ? [] : problemsOf(draft.value)))
+const canSave = computed(() => dirty.value && problems.value.length === 0 && !save.isPending.value)
+const saveError = computed(() => {
+  const error = save.error.value
+  if (error === null) return null
+  if (error instanceof HttpError && error.status === 409) return t('projectAdmin.workflow.inUse')
+  return error instanceof HttpError && error.detail !== undefined
+    ? error.detail
+    : t('common.saveFailed')
+})
+
+function move(index: number, offset: number) {
+  const statuses = draft.value?.statuses
+  const target = index + offset
+  if (statuses === undefined || target < 0 || target >= statuses.length) return
+  const [status] = statuses.splice(index, 1)
+  if (status !== undefined) statuses.splice(target, 0, status)
+}
+
+function add() {
+  if (draft.value === null) return
+  addStatus(draft.value, t('projectAdmin.workflow.newStatusName'))
+}
+
+function submit() {
+  if (draft.value === null) return
+  save.mutate(toInput(draft.value))
+}
+</script>
+
+<template>
+  <QueryState :queries="[workflow]">
+    <form v-if="draft" class="max-w-4xl space-y-6" @submit.prevent="submit">
+      <p class="text-sm text-slate-500 dark:text-slate-400">
+        {{ t('projectAdmin.workflow.lead') }}
+      </p>
+
+      <ol class="space-y-3">
+        <li
+          v-for="(status, index) in draft.statuses"
+          :key="status.key"
+          data-test="workflow-status"
+          :class="[cardClass, 'p-4']"
+        >
+          <div class="flex flex-wrap items-center gap-3">
+            <div class="min-w-48 flex-1">
+              <input
+                v-model="status.name"
+                :maxlength="MAX_NAME_LENGTH"
+                :aria-label="t('projectAdmin.workflow.statusName', { position: index + 1 })"
+                :class="inputClass"
+              />
+            </div>
+            <div class="w-44">
+              <select
+                v-model="status.category"
+                :aria-label="t('projectAdmin.workflow.category', { position: index + 1 })"
+                :class="inputClass"
+              >
+                <option v-for="category in statusCategories" :key="category" :value="category">
+                  {{ t(`projectAdmin.workflow.categories.${category}`) }}
+                </option>
+              </select>
+            </div>
+            <label
+              class="flex items-center gap-1.5 text-sm"
+              :class="status.category === 'WAITING_FOR_SUPPORT' ? '' : 'opacity-40'"
+            >
+              <input
+                v-model="draft.initial"
+                type="radio"
+                name="initial-status"
+                :value="status.key"
+                :disabled="status.category !== 'WAITING_FOR_SUPPORT'"
+              />
+              {{ t('projectAdmin.workflow.initial') }}
+            </label>
+            <div class="ml-auto flex items-center gap-1">
+              <button
+                type="button"
+                :class="quietButtonClass"
+                :disabled="index === 0"
+                :aria-label="t('projectAdmin.moveUp')"
+                @click="move(index, -1)"
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                :class="quietButtonClass"
+                :disabled="index === draft.statuses.length - 1"
+                :aria-label="t('projectAdmin.moveDown')"
+                @click="move(index, 1)"
+              >
+                ↓
+              </button>
+              <button
+                type="button"
+                :class="quietButtonClass"
+                :disabled="draft.statuses.length === 1"
+                @click="removeStatus(draft, status.key)"
+              >
+                {{ t('projectAdmin.workflow.remove') }}
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-3 border-t border-slate-100 pt-3 dark:border-slate-800">
+            <p v-if="!canMove(status)" class="text-xs text-slate-500 dark:text-slate-400">
+              {{ t('projectAdmin.workflow.final') }}
+            </p>
+            <div v-else class="flex flex-wrap items-center gap-2">
+              <span class="text-xs text-slate-500 dark:text-slate-400">
+                {{ t('projectAdmin.workflow.movesTo') }}
+              </span>
+              <template v-for="target in draft.statuses" :key="target.key">
+                <button
+                  v-if="target.key !== status.key"
+                  type="button"
+                  :aria-pressed="status.next.includes(target.key)"
+                  :aria-label="
+                    t('projectAdmin.workflow.transition', {
+                      from: status.name,
+                      to: target.name,
+                    })
+                  "
+                  class="rounded-full transition"
+                  :class="
+                    status.next.includes(target.key)
+                      ? 'ring-2 ring-brand-500 ring-offset-1 dark:ring-offset-slate-900'
+                      : 'opacity-40 grayscale hover:opacity-80'
+                  "
+                  @click="toggleTransition(status, target.key)"
+                >
+                  <StatusBadge :status="target" />
+                </button>
+              </template>
+            </div>
+          </div>
+        </li>
+      </ol>
+
+      <button
+        type="button"
+        :class="secondaryButtonClass"
+        :disabled="draft.statuses.length >= MAX_STATUSES"
+        @click="add"
+      >
+        + {{ t('projectAdmin.workflow.add') }}
+      </button>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <button type="submit" :class="primaryButtonClass" :disabled="!canSave">
+          {{ save.isPending.value ? t('common.saving') : t('common.save') }}
+        </button>
+        <span v-if="dirty" class="text-sm text-amber-700 dark:text-amber-400">
+          {{ t('common.unsaved') }}
+        </span>
+        <span
+          v-else-if="save.isSuccess.value"
+          role="status"
+          class="text-sm text-emerald-700 dark:text-emerald-400"
+        >
+          {{ t('projectAdmin.workflow.saved') }}
+        </span>
+        <ul
+          v-if="problems.length > 0"
+          class="w-full list-inside list-disc text-sm text-red-600 dark:text-red-400"
+        >
+          <li v-for="problem in problems" :key="problem">
+            {{ t(`projectAdmin.workflow.problems.${problem}`, { max: MAX_STATUSES }) }}
+          </li>
+        </ul>
+        <p v-if="saveError" role="alert" class="w-full text-sm text-red-600 dark:text-red-400">
+          {{ saveError }}
+        </p>
+      </div>
+    </form>
+  </QueryState>
+</template>

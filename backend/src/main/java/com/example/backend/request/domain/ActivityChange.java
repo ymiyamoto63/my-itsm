@@ -7,7 +7,7 @@ public sealed interface ActivityChange {
 
     boolean visibleToCustomer();
 
-    record StatusChanged(RequestStatus from, RequestStatus to) implements ActivityChange {
+    record StatusChanged(StatusLabel from, StatusLabel to) implements ActivityChange {
         @Override
         public boolean visibleToCustomer() {
             return true;

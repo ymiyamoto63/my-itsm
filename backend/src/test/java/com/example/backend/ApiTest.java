@@ -3,9 +3,12 @@ package com.example.backend;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
+import com.example.backend.request.application.ProjectWorkflows;
+import com.example.backend.request.domain.RequestKey;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -37,6 +40,9 @@ public abstract class ApiTest {
 
     @Autowired
     private JsonMapper json;
+
+    @Autowired
+    private ProjectWorkflows workflows;
 
     @Autowired
     private UserDetailsService accounts;
@@ -88,6 +94,17 @@ public abstract class ApiTest {
 
     protected MvcTestResult delete(String uri, RequestPostProcessor as) {
         return mvc.delete().uri(uri).with(as).with(csrf()).exchange();
+    }
+
+    protected MvcTestResult transition(String key, String category, RequestPostProcessor as) {
+        RequestKey parsed = RequestKey.parse(key);
+        UUID statusId = workflows.find(parsed.project()).statuses().stream()
+                .filter(status -> status.category().name().equals(category))
+                .findFirst()
+                .orElseThrow()
+                .id()
+                .value();
+        return post("/api/requests/" + key + "/transitions", Map.of("statusId", statusId), as);
     }
 
     protected static String read(MvcTestResult result, String path) {

@@ -26,6 +26,39 @@ CROSS JOIN (VALUES
 WHERE p.key IN ('IT', 'GA')
   AND NOT EXISTS (SELECT 1 FROM project_sla_goals existing WHERE existing.project_id = p.id);
 
+INSERT INTO workflow_statuses (project_id, name, category, position, initial)
+SELECT p.id, s.name, s.category, s.position, s.category = 'WAITING_FOR_SUPPORT'
+FROM service_projects p
+CROSS JOIN (VALUES
+    ('サポート待ち', 'WAITING_FOR_SUPPORT', 0),
+    ('対応中', 'IN_PROGRESS', 1),
+    ('お客様の返信待ち', 'WAITING_FOR_CUSTOMER', 2),
+    ('解決済み', 'RESOLVED', 3),
+    ('完了', 'CLOSED', 4)
+) AS s (name, category, position)
+WHERE p.key IN ('IT', 'GA')
+  AND NOT EXISTS (SELECT 1 FROM workflow_statuses existing WHERE existing.project_id = p.id);
+
+INSERT INTO workflow_transitions (project_id, from_status_id, to_status_id)
+SELECT f.project_id, f.id, t.id
+FROM workflow_statuses f
+JOIN service_projects p ON p.id = f.project_id AND p.key IN ('IT', 'GA')
+JOIN workflow_statuses t ON t.project_id = f.project_id
+JOIN (VALUES
+    ('WAITING_FOR_SUPPORT', 'IN_PROGRESS'),
+    ('WAITING_FOR_SUPPORT', 'WAITING_FOR_CUSTOMER'),
+    ('WAITING_FOR_SUPPORT', 'RESOLVED'),
+    ('IN_PROGRESS', 'WAITING_FOR_SUPPORT'),
+    ('IN_PROGRESS', 'WAITING_FOR_CUSTOMER'),
+    ('IN_PROGRESS', 'RESOLVED'),
+    ('WAITING_FOR_CUSTOMER', 'IN_PROGRESS'),
+    ('WAITING_FOR_CUSTOMER', 'RESOLVED'),
+    ('RESOLVED', 'CLOSED'),
+    ('RESOLVED', 'WAITING_FOR_SUPPORT')
+) AS edge (from_category, to_category)
+    ON edge.from_category = f.category AND edge.to_category = t.category
+WHERE NOT EXISTS (SELECT 1 FROM workflow_transitions existing WHERE existing.project_id = f.project_id);
+
 INSERT INTO request_types (project_id, name, description, position)
 SELECT p.id, t.name, t.description, t.position
 FROM (VALUES

@@ -68,7 +68,7 @@ class RequestApiTest extends ApiTest {
         MvcTestResult first = submit(alice, Map.of(appFieldId, " Outlook ", impactFieldId, "全社"));
 
         assertThat(first).hasStatus(HttpStatus.CREATED).hasHeader("Location", "/api/requests/" + projectKey + "-1");
-        assertThat(first).bodyJson().extractingPath("$.status").isEqualTo("WAITING_FOR_SUPPORT");
+        assertThat(first).bodyJson().extractingPath("$.status.category").isEqualTo("WAITING_FOR_SUPPORT");
         assertThat(first).bodyJson().extractingPath("$.requestTypeName").isEqualTo("PC のトラブル");
         assertThat(first)
                 .bodyJson()

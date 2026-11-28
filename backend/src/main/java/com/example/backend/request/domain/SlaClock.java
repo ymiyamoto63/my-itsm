@@ -26,7 +26,7 @@ public record SlaClock(SlaMetric metric, Phase phase, Duration goal, Duration el
         return elapsed.compareTo(goal) > 0;
     }
 
-    private record Period(RequestStatus status, Instant from, Instant to) {}
+    private record Period(StatusCategory status, Instant from, Instant to) {}
 
     public static List<SlaClock> measure(
             ServiceRequest request, List<Activity> history, SlaGoals goals, BusinessCalendar calendar, Instant now) {
@@ -76,24 +76,23 @@ public record SlaClock(SlaMetric metric, Phase phase, Duration goal, Duration el
                 .filter(period -> countsTowardResolution(period.status()))
                 .map(period -> calendar.workingTimeBetween(period.from(), period.to()))
                 .reduce(Duration.ZERO, Duration::plus);
-        Phase phase = countsTowardResolution(request.status())
-                ? Phase.RUNNING
-                : request.status().isOpen() ? Phase.PAUSED : Phase.STOPPED;
+        StatusCategory current = request.status().category();
+        Phase phase = countsTowardResolution(current) ? Phase.RUNNING : current.isOpen() ? Phase.PAUSED : Phase.STOPPED;
         return new SlaClock(SlaMetric.RESOLUTION, phase, goal, elapsed);
     }
 
-    private static boolean countsTowardResolution(RequestStatus status) {
-        return status.isOpen() && status != RequestStatus.WAITING_FOR_CUSTOMER;
+    private static boolean countsTowardResolution(StatusCategory status) {
+        return status.isOpen() && status != StatusCategory.WAITING_FOR_CUSTOMER;
     }
 
     private static List<Period> periods(ServiceRequest request, List<Activity> history, Instant now) {
         List<Period> periods = new ArrayList<>();
-        RequestStatus status = RequestStatus.WAITING_FOR_SUPPORT;
+        StatusCategory status = StatusCategory.WAITING_FOR_SUPPORT;
         Instant since = request.createdAt();
         for (Activity activity : history) {
             if (activity.change() instanceof ActivityChange.StatusChanged change) {
                 periods.add(new Period(status, since, activity.at()));
-                status = change.to();
+                status = change.to().category();
                 since = activity.at();
             }
         }

@@ -9,10 +9,11 @@ import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.QueueFilter;
 import com.example.backend.request.domain.RequestKey;
-import com.example.backend.request.domain.RequestStatus;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.request.domain.SlaClock;
 import com.example.backend.request.domain.SlaCondition;
+import com.example.backend.request.domain.StatusId;
+import com.example.backend.request.domain.WorkflowStatus;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
@@ -65,12 +66,14 @@ public class RequestDesk {
     }
 
     @Transactional
-    public ServiceRequest changeStatus(User actor, RequestKey key, RequestStatus to) {
+    public ServiceRequest changeStatus(User actor, RequestKey key, StatusId to) {
         ServiceRequest request = get(key);
-        if (!request.status().next().contains(to)) {
-            throw new InvalidInputException("a request cannot move from " + request.status() + " to " + to);
-        }
-        statusChanges.move(request, Participant.of(actor), to);
+        WorkflowStatus next = request.nextStatuses().stream()
+                .filter(status -> status.id().equals(to))
+                .findFirst()
+                .orElseThrow(() -> new InvalidInputException(
+                        "a request cannot move from " + request.status().name() + " to that status"));
+        statusChanges.move(request, Participant.of(actor), next);
         return get(key);
     }
 

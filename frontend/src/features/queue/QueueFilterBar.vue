@@ -4,10 +4,10 @@ import { useI18n } from 'vue-i18n'
 import { useProjects, useRequestTypesOf } from '@/features/project'
 import {
   priorities,
-  requestStatuses,
+  statusCategories,
   useStaff,
   type Priority,
-  type RequestStatus,
+  type StatusCategory,
 } from '@/features/request'
 import { quietButtonClass } from '@/shared/ui/classes'
 import FilterMenu from './FilterMenu.vue'
@@ -32,9 +32,9 @@ const requestTypeOptions = computed(() =>
     label: filter.value.projects.length > 1 ? `${project}: ${type.name}` : type.name,
   })),
 )
-const statusOptions = requestStatuses.map((status) => ({
+const statusOptions = statusCategories.map((status) => ({
   value: status,
-  label: t(`request.status.${status}`),
+  label: t(`request.category.${status}`),
 }))
 const priorityOptions = priorities.map((priority) => ({
   value: priority,
@@ -73,7 +73,7 @@ const selectedRequestTypes = computed({
 const selectedStatuses = computed({
   get: () => filter.value.statuses,
   set: (statuses: string[]) => {
-    update({ statuses: statuses as RequestStatus[] })
+    update({ statuses: statuses as StatusCategory[] })
   },
 })
 const selectedPriorities = computed({

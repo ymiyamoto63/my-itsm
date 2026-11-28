@@ -6,6 +6,7 @@ import com.example.backend.organization.domain.OrganizationId;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
@@ -14,13 +15,18 @@ public record ServiceRequest(
         RequestKey key,
         String requestTypeName,
         RequestContent content,
-        RequestStatus status,
+        WorkflowStatus status,
+        List<WorkflowStatus> nextStatuses,
         Priority priority,
         Participant reporter,
         @Nullable Participant assignee,
         @Nullable Organization sharedWith,
         Instant createdAt,
         Instant updatedAt) {
+
+    public ServiceRequest {
+        nextStatuses = List.copyOf(nextStatuses);
+    }
 
     public boolean isVisibleTo(User viewer, Collection<OrganizationId> viewerOrganizations) {
         return viewer.role().isStaff()
@@ -34,7 +40,7 @@ public record ServiceRequest(
 
     public Set<ReporterAction> reporterActionsFor(User viewer) {
         Set<ReporterAction> actions = EnumSet.noneOf(ReporterAction.class);
-        status.reporterActions().stream()
+        status.category().reporterActions().stream()
                 .filter(action -> mayTake(viewer, action))
                 .forEach(actions::add);
         return actions;

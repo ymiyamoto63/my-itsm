@@ -16,8 +16,10 @@ import com.example.backend.request.domain.QueueFilter;
 import com.example.backend.request.domain.RequestContent;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
-import com.example.backend.request.domain.RequestStatus;
 import com.example.backend.request.domain.ServiceRequest;
+import com.example.backend.request.domain.StatusCategory;
+import com.example.backend.request.domain.StatusId;
+import com.example.backend.request.domain.WorkflowStatus;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
@@ -36,13 +38,21 @@ class JdbcServiceRequests implements ServiceRequests {
 
     private static final String SELECT = """
             SELECT r.id, p.key AS project_key, r.number, r.request_type_name,
-                   r.summary, r.details, r.answers, r.status, r.priority,
+                   r.summary, r.details, r.answers, r.priority,
+                   r.status_id, status.name AS status_name, status.category AS status_category,
+                   (SELECT COALESCE(json_agg(json_build_object(
+                               'id', next.id, 'name', next.name, 'category', next.category)
+                               ORDER BY next.position), '[]')
+                    FROM workflow_transitions t
+                    JOIN workflow_statuses next ON next.id = t.to_status_id
+                    WHERE t.from_status_id = r.status_id) AS next_statuses,
                    r.reporter_id, reporter.display_name AS reporter_name,
                    r.assignee_id, assignee.display_name AS assignee_name,
                    r.shared_with, shared.name AS shared_with_name,
                    r.created_at, r.updated_at
             FROM service_requests r
             JOIN service_projects p ON p.id = r.project_id
+            JOIN workflow_statuses status ON status.id = r.status_id
             JOIN users reporter ON reporter.id = r.reporter_id
             LEFT JOIN users assignee ON assignee.id = r.assignee_id
             LEFT JOIN organizations shared ON shared.id = r.shared_with
@@ -51,6 +61,8 @@ class JdbcServiceRequests implements ServiceRequests {
     private static final String NEWEST_FIRST = " ORDER BY r.updated_at DESC, r.id DESC";
 
     private static final TypeReference<List<AnswerRow>> ANSWER_ROWS = new TypeReference<>() {};
+
+    private static final TypeReference<List<StatusRow>> STATUS_ROWS = new TypeReference<>() {};
 
     private final JdbcClient jdbc;
     private final JsonMapper json;
@@ -61,6 +73,8 @@ class JdbcServiceRequests implements ServiceRequests {
     }
 
     private record AnswerRow(UUID fieldId, String label, String value) {}
+
+    private record StatusRow(UUID id, String name, StatusCategory category) {}
 
     @Override
     public ServiceRequest open(
@@ -77,10 +91,11 @@ class JdbcServiceRequests implements ServiceRequests {
                         )
                         INSERT INTO service_requests
                             (project_id, number, request_type_id, request_type_name,
-                             summary, details, answers, status, reporter_id, shared_with)
+                             summary, details, answers, status_id, reporter_id, shared_with)
                         SELECT :project, request_counter, :type, :typeName,
-                               :summary, :details, CAST(:answers AS jsonb), :status, :reporter, :sharedWith
+                               :summary, :details, CAST(:answers AS jsonb), initial.id, :reporter, :sharedWith
                         FROM allocated
+                        JOIN workflow_statuses initial ON initial.project_id = :project AND initial.initial
                         RETURNING id
                         """)
                 .param("project", project.id().value())
@@ -93,7 +108,6 @@ class JdbcServiceRequests implements ServiceRequests {
                         json.writeValueAsString(content.answers().stream()
                                 .map(answer -> new AnswerRow(answer.fieldId().value(), answer.label(), answer.value()))
                                 .toList()))
-                .param("status", RequestStatus.WAITING_FOR_SUPPORT.name())
                 .param("reporter", reporter.value())
                 .param("sharedWith", sharedWith == null ? null : sharedWith.value(), Types.OTHER)
                 .query(UUID.class)
@@ -137,7 +151,7 @@ class JdbcServiceRequests implements ServiceRequests {
         return jdbc.sql(SELECT + """
                         WHERE (cardinality(:projects) = 0 OR p.key = ANY(:projects))
                           AND (cardinality(:types) = 0 OR r.request_type_id = ANY(:types))
-                          AND (cardinality(:statuses) = 0 OR r.status = ANY(:statuses))
+                          AND (cardinality(:statuses) = 0 OR status.category = ANY(:statuses))
                           AND (cardinality(:priorities) = 0 OR r.priority = ANY(:priorities))
                           AND (:anyone
                                OR (:me AND r.assignee_id = :viewer)
@@ -152,7 +166,7 @@ class JdbcServiceRequests implements ServiceRequests {
                         filter.requestTypes().stream().map(RequestTypeId::value).toArray(UUID[]::new))
                 .param(
                         "statuses",
-                        filter.statuses().stream().map(RequestStatus::name).toArray(String[]::new))
+                        filter.statuses().stream().map(StatusCategory::name).toArray(String[]::new))
                 .param(
                         "priorities",
                         filter.priorities().stream().map(Priority::name).toArray(String[]::new))
@@ -168,12 +182,12 @@ class JdbcServiceRequests implements ServiceRequests {
     }
 
     @Override
-    public boolean changeStatus(RequestId id, RequestStatus from, RequestStatus to) {
+    public boolean changeStatus(RequestId id, StatusId from, StatusId to) {
         return jdbc.sql(
-                                "UPDATE service_requests SET status = :to, updated_at = now() WHERE id = :id AND status = :from")
+                                "UPDATE service_requests SET status_id = :to, updated_at = now() WHERE id = :id AND status_id = :from")
                         .param("id", id.value())
-                        .param("from", from.name())
-                        .param("to", to.name())
+                        .param("from", from.value())
+                        .param("to", to.value())
                         .update()
                 == 1;
     }
@@ -212,7 +226,13 @@ class JdbcServiceRequests implements ServiceRequests {
                 new RequestKey(new ProjectKey(rs.getString("project_key")), rs.getInt("number")),
                 rs.getString("request_type_name"),
                 new RequestContent(rs.getString("summary"), rs.getString("details"), answers),
-                RequestStatus.valueOf(rs.getString("status")),
+                new WorkflowStatus(
+                        new StatusId(rs.getObject("status_id", UUID.class)),
+                        rs.getString("status_name"),
+                        StatusCategory.valueOf(rs.getString("status_category"))),
+                json.readValue(rs.getString("next_statuses"), STATUS_ROWS).stream()
+                        .map(row -> new WorkflowStatus(new StatusId(row.id()), row.name(), row.category()))
+                        .toList(),
                 Priority.valueOf(rs.getString("priority")),
                 new Participant(new UserId(rs.getObject("reporter_id", UUID.class)), rs.getString("reporter_name")),
                 assigneeId == null ? null : new Participant(new UserId(assigneeId), rs.getString("assignee_name")),

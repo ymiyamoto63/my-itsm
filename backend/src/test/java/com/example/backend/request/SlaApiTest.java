@@ -111,8 +111,7 @@ class SlaApiTest extends ApiTest {
 
         assertThat(post("/api/requests/" + first + "/comments", Map.of("body", "確認します", "internal", false), agent))
                 .hasStatus(HttpStatus.CREATED);
-        assertThat(post("/api/requests/" + first + "/transitions", Map.of("status", "WAITING_FOR_CUSTOMER"), agent))
-                .hasStatusOk();
+        assertThat(transition(first, "WAITING_FOR_CUSTOMER", agent)).hasStatusOk();
 
         assertThat(sla(agent, first)).bodyJson().isLenientlyEqualTo("""
                         [{"clocks": [

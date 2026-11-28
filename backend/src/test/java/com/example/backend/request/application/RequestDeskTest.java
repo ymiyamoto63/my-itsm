@@ -18,8 +18,10 @@ import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestContent;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
-import com.example.backend.request.domain.RequestStatus;
 import com.example.backend.request.domain.ServiceRequest;
+import com.example.backend.request.domain.StatusCategory;
+import com.example.backend.request.domain.TestRequests;
+import com.example.backend.request.domain.WorkflowStatus;
 import com.example.backend.shared.domain.ConflictException;
 import java.time.Instant;
 import java.util.List;
@@ -39,12 +41,15 @@ class RequestDeskTest {
     void statusChangedBySomeoneElseInTheMeantimeIsAConflict() {
         User agent = new User(new UserId(UUID.randomUUID()), new EmailAddress("agent@example.com"), "担当者", Role.AGENT);
         RequestKey key = new RequestKey(new ProjectKey("IT"), 1);
+        WorkflowStatus waiting = TestRequests.status(StatusCategory.WAITING_FOR_SUPPORT);
+        WorkflowStatus inProgress = TestRequests.status(StatusCategory.IN_PROGRESS);
         ServiceRequest request = new ServiceRequest(
                 new RequestId(UUID.randomUUID()),
                 key,
                 "相談",
                 new RequestContent("PC が動かない", "", List.of()),
-                RequestStatus.WAITING_FOR_SUPPORT,
+                waiting,
+                List.of(inProgress),
                 Priority.MEDIUM,
                 new Participant(new UserId(UUID.randomUUID()), "アリス"),
                 null,
@@ -52,11 +57,9 @@ class RequestDeskTest {
                 Instant.EPOCH,
                 Instant.EPOCH);
         when(requests.findByKey(key)).thenReturn(Optional.of(request));
-        when(requests.changeStatus(request.id(), RequestStatus.WAITING_FOR_SUPPORT, RequestStatus.IN_PROGRESS))
-                .thenReturn(false);
+        when(requests.changeStatus(request.id(), waiting.id(), inProgress.id())).thenReturn(false);
 
-        assertThatThrownBy(() -> desk.changeStatus(agent, key, RequestStatus.IN_PROGRESS))
-                .isInstanceOf(ConflictException.class);
+        assertThatThrownBy(() -> desk.changeStatus(agent, key, inProgress.id())).isInstanceOf(ConflictException.class);
         verify(activities, never()).record(any(), any(), any());
     }
 }

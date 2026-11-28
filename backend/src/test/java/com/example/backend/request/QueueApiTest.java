@@ -3,10 +3,13 @@ package com.example.backend.request;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.request.application.ProjectWorkflows;
 import com.example.backend.request.application.ServiceRequests;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
-import com.example.backend.request.domain.RequestStatus;
+import com.example.backend.request.domain.StatusCategory;
+import com.example.backend.request.domain.StatusId;
+import com.example.backend.request.domain.Workflow;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +34,9 @@ class QueueApiTest extends ApiTest {
 
     @Autowired
     ServiceRequests requests;
+
+    @Autowired
+    ProjectWorkflows workflows;
 
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
@@ -73,7 +79,7 @@ class QueueApiTest extends ApiTest {
         assertThat(created).bodyJson().extractingPath("$.reporter.id").isEqualTo(aliceId);
         assertThat(created)
                 .bodyJson()
-                .extractingPath("$.nextStatuses")
+                .extractingPath("$.nextStatuses[*].category")
                 .asArray()
                 .containsExactly("IN_PROGRESS", "WAITING_FOR_CUSTOMER", "RESOLVED");
         assertThat(created).bodyJson().extractingPath("$.updatedAt").isEqualTo(read(created, "$.createdAt"));
@@ -87,7 +93,7 @@ class QueueApiTest extends ApiTest {
         assertThat(transition(key, "IN_PROGRESS", agent))
                 .hasStatusOk()
                 .bodyJson()
-                .extractingPath("$.status")
+                .extractingPath("$.status.category")
                 .isEqualTo("IN_PROGRESS");
         assertThat(transition(key, "RESOLVED", agent)).hasStatusOk();
         assertThat(queue(DONE, agent)).contains(key);
@@ -95,7 +101,7 @@ class QueueApiTest extends ApiTest {
         assertThat(transition(key, "CLOSED", admin))
                 .hasStatusOk()
                 .bodyJson()
-                .extractingPath("$.nextStatuses")
+                .extractingPath("$.nextStatuses[*].category")
                 .asArray()
                 .isEmpty();
 
@@ -103,7 +109,13 @@ class QueueApiTest extends ApiTest {
         assertThat(activity(key, agent))
                 .bodyJson()
                 .extractingPath("$[0].change")
-                .isEqualTo(Map.of("type", "STATUS_CHANGED", "from", "WAITING_FOR_SUPPORT", "to", "IN_PROGRESS"));
+                .isEqualTo(Map.of(
+                        "type",
+                        "STATUS_CHANGED",
+                        "from",
+                        Map.of("name", "サポート待ち", "category", "WAITING_FOR_SUPPORT"),
+                        "to",
+                        Map.of("name", "対応中", "category", "IN_PROGRESS")));
         assertThat(activity(key, agent))
                 .bodyJson()
                 .extractingPath("$[2].actor.id")
@@ -261,11 +273,14 @@ class QueueApiTest extends ApiTest {
         RequestKey key = RequestKey.parse(read(submit("PC が動かない"), "$.key"));
         RequestId id = requests.findByKey(key).orElseThrow().id();
 
-        assertThat(requests.changeStatus(id, RequestStatus.IN_PROGRESS, RequestStatus.RESOLVED))
-                .isFalse();
-        assertThat(requests.changeStatus(id, RequestStatus.WAITING_FOR_SUPPORT, RequestStatus.RESOLVED))
-                .isTrue();
-        assertThat(requests.findByKey(key).orElseThrow().status()).isEqualTo(RequestStatus.RESOLVED);
+        Workflow workflow = workflows.find(key.project());
+        StatusId waiting = workflow.initial();
+        StatusId inProgress = statusIn(workflow, StatusCategory.IN_PROGRESS);
+        StatusId resolved = statusIn(workflow, StatusCategory.RESOLVED);
+
+        assertThat(requests.changeStatus(id, inProgress, resolved)).isFalse();
+        assertThat(requests.changeStatus(id, waiting, resolved)).isTrue();
+        assertThat(requests.findByKey(key).orElseThrow().status().id()).isEqualTo(resolved);
     }
 
     @Test
@@ -296,7 +311,7 @@ class QueueApiTest extends ApiTest {
 
         assertThat(mvc.get().uri("/api/requests/" + key).with(agent))
                 .bodyJson()
-                .extractingPath("$.status")
+                .extractingPath("$.status.category")
                 .isEqualTo("WAITING_FOR_SUPPORT");
         assertThat(activityTypes(key, agent)).containsExactly("STATUS_CHANGED", "COMMENTED", "STATUS_CHANGED");
         assertThat(activity(key, agent))
@@ -308,7 +323,13 @@ class QueueApiTest extends ApiTest {
                         "at",
                         read(activity(key, agent), "$[2].at"),
                         "change",
-                        Map.of("type", "STATUS_CHANGED", "from", "WAITING_FOR_CUSTOMER", "to", "WAITING_FOR_SUPPORT")));
+                        Map.of(
+                                "type",
+                                "STATUS_CHANGED",
+                                "from",
+                                Map.of("name", "お客様の返信待ち", "category", "WAITING_FOR_CUSTOMER"),
+                                "to",
+                                Map.of("name", "サポート待ち", "category", "WAITING_FOR_SUPPORT"))));
     }
 
     @Test
@@ -322,7 +343,7 @@ class QueueApiTest extends ApiTest {
 
         assertThat(mvc.get().uri("/api/requests/" + key).with(alice))
                 .bodyJson()
-                .extractingPath("$.status")
+                .extractingPath("$.status.category")
                 .isEqualTo("IN_PROGRESS");
         assertThat(activityTypes(key, alice)).containsExactly("STATUS_CHANGED", "COMMENTED");
         assertThat(queue(OPEN, agent).indexOf(key))
@@ -350,7 +371,7 @@ class QueueApiTest extends ApiTest {
         assertThat(post("/api/requests/" + key + "/reopen", Map.of(), alice))
                 .hasStatusOk()
                 .bodyJson()
-                .extractingPath("$.status")
+                .extractingPath("$.status.category")
                 .isEqualTo("WAITING_FOR_SUPPORT");
         assertThat(post("/api/requests/" + key + "/reopen", Map.of(), alice)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(activityTypes(key, alice)).containsExactly("STATUS_CHANGED", "STATUS_CHANGED");
@@ -389,15 +410,19 @@ class QueueApiTest extends ApiTest {
         assertThat(activityTypes(key, agent)).isEmpty();
     }
 
+    private static StatusId statusIn(Workflow workflow, StatusCategory category) {
+        return workflow.statuses().stream()
+                .filter(status -> status.category() == category)
+                .findFirst()
+                .orElseThrow()
+                .id();
+    }
+
     private MvcTestResult submit(String summary) {
         return post(
                 "/api/projects/" + projectKey + "/requests",
                 Map.of("requestTypeId", typeId, "summary", summary, "details", "", "answers", Map.of()),
                 alice);
-    }
-
-    private MvcTestResult transition(String key, String status, RequestPostProcessor as) {
-        return post("/api/requests/" + key + "/transitions", Map.of("status", status), as);
     }
 
     private MvcTestResult comment(String key, String body, boolean internal, RequestPostProcessor as) {

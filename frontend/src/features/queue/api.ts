@@ -1,7 +1,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
-import { priorities, requestSchema, requestStatuses } from '@/features/request'
+import { priorities, requestSchema, statusCategories } from '@/features/request'
 import { getJson, remove, sendJson } from '@/shared/api/http'
 import { slaConditions, toSearchParams, type QueueFilter } from './queue-filter'
 
@@ -33,7 +33,7 @@ const savedFilterSchema = z.object({
   filter: z.object({
     projects: z.array(z.string()),
     requestTypes: z.array(z.string()),
-    statuses: z.array(z.enum(requestStatuses)),
+    statuses: z.array(z.enum(statusCategories)),
     priorities: z.array(z.enum(priorities)),
     assignees: z.object({ me: z.boolean(), unassigned: z.boolean(), users: z.array(z.string()) }),
     sla: z.enum(slaConditions),
