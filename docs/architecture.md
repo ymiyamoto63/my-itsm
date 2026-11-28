@@ -8,7 +8,7 @@
 com.example.backend
 ├── BackendApplication.java        起動クラスと全体設定
 ├── shared/                        全機能で共有する部品 (どの機能にも依存しない)
-└── <feature>/                     機能ごとのパッケージ (例: identity, project)
+└── <feature>/                     機能ごとのパッケージ (例: identity, project, request)
     ├── web/                       HTTP: Controller、リクエスト / レスポンスの型
     ├── application/               ユースケース、トランザクション境界
     ├── domain/                    業務モデル (Spring・DB・HTTP に依存しない Java)

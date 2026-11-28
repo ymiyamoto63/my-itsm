@@ -8,7 +8,7 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from '@/shared/ui/classes'
-import { useProject, useRequestTypes, useUpdateProject, type RequestType } from './api'
+import { useProject, useRequestTypes, useUpdateProject, type RequestType } from '@/features/project'
 import RequestTypeEditor from './RequestTypeEditor.vue'
 
 const props = defineProps<{ projectKey: string }>()

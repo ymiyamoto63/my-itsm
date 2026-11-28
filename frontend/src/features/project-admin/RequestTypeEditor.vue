@@ -9,7 +9,12 @@ import {
   quietButtonClass,
   secondaryButtonClass,
 } from '@/shared/ui/classes'
-import { fieldKinds, useDeleteRequestType, useSaveRequestType, type RequestType } from './api'
+import {
+  fieldKinds,
+  useDeleteRequestType,
+  useSaveRequestType,
+  type RequestType,
+} from '@/features/project'
 import RequestFormPreview from './RequestFormPreview.vue'
 import {
   draftFrom,
