@@ -1,10 +1,3 @@
-// Import rules for src/. docs/architecture.md explains the layout.
-//
-//   app/       bootstrap, router, global providers   -> may import anything below
-//   pages/     one folder per route                  -> features, shared
-//   features/  one folder per feature                -> shared (never another feature)
-//   shared/    ui parts, api client, utilities       -> shared only
-/** @type {import('dependency-cruiser').IConfiguration} */
 export default {
   forbidden: [
     {

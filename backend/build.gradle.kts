@@ -45,15 +45,12 @@ dependencies {
 	errorprone("com.uber.nullaway:nullaway:0.14.4")
 }
 
-// Compiler warnings are errors. Error Prone and NullAway run on main and test code.
 tasks.withType<JavaCompile>().configureEach {
 	options.encoding = "UTF-8"
 	options.compilerArgs.addAll(listOf("-Xlint:all", "-Xlint:-processing", "-Xlint:-serial", "-Werror", "-parameters"))
 	options.errorprone {
 		disableWarningsInGeneratedCode = true
 		allErrorsAsWarnings = false
-		// All code under com.example.backend is treated as non-null by default; mark nullable values with
-		// JSpecify's @Nullable.
 		check("NullAway", CheckSeverity.ERROR)
 		option("NullAway:AnnotatedPackages", "com.example.backend")
 		option("NullAway:JSpecifyMode", "true")

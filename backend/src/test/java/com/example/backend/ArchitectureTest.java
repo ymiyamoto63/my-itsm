@@ -20,14 +20,6 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import java.util.Optional;
 
-/**
- * Structural rules for the backend. docs/architecture.md describes the package layout they enforce.
- *
- * <p>Each feature lives in {@code com.example.backend.<feature>} and splits into four layers: {@code web}
- * (HTTP), {@code application} (use cases, transactions), {@code domain} (plain Java model) and
- * {@code infrastructure} (JDBC and other adapters). Shared building blocks live in {@code
- * com.example.backend.shared}, which follows the same layers.
- */
 @AnalyzeClasses(packages = ArchitectureTest.ROOT, importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
 
@@ -37,8 +29,6 @@ class ArchitectureTest {
     private static final String APPLICATION = "..application..";
     private static final String DOMAIN = "..domain..";
     private static final String INFRASTRUCTURE = "..infrastructure..";
-
-    // ---- Layers -------------------------------------------------------------------------------
 
     @ArchTest
     static final ArchRule layersDependInward = layeredArchitecture()
@@ -120,8 +110,6 @@ class ArchitectureTest {
             .resideInAPackage(INFRASTRUCTURE)
             .allowEmptyShould(true);
 
-    // ---- Features -----------------------------------------------------------------------------
-
     @ArchTest
     static final ArchRule featuresAreFreeOfCycles =
             slices().matching(ROOT + ".(*)..").should().beFreeOfCycles().allowEmptyShould(true);
@@ -141,8 +129,6 @@ class ArchitectureTest {
             .should(dependOnAFeatureOtherThanShared())
             .allowEmptyShould(true)
             .because("shared code is reused by every feature, so it cannot know about any of them");
-
-    // ---- Coding rules -------------------------------------------------------------------------
 
     @ArchTest
     static final ArchRule noFieldInjection = NO_CLASSES_SHOULD_USE_FIELD_INJECTION.allowEmptyShould(true);
@@ -172,8 +158,6 @@ class ArchitectureTest {
     @ArchTest
     static final ArchRule noPublicFieldsOutsideConstants =
             noClasses().should(havePublicMutableFields()).because("expose state through methods or records");
-
-    // ---- Custom conditions --------------------------------------------------------------------
 
     private static Optional<String> featureOf(JavaClass javaClass) {
         String pkg = javaClass.getPackageName();
