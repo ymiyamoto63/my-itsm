@@ -1,10 +1,10 @@
 import type { RouteRecordRaw } from 'vue-router'
-import ApprovalsPage from './ApprovalsPage.vue'
-import MyRequestsPage from './MyRequestsPage.vue'
-import NewRequestPage from './NewRequestPage.vue'
-import PortalHomePage from './PortalHomePage.vue'
-import PortalProjectPage from './PortalProjectPage.vue'
-import RequestPage from './RequestPage.vue'
+const ApprovalsPage = () => import('./ApprovalsPage.vue')
+const MyRequestsPage = () => import('./MyRequestsPage.vue')
+const NewRequestPage = () => import('./NewRequestPage.vue')
+const PortalHomePage = () => import('./PortalHomePage.vue')
+const PortalProjectPage = () => import('./PortalProjectPage.vue')
+const RequestPage = () => import('./RequestPage.vue')
 
 export const portalRoutes: RouteRecordRaw[] = [
   { path: '/', name: 'home', component: PortalHomePage },

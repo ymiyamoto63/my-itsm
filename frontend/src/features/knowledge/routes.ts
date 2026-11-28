@@ -1,7 +1,7 @@
 import type { RouteRecordRaw } from 'vue-router'
 import { staffRoles } from '@/features/auth'
-import ArticlePage from './ArticlePage.vue'
-import KnowledgePage from './KnowledgePage.vue'
+const ArticlePage = () => import('./ArticlePage.vue')
+const KnowledgePage = () => import('./KnowledgePage.vue')
 
 export const knowledgeRoutes: RouteRecordRaw[] = [
   {

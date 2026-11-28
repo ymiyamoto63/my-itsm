@@ -96,7 +96,7 @@ src/
 | Repository rules | コメントの禁止と、その検査スクリプトのテスト |
 | Backend | `./mvnw verify` (Spotless、Error Prone、NullAway、ArchUnit、Testcontainers を使うテスト) |
 | Backend mutation testing | `./mvnw test-compile pitest:mutationCoverage`。失敗したときは生き残ったミュータントの場所を注釈で表示 |
-| Frontend | `npm ci`、`npm audit`、`npm run check` (format、lint、型チェック、import ルール、未使用コード、テスト)、ビルド |
+| Frontend | `npm ci`、`npm audit`、`npm run check` (format、lint、型チェック、import ルール、未使用コード、テスト、ビルド) |
 | End-to-end | `docker compose up --build` で全体を起動し、Playwright の E2E を実行。最後にバックエンドと nginx のログに警告やエラーがないことを確認 |
 | CI passed | 上のジョブがすべて成功したときだけ成功。ブランチ保護の必須チェックにはこれを1つ指定する |
 

@@ -1,6 +1,6 @@
 import type { RouteRecordRaw } from 'vue-router'
-import ProjectDetailPage from './ProjectDetailPage.vue'
-import ProjectListPage from './ProjectListPage.vue'
+const ProjectDetailPage = () => import('./ProjectDetailPage.vue')
+const ProjectListPage = () => import('./ProjectListPage.vue')
 
 export const projectAdminRoutes: RouteRecordRaw[] = [
   {
