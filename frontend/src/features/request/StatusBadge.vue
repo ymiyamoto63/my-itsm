@@ -25,6 +25,6 @@ const tone: Record<RequestStatus, string> = {
       'inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset',
     ]"
   >
-    {{ t(`portal.status.${status}`) }}
+    {{ t(`request.status.${status}`) }}
   </span>
 </template>

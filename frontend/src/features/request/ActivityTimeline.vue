@@ -1,0 +1,71 @@
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+import type { Activity } from './api'
+import { formatDateTime } from './format'
+
+defineProps<{ activities: Activity[] }>()
+
+const { t } = useI18n()
+
+function describe(activity: Activity): string {
+  const actor = activity.actor.displayName
+  const change = activity.change
+  switch (change.type) {
+    case 'STATUS_CHANGED':
+      return t('request.activity.statusChanged', {
+        actor,
+        from: t(`request.status.${change.from}`),
+        to: t(`request.status.${change.to}`),
+      })
+    case 'ASSIGNEE_CHANGED':
+      return change.to === null
+        ? t('request.activity.unassigned', { actor })
+        : t('request.activity.assigned', { actor, to: change.to.displayName })
+    case 'PRIORITY_CHANGED':
+      return t('request.activity.priorityChanged', {
+        actor,
+        from: t(`request.priority.${change.from}`),
+        to: t(`request.priority.${change.to}`),
+      })
+    case 'COMMENTED':
+      return ''
+  }
+}
+</script>
+
+<template>
+  <p v-if="activities.length === 0" class="text-sm text-slate-500 dark:text-slate-400">
+    {{ t('request.activity.empty') }}
+  </p>
+  <ol v-else class="space-y-4">
+    <li v-for="(activity, index) in activities" :key="index">
+      <article
+        v-if="activity.change.type === 'COMMENTED'"
+        :class="[
+          'rounded-xl border px-4 py-3',
+          activity.change.internal
+            ? 'border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10'
+            : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900',
+        ]"
+      >
+        <header class="flex flex-wrap items-baseline gap-x-2 text-sm">
+          <span class="font-medium">{{ activity.actor.displayName }}</span>
+          <span
+            v-if="activity.change.internal"
+            class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-500/20 dark:text-amber-200"
+          >
+            {{ t('request.activity.internal') }}
+          </span>
+          <time :datetime="activity.at" class="text-xs text-slate-500">
+            {{ formatDateTime(activity.at) }}
+          </time>
+        </header>
+        <p class="mt-1.5 text-sm whitespace-pre-wrap">{{ activity.change.body }}</p>
+      </article>
+      <p v-else class="flex flex-wrap gap-x-2 px-1 text-xs text-slate-500 dark:text-slate-400">
+        <span>{{ describe(activity) }}</span>
+        <time :datetime="activity.at">{{ formatDateTime(activity.at) }}</time>
+      </p>
+    </li>
+  </ol>
+</template>

@@ -8,6 +8,9 @@ import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.project.domain.ServiceProject;
 import com.example.backend.request.application.ServiceRequests;
 import com.example.backend.request.domain.Answer;
+import com.example.backend.request.domain.Participant;
+import com.example.backend.request.domain.Priority;
+import com.example.backend.request.domain.QueueView;
 import com.example.backend.request.domain.RequestContent;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
@@ -15,10 +18,12 @@ import com.example.backend.request.domain.RequestStatus;
 import com.example.backend.request.domain.ServiceRequest;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import tools.jackson.core.type.TypeReference;
@@ -29,10 +34,17 @@ class JdbcServiceRequests implements ServiceRequests {
 
     private static final String SELECT = """
             SELECT r.id, p.key AS project_key, r.number, r.request_type_id, r.request_type_name,
-                   r.summary, r.details, r.answers, r.status, r.reporter_id, r.created_at
+                   r.summary, r.details, r.answers, r.status, r.priority,
+                   r.reporter_id, reporter.display_name AS reporter_name,
+                   r.assignee_id, assignee.display_name AS assignee_name,
+                   r.created_at, r.updated_at
             FROM service_requests r
             JOIN service_projects p ON p.id = r.project_id
+            JOIN users reporter ON reporter.id = r.reporter_id
+            LEFT JOIN users assignee ON assignee.id = r.assignee_id
             """;
+
+    private static final String NEWEST_FIRST = " ORDER BY r.updated_at DESC, r.id DESC";
 
     private static final TypeReference<List<AnswerRow>> ANSWER_ROWS = new TypeReference<>() {};
 
@@ -93,14 +105,66 @@ class JdbcServiceRequests implements ServiceRequests {
 
     @Override
     public List<ServiceRequest> findByReporter(UserId reporter) {
-        return jdbc.sql(SELECT + "WHERE r.reporter_id = :reporter ORDER BY r.created_at DESC, r.id DESC")
+        return jdbc.sql(SELECT + "WHERE r.reporter_id = :reporter" + NEWEST_FIRST)
                 .param("reporter", reporter.value())
                 .query(this::map)
                 .list();
     }
 
+    @Override
+    public List<ServiceRequest> findQueue(QueueView view, UserId viewer) {
+        String filter = switch (view) {
+            case MINE -> "r.status IN (:open) AND r.assignee_id = :viewer";
+            case UNASSIGNED -> "r.status IN (:open) AND r.assignee_id IS NULL";
+            case OPEN -> "r.status IN (:open)";
+            case DONE -> "r.status NOT IN (:open)";
+        };
+        return jdbc.sql(SELECT + "WHERE " + filter + NEWEST_FIRST)
+                .param(
+                        "open",
+                        RequestStatus.open().stream().map(RequestStatus::name).toList())
+                .param("viewer", viewer.value())
+                .query(this::map)
+                .list();
+    }
+
+    @Override
+    public boolean changeStatus(RequestId id, RequestStatus from, RequestStatus to) {
+        return jdbc.sql(
+                                "UPDATE service_requests SET status = :to, updated_at = now() WHERE id = :id AND status = :from")
+                        .param("id", id.value())
+                        .param("from", from.name())
+                        .param("to", to.name())
+                        .update()
+                == 1;
+    }
+
+    @Override
+    public void assign(RequestId id, @Nullable UserId assignee) {
+        jdbc.sql("UPDATE service_requests SET assignee_id = :assignee, updated_at = now() WHERE id = :id")
+                .param("id", id.value())
+                .param("assignee", assignee == null ? null : assignee.value(), Types.OTHER)
+                .update();
+    }
+
+    @Override
+    public void changePriority(RequestId id, Priority priority) {
+        jdbc.sql("UPDATE service_requests SET priority = :priority, updated_at = now() WHERE id = :id")
+                .param("id", id.value())
+                .param("priority", priority.name())
+                .update();
+    }
+
+    @Override
+    public void touch(RequestId id) {
+        jdbc.sql("UPDATE service_requests SET updated_at = now() WHERE id = :id")
+                .param("id", id.value())
+                .update();
+    }
+
     private ServiceRequest map(ResultSet rs, int rowNum) throws SQLException {
         UUID typeId = rs.getObject("request_type_id", UUID.class);
+        UUID assigneeId = rs.getObject("assignee_id", UUID.class);
         List<Answer> answers = json.readValue(rs.getString("answers"), ANSWER_ROWS).stream()
                 .map(row -> new Answer(new FieldId(row.fieldId()), row.label(), row.value()))
                 .toList();
@@ -111,7 +175,10 @@ class JdbcServiceRequests implements ServiceRequests {
                 rs.getString("request_type_name"),
                 new RequestContent(rs.getString("summary"), rs.getString("details"), answers),
                 RequestStatus.valueOf(rs.getString("status")),
-                new UserId(rs.getObject("reporter_id", UUID.class)),
-                rs.getObject("created_at", OffsetDateTime.class).toInstant());
+                Priority.valueOf(rs.getString("priority")),
+                new Participant(new UserId(rs.getObject("reporter_id", UUID.class)), rs.getString("reporter_name")),
+                assigneeId == null ? null : new Participant(new UserId(assigneeId), rs.getString("assignee_name")),
+                rs.getObject("created_at", OffsetDateTime.class).toInstant(),
+                rs.getObject("updated_at", OffsetDateTime.class).toInstant());
     }
 }

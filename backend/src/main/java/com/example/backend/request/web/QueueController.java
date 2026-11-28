@@ -1,0 +1,69 @@
+package com.example.backend.request.web;
+
+import com.example.backend.identity.application.SignedInUser;
+import com.example.backend.request.application.RequestDesk;
+import com.example.backend.request.domain.QueueView;
+import com.example.backend.request.domain.RequestKey;
+import jakarta.validation.Valid;
+import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+class QueueController {
+
+    private final RequestDesk desk;
+
+    QueueController(RequestDesk desk) {
+        this.desk = desk;
+    }
+
+    @GetMapping("/api/queue")
+    List<RequestResponse> queue(@AuthenticationPrincipal SignedInUser signedIn, @RequestParam QueueView view) {
+        return desk.queue(signedIn.user(), view).stream()
+                .map(RequestResponse::of)
+                .toList();
+    }
+
+    @PostMapping("/api/requests/{key}/transitions")
+    RequestResponse transition(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable String key,
+            @Valid @RequestBody TransitionRequest request) {
+        return RequestResponse.of(desk.changeStatus(signedIn.user(), RequestKey.parse(key), request.status()));
+    }
+
+    @PutMapping("/api/requests/{key}/assignee")
+    RequestResponse assign(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable String key,
+            @RequestBody AssignRequest request) {
+        return RequestResponse.of(desk.assign(signedIn.user(), RequestKey.parse(key), request.assignee()));
+    }
+
+    @PutMapping("/api/requests/{key}/priority")
+    RequestResponse prioritize(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable String key,
+            @Valid @RequestBody PriorityRequest request) {
+        return RequestResponse.of(desk.changePriority(signedIn.user(), RequestKey.parse(key), request.priority()));
+    }
+
+    @PostMapping("/api/requests/{key}/comments")
+    @ResponseStatus(HttpStatus.CREATED)
+    ActivityResponse comment(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable String key,
+            @Valid @RequestBody CommentRequest request) {
+        return ActivityResponse.of(
+                desk.comment(signedIn.user(), RequestKey.parse(key), request.body(), request.internal()));
+    }
+}

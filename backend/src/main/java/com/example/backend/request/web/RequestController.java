@@ -52,4 +52,11 @@ class RequestController {
     RequestResponse get(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key) {
         return RequestResponse.of(portal.get(signedIn.user(), RequestKey.parse(key)));
     }
+
+    @GetMapping("/api/requests/{key}/activity")
+    List<ActivityResponse> activity(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key) {
+        return portal.activity(signedIn.user(), RequestKey.parse(key)).stream()
+                .map(ActivityResponse::of)
+                .toList();
+    }
 }

@@ -11,9 +11,9 @@ import org.springframework.web.bind.annotation.RestController;
 class CurrentUserController {
 
     @GetMapping("/api/auth/me")
-    ResponseEntity<CurrentUserResponse> me(@AuthenticationPrincipal @Nullable SignedInUser signedIn) {
+    ResponseEntity<UserResponse> me(@AuthenticationPrincipal @Nullable SignedInUser signedIn) {
         return signedIn == null
                 ? ResponseEntity.noContent().build()
-                : ResponseEntity.ok(CurrentUserResponse.of(signedIn.user()));
+                : ResponseEntity.ok(UserResponse.of(signedIn.user()));
     }
 }

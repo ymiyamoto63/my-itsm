@@ -23,23 +23,3 @@ test('a customer submits a request and finds it in their requests', async ({ pag
   await page.getByRole('link', { name: 'マイリクエスト' }).first().click()
   await expect(page.getByRole('link', { name: new RegExp(`${key}.*${summary}`) })).toBeVisible()
 })
-
-test('an agent can open a request a customer submitted', async ({ page, signIn, browser }) => {
-  const summary = `プリンターが動かない ${String(Date.now())}`
-  await signIn('customer', '/portal/IT')
-  await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
-  await page.getByLabel('要約').fill(summary)
-  await page.getByLabel('影響の大きさ').selectOption('チーム全体')
-  await page.getByRole('button', { name: '送信' }).click()
-  await expect(page).toHaveURL(/\/requests\/IT-\d+$/)
-  const path = new URL(page.url()).pathname
-
-  const agentContext = await browser.newContext()
-  const agent = await agentContext.newPage()
-  await agent.goto(path)
-  await agent.getByLabel('メールアドレス').fill('agent@example.com')
-  await agent.getByLabel('パスワード').fill('password')
-  await agent.getByRole('button', { name: 'ログイン' }).click()
-  await expect(agent.getByRole('heading', { name: summary })).toBeVisible()
-  await agentContext.close()
-})

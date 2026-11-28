@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import type { ServiceRequest } from './api'
-import { formatDateTime } from './request-form'
-import StatusBadge from './StatusBadge.vue'
+import { formatDateTime, StatusBadge, type ServiceRequest } from '@/features/request'
 
 defineProps<{ requests: ServiceRequest[] }>()
 </script>

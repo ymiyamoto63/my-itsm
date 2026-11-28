@@ -42,4 +42,20 @@ describe('router', () => {
 
     expect(router.currentRoute.value.name).toBe('home')
   })
+
+  it('keeps customers out of the agent queue', async () => {
+    const router = routerFor({ ...agent, role: 'CUSTOMER' })
+
+    await router.push('/queue')
+
+    expect(router.currentRoute.value.name).toBe('home')
+  })
+
+  it('lets agents open the queue', async () => {
+    const router = routerFor(agent)
+
+    await router.push('/queue?view=done')
+
+    expect(router.currentRoute.value.name).toBe('queue')
+  })
 })

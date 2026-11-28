@@ -1,0 +1,60 @@
+package com.example.backend.request.application;
+
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.example.backend.identity.application.StaffDirectory;
+import com.example.backend.identity.domain.EmailAddress;
+import com.example.backend.identity.domain.Role;
+import com.example.backend.identity.domain.User;
+import com.example.backend.identity.domain.UserId;
+import com.example.backend.project.domain.ProjectKey;
+import com.example.backend.request.domain.Participant;
+import com.example.backend.request.domain.Priority;
+import com.example.backend.request.domain.RequestContent;
+import com.example.backend.request.domain.RequestId;
+import com.example.backend.request.domain.RequestKey;
+import com.example.backend.request.domain.RequestStatus;
+import com.example.backend.request.domain.ServiceRequest;
+import com.example.backend.shared.domain.ConflictException;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+class RequestDeskTest {
+
+    private final ServiceRequests requests = mock();
+    private final RequestActivities activities = mock();
+    private final RequestDesk desk = new RequestDesk(requests, activities, new StaffDirectory(mock()));
+
+    @Test
+    void statusChangedBySomeoneElseInTheMeantimeIsAConflict() {
+        User agent = new User(new UserId(UUID.randomUUID()), new EmailAddress("agent@example.com"), "担当者", Role.AGENT);
+        RequestKey key = new RequestKey(new ProjectKey("IT"), 1);
+        ServiceRequest request = new ServiceRequest(
+                new RequestId(UUID.randomUUID()),
+                key,
+                null,
+                "相談",
+                new RequestContent("PC が動かない", "", List.of()),
+                RequestStatus.WAITING_FOR_SUPPORT,
+                Priority.MEDIUM,
+                new Participant(new UserId(UUID.randomUUID()), "アリス"),
+                null,
+                Instant.EPOCH,
+                Instant.EPOCH);
+        when(requests.findByKey(key)).thenReturn(Optional.of(request));
+        when(requests.changeStatus(request.id(), RequestStatus.WAITING_FOR_SUPPORT, RequestStatus.IN_PROGRESS))
+                .thenReturn(false);
+
+        assertThatThrownBy(() -> desk.changeStatus(agent, key, RequestStatus.IN_PROGRESS))
+                .isInstanceOf(ConflictException.class);
+        verify(activities, never()).record(any(), any(), any());
+    }
+}
