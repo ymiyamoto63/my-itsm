@@ -4,6 +4,7 @@ import com.example.backend.project.domain.BusinessCalendar;
 import com.example.backend.project.domain.FieldDraft;
 import com.example.backend.project.domain.FieldId;
 import com.example.backend.project.domain.FormField;
+import com.example.backend.project.domain.ProjectCreated;
 import com.example.backend.project.domain.ProjectDetails;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestType;
@@ -18,6 +19,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,11 +30,17 @@ public class ProjectAdministration {
     private final ServiceProjects projects;
     private final RequestTypes requestTypes;
     private final BusinessCalendars calendars;
+    private final ApplicationEventPublisher events;
 
-    public ProjectAdministration(ServiceProjects projects, RequestTypes requestTypes, BusinessCalendars calendars) {
+    public ProjectAdministration(
+            ServiceProjects projects,
+            RequestTypes requestTypes,
+            BusinessCalendars calendars,
+            ApplicationEventPublisher events) {
         this.projects = projects;
         this.requestTypes = requestTypes;
         this.calendars = calendars;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -50,6 +58,7 @@ public class ProjectAdministration {
     public ServiceProject createProject(ProjectKey key, ProjectDetails details) {
         ServiceProject created = projects.insert(key, details);
         calendars.save(created.id(), BusinessCalendar.standard());
+        events.publishEvent(new ProjectCreated(created.id()));
         return created;
     }
 

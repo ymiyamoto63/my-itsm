@@ -23,6 +23,11 @@ test('an agent works a request and the customer sees only the public reply', asy
   await agent.getByRole('link', { name: summary }).click()
   await expect(agent).toHaveURL(new RegExp(`/queue/${key}$`))
 
+  const firstResponse = agent.getByRole('listitem').filter({ hasText: '初回応答' })
+  const resolution = agent.getByRole('listitem').filter({ hasText: '解決' })
+  await expect(firstResponse.getByText('目標 4時間')).toBeVisible()
+  await expect(firstResponse.locator('[data-test="sla-badge"]')).toContainText('残り')
+
   await agent.getByRole('button', { name: '自分に割り当てる' }).click()
   await expect(agent.getByLabel('担当者')).toHaveValue(/.+/)
   await agent.getByLabel('優先度').selectOption('HIGH')
@@ -41,9 +46,14 @@ test('an agent works a request and the customer sees only the public reply', asy
   await agent.getByRole('button', { name: '返信する' }).click()
   await expect(agent.getByText('トナーを交換してお試しください')).toBeVisible()
   await agent.getByRole('button', { name: 'お客様の返信待ち' }).click()
+  await expect(firstResponse.locator('[data-test="sla-badge"]')).toHaveText('達成')
+  await expect(resolution.locator('[data-test="sla-badge"]')).toContainText('停止中')
 
   await agent.getByRole('link', { name: 'キュー', exact: true }).click()
   await expect(agent.getByRole('link', { name: summary })).toBeVisible()
+  await expect(
+    agent.getByRole('row').filter({ hasText: summary }).locator('[data-test="sla-badge"]'),
+  ).toContainText('停止中')
   await agentContext.close()
 
   await page.reload()

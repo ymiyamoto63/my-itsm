@@ -14,6 +14,18 @@ JOIN service_projects p ON p.id = c.project_id AND p.key IN ('IT', 'GA')
 CROSS JOIN (VALUES ('MONDAY'), ('TUESDAY'), ('WEDNESDAY'), ('THURSDAY'), ('FRIDAY')) AS d (day_of_week)
 WHERE NOT EXISTS (SELECT 1 FROM project_working_hours existing WHERE existing.project_id = c.project_id);
 
+INSERT INTO project_sla_goals (project_id, metric, priority, target_minutes)
+SELECT p.id, g.metric, g.priority, g.target_minutes
+FROM service_projects p
+CROSS JOIN (VALUES
+    ('FIRST_RESPONSE', 'HIGHEST', 30), ('FIRST_RESPONSE', 'HIGH', 60), ('FIRST_RESPONSE', 'MEDIUM', 240),
+    ('FIRST_RESPONSE', 'LOW', 480), ('FIRST_RESPONSE', 'LOWEST', 960),
+    ('RESOLUTION', 'HIGHEST', 240), ('RESOLUTION', 'HIGH', 480), ('RESOLUTION', 'MEDIUM', 960),
+    ('RESOLUTION', 'LOW', 2400), ('RESOLUTION', 'LOWEST', 4800)
+) AS g (metric, priority, target_minutes)
+WHERE p.key IN ('IT', 'GA')
+  AND NOT EXISTS (SELECT 1 FROM project_sla_goals existing WHERE existing.project_id = p.id);
+
 INSERT INTO request_types (project_id, name, description, position)
 SELECT p.id, t.name, t.description, t.position
 FROM (VALUES

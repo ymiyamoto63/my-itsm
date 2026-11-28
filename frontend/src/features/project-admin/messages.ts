@@ -36,6 +36,20 @@ export const projectAdminMessages = {
     sections: {
       requestTypes: 'リクエストタイプ',
       calendar: '営業時間',
+      sla: 'SLA',
+    },
+    sla: {
+      lead: '優先度ごとに、初回応答と解決までの目標を営業時間で決めます。空欄の組み合わせには SLA を付けません。',
+      priority: '優先度',
+      hours: '時間',
+      goalLabel: '{priority} の{metric}の目標 (時間)',
+      hint: '1.5 のように小数でも入れられます (1.5 時間 = 1 時間 30 分)。最大 {longest} 時間。',
+      invalid: '目標は 1 分以上 {longest} 時間以下で入れてください。',
+      saved: '保存しました',
+      metrics: {
+        FIRST_RESPONSE: '初回応答まで',
+        RESOLUTION: '解決まで',
+      },
     },
     calendar: {
       timeZone: 'タイムゾーン',

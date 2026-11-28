@@ -49,3 +49,22 @@ test('an admin sets the business hours and holidays of a new project', async ({ 
   await expect(saturday.getByLabel('終了')).toHaveValue('15:00')
   await expect(page.getByLabel('休日の名前')).toHaveValue('大晦日')
 })
+
+test('an admin tightens an SLA goal of a new project', async ({ page, signIn }) => {
+  const key = `SLA${String(Date.now() % 1_000_000)}`
+  await signIn('admin', '/admin/projects')
+  await page.getByRole('button', { name: '新しいプロジェクト' }).click()
+  await page.getByLabel('名前').fill('SLA の確認')
+  await page.getByLabel('キー').fill(key)
+  await page.getByRole('button', { name: '作成' }).click()
+  await page.getByRole('link', { name: 'SLA' }).click()
+
+  const goal = page.getByLabel('中 の解決までの目標 (時間)')
+  await expect(goal).toHaveValue('16')
+  await goal.fill('8')
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByRole('status')).toHaveText('保存しました')
+
+  await page.reload()
+  await expect(goal).toHaveValue('8')
+})

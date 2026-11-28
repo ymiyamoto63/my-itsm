@@ -12,6 +12,7 @@ import {
 } from '@/features/request'
 import { HttpError } from '@/shared/api/http'
 import { cardClass, inputClass, secondaryButtonClass } from '@/shared/ui/classes'
+import SlaPanel from './SlaPanel.vue'
 
 const props = defineProps<{ request: ServiceRequest }>()
 
@@ -117,5 +118,7 @@ function onPriorityChange(event: Event) {
         </option>
       </select>
     </div>
+
+    <SlaPanel :request-key="request.key" />
   </aside>
 </template>

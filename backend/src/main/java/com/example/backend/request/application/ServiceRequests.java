@@ -20,6 +20,8 @@ public interface ServiceRequests {
 
     Optional<ServiceRequest> findByKey(RequestKey key);
 
+    List<ServiceRequest> findByKeys(List<RequestKey> keys);
+
     List<ServiceRequest> findByReporter(UserId reporter);
 
     List<ServiceRequest> findQueue(QueueView view, UserId viewer);

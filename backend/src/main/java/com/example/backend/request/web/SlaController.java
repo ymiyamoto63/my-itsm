@@ -1,0 +1,40 @@
+package com.example.backend.request.web;
+
+import com.example.backend.project.domain.ProjectKey;
+import com.example.backend.request.application.ServiceLevels;
+import com.example.backend.request.domain.RequestKey;
+import jakarta.validation.Valid;
+import java.util.List;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+class SlaController {
+
+    private final ServiceLevels serviceLevels;
+
+    SlaController(ServiceLevels serviceLevels) {
+        this.serviceLevels = serviceLevels;
+    }
+
+    @GetMapping("/api/sla")
+    List<SlaResponse> measure(@RequestParam List<String> requests) {
+        return serviceLevels.measure(requests.stream().map(RequestKey::parse).toList()).entrySet().stream()
+                .map(entry -> SlaResponse.of(entry.getKey(), entry.getValue()))
+                .toList();
+    }
+
+    @GetMapping("/api/projects/{key}/sla-goals")
+    SlaGoalsBody goals(@PathVariable String key) {
+        return SlaGoalsBody.of(serviceLevels.goals(new ProjectKey(key)));
+    }
+
+    @PutMapping("/api/projects/{key}/sla-goals")
+    SlaGoalsBody updateGoals(@PathVariable String key, @Valid @RequestBody SlaGoalsBody body) {
+        return SlaGoalsBody.of(serviceLevels.updateGoals(new ProjectKey(key), body.toGoals()));
+    }
+}

@@ -2,6 +2,9 @@ package com.example.backend.project.domain;
 
 import com.example.backend.shared.domain.InvalidInputException;
 import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.Comparator;
@@ -43,6 +46,36 @@ public record BusinessCalendar(ZoneId zone, List<WorkingDay> workingDays, List<H
             throw new InvalidInputException("unknown time zone " + name);
         }
         return ZoneId.of(name);
+    }
+
+    public Duration workingTimeBetween(Instant from, Instant to) {
+        LocalDate last = to.atZone(zone).toLocalDate();
+        Duration total = Duration.ZERO;
+        for (LocalDate date = from.atZone(zone).toLocalDate(); !date.isAfter(last); date = date.plusDays(1)) {
+            total = total.plus(workingTimeOn(date, from, to));
+        }
+        return total;
+    }
+
+    private Duration workingTimeOn(LocalDate date, Instant from, Instant to) {
+        if (holidays.stream().anyMatch(holiday -> holiday.date().equals(date))) {
+            return Duration.ZERO;
+        }
+        return workingDays.stream()
+                .filter(day -> day.day() == date.getDayOfWeek())
+                .findFirst()
+                .map(day -> overlap(
+                        date.atTime(day.start()).atZone(zone).toInstant(),
+                        date.atTime(day.end()).atZone(zone).toInstant(),
+                        from,
+                        to))
+                .orElse(Duration.ZERO);
+    }
+
+    private static Duration overlap(Instant open, Instant close, Instant from, Instant to) {
+        Instant start = open.isAfter(from) ? open : from;
+        Instant end = close.isBefore(to) ? close : to;
+        return start.isBefore(end) ? Duration.between(start, end) : Duration.ZERO;
     }
 
     private static <T, K extends Comparable<K>> List<T> sortedUnique(List<T> items, Function<T, K> key, String what) {
