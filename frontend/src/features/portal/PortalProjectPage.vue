@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { PublishedArticles } from '@/features/knowledge'
 import { useProject, useRequestTypes } from '@/features/project'
 import { cardClass, emptyStateClass } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
@@ -51,6 +52,8 @@ const requestTypes = useRequestTypes(() => props.projectKey)
             </RouterLink>
           </li>
         </ul>
+
+        <PublishedArticles :project-key="projectKey" class="mt-10" />
       </template>
     </QueryState>
   </section>

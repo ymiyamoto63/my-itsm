@@ -1,0 +1,69 @@
+package com.example.backend.knowledge.application;
+
+import com.example.backend.identity.domain.User;
+import com.example.backend.knowledge.domain.Article;
+import com.example.backend.knowledge.domain.ArticleDraft;
+import com.example.backend.knowledge.domain.ArticleId;
+import com.example.backend.project.application.ProjectAdministration;
+import com.example.backend.project.domain.ProjectId;
+import com.example.backend.project.domain.ProjectKey;
+import com.example.backend.shared.application.SignedIn;
+import com.example.backend.shared.application.StaffOnly;
+import com.example.backend.shared.domain.NotFoundException;
+import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@StaffOnly
+public class KnowledgeBase {
+
+    private final ProjectAdministration projects;
+    private final Articles articles;
+
+    public KnowledgeBase(ProjectAdministration projects, Articles articles) {
+        this.projects = projects;
+        this.articles = articles;
+    }
+
+    @SignedIn
+    @Transactional(readOnly = true)
+    public List<Article> list(User viewer, ProjectKey key) {
+        return articles.findByProject(projectId(key)).stream()
+                .filter(article -> article.isVisibleTo(viewer))
+                .toList();
+    }
+
+    @SignedIn
+    @Transactional(readOnly = true)
+    public Article read(User viewer, ProjectKey key, ArticleId id) {
+        return articles.find(projectId(key), id)
+                .filter(article -> article.isVisibleTo(viewer))
+                .orElseThrow(() -> notFound(id));
+    }
+
+    @Transactional
+    public Article write(ProjectKey key, ArticleDraft draft) {
+        return articles.insert(projectId(key), draft);
+    }
+
+    @Transactional
+    public Article rewrite(ProjectKey key, ArticleId id, ArticleDraft draft) {
+        return articles.update(projectId(key), id, draft).orElseThrow(() -> notFound(id));
+    }
+
+    @Transactional
+    public void delete(ProjectKey key, ArticleId id) {
+        if (!articles.delete(projectId(key), id)) {
+            throw notFound(id);
+        }
+    }
+
+    private ProjectId projectId(ProjectKey key) {
+        return projects.getProject(key).id();
+    }
+
+    private static NotFoundException notFound(ArticleId id) {
+        return new NotFoundException("no article " + id.value());
+    }
+}

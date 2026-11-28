@@ -1,0 +1,21 @@
+package com.example.backend.knowledge.application;
+
+import com.example.backend.knowledge.domain.Article;
+import com.example.backend.knowledge.domain.ArticleDraft;
+import com.example.backend.knowledge.domain.ArticleId;
+import com.example.backend.project.domain.ProjectId;
+import java.util.List;
+import java.util.Optional;
+
+public interface Articles {
+
+    List<Article> findByProject(ProjectId project);
+
+    Optional<Article> find(ProjectId project, ArticleId id);
+
+    Article insert(ProjectId project, ArticleDraft draft);
+
+    Optional<Article> update(ProjectId project, ArticleId id, ArticleDraft draft);
+
+    boolean delete(ProjectId project, ArticleId id);
+}
