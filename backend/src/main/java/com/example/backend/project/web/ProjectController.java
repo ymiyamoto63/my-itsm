@@ -51,6 +51,16 @@ class ProjectController {
         return ProjectResponse.of(administration.updateProject(new ProjectKey(key), request.toDetails()));
     }
 
+    @GetMapping("/{key}/calendar")
+    CalendarResponse calendar(@PathVariable String key) {
+        return CalendarResponse.of(administration.getCalendar(new ProjectKey(key)));
+    }
+
+    @PutMapping("/{key}/calendar")
+    CalendarResponse updateCalendar(@PathVariable String key, @Valid @RequestBody CalendarRequest request) {
+        return CalendarResponse.of(administration.updateCalendar(new ProjectKey(key), request.toCalendar()));
+    }
+
     @GetMapping("/{key}/request-types")
     List<RequestTypeResponse> requestTypes(@PathVariable String key) {
         return administration.listRequestTypes(new ProjectKey(key)).stream()

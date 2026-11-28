@@ -1,5 +1,6 @@
 package com.example.backend.project.application;
 
+import com.example.backend.project.domain.BusinessCalendar;
 import com.example.backend.project.domain.FieldDraft;
 import com.example.backend.project.domain.FieldId;
 import com.example.backend.project.domain.FormField;
@@ -26,10 +27,12 @@ public class ProjectAdministration {
 
     private final ServiceProjects projects;
     private final RequestTypes requestTypes;
+    private final BusinessCalendars calendars;
 
-    public ProjectAdministration(ServiceProjects projects, RequestTypes requestTypes) {
+    public ProjectAdministration(ServiceProjects projects, RequestTypes requestTypes, BusinessCalendars calendars) {
         this.projects = projects;
         this.requestTypes = requestTypes;
+        this.calendars = calendars;
     }
 
     @Transactional(readOnly = true)
@@ -45,7 +48,9 @@ public class ProjectAdministration {
     @AdminOnly
     @Transactional
     public ServiceProject createProject(ProjectKey key, ProjectDetails details) {
-        return projects.insert(key, details);
+        ServiceProject created = projects.insert(key, details);
+        calendars.save(created.id(), BusinessCalendar.standard());
+        return created;
     }
 
     @AdminOnly
@@ -54,6 +59,19 @@ public class ProjectAdministration {
         ServiceProject updated = new ServiceProject(getProject(key).id(), key, details);
         projects.update(updated);
         return updated;
+    }
+
+    @AdminOnly
+    @Transactional(readOnly = true)
+    public BusinessCalendar getCalendar(ProjectKey key) {
+        return calendars.find(getProject(key).id());
+    }
+
+    @AdminOnly
+    @Transactional
+    public BusinessCalendar updateCalendar(ProjectKey key, BusinessCalendar calendar) {
+        calendars.save(getProject(key).id(), calendar);
+        return calendar;
     }
 
     @Transactional(readOnly = true)

@@ -28,7 +28,27 @@ const requestTypeSchema = z.object({
   ),
 })
 
+export const daysOfWeek = [
+  'MONDAY',
+  'TUESDAY',
+  'WEDNESDAY',
+  'THURSDAY',
+  'FRIDAY',
+  'SATURDAY',
+  'SUNDAY',
+] as const
+export type DayOfWeek = (typeof daysOfWeek)[number]
+
+const calendarSchema = z.object({
+  timeZone: z.string(),
+  workingHours: z.array(
+    z.object({ day: z.enum(daysOfWeek), start: z.iso.time(), end: z.iso.time() }),
+  ),
+  holidays: z.array(z.object({ date: z.iso.date(), name: z.string() })),
+})
+
 export type Project = z.infer<typeof projectSchema>
+export type BusinessCalendar = z.infer<typeof calendarSchema>
 export type RequestType = z.infer<typeof requestTypeSchema>
 
 export interface ProjectInput {
@@ -66,6 +86,13 @@ function requestTypesQuery(key: string) {
     queryKey: ['projects', key, 'request-types'],
     queryFn: () =>
       getJson(`/api/projects/${encodeURIComponent(key)}/request-types`, z.array(requestTypeSchema)),
+  })
+}
+
+function calendarQuery(key: string) {
+  return queryOptions({
+    queryKey: ['projects', key, 'calendar'],
+    queryFn: () => getJson(`/api/projects/${encodeURIComponent(key)}/calendar`, calendarSchema),
   })
 }
 
@@ -122,5 +149,25 @@ export function useDeleteRequestType(key: MaybeRefOrGetter<string>) {
       remove(`/api/projects/${encodeURIComponent(toValue(key))}/request-types/${id}`),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: requestTypesQuery(toValue(key)).queryKey }),
+  })
+}
+
+export function useBusinessCalendar(key: MaybeRefOrGetter<string>) {
+  return useQuery(() => calendarQuery(toValue(key)))
+}
+
+export function useSaveBusinessCalendar(key: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: BusinessCalendar) =>
+      sendJson(
+        'PUT',
+        `/api/projects/${encodeURIComponent(toValue(key))}/calendar`,
+        input,
+        calendarSchema,
+      ),
+    onSuccess: (calendar) => {
+      queryClient.setQueryData(calendarQuery(toValue(key)).queryKey, calendar)
+    },
   })
 }
