@@ -11,6 +11,7 @@ import com.example.backend.project.domain.RequestType;
 import com.example.backend.project.domain.RequestTypeDraft;
 import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.shared.domain.ConflictException;
+import com.example.backend.shared.domain.NotFoundException;
 import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -70,13 +71,16 @@ class JdbcRequestTypes implements RequestTypes {
 
     @Override
     public void update(RequestTypeId id, RequestTypeDraft draft) {
-        unique(
+        int updated = unique(
                 draft,
                 () -> jdbc.sql("UPDATE request_types SET name = :name, description = :description WHERE id = :id")
                         .param("name", draft.name())
                         .param("description", draft.description())
                         .param("id", id.value())
                         .update());
+        if (updated == 0) {
+            throw new NotFoundException("no request type " + id.value());
+        }
         writeFields(id, draft.fields());
     }
 

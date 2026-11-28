@@ -21,6 +21,8 @@
         <error-prone.version>2.53.0</error-prone.version>
         <jspecify.version>1.0.1</jspecify.version>
         <nullaway.version>0.14.4</nullaway.version>
+        <pitest.version>1.30.2</pitest.version>
+        <pitest-junit5.version>1.2.3</pitest-junit5.version>
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
         <spotless.version>3.12.0</spotless.version>
     </properties>
@@ -181,6 +183,40 @@
                         </goals>
                     </execution>
                 </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.pitest</groupId>
+                <artifactId>pitest-maven</artifactId>
+                <version>${pitest.version}</version>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.pitest</groupId>
+                        <artifactId>pitest-junit5-plugin</artifactId>
+                        <version>${pitest-junit5.version}</version>
+                    </dependency>
+                </dependencies>
+                <configuration>
+                    <targetClasses>
+                        <param>com.example.backend.*</param>
+                    </targetClasses>
+                    <excludedClasses>
+                        <param>com.example.backend.BackendApplication</param>
+                        <param>com.example.backend.*Configuration</param>
+                    </excludedClasses>
+                    <targetTests>
+                        <param>com.example.backend.*</param>
+                    </targetTests>
+                    <excludedTestClasses>
+                        <param>com.example.backend.ArchitectureTest</param>
+                    </excludedTestClasses>
+                    <mutationThreshold>100</mutationThreshold>
+                    <threads>4</threads>
+                    <timestampedReports>false</timestampedReports>
+                    <outputFormats>
+                        <param>HTML</param>
+                        <param>XML</param>
+                    </outputFormats>
+                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

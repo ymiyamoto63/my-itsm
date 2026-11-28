@@ -1,16 +1,29 @@
 # my-jsm
 
-Jira Service Management のクローン。構成とルールは README.md と docs/architecture.md を参照。
+Jira Service Management のクローン。JSM の機能を段階的に再現する。UI は JSM に似せず、より使いやすいものを目指す。
+
+- 構成と品質チェック: docs/architecture.md
+- 計画と進捗: docs/roadmap.md。作業の区切りごとに更新する
+- 起動とテストの方法: README.md
+
+## 技術スタック
+
+- バックエンド: Spring Boot 4 / Java 25 / Maven (Gradle は使わない) / Spring JDBC (`JdbcClient`) / Flyway / PostgreSQL 18 / Spring Security (セッション Cookie、CSRF)
+- フロントエンド: Vue 3 / Vite / TypeScript / vue-router / TanStack Query / zod / Tailwind CSS / Reka UI / vue-i18n (日本語)
+- テスト: JUnit + Testcontainers + MockMvcTester、PIT、Vitest。画面の動作は Playwright で確かめる
 
 ## コミット前に必ず通すこと
 
 - バックエンド: `cd backend && ./mvnw spotless:apply verify` (JDK 25 とテスト用の Docker が必要)
+- バックエンドのミューテーションテスト: `cd backend && ./mvnw test-compile pitest:mutationCoverage`。生き残ったミュータントは 0 件でなければならない
 - フロントエンド: `cd frontend && npm run format && npm run check`
 
 ## ルール
 
-- チェックを通すためにルールを無効化したり、`@SuppressWarnings`・`eslint-disable`・ArchUnit の除外を足したりしない。必要なら理由を書いてユーザーに確認する。
-- 新しいコードは docs/architecture.md のパッケージ / ディレクトリ構成に置く。
+- チェックを通すためにルールを無効化したり、`@SuppressWarnings`・`eslint-disable`・ArchUnit や PIT の除外を足したりしない。必要なら理由を書いてユーザーに確認する。
+- 新しいコードは docs/architecture.md のパッケージ / ディレクトリ構成に置く。バックエンドもフロントエンドも機能 (feature) ごとに分ける。
+- コードの健全性は、レビューや文章のルールより、lint・ArchUnit・テスト・CI などの決定論的なチェックで守る。問題を見つけたら、まずそれを検出するチェックを足して再発を防ぐ。決定論的に検出できないものだけを CLAUDE.md などの文章で補う。
+- 権限の確認は application 層 (`@PreAuthorize` など) で行う。他人の依頼など、見せてはいけないものは 403 ではなく 404 を返す。
 - DB の変更は Flyway のマイグレーションを新規追加する。適用済みのファイルは編集しない。
 
 ## コメント
@@ -24,3 +37,8 @@ Jira Service Management のクローン。構成とルールは README.md と do
 - README、docs/、CLAUDE.md の記述とコードが食い違っていたら、コードを正として扱う。
 - 乖離を見つけたら、どのファイルのどの記述がコードとどう違うかをユーザーに報告する。
 - 報告したうえで、ドキュメントをコードに合わせて直す。コードの方が誤りに見える場合は、直す前にユーザーに確認する。
+
+## PR の進め方
+
+- 作業ブランチで PR を作り、CI がすべて通ったら確認なしにマージしてよい (squash)。
+- マージ後は main から作業ブランチを作り直して次の作業に進む。

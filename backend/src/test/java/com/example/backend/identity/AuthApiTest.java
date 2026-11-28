@@ -16,7 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.mock.web.MockHttpSession;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
@@ -34,9 +34,6 @@ class AuthApiTest {
     @Autowired
     JdbcClient jdbc;
 
-    @Autowired
-    PasswordEncoder passwordEncoder;
-
     @BeforeEach
     void createUser() {
         jdbc.sql("""
@@ -45,7 +42,10 @@ class AuthApiTest {
                         ON CONFLICT (email) DO NOTHING
                         """)
                 .param("email", EMAIL)
-                .param("hash", Objects.requireNonNull(passwordEncoder.encode(PASSWORD)))
+                .param(
+                        "hash",
+                        Objects.requireNonNull(PasswordEncoderFactories.createDelegatingPasswordEncoder()
+                                .encode(PASSWORD)))
                 .update();
     }
 

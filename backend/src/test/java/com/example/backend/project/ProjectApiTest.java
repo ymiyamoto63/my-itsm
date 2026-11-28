@@ -58,6 +58,11 @@ class ProjectApiTest {
                 .bodyJson()
                 .extractingPath("$.name")
                 .isEqualTo("IT 窓口");
+        assertThat(mvc.get().uri("/api/projects/" + key).with(AGENT))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.description")
+                .isEqualTo("改名");
     }
 
     @Test
@@ -101,6 +106,12 @@ class ProjectApiTest {
         String id = read(created, "$.id");
         String reasonId = read(created, "$.fields[0].id");
         String systemId = read(created, "$.fields[1].id");
+        assertThat(mvc.get().uri(types + "/" + id).with(AGENT))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.fields[*].label")
+                .asArray()
+                .containsExactly("理由", "システム");
 
         MvcTestResult updated = send(
                 "PUT",
