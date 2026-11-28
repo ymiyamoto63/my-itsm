@@ -228,6 +228,7 @@
                         <param>com.example.backend.ArchitectureTest</param>
                     </excludedTestClasses>
                     <mutationThreshold>100</mutationThreshold>
+                    <maxSurviving>0</maxSurviving>
                     <threads>4</threads>
                     <timestampedReports>false</timestampedReports>
                     <outputFormats>

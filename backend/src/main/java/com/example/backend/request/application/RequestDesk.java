@@ -53,7 +53,7 @@ public class RequestDesk {
         if (!requests.changeStatus(request.id(), request.status(), to)) {
             throw new ConflictException("request " + key.value() + " was changed by someone else");
         }
-        activities.record(request.id(), actor.id(), new ActivityChange.StatusChanged(request.status(), to));
+        activities.record(request.id(), participant(actor), new ActivityChange.StatusChanged(request.status(), to));
         return get(key);
     }
 
@@ -65,7 +65,8 @@ public class RequestDesk {
             return request;
         }
         requests.assign(request.id(), assigneeId);
-        activities.record(request.id(), actor.id(), new ActivityChange.AssigneeChanged(request.assignee(), assignee));
+        activities.record(
+                request.id(), participant(actor), new ActivityChange.AssigneeChanged(request.assignee(), assignee));
         return get(key);
     }
 
@@ -76,22 +77,27 @@ public class RequestDesk {
             return request;
         }
         requests.changePriority(request.id(), priority);
-        activities.record(request.id(), actor.id(), new ActivityChange.PriorityChanged(request.priority(), priority));
+        activities.record(
+                request.id(), participant(actor), new ActivityChange.PriorityChanged(request.priority(), priority));
         return get(key);
     }
 
     @Transactional
     public Activity comment(User actor, RequestKey key, String body, boolean internal) {
         ServiceRequest request = get(key);
-        ActivityChange.Commented comment = new ActivityChange.Commented(body, internal);
-        activities.record(request.id(), actor.id(), comment);
+        Activity comment =
+                activities.record(request.id(), participant(actor), new ActivityChange.Commented(body, internal));
         requests.touch(request.id());
-        return activities.findByRequest(request.id()).getLast();
+        return comment;
+    }
+
+    private static Participant participant(User user) {
+        return new Participant(user.id(), user.displayName());
     }
 
     private Participant staffMember(UserId id) {
         return staff.findStaff(id)
-                .map(user -> new Participant(user.id(), user.displayName()))
+                .map(RequestDesk::participant)
                 .orElseThrow(() -> new InvalidInputException("only agents and admins can be assigned"));
     }
 }

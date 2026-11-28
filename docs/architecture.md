@@ -35,11 +35,12 @@ com.example.backend
 ## バックエンドのその他のチェック
 
 - **Spotless** (palantir-java-format): フォーマット。`./mvnw spotless:apply` で自動修正。
-- **javac `-Xlint:all -Werror`**: コンパイラ警告はすべてエラー。
+- **javac `-Xlint:all -Werror`**: コンパイラ警告はすべてエラー。ただし `processing` (アノテーション処理) と `serial` (シリアライズ) の警告は `-Xlint:-processing -Xlint:-serial` で外している。
 - **Error Prone**: よくあるバグのパターンを検出。
 - **NullAway** (JSpecify): `com.example.backend` 配下はすべて非 null が既定。null になりうる値には `org.jspecify.annotations.Nullable` を付ける。
 - **テスト用の JVM**: Mockito のエージェントは `-javaagent` で起動時に読み込み、`-XX:-EnableDynamicAgentLoading` で実行中のエージェントの読み込みを禁止する (JDK が将来禁止する動作で、警告が出るため)。Mockito がブートクラスパスに追加することによる CDS の警告を避けるため `-Xshare:off`。Testcontainers が使う JNA にネイティブアクセスを許可するため `--enable-native-access=ALL-UNNAMED`。
-- **ミューテーションテスト** (PIT): `./mvnw test-compile pitest:mutationCoverage`。コードを少しずつ書き換えた版 (ミュータント) を作り、テストが失敗するかを確かめる。生き残ったミュータントが 1 つでもあれば失敗する (`mutationThreshold` 100)。レポートは `target/pit-reports/index.html`。
+- **DB スキーマのテスト** (`DatabaseSchemaTest`): マイグレーションを適用した DB を調べ、すべての外部キーにその列で始まる索引があること、名前が `_is_known` で終わる CHECK 制約の値が対応する Java の enum (履歴の種類は `ActivityChange` の実装) と一致することを検査する。`_is_known` の制約を増やしたらテストの対応表に足す。
+- **ミューテーションテスト** (PIT): `./mvnw test-compile pitest:mutationCoverage`。コードを少しずつ書き換えた版 (ミュータント) を作り、テストが失敗するかを確かめる。生き残ったミュータントが 1 つでもあれば失敗する (`maxSurviving` 0。`mutationThreshold` 100 だけでは割合が丸められ、ミュータントが 200 を超えると 1 つの生き残りを見逃すため併用する)。レポートは `target/pit-reports/index.html`。
   - 対象は `BackendApplication` と `*Configuration` 以外のすべてのクラス。Spring のコンテキストは JVM の中で 1 度しか起動しないため、起動時にだけ動く設定クラスは最初のテストでしか検証されず、正しく測れないので外している。
   - ミュータントが生き残ったら、まずテストの穴を埋める。書き換えても振る舞いが変わらない (等価な) ミュータントは、多くの場合そのコードが不要なことを示すので、コードを消すか単純にする。それでも残る場合は除外を足さずにユーザーに相談する。
 
@@ -76,7 +77,7 @@ src/
 
 ## リポジトリ全体のチェック
 
-- **コメントの禁止** (`scripts/check-no-comments.mjs`): Git で管理しているファイルのコメントを検出して失敗する。例外は、動作に必要なもの (`/// <reference>`、シェバン、Dockerfile の `# syntax=`) と、コードからは読み取れない外部の事情を書いた 1 行のコメントで `external:` で始まるもの。生成物や外部から取り込んだもの (`.claude/`、`mvnw`、`package-lock.json`) と、変更できない適用済みのマイグレーション (`V1__init.sql`) は対象外。知らない種類のファイルがあると失敗するので、ファイルの種類を増やしたらスクリプトに追加する。
+- **コメントの禁止** (`scripts/check-no-comments.mjs`): Git で管理しているファイルと、まだ追加していない (無視されていない) ファイルのコメントを検出して失敗する。例外は、動作に必要なもの (`/// <reference>`、シェバン、Dockerfile の `# syntax=`) と、コードからは読み取れない外部の事情を書いた 1 行のコメントで `external:` で始まるもの。生成物や外部から取り込んだもの (`.claude/`、`mvnw`、`package-lock.json`) と、変更できない適用済みのマイグレーション (`V1__init.sql`) は対象外。知らない種類のファイルがあると失敗するので、ファイルの種類を増やしたらスクリプトに追加する。
 - **警告の禁止** (`scripts/fail-on-warnings.sh <コマンド>`): コマンドが成功しても、出力に警告やエラーがあれば失敗する。CI のビルド、テスト、E2E 後のサーバーログに使う。
 
 ## アーキテクチャ図

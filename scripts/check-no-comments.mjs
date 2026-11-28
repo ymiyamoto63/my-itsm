@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { basename, extname } from 'node:path'
 
 const ALLOWED_PREFIX = 'external:'
@@ -103,7 +103,9 @@ function isAllowed(path, comment, source) {
   return false
 }
 
-const files = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean)
+const files = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' })
+  .split('\0')
+  .filter((path) => path !== '' && existsSync(path))
 const problems = []
 const unknown = []
 for (const path of files) {

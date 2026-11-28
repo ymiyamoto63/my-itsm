@@ -20,7 +20,6 @@ const participantSchema = z.object({ id: z.uuid(), displayName: z.string() })
 export const requestSchema = z.object({
   key: z.string(),
   projectKey: z.string(),
-  requestTypeId: z.uuid().nullable(),
   requestTypeName: z.string(),
   summary: z.string(),
   details: z.string(),
