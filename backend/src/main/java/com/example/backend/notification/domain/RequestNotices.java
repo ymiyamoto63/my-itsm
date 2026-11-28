@@ -2,12 +2,12 @@ package com.example.backend.notification.domain;
 
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
+import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.request.domain.StatusLabel;
 import java.net.URI;
 import java.util.List;
-import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 
 public record RequestNotices(URI baseUrl) {
@@ -31,14 +31,14 @@ public record RequestNotices(URI baseUrl) {
     }
 
     public List<Notice> forActivity(ServiceRequest request, Activity activity) {
-        Participant actor = activity.actor();
+        Actor actor = activity.actor();
         return switch (activity.change()) {
             case ActivityChange.Commented comment when comment.internal() -> List.of();
             case ActivityChange.Commented comment
-            when actor.equals(request.reporter()) ->
-                toOtherThan(actor, request.assignee(), assigneeReply(request, actor, comment.body()));
+            when actor.is(request.reporter()) ->
+                toOtherThan(actor, request.assignee(), assigneeReply(request, senderOf(actor), comment.body()));
             case ActivityChange.Commented comment ->
-                toOtherThan(actor, request.reporter(), reporterReply(request, actor, comment.body()));
+                toOtherThan(actor, request.reporter(), reporterReply(request, senderOf(actor), comment.body()));
             case ActivityChange.StatusChanged change ->
                 toOtherThan(actor, request.reporter(), statusChanged(request, change.to()));
             case ActivityChange.AssigneeChanged change -> toOtherThan(actor, change.to(), assigned(request));
@@ -71,37 +71,39 @@ public record RequestNotices(URI baseUrl) {
         Notice to(Participant recipient);
     }
 
-    private static List<Notice> toOtherThan(Participant actor, @Nullable Participant recipient, Message message) {
-        return recipient == null || Objects.equals(recipient, actor) ? List.of() : List.of(message.to(recipient));
+    private static List<Notice> toOtherThan(Actor actor, @Nullable Participant recipient, Message message) {
+        return recipient == null || actor.is(recipient) ? List.of() : List.of(message.to(recipient));
     }
 
-    private Message reporterReply(ServiceRequest request, Participant actor, String body) {
-        return recipient ->
-                new Notice(recipient.id(), subject(request, actor.displayName() + " さんから返信がありました"), """
+    private static String senderOf(Actor actor) {
+        return actor.person().map(person -> person.displayName() + " さん").orElse("サポート");
+    }
+
+    private Message reporterReply(ServiceRequest request, String sender, String body) {
+        return recipient -> new Notice(recipient.id(), subject(request, sender + "から返信がありました"), """
                 %s さん
 
-                %s さんから返信がありました。
+                %sから返信がありました。
 
                 %s
 
                 依頼のページから返信できます。
                 %s
                 """.formatted(
-                                recipient.displayName(), actor.displayName(), body, portalLink(request)));
+                        recipient.displayName(), sender, body, portalLink(request)));
     }
 
-    private Message assigneeReply(ServiceRequest request, Participant actor, String body) {
-        return recipient ->
-                new Notice(recipient.id(), subject(request, actor.displayName() + " さんから返信がありました"), """
+    private Message assigneeReply(ServiceRequest request, String sender, String body) {
+        return recipient -> new Notice(recipient.id(), subject(request, sender + "から返信がありました"), """
                 %s さん
 
-                担当している依頼に %s さんから返信がありました。
+                担当している依頼に %sから返信がありました。
 
                 %s
 
                 %s
                 """.formatted(
-                                recipient.displayName(), actor.displayName(), body, queueLink(request)));
+                        recipient.displayName(), sender, body, queueLink(request)));
     }
 
     private Message statusChanged(ServiceRequest request, StatusLabel to) {

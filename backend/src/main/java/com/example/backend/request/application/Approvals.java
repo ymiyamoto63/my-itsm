@@ -2,8 +2,8 @@ package com.example.backend.request.application;
 
 import com.example.backend.identity.domain.User;
 import com.example.backend.request.domain.ActivityChange;
+import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.ApprovalDecision;
-import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.PendingApproval;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
@@ -46,7 +46,7 @@ public class Approvals {
         if (!approval.awaits(approver)) {
             throw new ForbiddenException("only its approvers can decide on " + key.value());
         }
-        Participant actor = Participant.of(approver);
+        Actor actor = Actor.of(approver);
         history.record(request, actor, new ActivityChange.ApprovalDecided(decision));
         statusChanges.move(request, actor, approval.outcome(decision));
         return requests.findByKey(key).orElseThrow();

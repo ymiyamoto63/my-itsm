@@ -1,0 +1,101 @@
+package com.example.backend.automation.web;
+
+import com.example.backend.automation.domain.AutomationRule;
+import com.example.backend.automation.domain.Conditions;
+import com.example.backend.automation.domain.RuleAction;
+import com.example.backend.automation.domain.RuleDraft;
+import com.example.backend.automation.domain.Trigger;
+import com.example.backend.identity.domain.UserId;
+import com.example.backend.project.domain.RequestTypeId;
+import com.example.backend.request.domain.Priority;
+import com.example.backend.request.domain.StatusId;
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
+
+record RuleBody(
+        @NotNull String name,
+        @NotNull Boolean enabled,
+        @NotNull Trigger trigger,
+        @NotNull @Valid ConditionsBody conditions,
+        @NotNull List<@NotNull @Valid ActionBody> actions) {
+
+    record ConditionsBody(
+            @NotNull List<@NotNull UUID> requestTypes,
+            @NotNull List<@NotNull Priority> priorities,
+            @NotNull List<@NotNull UUID> statuses) {}
+
+    @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
+    @JsonSubTypes({
+        @JsonSubTypes.Type(value = Assign.class, name = "ASSIGN"),
+        @JsonSubTypes.Type(value = SetPriority.class, name = "SET_PRIORITY"),
+        @JsonSubTypes.Type(value = MoveTo.class, name = "MOVE_TO"),
+        @JsonSubTypes.Type(value = Comment.class, name = "COMMENT")
+    })
+    sealed interface ActionBody {}
+
+    record Assign(@Nullable UUID assignee) implements ActionBody {}
+
+    record SetPriority(@NotNull Priority priority) implements ActionBody {}
+
+    record MoveTo(@NotNull UUID status) implements ActionBody {}
+
+    record Comment(@NotNull String body, @NotNull Boolean internal) implements ActionBody {}
+
+    static RuleBody of(AutomationRule rule) {
+        Conditions conditions = rule.conditions();
+        return new RuleBody(
+                rule.name(),
+                rule.enabled(),
+                rule.trigger(),
+                new ConditionsBody(
+                        conditions.requestTypes().stream()
+                                .map(RequestTypeId::value)
+                                .sorted()
+                                .toList(),
+                        conditions.priorities().stream().sorted().toList(),
+                        conditions.statuses().stream()
+                                .map(StatusId::value)
+                                .sorted()
+                                .toList()),
+                rule.actions().stream().map(RuleBody::body).toList());
+    }
+
+    RuleDraft toDraft() {
+        return new RuleDraft(
+                name,
+                enabled,
+                trigger,
+                new Conditions(
+                        conditions.requestTypes().stream()
+                                .map(RequestTypeId::new)
+                                .collect(Collectors.toSet()),
+                        Set.copyOf(conditions.priorities()),
+                        conditions.statuses().stream().map(StatusId::new).collect(Collectors.toSet())),
+                actions.stream().map(RuleBody::action).toList());
+    }
+
+    private static ActionBody body(RuleAction action) {
+        return switch (action) {
+            case RuleAction.Assign(var assignee) -> new Assign(assignee == null ? null : assignee.value());
+            case RuleAction.SetPriority(var priority) -> new SetPriority(priority);
+            case RuleAction.MoveTo(var status) -> new MoveTo(status.value());
+            case RuleAction.Comment(var body, var internal) -> new Comment(body, internal);
+        };
+    }
+
+    private static RuleAction action(ActionBody body) {
+        return switch (body) {
+            case Assign(var assignee) -> new RuleAction.Assign(assignee == null ? null : new UserId(assignee));
+            case SetPriority(var priority) -> new RuleAction.SetPriority(priority);
+            case MoveTo(var status) -> new RuleAction.MoveTo(new StatusId(status));
+            case Comment(var text, var internal) -> new RuleAction.Comment(text, internal);
+        };
+    }
+}

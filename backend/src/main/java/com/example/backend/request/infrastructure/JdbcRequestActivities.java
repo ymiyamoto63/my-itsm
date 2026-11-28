@@ -4,6 +4,7 @@ import com.example.backend.identity.domain.UserId;
 import com.example.backend.request.application.RequestActivities;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
+import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.ApprovalDecision;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
@@ -52,18 +53,22 @@ class JdbcRequestActivities implements RequestActivities {
     }
 
     @Override
-    public Activity record(RequestId request, Participant actor, ActivityChange change) {
+    public Activity record(RequestId request, Actor actor, ActivityChange change) {
         Row row = toRow(change);
         OffsetDateTime at = jdbc.sql("""
                         INSERT INTO request_activity
-                            (request_id, actor_id, kind, from_value, to_value, from_name, to_name,
+                            (request_id, actor_id, rule_name, kind, from_value, to_value, from_name, to_name,
                              from_user_id, to_user_id, body, internal)
-                        VALUES (:request, :actor, :kind, :from, :to, :fromName, :toName,
+                        VALUES (:request, :actor, :rule, :kind, :from, :to, :fromName, :toName,
                                 :fromUser, :toUser, :body, :internal)
                         RETURNING created_at
                         """)
                 .param("request", request.value())
-                .param("actor", actor.id().value())
+                .param(
+                        "actor",
+                        actor.person().map(person -> person.id().value()).orElse(null),
+                        Types.OTHER)
+                .param("rule", actor instanceof Actor.Rule(String name) ? name : null, Types.VARCHAR)
                 .param("kind", row.kind().name())
                 .param("from", row.from())
                 .param("to", row.to())
@@ -88,11 +93,11 @@ class JdbcRequestActivities implements RequestActivities {
         return jdbc
                 .sql("""
                         SELECT a.request_id, a.kind, a.from_value, a.to_value, a.from_name AS from_status, a.to_name AS to_status, a.body, a.internal, a.created_at,
-                               a.actor_id, actor.display_name AS actor_name,
+                               a.actor_id, actor.display_name AS actor_name, a.rule_name,
                                a.from_user_id, from_user.display_name AS from_name,
                                a.to_user_id, to_user.display_name AS to_name
                         FROM request_activity a
-                        JOIN users actor ON actor.id = a.actor_id
+                        LEFT JOIN users actor ON actor.id = a.actor_id
                         LEFT JOIN users from_user ON from_user.id = a.from_user_id
                         LEFT JOIN users to_user ON to_user.id = a.to_user_id
                         WHERE a.request_id = ANY(:requests)
@@ -151,10 +156,13 @@ class JdbcRequestActivities implements RequestActivities {
             case COMMENTED -> new ActivityChange.Commented(required(rs.getString("body")), rs.getBoolean("internal"));
             case APPROVAL_DECIDED -> new ActivityChange.ApprovalDecided(ApprovalDecision.valueOf(required(to)));
         };
+        String rule = rs.getString("rule_name");
+        Actor actor = rule == null
+                ? new Actor.Person(new Participant(
+                        new UserId(rs.getObject("actor_id", UUID.class)), required(rs.getString("actor_name"))))
+                : new Actor.Rule(rule);
         return new Activity(
-                new Participant(new UserId(rs.getObject("actor_id", UUID.class)), rs.getString("actor_name")),
-                change,
-                rs.getObject("created_at", OffsetDateTime.class).toInstant());
+                actor, change, rs.getObject("created_at", OffsetDateTime.class).toInstant());
     }
 
     private static @Nullable Participant participant(@Nullable UUID id, @Nullable String name) {

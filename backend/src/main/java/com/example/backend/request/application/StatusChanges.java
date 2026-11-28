@@ -1,7 +1,7 @@
 package com.example.backend.request.application;
 
 import com.example.backend.request.domain.ActivityChange;
-import com.example.backend.request.domain.Participant;
+import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.request.domain.WorkflowStatus;
 import com.example.backend.shared.domain.ConflictException;
@@ -20,7 +20,7 @@ class StatusChanges {
         this.approvalSteps = approvalSteps;
     }
 
-    void move(ServiceRequest request, Participant actor, WorkflowStatus to) {
+    void move(ServiceRequest request, Actor actor, WorkflowStatus to) {
         if (!requests.changeStatus(request.id(), request.status().id(), to.id())) {
             throw new ConflictException("request " + request.key().value() + " was changed by someone else");
         }

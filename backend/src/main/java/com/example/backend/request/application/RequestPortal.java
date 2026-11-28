@@ -10,7 +10,7 @@ import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestType;
 import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.request.domain.Activity;
-import com.example.backend.request.domain.Participant;
+import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.ReporterAction;
 import com.example.backend.request.domain.RequestContent;
 import com.example.backend.request.domain.RequestKey;
@@ -111,7 +111,7 @@ public class RequestPortal {
     public ServiceRequest resolve(User reporter, RequestKey key) {
         ServiceRequest request = ownRequest(reporter, key, ReporterAction.RESOLVE);
         statusChanges.move(
-                request, Participant.of(reporter), workflows.find(key.project()).resolution());
+                request, Actor.of(reporter), workflows.find(key.project()).resolution());
         return get(reporter, key);
     }
 
@@ -119,7 +119,7 @@ public class RequestPortal {
     public ServiceRequest reopen(User reporter, RequestKey key) {
         ServiceRequest request = ownRequest(reporter, key, ReporterAction.REOPEN);
         statusChanges.move(
-                request, Participant.of(reporter), workflows.find(key.project()).initialStatus());
+                request, Actor.of(reporter), workflows.find(key.project()).initialStatus());
         return get(reporter, key);
     }
 

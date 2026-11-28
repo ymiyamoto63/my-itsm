@@ -2,16 +2,30 @@ package com.example.backend.request.web;
 
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
+import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.ApprovalDecision;
+import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.StatusCategory;
 import com.example.backend.request.domain.StatusLabel;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import java.time.Instant;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-record ActivityResponse(ParticipantResponse actor, Instant at, Change change) {
+record ActivityResponse(ActorResponse actor, Instant at, Change change) {
+
+    @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
+    @JsonSubTypes({
+        @JsonSubTypes.Type(value = Person.class, name = "PERSON"),
+        @JsonSubTypes.Type(value = Rule.class, name = "RULE")
+    })
+    sealed interface ActorResponse {}
+
+    record Person(UUID id, String displayName) implements ActorResponse {}
+
+    record Rule(String name) implements ActorResponse {}
 
     @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
     @JsonSubTypes({
@@ -37,8 +51,14 @@ record ActivityResponse(ParticipantResponse actor, Instant at, Change change) {
     record ApprovalDecided(ApprovalDecision decision) implements Change {}
 
     static ActivityResponse of(Activity activity) {
-        return new ActivityResponse(
-                ParticipantResponse.of(activity.actor()), activity.at(), changeOf(activity.change()));
+        return new ActivityResponse(actorOf(activity.actor()), activity.at(), changeOf(activity.change()));
+    }
+
+    private static ActorResponse actorOf(Actor actor) {
+        return switch (actor) {
+            case Actor.Person(Participant person) -> new Person(person.id().value(), person.displayName());
+            case Actor.Rule(String name) -> new Rule(name);
+        };
     }
 
     private static Change changeOf(ActivityChange change) {

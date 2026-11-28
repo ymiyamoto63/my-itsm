@@ -3,7 +3,7 @@ package com.example.backend.request.application;
 import com.example.backend.identity.domain.User;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
-import com.example.backend.request.domain.Participant;
+import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.request.domain.StatusCategory;
 import com.example.backend.request.domain.WorkflowStatus;
@@ -26,7 +26,7 @@ class ReporterReplies {
     }
 
     Activity reply(ServiceRequest request, User customer, String body) {
-        Participant actor = Participant.of(customer);
+        Actor actor = Actor.of(customer);
         Activity reply = history.record(request, actor, new ActivityChange.Commented(body, false));
         if (request.status().category() == StatusCategory.WAITING_FOR_CUSTOMER) {
             WorkflowStatus next = workflows.find(request.key().project()).initialStatus();

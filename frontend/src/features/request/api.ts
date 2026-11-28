@@ -69,8 +69,14 @@ const changeSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('APPROVAL_DECIDED'), decision: z.enum(approvalDecisions) }),
 ])
 
+const actorSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('PERSON'), id: z.string(), displayName: z.string() }),
+  z.object({ type: z.literal('RULE'), name: z.string() }),
+])
+export type Actor = z.infer<typeof actorSchema>
+
 const activitySchema = z.object({
-  actor: participantSchema,
+  actor: actorSchema,
   at: z.iso.datetime(),
   change: changeSchema,
 })

@@ -7,7 +7,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.example.backend.identity.application.StaffDirectory;
 import com.example.backend.identity.domain.EmailAddress;
 import com.example.backend.identity.domain.Role;
 import com.example.backend.identity.domain.User;
@@ -35,7 +34,9 @@ class RequestDeskTest {
     private final RequestActivities activities = mock();
     private final RequestHistory history = new RequestHistory(activities, mock());
     private final RequestDesk desk = new RequestDesk(
-            requests, history, new StatusChanges(requests, history, mock()), new StaffDirectory(mock()), mock());
+            requests,
+            new RequestChanges(requests, history, new StatusChanges(requests, history, mock()), mock()),
+            mock());
 
     @Test
     void statusChangedBySomeoneElseInTheMeantimeIsAConflict() {
@@ -46,6 +47,7 @@ class RequestDeskTest {
         ServiceRequest request = new ServiceRequest(
                 new RequestId(UUID.randomUUID()),
                 key,
+                null,
                 "相談",
                 new RequestContent("PC が動かない", "", List.of()),
                 waiting,

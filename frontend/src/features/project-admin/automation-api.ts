@@ -1,0 +1,80 @@
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { toValue, type MaybeRefOrGetter } from 'vue'
+import { z } from 'zod'
+import { priorities } from '@/features/request'
+import { getJson, remove, sendJson } from '@/shared/api/http'
+
+export const triggers = ['REQUEST_CREATED', 'STATUS_CHANGED', 'CUSTOMER_REPLIED'] as const
+
+const actionSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('ASSIGN'), assignee: z.string().nullable() }),
+  z.object({ type: z.literal('SET_PRIORITY'), priority: z.enum(priorities) }),
+  z.object({ type: z.literal('MOVE_TO'), status: z.string() }),
+  z.object({ type: z.literal('COMMENT'), body: z.string(), internal: z.boolean() }),
+])
+export type RuleAction = z.infer<typeof actionSchema>
+
+const ruleInputSchema = z.object({
+  name: z.string(),
+  enabled: z.boolean(),
+  trigger: z.enum(triggers),
+  conditions: z.object({
+    requestTypes: z.array(z.string()),
+    priorities: z.array(z.enum(priorities)),
+    statuses: z.array(z.string()),
+  }),
+  actions: z.array(actionSchema),
+})
+export type RuleInput = z.infer<typeof ruleInputSchema>
+
+const ruleSchema = ruleInputSchema.extend({ id: z.string() })
+export type AutomationRule = z.infer<typeof ruleSchema>
+
+const runSchema = z.object({
+  requestKey: z.string(),
+  outcome: z.enum(['SUCCEEDED', 'FAILED']),
+  detail: z.string(),
+  at: z.iso.datetime(),
+})
+
+function rulesPath(key: string) {
+  return `/api/projects/${encodeURIComponent(key)}/automation/rules`
+}
+
+function rulesQuery(key: string) {
+  return queryOptions({
+    queryKey: ['projects', key, 'automation'],
+    queryFn: () => getJson(rulesPath(key), z.array(ruleSchema)),
+  })
+}
+
+export function useAutomationRules(key: MaybeRefOrGetter<string>) {
+  return useQuery(() => rulesQuery(toValue(key)))
+}
+
+export function useRuleRuns(key: MaybeRefOrGetter<string>, ruleId: MaybeRefOrGetter<string>) {
+  return useQuery(() => ({
+    queryKey: ['projects', toValue(key), 'automation', toValue(ruleId), 'runs'],
+    queryFn: () =>
+      getJson(`${rulesPath(toValue(key))}/${toValue(ruleId)}/runs`, z.array(runSchema)),
+  }))
+}
+
+export function useSaveAutomationRule(key: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string | null; input: RuleInput }) =>
+      id === null
+        ? sendJson('POST', rulesPath(toValue(key)), input, ruleSchema)
+        : sendJson('PUT', `${rulesPath(toValue(key))}/${id}`, input, ruleSchema),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: rulesQuery(toValue(key)).queryKey }),
+  })
+}
+
+export function useDeleteAutomationRule(key: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => remove(`${rulesPath(toValue(key))}/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: rulesQuery(toValue(key)).queryKey }),
+  })
+}

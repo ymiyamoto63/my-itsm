@@ -6,6 +6,7 @@ import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
+import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.ApprovalDecision;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
@@ -54,6 +55,17 @@ class RequestNoticesTest {
                             .endsWith("https://desk.example.com/requests/IT-7\n");
                 });
         assertThat(notices.forActivity(request(AGENT), comment(AGENT, true))).isEmpty();
+    }
+
+    @Test
+    void reporterHearsRepliesFromRulesAsSupport() {
+        Activity reply =
+                new Activity(new Actor.Rule("受付の自動返信"), new ActivityChange.Commented("本文", false), Instant.EPOCH);
+        assertThat(notices.forActivity(request(AGENT), reply)).singleElement().satisfies(notice -> {
+            assertThat(notice.recipient()).isEqualTo(ALICE.id());
+            assertThat(notice.subject()).isEqualTo("[IT-7] サポートから返信がありました");
+            assertThat(notice.body()).contains("サポートから返信がありました。");
+        });
     }
 
     @Test
@@ -106,8 +118,10 @@ class RequestNoticesTest {
 
     @Test
     void priorityChangesAreNotMailed() {
-        Activity change =
-                new Activity(AGENT, new ActivityChange.PriorityChanged(Priority.MEDIUM, Priority.HIGH), Instant.EPOCH);
+        Activity change = new Activity(
+                new Actor.Person(AGENT),
+                new ActivityChange.PriorityChanged(Priority.MEDIUM, Priority.HIGH),
+                Instant.EPOCH);
 
         assertThat(notices.forActivity(request(AGENT), change)).isEmpty();
     }
@@ -129,8 +143,8 @@ class RequestNoticesTest {
 
     @Test
     void decisionsAreNotMailedOnTheirOwn() {
-        Activity decision =
-                new Activity(AGENT, new ActivityChange.ApprovalDecided(ApprovalDecision.APPROVED), Instant.EPOCH);
+        Activity decision = new Activity(
+                new Actor.Person(AGENT), new ActivityChange.ApprovalDecided(ApprovalDecision.APPROVED), Instant.EPOCH);
 
         assertThat(notices.forActivity(request(AGENT), decision)).isEmpty();
     }
@@ -146,18 +160,18 @@ class RequestNoticesTest {
     }
 
     private static Activity comment(Participant actor, boolean internal) {
-        return new Activity(actor, new ActivityChange.Commented("本文", internal), Instant.EPOCH);
+        return new Activity(new Actor.Person(actor), new ActivityChange.Commented("本文", internal), Instant.EPOCH);
     }
 
     private static Activity statusChange(Participant actor, String to) {
         return new Activity(
-                actor,
+                new Actor.Person(actor),
                 new ActivityChange.StatusChanged(
                         TestRequests.label(StatusCategory.IN_PROGRESS), new StatusLabel(to, StatusCategory.RESOLVED)),
                 Instant.EPOCH);
     }
 
     private static Activity assign(Participant actor, @Nullable Participant to) {
-        return new Activity(actor, new ActivityChange.AssigneeChanged(null, to), Instant.EPOCH);
+        return new Activity(new Actor.Person(actor), new ActivityChange.AssigneeChanged(null, to), Instant.EPOCH);
     }
 }
