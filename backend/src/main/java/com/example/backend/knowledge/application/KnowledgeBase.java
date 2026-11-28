@@ -5,6 +5,7 @@ import com.example.backend.knowledge.domain.Article;
 import com.example.backend.knowledge.domain.ArticleDraft;
 import com.example.backend.knowledge.domain.ArticleId;
 import com.example.backend.knowledge.domain.ArticleSearch;
+import com.example.backend.knowledge.domain.ArticleSuggestions;
 import com.example.backend.project.application.ProjectAdministration;
 import com.example.backend.project.domain.ProjectId;
 import com.example.backend.project.domain.ProjectKey;
@@ -41,6 +42,18 @@ public class KnowledgeBase {
         return articles.find(projectId(key), id)
                 .filter(article -> article.isVisibleTo(viewer))
                 .orElseThrow(() -> notFound(id));
+    }
+
+    @SignedIn
+    @Transactional(readOnly = true)
+    public List<Article> suggest(ProjectKey key, String text) {
+        return ArticleSuggestions.forText(text, articles.search(projectId(key), ArticleSearch.everything()));
+    }
+
+    @SignedIn
+    @Transactional
+    public void rate(User rater, ProjectKey key, ArticleId id, boolean helpful) {
+        articles.rate(read(rater, key, id).id(), rater.id(), helpful);
     }
 
     @Transactional

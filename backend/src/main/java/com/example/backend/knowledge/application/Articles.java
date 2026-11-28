@@ -1,5 +1,6 @@
 package com.example.backend.knowledge.application;
 
+import com.example.backend.identity.domain.UserId;
 import com.example.backend.knowledge.domain.Article;
 import com.example.backend.knowledge.domain.ArticleDraft;
 import com.example.backend.knowledge.domain.ArticleId;
@@ -19,4 +20,6 @@ public interface Articles {
     Optional<Article> update(ProjectId project, ArticleId id, ArticleDraft draft);
 
     boolean delete(ProjectId project, ArticleId id);
+
+    void rate(ArticleId id, UserId rater, boolean helpful);
 }

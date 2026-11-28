@@ -67,6 +67,14 @@ export async function sendJson<T>(
   return schema.parse(await response.json())
 }
 
+export async function putJson(path: string, body: unknown): Promise<void> {
+  await send(path, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
 export async function postForm(path: string, fields: Record<string, string>): Promise<void> {
   await send(path, { method: 'POST', body: new URLSearchParams(fields) })
 }

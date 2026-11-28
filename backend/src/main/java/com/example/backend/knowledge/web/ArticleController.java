@@ -43,6 +43,23 @@ class ArticleController {
                 .toList();
     }
 
+    @GetMapping("/suggestions")
+    List<ArticleResponse> suggest(@PathVariable String key, @RequestParam String text) {
+        return knowledgeBase.suggest(new ProjectKey(key), text).stream()
+                .map(ArticleResponse::of)
+                .toList();
+    }
+
+    @PutMapping("/{id}/feedback")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void rate(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable String key,
+            @PathVariable UUID id,
+            @Valid @RequestBody FeedbackRequest request) {
+        knowledgeBase.rate(signedIn.user(), new ProjectKey(key), new ArticleId(id), request.helpful());
+    }
+
     @GetMapping("/{id}")
     ArticleResponse read(
             @AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key, @PathVariable UUID id) {

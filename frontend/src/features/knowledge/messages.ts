@@ -24,6 +24,19 @@ export const knowledgeMessages = {
     search: '記事を検索',
     searchPlaceholder: 'キーワードで検索',
     noMatch: '「{query}」に一致する記事はありません。',
+    feedback: {
+      question: 'この記事は役に立ちましたか?',
+      yes: 'はい',
+      no: 'いいえ',
+      thanks: 'ご意見ありがとうございます。',
+      counts: '役に立った {helpful}・立たなかった {unhelpful}',
+    },
+    suggestions: {
+      title: 'この記事で解決するかもしれません',
+      lead: '開いて読み、解決したら依頼を送らずに済みます。',
+      solved: '解決しました',
+      notSolved: '解決しませんでした',
+    },
     finder: {
       title: '記事を探す',
       none: '公開中の記事はまだありません。',

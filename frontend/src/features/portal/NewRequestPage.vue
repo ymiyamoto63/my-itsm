@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import { SuggestedArticles } from '@/features/knowledge'
 import { useMyOrganizations } from '@/features/organization'
 import { useProject, useRequestTypes } from '@/features/project'
 import { useSubmitRequest } from '@/features/request'
@@ -31,6 +32,7 @@ const requestType = computed(() =>
 const fields = computed(() => (requestType.value ? fieldsOf(requestType.value) : []))
 const values = ref(emptyValues())
 const attempted = ref(false)
+const solved = ref(false)
 const missing = computed(() =>
   attempted.value ? missingOf(fields.value, values.value) : new Set<string>(),
 )
@@ -60,7 +62,7 @@ function send() {
 </script>
 
 <template>
-  <section class="mx-auto max-w-2xl px-6 py-8">
+  <section class="mx-auto max-w-5xl px-6 py-8">
     <RouterLink
       :to="{ name: 'portal-project', params: { projectKey } }"
       class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400"
@@ -72,43 +74,67 @@ function send() {
       <p v-if="requestType === undefined" role="alert" class="mt-6 text-sm text-red-600">
         {{ t('portal.requestTypeNotFound') }}
       </p>
-      <form v-else :class="[cardClass, 'mt-4 p-6 sm:p-8']" novalidate @submit.prevent="send">
-        <h1 class="text-xl font-bold">{{ requestType.name }}</h1>
-        <p v-if="requestType.description" class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          {{ requestType.description }}
-        </p>
-        <RequestForm v-model="values" class="mt-6" :fields="fields" :missing="missing" />
-        <div v-if="organizations.data.value?.length" class="mt-5 space-y-1.5">
-          <label for="share-with" class="block text-sm font-medium">
-            {{ t('portal.shareWith') }}
-          </label>
-          <select id="share-with" v-model="sharedWith" :class="inputClass">
-            <option :value="null">{{ t('portal.shareWithNobody') }}</option>
-            <option
-              v-for="organization in organizations.data.value"
-              :key="organization.id"
-              :value="organization.id"
+      <div
+        v-else-if="solved"
+        role="status"
+        :class="[cardClass, 'mx-auto mt-4 max-w-2xl p-8 text-center']"
+      >
+        <p class="text-lg font-semibold">{{ t('portal.solved.title') }}</p>
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('portal.solved.lead') }}</p>
+        <RouterLink
+          :to="{ name: 'portal-project', params: { projectKey } }"
+          :class="[primaryButtonClass, 'mt-5']"
+        >
+          {{ t('portal.solved.back') }}
+        </RouterLink>
+      </div>
+      <div v-else class="mt-4 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <form :class="[cardClass, 'p-6 sm:p-8']" novalidate @submit.prevent="send">
+          <h1 class="text-xl font-bold">{{ requestType.name }}</h1>
+          <p v-if="requestType.description" class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            {{ requestType.description }}
+          </p>
+          <RequestForm v-model="values" class="mt-6" :fields="fields" :missing="missing" />
+          <div v-if="organizations.data.value?.length" class="mt-5 space-y-1.5">
+            <label for="share-with" class="block text-sm font-medium">
+              {{ t('portal.shareWith') }}
+            </label>
+            <select id="share-with" v-model="sharedWith" :class="inputClass">
+              <option :value="null">{{ t('portal.shareWithNobody') }}</option>
+              <option
+                v-for="organization in organizations.data.value"
+                :key="organization.id"
+                :value="organization.id"
+              >
+                {{ organization.name }}
+              </option>
+            </select>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              {{ t('portal.shareWithHint') }}
+            </p>
+          </div>
+          <p v-if="submit.isError.value" role="alert" class="mt-5 text-sm text-red-600">
+            {{ t('portal.submitFailed') }}
+          </p>
+          <div class="mt-8 flex justify-end gap-3">
+            <RouterLink
+              :to="{ name: 'portal-project', params: { projectKey } }"
+              :class="secondaryButtonClass"
             >
-              {{ organization.name }}
-            </option>
-          </select>
-          <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('portal.shareWithHint') }}</p>
-        </div>
-        <p v-if="submit.isError.value" role="alert" class="mt-5 text-sm text-red-600">
-          {{ t('portal.submitFailed') }}
-        </p>
-        <div class="mt-8 flex justify-end gap-3">
-          <RouterLink
-            :to="{ name: 'portal-project', params: { projectKey } }"
-            :class="secondaryButtonClass"
-          >
-            {{ t('common.cancel') }}
-          </RouterLink>
-          <button type="submit" :class="primaryButtonClass" :disabled="submit.isPending.value">
-            {{ submit.isPending.value ? t('portal.submitting') : t('portal.submit') }}
-          </button>
-        </div>
-      </form>
+              {{ t('common.cancel') }}
+            </RouterLink>
+            <button type="submit" :class="primaryButtonClass" :disabled="submit.isPending.value">
+              {{ submit.isPending.value ? t('portal.submitting') : t('portal.submit') }}
+            </button>
+          </div>
+        </form>
+        <SuggestedArticles
+          :project-key="projectKey"
+          :text="values.summary"
+          class="lg:sticky lg:top-20"
+          @solved="solved = true"
+        />
+      </div>
     </QueryState>
   </section>
 </template>

@@ -7,7 +7,7 @@ import {
 } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
-import { getJson, remove, sendJson } from '@/shared/api/http'
+import { getJson, putJson, remove, sendJson } from '@/shared/api/http'
 
 const articleSchema = z.object({
   id: z.uuid(),
@@ -15,6 +15,8 @@ const articleSchema = z.object({
   body: z.string(),
   published: z.boolean(),
   updatedAt: z.iso.datetime(),
+  helpful: z.number().int(),
+  unhelpful: z.number().int(),
 })
 
 export type Article = z.infer<typeof articleSchema>
@@ -61,6 +63,39 @@ export function useArticles(
 
 export function useArticle(projectKey: MaybeRefOrGetter<string>, id: MaybeRefOrGetter<string>) {
   return useQuery(() => articleQuery(toValue(projectKey), toValue(id)))
+}
+
+function suggestionsQuery(projectKey: string, text: string) {
+  return queryOptions({
+    queryKey: [...articlesKey(projectKey), 'suggestions', { text }],
+    queryFn: () =>
+      getJson(
+        `${articlesPath(projectKey)}/suggestions?${new URLSearchParams({ text }).toString()}`,
+        z.array(articleSchema),
+      ),
+    placeholderData: keepPreviousData,
+  })
+}
+
+export function useArticleSuggestions(
+  projectKey: MaybeRefOrGetter<string>,
+  text: MaybeRefOrGetter<string>,
+) {
+  return useQuery(() => ({
+    ...suggestionsQuery(toValue(projectKey), toValue(text).trim()),
+    enabled: toValue(text).trim().length >= 2,
+  }))
+}
+
+export function useRateArticle(projectKey: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, helpful }: { id: string; helpful: boolean }) =>
+      putJson(`${articlesPath(toValue(projectKey))}/${encodeURIComponent(id)}/feedback`, {
+        helpful,
+      }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: articlesKey(toValue(projectKey)) }),
+  })
 }
 
 export function useSaveArticle(projectKey: MaybeRefOrGetter<string>) {

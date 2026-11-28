@@ -1,12 +1,15 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDateTime } from '@/features/request'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { useArticle } from './api'
+import ArticleFeedback from './ArticleFeedback.vue'
 
 const props = defineProps<{ projectKey: string; articleId: string }>()
 
 const { t } = useI18n()
+const rated = ref(false)
 const article = useArticle(
   () => props.projectKey,
   () => props.articleId,
@@ -28,6 +31,17 @@ const article = useArticle(
           {{ t('knowledge.updatedAt', { time: formatDateTime(article.data.value.updatedAt) }) }}
         </p>
         <div class="mt-6 leading-relaxed whitespace-pre-wrap">{{ article.data.value.body }}</div>
+        <div class="mt-10 border-t border-slate-200 pt-5 dark:border-slate-800">
+          <p v-if="rated" role="status" class="text-sm text-slate-600 dark:text-slate-300">
+            {{ t('knowledge.feedback.thanks') }}
+          </p>
+          <ArticleFeedback
+            v-else
+            :project-key="projectKey"
+            :article-id="articleId"
+            @rated="rated = true"
+          />
+        </div>
       </article>
     </QueryState>
   </section>
