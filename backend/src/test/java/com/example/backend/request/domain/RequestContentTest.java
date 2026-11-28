@@ -9,6 +9,7 @@ import com.example.backend.project.domain.FieldKind;
 import com.example.backend.project.domain.FormField;
 import com.example.backend.project.domain.RequestType;
 import com.example.backend.project.domain.RequestTypeId;
+import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +26,7 @@ class RequestContentTest {
             new RequestTypeId(UUID.randomUUID()),
             "アカウント申請",
             "",
+            WorkCategory.SERVICE_REQUEST,
             List.of(
                     new FormField(NOTE, new FieldDefinition("メモ", FieldKind.SHORT_TEXT, false, List.of())),
                     new FormField(REASON, new FieldDefinition("理由", FieldKind.LONG_TEXT, true, List.of())),

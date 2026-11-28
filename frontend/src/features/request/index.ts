@@ -4,6 +4,7 @@ export { default as CommentComposer } from './CommentComposer.vue'
 export { default as PriorityLabel } from './PriorityLabel.vue'
 export { default as RequestDetails } from './RequestDetails.vue'
 export { default as StatusBadge } from './StatusBadge.vue'
+export { default as WorkCategoryBadge } from './WorkCategoryBadge.vue'
 export { formatDateTime } from './format'
 export { useRequestUpdates } from './live-updates'
 export {
@@ -13,6 +14,7 @@ export {
   useActivity,
   useApprovals,
   useChangeRequest,
+  useIncidents,
   useMyRequests,
   useReporterAction,
   useRequest,

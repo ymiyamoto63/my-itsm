@@ -44,6 +44,7 @@ public record RequestNotices(URI baseUrl) {
             case ActivityChange.AssigneeChanged change -> toOtherThan(actor, change.to(), assigned(request));
             case ActivityChange.PriorityChanged ignored -> List.of();
             case ActivityChange.ApprovalDecided ignored -> List.of();
+            case ActivityChange.ProblemLinked ignored -> List.of();
         };
     }
 

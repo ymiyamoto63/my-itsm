@@ -268,7 +268,7 @@ class ProjectApiTest extends ApiTest {
     }
 
     private static Map<String, Object> requestType(String name, List<Map<String, Object>> fields) {
-        return Map.of("name", name, "description", "", "fields", fields);
+        return Map.of("name", name, "description", "", "workCategory", "SERVICE_REQUEST", "fields", fields);
     }
 
     private static Map<String, Object> field(@Nullable String id, String label, String kind, List<String> options) {

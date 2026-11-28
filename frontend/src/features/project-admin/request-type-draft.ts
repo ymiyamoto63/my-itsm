@@ -1,4 +1,4 @@
-import type { FieldKind, RequestType, RequestTypeInput } from '@/features/project'
+import type { FieldKind, RequestType, RequestTypeInput, WorkCategory } from '@/features/project'
 
 export interface FieldDraft {
   clientId: string
@@ -12,6 +12,7 @@ export interface FieldDraft {
 export interface RequestTypeDraft {
   name: string
   description: string
+  workCategory: WorkCategory
   fields: FieldDraft[]
 }
 
@@ -23,13 +24,14 @@ function clientId(): string {
 }
 
 export function emptyDraft(): RequestTypeDraft {
-  return { name: '', description: '', fields: [] }
+  return { name: '', description: '', workCategory: 'SERVICE_REQUEST', fields: [] }
 }
 
 export function draftFrom(type: RequestType): RequestTypeDraft {
   return {
     name: type.name,
     description: type.description,
+    workCategory: type.workCategory,
     fields: type.fields.map((field) => ({
       clientId: clientId(),
       id: field.id,
@@ -61,6 +63,7 @@ export function toInput(draft: RequestTypeDraft): RequestTypeInput {
   return {
     name: draft.name.trim(),
     description: draft.description.trim(),
+    workCategory: draft.workCategory,
     fields: draft.fields.map((field) => ({
       ...(field.id === undefined ? {} : { id: field.id }),
       label: field.label.trim(),

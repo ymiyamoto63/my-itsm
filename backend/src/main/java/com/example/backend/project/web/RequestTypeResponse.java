@@ -2,10 +2,11 @@ package com.example.backend.project.web;
 
 import com.example.backend.project.domain.FieldKind;
 import com.example.backend.project.domain.RequestType;
+import com.example.backend.project.domain.WorkCategory;
 import java.util.List;
 import java.util.UUID;
 
-record RequestTypeResponse(UUID id, String name, String description, List<Field> fields) {
+record RequestTypeResponse(UUID id, String name, String description, WorkCategory workCategory, List<Field> fields) {
 
     record Field(UUID id, String label, FieldKind kind, boolean required, List<String> options) {}
 
@@ -14,6 +15,7 @@ record RequestTypeResponse(UUID id, String name, String description, List<Field>
                 type.id().value(),
                 type.name(),
                 type.description(),
+                type.workCategory(),
                 type.fields().stream()
                         .map(field -> new Field(
                                 field.id().value(),

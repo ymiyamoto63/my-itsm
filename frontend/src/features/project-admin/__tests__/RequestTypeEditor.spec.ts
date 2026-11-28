@@ -15,6 +15,7 @@ const saved = {
   id: '0193a1f2-7c4e-7b2a-9d1e-3f5a6b7c8d9e',
   name: '備品の購入',
   description: '',
+  workCategory: 'CHANGE',
   fields: [
     {
       id: '0193a1f2-7c4e-7b2a-9d1e-3f5a6b7c8d01',
@@ -53,6 +54,7 @@ describe('RequestTypeEditor', () => {
     expect(save.attributes('disabled')).toBeDefined()
 
     await wrapper.get('#type-name').setValue('備品の購入')
+    await wrapper.get('#type-work-category').setValue('CHANGE')
     await wrapper.get('button[type="button"]').trigger('click')
     await wrapper.get('[data-test="field-label"]').setValue('品名')
     await wrapper.get('[data-test="field-required"]').setValue(true)
@@ -72,6 +74,7 @@ describe('RequestTypeEditor', () => {
     expect(JSON.parse(init?.body as string)).toEqual({
       name: '備品の購入',
       description: '',
+      workCategory: 'CHANGE',
       fields: [{ label: '品名', kind: 'SHORT_TEXT', required: true, options: [] }],
     })
     expect(wrapper.emitted('saved')?.[0]).toEqual([saved])

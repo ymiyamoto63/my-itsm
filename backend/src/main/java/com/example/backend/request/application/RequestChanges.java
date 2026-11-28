@@ -2,6 +2,7 @@ package com.example.backend.request.application;
 
 import com.example.backend.identity.application.Users;
 import com.example.backend.identity.domain.UserId;
+import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Actor;
@@ -70,6 +71,26 @@ public class RequestChanges {
         Activity comment = history.record(request, actor, new ActivityChange.Commented(body, internal));
         requests.touch(request.id());
         return comment;
+    }
+
+    public void linkProblem(RequestKey key, Actor actor, @Nullable RequestKey problemKey) {
+        ServiceRequest incident = get(key);
+        if (incident.workCategory() != WorkCategory.INCIDENT) {
+            throw new InvalidInputException("only an incident can be linked to a problem");
+        }
+        if (Objects.equals(incident.problem(), problemKey)) {
+            return;
+        }
+        ServiceRequest problem = problemKey == null ? null : problemOf(incident, problemKey);
+        requests.linkProblem(incident.id(), problem == null ? null : problem.id());
+        history.record(incident, actor, new ActivityChange.ProblemLinked(incident.problem(), problemKey));
+    }
+
+    private ServiceRequest problemOf(ServiceRequest incident, RequestKey key) {
+        return requests.findByKey(key)
+                .filter(problem -> problem.workCategory() == WorkCategory.PROBLEM
+                        && problem.key().project().equals(incident.key().project()))
+                .orElseThrow(() -> new InvalidInputException(key.value() + " is not a problem of this project"));
     }
 
     private Participant staffMember(UserId id) {

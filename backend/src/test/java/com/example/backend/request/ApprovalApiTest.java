@@ -45,7 +45,7 @@ class ApprovalApiTest extends ApiTest {
         typeId = read(
                 post(
                         "/api/projects/" + projectKey + "/request-types",
-                        Map.of("name", "購入", "description", "", "fields", List.of()),
+                        Map.of("name", "購入", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                         admin),
                 "$.id");
         askForApprovalOnArrival(projectKey, List.of(managerEmail, agentEmail), admin);

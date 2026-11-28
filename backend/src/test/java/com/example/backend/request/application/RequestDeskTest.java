@@ -12,6 +12,7 @@ import com.example.backend.identity.domain.Role;
 import com.example.backend.identity.domain.User;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.ProjectKey;
+import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestContent;
@@ -49,11 +50,13 @@ class RequestDeskTest {
                 key,
                 null,
                 "相談",
+                WorkCategory.SERVICE_REQUEST,
                 new RequestContent("PC が動かない", "", List.of()),
                 waiting,
                 List.of(inProgress),
                 Priority.MEDIUM,
                 new Participant(new UserId(UUID.randomUUID()), "アリス"),
+                null,
                 null,
                 null,
                 null,

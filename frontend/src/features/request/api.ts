@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
+import { workCategories } from '@/features/project'
 import { getJson, sendJson } from '@/shared/api/http'
 
 export const statusCategories = [
@@ -33,6 +34,7 @@ export const requestSchema = z.object({
   key: z.string(),
   projectKey: z.string(),
   requestTypeName: z.string(),
+  workCategory: z.enum(workCategories),
   summary: z.string(),
   details: z.string(),
   answers: z.array(z.object({ fieldId: z.uuid(), label: z.string(), value: z.string() })),
@@ -44,6 +46,7 @@ export const requestSchema = z.object({
   assignee: participantSchema.nullable(),
   sharedWith: z.object({ id: z.uuid(), name: z.string() }).nullable(),
   approval: z.object({ approvers: z.array(participantSchema), awaitsYou: z.boolean() }).nullable(),
+  problem: z.string().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 })
@@ -67,6 +70,11 @@ const changeSchema = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('COMMENTED'), body: z.string(), internal: z.boolean() }),
   z.object({ type: z.literal('APPROVAL_DECIDED'), decision: z.enum(approvalDecisions) }),
+  z.object({
+    type: z.literal('PROBLEM_LINKED'),
+    from: z.string().nullable(),
+    to: z.string().nullable(),
+  }),
 ])
 
 const actorSchema = z.discriminatedUnion('type', [
@@ -116,6 +124,13 @@ function activityQuery(key: string) {
   })
 }
 
+function incidentsQuery(key: string) {
+  return queryOptions({
+    queryKey: ['requests', key, 'incidents'],
+    queryFn: () => getJson(`${requestPath(key)}/incidents`, z.array(requestSchema)),
+  })
+}
+
 const staffQuery = queryOptions({
   queryKey: ['staff'],
   queryFn: () => getJson('/api/staff', z.array(participantSchema)),
@@ -147,6 +162,10 @@ export function useActivity(key: MaybeRefOrGetter<string>) {
   return useQuery(() => activityQuery(toValue(key)))
 }
 
+export function useIncidents(problemKey: MaybeRefOrGetter<string>) {
+  return useQuery(() => incidentsQuery(toValue(problemKey)))
+}
+
 export function useStaff() {
   return useQuery(staffQuery)
 }
@@ -175,6 +194,7 @@ export type RequestChange =
   | { kind: 'status'; statusId: string }
   | { kind: 'assignee'; assigneeId: string | null }
   | { kind: 'priority'; priority: Priority }
+  | { kind: 'problem'; problem: string | null }
 
 function sendChange(key: string, change: RequestChange) {
   switch (change.kind) {
@@ -199,6 +219,13 @@ function sendChange(key: string, change: RequestChange) {
         { priority: change.priority },
         requestSchema,
       )
+    case 'problem':
+      return sendJson(
+        'PUT',
+        `${requestPath(key)}/problem`,
+        { problem: change.problem },
+        requestSchema,
+      )
   }
 }
 
@@ -213,10 +240,14 @@ function useRefreshAfterChange(key: MaybeRefOrGetter<string>) {
 }
 
 export function useChangeRequest(key: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
   const refresh = useRefreshAfterChange(key)
   return useMutation({
     mutationFn: (change: RequestChange) => sendChange(toValue(key), change),
-    onSettled: refresh,
+    onSettled: (_request, _error, change) =>
+      change.kind === 'problem'
+        ? queryClient.invalidateQueries({ queryKey: ['requests'] })
+        : refresh(),
   })
 }
 

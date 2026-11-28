@@ -41,4 +41,8 @@ public interface ServiceRequests {
     void changePriority(RequestId id, Priority priority);
 
     void touch(RequestId id);
+
+    void linkProblem(RequestId incident, @Nullable RequestId problem);
+
+    List<ServiceRequest> findIncidentsOf(RequestId problem);
 }

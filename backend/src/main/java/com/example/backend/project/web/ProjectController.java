@@ -1,5 +1,6 @@
 package com.example.backend.project.web;
 
+import com.example.backend.identity.application.SignedInUser;
 import com.example.backend.project.application.ProjectAdministration;
 import com.example.backend.project.domain.ProjectDetails;
 import com.example.backend.project.domain.ProjectKey;
@@ -10,6 +11,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -80,8 +82,8 @@ class ProjectController {
     }
 
     @GetMapping("/{key}/request-types")
-    List<RequestTypeResponse> requestTypes(@PathVariable String key) {
-        return administration.listRequestTypes(new ProjectKey(key)).stream()
+    List<RequestTypeResponse> requestTypes(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key) {
+        return administration.listRequestTypesFor(signedIn.user(), new ProjectKey(key)).stream()
                 .map(RequestTypeResponse::of)
                 .toList();
     }
@@ -96,8 +98,10 @@ class ProjectController {
     }
 
     @GetMapping("/{key}/request-types/{id}")
-    RequestTypeResponse requestType(@PathVariable String key, @PathVariable UUID id) {
-        return RequestTypeResponse.of(administration.getRequestType(new ProjectKey(key), new RequestTypeId(id)));
+    RequestTypeResponse requestType(
+            @AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key, @PathVariable UUID id) {
+        return RequestTypeResponse.of(
+                administration.getRequestTypeFor(signedIn.user(), new ProjectKey(key), new RequestTypeId(id)));
     }
 
     @PutMapping("/{key}/request-types/{id}")

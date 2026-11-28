@@ -328,7 +328,7 @@ class MailIntakeApiTest extends ApiTest {
         return read(
                 post(
                         "/api/projects/" + project + "/request-types",
-                        Map.of("name", name, "description", "", "fields", List.of()),
+                        Map.of("name", name, "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                         admin),
                 "$.id");
     }

@@ -71,7 +71,7 @@ public class RequestPortal {
             String details,
             Map<FieldId, String> values,
             @Nullable OrganizationId sharedWith) {
-        RequestType type = projects.getRequestType(projectKey, typeId);
+        RequestType type = projects.getRequestTypeFor(reporter, projectKey, typeId);
         RequestContent content = RequestContent.fill(type, summary, details, values);
         if (sharedWith != null && !organizationIdsOf(reporter).contains(sharedWith)) {
             throw new InvalidInputException("a request can be shared only with an organization of the reporter");

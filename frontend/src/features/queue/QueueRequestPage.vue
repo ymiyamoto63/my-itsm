@@ -10,6 +10,8 @@ import {
   useRequest,
 } from '@/features/request'
 import QueryState from '@/shared/ui/QueryState.vue'
+import IncidentList from './IncidentList.vue'
+import ProblemPicker from './ProblemPicker.vue'
 import RequestControls from './RequestControls.vue'
 
 const props = defineProps<{ requestKey: string }>()
@@ -48,6 +50,14 @@ const composer = ref<InstanceType<typeof CommentComposer>>()
         </div>
         <div class="space-y-6">
           <RequestControls :request="request.data.value" />
+          <ProblemPicker
+            v-if="request.data.value.workCategory === 'INCIDENT'"
+            :request="request.data.value"
+          />
+          <IncidentList
+            v-if="request.data.value.workCategory === 'PROBLEM'"
+            :problem-key="request.data.value.key"
+          />
           <ArticleFinder
             :project-key="request.data.value.projectKey"
             @pick="(reference) => composer?.insert(reference)"

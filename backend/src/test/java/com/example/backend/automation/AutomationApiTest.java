@@ -491,7 +491,7 @@ class AutomationApiTest extends ApiTest {
     private String requestType(String name) {
         MvcTestResult type = post(
                 "/api/projects/" + projectKey + "/request-types",
-                Map.of("name", name, "description", "", "fields", List.of()),
+                Map.of("name", name, "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                 admin);
         assertThat(type).hasStatus(HttpStatus.CREATED);
         return read(type, "$.id");

@@ -6,6 +6,7 @@ import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.ApprovalDecision;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
+import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.StatusCategory;
 import com.example.backend.request.domain.StatusLabel;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
@@ -33,7 +34,8 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
         @JsonSubTypes.Type(value = AssigneeChanged.class, name = "ASSIGNEE_CHANGED"),
         @JsonSubTypes.Type(value = PriorityChanged.class, name = "PRIORITY_CHANGED"),
         @JsonSubTypes.Type(value = Commented.class, name = "COMMENTED"),
-        @JsonSubTypes.Type(value = ApprovalDecided.class, name = "APPROVAL_DECIDED")
+        @JsonSubTypes.Type(value = ApprovalDecided.class, name = "APPROVAL_DECIDED"),
+        @JsonSubTypes.Type(value = ProblemLinked.class, name = "PROBLEM_LINKED")
     })
     sealed interface Change {}
 
@@ -49,6 +51,8 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
     record Commented(String body, boolean internal) implements Change {}
 
     record ApprovalDecided(ApprovalDecision decision) implements Change {}
+
+    record ProblemLinked(@Nullable String from, @Nullable String to) implements Change {}
 
     static ActivityResponse of(Activity activity) {
         return new ActivityResponse(actorOf(activity.actor()), activity.at(), changeOf(activity.change()));
@@ -72,6 +76,8 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
             case ActivityChange.PriorityChanged(Priority from, Priority to) -> new PriorityChanged(from, to);
             case ActivityChange.Commented(String body, boolean internal) -> new Commented(body, internal);
             case ActivityChange.ApprovalDecided(ApprovalDecision decision) -> new ApprovalDecided(decision);
+            case ActivityChange.ProblemLinked(RequestKey from, RequestKey to) ->
+                new ProblemLinked(from == null ? null : from.value(), to == null ? null : to.value());
         };
     }
 }

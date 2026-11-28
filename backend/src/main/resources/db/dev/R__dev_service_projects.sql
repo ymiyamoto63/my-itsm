@@ -59,15 +59,16 @@ JOIN (VALUES
     ON edge.from_category = f.category AND edge.to_category = t.category
 WHERE NOT EXISTS (SELECT 1 FROM workflow_transitions existing WHERE existing.project_id = f.project_id);
 
-INSERT INTO request_types (project_id, name, description, position)
-SELECT p.id, t.name, t.description, t.position
+INSERT INTO request_types (project_id, name, description, work_category, position)
+SELECT p.id, t.name, t.description, t.work_category, t.position
 FROM (VALUES
-    ('IT', 'PC・ソフトウェアのトラブル', '動かない、遅い、エラーが出るといった問題を報告します。', 0),
-    ('IT', 'アカウントの申請', '新しいアカウントや権限の追加を申請します。', 1),
-    ('GA', '備品の購入', '業務で使う備品の購入を依頼します。', 0)
-) AS t (project_key, name, description, position)
+    ('IT', 'PC・ソフトウェアのトラブル', '動かない、遅い、エラーが出るといった問題を報告します。', 'INCIDENT', 0),
+    ('IT', 'アカウントの申請', '新しいアカウントや権限の追加を申請します。', 'SERVICE_REQUEST', 1),
+    ('IT', '問題の調査', '繰り返し起きる障害の根本原因を調べます。', 'PROBLEM', 2),
+    ('GA', '備品の購入', '業務で使う備品の購入を依頼します。', 'SERVICE_REQUEST', 0)
+) AS t (project_key, name, description, work_category, position)
 JOIN service_projects p ON p.key = t.project_key
-ON CONFLICT (project_id, name) DO NOTHING;
+ON CONFLICT (project_id, name) DO UPDATE SET work_category = EXCLUDED.work_category;
 
 INSERT INTO request_type_fields (request_type_id, label, kind, required, options, position)
 SELECT rt.id, f.label, f.kind, f.required, f.options, f.position

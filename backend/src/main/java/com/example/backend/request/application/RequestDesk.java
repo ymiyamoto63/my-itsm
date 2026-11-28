@@ -65,6 +65,17 @@ public class RequestDesk {
     }
 
     @Transactional
+    public ServiceRequest linkProblem(User actor, RequestKey key, @Nullable RequestKey problem) {
+        changes.linkProblem(key, Actor.of(actor), problem);
+        return changes.get(key);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ServiceRequest> incidents(RequestKey problem) {
+        return requests.findIncidentsOf(changes.get(problem).id());
+    }
+
+    @Transactional
     public Activity comment(User actor, RequestKey key, String body, boolean internal) {
         return changes.comment(key, Actor.of(actor), body, internal);
     }

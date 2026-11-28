@@ -16,6 +16,14 @@ export const projectAdminMessages = {
     pickRequestType: '左の一覧からリクエストタイプを選ぶか、新しく作成してください。',
     typeName: 'リクエストタイプ名',
     typeDescription: 'ポータルに表示する説明',
+    workCategory: '作業の種類',
+    workCategoryHint: {
+      SERVICE_REQUEST: '申請や問い合わせなど、決まった手順で応える依頼です。',
+      INCIDENT: '障害の報告です。キューで絞り込め、原因を調べる「問題」に結び付けられます。',
+      PROBLEM:
+        '繰り返す障害の原因を調べる依頼です。スタッフだけが作れ、ポータルのお客様には表示されません。',
+      CHANGE: 'システムや設定を変える依頼です。',
+    },
     fields: 'フォームの項目',
     fieldCount: '項目 {count} 件',
     fieldsLead: '要約と詳細はすべての依頼に共通で入ります。ここでは追加の項目を設定します。',

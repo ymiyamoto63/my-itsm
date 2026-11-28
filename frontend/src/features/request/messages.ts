@@ -28,6 +28,12 @@ export const requestMessages = {
       RESOLVED: '解決済み',
       CLOSED: '完了',
     },
+    workCategory: {
+      SERVICE_REQUEST: 'サービスリクエスト',
+      INCIDENT: 'インシデント',
+      PROBLEM: '問題',
+      CHANGE: '変更',
+    },
     priority: {
       HIGHEST: '最高',
       HIGH: '高',
@@ -49,6 +55,8 @@ export const requestMessages = {
       priorityChanged: '{actor}が優先度を「{from}」から「{to}」に変更しました',
       approved: '{actor}が承認しました',
       declined: '{actor}が却下しました',
+      problemLinked: '{actor}が問題 {to} に結び付けました',
+      problemUnlinked: '{actor}が問題 {from} との結び付きを外しました',
     },
   },
 }

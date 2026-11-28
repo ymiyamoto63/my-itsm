@@ -1,4 +1,5 @@
 import type { LocationQuery, LocationQueryRaw } from 'vue-router'
+import { workCategories, type WorkCategory } from '@/features/project'
 import {
   priorities,
   statusCategories,
@@ -12,6 +13,7 @@ type SlaCondition = (typeof slaConditions)[number]
 export interface QueueFilter {
   projects: string[]
   requestTypes: string[]
+  workCategories: WorkCategory[]
   statuses: StatusCategory[]
   priorities: Priority[]
   assignees: { me: boolean; unassigned: boolean; users: string[] }
@@ -33,6 +35,7 @@ export function emptyFilter(): QueueFilter {
   return {
     projects: [],
     requestTypes: [],
+    workCategories: [],
     statuses: [],
     priorities: [],
     assignees: { me: false, unassigned: false, users: [] },
@@ -71,6 +74,7 @@ export function filterFromQuery(query: LocationQuery): QueueFilter {
   return {
     projects: listOf(query.project),
     requestTypes: listOf(query.requestType),
+    workCategories: known(workCategories, listOf(query.workCategory)),
     statuses: known(statusCategories, listOf(query.status)),
     priorities: known(priorities, listOf(query.priority)),
     assignees: {
@@ -86,6 +90,7 @@ export function filterToQuery(filter: QueueFilter): LocationQueryRaw {
   return {
     project: [...filter.projects].sort(),
     requestType: [...filter.requestTypes].sort(),
+    workCategory: known(workCategories, filter.workCategories),
     status: known(statusCategories, filter.statuses),
     priority: known(priorities, filter.priorities),
     assignee: [

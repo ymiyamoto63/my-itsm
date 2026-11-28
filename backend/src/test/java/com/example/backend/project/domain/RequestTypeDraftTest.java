@@ -13,9 +13,11 @@ class RequestTypeDraftTest {
 
     @Test
     void holdsUpToThirtyFields() {
-        assertThat(new RequestTypeDraft("x", "", fields(RequestTypeDraft.MAX_FIELDS)).fields())
+        assertThat(new RequestTypeDraft("x", "", WorkCategory.SERVICE_REQUEST, fields(RequestTypeDraft.MAX_FIELDS))
+                        .fields())
                 .hasSize(RequestTypeDraft.MAX_FIELDS);
-        assertThatThrownBy(() -> new RequestTypeDraft("x", "", fields(RequestTypeDraft.MAX_FIELDS + 1)))
+        assertThatThrownBy(() -> new RequestTypeDraft(
+                        "x", "", WorkCategory.SERVICE_REQUEST, fields(RequestTypeDraft.MAX_FIELDS + 1)))
                 .isInstanceOf(InvalidInputException.class);
     }
 
@@ -25,10 +27,16 @@ class RequestTypeDraftTest {
         FieldDefinition definition = new FieldDefinition("項目", FieldKind.SHORT_TEXT, false, List.of());
 
         assertThatThrownBy(() -> new RequestTypeDraft(
-                        "x", "", List.of(new FieldDraft(id, definition), new FieldDraft(id, definition))))
+                        "x",
+                        "",
+                        WorkCategory.SERVICE_REQUEST,
+                        List.of(new FieldDraft(id, definition), new FieldDraft(id, definition))))
                 .isInstanceOf(InvalidInputException.class);
         assertThat(new RequestTypeDraft(
-                                "x", "", List.of(new FieldDraft(null, definition), new FieldDraft(null, definition)))
+                                "x",
+                                "",
+                                WorkCategory.SERVICE_REQUEST,
+                                List.of(new FieldDraft(null, definition), new FieldDraft(null, definition)))
                         .fields())
                 .hasSize(2);
     }

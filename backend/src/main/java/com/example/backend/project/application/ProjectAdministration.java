@@ -1,6 +1,7 @@
 package com.example.backend.project.application;
 
 import com.example.backend.identity.domain.EmailAddress;
+import com.example.backend.identity.domain.User;
 import com.example.backend.project.domain.BusinessCalendar;
 import com.example.backend.project.domain.EmailChannel;
 import com.example.backend.project.domain.FieldDraft;
@@ -99,10 +100,28 @@ public class ProjectAdministration {
     }
 
     @Transactional(readOnly = true)
+    public List<RequestType> listRequestTypesFor(User viewer, ProjectKey key) {
+        return listRequestTypes(key).stream()
+                .filter(type -> type.isOfferedTo(viewer))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public RequestType getRequestType(ProjectKey key, RequestTypeId id) {
-        return requestTypes
-                .find(getProject(key).id(), id)
-                .orElseThrow(() -> new NotFoundException("no request type " + id.value()));
+        return requestTypes.find(getProject(key).id(), id).orElseThrow(() -> noRequestType(id));
+    }
+
+    @Transactional(readOnly = true)
+    public RequestType getRequestTypeFor(User viewer, ProjectKey key, RequestTypeId id) {
+        RequestType type = getRequestType(key, id);
+        if (!type.isOfferedTo(viewer)) {
+            throw noRequestType(id);
+        }
+        return type;
+    }
+
+    private static NotFoundException noRequestType(RequestTypeId id) {
+        return new NotFoundException("no request type " + id.value());
     }
 
     @AdminOnly

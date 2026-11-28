@@ -44,6 +44,8 @@ class RequestApiTest extends ApiTest {
                         "PC のトラブル",
                         "description",
                         "",
+                        "workCategory",
+                        "SERVICE_REQUEST",
                         "fields",
                         List.of(
                                 Map.of("label", "アプリ", "kind", "SHORT_TEXT", "required", false, "options", List.of()),

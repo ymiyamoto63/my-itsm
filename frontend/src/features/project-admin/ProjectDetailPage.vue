@@ -186,6 +186,7 @@ function saveSettings() {
                 >
                   {{ type.name }}
                   <span class="block text-xs font-normal text-slate-500">
+                    {{ t(`request.workCategory.${type.workCategory}`) }} ·
                     {{ t('projectAdmin.fieldCount', { count: type.fields.length }) }}
                   </span>
                 </button>
