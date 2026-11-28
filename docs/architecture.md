@@ -43,7 +43,9 @@ com.example.backend
 - **テスト用の JVM**: Mockito のエージェントは `-javaagent` で起動時に読み込み、`-XX:-EnableDynamicAgentLoading` で実行中のエージェントの読み込みを禁止する (JDK が将来禁止する動作で、警告が出るため)。Mockito がブートクラスパスに追加することによる CDS の警告を避けるため `-Xshare:off`。Testcontainers が使う JNA にネイティブアクセスを許可するため `--enable-native-access=ALL-UNNAMED`。
 - **DB スキーマのテスト** (`DatabaseSchemaTest`): マイグレーションを適用した DB を調べ、すべての外部キーにその列で始まる索引があること、名前が `_is_known` で終わる CHECK 制約の値が対応する Java の enum (履歴の種類は `ActivityChange` の実装) と一致することを検査する。`_is_known` の制約を増やしたらテストの対応表に足す。
 - **ミューテーションテスト** (PIT): `./mvnw test-compile pitest:mutationCoverage`。コードを少しずつ書き換えた版 (ミュータント) を作り、テストが失敗するかを確かめる。生き残ったミュータントが 1 つでもあれば失敗する (`maxSurviving` 0。`mutationThreshold` 100 だけでは割合が丸められ、ミュータントが 200 を超えると 1 つの生き残りを見逃すため併用する)。レポートは `target/pit-reports/index.html`。
-  - 所要時間の大半は、クラスごとに起動するテスト用の JVM (minion) で Spring のコンテキストとコンテナを立ち上げる時間 (手元で 1 クラスあたり約 10 秒)。CI ではおよそ 25 分かかるので、ジョブの制限時間は 60 分にしている。
+  - 所要時間の大半は、クラスごとに起動するテスト用の JVM (minion) で Spring のコンテキストとコンテナを立ち上げる時間 (手元で 1 クラスあたり約 10 秒)。すべてを解析すると CI でおよそ 30 分かかるので、ジョブの制限時間は 60 分にしている。
+  - CI では、変更内容からどこまで解析するかを自動で決める (`scripts/mutation-scope.mjs`、判断の結果はジョブの Summary に出る)。main への push では常にすべてのクラスを解析する。pull request では、変わった本番コードのクラスと、テストが変わったクラス (`FooTest` なら `Foo`) だけを解析する。どちらも無ければ (フロントエンドやドキュメント、`src/main/resources` だけの変更など) 解析しない。`pom.xml` や Maven Wrapper が変わったとき、テストを消したときはすべてを解析する。範囲を絞った解析で PIT が「ミュータントが無い」と警告しないよう、ミュータントを必ず持つ `shared.domain.Text` を常に対象に含める。範囲外のクラスで生き残るミュータント (共有のテスト部品の変更で検出が弱まったなど) は、マージ後の main の解析で見つかる。
+  - 手元で範囲を絞るには `-DtargetClasses=com.example.backend.foo.Foo,'com.example.backend.foo.Foo$*'` を付ける (既定の対象 `com.example.backend.*` は `pom.xml` のプロパティ `targetClasses`)。
   - 対象は `BackendApplication` と `*Configuration` 以外のすべてのクラス。Spring のコンテキストは JVM の中で 1 度しか起動しないため、起動時にだけ動く設定クラスは最初のテストでしか検証されず、正しく測れないので外している。
   - 時間切れ (`TIMED_OUT`) のミュータントも CI では失敗になる (PIT が警告を出すため)。条件を反転すると終わらなくなるループ (`for (d = start; !d.isAfter(end); d = d.plusDays(1))` など) は、範囲のストリーム (`datesUntil` など) で書く。
   - 時間切れの判定には `timeoutConstant` 20 秒を足している。minion は最初のテストで Spring のコンテキストを起動するので、負荷の高い CI では既定の 4 秒では終わるテストまで時間切れになった (5-2 の CI で `RequestNotifier` のミュータントが時間切れになった。手元では 1 秒以内に倒れる)。
@@ -97,7 +99,7 @@ src/
 | --- | --- |
 | Repository rules | コメントの禁止と、その検査スクリプトのテスト |
 | Backend | `./mvnw verify` (Spotless、Error Prone、NullAway、ArchUnit、Testcontainers を使うテスト) |
-| Backend mutation testing | `./mvnw test-compile pitest:mutationCoverage`。失敗したときは生き残ったミュータントの場所を注釈で表示 |
+| Backend mutation testing | `./mvnw test-compile pitest:mutationCoverage`。main ではすべて、pull request では変わったクラスだけを解析し、対象が無ければ解析しない。失敗したときは生き残ったミュータントの場所を注釈で表示 |
 | Frontend | `npm ci`、`npm audit`、`npm run check` (format、lint、型チェック、import ルール、未使用コード、テスト、ビルド) |
 | End-to-end | `docker compose up --build` で全体を起動し、Playwright の E2E を実行。最後にバックエンドと nginx のログに警告やエラーがないことを確認 |
 | CI passed | 上のジョブがすべて成功したときだけ成功。ブランチ保護の必須チェックにはこれを1つ指定する |

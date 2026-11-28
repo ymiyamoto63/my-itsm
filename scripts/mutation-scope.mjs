@@ -1,0 +1,36 @@
+const MAIN_SOURCES = 'backend/src/main/java/'
+const TEST_SOURCES = 'backend/src/test/java/'
+const BUILD_FILES = ['backend/pom.xml', 'backend/mvnw', 'backend/.mvn/']
+const TEST_SUFFIXES = ['Tests', 'Test']
+export const CLASS_THAT_ALWAYS_HAS_MUTANTS = 'com.example.backend.shared.domain.Text'
+
+function classOf(sourcePath, root) {
+  return sourcePath.slice(root.length, -'.java'.length).replaceAll('/', '.')
+}
+
+function testedMainSource(testPath) {
+  const withoutExtension = testPath.slice(TEST_SOURCES.length, -'.java'.length)
+  const suffix = TEST_SUFFIXES.find((candidate) => withoutExtension.endsWith(candidate))
+  return suffix === undefined ? null : `${MAIN_SOURCES}${withoutExtension.slice(0, -suffix.length)}.java`
+}
+
+export function mutationScope(changedPaths, exists) {
+  if (changedPaths.some((path) => BUILD_FILES.some((build) => path === build || (build.endsWith('/') && path.startsWith(build))))) {
+    return { scope: 'full', reason: 'the backend build changed' }
+  }
+  const javaPaths = changedPaths.filter((path) => path.endsWith('.java'))
+  const deletedTest = javaPaths.find((path) => path.startsWith(TEST_SOURCES) && !exists(path))
+  if (deletedTest !== undefined) return { scope: 'full', reason: `${deletedTest} was deleted` }
+  const mainSources = new Set(javaPaths.filter((path) => path.startsWith(MAIN_SOURCES) && exists(path)))
+  for (const testPath of javaPaths.filter((path) => path.startsWith(TEST_SOURCES))) {
+    const mainSource = testedMainSource(testPath)
+    if (mainSource !== null && exists(mainSource)) mainSources.add(mainSource)
+  }
+  if (mainSources.size === 0) return { scope: 'skip', reason: 'no backend production code or its tests changed' }
+  const classes = [...mainSources].map((path) => classOf(path, MAIN_SOURCES)).sort()
+  return { scope: 'classes', reason: `${String(classes.length)} changed classes`, classes }
+}
+
+export function targetClassesArgument(classes) {
+  return [...new Set([CLASS_THAT_ALWAYS_HAS_MUTANTS, ...classes])].flatMap((name) => [name, `${name}$*`]).join(',')
+}
