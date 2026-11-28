@@ -5,7 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.backend.shared.domain.InvalidInputException;
 import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
@@ -88,6 +91,53 @@ class BusinessCalendarTest {
         assertThat(BusinessCalendar.zoneNamed("Europe/London")).isEqualTo(ZoneId.of("Europe/London"));
         assertThatThrownBy(() -> BusinessCalendar.zoneNamed("+09:00")).isInstanceOf(InvalidInputException.class);
         assertThatThrownBy(() -> BusinessCalendar.zoneNamed("Mars/Olympus")).isInstanceOf(InvalidInputException.class);
+    }
+
+    @Test
+    void countsOnlyTheWorkingHoursBetweenTwoInstants() {
+        BusinessCalendar calendar = BusinessCalendar.standard();
+
+        assertThat(calendar.workingTimeBetween(tokyo(2026, 12, 1, 10, 0), tokyo(2026, 12, 1, 11, 30)))
+                .isEqualTo(Duration.ofMinutes(90));
+        assertThat(calendar.workingTimeBetween(tokyo(2026, 12, 1, 7, 0), tokyo(2026, 12, 1, 20, 0)))
+                .isEqualTo(Duration.ofHours(9));
+        assertThat(calendar.workingTimeBetween(tokyo(2026, 12, 1, 17, 0), tokyo(2026, 12, 2, 10, 0)))
+                .isEqualTo(Duration.ofHours(2));
+        assertThat(calendar.workingTimeBetween(tokyo(2026, 12, 1, 18, 0), tokyo(2026, 12, 2, 9, 0)))
+                .isEqualTo(Duration.ZERO);
+    }
+
+    @Test
+    void skipsClosedDaysAndHolidays() {
+        Holiday monday = new Holiday(LocalDate.of(2026, 12, 7), "休み");
+        BusinessCalendar calendar =
+                new BusinessCalendar(TOKYO, BusinessCalendar.standard().workingDays(), List.of(monday));
+
+        assertThat(calendar.workingTimeBetween(tokyo(2026, 12, 4, 17, 0), tokyo(2026, 12, 8, 10, 0)))
+                .isEqualTo(Duration.ofHours(2));
+    }
+
+    @Test
+    void nothingPassesWhenTheEndIsNotAfterTheStart() {
+        BusinessCalendar calendar = BusinessCalendar.standard();
+
+        assertThat(calendar.workingTimeBetween(tokyo(2026, 12, 1, 12, 0), tokyo(2026, 12, 1, 12, 0)))
+                .isEqualTo(Duration.ZERO);
+        assertThat(calendar.workingTimeBetween(tokyo(2026, 12, 2, 12, 0), tokyo(2026, 12, 1, 12, 0)))
+                .isEqualTo(Duration.ZERO);
+    }
+
+    @Test
+    void readsWorkingHoursInTheCalendarsZone() {
+        BusinessCalendar london = new BusinessCalendar(
+                ZoneId.of("Europe/London"), BusinessCalendar.standard().workingDays(), List.of());
+
+        assertThat(london.workingTimeBetween(tokyo(2026, 12, 1, 9, 0), tokyo(2026, 12, 1, 19, 0)))
+                .isEqualTo(Duration.ofHours(1));
+    }
+
+    private static Instant tokyo(int year, int month, int day, int hour, int minute) {
+        return LocalDateTime.of(year, month, day, hour, minute).atZone(TOKYO).toInstant();
     }
 
     private static WorkingDay day(DayOfWeek day, int startHour, int endHour) {

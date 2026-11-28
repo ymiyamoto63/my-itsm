@@ -13,6 +13,7 @@ import QueryState from '@/shared/ui/QueryState.vue'
 import { useProject, useRequestTypes, useUpdateProject, type RequestType } from '@/features/project'
 import BusinessCalendarEditor from './BusinessCalendarEditor.vue'
 import RequestTypeEditor from './RequestTypeEditor.vue'
+import SlaGoalsEditor from './SlaGoalsEditor.vue'
 
 const props = defineProps<{ projectKey: string }>()
 
@@ -23,8 +24,11 @@ const project = useProject(() => props.projectKey)
 const requestTypes = useRequestTypes(() => props.projectKey)
 const updateProject = useUpdateProject(() => props.projectKey)
 
-const sections = ['requestTypes', 'calendar'] as const
-const section = computed(() => (route.query.section === 'calendar' ? 'calendar' : 'requestTypes'))
+const sections = ['requestTypes', 'calendar', 'sla'] as const
+type Section = (typeof sections)[number]
+const section = computed<Section>(
+  () => sections.find((candidate) => candidate === route.query.section) ?? 'requestTypes',
+)
 
 const NEW = 'new'
 const selectedId = computed(() =>
@@ -126,7 +130,7 @@ function saveSettings() {
           <RouterLink
             v-for="item in sections"
             :key="item"
-            :to="{ query: item === 'calendar' ? { section: item } : {} }"
+            :to="{ query: item === 'requestTypes' ? {} : { section: item } }"
             :aria-current="section === item ? 'page' : undefined"
             class="-mb-px border-b-2 px-3 py-2 text-sm font-medium transition"
             :class="
@@ -141,6 +145,10 @@ function saveSettings() {
 
         <div v-if="section === 'calendar'" class="mt-6">
           <BusinessCalendarEditor :project-key="project.data.value.key" />
+        </div>
+
+        <div v-else-if="section === 'sla'" class="mt-6">
+          <SlaGoalsEditor :project-key="project.data.value.key" />
         </div>
 
         <div v-else class="mt-6 grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">

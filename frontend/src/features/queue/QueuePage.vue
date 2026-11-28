@@ -5,13 +5,21 @@ import { useRoute } from 'vue-router'
 import { formatDateTime, PriorityLabel, StatusBadge } from '@/features/request'
 import { cardClass, emptyStateClass } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
-import { queueViews, useQueue } from './api'
+import { queueViews, useQueue, useSla } from './api'
+import SlaBadge from './SlaBadge.vue'
+import { mostUrgent } from './sla-clock'
 import { queueViewOf } from './queue-view'
 
 const { t } = useI18n()
 const route = useRoute()
 const view = computed(() => queueViewOf(route.query.view))
 const queue = useQueue(view)
+const sla = useSla(() => queue.data.value?.map((request) => request.key) ?? [])
+
+function urgentClocks(key: string) {
+  const urgent = mostUrgent(sla.data.value?.get(key) ?? [])
+  return urgent === undefined ? [] : [urgent]
+}
 </script>
 
 <template>
@@ -53,6 +61,7 @@ const queue = useQueue(view)
               <th scope="col" class="px-4 py-2.5 font-medium">{{ t('queue.columns.priority') }}</th>
               <th scope="col" class="px-4 py-2.5 font-medium">{{ t('queue.columns.assignee') }}</th>
               <th scope="col" class="px-4 py-2.5 font-medium">{{ t('queue.columns.status') }}</th>
+              <th scope="col" class="px-4 py-2.5 font-medium">{{ t('queue.columns.sla') }}</th>
               <th scope="col" class="px-4 py-2.5 font-medium">
                 {{ t('queue.columns.updatedAt') }}
               </th>
@@ -87,6 +96,13 @@ const queue = useQueue(view)
                 <span v-else class="text-slate-400">{{ t('queue.unassigned') }}</span>
               </td>
               <td class="px-4 py-3"><StatusBadge :status="request.status" /></td>
+              <td class="px-4 py-3">
+                <SlaBadge
+                  v-for="clock in urgentClocks(request.key)"
+                  :key="clock.metric"
+                  :clock="clock"
+                />
+              </td>
               <td class="px-4 py-3 text-xs whitespace-nowrap text-slate-500">
                 {{ formatDateTime(request.updatedAt) }}
               </td>

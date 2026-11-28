@@ -13,8 +13,10 @@ import java.sql.SQLException;
 import java.sql.Types;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -69,8 +71,14 @@ class JdbcRequestActivities implements RequestActivities {
 
     @Override
     public List<Activity> findByRequest(RequestId request) {
-        return jdbc.sql("""
-                        SELECT a.kind, a.from_value, a.to_value, a.body, a.internal, a.created_at,
+        return findByRequests(List.of(request)).getOrDefault(request, List.of());
+    }
+
+    @Override
+    public Map<RequestId, List<Activity>> findByRequests(List<RequestId> requests) {
+        return jdbc
+                .sql("""
+                        SELECT a.request_id, a.kind, a.from_value, a.to_value, a.body, a.internal, a.created_at,
                                a.actor_id, actor.display_name AS actor_name,
                                a.from_user_id, from_user.display_name AS from_name,
                                a.to_user_id, to_user.display_name AS to_name
@@ -78,12 +86,15 @@ class JdbcRequestActivities implements RequestActivities {
                         JOIN users actor ON actor.id = a.actor_id
                         LEFT JOIN users from_user ON from_user.id = a.from_user_id
                         LEFT JOIN users to_user ON to_user.id = a.to_user_id
-                        WHERE a.request_id = :request
+                        WHERE a.request_id = ANY(:requests)
                         ORDER BY a.created_at, a.id
                         """)
-                .param("request", request.value())
-                .query(JdbcRequestActivities::map)
-                .list();
+                .param("requests", requests.stream().map(RequestId::value).toArray(UUID[]::new))
+                .query((rs, rowNum) -> Map.entry(new RequestId(rs.getObject("request_id", UUID.class)), map(rs)))
+                .list()
+                .stream()
+                .collect(Collectors.groupingBy(
+                        Map.Entry::getKey, Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
     }
 
     private static Row toRow(ActivityChange change) {
@@ -103,7 +114,7 @@ class JdbcRequestActivities implements RequestActivities {
         return participant == null ? null : participant.id().value();
     }
 
-    private static Activity map(ResultSet rs, int rowNum) throws SQLException {
+    private static Activity map(ResultSet rs) throws SQLException {
         String from = rs.getString("from_value");
         String to = rs.getString("to_value");
         ActivityChange change = switch (Kind.valueOf(rs.getString("kind"))) {

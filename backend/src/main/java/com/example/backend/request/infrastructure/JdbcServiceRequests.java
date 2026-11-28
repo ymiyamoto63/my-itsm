@@ -103,6 +103,14 @@ class JdbcServiceRequests implements ServiceRequests {
     }
 
     @Override
+    public List<ServiceRequest> findByKeys(List<RequestKey> keys) {
+        return jdbc.sql(SELECT + "WHERE p.key || '-' || r.number = ANY(:keys)" + NEWEST_FIRST)
+                .param("keys", keys.stream().map(RequestKey::value).toArray(String[]::new))
+                .query(this::map)
+                .list();
+    }
+
+    @Override
     public List<ServiceRequest> findByReporter(UserId reporter) {
         return jdbc.sql(SELECT + "WHERE r.reporter_id = :reporter" + NEWEST_FIRST)
                 .param("reporter", reporter.value())
