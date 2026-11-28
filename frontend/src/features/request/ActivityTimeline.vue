@@ -1,15 +1,27 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import type { Activity } from './api'
+import type { Activity, Actor } from './api'
 import { formatDateTime } from './format'
 import { segmentsOf } from './linkify'
 
-defineProps<{ activities: Activity[] }>()
+const props = defineProps<{ activities: Activity[]; showRuleNames?: boolean }>()
 
 const { t } = useI18n()
 
+function nameOf(actor: Actor): string {
+  if (actor.type === 'PERSON') {
+    return actor.displayName
+  }
+  return props.showRuleNames
+    ? t('request.activity.rule', { name: actor.name })
+    : t('request.activity.support')
+}
+
 function describe(activity: Activity): string {
-  const actor = activity.actor.displayName
+  const actor =
+    activity.actor.type === 'PERSON'
+      ? t('request.activity.person', { name: activity.actor.displayName })
+      : nameOf(activity.actor)
   const change = activity.change
   switch (change.type) {
     case 'STATUS_CHANGED':
@@ -54,7 +66,13 @@ function describe(activity: Activity): string {
         ]"
       >
         <header class="flex flex-wrap items-baseline gap-x-2 text-sm">
-          <span class="font-medium">{{ activity.actor.displayName }}</span>
+          <span class="font-medium">{{ nameOf(activity.actor) }}</span>
+          <span
+            v-if="activity.actor.type === 'RULE'"
+            class="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-800 dark:bg-violet-500/20 dark:text-violet-200"
+          >
+            {{ t('request.activity.automated') }}
+          </span>
           <span
             v-if="activity.change.internal"
             class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-500/20 dark:text-amber-200"

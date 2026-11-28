@@ -6,9 +6,9 @@ import com.example.backend.identity.domain.User;
 import com.example.backend.project.application.ProjectAdministration;
 import com.example.backend.project.domain.MailRoute;
 import com.example.backend.request.domain.ActivityChange;
+import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.InboundMail;
 import com.example.backend.request.domain.MailOutcome;
-import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.ReporterAction;
 import com.example.backend.request.domain.RequestContent;
 import com.example.backend.request.domain.RequestSubmitted;
@@ -92,7 +92,7 @@ public class MailIntake {
         if (request.isReportedBy(sender)) {
             replies.reply(request, sender, body);
         } else {
-            history.record(request, Participant.of(sender), new ActivityChange.Commented(body, false));
+            history.record(request, Actor.of(sender), new ActivityChange.Commented(body, false));
             requests.touch(request.id());
         }
         return new MailOutcome(MailOutcome.Kind.COMMENTED, request.key());

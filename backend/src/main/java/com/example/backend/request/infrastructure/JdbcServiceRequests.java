@@ -38,7 +38,7 @@ import tools.jackson.databind.json.JsonMapper;
 class JdbcServiceRequests implements ServiceRequests {
 
     private static final String SELECT = """
-            SELECT r.id, p.key AS project_key, r.number, r.request_type_name,
+            SELECT r.id, p.key AS project_key, r.number, r.request_type_id, r.request_type_name,
                    r.summary, r.details, r.answers, r.priority,
                    r.status_id, status.name AS status_name, status.category AS status_category,
                    (SELECT COALESCE(json_agg(json_build_object(
@@ -256,9 +256,11 @@ class JdbcServiceRequests implements ServiceRequests {
         List<Answer> answers = json.readValue(rs.getString("answers"), ANSWER_ROWS).stream()
                 .map(row -> new Answer(new FieldId(row.fieldId()), row.label(), row.value()))
                 .toList();
+        UUID requestTypeId = rs.getObject("request_type_id", UUID.class);
         return new ServiceRequest(
                 new RequestId(rs.getObject("id", UUID.class)),
                 new RequestKey(new ProjectKey(rs.getString("project_key")), rs.getInt("number")),
+                requestTypeId == null ? null : new RequestTypeId(requestTypeId),
                 rs.getString("request_type_name"),
                 new RequestContent(rs.getString("summary"), rs.getString("details"), answers),
                 new WorkflowStatus(

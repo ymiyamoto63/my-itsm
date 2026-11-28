@@ -11,6 +11,7 @@ import {
 } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { useProject, useRequestTypes, useUpdateProject, type RequestType } from '@/features/project'
+import AutomationRules from './AutomationRules.vue'
 import BusinessCalendarEditor from './BusinessCalendarEditor.vue'
 import EmailChannelEditor from './EmailChannelEditor.vue'
 import RequestTypeEditor from './RequestTypeEditor.vue'
@@ -26,7 +27,7 @@ const project = useProject(() => props.projectKey)
 const requestTypes = useRequestTypes(() => props.projectKey)
 const updateProject = useUpdateProject(() => props.projectKey)
 
-const sections = ['requestTypes', 'workflow', 'calendar', 'sla', 'email'] as const
+const sections = ['requestTypes', 'workflow', 'calendar', 'sla', 'email', 'automation'] as const
 type Section = (typeof sections)[number]
 const section = computed<Section>(
   () => sections.find((candidate) => candidate === route.query.section) ?? 'requestTypes',
@@ -159,6 +160,10 @@ function saveSettings() {
 
         <div v-else-if="section === 'email'" class="mt-6">
           <EmailChannelEditor :project-key="project.data.value.key" />
+        </div>
+
+        <div v-else-if="section === 'automation'" class="mt-6">
+          <AutomationRules :project-key="project.data.value.key" />
         </div>
 
         <div v-else class="mt-6 grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">

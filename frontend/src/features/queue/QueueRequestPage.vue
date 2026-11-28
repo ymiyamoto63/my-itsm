@@ -38,7 +38,11 @@ const composer = ref<InstanceType<typeof CommentComposer>>()
           <RequestDetails :request="request.data.value" show-reporter />
           <section>
             <h2 class="mb-3 text-sm font-semibold">{{ t('request.activity.title') }}</h2>
-            <ActivityTimeline v-if="activity.data.value" :activities="activity.data.value" />
+            <ActivityTimeline
+              v-if="activity.data.value"
+              :activities="activity.data.value"
+              show-rule-names
+            />
           </section>
           <CommentComposer ref="composer" :request-key="requestKey" author="staff" />
         </div>

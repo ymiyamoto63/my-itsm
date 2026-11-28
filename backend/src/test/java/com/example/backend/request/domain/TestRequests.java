@@ -27,6 +27,7 @@ public final class TestRequests {
         return new ServiceRequest(
                 new RequestId(UUID.randomUUID()),
                 key,
+                null,
                 "相談",
                 new RequestContent("PC が動かない", "", List.of()),
                 status,
@@ -44,6 +45,7 @@ public final class TestRequests {
         return new ServiceRequest(
                 request.id(),
                 request.key(),
+                request.requestTypeId(),
                 request.requestTypeName(),
                 request.content(),
                 request.status(),

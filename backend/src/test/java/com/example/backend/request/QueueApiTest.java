@@ -319,7 +319,7 @@ class QueueApiTest extends ApiTest {
                 .extractingPath("$[2]")
                 .isEqualTo(Map.of(
                         "actor",
-                        Map.of("id", aliceId, "displayName", "アリス"),
+                        Map.of("type", "PERSON", "id", aliceId, "displayName", "アリス"),
                         "at",
                         read(activity(key, agent), "$[2].at"),
                         "change",

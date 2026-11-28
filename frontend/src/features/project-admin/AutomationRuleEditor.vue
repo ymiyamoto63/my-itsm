@@ -1,0 +1,261 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import type { RequestType } from '@/features/project'
+import { priorities } from '@/features/request'
+import { HttpError } from '@/shared/api/http'
+import {
+  cardClass,
+  inputClass,
+  primaryButtonClass,
+  quietButtonClass,
+  secondaryButtonClass,
+} from '@/shared/ui/classes'
+import { triggers, useSaveAutomationRule, type RuleInput } from './automation-api'
+import {
+  MAX_ACTIONS,
+  actionTypes,
+  isComplete,
+  newAction,
+  toggle,
+  trimmed,
+  type ActionType,
+} from './automation-draft'
+
+const props = defineProps<{
+  projectKey: string
+  ruleId: string | null
+  initial: RuleInput
+  requestTypes: RequestType[]
+  statuses: { id: string; name: string }[]
+  staff: { id: string; displayName: string }[]
+}>()
+const emit = defineEmits<{ done: [] }>()
+
+const { t } = useI18n()
+const save = useSaveAutomationRule(() => props.projectKey)
+const rule = ref<RuleInput>(JSON.parse(JSON.stringify(props.initial)) as RuleInput)
+const firstStatus = computed(() => props.statuses[0]?.id ?? '')
+const canSave = computed(() => isComplete(rule.value) && !save.isPending.value)
+const saveError = computed(() => {
+  const error = save.error.value
+  if (error === null) return null
+  return error instanceof HttpError && error.detail !== undefined
+    ? error.detail
+    : t('common.saveFailed')
+})
+
+function changeType(position: number, type: ActionType) {
+  rule.value.actions[position] = newAction(type, firstStatus.value)
+}
+
+function submit() {
+  save.mutate(
+    { id: props.ruleId, input: trimmed(rule.value) },
+    {
+      onSuccess: () => {
+        emit('done')
+      },
+    },
+  )
+}
+</script>
+
+<template>
+  <form :class="[cardClass, 'space-y-6 p-5']" @submit.prevent="submit">
+    <div class="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+      <div class="space-y-1.5">
+        <label for="rule-name" class="block text-sm font-medium">
+          {{ t('projectAdmin.automation.name') }}
+        </label>
+        <input id="rule-name" v-model="rule.name" maxlength="100" :class="inputClass" />
+      </div>
+      <label class="flex items-center gap-2 pb-2 text-sm font-medium">
+        <input v-model="rule.enabled" type="checkbox" class="size-4" />
+        {{ t('projectAdmin.automation.enabled') }}
+      </label>
+    </div>
+
+    <fieldset class="space-y-2">
+      <legend class="text-sm font-semibold">{{ t('projectAdmin.automation.when') }}</legend>
+      <div class="flex flex-wrap gap-2">
+        <label
+          v-for="trigger in triggers"
+          :key="trigger"
+          :class="[
+            'flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm',
+            rule.trigger === trigger
+              ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/10'
+              : 'border-slate-300 dark:border-slate-700',
+          ]"
+        >
+          <input
+            v-model="rule.trigger"
+            type="radio"
+            name="trigger"
+            :value="trigger"
+            class="size-4"
+          />
+          {{ t(`projectAdmin.automation.triggers.${trigger}`) }}
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset class="space-y-3">
+      <legend class="text-sm font-semibold">{{ t('projectAdmin.automation.conditions') }}</legend>
+      <p class="text-xs text-slate-500 dark:text-slate-400">
+        {{ t('projectAdmin.automation.conditionsLead') }}
+      </p>
+      <div v-if="requestTypes.length > 0" class="space-y-1.5">
+        <p class="text-sm font-medium">{{ t('projectAdmin.automation.requestTypes') }}</p>
+        <div class="flex flex-wrap gap-x-4 gap-y-1">
+          <label
+            v-for="type in requestTypes"
+            :key="type.id"
+            class="flex items-center gap-1.5 text-sm"
+          >
+            <input
+              type="checkbox"
+              class="size-4"
+              :checked="rule.conditions.requestTypes.includes(type.id)"
+              @change="rule.conditions.requestTypes = toggle(rule.conditions.requestTypes, type.id)"
+            />
+            {{ type.name }}
+          </label>
+        </div>
+      </div>
+      <div class="space-y-1.5">
+        <p class="text-sm font-medium">{{ t('projectAdmin.automation.priorities') }}</p>
+        <div class="flex flex-wrap gap-x-4 gap-y-1">
+          <label
+            v-for="priority in priorities"
+            :key="priority"
+            class="flex items-center gap-1.5 text-sm"
+          >
+            <input
+              type="checkbox"
+              class="size-4"
+              :checked="rule.conditions.priorities.includes(priority)"
+              @change="rule.conditions.priorities = toggle(rule.conditions.priorities, priority)"
+            />
+            {{ t(`request.priority.${priority}`) }}
+          </label>
+        </div>
+      </div>
+      <div class="space-y-1.5">
+        <p class="text-sm font-medium">{{ t('projectAdmin.automation.statuses') }}</p>
+        <div class="flex flex-wrap gap-x-4 gap-y-1">
+          <label
+            v-for="status in statuses"
+            :key="status.id"
+            class="flex items-center gap-1.5 text-sm"
+          >
+            <input
+              type="checkbox"
+              class="size-4"
+              :checked="rule.conditions.statuses.includes(status.id)"
+              @change="rule.conditions.statuses = toggle(rule.conditions.statuses, status.id)"
+            />
+            {{ status.name }}
+          </label>
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="space-y-3">
+      <legend class="text-sm font-semibold">{{ t('projectAdmin.automation.then') }}</legend>
+      <ol class="space-y-3">
+        <li
+          v-for="(action, position) in rule.actions"
+          :key="position"
+          class="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-800"
+        >
+          <div class="flex items-center gap-2">
+            <select
+              :value="action.type"
+              :aria-label="t('projectAdmin.automation.actionKind', { position: position + 1 })"
+              :class="[inputClass, 'sm:max-w-56']"
+              @change="
+                changeType(position, ($event.target as HTMLSelectElement).value as ActionType)
+              "
+            >
+              <option v-for="type in actionTypes" :key="type" :value="type">
+                {{ t(`projectAdmin.automation.actions.${type}`) }}
+              </option>
+            </select>
+            <select
+              v-if="action.type === 'ASSIGN'"
+              v-model="action.assignee"
+              :aria-label="t('projectAdmin.automation.actions.ASSIGN')"
+              :class="inputClass"
+            >
+              <option :value="null">{{ t('projectAdmin.automation.unassigned') }}</option>
+              <option v-for="member in staff" :key="member.id" :value="member.id">
+                {{ member.displayName }}
+              </option>
+            </select>
+            <select
+              v-else-if="action.type === 'SET_PRIORITY'"
+              v-model="action.priority"
+              :aria-label="t('projectAdmin.automation.actions.SET_PRIORITY')"
+              :class="inputClass"
+            >
+              <option v-for="priority in priorities" :key="priority" :value="priority">
+                {{ t(`request.priority.${priority}`) }}
+              </option>
+            </select>
+            <select
+              v-else-if="action.type === 'MOVE_TO'"
+              v-model="action.status"
+              :aria-label="t('projectAdmin.automation.actions.MOVE_TO')"
+              :class="inputClass"
+            >
+              <option v-for="status in statuses" :key="status.id" :value="status.id">
+                {{ status.name }}
+              </option>
+            </select>
+            <button
+              type="button"
+              :class="[quietButtonClass, 'ml-auto shrink-0']"
+              :disabled="rule.actions.length === 1"
+              @click="rule.actions.splice(position, 1)"
+            >
+              {{ t('projectAdmin.automation.removeAction') }}
+            </button>
+          </div>
+          <template v-if="action.type === 'COMMENT'">
+            <textarea
+              v-model="action.body"
+              rows="3"
+              maxlength="10000"
+              :aria-label="t('projectAdmin.automation.commentBody')"
+              :class="inputClass"
+            />
+            <label class="flex items-center gap-2 text-sm">
+              <input v-model="action.internal" type="checkbox" class="size-4" />
+              {{ t('projectAdmin.automation.internalComment') }}
+            </label>
+          </template>
+        </li>
+      </ol>
+      <button
+        type="button"
+        :class="secondaryButtonClass"
+        :disabled="rule.actions.length >= MAX_ACTIONS"
+        @click="rule.actions.push(newAction('COMMENT', firstStatus))"
+      >
+        {{ t('projectAdmin.automation.addAction') }}
+      </button>
+    </fieldset>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <button type="submit" :class="primaryButtonClass" :disabled="!canSave">
+        {{ t('projectAdmin.automation.save') }}
+      </button>
+      <button type="button" :class="secondaryButtonClass" @click="emit('done')">
+        {{ t('projectAdmin.automation.cancel') }}
+      </button>
+      <p v-if="saveError !== null" role="alert" class="text-sm text-red-600">{{ saveError }}</p>
+    </div>
+  </form>
+</template>

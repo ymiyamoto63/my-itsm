@@ -2,6 +2,8 @@ package com.example.backend;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.automation.domain.RuleRun;
+import com.example.backend.automation.domain.Trigger;
 import com.example.backend.identity.domain.Role;
 import com.example.backend.project.domain.FieldKind;
 import com.example.backend.request.domain.ActivityChange;
@@ -34,7 +36,9 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("project_sla_goals_priority_is_known", namesOf(Priority.values())),
             Map.entry("saved_queue_filters_statuses_is_known", namesOf(StatusCategory.values())),
             Map.entry("saved_queue_filters_priorities_is_known", namesOf(Priority.values())),
-            Map.entry("saved_queue_filters_sla_is_known", namesOf(SlaCondition.values())));
+            Map.entry("saved_queue_filters_sla_is_known", namesOf(SlaCondition.values())),
+            Map.entry("automation_rules_fires_on_is_known", namesOf(Trigger.values())),
+            Map.entry("automation_runs_outcome_is_known", namesOf(RuleRun.Outcome.values())));
 
     @Test
     void everyForeignKeyIsBackedByAnIndex() {

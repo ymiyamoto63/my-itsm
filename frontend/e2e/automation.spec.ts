@@ -1,0 +1,54 @@
+import { expect, test } from './fixtures'
+
+test('an automation rule answers and assigns new requests', async ({ page, signIn }) => {
+  const key = `AU${String(Date.now() % 1_000_000)}`
+  await signIn('admin', '/admin/projects')
+  await page.getByRole('button', { name: '新しいプロジェクト' }).click()
+  await page.getByLabel('名前').fill('自動化の窓口')
+  await page.getByLabel('キー').fill(key)
+  await page.getByRole('button', { name: '作成' }).click()
+  await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()
+  await page.getByLabel('リクエストタイプ名').fill('パスワード')
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByRole('button', { name: /パスワード/ })).toBeVisible()
+
+  await page.getByRole('link', { name: '自動化' }).click()
+  await page.getByRole('button', { name: '新しいルール' }).click()
+  await page.getByLabel('ルール名').fill('受付の自動返信')
+  await page.getByLabel('パスワード').check()
+  await page.getByLabel('コメントの本文').fill('受け付けました。担当者からご連絡します。')
+  await page.getByRole('button', { name: '操作を追加' }).click()
+  await page.getByLabel('2 番目の操作').selectOption('ASSIGN')
+  await page.getByLabel('担当者を変える').selectOption({ label: 'エージェント 花子' })
+  await page.getByRole('button', { name: '保存' }).click()
+  const rule = page.getByRole('article', { name: '受付の自動返信' })
+  await expect(rule).toContainText('依頼が作られたとき')
+  await expect(rule).toContainText('担当者を エージェント 花子 にする')
+  await page.getByRole('button', { name: 'ログアウト' }).click()
+
+  await signIn('customer', `/portal/${key}`)
+  await page.getByRole('link', { name: /パスワード/ }).click()
+  await page.getByLabel('要約').fill('パスワードを忘れました')
+  await page.getByRole('button', { name: '送信' }).click()
+  await expect(page.getByText('受け付けました。担当者からご連絡します。')).toBeVisible()
+  await expect(page.getByText('サポート', { exact: true })).toBeVisible()
+  const requestKey = page.url().split('/').at(-1) ?? ''
+  await page.getByRole('button', { name: 'ログアウト' }).click()
+
+  await signIn('agent', `/queue/${requestKey}`)
+  await expect(
+    page.getByText('自動化ルール「受付の自動返信」が担当者を エージェント 花子 さんにしました'),
+  ).toBeVisible()
+  await page.getByRole('button', { name: 'ログアウト' }).click()
+
+  await signIn('admin', `/admin/projects/${key}?section=automation`)
+  await page.getByRole('button', { name: '実行記録' }).click()
+  await expect(page.getByText('成功')).toBeVisible()
+  await expect(page.getByRole('link', { name: requestKey })).toBeVisible()
+
+  await page.getByRole('button', { name: '編集' }).click()
+  await expect(page.getByLabel('ルール名')).toHaveValue('受付の自動返信')
+  await page.getByLabel('有効').uncheck()
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(rule).toContainText('停止中')
+})
