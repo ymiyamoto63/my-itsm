@@ -22,11 +22,17 @@ class RuleRunner {
 
     private final AutomationRules rules;
     private final RequestChanges changes;
+    private final RuleMessenger messenger;
     private final TransactionTemplate separately;
 
-    RuleRunner(AutomationRules rules, RequestChanges changes, PlatformTransactionManager transactions) {
+    RuleRunner(
+            AutomationRules rules,
+            RequestChanges changes,
+            RuleMessenger messenger,
+            PlatformTransactionManager transactions) {
         this.rules = rules;
         this.changes = changes;
+        this.messenger = messenger;
         this.separately = new TransactionTemplate(
                 transactions, new DefaultTransactionDefinition(TransactionDefinition.PROPAGATION_REQUIRES_NEW));
     }
@@ -70,6 +76,8 @@ class RuleRunner {
                     }
                 }
                 case RuleAction.Comment(var body, var internal) -> changes.comment(key, actor, body, internal);
+                case RuleAction.Notify notify -> messenger.notify(changes.get(key), notify);
+                case RuleAction.CallWebhook webhook -> messenger.call(rule, trigger, changes.get(key), webhook);
             }
         }
         rules.recordRun(rule.id(), request.id(), RuleRun.Outcome.SUCCEEDED, "");

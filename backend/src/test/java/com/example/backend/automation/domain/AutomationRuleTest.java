@@ -3,6 +3,7 @@ package com.example.backend.automation.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.identity.domain.EmailAddress;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestTypeId;
@@ -20,6 +21,7 @@ import com.example.backend.request.domain.StatusCategory;
 import com.example.backend.request.domain.TestRequests;
 import com.example.backend.request.domain.WorkflowStatus;
 import com.example.backend.shared.domain.InvalidInputException;
+import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collections;
@@ -158,6 +160,69 @@ class AutomationRuleTest {
         assertThat(rule.isDueFor(List.of(clock(SlaClock.Phase.STOPPED, 200)))).isFalse();
         assertThat(rule(true, ANY).isDueFor(List.of(clock(SlaClock.Phase.RUNNING, 300))))
                 .isFalse();
+    }
+
+    @Test
+    void mailsNameAnAddressOnlyWhenTheyGoToOne() {
+        EmailAddress team = new EmailAddress("team@example.com");
+        assertThat(new RuleAction.Notify(RuleAction.Recipient.ADDRESS, team, " 件名 ", " 本文 "))
+                .isEqualTo(new RuleAction.Notify(RuleAction.Recipient.ADDRESS, team, "件名", "本文"));
+        assertThat(new RuleAction.Notify(RuleAction.Recipient.REPORTER, null, "件名", "本文").address())
+                .isNull();
+        assertThatThrownBy(() -> new RuleAction.Notify(RuleAction.Recipient.ADDRESS, null, "件名", "本文"))
+                .isInstanceOf(InvalidInputException.class);
+        assertThatThrownBy(() -> new RuleAction.Notify(RuleAction.Recipient.ASSIGNEE, team, "件名", "本文"))
+                .isInstanceOf(InvalidInputException.class);
+        assertThatThrownBy(() -> new RuleAction.Notify(RuleAction.Recipient.ASSIGNEE, null, " ", "本文"))
+                .isInstanceOf(InvalidInputException.class);
+        assertThatThrownBy(() -> new RuleAction.Notify(RuleAction.Recipient.ASSIGNEE, null, "件名", " "))
+                .isInstanceOf(InvalidInputException.class);
+    }
+
+    @Test
+    void webhooksCallAbsoluteHttpUrlsOfAtMostTwoThousandCharacters() {
+        assertThat(new RuleAction.CallWebhook(URI.create("https://hooks.example.com/a")).url())
+                .hasToString("https://hooks.example.com/a");
+        assertThat(new RuleAction.CallWebhook(URI.create("http://localhost:8080/a"))
+                        .url()
+                        .getPort())
+                .isEqualTo(8080);
+        String longest = "https://hooks.example.com/" + "a".repeat(2000 - 26);
+        assertThat(new RuleAction.CallWebhook(URI.create(longest)).url().toString())
+                .hasSize(2000);
+        for (String url : List.of("ftp://example.com/a", "/a", "mailto:a@example.com", "https:///a", longest + "a")) {
+            assertThatThrownBy(() -> new RuleAction.CallWebhook(URI.create(url)))
+                    .as(url)
+                    .isInstanceOf(InvalidInputException.class);
+        }
+    }
+
+    @Test
+    void webhookEventsDescribeTheRequest() {
+        ServiceRequest request = TestRequests.request(
+                new RequestKey(new ProjectKey("IT"), 7), IN_PROGRESS, Priority.HIGH, REPORTER, AGENT, Instant.EPOCH);
+        WebhookEvent event = WebhookEvent.of(
+                rule(true, ANY),
+                Trigger.STATUS_CHANGED,
+                request,
+                URI.create("https://desk.example.com"),
+                Instant.EPOCH);
+
+        assertThat(event.request()).isEqualTo("IT-7");
+        assertThat(event.rule()).isEqualTo("受付");
+        assertThat(event.status()).isEqualTo(IN_PROGRESS.name());
+        assertThat(event.statusCategory()).isEqualTo(StatusCategory.IN_PROGRESS);
+        assertThat(event.reporter()).isEqualTo("アリス");
+        assertThat(event.assignee()).isEqualTo("担当者");
+        assertThat(event.link()).hasToString("https://desk.example.com/queue/IT-7");
+        assertThat(WebhookEvent.of(
+                                rule(true, ANY),
+                                Trigger.STATUS_CHANGED,
+                                request(null, Priority.LOW),
+                                URI.create("https://desk.example.com"),
+                                Instant.EPOCH)
+                        .assignee())
+                .isNull();
     }
 
     private static SlaClock clock(SlaClock.Phase phase, long elapsedMinutes) {

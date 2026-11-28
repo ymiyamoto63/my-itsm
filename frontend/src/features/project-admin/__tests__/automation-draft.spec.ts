@@ -80,4 +80,67 @@ describe('automation rule drafts', () => {
     expect(hoursOf(100)).toBe('1.67')
     expect(hoursOf(null)).toBe('')
   })
+
+  it('needs a subject, a body and an address for mails, and an http URL for webhooks', () => {
+    const rule = { ...newRule(), name: '連絡' }
+    const mail = {
+      type: 'NOTIFY' as const,
+      recipient: 'ADDRESS' as const,
+      address: 'team@example.com',
+      subject: '件名',
+      body: '本文',
+    }
+    expect(isComplete({ ...rule, actions: [mail] })).toBe(true)
+    expect(isComplete({ ...rule, actions: [{ ...mail, address: 'team' }] })).toBe(false)
+    expect(isComplete({ ...rule, actions: [{ ...mail, address: null }] })).toBe(false)
+    expect(
+      isComplete({ ...rule, actions: [{ ...mail, recipient: 'REPORTER', address: null }] }),
+    ).toBe(true)
+    expect(isComplete({ ...rule, actions: [{ ...mail, subject: ' ' }] })).toBe(false)
+    expect(isComplete({ ...rule, actions: [{ ...mail, body: ' ' }] })).toBe(false)
+    expect(isComplete({ ...rule, actions: [newAction('NOTIFY', '')] })).toBe(false)
+    expect(
+      isComplete({ ...rule, actions: [{ type: 'WEBHOOK', url: 'https://hooks.example.com/a' }] }),
+    ).toBe(true)
+    expect(isComplete({ ...rule, actions: [{ type: 'WEBHOOK', url: 'ftp://example.com' }] })).toBe(
+      false,
+    )
+    expect(isComplete({ ...rule, actions: [newAction('WEBHOOK', '')] })).toBe(false)
+  })
+
+  it('trims mails and webhooks and drops the address of mails to people', () => {
+    const rule = {
+      ...newRule(),
+      actions: [
+        {
+          type: 'NOTIFY' as const,
+          recipient: 'ADDRESS' as const,
+          address: ' a@example.com ',
+          subject: ' 件名 ',
+          body: ' 本文 ',
+        },
+        {
+          type: 'NOTIFY' as const,
+          recipient: 'REPORTER' as const,
+          address: 'a@example.com',
+          subject: '件名',
+          body: '本文',
+        },
+        { type: 'WEBHOOK' as const, url: ' https://hooks.example.com ' },
+        newAction('MOVE_TO', 'resolved'),
+      ],
+    }
+    expect(trimmed(rule).actions).toEqual([
+      {
+        type: 'NOTIFY',
+        recipient: 'ADDRESS',
+        address: 'a@example.com',
+        subject: '件名',
+        body: '本文',
+      },
+      { type: 'NOTIFY', recipient: 'REPORTER', address: null, subject: '件名', body: '本文' },
+      { type: 'WEBHOOK', url: 'https://hooks.example.com' },
+      { type: 'MOVE_TO', status: 'resolved' },
+    ])
+  })
 })

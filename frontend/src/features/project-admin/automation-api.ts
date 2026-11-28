@@ -13,11 +13,21 @@ export const triggers = [
 ] as const
 export type Trigger = (typeof triggers)[number]
 
+export const recipients = ['REPORTER', 'ASSIGNEE', 'ADDRESS'] as const
+
 const actionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ASSIGN'), assignee: z.string().nullable() }),
   z.object({ type: z.literal('SET_PRIORITY'), priority: z.enum(priorities) }),
   z.object({ type: z.literal('MOVE_TO'), status: z.string() }),
   z.object({ type: z.literal('COMMENT'), body: z.string(), internal: z.boolean() }),
+  z.object({
+    type: z.literal('NOTIFY'),
+    recipient: z.enum(recipients),
+    address: z.string().nullable(),
+    subject: z.string(),
+    body: z.string(),
+  }),
+  z.object({ type: z.literal('WEBHOOK'), url: z.string() }),
 ])
 export type RuleAction = z.infer<typeof actionSchema>
 
