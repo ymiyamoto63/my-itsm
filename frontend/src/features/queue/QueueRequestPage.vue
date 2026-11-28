@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { ArticleFinder } from '@/features/knowledge'
 import {
   ActivityTimeline,
   CommentComposer,
@@ -15,6 +17,7 @@ const props = defineProps<{ requestKey: string }>()
 const { t } = useI18n()
 const request = useRequest(() => props.requestKey)
 const activity = useActivity(() => props.requestKey)
+const composer = ref<InstanceType<typeof CommentComposer>>()
 </script>
 
 <template>
@@ -37,9 +40,15 @@ const activity = useActivity(() => props.requestKey)
             <h2 class="mb-3 text-sm font-semibold">{{ t('request.activity.title') }}</h2>
             <ActivityTimeline v-if="activity.data.value" :activities="activity.data.value" />
           </section>
-          <CommentComposer :request-key="requestKey" author="staff" />
+          <CommentComposer ref="composer" :request-key="requestKey" author="staff" />
         </div>
-        <RequestControls :request="request.data.value" />
+        <div class="space-y-6">
+          <RequestControls :request="request.data.value" />
+          <ArticleFinder
+            :project-key="request.data.value.projectKey"
+            @pick="(reference) => composer?.insert(reference)"
+          />
+        </div>
       </div>
     </QueryState>
   </section>

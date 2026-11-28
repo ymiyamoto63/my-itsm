@@ -3,6 +3,7 @@ package com.example.backend.knowledge.web;
 import com.example.backend.identity.application.SignedInUser;
 import com.example.backend.knowledge.application.KnowledgeBase;
 import com.example.backend.knowledge.domain.ArticleId;
+import com.example.backend.knowledge.domain.ArticleSearch;
 import com.example.backend.project.domain.ProjectKey;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -32,8 +34,11 @@ class ArticleController {
     }
 
     @GetMapping
-    List<ArticleResponse> list(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key) {
-        return knowledgeBase.list(signedIn.user(), new ProjectKey(key)).stream()
+    List<ArticleResponse> search(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable String key,
+            @RequestParam(defaultValue = "") String q) {
+        return knowledgeBase.search(signedIn.user(), new ProjectKey(key), ArticleSearch.parse(q)).stream()
                 .map(ArticleResponse::of)
                 .toList();
     }

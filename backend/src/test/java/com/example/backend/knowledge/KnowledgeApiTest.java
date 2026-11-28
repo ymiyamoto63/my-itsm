@@ -4,8 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -110,6 +113,51 @@ class KnowledgeApiTest extends ApiTest {
         assertThat(write("あ".repeat(120), "あ".repeat(20_000), false)).hasStatus(HttpStatus.CREATED);
         assertThat(write("題", "あ".repeat(20_001), false)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(post(articles, Map.of("title", "題", "body", "本文"), agent)).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void searchFindsPartialWordsAndRanksTitleMatchesFirst() {
+        String inBody = read(write("パスワードの再設定", "VPN のパスワードとは別です。", true), "$.id");
+        String inTitle = read(write("ＶＰＮにつながらない", "再起動してください。", true), "$.id");
+        String unrelated = read(write("プリンター", "用紙を補充します。", true), "$.id");
+
+        assertThat(search("vpn")).containsExactly(inTitle, inBody);
+        assertThat(search("  つながら  ")).containsExactly(inTitle);
+        assertThat(search("vpn　パスワード")).containsExactly(inBody);
+        assertThat(search("")).containsExactly(unrelated, inTitle, inBody);
+        assertThat(search("%")).isEmpty();
+        assertThat(search("_")).isEmpty();
+        assertThat(search("\\")).isEmpty();
+    }
+
+    @Test
+    void customersSearchOnlyPublishedArticles() {
+        String published = read(write("VPN の設定", "手順", true), "$.id");
+        write("VPN の下書き", "手順", false);
+
+        assertThat(readAll(get(articles + "?q=VPN", alice), "$[*].id")).containsExactly(published);
+    }
+
+    @Test
+    void searchesAreLimited() {
+        assertThat(get(articles + "?q=" + "a".repeat(201), agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(get(articles + "?q=" + "a".repeat(200), agent)).hasStatusOk();
+        assertThat(mvc.get().uri(articles).param("q", words(11)).with(agent).exchange())
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(mvc.get()
+                        .uri(articles)
+                        .param("q", words(10) + " w0")
+                        .with(agent)
+                        .exchange())
+                .hasStatusOk();
+    }
+
+    private static String words(int count) {
+        return IntStream.range(0, count).mapToObj(i -> "w" + i).collect(Collectors.joining(" "));
+    }
+
+    private List<String> search(String query) {
+        return readAll(mvc.get().uri(articles).param("q", query).with(agent).exchange(), "$[*].id");
     }
 
     private MvcTestResult write(String title, String body, boolean published) {

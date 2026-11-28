@@ -12,6 +12,15 @@ const internal = ref(false)
 const body = ref('')
 const canSend = computed(() => body.value.trim() !== '' && !comment.isPending.value)
 
+const textarea = ref<HTMLTextAreaElement>()
+
+function insert(text: string) {
+  body.value = body.value.trim() === '' ? text : `${body.value.trimEnd()}\n\n${text}`
+  textarea.value?.focus()
+}
+
+defineExpose({ insert })
+
 function send() {
   if (!canSend.value) return
   comment.mutate(
@@ -66,6 +75,7 @@ function send() {
       </button>
     </div>
     <textarea
+      ref="textarea"
       v-model="body"
       rows="4"
       :aria-label="internal ? t('request.composer.internalNote') : t('request.composer.reply')"

@@ -32,3 +32,36 @@ test('customers read the articles agents publish', async ({ page, signIn }) => {
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
   await expect(page.getByText('ルーターの近くに移動してください。')).toBeVisible()
 })
+
+test('customers search articles and agents paste one into a reply', async ({ page, signIn }) => {
+  const summary = `VPN が切れる ${String(Date.now())}`
+  await signIn('customer', '/portal/IT')
+  await page.getByRole('searchbox', { name: '記事を検索' }).fill('ｖｐｎ')
+  await expect(page.getByRole('link', { name: /VPN につながらないとき/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /パスワードを忘れたとき/ })).toHaveCount(0)
+  await page.getByRole('searchbox', { name: '記事を検索' }).fill('存在しない言葉')
+  await expect(page.getByText('「存在しない言葉」に一致する記事はありません。')).toBeVisible()
+
+  await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
+  await page.getByLabel('要約').fill(summary)
+  await page.getByLabel('影響の大きさ').selectOption('自分だけ')
+  await page.getByRole('button', { name: '送信' }).click()
+  await expect(page).toHaveURL(/\/requests\/IT-\d+$/)
+  const key = page.url().split('/').at(-1) ?? ''
+  await page.getByRole('button', { name: 'ログアウト' }).click()
+
+  await signIn('agent', `/queue/${key}`)
+  const finder = page.getByRole('region', { name: '記事を探す' })
+  await finder.getByRole('searchbox', { name: '記事を検索' }).fill('VPN')
+  await finder.getByRole('button', { name: '「VPN につながらないとき」を返信に貼る' }).click()
+  await expect(page.getByRole('textbox', { name: '返信', exact: true })).toHaveValue(
+    new RegExp('VPN につながらないとき\nhttp.*/portal/IT/articles/'),
+  )
+  await page.getByRole('button', { name: '返信する' }).click()
+  await expect(page.getByRole('textbox', { name: '返信', exact: true })).toHaveValue('')
+  await page.getByRole('button', { name: 'ログアウト' }).click()
+
+  await signIn('customer', `/requests/${key}`)
+  await page.getByRole('link', { name: new RegExp('/portal/IT/articles/') }).click()
+  await expect(page.getByRole('heading', { name: 'VPN につながらないとき' })).toBeVisible()
+})

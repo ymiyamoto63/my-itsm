@@ -4,6 +4,7 @@ import com.example.backend.knowledge.application.Articles;
 import com.example.backend.knowledge.domain.Article;
 import com.example.backend.knowledge.domain.ArticleDraft;
 import com.example.backend.knowledge.domain.ArticleId;
+import com.example.backend.knowledge.domain.ArticleSearch;
 import com.example.backend.project.domain.ProjectId;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -11,6 +12,8 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -26,11 +29,29 @@ class JdbcArticles implements Articles {
     }
 
     @Override
-    public List<Article> findByProject(ProjectId project) {
-        return jdbc.sql("SELECT " + COLUMNS + " FROM articles WHERE project_id = :project ORDER BY updated_at DESC")
-                .param("project", project.value())
-                .query(JdbcArticles::article)
-                .list();
+    public List<Article> search(ProjectId project, ArticleSearch search) {
+        List<String> terms = search.terms();
+        String matchesEveryTerm = IntStream.range(0, terms.size())
+                .mapToObj(i -> " AND (" + matches("title", i) + " OR " + matches("body", i) + ")")
+                .collect(Collectors.joining());
+        String termsInTitle = IntStream.range(0, terms.size())
+                .mapToObj(i -> "(" + matches("title", i) + ")::int")
+                .collect(Collectors.joining(" + ", "", " DESC, "));
+        JdbcClient.StatementSpec statement = jdbc.sql("SELECT " + COLUMNS + " FROM articles WHERE project_id = :project"
+                        + matchesEveryTerm + " ORDER BY " + (terms.isEmpty() ? "" : termsInTitle) + "updated_at DESC")
+                .param("project", project.value());
+        for (int i = 0; i < terms.size(); i++) {
+            statement = statement.param("term" + i, "%" + escapeLike(terms.get(i)) + "%");
+        }
+        return statement.query(JdbcArticles::article).list();
+    }
+
+    private static String matches(String column, int term) {
+        return "normalize(lower(" + column + "), NFKC) LIKE :term" + term + " ESCAPE '\\'";
+    }
+
+    private static String escapeLike(String term) {
+        return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     @Override

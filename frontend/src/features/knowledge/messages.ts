@@ -21,5 +21,14 @@ export const knowledgeMessages = {
     portalHeading: '記事',
     backToProject: 'ヘルプセンターに戻る',
     updatedAt: '{time} に更新',
+    search: '記事を検索',
+    searchPlaceholder: 'キーワードで検索',
+    noMatch: '「{query}」に一致する記事はありません。',
+    finder: {
+      title: '記事を探す',
+      none: '公開中の記事はまだありません。',
+      paste: '返信に貼る',
+      pasteLabel: '「{title}」を返信に貼る',
+    },
   },
 }
