@@ -13,6 +13,7 @@ import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.sli
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaModifier;
+import com.tngtech.archunit.core.domain.properties.CanBeAnnotated;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
@@ -22,6 +23,7 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import java.util.Optional;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
 
 @AnalyzeClasses(packages = ArchitectureTest.ROOT, importOptions = ImportOption.DoNotIncludeTests.class)
@@ -118,6 +120,16 @@ class ArchitectureTest {
             .should(onlyBeCalledByTheirOwnClass())
             .because("other beans hold the Spring proxy of a @Service, which does not forward non-public calls,"
                     + " so move shared logic into a @Component");
+
+    @ArchTest
+    static final ArchRule webCallsOnlyGuardedUseCases = noClasses()
+            .that()
+            .resideInAPackage(WEB)
+            .should()
+            .dependOnClassesThat(JavaClass.Predicates.resideInAPackage(APPLICATION)
+                    .and(CanBeAnnotated.Predicates.annotatedWith(Component.class)))
+            .because("a @Component in the application layer has no access annotation, so a controller that called it"
+                    + " would skip the authorization of the @Service use cases");
 
     @ArchTest
     static final ArchRule accessRulesAreSpelledOutOnce = noClasses()

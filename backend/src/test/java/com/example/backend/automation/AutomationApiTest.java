@@ -305,14 +305,18 @@ class AutomationApiTest extends ApiTest {
         body.put("waitMinutes", 60);
         String ruleId = read(post(rules, body, admin), "$.id");
         String key = submit(typeId);
+        String closed = submit(typeId);
+        assertThat(transition(closed, "RESOLVED", agent)).hasStatusOk();
+        assertThat(transition(closed, "CLOSED", agent)).hasStatusOk();
         idleFor(key, 2);
+        idleFor(closed, 2);
 
         clock.tick();
         idleFor(key, 2);
         clock.tick();
 
-        assertThat(readAll(get(rules + "/" + ruleId + "/runs", admin), "$[*].outcome"))
-                .containsExactly("SUCCEEDED");
+        assertThat(readAll(get(rules + "/" + ruleId + "/runs", admin), "$[*].requestKey"))
+                .containsExactly(key);
         assertThat(readAll(get("/api/requests/" + key + "/activity", agent), "$[*].change.body"))
                 .containsExactly("放置されています");
     }
