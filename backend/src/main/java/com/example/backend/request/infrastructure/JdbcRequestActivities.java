@@ -10,6 +10,7 @@ import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestStatus;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Objects;
@@ -32,6 +33,8 @@ class JdbcRequestActivities implements RequestActivities {
             Kind kind,
             @Nullable String from,
             @Nullable String to,
+            @Nullable UUID fromUser,
+            @Nullable UUID toUser,
             @Nullable String body,
             boolean internal) {}
 
@@ -42,20 +45,26 @@ class JdbcRequestActivities implements RequestActivities {
     }
 
     @Override
-    public void record(RequestId request, UserId actor, ActivityChange change) {
+    public Activity record(RequestId request, Participant actor, ActivityChange change) {
         Row row = toRow(change);
-        jdbc.sql("""
-                        INSERT INTO request_activity (request_id, actor_id, kind, from_value, to_value, body, internal)
-                        VALUES (:request, :actor, :kind, :from, :to, :body, :internal)
+        OffsetDateTime at = jdbc.sql("""
+                        INSERT INTO request_activity
+                            (request_id, actor_id, kind, from_value, to_value, from_user_id, to_user_id, body, internal)
+                        VALUES (:request, :actor, :kind, :from, :to, :fromUser, :toUser, :body, :internal)
+                        RETURNING created_at
                         """)
                 .param("request", request.value())
-                .param("actor", actor.value())
+                .param("actor", actor.id().value())
                 .param("kind", row.kind().name())
                 .param("from", row.from())
                 .param("to", row.to())
+                .param("fromUser", row.fromUser(), Types.OTHER)
+                .param("toUser", row.toUser(), Types.OTHER)
                 .param("body", row.body())
                 .param("internal", row.internal())
-                .update();
+                .query(OffsetDateTime.class)
+                .single();
+        return new Activity(actor, change, at.toInstant());
     }
 
     @Override
@@ -63,11 +72,12 @@ class JdbcRequestActivities implements RequestActivities {
         return jdbc.sql("""
                         SELECT a.kind, a.from_value, a.to_value, a.body, a.internal, a.created_at,
                                a.actor_id, actor.display_name AS actor_name,
-                               from_user.display_name AS from_name, to_user.display_name AS to_name
+                               a.from_user_id, from_user.display_name AS from_name,
+                               a.to_user_id, to_user.display_name AS to_name
                         FROM request_activity a
                         JOIN users actor ON actor.id = a.actor_id
-                        LEFT JOIN users from_user ON a.kind = 'ASSIGNEE_CHANGED' AND from_user.id::text = a.from_value
-                        LEFT JOIN users to_user ON a.kind = 'ASSIGNEE_CHANGED' AND to_user.id::text = a.to_value
+                        LEFT JOIN users from_user ON from_user.id = a.from_user_id
+                        LEFT JOIN users to_user ON to_user.id = a.to_user_id
                         WHERE a.request_id = :request
                         ORDER BY a.created_at, a.id
                         """)
@@ -79,18 +89,18 @@ class JdbcRequestActivities implements RequestActivities {
     private static Row toRow(ActivityChange change) {
         return switch (change) {
             case ActivityChange.StatusChanged(RequestStatus from, RequestStatus to) ->
-                new Row(Kind.STATUS_CHANGED, from.name(), to.name(), null, false);
+                new Row(Kind.STATUS_CHANGED, from.name(), to.name(), null, null, null, false);
             case ActivityChange.AssigneeChanged(Participant from, Participant to) ->
-                new Row(Kind.ASSIGNEE_CHANGED, idOf(from), idOf(to), null, false);
+                new Row(Kind.ASSIGNEE_CHANGED, null, null, idOf(from), idOf(to), null, false);
             case ActivityChange.PriorityChanged(Priority from, Priority to) ->
-                new Row(Kind.PRIORITY_CHANGED, from.name(), to.name(), null, false);
+                new Row(Kind.PRIORITY_CHANGED, from.name(), to.name(), null, null, null, false);
             case ActivityChange.Commented(String body, boolean internal) ->
-                new Row(Kind.COMMENTED, null, null, body, internal);
+                new Row(Kind.COMMENTED, null, null, null, null, body, internal);
         };
     }
 
-    private static @Nullable String idOf(@Nullable Participant participant) {
-        return participant == null ? null : participant.id().value().toString();
+    private static @Nullable UUID idOf(@Nullable Participant participant) {
+        return participant == null ? null : participant.id().value();
     }
 
     private static Activity map(ResultSet rs, int rowNum) throws SQLException {
@@ -102,7 +112,8 @@ class JdbcRequestActivities implements RequestActivities {
                         RequestStatus.valueOf(required(from)), RequestStatus.valueOf(required(to)));
             case ASSIGNEE_CHANGED ->
                 new ActivityChange.AssigneeChanged(
-                        participant(from, rs.getString("from_name")), participant(to, rs.getString("to_name")));
+                        participant(rs.getObject("from_user_id", UUID.class), rs.getString("from_name")),
+                        participant(rs.getObject("to_user_id", UUID.class), rs.getString("to_name")));
             case PRIORITY_CHANGED ->
                 new ActivityChange.PriorityChanged(Priority.valueOf(required(from)), Priority.valueOf(required(to)));
             case COMMENTED -> new ActivityChange.Commented(required(rs.getString("body")), rs.getBoolean("internal"));
@@ -113,8 +124,8 @@ class JdbcRequestActivities implements RequestActivities {
                 rs.getObject("created_at", OffsetDateTime.class).toInstant());
     }
 
-    private static @Nullable Participant participant(@Nullable String id, @Nullable String name) {
-        return id == null ? null : new Participant(new UserId(UUID.fromString(id)), required(name));
+    private static @Nullable Participant participant(@Nullable UUID id, @Nullable String name) {
+        return id == null ? null : new Participant(new UserId(id), required(name));
     }
 
     private static String required(@Nullable String value) {

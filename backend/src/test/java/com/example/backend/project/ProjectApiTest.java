@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import com.example.backend.ApiTest;
-import java.io.UnsupportedEncodingException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -77,7 +76,7 @@ class ProjectApiTest extends ApiTest {
     }
 
     @Test
-    void requestTypeFieldsCanBeAddedReorderedAndRemoved() throws UnsupportedEncodingException {
+    void requestTypeFieldsCanBeAddedReorderedAndRemoved() {
         String key = createProject();
         String types = "/api/projects/" + key + "/request-types";
 
@@ -159,6 +158,10 @@ class ProjectApiTest extends ApiTest {
 
         assertThat(post(types, requestType("同じ名前", List.of()), admin)).hasStatus(HttpStatus.CREATED);
         assertThat(post(types, requestType("同じ名前", List.of()), admin)).hasStatus(HttpStatus.CONFLICT);
+
+        String other = read(post(types, requestType("別の名前", List.of()), admin), "$.id");
+        assertThat(put(types + "/" + other, requestType("同じ名前", List.of()), admin))
+                .hasStatus(HttpStatus.CONFLICT);
     }
 
     @Test

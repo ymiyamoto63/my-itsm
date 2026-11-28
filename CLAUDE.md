@@ -27,7 +27,7 @@ Jira Service Management のクローン。JSM の機能を段階的に再現す�
 - 新しいコードは docs/architecture.md のパッケージ / ディレクトリ構成に置く。バックエンドもフロントエンドも機能 (feature) ごとに分ける。
 - コードの健全性は、レビューや文章のルールより、lint・ArchUnit・テスト・CI などの決定論的なチェックで守る。問題を見つけたら、まずそれを検出するチェックを足して再発を防ぐ。決定論的に検出できないものだけを CLAUDE.md などの文章で補う。
 - 権限の確認は application 層で、`@AdminOnly`・`@StaffOnly`・`@SignedIn` で宣言する (ArchUnit が付け忘れと `@PreAuthorize` の直書きを検出する)。他人の依頼など、見せてはいけないものは 403 ではなく 404 を返す。
-- DB の変更は Flyway のマイグレーションを新規追加する。適用済みのファイルは編集しない。
+- DB の変更は Flyway のマイグレーションを新規追加する。適用済みのファイルは編集しない。外部キーには索引を付け、値の決まった列は名前が `_is_known` で終わる CHECK 制約にする (`DatabaseSchemaTest` が検査する)。
 
 ## アーキテクチャ図 (floorplan)
 

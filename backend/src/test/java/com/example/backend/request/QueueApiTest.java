@@ -7,7 +7,6 @@ import com.example.backend.request.application.ServiceRequests;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.RequestStatus;
-import java.io.UnsupportedEncodingException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,7 +37,7 @@ class QueueApiTest extends ApiTest {
     private String typeId = "";
 
     @BeforeEach
-    void setUp() throws UnsupportedEncodingException {
+    void setUp() {
         admin = signedIn("queue.admin@example.com", "管理者", "ADMIN");
         agent = signedIn("queue.agent@example.com", "担当者", "AGENT");
         alice = signedIn("queue.alice@example.com", "アリス", "CUSTOMER");
@@ -58,7 +57,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
-    void newRequestsWaitUnassignedAtMediumPriority() throws UnsupportedEncodingException {
+    void newRequestsWaitUnassignedAtMediumPriority() {
         MvcTestResult created = submit("PC が動かない");
 
         assertThat(created).bodyJson().extractingPath("$.priority").isEqualTo("MEDIUM");
@@ -75,7 +74,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
-    void agentMovesARequestThroughTheWorkflow() throws UnsupportedEncodingException {
+    void agentMovesARequestThroughTheWorkflow() {
         String key = read(submit("PC が動かない"), "$.key");
 
         assertThat(transition(key, "IN_PROGRESS", agent))
@@ -105,7 +104,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
-    void transitionsOutsideTheWorkflowAreRejected() throws UnsupportedEncodingException {
+    void transitionsOutsideTheWorkflowAreRejected() {
         String key = read(submit("PC が動かない"), "$.key");
 
         assertThat(transition(key, "CLOSED", agent)).hasStatus(HttpStatus.BAD_REQUEST);
@@ -114,7 +113,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
-    void customersCannotHandleRequests() throws UnsupportedEncodingException {
+    void customersCannotHandleRequests() {
         String key = read(submit("PC が動かない"), "$.key");
 
         assertThat(transition(key, "RESOLVED", alice)).hasStatus(HttpStatus.FORBIDDEN);
@@ -126,7 +125,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
-    void agentsAssignRequestsToStaffOnly() throws UnsupportedEncodingException {
+    void agentsAssignRequestsToStaffOnly() {
         String key = read(submit("PC が動かない"), "$.key");
 
         assertThat(update(key, "assignee", assignee(aliceId), agent)).hasStatus(HttpStatus.BAD_REQUEST);
@@ -167,7 +166,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
-    void finishedRequestsLeaveTheAssigneesQueue() throws UnsupportedEncodingException {
+    void finishedRequestsLeaveTheAssigneesQueue() {
         String key = read(submit("PC が動かない"), "$.key");
         assertThat(update(key, "assignee", assignee(agentId), agent)).hasStatusOk();
 
@@ -178,7 +177,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
-    void agentsChangePriority() throws UnsupportedEncodingException {
+    void agentsChangePriority() {
         String key = read(submit("PC が動かない"), "$.key");
 
         assertThat(update(key, "priority", Map.of("priority", "HIGHEST"), agent))
@@ -197,7 +196,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
-    void customersSeeRepliesButNotInternalNotes() throws UnsupportedEncodingException {
+    void customersSeeRepliesButNotInternalNotes() {
         String key = read(submit("PC が動かない"), "$.key");
         assertThat(update(key, "assignee", assignee(agentId), agent)).hasStatusOk();
         assertThat(update(key, "priority", Map.of("priority", "HIGH"), agent)).hasStatusOk();
@@ -222,7 +221,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
-    void commentsNeedABody() throws UnsupportedEncodingException {
+    void commentsNeedABody() {
         String key = read(submit("PC が動かない"), "$.key");
 
         assertThat(comment(key, "  ", false, agent)).hasStatus(HttpStatus.BAD_REQUEST);
@@ -230,7 +229,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
-    void handlingARequestMovesItToTheTopOfTheQueue() throws UnsupportedEncodingException {
+    void handlingARequestMovesItToTheTopOfTheQueue() {
         String older = read(submit("古い依頼"), "$.key");
         String newer = read(submit("新しい依頼"), "$.key");
         assertThat(queue("OPEN", agent)).containsSubsequence(newer, older);
@@ -242,7 +241,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
-    void othersCannotSeeTheActivityOfARequest() throws UnsupportedEncodingException {
+    void othersCannotSeeTheActivityOfARequest() {
         String key = read(submit("PC が動かない"), "$.key");
         RequestPostProcessor bob = signedIn("queue.bob@example.com", "ボブ", "CUSTOMER");
 
@@ -251,7 +250,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
-    void statusChangeAppliesOnlyFromTheStatusTheChangeWasBasedOn() throws UnsupportedEncodingException {
+    void statusChangeAppliesOnlyFromTheStatusTheChangeWasBasedOn() {
         RequestKey key = RequestKey.parse(read(submit("PC が動かない"), "$.key"));
         RequestId id = requests.findByKey(key).orElseThrow().id();
 
@@ -268,7 +267,7 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
-    void staffListHasAgentsAndAdminsOnly() throws UnsupportedEncodingException {
+    void staffListHasAgentsAndAdminsOnly() {
         MvcTestResult staff = mvc.get().uri("/api/staff").with(agent).exchange();
         List<String> ids = readAll(staff, "$[*].id");
 
@@ -300,17 +299,17 @@ class QueueApiTest extends ApiTest {
         return mvc.get().uri("/api/requests/" + key + "/activity").with(as).exchange();
     }
 
-    private List<String> activityTypes(String key, RequestPostProcessor as) throws UnsupportedEncodingException {
+    private List<String> activityTypes(String key, RequestPostProcessor as) {
         return readAll(activity(key, as), "$[*].change.type");
     }
 
-    private List<String> queue(String view, RequestPostProcessor as) throws UnsupportedEncodingException {
+    private List<String> queue(String view, RequestPostProcessor as) {
         MvcTestResult result = mvc.get().uri("/api/queue?view=" + view).with(as).exchange();
         assertThat(result).hasStatusOk();
         return readAll(result, "$[*].key");
     }
 
-    private List<String> myRequests() throws UnsupportedEncodingException {
+    private List<String> myRequests() {
         MvcTestResult result = mvc.get().uri("/api/requests/mine").with(alice).exchange();
         return readAll(result, "$[*].key");
     }

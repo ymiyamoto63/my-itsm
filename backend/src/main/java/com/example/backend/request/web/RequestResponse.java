@@ -11,7 +11,6 @@ import org.jspecify.annotations.Nullable;
 record RequestResponse(
         String key,
         String projectKey,
-        @Nullable UUID requestTypeId,
         String requestTypeName,
         String summary,
         String details,
@@ -30,7 +29,6 @@ record RequestResponse(
         return new RequestResponse(
                 request.key().value(),
                 request.key().project().value(),
-                request.requestTypeId() == null ? null : request.requestTypeId().value(),
                 request.requestTypeName(),
                 request.content().summary(),
                 request.content().details(),

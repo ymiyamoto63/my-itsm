@@ -4,7 +4,6 @@ import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.FieldId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestType;
-import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.project.domain.ServiceProject;
 import com.example.backend.request.application.ServiceRequests;
 import com.example.backend.request.domain.Answer;
@@ -33,7 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
 class JdbcServiceRequests implements ServiceRequests {
 
     private static final String SELECT = """
-            SELECT r.id, p.key AS project_key, r.number, r.request_type_id, r.request_type_name,
+            SELECT r.id, p.key AS project_key, r.number, r.request_type_name,
                    r.summary, r.details, r.answers, r.status, r.priority,
                    r.reporter_id, reporter.display_name AS reporter_name,
                    r.assignee_id, assignee.display_name AS assignee_name,
@@ -163,7 +162,6 @@ class JdbcServiceRequests implements ServiceRequests {
     }
 
     private ServiceRequest map(ResultSet rs, int rowNum) throws SQLException {
-        UUID typeId = rs.getObject("request_type_id", UUID.class);
         UUID assigneeId = rs.getObject("assignee_id", UUID.class);
         List<Answer> answers = json.readValue(rs.getString("answers"), ANSWER_ROWS).stream()
                 .map(row -> new Answer(new FieldId(row.fieldId()), row.label(), row.value()))
@@ -171,7 +169,6 @@ class JdbcServiceRequests implements ServiceRequests {
         return new ServiceRequest(
                 new RequestId(rs.getObject("id", UUID.class)),
                 new RequestKey(new ProjectKey(rs.getString("project_key")), rs.getInt("number")),
-                typeId == null ? null : new RequestTypeId(typeId),
                 rs.getString("request_type_name"),
                 new RequestContent(rs.getString("summary"), rs.getString("details"), answers),
                 RequestStatus.valueOf(rs.getString("status")),

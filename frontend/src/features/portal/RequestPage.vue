@@ -32,7 +32,7 @@ if (submitted) {
       {{ t('portal.submitted') }}
     </p>
 
-    <QueryState :queries="[request]" :not-found="t('portal.requestNotFound')">
+    <QueryState :queries="[request, activity]" :not-found="t('portal.requestNotFound')">
       <template v-if="request.data.value">
         <RequestDetails class="mt-4" :request="request.data.value" />
         <section v-if="activity.data.value" class="mt-8">
