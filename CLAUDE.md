@@ -19,7 +19,6 @@ Jira Service Management のクローン。JSM の機能を段階的に再現す�
 - フロントエンド: `cd frontend && npm run format && npm run check` (Node.js は `.node-version` のバージョン)
 - コメントの検査: `node scripts/check-no-comments.mjs`
 - 画面に関わる変更は E2E も: `cd frontend && npm run e2e` (README.md の手順)
-- アーキテクチャ図の検査: `node scripts/check-floorplan.mjs`
 - 警告も失敗として扱う。CI は `scripts/fail-on-warnings.sh` で出力に警告があれば落ちるので、手元でも警告を消してからコミットする
 
 ## ルール
@@ -33,8 +32,8 @@ Jira Service Management のクローン。JSM の機能を段階的に再現す�
 ## アーキテクチャ図 (floorplan)
 
 - `floorplan/` に [floorplan](https://github.com/haydenschmitty/floorplan) で作ったアーキテクチャ図を置く。リポジトリに入れるのは手で書く元データ (`floorplan/architecture.json` と `floorplan/descriptions/*.json`) だけで、生成物 (`index.html`、`graph.json` など) は入れない。floorplan は自分のフォルダを丸ごと無視するので、元データは `git add -f` で追加する。
-- アーキテクチャを変えたら、同じ PR で floorplan の図を作り直す (floorplan スキルに「floorplan を更新して」と頼む)。ファイルやエンドポイントの追加・削除・移動、機能や層の追加、機能間の依存やデータの流れの変更が対象。説明が実装と合わなくなった部品の説明も直す。
-- `scripts/check-floorplan.mjs` (CI の Repository rules) が、すべてのファイルとエンドポイントが図のどこかの部品に入り、説明があることを検査する。既存の部品の説明が実装とずれたかは検査できないので、上のルールで補う。
+- 図はユーザーが明示的に頼んだときだけ作り直す。アーキテクチャが変わっても、頼まれていなければ図は更新しないし、図が古いことを理由に作業を止めない。CI も図の鮮度を検査しない。
+- 作り直すときは floorplan スキルに「floorplan を更新して」と頼み、最後に `node scripts/check-floorplan.mjs` で、すべてのファイルとエンドポイントが部品に入り説明があることを確かめる。
 
 ## コメント
 

@@ -76,8 +76,11 @@ src/
 ## リポジトリ全体のチェック
 
 - **コメントの禁止** (`scripts/check-no-comments.mjs`): Git で管理しているファイルのコメントを検出して失敗する。例外は、動作に必要なもの (`/// <reference>`、シェバン、Dockerfile の `# syntax=`) と、コードからは読み取れない外部の事情を書いた 1 行のコメントで `external:` で始まるもの。生成物や外部から取り込んだもの (`.claude/`、`mvnw`、`package-lock.json`) と、変更できない適用済みのマイグレーション (`V1__init.sql`) は対象外。知らない種類のファイルがあると失敗するので、ファイルの種類を増やしたらスクリプトに追加する。
-- **アーキテクチャ図** (`scripts/check-floorplan.mjs`): `floorplan/` の図 ([floorplan](https://github.com/haydenschmitty/floorplan)、スクリプト内で固定したコミット) を作り直し、すべてのコードのファイルとエンドポイントがどこかの部品に入っていて説明があること、警告がないことを検査する。リポジトリには元データ (`floorplan/architecture.json`、`floorplan/descriptions/`) だけを入れる。`--write` を付けると `floorplan/index.html` を生成する。
 - **警告の禁止** (`scripts/fail-on-warnings.sh <コマンド>`): コマンドが成功しても、出力に警告やエラーがあれば失敗する。CI のビルド、テスト、E2E 後のサーバーログに使う。
+
+## アーキテクチャ図
+
+`floorplan/` に [floorplan](https://github.com/haydenschmitty/floorplan) のアーキテクチャ図の元データ (`architecture.json`、`descriptions/`) を置く。図は頼まれたときだけ作り直し、CI では検査しない。`node scripts/check-floorplan.mjs` は、スクリプト内で固定したコミットの floorplan で図を組み立て、部品に入っていないファイルや説明のないファイル・エンドポイント、警告があれば失敗する。図を作り直したときの確認に使う。`--write` を付けると `floorplan/index.html` を生成する。
 
 ## CI
 
@@ -85,7 +88,7 @@ src/
 
 | ジョブ | 内容 |
 | --- | --- |
-| Repository rules | コメントの禁止、アーキテクチャ図が最新であること |
+| Repository rules | コメントの禁止 |
 | Backend | `./mvnw verify` (Spotless、Error Prone、NullAway、ArchUnit、Testcontainers を使うテスト) |
 | Backend mutation testing | `./mvnw test-compile pitest:mutationCoverage`。失敗したときは生き残ったミュータントの場所を注釈で表示 |
 | Frontend | `npm ci`、`npm audit`、`npm run check` (format、lint、型チェック、import ルール、未使用コード、テスト)、ビルド |
