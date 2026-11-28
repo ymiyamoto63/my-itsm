@@ -25,7 +25,6 @@ export const queueMessages = {
       updatedAt: '更新',
     },
     back: 'キューに戻る',
-    details: '詳細',
     status: 'ステータス',
     moveTo: '次のステータス',
     noNextStatus: 'この依頼はこれ以上進められません。',

@@ -15,12 +15,9 @@ export type RequestStatus = (typeof requestStatuses)[number]
 export const priorities = ['HIGHEST', 'HIGH', 'MEDIUM', 'LOW', 'LOWEST'] as const
 export type Priority = (typeof priorities)[number]
 
-export const queueViews = ['MINE', 'UNASSIGNED', 'OPEN', 'DONE'] as const
-export type QueueView = (typeof queueViews)[number]
-
 const participantSchema = z.object({ id: z.uuid(), displayName: z.string() })
 
-const requestSchema = z.object({
+export const requestSchema = z.object({
   key: z.string(),
   projectKey: z.string(),
   requestTypeId: z.uuid().nullable(),
@@ -92,13 +89,6 @@ function activityQuery(key: string) {
   })
 }
 
-function queueQuery(view: QueueView) {
-  return queryOptions({
-    queryKey: ['queue', view],
-    queryFn: () => getJson(`/api/queue?view=${view}`, z.array(requestSchema)),
-  })
-}
-
 const staffQuery = queryOptions({
   queryKey: ['staff'],
   queryFn: () => getJson('/api/staff', z.array(participantSchema)),
@@ -115,10 +105,6 @@ export function useRequest(key: MaybeRefOrGetter<string>) {
 
 export function useActivity(key: MaybeRefOrGetter<string>) {
   return useQuery(() => activityQuery(toValue(key)))
-}
-
-export function useQueue(view: MaybeRefOrGetter<QueueView>) {
-  return useQuery(() => queueQuery(toValue(view)))
 }
 
 export function useStaff() {

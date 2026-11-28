@@ -1,6 +1,7 @@
 package com.example.backend;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS;
@@ -10,6 +11,7 @@ import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 import com.tngtech.archunit.core.domain.JavaClass;
+import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaModifier;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
@@ -19,6 +21,8 @@ import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import java.util.Optional;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Service;
 
 @AnalyzeClasses(packages = ArchitectureTest.ROOT, importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
@@ -89,6 +93,29 @@ class ArchitectureTest {
             .dependOnClassesThat()
             .haveFullyQualifiedName("org.springframework.transaction.annotation.Transactional")
             .because("use cases in the application layer own transaction boundaries");
+
+    @ArchTest
+    static final ArchRule useCasesDeclareWhoMayCallThem = methods()
+            .that()
+            .areDeclaredInClassesThat()
+            .resideInAPackage(APPLICATION)
+            .and()
+            .areDeclaredInClassesThat()
+            .areAnnotatedWith(Service.class)
+            .and()
+            .arePublic()
+            .should(beGuardedByAnAccessAnnotation())
+            .because("authorization is decided in the application layer, so every use case must say who may call it"
+                    + " with @AdminOnly, @StaffOnly or @SignedIn");
+
+    @ArchTest
+    static final ArchRule accessRulesAreSpelledOutOnce = noClasses()
+            .that()
+            .resideOutsideOfPackage(ROOT + ".shared.application..")
+            .should()
+            .dependOnClassesThat()
+            .haveFullyQualifiedName(PreAuthorize.class.getName())
+            .because("use @AdminOnly, @StaffOnly or @SignedIn so each access rule is written in one place");
 
     @ArchTest
     static final ArchRule controllersLiveInWeb = classes()
@@ -194,6 +221,20 @@ class ArchitectureTest {
                         events.add(SimpleConditionEvent.satisfied(dependency, dependency.getDescription()));
                     }
                 });
+            }
+        };
+    }
+
+    private static ArchCondition<JavaMethod> beGuardedByAnAccessAnnotation() {
+        return new ArchCondition<>("be guarded by an access annotation") {
+            @Override
+            public void check(JavaMethod method, ConditionEvents events) {
+                boolean guarded = method.isMetaAnnotatedWith(PreAuthorize.class)
+                        || method.getOwner().isMetaAnnotatedWith(PreAuthorize.class);
+                if (!guarded) {
+                    events.add(
+                            SimpleConditionEvent.violated(method, method.getFullName() + " has no access annotation"));
+                }
             }
         };
     }

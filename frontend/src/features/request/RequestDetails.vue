@@ -1,0 +1,39 @@
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+import { cardClass } from '@/shared/ui/classes'
+import type { ServiceRequest } from './api'
+import { formatDateTime } from './format'
+import StatusBadge from './StatusBadge.vue'
+
+defineProps<{ request: ServiceRequest; showReporter?: boolean }>()
+
+const { t } = useI18n()
+</script>
+
+<template>
+  <article :class="[cardClass, 'p-6 sm:p-8']">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div class="min-w-0">
+        <p class="font-mono text-xs text-slate-500">{{ request.key }}</p>
+        <h1 class="mt-1 text-xl font-bold break-words">{{ request.summary }}</h1>
+        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <template v-if="showReporter">{{ request.reporter.displayName }} · </template>
+          {{ request.requestTypeName }} · {{ formatDateTime(request.createdAt) }}
+        </p>
+      </div>
+      <StatusBadge :status="request.status" />
+    </div>
+
+    <dl v-if="request.answers.length > 0" class="mt-6 grid gap-4 text-sm sm:grid-cols-2">
+      <div v-for="answer in request.answers" :key="answer.fieldId">
+        <dt class="text-slate-500 dark:text-slate-400">{{ answer.label }}</dt>
+        <dd class="mt-0.5 whitespace-pre-wrap">{{ answer.value }}</dd>
+      </div>
+    </dl>
+
+    <div v-if="request.details" class="mt-6 border-t border-slate-200 pt-6 dark:border-slate-800">
+      <h2 class="text-sm text-slate-500 dark:text-slate-400">{{ t('request.details') }}</h2>
+      <p class="mt-1 text-sm whitespace-pre-wrap">{{ request.details }}</p>
+    </div>
+  </article>
+</template>

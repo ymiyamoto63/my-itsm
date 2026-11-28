@@ -12,6 +12,12 @@ const currentUserSchema = z.object({
 export type CurrentUser = z.infer<typeof currentUserSchema>
 export type Role = CurrentUser['role']
 
+export const staffRoles: Role[] = ['AGENT', 'ADMIN']
+
+export function isStaff(role: Role): boolean {
+  return staffRoles.includes(role)
+}
+
 function fetchCurrentUser(): Promise<CurrentUser | null> {
   return getOptionalJson('/api/auth/me', currentUserSchema)
 }

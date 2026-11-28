@@ -1,6 +1,5 @@
 package com.example.backend.request.application;
 
-import com.example.backend.identity.domain.Role;
 import com.example.backend.identity.domain.User;
 import com.example.backend.project.application.ProjectAdministration;
 import com.example.backend.project.domain.FieldId;
@@ -11,6 +10,7 @@ import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.RequestContent;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
+import com.example.backend.shared.application.SignedIn;
 import com.example.backend.shared.domain.NotFoundException;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@SignedIn
 public class RequestPortal {
 
     private final ProjectAdministration projects;
@@ -51,19 +52,14 @@ public class RequestPortal {
     @Transactional(readOnly = true)
     public ServiceRequest get(User viewer, RequestKey key) {
         return requests.findByKey(key)
-                .filter(request ->
-                        !isCustomer(viewer) || request.reporter().id().equals(viewer.id()))
+                .filter(request -> request.isVisibleTo(viewer))
                 .orElseThrow(() -> new NotFoundException("no request " + key.value()));
     }
 
     @Transactional(readOnly = true)
     public List<Activity> activity(User viewer, RequestKey key) {
         return activities.findByRequest(get(viewer, key).id()).stream()
-                .filter(activity -> !isCustomer(viewer) || activity.change().visibleToCustomer())
+                .filter(activity -> activity.isVisibleTo(viewer))
                 .toList();
-    }
-
-    private static boolean isCustomer(User user) {
-        return user.role() == Role.CUSTOMER;
     }
 }

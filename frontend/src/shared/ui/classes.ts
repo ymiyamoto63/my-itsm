@@ -12,3 +12,6 @@ export const quietButtonClass =
 
 export const cardClass =
   'rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900'
+
+export const emptyStateClass =
+  'mt-6 rounded-2xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500 dark:border-slate-700'

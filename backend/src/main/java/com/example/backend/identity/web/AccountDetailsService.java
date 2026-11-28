@@ -1,26 +1,26 @@
-package com.example.backend.identity.application;
+package com.example.backend.identity.web;
 
+import com.example.backend.identity.application.SignedInUser;
+import com.example.backend.identity.application.Users;
 import com.example.backend.identity.domain.EmailAddress;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.stereotype.Component;
 
-@Service
-public class SignInService implements UserDetailsService {
+@Component
+class AccountDetailsService implements UserDetailsService {
 
-    private final UserAccounts accounts;
+    private final Users users;
 
-    public SignInService(UserAccounts accounts) {
-        this.accounts = accounts;
+    AccountDetailsService(Users users) {
+        this.users = users;
     }
 
     @Override
-    @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String email) {
         return EmailAddress.parse(email)
-                .flatMap(accounts::findByEmail)
+                .flatMap(users::findAccountByEmail)
                 .map(SignedInUser::new)
                 .orElseThrow(() -> new UsernameNotFoundException("no user with that email"));
     }

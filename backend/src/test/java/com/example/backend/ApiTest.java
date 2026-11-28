@@ -1,0 +1,96 @@
+package com.example.backend;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+
+import com.jayway.jsonpath.JsonPath;
+import java.io.UnsupportedEncodingException;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import tools.jackson.databind.json.JsonMapper;
+
+@Import(TestcontainersConfiguration.class)
+@SpringBootTest
+@AutoConfigureMockMvc
+public abstract class ApiTest {
+
+    @Autowired
+    protected MockMvcTester mvc;
+
+    @Autowired
+    protected JdbcClient jdbc;
+
+    @Autowired
+    private JsonMapper json;
+
+    @Autowired
+    private UserDetailsService accounts;
+
+    protected RequestPostProcessor signedIn(String email, String displayName, String role) {
+        jdbc.sql("""
+                        INSERT INTO users (email, display_name, password_hash, role)
+                        VALUES (:email, :name, 'unused', :role)
+                        ON CONFLICT (email) DO NOTHING
+                        """)
+                .param("email", email)
+                .param("name", displayName)
+                .param("role", role)
+                .update();
+        return user(accounts.loadUserByUsername(email));
+    }
+
+    protected String idOf(String email) {
+        return jdbc.sql("SELECT id FROM users WHERE email = :email")
+                .param("email", email)
+                .query(UUID.class)
+                .single()
+                .toString();
+    }
+
+    protected MvcTestResult get(String uri, RequestPostProcessor as) {
+        return mvc.get().uri(uri).with(as).exchange();
+    }
+
+    protected MvcTestResult post(String uri, Object body, RequestPostProcessor as) {
+        return mvc.post()
+                .uri(uri)
+                .with(as)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(body))
+                .exchange();
+    }
+
+    protected MvcTestResult put(String uri, Object body, RequestPostProcessor as) {
+        return mvc.put()
+                .uri(uri)
+                .with(as)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(body))
+                .exchange();
+    }
+
+    protected static String read(MvcTestResult result, String path) throws UnsupportedEncodingException {
+        return JsonPath.read(body(result), path);
+    }
+
+    protected static List<String> readAll(MvcTestResult result, String path) throws UnsupportedEncodingException {
+        return JsonPath.read(body(result), path);
+    }
+
+    private static String body(MvcTestResult result) throws UnsupportedEncodingException {
+        return result.getResponse().getContentAsString(StandardCharsets.UTF_8);
+    }
+}

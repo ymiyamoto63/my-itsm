@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { useCurrentUser, useSignOut } from '@/features/auth'
+import { isStaff, useCurrentUser, useSignOut } from '@/features/auth'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -37,7 +37,7 @@ function signOutAndLeave() {
             {{ t('portal.myRequests') }}
           </RouterLink>
           <RouterLink
-            v-if="user.role !== 'CUSTOMER'"
+            v-if="isStaff(user.role)"
             :to="{ name: 'queue' }"
             class="rounded-md px-2 py-1 text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
             active-class="bg-slate-100 dark:bg-slate-800"

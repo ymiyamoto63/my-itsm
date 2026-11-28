@@ -7,7 +7,7 @@
 ```
 com.example.backend
 ├── BackendApplication.java        起動クラスと全体設定
-├── shared/                        全機能で共有する部品 (どの機能にも依存しない)
+├── shared/                        全機能で共有する部品 (どの機能にも依存しない)。権限のアノテーションは shared/application
 └── <feature>/                     機能ごとのパッケージ (例: identity, project, request)
     ├── web/                       HTTP: Controller、リクエスト / レスポンスの型
     ├── application/               ユースケース、トランザクション境界
@@ -21,11 +21,12 @@ com.example.backend
 
 | ルール | 内容 |
 | --- | --- |
-| レイヤー | `web` と `infrastructure` はどのレイヤーからも参照されない。`application` は `web` と `infrastructure` からのみ、`domain` は他の3レイヤーから参照される |
+| レイヤー | `web` と `infrastructure` はどのレイヤーからも参照されない。`application` は `web`、`infrastructure` と、他の機能の `application` からのみ、`domain` は他の3レイヤーから参照される (同じレイヤー同士の参照は許す) |
 | domain の純粋さ | `domain` は Spring、Servlet、JDBC に依存しない |
 | HTTP は web のみ | `org.springframework.web`、`org.springframework.http`、`jakarta.servlet` は `web` だけが使う |
 | SQL は infrastructure のみ | `org.springframework.jdbc`、`java.sql`、`javax.sql` は `infrastructure` だけが使う |
 | トランザクション | `@Transactional` は `application` だけに付ける |
+| 権限 | `application` の `@Service` の public メソッドは、クラスかメソッドに `@AdminOnly`・`@StaffOnly`・`@SignedIn` (`shared/application`) のどれかが必要。`@PreAuthorize` を直接書けるのはこの 3 つの定義だけ |
 | 配置 | `@RestController` は `web` に置き、名前は `...Controller`。`@Repository` は `infrastructure` に置く |
 | 機能間 | 機能パッケージ同士に循環依存がない。他の機能の `web` と `infrastructure` は参照しない |
 | shared | `shared` はどの機能にも依存しない |
@@ -50,7 +51,7 @@ src/
 ├── app/                 アプリ全体: ルート部品、ルーター、i18n、Query の設定
 ├── features/<name>/     機能ごと。画面、部品、API 呼び出し、文言、ルートをすべてこの中に置く
 │   └── index.ts         他の機能と app に公開するもの (ルート、文言、フックなど)
-└── shared/              UI 部品、API クライアント、共通の文言
+└── shared/              UI 部品 (読み込み中・エラー表示の QueryState など)、API クライアント、共通の文言
 ```
 
 `dependency-cruiser` (`.dependency-cruiser.mjs`) が以下を検査します。

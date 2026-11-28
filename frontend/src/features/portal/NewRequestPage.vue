@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import { useProject, useRequestTypes } from '@/features/project'
 import { useSubmitRequest } from '@/features/request'
 import { cardClass, primaryButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
+import QueryState from '@/shared/ui/QueryState.vue'
 import RequestForm from './RequestForm.vue'
 import { emptyValues, fieldsOf, missingOf, toAnswers } from './request-form'
 
@@ -58,36 +59,31 @@ function send() {
       ← {{ project.data.value?.name ?? t('portal.back') }}
     </RouterLink>
 
-    <p v-if="requestTypes.isPending.value" class="mt-6 text-sm text-slate-500">
-      {{ t('common.loading') }}
-    </p>
-    <p
-      v-else-if="requestTypes.isError.value || requestType === undefined"
-      role="alert"
-      class="mt-6 text-sm text-red-600"
-    >
-      {{ t('common.loadFailed') }}
-    </p>
-    <form v-else :class="[cardClass, 'mt-4 p-6 sm:p-8']" novalidate @submit.prevent="send">
-      <h1 class="text-xl font-bold">{{ requestType.name }}</h1>
-      <p v-if="requestType.description" class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-        {{ requestType.description }}
+    <QueryState :queries="[requestTypes]">
+      <p v-if="requestType === undefined" role="alert" class="mt-6 text-sm text-red-600">
+        {{ t('portal.requestTypeNotFound') }}
       </p>
-      <RequestForm v-model="values" class="mt-6" :fields="fields" :missing="missing" />
-      <p v-if="submit.isError.value" role="alert" class="mt-5 text-sm text-red-600">
-        {{ t('portal.submitFailed') }}
-      </p>
-      <div class="mt-8 flex justify-end gap-3">
-        <RouterLink
-          :to="{ name: 'portal-project', params: { projectKey } }"
-          :class="secondaryButtonClass"
-        >
-          {{ t('common.cancel') }}
-        </RouterLink>
-        <button type="submit" :class="primaryButtonClass" :disabled="submit.isPending.value">
-          {{ submit.isPending.value ? t('portal.submitting') : t('portal.submit') }}
-        </button>
-      </div>
-    </form>
+      <form v-else :class="[cardClass, 'mt-4 p-6 sm:p-8']" novalidate @submit.prevent="send">
+        <h1 class="text-xl font-bold">{{ requestType.name }}</h1>
+        <p v-if="requestType.description" class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          {{ requestType.description }}
+        </p>
+        <RequestForm v-model="values" class="mt-6" :fields="fields" :missing="missing" />
+        <p v-if="submit.isError.value" role="alert" class="mt-5 text-sm text-red-600">
+          {{ t('portal.submitFailed') }}
+        </p>
+        <div class="mt-8 flex justify-end gap-3">
+          <RouterLink
+            :to="{ name: 'portal-project', params: { projectKey } }"
+            :class="secondaryButtonClass"
+          >
+            {{ t('common.cancel') }}
+          </RouterLink>
+          <button type="submit" :class="primaryButtonClass" :disabled="submit.isPending.value">
+            {{ submit.isPending.value ? t('portal.submitting') : t('portal.submit') }}
+          </button>
+        </div>
+      </form>
+    </QueryState>
   </section>
 </template>

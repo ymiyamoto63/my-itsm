@@ -44,5 +44,5 @@ JSM (Jira Service Management) の機能を段階的に再現する。UI は JSM 
 
 - [x] バックエンドのミューテーションテスト (PIT) を導入し、CI で生き残ったミュータントが 1 つでもあれば失敗させる
 - [x] 全体の点検と再発防止 (2026-11-28): 警告の検出 (`scripts/fail-on-warnings.sh`)、コメントの検出 (`scripts/check-no-comments.mjs`)、i18n キーのテスト、E2E でブラウザのコンソールとサーバーログを検査、`npm audit`、Node.js のバージョン固定
-- [ ] フェーズ 1-4 の後の全体の再点検 (構造的に直すべき箇所を含む。ユーザー依頼 2026-11-28)
+- [x] フェーズ 1-4 の後の全体の再点検 (2026-11-28): 権限をアノテーション (`@AdminOnly`・`@StaffOnly`・`@SignedIn`) で宣言し ArchUnit で付け忘れを検出、閲覧可否をドメイン (`isVisibleTo`) に移動、利用者のポートを `Users` に統合、API テストの共通基盤、画面の読み込み・エラー表示 (`QueryState`) と依頼詳細 (`RequestDetails`) の共通化
 - [ ] フェーズ 1-5
