@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { commentsOf, isAllowed } from './comments.mjs'
+
+function found(path, source) {
+  return commentsOf(path, source)
+    .filter((comment) => !isAllowed(path, comment, source))
+    .map((comment) => `${String(comment.line)}:${comment.text.trim().split('\n')[0]}`)
+}
+
+test('finds line and block comments in code', () => {
+  assert.deepEqual(found('a.ts', 'const a = 1 // why\n/* how */\n'), ['1:why', '2:how'])
+  assert.deepEqual(found('A.java', 'int a = 1; // why\n'), ['1:why'])
+})
+
+test('ignores comment markers inside strings and regular expressions', () => {
+  const source = [
+    "const url = 'https://example.com'",
+    'const path = /\\/portal\\/IT\\/articles\\//',
+    'const slash = text.match(/[/]/)',
+    'const ratio = 4 / 2 / 1',
+    'const list = [/a\\/\\//, `//`]',
+  ].join('\n')
+  assert.deepEqual(found('a.ts', source), [])
+  assert.deepEqual(found('A.vue', `<script setup lang="ts">\n${source}\n</script>`), [])
+})
+
+test('reads slashes in java as division, not regular expressions', () => {
+  assert.deepEqual(found('A.java', 'int a = b / c; // why\nString s = "/x/";\n'), ['1:why'])
+})
+
+test('allows only external facts and what the tools need', () => {
+  assert.deepEqual(found('a.ts', '// external: works around a library bug\n'), [])
+  assert.deepEqual(found('a.ts', '/// <reference types="vite/client" />\n'), [])
+  assert.deepEqual(found('a.sh', '#!/usr/bin/env bash\n# why\n'), ['2:why'])
+  assert.deepEqual(found('a.ts', '/* external: spans\nlines */\n'), ['1:external: spans'])
+})

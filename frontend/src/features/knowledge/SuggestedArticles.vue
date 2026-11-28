@@ -67,9 +67,7 @@ function rated(id: string, helpful: boolean) {
             :article-id="article.id"
             @rated="(helpful) => rated(article.id, helpful)"
           >
-            <template #default
-              ><span class="sr-only">{{ article.title }}</span></template
-            >
+            <template #default />
             <template #yes>{{ t('knowledge.suggestions.solved') }}</template>
             <template #no>{{ t('knowledge.suggestions.notSolved') }}</template>
           </ArticleFeedback>
