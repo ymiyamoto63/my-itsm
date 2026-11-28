@@ -9,17 +9,19 @@ import com.example.backend.project.domain.RequestType;
 import com.example.backend.project.domain.RequestTypeDraft;
 import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.project.domain.ServiceProject;
+import com.example.backend.shared.application.AdminOnly;
+import com.example.backend.shared.application.SignedIn;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
+@SignedIn
 public class ProjectAdministration {
 
     private final ServiceProjects projects;
@@ -40,13 +42,13 @@ public class ProjectAdministration {
         return projects.findByKey(key).orElseThrow(() -> new NotFoundException("no project " + key.value()));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @AdminOnly
     @Transactional
     public ServiceProject createProject(ProjectKey key, ProjectDetails details) {
         return projects.insert(key, details);
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @AdminOnly
     @Transactional
     public ServiceProject updateProject(ProjectKey key, ProjectDetails details) {
         ServiceProject updated = new ServiceProject(getProject(key).id(), key, details);
@@ -66,7 +68,7 @@ public class ProjectAdministration {
                 .orElseThrow(() -> new NotFoundException("no request type " + id.value()));
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @AdminOnly
     @Transactional
     public RequestType createRequestType(ProjectKey key, RequestTypeDraft draft) {
         if (draft.fields().stream().anyMatch(field -> field.id() != null)) {
@@ -76,7 +78,7 @@ public class ProjectAdministration {
         return getRequestType(key, id);
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @AdminOnly
     @Transactional
     public RequestType updateRequestType(ProjectKey key, RequestTypeId id, RequestTypeDraft draft) {
         Set<FieldId> current =
@@ -92,7 +94,7 @@ public class ProjectAdministration {
         return getRequestType(key, id);
     }
 
-    @PreAuthorize("hasRole('ADMIN')")
+    @AdminOnly
     @Transactional
     public void deleteRequestType(ProjectKey key, RequestTypeId id) {
         requestTypes.delete(getRequestType(key, id).id());

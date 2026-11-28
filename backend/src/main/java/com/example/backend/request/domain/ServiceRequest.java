@@ -1,5 +1,6 @@
 package com.example.backend.request.domain;
 
+import com.example.backend.identity.domain.User;
 import com.example.backend.project.domain.RequestTypeId;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
@@ -15,4 +16,9 @@ public record ServiceRequest(
         Participant reporter,
         @Nullable Participant assignee,
         Instant createdAt,
-        Instant updatedAt) {}
+        Instant updatedAt) {
+
+    public boolean isVisibleTo(User viewer) {
+        return viewer.role().isStaff() || reporter.id().equals(viewer.id());
+    }
+}

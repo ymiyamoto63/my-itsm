@@ -22,7 +22,6 @@ export const portalMessages = {
     submitFailed: '送信できませんでした。入力内容を確認して、もう一度お試しください。',
     submitted: '依頼を受け付けました。対応状況はこのページで確認できます。',
     requestNotFound: 'この依頼は見つかりませんでした。',
-    requestType: 'リクエストタイプ',
-    createdAt: '送信日時',
+    requestTypeNotFound: 'このリクエストタイプは見つかりませんでした。',
   },
 }

@@ -11,18 +11,18 @@ import com.example.backend.request.domain.QueueView;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.RequestStatus;
 import com.example.backend.request.domain.ServiceRequest;
+import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.ConflictException;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@PreAuthorize("hasAnyRole('AGENT', 'ADMIN')")
+@StaffOnly
 public class RequestDesk {
 
     private final ServiceRequests requests;
@@ -40,8 +40,7 @@ public class RequestDesk {
         return requests.findQueue(view, viewer.id());
     }
 
-    @Transactional(readOnly = true)
-    public ServiceRequest get(RequestKey key) {
+    private ServiceRequest get(RequestKey key) {
         return requests.findByKey(key).orElseThrow(() -> new NotFoundException("no request " + key.value()));
     }
 

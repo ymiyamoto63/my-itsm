@@ -1,14 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import {
-  ActivityTimeline,
-  formatDateTime,
-  StatusBadge,
-  useActivity,
-  useRequest,
-} from '@/features/request'
-import { HttpError } from '@/shared/api/http'
-import { cardClass } from '@/shared/ui/classes'
+import { ActivityTimeline, RequestDetails, useActivity, useRequest } from '@/features/request'
+import QueryState from '@/shared/ui/QueryState.vue'
 
 const props = defineProps<{ requestKey: string }>()
 
@@ -39,56 +32,14 @@ if (submitted) {
       {{ t('portal.submitted') }}
     </p>
 
-    <p v-if="request.isPending.value" class="mt-6 text-sm text-slate-500">
-      {{ t('common.loading') }}
-    </p>
-    <p v-else-if="request.isError.value" role="alert" class="mt-6 text-sm text-red-600">
-      {{
-        request.error.value instanceof HttpError && request.error.value.status === 404
-          ? t('portal.requestNotFound')
-          : t('common.loadFailed')
-      }}
-    </p>
-    <article v-else-if="request.data.value" :class="[cardClass, 'mt-4 p-6 sm:p-8']">
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div class="min-w-0">
-          <p class="font-mono text-xs text-slate-500">{{ request.data.value.key }}</p>
-          <h1 class="mt-1 text-xl font-bold break-words">{{ request.data.value.summary }}</h1>
-        </div>
-        <StatusBadge :status="request.data.value.status" />
-      </div>
-
-      <dl class="mt-6 grid gap-x-6 gap-y-4 text-sm sm:grid-cols-2">
-        <div>
-          <dt class="text-slate-500 dark:text-slate-400">{{ t('portal.requestType') }}</dt>
-          <dd class="mt-0.5">{{ request.data.value.requestTypeName }}</dd>
-        </div>
-        <div>
-          <dt class="text-slate-500 dark:text-slate-400">{{ t('portal.createdAt') }}</dt>
-          <dd class="mt-0.5">{{ formatDateTime(request.data.value.createdAt) }}</dd>
-        </div>
-        <div
-          v-for="answer in request.data.value.answers"
-          :key="answer.fieldId"
-          class="sm:col-span-2"
-        >
-          <dt class="text-slate-500 dark:text-slate-400">{{ answer.label }}</dt>
-          <dd class="mt-0.5 whitespace-pre-wrap">{{ answer.value }}</dd>
-        </div>
-      </dl>
-
-      <div
-        v-if="request.data.value.details"
-        class="mt-6 border-t border-slate-200 pt-6 dark:border-slate-800"
-      >
-        <h2 class="text-sm text-slate-500 dark:text-slate-400">{{ t('portal.details') }}</h2>
-        <p class="mt-1 text-sm whitespace-pre-wrap">{{ request.data.value.details }}</p>
-      </div>
-    </article>
-
-    <section v-if="request.data.value && activity.data.value" class="mt-8">
-      <h2 class="mb-3 text-sm font-semibold">{{ t('request.activity.title') }}</h2>
-      <ActivityTimeline :activities="activity.data.value" />
-    </section>
+    <QueryState :queries="[request]" :not-found="t('portal.requestNotFound')">
+      <template v-if="request.data.value">
+        <RequestDetails class="mt-4" :request="request.data.value" />
+        <section v-if="activity.data.value" class="mt-8">
+          <h2 class="mb-3 text-sm font-semibold">{{ t('request.activity.title') }}</h2>
+          <ActivityTimeline :activities="activity.data.value" />
+        </section>
+      </template>
+    </QueryState>
   </section>
 </template>

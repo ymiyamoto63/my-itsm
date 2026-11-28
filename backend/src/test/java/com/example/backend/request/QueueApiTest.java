@@ -1,17 +1,13 @@
 package com.example.backend.request;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
-import com.example.backend.TestcontainersConfiguration;
+import com.example.backend.ApiTest;
 import com.example.backend.request.application.ServiceRequests;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.RequestStatus;
-import com.jayway.jsonpath.JsonPath;
 import java.io.UnsupportedEncodingException;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,36 +17,13 @@ import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
-import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
-import tools.jackson.databind.json.JsonMapper;
 
-@Import(TestcontainersConfiguration.class)
-@SpringBootTest
-@AutoConfigureMockMvc
-class QueueApiTest {
+class QueueApiTest extends ApiTest {
 
     private static final AtomicInteger KEYS = new AtomicInteger();
-
-    @Autowired
-    MockMvcTester mvc;
-
-    @Autowired
-    JsonMapper json;
-
-    @Autowired
-    JdbcClient jdbc;
-
-    @Autowired
-    UserDetailsService users;
 
     @Autowired
     ServiceRequests requests;
@@ -145,8 +118,8 @@ class QueueApiTest {
         String key = read(submit("PC が動かない"), "$.key");
 
         assertThat(transition(key, "RESOLVED", alice)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(put(key, "assignee", assignee(aliceId), alice)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(put(key, "priority", Map.of("priority", "HIGH"), alice)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(update(key, "assignee", assignee(aliceId), alice)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(update(key, "priority", Map.of("priority", "HIGH"), alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(comment(key, "社内メモ", true, alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(mvc.get().uri("/api/queue?view=OPEN").with(alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(mvc.get().uri("/api/staff").with(alice)).hasStatus(HttpStatus.FORBIDDEN);
@@ -156,11 +129,11 @@ class QueueApiTest {
     void agentsAssignRequestsToStaffOnly() throws UnsupportedEncodingException {
         String key = read(submit("PC が動かない"), "$.key");
 
-        assertThat(put(key, "assignee", assignee(aliceId), agent)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(put(key, "assignee", assignee(UUID.randomUUID().toString()), agent))
+        assertThat(update(key, "assignee", assignee(aliceId), agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(update(key, "assignee", assignee(UUID.randomUUID().toString()), agent))
                 .hasStatus(HttpStatus.BAD_REQUEST);
 
-        assertThat(put(key, "assignee", assignee(agentId), agent))
+        assertThat(update(key, "assignee", assignee(agentId), agent))
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$.assignee.displayName")
@@ -169,9 +142,9 @@ class QueueApiTest {
         assertThat(queue("MINE", admin)).doesNotContain(key);
         assertThat(queue("UNASSIGNED", agent)).doesNotContain(key);
 
-        assertThat(put(key, "assignee", assignee(agentId), agent)).hasStatusOk();
-        assertThat(put(key, "assignee", assignee(adminId), agent)).hasStatusOk();
-        assertThat(put(key, "assignee", assignee(null), agent))
+        assertThat(update(key, "assignee", assignee(agentId), agent)).hasStatusOk();
+        assertThat(update(key, "assignee", assignee(adminId), agent)).hasStatusOk();
+        assertThat(update(key, "assignee", assignee(null), agent))
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$.assignee")
@@ -196,7 +169,7 @@ class QueueApiTest {
     @Test
     void finishedRequestsLeaveTheAssigneesQueue() throws UnsupportedEncodingException {
         String key = read(submit("PC が動かない"), "$.key");
-        assertThat(put(key, "assignee", assignee(agentId), agent)).hasStatusOk();
+        assertThat(update(key, "assignee", assignee(agentId), agent)).hasStatusOk();
 
         assertThat(transition(key, "RESOLVED", agent)).hasStatusOk();
 
@@ -208,13 +181,14 @@ class QueueApiTest {
     void agentsChangePriority() throws UnsupportedEncodingException {
         String key = read(submit("PC が動かない"), "$.key");
 
-        assertThat(put(key, "priority", Map.of("priority", "HIGHEST"), agent))
+        assertThat(update(key, "priority", Map.of("priority", "HIGHEST"), agent))
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$.priority")
                 .isEqualTo("HIGHEST");
-        assertThat(put(key, "priority", Map.of("priority", "HIGHEST"), agent)).hasStatusOk();
-        assertThat(put(key, "priority", Map.of("priority", "URGENT"), agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(update(key, "priority", Map.of("priority", "HIGHEST"), agent))
+                .hasStatusOk();
+        assertThat(update(key, "priority", Map.of("priority", "URGENT"), agent)).hasStatus(HttpStatus.BAD_REQUEST);
 
         assertThat(activity(key, agent))
                 .bodyJson()
@@ -225,8 +199,8 @@ class QueueApiTest {
     @Test
     void customersSeeRepliesButNotInternalNotes() throws UnsupportedEncodingException {
         String key = read(submit("PC が動かない"), "$.key");
-        assertThat(put(key, "assignee", assignee(agentId), agent)).hasStatusOk();
-        assertThat(put(key, "priority", Map.of("priority", "HIGH"), agent)).hasStatusOk();
+        assertThat(update(key, "assignee", assignee(agentId), agent)).hasStatusOk();
+        assertThat(update(key, "priority", Map.of("priority", "HIGH"), agent)).hasStatusOk();
 
         MvcTestResult reply = comment(key, " 再起動してください ", false, agent);
         assertThat(reply).hasStatus(HttpStatus.CREATED);
@@ -296,7 +270,7 @@ class QueueApiTest {
     @Test
     void staffListHasAgentsAndAdminsOnly() throws UnsupportedEncodingException {
         MvcTestResult staff = mvc.get().uri("/api/staff").with(agent).exchange();
-        List<String> ids = JsonPath.read(staff.getResponse().getContentAsString(StandardCharsets.UTF_8), "$[*].id");
+        List<String> ids = readAll(staff, "$[*].id");
 
         assertThat(ids).contains(agentId, adminId).doesNotContain(aliceId);
     }
@@ -327,63 +301,21 @@ class QueueApiTest {
     }
 
     private List<String> activityTypes(String key, RequestPostProcessor as) throws UnsupportedEncodingException {
-        return JsonPath.read(
-                activity(key, as).getResponse().getContentAsString(StandardCharsets.UTF_8), "$[*].change.type");
+        return readAll(activity(key, as), "$[*].change.type");
     }
 
     private List<String> queue(String view, RequestPostProcessor as) throws UnsupportedEncodingException {
         MvcTestResult result = mvc.get().uri("/api/queue?view=" + view).with(as).exchange();
         assertThat(result).hasStatusOk();
-        return JsonPath.read(result.getResponse().getContentAsString(StandardCharsets.UTF_8), "$[*].key");
+        return readAll(result, "$[*].key");
     }
 
     private List<String> myRequests() throws UnsupportedEncodingException {
         MvcTestResult result = mvc.get().uri("/api/requests/mine").with(alice).exchange();
-        return JsonPath.read(result.getResponse().getContentAsString(StandardCharsets.UTF_8), "$[*].key");
+        return readAll(result, "$[*].key");
     }
 
-    private RequestPostProcessor signedIn(String email, String name, String role) {
-        jdbc.sql("""
-                        INSERT INTO users (email, display_name, password_hash, role)
-                        VALUES (:email, :name, 'unused', :role)
-                        ON CONFLICT (email) DO NOTHING
-                        """)
-                .param("email", email)
-                .param("name", name)
-                .param("role", role)
-                .update();
-        return user(users.loadUserByUsername(email));
-    }
-
-    private String idOf(String email) {
-        return jdbc.sql("SELECT id FROM users WHERE email = :email")
-                .param("email", email)
-                .query(UUID.class)
-                .single()
-                .toString();
-    }
-
-    private MvcTestResult post(String uri, Object body, RequestPostProcessor as) {
-        return mvc.post()
-                .uri(uri)
-                .with(as)
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(body))
-                .exchange();
-    }
-
-    private MvcTestResult put(String key, String property, Object body, RequestPostProcessor as) {
-        return mvc.put()
-                .uri("/api/requests/" + key + "/" + property)
-                .with(as)
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(body))
-                .exchange();
-    }
-
-    private static String read(MvcTestResult result, String path) throws UnsupportedEncodingException {
-        return JsonPath.read(result.getResponse().getContentAsString(StandardCharsets.UTF_8), path);
+    private MvcTestResult update(String key, String property, Object body, RequestPostProcessor as) {
+        return put("/api/requests/" + key + "/" + property, body, as);
     }
 }

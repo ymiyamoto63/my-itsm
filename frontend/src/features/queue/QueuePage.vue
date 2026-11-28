@@ -2,14 +2,10 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import {
-  formatDateTime,
-  PriorityLabel,
-  queueViews,
-  StatusBadge,
-  useQueue,
-} from '@/features/request'
-import { cardClass } from '@/shared/ui/classes'
+import { formatDateTime, PriorityLabel, StatusBadge } from '@/features/request'
+import { cardClass, emptyStateClass } from '@/shared/ui/classes'
+import QueryState from '@/shared/ui/QueryState.vue'
+import { queueViews, useQueue } from './api'
 import { queueViewOf } from './queue-view'
 
 const { t } = useI18n()
@@ -43,66 +39,61 @@ const queue = useQueue(view)
       </RouterLink>
     </nav>
 
-    <p v-if="queue.isPending.value" class="mt-8 text-sm text-slate-500">
-      {{ t('common.loading') }}
-    </p>
-    <p v-else-if="queue.isError.value" role="alert" class="mt-8 text-sm text-red-600">
-      {{ t('common.loadFailed') }}
-    </p>
-    <p
-      v-else-if="queue.data.value?.length === 0"
-      class="mt-8 rounded-2xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500 dark:border-slate-700"
-    >
-      {{ t(`queue.empty.${view}`) }}
-    </p>
-    <div v-else :class="[cardClass, 'mt-6 overflow-x-auto']">
-      <table class="w-full text-left text-sm">
-        <thead class="text-xs text-slate-500 dark:text-slate-400">
-          <tr class="border-b border-slate-200 dark:border-slate-800">
-            <th scope="col" class="px-4 py-2.5 font-medium">{{ t('queue.columns.key') }}</th>
-            <th scope="col" class="px-4 py-2.5 font-medium">{{ t('queue.columns.summary') }}</th>
-            <th scope="col" class="px-4 py-2.5 font-medium">{{ t('queue.columns.reporter') }}</th>
-            <th scope="col" class="px-4 py-2.5 font-medium">{{ t('queue.columns.priority') }}</th>
-            <th scope="col" class="px-4 py-2.5 font-medium">{{ t('queue.columns.assignee') }}</th>
-            <th scope="col" class="px-4 py-2.5 font-medium">{{ t('queue.columns.status') }}</th>
-            <th scope="col" class="px-4 py-2.5 font-medium">{{ t('queue.columns.updatedAt') }}</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
-          <tr
-            v-for="request in queue.data.value"
-            :key="request.key"
-            class="transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
-          >
-            <td class="px-4 py-3 font-mono text-xs whitespace-nowrap text-slate-500">
-              {{ request.key }}
-            </td>
-            <td class="max-w-md px-4 py-3">
-              <RouterLink
-                :to="{ name: 'queue-request', params: { requestKey: request.key } }"
-                class="block truncate font-medium hover:text-brand-700 hover:underline dark:hover:text-brand-100"
-              >
-                {{ request.summary }}
-              </RouterLink>
-              <span class="block truncate text-xs text-slate-500 dark:text-slate-400">
-                {{ request.requestTypeName }}
-              </span>
-            </td>
-            <td class="px-4 py-3 whitespace-nowrap">{{ request.reporter.displayName }}</td>
-            <td class="px-4 py-3 whitespace-nowrap">
-              <PriorityLabel :priority="request.priority" />
-            </td>
-            <td class="px-4 py-3 whitespace-nowrap">
-              <span v-if="request.assignee">{{ request.assignee.displayName }}</span>
-              <span v-else class="text-slate-400">{{ t('queue.unassigned') }}</span>
-            </td>
-            <td class="px-4 py-3"><StatusBadge :status="request.status" /></td>
-            <td class="px-4 py-3 text-xs whitespace-nowrap text-slate-500">
-              {{ formatDateTime(request.updatedAt) }}
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <QueryState :queries="[queue]">
+      <p v-if="queue.data.value?.length === 0" :class="emptyStateClass">
+        {{ t(`queue.empty.${view}`) }}
+      </p>
+      <div v-else :class="[cardClass, 'mt-6 overflow-x-auto']">
+        <table class="w-full text-left text-sm">
+          <thead class="text-xs text-slate-500 dark:text-slate-400">
+            <tr class="border-b border-slate-200 dark:border-slate-800">
+              <th scope="col" class="px-4 py-2.5 font-medium">{{ t('queue.columns.key') }}</th>
+              <th scope="col" class="px-4 py-2.5 font-medium">{{ t('queue.columns.summary') }}</th>
+              <th scope="col" class="px-4 py-2.5 font-medium">{{ t('queue.columns.reporter') }}</th>
+              <th scope="col" class="px-4 py-2.5 font-medium">{{ t('queue.columns.priority') }}</th>
+              <th scope="col" class="px-4 py-2.5 font-medium">{{ t('queue.columns.assignee') }}</th>
+              <th scope="col" class="px-4 py-2.5 font-medium">{{ t('queue.columns.status') }}</th>
+              <th scope="col" class="px-4 py-2.5 font-medium">
+                {{ t('queue.columns.updatedAt') }}
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+            <tr
+              v-for="request in queue.data.value"
+              :key="request.key"
+              class="transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
+            >
+              <td class="px-4 py-3 font-mono text-xs whitespace-nowrap text-slate-500">
+                {{ request.key }}
+              </td>
+              <td class="max-w-md px-4 py-3">
+                <RouterLink
+                  :to="{ name: 'queue-request', params: { requestKey: request.key } }"
+                  class="block truncate font-medium hover:text-brand-700 hover:underline dark:hover:text-brand-100"
+                >
+                  {{ request.summary }}
+                </RouterLink>
+                <span class="block truncate text-xs text-slate-500 dark:text-slate-400">
+                  {{ request.requestTypeName }}
+                </span>
+              </td>
+              <td class="px-4 py-3 whitespace-nowrap">{{ request.reporter.displayName }}</td>
+              <td class="px-4 py-3 whitespace-nowrap">
+                <PriorityLabel :priority="request.priority" />
+              </td>
+              <td class="px-4 py-3 whitespace-nowrap">
+                <span v-if="request.assignee">{{ request.assignee.displayName }}</span>
+                <span v-else class="text-slate-400">{{ t('queue.unassigned') }}</span>
+              </td>
+              <td class="px-4 py-3"><StatusBadge :status="request.status" /></td>
+              <td class="px-4 py-3 text-xs whitespace-nowrap text-slate-500">
+                {{ formatDateTime(request.updatedAt) }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </QueryState>
   </section>
 </template>

@@ -1,5 +1,6 @@
 export const requestMessages = {
   request: {
+    details: '詳細',
     status: {
       WAITING_FOR_SUPPORT: 'サポート待ち',
       IN_PROGRESS: '対応中',

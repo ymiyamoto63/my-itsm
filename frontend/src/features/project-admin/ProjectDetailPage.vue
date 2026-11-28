@@ -4,10 +4,12 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import {
   cardClass,
+  emptyStateClass,
   inputClass,
   primaryButtonClass,
   secondaryButtonClass,
 } from '@/shared/ui/classes'
+import QueryState from '@/shared/ui/QueryState.vue'
 import { useProject, useRequestTypes, useUpdateProject, type RequestType } from '@/features/project'
 import RequestTypeEditor from './RequestTypeEditor.vue'
 
@@ -66,109 +68,106 @@ function saveSettings() {
       ← {{ t('projectAdmin.projects') }}
     </RouterLink>
 
-    <p v-if="project.isPending.value" class="mt-6 text-sm text-slate-500">
-      {{ t('common.loading') }}
-    </p>
-    <p v-else-if="project.isError.value" role="alert" class="mt-6 text-sm text-red-600">
-      {{ t('common.loadFailed') }}
-    </p>
-    <template v-else-if="project.data.value">
-      <header class="mt-3 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div class="flex items-center gap-2">
-            <span
-              class="rounded-md bg-brand-50 px-1.5 py-0.5 font-mono text-xs font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-100"
-            >
-              {{ project.data.value.key }}
-            </span>
-            <h1 class="text-2xl font-bold">{{ project.data.value.name }}</h1>
-          </div>
-          <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            {{ project.data.value.description }}
-          </p>
-        </div>
-        <button type="button" :class="secondaryButtonClass" @click="settingsOpen = !settingsOpen">
-          {{ t('projectAdmin.settings') }}
-        </button>
-      </header>
-
-      <form
-        v-if="settingsOpen"
-        :class="[cardClass, 'mt-4 grid gap-4 p-5 sm:grid-cols-[1fr_2fr_auto] sm:items-end']"
-        @submit.prevent="saveSettings"
-      >
-        <div class="space-y-1.5">
-          <label for="settings-name" class="block text-sm font-medium">
-            {{ t('projectAdmin.name') }}
-          </label>
-          <input id="settings-name" v-model="name" :class="inputClass" />
-        </div>
-        <div class="space-y-1.5">
-          <label for="settings-description" class="block text-sm font-medium">
-            {{ t('projectAdmin.description') }}
-          </label>
-          <input id="settings-description" v-model="description" :class="inputClass" />
-        </div>
-        <button
-          type="submit"
-          :class="primaryButtonClass"
-          :disabled="name.trim() === '' || updateProject.isPending.value"
-        >
-          {{ t('common.save') }}
-        </button>
-      </form>
-
-      <div class="mt-8 grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
-        <nav :aria-label="t('projectAdmin.requestTypes')">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-semibold">{{ t('projectAdmin.requestTypes') }}</h2>
-          </div>
-          <ul class="mt-3 space-y-1">
-            <li v-for="type in requestTypes.data.value" :key="type.id">
-              <button
-                type="button"
-                data-test="request-type"
-                class="w-full rounded-lg px-3 py-2 text-left text-sm transition hover:bg-white dark:hover:bg-slate-900"
-                :class="
-                  type.id === selectedId
-                    ? 'bg-white font-semibold shadow-xs ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800'
-                    : ''
-                "
-                @click="select(type.id)"
+    <QueryState :queries="[project]">
+      <template v-if="project.data.value">
+        <header class="mt-3 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span
+                class="rounded-md bg-brand-50 px-1.5 py-0.5 font-mono text-xs font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-100"
               >
-                {{ type.name }}
-                <span class="block text-xs font-normal text-slate-500">
-                  {{ t('projectAdmin.fieldCount', { count: type.fields.length }) }}
-                </span>
-              </button>
-            </li>
-          </ul>
-          <p
-            v-if="requestTypes.data.value?.length === 0"
-            class="mt-3 text-sm text-slate-500 dark:text-slate-400"
-          >
-            {{ t('projectAdmin.noRequestTypes') }}
-          </p>
-          <button type="button" :class="[secondaryButtonClass, 'mt-3 w-full']" @click="select(NEW)">
-            + {{ t('projectAdmin.newRequestType') }}
+                {{ project.data.value.key }}
+              </span>
+              <h1 class="text-2xl font-bold">{{ project.data.value.name }}</h1>
+            </div>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              {{ project.data.value.description }}
+            </p>
+          </div>
+          <button type="button" :class="secondaryButtonClass" @click="settingsOpen = !settingsOpen">
+            {{ t('projectAdmin.settings') }}
           </button>
-        </nav>
+        </header>
 
-        <RequestTypeEditor
-          v-if="selected !== undefined"
-          :key="selectedId"
-          :project-key="project.data.value.key"
-          :request-type="selected"
-          @saved="(saved) => select(saved.id)"
-          @deleted="select(undefined)"
-        />
-        <p
-          v-else
-          class="rounded-2xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500 dark:border-slate-700"
+        <form
+          v-if="settingsOpen"
+          :class="[cardClass, 'mt-4 grid gap-4 p-5 sm:grid-cols-[1fr_2fr_auto] sm:items-end']"
+          @submit.prevent="saveSettings"
         >
-          {{ t('projectAdmin.pickRequestType') }}
-        </p>
-      </div>
-    </template>
+          <div class="space-y-1.5">
+            <label for="settings-name" class="block text-sm font-medium">
+              {{ t('projectAdmin.name') }}
+            </label>
+            <input id="settings-name" v-model="name" :class="inputClass" />
+          </div>
+          <div class="space-y-1.5">
+            <label for="settings-description" class="block text-sm font-medium">
+              {{ t('projectAdmin.description') }}
+            </label>
+            <input id="settings-description" v-model="description" :class="inputClass" />
+          </div>
+          <button
+            type="submit"
+            :class="primaryButtonClass"
+            :disabled="name.trim() === '' || updateProject.isPending.value"
+          >
+            {{ t('common.save') }}
+          </button>
+        </form>
+
+        <div class="mt-8 grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
+          <nav :aria-label="t('projectAdmin.requestTypes')">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-semibold">{{ t('projectAdmin.requestTypes') }}</h2>
+            </div>
+            <ul class="mt-3 space-y-1">
+              <li v-for="type in requestTypes.data.value" :key="type.id">
+                <button
+                  type="button"
+                  data-test="request-type"
+                  class="w-full rounded-lg px-3 py-2 text-left text-sm transition hover:bg-white dark:hover:bg-slate-900"
+                  :class="
+                    type.id === selectedId
+                      ? 'bg-white font-semibold shadow-xs ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800'
+                      : ''
+                  "
+                  @click="select(type.id)"
+                >
+                  {{ type.name }}
+                  <span class="block text-xs font-normal text-slate-500">
+                    {{ t('projectAdmin.fieldCount', { count: type.fields.length }) }}
+                  </span>
+                </button>
+              </li>
+            </ul>
+            <p
+              v-if="requestTypes.data.value?.length === 0"
+              class="mt-3 text-sm text-slate-500 dark:text-slate-400"
+            >
+              {{ t('projectAdmin.noRequestTypes') }}
+            </p>
+            <button
+              type="button"
+              :class="[secondaryButtonClass, 'mt-3 w-full']"
+              @click="select(NEW)"
+            >
+              + {{ t('projectAdmin.newRequestType') }}
+            </button>
+          </nav>
+
+          <RequestTypeEditor
+            v-if="selected !== undefined"
+            :key="selectedId"
+            :project-key="project.data.value.key"
+            :request-type="selected"
+            @saved="(saved) => select(saved.id)"
+            @deleted="select(undefined)"
+          />
+          <p v-else :class="[emptyStateClass, 'mt-0']">
+            {{ t('projectAdmin.pickRequestType') }}
+          </p>
+        </div>
+      </template>
+    </QueryState>
   </section>
 </template>

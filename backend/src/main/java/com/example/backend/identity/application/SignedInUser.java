@@ -14,7 +14,7 @@ public final class SignedInUser implements UserDetails, CredentialsContainer {
     private final User user;
     private @Nullable String passwordHash;
 
-    SignedInUser(UserAccount account) {
+    public SignedInUser(UserAccount account) {
         this.user = account.user();
         this.passwordHash = account.passwordHash();
     }
