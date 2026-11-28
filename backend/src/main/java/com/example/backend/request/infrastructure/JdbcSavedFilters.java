@@ -1,0 +1,159 @@
+package com.example.backend.request.infrastructure;
+
+import com.example.backend.identity.domain.UserId;
+import com.example.backend.project.domain.ProjectKey;
+import com.example.backend.project.domain.RequestTypeId;
+import com.example.backend.request.application.SavedFilters;
+import com.example.backend.request.domain.AssigneeFilter;
+import com.example.backend.request.domain.Participant;
+import com.example.backend.request.domain.Priority;
+import com.example.backend.request.domain.QueueFilter;
+import com.example.backend.request.domain.RequestStatus;
+import com.example.backend.request.domain.SavedFilter;
+import com.example.backend.request.domain.SavedFilterDraft;
+import com.example.backend.request.domain.SavedFilterId;
+import com.example.backend.request.domain.SlaCondition;
+import com.example.backend.shared.domain.ConflictException;
+import java.sql.Array;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class JdbcSavedFilters implements SavedFilters {
+
+    private static final String SELECT = """
+            SELECT f.id, f.owner_id, owner.display_name AS owner_name, f.name, f.shared,
+                   f.project_keys, f.request_type_ids, f.statuses, f.priorities,
+                   f.assignee_me, f.assignee_unassigned, f.assignee_ids, f.sla
+            FROM saved_queue_filters f
+            JOIN users owner ON owner.id = f.owner_id
+            """;
+
+    private final JdbcClient jdbc;
+
+    JdbcSavedFilters(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    @Override
+    public List<SavedFilter> findVisibleTo(UserId viewer) {
+        return jdbc.sql(SELECT + "WHERE f.owner_id = :viewer OR f.shared ORDER BY f.name, f.id")
+                .param("viewer", viewer.value())
+                .query((rs, rowNum) -> map(rs))
+                .list();
+    }
+
+    @Override
+    public Optional<SavedFilter> find(SavedFilterId id) {
+        return jdbc.sql(SELECT + "WHERE f.id = :id")
+                .param("id", id.value())
+                .query((rs, rowNum) -> map(rs))
+                .optional();
+    }
+
+    @Override
+    public SavedFilterId insert(UserId owner, SavedFilterDraft draft) {
+        try {
+            return withDraft(jdbc.sql("""
+                                    INSERT INTO saved_queue_filters (
+                                        owner_id, name, shared, project_keys, request_type_ids, statuses, priorities,
+                                        assignee_me, assignee_unassigned, assignee_ids, sla)
+                                    VALUES (
+                                        :owner, :name, :shared, :projects, :types, :statuses, :priorities,
+                                        :me, :unassigned, :assignees, :sla)
+                                    RETURNING id
+                                    """), draft)
+                    .param("owner", owner.value())
+                    .query((rs, rowNum) -> new SavedFilterId(rs.getObject("id", UUID.class)))
+                    .single();
+        } catch (DuplicateKeyException e) {
+            throw duplicateName(draft);
+        }
+    }
+
+    @Override
+    public void update(SavedFilterId id, SavedFilterDraft draft) {
+        try {
+            withDraft(jdbc.sql("""
+                                    UPDATE saved_queue_filters
+                                    SET name = :name, shared = :shared, project_keys = :projects,
+                                        request_type_ids = :types, statuses = :statuses, priorities = :priorities,
+                                        assignee_me = :me, assignee_unassigned = :unassigned,
+                                        assignee_ids = :assignees, sla = :sla
+                                    WHERE id = :id
+                                    """), draft).param("id", id.value()).update();
+        } catch (DuplicateKeyException e) {
+            throw duplicateName(draft);
+        }
+    }
+
+    @Override
+    public void delete(SavedFilterId id) {
+        jdbc.sql("DELETE FROM saved_queue_filters WHERE id = :id")
+                .param("id", id.value())
+                .update();
+    }
+
+    private static JdbcClient.StatementSpec withDraft(JdbcClient.StatementSpec statement, SavedFilterDraft draft) {
+        QueueFilter filter = draft.filter();
+        return statement
+                .param("name", draft.name())
+                .param("shared", draft.shared())
+                .param(
+                        "projects",
+                        filter.projects().stream().map(ProjectKey::value).toArray(String[]::new))
+                .param(
+                        "types",
+                        filter.requestTypes().stream().map(RequestTypeId::value).toArray(UUID[]::new))
+                .param(
+                        "statuses",
+                        filter.statuses().stream().map(RequestStatus::name).toArray(String[]::new))
+                .param(
+                        "priorities",
+                        filter.priorities().stream().map(Priority::name).toArray(String[]::new))
+                .param("me", filter.assignees().me())
+                .param("unassigned", filter.assignees().unassigned())
+                .param(
+                        "assignees",
+                        filter.assignees().users().stream().map(UserId::value).toArray(UUID[]::new))
+                .param("sla", filter.sla().name());
+    }
+
+    private static ConflictException duplicateName(SavedFilterDraft draft) {
+        return new ConflictException("you already have a saved filter named " + draft.name());
+    }
+
+    private static SavedFilter map(ResultSet rs) throws SQLException {
+        QueueFilter filter = new QueueFilter(
+                values(rs.getArray("project_keys"), String.class, ProjectKey::new),
+                values(rs.getArray("request_type_ids"), UUID.class, RequestTypeId::new),
+                values(rs.getArray("statuses"), String.class, RequestStatus::valueOf),
+                values(rs.getArray("priorities"), String.class, Priority::valueOf),
+                new AssigneeFilter(
+                        rs.getBoolean("assignee_me"),
+                        rs.getBoolean("assignee_unassigned"),
+                        values(rs.getArray("assignee_ids"), UUID.class, UserId::new)),
+                SlaCondition.valueOf(rs.getString("sla")));
+        return new SavedFilter(
+                new SavedFilterId(rs.getObject("id", UUID.class)),
+                new Participant(new UserId(rs.getObject("owner_id", UUID.class)), rs.getString("owner_name")),
+                new SavedFilterDraft(rs.getString("name"), rs.getBoolean("shared"), filter));
+    }
+
+    private static <R, T> Set<T> values(Array array, Class<R> type, Function<R, T> convert) throws SQLException {
+        return Arrays.stream((Object[]) array.getArray())
+                .map(type::cast)
+                .map(convert)
+                .collect(Collectors.toSet());
+    }
+}

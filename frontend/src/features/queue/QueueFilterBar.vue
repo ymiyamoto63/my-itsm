@@ -1,0 +1,144 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useProjects, useRequestTypesOf } from '@/features/project'
+import {
+  priorities,
+  requestStatuses,
+  useStaff,
+  type Priority,
+  type RequestStatus,
+} from '@/features/request'
+import { quietButtonClass } from '@/shared/ui/classes'
+import FilterMenu from './FilterMenu.vue'
+import { emptyFilter, sameFilter, slaConditions, type QueueFilter } from './queue-filter'
+
+const filter = defineModel<QueueFilter>({ required: true })
+
+const { t } = useI18n()
+const projects = useProjects()
+const staff = useStaff()
+const requestTypes = useRequestTypesOf(() => filter.value.projects)
+
+const ME = 'me'
+const NOBODY = 'none'
+
+const projectOptions = computed(() =>
+  (projects.data.value ?? []).map((project) => ({ value: project.key, label: project.name })),
+)
+const requestTypeOptions = computed(() =>
+  requestTypes.value.map(({ project, type }) => ({
+    value: type.id,
+    label: filter.value.projects.length > 1 ? `${project}: ${type.name}` : type.name,
+  })),
+)
+const statusOptions = requestStatuses.map((status) => ({
+  value: status,
+  label: t(`request.status.${status}`),
+}))
+const priorityOptions = priorities.map((priority) => ({
+  value: priority,
+  label: t(`request.priority.${priority}`),
+}))
+const assigneeOptions = computed(() => [
+  { value: ME, label: t('queue.filter.me') },
+  { value: NOBODY, label: t('queue.unassigned') },
+  ...(staff.data.value ?? []).map((member) => ({ value: member.id, label: member.displayName })),
+])
+const slaOptions = slaConditions
+  .filter((condition) => condition !== 'ANY')
+  .map((condition) => ({ value: condition, label: t(`queue.filter.slaConditions.${condition}`) }))
+
+function update(change: Partial<QueueFilter>) {
+  filter.value = { ...filter.value, ...change }
+}
+
+const selectedProjects = computed({
+  get: () => filter.value.projects,
+  set: (projects: string[]) => {
+    const known = new Set(
+      requestTypes.value
+        .filter((entry) => projects.includes(entry.project))
+        .map((entry) => entry.type.id),
+    )
+    update({ projects, requestTypes: filter.value.requestTypes.filter((id) => known.has(id)) })
+  },
+})
+const selectedRequestTypes = computed({
+  get: () => filter.value.requestTypes,
+  set: (requestTypes: string[]) => {
+    update({ requestTypes })
+  },
+})
+const selectedStatuses = computed({
+  get: () => filter.value.statuses,
+  set: (statuses: string[]) => {
+    update({ statuses: statuses as RequestStatus[] })
+  },
+})
+const selectedPriorities = computed({
+  get: () => filter.value.priorities,
+  set: (values: string[]) => {
+    update({ priorities: values as Priority[] })
+  },
+})
+const selectedAssignees = computed({
+  get: () => [
+    ...(filter.value.assignees.me ? [ME] : []),
+    ...(filter.value.assignees.unassigned ? [NOBODY] : []),
+    ...filter.value.assignees.users,
+  ],
+  set: (tokens: string[]) => {
+    update({
+      assignees: {
+        me: tokens.includes(ME),
+        unassigned: tokens.includes(NOBODY),
+        users: tokens.filter((token) => token !== ME && token !== NOBODY),
+      },
+    })
+  },
+})
+const selectedSla = computed({
+  get: () => (filter.value.sla === 'ANY' ? [] : [filter.value.sla]),
+  set: (values: string[]) => {
+    update({ sla: slaConditions.find((condition) => condition === values[0]) ?? 'ANY' })
+  },
+})
+
+const isEmpty = computed(() => sameFilter(filter.value, emptyFilter()))
+</script>
+
+<template>
+  <div class="flex flex-wrap items-center gap-2" role="group" :aria-label="t('queue.filter.title')">
+    <FilterMenu
+      v-model="selectedProjects"
+      :label="t('queue.filter.project')"
+      :options="projectOptions"
+    />
+    <FilterMenu
+      v-model="selectedRequestTypes"
+      :label="t('queue.filter.requestType')"
+      :options="requestTypeOptions"
+      :empty-hint="t('queue.filter.pickProjectFirst')"
+    />
+    <FilterMenu
+      v-model="selectedStatuses"
+      :label="t('queue.filter.status')"
+      :options="statusOptions"
+    />
+    <FilterMenu
+      v-model="selectedPriorities"
+      :label="t('queue.filter.priority')"
+      :options="priorityOptions"
+    />
+    <FilterMenu
+      v-model="selectedAssignees"
+      :label="t('queue.filter.assignee')"
+      :options="assigneeOptions"
+    />
+    <FilterMenu v-model="selectedSla" :label="t('queue.filter.sla')" :options="slaOptions" single />
+    <button v-if="!isEmpty" type="button" :class="quietButtonClass" @click="filter = emptyFilter()">
+      {{ t('queue.filter.clear') }}
+    </button>
+  </div>
+</template>

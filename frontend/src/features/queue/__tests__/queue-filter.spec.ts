@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest'
+import {
+  emptyFilter,
+  filterFromQuery,
+  filterToQuery,
+  presetFilter,
+  sameFilter,
+  toSearchParams,
+} from '../queue-filter'
+
+describe('queue filter', () => {
+  it('round-trips through the address', () => {
+    const filter = {
+      projects: ['IT', 'GA'],
+      requestTypes: ['b', 'a'],
+      statuses: ['IN_PROGRESS' as const],
+      priorities: ['LOW' as const, 'HIGH' as const],
+      assignees: { me: true, unassigned: true, users: ['u2', 'u1'] },
+      sla: 'BREACHED' as const,
+    }
+
+    const query = filterToQuery(filter) as Record<string, string[]>
+
+    expect(query).toEqual({
+      project: ['GA', 'IT'],
+      requestType: ['a', 'b'],
+      status: ['IN_PROGRESS'],
+      priority: ['HIGH', 'LOW'],
+      assignee: ['me', 'none', 'u1', 'u2'],
+      sla: ['BREACHED'],
+    })
+    expect(sameFilter(filterFromQuery(query), filter)).toBe(true)
+  })
+
+  it('ignores values it does not know', () => {
+    expect(
+      filterFromQuery({
+        status: ['DONE', 'CLOSED'],
+        priority: 'URGENT',
+        sla: 'LATE',
+        project: 'IT',
+      }),
+    ).toEqual({ ...emptyFilter(), projects: ['IT'], statuses: ['CLOSED'] })
+    expect(filterFromQuery({})).toEqual(emptyFilter())
+  })
+
+  it('asks the API with the same parameters the address uses', () => {
+    expect(toSearchParams(presetFilter('MINE'))).toBe(
+      'status=WAITING_FOR_SUPPORT&status=IN_PROGRESS&status=WAITING_FOR_CUSTOMER&assignee=me',
+    )
+    expect(toSearchParams(presetFilter('UNASSIGNED'))).toContain('assignee=none')
+    expect(toSearchParams(presetFilter('OPEN'))).not.toContain('assignee')
+    expect(toSearchParams(presetFilter('DONE'))).toBe('status=RESOLVED&status=CLOSED')
+    expect(toSearchParams(emptyFilter())).toBe('')
+  })
+
+  it('compares filters regardless of order', () => {
+    expect(
+      sameFilter(
+        { ...emptyFilter(), statuses: ['CLOSED', 'RESOLVED'] },
+        { ...emptyFilter(), statuses: ['RESOLVED', 'CLOSED'] },
+      ),
+    ).toBe(true)
+    expect(sameFilter(presetFilter('OPEN'), presetFilter('MINE'))).toBe(false)
+  })
+})

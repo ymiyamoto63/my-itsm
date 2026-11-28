@@ -2,7 +2,6 @@ package com.example.backend.request.web;
 
 import com.example.backend.identity.application.SignedInUser;
 import com.example.backend.request.application.RequestDesk;
-import com.example.backend.request.domain.QueueView;
 import com.example.backend.request.domain.RequestKey;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -13,7 +12,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -27,8 +25,8 @@ class QueueController {
     }
 
     @GetMapping("/api/queue")
-    List<RequestResponse> queue(@AuthenticationPrincipal SignedInUser signedIn, @RequestParam QueueView view) {
-        return desk.queue(signedIn.user(), view).stream()
+    List<RequestResponse> queue(@AuthenticationPrincipal SignedInUser signedIn, QueueQuery query) {
+        return desk.queue(signedIn.user(), query.toFilter()).stream()
                 .map(request -> RequestResponse.of(request, signedIn.user()))
                 .toList();
     }

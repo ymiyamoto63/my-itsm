@@ -1,0 +1,60 @@
+package com.example.backend.request.web;
+
+import com.example.backend.identity.domain.UserId;
+import com.example.backend.project.domain.ProjectKey;
+import com.example.backend.project.domain.RequestTypeId;
+import com.example.backend.request.domain.AssigneeFilter;
+import com.example.backend.request.domain.Priority;
+import com.example.backend.request.domain.QueueFilter;
+import com.example.backend.request.domain.RequestStatus;
+import com.example.backend.request.domain.SlaCondition;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+record QueueFilterBody(
+        @NotNull List<@NotNull String> projects,
+        @NotNull List<@NotNull UUID> requestTypes,
+        @NotNull List<@NotNull RequestStatus> statuses,
+        @NotNull List<@NotNull Priority> priorities,
+        @NotNull @Valid Assignees assignees,
+        @NotNull SlaCondition sla) {
+
+    record Assignees(
+            boolean me, boolean unassigned, @NotNull List<@NotNull UUID> users) {}
+
+    static QueueFilterBody of(QueueFilter filter) {
+        return new QueueFilterBody(
+                filter.projects().stream().map(ProjectKey::value).sorted().toList(),
+                filter.requestTypes().stream()
+                        .map(RequestTypeId::value)
+                        .sorted()
+                        .toList(),
+                filter.statuses().stream().sorted().toList(),
+                filter.priorities().stream().sorted().toList(),
+                new Assignees(
+                        filter.assignees().me(),
+                        filter.assignees().unassigned(),
+                        filter.assignees().users().stream()
+                                .map(UserId::value)
+                                .sorted()
+                                .toList()),
+                filter.sla());
+    }
+
+    QueueFilter toFilter() {
+        return new QueueFilter(
+                projects.stream().map(ProjectKey::new).collect(Collectors.toSet()),
+                requestTypes.stream().map(RequestTypeId::new).collect(Collectors.toSet()),
+                Set.copyOf(statuses),
+                Set.copyOf(priorities),
+                new AssigneeFilter(
+                        assignees.me(),
+                        assignees.unassigned(),
+                        assignees.users().stream().map(UserId::new).collect(Collectors.toSet())),
+                sla);
+    }
+}

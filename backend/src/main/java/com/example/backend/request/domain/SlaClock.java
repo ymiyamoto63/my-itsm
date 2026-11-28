@@ -18,6 +18,14 @@ public record SlaClock(SlaMetric metric, Phase phase, Duration goal, Duration el
         STOPPED
     }
 
+    public Duration remaining() {
+        return goal.minus(elapsed);
+    }
+
+    public boolean isBreached() {
+        return elapsed.compareTo(goal) > 0;
+    }
+
     private record Period(RequestStatus status, Instant from, Instant to) {}
 
     public static List<SlaClock> measure(

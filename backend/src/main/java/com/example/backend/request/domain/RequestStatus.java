@@ -1,8 +1,6 @@
 package com.example.backend.request.domain;
 
-import java.util.Arrays;
 import java.util.EnumSet;
-import java.util.List;
 import java.util.Set;
 
 public enum RequestStatus {
@@ -37,9 +35,5 @@ public enum RequestStatus {
 
     public boolean isOpen() {
         return this != RESOLVED && this != CLOSED;
-    }
-
-    public static List<RequestStatus> open() {
-        return Arrays.stream(values()).filter(RequestStatus::isOpen).toList();
     }
 }
