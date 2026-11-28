@@ -29,7 +29,7 @@ class QueueController {
     @GetMapping("/api/queue")
     List<RequestResponse> queue(@AuthenticationPrincipal SignedInUser signedIn, @RequestParam QueueView view) {
         return desk.queue(signedIn.user(), view).stream()
-                .map(RequestResponse::of)
+                .map(request -> RequestResponse.of(request, signedIn.user()))
                 .toList();
     }
 
@@ -38,7 +38,8 @@ class QueueController {
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @Valid @RequestBody TransitionRequest request) {
-        return RequestResponse.of(desk.changeStatus(signedIn.user(), RequestKey.parse(key), request.status()));
+        return RequestResponse.of(
+                desk.changeStatus(signedIn.user(), RequestKey.parse(key), request.status()), signedIn.user());
     }
 
     @PutMapping("/api/requests/{key}/assignee")
@@ -46,7 +47,8 @@ class QueueController {
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @RequestBody AssignRequest request) {
-        return RequestResponse.of(desk.assign(signedIn.user(), RequestKey.parse(key), request.assignee()));
+        return RequestResponse.of(
+                desk.assign(signedIn.user(), RequestKey.parse(key), request.assignee()), signedIn.user());
     }
 
     @PutMapping("/api/requests/{key}/priority")
@@ -54,7 +56,8 @@ class QueueController {
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @Valid @RequestBody PriorityRequest request) {
-        return RequestResponse.of(desk.changePriority(signedIn.user(), RequestKey.parse(key), request.priority()));
+        return RequestResponse.of(
+                desk.changePriority(signedIn.user(), RequestKey.parse(key), request.priority()), signedIn.user());
     }
 
     @PostMapping("/api/requests/{key}/comments")

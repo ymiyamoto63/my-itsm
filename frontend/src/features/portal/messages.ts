@@ -23,5 +23,10 @@ export const portalMessages = {
     submitted: '依頼を受け付けました。対応状況はこのページで確認できます。',
     requestNotFound: 'この依頼は見つかりませんでした。',
     requestTypeNotFound: 'このリクエストタイプは見つかりませんでした。',
+    resolve: '解決済みにする',
+    reopen: '再オープンする',
+    reopenHint: 'まだ解決していない場合は再オープンしてください。',
+    actionFailed: '更新できませんでした。ページを読み込み直してください。',
+    closed: 'この依頼は完了しています。新しい問題は新しい依頼として送ってください。',
   },
 }

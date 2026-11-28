@@ -1,5 +1,6 @@
 export { requestMessages } from './messages'
 export { default as ActivityTimeline } from './ActivityTimeline.vue'
+export { default as CommentComposer } from './CommentComposer.vue'
 export { default as PriorityLabel } from './PriorityLabel.vue'
 export { default as RequestDetails } from './RequestDetails.vue'
 export { default as StatusBadge } from './StatusBadge.vue'
@@ -9,8 +10,8 @@ export {
   requestSchema,
   useActivity,
   useChangeRequest,
-  useComment,
   useMyRequests,
+  useReporterAction,
   useRequest,
   useStaff,
   useSubmitRequest,

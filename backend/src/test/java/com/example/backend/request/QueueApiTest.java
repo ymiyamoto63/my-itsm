@@ -30,6 +30,7 @@ class QueueApiTest extends ApiTest {
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
+    private RequestPostProcessor bob;
     private String agentId = "";
     private String adminId = "";
     private String aliceId = "";
@@ -41,6 +42,7 @@ class QueueApiTest extends ApiTest {
         admin = signedIn("queue.admin@example.com", "管理者", "ADMIN");
         agent = signedIn("queue.agent@example.com", "担当者", "AGENT");
         alice = signedIn("queue.alice@example.com", "アリス", "CUSTOMER");
+        bob = signedIn("queue.bob@example.com", "ボブ", "CUSTOMER");
         adminId = idOf("queue.admin@example.com");
         agentId = idOf("queue.agent@example.com");
         aliceId = idOf("queue.alice@example.com");
@@ -274,6 +276,112 @@ class QueueApiTest extends ApiTest {
         assertThat(ids).contains(agentId, adminId).doesNotContain(aliceId);
     }
 
+    @Test
+    void customerReplyBringsARequestWaitingForThemBackToSupport() {
+        String key = read(submit("PC が動かない"), "$.key");
+        assertThat(transition(key, "WAITING_FOR_CUSTOMER", agent)).hasStatusOk();
+
+        assertThat(reply(key, " 再起動しても直りません ", alice))
+                .hasStatus(HttpStatus.CREATED)
+                .bodyJson()
+                .extractingPath("$.change")
+                .isEqualTo(Map.of("type", "COMMENTED", "body", "再起動しても直りません", "internal", false));
+
+        assertThat(mvc.get().uri("/api/requests/" + key).with(agent))
+                .bodyJson()
+                .extractingPath("$.status")
+                .isEqualTo("WAITING_FOR_SUPPORT");
+        assertThat(activityTypes(key, agent)).containsExactly("STATUS_CHANGED", "COMMENTED", "STATUS_CHANGED");
+        assertThat(activity(key, agent))
+                .bodyJson()
+                .extractingPath("$[2]")
+                .isEqualTo(Map.of(
+                        "actor",
+                        Map.of("id", aliceId, "displayName", "アリス"),
+                        "at",
+                        read(activity(key, agent), "$[2].at"),
+                        "change",
+                        Map.of("type", "STATUS_CHANGED", "from", "WAITING_FOR_CUSTOMER", "to", "WAITING_FOR_SUPPORT")));
+    }
+
+    @Test
+    void customerReplyKeepsTheStatusOtherwise() {
+        String key = read(submit("PC が動かない"), "$.key");
+        String other = read(submit("別の依頼"), "$.key");
+        assertThat(transition(key, "IN_PROGRESS", agent)).hasStatusOk();
+        assertThat(transition(other, "IN_PROGRESS", agent)).hasStatusOk();
+
+        assertThat(reply(key, "補足です", alice)).hasStatus(HttpStatus.CREATED);
+
+        assertThat(mvc.get().uri("/api/requests/" + key).with(alice))
+                .bodyJson()
+                .extractingPath("$.status")
+                .isEqualTo("IN_PROGRESS");
+        assertThat(activityTypes(key, alice)).containsExactly("STATUS_CHANGED", "COMMENTED");
+        assertThat(queue("OPEN", agent).indexOf(key))
+                .isLessThan(queue("OPEN", agent).indexOf(other));
+    }
+
+    @Test
+    void customerResolvesAndReopensTheirRequest() {
+        MvcTestResult created = submit("PC が動かない");
+        String key = read(created, "$.key");
+        assertThat(created)
+                .bodyJson()
+                .extractingPath("$.reporterActions")
+                .asArray()
+                .containsExactly("REPLY", "RESOLVE");
+
+        assertThat(post("/api/requests/" + key + "/resolve", Map.of(), alice))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.reporterActions")
+                .asArray()
+                .containsExactly("REPLY", "REOPEN");
+        assertThat(post("/api/requests/" + key + "/resolve", Map.of(), alice)).hasStatus(HttpStatus.BAD_REQUEST);
+
+        assertThat(post("/api/requests/" + key + "/reopen", Map.of(), alice))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.status")
+                .isEqualTo("WAITING_FOR_SUPPORT");
+        assertThat(post("/api/requests/" + key + "/reopen", Map.of(), alice)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(activityTypes(key, alice)).containsExactly("STATUS_CHANGED", "STATUS_CHANGED");
+    }
+
+    @Test
+    void closedRequestsTakeNoMoreReplies() {
+        String key = read(submit("PC が動かない"), "$.key");
+        assertThat(transition(key, "RESOLVED", agent)).hasStatusOk();
+        assertThat(reply(key, "まだ直っていません", alice)).hasStatus(HttpStatus.CREATED);
+        assertThat(transition(key, "CLOSED", agent)).hasStatusOk();
+
+        assertThat(mvc.get().uri("/api/requests/" + key).with(alice))
+                .bodyJson()
+                .extractingPath("$.reporterActions")
+                .asArray()
+                .isEmpty();
+        assertThat(reply(key, "もう一度", alice)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post("/api/requests/" + key + "/reopen", Map.of(), alice)).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void onlyTheReporterRepliesResolvesAndReopens() {
+        String key = read(submit("PC が動かない"), "$.key");
+
+        assertThat(mvc.get().uri("/api/requests/" + key).with(agent))
+                .bodyJson()
+                .extractingPath("$.reporterActions")
+                .asArray()
+                .isEmpty();
+        assertThat(reply(key, "代わりに返信", agent)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(post("/api/requests/" + key + "/resolve", Map.of(), agent)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(reply(key, "のぞき見", bob)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(post("/api/requests/" + key + "/resolve", Map.of(), bob)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(reply(key, "  ", alice)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(activityTypes(key, agent)).isEmpty();
+    }
+
     private MvcTestResult submit(String summary) {
         return post(
                 "/api/projects/" + projectKey + "/requests",
@@ -287,6 +395,10 @@ class QueueApiTest extends ApiTest {
 
     private MvcTestResult comment(String key, String body, boolean internal, RequestPostProcessor as) {
         return post("/api/requests/" + key + "/comments", Map.of("body", body, "internal", internal), as);
+    }
+
+    private MvcTestResult reply(String key, String body, RequestPostProcessor as) {
+        return post("/api/requests/" + key + "/replies", Map.of("body", body), as);
     }
 
     private static Map<String, @Nullable Object> assignee(@Nullable String id) {

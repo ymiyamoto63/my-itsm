@@ -8,12 +8,14 @@ import com.example.backend.request.domain.RequestKey;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -30,13 +32,15 @@ class RequestController {
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String projectKey,
             @Valid @RequestBody SubmitRequestRequest request) {
-        RequestResponse created = RequestResponse.of(portal.submit(
-                signedIn.user(),
-                new ProjectKey(projectKey),
-                new RequestTypeId(request.requestTypeId()),
-                request.summary(),
-                request.details(),
-                request.values()));
+        RequestResponse created = RequestResponse.of(
+                portal.submit(
+                        signedIn.user(),
+                        new ProjectKey(projectKey),
+                        new RequestTypeId(request.requestTypeId()),
+                        request.summary(),
+                        request.details(),
+                        request.values()),
+                signedIn.user());
         return ResponseEntity.created(URI.create("/api/requests/" + created.key()))
                 .body(created);
     }
@@ -44,13 +48,13 @@ class RequestController {
     @GetMapping("/api/requests/mine")
     List<RequestResponse> mine(@AuthenticationPrincipal SignedInUser signedIn) {
         return portal.listMine(signedIn.user()).stream()
-                .map(RequestResponse::of)
+                .map(request -> RequestResponse.of(request, signedIn.user()))
                 .toList();
     }
 
     @GetMapping("/api/requests/{key}")
     RequestResponse get(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key) {
-        return RequestResponse.of(portal.get(signedIn.user(), RequestKey.parse(key)));
+        return RequestResponse.of(portal.get(signedIn.user(), RequestKey.parse(key)), signedIn.user());
     }
 
     @GetMapping("/api/requests/{key}/activity")
@@ -58,5 +62,24 @@ class RequestController {
         return portal.activity(signedIn.user(), RequestKey.parse(key)).stream()
                 .map(ActivityResponse::of)
                 .toList();
+    }
+
+    @PostMapping("/api/requests/{key}/replies")
+    @ResponseStatus(HttpStatus.CREATED)
+    ActivityResponse reply(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable String key,
+            @Valid @RequestBody ReplyRequest request) {
+        return ActivityResponse.of(portal.reply(signedIn.user(), RequestKey.parse(key), request.body()));
+    }
+
+    @PostMapping("/api/requests/{key}/resolve")
+    RequestResponse resolve(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key) {
+        return RequestResponse.of(portal.resolve(signedIn.user(), RequestKey.parse(key)), signedIn.user());
+    }
+
+    @PostMapping("/api/requests/{key}/reopen")
+    RequestResponse reopen(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key) {
+        return RequestResponse.of(portal.reopen(signedIn.user(), RequestKey.parse(key)), signedIn.user());
     }
 }

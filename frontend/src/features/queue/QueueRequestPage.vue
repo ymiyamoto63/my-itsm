@@ -1,8 +1,13 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { ActivityTimeline, RequestDetails, useActivity, useRequest } from '@/features/request'
+import {
+  ActivityTimeline,
+  CommentComposer,
+  RequestDetails,
+  useActivity,
+  useRequest,
+} from '@/features/request'
 import QueryState from '@/shared/ui/QueryState.vue'
-import CommentComposer from './CommentComposer.vue'
 import RequestControls from './RequestControls.vue'
 
 const props = defineProps<{ requestKey: string }>()
@@ -32,7 +37,7 @@ const activity = useActivity(() => props.requestKey)
             <h2 class="mb-3 text-sm font-semibold">{{ t('request.activity.title') }}</h2>
             <ActivityTimeline v-if="activity.data.value" :activities="activity.data.value" />
           </section>
-          <CommentComposer :request-key="requestKey" />
+          <CommentComposer :request-key="requestKey" author="staff" />
         </div>
         <RequestControls :request="request.data.value" />
       </div>

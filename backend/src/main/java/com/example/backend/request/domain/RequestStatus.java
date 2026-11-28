@@ -22,6 +22,19 @@ public enum RequestStatus {
         };
     }
 
+    public Set<ReporterAction> reporterActions() {
+        return switch (this) {
+            case WAITING_FOR_SUPPORT, IN_PROGRESS, WAITING_FOR_CUSTOMER ->
+                EnumSet.of(ReporterAction.REPLY, ReporterAction.RESOLVE);
+            case RESOLVED -> EnumSet.of(ReporterAction.REPLY, ReporterAction.REOPEN);
+            case CLOSED -> EnumSet.noneOf(ReporterAction.class);
+        };
+    }
+
+    public RequestStatus afterReporterReply() {
+        return this == WAITING_FOR_CUSTOMER ? WAITING_FOR_SUPPORT : this;
+    }
+
     public boolean isOpen() {
         return this != RESOLVED && this != CLOSED;
     }

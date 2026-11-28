@@ -1,6 +1,7 @@
 package com.example.backend.shared.web;
 
 import com.example.backend.shared.domain.ConflictException;
+import com.example.backend.shared.domain.ForbiddenException;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import org.springframework.http.HttpStatus;
@@ -14,6 +15,11 @@ class ApiExceptionHandler {
     @ExceptionHandler
     ProblemDetail invalidInput(InvalidInputException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+    }
+
+    @ExceptionHandler
+    ProblemDetail forbidden(ForbiddenException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
     }
 
     @ExceptionHandler

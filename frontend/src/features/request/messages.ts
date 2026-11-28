@@ -1,6 +1,17 @@
 export const requestMessages = {
   request: {
     details: '詳細',
+    composer: {
+      reply: '返信',
+      internalNote: '社内メモ',
+      replyPlaceholder: '依頼者への返信を書く',
+      notePlaceholder: 'チーム内だけのメモを書く (依頼者には見えません)',
+      reporterPlaceholder: '担当者への返信を書く',
+      sendReply: '返信する',
+      saveNote: 'メモを残す',
+      sending: '送信中…',
+      failed: '送信できませんでした。',
+    },
     status: {
       WAITING_FOR_SUPPORT: 'サポート待ち',
       IN_PROGRESS: '対応中',
