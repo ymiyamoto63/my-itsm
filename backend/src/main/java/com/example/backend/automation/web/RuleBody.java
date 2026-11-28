@@ -5,14 +5,18 @@ import com.example.backend.automation.domain.Conditions;
 import com.example.backend.automation.domain.RuleAction;
 import com.example.backend.automation.domain.RuleDraft;
 import com.example.backend.automation.domain.Trigger;
+import com.example.backend.identity.domain.EmailAddress;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.StatusId;
+import com.example.backend.shared.domain.InvalidInputException;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.time.Duration;
 import java.util.List;
 import java.util.Set;
@@ -38,7 +42,9 @@ record RuleBody(
         @JsonSubTypes.Type(value = Assign.class, name = "ASSIGN"),
         @JsonSubTypes.Type(value = SetPriority.class, name = "SET_PRIORITY"),
         @JsonSubTypes.Type(value = MoveTo.class, name = "MOVE_TO"),
-        @JsonSubTypes.Type(value = Comment.class, name = "COMMENT")
+        @JsonSubTypes.Type(value = Comment.class, name = "COMMENT"),
+        @JsonSubTypes.Type(value = Notify.class, name = "NOTIFY"),
+        @JsonSubTypes.Type(value = Webhook.class, name = "WEBHOOK")
     })
     sealed interface ActionBody {}
 
@@ -49,6 +55,15 @@ record RuleBody(
     record MoveTo(@NotNull UUID status) implements ActionBody {}
 
     record Comment(@NotNull String body, @NotNull Boolean internal) implements ActionBody {}
+
+    record Notify(
+            @NotNull RuleAction.Recipient recipient,
+            @Nullable String address,
+            @NotNull String subject,
+            @NotNull String body)
+            implements ActionBody {}
+
+    record Webhook(@NotNull String url) implements ActionBody {}
 
     static RuleBody of(AutomationRule rule) {
         Conditions conditions = rule.conditions();
@@ -91,6 +106,9 @@ record RuleBody(
             case RuleAction.SetPriority(var priority) -> new SetPriority(priority);
             case RuleAction.MoveTo(var status) -> new MoveTo(status.value());
             case RuleAction.Comment(var body, var internal) -> new Comment(body, internal);
+            case RuleAction.Notify(var recipient, var address, var subject, var body) ->
+                new Notify(recipient, address == null ? null : address.value(), subject, body);
+            case RuleAction.CallWebhook(var url) -> new Webhook(url.toString());
         };
     }
 
@@ -100,6 +118,22 @@ record RuleBody(
             case SetPriority(var priority) -> new RuleAction.SetPriority(priority);
             case MoveTo(var status) -> new RuleAction.MoveTo(new StatusId(status));
             case Comment(var text, var internal) -> new RuleAction.Comment(text, internal);
+            case Notify(var recipient, var address, var subject, var text) ->
+                new RuleAction.Notify(recipient, address == null ? null : emailOf(address), subject, text);
+            case Webhook(var url) -> new RuleAction.CallWebhook(uriOf(url));
         };
+    }
+
+    private static EmailAddress emailOf(String address) {
+        return EmailAddress.parse(address)
+                .orElseThrow(() -> new InvalidInputException("not an email address: " + address));
+    }
+
+    private static URI uriOf(String url) {
+        try {
+            return new URI(url.strip());
+        } catch (URISyntaxException invalid) {
+            throw new InvalidInputException("not a URL: " + url);
+        }
     }
 }

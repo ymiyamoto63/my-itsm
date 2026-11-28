@@ -134,6 +134,8 @@ export const projectAdminMessages = {
         moveTo: '「{status}」に移す',
         comment: 'コメント「{body}」',
         internalComment: '社内メモ「{body}」',
+        notify: '{to}にメール「{subject}」',
+        webhook: 'Webhook {url}',
       },
       triggers: {
         REQUEST_CREATED: '依頼が作られたとき',
@@ -157,7 +159,23 @@ export const projectAdminMessages = {
         SET_PRIORITY: '優先度を変える',
         MOVE_TO: 'ステータスを移す',
         COMMENT: 'コメントする',
+        NOTIFY: 'メールを送る',
+        WEBHOOK: 'Webhook を呼ぶ',
       },
+      recipients: {
+        REPORTER: '報告者',
+        ASSIGNEE: '担当者',
+        ADDRESS: '指定のアドレス',
+      },
+      mailRecipient: 'メールの宛先',
+      mailAddress: '宛先のメールアドレス',
+      mailSubject: 'メールの件名',
+      mailBody: 'メールの本文',
+      mailHint:
+        '件名の前に依頼番号が付き、本文の後に依頼へのリンクが付きます。担当者がいないときは送りません。',
+      webhookUrl: 'Webhook の URL',
+      webhookHint:
+        '依頼の番号・要約・ステータス・優先度などを JSON で POST します。5 秒以内に 2xx を返さないとルールは失敗します。',
     },
     sla: {
       lead: '優先度ごとに、初回応答と解決までの目標を営業時間で決めます。空欄の組み合わせには SLA を付けません。',

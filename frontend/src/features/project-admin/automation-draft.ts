@@ -34,7 +34,14 @@ function waitIsValid(rule: RuleInput): boolean {
   )
 }
 
-export const actionTypes = ['ASSIGN', 'SET_PRIORITY', 'MOVE_TO', 'COMMENT'] as const
+export const actionTypes = [
+  'ASSIGN',
+  'SET_PRIORITY',
+  'MOVE_TO',
+  'COMMENT',
+  'NOTIFY',
+  'WEBHOOK',
+] as const
 export type ActionType = (typeof actionTypes)[number]
 
 export function newRule(): RuleInput {
@@ -58,6 +65,10 @@ export function newAction(type: ActionType, firstStatus: string): RuleAction {
       return { type, status: firstStatus }
     case 'COMMENT':
       return { type, body: '', internal: false }
+    case 'NOTIFY':
+      return { type, recipient: 'ASSIGNEE', address: null, subject: '', body: '' }
+    case 'WEBHOOK':
+      return { type, url: '' }
   }
 }
 
@@ -77,6 +88,15 @@ export function isComplete(rule: RuleInput): boolean {
           return action.status !== ''
         case 'COMMENT':
           return action.body.trim() !== ''
+        case 'NOTIFY':
+          return (
+            action.subject.trim() !== '' &&
+            action.body.trim() !== '' &&
+            (action.recipient !== 'ADDRESS' ||
+              /^[^@\s]+@[^@\s]+$/.test(action.address?.trim() ?? ''))
+          )
+        case 'WEBHOOK':
+          return /^https?:\/\/\S+$/.test(action.url.trim())
         case 'ASSIGN':
         case 'SET_PRIORITY':
           return true
@@ -89,8 +109,26 @@ export function trimmed(rule: RuleInput): RuleInput {
   return {
     ...rule,
     name: rule.name.trim(),
-    actions: rule.actions.map((action) =>
-      action.type === 'COMMENT' ? { ...action, body: action.body.trim() } : action,
-    ),
+    actions: rule.actions.map(trimmedAction),
+  }
+}
+
+function trimmedAction(action: RuleAction): RuleAction {
+  switch (action.type) {
+    case 'COMMENT':
+      return { ...action, body: action.body.trim() }
+    case 'NOTIFY':
+      return {
+        ...action,
+        address: action.recipient === 'ADDRESS' ? (action.address?.trim() ?? '') : null,
+        subject: action.subject.trim(),
+        body: action.body.trim(),
+      }
+    case 'WEBHOOK':
+      return { ...action, url: action.url.trim() }
+    case 'ASSIGN':
+    case 'SET_PRIORITY':
+    case 'MOVE_TO':
+      return action
   }
 }

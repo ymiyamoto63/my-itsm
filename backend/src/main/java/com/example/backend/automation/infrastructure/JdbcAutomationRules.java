@@ -8,6 +8,7 @@ import com.example.backend.automation.domain.RuleDraft;
 import com.example.backend.automation.domain.RuleId;
 import com.example.backend.automation.domain.RuleRun;
 import com.example.backend.automation.domain.Trigger;
+import com.example.backend.identity.domain.EmailAddress;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.ProjectId;
 import com.example.backend.project.domain.ProjectKey;
@@ -18,6 +19,7 @@ import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.StatusId;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import java.net.URI;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
@@ -65,7 +67,9 @@ class JdbcAutomationRules implements AutomationRules {
         @JsonSubTypes.Type(value = AssignRow.class, name = "ASSIGN"),
         @JsonSubTypes.Type(value = SetPriorityRow.class, name = "SET_PRIORITY"),
         @JsonSubTypes.Type(value = MoveToRow.class, name = "MOVE_TO"),
-        @JsonSubTypes.Type(value = CommentRow.class, name = "COMMENT")
+        @JsonSubTypes.Type(value = CommentRow.class, name = "COMMENT"),
+        @JsonSubTypes.Type(value = NotifyRow.class, name = "NOTIFY"),
+        @JsonSubTypes.Type(value = WebhookRow.class, name = "WEBHOOK")
     })
     private sealed interface ActionRow {}
 
@@ -76,6 +80,12 @@ class JdbcAutomationRules implements AutomationRules {
     private record MoveToRow(UUID status) implements ActionRow {}
 
     private record CommentRow(String body, boolean internal) implements ActionRow {}
+
+    private record NotifyRow(
+            RuleAction.Recipient recipient, @Nullable String address, String subject, String body)
+            implements ActionRow {}
+
+    private record WebhookRow(String url) implements ActionRow {}
 
     @Override
     public List<AutomationRule> findByProject(ProjectId project) {
@@ -249,6 +259,9 @@ class JdbcAutomationRules implements AutomationRules {
             case RuleAction.SetPriority(var priority) -> new SetPriorityRow(priority);
             case RuleAction.MoveTo(var status) -> new MoveToRow(status.value());
             case RuleAction.Comment(var body, var internal) -> new CommentRow(body, internal);
+            case RuleAction.Notify(var recipient, var address, var subject, var body) ->
+                new NotifyRow(recipient, address == null ? null : address.value(), subject, body);
+            case RuleAction.CallWebhook(var url) -> new WebhookRow(url.toString());
         };
     }
 
@@ -258,6 +271,9 @@ class JdbcAutomationRules implements AutomationRules {
             case SetPriorityRow(var priority) -> new RuleAction.SetPriority(priority);
             case MoveToRow(var status) -> new RuleAction.MoveTo(new StatusId(status));
             case CommentRow(var body, var internal) -> new RuleAction.Comment(body, internal);
+            case NotifyRow(var recipient, var address, var subject, var body) ->
+                new RuleAction.Notify(recipient, address == null ? null : new EmailAddress(address), subject, body);
+            case WebhookRow(var url) -> new RuleAction.CallWebhook(URI.create(url));
         };
     }
 

@@ -72,6 +72,13 @@ function describe(action: RuleAction): string {
           body: action.body.length > 40 ? `${action.body.slice(0, 40)}…` : action.body,
         },
       )
+    case 'NOTIFY':
+      return t('projectAdmin.automation.summary.notify', {
+        to: action.address ?? t(`projectAdmin.automation.recipients.${action.recipient}`),
+        subject: action.subject,
+      })
+    case 'WEBHOOK':
+      return t('projectAdmin.automation.summary.webhook', { url: action.url })
   }
 }
 

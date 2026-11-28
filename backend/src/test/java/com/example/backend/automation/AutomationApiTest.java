@@ -4,10 +4,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
 import com.example.backend.automation.application.RuleClock;
+import com.jayway.jsonpath.JsonPath;
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -334,6 +342,118 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    void rulesMailTheReporterTheAssigneeAndOtherAddresses() {
+        String team = projectKey.toLowerCase(Locale.ROOT) + ".team@example.com";
+        post(
+                rules,
+                rule(
+                        "受付の連絡",
+                        "REQUEST_CREATED",
+                        conditions(),
+                        notify("REPORTER", null, "受け付けました " + projectKey, "担当者からご連絡します。"),
+                        notify("ASSIGNEE", null, "担当になりました " + projectKey, "対応してください。"),
+                        notify("ADDRESS", team, "新しい依頼 " + projectKey, "確認してください。")),
+                admin);
+
+        String key = submit(typeId);
+
+        assertThat(mailpit.receivedBy("auto.alice@example.com"))
+                .filteredOn(mail -> mail.subject().contains("受け付けました " + projectKey))
+                .singleElement()
+                .satisfies(mail -> {
+                    assertThat(mail.subject()).isEqualTo("[" + key + "] 受け付けました " + projectKey);
+                    assertThat(mail.text())
+                            .startsWith("担当者からご連絡します。")
+                            .contains(key + " PC が動かない")
+                            .contains("/requests/" + key);
+                });
+        assertThat(mailpit.receivedBy(team))
+                .singleElement()
+                .satisfies(mail -> assertThat(mail.text()).contains("/queue/" + key));
+        assertThat(mailpit.receivedBy("auto.agent@example.com"))
+                .noneMatch(mail -> mail.subject().contains("担当になりました " + projectKey));
+    }
+
+    @Test
+    void mailsAndWebhooksNameWhereTheyGo() {
+        assertThat(post(rules, rule("x", "REQUEST_CREATED", conditions(), notify("ADDRESS", null, "件名", "本文")), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post(
+                        rules,
+                        rule("x", "REQUEST_CREATED", conditions(), notify("ADDRESS", "not-mail", "件名", "本文")),
+                        admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post(
+                        rules,
+                        rule("x", "REQUEST_CREATED", conditions(), notify("REPORTER", "a@example.com", "件名", "本文")),
+                        admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post(rules, rule("x", "REQUEST_CREATED", conditions(), notify("REPORTER", null, " ", "本文")), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        for (String url : List.of("ftp://example.com/hook", "/hook", "https://", "https://exa mple.com")) {
+            assertThat(post(rules, rule("x", "REQUEST_CREATED", conditions(), webhook(url)), admin))
+                    .hasStatus(HttpStatus.BAD_REQUEST);
+        }
+        MvcTestResult created = post(
+                rules,
+                rule(
+                        "x",
+                        "REQUEST_CREATED",
+                        conditions(),
+                        notify("ADDRESS", " Team@Example.com ", "件名", "本文"),
+                        webhook(" https://hooks.example.com/desk ")),
+                admin);
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        assertThat(read(created, "$.actions[0].address")).isEqualTo("team@example.com");
+        assertThat(read(created, "$.actions[1].url")).isEqualTo("https://hooks.example.com/desk");
+    }
+
+    @Test
+    void webhooksHearAboutTheRequestAndFailuresUndoTheRule() throws IOException {
+        List<String> received = new CopyOnWriteArrayList<>();
+        HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+        server.createContext("/ok", exchange -> {
+            received.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            exchange.sendResponseHeaders(204, -1);
+            exchange.close();
+        });
+        server.createContext("/broken", exchange -> {
+            exchange.sendResponseHeaders(500, -1);
+            exchange.close();
+        });
+        server.start();
+        try {
+            String base = "http://localhost:" + server.getAddress().getPort();
+            post(rules, rule("外部に知らせる", "STATUS_CHANGED", conditions(), webhook(base + "/ok")), admin);
+            String brokenId = read(
+                    post(
+                            rules,
+                            rule("壊れた連携", "STATUS_CHANGED", conditions(), comment("消える"), webhook(base + "/broken")),
+                            admin),
+                    "$.id");
+            String key = submit(typeId);
+
+            assertThat(transition(key, "IN_PROGRESS", agent)).hasStatusOk();
+
+            assertThat(received).singleElement().satisfies(body -> {
+                assertThat(JsonPath.<String>read(body, "$.rule")).isEqualTo("外部に知らせる");
+                assertThat(JsonPath.<String>read(body, "$.trigger")).isEqualTo("STATUS_CHANGED");
+                assertThat(JsonPath.<String>read(body, "$.request")).isEqualTo(key);
+                assertThat(JsonPath.<String>read(body, "$.statusCategory")).isEqualTo("IN_PROGRESS");
+                assertThat(JsonPath.<String>read(body, "$.link")).endsWith("/queue/" + key);
+            });
+            assertThat(readAll(get("/api/requests/" + key + "/activity", agent), "$[*].change.type"))
+                    .containsExactly("STATUS_CHANGED");
+            assertThat(readAll(get(rules + "/" + brokenId + "/runs", admin), "$[*].detail"))
+                    .singleElement()
+                    .asString()
+                    .contains("answered 500");
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
     void disabledRulesDoNothing() {
         Map<String, Object> body = rule("受付", "REQUEST_CREATED", conditions(), comment("受け付けました"));
         body.put("enabled", false);
@@ -403,6 +523,20 @@ class AutomationApiTest extends ApiTest {
 
     private static Map<String, Object> moveTo(String status) {
         return Map.of("type", "MOVE_TO", "status", status);
+    }
+
+    private static Map<String, Object> notify(String recipient, @Nullable String address, String subject, String body) {
+        Map<String, Object> action = new HashMap<>();
+        action.put("type", "NOTIFY");
+        action.put("recipient", recipient);
+        action.put("address", address);
+        action.put("subject", subject);
+        action.put("body", body);
+        return action;
+    }
+
+    private static Map<String, Object> webhook(String url) {
+        return Map.of("type", "WEBHOOK", "url", url);
     }
 
     private static Map<String, Object> internalComment(String body) {

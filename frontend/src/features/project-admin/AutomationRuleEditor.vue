@@ -11,7 +11,7 @@ import {
   quietButtonClass,
   secondaryButtonClass,
 } from '@/shared/ui/classes'
-import { triggers, useSaveAutomationRule, type RuleInput } from './automation-api'
+import { recipients, triggers, useSaveAutomationRule, type RuleInput } from './automation-api'
 import {
   LONGEST_WAIT_HOURS,
   MAX_ACTIONS,
@@ -246,6 +246,57 @@ function submit() {
               {{ t('projectAdmin.automation.removeAction') }}
             </button>
           </div>
+          <template v-if="action.type === 'NOTIFY'">
+            <div class="grid gap-2 sm:grid-cols-[12rem_minmax(0,1fr)]">
+              <select
+                v-model="action.recipient"
+                :aria-label="t('projectAdmin.automation.mailRecipient')"
+                :class="inputClass"
+              >
+                <option v-for="recipient in recipients" :key="recipient" :value="recipient">
+                  {{ t(`projectAdmin.automation.recipients.${recipient}`) }}
+                </option>
+              </select>
+              <input
+                v-if="action.recipient === 'ADDRESS'"
+                v-model="action.address"
+                type="email"
+                placeholder="team@example.com"
+                :aria-label="t('projectAdmin.automation.mailAddress')"
+                :class="inputClass"
+              />
+            </div>
+            <input
+              v-model="action.subject"
+              maxlength="200"
+              :aria-label="t('projectAdmin.automation.mailSubject')"
+              :placeholder="t('projectAdmin.automation.mailSubject')"
+              :class="inputClass"
+            />
+            <textarea
+              v-model="action.body"
+              rows="3"
+              maxlength="10000"
+              :aria-label="t('projectAdmin.automation.mailBody')"
+              :class="inputClass"
+            />
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              {{ t('projectAdmin.automation.mailHint') }}
+            </p>
+          </template>
+          <template v-if="action.type === 'WEBHOOK'">
+            <input
+              v-model="action.url"
+              type="url"
+              maxlength="2000"
+              placeholder="https://hooks.example.com/desk"
+              :aria-label="t('projectAdmin.automation.webhookUrl')"
+              :class="inputClass"
+            />
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              {{ t('projectAdmin.automation.webhookHint') }}
+            </p>
+          </template>
           <template v-if="action.type === 'COMMENT'">
             <textarea
               v-model="action.body"
