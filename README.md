@@ -41,6 +41,14 @@ compose と `spring-boot:test-run` は `dev` プロファイルで起動し、�
 | `agent@example.com` | エージェント |
 | `customer@example.com` | 顧客 |
 
+開発用データでは、IT ヘルプデスクがメールを `it@support.my-jsm.example` で受け付けます。本番ではメールの中継サービスから `POST /api/inbound-mail` に生のメールを転送し、`app.inbound-mail.token` (環境変数 `APP_INBOUND_MAIL_TOKEN`) と同じトークンを `Authorization: Bearer` で送らせます。`dev` プロファイルのトークンは `dev-inbound-mail-token` です。手で試す:
+
+```bash
+printf 'Message-ID: <1@example>\r\nFrom: customer@example.com\r\nTo: it@support.my-jsm.example\r\nSubject: PC が動かない\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n電源が入りません\r\n' \
+  | curl -s -X POST http://localhost:8080/api/inbound-mail \
+      -H 'Authorization: Bearer dev-inbound-mail-token' -H 'Content-Type: message/rfc822' --data-binary @-
+```
+
 ソースの変更で自動的に再ビルドする:
 
 ```bash

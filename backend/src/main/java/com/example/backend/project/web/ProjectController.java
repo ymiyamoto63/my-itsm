@@ -7,6 +7,7 @@ import com.example.backend.project.domain.RequestTypeId;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -59,6 +60,23 @@ class ProjectController {
     @PutMapping("/{key}/calendar")
     CalendarResponse updateCalendar(@PathVariable String key, @Valid @RequestBody CalendarRequest request) {
         return CalendarResponse.of(administration.updateCalendar(new ProjectKey(key), request.toCalendar()));
+    }
+
+    @GetMapping("/{key}/email-channel")
+    EmailChannelResponse emailChannel(@PathVariable String key) {
+        return EmailChannelResponse.of(administration.getEmailChannel(new ProjectKey(key)));
+    }
+
+    @PutMapping("/{key}/email-channel")
+    EmailChannelResponse updateEmailChannel(@PathVariable String key, @Valid @RequestBody EmailChannelBody body) {
+        return EmailChannelResponse.of(
+                Optional.of(administration.updateEmailChannel(new ProjectKey(key), body.toChannel())));
+    }
+
+    @DeleteMapping("/{key}/email-channel")
+    ResponseEntity<Void> deleteEmailChannel(@PathVariable String key) {
+        administration.deleteEmailChannel(new ProjectKey(key));
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{key}/request-types")

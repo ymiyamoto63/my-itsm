@@ -9,7 +9,7 @@ import org.springframework.web.client.RestClient;
 @TestComponent
 public class Mailpit {
 
-    public record ReceivedMail(String from, String subject, String text) {}
+    public record ReceivedMail(String from, List<String> replyTo, String subject, String text) {}
 
     private record Address(String Address) {}
 
@@ -17,7 +17,7 @@ public class Mailpit {
 
     private record Search(List<Summary> messages) {}
 
-    private record Message(Address From, String Subject, String Text) {}
+    private record Message(Address From, List<Address> ReplyTo, String Subject, String Text) {}
 
     private final RestClient api;
 
@@ -37,7 +37,11 @@ public class Mailpit {
                         .uri("/api/v1/message/{id}", summary.ID())
                         .retrieve()
                         .body(Message.class)))
-                .map(message -> new ReceivedMail(message.From().Address(), message.Subject(), message.Text()))
+                .map(message -> new ReceivedMail(
+                        message.From().Address(),
+                        message.ReplyTo().stream().map(Address::Address).toList(),
+                        message.Subject(),
+                        message.Text()))
                 .toList();
     }
 }

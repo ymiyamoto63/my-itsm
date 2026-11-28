@@ -26,7 +26,7 @@ com.example.backend
 | HTTP は web のみ | `org.springframework.web`、`org.springframework.http`、`jakarta.servlet` は `web` だけが使う |
 | SQL は infrastructure のみ | `org.springframework.jdbc`、`java.sql`、`javax.sql` は `infrastructure` だけが使う |
 | トランザクション | `@Transactional` は `application` だけに付ける |
-| 権限 | `application` の `@Service` の public メソッドは、クラスかメソッドに `@AdminOnly`・`@StaffOnly`・`@SignedIn` (`shared/application`) のどれかが必要。`@PreAuthorize` を直接書けるのはこの 3 つの定義だけ |
+| 権限 | `application` の `@Service` の public メソッドは、クラスかメソッドに `@AdminOnly`・`@StaffOnly`・`@SignedIn`・`@MailGatewayOnly` (`shared/application`) のどれかが必要。`@PreAuthorize` を直接書けるのはこれらの定義だけ |
 | 配置 | `@RestController` は `web` に置き、名前は `...Controller`。`@Repository` は `infrastructure` に置く |
 | 機能間 | 機能パッケージ同士に循環依存がない。他の機能の `web` と `infrastructure` は参照しない |
 | shared | `shared` はどの機能にも依存しない |

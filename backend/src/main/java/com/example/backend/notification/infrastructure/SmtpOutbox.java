@@ -1,5 +1,6 @@
 package com.example.backend.notification.infrastructure;
 
+import com.example.backend.identity.domain.EmailAddress;
 import com.example.backend.notification.application.Outbox;
 import com.example.backend.notification.domain.Mail;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,6 +24,10 @@ class SmtpOutbox implements Outbox {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(from);
         message.setTo(mail.to().value());
+        EmailAddress replyTo = mail.replyTo();
+        if (replyTo != null) {
+            message.setReplyTo(replyTo.value());
+        }
         message.setSubject(mail.subject());
         message.setText(mail.body());
         sender.send(message);
