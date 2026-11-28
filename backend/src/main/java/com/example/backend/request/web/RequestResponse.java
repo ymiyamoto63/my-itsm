@@ -1,5 +1,6 @@
 package com.example.backend.request.web;
 
+import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestStatus;
 import com.example.backend.request.domain.ServiceRequest;
 import java.time.Instant;
@@ -16,7 +17,12 @@ record RequestResponse(
         String details,
         List<Answer> answers,
         RequestStatus status,
-        Instant createdAt) {
+        List<RequestStatus> nextStatuses,
+        Priority priority,
+        ParticipantResponse reporter,
+        @Nullable ParticipantResponse assignee,
+        Instant createdAt,
+        Instant updatedAt) {
 
     record Answer(UUID fieldId, String label, String value) {}
 
@@ -32,6 +38,11 @@ record RequestResponse(
                         .map(answer -> new Answer(answer.fieldId().value(), answer.label(), answer.value()))
                         .toList(),
                 request.status(),
-                request.createdAt());
+                request.status().next().stream().sorted().toList(),
+                request.priority(),
+                ParticipantResponse.of(request.reporter()),
+                ParticipantResponse.ofNullable(request.assignee()),
+                request.createdAt(),
+                request.updatedAt());
     }
 }

@@ -3,11 +3,16 @@ package com.example.backend.request.application;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.RequestType;
 import com.example.backend.project.domain.ServiceProject;
+import com.example.backend.request.domain.Priority;
+import com.example.backend.request.domain.QueueView;
 import com.example.backend.request.domain.RequestContent;
+import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
+import com.example.backend.request.domain.RequestStatus;
 import com.example.backend.request.domain.ServiceRequest;
 import java.util.List;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 
 public interface ServiceRequests {
 
@@ -16,4 +21,14 @@ public interface ServiceRequests {
     Optional<ServiceRequest> findByKey(RequestKey key);
 
     List<ServiceRequest> findByReporter(UserId reporter);
+
+    List<ServiceRequest> findQueue(QueueView view, UserId viewer);
+
+    boolean changeStatus(RequestId id, RequestStatus from, RequestStatus to);
+
+    void assign(RequestId id, @Nullable UserId assignee);
+
+    void changePriority(RequestId id, Priority priority);
+
+    void touch(RequestId id);
 }

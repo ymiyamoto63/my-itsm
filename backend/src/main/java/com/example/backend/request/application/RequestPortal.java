@@ -7,6 +7,7 @@ import com.example.backend.project.domain.FieldId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestType;
 import com.example.backend.project.domain.RequestTypeId;
+import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.RequestContent;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
@@ -21,10 +22,12 @@ public class RequestPortal {
 
     private final ProjectAdministration projects;
     private final ServiceRequests requests;
+    private final RequestActivities activities;
 
-    public RequestPortal(ProjectAdministration projects, ServiceRequests requests) {
+    public RequestPortal(ProjectAdministration projects, ServiceRequests requests, RequestActivities activities) {
         this.projects = projects;
         this.requests = requests;
+        this.activities = activities;
     }
 
     @Transactional
@@ -49,7 +52,18 @@ public class RequestPortal {
     public ServiceRequest get(User viewer, RequestKey key) {
         return requests.findByKey(key)
                 .filter(request ->
-                        viewer.role() != Role.CUSTOMER || request.reporter().equals(viewer.id()))
+                        !isCustomer(viewer) || request.reporter().id().equals(viewer.id()))
                 .orElseThrow(() -> new NotFoundException("no request " + key.value()));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Activity> activity(User viewer, RequestKey key) {
+        return activities.findByRequest(get(viewer, key).id()).stream()
+                .filter(activity -> !isCustomer(viewer) || activity.change().visibleToCustomer())
+                .toList();
+    }
+
+    private static boolean isCustomer(User user) {
+        return user.role() == Role.CUSTOMER;
     }
 }
