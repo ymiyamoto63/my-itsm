@@ -43,7 +43,28 @@ public record RequestNotices(URI baseUrl) {
                 toOtherThan(actor, request.reporter(), statusChanged(request, change.to()));
             case ActivityChange.AssigneeChanged change -> toOtherThan(actor, change.to(), assigned(request));
             case ActivityChange.PriorityChanged ignored -> List.of();
+            case ActivityChange.ApprovalDecided ignored -> List.of();
         };
+    }
+
+    public List<Notice> forApproval(ServiceRequest request, List<Participant> approvers) {
+        return approvers.stream()
+                .map(approver -> new Notice(
+                        approver.id(),
+                        subject(request, "承認をお願いします: " + request.content().summary()),
+                        """
+                        %s さん
+
+                        %s さんの依頼「%s」の承認をお願いします。
+                        依頼のページで内容を確かめて、承認するか却下してください。
+
+                        %s
+                        """.formatted(
+                                        approver.displayName(),
+                                        request.reporter().displayName(),
+                                        request.content().summary(),
+                                        portalLink(request))))
+                .toList();
     }
 
     private interface Message {

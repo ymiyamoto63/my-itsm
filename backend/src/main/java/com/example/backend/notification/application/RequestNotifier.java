@@ -8,6 +8,7 @@ import com.example.backend.notification.domain.RequestNotices;
 import com.example.backend.project.application.EmailChannels;
 import com.example.backend.project.domain.EmailChannel;
 import com.example.backend.request.domain.ActivityRecorded;
+import com.example.backend.request.domain.ApprovalRequested;
 import com.example.backend.request.domain.RequestSubmitted;
 import com.example.backend.request.domain.ServiceRequest;
 import java.net.URI;
@@ -39,6 +40,11 @@ class RequestNotifier {
     @TransactionalEventListener
     void recorded(ActivityRecorded event) {
         deliver(event.request(), notices.forActivity(event.request(), event.activity()));
+    }
+
+    @TransactionalEventListener
+    void approvalRequested(ApprovalRequested event) {
+        deliver(event.request(), notices.forApproval(event.request(), event.approvers()));
     }
 
     private void deliver(ServiceRequest request, List<Notice> pending) {

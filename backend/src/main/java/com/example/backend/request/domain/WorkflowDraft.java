@@ -1,5 +1,6 @@
 package com.example.backend.request.domain;
 
+import com.example.backend.identity.domain.EmailAddress;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.Text;
 import java.util.HashSet;
@@ -12,10 +13,33 @@ public record WorkflowDraft(List<StatusDraft> statuses, int initial, Set<Transit
 
     public static final int MAX_STATUSES = 20;
 
-    public record StatusDraft(@Nullable StatusId id, String name, StatusCategory category) {
+    public record StatusDraft(
+            @Nullable StatusId id,
+            String name,
+            StatusCategory category,
+            @Nullable ApprovalDraft approval) {
 
         public StatusDraft {
             name = Text.required(name, "status name", 40);
+        }
+
+        public StatusDraft(@Nullable StatusId id, String name, StatusCategory category) {
+            this(id, name, category, null);
+        }
+    }
+
+    public record ApprovalDraft(List<EmailAddress> approvers, int approved, int declined) {
+
+        public static final int MAX_APPROVERS = 10;
+
+        public ApprovalDraft {
+            approvers = List.copyOf(approvers);
+            if (approvers.isEmpty() || approvers.size() > MAX_APPROVERS) {
+                throw new InvalidInputException("an approval has 1 to " + MAX_APPROVERS + " approvers");
+            }
+            if (Set.copyOf(approvers).size() != approvers.size()) {
+                throw new InvalidInputException("an approver appears twice");
+            }
         }
     }
 
@@ -42,6 +66,9 @@ public record WorkflowDraft(List<StatusDraft> statuses, int initial, Set<Transit
         }
         if (statuses.stream().noneMatch(status -> status.category() == StatusCategory.RESOLVED)) {
             throw new InvalidInputException("a workflow needs a resolved status");
+        }
+        for (int index = 0; index < statuses.size(); index++) {
+            checkApproval(index, statuses);
         }
         for (TransitionDraft transition : transitions) {
             if (!isIndex(transition.from(), statuses)
@@ -74,6 +101,22 @@ public record WorkflowDraft(List<StatusDraft> statuses, int initial, Set<Transit
                 new TransitionDraft(3, 4),
                 new TransitionDraft(3, 0));
         return new WorkflowDraft(statuses, 0, transitions);
+    }
+
+    private static void checkApproval(int index, List<StatusDraft> statuses) {
+        StatusDraft status = statuses.get(index);
+        ApprovalDraft approval = status.approval();
+        if (approval == null) {
+            return;
+        }
+        if (status.category() == StatusCategory.CLOSED) {
+            throw new InvalidInputException("a closed status cannot ask for approval");
+        }
+        for (int outcome : List.of(approval.approved(), approval.declined())) {
+            if (!isIndex(outcome, statuses) || outcome == index) {
+                throw new InvalidInputException("an approval must move the request to another status");
+            }
+        }
     }
 
     private static boolean isIndex(int index, List<StatusDraft> statuses) {

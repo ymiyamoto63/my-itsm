@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { cardClass } from '@/shared/ui/classes'
 import type { ServiceRequest } from './api'
 import { formatDateTime } from './format'
+import ApprovalPanel from './ApprovalPanel.vue'
 import StatusBadge from './StatusBadge.vue'
 
 defineProps<{ request: ServiceRequest; showReporter?: boolean }>()
@@ -32,6 +33,8 @@ const { t } = useI18n()
       </div>
       <StatusBadge :status="request.status" />
     </div>
+
+    <ApprovalPanel class="mt-6" :request="request" />
 
     <dl v-if="request.answers.length > 0" class="mt-6 grid gap-4 text-sm sm:grid-cols-2">
       <div v-for="answer in request.answers" :key="answer.fieldId">

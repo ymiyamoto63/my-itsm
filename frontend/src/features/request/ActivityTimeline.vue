@@ -27,6 +27,10 @@ function describe(activity: Activity): string {
         from: t(`request.priority.${change.from}`),
         to: t(`request.priority.${change.to}`),
       })
+    case 'APPROVAL_DECIDED':
+      return t(`request.activity.${change.decision === 'APPROVED' ? 'approved' : 'declined'}`, {
+        actor,
+      })
     case 'COMMENTED':
       return ''
   }

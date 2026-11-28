@@ -54,6 +54,14 @@ export const projectAdminMessages = {
       saved: '保存しました',
       inUse:
         '依頼が残っているステータスは削除できません。先に依頼を別のステータスへ移してください。',
+      askForApproval: '「{name}」で承認を求める',
+      approvers: '承認者のメールアドレス',
+      approversPlaceholder: "manager{'@'}example.com",
+      whenApproved: '承認されたら',
+      whenDeclined: '却下されたら',
+      pickStatus: '選んでください',
+      approvalHint:
+        '依頼がこのステータスに入ると、承認者にメールで知らせます。承認者の誰か 1 人が決めると、選んだステータスに移ります。承認者は {max} 人まで、お客様も選べます。',
       categories: {
         WAITING_FOR_SUPPORT: 'サポート待ち',
         IN_PROGRESS: '対応中',
@@ -68,6 +76,9 @@ export const projectAdminMessages = {
         initialMustWaitForSupport:
           '最初のステータスには、分類がサポート待ちのものを選んでください。',
         noResolvedStatus: '分類が解決済みのステータスが 1 つは必要です。',
+        approvalWithoutApprovers: '承認を求めるステータスには、承認者を 1 人以上入れてください。',
+        tooManyApprovers: '承認者は {approvers} 人までです。',
+        approvalWithoutOutcome: '承認されたときと却下されたときの移り先を選んでください。',
       },
     },
     email: {

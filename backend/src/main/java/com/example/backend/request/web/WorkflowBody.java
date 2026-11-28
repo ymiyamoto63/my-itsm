@@ -1,10 +1,13 @@
 package com.example.backend.request.web;
 
+import com.example.backend.identity.domain.EmailAddress;
 import com.example.backend.request.domain.StatusCategory;
 import com.example.backend.request.domain.StatusId;
 import com.example.backend.request.domain.Workflow;
 import com.example.backend.request.domain.WorkflowDraft;
 import com.example.backend.request.domain.WorkflowStatus;
+import com.example.backend.shared.domain.InvalidInputException;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -14,14 +17,31 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 record WorkflowBody(
-        @NotNull List<@NotNull Status> statuses,
+        @NotNull List<@NotNull @Valid Status> statuses,
         int initial,
         @NotNull List<@NotNull Transition> transitions) {
 
     record Status(
             @Nullable UUID id,
             @NotNull String name,
-            @NotNull StatusCategory category) {}
+            @NotNull StatusCategory category,
+            @Valid @Nullable Approval approval) {}
+
+    record Approval(@NotNull List<@NotNull Approver> approvers, int approved, int declined) {
+
+        WorkflowDraft.ApprovalDraft toDraft() {
+            return new WorkflowDraft.ApprovalDraft(
+                    approvers.stream()
+                            .map(approver -> EmailAddress.parse(approver.email())
+                                    .orElseThrow(() ->
+                                            new InvalidInputException(approver.email() + " is not an email address")))
+                            .toList(),
+                    approved,
+                    declined);
+        }
+    }
+
+    record Approver(@NotNull String email, @Nullable String displayName) {}
 
     record Transition(int from, int to) {}
 
@@ -30,7 +50,21 @@ record WorkflowBody(
         List<StatusId> ids = statuses.stream().map(WorkflowStatus::id).toList();
         return new WorkflowBody(
                 statuses.stream()
-                        .map(status -> new Status(status.id().value(), status.name(), status.category()))
+                        .map(status -> new Status(
+                                status.id().value(),
+                                status.name(),
+                                status.category(),
+                                workflow.approvalAt(status.id())
+                                        .map(step -> new Approval(
+                                                step.approvers().stream()
+                                                        .map(approver -> new Approver(
+                                                                approver.email().value(),
+                                                                approver.participant()
+                                                                        .displayName()))
+                                                        .toList(),
+                                                ids.indexOf(step.approved()),
+                                                ids.indexOf(step.declined())))
+                                        .orElse(null)))
                         .toList(),
                 ids.indexOf(workflow.initial()),
                 workflow.transitions().stream()
@@ -45,7 +79,10 @@ record WorkflowBody(
                         .map(status -> new WorkflowDraft.StatusDraft(
                                 status.id() == null ? null : new StatusId(status.id()),
                                 status.name(),
-                                status.category()))
+                                status.category(),
+                                status.approval() == null
+                                        ? null
+                                        : status.approval().toDraft()))
                         .toList(),
                 initial,
                 transitions.stream()

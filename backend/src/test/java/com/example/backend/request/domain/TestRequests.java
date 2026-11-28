@@ -35,7 +35,26 @@ public final class TestRequests {
                 reporter,
                 assignee,
                 null,
+                null,
                 createdAt,
                 createdAt);
+    }
+
+    public static ServiceRequest awaitingApprovalBy(ServiceRequest request, Participant approver) {
+        return new ServiceRequest(
+                request.id(),
+                request.key(),
+                request.requestTypeName(),
+                request.content(),
+                request.status(),
+                request.nextStatuses(),
+                request.priority(),
+                request.reporter(),
+                request.assignee(),
+                request.sharedWith(),
+                new PendingApproval(
+                        List.of(approver), status(StatusCategory.IN_PROGRESS), status(StatusCategory.RESOLVED)),
+                request.createdAt(),
+                request.updatedAt());
     }
 }

@@ -3,6 +3,13 @@ import type { Workflow } from './workflow-api'
 
 export const MAX_STATUSES = 20
 export const MAX_NAME_LENGTH = 40
+export const MAX_APPROVERS = 10
+
+interface ApprovalDraft {
+  approvers: string
+  approved: string
+  declined: string
+}
 
 export interface StatusDraft {
   key: string
@@ -10,6 +17,7 @@ export interface StatusDraft {
   name: string
   category: StatusCategory
   next: string[]
+  approval: ApprovalDraft | null
 }
 
 export interface WorkflowDraft {
@@ -23,6 +31,9 @@ export type WorkflowProblem =
   | 'duplicateName'
   | 'initialMustWaitForSupport'
   | 'noResolvedStatus'
+  | 'approvalWithoutApprovers'
+  | 'tooManyApprovers'
+  | 'approvalWithoutOutcome'
 
 let created = 0
 
@@ -37,6 +48,14 @@ export function draftFrom(workflow: Workflow): WorkflowDraft {
       next: workflow.transitions
         .filter((transition) => transition.from === index)
         .flatMap((transition) => keys[transition.to] ?? []),
+      approval:
+        status.approval === null
+          ? null
+          : {
+              approvers: status.approval.approvers.map((approver) => approver.email).join('\n'),
+              approved: keys[status.approval.approved] ?? '',
+              declined: keys[status.approval.declined] ?? '',
+            },
     })),
     initial: keys[workflow.initial] ?? '',
   }
@@ -49,6 +68,17 @@ export function toInput(draft: WorkflowDraft): Workflow {
       id: status.id,
       name: status.name.trim(),
       category: status.category,
+      approval:
+        status.approval === null || !canMove(status)
+          ? null
+          : {
+              approvers: approverEmails(status.approval).map((email) => ({
+                email,
+                displayName: null,
+              })),
+              approved: indexOf.get(status.approval.approved) ?? -1,
+              declined: indexOf.get(status.approval.declined) ?? -1,
+            },
     })),
     initial: indexOf.get(draft.initial) ?? -1,
     transitions: draft.statuses.flatMap((status, from) =>
@@ -72,7 +102,32 @@ export function problemsOf(draft: WorkflowDraft): WorkflowProblem[] {
   if (initial?.category !== 'WAITING_FOR_SUPPORT') problems.push('initialMustWaitForSupport')
   if (!draft.statuses.some((status) => status.category === 'RESOLVED'))
     problems.push('noResolvedStatus')
+  const keys = new Set(draft.statuses.map((status) => status.key))
+  const approvals = draft.statuses.flatMap((status) =>
+    status.approval !== null && canMove(status) ? [status.approval] : [],
+  )
+  if (approvals.some((approval) => approverEmails(approval).length === 0))
+    problems.push('approvalWithoutApprovers')
+  if (approvals.some((approval) => approverEmails(approval).length > MAX_APPROVERS))
+    problems.push('tooManyApprovers')
+  if (approvals.some((approval) => !keys.has(approval.approved) || !keys.has(approval.declined)))
+    problems.push('approvalWithoutOutcome')
   return problems
+}
+
+function approverEmails(approval: ApprovalDraft): string[] {
+  return [
+    ...new Set(
+      approval.approvers
+        .split(/[\s,、]+/)
+        .map((email) => email.trim().toLowerCase())
+        .filter((email) => email !== ''),
+    ),
+  ]
+}
+
+export function askForApproval(status: StatusDraft, ask: boolean): void {
+  status.approval = ask ? { approvers: '', approved: '', declined: '' } : null
 }
 
 export function canMove(status: StatusDraft): boolean {
@@ -80,13 +135,22 @@ export function canMove(status: StatusDraft): boolean {
 }
 
 export function addStatus(draft: WorkflowDraft, name: string): void {
-  draft.statuses.push({ key: newKey(), id: null, name, category: 'IN_PROGRESS', next: [] })
+  draft.statuses.push({
+    key: newKey(),
+    id: null,
+    name,
+    category: 'IN_PROGRESS',
+    next: [],
+    approval: null,
+  })
 }
 
 export function removeStatus(draft: WorkflowDraft, key: string): void {
   draft.statuses = draft.statuses.filter((status) => status.key !== key)
   for (const status of draft.statuses) {
     status.next = status.next.filter((next) => next !== key)
+    if (status.approval?.approved === key) status.approval.approved = ''
+    if (status.approval?.declined === key) status.approval.declined = ''
   }
   if (draft.initial === key) {
     draft.initial =

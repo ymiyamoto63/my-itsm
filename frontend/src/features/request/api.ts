@@ -21,6 +21,9 @@ const statusLabelSchema = z.object({ name: z.string(), category: z.enum(statusCa
 
 const reporterActions = ['REPLY', 'RESOLVE', 'REOPEN'] as const
 
+const approvalDecisions = ['APPROVED', 'DECLINED'] as const
+export type ApprovalDecision = (typeof approvalDecisions)[number]
+
 export const priorities = ['HIGHEST', 'HIGH', 'MEDIUM', 'LOW', 'LOWEST'] as const
 export type Priority = (typeof priorities)[number]
 
@@ -40,6 +43,7 @@ export const requestSchema = z.object({
   reporter: participantSchema,
   assignee: participantSchema.nullable(),
   sharedWith: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+  approval: z.object({ approvers: z.array(participantSchema), awaitsYou: z.boolean() }).nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 })
@@ -62,6 +66,7 @@ const changeSchema = z.discriminatedUnion('type', [
     to: z.enum(priorities),
   }),
   z.object({ type: z.literal('COMMENTED'), body: z.string(), internal: z.boolean() }),
+  z.object({ type: z.literal('APPROVAL_DECIDED'), decision: z.enum(approvalDecisions) }),
 ])
 
 const activitySchema = z.object({
@@ -86,6 +91,11 @@ const myRequestsQuery = queryOptions({
   queryFn: () => getJson('/api/requests/mine', z.array(requestSchema)),
 })
 
+const approvalsQuery = queryOptions({
+  queryKey: ['requests', 'approvals'],
+  queryFn: () => getJson('/api/approvals', z.array(requestSchema)),
+})
+
 function requestQuery(key: string) {
   return queryOptions({
     queryKey: ['requests', key],
@@ -108,6 +118,19 @@ const staffQuery = queryOptions({
 
 export function useMyRequests() {
   return useQuery(myRequestsQuery)
+}
+
+export function useApprovals() {
+  return useQuery(approvalsQuery)
+}
+
+export function useDecideApproval(key: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (decision: ApprovalDecision) =>
+      sendJson('POST', `${requestPath(toValue(key))}/approval`, { decision }, requestSchema),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['requests'] }),
+  })
 }
 
 export function useRequest(key: MaybeRefOrGetter<string>) {

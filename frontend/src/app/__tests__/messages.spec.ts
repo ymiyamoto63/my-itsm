@@ -30,6 +30,18 @@ describe('messages', () => {
     expect([...staticKeys].filter((key) => key !== undefined && !defined.includes(key))).toEqual([])
   })
 
+  it('compiles every message', () => {
+    const broken = defined.filter((key) => {
+      try {
+        i18n.global.t(key)
+        return false
+      } catch {
+        return true
+      }
+    })
+    expect(broken).toEqual([])
+  })
+
   it('uses every key it defines', () => {
     const used = (key: string) =>
       staticKeys.has(key) ||

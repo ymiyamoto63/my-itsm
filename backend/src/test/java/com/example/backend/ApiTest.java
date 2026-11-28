@@ -107,6 +107,34 @@ public abstract class ApiTest {
         return post("/api/requests/" + key + "/transitions", Map.of("statusId", statusId), as);
     }
 
+    protected void askForApprovalOnArrival(String projectKey, List<String> approvers, RequestPostProcessor admin) {
+        String uri = "/api/projects/" + projectKey + "/workflow";
+        MvcTestResult workflow = get(uri, admin);
+        List<Map<String, Object>> statuses = JsonPath.read(body(workflow), "$.statuses");
+        statuses.getFirst()
+                .put(
+                        "approval",
+                        Map.of(
+                                "approvers",
+                                approvers.stream()
+                                        .map(email -> Map.of("email", email))
+                                        .toList(),
+                                "approved",
+                                1,
+                                "declined",
+                                3));
+        Map<String, Object> updated = Map.of(
+                "statuses",
+                statuses,
+                "initial",
+                JsonPath.read(body(workflow), "$.initial"),
+                "transitions",
+                JsonPath.read(body(workflow), "$.transitions"));
+        if (put(uri, updated, admin).getResponse().getStatus() != 200) {
+            throw new IllegalStateException("could not ask for approval in " + projectKey);
+        }
+    }
+
     protected static String read(MvcTestResult result, String path) {
         return JsonPath.read(body(result), path);
     }
