@@ -14,7 +14,6 @@ import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.ReporterAction;
 import com.example.backend.request.domain.RequestContent;
 import com.example.backend.request.domain.RequestKey;
-import com.example.backend.request.domain.RequestStatus;
 import com.example.backend.request.domain.RequestSubmitted;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.shared.application.SignedIn;
@@ -39,6 +38,7 @@ public class RequestPortal {
     private final StatusChanges statusChanges;
     private final ApplicationEventPublisher events;
     private final Organizations organizations;
+    private final ProjectWorkflows workflows;
 
     public RequestPortal(
             ProjectAdministration projects,
@@ -47,7 +47,8 @@ public class RequestPortal {
             ReporterReplies replies,
             StatusChanges statusChanges,
             ApplicationEventPublisher events,
-            Organizations organizations) {
+            Organizations organizations,
+            ProjectWorkflows workflows) {
         this.projects = projects;
         this.requests = requests;
         this.activities = activities;
@@ -55,6 +56,7 @@ public class RequestPortal {
         this.statusChanges = statusChanges;
         this.events = events;
         this.organizations = organizations;
+        this.workflows = workflows;
     }
 
     @Transactional
@@ -103,17 +105,17 @@ public class RequestPortal {
 
     @Transactional
     public ServiceRequest resolve(User reporter, RequestKey key) {
+        ServiceRequest request = ownRequest(reporter, key, ReporterAction.RESOLVE);
         statusChanges.move(
-                ownRequest(reporter, key, ReporterAction.RESOLVE), Participant.of(reporter), RequestStatus.RESOLVED);
+                request, Participant.of(reporter), workflows.find(key.project()).resolution());
         return get(reporter, key);
     }
 
     @Transactional
     public ServiceRequest reopen(User reporter, RequestKey key) {
+        ServiceRequest request = ownRequest(reporter, key, ReporterAction.REOPEN);
         statusChanges.move(
-                ownRequest(reporter, key, ReporterAction.REOPEN),
-                Participant.of(reporter),
-                RequestStatus.WAITING_FOR_SUPPORT);
+                request, Participant.of(reporter), workflows.find(key.project()).initialStatus());
         return get(reporter, key);
     }
 
@@ -122,8 +124,8 @@ public class RequestPortal {
         if (!request.mayTake(reporter, action)) {
             throw new ForbiddenException("only the reporter can do this on " + key.value());
         }
-        if (!request.status().reporterActions().contains(action)) {
-            throw new InvalidInputException("a " + request.status() + " request does not allow " + action);
+        if (!request.status().category().reporterActions().contains(action)) {
+            throw new InvalidInputException("a " + request.status().name() + " request does not allow " + action);
         }
         return request;
     }

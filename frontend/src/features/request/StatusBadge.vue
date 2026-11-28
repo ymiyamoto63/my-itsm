@@ -1,12 +1,9 @@
 <script setup lang="ts">
-import { useI18n } from 'vue-i18n'
-import type { RequestStatus } from './api'
+import type { StatusCategory } from './api'
 
-defineProps<{ status: RequestStatus }>()
+defineProps<{ status: { name: string; category: StatusCategory } }>()
 
-const { t } = useI18n()
-
-const tone: Record<RequestStatus, string> = {
+const tone: Record<StatusCategory, string> = {
   WAITING_FOR_SUPPORT:
     'bg-amber-50 text-amber-800 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-200',
   IN_PROGRESS: 'bg-sky-50 text-sky-800 ring-sky-600/20 dark:bg-sky-500/10 dark:text-sky-200',
@@ -21,10 +18,10 @@ const tone: Record<RequestStatus, string> = {
 <template>
   <span
     :class="[
-      tone[status],
+      tone[status.category],
       'inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset',
     ]"
   >
-    {{ t(`request.status.${status}`) }}
+    {{ status.name }}
   </span>
 </template>

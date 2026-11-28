@@ -1,6 +1,12 @@
 package com.example.backend.request.web;
 
-import com.example.backend.request.domain.RequestStatus;
+import com.example.backend.request.domain.StatusId;
 import jakarta.validation.constraints.NotNull;
+import java.util.UUID;
 
-record TransitionRequest(@NotNull RequestStatus status) {}
+record TransitionRequest(@NotNull UUID statusId) {
+
+    StatusId status() {
+        return new StatusId(statusId);
+    }
+}

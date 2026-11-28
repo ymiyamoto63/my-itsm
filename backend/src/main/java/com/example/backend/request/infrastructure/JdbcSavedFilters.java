@@ -8,11 +8,11 @@ import com.example.backend.request.domain.AssigneeFilter;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.QueueFilter;
-import com.example.backend.request.domain.RequestStatus;
 import com.example.backend.request.domain.SavedFilter;
 import com.example.backend.request.domain.SavedFilterDraft;
 import com.example.backend.request.domain.SavedFilterId;
 import com.example.backend.request.domain.SlaCondition;
+import com.example.backend.request.domain.StatusCategory;
 import com.example.backend.shared.domain.ConflictException;
 import java.sql.Array;
 import java.sql.ResultSet;
@@ -117,7 +117,7 @@ class JdbcSavedFilters implements SavedFilters {
                         filter.requestTypes().stream().map(RequestTypeId::value).toArray(UUID[]::new))
                 .param(
                         "statuses",
-                        filter.statuses().stream().map(RequestStatus::name).toArray(String[]::new))
+                        filter.statuses().stream().map(StatusCategory::name).toArray(String[]::new))
                 .param(
                         "priorities",
                         filter.priorities().stream().map(Priority::name).toArray(String[]::new))
@@ -137,7 +137,7 @@ class JdbcSavedFilters implements SavedFilters {
         QueueFilter filter = new QueueFilter(
                 values(rs.getArray("project_keys"), String.class, ProjectKey::new),
                 values(rs.getArray("request_type_ids"), UUID.class, RequestTypeId::new),
-                values(rs.getArray("statuses"), String.class, RequestStatus::valueOf),
+                values(rs.getArray("statuses"), String.class, StatusCategory::valueOf),
                 values(rs.getArray("priorities"), String.class, Priority::valueOf),
                 new AssigneeFilter(
                         rs.getBoolean("assignee_me"),

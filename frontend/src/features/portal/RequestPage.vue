@@ -86,7 +86,7 @@ if (submitted) {
           author="reporter"
         />
         <p
-          v-else-if="request.data.value.status === 'CLOSED'"
+          v-else-if="request.data.value.status.category === 'CLOSED'"
           class="mt-6 text-sm text-slate-500 dark:text-slate-400"
         >
           {{ t('portal.closed') }}

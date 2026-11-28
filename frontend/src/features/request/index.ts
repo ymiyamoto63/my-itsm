@@ -9,7 +9,7 @@ export { useRequestUpdates } from './live-updates'
 export {
   priorities,
   requestSchema,
-  requestStatuses,
+  statusCategories,
   useActivity,
   useChangeRequest,
   useMyRequests,
@@ -18,6 +18,6 @@ export {
   useStaff,
   useSubmitRequest,
   type Priority,
-  type RequestStatus,
+  type StatusCategory,
   type ServiceRequest,
 } from './api'

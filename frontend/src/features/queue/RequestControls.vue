@@ -63,13 +63,13 @@ function onPriorityChange(event: Event) {
         <div class="mt-1.5 flex flex-wrap gap-2">
           <button
             v-for="next in request.nextStatuses"
-            :key="next"
+            :key="next.id"
             type="button"
             :class="secondaryButtonClass"
             :disabled="change.isPending.value"
-            @click="change.mutate({ kind: 'status', status: next })"
+            @click="change.mutate({ kind: 'status', statusId: next.id })"
           >
-            {{ t(`request.status.${next}`) }}
+            {{ next.name }}
           </button>
         </div>
       </div>

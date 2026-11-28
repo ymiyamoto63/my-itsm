@@ -6,8 +6,8 @@ import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.request.domain.AssigneeFilter;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.QueueFilter;
-import com.example.backend.request.domain.RequestStatus;
 import com.example.backend.request.domain.SlaCondition;
+import com.example.backend.request.domain.StatusCategory;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.util.List;
 import java.util.Objects;
@@ -19,7 +19,7 @@ import org.jspecify.annotations.Nullable;
 record QueueQuery(
         @Nullable List<String> project,
         @Nullable List<UUID> requestType,
-        @Nullable List<RequestStatus> status,
+        @Nullable List<StatusCategory> status,
         @Nullable List<Priority> priority,
         @Nullable List<String> assignee,
         @Nullable SlaCondition sla) {

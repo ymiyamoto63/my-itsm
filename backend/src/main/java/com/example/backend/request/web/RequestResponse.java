@@ -3,7 +3,6 @@ package com.example.backend.request.web;
 import com.example.backend.identity.domain.User;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.ReporterAction;
-import com.example.backend.request.domain.RequestStatus;
 import com.example.backend.request.domain.ServiceRequest;
 import java.time.Instant;
 import java.util.List;
@@ -17,8 +16,8 @@ record RequestResponse(
         String summary,
         String details,
         List<Answer> answers,
-        RequestStatus status,
-        List<RequestStatus> nextStatuses,
+        StatusResponse status,
+        List<StatusResponse> nextStatuses,
         List<ReporterAction> reporterActions,
         Priority priority,
         ParticipantResponse reporter,
@@ -41,8 +40,8 @@ record RequestResponse(
                 request.content().answers().stream()
                         .map(answer -> new Answer(answer.fieldId().value(), answer.label(), answer.value()))
                         .toList(),
-                request.status(),
-                request.status().next().stream().sorted().toList(),
+                StatusResponse.of(request.status()),
+                request.nextStatuses().stream().map(StatusResponse::of).toList(),
                 request.reporterActionsFor(viewer).stream().sorted().toList(),
                 request.priority(),
                 ParticipantResponse.of(request.reporter()),

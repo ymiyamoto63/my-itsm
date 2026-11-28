@@ -9,8 +9,8 @@ import com.example.backend.request.domain.QueueFilter;
 import com.example.backend.request.domain.RequestContent;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
-import com.example.backend.request.domain.RequestStatus;
 import com.example.backend.request.domain.ServiceRequest;
+import com.example.backend.request.domain.StatusId;
 import java.util.List;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -32,7 +32,7 @@ public interface ServiceRequests {
 
     List<ServiceRequest> findQueue(QueueFilter filter, UserId viewer);
 
-    boolean changeStatus(RequestId id, RequestStatus from, RequestStatus to);
+    boolean changeStatus(RequestId id, StatusId from, StatusId to);
 
     void assign(RequestId id, @Nullable UserId assignee);
 

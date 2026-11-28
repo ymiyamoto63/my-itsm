@@ -7,7 +7,7 @@ import java.util.Set;
 public record QueueFilter(
         Set<ProjectKey> projects,
         Set<RequestTypeId> requestTypes,
-        Set<RequestStatus> statuses,
+        Set<StatusCategory> statuses,
         Set<Priority> priorities,
         AssigneeFilter assignees,
         SlaCondition sla) {

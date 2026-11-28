@@ -3,14 +3,21 @@ import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { getJson, sendJson } from '@/shared/api/http'
 
-export const requestStatuses = [
+export const statusCategories = [
   'WAITING_FOR_SUPPORT',
   'IN_PROGRESS',
   'WAITING_FOR_CUSTOMER',
   'RESOLVED',
   'CLOSED',
 ] as const
-export type RequestStatus = (typeof requestStatuses)[number]
+export type StatusCategory = (typeof statusCategories)[number]
+
+const statusSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  category: z.enum(statusCategories),
+})
+const statusLabelSchema = z.object({ name: z.string(), category: z.enum(statusCategories) })
 
 const reporterActions = ['REPLY', 'RESOLVE', 'REOPEN'] as const
 
@@ -26,8 +33,8 @@ export const requestSchema = z.object({
   summary: z.string(),
   details: z.string(),
   answers: z.array(z.object({ fieldId: z.uuid(), label: z.string(), value: z.string() })),
-  status: z.enum(requestStatuses),
-  nextStatuses: z.array(z.enum(requestStatuses)),
+  status: statusSchema,
+  nextStatuses: z.array(statusSchema),
   reporterActions: z.array(z.enum(reporterActions)),
   priority: z.enum(priorities),
   reporter: participantSchema,
@@ -41,8 +48,8 @@ export type ServiceRequest = z.infer<typeof requestSchema>
 const changeSchema = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('STATUS_CHANGED'),
-    from: z.enum(requestStatuses),
-    to: z.enum(requestStatuses),
+    from: statusLabelSchema,
+    to: statusLabelSchema,
   }),
   z.object({
     type: z.literal('ASSIGNEE_CHANGED'),
@@ -136,7 +143,7 @@ export function useSubmitRequest(projectKey: MaybeRefOrGetter<string>) {
 }
 
 export type RequestChange =
-  | { kind: 'status'; status: RequestStatus }
+  | { kind: 'status'; statusId: string }
   | { kind: 'assignee'; assigneeId: string | null }
   | { kind: 'priority'; priority: Priority }
 
@@ -146,7 +153,7 @@ function sendChange(key: string, change: RequestChange) {
       return sendJson(
         'POST',
         `${requestPath(key)}/transitions`,
-        { status: change.status },
+        { statusId: change.statusId },
         requestSchema,
       )
     case 'assignee':

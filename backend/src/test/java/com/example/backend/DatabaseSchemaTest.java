@@ -6,9 +6,9 @@ import com.example.backend.identity.domain.Role;
 import com.example.backend.project.domain.FieldKind;
 import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Priority;
-import com.example.backend.request.domain.RequestStatus;
 import com.example.backend.request.domain.SlaCondition;
 import com.example.backend.request.domain.SlaMetric;
+import com.example.backend.request.domain.StatusCategory;
 import java.time.DayOfWeek;
 import java.util.Arrays;
 import java.util.Locale;
@@ -26,13 +26,13 @@ class DatabaseSchemaTest extends ApiTest {
     private static final Map<String, Set<String>> KNOWN_VALUES = Map.ofEntries(
             Map.entry("users_role_is_known", namesOf(Role.values())),
             Map.entry("request_type_fields_kind_is_known", namesOf(FieldKind.values())),
-            Map.entry("service_requests_status_is_known", namesOf(RequestStatus.values())),
+            Map.entry("workflow_statuses_category_is_known", namesOf(StatusCategory.values())),
             Map.entry("service_requests_priority_is_known", namesOf(Priority.values())),
             Map.entry("request_activity_kind_is_known", activityKinds()),
             Map.entry("project_working_hours_day_of_week_is_known", namesOf(DayOfWeek.values())),
             Map.entry("project_sla_goals_metric_is_known", namesOf(SlaMetric.values())),
             Map.entry("project_sla_goals_priority_is_known", namesOf(Priority.values())),
-            Map.entry("saved_queue_filters_statuses_is_known", namesOf(RequestStatus.values())),
+            Map.entry("saved_queue_filters_statuses_is_known", namesOf(StatusCategory.values())),
             Map.entry("saved_queue_filters_priorities_is_known", namesOf(Priority.values())),
             Map.entry("saved_queue_filters_sla_is_known", namesOf(SlaCondition.values())));
 

@@ -103,8 +103,7 @@ class MailIntakeApiTest extends ApiTest {
     @Test
     void theReportersReplyBecomesACommentAndHandsTheRequestBackToSupport() {
         String key = read(receive(mail(customerEmail, address, "VPN に入れない", "")), "$.request");
-        assertThat(post("/api/requests/" + key + "/transitions", Map.of("status", "WAITING_FOR_CUSTOMER"), agent))
-                .hasStatusOk();
+        assertThat(transition(key, "WAITING_FOR_CUSTOMER", agent)).hasStatusOk();
 
         MvcTestResult replied = receive(mail(
                 customerEmail,
@@ -114,7 +113,8 @@ class MailIntakeApiTest extends ApiTest {
 
         assertThat(read(replied, "$.outcome")).isEqualTo("COMMENTED");
         assertThat(read(replied, "$.request")).isEqualTo(key);
-        assertThat(read(get("/api/requests/" + key, customer), "$.status")).isEqualTo("WAITING_FOR_SUPPORT");
+        assertThat(read(get("/api/requests/" + key, customer), "$.status.category"))
+                .isEqualTo("WAITING_FOR_SUPPORT");
         assertThat(readAll(
                         get("/api/requests/" + key + "/activity", agent),
                         "$[?(@.change.type == 'COMMENTED')].change.body"))
@@ -152,10 +152,8 @@ class MailIntakeApiTest extends ApiTest {
     @Test
     void aReplyToAClosedRequestOpensANewOne() {
         String key = read(receive(mail(customerEmail, address, "終わった依頼", "")), "$.request");
-        assertThat(post("/api/requests/" + key + "/transitions", Map.of("status", "RESOLVED"), agent))
-                .hasStatusOk();
-        assertThat(post("/api/requests/" + key + "/transitions", Map.of("status", "CLOSED"), agent))
-                .hasStatusOk();
+        assertThat(transition(key, "RESOLVED", agent)).hasStatusOk();
+        assertThat(transition(key, "CLOSED", agent)).hasStatusOk();
 
         MvcTestResult replied = receive(mail(customerEmail, address, "Re: [" + key + "] 終わった依頼", "また起きました"));
 

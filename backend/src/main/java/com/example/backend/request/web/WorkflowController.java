@@ -1,0 +1,30 @@
+package com.example.backend.request.web;
+
+import com.example.backend.project.domain.ProjectKey;
+import com.example.backend.request.application.Workflows;
+import jakarta.validation.Valid;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+class WorkflowController {
+
+    private final Workflows workflows;
+
+    WorkflowController(Workflows workflows) {
+        this.workflows = workflows;
+    }
+
+    @GetMapping("/api/projects/{key}/workflow")
+    WorkflowBody workflow(@PathVariable String key) {
+        return WorkflowBody.of(workflows.get(new ProjectKey(key)));
+    }
+
+    @PutMapping("/api/projects/{key}/workflow")
+    WorkflowBody update(@PathVariable String key, @Valid @RequestBody WorkflowBody body) {
+        return WorkflowBody.of(workflows.update(new ProjectKey(key), body.toDraft()));
+    }
+}

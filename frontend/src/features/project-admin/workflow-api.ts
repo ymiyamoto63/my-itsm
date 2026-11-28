@@ -1,0 +1,44 @@
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { toValue, type MaybeRefOrGetter } from 'vue'
+import { z } from 'zod'
+import { statusCategories } from '@/features/request'
+import { getJson, sendJson } from '@/shared/api/http'
+
+const workflowSchema = z.object({
+  statuses: z.array(
+    z.object({ id: z.uuid().nullable(), name: z.string(), category: z.enum(statusCategories) }),
+  ),
+  initial: z.number().int(),
+  transitions: z.array(z.object({ from: z.number().int(), to: z.number().int() })),
+})
+export type Workflow = z.infer<typeof workflowSchema>
+
+function workflowPath(key: string) {
+  return `/api/projects/${encodeURIComponent(key)}/workflow`
+}
+
+function workflowQuery(key: string) {
+  return queryOptions({
+    queryKey: ['projects', key, 'workflow'],
+    queryFn: () => getJson(workflowPath(key), workflowSchema),
+  })
+}
+
+export function useWorkflow(key: MaybeRefOrGetter<string>) {
+  return useQuery(() => workflowQuery(toValue(key)))
+}
+
+export function useSaveWorkflow(key: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: Workflow) =>
+      sendJson('PUT', workflowPath(toValue(key)), input, workflowSchema),
+    onSuccess: (workflow) => {
+      queryClient.setQueryData(workflowQuery(toValue(key)).queryKey, workflow)
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['requests'] }),
+        queryClient.invalidateQueries({ queryKey: ['queue'] }),
+      ])
+    },
+  })
+}

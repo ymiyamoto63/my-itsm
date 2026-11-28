@@ -78,7 +78,7 @@ public class MailIntake {
     private static boolean canAnswerByMail(ServiceRequest request, User sender) {
         return sender.role().isStaff()
                 || (request.isReportedBy(sender)
-                        && request.status().reporterActions().contains(ReporterAction.REPLY));
+                        && request.status().category().reporterActions().contains(ReporterAction.REPLY));
     }
 
     private MailOutcome comment(ServiceRequest request, User sender, InboundMail mail) {

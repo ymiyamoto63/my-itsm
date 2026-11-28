@@ -9,12 +9,11 @@ import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
-import com.example.backend.request.domain.RequestContent;
-import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
-import com.example.backend.request.domain.RequestStatus;
 import com.example.backend.request.domain.RequestSubmitted;
 import com.example.backend.request.domain.ServiceRequest;
+import com.example.backend.request.domain.StatusCategory;
+import com.example.backend.request.domain.TestRequests;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -57,17 +56,12 @@ class RequestWatchersTest {
     }
 
     private static ServiceRequest request(int number) {
-        return new ServiceRequest(
-                new RequestId(UUID.randomUUID()),
+        return TestRequests.request(
                 key(number),
-                "相談",
-                new RequestContent("PC が動かない", "", List.of()),
-                RequestStatus.WAITING_FOR_SUPPORT,
+                TestRequests.status(StatusCategory.WAITING_FOR_SUPPORT),
                 Priority.MEDIUM,
                 new Participant(new UserId(UUID.randomUUID()), "アリス"),
                 null,
-                null,
-                Instant.EPOCH,
                 Instant.EPOCH);
     }
 }

@@ -1,0 +1,82 @@
+package com.example.backend.request.domain;
+
+import com.example.backend.shared.domain.InvalidInputException;
+import com.example.backend.shared.domain.Text;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import org.jspecify.annotations.Nullable;
+
+public record WorkflowDraft(List<StatusDraft> statuses, int initial, Set<TransitionDraft> transitions) {
+
+    public static final int MAX_STATUSES = 20;
+
+    public record StatusDraft(@Nullable StatusId id, String name, StatusCategory category) {
+
+        public StatusDraft {
+            name = Text.required(name, "status name", 40);
+        }
+    }
+
+    public record TransitionDraft(int from, int to) {}
+
+    public WorkflowDraft {
+        statuses = List.copyOf(statuses);
+        transitions = Set.copyOf(transitions);
+        if (statuses.isEmpty() || statuses.size() > MAX_STATUSES) {
+            throw new InvalidInputException("a workflow has 1 to " + MAX_STATUSES + " statuses");
+        }
+        Set<String> names = new HashSet<>();
+        Set<StatusId> ids = new HashSet<>();
+        for (StatusDraft status : statuses) {
+            if (!names.add(status.name().toLowerCase(Locale.ROOT))) {
+                throw new InvalidInputException("status " + status.name() + " appears twice");
+            }
+            if (status.id() != null && !ids.add(status.id())) {
+                throw new InvalidInputException("a status appears twice");
+            }
+        }
+        if (!isIndex(initial, statuses) || statuses.get(initial).category() != StatusCategory.WAITING_FOR_SUPPORT) {
+            throw new InvalidInputException("the first status of a request must wait for support");
+        }
+        if (statuses.stream().noneMatch(status -> status.category() == StatusCategory.RESOLVED)) {
+            throw new InvalidInputException("a workflow needs a resolved status");
+        }
+        for (TransitionDraft transition : transitions) {
+            if (!isIndex(transition.from(), statuses)
+                    || !isIndex(transition.to(), statuses)
+                    || transition.from() == transition.to()) {
+                throw new InvalidInputException("a transition must connect two different statuses");
+            }
+            if (statuses.get(transition.from()).category() == StatusCategory.CLOSED) {
+                throw new InvalidInputException("a closed status cannot move anywhere");
+            }
+        }
+    }
+
+    public static WorkflowDraft standard() {
+        List<StatusDraft> statuses = List.of(
+                new StatusDraft(null, "サポート待ち", StatusCategory.WAITING_FOR_SUPPORT),
+                new StatusDraft(null, "対応中", StatusCategory.IN_PROGRESS),
+                new StatusDraft(null, "お客様の返信待ち", StatusCategory.WAITING_FOR_CUSTOMER),
+                new StatusDraft(null, "解決済み", StatusCategory.RESOLVED),
+                new StatusDraft(null, "完了", StatusCategory.CLOSED));
+        Set<TransitionDraft> transitions = Set.of(
+                new TransitionDraft(0, 1),
+                new TransitionDraft(0, 2),
+                new TransitionDraft(0, 3),
+                new TransitionDraft(1, 0),
+                new TransitionDraft(1, 2),
+                new TransitionDraft(1, 3),
+                new TransitionDraft(2, 1),
+                new TransitionDraft(2, 3),
+                new TransitionDraft(3, 4),
+                new TransitionDraft(3, 0));
+        return new WorkflowDraft(statuses, 0, transitions);
+    }
+
+    private static boolean isIndex(int index, List<StatusDraft> statuses) {
+        return index >= 0 && index < statuses.size();
+    }
+}

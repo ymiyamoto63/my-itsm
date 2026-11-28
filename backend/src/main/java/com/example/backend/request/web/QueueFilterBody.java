@@ -6,8 +6,8 @@ import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.request.domain.AssigneeFilter;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.QueueFilter;
-import com.example.backend.request.domain.RequestStatus;
 import com.example.backend.request.domain.SlaCondition;
+import com.example.backend.request.domain.StatusCategory;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
 record QueueFilterBody(
         @NotNull List<@NotNull String> projects,
         @NotNull List<@NotNull UUID> requestTypes,
-        @NotNull List<@NotNull RequestStatus> statuses,
+        @NotNull List<@NotNull StatusCategory> statuses,
         @NotNull List<@NotNull Priority> priorities,
         @NotNull @Valid Assignees assignees,
         @NotNull SlaCondition sla) {

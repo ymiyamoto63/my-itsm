@@ -3,8 +3,8 @@ package com.example.backend.notification.domain;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Participant;
-import com.example.backend.request.domain.RequestStatus;
 import com.example.backend.request.domain.ServiceRequest;
+import com.example.backend.request.domain.StatusLabel;
 import java.net.URI;
 import java.util.List;
 import java.util.Objects;
@@ -83,16 +83,16 @@ public record RequestNotices(URI baseUrl) {
                                 recipient.displayName(), actor.displayName(), body, queueLink(request)));
     }
 
-    private Message statusChanged(ServiceRequest request, RequestStatus to) {
+    private Message statusChanged(ServiceRequest request, StatusLabel to) {
         return recipient ->
-                new Notice(recipient.id(), subject(request, "ステータスが「" + label(to) + "」になりました"), """
+                new Notice(recipient.id(), subject(request, "ステータスが「" + to.name() + "」になりました"), """
                 %s さん
 
                 依頼「%s」のステータスが「%s」になりました。
 
                 %s
                 """.formatted(
-                                recipient.displayName(), request.content().summary(), label(to), portalLink(request)));
+                                recipient.displayName(), request.content().summary(), to.name(), portalLink(request)));
     }
 
     private Message assigned(ServiceRequest request) {
@@ -118,15 +118,5 @@ public record RequestNotices(URI baseUrl) {
 
     private String queueLink(ServiceRequest request) {
         return baseUrl.resolve("/queue/" + request.key().value()).toString();
-    }
-
-    private static String label(RequestStatus status) {
-        return switch (status) {
-            case WAITING_FOR_SUPPORT -> "サポート待ち";
-            case IN_PROGRESS -> "対応中";
-            case WAITING_FOR_CUSTOMER -> "お客様の返信待ち";
-            case RESOLVED -> "解決済み";
-            case CLOSED -> "完了";
-        };
     }
 }

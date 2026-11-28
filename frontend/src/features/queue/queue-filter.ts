@@ -1,5 +1,10 @@
 import type { LocationQuery, LocationQueryRaw } from 'vue-router'
-import { priorities, requestStatuses, type Priority, type RequestStatus } from '@/features/request'
+import {
+  priorities,
+  statusCategories,
+  type Priority,
+  type StatusCategory,
+} from '@/features/request'
 
 export const slaConditions = ['ANY', 'AT_RISK', 'BREACHED'] as const
 type SlaCondition = (typeof slaConditions)[number]
@@ -7,7 +12,7 @@ type SlaCondition = (typeof slaConditions)[number]
 export interface QueueFilter {
   projects: string[]
   requestTypes: string[]
-  statuses: RequestStatus[]
+  statuses: StatusCategory[]
   priorities: Priority[]
   assignees: { me: boolean; unassigned: boolean; users: string[] }
   sla: SlaCondition
@@ -18,7 +23,11 @@ export type QueueView = (typeof queueViews)[number]
 
 const ME = 'me'
 const NOBODY = 'none'
-const openStatuses: RequestStatus[] = ['WAITING_FOR_SUPPORT', 'IN_PROGRESS', 'WAITING_FOR_CUSTOMER']
+const openStatuses: StatusCategory[] = [
+  'WAITING_FOR_SUPPORT',
+  'IN_PROGRESS',
+  'WAITING_FOR_CUSTOMER',
+]
 
 export function emptyFilter(): QueueFilter {
   return {
@@ -62,7 +71,7 @@ export function filterFromQuery(query: LocationQuery): QueueFilter {
   return {
     projects: listOf(query.project),
     requestTypes: listOf(query.requestType),
-    statuses: known(requestStatuses, listOf(query.status)),
+    statuses: known(statusCategories, listOf(query.status)),
     priorities: known(priorities, listOf(query.priority)),
     assignees: {
       me: assignees.includes(ME),
@@ -77,7 +86,7 @@ export function filterToQuery(filter: QueueFilter): LocationQueryRaw {
   return {
     project: [...filter.projects].sort(),
     requestType: [...filter.requestTypes].sort(),
-    status: known(requestStatuses, filter.statuses),
+    status: known(statusCategories, filter.statuses),
     priority: known(priorities, filter.priorities),
     assignee: [
       ...(filter.assignees.me ? [ME] : []),

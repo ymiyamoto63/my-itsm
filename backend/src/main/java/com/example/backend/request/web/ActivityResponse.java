@@ -3,7 +3,8 @@ package com.example.backend.request.web;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Priority;
-import com.example.backend.request.domain.RequestStatus;
+import com.example.backend.request.domain.StatusCategory;
+import com.example.backend.request.domain.StatusLabel;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import java.time.Instant;
@@ -20,7 +21,9 @@ record ActivityResponse(ParticipantResponse actor, Instant at, Change change) {
     })
     sealed interface Change {}
 
-    record StatusChanged(RequestStatus from, RequestStatus to) implements Change {}
+    record StatusChanged(Label from, Label to) implements Change {}
+
+    record Label(String name, StatusCategory category) {}
 
     record AssigneeChanged(
             @Nullable ParticipantResponse from, @Nullable ParticipantResponse to) implements Change {}
@@ -36,7 +39,8 @@ record ActivityResponse(ParticipantResponse actor, Instant at, Change change) {
 
     private static Change changeOf(ActivityChange change) {
         return switch (change) {
-            case ActivityChange.StatusChanged(RequestStatus from, RequestStatus to) -> new StatusChanged(from, to);
+            case ActivityChange.StatusChanged(StatusLabel from, StatusLabel to) ->
+                new StatusChanged(new Label(from.name(), from.category()), new Label(to.name(), to.category()));
             case ActivityChange.AssigneeChanged assigneeChanged ->
                 new AssigneeChanged(
                         ParticipantResponse.ofNullable(assigneeChanged.from()),

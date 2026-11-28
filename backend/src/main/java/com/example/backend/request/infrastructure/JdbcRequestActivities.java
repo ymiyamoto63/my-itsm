@@ -7,7 +7,8 @@ import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestId;
-import com.example.backend.request.domain.RequestStatus;
+import com.example.backend.request.domain.StatusCategory;
+import com.example.backend.request.domain.StatusLabel;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
@@ -35,6 +36,8 @@ class JdbcRequestActivities implements RequestActivities {
             Kind kind,
             @Nullable String from,
             @Nullable String to,
+            @Nullable String fromName,
+            @Nullable String toName,
             @Nullable UUID fromUser,
             @Nullable UUID toUser,
             @Nullable String body,
@@ -51,8 +54,10 @@ class JdbcRequestActivities implements RequestActivities {
         Row row = toRow(change);
         OffsetDateTime at = jdbc.sql("""
                         INSERT INTO request_activity
-                            (request_id, actor_id, kind, from_value, to_value, from_user_id, to_user_id, body, internal)
-                        VALUES (:request, :actor, :kind, :from, :to, :fromUser, :toUser, :body, :internal)
+                            (request_id, actor_id, kind, from_value, to_value, from_name, to_name,
+                             from_user_id, to_user_id, body, internal)
+                        VALUES (:request, :actor, :kind, :from, :to, :fromName, :toName,
+                                :fromUser, :toUser, :body, :internal)
                         RETURNING created_at
                         """)
                 .param("request", request.value())
@@ -60,6 +65,8 @@ class JdbcRequestActivities implements RequestActivities {
                 .param("kind", row.kind().name())
                 .param("from", row.from())
                 .param("to", row.to())
+                .param("fromName", row.fromName())
+                .param("toName", row.toName())
                 .param("fromUser", row.fromUser(), Types.OTHER)
                 .param("toUser", row.toUser(), Types.OTHER)
                 .param("body", row.body())
@@ -78,7 +85,7 @@ class JdbcRequestActivities implements RequestActivities {
     public Map<RequestId, List<Activity>> findByRequests(List<RequestId> requests) {
         return jdbc
                 .sql("""
-                        SELECT a.request_id, a.kind, a.from_value, a.to_value, a.body, a.internal, a.created_at,
+                        SELECT a.request_id, a.kind, a.from_value, a.to_value, a.from_name AS from_status, a.to_name AS to_status, a.body, a.internal, a.created_at,
                                a.actor_id, actor.display_name AS actor_name,
                                a.from_user_id, from_user.display_name AS from_name,
                                a.to_user_id, to_user.display_name AS to_name
@@ -99,14 +106,23 @@ class JdbcRequestActivities implements RequestActivities {
 
     private static Row toRow(ActivityChange change) {
         return switch (change) {
-            case ActivityChange.StatusChanged(RequestStatus from, RequestStatus to) ->
-                new Row(Kind.STATUS_CHANGED, from.name(), to.name(), null, null, null, false);
+            case ActivityChange.StatusChanged(StatusLabel from, StatusLabel to) ->
+                new Row(
+                        Kind.STATUS_CHANGED,
+                        from.category().name(),
+                        to.category().name(),
+                        from.name(),
+                        to.name(),
+                        null,
+                        null,
+                        null,
+                        false);
             case ActivityChange.AssigneeChanged(Participant from, Participant to) ->
-                new Row(Kind.ASSIGNEE_CHANGED, null, null, idOf(from), idOf(to), null, false);
+                new Row(Kind.ASSIGNEE_CHANGED, null, null, null, null, idOf(from), idOf(to), null, false);
             case ActivityChange.PriorityChanged(Priority from, Priority to) ->
-                new Row(Kind.PRIORITY_CHANGED, from.name(), to.name(), null, null, null, false);
+                new Row(Kind.PRIORITY_CHANGED, from.name(), to.name(), null, null, null, null, null, false);
             case ActivityChange.Commented(String body, boolean internal) ->
-                new Row(Kind.COMMENTED, null, null, null, null, body, internal);
+                new Row(Kind.COMMENTED, null, null, null, null, null, null, body, internal);
         };
     }
 
@@ -120,7 +136,8 @@ class JdbcRequestActivities implements RequestActivities {
         ActivityChange change = switch (Kind.valueOf(rs.getString("kind"))) {
             case STATUS_CHANGED ->
                 new ActivityChange.StatusChanged(
-                        RequestStatus.valueOf(required(from)), RequestStatus.valueOf(required(to)));
+                        new StatusLabel(required(rs.getString("from_status")), StatusCategory.valueOf(required(from))),
+                        new StatusLabel(required(rs.getString("to_status")), StatusCategory.valueOf(required(to))));
             case ASSIGNEE_CHANGED ->
                 new ActivityChange.AssigneeChanged(
                         participant(rs.getObject("from_user_id", UUID.class), rs.getString("from_name")),

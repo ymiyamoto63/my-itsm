@@ -22,7 +22,7 @@ class SlaClockTest {
     private static final Participant AGENT = new Participant(new UserId(UUID.randomUUID()), "担当者");
 
     private final List<Activity> history = new ArrayList<>();
-    private RequestStatus status = RequestStatus.WAITING_FOR_SUPPORT;
+    private StatusCategory status = StatusCategory.WAITING_FOR_SUPPORT;
 
     @Test
     void bothClocksRunDuringWorkingHoursFromSubmission() {
@@ -47,13 +47,13 @@ class SlaClockTest {
 
     @Test
     void waitingForTheCustomerPausesTheResolutionClock() {
-        move(RequestStatus.WAITING_FOR_CUSTOMER, at(1, 11, 0));
+        move(StatusCategory.WAITING_FOR_CUSTOMER, at(1, 11, 0));
 
         assertThat(resolution(at(1, 15, 0)))
                 .isEqualTo(clock(SlaMetric.RESOLUTION, SlaClock.Phase.PAUSED, Duration.ofHours(16), 60));
 
-        move(RequestStatus.WAITING_FOR_SUPPORT, at(1, 14, 0));
-        move(RequestStatus.IN_PROGRESS, at(1, 14, 30));
+        move(StatusCategory.WAITING_FOR_SUPPORT, at(1, 14, 0));
+        move(StatusCategory.IN_PROGRESS, at(1, 14, 30));
 
         assertThat(resolution(at(1, 15, 0)))
                 .isEqualTo(clock(SlaMetric.RESOLUTION, SlaClock.Phase.RUNNING, Duration.ofHours(16), 120));
@@ -61,14 +61,14 @@ class SlaClockTest {
 
     @Test
     void resolvingStopsBothClocksAndReopeningResumesOnlyResolution() {
-        move(RequestStatus.RESOLVED, at(1, 11, 0));
+        move(StatusCategory.RESOLVED, at(1, 11, 0));
 
         assertThat(measure(Priority.MEDIUM, at(1, 15, 0)))
                 .containsExactly(
                         clock(SlaMetric.FIRST_RESPONSE, SlaClock.Phase.STOPPED, Duration.ofHours(4), 60),
                         clock(SlaMetric.RESOLUTION, SlaClock.Phase.STOPPED, Duration.ofHours(16), 60));
 
-        move(RequestStatus.WAITING_FOR_SUPPORT, at(1, 14, 0));
+        move(StatusCategory.WAITING_FOR_SUPPORT, at(1, 14, 0));
         comment(AGENT, false, at(1, 14, 30));
 
         assertThat(measure(Priority.MEDIUM, at(1, 15, 0)))
@@ -76,8 +76,8 @@ class SlaClockTest {
                         clock(SlaMetric.FIRST_RESPONSE, SlaClock.Phase.STOPPED, Duration.ofHours(4), 60),
                         clock(SlaMetric.RESOLUTION, SlaClock.Phase.RUNNING, Duration.ofHours(16), 120));
 
-        move(RequestStatus.RESOLVED, at(1, 16, 0));
-        move(RequestStatus.CLOSED, at(1, 17, 0));
+        move(StatusCategory.RESOLVED, at(1, 16, 0));
+        move(StatusCategory.CLOSED, at(1, 17, 0));
 
         assertThat(resolution(at(2, 12, 0)))
                 .isEqualTo(clock(SlaMetric.RESOLUTION, SlaClock.Phase.STOPPED, Duration.ofHours(16), 180));
@@ -85,7 +85,7 @@ class SlaClockTest {
 
     @Test
     void replyAfterResolvingDoesNotMoveTheFirstResponse() {
-        move(RequestStatus.RESOLVED, at(1, 11, 0));
+        move(StatusCategory.RESOLVED, at(1, 11, 0));
         comment(AGENT, false, at(1, 12, 0));
 
         assertThat(measure(Priority.MEDIUM, at(1, 15, 0)).getFirst())
@@ -118,23 +118,19 @@ class SlaClockTest {
         history.add(new Activity(actor, new ActivityChange.Commented("返信", internal), when));
     }
 
-    private void move(RequestStatus to, Instant when) {
-        history.add(new Activity(AGENT, new ActivityChange.StatusChanged(status, to), when));
+    private void move(StatusCategory to, Instant when) {
+        history.add(new Activity(
+                AGENT, new ActivityChange.StatusChanged(TestRequests.label(status), TestRequests.label(to)), when));
         status = to;
     }
 
     private ServiceRequest request(Priority priority) {
-        return new ServiceRequest(
-                new RequestId(UUID.randomUUID()),
+        return TestRequests.request(
                 new RequestKey(new ProjectKey("IT"), 1),
-                "相談",
-                new RequestContent("PC が動かない", "", List.of()),
-                status,
+                TestRequests.status(status),
                 priority,
                 REPORTER,
                 null,
-                null,
-                at(1, 10, 0),
                 at(1, 10, 0));
     }
 
