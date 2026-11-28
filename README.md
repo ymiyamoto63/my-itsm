@@ -104,10 +104,10 @@ CI では、これらのコマンドを `scripts/fail-on-warnings.sh` 経由で�
 
 ```bash
 node scripts/check-floorplan.mjs --write
-node floorplan/serve.mjs
+node floorplan/serve.mjs --no-open
 ```
 
-http://127.0.0.1:4378 で、機能・ファイル・エンドポイントのつながりを拡大縮小しながら見られます。図は自動では更新されません。作り直すときは Claude Code の floorplan プラグイン (`.claude/settings.json` で有効) に「floorplan を更新して」と頼みます。
+`--no-open` はブラウザを自動で開かない指定です (WSL など `xdg-open` が無い環境では、これが無いと落ちます)。http://127.0.0.1:4378 を手で開くと、機能・ファイル・エンドポイントのつながりを拡大縮小しながら見られます。図は自動では更新されません。作り直すときは Claude Code の floorplan プラグイン (`.claude/settings.json` で有効) に「floorplan を更新して」と頼みます。
 
 ## DB マイグレーション
 
