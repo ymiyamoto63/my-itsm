@@ -11,6 +11,7 @@ import {
 } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { useProject, useRequestTypes, useUpdateProject, type RequestType } from '@/features/project'
+import BusinessCalendarEditor from './BusinessCalendarEditor.vue'
 import RequestTypeEditor from './RequestTypeEditor.vue'
 
 const props = defineProps<{ projectKey: string }>()
@@ -21,6 +22,9 @@ const router = useRouter()
 const project = useProject(() => props.projectKey)
 const requestTypes = useRequestTypes(() => props.projectKey)
 const updateProject = useUpdateProject(() => props.projectKey)
+
+const sections = ['requestTypes', 'calendar'] as const
+const section = computed(() => (route.query.section === 'calendar' ? 'calendar' : 'requestTypes'))
 
 const NEW = 'new'
 const selectedId = computed(() =>
@@ -115,7 +119,31 @@ function saveSettings() {
           </button>
         </form>
 
-        <div class="mt-8 grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
+        <nav
+          :aria-label="t('projectAdmin.settings')"
+          class="mt-8 flex gap-1 border-b border-slate-200 dark:border-slate-800"
+        >
+          <RouterLink
+            v-for="item in sections"
+            :key="item"
+            :to="{ query: item === 'calendar' ? { section: item } : {} }"
+            :aria-current="section === item ? 'page' : undefined"
+            class="-mb-px border-b-2 px-3 py-2 text-sm font-medium transition"
+            :class="
+              section === item
+                ? 'border-brand-600 text-brand-700 dark:text-brand-100'
+                : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
+            "
+          >
+            {{ t(`projectAdmin.sections.${item}`) }}
+          </RouterLink>
+        </nav>
+
+        <div v-if="section === 'calendar'" class="mt-6">
+          <BusinessCalendarEditor :project-key="project.data.value.key" />
+        </div>
+
+        <div v-else class="mt-6 grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
           <nav :aria-label="t('projectAdmin.requestTypes')">
             <div class="flex items-center justify-between">
               <h2 class="text-sm font-semibold">{{ t('projectAdmin.requestTypes') }}</h2>

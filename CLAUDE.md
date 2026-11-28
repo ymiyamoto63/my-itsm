@@ -29,6 +29,19 @@ Jira Service Management のクローン。JSM の機能を段階的に再現す�
 - 権限の確認は application 層で、`@AdminOnly`・`@StaffOnly`・`@SignedIn` で宣言する (ArchUnit が付け忘れと `@PreAuthorize` の直書きを検出する)。他人の依頼など、見せてはいけないものは 403 ではなく 404 を返す。
 - DB の変更は Flyway のマイグレーションを新規追加する。適用済みのファイルは編集しない。外部キーには索引を付け、値の決まった列は名前が `_is_known` で終わる CHECK 制約にする (`DatabaseSchemaTest` が検査する)。
 
+## フェーズの完了時の点検
+
+各フェーズを終えたら、次のフェーズに進む前に全体を点検する。問題を見つけたら、できるだけ決定論的なチェック (lint・ArchUnit・テスト・CI) で再発を防ぐ。難しいものだけ文章で補う。
+
+- 余計なコードやコメントがない
+- ドキュメントと実装が一致している
+- テストに過不足がない
+- アーキテクチャの構造に問題がない
+- エラーや警告がない
+- 過度な抽象化や、将来を見越しすぎた汎用化がない (DRY の原則とのバランス)
+- データベースの設計が破綻していない
+- その他、全体を見て気になる点
+
 ## アーキテクチャ図 (floorplan)
 
 - `floorplan/` に [floorplan](https://github.com/haydenschmitty/floorplan) で作ったアーキテクチャ図を置く。リポジトリに入れるのは手で書く元データ (`floorplan/architecture.json` と `floorplan/descriptions/*.json`) だけで、生成物 (`index.html`、`graph.json` など) は入れない。floorplan は自分のフォルダを丸ごと無視するので、元データは `git add -f` で追加する。

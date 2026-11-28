@@ -7,6 +7,7 @@ import com.example.backend.project.domain.FieldKind;
 import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestStatus;
+import java.time.DayOfWeek;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.Map;
@@ -25,7 +26,8 @@ class DatabaseSchemaTest extends ApiTest {
             "request_type_fields_kind_is_known", namesOf(FieldKind.values()),
             "service_requests_status_is_known", namesOf(RequestStatus.values()),
             "service_requests_priority_is_known", namesOf(Priority.values()),
-            "request_activity_kind_is_known", activityKinds());
+            "request_activity_kind_is_known", activityKinds(),
+            "project_working_hours_day_of_week_is_known", namesOf(DayOfWeek.values()));
 
     @Test
     void everyForeignKeyIsBackedByAnIndex() {

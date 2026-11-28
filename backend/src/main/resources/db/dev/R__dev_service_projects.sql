@@ -3,6 +3,17 @@ INSERT INTO service_projects (key, name, description) VALUES
     ('GA', '総務', '備品や施設に関する依頼を受け付けます。')
 ON CONFLICT (key) DO NOTHING;
 
+INSERT INTO project_calendars (project_id, time_zone)
+SELECT id, 'Asia/Tokyo' FROM service_projects WHERE key IN ('IT', 'GA')
+ON CONFLICT (project_id) DO NOTHING;
+
+INSERT INTO project_working_hours (project_id, day_of_week, start_time, end_time)
+SELECT c.project_id, d.day_of_week, '09:00', '18:00'
+FROM project_calendars c
+JOIN service_projects p ON p.id = c.project_id AND p.key IN ('IT', 'GA')
+CROSS JOIN (VALUES ('MONDAY'), ('TUESDAY'), ('WEDNESDAY'), ('THURSDAY'), ('FRIDAY')) AS d (day_of_week)
+WHERE NOT EXISTS (SELECT 1 FROM project_working_hours existing WHERE existing.project_id = c.project_id);
+
 INSERT INTO request_types (project_id, name, description, position)
 SELECT p.id, t.name, t.description, t.position
 FROM (VALUES
