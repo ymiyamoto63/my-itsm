@@ -12,6 +12,7 @@ Jira Service Management のクローン。JSM の機能を段階的に再現す�
 - バックエンドのミューテーションテスト: `cd backend && ./mvnw test-compile pitest:mutationCoverage`。生き残ったミュータントは 0 件でなければならない
 - フロントエンド: `cd frontend && npm run format && ../scripts/fail-on-warnings.sh npm run check` (ビルドまで含む。Node.js は `.node-version` のバージョン)
 - コメントの検査: `node scripts/check-no-comments.mjs`
+- マイグレーションの検査: `node scripts/check-migrations.mjs` (main で適用済みのファイルの変更・削除と、番号の重複・後戻りを検出する)
 - 画面に関わる変更は E2E も: `cd frontend && npm run e2e` (README.md の手順)
 - 警告も失敗として扱う。CI は `scripts/fail-on-warnings.sh` で出力に警告があれば落ちるので、手元でも警告を消してからコミットする
 
@@ -22,6 +23,14 @@ Jira Service Management のクローン。JSM の機能を段階的に再現す�
 - コードの健全性は、レビューや文章のルールより、lint・ArchUnit・テスト・CI などの決定論的なチェックで守る。問題を見つけたら、まずそれを検出するチェックを足して再発を防ぐ。決定論的に検出できないものだけを CLAUDE.md などの文章で補う。
 - 権限の確認は application 層で、`@AdminOnly`・`@StaffOnly`・`@SignedIn` (メールの受信は `@MailGatewayOnly`) で宣言する (ArchUnit が付け忘れと `@PreAuthorize` の直書きを検出する)。他人の依頼など、見せてはいけないものは 403 ではなく 404 を返す。
 - DB の変更は Flyway のマイグレーションを新規追加する。適用済みのファイルは編集しない。外部キーには索引を付け、値の決まった列は名前が `_is_known` で終わる CHECK 制約にする (`DatabaseSchemaTest` が検査する)。
+
+## エラーと発見の再発防止
+
+- 作業中にエラーが出たとき、チェックが落ちたとき、点検やレビューで問題を見つけたときは、直すたびに「同じ種類の誤りを、もっと早く、機械的に見つけられないか」を考える。
+- 見つけられるなら、直すのと同じ PR でチェック (lint・ArchUnit・テスト・CI のスクリプト) を足し、そのチェックが元の誤りで落ちることを確かめる。
+- 機械的に見つけられないものは、phase-review スキルの点検項目に足す。
+- 足したチェックと、足さなかった理由は docs/roadmap.md の該当するフェーズの記録に残す。
+- 手元の環境だけの問題 (Docker が止まるなど) は対象にしない。
 
 ## フェーズの完了時の点検
 

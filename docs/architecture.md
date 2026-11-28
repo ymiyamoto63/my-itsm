@@ -83,6 +83,7 @@ src/
 ## リポジトリ全体のチェック
 
 - **コメントの禁止** (`scripts/check-no-comments.mjs`): Git で管理しているファイルと、まだ追加していない (無視されていない) ファイルのコメントを検出して失敗する。例外は、動作に必要なもの (`/// <reference>`、シェバン、Dockerfile の `# syntax=`) と、コードからは読み取れない外部の事情を書いた 1 行のコメントで `external:` で始まるもの。生成物や外部から取り込んだもの (`.claude/`、`mvnw`、`package-lock.json`) と、変更できない適用済みのマイグレーション (`V1__init.sql`) は対象外。知らない種類のファイルがあると失敗するので、ファイルの種類を増やしたらスクリプトに追加する。文字列と、JavaScript・TypeScript の正規表現リテラルの中の `//` はコメントとみなさない。読み取りの処理は `scripts/comments.mjs` にあり、`node --test scripts/comments.test.mjs` で検査する (CI の Repository rules で実行)。
+- **適用済みのマイグレーションの保護** (`scripts/check-migrations.mjs`): main (main の上では 1 つ前のコミット) との差分で、適用済みの `V*.sql` の変更・削除と、新しいマイグレーションの名前の誤り・番号の重複・適用済みの最大より小さい番号を検出して失敗する。CI のテスト用 DB は毎回空から作るので、Flyway のチェックサム検査ではこれらを見つけられない。判定の処理は `scripts/migrations.mjs` にあり、`node --test scripts/migrations.test.mjs` で検査する (CI の Repository rules で実行)。
 - **警告の禁止** (`scripts/fail-on-warnings.sh <コマンド>`): コマンドが成功しても、出力に警告やエラーがあれば失敗する。CI のビルド、テスト、E2E 後のサーバーログに使う。
 
 ## アーキテクチャ図

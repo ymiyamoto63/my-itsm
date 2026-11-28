@@ -73,13 +73,16 @@ jobs:
       - run: ../scripts/fail-on-warnings.sh npm run check
 
   repository:
-    name: Repository rules (no comments)
+    name: Repository rules (no comments, applied migrations unchanged)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: node --test scripts/comments.test.mjs
+        with:
+          fetch-depth: 0
+      - run: node --test scripts/comments.test.mjs scripts/migrations.test.mjs
       - run: node scripts/check-no-comments.mjs
+      - run: node scripts/check-migrations.mjs
 
   e2e:
     name: End-to-end (Docker images, Playwright, clean browser console and server logs)

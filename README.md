@@ -121,7 +121,7 @@ node floorplan/serve.mjs --no-open
 
 ## DB マイグレーション
 
-`backend/src/main/resources/db/migration/` に `V<番号>__<説明>.sql` を追加します。起動時に Flyway が適用します。適用済みのファイルは編集しないでください。
+`backend/src/main/resources/db/migration/` に `V<番号>__<説明>.sql` を追加します。起動時に Flyway が適用します。適用済みのファイルは編集しないでください (`node scripts/check-migrations.mjs` と CI が検出します)。
 
 ## ローカル DB で backend だけ動かす
 
