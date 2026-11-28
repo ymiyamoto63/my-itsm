@@ -33,7 +33,7 @@ com.example.backend
 
 ## バックエンドのその他のチェック
 
-- **Spotless** (palantir-java-format): フォーマット。`./gradlew spotlessApply` で自動修正。
+- **Spotless** (palantir-java-format): フォーマット。`./mvnw spotless:apply` で自動修正。
 - **javac `-Xlint:all -Werror`**: コンパイラ警告はすべてエラー。
 - **Error Prone**: よくあるバグのパターンを検出。
 - **NullAway** (JSpecify): `com.example.backend` 配下はすべて非 null が既定。null になりうる値には `org.jspecify.annotations.Nullable` を付ける。
@@ -69,7 +69,7 @@ import できる向きは `app → pages → features → shared` だけです�
 
 | ジョブ | 内容 |
 | --- | --- |
-| Backend | `./gradlew check` (Spotless、Error Prone、NullAway、ArchUnit、Testcontainers を使うテスト) |
+| Backend | `./mvnw verify` (Spotless、Error Prone、NullAway、ArchUnit、Testcontainers を使うテスト) |
 | Frontend | format、lint、型チェック、import ルール、未使用コード、テスト、ビルド |
 | Docker images build | `docker compose build` |
 | CI passed | 上の3つがすべて成功したときだけ成功。ブランチ保護の必須チェックにはこれを1つ指定する |
