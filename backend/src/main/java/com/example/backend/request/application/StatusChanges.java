@@ -11,17 +11,17 @@ import org.springframework.stereotype.Component;
 class StatusChanges {
 
     private final ServiceRequests requests;
-    private final RequestActivities activities;
+    private final RequestHistory history;
 
-    StatusChanges(ServiceRequests requests, RequestActivities activities) {
+    StatusChanges(ServiceRequests requests, RequestHistory history) {
         this.requests = requests;
-        this.activities = activities;
+        this.history = history;
     }
 
     void move(ServiceRequest request, Participant actor, RequestStatus to) {
         if (!requests.changeStatus(request.id(), request.status(), to)) {
             throw new ConflictException("request " + request.key().value() + " was changed by someone else");
         }
-        activities.record(request.id(), actor, new ActivityChange.StatusChanged(request.status(), to));
+        history.record(request, actor, new ActivityChange.StatusChanged(request.status(), to));
     }
 }

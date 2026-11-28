@@ -31,8 +31,9 @@ class RequestDeskTest {
 
     private final ServiceRequests requests = mock();
     private final RequestActivities activities = mock();
+    private final RequestHistory history = new RequestHistory(activities, mock());
     private final RequestDesk desk =
-            new RequestDesk(requests, activities, new StatusChanges(requests, activities), new StaffDirectory(mock()));
+            new RequestDesk(requests, history, new StatusChanges(requests, history), new StaffDirectory(mock()));
 
     @Test
     void statusChangedBySomeoneElseInTheMeantimeIsAConflict() {

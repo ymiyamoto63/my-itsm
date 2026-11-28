@@ -13,6 +13,7 @@ import com.example.backend.request.domain.ReporterAction;
 import com.example.backend.request.domain.RequestContent;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.RequestStatus;
+import com.example.backend.request.domain.RequestSubmitted;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.shared.application.SignedIn;
 import com.example.backend.shared.domain.ForbiddenException;
@@ -20,6 +21,7 @@ import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import java.util.List;
 import java.util.Map;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,17 +32,23 @@ public class RequestPortal {
     private final ProjectAdministration projects;
     private final ServiceRequests requests;
     private final RequestActivities activities;
+    private final RequestHistory history;
     private final StatusChanges statusChanges;
+    private final ApplicationEventPublisher events;
 
     public RequestPortal(
             ProjectAdministration projects,
             ServiceRequests requests,
             RequestActivities activities,
-            StatusChanges statusChanges) {
+            RequestHistory history,
+            StatusChanges statusChanges,
+            ApplicationEventPublisher events) {
         this.projects = projects;
         this.requests = requests;
         this.activities = activities;
+        this.history = history;
         this.statusChanges = statusChanges;
+        this.events = events;
     }
 
     @Transactional
@@ -53,7 +61,9 @@ public class RequestPortal {
             Map<FieldId, String> values) {
         RequestType type = projects.getRequestType(projectKey, typeId);
         RequestContent content = RequestContent.fill(type, summary, details, values);
-        return requests.open(projects.getProject(projectKey), type, content, reporter.id());
+        ServiceRequest submitted = requests.open(projects.getProject(projectKey), type, content, reporter.id());
+        events.publishEvent(new RequestSubmitted(submitted));
+        return submitted;
     }
 
     @Transactional(readOnly = true)
@@ -79,7 +89,7 @@ public class RequestPortal {
     public Activity reply(User reporter, RequestKey key, String body) {
         ServiceRequest request = ownRequest(reporter, key, ReporterAction.REPLY);
         Participant actor = Participant.of(reporter);
-        Activity reply = activities.record(request.id(), actor, new ActivityChange.Commented(body, false));
+        Activity reply = history.record(request, actor, new ActivityChange.Commented(body, false));
         RequestStatus next = request.status().afterReporterReply();
         if (next == request.status()) {
             requests.touch(request.id());
