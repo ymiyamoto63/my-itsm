@@ -48,6 +48,11 @@ export async function getJson<T>(path: string, schema: z.ZodType<T>): Promise<T>
   return schema.parse(await response.json())
 }
 
+export async function getOptionalJson<T>(path: string, schema: z.ZodType<T>): Promise<T | null> {
+  const response = await send(path)
+  return response.status === 204 ? null : schema.parse(await response.json())
+}
+
 export async function sendJson<T>(
   method: 'POST' | 'PUT',
   path: string,

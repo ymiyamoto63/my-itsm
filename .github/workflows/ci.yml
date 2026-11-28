@@ -27,7 +27,7 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
-      - run: ./mvnw -B verify
+      - run: ../scripts/fail-on-warnings.sh ./mvnw -B verify
 
   mutation:
     name: Backend mutation testing (PIT, every mutant must be killed)
@@ -43,7 +43,7 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
-      - run: ./mvnw -B test-compile pitest:mutationCoverage
+      - run: ../scripts/fail-on-warnings.sh ./mvnw -B test-compile pitest:mutationCoverage
       - name: List mutants that were not killed
         if: failure()
         run: |
@@ -68,27 +68,45 @@ jobs:
           node-version-file: frontend/.node-version
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - run: npm ci
-      - run: npm run format:check
-      - run: npm run lint
-      - run: npm run type-check
-      - run: npm run deps:check
-      - run: npm run unused:check
-      - run: npm test
-      - run: npx vite build
+      - run: ../scripts/fail-on-warnings.sh npm ci
+      - run: npm audit --audit-level=low
+      - run: ../scripts/fail-on-warnings.sh npm run check
+      - run: ../scripts/fail-on-warnings.sh npx vite build
 
-  images:
-    name: Docker images build
+  repository:
+    name: Repository rules (no comments)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: docker compose build
+      - run: node scripts/check-no-comments.mjs
+
+  e2e:
+    name: End-to-end (Docker images, Playwright, clean browser console and server logs)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: docker compose up --build --detach --wait
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: frontend/.node-version
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npm run e2e
+        working-directory: frontend
+      - name: Server logs have no warnings or errors
+        if: always()
+        run: scripts/fail-on-warnings.sh docker compose logs --no-color backend web
 
   ci-passed:
     name: CI passed
     if: always()
-    needs: [backend, mutation, frontend, images]
+    needs: [repository, backend, mutation, frontend, e2e]
     runs-on: ubuntu-latest
     steps:
       - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')

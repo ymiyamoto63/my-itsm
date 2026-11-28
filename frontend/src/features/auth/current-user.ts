@@ -1,6 +1,6 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { z } from 'zod'
-import { getJson, HttpError, post, postForm } from '@/shared/api/http'
+import { getOptionalJson, post, postForm } from '@/shared/api/http'
 
 const currentUserSchema = z.object({
   id: z.uuid(),
@@ -12,15 +12,8 @@ const currentUserSchema = z.object({
 export type CurrentUser = z.infer<typeof currentUserSchema>
 export type Role = CurrentUser['role']
 
-async function fetchCurrentUser(): Promise<CurrentUser | null> {
-  try {
-    return await getJson('/api/auth/me', currentUserSchema)
-  } catch (error) {
-    if (error instanceof HttpError && error.status === 401) {
-      return null
-    }
-    throw error
-  }
+function fetchCurrentUser(): Promise<CurrentUser | null> {
+  return getOptionalJson('/api/auth/me', currentUserSchema)
 }
 
 export const currentUserQuery = queryOptions({
