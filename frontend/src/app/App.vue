@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { useCurrentUser, useSignOut } from '@/features/auth/current-user'
+import { useCurrentUser, useSignOut } from '@/features/auth'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -24,11 +24,19 @@ function signOutAndLeave() {
     <header
       class="sticky top-0 z-10 border-b border-slate-200 bg-white/80 backdrop-blur dark:border-slate-800 dark:bg-slate-900/80"
     >
-      <div class="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
+      <div class="mx-auto flex h-14 max-w-7xl items-center justify-between px-6">
         <RouterLink to="/" class="text-sm font-semibold text-brand-600">{{
           t('app.name')
         }}</RouterLink>
         <div v-if="user" class="flex items-center gap-4 text-sm">
+          <RouterLink
+            v-if="user.role === 'ADMIN'"
+            :to="{ name: 'admin-projects' }"
+            class="rounded-md px-2 py-1 text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            active-class="bg-slate-100 dark:bg-slate-800"
+          >
+            {{ t('projectAdmin.nav') }}
+          </RouterLink>
           <span>
             <span class="font-medium">{{ user.displayName }}</span>
             <span

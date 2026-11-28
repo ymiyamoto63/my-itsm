@@ -1,0 +1,126 @@
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { toValue, type MaybeRefOrGetter } from 'vue'
+import { z } from 'zod'
+import { getJson, remove, sendJson } from '@/shared/api/http'
+
+const projectSchema = z.object({
+  id: z.uuid(),
+  key: z.string(),
+  name: z.string(),
+  description: z.string(),
+})
+
+export const fieldKinds = ['SHORT_TEXT', 'LONG_TEXT', 'SELECT'] as const
+export type FieldKind = (typeof fieldKinds)[number]
+
+const requestTypeSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  description: z.string(),
+  fields: z.array(
+    z.object({
+      id: z.uuid(),
+      label: z.string(),
+      kind: z.enum(fieldKinds),
+      required: z.boolean(),
+      options: z.array(z.string()),
+    }),
+  ),
+})
+
+export type Project = z.infer<typeof projectSchema>
+export type RequestType = z.infer<typeof requestTypeSchema>
+
+export interface ProjectInput {
+  key: string
+  name: string
+  description: string
+}
+
+export interface RequestTypeInput {
+  name: string
+  description: string
+  fields: {
+    id?: string
+    label: string
+    kind: FieldKind
+    required: boolean
+    options: string[]
+  }[]
+}
+
+const projectsQuery = queryOptions({
+  queryKey: ['projects'],
+  queryFn: () => getJson('/api/projects', z.array(projectSchema)),
+})
+
+function projectQuery(key: string) {
+  return queryOptions({
+    queryKey: ['projects', key],
+    queryFn: () => getJson(`/api/projects/${encodeURIComponent(key)}`, projectSchema),
+  })
+}
+
+function requestTypesQuery(key: string) {
+  return queryOptions({
+    queryKey: ['projects', key, 'request-types'],
+    queryFn: () =>
+      getJson(`/api/projects/${encodeURIComponent(key)}/request-types`, z.array(requestTypeSchema)),
+  })
+}
+
+export function useProjects() {
+  return useQuery(projectsQuery)
+}
+
+export function useProject(key: MaybeRefOrGetter<string>) {
+  return useQuery(() => projectQuery(toValue(key)))
+}
+
+export function useRequestTypes(key: MaybeRefOrGetter<string>) {
+  return useQuery(() => requestTypesQuery(toValue(key)))
+}
+
+export function useCreateProject() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: ProjectInput) => sendJson('POST', '/api/projects', input, projectSchema),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: projectsQuery.queryKey }),
+  })
+}
+
+export function useUpdateProject(key: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: Omit<ProjectInput, 'key'>) =>
+      sendJson('PUT', `/api/projects/${encodeURIComponent(toValue(key))}`, input, projectSchema),
+    onSuccess: (project) => {
+      queryClient.setQueryData(projectQuery(project.key).queryKey, project)
+      return queryClient.invalidateQueries({ queryKey: projectsQuery.queryKey, exact: true })
+    },
+  })
+}
+
+export function useSaveRequestType(key: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string | null; input: RequestTypeInput }) => {
+      const base = `/api/projects/${encodeURIComponent(toValue(key))}/request-types`
+      return id === null
+        ? sendJson('POST', base, input, requestTypeSchema)
+        : sendJson('PUT', `${base}/${id}`, input, requestTypeSchema)
+    },
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: requestTypesQuery(toValue(key)).queryKey }),
+  })
+}
+
+export function useDeleteRequestType(key: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) =>
+      remove(`/api/projects/${encodeURIComponent(toValue(key))}/request-types/${id}`),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: requestTypesQuery(toValue(key)).queryKey }),
+  })
+}

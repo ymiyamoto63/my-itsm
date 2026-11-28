@@ -1,0 +1,254 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { HttpError } from '@/shared/api/http'
+import {
+  cardClass,
+  inputClass,
+  primaryButtonClass,
+  quietButtonClass,
+  secondaryButtonClass,
+} from '@/shared/ui/classes'
+import { fieldKinds, useDeleteRequestType, useSaveRequestType, type RequestType } from './api'
+import RequestFormPreview from './RequestFormPreview.vue'
+import {
+  draftFrom,
+  emptyDraft,
+  moveField,
+  newField,
+  problemsOf,
+  toInput,
+  type RequestTypeDraft,
+} from './request-type-draft'
+
+const props = defineProps<{ projectKey: string; requestType: RequestType | null }>()
+const emit = defineEmits<{ saved: [requestType: RequestType]; deleted: [] }>()
+
+const { t } = useI18n()
+const save = useSaveRequestType(() => props.projectKey)
+const deleteType = useDeleteRequestType(() => props.projectKey)
+
+function initialDraft(): RequestTypeDraft {
+  return props.requestType === null ? emptyDraft() : draftFrom(props.requestType)
+}
+
+const draft = ref<RequestTypeDraft>(initialDraft())
+const baseline = ref(JSON.stringify(toInput(draft.value)))
+
+watch(
+  () => props.requestType,
+  () => {
+    draft.value = initialDraft()
+    baseline.value = JSON.stringify(toInput(draft.value))
+    save.reset()
+  },
+)
+
+const dirty = computed(() => JSON.stringify(toInput(draft.value)) !== baseline.value)
+const problems = computed(() => problemsOf(draft.value))
+const canSave = computed(() => dirty.value && problems.value.length === 0 && !save.isPending.value)
+const saveError = computed(() => {
+  const error = save.error.value ?? deleteType.error.value
+  if (error === null) return null
+  return error instanceof HttpError && error.detail !== undefined
+    ? error.detail
+    : t('common.saveFailed')
+})
+
+function addField() {
+  draft.value.fields.push(newField())
+}
+
+function removeField(index: number) {
+  draft.value.fields.splice(index, 1)
+}
+
+function submit() {
+  save.mutate(
+    { id: props.requestType?.id ?? null, input: toInput(draft.value) },
+    {
+      onSuccess: (saved) => {
+        baseline.value = JSON.stringify(toInput(draft.value))
+        emit('saved', saved)
+      },
+    },
+  )
+}
+
+function remove() {
+  const id = props.requestType?.id
+  if (id === undefined || !window.confirm(t('projectAdmin.confirmDelete'))) return
+  deleteType.mutate(id, {
+    onSuccess: () => {
+      emit('deleted')
+    },
+  })
+}
+</script>
+
+<template>
+  <form class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]" @submit.prevent="submit">
+    <div class="space-y-6">
+      <div :class="[cardClass, 'space-y-4 p-5']">
+        <div class="space-y-1.5">
+          <label for="type-name" class="block text-sm font-medium">
+            {{ t('projectAdmin.typeName') }}
+          </label>
+          <input id="type-name" v-model="draft.name" :class="inputClass" />
+        </div>
+        <div class="space-y-1.5">
+          <label for="type-description" class="block text-sm font-medium">
+            {{ t('projectAdmin.typeDescription') }}
+          </label>
+          <textarea
+            id="type-description"
+            v-model="draft.description"
+            rows="2"
+            :class="inputClass"
+          />
+        </div>
+      </div>
+
+      <div :class="[cardClass, 'p-5']">
+        <div class="flex items-start justify-between gap-4">
+          <div>
+            <h3 class="font-semibold">{{ t('projectAdmin.fields') }}</h3>
+            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              {{ t('projectAdmin.fieldsLead') }}
+            </p>
+          </div>
+          <button type="button" :class="[secondaryButtonClass, 'shrink-0']" @click="addField">
+            {{ t('projectAdmin.addField') }}
+          </button>
+        </div>
+        <ol class="mt-4 space-y-3">
+          <li
+            v-for="(field, index) in draft.fields"
+            :key="field.clientId"
+            data-test="field-row"
+            class="rounded-xl border border-slate-200 p-4 dark:border-slate-800"
+          >
+            <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
+              <div class="space-y-1">
+                <label :for="`${field.clientId}-label`" class="block text-xs font-medium">
+                  {{ t('projectAdmin.fieldLabel') }}
+                </label>
+                <input
+                  :id="`${field.clientId}-label`"
+                  v-model="field.label"
+                  data-test="field-label"
+                  :class="inputClass"
+                />
+              </div>
+              <div class="space-y-1">
+                <label :for="`${field.clientId}-kind`" class="block text-xs font-medium">
+                  {{ t('projectAdmin.fieldKind') }}
+                </label>
+                <select
+                  :id="`${field.clientId}-kind`"
+                  v-model="field.kind"
+                  data-test="field-kind"
+                  :class="inputClass"
+                >
+                  <option v-for="kind in fieldKinds" :key="kind" :value="kind">
+                    {{ t(`projectAdmin.kinds.${kind}`) }}
+                  </option>
+                </select>
+              </div>
+            </div>
+            <div v-if="field.kind === 'SELECT'" class="mt-3 space-y-1">
+              <label :for="`${field.clientId}-options`" class="block text-xs font-medium">
+                {{ t('projectAdmin.options') }}
+              </label>
+              <textarea
+                :id="`${field.clientId}-options`"
+                v-model="field.optionsText"
+                data-test="field-options"
+                rows="3"
+                :class="inputClass"
+              />
+            </div>
+            <div class="mt-3 flex items-center justify-between">
+              <label class="inline-flex items-center gap-2 text-sm">
+                <input
+                  v-model="field.required"
+                  type="checkbox"
+                  data-test="field-required"
+                  class="size-4 rounded border-slate-300 accent-brand-600"
+                />
+                {{ t('projectAdmin.required') }}
+              </label>
+              <div class="flex items-center gap-1">
+                <button
+                  type="button"
+                  :class="quietButtonClass"
+                  :disabled="index === 0"
+                  :aria-label="t('projectAdmin.moveUp')"
+                  data-test="move-up"
+                  @click="moveField(draft, index, -1)"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  :class="quietButtonClass"
+                  :disabled="index === draft.fields.length - 1"
+                  :aria-label="t('projectAdmin.moveDown')"
+                  @click="moveField(draft, index, 1)"
+                >
+                  ↓
+                </button>
+                <button
+                  type="button"
+                  :class="[quietButtonClass, 'text-red-600 dark:text-red-400']"
+                  @click="removeField(index)"
+                >
+                  {{ t('projectAdmin.removeField') }}
+                </button>
+              </div>
+            </div>
+          </li>
+        </ol>
+      </div>
+
+      <div
+        class="sticky bottom-0 -mx-1 flex flex-wrap items-center gap-3 bg-slate-50/90 px-1 py-3 backdrop-blur dark:bg-slate-950/90"
+      >
+        <button type="submit" :class="primaryButtonClass" :disabled="!canSave">
+          {{ save.isPending.value ? t('common.saving') : t('common.save') }}
+        </button>
+        <button
+          v-if="requestType !== null"
+          type="button"
+          :class="[secondaryButtonClass, 'text-red-600 dark:text-red-400']"
+          @click="remove"
+        >
+          {{ t('common.delete') }}
+        </button>
+        <span v-if="dirty" class="text-sm text-amber-700 dark:text-amber-400">
+          {{ t('common.unsaved') }}
+        </span>
+        <ul
+          v-if="dirty && problems.length > 0"
+          class="w-full text-sm text-red-600 dark:text-red-400"
+        >
+          <li v-for="problem in problems" :key="problem">
+            {{ t(`projectAdmin.problems.${problem}`) }}
+          </li>
+        </ul>
+        <p v-if="saveError" role="alert" class="w-full text-sm text-red-600 dark:text-red-400">
+          {{ saveError }}
+        </p>
+      </div>
+    </div>
+
+    <aside class="xl:sticky xl:top-20 xl:self-start">
+      <p class="mb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+        {{ t('projectAdmin.preview') }}
+      </p>
+      <div :class="[cardClass, 'p-5']">
+        <RequestFormPreview :draft="draft" />
+      </div>
+    </aside>
+  </form>
+</template>

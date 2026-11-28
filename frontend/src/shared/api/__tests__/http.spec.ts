@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import { getJson, HttpError, post } from '../http'
+import { getJson, HttpError, post, sendJson } from '../http'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -46,5 +46,27 @@ describe('http', () => {
     stubFetch(Response.json({ id: 'not a number' }))
 
     await expect(getJson('/api/thing', z.object({ id: z.number() }))).rejects.toThrow()
+  })
+})
+
+describe('http errors', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('carries the problem detail the server sent', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(
+          Response.json({ detail: 'project key is already used' }, { status: 409 }),
+        ),
+    )
+
+    await expect(sendJson('POST', '/api/projects', {}, z.unknown())).rejects.toMatchObject({
+      status: 409,
+      detail: 'project key is already used',
+    })
   })
 })

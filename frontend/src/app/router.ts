@@ -1,12 +1,13 @@
 import type { QueryClient } from '@tanstack/vue-query'
 import { createRouter, createWebHistory, type RouterHistory } from 'vue-router'
-import { currentUserQuery } from '@/features/auth/current-user'
-import HomePage from '@/pages/home/HomePage.vue'
-import SignInPage from '@/pages/sign-in/SignInPage.vue'
+import { authRoutes, currentUserQuery, type Role } from '@/features/auth'
+import { homeRoutes } from '@/features/home'
+import { projectAdminRoutes } from '@/features/project-admin'
 
 declare module 'vue-router' {
   interface RouteMeta {
     public?: boolean
+    roles?: Role[]
   }
 }
 
@@ -16,18 +17,18 @@ export function createAppRouter(
 ) {
   const router = createRouter({
     history,
-    routes: [
-      { path: '/', name: 'home', component: HomePage },
-      { path: '/login', name: 'sign-in', component: SignInPage, meta: { public: true } },
-    ],
+    routes: [...authRoutes, ...homeRoutes, ...projectAdminRoutes],
   })
 
   router.beforeEach(async (to) => {
     const user = await queryClient.query({ ...currentUserQuery, staleTime: 'static' })
-    if (user === null && to.meta.public !== true) {
-      return { name: 'sign-in', query: { redirect: to.fullPath } }
+    if (user === null) {
+      return to.meta.public === true ? true : { name: 'sign-in', query: { redirect: to.fullPath } }
     }
-    if (user !== null && to.name === 'sign-in') {
+    if (to.name === 'sign-in') {
+      return { name: 'home' }
+    }
+    if (to.meta.roles !== undefined && !to.meta.roles.includes(user.role)) {
       return { name: 'home' }
     }
     return true

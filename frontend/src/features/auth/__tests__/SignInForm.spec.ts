@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { createI18n } from 'vue-i18n'
-import { ja } from '@/shared/i18n/ja'
+import { authMessages } from '../messages'
 import SignInForm from '../SignInForm.vue'
 
 afterEach(() => {
@@ -22,7 +22,7 @@ function mountForm() {
     global: {
       plugins: [
         [VueQueryPlugin, { queryClient }],
-        createI18n({ legacy: false, locale: 'ja', messages: { ja } }),
+        createI18n({ legacy: false, locale: 'ja', messages: { ja: authMessages } }),
       ],
     },
   })
@@ -65,7 +65,7 @@ describe('SignInForm', () => {
 
     await fillAndSubmit(wrapper)
 
-    expect(wrapper.get('[role="alert"]').text()).toBe(ja.auth.invalidCredentials)
+    expect(wrapper.get('[role="alert"]').text()).toBe(authMessages.auth.invalidCredentials)
     expect(wrapper.emitted('signedIn')).toBeUndefined()
   })
 
@@ -78,6 +78,6 @@ describe('SignInForm', () => {
 
     await fillAndSubmit(wrapper)
 
-    expect(wrapper.get('[role="alert"]').text()).toBe(ja.auth.unexpectedError)
+    expect(wrapper.get('[role="alert"]').text()).toBe(authMessages.auth.unexpectedError)
   })
 })

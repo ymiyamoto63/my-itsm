@@ -1,0 +1,28 @@
+INSERT INTO service_projects (key, name, description) VALUES
+    ('IT', 'IT ヘルプデスク', 'PC、アカウント、ソフトウェアに関する依頼を受け付けます。'),
+    ('GA', '総務', '備品や施設に関する依頼を受け付けます。')
+ON CONFLICT (key) DO NOTHING;
+
+INSERT INTO request_types (project_id, name, description, position)
+SELECT p.id, t.name, t.description, t.position
+FROM (VALUES
+    ('IT', 'PC・ソフトウェアのトラブル', '動かない、遅い、エラーが出るといった問題を報告します。', 0),
+    ('IT', 'アカウントの申請', '新しいアカウントや権限の追加を申請します。', 1),
+    ('GA', '備品の購入', '業務で使う備品の購入を依頼します。', 0)
+) AS t (project_key, name, description, position)
+JOIN service_projects p ON p.key = t.project_key
+ON CONFLICT (project_id, name) DO NOTHING;
+
+INSERT INTO request_type_fields (request_type_id, label, kind, required, options, position)
+SELECT rt.id, f.label, f.kind, f.required, f.options, f.position
+FROM (VALUES
+    ('IT', 'PC・ソフトウェアのトラブル', '発生しているアプリ', 'SHORT_TEXT', false, '{}'::text[], 0),
+    ('IT', 'PC・ソフトウェアのトラブル', '影響の大きさ', 'SELECT', true, '{自分だけ,チーム全体,全社}'::text[], 1),
+    ('IT', 'アカウントの申請', '対象のシステム', 'SELECT', true, '{メール,社内 Wiki,経費精算}'::text[], 0),
+    ('IT', 'アカウントの申請', '申請の理由', 'LONG_TEXT', true, '{}'::text[], 1),
+    ('GA', '備品の購入', '品名', 'SHORT_TEXT', true, '{}'::text[], 0),
+    ('GA', '備品の購入', '数量', 'SHORT_TEXT', true, '{}'::text[], 1)
+) AS f (project_key, type_name, label, kind, required, options, position)
+JOIN service_projects p ON p.key = f.project_key
+JOIN request_types rt ON rt.project_id = p.id AND rt.name = f.type_name
+WHERE NOT EXISTS (SELECT 1 FROM request_type_fields existing WHERE existing.request_type_id = rt.id);
