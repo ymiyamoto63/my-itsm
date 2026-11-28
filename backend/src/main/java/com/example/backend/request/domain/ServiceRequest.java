@@ -51,7 +51,7 @@ public record ServiceRequest(
     public boolean mayTake(User viewer, ReporterAction action) {
         return isReportedBy(viewer)
                 || (action == ReporterAction.REPLY
-                        && sharedWith != null
-                        && !viewer.role().isStaff());
+                        && !viewer.role().isStaff()
+                        && (sharedWith != null || (approval != null && approval.awaits(viewer))));
     }
 }
