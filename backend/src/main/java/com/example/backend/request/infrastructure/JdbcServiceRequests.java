@@ -4,12 +4,13 @@ import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.FieldId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestType;
+import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.project.domain.ServiceProject;
 import com.example.backend.request.application.ServiceRequests;
 import com.example.backend.request.domain.Answer;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
-import com.example.backend.request.domain.QueueView;
+import com.example.backend.request.domain.QueueFilter;
 import com.example.backend.request.domain.RequestContent;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
@@ -119,17 +120,35 @@ class JdbcServiceRequests implements ServiceRequests {
     }
 
     @Override
-    public List<ServiceRequest> findQueue(QueueView view, UserId viewer) {
-        String filter = switch (view) {
-            case MINE -> "r.status IN (:open) AND r.assignee_id = :viewer";
-            case UNASSIGNED -> "r.status IN (:open) AND r.assignee_id IS NULL";
-            case OPEN -> "r.status IN (:open)";
-            case DONE -> "r.status NOT IN (:open)";
-        };
-        return jdbc.sql(SELECT + "WHERE " + filter + NEWEST_FIRST)
+    public List<ServiceRequest> findQueue(QueueFilter filter, UserId viewer) {
+        return jdbc.sql(SELECT + """
+                        WHERE (cardinality(:projects) = 0 OR p.key = ANY(:projects))
+                          AND (cardinality(:types) = 0 OR r.request_type_id = ANY(:types))
+                          AND (cardinality(:statuses) = 0 OR r.status = ANY(:statuses))
+                          AND (cardinality(:priorities) = 0 OR r.priority = ANY(:priorities))
+                          AND (:anyone
+                               OR (:me AND r.assignee_id = :viewer)
+                               OR (:unassigned AND r.assignee_id IS NULL)
+                               OR r.assignee_id = ANY(:assignees))
+                        """ + NEWEST_FIRST)
                 .param(
-                        "open",
-                        RequestStatus.open().stream().map(RequestStatus::name).toList())
+                        "projects",
+                        filter.projects().stream().map(ProjectKey::value).toArray(String[]::new))
+                .param(
+                        "types",
+                        filter.requestTypes().stream().map(RequestTypeId::value).toArray(UUID[]::new))
+                .param(
+                        "statuses",
+                        filter.statuses().stream().map(RequestStatus::name).toArray(String[]::new))
+                .param(
+                        "priorities",
+                        filter.priorities().stream().map(Priority::name).toArray(String[]::new))
+                .param("anyone", filter.assignees().isAnyone())
+                .param("me", filter.assignees().me())
+                .param("unassigned", filter.assignees().unassigned())
+                .param(
+                        "assignees",
+                        filter.assignees().users().stream().map(UserId::value).toArray(UUID[]::new))
                 .param("viewer", viewer.value())
                 .query(this::map)
                 .list();

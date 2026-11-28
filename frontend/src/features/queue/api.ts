@@ -1,21 +1,73 @@
-import { queryOptions, useQuery } from '@tanstack/vue-query'
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
-import { requestSchema } from '@/features/request'
-import { getJson } from '@/shared/api/http'
+import { priorities, requestSchema, requestStatuses } from '@/features/request'
+import { getJson, remove, sendJson } from '@/shared/api/http'
+import { slaConditions, toSearchParams, type QueueFilter } from './queue-filter'
 
-export const queueViews = ['MINE', 'UNASSIGNED', 'OPEN', 'DONE'] as const
-export type QueueView = (typeof queueViews)[number]
+export const QUEUE_LIMIT = 200
 
-function queueQuery(view: QueueView) {
+function queueQuery(search: string) {
   return queryOptions({
-    queryKey: ['queue', view],
-    queryFn: () => getJson(`/api/queue?view=${view}`, z.array(requestSchema)),
+    queryKey: ['queue', 'list', search],
+    queryFn: () => getJson(`/api/queue?${search}`, z.array(requestSchema)),
   })
 }
 
-export function useQueue(view: MaybeRefOrGetter<QueueView>) {
-  return useQuery(() => queueQuery(toValue(view)))
+export function useQueue(filter: MaybeRefOrGetter<QueueFilter | null>) {
+  return useQuery(() => {
+    const current = toValue(filter)
+    return {
+      ...queueQuery(current === null ? '' : toSearchParams(current)),
+      enabled: current !== null,
+    }
+  })
+}
+
+const savedFilterSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  shared: z.boolean(),
+  owner: z.object({ id: z.uuid(), displayName: z.string() }),
+  mine: z.boolean(),
+  filter: z.object({
+    projects: z.array(z.string()),
+    requestTypes: z.array(z.string()),
+    statuses: z.array(z.enum(requestStatuses)),
+    priorities: z.array(z.enum(priorities)),
+    assignees: z.object({ me: z.boolean(), unassigned: z.boolean(), users: z.array(z.string()) }),
+    sla: z.enum(slaConditions),
+  }),
+})
+export type SavedFilter = z.infer<typeof savedFilterSchema>
+export type SavedFilterInput = Pick<SavedFilter, 'name' | 'shared' | 'filter'>
+
+const savedFiltersQuery = queryOptions({
+  queryKey: ['saved-queue-filters'],
+  queryFn: () => getJson('/api/queue/filters', z.array(savedFilterSchema)),
+})
+
+export function useSavedFilters() {
+  return useQuery(savedFiltersQuery)
+}
+
+export function useSaveFilter() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string | null; input: SavedFilterInput }) =>
+      id === null
+        ? sendJson('POST', '/api/queue/filters', input, savedFilterSchema)
+        : sendJson('PUT', `/api/queue/filters/${encodeURIComponent(id)}`, input, savedFilterSchema),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: savedFiltersQuery.queryKey }),
+  })
+}
+
+export function useDeleteFilter() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => remove(`/api/queue/filters/${encodeURIComponent(id)}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: savedFiltersQuery.queryKey }),
+  })
 }
 
 export const slaMetrics = ['FIRST_RESPONSE', 'RESOLUTION'] as const

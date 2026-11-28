@@ -1,5 +1,11 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { toValue, type MaybeRefOrGetter } from 'vue'
+import {
+  queryOptions,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/vue-query'
+import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { getJson, remove, sendJson } from '@/shared/api/http'
 
@@ -106,6 +112,16 @@ export function useProject(key: MaybeRefOrGetter<string>) {
 
 export function useRequestTypes(key: MaybeRefOrGetter<string>) {
   return useQuery(() => requestTypesQuery(toValue(key)))
+}
+
+export function useRequestTypesOf(keys: MaybeRefOrGetter<string[]>) {
+  return useQueries({
+    queries: computed(() => toValue(keys).map((key) => requestTypesQuery(key))),
+    combine: (results) =>
+      toValue(keys).flatMap((project, index) =>
+        (results[index]?.data ?? []).map((type) => ({ project, type })),
+      ),
+  })
 }
 
 export function useCreateProject() {

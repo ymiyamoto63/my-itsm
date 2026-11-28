@@ -3,7 +3,7 @@ import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { getJson, sendJson } from '@/shared/api/http'
 
-const requestStatuses = [
+export const requestStatuses = [
   'WAITING_FOR_SUPPORT',
   'IN_PROGRESS',
   'WAITING_FOR_CUSTOMER',

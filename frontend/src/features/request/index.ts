@@ -8,6 +8,7 @@ export { formatDateTime } from './format'
 export {
   priorities,
   requestSchema,
+  requestStatuses,
   useActivity,
   useChangeRequest,
   useMyRequests,
@@ -16,5 +17,6 @@ export {
   useStaff,
   useSubmitRequest,
   type Priority,
+  type RequestStatus,
   type ServiceRequest,
 } from './api'

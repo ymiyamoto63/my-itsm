@@ -1,0 +1,56 @@
+package com.example.backend.request.web;
+
+import com.example.backend.identity.domain.UserId;
+import com.example.backend.project.domain.ProjectKey;
+import com.example.backend.project.domain.RequestTypeId;
+import com.example.backend.request.domain.AssigneeFilter;
+import com.example.backend.request.domain.Priority;
+import com.example.backend.request.domain.QueueFilter;
+import com.example.backend.request.domain.RequestStatus;
+import com.example.backend.request.domain.SlaCondition;
+import com.example.backend.shared.domain.InvalidInputException;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
+
+record QueueQuery(
+        @Nullable List<String> project,
+        @Nullable List<UUID> requestType,
+        @Nullable List<RequestStatus> status,
+        @Nullable List<Priority> priority,
+        @Nullable List<String> assignee,
+        @Nullable SlaCondition sla) {
+
+    static final String ME = "me";
+    static final String NOBODY = "none";
+
+    QueueFilter toFilter() {
+        List<String> assignees = Objects.requireNonNullElse(assignee, List.of());
+        Set<UserId> users = assignees.stream()
+                .filter(token -> !token.equals(ME) && !token.equals(NOBODY))
+                .map(QueueQuery::userId)
+                .collect(Collectors.toSet());
+        return new QueueFilter(
+                Objects.requireNonNullElse(project, List.<String>of()).stream()
+                        .map(ProjectKey::new)
+                        .collect(Collectors.toSet()),
+                Objects.requireNonNullElse(requestType, List.<UUID>of()).stream()
+                        .map(RequestTypeId::new)
+                        .collect(Collectors.toSet()),
+                Set.copyOf(Objects.requireNonNullElse(status, List.of())),
+                Set.copyOf(Objects.requireNonNullElse(priority, List.of())),
+                new AssigneeFilter(assignees.contains(ME), assignees.contains(NOBODY), users),
+                Objects.requireNonNullElse(sla, SlaCondition.ANY));
+    }
+
+    private static UserId userId(String token) {
+        try {
+            return new UserId(UUID.fromString(token));
+        } catch (IllegalArgumentException e) {
+            throw new InvalidInputException("assignee must be me, none or a user id");
+        }
+    }
+}

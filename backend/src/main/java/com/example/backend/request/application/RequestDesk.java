@@ -7,14 +7,17 @@ import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
-import com.example.backend.request.domain.QueueView;
+import com.example.backend.request.domain.QueueFilter;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.RequestStatus;
 import com.example.backend.request.domain.ServiceRequest;
+import com.example.backend.request.domain.SlaClock;
+import com.example.backend.request.domain.SlaCondition;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -24,22 +27,37 @@ import org.springframework.transaction.annotation.Transactional;
 @StaffOnly
 public class RequestDesk {
 
+    public static final int QUEUE_LIMIT = ServiceLevels.MAX_REQUESTS;
+
     private final ServiceRequests requests;
     private final RequestHistory history;
     private final StatusChanges statusChanges;
     private final StaffDirectory staff;
+    private final SlaMeter meter;
 
     public RequestDesk(
-            ServiceRequests requests, RequestHistory history, StatusChanges statusChanges, StaffDirectory staff) {
+            ServiceRequests requests,
+            RequestHistory history,
+            StatusChanges statusChanges,
+            StaffDirectory staff,
+            SlaMeter meter) {
         this.requests = requests;
         this.history = history;
         this.statusChanges = statusChanges;
         this.staff = staff;
+        this.meter = meter;
     }
 
     @Transactional(readOnly = true)
-    public List<ServiceRequest> queue(User viewer, QueueView view) {
-        return requests.findQueue(view, viewer.id());
+    public List<ServiceRequest> queue(User viewer, QueueFilter filter) {
+        List<ServiceRequest> found = requests.findQueue(filter, viewer.id());
+        if (filter.sla() != SlaCondition.ANY) {
+            Map<RequestKey, List<SlaClock>> clocks = meter.measure(found);
+            found = found.stream()
+                    .filter(request -> filter.sla().matches(clocks.getOrDefault(request.key(), List.of())))
+                    .toList();
+        }
+        return found.stream().limit(QUEUE_LIMIT).toList();
     }
 
     private ServiceRequest get(RequestKey key) {

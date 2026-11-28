@@ -1,25 +1,109 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
 import { formatDateTime, PriorityLabel, StatusBadge } from '@/features/request'
-import { cardClass, emptyStateClass } from '@/shared/ui/classes'
+import {
+  cardClass,
+  emptyStateClass,
+  quietButtonClass,
+  secondaryButtonClass,
+} from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
-import { queueViews, useQueue, useSla } from './api'
+import {
+  QUEUE_LIMIT,
+  useDeleteFilter,
+  useQueue,
+  useSaveFilter,
+  useSavedFilters,
+  useSla,
+  type SavedFilter,
+} from './api'
+import QueueFilterBar from './QueueFilterBar.vue'
+import SaveFilterDialog from './SaveFilterDialog.vue'
 import SlaBadge from './SlaBadge.vue'
 import { mostUrgent } from './sla-clock'
-import { queueViewOf } from './queue-view'
+import {
+  CUSTOM_VIEW,
+  filterFromQuery,
+  filterToQuery,
+  presetFilter,
+  queueViews,
+  sameFilter,
+  type QueueFilter,
+  type QueueView,
+} from './queue-filter'
 
 const { t } = useI18n()
 const route = useRoute()
-const view = computed(() => queueViewOf(route.query.view))
-const queue = useQueue(view)
+const router = useRouter()
+const savedFilters = useSavedFilters()
+const saveFilter = useSaveFilter()
+const deleteFilter = useDeleteFilter()
+
+const savedId = computed(() => (typeof route.query.saved === 'string' ? route.query.saved : null))
+const base = computed(() => savedFilters.data.value?.find((saved) => saved.id === savedId.value))
+const isCustom = computed(() => route.query.view === CUSTOM_VIEW)
+const preset = computed<QueueView>(
+  () => queueViews.find((view) => view.toLowerCase() === route.query.view) ?? 'MINE',
+)
+
+const filter = computed<QueueFilter | null>(() => {
+  if (isCustom.value) return filterFromQuery(route.query)
+  if (savedId.value === null) return presetFilter(preset.value)
+  return base.value?.filter ?? null
+})
+const editable = computed({
+  get: () => filter.value ?? presetFilter(preset.value),
+  set: (next: QueueFilter) => {
+    const query: LocationQueryRaw = { view: CUSTOM_VIEW, ...filterToQuery(next) }
+    if (savedId.value !== null) query.saved = savedId.value
+    void router.replace({ query })
+  },
+})
+const changedFromBase = computed(
+  () =>
+    base.value !== undefined &&
+    filter.value !== null &&
+    !sameFilter(filter.value, base.value.filter),
+)
+
+const queue = useQueue(filter)
 const sla = useSla(() => queue.data.value?.map((request) => request.key) ?? [])
 
 function urgentClocks(key: string) {
   const urgent = mostUrgent(sla.data.value?.get(key) ?? [])
   return urgent === undefined ? [] : [urgent]
 }
+
+function isActivePreset(view: QueueView) {
+  return !isCustom.value && savedId.value === null && preset.value === view
+}
+
+function openSaved(saved: SavedFilter) {
+  void router.push({ query: { saved: saved.id } })
+}
+
+function saveChanges() {
+  const current = base.value
+  if (current === undefined || filter.value === null) return
+  saveFilter.mutate(
+    { id: current.id, input: { name: current.name, shared: current.shared, filter: filter.value } },
+    { onSuccess: openSaved },
+  )
+}
+
+function removeSaved() {
+  const current = base.value
+  if (current === undefined) return
+  deleteFilter.mutate(current.id, { onSuccess: () => void router.push({ query: {} }) })
+}
+
+const emptyMessage = computed(() =>
+  !isCustom.value && savedId.value === null
+    ? t(`queue.empty.${preset.value}`)
+    : t('queue.empty.FILTERED'),
+)
 </script>
 
 <template>
@@ -27,89 +111,175 @@ function urgentClocks(key: string) {
     <h1 class="text-2xl font-bold">{{ t('queue.title') }}</h1>
     <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('queue.lead') }}</p>
 
-    <nav
-      :aria-label="t('queue.title')"
-      class="mt-6 flex gap-1 overflow-x-auto border-b border-slate-200 dark:border-slate-800"
-    >
-      <RouterLink
-        v-for="candidate in queueViews"
-        :key="candidate"
-        :to="{ name: 'queue', query: { view: candidate.toLowerCase() } }"
-        :aria-current="candidate === view ? 'page' : undefined"
-        :class="[
-          '-mb-px border-b-2 px-3 py-2 text-sm whitespace-nowrap transition',
-          candidate === view
-            ? 'border-brand-600 font-semibold text-brand-700 dark:text-brand-100'
-            : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200',
-        ]"
-      >
-        {{ t(`queue.views.${candidate}`) }}
-      </RouterLink>
-    </nav>
-
-    <QueryState :queries="[queue]">
-      <p v-if="queue.data.value?.length === 0" :class="emptyStateClass">
-        {{ t(`queue.empty.${view}`) }}
-      </p>
-      <div v-else :class="[cardClass, 'mt-6 overflow-x-auto']">
-        <table class="w-full text-left text-sm">
-          <thead class="text-xs text-slate-500 dark:text-slate-400">
-            <tr class="border-b border-slate-200 dark:border-slate-800">
-              <th scope="col" class="px-4 py-2.5 font-medium">{{ t('queue.columns.key') }}</th>
-              <th scope="col" class="px-4 py-2.5 font-medium">{{ t('queue.columns.summary') }}</th>
-              <th scope="col" class="px-4 py-2.5 font-medium">{{ t('queue.columns.reporter') }}</th>
-              <th scope="col" class="px-4 py-2.5 font-medium">{{ t('queue.columns.priority') }}</th>
-              <th scope="col" class="px-4 py-2.5 font-medium">{{ t('queue.columns.assignee') }}</th>
-              <th scope="col" class="px-4 py-2.5 font-medium">{{ t('queue.columns.status') }}</th>
-              <th scope="col" class="px-4 py-2.5 font-medium">{{ t('queue.columns.sla') }}</th>
-              <th scope="col" class="px-4 py-2.5 font-medium">
-                {{ t('queue.columns.updatedAt') }}
-              </th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
-            <tr
-              v-for="request in queue.data.value"
-              :key="request.key"
-              class="transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
+    <div class="mt-6 grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
+      <nav :aria-label="t('queue.views.title')" class="space-y-4 text-sm">
+        <ul class="space-y-1">
+          <li v-for="view in queueViews" :key="view">
+            <RouterLink
+              :to="{ name: 'queue', query: { view: view.toLowerCase() } }"
+              :aria-current="isActivePreset(view) ? 'page' : undefined"
+              :class="[
+                'block rounded-lg px-3 py-2 transition',
+                isActivePreset(view)
+                  ? 'bg-white font-semibold text-brand-700 shadow-xs ring-1 ring-slate-200 dark:bg-slate-900 dark:text-brand-100 dark:ring-slate-800'
+                  : 'text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-900',
+              ]"
             >
-              <td class="px-4 py-3 font-mono text-xs whitespace-nowrap text-slate-500">
-                {{ request.key }}
-              </td>
-              <td class="max-w-md px-4 py-3">
-                <RouterLink
-                  :to="{ name: 'queue-request', params: { requestKey: request.key } }"
-                  class="block truncate font-medium hover:text-brand-700 hover:underline dark:hover:text-brand-100"
-                >
-                  {{ request.summary }}
-                </RouterLink>
-                <span class="block truncate text-xs text-slate-500 dark:text-slate-400">
-                  {{ request.requestTypeName }}
+              {{ t(`queue.views.${view}`) }}
+            </RouterLink>
+          </li>
+        </ul>
+        <div>
+          <h2 class="px-3 text-xs font-semibold text-slate-500 dark:text-slate-400">
+            {{ t('queue.saved.title') }}
+          </h2>
+          <p
+            v-if="savedFilters.data.value?.length === 0"
+            class="mt-1 px-3 text-xs text-slate-500 dark:text-slate-400"
+          >
+            {{ t('queue.saved.none') }}
+          </p>
+          <ul class="mt-1 space-y-1">
+            <li v-for="saved in savedFilters.data.value" :key="saved.id">
+              <RouterLink
+                data-test="saved-filter"
+                :to="{ name: 'queue', query: { saved: saved.id } }"
+                :aria-current="savedId === saved.id ? 'page' : undefined"
+                :class="[
+                  'block rounded-lg px-3 py-2 transition',
+                  savedId === saved.id
+                    ? 'bg-white font-semibold text-brand-700 shadow-xs ring-1 ring-slate-200 dark:bg-slate-900 dark:text-brand-100 dark:ring-slate-800'
+                    : 'text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-900',
+                ]"
+              >
+                {{ saved.name }}
+                <span v-if="!saved.mine" class="block text-xs font-normal text-slate-500">
+                  {{ t('queue.saved.sharedBy', { name: saved.owner.displayName }) }}
                 </span>
-              </td>
-              <td class="px-4 py-3 whitespace-nowrap">{{ request.reporter.displayName }}</td>
-              <td class="px-4 py-3 whitespace-nowrap">
-                <PriorityLabel :priority="request.priority" />
-              </td>
-              <td class="px-4 py-3 whitespace-nowrap">
-                <span v-if="request.assignee">{{ request.assignee.displayName }}</span>
-                <span v-else class="text-slate-400">{{ t('queue.unassigned') }}</span>
-              </td>
-              <td class="px-4 py-3"><StatusBadge :status="request.status" /></td>
-              <td class="px-4 py-3">
-                <SlaBadge
-                  v-for="clock in urgentClocks(request.key)"
-                  :key="clock.metric"
-                  :clock="clock"
-                />
-              </td>
-              <td class="px-4 py-3 text-xs whitespace-nowrap text-slate-500">
-                {{ formatDateTime(request.updatedAt) }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
+                <span v-else-if="saved.shared" class="block text-xs font-normal text-slate-500">
+                  {{ t('queue.saved.sharedByMe') }}
+                </span>
+              </RouterLink>
+            </li>
+          </ul>
+        </div>
+      </nav>
+
+      <div class="min-w-0">
+        <QueueFilterBar v-model="editable" />
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+          <SaveFilterDialog
+            v-if="filter !== null && (base === undefined || changedFromBase)"
+            :filter="filter"
+            @saved="openSaved"
+          />
+          <button
+            v-if="base?.mine && changedFromBase"
+            type="button"
+            :class="secondaryButtonClass"
+            :disabled="saveFilter.isPending.value"
+            @click="saveChanges"
+          >
+            {{ t('queue.saved.saveChanges', { name: base.name }) }}
+          </button>
+          <button
+            v-if="base?.mine && !changedFromBase"
+            type="button"
+            :class="quietButtonClass"
+            :disabled="deleteFilter.isPending.value"
+            @click="removeSaved"
+          >
+            {{ t('queue.saved.delete') }}
+          </button>
+        </div>
+
+        <QueryState :queries="[savedFilters, queue]">
+          <p v-if="queue.data.value?.length === 0" :class="emptyStateClass">
+            {{ emptyMessage }}
+          </p>
+          <div v-else :class="[cardClass, 'mt-6 overflow-x-auto']">
+            <table class="w-full text-left text-sm">
+              <thead class="text-xs text-slate-500 dark:text-slate-400">
+                <tr class="border-b border-slate-200 dark:border-slate-800">
+                  <th scope="col" class="px-4 py-2.5 font-medium whitespace-nowrap">
+                    {{ t('queue.columns.key') }}
+                  </th>
+                  <th scope="col" class="px-4 py-2.5 font-medium whitespace-nowrap">
+                    {{ t('queue.columns.summary') }}
+                  </th>
+                  <th scope="col" class="px-4 py-2.5 font-medium whitespace-nowrap">
+                    {{ t('queue.columns.reporter') }}
+                  </th>
+                  <th scope="col" class="px-4 py-2.5 font-medium whitespace-nowrap">
+                    {{ t('queue.columns.priority') }}
+                  </th>
+                  <th scope="col" class="px-4 py-2.5 font-medium whitespace-nowrap">
+                    {{ t('queue.columns.assignee') }}
+                  </th>
+                  <th scope="col" class="px-4 py-2.5 font-medium whitespace-nowrap">
+                    {{ t('queue.columns.status') }}
+                  </th>
+                  <th scope="col" class="px-4 py-2.5 font-medium whitespace-nowrap">
+                    {{ t('queue.columns.sla') }}
+                  </th>
+                  <th scope="col" class="px-4 py-2.5 font-medium whitespace-nowrap">
+                    {{ t('queue.columns.updatedAt') }}
+                  </th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                <tr
+                  v-for="request in queue.data.value"
+                  :key="request.key"
+                  class="transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                >
+                  <td class="px-4 py-3 font-mono text-xs whitespace-nowrap text-slate-500">
+                    {{ request.key }}
+                  </td>
+                  <td class="max-w-md px-4 py-3">
+                    <RouterLink
+                      :to="{ name: 'queue-request', params: { requestKey: request.key } }"
+                      class="block truncate font-medium hover:text-brand-700 hover:underline dark:hover:text-brand-100"
+                    >
+                      {{ request.summary }}
+                    </RouterLink>
+                    <span class="block truncate text-xs text-slate-500 dark:text-slate-400">
+                      {{ request.requestTypeName }}
+                    </span>
+                  </td>
+                  <td class="px-4 py-3 whitespace-nowrap">{{ request.reporter.displayName }}</td>
+                  <td class="px-4 py-3 whitespace-nowrap">
+                    <PriorityLabel :priority="request.priority" />
+                  </td>
+                  <td class="px-4 py-3 whitespace-nowrap">
+                    <span v-if="request.assignee">{{ request.assignee.displayName }}</span>
+                    <span v-else class="text-slate-400">{{ t('queue.unassigned') }}</span>
+                  </td>
+                  <td class="px-4 py-3 whitespace-nowrap">
+                    <StatusBadge :status="request.status" />
+                  </td>
+                  <td class="px-4 py-3">
+                    <SlaBadge
+                      v-for="clock in urgentClocks(request.key)"
+                      :key="clock.metric"
+                      :clock="clock"
+                    />
+                  </td>
+                  <td class="px-4 py-3 text-xs whitespace-nowrap text-slate-500">
+                    {{ formatDateTime(request.updatedAt) }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p
+            v-if="queue.data.value?.length === QUEUE_LIMIT"
+            class="mt-3 text-sm text-slate-500 dark:text-slate-400"
+          >
+            {{ t('queue.limited', { count: QUEUE_LIMIT }) }}
+          </p>
+        </QueryState>
       </div>
-    </QueryState>
+    </div>
   </section>
 </template>

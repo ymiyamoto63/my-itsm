@@ -4,7 +4,7 @@ import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.RequestType;
 import com.example.backend.project.domain.ServiceProject;
 import com.example.backend.request.domain.Priority;
-import com.example.backend.request.domain.QueueView;
+import com.example.backend.request.domain.QueueFilter;
 import com.example.backend.request.domain.RequestContent;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
@@ -24,7 +24,7 @@ public interface ServiceRequests {
 
     List<ServiceRequest> findByReporter(UserId reporter);
 
-    List<ServiceRequest> findQueue(QueueView view, UserId viewer);
+    List<ServiceRequest> findQueue(QueueFilter filter, UserId viewer);
 
     boolean changeStatus(RequestId id, RequestStatus from, RequestStatus to);
 

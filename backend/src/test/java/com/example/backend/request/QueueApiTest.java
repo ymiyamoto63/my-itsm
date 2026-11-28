@@ -22,6 +22,11 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 class QueueApiTest extends ApiTest {
 
+    private static final String OPEN = "status=WAITING_FOR_SUPPORT&status=IN_PROGRESS&status=WAITING_FOR_CUSTOMER";
+    private static final String MINE = OPEN + "&assignee=me";
+    private static final String UNASSIGNED = OPEN + "&assignee=none";
+    private static final String DONE = "status=RESOLVED&status=CLOSED";
+
     private static final AtomicInteger KEYS = new AtomicInteger();
 
     @Autowired
@@ -72,7 +77,7 @@ class QueueApiTest extends ApiTest {
                 .asArray()
                 .containsExactly("IN_PROGRESS", "WAITING_FOR_CUSTOMER", "RESOLVED");
         assertThat(created).bodyJson().extractingPath("$.updatedAt").isEqualTo(read(created, "$.createdAt"));
-        assertThat(queue("UNASSIGNED", agent)).contains(read(created, "$.key"));
+        assertThat(queue(UNASSIGNED, agent)).contains(read(created, "$.key"));
     }
 
     @Test
@@ -85,8 +90,8 @@ class QueueApiTest extends ApiTest {
                 .extractingPath("$.status")
                 .isEqualTo("IN_PROGRESS");
         assertThat(transition(key, "RESOLVED", agent)).hasStatusOk();
-        assertThat(queue("DONE", agent)).contains(key);
-        assertThat(queue("OPEN", agent)).doesNotContain(key);
+        assertThat(queue(DONE, agent)).contains(key);
+        assertThat(queue(OPEN, agent)).doesNotContain(key);
         assertThat(transition(key, "CLOSED", admin))
                 .hasStatusOk()
                 .bodyJson()
@@ -122,7 +127,7 @@ class QueueApiTest extends ApiTest {
         assertThat(update(key, "assignee", assignee(aliceId), alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(update(key, "priority", Map.of("priority", "HIGH"), alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(comment(key, "社内メモ", true, alice)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(mvc.get().uri("/api/queue?view=OPEN").with(alice)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(mvc.get().uri("/api/queue?" + OPEN).with(alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(mvc.get().uri("/api/staff").with(alice)).hasStatus(HttpStatus.FORBIDDEN);
     }
 
@@ -139,9 +144,9 @@ class QueueApiTest extends ApiTest {
                 .bodyJson()
                 .extractingPath("$.assignee.displayName")
                 .isEqualTo("担当者");
-        assertThat(queue("MINE", agent)).contains(key);
-        assertThat(queue("MINE", admin)).doesNotContain(key);
-        assertThat(queue("UNASSIGNED", agent)).doesNotContain(key);
+        assertThat(queue(MINE, agent)).contains(key);
+        assertThat(queue(MINE, admin)).doesNotContain(key);
+        assertThat(queue(UNASSIGNED, agent)).doesNotContain(key);
 
         assertThat(update(key, "assignee", assignee(agentId), agent)).hasStatusOk();
         assertThat(update(key, "assignee", assignee(adminId), agent)).hasStatusOk();
@@ -174,8 +179,8 @@ class QueueApiTest extends ApiTest {
 
         assertThat(transition(key, "RESOLVED", agent)).hasStatusOk();
 
-        assertThat(queue("MINE", agent)).doesNotContain(key);
-        assertThat(queue("DONE", agent)).contains(key);
+        assertThat(queue(MINE, agent)).doesNotContain(key);
+        assertThat(queue(DONE, agent)).contains(key);
     }
 
     @Test
@@ -234,11 +239,11 @@ class QueueApiTest extends ApiTest {
     void handlingARequestMovesItToTheTopOfTheQueue() {
         String older = read(submit("古い依頼"), "$.key");
         String newer = read(submit("新しい依頼"), "$.key");
-        assertThat(queue("OPEN", agent)).containsSubsequence(newer, older);
+        assertThat(queue(OPEN, agent)).containsSubsequence(newer, older);
 
         assertThat(comment(older, "確認中です", false, agent)).hasStatus(HttpStatus.CREATED);
 
-        assertThat(queue("OPEN", agent)).containsSubsequence(older, newer);
+        assertThat(queue(OPEN, agent)).containsSubsequence(older, newer);
         assertThat(myRequests()).containsSubsequence(older, newer);
     }
 
@@ -264,8 +269,10 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
-    void unknownQueueViewIsRejected() {
-        assertThat(mvc.get().uri("/api/queue?view=ALL").with(agent)).hasStatus(HttpStatus.BAD_REQUEST);
+    void unknownFilterValuesAreRejected() {
+        assertThat(mvc.get().uri("/api/queue?status=ALL").with(agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(mvc.get().uri("/api/queue?assignee=someone").with(agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(mvc.get().uri("/api/queue?sla=LATE").with(agent)).hasStatus(HttpStatus.BAD_REQUEST);
     }
 
     @Test
@@ -318,8 +325,8 @@ class QueueApiTest extends ApiTest {
                 .extractingPath("$.status")
                 .isEqualTo("IN_PROGRESS");
         assertThat(activityTypes(key, alice)).containsExactly("STATUS_CHANGED", "COMMENTED");
-        assertThat(queue("OPEN", agent).indexOf(key))
-                .isLessThan(queue("OPEN", agent).indexOf(other));
+        assertThat(queue(OPEN, agent).indexOf(key))
+                .isLessThan(queue(OPEN, agent).indexOf(other));
     }
 
     @Test
@@ -415,8 +422,8 @@ class QueueApiTest extends ApiTest {
         return readAll(activity(key, as), "$[*].change.type");
     }
 
-    private List<String> queue(String view, RequestPostProcessor as) {
-        MvcTestResult result = mvc.get().uri("/api/queue?view=" + view).with(as).exchange();
+    private List<String> queue(String query, RequestPostProcessor as) {
+        MvcTestResult result = mvc.get().uri("/api/queue?" + query).with(as).exchange();
         assertThat(result).hasStatusOk();
         return readAll(result, "$[*].key");
     }

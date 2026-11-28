@@ -8,6 +8,7 @@ export {
   useProject,
   useProjects,
   useRequestTypes,
+  useRequestTypesOf,
   useSaveRequestType,
   useUpdateProject,
   type BusinessCalendar,

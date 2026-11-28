@@ -7,6 +7,7 @@ import com.example.backend.project.domain.FieldKind;
 import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestStatus;
+import com.example.backend.request.domain.SlaCondition;
 import com.example.backend.request.domain.SlaMetric;
 import java.time.DayOfWeek;
 import java.util.Arrays;
@@ -22,15 +23,18 @@ class DatabaseSchemaTest extends ApiTest {
     private static final Pattern QUOTED = Pattern.compile("'([A-Z_]+)'");
     private static final Pattern CAMEL_HUMP = Pattern.compile("(?<=[a-z])(?=[A-Z])");
 
-    private static final Map<String, Set<String>> KNOWN_VALUES = Map.of(
-            "users_role_is_known", namesOf(Role.values()),
-            "request_type_fields_kind_is_known", namesOf(FieldKind.values()),
-            "service_requests_status_is_known", namesOf(RequestStatus.values()),
-            "service_requests_priority_is_known", namesOf(Priority.values()),
-            "request_activity_kind_is_known", activityKinds(),
-            "project_working_hours_day_of_week_is_known", namesOf(DayOfWeek.values()),
-            "project_sla_goals_metric_is_known", namesOf(SlaMetric.values()),
-            "project_sla_goals_priority_is_known", namesOf(Priority.values()));
+    private static final Map<String, Set<String>> KNOWN_VALUES = Map.ofEntries(
+            Map.entry("users_role_is_known", namesOf(Role.values())),
+            Map.entry("request_type_fields_kind_is_known", namesOf(FieldKind.values())),
+            Map.entry("service_requests_status_is_known", namesOf(RequestStatus.values())),
+            Map.entry("service_requests_priority_is_known", namesOf(Priority.values())),
+            Map.entry("request_activity_kind_is_known", activityKinds()),
+            Map.entry("project_working_hours_day_of_week_is_known", namesOf(DayOfWeek.values())),
+            Map.entry("project_sla_goals_metric_is_known", namesOf(SlaMetric.values())),
+            Map.entry("project_sla_goals_priority_is_known", namesOf(Priority.values())),
+            Map.entry("saved_queue_filters_statuses_is_known", namesOf(RequestStatus.values())),
+            Map.entry("saved_queue_filters_priorities_is_known", namesOf(Priority.values())),
+            Map.entry("saved_queue_filters_sla_is_known", namesOf(SlaCondition.values())));
 
     @Test
     void everyForeignKeyIsBackedByAnIndex() {
