@@ -1,0 +1,13 @@
+# Vendored skills
+
+| Skill | Source |
+| --- | --- |
+| grill-with-docs | mattpocock/skills `skills/engineering/grill-with-docs` |
+| grilling | mattpocock/skills `skills/productivity/grilling` (called by grill-with-docs) |
+| domain-modeling | mattpocock/skills `skills/engineering/domain-modeling` (called by grill-with-docs) |
+
+Copied from https://github.com/mattpocock/skills at commit `bbadaa631c37af594e5a05c9cefacd9956136b18`.
+License: MIT (see `LICENSE-mattpocock-skills`).
+
+pstack is not vendored. It is installed as a plugin from the `cursor-plugins`
+marketplace (https://github.com/cursor/plugins), configured in `.claude/settings.json`.
