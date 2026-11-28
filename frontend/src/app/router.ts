@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/vue-query'
 import { createRouter, createWebHistory, type RouterHistory } from 'vue-router'
 import { authRoutes, currentUserQuery, type Role } from '@/features/auth'
+import { knowledgeRoutes } from '@/features/knowledge'
 import { organizationRoutes } from '@/features/organization'
 import { portalRoutes } from '@/features/portal'
 import { projectAdminRoutes } from '@/features/project-admin'
@@ -23,6 +24,7 @@ export function createAppRouter(
       ...authRoutes,
       ...portalRoutes,
       ...queueRoutes,
+      ...knowledgeRoutes,
       ...projectAdminRoutes,
       ...organizationRoutes,
     ],

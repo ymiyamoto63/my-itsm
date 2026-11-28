@@ -1,0 +1,65 @@
+package com.example.backend.knowledge.web;
+
+import com.example.backend.identity.application.SignedInUser;
+import com.example.backend.knowledge.application.KnowledgeBase;
+import com.example.backend.knowledge.domain.ArticleId;
+import com.example.backend.project.domain.ProjectKey;
+import jakarta.validation.Valid;
+import java.net.URI;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/projects/{key}/articles")
+class ArticleController {
+
+    private final KnowledgeBase knowledgeBase;
+
+    ArticleController(KnowledgeBase knowledgeBase) {
+        this.knowledgeBase = knowledgeBase;
+    }
+
+    @GetMapping
+    List<ArticleResponse> list(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key) {
+        return knowledgeBase.list(signedIn.user(), new ProjectKey(key)).stream()
+                .map(ArticleResponse::of)
+                .toList();
+    }
+
+    @GetMapping("/{id}")
+    ArticleResponse read(
+            @AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key, @PathVariable UUID id) {
+        return ArticleResponse.of(knowledgeBase.read(signedIn.user(), new ProjectKey(key), new ArticleId(id)));
+    }
+
+    @PostMapping
+    ResponseEntity<ArticleResponse> write(@PathVariable String key, @Valid @RequestBody ArticleRequest request) {
+        ArticleResponse written = ArticleResponse.of(knowledgeBase.write(new ProjectKey(key), request.toDraft()));
+        return ResponseEntity.created(URI.create("/api/projects/" + key + "/articles/" + written.id()))
+                .body(written);
+    }
+
+    @PutMapping("/{id}")
+    ArticleResponse rewrite(
+            @PathVariable String key, @PathVariable UUID id, @Valid @RequestBody ArticleRequest request) {
+        return ArticleResponse.of(knowledgeBase.rewrite(new ProjectKey(key), new ArticleId(id), request.toDraft()));
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@PathVariable String key, @PathVariable UUID id) {
+        knowledgeBase.delete(new ProjectKey(key), new ArticleId(id));
+    }
+}

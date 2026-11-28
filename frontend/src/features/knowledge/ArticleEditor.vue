@@ -1,0 +1,133 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { HttpError } from '@/shared/api/http'
+import {
+  cardClass,
+  inputClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+} from '@/shared/ui/classes'
+import { useDeleteArticle, useSaveArticle, type Article, type ArticleInput } from './api'
+
+const props = defineProps<{ projectKey: string; article: Article | null }>()
+const emit = defineEmits<{ saved: [article: Article]; deleted: [] }>()
+
+const { t } = useI18n()
+const save = useSaveArticle(() => props.projectKey)
+const deleteArticle = useDeleteArticle(() => props.projectKey)
+
+function inputOf(article: Article | null): ArticleInput {
+  return {
+    title: article?.title ?? '',
+    body: article?.body ?? '',
+    published: article?.published ?? false,
+  }
+}
+
+const input = ref<ArticleInput>(inputOf(props.article))
+watch(
+  () => props.article,
+  (article) => {
+    input.value = inputOf(article)
+    save.reset()
+    deleteArticle.reset()
+  },
+)
+
+const changed = computed(
+  () => JSON.stringify(input.value) !== JSON.stringify(inputOf(props.article)),
+)
+const complete = computed(() => input.value.title.trim() !== '' && input.value.body.trim() !== '')
+const error = computed(() => {
+  const failure = save.error.value ?? deleteArticle.error.value
+  if (failure === null) return null
+  return failure instanceof HttpError && failure.detail !== undefined
+    ? failure.detail
+    : t('common.saveFailed')
+})
+
+function submit() {
+  save.mutate(
+    {
+      id: props.article?.id ?? null,
+      input: { ...input.value, title: input.value.title.trim(), body: input.value.body.trim() },
+    },
+    {
+      onSuccess: (article) => {
+        emit('saved', article)
+      },
+    },
+  )
+}
+
+function removeArticle() {
+  const article = props.article
+  if (article === null || !window.confirm(t('knowledge.deleteConfirm', { title: article.title }))) {
+    return
+  }
+  deleteArticle.mutate(article.id, {
+    onSuccess: () => {
+      emit('deleted')
+    },
+  })
+}
+</script>
+
+<template>
+  <form :class="[cardClass, 'space-y-5 p-5']" @submit.prevent="submit">
+    <div class="space-y-1.5">
+      <label for="article-title" class="block text-sm font-medium">
+        {{ t('knowledge.articleTitle') }}
+      </label>
+      <input id="article-title" v-model="input.title" maxlength="120" :class="inputClass" />
+    </div>
+    <div class="space-y-1.5">
+      <label for="article-body" class="block text-sm font-medium">
+        {{ t('knowledge.body') }}
+      </label>
+      <textarea
+        id="article-body"
+        v-model="input.body"
+        rows="14"
+        maxlength="20000"
+        :class="[inputClass, 'leading-relaxed']"
+      />
+    </div>
+    <label class="flex items-start gap-2 text-sm">
+      <input v-model="input.published" type="checkbox" class="mt-0.5" />
+      <span>
+        <span class="block font-medium">{{ t('knowledge.publish') }}</span>
+        <span class="block text-slate-500 dark:text-slate-400">{{
+          t('knowledge.publishHint')
+        }}</span>
+      </span>
+    </label>
+    <p v-if="error" role="alert" class="text-sm text-red-600 dark:text-red-400">{{ error }}</p>
+    <div class="flex flex-wrap items-center gap-2">
+      <button
+        type="submit"
+        :class="primaryButtonClass"
+        :disabled="!complete || !changed || save.isPending.value"
+      >
+        {{ article === null ? t('knowledge.create') : t('common.save') }}
+      </button>
+      <button
+        v-if="article !== null"
+        type="button"
+        :class="[secondaryButtonClass, 'text-red-700 dark:text-red-400']"
+        :disabled="deleteArticle.isPending.value"
+        @click="removeArticle"
+      >
+        {{ t('knowledge.delete') }}
+      </button>
+      <RouterLink
+        v-if="article?.published"
+        :to="{ name: 'portal-article', params: { projectKey, articleId: article.id } }"
+        class="ml-auto text-sm text-brand-600 hover:underline"
+      >
+        {{ t('knowledge.openInPortal') }}
+      </RouterLink>
+    </div>
+  </form>
+</template>

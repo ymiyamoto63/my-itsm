@@ -1,0 +1,90 @@
+package com.example.backend.knowledge.infrastructure;
+
+import com.example.backend.knowledge.application.Articles;
+import com.example.backend.knowledge.domain.Article;
+import com.example.backend.knowledge.domain.ArticleDraft;
+import com.example.backend.knowledge.domain.ArticleId;
+import com.example.backend.project.domain.ProjectId;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class JdbcArticles implements Articles {
+
+    private static final String COLUMNS = "id, title, body, published, updated_at";
+
+    private final JdbcClient jdbc;
+
+    JdbcArticles(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    @Override
+    public List<Article> findByProject(ProjectId project) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM articles WHERE project_id = :project ORDER BY updated_at DESC")
+                .param("project", project.value())
+                .query(JdbcArticles::article)
+                .list();
+    }
+
+    @Override
+    public Optional<Article> find(ProjectId project, ArticleId id) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM articles WHERE project_id = :project AND id = :id")
+                .param("project", project.value())
+                .param("id", id.value())
+                .query(JdbcArticles::article)
+                .optional();
+    }
+
+    @Override
+    public Article insert(ProjectId project, ArticleDraft draft) {
+        return jdbc.sql("INSERT INTO articles (project_id, title, body, published)"
+                        + " VALUES (:project, :title, :body, :published) RETURNING " + COLUMNS)
+                .param("project", project.value())
+                .param("title", draft.title())
+                .param("body", draft.body())
+                .param("published", draft.published())
+                .query(JdbcArticles::article)
+                .single();
+    }
+
+    @Override
+    public Optional<Article> update(ProjectId project, ArticleId id, ArticleDraft draft) {
+        return jdbc.sql("""
+                        UPDATE articles
+                        SET title = :title, body = :body, published = :published, updated_at = now()
+                        WHERE project_id = :project AND id = :id
+                        RETURNING\s""" + COLUMNS)
+                .param("project", project.value())
+                .param("id", id.value())
+                .param("title", draft.title())
+                .param("body", draft.body())
+                .param("published", draft.published())
+                .query(JdbcArticles::article)
+                .optional();
+    }
+
+    @Override
+    public boolean delete(ProjectId project, ArticleId id) {
+        return jdbc.sql("DELETE FROM articles WHERE project_id = :project AND id = :id")
+                        .param("project", project.value())
+                        .param("id", id.value())
+                        .update()
+                > 0;
+    }
+
+    private static Article article(ResultSet rs, int rowNum) throws SQLException {
+        return new Article(
+                new ArticleId(rs.getObject("id", UUID.class)),
+                rs.getString("title"),
+                rs.getString("body"),
+                rs.getBoolean("published"),
+                rs.getObject("updated_at", OffsetDateTime.class).toInstant());
+    }
+}

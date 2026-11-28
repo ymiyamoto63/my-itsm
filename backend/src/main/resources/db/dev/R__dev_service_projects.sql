@@ -89,3 +89,13 @@ FROM service_projects p
 JOIN request_types rt ON rt.project_id = p.id AND rt.name = 'PC・ソフトウェアのトラブル'
 WHERE p.key = 'IT'
 ON CONFLICT (project_id) DO NOTHING;
+
+INSERT INTO articles (project_id, title, body, published)
+SELECT p.id, a.title, a.body, a.published
+FROM (VALUES
+    ('IT', 'VPN につながらないとき', E'まず PC を再起動してください。\n\nそれでもつながらない場合は、VPN アプリを最新の版に更新してから、もう一度サインインしてください。', true),
+    ('IT', 'パスワードを忘れたとき', E'サインイン画面の「パスワードを忘れた」から再設定できます。\n\n再設定のメールが届かない場合は、迷惑メールのフォルダを確認してください。', true),
+    ('IT', 'プリンターの設定 (作成中)', 'フロアごとの設定手順をまとめる。', false)
+) AS a (project_key, title, body, published)
+JOIN service_projects p ON p.key = a.project_key
+WHERE NOT EXISTS (SELECT 1 FROM articles existing WHERE existing.project_id = p.id);
