@@ -11,7 +11,6 @@ import com.example.backend.project.domain.RequestType;
 import com.example.backend.project.domain.RequestTypeDraft;
 import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.shared.domain.ConflictException;
-import com.example.backend.shared.domain.NotFoundException;
 import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -23,7 +22,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Supplier;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -51,19 +49,22 @@ class JdbcRequestTypes implements RequestTypes {
 
     @Override
     public RequestTypeId insert(ProjectId project, RequestTypeDraft draft) {
-        UUID id = unique(
-                draft,
-                () -> jdbc.sql("""
+        UUID id;
+        try {
+            id = jdbc.sql("""
                                 INSERT INTO request_types (project_id, name, description, position)
                                 VALUES (:project, :name, :description,
                                         (SELECT coalesce(max(position) + 1, 0) FROM request_types WHERE project_id = :project))
                                 RETURNING id
                                 """)
-                        .param("project", project.value())
-                        .param("name", draft.name())
-                        .param("description", draft.description())
-                        .query(UUID.class)
-                        .single());
+                    .param("project", project.value())
+                    .param("name", draft.name())
+                    .param("description", draft.description())
+                    .query(UUID.class)
+                    .single();
+        } catch (DuplicateKeyException e) {
+            throw duplicateName(draft);
+        }
         RequestTypeId requestType = new RequestTypeId(id);
         writeFields(requestType, draft.fields());
         return requestType;
@@ -71,15 +72,14 @@ class JdbcRequestTypes implements RequestTypes {
 
     @Override
     public void update(RequestTypeId id, RequestTypeDraft draft) {
-        int updated = unique(
-                draft,
-                () -> jdbc.sql("UPDATE request_types SET name = :name, description = :description WHERE id = :id")
-                        .param("name", draft.name())
-                        .param("description", draft.description())
-                        .param("id", id.value())
-                        .update());
-        if (updated == 0) {
-            throw new NotFoundException("no request type " + id.value());
+        try {
+            jdbc.sql("UPDATE request_types SET name = :name, description = :description WHERE id = :id")
+                    .param("name", draft.name())
+                    .param("description", draft.description())
+                    .param("id", id.value())
+                    .update();
+        } catch (DuplicateKeyException e) {
+            throw duplicateName(draft);
         }
         writeFields(id, draft.fields());
     }
@@ -157,12 +157,8 @@ class JdbcRequestTypes implements RequestTypes {
                 .toList();
     }
 
-    private static <T> T unique(RequestTypeDraft draft, Supplier<T> write) {
-        try {
-            return write.get();
-        } catch (DuplicateKeyException e) {
-            throw new ConflictException("request type " + draft.name() + " already exists in this project");
-        }
+    private static ConflictException duplicateName(RequestTypeDraft draft) {
+        return new ConflictException("request type " + draft.name() + " already exists in this project");
     }
 
     private static List<String> options(Array array) throws SQLException {

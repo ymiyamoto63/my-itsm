@@ -8,6 +8,9 @@ const route = useRoute()
 const router = useRouter()
 const { data: user } = useCurrentUser()
 const signOut = useSignOut()
+const navItemClass =
+  'rounded-md px-2 py-1 text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+const navItemActiveClass = 'bg-slate-100 dark:bg-slate-800'
 
 function signOutAndLeave() {
   signOut.mutate(undefined, {
@@ -31,24 +34,24 @@ function signOutAndLeave() {
         <div v-if="user" class="flex items-center gap-4 text-sm">
           <RouterLink
             :to="{ name: 'my-requests' }"
-            class="rounded-md px-2 py-1 text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-            active-class="bg-slate-100 dark:bg-slate-800"
+            :class="navItemClass"
+            :active-class="navItemActiveClass"
           >
             {{ t('portal.myRequests') }}
           </RouterLink>
           <RouterLink
             v-if="isStaff(user.role)"
             :to="{ name: 'queue' }"
-            class="rounded-md px-2 py-1 text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-            active-class="bg-slate-100 dark:bg-slate-800"
+            :class="navItemClass"
+            :active-class="navItemActiveClass"
           >
             {{ t('queue.nav') }}
           </RouterLink>
           <RouterLink
             v-if="user.role === 'ADMIN'"
             :to="{ name: 'admin-projects' }"
-            class="rounded-md px-2 py-1 text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-            active-class="bg-slate-100 dark:bg-slate-800"
+            :class="navItemClass"
+            :active-class="navItemActiveClass"
           >
             {{ t('projectAdmin.nav') }}
           </RouterLink>
@@ -62,7 +65,7 @@ function signOutAndLeave() {
           </span>
           <button
             type="button"
-            class="rounded-md px-2 py-1 text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            :class="navItemClass"
             :disabled="signOut.isPending.value"
             @click="signOutAndLeave"
           >

@@ -21,7 +21,7 @@ const activity = useActivity(() => props.requestKey)
       ← {{ t('queue.back') }}
     </RouterLink>
 
-    <QueryState :queries="[request]" :not-found="t('queue.notFound')">
+    <QueryState :queries="[request, activity]" :not-found="t('queue.notFound')">
       <div
         v-if="request.data.value"
         class="mt-4 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"

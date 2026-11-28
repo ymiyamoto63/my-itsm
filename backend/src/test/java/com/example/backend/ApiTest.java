@@ -4,7 +4,6 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 import com.jayway.jsonpath.JsonPath;
-import java.io.UnsupportedEncodingException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
@@ -82,15 +81,15 @@ public abstract class ApiTest {
                 .exchange();
     }
 
-    protected static String read(MvcTestResult result, String path) throws UnsupportedEncodingException {
+    protected static String read(MvcTestResult result, String path) {
         return JsonPath.read(body(result), path);
     }
 
-    protected static List<String> readAll(MvcTestResult result, String path) throws UnsupportedEncodingException {
+    protected static List<String> readAll(MvcTestResult result, String path) {
         return JsonPath.read(body(result), path);
     }
 
-    private static String body(MvcTestResult result) throws UnsupportedEncodingException {
-        return result.getResponse().getContentAsString(StandardCharsets.UTF_8);
+    private static String body(MvcTestResult result) {
+        return new String(result.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
     }
 }

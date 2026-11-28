@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import com.example.backend.ApiTest;
-import java.io.UnsupportedEncodingException;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -29,7 +28,7 @@ class RequestApiTest extends ApiTest {
     private String impactFieldId = "";
 
     @BeforeEach
-    void setUp() throws UnsupportedEncodingException {
+    void setUp() {
         admin = signedIn("request.admin@example.com", "管理者", "ADMIN");
         agent = signedIn("request.agent@example.com", "担当者", "AGENT");
         alice = signedIn("request.alice@example.com", "アリス", "CUSTOMER");
@@ -65,13 +64,12 @@ class RequestApiTest extends ApiTest {
     }
 
     @Test
-    void customerSubmitsRequestsNumberedPerProject() throws UnsupportedEncodingException {
+    void customerSubmitsRequestsNumberedPerProject() {
         MvcTestResult first = submit(alice, Map.of(appFieldId, " Outlook ", impactFieldId, "全社"));
 
         assertThat(first).hasStatus(HttpStatus.CREATED).hasHeader("Location", "/api/requests/" + projectKey + "-1");
         assertThat(first).bodyJson().extractingPath("$.status").isEqualTo("WAITING_FOR_SUPPORT");
         assertThat(first).bodyJson().extractingPath("$.requestTypeName").isEqualTo("PC のトラブル");
-        assertThat(first).bodyJson().extractingPath("$.requestTypeId").isEqualTo(typeId);
         assertThat(first)
                 .bodyJson()
                 .extractingPath("$.answers[*].label")
@@ -138,7 +136,20 @@ class RequestApiTest extends ApiTest {
     }
 
     @Test
-    void customersSeeOnlyTheirOwnRequestsAndAgentsSeeAll() throws UnsupportedEncodingException {
+    void requestTypeOfAnotherProjectIsNotFound() {
+        String otherProject = "R" + KEYS.incrementAndGet() + "Q";
+        assertThat(post("/api/projects", Map.of("key", otherProject, "name", "別の窓口", "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+
+        assertThat(post(
+                        "/api/projects/" + otherProject + "/requests",
+                        Map.of("requestTypeId", typeId, "summary", "x", "details", "", "answers", Map.of()),
+                        alice))
+                .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void customersSeeOnlyTheirOwnRequestsAndAgentsSeeAll() {
         String key = read(submit(alice, Map.of(impactFieldId, "全社")), "$.key");
 
         assertThat(mvc.get().uri("/api/requests/" + key).with(alice)).hasStatusOk();
@@ -147,7 +158,7 @@ class RequestApiTest extends ApiTest {
     }
 
     @Test
-    void myRequestsAreNewestFirst() throws UnsupportedEncodingException {
+    void myRequestsAreNewestFirst() {
         String older = read(submit(alice, Map.of(impactFieldId, "全社")), "$.key");
         String newer = read(submit(alice, Map.of(impactFieldId, "自分だけ")), "$.key");
         String bobs = read(submit(bob, Map.of(impactFieldId, "全社")), "$.key");
@@ -159,7 +170,7 @@ class RequestApiTest extends ApiTest {
     }
 
     @Test
-    void requestKeepsItsContentWhenTheRequestTypeIsDeleted() throws UnsupportedEncodingException {
+    void requestKeepsItsContentWhenTheRequestTypeIsDeleted() {
         String key = read(submit(alice, Map.of(impactFieldId, "全社")), "$.key");
 
         assertThat(mvc.delete()
@@ -175,7 +186,6 @@ class RequestApiTest extends ApiTest {
                 .bodyJson()
                 .extractingPath("$.requestTypeName")
                 .isEqualTo("PC のトラブル");
-        assertThat(request).bodyJson().extractingPath("$.requestTypeId").isNull();
         assertThat(request).bodyJson().extractingPath("$.answers[0].value").isEqualTo("全社");
     }
 

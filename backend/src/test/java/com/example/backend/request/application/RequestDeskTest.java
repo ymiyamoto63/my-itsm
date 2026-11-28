@@ -40,7 +40,6 @@ class RequestDeskTest {
         ServiceRequest request = new ServiceRequest(
                 new RequestId(UUID.randomUUID()),
                 key,
-                null,
                 "相談",
                 new RequestContent("PC が動かない", "", List.of()),
                 RequestStatus.WAITING_FOR_SUPPORT,
