@@ -1,7 +1,7 @@
 import type { RouteRecordRaw } from 'vue-router'
 import { staffRoles } from '@/features/auth'
-const QueuePage = () => import('./QueuePage.vue')
-const QueueRequestPage = () => import('./QueueRequestPage.vue')
+import QueuePage from './QueuePage.vue'
+import QueueRequestPage from './QueueRequestPage.vue'
 
 export const queueRoutes: RouteRecordRaw[] = [
   {

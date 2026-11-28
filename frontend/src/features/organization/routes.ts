@@ -1,5 +1,5 @@
 import type { RouteRecordRaw } from 'vue-router'
-const OrganizationsPage = () => import('./OrganizationsPage.vue')
+import OrganizationsPage from './OrganizationsPage.vue'
 
 export const organizationRoutes: RouteRecordRaw[] = [
   {
