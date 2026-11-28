@@ -48,6 +48,11 @@ function describe(activity: Activity): string {
       return change.to === null
         ? t('request.activity.problemUnlinked', { actor, from: change.from ?? '' })
         : t('request.activity.problemLinked', { actor, to: change.to })
+    case 'CHANGE_PLANNED':
+      return t('request.activity.changePlanned', {
+        actor,
+        risk: t(`request.risk.${change.risk}`),
+      })
     case 'COMMENTED':
       return ''
   }

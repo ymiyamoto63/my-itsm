@@ -1,5 +1,5 @@
 import type { StatusCategory } from '@/features/request'
-import type { Workflow } from './workflow-api'
+import type { ApprovalScope, Workflow } from './workflow-api'
 
 export const MAX_STATUSES = 20
 export const MAX_NAME_LENGTH = 40
@@ -9,6 +9,7 @@ interface ApprovalDraft {
   approvers: string
   approved: string
   declined: string
+  scope: ApprovalScope
 }
 
 export interface StatusDraft {
@@ -55,6 +56,7 @@ export function draftFrom(workflow: Workflow): WorkflowDraft {
               approvers: status.approval.approvers.map((approver) => approver.email).join('\n'),
               approved: keys[status.approval.approved] ?? '',
               declined: keys[status.approval.declined] ?? '',
+              scope: status.approval.scope,
             },
     })),
     initial: keys[workflow.initial] ?? '',
@@ -78,6 +80,7 @@ export function toInput(draft: WorkflowDraft): Workflow {
               })),
               approved: indexOf.get(status.approval.approved) ?? -1,
               declined: indexOf.get(status.approval.declined) ?? -1,
+              scope: status.approval.scope,
             },
     })),
     initial: indexOf.get(draft.initial) ?? -1,
@@ -127,7 +130,9 @@ function approverEmails(approval: ApprovalDraft): string[] {
 }
 
 export function askForApproval(status: StatusDraft, ask: boolean): void {
-  status.approval = ask ? { approvers: '', approved: '', declined: '' } : null
+  status.approval = ask
+    ? { approvers: '', approved: '', declined: '', scope: 'EVERY_REQUEST' }
+    : null
 }
 
 export function canMove(status: StatusDraft): boolean {

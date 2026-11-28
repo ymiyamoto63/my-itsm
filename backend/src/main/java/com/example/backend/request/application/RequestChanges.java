@@ -6,6 +6,7 @@ import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Actor;
+import com.example.backend.request.domain.ChangePlan;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestKey;
@@ -84,6 +85,18 @@ public class RequestChanges {
         ServiceRequest problem = problemKey == null ? null : problemOf(incident, problemKey);
         requests.linkProblem(incident.id(), problem == null ? null : problem.id());
         history.record(incident, actor, new ActivityChange.ProblemLinked(incident.problem(), problemKey));
+    }
+
+    public void planChange(RequestKey key, Actor actor, ChangePlan plan) {
+        ServiceRequest change = get(key);
+        if (change.workCategory() != WorkCategory.CHANGE) {
+            throw new InvalidInputException("only a change has a plan");
+        }
+        if (plan.equals(change.changePlan())) {
+            return;
+        }
+        requests.planChange(change.id(), plan);
+        history.record(change, actor, new ActivityChange.ChangePlanned(plan.risk()));
     }
 
     private ServiceRequest problemOf(ServiceRequest incident, RequestKey key) {

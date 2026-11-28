@@ -261,6 +261,7 @@ class AutomationRuleTest {
                 request.sharedWith(),
                 request.approval(),
                 request.problem(),
+                request.changePlan(),
                 request.createdAt(),
                 request.updatedAt());
     }

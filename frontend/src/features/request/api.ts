@@ -28,6 +28,16 @@ export type ApprovalDecision = (typeof approvalDecisions)[number]
 export const priorities = ['HIGHEST', 'HIGH', 'MEDIUM', 'LOW', 'LOWEST'] as const
 export type Priority = (typeof priorities)[number]
 
+export const changeRisks = ['LOW', 'MEDIUM', 'HIGH'] as const
+export type ChangeRisk = (typeof changeRisks)[number]
+
+const changePlanSchema = z.object({
+  risk: z.enum(changeRisks),
+  start: z.iso.datetime(),
+  end: z.iso.datetime(),
+})
+type ChangePlan = z.infer<typeof changePlanSchema>
+
 const participantSchema = z.object({ id: z.uuid(), displayName: z.string() })
 
 export const requestSchema = z.object({
@@ -47,6 +57,7 @@ export const requestSchema = z.object({
   sharedWith: z.object({ id: z.uuid(), name: z.string() }).nullable(),
   approval: z.object({ approvers: z.array(participantSchema), awaitsYou: z.boolean() }).nullable(),
   problem: z.string().nullable(),
+  changePlan: changePlanSchema.nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 })
@@ -75,6 +86,7 @@ const changeSchema = z.discriminatedUnion('type', [
     from: z.string().nullable(),
     to: z.string().nullable(),
   }),
+  z.object({ type: z.literal('CHANGE_PLANNED'), risk: z.enum(changeRisks) }),
 ])
 
 const actorSchema = z.discriminatedUnion('type', [
@@ -131,6 +143,23 @@ function incidentsQuery(key: string) {
   })
 }
 
+const scheduledChangeSchema = z.object({
+  request: requestSchema,
+  overlaps: z.array(z.string()),
+})
+export type ScheduledChange = z.infer<typeof scheduledChangeSchema>
+
+function changeScheduleQuery(from: string, to: string) {
+  return queryOptions({
+    queryKey: ['changes', from, to],
+    queryFn: () =>
+      getJson(
+        `/api/changes?${new URLSearchParams({ from, to }).toString()}`,
+        z.array(scheduledChangeSchema),
+      ),
+  })
+}
+
 const staffQuery = queryOptions({
   queryKey: ['staff'],
   queryFn: () => getJson('/api/staff', z.array(participantSchema)),
@@ -166,6 +195,21 @@ export function useIncidents(problemKey: MaybeRefOrGetter<string>) {
   return useQuery(() => incidentsQuery(toValue(problemKey)))
 }
 
+interface ScheduleWindow {
+  from: string
+  to: string
+}
+
+export function useChangeSchedule(window: MaybeRefOrGetter<ScheduleWindow | null>) {
+  return useQuery(() => {
+    const current = toValue(window)
+    return {
+      ...changeScheduleQuery(current?.from ?? '', current?.to ?? ''),
+      enabled: current !== null,
+    }
+  })
+}
+
 export function useStaff() {
   return useQuery(staffQuery)
 }
@@ -195,6 +239,7 @@ export type RequestChange =
   | { kind: 'assignee'; assigneeId: string | null }
   | { kind: 'priority'; priority: Priority }
   | { kind: 'problem'; problem: string | null }
+  | { kind: 'changePlan'; plan: ChangePlan }
 
 function sendChange(key: string, change: RequestChange) {
   switch (change.kind) {
@@ -226,6 +271,8 @@ function sendChange(key: string, change: RequestChange) {
         { problem: change.problem },
         requestSchema,
       )
+    case 'changePlan':
+      return sendJson('PUT', `${requestPath(key)}/change-plan`, change.plan, requestSchema)
   }
 }
 
@@ -244,10 +291,18 @@ export function useChangeRequest(key: MaybeRefOrGetter<string>) {
   const refresh = useRefreshAfterChange(key)
   return useMutation({
     mutationFn: (change: RequestChange) => sendChange(toValue(key), change),
-    onSettled: (_request, _error, change) =>
-      change.kind === 'problem'
-        ? queryClient.invalidateQueries({ queryKey: ['requests'] })
-        : refresh(),
+    onSettled: (_request, _error, change) => {
+      switch (change.kind) {
+        case 'problem':
+          return queryClient.invalidateQueries({ queryKey: ['requests'] })
+        case 'changePlan':
+          return Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: ['changes'] })])
+        case 'status':
+        case 'assignee':
+        case 'priority':
+          return refresh()
+      }
+    },
   })
 }
 

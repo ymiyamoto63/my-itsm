@@ -3,15 +3,18 @@ export { default as ActivityTimeline } from './ActivityTimeline.vue'
 export { default as CommentComposer } from './CommentComposer.vue'
 export { default as PriorityLabel } from './PriorityLabel.vue'
 export { default as RequestDetails } from './RequestDetails.vue'
+export { default as RiskBadge } from './RiskBadge.vue'
 export { default as StatusBadge } from './StatusBadge.vue'
 export { default as WorkCategoryBadge } from './WorkCategoryBadge.vue'
 export { formatDateTime } from './format'
 export { useRequestUpdates } from './live-updates'
 export {
+  changeRisks,
   priorities,
   requestSchema,
   statusCategories,
   useActivity,
+  useChangeSchedule,
   useApprovals,
   useChangeRequest,
   useIncidents,
@@ -20,7 +23,9 @@ export {
   useRequest,
   useStaff,
   useSubmitRequest,
+  type ChangeRisk,
   type Priority,
+  type ScheduledChange,
   type StatusCategory,
   type ServiceRequest,
 } from './api'

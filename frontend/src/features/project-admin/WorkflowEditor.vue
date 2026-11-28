@@ -11,7 +11,7 @@ import {
   secondaryButtonClass,
 } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
-import { useSaveWorkflow, useWorkflow } from './workflow-api'
+import { approvalScopes, useSaveWorkflow, useWorkflow } from './workflow-api'
 import {
   addStatus,
   askForApproval,
@@ -201,7 +201,7 @@ function submit() {
               />
               {{ t('projectAdmin.workflow.askForApproval', { name: status.name }) }}
             </label>
-            <div v-if="status.approval" class="mt-3 grid gap-3 sm:grid-cols-[2fr_1fr_1fr]">
+            <div v-if="status.approval" class="mt-3 grid gap-3 sm:grid-cols-[2fr_1fr_1fr_1fr]">
               <div class="space-y-1.5">
                 <label :for="`approvers-${status.key}`" class="block text-xs font-medium">
                   {{ t('projectAdmin.workflow.approvers') }}
@@ -248,8 +248,23 @@ function submit() {
                   </template>
                 </select>
               </div>
-              <p class="text-xs text-slate-500 sm:col-span-3 dark:text-slate-400">
+              <div class="space-y-1.5">
+                <label :for="`scope-${status.key}`" class="block text-xs font-medium">
+                  {{ t('projectAdmin.workflow.scope') }}
+                </label>
+                <select
+                  :id="`scope-${status.key}`"
+                  v-model="status.approval.scope"
+                  :class="inputClass"
+                >
+                  <option v-for="scope in approvalScopes" :key="scope" :value="scope">
+                    {{ t(`projectAdmin.workflow.scopes.${scope}`) }}
+                  </option>
+                </select>
+              </div>
+              <p class="text-xs text-slate-500 sm:col-span-4 dark:text-slate-400">
                 {{ t('projectAdmin.workflow.approvalHint', { max: MAX_APPROVERS }) }}
+                {{ t('projectAdmin.workflow.scopeHint') }}
               </p>
             </div>
           </div>

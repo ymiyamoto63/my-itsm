@@ -10,6 +10,7 @@ import {
   useRequest,
 } from '@/features/request'
 import QueryState from '@/shared/ui/QueryState.vue'
+import ChangePlanCard from './ChangePlanCard.vue'
 import IncidentList from './IncidentList.vue'
 import ProblemPicker from './ProblemPicker.vue'
 import RequestControls from './RequestControls.vue'
@@ -52,6 +53,10 @@ const composer = ref<InstanceType<typeof CommentComposer>>()
           <RequestControls :request="request.data.value" />
           <ProblemPicker
             v-if="request.data.value.workCategory === 'INCIDENT'"
+            :request="request.data.value"
+          />
+          <ChangePlanCard
+            v-if="request.data.value.workCategory === 'CHANGE'"
             :request="request.data.value"
           />
           <IncidentList
