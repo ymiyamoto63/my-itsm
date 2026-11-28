@@ -7,7 +7,6 @@ import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestType;
 import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.request.domain.Activity;
-import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.ReporterAction;
 import com.example.backend.request.domain.RequestContent;
@@ -32,7 +31,7 @@ public class RequestPortal {
     private final ProjectAdministration projects;
     private final ServiceRequests requests;
     private final RequestActivities activities;
-    private final RequestHistory history;
+    private final ReporterReplies replies;
     private final StatusChanges statusChanges;
     private final ApplicationEventPublisher events;
 
@@ -40,13 +39,13 @@ public class RequestPortal {
             ProjectAdministration projects,
             ServiceRequests requests,
             RequestActivities activities,
-            RequestHistory history,
+            ReporterReplies replies,
             StatusChanges statusChanges,
             ApplicationEventPublisher events) {
         this.projects = projects;
         this.requests = requests;
         this.activities = activities;
-        this.history = history;
+        this.replies = replies;
         this.statusChanges = statusChanges;
         this.events = events;
     }
@@ -87,16 +86,7 @@ public class RequestPortal {
 
     @Transactional
     public Activity reply(User reporter, RequestKey key, String body) {
-        ServiceRequest request = ownRequest(reporter, key, ReporterAction.REPLY);
-        Participant actor = Participant.of(reporter);
-        Activity reply = history.record(request, actor, new ActivityChange.Commented(body, false));
-        RequestStatus next = request.status().afterReporterReply();
-        if (next == request.status()) {
-            requests.touch(request.id());
-        } else {
-            statusChanges.move(request, actor, next);
-        }
-        return reply;
+        return replies.reply(ownRequest(reporter, key, ReporterAction.REPLY), reporter, body);
     }
 
     @Transactional

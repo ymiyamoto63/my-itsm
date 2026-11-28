@@ -1,0 +1,96 @@
+package com.example.backend.request.web;
+
+import com.example.backend.identity.domain.EmailAddress;
+import com.example.backend.request.domain.InboundMail;
+import com.example.backend.shared.domain.InvalidInputException;
+import jakarta.mail.Address;
+import jakarta.mail.MessagingException;
+import jakarta.mail.Multipart;
+import jakarta.mail.Part;
+import jakarta.mail.Session;
+import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeMessage;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Arrays;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Optional;
+import java.util.Properties;
+import org.jspecify.annotations.Nullable;
+
+final class InboundMailParser {
+
+    private InboundMailParser() {}
+
+    static InboundMail parse(byte[] raw) {
+        try {
+            MimeMessage message = new MimeMessage(Session.getInstance(new Properties()), new ByteArrayInputStream(raw));
+            return new InboundMail(
+                    messageId(message, raw),
+                    sender(message),
+                    addresses(message.getAllRecipients()),
+                    Optional.ofNullable(message.getSubject()).orElse(""),
+                    plainText(message).orElse(""),
+                    isAutomated(message));
+        } catch (MessagingException | IOException e) {
+            throw new InvalidInputException("the mail could not be read: " + e.getMessage());
+        }
+    }
+
+    private static String messageId(MimeMessage message, byte[] raw) throws MessagingException {
+        String id = message.getMessageID();
+        return id == null || id.isBlank() ? "sha256:" + sha256(raw) : id.strip();
+    }
+
+    private static EmailAddress sender(MimeMessage message) throws MessagingException {
+        return addresses(message.getFrom()).stream()
+                .findFirst()
+                .orElseThrow(() -> new InvalidInputException("the mail has no sender"));
+    }
+
+    private static List<EmailAddress> addresses(Address @Nullable [] addresses) {
+        if (addresses == null) {
+            return List.of();
+        }
+        return Arrays.stream(addresses)
+                .filter(InternetAddress.class::isInstance)
+                .map(address -> EmailAddress.parse(((InternetAddress) address).getAddress()))
+                .flatMap(Optional::stream)
+                .toList();
+    }
+
+    private static Optional<String> plainText(Part part) throws MessagingException, IOException {
+        if (Part.ATTACHMENT.equalsIgnoreCase(part.getDisposition())) {
+            return Optional.empty();
+        }
+        if (part.isMimeType("text/plain")) {
+            return Optional.of((String) part.getContent());
+        }
+        if (part.getContent() instanceof Multipart multipart) {
+            for (int i = 0; i < multipart.getCount(); i++) {
+                Optional<String> text = plainText(multipart.getBodyPart(i));
+                if (text.isPresent()) {
+                    return text;
+                }
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static boolean isAutomated(MimeMessage message) throws MessagingException {
+        String[] autoSubmitted = message.getHeader("Auto-Submitted");
+        return autoSubmitted != null
+                && Arrays.stream(autoSubmitted).anyMatch(value -> !value.strip().equalsIgnoreCase("no"));
+    }
+
+    private static String sha256(byte[] raw) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(raw));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("every Java runtime provides SHA-256", e);
+        }
+    }
+}
