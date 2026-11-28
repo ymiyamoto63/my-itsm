@@ -13,6 +13,7 @@ describe('queue filter', () => {
     const filter = {
       projects: ['IT', 'GA'],
       requestTypes: ['b', 'a'],
+      workCategories: ['PROBLEM' as const, 'INCIDENT' as const],
       statuses: ['IN_PROGRESS' as const],
       priorities: ['LOW' as const, 'HIGH' as const],
       assignees: { me: true, unassigned: true, users: ['u2', 'u1'] },
@@ -24,6 +25,7 @@ describe('queue filter', () => {
     expect(query).toEqual({
       project: ['GA', 'IT'],
       requestType: ['a', 'b'],
+      workCategory: ['INCIDENT', 'PROBLEM'],
       status: ['IN_PROGRESS'],
       priority: ['HIGH', 'LOW'],
       assignee: ['me', 'none', 'u1', 'u2'],
@@ -38,9 +40,15 @@ describe('queue filter', () => {
         status: ['DONE', 'CLOSED'],
         priority: 'URGENT',
         sla: 'LATE',
+        workCategory: ['BUG', 'CHANGE'],
         project: 'IT',
       }),
-    ).toEqual({ ...emptyFilter(), projects: ['IT'], statuses: ['CLOSED'] })
+    ).toEqual({
+      ...emptyFilter(),
+      projects: ['IT'],
+      workCategories: ['CHANGE'],
+      statuses: ['CLOSED'],
+    })
     expect(filterFromQuery({})).toEqual(emptyFilter())
   })
 

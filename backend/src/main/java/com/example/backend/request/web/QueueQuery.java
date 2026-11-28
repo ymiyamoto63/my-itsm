@@ -3,6 +3,7 @@ package com.example.backend.request.web;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestTypeId;
+import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.domain.AssigneeFilter;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.QueueFilter;
@@ -19,6 +20,7 @@ import org.jspecify.annotations.Nullable;
 record QueueQuery(
         @Nullable List<String> project,
         @Nullable List<UUID> requestType,
+        @Nullable List<WorkCategory> workCategory,
         @Nullable List<StatusCategory> status,
         @Nullable List<Priority> priority,
         @Nullable List<String> assignee,
@@ -40,6 +42,7 @@ record QueueQuery(
                 Objects.requireNonNullElse(requestType, List.<UUID>of()).stream()
                         .map(RequestTypeId::new)
                         .collect(Collectors.toSet()),
+                Set.copyOf(Objects.requireNonNullElse(workCategory, List.of())),
                 Set.copyOf(Objects.requireNonNullElse(status, List.of())),
                 Set.copyOf(Objects.requireNonNullElse(priority, List.of())),
                 new AssigneeFilter(assignees.contains(ME), assignees.contains(NOBODY), users),

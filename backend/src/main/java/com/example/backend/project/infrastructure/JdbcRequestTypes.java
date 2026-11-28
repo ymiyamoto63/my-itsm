@@ -10,6 +10,7 @@ import com.example.backend.project.domain.ProjectId;
 import com.example.backend.project.domain.RequestType;
 import com.example.backend.project.domain.RequestTypeDraft;
 import com.example.backend.project.domain.RequestTypeId;
+import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.shared.domain.ConflictException;
 import java.sql.Array;
 import java.sql.ResultSet;
@@ -52,14 +53,15 @@ class JdbcRequestTypes implements RequestTypes {
         UUID id;
         try {
             id = jdbc.sql("""
-                                INSERT INTO request_types (project_id, name, description, position)
-                                VALUES (:project, :name, :description,
+                                INSERT INTO request_types (project_id, name, description, work_category, position)
+                                VALUES (:project, :name, :description, :category,
                                         (SELECT coalesce(max(position) + 1, 0) FROM request_types WHERE project_id = :project))
                                 RETURNING id
                                 """)
                     .param("project", project.value())
                     .param("name", draft.name())
                     .param("description", draft.description())
+                    .param("category", draft.workCategory().name())
                     .query(UUID.class)
                     .single();
         } catch (DuplicateKeyException e) {
@@ -73,9 +75,11 @@ class JdbcRequestTypes implements RequestTypes {
     @Override
     public void update(RequestTypeId id, RequestTypeDraft draft) {
         try {
-            jdbc.sql("UPDATE request_types SET name = :name, description = :description WHERE id = :id")
+            jdbc.sql("UPDATE request_types SET name = :name, description = :description, work_category = :category"
+                            + " WHERE id = :id")
                     .param("name", draft.name())
                     .param("description", draft.description())
+                    .param("category", draft.workCategory().name())
                     .param("id", id.value())
                     .update();
         } catch (DuplicateKeyException e) {
@@ -130,7 +134,7 @@ class JdbcRequestTypes implements RequestTypes {
     private List<RequestType> load(String condition, Map<String, Object> params) {
         Map<UUID, Row> types = new LinkedHashMap<>();
         jdbc.sql("""
-                        SELECT t.id, t.name, t.description,
+                        SELECT t.id, t.name, t.description, t.work_category,
                                f.id AS field_id, f.label, f.kind, f.required, f.options
                         FROM request_types t
                         LEFT JOIN request_type_fields f ON f.request_type_id = t.id
@@ -140,7 +144,8 @@ class JdbcRequestTypes implements RequestTypes {
                     UUID id = rs.getObject("id", UUID.class);
                     String name = rs.getString("name");
                     String description = rs.getString("description");
-                    Row row = types.computeIfAbsent(id, key -> new Row(key, name, description));
+                    WorkCategory category = WorkCategory.valueOf(rs.getString("work_category"));
+                    Row row = types.computeIfAbsent(id, key -> new Row(key, name, description, category));
                     UUID fieldId = rs.getObject("field_id", UUID.class);
                     if (fieldId != null) {
                         row.fields.add(new FormField(
@@ -153,7 +158,8 @@ class JdbcRequestTypes implements RequestTypes {
                     }
                 });
         return types.values().stream()
-                .map(row -> new RequestType(new RequestTypeId(row.id), row.name, row.description, row.fields))
+                .map(row ->
+                        new RequestType(new RequestTypeId(row.id), row.name, row.description, row.category, row.fields))
                 .toList();
     }
 
@@ -165,9 +171,9 @@ class JdbcRequestTypes implements RequestTypes {
         return Arrays.stream((String[]) array.getArray()).toList();
     }
 
-    private record Row(UUID id, String name, String description, List<FormField> fields) {
-        Row(UUID id, String name, String description) {
-            this(id, name, description, new ArrayList<>());
+    private record Row(UUID id, String name, String description, WorkCategory category, List<FormField> fields) {
+        Row(UUID id, String name, String description, WorkCategory category) {
+            this(id, name, description, category, new ArrayList<>());
         }
     }
 }

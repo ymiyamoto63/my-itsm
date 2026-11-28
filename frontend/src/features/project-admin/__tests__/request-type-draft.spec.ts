@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   draftFrom,
+  emptyDraft,
   moveField,
   newField,
   problemsOf,
@@ -12,6 +13,7 @@ const stored = {
   id: '0193a1f2-7c4e-7b2a-9d1e-3f5a6b7c8d9e',
   name: 'アカウント申請',
   description: '',
+  workCategory: 'INCIDENT' as const,
   fields: [
     {
       id: '0193a1f2-7c4e-7b2a-9d1e-3f5a6b7c8d01',
@@ -28,6 +30,7 @@ describe('request type draft', () => {
     expect(toInput(draftFrom(stored))).toEqual({
       name: 'アカウント申請',
       description: '',
+      workCategory: 'INCIDENT',
       fields: [stored.fields[0]],
     })
   })
@@ -50,15 +53,15 @@ describe('request type draft', () => {
   })
 
   it('omits the id of a new field', () => {
-    const draft: RequestTypeDraft = { name: 'x', description: '', fields: [newField()] }
+    const draft: RequestTypeDraft = { ...emptyDraft(), name: 'x', fields: [newField()] }
 
     expect(toInput(draft).fields[0]).not.toHaveProperty('id')
   })
 
   it('moves a field and ignores moves past either end', () => {
     const draft: RequestTypeDraft = {
+      ...emptyDraft(),
       name: 'x',
-      description: '',
       fields: [
         { ...newField(), label: 'a' },
         { ...newField(), label: 'b' },
@@ -74,8 +77,8 @@ describe('request type draft', () => {
 
   it('reports what blocks saving', () => {
     const draft: RequestTypeDraft = {
+      ...emptyDraft(),
       name: ' ',
-      description: '',
       fields: [{ ...newField(), kind: 'SELECT' }],
     }
 

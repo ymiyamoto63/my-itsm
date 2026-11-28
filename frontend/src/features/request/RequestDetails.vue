@@ -5,6 +5,7 @@ import type { ServiceRequest } from './api'
 import { formatDateTime } from './format'
 import ApprovalPanel from './ApprovalPanel.vue'
 import StatusBadge from './StatusBadge.vue'
+import WorkCategoryBadge from './WorkCategoryBadge.vue'
 
 defineProps<{ request: ServiceRequest; showReporter?: boolean }>()
 
@@ -15,7 +16,14 @@ const { t } = useI18n()
   <article :class="[cardClass, 'p-6 sm:p-8']">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div class="min-w-0">
-        <p class="font-mono text-xs text-slate-500">{{ request.key }}</p>
+        <p class="flex items-center gap-2 font-mono text-xs text-slate-500">
+          {{ request.key }}
+          <WorkCategoryBadge
+            v-if="request.workCategory !== 'SERVICE_REQUEST'"
+            :category="request.workCategory"
+            class="font-sans"
+          />
+        </p>
         <h1 class="mt-1 text-xl font-bold break-words">{{ request.summary }}</h1>
         <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
           <template v-if="showReporter || request.sharedWith">

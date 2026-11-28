@@ -42,7 +42,7 @@ class NotificationApiTest extends ApiTest {
         typeId = read(
                 post(
                         "/api/projects/" + projectKey + "/request-types",
-                        Map.of("name", "相談", "description", "", "fields", List.of()),
+                        Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                         admin),
                 "$.id");
     }

@@ -16,6 +16,9 @@ const projectSchema = z.object({
   description: z.string(),
 })
 
+export const workCategories = ['SERVICE_REQUEST', 'INCIDENT', 'PROBLEM', 'CHANGE'] as const
+export type WorkCategory = (typeof workCategories)[number]
+
 export const fieldKinds = ['SHORT_TEXT', 'LONG_TEXT', 'SELECT'] as const
 export type FieldKind = (typeof fieldKinds)[number]
 
@@ -23,6 +26,7 @@ const requestTypeSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   description: z.string(),
+  workCategory: z.enum(workCategories),
   fields: z.array(
     z.object({
       id: z.uuid(),
@@ -66,6 +70,7 @@ export interface ProjectInput {
 export interface RequestTypeInput {
   name: string
   description: string
+  workCategory: WorkCategory
   fields: {
     id?: string
     label: string

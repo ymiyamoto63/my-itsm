@@ -18,10 +18,21 @@ export const queueMessages = {
       FILTERED: '条件に合う依頼はありません。',
     },
     limited: '新しい順に {count} 件まで表示しています。条件で絞り込んでください。',
+    problem: {
+      title: '原因の問題',
+      lead: '同じ原因の障害をまとめて調べられるよう、問題の依頼に結び付けます。',
+      none: '結び付けない',
+      open: '{key} を開く',
+    },
+    incidents: {
+      title: '結び付いたインシデント',
+      empty: '結び付いたインシデントはまだありません。',
+    },
     filter: {
       title: '絞り込み',
       project: 'プロジェクト',
       requestType: 'リクエストタイプ',
+      workCategory: '作業の種類',
       status: 'ステータス',
       priority: '優先度',
       assignee: '担当者',

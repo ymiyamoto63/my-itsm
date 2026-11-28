@@ -13,6 +13,7 @@ import {
   fieldKinds,
   useDeleteRequestType,
   useSaveRequestType,
+  workCategories,
   type RequestType,
 } from '@/features/project'
 import RequestFormPreview from './RequestFormPreview.vue'
@@ -111,6 +112,23 @@ function remove() {
             rows="2"
             :class="inputClass"
           />
+        </div>
+        <div class="space-y-1.5">
+          <label for="type-work-category" class="block text-sm font-medium">
+            {{ t('projectAdmin.workCategory') }}
+          </label>
+          <select
+            id="type-work-category"
+            v-model="draft.workCategory"
+            :class="[inputClass, 'sm:max-w-64']"
+          >
+            <option v-for="category in workCategories" :key="category" :value="category">
+              {{ t(`request.workCategory.${category}`) }}
+            </option>
+          </select>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            {{ t(`projectAdmin.workCategoryHint.${draft.workCategory}`) }}
+          </p>
         </div>
       </div>
 

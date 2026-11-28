@@ -8,6 +8,7 @@ import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestType;
 import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.project.domain.ServiceProject;
+import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.application.ServiceRequests;
 import com.example.backend.request.domain.Answer;
 import com.example.backend.request.domain.Participant;
@@ -38,7 +39,7 @@ import tools.jackson.databind.json.JsonMapper;
 class JdbcServiceRequests implements ServiceRequests {
 
     private static final String SELECT = """
-            SELECT r.id, p.key AS project_key, r.number, r.request_type_id, r.request_type_name,
+            SELECT r.id, p.key AS project_key, r.number, r.request_type_id, r.request_type_name, r.work_category,
                    r.summary, r.details, r.answers, r.priority,
                    r.status_id, status.name AS status_name, status.category AS status_category,
                    (SELECT COALESCE(json_agg(json_build_object(
@@ -65,6 +66,7 @@ class JdbcServiceRequests implements ServiceRequests {
                     JOIN workflow_statuses approved ON approved.id = a.approved_status_id
                     JOIN workflow_statuses declined ON declined.id = a.declined_status_id
                     WHERE a.request_id = r.id AND a.status_id = r.status_id) AS approval,
+                   problem_project.key AS problem_project_key, problem.number AS problem_number,
                    r.created_at, r.updated_at
             FROM service_requests r
             JOIN service_projects p ON p.id = r.project_id
@@ -72,6 +74,8 @@ class JdbcServiceRequests implements ServiceRequests {
             JOIN users reporter ON reporter.id = r.reporter_id
             LEFT JOIN users assignee ON assignee.id = r.assignee_id
             LEFT JOIN organizations shared ON shared.id = r.shared_with
+            LEFT JOIN service_requests problem ON problem.id = r.problem_id
+            LEFT JOIN service_projects problem_project ON problem_project.id = problem.project_id
             """;
 
     private static final String NEWEST_FIRST = " ORDER BY r.updated_at DESC, r.id DESC";
@@ -110,9 +114,9 @@ class JdbcServiceRequests implements ServiceRequests {
                             RETURNING request_counter
                         )
                         INSERT INTO service_requests
-                            (project_id, number, request_type_id, request_type_name,
+                            (project_id, number, request_type_id, request_type_name, work_category,
                              summary, details, answers, status_id, reporter_id, shared_with)
-                        SELECT :project, request_counter, :type, :typeName,
+                        SELECT :project, request_counter, :type, :typeName, :category,
                                :summary, :details, CAST(:answers AS jsonb), initial.id, :reporter, :sharedWith
                         FROM allocated
                         JOIN workflow_statuses initial ON initial.project_id = :project AND initial.initial
@@ -121,6 +125,7 @@ class JdbcServiceRequests implements ServiceRequests {
                 .param("project", project.id().value())
                 .param("type", type.id().value())
                 .param("typeName", type.name())
+                .param("category", type.workCategory().name())
                 .param("summary", content.summary())
                 .param("details", content.details())
                 .param(
@@ -185,6 +190,7 @@ class JdbcServiceRequests implements ServiceRequests {
         return jdbc.sql(SELECT + """
                         WHERE (cardinality(:projects) = 0 OR p.key = ANY(:projects))
                           AND (cardinality(:types) = 0 OR r.request_type_id = ANY(:types))
+                          AND (cardinality(:categories) = 0 OR r.work_category = ANY(:categories))
                           AND (cardinality(:statuses) = 0 OR status.category = ANY(:statuses))
                           AND (cardinality(:priorities) = 0 OR r.priority = ANY(:priorities))
                           AND (:anyone
@@ -198,6 +204,9 @@ class JdbcServiceRequests implements ServiceRequests {
                 .param(
                         "types",
                         filter.requestTypes().stream().map(RequestTypeId::value).toArray(UUID[]::new))
+                .param(
+                        "categories",
+                        filter.workCategories().stream().map(WorkCategory::name).toArray(String[]::new))
                 .param(
                         "statuses",
                         filter.statuses().stream().map(StatusCategory::name).toArray(String[]::new))
@@ -249,6 +258,22 @@ class JdbcServiceRequests implements ServiceRequests {
                 .update();
     }
 
+    @Override
+    public void linkProblem(RequestId incident, @Nullable RequestId problem) {
+        jdbc.sql("UPDATE service_requests SET problem_id = :problem, updated_at = now() WHERE id = :id")
+                .param("id", incident.value())
+                .param("problem", problem == null ? null : problem.value(), Types.OTHER)
+                .update();
+    }
+
+    @Override
+    public List<ServiceRequest> findIncidentsOf(RequestId problem) {
+        return jdbc.sql(SELECT + "WHERE r.problem_id = :problem" + NEWEST_FIRST)
+                .param("problem", problem.value())
+                .query(this::map)
+                .list();
+    }
+
     private ServiceRequest map(ResultSet rs, int rowNum) throws SQLException {
         UUID assigneeId = rs.getObject("assignee_id", UUID.class);
         UUID sharedWith = rs.getObject("shared_with", UUID.class);
@@ -262,6 +287,7 @@ class JdbcServiceRequests implements ServiceRequests {
                 new RequestKey(new ProjectKey(rs.getString("project_key")), rs.getInt("number")),
                 requestTypeId == null ? null : new RequestTypeId(requestTypeId),
                 rs.getString("request_type_name"),
+                WorkCategory.valueOf(rs.getString("work_category")),
                 new RequestContent(rs.getString("summary"), rs.getString("details"), answers),
                 new WorkflowStatus(
                         new StatusId(rs.getObject("status_id", UUID.class)),
@@ -277,8 +303,14 @@ class JdbcServiceRequests implements ServiceRequests {
                         ? null
                         : new Organization(new OrganizationId(sharedWith), rs.getString("shared_with_name")),
                 approval == null ? null : pendingApproval(json.readValue(approval, ApprovalRow.class)),
+                problemKey(rs),
                 rs.getObject("created_at", OffsetDateTime.class).toInstant(),
                 rs.getObject("updated_at", OffsetDateTime.class).toInstant());
+    }
+
+    private static @Nullable RequestKey problemKey(ResultSet rs) throws SQLException {
+        String project = rs.getString("problem_project_key");
+        return project == null ? null : new RequestKey(new ProjectKey(project), rs.getInt("problem_number"));
     }
 
     private static PendingApproval pendingApproval(ApprovalRow row) {

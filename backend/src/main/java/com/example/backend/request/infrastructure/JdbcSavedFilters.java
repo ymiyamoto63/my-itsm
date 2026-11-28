@@ -3,6 +3,7 @@ package com.example.backend.request.infrastructure;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestTypeId;
+import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.application.SavedFilters;
 import com.example.backend.request.domain.AssigneeFilter;
 import com.example.backend.request.domain.Participant;
@@ -33,7 +34,7 @@ class JdbcSavedFilters implements SavedFilters {
 
     private static final String SELECT = """
             SELECT f.id, f.owner_id, owner.display_name AS owner_name, f.name, f.shared,
-                   f.project_keys, f.request_type_ids, f.statuses, f.priorities,
+                   f.project_keys, f.request_type_ids, f.work_categories, f.statuses, f.priorities,
                    f.assignee_me, f.assignee_unassigned, f.assignee_ids, f.sla
             FROM saved_queue_filters f
             JOIN users owner ON owner.id = f.owner_id
@@ -66,10 +67,10 @@ class JdbcSavedFilters implements SavedFilters {
         try {
             return withDraft(jdbc.sql("""
                                     INSERT INTO saved_queue_filters (
-                                        owner_id, name, shared, project_keys, request_type_ids, statuses, priorities,
+                                        owner_id, name, shared, project_keys, request_type_ids, work_categories, statuses, priorities,
                                         assignee_me, assignee_unassigned, assignee_ids, sla)
                                     VALUES (
-                                        :owner, :name, :shared, :projects, :types, :statuses, :priorities,
+                                        :owner, :name, :shared, :projects, :types, :categories, :statuses, :priorities,
                                         :me, :unassigned, :assignees, :sla)
                                     RETURNING id
                                     """), draft)
@@ -87,7 +88,8 @@ class JdbcSavedFilters implements SavedFilters {
             withDraft(jdbc.sql("""
                                     UPDATE saved_queue_filters
                                     SET name = :name, shared = :shared, project_keys = :projects,
-                                        request_type_ids = :types, statuses = :statuses, priorities = :priorities,
+                                        request_type_ids = :types, work_categories = :categories,
+                                        statuses = :statuses, priorities = :priorities,
                                         assignee_me = :me, assignee_unassigned = :unassigned,
                                         assignee_ids = :assignees, sla = :sla
                                     WHERE id = :id
@@ -116,6 +118,9 @@ class JdbcSavedFilters implements SavedFilters {
                         "types",
                         filter.requestTypes().stream().map(RequestTypeId::value).toArray(UUID[]::new))
                 .param(
+                        "categories",
+                        filter.workCategories().stream().map(WorkCategory::name).toArray(String[]::new))
+                .param(
                         "statuses",
                         filter.statuses().stream().map(StatusCategory::name).toArray(String[]::new))
                 .param(
@@ -137,6 +142,7 @@ class JdbcSavedFilters implements SavedFilters {
         QueueFilter filter = new QueueFilter(
                 values(rs.getArray("project_keys"), String.class, ProjectKey::new),
                 values(rs.getArray("request_type_ids"), UUID.class, RequestTypeId::new),
+                values(rs.getArray("work_categories"), String.class, WorkCategory::valueOf),
                 values(rs.getArray("statuses"), String.class, StatusCategory::valueOf),
                 values(rs.getArray("priorities"), String.class, Priority::valueOf),
                 new AssigneeFilter(

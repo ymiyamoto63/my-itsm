@@ -206,7 +206,7 @@ class QueueFilterApiTest extends ApiTest {
         return read(
                 post(
                         "/api/projects/" + key + "/request-types",
-                        Map.of("name", name, "description", "", "fields", List.of()),
+                        Map.of("name", name, "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                         admin),
                 "$.id");
     }
@@ -250,6 +250,7 @@ class QueueFilterApiTest extends ApiTest {
         return Map.of(
                 "projects", projects,
                 "requestTypes", List.of(typeA),
+                "workCategories", List.of("INCIDENT"),
                 "statuses", List.of("WAITING_FOR_SUPPORT", "IN_PROGRESS"),
                 "priorities", List.of("HIGHEST"),
                 "assignees", Map.of("me", true, "unassigned", true, "users", List.of(agentId)),

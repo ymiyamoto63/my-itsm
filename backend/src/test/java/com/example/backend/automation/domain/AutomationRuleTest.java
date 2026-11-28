@@ -251,6 +251,7 @@ class AutomationRuleTest {
                 request.key(),
                 type,
                 request.requestTypeName(),
+                request.workCategory(),
                 request.content(),
                 request.status(),
                 request.nextStatuses(),
@@ -259,6 +260,7 @@ class AutomationRuleTest {
                 request.assignee(),
                 request.sharedWith(),
                 request.approval(),
+                request.problem(),
                 request.createdAt(),
                 request.updatedAt());
     }

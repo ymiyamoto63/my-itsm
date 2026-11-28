@@ -3,6 +3,7 @@ package com.example.backend.request.web;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestTypeId;
+import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.domain.AssigneeFilter;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.QueueFilter;
@@ -18,6 +19,7 @@ import java.util.stream.Collectors;
 record QueueFilterBody(
         @NotNull List<@NotNull String> projects,
         @NotNull List<@NotNull UUID> requestTypes,
+        @NotNull List<@NotNull WorkCategory> workCategories,
         @NotNull List<@NotNull StatusCategory> statuses,
         @NotNull List<@NotNull Priority> priorities,
         @NotNull @Valid Assignees assignees,
@@ -33,6 +35,7 @@ record QueueFilterBody(
                         .map(RequestTypeId::value)
                         .sorted()
                         .toList(),
+                filter.workCategories().stream().sorted().toList(),
                 filter.statuses().stream().sorted().toList(),
                 filter.priorities().stream().sorted().toList(),
                 new Assignees(
@@ -49,6 +52,7 @@ record QueueFilterBody(
         return new QueueFilter(
                 projects.stream().map(ProjectKey::new).collect(Collectors.toSet()),
                 requestTypes.stream().map(RequestTypeId::new).collect(Collectors.toSet()),
+                Set.copyOf(workCategories),
                 Set.copyOf(statuses),
                 Set.copyOf(priorities),
                 new AssigneeFilter(

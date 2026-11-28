@@ -9,6 +9,7 @@ import com.example.backend.request.domain.ApprovalDecision;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestId;
+import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.StatusCategory;
 import com.example.backend.request.domain.StatusLabel;
 import java.sql.ResultSet;
@@ -32,7 +33,8 @@ class JdbcRequestActivities implements RequestActivities {
         ASSIGNEE_CHANGED,
         PRIORITY_CHANGED,
         COMMENTED,
-        APPROVAL_DECIDED
+        APPROVAL_DECIDED,
+        PROBLEM_LINKED
     }
 
     private record Row(
@@ -132,7 +134,17 @@ class JdbcRequestActivities implements RequestActivities {
                 new Row(Kind.COMMENTED, null, null, null, null, null, null, body, internal);
             case ActivityChange.ApprovalDecided(ApprovalDecision decision) ->
                 new Row(Kind.APPROVAL_DECIDED, null, decision.name(), null, null, null, null, null, false);
+            case ActivityChange.ProblemLinked(RequestKey from, RequestKey to) ->
+                new Row(Kind.PROBLEM_LINKED, valueOf(from), valueOf(to), null, null, null, null, null, false);
         };
+    }
+
+    private static @Nullable String valueOf(@Nullable RequestKey key) {
+        return key == null ? null : key.value();
+    }
+
+    private static @Nullable RequestKey keyOf(@Nullable String value) {
+        return value == null ? null : RequestKey.parse(value);
     }
 
     private static @Nullable UUID idOf(@Nullable Participant participant) {
@@ -155,6 +167,7 @@ class JdbcRequestActivities implements RequestActivities {
                 new ActivityChange.PriorityChanged(Priority.valueOf(required(from)), Priority.valueOf(required(to)));
             case COMMENTED -> new ActivityChange.Commented(required(rs.getString("body")), rs.getBoolean("internal"));
             case APPROVAL_DECIDED -> new ActivityChange.ApprovalDecided(ApprovalDecision.valueOf(required(to)));
+            case PROBLEM_LINKED -> new ActivityChange.ProblemLinked(keyOf(from), keyOf(to));
         };
         String rule = rs.getString("rule_name");
         Actor actor = rule == null

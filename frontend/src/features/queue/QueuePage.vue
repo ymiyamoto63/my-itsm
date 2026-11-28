@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
-import { formatDateTime, PriorityLabel, StatusBadge } from '@/features/request'
+import { formatDateTime, PriorityLabel, StatusBadge, WorkCategoryBadge } from '@/features/request'
 import {
   cardClass,
   emptyStateClass,
@@ -243,7 +243,13 @@ const emptyMessage = computed(() =>
                     >
                       {{ request.summary }}
                     </RouterLink>
-                    <span class="block truncate text-xs text-slate-500 dark:text-slate-400">
+                    <span
+                      class="flex items-center gap-1.5 truncate text-xs text-slate-500 dark:text-slate-400"
+                    >
+                      <WorkCategoryBadge
+                        v-if="request.workCategory !== 'SERVICE_REQUEST'"
+                        :category="request.workCategory"
+                      />
                       {{ request.requestTypeName }}
                     </span>
                   </td>

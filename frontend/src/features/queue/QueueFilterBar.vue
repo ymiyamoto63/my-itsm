@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useProjects, useRequestTypesOf } from '@/features/project'
+import {
+  useProjects,
+  useRequestTypesOf,
+  workCategories,
+  type WorkCategory,
+} from '@/features/project'
 import {
   priorities,
   statusCategories,
@@ -32,6 +37,10 @@ const requestTypeOptions = computed(() =>
     label: filter.value.projects.length > 1 ? `${project}: ${type.name}` : type.name,
   })),
 )
+const workCategoryOptions = workCategories.map((category) => ({
+  value: category,
+  label: t(`request.workCategory.${category}`),
+}))
 const statusOptions = statusCategories.map((status) => ({
   value: status,
   label: t(`request.category.${status}`),
@@ -68,6 +77,12 @@ const selectedRequestTypes = computed({
   get: () => filter.value.requestTypes,
   set: (requestTypes: string[]) => {
     update({ requestTypes })
+  },
+})
+const selectedWorkCategories = computed({
+  get: () => filter.value.workCategories,
+  set: (values: string[]) => {
+    update({ workCategories: values as WorkCategory[] })
   },
 })
 const selectedStatuses = computed({
@@ -120,6 +135,11 @@ const isEmpty = computed(() => sameFilter(filter.value, emptyFilter()))
       :label="t('queue.filter.requestType')"
       :options="requestTypeOptions"
       :empty-hint="t('queue.filter.pickProjectFirst')"
+    />
+    <FilterMenu
+      v-model="selectedWorkCategories"
+      :label="t('queue.filter.workCategory')"
+      :options="workCategoryOptions"
     />
     <FilterMenu
       v-model="selectedStatuses"

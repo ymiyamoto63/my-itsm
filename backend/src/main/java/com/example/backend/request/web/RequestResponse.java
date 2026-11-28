@@ -1,6 +1,7 @@
 package com.example.backend.request.web;
 
 import com.example.backend.identity.domain.User;
+import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.ReporterAction;
 import com.example.backend.request.domain.ServiceRequest;
@@ -13,6 +14,7 @@ record RequestResponse(
         String key,
         String projectKey,
         String requestTypeName,
+        WorkCategory workCategory,
         String summary,
         String details,
         List<Answer> answers,
@@ -24,6 +26,7 @@ record RequestResponse(
         @Nullable ParticipantResponse assignee,
         @Nullable SharedWith sharedWith,
         @Nullable Approval approval,
+        @Nullable String problem,
         Instant createdAt,
         Instant updatedAt) {
 
@@ -38,6 +41,7 @@ record RequestResponse(
                 request.key().value(),
                 request.key().project().value(),
                 request.requestTypeName(),
+                request.workCategory(),
                 request.content().summary(),
                 request.content().details(),
                 request.content().answers().stream()
@@ -61,6 +65,9 @@ record RequestResponse(
                                         .map(ParticipantResponse::of)
                                         .toList(),
                                 request.approval().awaits(viewer)),
+                request.problem() == null || !viewer.role().isStaff()
+                        ? null
+                        : request.problem().value(),
                 request.createdAt(),
                 request.updatedAt());
     }

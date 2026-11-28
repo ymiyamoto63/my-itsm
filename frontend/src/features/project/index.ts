@@ -11,10 +11,12 @@ export {
   useRequestTypesOf,
   useSaveRequestType,
   useUpdateProject,
+  workCategories,
   type BusinessCalendar,
   type DayOfWeek,
   type FieldKind,
   type Project,
   type RequestType,
   type RequestTypeInput,
+  type WorkCategory,
 } from './api'

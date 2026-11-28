@@ -4,6 +4,7 @@ import com.example.backend.identity.domain.User;
 import com.example.backend.organization.domain.Organization;
 import com.example.backend.organization.domain.OrganizationId;
 import com.example.backend.project.domain.RequestTypeId;
+import com.example.backend.project.domain.WorkCategory;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.EnumSet;
@@ -16,6 +17,7 @@ public record ServiceRequest(
         RequestKey key,
         @Nullable RequestTypeId requestTypeId,
         String requestTypeName,
+        WorkCategory workCategory,
         RequestContent content,
         WorkflowStatus status,
         List<WorkflowStatus> nextStatuses,
@@ -24,6 +26,7 @@ public record ServiceRequest(
         @Nullable Participant assignee,
         @Nullable Organization sharedWith,
         @Nullable PendingApproval approval,
+        @Nullable RequestKey problem,
         Instant createdAt,
         Instant updatedAt) {
 

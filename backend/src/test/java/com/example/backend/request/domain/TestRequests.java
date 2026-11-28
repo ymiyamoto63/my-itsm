@@ -1,5 +1,6 @@
 package com.example.backend.request.domain;
 
+import com.example.backend.project.domain.WorkCategory;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -29,12 +30,14 @@ public final class TestRequests {
                 key,
                 null,
                 "相談",
+                WorkCategory.SERVICE_REQUEST,
                 new RequestContent("PC が動かない", "", List.of()),
                 status,
                 List.of(),
                 priority,
                 reporter,
                 assignee,
+                null,
                 null,
                 null,
                 createdAt,
@@ -47,6 +50,7 @@ public final class TestRequests {
                 request.key(),
                 request.requestTypeId(),
                 request.requestTypeName(),
+                request.workCategory(),
                 request.content(),
                 request.status(),
                 request.nextStatuses(),
@@ -56,6 +60,7 @@ public final class TestRequests {
                 request.sharedWith(),
                 new PendingApproval(
                         List.of(approver), status(StatusCategory.IN_PROGRESS), status(StatusCategory.RESOLVED)),
+                request.problem(),
                 request.createdAt(),
                 request.updatedAt());
     }
