@@ -6,12 +6,6 @@ Jira Service Management のクローン。JSM の機能を段階的に再現す�
 - 計画と進捗: docs/roadmap.md。作業の区切りごとに更新する
 - 起動とテストの方法: README.md
 
-## 技術スタック
-
-- バックエンド: Spring Boot 4 / Java 25 / Maven (Gradle は使わない) / Spring JDBC (`JdbcClient`) / Flyway / PostgreSQL 18 / Spring Security (セッション Cookie、CSRF)
-- フロントエンド: Vue 3 / Vite / TypeScript / vue-router / TanStack Query / zod / Tailwind CSS / Reka UI / vue-i18n (日本語)
-- テスト: JUnit + Testcontainers + MockMvcTester、PIT、Vitest。画面の動作は Playwright で確かめる
-
 ## コミット前に必ず通すこと
 
 - バックエンド: `cd backend && ./mvnw spotless:apply verify` (JDK 25 とテスト用の Docker が必要)
@@ -31,16 +25,7 @@ Jira Service Management のクローン。JSM の機能を段階的に再現す�
 
 ## フェーズの完了時の点検
 
-各フェーズを終えたら、次のフェーズに進む前に全体を点検する。問題を見つけたら、できるだけ決定論的なチェック (lint・ArchUnit・テスト・CI) で再発を防ぐ。難しいものだけ文章で補う。
-
-- 余計なコードやコメントがない
-- ドキュメントと実装が一致している
-- テストに過不足がない
-- アーキテクチャの構造に問題がない
-- エラーや警告がない
-- 過度な抽象化や、将来を見越しすぎた汎用化がない (DRY の原則とのバランス)
-- データベースの設計が破綻していない
-- その他、全体を見て気になる点
+各フェーズを終えたら、次のフェーズに進む前に phase-review スキルで全体を点検する。
 
 ## アーキテクチャ図 (floorplan)
 
