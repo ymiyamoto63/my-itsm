@@ -65,7 +65,7 @@ src/
 ## フロントエンドのその他のチェック
 
 - **Prettier**: フォーマット。`npm run format` で自動修正。
-- **ESLint**: typescript-eslint の strict-type-checked と stylistic-type-checked、eslint-plugin-vue の recommended。警告も 0 件でなければ失敗。
+- **ESLint**: typescript-eslint の strict-type-checked と stylistic-type-checked、eslint-plugin-vue の recommended。警告も 0 件でなければ失敗。`QueryClient.clear()` は禁止 (表示中の `useQuery` がキャッシュから切り離され、ログアウト後も前の利用者の情報を表示し続けるため。`removeQueries` を使う)。
 - **vue-tsc**: 型チェック (`noUncheckedIndexedAccess` 有効)。
 - **knip**: 使われていないファイル、export、依存パッケージ。
 - **文言のテスト** (`src/app/__tests__/messages.spec.ts`): コードが参照する i18n キーがすべて定義されていること、定義したキーがすべて使われていること。`` t(`prefix.${x}`) `` のような動的なキーは、その接頭辞で始まるキーを使用中とみなす。

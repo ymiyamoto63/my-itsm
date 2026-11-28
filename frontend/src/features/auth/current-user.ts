@@ -1,4 +1,10 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/vue-query'
 import { z } from 'zod'
 import { getOptionalJson, post, postForm } from '@/shared/api/http'
 
@@ -28,6 +34,13 @@ export const currentUserQuery = queryOptions({
   staleTime: Infinity,
 })
 
+function switchUser(queryClient: QueryClient, user: CurrentUser | null) {
+  queryClient.removeQueries({
+    predicate: (query) => query.queryKey[0] !== currentUserQuery.queryKey[0],
+  })
+  queryClient.setQueryData(currentUserQuery.queryKey, user)
+}
+
 export function useCurrentUser() {
   return useQuery(currentUserQuery)
 }
@@ -45,7 +58,7 @@ export function useSignIn() {
       return fetchCurrentUser()
     },
     onSuccess: (user) => {
-      queryClient.setQueryData(currentUserQuery.queryKey, user)
+      switchUser(queryClient, user)
     },
   })
 }
@@ -55,8 +68,7 @@ export function useSignOut() {
   return useMutation({
     mutationFn: () => post('/api/auth/logout'),
     onSuccess: () => {
-      queryClient.clear()
-      queryClient.setQueryData(currentUserQuery.queryKey, null)
+      switchUser(queryClient, null)
     },
   })
 }
