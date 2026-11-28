@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { useCurrentUser } from '@/features/auth/current-user'
+import { useCurrentUser } from '@/features/auth'
 
 const { t } = useI18n()
 const { data: user } = useCurrentUser()

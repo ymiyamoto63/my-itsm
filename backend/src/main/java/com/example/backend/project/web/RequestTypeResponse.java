@@ -1,0 +1,26 @@
+package com.example.backend.project.web;
+
+import com.example.backend.project.domain.FieldKind;
+import com.example.backend.project.domain.RequestType;
+import java.util.List;
+import java.util.UUID;
+
+record RequestTypeResponse(UUID id, String name, String description, List<Field> fields) {
+
+    record Field(UUID id, String label, FieldKind kind, boolean required, List<String> options) {}
+
+    static RequestTypeResponse of(RequestType type) {
+        return new RequestTypeResponse(
+                type.id().value(),
+                type.name(),
+                type.description(),
+                type.fields().stream()
+                        .map(field -> new Field(
+                                field.id().value(),
+                                field.definition().label(),
+                                field.definition().kind(),
+                                field.definition().required(),
+                                field.definition().options()))
+                        .toList());
+    }
+}

@@ -1,7 +1,4 @@
-export const ja = {
-  app: {
-    name: 'my-jsm',
-  },
+export const authMessages = {
   auth: {
     title: 'ログイン',
     subtitle: 'サービスデスクにログインします',
@@ -18,9 +15,5 @@ export const ja = {
     CUSTOMER: '顧客',
     AGENT: 'エージェント',
     ADMIN: '管理者',
-  },
-  home: {
-    greeting: 'ようこそ、{name} さん',
-    comingSoon: 'ポータルとキューはこのあと追加します。',
   },
 }

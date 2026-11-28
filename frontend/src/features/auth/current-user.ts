@@ -10,6 +10,7 @@ const currentUserSchema = z.object({
 })
 
 export type CurrentUser = z.infer<typeof currentUserSchema>
+export type Role = CurrentUser['role']
 
 async function fetchCurrentUser(): Promise<CurrentUser | null> {
   try {

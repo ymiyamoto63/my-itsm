@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import SignInForm from '@/features/auth/SignInForm.vue'
+import SignInForm from './SignInForm.vue'
 
 const { t } = useI18n()
 const route = useRoute()

@@ -8,11 +8,8 @@ trim_trailing_whitespace = true
 indent_style = space
 indent_size = 2
 
-[*.java]
+[{*.java,pom.xml}]
 indent_size = 4
-
-[*.gradle.kts]
-indent_style = tab
 
 [*.md]
 trim_trailing_whitespace = false

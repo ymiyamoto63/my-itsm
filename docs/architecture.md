@@ -8,7 +8,7 @@
 com.example.backend
 ├── BackendApplication.java        起動クラスと全体設定
 ├── shared/                        全機能で共有する部品 (どの機能にも依存しない)
-└── <feature>/                     機能ごとのパッケージ (例: request, queue, portal)
+└── <feature>/                     機能ごとのパッケージ (例: identity, project)
     ├── web/                       HTTP: Controller、リクエスト / レスポンスの型
     ├── application/               ユースケース、トランザクション境界
     ├── domain/                    業務モデル (Spring・DB・HTTP に依存しない Java)
@@ -42,19 +42,19 @@ com.example.backend
 
 ```
 src/
-├── main.ts          エントリポイント
-├── app/             アプリ全体: ルート部品、ルーター、グローバルな設定
-├── pages/<page>/    画面 (ルート) ごと
-├── features/<name>/ 機能ごと (チケット作成フォーム、キュー一覧など)
-└── shared/          UI 部品、API クライアント、ユーティリティ
+├── main.ts              エントリポイント
+├── app/                 アプリ全体: ルート部品、ルーター、i18n、Query の設定
+├── features/<name>/     機能ごと。画面、部品、API 呼び出し、文言、ルートをすべてこの中に置く
+│   └── index.ts         他の機能と app に公開するもの (ルート、文言、フックなど)
+└── shared/              UI 部品、API クライアント、共通の文言
 ```
 
-import できる向きは `app → pages → features → shared` だけです。`dependency-cruiser` (`.dependency-cruiser.mjs`) が以下を検査します。
+`dependency-cruiser` (`.dependency-cruiser.mjs`) が以下を検査します。
 
 - 循環 import、どこからも import されないファイル、解決できない import
 - `package.json` にないパッケージ、アプリのコードからの devDependencies やテストコードの import
-- `shared` から上位への import、`features` から `pages`/`app` への import、`pages` から `app` への import
-- 別の feature 同士、別の page 同士の import
+- `shared` から `features` / `app` への import、`features` から `app` への import
+- 他の feature と `app` からは、feature の `index.ts` だけを import できる (中のファイルを直接 import しない)
 
 ## フロントエンドのその他のチェック
 
