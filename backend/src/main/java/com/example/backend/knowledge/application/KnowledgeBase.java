@@ -4,6 +4,7 @@ import com.example.backend.identity.domain.User;
 import com.example.backend.knowledge.domain.Article;
 import com.example.backend.knowledge.domain.ArticleDraft;
 import com.example.backend.knowledge.domain.ArticleId;
+import com.example.backend.knowledge.domain.ArticleSearch;
 import com.example.backend.project.application.ProjectAdministration;
 import com.example.backend.project.domain.ProjectId;
 import com.example.backend.project.domain.ProjectKey;
@@ -28,8 +29,8 @@ public class KnowledgeBase {
 
     @SignedIn
     @Transactional(readOnly = true)
-    public List<Article> list(User viewer, ProjectKey key) {
-        return articles.findByProject(projectId(key)).stream()
+    public List<Article> search(User viewer, ProjectKey key, ArticleSearch search) {
+        return articles.search(projectId(key), search).stream()
                 .filter(article -> article.isVisibleTo(viewer))
                 .toList();
     }

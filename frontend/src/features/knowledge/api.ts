@@ -1,4 +1,10 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import {
+  keepPreviousData,
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { getJson, remove, sendJson } from '@/shared/api/http'
@@ -23,22 +29,34 @@ function articlesPath(projectKey: string) {
   return `/api/projects/${encodeURIComponent(projectKey)}/articles`
 }
 
-function articlesQuery(projectKey: string) {
+function articlesKey(projectKey: string) {
+  return ['projects', projectKey, 'articles']
+}
+
+function articlesQuery(projectKey: string, query: string) {
   return queryOptions({
-    queryKey: ['projects', projectKey, 'articles'],
-    queryFn: () => getJson(articlesPath(projectKey), z.array(articleSchema)),
+    queryKey: [...articlesKey(projectKey), { query }],
+    queryFn: () =>
+      getJson(
+        `${articlesPath(projectKey)}?${new URLSearchParams({ q: query }).toString()}`,
+        z.array(articleSchema),
+      ),
+    placeholderData: keepPreviousData,
   })
 }
 
 function articleQuery(projectKey: string, id: string) {
   return queryOptions({
-    queryKey: ['projects', projectKey, 'articles', id],
+    queryKey: [...articlesKey(projectKey), id],
     queryFn: () => getJson(`${articlesPath(projectKey)}/${encodeURIComponent(id)}`, articleSchema),
   })
 }
 
-export function useArticles(projectKey: MaybeRefOrGetter<string>) {
-  return useQuery(() => articlesQuery(toValue(projectKey)))
+export function useArticles(
+  projectKey: MaybeRefOrGetter<string>,
+  query: MaybeRefOrGetter<string> = '',
+) {
+  return useQuery(() => articlesQuery(toValue(projectKey), toValue(query).trim()))
 }
 
 export function useArticle(projectKey: MaybeRefOrGetter<string>, id: MaybeRefOrGetter<string>) {
@@ -54,8 +72,7 @@ export function useSaveArticle(projectKey: MaybeRefOrGetter<string>) {
         ? sendJson('POST', base, input, articleSchema)
         : sendJson('PUT', `${base}/${encodeURIComponent(id)}`, input, articleSchema)
     },
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: articlesQuery(toValue(projectKey)).queryKey }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: articlesKey(toValue(projectKey)) }),
   })
 }
 
@@ -64,7 +81,9 @@ export function useDeleteArticle(projectKey: MaybeRefOrGetter<string>) {
   return useMutation({
     mutationFn: (id: string) =>
       remove(`${articlesPath(toValue(projectKey))}/${encodeURIComponent(id)}`),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: articlesQuery(toValue(projectKey)).queryKey }),
+    onSuccess: (_, id) => {
+      queryClient.removeQueries({ queryKey: articleQuery(toValue(projectKey), id).queryKey })
+      return queryClient.invalidateQueries({ queryKey: articlesKey(toValue(projectKey)) })
+    },
   })
 }

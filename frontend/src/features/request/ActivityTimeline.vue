@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import type { Activity } from './api'
 import { formatDateTime } from './format'
+import { segmentsOf } from './linkify'
 
 defineProps<{ activities: Activity[] }>()
 
@@ -64,7 +65,16 @@ function describe(activity: Activity): string {
             {{ formatDateTime(activity.at) }}
           </time>
         </header>
-        <p class="mt-1.5 text-sm whitespace-pre-wrap">{{ activity.change.body }}</p>
+        <p class="mt-1.5 text-sm break-words whitespace-pre-wrap">
+          <template v-for="(segment, position) in segmentsOf(activity.change.body)" :key="position">
+            <a
+              v-if="segment.link"
+              :href="segment.text"
+              rel="noopener noreferrer"
+              class="text-brand-600 underline hover:text-brand-700"
+              >{{ segment.text }}</a><template v-else>{{ segment.text }}</template>
+          </template>
+        </p>
       </article>
       <p v-else class="flex flex-wrap gap-x-2 px-1 text-xs text-slate-500 dark:text-slate-400">
         <span>{{ describe(activity) }}</span>
