@@ -1,4 +1,15 @@
+import './app/main.css'
 import { createApp } from 'vue'
+import { VueQueryPlugin } from '@tanstack/vue-query'
 import App from './app/App.vue'
+import { createAppRouter } from './app/router'
+import { createAppQueryClient } from './app/query-client'
+import { i18n } from './app/i18n'
 
-createApp(App).mount('#app')
+const queryClient = createAppQueryClient()
+
+createApp(App)
+  .use(VueQueryPlugin, { queryClient })
+  .use(createAppRouter(queryClient))
+  .use(i18n)
+  .mount('#app')

@@ -7,6 +7,7 @@ public class TestBackendApplication {
     public static void main(String[] args) {
         SpringApplication.from(BackendApplication::main)
                 .with(TestcontainersConfiguration.class)
+                .withAdditionalProfiles("dev")
                 .run(args);
     }
 }

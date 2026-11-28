@@ -35,7 +35,15 @@
 docker compose up --build
 ```
 
-http://localhost:8080 を開くと、バックエンドの状態 (`UP`) が表示されます。
+http://localhost:8080 を開くとログイン画面が表示されます。
+
+compose と `bootTestRun` は `dev` プロファイルで起動し、開発用アカウントを投入します。パスワードはすべて `password` です。
+
+| メールアドレス | ロール |
+| --- | --- |
+| `admin@example.com` | 管理者 |
+| `agent@example.com` | エージェント |
+| `customer@example.com` | 顧客 |
 
 ソースの変更で自動的に再ビルドする:
 
