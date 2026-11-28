@@ -12,6 +12,5 @@ export const sharedMessages = {
     loadFailed: '読み込めませんでした。',
     saveFailed: '保存できませんでした。',
     unsaved: '未保存の変更があります',
-    saved: '保存しました',
   },
 }

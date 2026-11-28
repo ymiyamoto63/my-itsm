@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import { getJson, HttpError, post, sendJson } from '../http'
+import { getJson, getOptionalJson, HttpError, post, sendJson } from '../http'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -39,7 +39,13 @@ describe('http', () => {
   it('throws HttpError with the status on a failed response', async () => {
     stubFetch(new Response(null, { status: 401 }))
 
-    await expect(getJson('/api/auth/me', z.unknown())).rejects.toEqual(new HttpError(401))
+    await expect(getJson('/api/thing', z.unknown())).rejects.toEqual(new HttpError(401))
+  })
+
+  it('reads no content as null', async () => {
+    stubFetch(new Response(null, { status: 204 }))
+
+    await expect(getOptionalJson('/api/thing', z.object({ id: z.number() }))).resolves.toBeNull()
   })
 
   it('rejects a response that does not match the schema', async () => {

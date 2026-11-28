@@ -37,6 +37,7 @@ com.example.backend
 - **javac `-Xlint:all -Werror`**: コンパイラ警告はすべてエラー。
 - **Error Prone**: よくあるバグのパターンを検出。
 - **NullAway** (JSpecify): `com.example.backend` 配下はすべて非 null が既定。null になりうる値には `org.jspecify.annotations.Nullable` を付ける。
+- **テスト用の JVM**: Mockito のエージェントは `-javaagent` で起動時に読み込み、`-XX:-EnableDynamicAgentLoading` で実行中のエージェントの読み込みを禁止する (JDK が将来禁止する動作で、警告が出るため)。Mockito がブートクラスパスに追加することによる CDS の警告を避けるため `-Xshare:off`。Testcontainers が使う JNA にネイティブアクセスを許可するため `--enable-native-access=ALL-UNNAMED`。
 - **ミューテーションテスト** (PIT): `./mvnw test-compile pitest:mutationCoverage`。コードを少しずつ書き換えた版 (ミュータント) を作り、テストが失敗するかを確かめる。生き残ったミュータントが 1 つでもあれば失敗する (`mutationThreshold` 100)。レポートは `target/pit-reports/index.html`。
   - 対象は `BackendApplication` と `*Configuration` 以外のすべてのクラス。Spring のコンテキストは JVM の中で 1 度しか起動しないため、起動時にだけ動く設定クラスは最初のテストでしか検証されず、正しく測れないので外している。
   - ミュータントが生き残ったら、まずテストの穴を埋める。書き換えても振る舞いが変わらない (等価な) ミュータントは、多くの場合そのコードが不要なことを示すので、コードを消すか単純にする。それでも残る場合は除外を足さずにユーザーに相談する。
@@ -65,6 +66,17 @@ src/
 - **ESLint**: typescript-eslint の strict-type-checked と stylistic-type-checked、eslint-plugin-vue の recommended。警告も 0 件でなければ失敗。
 - **vue-tsc**: 型チェック (`noUncheckedIndexedAccess` 有効)。
 - **knip**: 使われていないファイル、export、依存パッケージ。
+- **文言のテスト** (`src/app/__tests__/messages.spec.ts`): コードが参照する i18n キーがすべて定義されていること、定義したキーがすべて使われていること。`` t(`prefix.${x}`) `` のような動的なキーは、その接頭辞で始まるキーを使用中とみなす。
+- **npm**: `.npmrc` の `engine-strict` で Node.js のバージョン違いを拒否。依存のインストールスクリプトは `package.json` の `allowScripts` で明示的に許可したものだけ。CI で `npm audit` (low 以上で失敗)。
+
+## E2E
+
+`frontend/e2e/` の Playwright のテストを、compose で起動したアプリ全体に対して実行します。`e2e/fixtures.ts` の `page` は、ブラウザのコンソールのエラーと警告、ページのエラー、4xx / 5xx の応答を集め、1 件でもあればテストを失敗させます。
+
+## リポジトリ全体のチェック
+
+- **コメントの禁止** (`scripts/check-no-comments.mjs`): Git で管理しているファイルのコメントを検出して失敗する。例外は、動作に必要なもの (`/// <reference>`、シェバン、Dockerfile の `# syntax=`) と、コードからは読み取れない外部の事情を書いた 1 行のコメントで `external:` で始まるもの。生成物や外部から取り込んだもの (`.claude/`、`mvnw`、`package-lock.json`) と、変更できない適用済みのマイグレーション (`V1__init.sql`) は対象外。知らない種類のファイルがあると失敗するので、ファイルの種類を増やしたらスクリプトに追加する。
+- **警告の禁止** (`scripts/fail-on-warnings.sh <コマンド>`): コマンドが成功しても、出力に警告やエラーがあれば失敗する。CI のビルド、テスト、E2E 後のサーバーログに使う。
 
 ## CI
 
@@ -72,10 +84,13 @@ src/
 
 | ジョブ | 内容 |
 | --- | --- |
+| Repository rules | コメントの禁止 |
 | Backend | `./mvnw verify` (Spotless、Error Prone、NullAway、ArchUnit、Testcontainers を使うテスト) |
 | Backend mutation testing | `./mvnw test-compile pitest:mutationCoverage`。失敗したときは生き残ったミュータントの場所を注釈で表示 |
-| Frontend | format、lint、型チェック、import ルール、未使用コード、テスト、ビルド |
-| Docker images build | `docker compose build` |
+| Frontend | `npm ci`、`npm audit`、`npm run check` (format、lint、型チェック、import ルール、未使用コード、テスト)、ビルド |
+| End-to-end | `docker compose up --build` で全体を起動し、Playwright の E2E を実行。最後にバックエンドと nginx のログに警告やエラーがないことを確認 |
 | CI passed | 上のジョブがすべて成功したときだけ成功。ブランチ保護の必須チェックにはこれを1つ指定する |
+
+Repository rules 以外のジョブは、コマンドを `scripts/fail-on-warnings.sh` 経由で実行し、出力に警告があれば失敗します。
 
 依存パッケージ、GitHub Actions、Docker イメージの更新は Dependabot が毎週 PR を作ります。

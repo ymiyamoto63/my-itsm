@@ -9,7 +9,6 @@ export const projectAdminMessages = {
     keyHint: '依頼番号の接頭辞になります (例: IT-12)。英大文字で始まる 2〜10 文字。',
     name: '名前',
     description: '説明',
-    requestTypeCount: 'リクエストタイプ',
     settings: 'プロジェクト設定',
     requestTypes: 'リクエストタイプ',
     newRequestType: '新しいリクエストタイプ',

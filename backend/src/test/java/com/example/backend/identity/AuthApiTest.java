@@ -50,8 +50,8 @@ class AuthApiTest {
     }
 
     @Test
-    void currentUserRequiresSignIn() {
-        assertThat(mvc.get().uri("/api/auth/me")).hasStatus(HttpStatus.UNAUTHORIZED);
+    void signedOutVisitorHasNoCurrentUser() {
+        assertThat(mvc.get().uri("/api/auth/me")).hasStatus(HttpStatus.NO_CONTENT);
     }
 
     @Test
@@ -92,7 +92,8 @@ class AuthApiTest {
 
         assertThat(mvc.post().uri("/api/auth/logout").session(session).with(csrf()))
                 .hasStatus(HttpStatus.NO_CONTENT);
-        assertThat(mvc.get().uri("/api/auth/me").session(session)).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(mvc.get().uri("/api/auth/me").session(session)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(mvc.get().uri("/api/requests/mine").session(session)).hasStatus(HttpStatus.UNAUTHORIZED);
     }
 
     @Test

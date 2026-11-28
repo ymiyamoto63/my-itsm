@@ -16,7 +16,10 @@ Jira Service Management のクローン。JSM の機能を段階的に再現す�
 
 - バックエンド: `cd backend && ./mvnw spotless:apply verify` (JDK 25 とテスト用の Docker が必要)
 - バックエンドのミューテーションテスト: `cd backend && ./mvnw test-compile pitest:mutationCoverage`。生き残ったミュータントは 0 件でなければならない
-- フロントエンド: `cd frontend && npm run format && npm run check`
+- フロントエンド: `cd frontend && npm run format && npm run check` (Node.js は `.node-version` のバージョン)
+- コメントの検査: `node scripts/check-no-comments.mjs`
+- 画面に関わる変更は E2E も: `cd frontend && npm run e2e` (README.md の手順)
+- 警告も失敗として扱う。CI は `scripts/fail-on-warnings.sh` で出力に警告があれば落ちるので、手元でも警告を消してからコミットする
 
 ## ルール
 
@@ -29,7 +32,7 @@ Jira Service Management のクローン。JSM の機能を段階的に再現す�
 ## コメント
 
 - コードにはコメントを原則書かない。コメントは実装が変わっても検査されず、乖離するため。意図は名前、型、テストで表す。
-- 例外は、それが無いと動かないもの (`/// <reference>` など) と、コードからは読み取れない外部の事情 (ライブラリの不具合の回避など) に限る。その場合も1行で書く。
+- 例外は、それが無いと動かないもの (`/// <reference>` など) と、コードからは読み取れない外部の事情 (ライブラリの不具合の回避など) に限る。後者は 1 行で、`external:` で始める。`scripts/check-no-comments.mjs` がそれ以外のコメントを検出して CI を落とす。
 - 既存のコードにコメントを見つけたら、触る範囲で削除し、必要な意図は名前やテストに移す。
 
 ## ドキュメントと実装の乖離

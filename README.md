@@ -10,22 +10,17 @@
 
 ブラウザからは `web` だけが見えます。フロントエンドと API が同じオリジンになるので CORS 設定は不要です。
 
-## バージョン
+## バージョンの方針
 
-| 対象 | バージョン | 備考 |
-| --- | --- | --- |
-| Java | 25 (LTS) | 最新は 27 だが非 LTS のため LTS を採用 |
-| Spring Boot | 4.2.0 | |
-| Maven | 3.9.16 | Maven Wrapper (`./mvnw`) で固定。4.0 は RC のため 3.9 系 |
-| Flyway | 13.13 (Spring Boot 管理) | |
-| Testcontainers | 2.0.x (Spring Boot 管理) | |
-| PostgreSQL | 18.7 | 19.0 は Flyway が未検証のため 18 系 |
-| Node.js | 26 (LTS) | |
-| Vue | 3.5.46 | |
-| Vite | 8.4.0 | |
-| Vitest | 5.1.2 | |
-| TypeScript | 6.0.3 | 7.0 は vue-tsc 3.3 が未対応のため 6 系 |
-| nginx | 1.31 | |
+正確なバージョンは `backend/pom.xml`、`backend/.mvn/wrapper/maven-wrapper.properties`、`frontend/package.json`、`frontend/.node-version`、各 `Dockerfile`、`compose.yaml` で固定しています。Dependabot が毎週更新の PR を作ります。メジャーバージョンを上げるときは次の方針に従います。
+
+| 対象 | 方針 |
+| --- | --- |
+| Java | LTS だけを使う |
+| Node.js | LTS だけを使う。`.npmrc` の `engine-strict` により、`.node-version` と違う Node.js では `npm ci` が失敗する |
+| Maven | 4.0 が正式版になるまで 3.9 系 |
+| PostgreSQL | Flyway が対応を表明したメジャーバージョンまで |
+| TypeScript | vue-tsc が対応したメジャーバージョンまで |
 
 ## 使い方
 
@@ -81,14 +76,27 @@ cd backend && ./mvnw test-compile pitest:mutationCoverage
 cd frontend && npm test
 ```
 
+E2E (Playwright。compose で起動した http://localhost:8080 に対して実行します):
+
+```bash
+docker compose up --build --detach --wait
+cd frontend && npx playwright install chromium && npm run e2e
+```
+
+E2E は、ブラウザのコンソールにエラーや警告が出たり、API が 4xx / 5xx を返したりすると失敗します。別の URL に対して実行するときは `E2E_BASE_URL` を指定します。
+
 ## 品質チェック
 
 フォーマット、静的解析、アーキテクチャのルールは CI で強制します。内容は [docs/architecture.md](docs/architecture.md) を参照してください。
 
 ```bash
-cd backend && ./mvnw spotless:apply verify   # フォーマット修正 + すべてのチェックとテスト
+cd backend && ./mvnw spotless:apply verify
+cd backend && ./mvnw test-compile pitest:mutationCoverage
 cd frontend && npm run format && npm run check
+node scripts/check-no-comments.mjs
 ```
+
+CI では、これらのコマンドを `scripts/fail-on-warnings.sh` 経由で実行します。成功しても、出力に警告 (`WARN`、`WARNING`、`npm warn`、`[Vue warn]` など) やエラーがあれば失敗します。
 
 ## DB マイグレーション
 
