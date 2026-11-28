@@ -65,3 +65,31 @@ test('customers search articles and agents paste one into a reply', async ({ pag
   await page.getByRole('link', { name: new RegExp('/portal/IT/articles/') }).click()
   await expect(page.getByRole('heading', { name: 'VPN につながらないとき' })).toBeVisible()
 })
+
+test('a customer solves their problem from a suggested article without sending', async ({
+  page,
+  signIn,
+}) => {
+  await signIn('customer', '/portal/IT')
+  await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
+  await page.getByLabel('要約').fill('VPNにつながらない')
+  const suggestions = page.getByRole('complementary', { name: 'この記事で解決するかもしれません' })
+  await suggestions.getByRole('button', { name: 'VPN につながらないとき' }).click()
+  await expect(suggestions.getByText('まず PC を再起動してください。')).toBeVisible()
+  await suggestions.getByRole('button', { name: '解決しました' }).click()
+  await expect(page.getByRole('status')).toContainText('解決してよかったです')
+  await page.getByRole('link', { name: 'ヘルプセンターに戻る' }).click()
+
+  await page.getByRole('link', { name: /パスワードを忘れたとき/ }).click()
+  await page.getByRole('button', { name: 'いいえ' }).click()
+  await expect(page.getByRole('status')).toHaveText('ご意見ありがとうございます。')
+  await page.getByRole('button', { name: 'ログアウト' }).click()
+
+  await signIn('agent', '/knowledge/IT')
+  await expect(page.getByRole('button', { name: /VPN につながらないとき/ })).toContainText(
+    /役に立った [1-9]/,
+  )
+  await expect(page.getByRole('button', { name: /パスワードを忘れたとき/ })).toContainText(
+    /立たなかった [1-9]/,
+  )
+})

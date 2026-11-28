@@ -1,10 +1,12 @@
 package com.example.backend.knowledge.infrastructure;
 
+import com.example.backend.identity.domain.UserId;
 import com.example.backend.knowledge.application.Articles;
 import com.example.backend.knowledge.domain.Article;
 import com.example.backend.knowledge.domain.ArticleDraft;
 import com.example.backend.knowledge.domain.ArticleId;
 import com.example.backend.knowledge.domain.ArticleSearch;
+import com.example.backend.knowledge.domain.Feedback;
 import com.example.backend.project.domain.ProjectId;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -20,7 +22,11 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JdbcArticles implements Articles {
 
-    private static final String COLUMNS = "id, title, body, published, updated_at";
+    private static final String COLUMNS = """
+            id, title, body, published, updated_at,
+            (SELECT count(*) FROM article_feedback f WHERE f.article_id = articles.id AND f.helpful) AS helpful,
+            (SELECT count(*) FROM article_feedback f WHERE f.article_id = articles.id AND NOT f.helpful) AS unhelpful
+            """;
 
     private final JdbcClient jdbc;
 
@@ -100,12 +106,26 @@ class JdbcArticles implements Articles {
                 > 0;
     }
 
+    @Override
+    public void rate(ArticleId id, UserId rater, boolean helpful) {
+        jdbc.sql("""
+                        INSERT INTO article_feedback (article_id, user_id, helpful)
+                        VALUES (:article, :rater, :helpful)
+                        ON CONFLICT (article_id, user_id) DO UPDATE SET helpful = :helpful, updated_at = now()
+                        """)
+                .param("article", id.value())
+                .param("rater", rater.value())
+                .param("helpful", helpful)
+                .update();
+    }
+
     private static Article article(ResultSet rs, int rowNum) throws SQLException {
         return new Article(
                 new ArticleId(rs.getObject("id", UUID.class)),
                 rs.getString("title"),
                 rs.getString("body"),
                 rs.getBoolean("published"),
-                rs.getObject("updated_at", OffsetDateTime.class).toInstant());
+                rs.getObject("updated_at", OffsetDateTime.class).toInstant(),
+                new Feedback(rs.getInt("helpful"), rs.getInt("unhelpful")));
     }
 }

@@ -17,6 +17,10 @@ public record ArticleSearch(List<String> terms) {
         terms = List.copyOf(terms);
     }
 
+    public static ArticleSearch everything() {
+        return new ArticleSearch(List.of());
+    }
+
     public static ArticleSearch parse(String query) {
         if (query.length() > MAX_LENGTH) {
             throw new InvalidInputException("search must be at most " + MAX_LENGTH + " characters");

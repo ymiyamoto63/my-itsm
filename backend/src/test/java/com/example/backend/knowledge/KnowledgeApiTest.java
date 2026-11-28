@@ -152,6 +152,48 @@ class KnowledgeApiTest extends ApiTest {
                 .hasStatusOk();
     }
 
+    @Test
+    void customersAreOfferedPublishedArticlesLikeWhatTheyAreWriting() {
+        String vpn = read(write("VPN につながらないとき", "再起動してください。", true), "$.id");
+        write("VPN の下書き", "まだ", false);
+        write("プリンター", "用紙を補充します。", true);
+
+        MvcTestResult suggested = mvc.get()
+                .uri(articles + "/suggestions")
+                .param("text", "VPNにつながらない")
+                .with(alice)
+                .exchange();
+        assertThat(readAll(suggested, "$[*].id")).containsExactly(vpn);
+        assertThat(mvc.get()
+                        .uri(articles + "/suggestions")
+                        .param("text", "あ".repeat(256))
+                        .with(alice)
+                        .exchange())
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void readersSayWhetherAnArticleHelped() {
+        String id = read(write("VPN", "再起動", true), "$.id");
+        String draft = read(write("下書き", "まだ", false), "$.id");
+        RequestPostProcessor bob = signedIn("kb.bob@example.com", "ボブ", "CUSTOMER");
+
+        assertThat(rate(id, true, alice)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(rate(id, false, bob)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(rate(id, true, bob)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(rate(id, false, agent)).hasStatus(HttpStatus.NO_CONTENT);
+        MvcTestResult rated = get(articles + "/" + id, agent);
+        assertThat(rated).bodyJson().extractingPath("$.helpful").isEqualTo(2);
+        assertThat(rated).bodyJson().extractingPath("$.unhelpful").isEqualTo(1);
+
+        assertThat(rate(draft, true, alice)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(put(articles + "/" + id + "/feedback", Map.of(), alice)).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    private MvcTestResult rate(String id, boolean helpful, RequestPostProcessor as) {
+        return put(articles + "/" + id + "/feedback", Map.of("helpful", helpful), as);
+    }
+
     private static String words(int count) {
         return IntStream.range(0, count).mapToObj(i -> "w" + i).collect(Collectors.joining(" "));
     }

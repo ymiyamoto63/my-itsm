@@ -39,6 +39,11 @@ export const portalMessages = {
     submit: '送信',
     submitting: '送信中…',
     submitFailed: '送信できませんでした。入力内容を確認して、もう一度お試しください。',
+    solved: {
+      title: '解決してよかったです',
+      lead: '依頼は送っていません。また困ったときは、いつでも依頼を送ってください。',
+      back: 'ヘルプセンターに戻る',
+    },
     submitted: '依頼を受け付けました。対応状況はこのページで確認できます。',
     requestNotFound: 'この依頼は見つかりませんでした。',
     requestTypeNotFound: 'このリクエストタイプは見つかりませんでした。',
