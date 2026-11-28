@@ -98,6 +98,7 @@ class RequestApiTest {
         assertThat(first).hasStatus(HttpStatus.CREATED).hasHeader("Location", "/api/requests/" + projectKey + "-1");
         assertThat(first).bodyJson().extractingPath("$.status").isEqualTo("WAITING_FOR_SUPPORT");
         assertThat(first).bodyJson().extractingPath("$.requestTypeName").isEqualTo("PC のトラブル");
+        assertThat(first).bodyJson().extractingPath("$.requestTypeId").isEqualTo(typeId);
         assertThat(first)
                 .bodyJson()
                 .extractingPath("$.answers[*].label")

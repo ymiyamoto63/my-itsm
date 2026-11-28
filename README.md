@@ -69,6 +69,12 @@ cd backend && ./mvnw verify
 
 JDK 25 が必要です (`JAVA_HOME` を JDK 25 に向けてください)。Maven 本体は `./mvnw` が自動でダウンロードします。
 
+ミューテーションテスト (数分かかります):
+
+```bash
+cd backend && ./mvnw test-compile pitest:mutationCoverage
+```
+
 フロントエンド:
 
 ```bash
