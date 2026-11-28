@@ -50,6 +50,8 @@ printf 'Message-ID: <1@example>\r\nFrom: customer@example.com\r\nTo: it@support.
       -H 'Authorization: Bearer dev-inbound-mail-token' -H 'Content-Type: message/rfc822' --data-binary @-
 ```
 
+インターネットに公開してデモをする手順は [docs/demo.md](docs/demo.md) にあります。
+
 ソースの変更で自動的に再ビルドする:
 
 ```bash
