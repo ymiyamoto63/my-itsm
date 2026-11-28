@@ -5,6 +5,7 @@ export { default as PriorityLabel } from './PriorityLabel.vue'
 export { default as RequestDetails } from './RequestDetails.vue'
 export { default as StatusBadge } from './StatusBadge.vue'
 export { formatDateTime } from './format'
+export { useRequestUpdates } from './live-updates'
 export {
   priorities,
   requestSchema,
