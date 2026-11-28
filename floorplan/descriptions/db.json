@@ -1,0 +1,32 @@
+{
+  "files": {
+    "backend/src/main/resources/db/dev/R__dev_service_projects.sql": {
+      "name": "開発用プロジェクトシード",
+      "description": "IT と GA の 2 プロジェクト、3 つのリクエストタイプ、そのフォーム項目を冪等に投入する開発用 repeatable マイグレーション。"
+    },
+    "backend/src/main/resources/db/dev/R__dev_users.sql": {
+      "name": "開発用ユーザーシード",
+      "description": "ADMIN、AGENT、CUSTOMER の 3 ユーザーを bcrypt ハッシュ付きで、メール重複時は無視して投入する開発用データ。"
+    },
+    "backend/src/main/resources/db/migration/V1__init.sql": {
+      "name": "ベースライン",
+      "description": "SELECT 1 だけを実行する初期マイグレーション。以後の変更は V2 以降に追加する。"
+    },
+    "backend/src/main/resources/db/migration/V2__create_users.sql": {
+      "name": "users テーブル作成",
+      "description": "uuidv7 の ID、小文字メール、表示名、パスワードハッシュ、ロールを持つ users を作り、メールを一意にする。"
+    },
+    "backend/src/main/resources/db/migration/V3__create_service_projects.sql": {
+      "name": "プロジェクト関連テーブル作成",
+      "description": "service_projects、request_types、request_type_fields を作り、キー形式、一意制約、項目種別と選択肢の整合を CHECK で守る。"
+    },
+    "backend/src/main/resources/db/migration/V4__create_service_requests.sql": {
+      "name": "service_requests テーブル作成",
+      "description": "依頼テーブルを作り、プロジェクトの request_counter 列を足して、プロジェクト内で一意な番号とステータス制約を持たせる。"
+    },
+    "backend/src/main/resources/db/migration/V5__add_request_handling.sql": {
+      "name": "依頼対応列と履歴テーブル",
+      "description": "service_requests に優先度、担当者、更新日時を足し、変更履歴 request_activity を作る。"
+    }
+  }
+}

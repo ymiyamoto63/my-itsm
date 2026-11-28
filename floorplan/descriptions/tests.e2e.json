@@ -1,0 +1,20 @@
+{
+  "files": {
+    "frontend/e2e/admin.spec.ts": {
+      "name": "管理画面 E2E",
+      "description": "管理者がリクエストタイプのプレビューを確認できることと、エージェントが管理画面に入れないことを確かめる。"
+    },
+    "frontend/e2e/fixtures.ts": {
+      "name": "E2E 共通フィクスチャ",
+      "description": "コンソールの error/warning、ページエラー、HTTP 4xx/5xx があればテストを失敗させ、アカウント別のログイン操作を提供する。"
+    },
+    "frontend/e2e/portal.spec.ts": {
+      "name": "ポータル E2E",
+      "description": "顧客が必須項目の検証を経て依頼を送信し、受付表示とマイリクエストへの掲載を確かめる。"
+    },
+    "frontend/e2e/queue.spec.ts": {
+      "name": "キュー E2E",
+      "description": "顧客の依頼をエージェントが割り当て・優先度・状態変更・社内メモ・返信で対応し、顧客には公開返信だけが見えることを確かめる。"
+    }
+  }
+}

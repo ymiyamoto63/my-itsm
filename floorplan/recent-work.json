@@ -1,0 +1,25 @@
+{
+  "tasks": [
+    {
+      "title": "エージェントのキュー",
+      "request": "",
+      "summary": "フェーズ 1-4 (PR #9) で、エージェントがキューから依頼を拾い、状態・担当者・優先度を変え、返信と社内メモを残せるようにした。顧客には返信と状態の変更だけが見える。",
+      "items": [
+        { "ref": "backend/src/main/java/com/example/backend/request/application/RequestDesk.java", "change": "new", "note": "エージェント向けのユースケース。遷移の妥当性と競合 (409) を確かめ、すべての変更を履歴に残す。" },
+        { "ref": "backend/src/main/java/com/example/backend/request/infrastructure/JdbcRequestActivities.java", "change": "new", "note": "状態・担当者・優先度の変更とコメントを request_activity に記録し、名前を付けて読み出す。" },
+        { "ref": "backend/src/main/resources/db/migration/V5__add_request_handling.sql", "change": "new", "note": "優先度・担当者・更新日時の列と履歴テーブルを追加する。" },
+        { "ref": "frontend/src/features/queue/QueuePage.vue", "change": "new", "note": "4 つのタブで依頼を一覧する画面。" },
+        { "ref": "frontend/src/features/queue/QueueRequestPage.vue", "change": "new", "note": "状態・担当者・優先度の変更と返信・社内メモを行う対応画面。" },
+        { "ref": "frontend/src/features/request/ActivityTimeline.vue", "change": "new", "note": "ポータルとキューの両方で使う履歴の表示。" }
+      ]
+    },
+    {
+      "title": "アーキテクチャ図の導入",
+      "request": "floorplan を導入し、アーキテクチャ図を作成、保存。アーキテクチャ変更時に図を作り直すルールを追加",
+      "summary": "この図そのもの。元データをリポジトリに入れ、図が古くなると CI が落ちるようにした。",
+      "items": [
+        { "ref": "scripts/check-floorplan.mjs", "change": "new", "note": "すべてのファイルとエンドポイントが図に載り説明があることを CI で検査する。" }
+      ]
+    }
+  ]
+}

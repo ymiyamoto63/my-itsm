@@ -1,0 +1,36 @@
+{
+  "files": {
+    "frontend/.dependency-cruiser.mjs": {
+      "name": "依存関係ルール",
+      "description": "循環、孤立モジュール、未宣言の依存、feature の index 経由以外の参照など、src の import 規則を定義する dependency-cruiser 設定。"
+    },
+    "frontend/eslint.config.ts": {
+      "name": "ESLint 設定",
+      "description": "Vue と TypeScript の厳格な型付きルールに、eqeqeq、no-console、script setup の強制などを加える。"
+    },
+    "frontend/playwright.config.ts": {
+      "name": "Playwright 設定",
+      "description": "e2e ディレクトリを chromium で直列実行し、接続先は E2E_BASE_URL (既定 localhost:8080) とする。"
+    },
+    "frontend/vite.config.ts": {
+      "name": "Vite 設定",
+      "description": "Vue と Tailwind のプラグイン、@ エイリアス、開発サーバーの /api と /actuator の localhost:8080 へのプロキシを設定する。"
+    },
+    "frontend/vitest.config.ts": {
+      "name": "Vitest 設定",
+      "description": "Vite 設定を引き継ぎ、jsdom 環境で e2e 以外のテストを実行する。"
+    },
+    "scripts/check-no-comments.mjs": {
+      "name": "コメント検査スクリプト",
+      "description": "git 管理下のファイルから external: で始まる許可コメント以外のコメントを検出する。CI が呼ぶ。"
+    },
+    "scripts/fail-on-warnings.sh": {
+      "name": "警告検出ラッパー",
+      "description": "コマンドを実行し、出力に警告やエラーの表記があれば成功終了でも失敗にする。CI が呼ぶ。"
+    },
+    "scripts/check-floorplan.mjs": {
+      "name": "アーキテクチャ図の検査",
+      "description": "固定したコミットの floorplan で図を作り直し、部品に入っていないファイルや説明のないファイル・エンドポイントがあれば失敗する。--write で index.html を生成する。"
+    }
+  }
+}
