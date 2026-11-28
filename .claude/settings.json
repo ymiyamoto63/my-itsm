@@ -5,9 +5,16 @@
         "source": "github",
         "repo": "cursor/plugins"
       }
+    },
+    "floorplan": {
+      "source": {
+        "source": "github",
+        "repo": "haydenschmitty/floorplan"
+      }
     }
   },
   "enabledPlugins": {
-    "pstack@cursor-plugins": true
+    "pstack@cursor-plugins": true,
+    "floorplan@floorplan": true
   }
 }

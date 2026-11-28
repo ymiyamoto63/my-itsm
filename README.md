@@ -98,6 +98,17 @@ node scripts/check-no-comments.mjs
 
 CI では、これらのコマンドを `scripts/fail-on-warnings.sh` 経由で実行します。成功しても、出力に警告 (`WARN`、`WARNING`、`npm warn`、`[Vue warn]` など) やエラーがあれば失敗します。
 
+## アーキテクチャ図
+
+`floorplan/` に [floorplan](https://github.com/haydenschmitty/floorplan) のアーキテクチャ図の元データがあります。図を生成して開く:
+
+```bash
+node scripts/check-floorplan.mjs --write
+node floorplan/serve.mjs
+```
+
+http://127.0.0.1:4378 で、機能・ファイル・エンドポイントのつながりを拡大縮小しながら見られます。図は自動では更新されません。作り直すときは Claude Code の floorplan プラグイン (`.claude/settings.json` で有効) に「floorplan を更新して」と頼みます。
+
 ## DB マイグレーション
 
 `backend/src/main/resources/db/migration/` に `V<番号>__<説明>.sql` を追加します。起動時に Flyway が適用します。適用済みのファイルは編集しないでください。

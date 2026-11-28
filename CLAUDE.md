@@ -29,6 +29,12 @@ Jira Service Management のクローン。JSM の機能を段階的に再現す�
 - 権限の確認は application 層 (`@PreAuthorize` など) で行う。他人の依頼など、見せてはいけないものは 403 ではなく 404 を返す。
 - DB の変更は Flyway のマイグレーションを新規追加する。適用済みのファイルは編集しない。
 
+## アーキテクチャ図 (floorplan)
+
+- `floorplan/` に [floorplan](https://github.com/haydenschmitty/floorplan) で作ったアーキテクチャ図を置く。リポジトリに入れるのは手で書く元データ (`floorplan/architecture.json` と `floorplan/descriptions/*.json`) だけで、生成物 (`index.html`、`graph.json` など) は入れない。floorplan は自分のフォルダを丸ごと無視するので、元データは `git add -f` で追加する。
+- 図はユーザーが明示的に頼んだときだけ作り直す。アーキテクチャが変わっても、頼まれていなければ図は更新しないし、図が古いことを理由に作業を止めない。CI も図の鮮度を検査しない。
+- 作り直すときは floorplan スキルに「floorplan を更新して」と頼み、最後に `node scripts/check-floorplan.mjs` で、すべてのファイルとエンドポイントが部品に入り説明があることを確かめる。
+
 ## コメント
 
 - コードにはコメントを原則書かない。コメントは実装が変わっても検査されず、乖離するため。意図は名前、型、テストで表す。

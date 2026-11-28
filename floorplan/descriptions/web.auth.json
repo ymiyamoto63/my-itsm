@@ -1,0 +1,28 @@
+{
+  "files": {
+    "frontend/src/features/auth/current-user.ts": {
+      "name": "現在のユーザー取得とログイン操作",
+      "description": "/api/auth/me を zod で検証して取得し、ログイン (フォーム送信後に再取得) とログアウト (Query キャッシュ破棄) の mutation を提供する。"
+    },
+    "frontend/src/features/auth/index.ts": {
+      "name": "ログインの公開窓口",
+      "description": "文言、ルート、現在のユーザー関連のフックと型を再公開する。"
+    },
+    "frontend/src/features/auth/messages.ts": {
+      "name": "ログインの文言",
+      "description": "ログイン画面とロール名の日本語文言を定義する。"
+    },
+    "frontend/src/features/auth/routes.ts": {
+      "name": "ログインのルート",
+      "description": "/login を認証不要 (public) の sign-in ルートとして登録する。"
+    },
+    "frontend/src/features/auth/SignInForm.vue": {
+      "name": "ログインフォーム",
+      "description": "メールとパスワードで useSignIn を呼び、401 なら資格情報エラー、それ以外は汎用エラーを表示し、成功で signedIn を emit する。"
+    },
+    "frontend/src/features/auth/SignInPage.vue": {
+      "name": "ログイン画面",
+      "description": "ログインフォームを表示し、成功後は redirect クエリの内部パスへ遷移する。開発ビルドでは開発用アカウントも表示する。"
+    }
+  }
+}

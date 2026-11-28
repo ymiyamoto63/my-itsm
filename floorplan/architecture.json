@@ -1,0 +1,380 @@
+{
+  "$schema": "floorplan/architecture@1",
+  "audience": "developers",
+  "project": {
+    "name": "my-jsm",
+    "summary": "Jira Service Management のクローン。Vue 3 のフロントエンド (nginx 配信) が同一オリジンで Spring Boot 4 の REST API を呼び、API は PostgreSQL に JDBC で読み書きする。顧客はポータルから依頼を送り、エージェントはキューで対応し、管理者は窓口とリクエストタイプを設定する。",
+    "entrypoints": [
+      "frontend/src/main.ts",
+      "backend/src/main/java/com/example/backend/BackendApplication.java"
+    ]
+  },
+  "nodes": [
+    {
+      "id": "web",
+      "label": "フロントエンド",
+      "kind": "ui",
+      "summary": "Vue 3 + TanStack Query の SPA。機能 (feature) ごとに画面・API 呼び出し・文言・ルートをまとめ、他の機能へは index.ts だけを公開する。",
+      "paths": [
+        "frontend/src/**",
+        "frontend/index.html",
+        "frontend/env.d.ts"
+      ],
+      "exclude": [
+        "**/__tests__/**"
+      ]
+    },
+    {
+      "id": "web.app",
+      "parent": "web",
+      "label": "アプリの土台",
+      "kind": "library",
+      "summary": "ルート部品 (ヘッダー)、ルーターとロールによる画面ガード、i18n と Query の設定。",
+      "paths": [
+        "frontend/src/app/**",
+        "frontend/src/main.ts",
+        "frontend/index.html",
+        "frontend/env.d.ts"
+      ]
+    },
+    {
+      "id": "web.auth",
+      "parent": "web",
+      "label": "ログイン",
+      "kind": "feature",
+      "summary": "ログイン画面、現在のユーザーの取得とログアウト。",
+      "paths": [
+        "frontend/src/features/auth/**"
+      ]
+    },
+    {
+      "id": "web.portal",
+      "parent": "web",
+      "label": "顧客ポータル",
+      "kind": "feature",
+      "summary": "窓口とリクエストタイプを選んで依頼を送る画面、マイリクエスト、依頼の詳細とやり取り。",
+      "paths": [
+        "frontend/src/features/portal/**"
+      ]
+    },
+    {
+      "id": "web.queue",
+      "parent": "web",
+      "label": "エージェントのキュー",
+      "kind": "feature",
+      "summary": "担当・未割り当て・未解決・解決済みのキュー一覧と、状態・担当者・優先度の変更、返信と社内メモを行う対応画面。",
+      "paths": [
+        "frontend/src/features/queue/**"
+      ]
+    },
+    {
+      "id": "web.request",
+      "parent": "web",
+      "label": "依頼 (共有)",
+      "kind": "library",
+      "summary": "ポータルとキューが共有する依頼の API フック、zod スキーマ、状態バッジ・優先度・履歴タイムライン。",
+      "paths": [
+        "frontend/src/features/request/**"
+      ]
+    },
+    {
+      "id": "web.project",
+      "parent": "web",
+      "label": "プロジェクト API",
+      "kind": "library",
+      "summary": "サービスプロジェクトとリクエストタイプの取得・保存フック。ポータルと管理画面が共有する。",
+      "paths": [
+        "frontend/src/features/project/**"
+      ]
+    },
+    {
+      "id": "web.admin",
+      "parent": "web",
+      "label": "管理画面",
+      "kind": "feature",
+      "summary": "管理者がサービスプロジェクトを作り、リクエストタイプとフォーム項目を編集・プレビューする画面。",
+      "paths": [
+        "frontend/src/features/project-admin/**"
+      ]
+    },
+    {
+      "id": "web.shared",
+      "parent": "web",
+      "label": "共通部品",
+      "kind": "library",
+      "summary": "CSRF 付きの fetch ラッパー (HttpError)、共通の文言、Tailwind のクラス定義。",
+      "paths": [
+        "frontend/src/shared/**"
+      ]
+    },
+    {
+      "id": "api",
+      "label": "バックエンド API",
+      "kind": "service",
+      "summary": "Spring Boot 4 / Java 25。機能ごとに web → application → domain ← infrastructure の層に分け、ArchUnit で依存の向きを検査する。",
+      "paths": [
+        "backend/src/main/java/**"
+      ]
+    },
+    {
+      "id": "api.identity",
+      "parent": "api",
+      "label": "認証とユーザー",
+      "kind": "feature",
+      "summary": "セッション Cookie と CSRF の Spring Security 設定、ログイン、現在のユーザー、スタッフ (エージェントと管理者) の一覧。",
+      "paths": [
+        "backend/src/main/java/com/example/backend/identity/**"
+      ]
+    },
+    {
+      "id": "api.project",
+      "parent": "api",
+      "label": "サービスプロジェクト",
+      "kind": "feature",
+      "summary": "窓口 (サービスプロジェクト) とリクエストタイプ、フォーム項目の定義と検証。変更は管理者だけ。",
+      "paths": [
+        "backend/src/main/java/com/example/backend/project/**"
+      ]
+    },
+    {
+      "id": "api.request",
+      "parent": "api",
+      "label": "依頼",
+      "kind": "feature",
+      "summary": "依頼の送信と採番 (IT-1)、顧客の閲覧範囲、エージェントのキュー、状態遷移・担当者・優先度・コメントと履歴。",
+      "paths": [
+        "backend/src/main/java/com/example/backend/request/**"
+      ]
+    },
+    {
+      "id": "api.request.web",
+      "parent": "api.request",
+      "label": "依頼の API",
+      "kind": "feature",
+      "summary": "依頼の送信・閲覧・キュー・更新・コメント・履歴の Controller と、リクエスト / レスポンスの型。",
+      "paths": [
+        "backend/src/main/java/com/example/backend/request/web/**"
+      ]
+    },
+    {
+      "id": "api.request.app",
+      "parent": "api.request",
+      "label": "依頼のユースケース",
+      "kind": "feature",
+      "summary": "顧客向けの RequestPortal とエージェント向けの RequestDesk、永続化のポート。",
+      "paths": [
+        "backend/src/main/java/com/example/backend/request/application/**"
+      ]
+    },
+    {
+      "id": "api.request.domain",
+      "parent": "api.request",
+      "label": "依頼のドメイン",
+      "kind": "library",
+      "summary": "依頼キー、内容の検証、状態遷移、優先度、履歴の変更の種類。",
+      "paths": [
+        "backend/src/main/java/com/example/backend/request/domain/**"
+      ]
+    },
+    {
+      "id": "api.request.infra",
+      "parent": "api.request",
+      "label": "依頼の保存",
+      "kind": "data",
+      "summary": "依頼と履歴を JDBC で読み書きする。",
+      "paths": [
+        "backend/src/main/java/com/example/backend/request/infrastructure/**"
+      ]
+    },
+    {
+      "id": "api.shared",
+      "parent": "api",
+      "label": "共有部品",
+      "kind": "library",
+      "summary": "全機能が使う例外 (400/404/409 に対応)、文字列の検証、例外を ProblemDetail に変換するハンドラー、起動クラス。",
+      "paths": [
+        "backend/src/main/java/com/example/backend/shared/**",
+        "backend/src/main/java/com/example/backend/BackendApplication.java"
+      ]
+    },
+    {
+      "id": "db",
+      "label": "DB マイグレーション",
+      "kind": "data",
+      "summary": "Flyway のマイグレーション (ユーザー、プロジェクト、依頼、履歴) と、dev プロファイルだけで入る開発用データ。",
+      "paths": [
+        "backend/src/main/resources/db/**"
+      ]
+    },
+    {
+      "id": "tests",
+      "label": "テスト",
+      "kind": "test",
+      "summary": "Testcontainers と MockMvcTester の API テスト、ArchUnit、ドメインの単体テスト、Vitest、Playwright の E2E。",
+      "paths": [
+        "backend/src/test/**",
+        "frontend/src/**/__tests__/**",
+        "frontend/e2e/**"
+      ]
+    },
+    {
+      "id": "tests.backend",
+      "parent": "tests",
+      "label": "バックエンドのテスト",
+      "kind": "test",
+      "summary": "API テスト、ArchUnit のアーキテクチャ検査、ドメインの単体テスト。",
+      "paths": [
+        "backend/src/test/**"
+      ]
+    },
+    {
+      "id": "tests.frontend",
+      "parent": "tests",
+      "label": "フロントエンドの単体テスト",
+      "kind": "test",
+      "summary": "ルーター、文言キー、フォームのロジックと部品の Vitest テスト。",
+      "paths": [
+        "frontend/src/**/__tests__/**"
+      ]
+    },
+    {
+      "id": "tests.e2e",
+      "parent": "tests",
+      "label": "E2E",
+      "kind": "test",
+      "summary": "compose で起動したアプリ全体に対する Playwright のテスト。ブラウザのエラーや 4xx/5xx があれば失敗する。",
+      "paths": [
+        "frontend/e2e/**"
+      ]
+    },
+    {
+      "id": "tooling",
+      "label": "ビルドと品質チェック",
+      "kind": "infra",
+      "summary": "警告とコメントを検出して CI を落とすスクリプト、Vite・ESLint・Playwright などの設定。",
+      "paths": [
+        "scripts/**",
+        "frontend/*.ts",
+        "frontend/*.mjs"
+      ]
+    },
+    {
+      "id": "postgres",
+      "label": "PostgreSQL 18",
+      "kind": "external",
+      "summary": "依頼・ユーザー・プロジェクトを保存する DB。バックエンドだけが JDBC で接続する。",
+      "packages": [
+        "maven:org.springframework.jdbc",
+        "maven:org.flywaydb"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "db",
+      "to": "postgres",
+      "kind": "data",
+      "label": "Flyway が起動時に適用",
+      "description": "バックエンドの起動時に Flyway が db/migration (dev では db/dev も) を適用する。"
+    }
+  ],
+  "flows": [
+    {
+      "id": "submit",
+      "title": "顧客が依頼を送る",
+      "steps": [
+        {
+          "node": "frontend/src/features/portal/NewRequestPage.vue",
+          "note": "顧客がリクエストタイプのフォームに入力して送信する"
+        },
+        {
+          "node": "frontend/src/features/request/api.ts",
+          "note": "useSubmitRequest が POST /api/projects/{key}/requests を送る"
+        },
+        {
+          "node": "backend/src/main/java/com/example/backend/request/web/RequestController.java",
+          "note": "Controller が入力を受け取り RequestPortal に渡す"
+        },
+        {
+          "node": "backend/src/main/java/com/example/backend/request/application/RequestPortal.java",
+          "note": "リクエストタイプのフォームで回答を検証する (RequestContent.fill)"
+        },
+        {
+          "node": "backend/src/main/java/com/example/backend/request/infrastructure/JdbcServiceRequests.java",
+          "note": "プロジェクトの連番を 1 つ進めて IT-12 形式のキーで保存する"
+        },
+        {
+          "node": "postgres",
+          "note": "service_requests に 1 行入る"
+        }
+      ]
+    },
+    {
+      "id": "handle",
+      "title": "エージェントが依頼に対応する",
+      "steps": [
+        {
+          "node": "frontend/src/features/queue/QueuePage.vue",
+          "note": "エージェントがキューから依頼を開く"
+        },
+        {
+          "node": "frontend/src/features/queue/QueueRequestPage.vue",
+          "note": "状態の変更、担当者・優先度の変更、返信や社内メモを送る"
+        },
+        {
+          "node": "backend/src/main/java/com/example/backend/request/web/QueueController.java",
+          "note": "transitions / assignee / priority / comments の API"
+        },
+        {
+          "node": "backend/src/main/java/com/example/backend/request/application/RequestDesk.java",
+          "note": "遷移の妥当性を確かめ、変更前の状態を条件に更新し (競合は 409)、履歴を残す"
+        },
+        {
+          "node": "backend/src/main/java/com/example/backend/request/infrastructure/JdbcRequestActivities.java",
+          "note": "request_activity に変更とコメントを記録する"
+        },
+        {
+          "node": "postgres",
+          "note": "依頼の updated_at が進み、キューの先頭に来る"
+        }
+      ]
+    }
+  ],
+  "tour": [
+    {
+      "node": "web",
+      "title": "画面",
+      "note": "顧客・エージェント・管理者が使う SPA。機能ごとにフォルダが分かれている。"
+    },
+    {
+      "node": "web.portal",
+      "title": "顧客ポータル",
+      "note": "顧客が窓口を選んで依頼を送り、自分の依頼とやり取りを確認する。"
+    },
+    {
+      "node": "web.queue",
+      "title": "エージェントのキュー",
+      "note": "エージェントが依頼を拾い、状態や担当者を変え、返信する。"
+    },
+    {
+      "node": "api",
+      "title": "バックエンド API",
+      "note": "機能ごとに 4 つの層に分かれた Spring Boot の API。権限は application 層で確かめる。"
+    },
+    {
+      "node": "api.request",
+      "title": "依頼",
+      "note": "送信・採番・閲覧範囲・キュー・状態遷移・履歴がここにある。"
+    },
+    {
+      "node": "postgres",
+      "title": "DB",
+      "note": "すべてのデータは PostgreSQL に入る。スキーマは Flyway のマイグレーションで管理する。"
+    },
+    {
+      "node": "frontend/src/features/queue/QueueRequestPage.vue",
+      "title": "対応画面",
+      "note": "エージェントが一番長く使う画面。"
+    }
+  ]
+}
