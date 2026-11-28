@@ -2,12 +2,14 @@
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { isStaff, useCurrentUser, useSignOut } from '@/features/auth'
+import { useRequestUpdates } from '@/features/request'
 
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const { data: user } = useCurrentUser()
 const signOut = useSignOut()
+useRequestUpdates(() => user.value?.id)
 const navItemClass =
   'rounded-md px-2 py-1 text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
 const navItemActiveClass = 'bg-slate-100 dark:bg-slate-800'
