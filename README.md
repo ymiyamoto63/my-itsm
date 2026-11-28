@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | Java | 25 (LTS) | 最新は 27 だが非 LTS のため LTS を採用 |
 | Spring Boot | 4.2.0 | |
-| Gradle | 9.9.2 | Kotlin DSL |
+| Maven | 3.9.16 | Maven Wrapper (`./mvnw`) で固定。4.0 は RC のため 3.9 系 |
 | Flyway | 13.13 (Spring Boot 管理) | |
 | Testcontainers | 2.0.x (Spring Boot 管理) | |
 | PostgreSQL | 18.7 | 19.0 は Flyway が未検証のため 18 系 |
@@ -35,7 +35,15 @@
 docker compose up --build
 ```
 
-http://localhost:8080 を開くと、バックエンドの状態 (`UP`) が表示されます。
+http://localhost:8080 を開くとログイン画面が表示されます。
+
+compose と `spring-boot:test-run` は `dev` プロファイルで起動し、開発用アカウントを投入します。パスワードはすべて `password` です。
+
+| メールアドレス | ロール |
+| --- | --- |
+| `admin@example.com` | 管理者 |
+| `agent@example.com` | エージェント |
+| `customer@example.com` | 顧客 |
 
 ソースの変更で自動的に再ビルドする:
 
@@ -56,10 +64,10 @@ Vite の開発サーバーは `/api` と `/actuator` を `http://localhost:8080`
 バックエンド (Docker が必要。Testcontainers が PostgreSQL を起動します):
 
 ```bash
-cd backend && ./gradlew test
+cd backend && ./mvnw verify
 ```
 
-JDK 25 が手元になくても、Gradle が自動でダウンロードします。
+JDK 25 が必要です (`JAVA_HOME` を JDK 25 に向けてください)。Maven 本体は `./mvnw` が自動でダウンロードします。
 
 フロントエンド:
 
@@ -72,7 +80,7 @@ cd frontend && npm test
 フォーマット、静的解析、アーキテクチャのルールは CI で強制します。内容は [docs/architecture.md](docs/architecture.md) を参照してください。
 
 ```bash
-cd backend && ./gradlew spotlessApply check   # フォーマット修正 + すべてのチェックとテスト
+cd backend && ./mvnw spotless:apply verify   # フォーマット修正 + すべてのチェックとテスト
 cd frontend && npm run format && npm run check
 ```
 
@@ -85,7 +93,7 @@ cd frontend && npm run format && npm run check
 compose を使わずに、Testcontainers の PostgreSQL でバックエンドを起動できます:
 
 ```bash
-cd backend && ./gradlew bootTestRun
+cd backend && ./mvnw spring-boot:test-run
 ```
 
 ## 接続情報の変更

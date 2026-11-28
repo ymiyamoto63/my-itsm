@@ -1,22 +1,55 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
+import { useCurrentUser, useSignOut } from '@/features/auth/current-user'
 
-const status = ref('checking...')
+const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
+const { data: user } = useCurrentUser()
+const signOut = useSignOut()
 
-onMounted(async () => {
-  try {
-    const res = await fetch('/actuator/health')
-    const body: { status: string } = await res.json()
-    status.value = body.status
-  } catch {
-    status.value = 'UNREACHABLE'
-  }
-})
+function signOutAndLeave() {
+  signOut.mutate(undefined, {
+    onSuccess: () => {
+      void router.replace({ name: 'sign-in' })
+    },
+  })
+}
 </script>
 
 <template>
-  <h1>my-jsm</h1>
-  <p>
-    Backend: <output>{{ status }}</output>
-  </p>
+  <RouterView v-if="route.meta.public" />
+  <div v-else class="min-h-dvh">
+    <header
+      class="sticky top-0 z-10 border-b border-slate-200 bg-white/80 backdrop-blur dark:border-slate-800 dark:bg-slate-900/80"
+    >
+      <div class="mx-auto flex h-14 max-w-5xl items-center justify-between px-6">
+        <RouterLink to="/" class="text-sm font-semibold text-brand-600">{{
+          t('app.name')
+        }}</RouterLink>
+        <div v-if="user" class="flex items-center gap-4 text-sm">
+          <span>
+            <span class="font-medium">{{ user.displayName }}</span>
+            <span
+              class="ml-2 rounded-full bg-brand-50 px-2 py-0.5 text-xs text-brand-700 dark:bg-brand-500/15 dark:text-brand-100"
+            >
+              {{ t(`role.${user.role}`) }}
+            </span>
+          </span>
+          <button
+            type="button"
+            class="rounded-md px-2 py-1 text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            :disabled="signOut.isPending.value"
+            @click="signOutAndLeave"
+          >
+            {{ t('auth.signOut') }}
+          </button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <RouterView />
+    </main>
+  </div>
 </template>

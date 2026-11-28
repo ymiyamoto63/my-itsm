@@ -4,7 +4,7 @@ Jira Service Management のクローン。構成とルールは README.md と do
 
 ## コミット前に必ず通すこと
 
-- バックエンド: `cd backend && ./gradlew spotlessApply check` (テストに Docker が必要)
+- バックエンド: `cd backend && ./mvnw spotless:apply verify` (JDK 25 とテスト用の Docker が必要)
 - フロントエンド: `cd frontend && npm run format && npm run check`
 
 ## ルール

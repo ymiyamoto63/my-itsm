@@ -1,11 +1,11 @@
 version: 2
 updates:
-  - package-ecosystem: gradle
+  - package-ecosystem: maven
     directory: /backend
     schedule:
       interval: weekly
     groups:
-      gradle:
+      maven:
         patterns: ['*']
   - package-ecosystem: npm
     directory: /frontend

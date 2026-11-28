@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest'
+import { QueryClient } from '@tanstack/vue-query'
+import { createMemoryHistory } from 'vue-router'
+import { currentUserQuery, type CurrentUser } from '@/features/auth/current-user'
+import { createAppRouter } from '../router'
+
+const agent: CurrentUser = {
+  id: '0193a1f2-7c4e-7b2a-9d1e-3f5a6b7c8d9e',
+  email: 'agent@example.com',
+  displayName: 'エージェント 花子',
+  role: 'AGENT',
+}
+
+function routerFor(user: CurrentUser | null) {
+  const queryClient = new QueryClient()
+  queryClient.setQueryData(currentUserQuery.queryKey, user)
+  return createAppRouter(queryClient, createMemoryHistory())
+}
+
+describe('router', () => {
+  it('sends a signed-out visitor to the login page and remembers where they were going', async () => {
+    const router = routerFor(null)
+
+    await router.push('/?tab=mine')
+
+    expect(router.currentRoute.value.name).toBe('sign-in')
+    expect(router.currentRoute.value.query.redirect).toBe('/?tab=mine')
+  })
+
+  it('lets a signed-in user through', async () => {
+    const router = routerFor(agent)
+
+    await router.push('/')
+
+    expect(router.currentRoute.value.name).toBe('home')
+  })
+
+  it('moves a signed-in user away from the login page', async () => {
+    const router = routerFor(agent)
+
+    await router.push('/login')
+
+    expect(router.currentRoute.value.name).toBe('home')
+  })
+})
