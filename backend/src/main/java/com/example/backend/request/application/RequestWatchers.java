@@ -3,6 +3,7 @@ package com.example.backend.request.application;
 import com.example.backend.identity.domain.User;
 import com.example.backend.organization.domain.OrganizationId;
 import com.example.backend.request.domain.ActivityRecorded;
+import com.example.backend.request.domain.ApprovalRequested;
 import com.example.backend.request.domain.RequestSubmitted;
 import com.example.backend.request.domain.ServiceRequest;
 import java.io.IOException;
@@ -30,6 +31,15 @@ class RequestWatchers {
     @TransactionalEventListener
     void recorded(ActivityRecorded event) {
         notifyWatchers(event.request(), event.activity()::isVisibleTo);
+    }
+
+    @TransactionalEventListener
+    void approvalRequested(ApprovalRequested event) {
+        for (Watcher watcher : watchers) {
+            if (event.approvers().stream().anyMatch(approver -> approver.id().equals(watcher.viewer.id()))) {
+                deliver(watcher, event.request());
+            }
+        }
     }
 
     private void notifyWatchers(ServiceRequest request, Predicate<User> seesChange) {

@@ -93,6 +93,21 @@ class ApprovalApiTest extends ApiTest {
     }
 
     @Test
+    void aCustomerApproverCanAskTheReporterBeforeDeciding() {
+        String key = read(submit(), "$.key");
+        assertThat(readAll(get("/api/requests/" + key, manager), "$.reporterActions[*]"))
+                .containsExactly("REPLY");
+
+        assertThat(post("/api/requests/" + key + "/replies", Map.of("body", "どの機種ですか"), manager))
+                .hasStatus(HttpStatus.CREATED);
+
+        assertThat(readAll(get("/api/requests/" + key, agent), "$.reporterActions[*]"))
+                .isEmpty();
+        assertThat(readAll(get("/api/requests/" + key + "/activity", reporter), "$[*].change.body"))
+                .containsExactly("どの機種ですか");
+    }
+
+    @Test
     void onlyApproversDecide() {
         String key = read(submit(), "$.key");
 

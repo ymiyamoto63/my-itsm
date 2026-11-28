@@ -7,6 +7,7 @@ import com.example.backend.identity.domain.Role;
 import com.example.backend.identity.domain.User;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.ProjectKey;
+import com.example.backend.request.domain.ApprovalRequested;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestKey;
@@ -49,6 +50,21 @@ class RequestWatchersTest {
         assertThat(heard).containsExactly(key(1), key(2));
         assertThat(attemptsToGone).containsExactly(key(1));
         assertThat(attemptsToClosed).containsExactly(key(1));
+    }
+
+    @Test
+    void approversHearTheyAreAskedToDecide() {
+        User manager =
+                new User(new UserId(UUID.randomUUID()), new EmailAddress("manager@example.com"), "部長", Role.CUSTOMER);
+        List<RequestKey> managerHeard = new ArrayList<>();
+        List<RequestKey> agentHeard = new ArrayList<>();
+        watchers.add(manager, List.of(), managerHeard::add);
+        watchers.add(AGENT, List.of(), agentHeard::add);
+
+        watchers.approvalRequested(new ApprovalRequested(request(3), List.of(Participant.of(manager))));
+
+        assertThat(managerHeard).containsExactly(key(3));
+        assertThat(agentHeard).isEmpty();
     }
 
     private static RequestKey key(int number) {
