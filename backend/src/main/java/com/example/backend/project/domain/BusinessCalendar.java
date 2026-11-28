@@ -49,12 +49,14 @@ public record BusinessCalendar(ZoneId zone, List<WorkingDay> workingDays, List<H
     }
 
     public Duration workingTimeBetween(Instant from, Instant to) {
+        LocalDate first = from.atZone(zone).toLocalDate();
         LocalDate last = to.atZone(zone).toLocalDate();
-        Duration total = Duration.ZERO;
-        for (LocalDate date = from.atZone(zone).toLocalDate(); !date.isAfter(last); date = date.plusDays(1)) {
-            total = total.plus(workingTimeOn(date, from, to));
+        if (last.isBefore(first)) {
+            return Duration.ZERO;
         }
-        return total;
+        return first.datesUntil(last.plusDays(1))
+                .map(date -> workingTimeOn(date, from, to))
+                .reduce(Duration.ZERO, Duration::plus);
     }
 
     private Duration workingTimeOn(LocalDate date, Instant from, Instant to) {
