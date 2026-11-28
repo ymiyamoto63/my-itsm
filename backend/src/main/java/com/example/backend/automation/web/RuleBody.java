@@ -13,6 +13,7 @@ import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -23,6 +24,7 @@ record RuleBody(
         @NotNull String name,
         @NotNull Boolean enabled,
         @NotNull Trigger trigger,
+        @Nullable Long waitMinutes,
         @NotNull @Valid ConditionsBody conditions,
         @NotNull List<@NotNull @Valid ActionBody> actions) {
 
@@ -54,6 +56,7 @@ record RuleBody(
                 rule.name(),
                 rule.enabled(),
                 rule.trigger(),
+                rule.delay() == null ? null : rule.delay().toMinutes(),
                 new ConditionsBody(
                         conditions.requestTypes().stream()
                                 .map(RequestTypeId::value)
@@ -72,6 +75,7 @@ record RuleBody(
                 name,
                 enabled,
                 trigger,
+                waitMinutes == null ? null : Duration.ofMinutes(waitMinutes),
                 new Conditions(
                         conditions.requestTypes().stream()
                                 .map(RequestTypeId::new)

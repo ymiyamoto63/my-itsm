@@ -13,12 +13,17 @@ import {
 } from '@/shared/ui/classes'
 import { triggers, useSaveAutomationRule, type RuleInput } from './automation-api'
 import {
+  LONGEST_WAIT_HOURS,
   MAX_ACTIONS,
   actionTypes,
+  hoursOf,
   isComplete,
+  isTimed,
+  minutesOf,
   newAction,
   toggle,
   trimmed,
+  withTrigger,
   type ActionType,
 } from './automation-draft'
 
@@ -90,14 +95,32 @@ function submit() {
           ]"
         >
           <input
-            v-model="rule.trigger"
             type="radio"
             name="trigger"
             :value="trigger"
+            :checked="rule.trigger === trigger"
             class="size-4"
+            @change="rule = withTrigger(rule, trigger)"
           />
           {{ t(`projectAdmin.automation.triggers.${trigger}`) }}
         </label>
+      </div>
+      <div v-if="isTimed(rule.trigger)" class="space-y-1.5 pt-2">
+        <label for="rule-wait" class="block text-sm font-medium">
+          {{ t(`projectAdmin.automation.waitHours.${rule.trigger}`) }}
+        </label>
+        <input
+          id="rule-wait"
+          :value="hoursOf(rule.waitMinutes)"
+          type="number"
+          min="0"
+          step="any"
+          :class="[inputClass, 'max-w-32']"
+          @input="rule.waitMinutes = minutesOf(($event.target as HTMLInputElement).value)"
+        />
+        <p class="text-xs text-slate-500 dark:text-slate-400">
+          {{ t('projectAdmin.automation.waitHint', { longest: LONGEST_WAIT_HOURS }) }}
+        </p>
       </div>
     </fieldset>
 

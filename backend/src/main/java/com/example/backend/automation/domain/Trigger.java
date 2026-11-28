@@ -6,9 +6,21 @@ import com.example.backend.request.domain.Participant;
 import java.util.Optional;
 
 public enum Trigger {
-    REQUEST_CREATED,
-    STATUS_CHANGED,
-    CUSTOMER_REPLIED;
+    REQUEST_CREATED(false),
+    STATUS_CHANGED(false),
+    CUSTOMER_REPLIED(false),
+    REQUEST_IDLE(true),
+    SLA_NEARLY_BREACHED(true);
+
+    private final boolean timed;
+
+    Trigger(boolean timed) {
+        this.timed = timed;
+    }
+
+    public boolean isTimed() {
+        return timed;
+    }
 
     public static Optional<Trigger> of(Activity activity, Participant reporter) {
         if (activity.actor().person().isEmpty()) {

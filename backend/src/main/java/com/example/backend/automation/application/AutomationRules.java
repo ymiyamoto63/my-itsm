@@ -8,6 +8,7 @@ import com.example.backend.automation.domain.Trigger;
 import com.example.backend.project.domain.ProjectId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.request.domain.RequestId;
+import com.example.backend.request.domain.RequestKey;
 import java.util.List;
 import java.util.Optional;
 
@@ -16,6 +17,12 @@ public interface AutomationRules {
     List<AutomationRule> findByProject(ProjectId project);
 
     List<AutomationRule> findEnabled(ProjectKey project, Trigger trigger);
+
+    List<AutomationRule> findEnabledTimed();
+
+    List<RequestKey> idleRequests(AutomationRule rule);
+
+    List<RequestKey> unhandledOpenRequests(AutomationRule rule);
 
     Optional<AutomationRule> find(ProjectId project, RuleId id);
 
