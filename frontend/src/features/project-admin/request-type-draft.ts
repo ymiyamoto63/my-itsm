@@ -1,4 +1,4 @@
-import type { FieldKind, RequestType, RequestTypeInput } from './api'
+import type { FieldKind, RequestType, RequestTypeInput } from '@/features/project'
 
 export interface FieldDraft {
   clientId: string

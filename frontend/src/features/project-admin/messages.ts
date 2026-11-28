@@ -34,9 +34,6 @@ export const projectAdminMessages = {
       SELECT: '選択肢',
     },
     preview: 'ポータルでの見え方',
-    summary: '要約',
-    details: '詳細',
-    selectPlaceholder: '選択してください',
     confirmDelete: 'このリクエストタイプを削除しますか?',
     problems: {
       nameRequired: 'リクエストタイプ名を入力してください。',

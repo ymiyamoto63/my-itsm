@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { cardClass } from '@/shared/ui/classes'
-import { useProjects, type Project } from './api'
+import { useProjects, type Project } from '@/features/project'
 import CreateProjectDialog from './CreateProjectDialog.vue'
 
 const { t } = useI18n()

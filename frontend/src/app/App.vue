@@ -30,6 +30,13 @@ function signOutAndLeave() {
         }}</RouterLink>
         <div v-if="user" class="flex items-center gap-4 text-sm">
           <RouterLink
+            :to="{ name: 'my-requests' }"
+            class="rounded-md px-2 py-1 text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            active-class="bg-slate-100 dark:bg-slate-800"
+          >
+            {{ t('portal.myRequests') }}
+          </RouterLink>
+          <RouterLink
             v-if="user.role === 'ADMIN'"
             :to="{ name: 'admin-projects' }"
             class="rounded-md px-2 py-1 text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"

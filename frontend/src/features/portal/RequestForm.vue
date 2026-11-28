@@ -1,0 +1,89 @@
+<script setup lang="ts">
+import { useId } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { inputClass } from '@/shared/ui/classes'
+import { emptyValues, SUMMARY, type FormFieldShape, type RequestFormValues } from './request-form'
+
+const { disabled, missing = new Set<string>() } = defineProps<{
+  fields: FormFieldShape[]
+  disabled?: boolean
+  missing?: Set<string>
+}>()
+const values = defineModel<RequestFormValues>({ default: emptyValues })
+
+const { t } = useI18n()
+const id = useId()
+
+function fieldClass(key: string) {
+  return [inputClass, missing.has(key) ? 'border-red-500 focus:border-red-500' : '']
+}
+</script>
+
+<template>
+  <div class="space-y-5">
+    <div class="space-y-1.5">
+      <label :for="`${id}-summary`" class="block text-sm font-medium" data-test="form-label">
+        {{ t('portal.summary') }} <span class="text-red-600">*</span>
+      </label>
+      <input
+        :id="`${id}-summary`"
+        v-model="values.summary"
+        :class="fieldClass(SUMMARY)"
+        :disabled="disabled"
+        :aria-invalid="missing.has(SUMMARY)"
+        maxlength="255"
+      />
+      <p v-if="missing.has(SUMMARY)" class="text-xs text-red-600">{{ t('portal.required') }}</p>
+    </div>
+    <div class="space-y-1.5">
+      <label :for="`${id}-details`" class="block text-sm font-medium" data-test="form-label">
+        {{ t('portal.details') }}
+      </label>
+      <textarea
+        :id="`${id}-details`"
+        v-model="values.details"
+        rows="4"
+        :class="inputClass"
+        :disabled="disabled"
+        maxlength="10000"
+      />
+    </div>
+    <div v-for="field in fields" :key="field.key" class="space-y-1.5">
+      <label :for="`${id}-${field.key}`" class="block text-sm font-medium" data-test="form-label">
+        {{ field.label || t('portal.untitledField') }}
+        <span v-if="field.required" class="text-red-600">*</span>
+      </label>
+      <textarea
+        v-if="field.kind === 'LONG_TEXT'"
+        :id="`${id}-${field.key}`"
+        v-model="values.answers[field.key]"
+        rows="4"
+        :class="fieldClass(field.key)"
+        :disabled="disabled"
+        :aria-invalid="missing.has(field.key)"
+        maxlength="10000"
+      />
+      <select
+        v-else-if="field.kind === 'SELECT'"
+        :id="`${id}-${field.key}`"
+        v-model="values.answers[field.key]"
+        :class="fieldClass(field.key)"
+        :disabled="disabled"
+        :aria-invalid="missing.has(field.key)"
+      >
+        <option :value="undefined" disabled>{{ t('portal.selectPlaceholder') }}</option>
+        <option v-for="option in field.options" :key="option" :value="option">{{ option }}</option>
+      </select>
+      <input
+        v-else
+        :id="`${id}-${field.key}`"
+        v-model="values.answers[field.key]"
+        :class="fieldClass(field.key)"
+        :disabled="disabled"
+        :aria-invalid="missing.has(field.key)"
+        maxlength="255"
+      />
+      <p v-if="missing.has(field.key)" class="text-xs text-red-600">{{ t('portal.required') }}</p>
+    </div>
+  </div>
+</template>

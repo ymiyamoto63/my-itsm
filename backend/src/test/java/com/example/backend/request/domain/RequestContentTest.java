@@ -1,0 +1,88 @@
+package com.example.backend.request.domain;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.example.backend.project.domain.FieldDefinition;
+import com.example.backend.project.domain.FieldId;
+import com.example.backend.project.domain.FieldKind;
+import com.example.backend.project.domain.FormField;
+import com.example.backend.project.domain.RequestType;
+import com.example.backend.project.domain.RequestTypeId;
+import com.example.backend.shared.domain.InvalidInputException;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+class RequestContentTest {
+
+    private static final FieldId NOTE = new FieldId(UUID.randomUUID());
+    private static final FieldId REASON = new FieldId(UUID.randomUUID());
+    private static final FieldId SYSTEM = new FieldId(UUID.randomUUID());
+
+    private static final RequestType TYPE = new RequestType(
+            new RequestTypeId(UUID.randomUUID()),
+            "アカウント申請",
+            "",
+            List.of(
+                    new FormField(NOTE, new FieldDefinition("メモ", FieldKind.SHORT_TEXT, false, List.of())),
+                    new FormField(REASON, new FieldDefinition("理由", FieldKind.LONG_TEXT, true, List.of())),
+                    new FormField(
+                            SYSTEM, new FieldDefinition("システム", FieldKind.SELECT, false, List.of("メール", "Wiki")))));
+
+    @Test
+    void answersFollowTheFormOrderAndSkipBlankOptionalFields() {
+        RequestContent content =
+                RequestContent.fill(TYPE, " 申請 ", " 詳細 ", Map.of(SYSTEM, "Wiki", REASON, " 入社 ", NOTE, " "));
+
+        assertThat(content.summary()).isEqualTo("申請");
+        assertThat(content.details()).isEqualTo("詳細");
+        assertThat(content.answers())
+                .containsExactly(new Answer(REASON, "理由", "入社"), new Answer(SYSTEM, "システム", "Wiki"));
+    }
+
+    @Test
+    void requiredFieldMustBeAnswered() {
+        assertThatThrownBy(() -> RequestContent.fill(TYPE, "申請", "", Map.of(REASON, "  ")))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessage("理由 is required");
+    }
+
+    @Test
+    void selectAnswerMustBeAnOption() {
+        assertThatThrownBy(() -> RequestContent.fill(TYPE, "申請", "", Map.of(REASON, "x", SYSTEM, "Slack")))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessage("システム must be one of the options");
+    }
+
+    @Test
+    void answerForAFieldNotOnTheFormIsRejected() {
+        FieldId stranger = new FieldId(UUID.randomUUID());
+
+        assertThatThrownBy(() -> RequestContent.fill(TYPE, "申請", "", Map.of(REASON, "x", stranger, "y")))
+                .isInstanceOf(InvalidInputException.class);
+    }
+
+    @Test
+    void textAnswersHaveLengthLimits() {
+        assertThat(RequestContent.fill(TYPE, "申請", "", Map.of(REASON, "x", NOTE, "あ".repeat(255)))
+                        .answers())
+                .hasSize(2);
+        assertThatThrownBy(() -> RequestContent.fill(TYPE, "申請", "", Map.of(REASON, "x", NOTE, "あ".repeat(256))))
+                .isInstanceOf(InvalidInputException.class);
+        assertThat(RequestContent.fill(TYPE, "申請", "", Map.of(REASON, "あ".repeat(10_000)))
+                        .answers())
+                .hasSize(1);
+        assertThatThrownBy(() -> RequestContent.fill(TYPE, "申請", "", Map.of(REASON, "あ".repeat(10_001))))
+                .isInstanceOf(InvalidInputException.class);
+    }
+
+    @Test
+    void summaryIsRequiredAndDetailsAreOptional() {
+        assertThatThrownBy(() -> RequestContent.fill(TYPE, " ", "", Map.of(REASON, "x")))
+                .isInstanceOf(InvalidInputException.class);
+        assertThat(RequestContent.fill(TYPE, "申請", "", Map.of(REASON, "x")).details())
+                .isEmpty();
+    }
+}

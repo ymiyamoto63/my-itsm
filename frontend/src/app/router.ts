@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/vue-query'
 import { createRouter, createWebHistory, type RouterHistory } from 'vue-router'
 import { authRoutes, currentUserQuery, type Role } from '@/features/auth'
-import { homeRoutes } from '@/features/home'
+import { portalRoutes } from '@/features/portal'
 import { projectAdminRoutes } from '@/features/project-admin'
 
 declare module 'vue-router' {
@@ -17,7 +17,7 @@ export function createAppRouter(
 ) {
   const router = createRouter({
     history,
-    routes: [...authRoutes, ...homeRoutes, ...projectAdminRoutes],
+    routes: [...authRoutes, ...portalRoutes, ...projectAdminRoutes],
   })
 
   router.beforeEach(async (to) => {

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { createI18n } from 'vue-i18n'
+import { portalMessages } from '@/features/portal'
 import { sharedMessages } from '@/shared/i18n/messages'
 import { projectAdminMessages } from '../messages'
 import RequestTypeEditor from '../RequestTypeEditor.vue'
@@ -35,7 +36,7 @@ function mountEditor() {
         createI18n({
           legacy: false,
           locale: 'ja',
-          messages: { ja: { ...sharedMessages, ...projectAdminMessages } },
+          messages: { ja: { ...sharedMessages, ...portalMessages, ...projectAdminMessages } },
         }),
       ],
     },
@@ -56,7 +57,9 @@ describe('RequestTypeEditor', () => {
     await wrapper.get('[data-test="field-label"]').setValue('品名')
     await wrapper.get('[data-test="field-required"]').setValue(true)
 
-    expect(wrapper.findAll('[data-test="preview-label"]').map((label) => label.text())).toEqual([
+    expect(wrapper.findAll('[data-test="form-label"]').map((label) => label.text())).toEqual([
+      '要約 *',
+      '詳細',
       '品名 *',
     ])
 

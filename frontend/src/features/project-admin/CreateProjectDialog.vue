@@ -18,7 +18,7 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from '@/shared/ui/classes'
-import { useCreateProject, type Project } from './api'
+import { useCreateProject, type Project } from '@/features/project'
 
 const emit = defineEmits<{ created: [project: Project] }>()
 
