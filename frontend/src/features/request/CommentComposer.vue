@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useComment } from '@/features/request'
 import { cardClass, primaryButtonClass } from '@/shared/ui/classes'
+import { useComment, type CommentAuthor } from './api'
 
-const props = defineProps<{ requestKey: string }>()
+const props = defineProps<{ requestKey: string; author: CommentAuthor }>()
 
 const { t } = useI18n()
-const comment = useComment(() => props.requestKey)
+const comment = useComment(() => props.requestKey, props.author)
 const internal = ref(false)
 const body = ref('')
 const canSend = computed(() => body.value.trim() !== '' && !comment.isPending.value)
@@ -35,8 +35,9 @@ function send() {
     @submit.prevent="send"
   >
     <div
+      v-if="author === 'staff'"
       role="radiogroup"
-      :aria-label="t('queue.reply')"
+      :aria-label="t('request.composer.reply')"
       class="flex border-b border-slate-200 text-sm dark:border-slate-800"
     >
       <button
@@ -49,7 +50,7 @@ function send() {
         ]"
         @click="internal = false"
       >
-        {{ t('queue.reply') }}
+        {{ t('request.composer.reply') }}
       </button>
       <button
         type="button"
@@ -61,14 +62,20 @@ function send() {
         ]"
         @click="internal = true"
       >
-        {{ t('queue.internalNote') }}
+        {{ t('request.composer.internalNote') }}
       </button>
     </div>
     <textarea
       v-model="body"
       rows="4"
-      :aria-label="internal ? t('queue.internalNote') : t('queue.reply')"
-      :placeholder="internal ? t('queue.notePlaceholder') : t('queue.replyPlaceholder')"
+      :aria-label="internal ? t('request.composer.internalNote') : t('request.composer.reply')"
+      :placeholder="
+        author === 'reporter'
+          ? t('request.composer.reporterPlaceholder')
+          : internal
+            ? t('request.composer.notePlaceholder')
+            : t('request.composer.replyPlaceholder')
+      "
       :class="[
         'block w-full resize-y border-0 px-4 py-3 text-sm outline-none',
         internal ? 'bg-amber-50 dark:bg-amber-500/10' : 'bg-transparent',
@@ -80,15 +87,15 @@ function send() {
       class="flex items-center justify-end gap-3 border-t border-slate-200 px-4 py-2.5 dark:border-slate-800"
     >
       <p v-if="comment.isError.value" role="alert" class="text-sm text-red-600">
-        {{ t('queue.commentFailed') }}
+        {{ t('request.composer.failed') }}
       </p>
       <button type="submit" :class="primaryButtonClass" :disabled="!canSend">
         {{
           comment.isPending.value
-            ? t('queue.sending')
+            ? t('request.composer.sending')
             : internal
-              ? t('queue.saveNote')
-              : t('queue.sendReply')
+              ? t('request.composer.saveNote')
+              : t('request.composer.sendReply')
         }}
       </button>
     </div>

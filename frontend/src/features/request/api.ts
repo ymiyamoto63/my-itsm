@@ -12,6 +12,8 @@ const requestStatuses = [
 ] as const
 export type RequestStatus = (typeof requestStatuses)[number]
 
+const reporterActions = ['REPLY', 'RESOLVE', 'REOPEN'] as const
+
 export const priorities = ['HIGHEST', 'HIGH', 'MEDIUM', 'LOW', 'LOWEST'] as const
 export type Priority = (typeof priorities)[number]
 
@@ -26,6 +28,7 @@ export const requestSchema = z.object({
   answers: z.array(z.object({ fieldId: z.uuid(), label: z.string(), value: z.string() })),
   status: z.enum(requestStatuses),
   nextStatuses: z.array(z.enum(requestStatuses)),
+  reporterActions: z.array(z.enum(reporterActions)),
   priority: z.enum(priorities),
   reporter: participantSchema,
   assignee: participantSchema.nullable(),
@@ -179,11 +182,32 @@ export function useChangeRequest(key: MaybeRefOrGetter<string>) {
   })
 }
 
-export function useComment(key: MaybeRefOrGetter<string>) {
+export interface CommentInput {
+  body: string
+  internal: boolean
+}
+
+export type CommentAuthor = 'staff' | 'reporter'
+
+function sendComment(key: string, author: CommentAuthor, comment: CommentInput) {
+  return author === 'staff'
+    ? sendJson('POST', `${requestPath(key)}/comments`, comment, activitySchema)
+    : sendJson('POST', `${requestPath(key)}/replies`, { body: comment.body }, activitySchema)
+}
+
+export function useComment(key: MaybeRefOrGetter<string>, author: CommentAuthor) {
   const refresh = useRefreshAfterChange(key)
   return useMutation({
-    mutationFn: (comment: { body: string; internal: boolean }) =>
-      sendJson('POST', `${requestPath(toValue(key))}/comments`, comment, activitySchema),
+    mutationFn: (comment: CommentInput) => sendComment(toValue(key), author, comment),
+    onSettled: refresh,
+  })
+}
+
+export function useReporterAction(key: MaybeRefOrGetter<string>) {
+  const refresh = useRefreshAfterChange(key)
+  return useMutation({
+    mutationFn: (action: 'resolve' | 'reopen') =>
+      sendJson('POST', `${requestPath(toValue(key))}/${action}`, {}, requestSchema),
     onSettled: refresh,
   })
 }

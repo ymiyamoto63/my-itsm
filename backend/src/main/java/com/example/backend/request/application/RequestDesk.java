@@ -12,7 +12,6 @@ import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.RequestStatus;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.shared.application.StaffOnly;
-import com.example.backend.shared.domain.ConflictException;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import java.util.List;
@@ -27,11 +26,14 @@ public class RequestDesk {
 
     private final ServiceRequests requests;
     private final RequestActivities activities;
+    private final StatusChanges statusChanges;
     private final StaffDirectory staff;
 
-    public RequestDesk(ServiceRequests requests, RequestActivities activities, StaffDirectory staff) {
+    public RequestDesk(
+            ServiceRequests requests, RequestActivities activities, StatusChanges statusChanges, StaffDirectory staff) {
         this.requests = requests;
         this.activities = activities;
+        this.statusChanges = statusChanges;
         this.staff = staff;
     }
 
@@ -50,10 +52,7 @@ public class RequestDesk {
         if (!request.status().next().contains(to)) {
             throw new InvalidInputException("a request cannot move from " + request.status() + " to " + to);
         }
-        if (!requests.changeStatus(request.id(), request.status(), to)) {
-            throw new ConflictException("request " + key.value() + " was changed by someone else");
-        }
-        activities.record(request.id(), participant(actor), new ActivityChange.StatusChanged(request.status(), to));
+        statusChanges.move(request, Participant.of(actor), to);
         return get(key);
     }
 
@@ -66,7 +65,7 @@ public class RequestDesk {
         }
         requests.assign(request.id(), assigneeId);
         activities.record(
-                request.id(), participant(actor), new ActivityChange.AssigneeChanged(request.assignee(), assignee));
+                request.id(), Participant.of(actor), new ActivityChange.AssigneeChanged(request.assignee(), assignee));
         return get(key);
     }
 
@@ -78,7 +77,7 @@ public class RequestDesk {
         }
         requests.changePriority(request.id(), priority);
         activities.record(
-                request.id(), participant(actor), new ActivityChange.PriorityChanged(request.priority(), priority));
+                request.id(), Participant.of(actor), new ActivityChange.PriorityChanged(request.priority(), priority));
         return get(key);
     }
 
@@ -86,18 +85,14 @@ public class RequestDesk {
     public Activity comment(User actor, RequestKey key, String body, boolean internal) {
         ServiceRequest request = get(key);
         Activity comment =
-                activities.record(request.id(), participant(actor), new ActivityChange.Commented(body, internal));
+                activities.record(request.id(), Participant.of(actor), new ActivityChange.Commented(body, internal));
         requests.touch(request.id());
         return comment;
     }
 
-    private static Participant participant(User user) {
-        return new Participant(user.id(), user.displayName());
-    }
-
     private Participant staffMember(UserId id) {
         return staff.findStaff(id)
-                .map(RequestDesk::participant)
+                .map(Participant::of)
                 .orElseThrow(() -> new InvalidInputException("only agents and admins can be assigned"));
     }
 }
