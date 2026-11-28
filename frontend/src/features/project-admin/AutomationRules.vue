@@ -17,7 +17,7 @@ import {
   type AutomationRule,
   type RuleAction,
 } from './automation-api'
-import { hoursOf, newRule } from './automation-draft'
+import { hoursOf, isTimed, newRule } from './automation-draft'
 import RuleRuns from './RuleRuns.vue'
 import { useWorkflow } from './workflow-api'
 
@@ -83,7 +83,7 @@ function describe(action: RuleAction): string {
 }
 
 function whenOf(rule: AutomationRule): string {
-  if (rule.trigger === 'REQUEST_IDLE' || rule.trigger === 'SLA_NEARLY_BREACHED') {
+  if (isTimed(rule.trigger)) {
     return t(`projectAdmin.automation.timedTriggers.${rule.trigger}`, {
       hours: hoursOf(rule.waitMinutes),
     })
