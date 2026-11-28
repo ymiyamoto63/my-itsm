@@ -62,5 +62,23 @@ services:
         - path: ./frontend/package.json
           action: rebuild
 
+  tunnel:
+    image: cloudflare/cloudflared:2026.11.2
+    profiles: ["demo"]
+    command: ["tunnel", "--no-autoupdate", "--url", "http://web:80"]
+    depends_on:
+      web:
+        condition: service_started
+
+  named-tunnel:
+    image: cloudflare/cloudflared:2026.11.2
+    profiles: ["demo-named"]
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      web:
+        condition: service_started
+
 volumes:
   db-data:
