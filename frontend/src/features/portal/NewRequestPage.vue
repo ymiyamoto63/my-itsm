@@ -2,9 +2,15 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import { useMyOrganizations } from '@/features/organization'
 import { useProject, useRequestTypes } from '@/features/project'
 import { useSubmitRequest } from '@/features/request'
-import { cardClass, primaryButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
+import {
+  cardClass,
+  inputClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+} from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
 import RequestForm from './RequestForm.vue'
 import { emptyValues, fieldsOf, missingOf, toAnswers } from './request-form'
@@ -16,6 +22,8 @@ const router = useRouter()
 const project = useProject(() => props.projectKey)
 const requestTypes = useRequestTypes(() => props.projectKey)
 const submit = useSubmitRequest(() => props.projectKey)
+const organizations = useMyOrganizations()
+const sharedWith = ref<string | null>(null)
 
 const requestType = computed(() =>
   requestTypes.data.value?.find((type) => type.id === props.requestTypeId),
@@ -36,6 +44,7 @@ function send() {
       summary: values.value.summary.trim(),
       details: values.value.details.trim(),
       answers: toAnswers(fields.value, values.value),
+      sharedWith: sharedWith.value,
     },
     {
       onSuccess: (request) => {
@@ -69,6 +78,22 @@ function send() {
           {{ requestType.description }}
         </p>
         <RequestForm v-model="values" class="mt-6" :fields="fields" :missing="missing" />
+        <div v-if="organizations.data.value?.length" class="mt-5 space-y-1.5">
+          <label for="share-with" class="block text-sm font-medium">
+            {{ t('portal.shareWith') }}
+          </label>
+          <select id="share-with" v-model="sharedWith" :class="inputClass">
+            <option :value="null">{{ t('portal.shareWithNobody') }}</option>
+            <option
+              v-for="organization in organizations.data.value"
+              :key="organization.id"
+              :value="organization.id"
+            >
+              {{ organization.name }}
+            </option>
+          </select>
+          <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('portal.shareWithHint') }}</p>
+        </div>
         <p v-if="submit.isError.value" role="alert" class="mt-5 text-sm text-red-600">
           {{ t('portal.submitFailed') }}
         </p>

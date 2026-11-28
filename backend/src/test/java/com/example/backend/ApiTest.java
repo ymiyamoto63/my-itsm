@@ -86,6 +86,10 @@ public abstract class ApiTest {
                 .exchange();
     }
 
+    protected MvcTestResult delete(String uri, RequestPostProcessor as) {
+        return mvc.delete().uri(uri).with(as).with(csrf()).exchange();
+    }
+
     protected static String read(MvcTestResult result, String path) {
         return JsonPath.read(body(result), path);
     }

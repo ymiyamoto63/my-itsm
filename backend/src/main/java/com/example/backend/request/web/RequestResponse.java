@@ -23,10 +23,13 @@ record RequestResponse(
         Priority priority,
         ParticipantResponse reporter,
         @Nullable ParticipantResponse assignee,
+        @Nullable SharedWith sharedWith,
         Instant createdAt,
         Instant updatedAt) {
 
     record Answer(UUID fieldId, String label, String value) {}
+
+    record SharedWith(UUID id, String name) {}
 
     static RequestResponse of(ServiceRequest request, User viewer) {
         return new RequestResponse(
@@ -44,6 +47,11 @@ record RequestResponse(
                 request.priority(),
                 ParticipantResponse.of(request.reporter()),
                 ParticipantResponse.ofNullable(request.assignee()),
+                request.sharedWith() == null
+                        ? null
+                        : new SharedWith(
+                                request.sharedWith().id().value(),
+                                request.sharedWith().name()),
                 request.createdAt(),
                 request.updatedAt());
     }

@@ -40,6 +40,7 @@ compose と `spring-boot:test-run` は `dev` プロファイルで起動し、�
 | `admin@example.com` | 管理者 |
 | `agent@example.com` | エージェント |
 | `customer@example.com` | 顧客 |
+| `customer2@example.com` | 顧客 (組織での共有を試すための 2 人目) |
 
 開発用データでは、IT ヘルプデスクがメールを `it@support.my-jsm.example` で受け付けます。本番ではメールの中継サービスから `POST /api/inbound-mail` に生のメールを転送し、`app.inbound-mail.token` (環境変数 `APP_INBOUND_MAIL_TOKEN`) と同じトークンを `Authorization: Bearer` で送らせます。`dev` プロファイルのトークンは `dev-inbound-mail-token` です。手で試す:
 

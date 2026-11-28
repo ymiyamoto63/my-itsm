@@ -1,6 +1,7 @@
 package com.example.backend.request.application;
 
 import com.example.backend.identity.domain.UserId;
+import com.example.backend.organization.domain.OrganizationId;
 import com.example.backend.project.domain.RequestType;
 import com.example.backend.project.domain.ServiceProject;
 import com.example.backend.request.domain.Priority;
@@ -16,13 +17,18 @@ import org.jspecify.annotations.Nullable;
 
 public interface ServiceRequests {
 
-    ServiceRequest open(ServiceProject project, RequestType type, RequestContent content, UserId reporter);
+    ServiceRequest open(
+            ServiceProject project,
+            RequestType type,
+            RequestContent content,
+            UserId reporter,
+            @Nullable OrganizationId sharedWith);
 
     Optional<ServiceRequest> findByKey(RequestKey key);
 
     List<ServiceRequest> findByKeys(List<RequestKey> keys);
 
-    List<ServiceRequest> findByReporter(UserId reporter);
+    List<ServiceRequest> findVisibleToCustomer(UserId customer);
 
     List<ServiceRequest> findQueue(QueueFilter filter, UserId viewer);
 

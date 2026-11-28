@@ -1,5 +1,6 @@
 import { createI18n } from 'vue-i18n'
 import { authMessages } from '@/features/auth'
+import { organizationMessages } from '@/features/organization'
 import { portalMessages } from '@/features/portal'
 import { projectAdminMessages } from '@/features/project-admin'
 import { queueMessages } from '@/features/queue'
@@ -17,6 +18,7 @@ export const i18n = createI18n({
       ...requestMessages,
       ...queueMessages,
       ...projectAdminMessages,
+      ...organizationMessages,
     },
   },
 })

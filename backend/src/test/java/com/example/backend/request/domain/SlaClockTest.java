@@ -133,6 +133,7 @@ class SlaClockTest {
                 priority,
                 REPORTER,
                 null,
+                null,
                 at(1, 10, 0),
                 at(1, 10, 0));
     }

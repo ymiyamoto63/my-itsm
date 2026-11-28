@@ -21,8 +21,8 @@ class ReporterReplies {
         this.statusChanges = statusChanges;
     }
 
-    Activity reply(ServiceRequest request, User reporter, String body) {
-        Participant actor = Participant.of(reporter);
+    Activity reply(ServiceRequest request, User customer, String body) {
+        Participant actor = Participant.of(customer);
         Activity reply = history.record(request, actor, new ActivityChange.Commented(body, false));
         RequestStatus next = request.status().afterReporterReply();
         if (next == request.status()) {

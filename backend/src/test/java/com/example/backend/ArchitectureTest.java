@@ -109,6 +109,17 @@ class ArchitectureTest {
                     + " with @AdminOnly, @StaffOnly, @SignedIn or @MailGatewayOnly");
 
     @ArchTest
+    static final ArchRule servicesAreCalledThroughTheirPublicMethods = methods()
+            .that()
+            .areDeclaredInClassesThat()
+            .areAnnotatedWith(Service.class)
+            .and()
+            .areNotPublic()
+            .should(onlyBeCalledByTheirOwnClass())
+            .because("other beans hold the Spring proxy of a @Service, which does not forward non-public calls,"
+                    + " so move shared logic into a @Component");
+
+    @ArchTest
     static final ArchRule accessRulesAreSpelledOutOnce = noClasses()
             .that()
             .resideOutsideOfPackage(ROOT + ".shared.application..")
@@ -236,6 +247,17 @@ class ArchitectureTest {
                     events.add(
                             SimpleConditionEvent.violated(method, method.getFullName() + " has no access annotation"));
                 }
+            }
+        };
+    }
+
+    private static ArchCondition<JavaMethod> onlyBeCalledByTheirOwnClass() {
+        return new ArchCondition<>("only be called by their own class") {
+            @Override
+            public void check(JavaMethod method, ConditionEvents events) {
+                method.getCallsOfSelf().stream()
+                        .filter(call -> !call.getOriginOwner().equals(method.getOwner()))
+                        .forEach(call -> events.add(SimpleConditionEvent.violated(call, call.getDescription())));
             }
         };
     }

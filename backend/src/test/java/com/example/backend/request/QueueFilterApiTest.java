@@ -1,7 +1,6 @@
 package com.example.backend.request;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import com.example.backend.ApiTest;
 import com.example.backend.request.application.RequestDesk;
@@ -246,10 +245,6 @@ class QueueFilterApiTest extends ApiTest {
         MvcTestResult result = mvc.get().uri("/api/queue?" + query).with(as).exchange();
         assertThat(result).hasStatusOk();
         return readAll(result, "$[*].key");
-    }
-
-    private MvcTestResult delete(String uri, RequestPostProcessor as) {
-        return mvc.delete().uri(uri).with(as).with(csrf()).exchange();
     }
 
     private Map<String, Object> filter(List<String> projects, String sla) {

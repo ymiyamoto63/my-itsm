@@ -1,6 +1,7 @@
 export const requestMessages = {
   request: {
     details: '詳細',
+    sharedWith: '{name} に共有',
     composer: {
       reply: '返信',
       internalNote: '社内メモ',

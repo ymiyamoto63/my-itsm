@@ -15,6 +15,9 @@ defineProps<{ requests: ServiceRequest[] }>()
         <span class="min-w-0 flex-1">
           <span class="block truncate font-medium">{{ request.summary }}</span>
           <span class="block truncate text-xs text-slate-500 dark:text-slate-400">
+            <template v-if="request.sharedWith">
+              {{ request.reporter.displayName }} · {{ request.sharedWith.name }} ·
+            </template>
             {{ request.requestTypeName }} · {{ formatDateTime(request.createdAt) }}
           </span>
         </span>
