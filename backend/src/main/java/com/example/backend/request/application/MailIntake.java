@@ -76,7 +76,9 @@ public class MailIntake {
     }
 
     private static boolean canAnswerByMail(ServiceRequest request, User sender) {
-        return sender.role().isStaff() || request.reporterActionsFor(sender).contains(ReporterAction.REPLY);
+        return sender.role().isStaff()
+                || (request.isReportedBy(sender)
+                        && request.status().reporterActions().contains(ReporterAction.REPLY));
     }
 
     private MailOutcome comment(ServiceRequest request, User sender, InboundMail mail) {
@@ -95,7 +97,7 @@ public class MailIntake {
 
     private MailOutcome open(MailRoute route, User reporter, InboundMail mail) {
         RequestContent content = new RequestContent(mail.summary(), mail.details(), List.of());
-        ServiceRequest opened = requests.open(route.project(), route.requestType(), content, reporter.id());
+        ServiceRequest opened = requests.open(route.project(), route.requestType(), content, reporter.id(), null);
         events.publishEvent(new RequestSubmitted(opened));
         return new MailOutcome(MailOutcome.Kind.CREATED, opened.key());
     }

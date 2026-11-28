@@ -48,6 +48,7 @@ class RequestDeskTest {
                 Priority.MEDIUM,
                 new Participant(new UserId(UUID.randomUUID()), "アリス"),
                 null,
+                null,
                 Instant.EPOCH,
                 Instant.EPOCH);
         when(requests.findByKey(key)).thenReturn(Optional.of(request));

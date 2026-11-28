@@ -32,6 +32,7 @@ export const requestSchema = z.object({
   priority: z.enum(priorities),
   reporter: participantSchema,
   assignee: participantSchema.nullable(),
+  sharedWith: z.object({ id: z.uuid(), name: z.string() }).nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 })
@@ -68,6 +69,7 @@ export interface RequestInput {
   summary: string
   details: string
   answers: Record<string, string>
+  sharedWith: string | null
 }
 
 const requestPath = (key: string) => `/api/requests/${encodeURIComponent(key)}`

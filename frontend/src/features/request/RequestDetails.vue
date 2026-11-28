@@ -17,8 +17,17 @@ const { t } = useI18n()
         <p class="font-mono text-xs text-slate-500">{{ request.key }}</p>
         <h1 class="mt-1 text-xl font-bold break-words">{{ request.summary }}</h1>
         <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          <template v-if="showReporter">{{ request.reporter.displayName }} · </template>
+          <template v-if="showReporter || request.sharedWith">
+            {{ request.reporter.displayName }} ·
+          </template>
           {{ request.requestTypeName }} · {{ formatDateTime(request.createdAt) }}
+        </p>
+        <p v-if="request.sharedWith" class="mt-2 text-sm" data-test="shared-with">
+          <span
+            class="rounded-full bg-sky-50 px-2 py-0.5 text-xs text-sky-800 dark:bg-sky-500/15 dark:text-sky-100"
+          >
+            {{ t('request.sharedWith', { name: request.sharedWith.name }) }}
+          </span>
         </p>
       </div>
       <StatusBadge :status="request.status" />

@@ -1,0 +1,172 @@
+package com.example.backend.request;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.example.backend.ApiTest;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+class SharedRequestApiTest extends ApiTest {
+
+    private static final AtomicInteger KEYS = new AtomicInteger();
+
+    private RequestPostProcessor admin;
+    private RequestPostProcessor agent;
+    private RequestPostProcessor alice;
+    private RequestPostProcessor bob;
+    private RequestPostProcessor carol;
+    private String projectKey = "";
+    private String typeId = "";
+    private String organizationId = "";
+    private String organizationName = "";
+
+    @BeforeEach
+    void setUp() {
+        admin = signedIn("shared.admin@example.com", "管理者", "ADMIN");
+        agent = signedIn("shared.agent@example.com", "担当者", "AGENT");
+        alice = signedIn("shared.alice@example.com", "アリス", "CUSTOMER");
+        bob = signedIn("shared.bob@example.com", "ボブ", "CUSTOMER");
+        carol = signedIn("shared.carol@example.com", "キャロル", "CUSTOMER");
+
+        int n = KEYS.incrementAndGet();
+        projectKey = "SH" + n;
+        assertThat(post("/api/projects", Map.of("key", projectKey, "name", "共有", "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+        MvcTestResult type = post(
+                "/api/projects/" + projectKey + "/request-types",
+                Map.of("name", "相談", "description", "", "fields", List.of()),
+                admin);
+        typeId = read(type, "$.id");
+
+        organizationName = "営業部 " + n;
+        organizationId = read(post("/api/organizations", Map.of("name", organizationName), admin), "$.id");
+        join("shared.alice@example.com");
+        join("shared.bob@example.com");
+    }
+
+    @Test
+    void membersOfTheOrganizationSeeASharedRequest() {
+        MvcTestResult created = submit(organizationId);
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        assertThat(created).bodyJson().extractingPath("$.sharedWith.id").isEqualTo(organizationId);
+        assertThat(created).bodyJson().extractingPath("$.sharedWith.name").isEqualTo(organizationName);
+        String key = read(created, "$.key");
+
+        assertThat(mine(bob)).contains(key);
+        assertThat(get("/api/requests/" + key, bob)).hasStatusOk();
+        assertThat(get("/api/requests/" + key + "/activity", bob)).hasStatusOk();
+        assertThat(mine(carol)).doesNotContain(key);
+        assertThat(get("/api/requests/" + key, carol)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/requests/" + key, agent))
+                .bodyJson()
+                .extractingPath("$.sharedWith.name")
+                .isEqualTo(organizationName);
+    }
+
+    @Test
+    void unsharedRequestsStayWithTheReporter() {
+        MvcTestResult created = submit(null);
+        String key = read(created, "$.key");
+
+        assertThat(created).bodyJson().extractingPath("$.sharedWith").isNull();
+        assertThat(mine(alice)).contains(key);
+        assertThat(mine(bob)).doesNotContain(key);
+        assertThat(get("/api/requests/" + key, bob)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void membersMayReplyButOnlyTheReporterResolves() {
+        String key = read(submit(organizationId), "$.key");
+        assertThat(get("/api/requests/" + key, bob))
+                .bodyJson()
+                .extractingPath("$.reporterActions")
+                .asArray()
+                .containsExactly("REPLY");
+
+        assertThat(post("/api/requests/" + key + "/replies", Map.of("body", "私も同じです"), bob))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(post("/api/requests/" + key + "/resolve", Map.of(), bob)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get("/api/requests/" + key + "/activity", alice))
+                .bodyJson()
+                .extractingPath("$[0].actor.displayName")
+                .isEqualTo("ボブ");
+    }
+
+    @Test
+    void requestsCanBeSharedOnlyWithTheReportersOrganizations() {
+        String other = read(post("/api/organizations", Map.of("name", organizationName + " 別"), admin), "$.id");
+
+        assertThat(submit(other)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(submit(UUID.randomUUID().toString())).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void leavingTheOrganizationHidesItsRequests() {
+        String key = read(submit(organizationId), "$.key");
+
+        assertThat(delete("/api/organizations/" + organizationId + "/members/" + idOf("shared.bob@example.com"), admin))
+                .hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(mine(bob)).doesNotContain(key);
+        assertThat(get("/api/requests/" + key, bob)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void deletingTheOrganizationUnsharesItsRequests() {
+        String key = read(submit(organizationId), "$.key");
+
+        assertThat(delete("/api/organizations/" + organizationId, admin)).hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(get("/api/requests/" + key, alice))
+                .bodyJson()
+                .extractingPath("$.sharedWith")
+                .isNull();
+        assertThat(get("/api/requests/" + key, bob)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void membersHearAboutSharedRequests() {
+        MvcTestResult bobStream = mvc.get().uri("/api/updates").with(bob).asyncExchange();
+        MvcTestResult carolStream = mvc.get().uri("/api/updates").with(carol).asyncExchange();
+
+        String key = read(submit(organizationId), "$.key");
+
+        assertThat(body(bobStream)).contains(key);
+        assertThat(body(carolStream)).doesNotContain(key);
+    }
+
+    private void join(String email) {
+        assertThat(post("/api/organizations/" + organizationId + "/members", Map.of("email", email), admin))
+                .hasStatus(HttpStatus.CREATED);
+    }
+
+    private MvcTestResult submit(@Nullable String sharedWith) {
+        Map<String, @Nullable Object> body = new HashMap<>();
+        body.put("requestTypeId", typeId);
+        body.put("summary", "請求書が届かない");
+        body.put("details", "");
+        body.put("answers", Map.of());
+        body.put("sharedWith", sharedWith);
+        return post("/api/projects/" + projectKey + "/requests", body, alice);
+    }
+
+    private List<String> mine(RequestPostProcessor as) {
+        MvcTestResult result = get("/api/requests/mine", as);
+        assertThat(result).hasStatusOk();
+        return readAll(result, "$[*].key");
+    }
+
+    private static String body(MvcTestResult stream) {
+        return new String(stream.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
+    }
+}

@@ -1,6 +1,9 @@
 package com.example.backend.request.application;
 
 import com.example.backend.identity.domain.User;
+import com.example.backend.organization.application.Organizations;
+import com.example.backend.organization.domain.Organization;
+import com.example.backend.organization.domain.OrganizationId;
 import com.example.backend.project.application.ProjectAdministration;
 import com.example.backend.project.domain.FieldId;
 import com.example.backend.project.domain.ProjectKey;
@@ -20,6 +23,7 @@ import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +38,7 @@ public class RequestPortal {
     private final ReporterReplies replies;
     private final StatusChanges statusChanges;
     private final ApplicationEventPublisher events;
+    private final Organizations organizations;
 
     public RequestPortal(
             ProjectAdministration projects,
@@ -41,13 +46,15 @@ public class RequestPortal {
             RequestActivities activities,
             ReporterReplies replies,
             StatusChanges statusChanges,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            Organizations organizations) {
         this.projects = projects;
         this.requests = requests;
         this.activities = activities;
         this.replies = replies;
         this.statusChanges = statusChanges;
         this.events = events;
+        this.organizations = organizations;
     }
 
     @Transactional
@@ -57,23 +64,28 @@ public class RequestPortal {
             RequestTypeId typeId,
             String summary,
             String details,
-            Map<FieldId, String> values) {
+            Map<FieldId, String> values,
+            @Nullable OrganizationId sharedWith) {
         RequestType type = projects.getRequestType(projectKey, typeId);
         RequestContent content = RequestContent.fill(type, summary, details, values);
-        ServiceRequest submitted = requests.open(projects.getProject(projectKey), type, content, reporter.id());
+        if (sharedWith != null && !organizationIdsOf(reporter).contains(sharedWith)) {
+            throw new InvalidInputException("a request can be shared only with an organization of the reporter");
+        }
+        ServiceRequest submitted =
+                requests.open(projects.getProject(projectKey), type, content, reporter.id(), sharedWith);
         events.publishEvent(new RequestSubmitted(submitted));
         return submitted;
     }
 
     @Transactional(readOnly = true)
-    public List<ServiceRequest> listMine(User reporter) {
-        return requests.findByReporter(reporter.id());
+    public List<ServiceRequest> listMine(User customer) {
+        return requests.findVisibleToCustomer(customer.id());
     }
 
     @Transactional(readOnly = true)
     public ServiceRequest get(User viewer, RequestKey key) {
         return requests.findByKey(key)
-                .filter(request -> request.isVisibleTo(viewer))
+                .filter(request -> request.isVisibleTo(viewer, organizationIdsOf(viewer)))
                 .orElseThrow(() -> new NotFoundException("no request " + key.value()));
     }
 
@@ -85,8 +97,8 @@ public class RequestPortal {
     }
 
     @Transactional
-    public Activity reply(User reporter, RequestKey key, String body) {
-        return replies.reply(ownRequest(reporter, key, ReporterAction.REPLY), reporter, body);
+    public Activity reply(User customer, RequestKey key, String body) {
+        return replies.reply(ownRequest(customer, key, ReporterAction.REPLY), customer, body);
     }
 
     @Transactional
@@ -107,12 +119,18 @@ public class RequestPortal {
 
     private ServiceRequest ownRequest(User reporter, RequestKey key, ReporterAction action) {
         ServiceRequest request = get(reporter, key);
-        if (!request.isReportedBy(reporter)) {
+        if (!request.mayTake(reporter, action)) {
             throw new ForbiddenException("only the reporter can do this on " + key.value());
         }
         if (!request.status().reporterActions().contains(action)) {
             throw new InvalidInputException("a " + request.status() + " request does not allow " + action);
         }
         return request;
+    }
+
+    private List<OrganizationId> organizationIdsOf(User viewer) {
+        return organizations.findByMember(viewer.id()).stream()
+                .map(Organization::id)
+                .toList();
     }
 }

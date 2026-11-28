@@ -34,12 +34,12 @@ class RequestWatchersTest {
         List<RequestKey> heard = new ArrayList<>();
         List<RequestKey> attemptsToGone = new ArrayList<>();
         List<RequestKey> attemptsToClosed = new ArrayList<>();
-        watchers.add(AGENT, heard::add);
-        watchers.add(AGENT, key -> {
+        watchers.add(AGENT, List.of(), heard::add);
+        watchers.add(AGENT, List.of(), key -> {
             attemptsToGone.add(key);
             throw new IOException("client went away");
         });
-        watchers.add(AGENT, key -> {
+        watchers.add(AGENT, List.of(), key -> {
             attemptsToClosed.add(key);
             throw new IllegalStateException("stream already closed");
         });
@@ -65,6 +65,7 @@ class RequestWatchersTest {
                 RequestStatus.WAITING_FOR_SUPPORT,
                 Priority.MEDIUM,
                 new Participant(new UserId(UUID.randomUUID()), "アリス"),
+                null,
                 null,
                 Instant.EPOCH,
                 Instant.EPOCH);

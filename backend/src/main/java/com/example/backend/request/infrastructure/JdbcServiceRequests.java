@@ -1,6 +1,8 @@
 package com.example.backend.request.infrastructure;
 
 import com.example.backend.identity.domain.UserId;
+import com.example.backend.organization.domain.Organization;
+import com.example.backend.organization.domain.OrganizationId;
 import com.example.backend.project.domain.FieldId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestType;
@@ -37,11 +39,13 @@ class JdbcServiceRequests implements ServiceRequests {
                    r.summary, r.details, r.answers, r.status, r.priority,
                    r.reporter_id, reporter.display_name AS reporter_name,
                    r.assignee_id, assignee.display_name AS assignee_name,
+                   r.shared_with, shared.name AS shared_with_name,
                    r.created_at, r.updated_at
             FROM service_requests r
             JOIN service_projects p ON p.id = r.project_id
             JOIN users reporter ON reporter.id = r.reporter_id
             LEFT JOIN users assignee ON assignee.id = r.assignee_id
+            LEFT JOIN organizations shared ON shared.id = r.shared_with
             """;
 
     private static final String NEWEST_FIRST = " ORDER BY r.updated_at DESC, r.id DESC";
@@ -59,7 +63,12 @@ class JdbcServiceRequests implements ServiceRequests {
     private record AnswerRow(UUID fieldId, String label, String value) {}
 
     @Override
-    public ServiceRequest open(ServiceProject project, RequestType type, RequestContent content, UserId reporter) {
+    public ServiceRequest open(
+            ServiceProject project,
+            RequestType type,
+            RequestContent content,
+            UserId reporter,
+            @Nullable OrganizationId sharedWith) {
         UUID id = jdbc.sql("""
                         WITH allocated AS (
                             UPDATE service_projects SET request_counter = request_counter + 1
@@ -68,9 +77,9 @@ class JdbcServiceRequests implements ServiceRequests {
                         )
                         INSERT INTO service_requests
                             (project_id, number, request_type_id, request_type_name,
-                             summary, details, answers, status, reporter_id)
+                             summary, details, answers, status, reporter_id, shared_with)
                         SELECT :project, request_counter, :type, :typeName,
-                               :summary, :details, CAST(:answers AS jsonb), :status, :reporter
+                               :summary, :details, CAST(:answers AS jsonb), :status, :reporter, :sharedWith
                         FROM allocated
                         RETURNING id
                         """)
@@ -86,6 +95,7 @@ class JdbcServiceRequests implements ServiceRequests {
                                 .toList()))
                 .param("status", RequestStatus.WAITING_FOR_SUPPORT.name())
                 .param("reporter", reporter.value())
+                .param("sharedWith", sharedWith == null ? null : sharedWith.value(), Types.OTHER)
                 .query(UUID.class)
                 .single();
         return jdbc.sql(SELECT + "WHERE r.id = :id")
@@ -112,9 +122,12 @@ class JdbcServiceRequests implements ServiceRequests {
     }
 
     @Override
-    public List<ServiceRequest> findByReporter(UserId reporter) {
-        return jdbc.sql(SELECT + "WHERE r.reporter_id = :reporter" + NEWEST_FIRST)
-                .param("reporter", reporter.value())
+    public List<ServiceRequest> findVisibleToCustomer(UserId customer) {
+        return jdbc.sql(SELECT + """
+                        WHERE r.reporter_id = :customer
+                           OR r.shared_with IN (SELECT organization_id FROM organization_members WHERE user_id = :customer)
+                        """ + NEWEST_FIRST)
+                .param("customer", customer.value())
                 .query(this::map)
                 .list();
     }
@@ -190,6 +203,7 @@ class JdbcServiceRequests implements ServiceRequests {
 
     private ServiceRequest map(ResultSet rs, int rowNum) throws SQLException {
         UUID assigneeId = rs.getObject("assignee_id", UUID.class);
+        UUID sharedWith = rs.getObject("shared_with", UUID.class);
         List<Answer> answers = json.readValue(rs.getString("answers"), ANSWER_ROWS).stream()
                 .map(row -> new Answer(new FieldId(row.fieldId()), row.label(), row.value()))
                 .toList();
@@ -202,6 +216,9 @@ class JdbcServiceRequests implements ServiceRequests {
                 Priority.valueOf(rs.getString("priority")),
                 new Participant(new UserId(rs.getObject("reporter_id", UUID.class)), rs.getString("reporter_name")),
                 assigneeId == null ? null : new Participant(new UserId(assigneeId), rs.getString("assignee_name")),
+                sharedWith == null
+                        ? null
+                        : new Organization(new OrganizationId(sharedWith), rs.getString("shared_with_name")),
                 rs.getObject("created_at", OffsetDateTime.class).toInstant(),
                 rs.getObject("updated_at", OffsetDateTime.class).toInstant());
     }

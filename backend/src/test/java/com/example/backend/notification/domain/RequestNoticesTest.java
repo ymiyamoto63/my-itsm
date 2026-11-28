@@ -135,6 +135,7 @@ class RequestNoticesTest {
                 Priority.MEDIUM,
                 ALICE,
                 assignee,
+                null,
                 Instant.EPOCH,
                 Instant.EPOCH);
     }

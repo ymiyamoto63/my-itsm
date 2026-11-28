@@ -39,7 +39,8 @@ class RequestController {
                         new RequestTypeId(request.requestTypeId()),
                         request.summary(),
                         request.details(),
-                        request.values()),
+                        request.values(),
+                        request.organization()),
                 signedIn.user());
         return ResponseEntity.created(URI.create("/api/requests/" + created.key()))
                 .body(created);
