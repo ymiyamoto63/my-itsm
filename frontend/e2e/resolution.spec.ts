@@ -24,12 +24,16 @@ test('a customer and an agent talk a request through to resolution', async ({
   await agent.getByRole('button', { name: '返信する' }).click()
   await expect(agent.getByText('エラーメッセージを教えてください')).toBeVisible()
   await agent.getByRole('button', { name: 'お客様の返信待ち' }).click()
-  await expect(agent.getByText('「サポート待ち」から「お客様の返信待ち」に変更しました')).toBeVisible()
+  await expect(
+    agent.getByText('「サポート待ち」から「お客様の返信待ち」に変更しました'),
+  ).toBeVisible()
 
   await page.reload()
   await page.getByRole('textbox', { name: '返信' }).fill('「認証に失敗しました」と出ます')
   await page.getByRole('button', { name: '返信する' }).click()
-  await expect(page.getByText('「お客様の返信待ち」から「サポート待ち」に変更しました')).toBeVisible()
+  await expect(
+    page.getByText('「お客様の返信待ち」から「サポート待ち」に変更しました'),
+  ).toBeVisible()
 
   await agent.reload()
   await expect(agent.getByText('「認証に失敗しました」と出ます')).toBeVisible()
