@@ -1,15 +1,20 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import {
+  ActivityTimeline,
+  formatDateTime,
+  StatusBadge,
+  useActivity,
+  useRequest,
+} from '@/features/request'
 import { HttpError } from '@/shared/api/http'
 import { cardClass } from '@/shared/ui/classes'
-import { useRequest } from './api'
-import { formatDateTime } from './request-form'
-import StatusBadge from './StatusBadge.vue'
 
 const props = defineProps<{ requestKey: string }>()
 
 const { t } = useI18n()
 const request = useRequest(() => props.requestKey)
+const activity = useActivity(() => props.requestKey)
 const historyState = window.history.state as Record<string, unknown> | null
 const submitted = historyState?.submitted === true
 if (submitted) {
@@ -80,5 +85,10 @@ if (submitted) {
         <p class="mt-1 text-sm whitespace-pre-wrap">{{ request.data.value.details }}</p>
       </div>
     </article>
+
+    <section v-if="request.data.value && activity.data.value" class="mt-8">
+      <h2 class="mb-3 text-sm font-semibold">{{ t('request.activity.title') }}</h2>
+      <ActivityTimeline :activities="activity.data.value" />
+    </section>
   </section>
 </template>

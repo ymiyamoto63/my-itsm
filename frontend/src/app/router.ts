@@ -3,6 +3,7 @@ import { createRouter, createWebHistory, type RouterHistory } from 'vue-router'
 import { authRoutes, currentUserQuery, type Role } from '@/features/auth'
 import { portalRoutes } from '@/features/portal'
 import { projectAdminRoutes } from '@/features/project-admin'
+import { queueRoutes } from '@/features/queue'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -17,7 +18,7 @@ export function createAppRouter(
 ) {
   const router = createRouter({
     history,
-    routes: [...authRoutes, ...portalRoutes, ...projectAdminRoutes],
+    routes: [...authRoutes, ...portalRoutes, ...queueRoutes, ...projectAdminRoutes],
   })
 
   router.beforeEach(async (to) => {

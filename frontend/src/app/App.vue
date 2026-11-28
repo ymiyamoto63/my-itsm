@@ -37,6 +37,14 @@ function signOutAndLeave() {
             {{ t('portal.myRequests') }}
           </RouterLink>
           <RouterLink
+            v-if="user.role !== 'CUSTOMER'"
+            :to="{ name: 'queue' }"
+            class="rounded-md px-2 py-1 text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            active-class="bg-slate-100 dark:bg-slate-800"
+          >
+            {{ t('queue.nav') }}
+          </RouterLink>
+          <RouterLink
             v-if="user.role === 'ADMIN'"
             :to="{ name: 'admin-projects' }"
             class="rounded-md px-2 py-1 text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"

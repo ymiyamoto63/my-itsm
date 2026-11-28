@@ -1,0 +1,204 @@
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { toValue, type MaybeRefOrGetter } from 'vue'
+import { z } from 'zod'
+import { getJson, sendJson } from '@/shared/api/http'
+
+const requestStatuses = [
+  'WAITING_FOR_SUPPORT',
+  'IN_PROGRESS',
+  'WAITING_FOR_CUSTOMER',
+  'RESOLVED',
+  'CLOSED',
+] as const
+export type RequestStatus = (typeof requestStatuses)[number]
+
+export const priorities = ['HIGHEST', 'HIGH', 'MEDIUM', 'LOW', 'LOWEST'] as const
+export type Priority = (typeof priorities)[number]
+
+export const queueViews = ['MINE', 'UNASSIGNED', 'OPEN', 'DONE'] as const
+export type QueueView = (typeof queueViews)[number]
+
+const participantSchema = z.object({ id: z.uuid(), displayName: z.string() })
+
+const requestSchema = z.object({
+  key: z.string(),
+  projectKey: z.string(),
+  requestTypeId: z.uuid().nullable(),
+  requestTypeName: z.string(),
+  summary: z.string(),
+  details: z.string(),
+  answers: z.array(z.object({ fieldId: z.uuid(), label: z.string(), value: z.string() })),
+  status: z.enum(requestStatuses),
+  nextStatuses: z.array(z.enum(requestStatuses)),
+  priority: z.enum(priorities),
+  reporter: participantSchema,
+  assignee: participantSchema.nullable(),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+})
+export type ServiceRequest = z.infer<typeof requestSchema>
+
+const changeSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('STATUS_CHANGED'),
+    from: z.enum(requestStatuses),
+    to: z.enum(requestStatuses),
+  }),
+  z.object({
+    type: z.literal('ASSIGNEE_CHANGED'),
+    from: participantSchema.nullable(),
+    to: participantSchema.nullable(),
+  }),
+  z.object({
+    type: z.literal('PRIORITY_CHANGED'),
+    from: z.enum(priorities),
+    to: z.enum(priorities),
+  }),
+  z.object({ type: z.literal('COMMENTED'), body: z.string(), internal: z.boolean() }),
+])
+
+const activitySchema = z.object({
+  actor: participantSchema,
+  at: z.iso.datetime(),
+  change: changeSchema,
+})
+export type Activity = z.infer<typeof activitySchema>
+
+export interface RequestInput {
+  requestTypeId: string
+  summary: string
+  details: string
+  answers: Record<string, string>
+}
+
+const requestPath = (key: string) => `/api/requests/${encodeURIComponent(key)}`
+
+const myRequestsQuery = queryOptions({
+  queryKey: ['requests', 'mine'],
+  queryFn: () => getJson('/api/requests/mine', z.array(requestSchema)),
+})
+
+function requestQuery(key: string) {
+  return queryOptions({
+    queryKey: ['requests', key],
+    queryFn: () => getJson(requestPath(key), requestSchema),
+  })
+}
+
+function activityQuery(key: string) {
+  return queryOptions({
+    queryKey: ['requests', key, 'activity'],
+    queryFn: () => getJson(`${requestPath(key)}/activity`, z.array(activitySchema)),
+  })
+}
+
+function queueQuery(view: QueueView) {
+  return queryOptions({
+    queryKey: ['queue', view],
+    queryFn: () => getJson(`/api/queue?view=${view}`, z.array(requestSchema)),
+  })
+}
+
+const staffQuery = queryOptions({
+  queryKey: ['staff'],
+  queryFn: () => getJson('/api/staff', z.array(participantSchema)),
+  staleTime: 5 * 60 * 1000,
+})
+
+export function useMyRequests() {
+  return useQuery(myRequestsQuery)
+}
+
+export function useRequest(key: MaybeRefOrGetter<string>) {
+  return useQuery(() => requestQuery(toValue(key)))
+}
+
+export function useActivity(key: MaybeRefOrGetter<string>) {
+  return useQuery(() => activityQuery(toValue(key)))
+}
+
+export function useQueue(view: MaybeRefOrGetter<QueueView>) {
+  return useQuery(() => queueQuery(toValue(view)))
+}
+
+export function useStaff() {
+  return useQuery(staffQuery)
+}
+
+export function useSubmitRequest(projectKey: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: RequestInput) =>
+      sendJson(
+        'POST',
+        `/api/projects/${encodeURIComponent(toValue(projectKey))}/requests`,
+        input,
+        requestSchema,
+      ),
+    onSuccess: (request) => {
+      queryClient.setQueryData(requestQuery(request.key).queryKey, request)
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: myRequestsQuery.queryKey }),
+        queryClient.invalidateQueries({ queryKey: ['queue'] }),
+      ])
+    },
+  })
+}
+
+export type RequestChange =
+  | { kind: 'status'; status: RequestStatus }
+  | { kind: 'assignee'; assigneeId: string | null }
+  | { kind: 'priority'; priority: Priority }
+
+function sendChange(key: string, change: RequestChange) {
+  switch (change.kind) {
+    case 'status':
+      return sendJson(
+        'POST',
+        `${requestPath(key)}/transitions`,
+        { status: change.status },
+        requestSchema,
+      )
+    case 'assignee':
+      return sendJson(
+        'PUT',
+        `${requestPath(key)}/assignee`,
+        { assigneeId: change.assigneeId },
+        requestSchema,
+      )
+    case 'priority':
+      return sendJson(
+        'PUT',
+        `${requestPath(key)}/priority`,
+        { priority: change.priority },
+        requestSchema,
+      )
+  }
+}
+
+function useRefreshAfterChange(key: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: requestQuery(toValue(key)).queryKey }),
+      queryClient.invalidateQueries({ queryKey: myRequestsQuery.queryKey }),
+      queryClient.invalidateQueries({ queryKey: ['queue'] }),
+    ])
+}
+
+export function useChangeRequest(key: MaybeRefOrGetter<string>) {
+  const refresh = useRefreshAfterChange(key)
+  return useMutation({
+    mutationFn: (change: RequestChange) => sendChange(toValue(key), change),
+    onSettled: refresh,
+  })
+}
+
+export function useComment(key: MaybeRefOrGetter<string>) {
+  const refresh = useRefreshAfterChange(key)
+  return useMutation({
+    mutationFn: (comment: { body: string; internal: boolean }) =>
+      sendJson('POST', `${requestPath(toValue(key))}/comments`, comment, activitySchema),
+    onSettled: refresh,
+  })
+}

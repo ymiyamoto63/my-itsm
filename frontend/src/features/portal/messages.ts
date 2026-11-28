@@ -24,12 +24,5 @@ export const portalMessages = {
     requestNotFound: 'この依頼は見つかりませんでした。',
     requestType: 'リクエストタイプ',
     createdAt: '送信日時',
-    status: {
-      WAITING_FOR_SUPPORT: 'サポート待ち',
-      IN_PROGRESS: '対応中',
-      WAITING_FOR_CUSTOMER: 'お客様の返信待ち',
-      RESOLVED: '解決済み',
-      CLOSED: '完了',
-    },
   },
 }

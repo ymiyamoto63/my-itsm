@@ -3,8 +3,8 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCurrentUser } from '@/features/auth'
 import { useProjects } from '@/features/project'
+import { useMyRequests } from '@/features/request'
 import { cardClass } from '@/shared/ui/classes'
-import { useMyRequests } from './api'
 import RequestList from './RequestList.vue'
 
 const { t } = useI18n()
