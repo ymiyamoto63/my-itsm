@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { isComplete, newAction, newRule, toggle, trimmed } from '../automation-draft'
+import {
+  hoursOf,
+  isComplete,
+  minutesOf,
+  newAction,
+  newRule,
+  toggle,
+  trimmed,
+  withTrigger,
+} from '../automation-draft'
 
 describe('automation rule drafts', () => {
   it('starts with a comment to fill in and is incomplete until named and written', () => {
@@ -47,5 +56,28 @@ describe('automation rule drafts', () => {
         { type: 'SET_PRIORITY', priority: 'HIGH' },
       ],
     })
+  })
+
+  it('waits only for timed triggers, a day unless told otherwise', () => {
+    const rule = { ...newRule(), name: '受付', actions: [newAction('ASSIGN', '')] }
+    const idle = withTrigger(rule, 'REQUEST_IDLE')
+    expect(idle.waitMinutes).toBe(24 * 60)
+    expect(isComplete(idle)).toBe(true)
+    expect(withTrigger({ ...idle, waitMinutes: 90 }, 'SLA_NEARLY_BREACHED').waitMinutes).toBe(90)
+    expect(withTrigger(idle, 'STATUS_CHANGED').waitMinutes).toBeNull()
+    expect(isComplete({ ...idle, waitMinutes: null })).toBe(false)
+    expect(isComplete({ ...idle, waitMinutes: 0 })).toBe(false)
+    expect(isComplete({ ...idle, waitMinutes: 30 * 24 * 60 })).toBe(true)
+    expect(isComplete({ ...idle, waitMinutes: 30 * 24 * 60 + 1 })).toBe(false)
+    expect(isComplete({ ...rule, waitMinutes: 60 })).toBe(false)
+  })
+
+  it('converts between hours typed and minutes stored', () => {
+    expect(minutesOf('1.5')).toBe(90)
+    expect(minutesOf(' ')).toBeNull()
+    expect(minutesOf('abc')).toBeNull()
+    expect(hoursOf(90)).toBe('1.5')
+    expect(hoursOf(100)).toBe('1.67')
+    expect(hoursOf(null)).toBe('')
   })
 })

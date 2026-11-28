@@ -52,3 +52,25 @@ test('an automation rule answers and assigns new requests', async ({ page, signI
   await page.getByRole('button', { name: '保存' }).click()
   await expect(rule).toContainText('停止中')
 })
+
+test('an admin sets a rule to resolve requests left waiting for the customer', async ({
+  page,
+  signIn,
+}) => {
+  await signIn('admin', '/admin/projects/IT?section=automation')
+  await page.getByRole('button', { name: '新しいルール' }).click()
+  await page.getByLabel('ルール名').fill('返信がなければ解決')
+  await page.getByLabel('更新がないまま時間がたったとき').check()
+  await expect(page.getByLabel('何時間更新がなければ動くか')).toHaveValue('24')
+  await page.getByLabel('何時間更新がなければ動くか').fill('72')
+  await page.getByLabel('お客様の返信待ち').check()
+  await page.getByLabel('1 番目の操作').selectOption('MOVE_TO')
+  await page.getByLabel('ステータスを移す').selectOption({ label: '解決済み' })
+  await page.getByRole('button', { name: '保存' }).click()
+  const rule = page.getByRole('article', { name: '返信がなければ解決' })
+  await expect(rule).toContainText('72 時間更新がないとき')
+  await expect(rule).toContainText('「解決済み」に移す')
+  await rule.getByRole('button', { name: '削除' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '削除' }).click()
+  await expect(rule).toHaveCount(0)
+})

@@ -19,7 +19,7 @@ import java.util.Map;
 import org.springframework.stereotype.Component;
 
 @Component
-class SlaMeter {
+public class SlaMeter {
 
     private final ServiceProjects projects;
     private final BusinessCalendars calendars;
@@ -39,7 +39,7 @@ class SlaMeter {
 
     private record ProjectSettings(BusinessCalendar calendar, SlaGoals goals) {}
 
-    Map<RequestKey, List<SlaClock>> measure(List<ServiceRequest> requests) {
+    public Map<RequestKey, List<SlaClock>> measure(List<ServiceRequest> requests) {
         Instant now = Instant.now();
         Map<RequestId, List<Activity>> histories = activities.findByRequests(
                 requests.stream().map(ServiceRequest::id).toList());

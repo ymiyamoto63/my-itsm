@@ -102,7 +102,7 @@ E2E は、ブラウザのコンソールにエラーや警告が出たり、API 
 ```bash
 cd backend && ./mvnw spotless:apply verify
 cd backend && ./mvnw test-compile pitest:mutationCoverage
-cd frontend && npm run format && npm run check
+cd frontend && npm run format && ../scripts/fail-on-warnings.sh npm run check
 node scripts/check-no-comments.mjs
 ```
 

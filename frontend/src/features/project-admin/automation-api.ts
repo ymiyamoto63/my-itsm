@@ -4,7 +4,14 @@ import { z } from 'zod'
 import { priorities } from '@/features/request'
 import { getJson, remove, sendJson } from '@/shared/api/http'
 
-export const triggers = ['REQUEST_CREATED', 'STATUS_CHANGED', 'CUSTOMER_REPLIED'] as const
+export const triggers = [
+  'REQUEST_CREATED',
+  'STATUS_CHANGED',
+  'CUSTOMER_REPLIED',
+  'REQUEST_IDLE',
+  'SLA_NEARLY_BREACHED',
+] as const
+export type Trigger = (typeof triggers)[number]
 
 const actionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ASSIGN'), assignee: z.string().nullable() }),
@@ -18,6 +25,7 @@ const ruleInputSchema = z.object({
   name: z.string(),
   enabled: z.boolean(),
   trigger: z.enum(triggers),
+  waitMinutes: z.number().int().nullable(),
   conditions: z.object({
     requestTypes: z.array(z.string()),
     priorities: z.array(z.enum(priorities)),

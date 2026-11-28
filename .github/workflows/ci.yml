@@ -71,7 +71,6 @@ jobs:
       - run: ../scripts/fail-on-warnings.sh npm ci
       - run: npm audit --audit-level=low
       - run: ../scripts/fail-on-warnings.sh npm run check
-      - run: ../scripts/fail-on-warnings.sh npx vite build
 
   repository:
     name: Repository rules (no comments)

@@ -17,7 +17,7 @@ import {
   type AutomationRule,
   type RuleAction,
 } from './automation-api'
-import { newRule } from './automation-draft'
+import { hoursOf, newRule } from './automation-draft'
 import RuleRuns from './RuleRuns.vue'
 import { useWorkflow } from './workflow-api'
 
@@ -73,6 +73,15 @@ function describe(action: RuleAction): string {
         },
       )
   }
+}
+
+function whenOf(rule: AutomationRule): string {
+  if (rule.trigger === 'REQUEST_IDLE' || rule.trigger === 'SLA_NEARLY_BREACHED') {
+    return t(`projectAdmin.automation.timedTriggers.${rule.trigger}`, {
+      hours: hoursOf(rule.waitMinutes),
+    })
+  }
+  return t(`projectAdmin.automation.triggers.${rule.trigger}`)
 }
 
 function conditionsOf(rule: AutomationRule): string[] {
@@ -173,7 +182,7 @@ function conditionsOf(rule: AutomationRule): string[] {
             </header>
             <dl class="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[6rem_minmax(0,1fr)]">
               <dt class="text-slate-500">{{ t('projectAdmin.automation.when') }}</dt>
-              <dd>{{ t(`projectAdmin.automation.triggers.${rule.trigger}`) }}</dd>
+              <dd>{{ whenOf(rule) }}</dd>
               <dt class="text-slate-500">{{ t('projectAdmin.automation.conditions') }}</dt>
               <dd>
                 {{

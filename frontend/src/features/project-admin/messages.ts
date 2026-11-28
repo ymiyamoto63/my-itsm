@@ -139,7 +139,19 @@ export const projectAdminMessages = {
         REQUEST_CREATED: '依頼が作られたとき',
         STATUS_CHANGED: 'ステータスが変わったとき',
         CUSTOMER_REPLIED: 'お客様が返信したとき',
+        REQUEST_IDLE: '更新がないまま時間がたったとき',
+        SLA_NEARLY_BREACHED: 'SLA の期限が近づいたとき',
       },
+      timedTriggers: {
+        REQUEST_IDLE: '{hours} 時間更新がないとき',
+        SLA_NEARLY_BREACHED: 'SLA の期限まで {hours} 時間を切ったとき',
+      },
+      waitHours: {
+        REQUEST_IDLE: '何時間更新がなければ動くか',
+        SLA_NEARLY_BREACHED: '期限まで何時間を切ったら動くか',
+      },
+      waitHint:
+        '1.5 のように小数でも入れられます。最大 {longest} 時間。更新がないまま時間がたったときは、完了した依頼には動きません。同じ依頼には、次に更新されるまで (SLA は 1 回だけ) 動きます。',
       actions: {
         ASSIGN: '担当者を変える',
         SET_PRIORITY: '優先度を変える',

@@ -3,12 +3,14 @@ package com.example.backend.automation;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.automation.application.RuleClock;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -16,6 +18,9 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 class AutomationApiTest extends ApiTest {
 
     private static final AtomicInteger PROJECTS = new AtomicInteger();
+
+    @Autowired
+    private RuleClock clock;
 
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
@@ -238,6 +243,97 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    void timedTriggersAndOnlyTheyNeedADelay() {
+        Map<String, Object> idle = rule("放置", "REQUEST_IDLE", conditions(), comment("x"));
+        assertThat(post(rules, idle, admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        idle.put("waitMinutes", 0);
+        assertThat(post(rules, idle, admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        idle.put("waitMinutes", 30 * 24 * 60 + 1);
+        assertThat(post(rules, idle, admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        Map<String, Object> instant = rule("即時", "STATUS_CHANGED", conditions(), comment("x"));
+        instant.put("waitMinutes", 60);
+        assertThat(post(rules, instant, admin)).hasStatus(HttpStatus.BAD_REQUEST);
+
+        idle.put("waitMinutes", 30 * 24 * 60);
+        assertThat(post(rules, idle, admin))
+                .hasStatus(HttpStatus.CREATED)
+                .bodyJson()
+                .extractingPath("$.waitMinutes")
+                .isEqualTo(30 * 24 * 60);
+    }
+
+    @Test
+    void requestsLeftWaitingForTheCustomerAreResolvedOnce() {
+        Map<String, Object> body = rule(
+                "返信がなければ解決",
+                "REQUEST_IDLE",
+                conditions(List.of(), List.of(), List.of(statusOf(projectKey, "WAITING_FOR_CUSTOMER"))),
+                comment("ご返信がないため解決にしました"),
+                moveTo(statusOf(projectKey, "RESOLVED")));
+        body.put("waitMinutes", 72 * 60);
+        String ruleId = read(post(rules, body, admin), "$.id");
+        String waiting = submit(typeId);
+        String fresh = submit(typeId);
+        String busy = submit(typeId);
+        assertThat(transition(waiting, "WAITING_FOR_CUSTOMER", agent)).hasStatusOk();
+        assertThat(transition(fresh, "WAITING_FOR_CUSTOMER", agent)).hasStatusOk();
+        idleFor(waiting, 73);
+        idleFor(busy, 73);
+        idleFor(fresh, 71);
+
+        clock.tick();
+        clock.tick();
+
+        assertThat(statusCategory(waiting)).isEqualTo("RESOLVED");
+        assertThat(statusCategory(fresh)).isEqualTo("WAITING_FOR_CUSTOMER");
+        assertThat(statusCategory(busy)).isEqualTo("WAITING_FOR_SUPPORT");
+        assertThat(readAll(get(rules + "/" + ruleId + "/runs", admin), "$[*].requestKey"))
+                .containsExactly(waiting);
+    }
+
+    @Test
+    void idleRulesActOncePerQuietSpell() {
+        Map<String, Object> body = rule("放置の確認", "REQUEST_IDLE", conditions(), internalComment("放置されています"));
+        body.put("waitMinutes", 60);
+        String ruleId = read(post(rules, body, admin), "$.id");
+        String key = submit(typeId);
+        idleFor(key, 2);
+
+        clock.tick();
+        idleFor(key, 2);
+        clock.tick();
+
+        assertThat(readAll(get(rules + "/" + ruleId + "/runs", admin), "$[*].outcome"))
+                .containsExactly("SUCCEEDED");
+        assertThat(readAll(get("/api/requests/" + key + "/activity", agent), "$[*].change.body"))
+                .containsExactly("放置されています");
+    }
+
+    @Test
+    void requestsAboutToMissTheirSlaGetAnAssigneeOnce() {
+        Map<String, Object> body =
+                rule("SLA の期限が近い", "SLA_NEARLY_BREACHED", conditions(), assign("auto.agent@example.com"));
+        body.put("waitMinutes", 60);
+        String ruleId = read(post(rules, body, admin), "$.id");
+        String late = submit(typeId);
+        String early = submit(typeId);
+        String resolved = submit(typeId);
+        assertThat(transition(resolved, "RESOLVED", agent)).hasStatusOk();
+        submittedDaysAgo(late, 7);
+        submittedDaysAgo(resolved, 7);
+
+        clock.tick();
+        assertThat(put("/api/requests/" + late + "/assignee", Map.of(), agent)).hasStatusOk();
+        clock.tick();
+
+        assertThat(assigneeOf(late)).isEmpty();
+        assertThat(assigneeOf(early)).isEmpty();
+        assertThat(assigneeOf(resolved)).isEmpty();
+        assertThat(readAll(get(rules + "/" + ruleId + "/runs", admin), "$[*].requestKey"))
+                .containsExactly(late);
+    }
+
+    @Test
     void disabledRulesDoNothing() {
         Map<String, Object> body = rule("受付", "REQUEST_CREATED", conditions(), comment("受け付けました"));
         body.put("enabled", false);
@@ -248,6 +344,24 @@ class AutomationApiTest extends ApiTest {
         assertThat(readAll(get("/api/requests/" + key + "/activity", agent), "$[*]"))
                 .isEmpty();
         assertThat(readAll(get(rules + "/" + ruleId + "/runs", admin), "$[*]")).isEmpty();
+    }
+
+    private void idleFor(String key, int hours) {
+        jdbc.sql("UPDATE service_requests SET updated_at = now() - make_interval(hours => :hours)"
+                        + " WHERE id = (SELECT r.id FROM service_requests r JOIN service_projects p ON p.id = r.project_id"
+                        + " WHERE p.key || '-' || r.number = :key)")
+                .param("hours", hours)
+                .param("key", key)
+                .update();
+    }
+
+    private void submittedDaysAgo(String key, int days) {
+        jdbc.sql("UPDATE service_requests SET created_at = now() - make_interval(days => :days)"
+                        + " WHERE id = (SELECT r.id FROM service_requests r JOIN service_projects p ON p.id = r.project_id"
+                        + " WHERE p.key || '-' || r.number = :key)")
+                .param("days", days)
+                .param("key", key)
+                .update();
     }
 
     private String requestType(String name) {
@@ -289,6 +403,10 @@ class AutomationApiTest extends ApiTest {
 
     private static Map<String, Object> moveTo(String status) {
         return Map.of("type", "MOVE_TO", "status", status);
+    }
+
+    private static Map<String, Object> internalComment(String body) {
+        return Map.of("type", "COMMENT", "body", body, "internal", true);
     }
 
     private static Map<String, Object> comment(String body) {

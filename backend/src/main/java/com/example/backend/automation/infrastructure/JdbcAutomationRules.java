@@ -20,6 +20,8 @@ import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
+import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
@@ -36,9 +38,17 @@ import tools.jackson.databind.json.JsonMapper;
 @Repository
 class JdbcAutomationRules implements AutomationRules {
 
-    private static final String COLUMNS = "id, name, enabled, fires_on, conditions, actions";
+    private static final String COLUMNS = "id, name, enabled, fires_on, wait_minutes, conditions, actions";
     private static final TypeReference<List<ActionRow>> ACTION_ROWS = new TypeReference<>() {};
     private static final int RECENT_RUNS = 20;
+    private static final String REQUESTS_OF_RULE = """
+            SELECT p.key AS project_key, r.number
+              FROM automation_rules rule
+              JOIN service_requests r ON r.project_id = rule.project_id
+              JOIN service_projects p ON p.id = r.project_id
+              JOIN workflow_statuses status ON status.id = r.status_id
+             WHERE rule.id = :rule
+            """;
 
     private final JdbcClient jdbc;
     private final JsonMapper json;
@@ -90,6 +100,46 @@ class JdbcAutomationRules implements AutomationRules {
     }
 
     @Override
+    public List<AutomationRule> findEnabledTimed() {
+        return jdbc.sql("SELECT " + COLUMNS
+                        + " FROM automation_rules WHERE enabled AND wait_minutes IS NOT NULL ORDER BY created_at")
+                .query(this::rule)
+                .list();
+    }
+
+    @Override
+    public List<RequestKey> idleRequests(AutomationRule rule) {
+        return jdbc.sql(REQUESTS_OF_RULE + """
+                           AND status.category <> 'CLOSED'
+                           AND r.updated_at <= now() - make_interval(mins => rule.wait_minutes)
+                           AND NOT EXISTS (SELECT 1 FROM automation_runs run
+                                            WHERE run.rule_id = rule.id AND run.request_id = r.id
+                                              AND run.created_at >= r.updated_at)
+                         ORDER BY r.updated_at
+                        """)
+                .param("rule", rule.id().value())
+                .query(JdbcAutomationRules::requestKey)
+                .list();
+    }
+
+    @Override
+    public List<RequestKey> unhandledOpenRequests(AutomationRule rule) {
+        return jdbc.sql(REQUESTS_OF_RULE + """
+                           AND status.category NOT IN ('RESOLVED', 'CLOSED')
+                           AND NOT EXISTS (SELECT 1 FROM automation_runs run
+                                            WHERE run.rule_id = rule.id AND run.request_id = r.id)
+                         ORDER BY r.created_at
+                        """)
+                .param("rule", rule.id().value())
+                .query(JdbcAutomationRules::requestKey)
+                .list();
+    }
+
+    private static RequestKey requestKey(ResultSet rs, int row) throws SQLException {
+        return new RequestKey(new ProjectKey(rs.getString("project_key")), rs.getInt("number"));
+    }
+
+    @Override
     public Optional<AutomationRule> find(ProjectId project, RuleId id) {
         return jdbc.sql("SELECT " + COLUMNS + " FROM automation_rules WHERE project_id = :project AND id = :id")
                 .param("project", project.value())
@@ -101,11 +151,13 @@ class JdbcAutomationRules implements AutomationRules {
     @Override
     public AutomationRule insert(ProjectId project, RuleDraft draft) {
         return jdbc.sql("""
-                        INSERT INTO automation_rules (project_id, name, enabled, fires_on, conditions, actions)
-                        VALUES (:project, :name, :enabled, :trigger, CAST(:conditions AS jsonb), CAST(:actions AS jsonb))
+                        INSERT INTO automation_rules (project_id, name, enabled, fires_on, wait_minutes, conditions, actions)
+                        VALUES (:project, :name, :enabled, :trigger, :wait,
+                                CAST(:conditions AS jsonb), CAST(:actions AS jsonb))
                         RETURNING\s""" + COLUMNS)
                 .param("project", project.value())
                 .params(draftParams(draft))
+                .param("wait", draft.delay() == null ? null : draft.delay().toMinutes(), Types.INTEGER)
                 .query(this::rule)
                 .single();
     }
@@ -114,13 +166,14 @@ class JdbcAutomationRules implements AutomationRules {
     public Optional<AutomationRule> update(ProjectId project, RuleId id, RuleDraft draft) {
         return jdbc.sql("""
                         UPDATE automation_rules
-                           SET name = :name, enabled = :enabled, fires_on = :trigger,
+                           SET name = :name, enabled = :enabled, fires_on = :trigger, wait_minutes = :wait,
                                conditions = CAST(:conditions AS jsonb), actions = CAST(:actions AS jsonb)
                          WHERE project_id = :project AND id = :id
                         RETURNING\s""" + COLUMNS)
                 .param("project", project.value())
                 .param("id", id.value())
                 .params(draftParams(draft))
+                .param("wait", draft.delay() == null ? null : draft.delay().toMinutes(), Types.INTEGER)
                 .query(this::rule)
                 .optional();
     }
@@ -159,7 +212,7 @@ class JdbcAutomationRules implements AutomationRules {
                 .param("rule", rule.value())
                 .param("limit", RECENT_RUNS)
                 .query((rs, row) -> new RuleRun(
-                        new RequestKey(new ProjectKey(rs.getString("project_key")), rs.getInt("number")),
+                        requestKey(rs, row),
                         RuleRun.Outcome.valueOf(rs.getString("outcome")),
                         rs.getString("detail"),
                         rs.getObject("created_at", OffsetDateTime.class).toInstant()))
@@ -208,6 +261,10 @@ class JdbcAutomationRules implements AutomationRules {
         };
     }
 
+    private static @Nullable Duration waitOf(@Nullable Integer minutes) {
+        return minutes == null ? null : Duration.ofMinutes(minutes);
+    }
+
     private AutomationRule rule(ResultSet rs, int row) throws SQLException {
         ConditionsRow conditions = json.readValue(rs.getString("conditions"), ConditionsRow.class);
         return new AutomationRule(
@@ -215,6 +272,7 @@ class JdbcAutomationRules implements AutomationRules {
                 rs.getString("name"),
                 rs.getBoolean("enabled"),
                 Trigger.valueOf(rs.getString("fires_on")),
+                waitOf(rs.getObject("wait_minutes", Integer.class)),
                 new Conditions(
                         conditions.requestTypes().stream()
                                 .map(RequestTypeId::new)
