@@ -28,7 +28,7 @@ public record WorkflowDraft(List<StatusDraft> statuses, int initial, Set<Transit
         }
     }
 
-    public record ApprovalDraft(List<EmailAddress> approvers, int approved, int declined) {
+    public record ApprovalDraft(List<EmailAddress> approvers, int approved, int declined, ApprovalScope scope) {
 
         public static final int MAX_APPROVERS = 10;
 

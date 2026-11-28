@@ -31,7 +31,7 @@ public class MailIntake {
     private final RequestHistory history;
     private final ReporterReplies replies;
     private final ApplicationEventPublisher events;
-    private final ApprovalSteps approvalSteps;
+    private final StatusChanges statusChanges;
 
     public MailIntake(
             ProjectAdministration projects,
@@ -41,7 +41,7 @@ public class MailIntake {
             RequestHistory history,
             ReporterReplies replies,
             ApplicationEventPublisher events,
-            ApprovalSteps approvalSteps) {
+            StatusChanges statusChanges) {
         this.projects = projects;
         this.users = users;
         this.receivedMails = receivedMails;
@@ -49,7 +49,7 @@ public class MailIntake {
         this.history = history;
         this.replies = replies;
         this.events = events;
-        this.approvalSteps = approvalSteps;
+        this.statusChanges = statusChanges;
     }
 
     @Transactional
@@ -102,7 +102,7 @@ public class MailIntake {
         RequestContent content = new RequestContent(mail.summary(), mail.details(), List.of());
         ServiceRequest opened = requests.open(route.project(), route.requestType(), content, reporter.id(), null);
         events.publishEvent(new RequestSubmitted(opened));
-        approvalSteps.entered(opened, opened.status().id());
+        statusChanges.arrived(opened, Actor.of(reporter));
         return new MailOutcome(MailOutcome.Kind.CREATED, opened.key());
     }
 }

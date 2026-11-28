@@ -34,6 +34,11 @@ export const requestMessages = {
       PROBLEM: '問題',
       CHANGE: '変更',
     },
+    risk: {
+      LOW: 'リスク低',
+      MEDIUM: 'リスク中',
+      HIGH: 'リスク高',
+    },
     priority: {
       HIGHEST: '最高',
       HIGH: '高',
@@ -57,6 +62,7 @@ export const requestMessages = {
       declined: '{actor}が却下しました',
       problemLinked: '{actor}が問題 {to} に結び付けました',
       problemUnlinked: '{actor}が問題 {from} との結び付きを外しました',
+      changePlanned: '{actor}が変更の予定を決めました ({risk})',
     },
   },
 }

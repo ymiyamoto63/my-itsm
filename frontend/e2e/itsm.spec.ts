@@ -39,3 +39,41 @@ test('an agent ties incidents to the problem behind them', async ({ page, signIn
   await expect(incidents.getByText(incident)).toBeVisible()
   await agentContext.close()
 })
+
+test('an agent plans changes and sees where they overlap', async ({ page, signIn }) => {
+  const stamp = String(Date.now())
+  const tomorrow = new Date()
+  tomorrow.setDate(tomorrow.getDate() + 1)
+  const day = `${String(tomorrow.getFullYear())}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`
+
+  async function planChange(summary: string, risk: string, start: string, end: string) {
+    await page.goto('/portal/IT')
+    await page.getByRole('link', { name: /システムの変更/ }).click()
+    await page.getByLabel('要約').fill(summary)
+    await page.getByRole('button', { name: '送信' }).click()
+    await expect(page).toHaveURL(/\/requests\/IT-\d+$/)
+    const key = page.url().split('/').at(-1) ?? ''
+    await page.goto(`/queue/${key}`)
+    const card = page.getByRole('region', { name: '変更の予定' })
+    await card.getByLabel('リスク').selectOption({ label: risk })
+    await card.getByLabel('開始').fill(`${day}T${start}`)
+    await card.getByLabel('終了').fill(`${day}T${end}`)
+    await card.getByRole('button', { name: '予定を保存' }).click()
+    await expect(card.getByRole('status')).toHaveText('保存しました')
+    return key
+  }
+
+  await signIn('agent', '/portal/IT')
+  const database = await planChange(`データベースの更新 ${stamp}`, 'リスク高', '01:00', '03:00')
+  const network = await planChange(`ネットワークの切り替え ${stamp}`, 'リスク低', '02:00', '04:00')
+
+  const card = page.getByRole('region', { name: '変更の予定' })
+  await expect(card.getByRole('link', { name: new RegExp(database) })).toBeVisible()
+  await expect(page.getByText('変更の予定を決めました (リスク低)')).toBeVisible()
+
+  await page.getByRole('link', { name: '変更の予定' }).click()
+  await expect(page).toHaveURL(/\/changes$/)
+  const entry = page.getByRole('listitem').filter({ hasText: `データベースの更新 ${stamp}` })
+  await expect(entry.getByText('リスク高')).toBeVisible()
+  await expect(entry.getByText(new RegExp(`${network}.*と重なっています`))).toBeVisible()
+})

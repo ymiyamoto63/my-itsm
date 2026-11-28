@@ -3,8 +3,10 @@ package com.example.backend.request.application;
 import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.ServiceRequest;
+import com.example.backend.request.domain.StatusId;
 import com.example.backend.request.domain.WorkflowStatus;
 import com.example.backend.shared.domain.ConflictException;
+import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -13,14 +15,26 @@ class StatusChanges {
     private final ServiceRequests requests;
     private final RequestHistory history;
     private final ApprovalSteps approvalSteps;
+    private final ProjectWorkflows workflows;
 
-    StatusChanges(ServiceRequests requests, RequestHistory history, ApprovalSteps approvalSteps) {
+    StatusChanges(
+            ServiceRequests requests, RequestHistory history, ApprovalSteps approvalSteps, ProjectWorkflows workflows) {
         this.requests = requests;
         this.history = history;
         this.approvalSteps = approvalSteps;
+        this.workflows = workflows;
+    }
+
+    void arrived(ServiceRequest request, Actor actor) {
+        passThrough(
+                request, actor, approvalSteps.entered(request, request.status().id()));
     }
 
     void move(ServiceRequest request, Actor actor, WorkflowStatus to) {
+        passThrough(request, actor, moveOnce(request, actor, to));
+    }
+
+    private Optional<StatusId> moveOnce(ServiceRequest request, Actor actor, WorkflowStatus to) {
         if (!requests.changeStatus(request.id(), request.status().id(), to.id())) {
             throw new ConflictException("request " + request.key().value() + " was changed by someone else");
         }
@@ -28,6 +42,13 @@ class StatusChanges {
                 request,
                 actor,
                 new ActivityChange.StatusChanged(request.status().label(), to.label()));
-        approvalSteps.entered(request, to.id());
+        return approvalSteps.entered(request, to.id());
+    }
+
+    private void passThrough(ServiceRequest request, Actor actor, Optional<StatusId> next) {
+        next.ifPresent(status -> {
+            ServiceRequest arrived = requests.findByKey(request.key()).orElseThrow();
+            moveOnce(arrived, actor, workflows.find(request.key().project()).status(status));
+        });
     }
 }

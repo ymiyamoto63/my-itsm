@@ -49,6 +49,13 @@ public sealed interface ActivityChange {
         }
     }
 
+    record ChangePlanned(ChangeRisk risk) implements ActivityChange {
+        @Override
+        public boolean visibleToCustomer() {
+            return false;
+        }
+    }
+
     record ApprovalDecided(ApprovalDecision decision) implements ActivityChange {
         @Override
         public boolean visibleToCustomer() {

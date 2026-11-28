@@ -27,6 +27,7 @@ public record ServiceRequest(
         @Nullable Organization sharedWith,
         @Nullable PendingApproval approval,
         @Nullable RequestKey problem,
+        @Nullable ChangePlan changePlan,
         Instant createdAt,
         Instant updatedAt) {
 

@@ -69,6 +69,13 @@ export const projectAdminMessages = {
       whenApproved: '承認されたら',
       whenDeclined: '却下されたら',
       pickStatus: '選んでください',
+      scope: '承認を求める依頼',
+      scopes: {
+        EVERY_REQUEST: 'すべての依頼',
+        HIGH_RISK_CHANGES: 'リスクが高い変更だけ',
+      },
+      scopeHint:
+        '「リスクが高い変更だけ」にすると、それ以外の依頼は承認を待たずに「承認されたら」のステータスへ進みます。',
       approvalHint:
         '依頼がこのステータスに入ると、承認者にメールで知らせます。承認者の誰か 1 人が決めると、選んだステータスに移ります。承認者は {max} 人まで、お客様も選べます。',
       categories: {

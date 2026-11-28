@@ -2,6 +2,7 @@ package com.example.backend.request.web;
 
 import com.example.backend.identity.domain.User;
 import com.example.backend.project.domain.WorkCategory;
+import com.example.backend.request.domain.ChangeRisk;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.ReporterAction;
 import com.example.backend.request.domain.ServiceRequest;
@@ -27,12 +28,15 @@ record RequestResponse(
         @Nullable SharedWith sharedWith,
         @Nullable Approval approval,
         @Nullable String problem,
+        @Nullable ChangePlanResponse changePlan,
         Instant createdAt,
         Instant updatedAt) {
 
     record Answer(UUID fieldId, String label, String value) {}
 
     record SharedWith(UUID id, String name) {}
+
+    record ChangePlanResponse(ChangeRisk risk, Instant start, Instant end) {}
 
     record Approval(List<ParticipantResponse> approvers, boolean awaitsYou) {}
 
@@ -68,6 +72,12 @@ record RequestResponse(
                 request.problem() == null || !viewer.role().isStaff()
                         ? null
                         : request.problem().value(),
+                request.changePlan() == null || !viewer.role().isStaff()
+                        ? null
+                        : new ChangePlanResponse(
+                                request.changePlan().risk(),
+                                request.changePlan().start(),
+                                request.changePlan().end()),
                 request.createdAt(),
                 request.updatedAt());
     }

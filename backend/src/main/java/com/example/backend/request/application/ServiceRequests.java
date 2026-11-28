@@ -4,6 +4,7 @@ import com.example.backend.identity.domain.UserId;
 import com.example.backend.organization.domain.OrganizationId;
 import com.example.backend.project.domain.RequestType;
 import com.example.backend.project.domain.ServiceProject;
+import com.example.backend.request.domain.ChangePlan;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.QueueFilter;
 import com.example.backend.request.domain.RequestContent;
@@ -11,6 +12,7 @@ import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.request.domain.StatusId;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -45,4 +47,8 @@ public interface ServiceRequests {
     void linkProblem(RequestId incident, @Nullable RequestId problem);
 
     List<ServiceRequest> findIncidentsOf(RequestId problem);
+
+    void planChange(RequestId change, ChangePlan plan);
+
+    List<ServiceRequest> findChangesPlannedBetween(Instant from, Instant to);
 }

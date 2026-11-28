@@ -33,6 +33,13 @@ public record Workflow(
                 .orElseThrow();
     }
 
+    public WorkflowStatus status(StatusId id) {
+        return statuses.stream()
+                .filter(status -> status.id().equals(id))
+                .findFirst()
+                .orElseThrow();
+    }
+
     public Optional<ApprovalStep> approvalAt(StatusId status) {
         return Optional.ofNullable(approvals.get(status));
     }

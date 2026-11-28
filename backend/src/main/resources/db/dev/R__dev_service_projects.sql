@@ -65,6 +65,7 @@ FROM (VALUES
     ('IT', 'PC・ソフトウェアのトラブル', '動かない、遅い、エラーが出るといった問題を報告します。', 'INCIDENT', 0),
     ('IT', 'アカウントの申請', '新しいアカウントや権限の追加を申請します。', 'SERVICE_REQUEST', 1),
     ('IT', '問題の調査', '繰り返し起きる障害の根本原因を調べます。', 'PROBLEM', 2),
+    ('IT', 'システムの変更', 'サーバーや設定の変更を計画し、決めた時間帯に実施します。', 'CHANGE', 3),
     ('GA', '備品の購入', '業務で使う備品の購入を依頼します。', 'SERVICE_REQUEST', 0)
 ) AS t (project_key, name, description, work_category, position)
 JOIN service_projects p ON p.key = t.project_key

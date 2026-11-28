@@ -4,14 +4,19 @@ import com.example.backend.identity.domain.User;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.Actor;
+import com.example.backend.request.domain.ChangePlan;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.QueueFilter;
 import com.example.backend.request.domain.RequestKey;
+import com.example.backend.request.domain.ScheduledChange;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.request.domain.SlaClock;
 import com.example.backend.request.domain.SlaCondition;
 import com.example.backend.request.domain.StatusId;
 import com.example.backend.shared.application.StaffOnly;
+import com.example.backend.shared.domain.InvalidInputException;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -23,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class RequestDesk {
 
     public static final int QUEUE_LIMIT = ServiceLevels.MAX_REQUESTS;
+    private static final Duration LONGEST_SCHEDULE = Duration.ofDays(92);
 
     private final ServiceRequests requests;
     private final RequestChanges changes;
@@ -68,6 +74,20 @@ public class RequestDesk {
     public ServiceRequest linkProblem(User actor, RequestKey key, @Nullable RequestKey problem) {
         changes.linkProblem(key, Actor.of(actor), problem);
         return changes.get(key);
+    }
+
+    @Transactional
+    public ServiceRequest planChange(User actor, RequestKey key, ChangePlan plan) {
+        changes.planChange(key, Actor.of(actor), plan);
+        return changes.get(key);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ScheduledChange> changeSchedule(Instant from, Instant to) {
+        if (!to.isAfter(from) || Duration.between(from, to).compareTo(LONGEST_SCHEDULE) > 0) {
+            throw new InvalidInputException("a schedule spans up to 92 days");
+        }
+        return ScheduledChange.of(requests.findChangesPlannedBetween(from, to));
     }
 
     @Transactional(readOnly = true)

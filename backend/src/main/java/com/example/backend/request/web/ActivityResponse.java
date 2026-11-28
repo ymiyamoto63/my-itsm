@@ -4,6 +4,7 @@ import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.ApprovalDecision;
+import com.example.backend.request.domain.ChangeRisk;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestKey;
@@ -35,7 +36,8 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
         @JsonSubTypes.Type(value = PriorityChanged.class, name = "PRIORITY_CHANGED"),
         @JsonSubTypes.Type(value = Commented.class, name = "COMMENTED"),
         @JsonSubTypes.Type(value = ApprovalDecided.class, name = "APPROVAL_DECIDED"),
-        @JsonSubTypes.Type(value = ProblemLinked.class, name = "PROBLEM_LINKED")
+        @JsonSubTypes.Type(value = ProblemLinked.class, name = "PROBLEM_LINKED"),
+        @JsonSubTypes.Type(value = ChangePlanned.class, name = "CHANGE_PLANNED")
     })
     sealed interface Change {}
 
@@ -53,6 +55,8 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
     record ApprovalDecided(ApprovalDecision decision) implements Change {}
 
     record ProblemLinked(@Nullable String from, @Nullable String to) implements Change {}
+
+    record ChangePlanned(ChangeRisk risk) implements Change {}
 
     static ActivityResponse of(Activity activity) {
         return new ActivityResponse(actorOf(activity.actor()), activity.at(), changeOf(activity.change()));
@@ -78,6 +82,7 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
             case ActivityChange.ApprovalDecided(ApprovalDecision decision) -> new ApprovalDecided(decision);
             case ActivityChange.ProblemLinked(RequestKey from, RequestKey to) ->
                 new ProblemLinked(from == null ? null : from.value(), to == null ? null : to.value());
+            case ActivityChange.ChangePlanned(ChangeRisk risk) -> new ChangePlanned(risk);
         };
     }
 }

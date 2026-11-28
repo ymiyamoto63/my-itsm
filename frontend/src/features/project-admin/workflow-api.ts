@@ -4,6 +4,9 @@ import { z } from 'zod'
 import { statusCategories } from '@/features/request'
 import { getJson, sendJson } from '@/shared/api/http'
 
+export const approvalScopes = ['EVERY_REQUEST', 'HIGH_RISK_CHANGES'] as const
+export type ApprovalScope = (typeof approvalScopes)[number]
+
 const workflowSchema = z.object({
   statuses: z.array(
     z.object({
@@ -15,6 +18,7 @@ const workflowSchema = z.object({
           approvers: z.array(z.object({ email: z.string(), displayName: z.string().nullable() })),
           approved: z.number().int(),
           declined: z.number().int(),
+          scope: z.enum(approvalScopes),
         })
         .nullable(),
     }),

@@ -122,6 +122,7 @@ describe('workflow draft', () => {
     waiting.approval.approvers = ' Boss@Example.com\nlead@example.com、boss@example.com '
     waiting.approval.approved = ids.working
     waiting.approval.declined = ids.resolved
+    waiting.approval.scope = 'HIGH_RISK_CHANGES'
 
     const input = toInput(draft)
 
@@ -133,11 +134,13 @@ describe('workflow draft', () => {
       ],
       approved: 1,
       declined: 2,
+      scope: 'HIGH_RISK_CHANGES',
     })
     expect(draftFrom(input).statuses[0]?.approval).toEqual({
       approvers: 'boss@example.com\nlead@example.com',
       approved: ids.working,
       declined: ids.resolved,
+      scope: 'HIGH_RISK_CHANGES',
     })
   })
 

@@ -6,6 +6,7 @@ import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.ApprovalDecision;
+import com.example.backend.request.domain.ChangeRisk;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestId;
@@ -34,7 +35,8 @@ class JdbcRequestActivities implements RequestActivities {
         PRIORITY_CHANGED,
         COMMENTED,
         APPROVAL_DECIDED,
-        PROBLEM_LINKED
+        PROBLEM_LINKED,
+        CHANGE_PLANNED
     }
 
     private record Row(
@@ -136,6 +138,8 @@ class JdbcRequestActivities implements RequestActivities {
                 new Row(Kind.APPROVAL_DECIDED, null, decision.name(), null, null, null, null, null, false);
             case ActivityChange.ProblemLinked(RequestKey from, RequestKey to) ->
                 new Row(Kind.PROBLEM_LINKED, valueOf(from), valueOf(to), null, null, null, null, null, false);
+            case ActivityChange.ChangePlanned(ChangeRisk risk) ->
+                new Row(Kind.CHANGE_PLANNED, null, risk.name(), null, null, null, null, null, false);
         };
     }
 
@@ -168,6 +172,7 @@ class JdbcRequestActivities implements RequestActivities {
             case COMMENTED -> new ActivityChange.Commented(required(rs.getString("body")), rs.getBoolean("internal"));
             case APPROVAL_DECIDED -> new ActivityChange.ApprovalDecided(ApprovalDecision.valueOf(required(to)));
             case PROBLEM_LINKED -> new ActivityChange.ProblemLinked(keyOf(from), keyOf(to));
+            case CHANGE_PLANNED -> new ActivityChange.ChangePlanned(ChangeRisk.valueOf(required(to)));
         };
         String rule = rs.getString("rule_name");
         Actor actor = rule == null

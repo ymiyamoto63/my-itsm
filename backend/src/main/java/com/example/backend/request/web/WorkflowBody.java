@@ -1,6 +1,7 @@
 package com.example.backend.request.web;
 
 import com.example.backend.identity.domain.EmailAddress;
+import com.example.backend.request.domain.ApprovalScope;
 import com.example.backend.request.domain.StatusCategory;
 import com.example.backend.request.domain.StatusId;
 import com.example.backend.request.domain.Workflow;
@@ -27,7 +28,11 @@ record WorkflowBody(
             @NotNull StatusCategory category,
             @Valid @Nullable Approval approval) {}
 
-    record Approval(@NotNull List<@NotNull Approver> approvers, int approved, int declined) {
+    record Approval(
+            @NotNull List<@NotNull Approver> approvers,
+            int approved,
+            int declined,
+            @NotNull ApprovalScope scope) {
 
         WorkflowDraft.ApprovalDraft toDraft() {
             return new WorkflowDraft.ApprovalDraft(
@@ -37,7 +42,8 @@ record WorkflowBody(
                                             new InvalidInputException(approver.email() + " is not an email address")))
                             .toList(),
                     approved,
-                    declined);
+                    declined,
+                    scope);
         }
     }
 
@@ -63,7 +69,8 @@ record WorkflowBody(
                                                                         .displayName()))
                                                         .toList(),
                                                 ids.indexOf(step.approved()),
-                                                ids.indexOf(step.declined())))
+                                                ids.indexOf(step.declined()),
+                                                step.scope()))
                                         .orElse(null)))
                         .toList(),
                 ids.indexOf(workflow.initial()),

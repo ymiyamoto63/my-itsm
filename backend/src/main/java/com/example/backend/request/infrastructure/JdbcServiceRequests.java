@@ -11,6 +11,8 @@ import com.example.backend.project.domain.ServiceProject;
 import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.application.ServiceRequests;
 import com.example.backend.request.domain.Answer;
+import com.example.backend.request.domain.ChangePlan;
+import com.example.backend.request.domain.ChangeRisk;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.PendingApproval;
 import com.example.backend.request.domain.Priority;
@@ -25,7 +27,9 @@ import com.example.backend.request.domain.WorkflowStatus;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -67,6 +71,7 @@ class JdbcServiceRequests implements ServiceRequests {
                     JOIN workflow_statuses declined ON declined.id = a.declined_status_id
                     WHERE a.request_id = r.id AND a.status_id = r.status_id) AS approval,
                    problem_project.key AS problem_project_key, problem.number AS problem_number,
+                   r.change_risk, r.planned_start, r.planned_end,
                    r.created_at, r.updated_at
             FROM service_requests r
             JOIN service_projects p ON p.id = r.project_id
@@ -267,6 +272,32 @@ class JdbcServiceRequests implements ServiceRequests {
     }
 
     @Override
+    public void planChange(RequestId change, ChangePlan plan) {
+        jdbc.sql("""
+                        UPDATE service_requests
+                        SET change_risk = :risk, planned_start = :start, planned_end = :end, updated_at = now()
+                        WHERE id = :id
+                        """)
+                .param("id", change.value())
+                .param("risk", plan.risk().name())
+                .param("start", OffsetDateTime.ofInstant(plan.start(), ZoneOffset.UTC))
+                .param("end", OffsetDateTime.ofInstant(plan.end(), ZoneOffset.UTC))
+                .update();
+    }
+
+    @Override
+    public List<ServiceRequest> findChangesPlannedBetween(Instant from, Instant to) {
+        return jdbc.sql(SELECT + """
+                        WHERE r.planned_start < :to AND r.planned_end > :from
+                        ORDER BY r.planned_start, r.id
+                        """)
+                .param("from", OffsetDateTime.ofInstant(from, ZoneOffset.UTC))
+                .param("to", OffsetDateTime.ofInstant(to, ZoneOffset.UTC))
+                .query(this::map)
+                .list();
+    }
+
+    @Override
     public List<ServiceRequest> findIncidentsOf(RequestId problem) {
         return jdbc.sql(SELECT + "WHERE r.problem_id = :problem" + NEWEST_FIRST)
                 .param("problem", problem.value())
@@ -304,8 +335,19 @@ class JdbcServiceRequests implements ServiceRequests {
                         : new Organization(new OrganizationId(sharedWith), rs.getString("shared_with_name")),
                 approval == null ? null : pendingApproval(json.readValue(approval, ApprovalRow.class)),
                 problemKey(rs),
+                changePlan(rs),
                 rs.getObject("created_at", OffsetDateTime.class).toInstant(),
                 rs.getObject("updated_at", OffsetDateTime.class).toInstant());
+    }
+
+    private static @Nullable ChangePlan changePlan(ResultSet rs) throws SQLException {
+        String risk = rs.getString("change_risk");
+        return risk == null
+                ? null
+                : new ChangePlan(
+                        ChangeRisk.valueOf(risk),
+                        rs.getObject("planned_start", OffsetDateTime.class).toInstant(),
+                        rs.getObject("planned_end", OffsetDateTime.class).toInstant());
     }
 
     private static @Nullable RequestKey problemKey(ResultSet rs) throws SQLException {

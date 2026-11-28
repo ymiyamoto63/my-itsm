@@ -40,6 +40,7 @@ public final class TestRequests {
                 null,
                 null,
                 null,
+                null,
                 createdAt,
                 createdAt);
     }
@@ -61,6 +62,28 @@ public final class TestRequests {
                 new PendingApproval(
                         List.of(approver), status(StatusCategory.IN_PROGRESS), status(StatusCategory.RESOLVED)),
                 request.problem(),
+                request.changePlan(),
+                request.createdAt(),
+                request.updatedAt());
+    }
+
+    public static ServiceRequest planned(ServiceRequest request, ChangePlan plan) {
+        return new ServiceRequest(
+                request.id(),
+                request.key(),
+                request.requestTypeId(),
+                request.requestTypeName(),
+                WorkCategory.CHANGE,
+                request.content(),
+                request.status(),
+                request.nextStatuses(),
+                request.priority(),
+                request.reporter(),
+                request.assignee(),
+                request.sharedWith(),
+                request.approval(),
+                request.problem(),
+                plan,
                 request.createdAt(),
                 request.updatedAt());
     }

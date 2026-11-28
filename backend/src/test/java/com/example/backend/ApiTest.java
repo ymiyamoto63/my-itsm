@@ -108,6 +108,11 @@ public abstract class ApiTest {
     }
 
     protected void askForApprovalOnArrival(String projectKey, List<String> approvers, RequestPostProcessor admin) {
+        askForApprovalOnArrival(projectKey, approvers, "EVERY_REQUEST", admin);
+    }
+
+    protected void askForApprovalOnArrival(
+            String projectKey, List<String> approvers, String scope, RequestPostProcessor admin) {
         String uri = "/api/projects/" + projectKey + "/workflow";
         MvcTestResult workflow = get(uri, admin);
         List<Map<String, Object>> statuses = JsonPath.read(body(workflow), "$.statuses");
@@ -122,7 +127,9 @@ public abstract class ApiTest {
                                 "approved",
                                 1,
                                 "declined",
-                                3));
+                                3,
+                                "scope",
+                                scope));
         Map<String, Object> updated = Map.of(
                 "statuses",
                 statuses,
