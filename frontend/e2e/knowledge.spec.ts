@@ -55,14 +55,14 @@ test('customers search articles and agents paste one into a reply', async ({ pag
   await finder.getByRole('searchbox', { name: '記事を検索' }).fill('VPN')
   await finder.getByRole('button', { name: '「VPN につながらないとき」を返信に貼る' }).click()
   await expect(page.getByRole('textbox', { name: '返信', exact: true })).toHaveValue(
-    new RegExp('VPN につながらないとき\nhttp.*/portal/IT/articles/'),
+    /VPN につながらないとき\nhttp.*\/portal\/IT\/articles\//,
   )
   await page.getByRole('button', { name: '返信する' }).click()
   await expect(page.getByRole('textbox', { name: '返信', exact: true })).toHaveValue('')
   await page.getByRole('button', { name: 'ログアウト' }).click()
 
   await signIn('customer', `/requests/${key}`)
-  await page.getByRole('link', { name: new RegExp('/portal/IT/articles/') }).click()
+  await page.getByRole('link', { name: /\/portal\/IT\/articles\// }).click()
   await expect(page.getByRole('heading', { name: 'VPN につながらないとき' })).toBeVisible()
 })
 

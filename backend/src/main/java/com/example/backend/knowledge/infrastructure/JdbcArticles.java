@@ -53,7 +53,7 @@ class JdbcArticles implements Articles {
     }
 
     private static String matches(String column, int term) {
-        return "normalize(lower(" + column + "), NFKC) LIKE :term" + term + " ESCAPE '\\'";
+        return "lower(normalize(" + column + ", NFKC)) LIKE :term" + term + " ESCAPE '\\'";
     }
 
     private static String escapeLike(String term) {
