@@ -25,14 +25,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class RequestDesk {
 
     private final ServiceRequests requests;
-    private final RequestActivities activities;
+    private final RequestHistory history;
     private final StatusChanges statusChanges;
     private final StaffDirectory staff;
 
     public RequestDesk(
-            ServiceRequests requests, RequestActivities activities, StatusChanges statusChanges, StaffDirectory staff) {
+            ServiceRequests requests, RequestHistory history, StatusChanges statusChanges, StaffDirectory staff) {
         this.requests = requests;
-        this.activities = activities;
+        this.history = history;
         this.statusChanges = statusChanges;
         this.staff = staff;
     }
@@ -64,8 +64,8 @@ public class RequestDesk {
             return request;
         }
         requests.assign(request.id(), assigneeId);
-        activities.record(
-                request.id(), Participant.of(actor), new ActivityChange.AssigneeChanged(request.assignee(), assignee));
+        history.record(
+                request, Participant.of(actor), new ActivityChange.AssigneeChanged(request.assignee(), assignee));
         return get(key);
     }
 
@@ -76,16 +76,15 @@ public class RequestDesk {
             return request;
         }
         requests.changePriority(request.id(), priority);
-        activities.record(
-                request.id(), Participant.of(actor), new ActivityChange.PriorityChanged(request.priority(), priority));
+        history.record(
+                request, Participant.of(actor), new ActivityChange.PriorityChanged(request.priority(), priority));
         return get(key);
     }
 
     @Transactional
     public Activity comment(User actor, RequestKey key, String body, boolean internal) {
         ServiceRequest request = get(key);
-        Activity comment =
-                activities.record(request.id(), Participant.of(actor), new ActivityChange.Commented(body, internal));
+        Activity comment = history.record(request, Participant.of(actor), new ActivityChange.Commented(body, internal));
         requests.touch(request.id());
         return comment;
     }

@@ -7,6 +7,7 @@
 | `web` | Vue 3 + Vite でビルドした静的ファイルを nginx で配信。`/api/` と `/actuator/health` を `backend` へ転送 | `8080` |
 | `backend` | Spring Boot 4 (Java 25) + Flyway + JDBC | 外部公開なし |
 | `db` | PostgreSQL 18 | `127.0.0.1:5432` |
+| `mailpit` | 開発用の SMTP サーバー。backend が送った通知メールを http://localhost:8025 で読める (外には送らない) | `127.0.0.1:8025` |
 
 ブラウザからは `web` だけが見えます。フロントエンドと API が同じオリジンになるので CORS 設定は不要です。
 
@@ -115,7 +116,7 @@ node floorplan/serve.mjs --no-open
 
 ## ローカル DB で backend だけ動かす
 
-compose を使わずに、Testcontainers の PostgreSQL でバックエンドを起動できます:
+compose を使わずに、Testcontainers の PostgreSQL と Mailpit でバックエンドを起動できます (Mailpit の画面のポートは起動ログの `mailpit` コンテナで確認します):
 
 ```bash
 cd backend && ./mvnw spring-boot:test-run

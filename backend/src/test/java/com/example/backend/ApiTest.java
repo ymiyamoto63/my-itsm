@@ -19,7 +19,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import tools.jackson.databind.json.JsonMapper;
 
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, Mailpit.class})
 @SpringBootTest
 @AutoConfigureMockMvc
 public abstract class ApiTest {
@@ -29,6 +29,9 @@ public abstract class ApiTest {
 
     @Autowired
     protected JdbcClient jdbc;
+
+    @Autowired
+    protected Mailpit mailpit;
 
     @Autowired
     private JsonMapper json;
