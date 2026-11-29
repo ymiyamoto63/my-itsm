@@ -3,6 +3,7 @@ package com.example.backend.request.application;
 import com.example.backend.identity.domain.User;
 import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.BulkChange;
+import com.example.backend.request.domain.Label;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.request.domain.WorkflowStatus;
@@ -60,6 +61,13 @@ public class BulkEditor {
                     return false;
                 }
                 changes.moveTo(request.key(), Actor.of(actor), next.get().id());
+            }
+            case BulkChange.AddLabel(Label label) -> {
+                if (!request.labels().accepts(label)) {
+                    return false;
+                }
+                changes.changeLabels(
+                        request.key(), Actor.of(actor), request.labels().with(label));
             }
         }
         return true;

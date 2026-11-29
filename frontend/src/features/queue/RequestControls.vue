@@ -12,6 +12,7 @@ import {
 } from '@/features/request'
 import { HttpError } from '@/shared/api/http'
 import { cardClass, inputClass, secondaryButtonClass } from '@/shared/ui/classes'
+import LabelEditor from './LabelEditor.vue'
 import SlaPanel from './SlaPanel.vue'
 
 const props = defineProps<{ request: ServiceRequest }>()
@@ -118,6 +119,12 @@ function onPriorityChange(event: Event) {
         </option>
       </select>
     </div>
+
+    <LabelEditor
+      :labels="request.labels"
+      :disabled="change.isPending.value"
+      @change="(labels) => change.mutate({ kind: 'labels', labels })"
+    />
 
     <SlaPanel :request-key="request.key" />
   </aside>

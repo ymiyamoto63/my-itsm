@@ -8,6 +8,7 @@ import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.ApprovalDecision;
 import com.example.backend.request.domain.Attachment;
 import com.example.backend.request.domain.ChangeRisk;
+import com.example.backend.request.domain.Labels;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestId;
@@ -37,7 +38,8 @@ class JdbcRequestActivities implements RequestActivities {
         COMMENTED,
         APPROVAL_DECIDED,
         PROBLEM_LINKED,
-        CHANGE_PLANNED
+        CHANGE_PLANNED,
+        LABELS_CHANGED
     }
 
     private record Row(
@@ -162,6 +164,8 @@ class JdbcRequestActivities implements RequestActivities {
                 new Row(Kind.ASSIGNEE_CHANGED, null, null, null, null, idOf(from), idOf(to), null, false);
             case ActivityChange.PriorityChanged(Priority from, Priority to) ->
                 new Row(Kind.PRIORITY_CHANGED, from.name(), to.name(), null, null, null, null, null, false);
+            case ActivityChange.LabelsChanged(Labels from, Labels to) ->
+                new Row(Kind.LABELS_CHANGED, from.text(), to.text(), null, null, null, null, null, false);
             case ActivityChange.Commented(String body, boolean internal, var attachments) ->
                 new Row(Kind.COMMENTED, null, null, null, null, null, null, body, internal);
             case ActivityChange.ApprovalDecided(ApprovalDecision decision) ->
@@ -207,6 +211,8 @@ class JdbcRequestActivities implements RequestActivities {
             case APPROVAL_DECIDED -> new ActivityChange.ApprovalDecided(ApprovalDecision.valueOf(required(to)));
             case PROBLEM_LINKED -> new ActivityChange.ProblemLinked(keyOf(from), keyOf(to));
             case CHANGE_PLANNED -> new ActivityChange.ChangePlanned(ChangeRisk.valueOf(required(to)));
+            case LABELS_CHANGED ->
+                new ActivityChange.LabelsChanged(Labels.parse(required(from)), Labels.parse(required(to)));
         };
         String rule = rs.getString("rule_name");
         Actor actor = rule == null

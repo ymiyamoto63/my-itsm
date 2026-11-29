@@ -5,6 +5,7 @@ import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.ApprovalDecision;
 import com.example.backend.request.domain.ChangeRisk;
+import com.example.backend.request.domain.Labels;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestKey;
@@ -35,6 +36,7 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
         @JsonSubTypes.Type(value = StatusChanged.class, name = "STATUS_CHANGED"),
         @JsonSubTypes.Type(value = AssigneeChanged.class, name = "ASSIGNEE_CHANGED"),
         @JsonSubTypes.Type(value = PriorityChanged.class, name = "PRIORITY_CHANGED"),
+        @JsonSubTypes.Type(value = LabelsChanged.class, name = "LABELS_CHANGED"),
         @JsonSubTypes.Type(value = Commented.class, name = "COMMENTED"),
         @JsonSubTypes.Type(value = ApprovalDecided.class, name = "APPROVAL_DECIDED"),
         @JsonSubTypes.Type(value = ProblemLinked.class, name = "PROBLEM_LINKED"),
@@ -50,6 +52,8 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
             @Nullable ParticipantResponse from, @Nullable ParticipantResponse to) implements Change {}
 
     record PriorityChanged(Priority from, Priority to) implements Change {}
+
+    record LabelsChanged(List<String> from, List<String> to) implements Change {}
 
     record Commented(String body, boolean internal, List<AttachmentResponse> attachments) implements Change {}
 
@@ -79,6 +83,7 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
                         ParticipantResponse.ofNullable(assigneeChanged.from()),
                         ParticipantResponse.ofNullable(assigneeChanged.to()));
             case ActivityChange.PriorityChanged(Priority from, Priority to) -> new PriorityChanged(from, to);
+            case ActivityChange.LabelsChanged(Labels from, Labels to) -> new LabelsChanged(from.names(), to.names());
             case ActivityChange.Commented(String body, boolean internal, var attachments) ->
                 new Commented(
                         body,

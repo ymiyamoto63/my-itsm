@@ -11,6 +11,7 @@ import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.ApprovalDecision;
+import com.example.backend.request.domain.Labels;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestKey;
@@ -263,6 +264,7 @@ class AutomationRuleTest {
                 request.approval(),
                 request.problem(),
                 request.changePlan(),
+                Labels.of(List.of()),
                 request.createdAt(),
                 request.updatedAt());
     }

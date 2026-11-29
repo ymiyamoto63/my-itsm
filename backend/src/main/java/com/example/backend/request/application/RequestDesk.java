@@ -7,6 +7,8 @@ import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.AttachmentId;
 import com.example.backend.request.domain.ChangePlan;
+import com.example.backend.request.domain.Label;
+import com.example.backend.request.domain.Labels;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.QueueFilter;
 import com.example.backend.request.domain.RequestKey;
@@ -30,6 +32,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class RequestDesk {
 
     public static final int QUEUE_LIMIT = ServiceLevels.MAX_REQUESTS;
+    public static final int LABEL_SUGGESTIONS = 10;
     private static final Duration LONGEST_SCHEDULE = Duration.ofDays(92);
 
     private final ServiceRequests requests;
@@ -73,6 +76,17 @@ public class RequestDesk {
     public ServiceRequest changePriority(User actor, RequestKey key, Priority priority) {
         changes.changePriority(key, Actor.of(actor), priority);
         return changes.get(key);
+    }
+
+    @Transactional
+    public ServiceRequest changeLabels(User actor, RequestKey key, Labels labels) {
+        changes.changeLabels(key, Actor.of(actor), labels);
+        return changes.get(key);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Label> labelsStartingWith(String prefix) {
+        return requests.labelsStartingWith(prefix.strip(), LABEL_SUGGESTIONS);
     }
 
     @Transactional

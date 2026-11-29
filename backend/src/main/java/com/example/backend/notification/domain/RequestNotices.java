@@ -55,6 +55,7 @@ public record RequestNotices(URI baseUrl) {
                                         change.to().category() == StatusCategory.RESOLVED ? RATING_REQUEST : "")));
             case ActivityChange.AssigneeChanged change -> toOtherThan(actor, change.to(), assigned(request));
             case ActivityChange.PriorityChanged ignored -> List.of();
+            case ActivityChange.LabelsChanged ignored -> List.of();
             case ActivityChange.ApprovalDecided ignored -> List.of();
             case ActivityChange.ProblemLinked ignored -> List.of();
             case ActivityChange.ChangePlanned ignored -> List.of();

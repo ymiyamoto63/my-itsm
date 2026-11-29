@@ -18,6 +18,7 @@ describe('queue filter', () => {
       priorities: ['LOW' as const, 'HIGH' as const],
       assignees: { me: true, unassigned: true, users: ['u2', 'u1'] },
       sla: 'BREACHED' as const,
+      labels: ['vpn', 'network'],
       text: ' VPN 障害 ',
     }
 
@@ -31,6 +32,7 @@ describe('queue filter', () => {
       priority: ['HIGH', 'LOW'],
       assignee: ['me', 'none', 'u1', 'u2'],
       sla: ['BREACHED'],
+      label: ['network', 'vpn'],
       text: ['VPN 障害'],
     })
     expect(sameFilter(filterFromQuery(query), filter)).toBe(true)

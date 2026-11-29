@@ -93,6 +93,8 @@ export const requestMessages = {
       assigned: '{actor}が担当者を {to} さんにしました',
       unassigned: '{actor}が担当者を外しました',
       priorityChanged: '{actor}が優先度を「{from}」から「{to}」に変更しました',
+      labelsChanged: '{actor}がラベルを「{to}」にしました',
+      labelsCleared: '{actor}がラベルをすべて外しました',
       approved: '{actor}が承認しました',
       declined: '{actor}が却下しました',
       problemLinked: '{actor}が問題 {to} に結び付けました',

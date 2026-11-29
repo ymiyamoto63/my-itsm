@@ -24,6 +24,13 @@ public sealed interface ActivityChange {
         }
     }
 
+    record LabelsChanged(Labels from, Labels to) implements ActivityChange {
+        @Override
+        public boolean visibleToCustomer() {
+            return false;
+        }
+    }
+
     record PriorityChanged(Priority from, Priority to) implements ActivityChange {
         @Override
         public boolean visibleToCustomer() {

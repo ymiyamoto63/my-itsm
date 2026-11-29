@@ -7,6 +7,7 @@ import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.ChangePlan;
+import com.example.backend.request.domain.Labels;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestKey;
@@ -66,6 +67,15 @@ public class RequestChanges {
         }
         requests.changePriority(request.id(), priority);
         history.record(request, actor, new ActivityChange.PriorityChanged(request.priority(), priority));
+    }
+
+    public void changeLabels(RequestKey key, Actor actor, Labels labels) {
+        ServiceRequest request = get(key);
+        if (request.labels().equals(labels)) {
+            return;
+        }
+        requests.replaceLabels(request.id(), labels);
+        history.record(request, actor, new ActivityChange.LabelsChanged(request.labels(), labels));
     }
 
     @CanIgnoreReturnValue

@@ -16,6 +16,7 @@ import {
 } from '@/features/request'
 import { inlineInputClass, quietButtonClass } from '@/shared/ui/classes'
 import { useDebounced } from '@/shared/ui/debounced'
+import { useLabelSuggestions } from './api'
 import FilterMenu from './FilterMenu.vue'
 import { emptyFilter, sameFilter, slaConditions, type QueueFilter } from './queue-filter'
 
@@ -55,6 +56,13 @@ const assigneeOptions = computed(() => [
   { value: NOBODY, label: t('queue.unassigned') },
   ...(staff.data.value ?? []).map((member) => ({ value: member.id, label: member.displayName })),
 ])
+const labels = useLabelSuggestions('')
+const labelOptions = computed(() =>
+  [...new Set([...(labels.data.value ?? []), ...filter.value.labels])].map((label) => ({
+    value: label,
+    label,
+  })),
+)
 const slaOptions = slaConditions
   .filter((condition) => condition !== 'ANY')
   .map((condition) => ({ value: condition, label: t(`queue.filter.slaConditions.${condition}`) }))
@@ -112,6 +120,12 @@ const selectedAssignees = computed({
         users: tokens.filter((token) => token !== ME && token !== NOBODY),
       },
     })
+  },
+})
+const selectedLabels = computed({
+  get: () => filter.value.labels,
+  set: (values: string[]) => {
+    update({ labels: values })
   },
 })
 const selectedSla = computed({
@@ -175,6 +189,12 @@ const isEmpty = computed(() => sameFilter(filter.value, emptyFilter()))
       v-model="selectedAssignees"
       :label="t('queue.filter.assignee')"
       :options="assigneeOptions"
+    />
+    <FilterMenu
+      v-model="selectedLabels"
+      :label="t('queue.filter.label')"
+      :options="labelOptions"
+      :empty-hint="t('queue.filter.noLabels')"
     />
     <FilterMenu v-model="selectedSla" :label="t('queue.filter.sla')" :options="slaOptions" single />
     <button v-if="!isEmpty" type="button" :class="quietButtonClass" @click="filter = emptyFilter()">

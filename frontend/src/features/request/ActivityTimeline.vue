@@ -41,6 +41,10 @@ function describe(activity: Activity): string {
         from: t(`request.priority.${change.from}`),
         to: t(`request.priority.${change.to}`),
       })
+    case 'LABELS_CHANGED':
+      return change.to.length === 0
+        ? t('request.activity.labelsCleared', { actor })
+        : t('request.activity.labelsChanged', { actor, to: change.to.join(', ') })
     case 'APPROVAL_DECIDED':
       return t(`request.activity.${change.decision === 'APPROVED' ? 'approved' : 'declined'}`, {
         actor,

@@ -13,6 +13,8 @@ import com.example.backend.request.application.ServiceRequests;
 import com.example.backend.request.domain.Answer;
 import com.example.backend.request.domain.ChangePlan;
 import com.example.backend.request.domain.ChangeRisk;
+import com.example.backend.request.domain.Label;
+import com.example.backend.request.domain.Labels;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.PendingApproval;
 import com.example.backend.request.domain.Priority;
@@ -31,6 +33,7 @@ import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -79,6 +82,8 @@ class JdbcServiceRequests implements ServiceRequests {
                     WHERE a.request_id = r.id AND a.status_id = r.status_id) AS approval,
                    problem_project.key AS problem_project_key, problem.number AS problem_number,
                    r.change_risk, r.planned_start, r.planned_end,
+                   (SELECT COALESCE(string_agg(rl.label, ' '), '')
+                    FROM request_labels rl WHERE rl.request_id = r.id) AS labels,
                    r.created_at, r.updated_at
             FROM service_requests r
             JOIN service_projects p ON p.id = r.project_id
@@ -216,6 +221,8 @@ class JdbcServiceRequests implements ServiceRequests {
                                OR (:me AND r.assignee_id = :viewer)
                                OR (:unassigned AND r.assignee_id IS NULL)
                                OR r.assignee_id = ANY(:assignees))
+                          AND (cardinality(:labels) = 0
+                               OR EXISTS (SELECT 1 FROM request_labels l WHERE l.request_id = r.id AND l.label = ANY(:labels)))
                         """ + matchesEveryTerm + NEWEST_FIRST)
                 .param(
                         "projects",
@@ -238,6 +245,7 @@ class JdbcServiceRequests implements ServiceRequests {
                 .param(
                         "assignees",
                         filter.assignees().users().stream().map(UserId::value).toArray(UUID[]::new))
+                .param("labels", filter.labels().stream().map(Label::value).toArray(String[]::new))
                 .param("viewer", viewer.value());
         for (int i = 0; i < terms.size(); i++) {
             statement = statement.param("term" + i, "%" + escapeLike(terms.get(i)) + "%");
@@ -279,6 +287,31 @@ class JdbcServiceRequests implements ServiceRequests {
                 .param("id", id.value())
                 .param("assignee", assignee == null ? null : assignee.value(), Types.OTHER)
                 .update();
+    }
+
+    @Override
+    public void replaceLabels(RequestId id, Labels labels) {
+        jdbc.sql("DELETE FROM request_labels WHERE request_id = :id")
+                .param("id", id.value())
+                .update();
+        jdbc.sql("INSERT INTO request_labels (request_id, label) SELECT :id, unnest(:labels)")
+                .param("id", id.value())
+                .param("labels", labels.values().stream().map(Label::value).toArray(String[]::new))
+                .update();
+        touch(id);
+    }
+
+    @Override
+    public List<Label> labelsStartingWith(String prefix, int limit) {
+        return jdbc.sql("""
+                        SELECT label FROM request_labels
+                        WHERE lower(label) LIKE :prefix ESCAPE '\\'
+                        GROUP BY label ORDER BY count(*) DESC, label LIMIT :limit
+                        """)
+                .param("prefix", escapeLike(prefix.toLowerCase(Locale.ROOT)) + "%")
+                .param("limit", limit)
+                .query((rs, rowNum) -> new Label(rs.getString("label")))
+                .list();
     }
 
     @Override
@@ -385,6 +418,7 @@ class JdbcServiceRequests implements ServiceRequests {
                 approval == null ? null : pendingApproval(json.readValue(approval, ApprovalRow.class)),
                 problemKey(rs),
                 changePlan(rs),
+                Labels.parse(rs.getString("labels")),
                 rs.getObject("created_at", OffsetDateTime.class).toInstant(),
                 rs.getObject("updated_at", OffsetDateTime.class).toInstant());
     }

@@ -291,6 +291,15 @@ const emptyMessage = computed(() =>
                       />
                       {{ request.requestTypeName }}
                     </span>
+                    <ul v-if="request.labels.length > 0" class="mt-1 flex flex-wrap gap-1">
+                      <li
+                        v-for="label in request.labels"
+                        :key="label"
+                        class="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                      >
+                        {{ label }}
+                      </li>
+                    </ul>
                   </td>
                   <td class="px-4 py-3 whitespace-nowrap">{{ request.reporter.displayName }}</td>
                   <td class="px-4 py-3 whitespace-nowrap">

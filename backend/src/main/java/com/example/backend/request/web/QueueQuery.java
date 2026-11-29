@@ -5,6 +5,7 @@ import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.domain.AssigneeFilter;
+import com.example.backend.request.domain.Label;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.QueueFilter;
 import com.example.backend.request.domain.SlaCondition;
@@ -26,6 +27,7 @@ record QueueQuery(
         @Nullable List<Priority> priority,
         @Nullable List<String> assignee,
         @Nullable SlaCondition sla,
+        @Nullable List<String> label,
         @Nullable String text) {
 
     static final String ME = "me";
@@ -49,6 +51,9 @@ record QueueQuery(
                 Set.copyOf(Objects.requireNonNullElse(priority, List.of())),
                 new AssigneeFilter(assignees.contains(ME), assignees.contains(NOBODY), users),
                 Objects.requireNonNullElse(sla, SlaCondition.ANY),
+                Objects.requireNonNullElse(label, List.<String>of()).stream()
+                        .map(Label::new)
+                        .collect(Collectors.toSet()),
                 new SearchTerms(Objects.requireNonNullElse(text, "")));
     }
 
