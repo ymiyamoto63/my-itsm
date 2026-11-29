@@ -47,6 +47,7 @@ export const projectAdminMessages = {
       sla: 'SLA',
       workflow: 'ワークフロー',
       email: 'メール',
+      notices: 'お客様への通知',
       automation: '自動化',
     },
     workflow: {
@@ -111,6 +112,39 @@ export const projectAdminMessages = {
         ignored: '登録されていないアドレスからのメールと、自動返信のメールは受け付けません。',
       },
       saved: 'メールの受付を保存しました',
+    },
+    notices: {
+      lead: 'お客様 (報告者と参加者) に送るメールを、出来事ごとにオンとオフにし、文面を変えられます。件名の先頭には、返信を依頼に結び付けるための [IT-12] のような依頼番号がかならず付きます。担当者や承認者へのメールは変わりません。',
+      enabled: '送る',
+      off: 'この出来事ではお客様にメールを送りません。',
+      subject: '件名',
+      body: '本文',
+      placeholders: '使える差し込み:',
+      placeholder: {
+        name: '受け取る人の名前',
+        key: '依頼番号',
+        summary: '依頼の要約',
+        link: '依頼のページの URL',
+        sender: '返信した人 (自動化のルールなら「サポート」)',
+        comment: '返信の本文',
+        status: '新しいステータスの名前',
+        rating: '解決済みになったときだけ、満足度の評価のお願い',
+      },
+      unknown: 'この通知では使えない差し込みがあります: {names}',
+      preview: 'プレビュー',
+      reset: '既定の文面に戻す',
+      saved: '通知を保存しました',
+      events: {
+        SUBMITTED: { title: '依頼の受付', when: 'お客様が依頼を送ったとき、報告者に送ります。' },
+        REPLIED: {
+          title: '返信',
+          when: 'スタッフや自動化のルールが公開の返信をしたとき、またはほかのお客様が返信したときに送ります。',
+        },
+        STATUS_CHANGED: {
+          title: 'ステータスの変更',
+          when: '依頼のステータスが変わったとき、変えた人以外のお客様に送ります。',
+        },
+      },
     },
     automation: {
       lead: '依頼が作られたときやステータスが変わったときに、決まった操作を自動で行います。ルールによる変更が、ほかのルールを動かすことはありません。',

@@ -82,6 +82,60 @@ class NotificationApiTest extends ApiTest {
                 .containsExactly("[" + key + "] 担当者になりました: PC が動かない", "[" + key + "] アリス さんから返信がありました");
     }
 
+    @Test
+    void anAdminRewordsOrTurnsOffWhatCustomersReceive() {
+        String notices = "/api/projects/" + projectKey + "/customer-notices";
+        assertThat(readAll(get(notices, admin), "$[*].event"))
+                .containsExactly("SUBMITTED", "REPLIED", "STATUS_CHANGED");
+        assertThat(get(notices, admin))
+                .bodyJson()
+                .extractingPath("$[*].customized")
+                .asArray()
+                .containsOnly(false);
+
+        MvcTestResult reworded = put(
+                notices + "/SUBMITTED",
+                Map.of("enabled", true, "subject", "受け付けました ({{summary}})", "body", "{{name}} 様\n{{link}}\n"),
+                admin);
+        assertThat(read(reworded, "$[0].subject")).isEqualTo("受け付けました ({{summary}})");
+        assertThat(reworded)
+                .bodyJson()
+                .extractingPath("$[*].customized")
+                .asArray()
+                .containsExactly(true, false, false);
+        assertThat(put(notices + "/REPLIED", Map.of("enabled", false, "subject", "返信", "body", "{{comment}}"), admin))
+                .hasStatusOk();
+        String key = submit();
+        assertThat(post("/api/requests/" + key + "/comments", Map.of("body", "再起動してください", "internal", false), agent))
+                .hasStatus(HttpStatus.CREATED);
+
+        List<ReceivedMail> received = mailpit.receivedBy(customerEmail);
+        assertThat(received).extracting(ReceivedMail::subject).containsExactly("[" + key + "] 受け付けました (PC が動かない)");
+        assertThat(received.getFirst().text()).startsWith("アリス 様");
+
+        assertThat(delete(notices + "/SUBMITTED", admin))
+                .bodyJson()
+                .extractingPath("$[*].customized")
+                .asArray()
+                .containsExactly(false, true, false);
+        assertThat(read(get(notices, admin), "$[0].subject")).isEqualTo("依頼を受け付けました: {{summary}}");
+    }
+
+    @Test
+    void customerNoticesAreCheckedAndForAdminsOnly() {
+        String notices = "/api/projects/" + projectKey + "/customer-notices";
+
+        assertThat(put(notices + "/SUBMITTED", Map.of("enabled", true, "subject", "{{comment}}", "body", "本文"), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put(notices + "/SUBMITTED", Map.of("enabled", true, "subject", "件名"), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put(notices + "/UNKNOWN", Map.of("enabled", true, "subject", "件名", "body", "本文"), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(get("/api/projects/NOPE/customer-notices", admin)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get(notices, agent)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(delete(notices + "/SUBMITTED", agent)).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
     private String submit() {
         MvcTestResult created = post(
                 "/api/projects/" + projectKey + "/requests",

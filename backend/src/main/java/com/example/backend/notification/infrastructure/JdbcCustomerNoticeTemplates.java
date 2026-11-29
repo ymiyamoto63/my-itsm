@@ -1,0 +1,67 @@
+package com.example.backend.notification.infrastructure;
+
+import com.example.backend.notification.application.CustomerNoticeTemplates;
+import com.example.backend.notification.domain.CustomerEvent;
+import com.example.backend.notification.domain.CustomerTemplates;
+import com.example.backend.notification.domain.NoticeTemplate;
+import com.example.backend.project.domain.ProjectKey;
+import java.util.Map;
+import java.util.stream.Collectors;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class JdbcCustomerNoticeTemplates implements CustomerNoticeTemplates {
+
+    private final JdbcClient jdbc;
+
+    JdbcCustomerNoticeTemplates(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    @Override
+    public CustomerTemplates find(ProjectKey project) {
+        Map<CustomerEvent, NoticeTemplate> customized = jdbc
+                .sql("""
+                        SELECT t.event, t.enabled, t.subject, t.body
+                        FROM customer_notice_templates t
+                        JOIN service_projects p ON p.id = t.project_id
+                        WHERE p.key = :project
+                        """)
+                .param("project", project.value())
+                .query((rs, row) -> Map.entry(
+                        CustomerEvent.valueOf(rs.getString("event")),
+                        new NoticeTemplate(rs.getBoolean("enabled"), rs.getString("subject"), rs.getString("body"))))
+                .stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+        return new CustomerTemplates(customized);
+    }
+
+    @Override
+    public void save(ProjectKey project, CustomerEvent event, NoticeTemplate template) {
+        jdbc.sql("""
+                        INSERT INTO customer_notice_templates (project_id, event, enabled, subject, body)
+                        SELECT id, :event, :enabled, :subject, :body FROM service_projects WHERE key = :project
+                        ON CONFLICT (project_id, event) DO UPDATE
+                        SET enabled = EXCLUDED.enabled, subject = EXCLUDED.subject, body = EXCLUDED.body,
+                            updated_at = now()
+                        """)
+                .param("project", project.value())
+                .param("event", event.name())
+                .param("enabled", template.enabled())
+                .param("subject", template.subject())
+                .param("body", template.body())
+                .update();
+    }
+
+    @Override
+    public void reset(ProjectKey project, CustomerEvent event) {
+        jdbc.sql("""
+                        DELETE FROM customer_notice_templates
+                        WHERE event = :event AND project_id = (SELECT id FROM service_projects WHERE key = :project)
+                        """)
+                .param("project", project.value())
+                .param("event", event.name())
+                .update();
+    }
+}
