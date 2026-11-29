@@ -116,6 +116,10 @@ cd backend && ./mvnw spotless:apply verify
 cd backend && ./mvnw test-compile pitest:mutationCoverage
 cd frontend && npm run format && ../scripts/fail-on-warnings.sh npm run check
 node scripts/check-no-comments.mjs
+node scripts/check-migrations.mjs
+node scripts/check-roadmap.mjs
+node scripts/check-enum-sync.mjs
+node scripts/check-upload-limits.mjs
 ```
 
 CI では、これらのコマンドを `scripts/fail-on-warnings.sh` 経由で実行します。成功しても、出力に警告 (`WARN`、`WARNING`、`npm warn`、`[Vue warn]` など) やエラーがあれば失敗します。
