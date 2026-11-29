@@ -90,6 +90,7 @@ src/
 - **列挙の食い違いの検出** (`scripts/check-enum-sync.mjs`): フロントエンドの一覧 (`z.enum([...])` と `[...] as const`) のうち、バックエンドの enum の定数と半分以上が重なるものを、その enum を写したものとみなし、enum の定数が欠けていれば失敗する。バックエンドに値を足してフロントエンドに足し忘れると、zod の検査で画面が読み込めなくなるため。画面だけの値 (逆向きのリンクなど) を足すのはかまわない。判定の処理は `scripts/enum-sync.mjs` にあり、`node --test scripts/enum-sync.test.mjs` で検査する (CI の Repository rules で実行)。
 - **アップロードの上限の検出** (`scripts/check-upload-limits.mjs`): コントローラのうち、本文に `MultipartFile`・`@RequestBody byte[]`・`InputStream` を受け取る `POST`・`PUT`・`PATCH` のパスを集め、`frontend/nginx.conf` でそのパスに当たる `location` (完全一致を先に、次に正規表現) に `client_max_body_size` がなければ失敗する。nginx の既定の上限は 1 MB で、手元の開発 (Vite) では通るのに Docker の構成だけで 413 になるため。判定の処理は `scripts/upload-limits.mjs` にあり、`node --test scripts/upload-limits.test.mjs` で検査する (CI の Repository rules で実行)。
 - **監査ログの項目名の検出** (`scripts/check-audit-fields.mjs`): バックエンドの `new SettingChange("<項目>"` の項目名を集め、`frontend/src/features/audit-log/messages.ts` の `auditLog.fields` に表示名がなければ失敗する。表示名がないと監査ログの画面が vue-i18n の警告を出し、項目名がそのまま出るため。判定の処理は `scripts/audit-fields.mjs` にあり、`node --test scripts/audit-fields.test.mjs` で検査する (CI の Repository rules で実行)。
+- **表の持ち主の検査** (`scripts/check-table-ownership.mjs`): `INSERT INTO` で行を足す機能をその表の持ち主とし、1 つの表に持ち主が複数あれば失敗する。ほかの機能の SQL がその表を使う (`FROM`・`JOIN`・`UPDATE`) なら、その機能は持ち主の機能を Java で import していなければならない。SQL で他の機能の表を直接読むと、ArchUnit の循環の検査から見えない依存ができるため。依頼の番号の採番 (`request` が `project` の `service_projects` の連番を進める) のように、依存の向きに沿った利用は許す。判定の処理は `scripts/table-ownership.mjs` にあり、`scripts/table-ownership.test.mjs` で検査する (CI の Repository rules で実行)。
 - **CI の構成の検査** (`scripts/check-ci-workflow.mjs`): `.github/workflows/ci.yml` で、`CI passed` の `needs` にほかのすべてのジョブがあること (ないジョブは落ちてもマージを止めない)、`scripts/check-*.mjs` (頼まれたときだけ使う `check-floorplan.mjs` を除く) を CI が実行し、CLAUDE.md と README.md のコミット前のチェックに書いてあること、Maven のキャッシュを使うジョブが `backend` の後に動くことを検査する。検査スクリプトのテストは `node --test scripts/*.test.mjs` で、足したものも自動で実行される。判定の処理は `scripts/ci-workflow.mjs` にあり、`scripts/ci-workflow.test.mjs` で検査する (CI の Repository rules で実行)。
 - **警告の禁止** (`scripts/fail-on-warnings.sh <コマンド>`): コマンドが成功しても、出力に警告やエラーがあれば失敗する。CI のビルド、テスト、E2E 後のサーバーログに使う。
 
@@ -103,7 +104,7 @@ src/
 
 | ジョブ | 内容 |
 | --- | --- |
-| Repository rules | コメントの禁止、適用済みのマイグレーションの保護、ロードマップの検査、列挙の食い違いの検出、アップロードの上限の検出、監査ログの項目名の検出、CI の構成の検査と、それらの検査スクリプトのテスト。DB 設計のページが生成できること |
+| Repository rules | コメントの禁止、適用済みのマイグレーションの保護、ロードマップの検査、列挙の食い違いの検出、アップロードの上限の検出、監査ログの項目名の検出、CI の構成の検査、表の持ち主の検査と、それらの検査スクリプトのテスト。DB 設計のページが生成できること |
 | Backend | `./mvnw verify` (Spotless、Error Prone、NullAway、ArchUnit、Testcontainers を使うテスト) |
 | Backend mutation testing | `backend` の後に、`./mvnw test-compile pitest:mutationCoverage` を機能ごと (大きな機能はレイヤーごと) のジョブで並列に実行する。main ではすべての機能、pull request では変わったクラスを含む機能だけを解析し、対象が無ければ解析しない。失敗したときは生き残ったミュータントの場所を注釈で表示 |
 | Frontend | `npm ci`、`npm audit`、`npm run check` (format、lint、型チェック、import ルール、未使用コード、テスト、ビルド) |
