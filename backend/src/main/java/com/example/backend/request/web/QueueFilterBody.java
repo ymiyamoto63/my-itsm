@@ -9,6 +9,7 @@ import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.QueueFilter;
 import com.example.backend.request.domain.SlaCondition;
 import com.example.backend.request.domain.StatusCategory;
+import com.example.backend.shared.domain.SearchTerms;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
@@ -23,7 +24,8 @@ record QueueFilterBody(
         @NotNull List<@NotNull StatusCategory> statuses,
         @NotNull List<@NotNull Priority> priorities,
         @NotNull @Valid Assignees assignees,
-        @NotNull SlaCondition sla) {
+        @NotNull SlaCondition sla,
+        @NotNull String text) {
 
     record Assignees(
             boolean me, boolean unassigned, @NotNull List<@NotNull UUID> users) {}
@@ -45,7 +47,8 @@ record QueueFilterBody(
                                 .map(UserId::value)
                                 .sorted()
                                 .toList()),
-                filter.sla());
+                filter.sla(),
+                filter.text().query());
     }
 
     QueueFilter toFilter() {
@@ -59,6 +62,7 @@ record QueueFilterBody(
                         assignees.me(),
                         assignees.unassigned(),
                         assignees.users().stream().map(UserId::new).collect(Collectors.toSet())),
-                sla);
+                sla,
+                new SearchTerms(text));
     }
 }

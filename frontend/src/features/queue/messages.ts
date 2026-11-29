@@ -96,6 +96,7 @@ export const queueMessages = {
     },
     filter: {
       title: '絞り込み',
+      search: '番号・要約・詳細・コメントを検索',
       project: 'プロジェクト',
       requestType: 'リクエストタイプ',
       workCategory: '作業の種類',

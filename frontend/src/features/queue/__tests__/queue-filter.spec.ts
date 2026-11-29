@@ -18,6 +18,7 @@ describe('queue filter', () => {
       priorities: ['LOW' as const, 'HIGH' as const],
       assignees: { me: true, unassigned: true, users: ['u2', 'u1'] },
       sla: 'BREACHED' as const,
+      text: ' VPN 障害 ',
     }
 
     const query = filterToQuery(filter) as Record<string, string[]>
@@ -30,6 +31,7 @@ describe('queue filter', () => {
       priority: ['HIGH', 'LOW'],
       assignee: ['me', 'none', 'u1', 'u2'],
       sla: ['BREACHED'],
+      text: ['VPN 障害'],
     })
     expect(sameFilter(filterFromQuery(query), filter)).toBe(true)
   })
@@ -42,6 +44,7 @@ describe('queue filter', () => {
         sla: 'LATE',
         workCategory: ['BUG', 'CHANGE'],
         project: 'IT',
+        text: '   ',
       }),
     ).toEqual({
       ...emptyFilter(),
@@ -70,5 +73,9 @@ describe('queue filter', () => {
       ),
     ).toBe(true)
     expect(sameFilter(presetFilter('OPEN'), presetFilter('MINE'))).toBe(false)
+    expect(sameFilter({ ...emptyFilter(), text: ' vpn' }, { ...emptyFilter(), text: 'vpn ' })).toBe(
+      true,
+    )
+    expect(sameFilter({ ...emptyFilter(), text: 'vpn' }, emptyFilter())).toBe(false)
   })
 })

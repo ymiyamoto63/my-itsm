@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   useProjects,
@@ -14,7 +14,8 @@ import {
   type Priority,
   type StatusCategory,
 } from '@/features/request'
-import { quietButtonClass } from '@/shared/ui/classes'
+import { inlineInputClass, quietButtonClass } from '@/shared/ui/classes'
+import { useDebounced } from '@/shared/ui/debounced'
 import FilterMenu from './FilterMenu.vue'
 import { emptyFilter, sameFilter, slaConditions, type QueueFilter } from './queue-filter'
 
@@ -120,11 +121,30 @@ const selectedSla = computed({
   },
 })
 
+const typed = ref(filter.value.text)
+const settled = useDebounced(typed)
+watch(settled, (text) => {
+  if (text.trim() !== filter.value.text.trim()) update({ text })
+})
+watch(
+  () => filter.value.text,
+  (text) => {
+    if (text.trim() !== typed.value.trim()) typed.value = text
+  },
+)
+
 const isEmpty = computed(() => sameFilter(filter.value, emptyFilter()))
 </script>
 
 <template>
   <div class="flex flex-wrap items-center gap-2" role="group" :aria-label="t('queue.filter.title')">
+    <input
+      v-model="typed"
+      type="search"
+      :aria-label="t('queue.filter.search')"
+      :placeholder="t('queue.filter.search')"
+      :class="[inlineInputClass, 'w-full sm:w-72']"
+    />
     <FilterMenu
       v-model="selectedProjects"
       :label="t('queue.filter.project')"

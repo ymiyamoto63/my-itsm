@@ -4,7 +4,6 @@ import com.example.backend.identity.domain.User;
 import com.example.backend.knowledge.domain.Article;
 import com.example.backend.knowledge.domain.ArticleDraft;
 import com.example.backend.knowledge.domain.ArticleId;
-import com.example.backend.knowledge.domain.ArticleSearch;
 import com.example.backend.knowledge.domain.ArticleSuggestions;
 import com.example.backend.knowledge.domain.Thumbnail;
 import com.example.backend.project.application.ProjectAdministration;
@@ -13,6 +12,7 @@ import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.shared.application.SignedIn;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.NotFoundException;
+import com.example.backend.shared.domain.SearchTerms;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,7 +31,7 @@ public class KnowledgeBase {
 
     @SignedIn
     @Transactional(readOnly = true)
-    public List<Article> search(User viewer, ProjectKey key, ArticleSearch search) {
+    public List<Article> search(User viewer, ProjectKey key, SearchTerms search) {
         return articles.search(projectId(key), search).stream()
                 .filter(article -> article.isVisibleTo(viewer))
                 .toList();
@@ -48,7 +48,7 @@ public class KnowledgeBase {
     @SignedIn
     @Transactional(readOnly = true)
     public List<Article> suggest(ProjectKey key, String text) {
-        return ArticleSuggestions.forText(text, articles.search(projectId(key), ArticleSearch.everything()));
+        return ArticleSuggestions.forText(text, articles.search(projectId(key), SearchTerms.none()));
     }
 
     @SignedIn

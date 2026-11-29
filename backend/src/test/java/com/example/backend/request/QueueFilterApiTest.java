@@ -96,6 +96,34 @@ class QueueFilterApiTest extends ApiTest {
     }
 
     @Test
+    void findsRequestsByEveryWordInTheirKeySummaryDetailsOrComments() {
+        String vpn = submit(project, typeA, "VPN につながらない", "自宅から 100% 失敗する");
+        String printer = submit(project, typeA, "プリンターが紙詰まり", "3 階の_共有機");
+        String commented = submit(project, typeA, "依頼", "");
+        assertThat(post(
+                        "/api/requests/" + commented + "/comments",
+                        Map.of("body", "ＶＰＮ の証明書を更新しました", "internal", true),
+                        agent))
+                .hasStatus(HttpStatus.CREATED);
+        String scope = "project=" + project + "&text=";
+
+        assertThat(queue(scope + "vpn", agent)).containsExactlyInAnyOrder(vpn, commented);
+        assertThat(queue(scope + "vpn 自宅", agent)).containsExactly(vpn);
+        assertThat(queue(scope + "  証明書  ", agent)).containsExactly(commented);
+        assertThat(queue(scope + printer.toLowerCase(java.util.Locale.ROOT), agent))
+                .containsExactly(printer);
+        assertThat(queue(scope + "100%", agent)).containsExactly(vpn);
+        assertThat(queue(scope + "%", agent)).containsExactly(vpn);
+        assertThat(queue(scope + "_", agent)).containsExactly(printer);
+        assertThat(queue(scope + "紙詰まり 自宅", agent)).isEmpty();
+        assertThat(queue(scope, agent)).containsExactlyInAnyOrder(vpn, printer, commented);
+        assertThat(mvc.get().uri("/api/queue?text=" + "あ".repeat(201)).with(agent))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(mvc.get().uri("/api/queue?text=" + "a b c d e f g h i j k").with(agent))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void showsAtMostTheNewestRequestsThatFit() {
         List<String> keys = IntStream.rangeClosed(0, RequestDesk.QUEUE_LIMIT)
                 .mapToObj(i -> submit(project, typeA))
@@ -120,7 +148,7 @@ class QueueFilterApiTest extends ApiTest {
 
     @Test
     void savedFiltersAreKeptForTheirOwnerAndSharedOnRequest() {
-        Map<String, Object> filter = filter(List.of(project), "AT_RISK");
+        Map<String, Object> filter = filter(List.of(project), "AT_RISK", "VPN 障害");
         String mine = read(post("/api/queue/filters", saved("自分用", false, filter), agent), "$.id");
         MvcTestResult created = post("/api/queue/filters", saved(" チーム用 ", true, filter), agent);
         assertThat(created).hasStatus(HttpStatus.CREATED);
@@ -157,7 +185,7 @@ class QueueFilterApiTest extends ApiTest {
         Map<String, Object> filter = filter(List.of(project), "ANY");
         String mine = read(post("/api/queue/filters", saved("非公開", false, filter), agent), "$.id");
         String team = read(post("/api/queue/filters", saved("公開", true, filter), agent), "$.id");
-        Map<String, Object> changed = filter(List.of(project, otherProject), "BREACHED");
+        Map<String, Object> changed = filter(List.of(project, otherProject), "BREACHED", "再起動");
 
         assertThat(put("/api/queue/filters/" + team, saved("公開", true, changed), otherAgent))
                 .hasStatus(HttpStatus.FORBIDDEN);
@@ -212,9 +240,13 @@ class QueueFilterApiTest extends ApiTest {
     }
 
     private String submit(String key, String type) {
+        return submit(key, type, "依頼", "");
+    }
+
+    private String submit(String key, String type, String summary, String details) {
         MvcTestResult created = post(
                 "/api/projects/" + key + "/requests",
-                Map.of("requestTypeId", type, "summary", "依頼", "details", "", "answers", Map.of()),
+                Map.of("requestTypeId", type, "summary", summary, "details", details, "answers", Map.of()),
                 customer);
         assertThat(created).hasStatus(HttpStatus.CREATED);
         return read(created, "$.key");
@@ -247,6 +279,10 @@ class QueueFilterApiTest extends ApiTest {
     }
 
     private Map<String, Object> filter(List<String> projects, String sla) {
+        return filter(projects, sla, "");
+    }
+
+    private Map<String, Object> filter(List<String> projects, String sla, String text) {
         return Map.of(
                 "projects", projects,
                 "requestTypes", List.of(typeA),
@@ -254,7 +290,8 @@ class QueueFilterApiTest extends ApiTest {
                 "statuses", List.of("WAITING_FOR_SUPPORT", "IN_PROGRESS"),
                 "priorities", List.of("HIGHEST"),
                 "assignees", Map.of("me", true, "unassigned", true, "users", List.of(agentId)),
-                "sla", sla);
+                "sla", sla,
+                "text", text);
     }
 
     private static Map<String, Object> saved(String name, boolean shared, Map<String, Object> filter) {

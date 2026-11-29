@@ -18,6 +18,7 @@ export interface QueueFilter {
   priorities: Priority[]
   assignees: { me: boolean; unassigned: boolean; users: string[] }
   sla: SlaCondition
+  text: string
 }
 
 export const queueViews = ['MINE', 'UNASSIGNED', 'OPEN', 'DONE'] as const
@@ -40,6 +41,7 @@ export function emptyFilter(): QueueFilter {
     priorities: [],
     assignees: { me: false, unassigned: false, users: [] },
     sla: 'ANY',
+    text: '',
   }
 }
 
@@ -83,6 +85,7 @@ export function filterFromQuery(query: LocationQuery): QueueFilter {
       users: assignees.filter((token) => token !== ME && token !== NOBODY),
     },
     sla: slaConditions.find((condition) => condition === sla) ?? 'ANY',
+    text: listOf(query.text)[0]?.trim() ?? '',
   }
 }
 
@@ -99,6 +102,7 @@ export function filterToQuery(filter: QueueFilter): LocationQueryRaw {
       ...[...filter.assignees.users].sort(),
     ],
     sla: filter.sla === 'ANY' ? [] : [filter.sla],
+    text: filter.text.trim() === '' ? [] : [filter.text.trim()],
   }
 }
 
