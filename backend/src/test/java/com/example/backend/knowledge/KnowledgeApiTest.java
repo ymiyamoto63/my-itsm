@@ -1,23 +1,30 @@
 package com.example.backend.knowledge;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import com.example.backend.ApiTest;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 class KnowledgeApiTest extends ApiTest {
 
     private static final AtomicInteger PROJECTS = new AtomicInteger();
+    private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 1, 2};
+    private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 3};
 
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
@@ -188,6 +195,87 @@ class KnowledgeApiTest extends ApiTest {
 
         assertThat(rate(draft, true, alice)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(put(articles + "/" + id + "/feedback", Map.of(), alice)).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void agentsSetReplaceAndRemoveThumbnails() {
+        String id = read(write("VPN", "再起動", true), "$.id");
+        String thumbnail = articles + "/" + id + "/thumbnail";
+        assertThat(get(articles + "/" + id, agent))
+                .bodyJson()
+                .extractingPath("$.thumbnailUpdatedAt")
+                .isNull();
+
+        MvcTestResult set = upload(thumbnail, PNG, agent);
+        assertThat(set).hasStatusOk().bodyJson().extractingPath("$.id").isEqualTo(id);
+        Instant setAt = Instant.parse(read(set, "$.thumbnailUpdatedAt"));
+        assertThat(read(get(articles, alice), "$[0].thumbnailUpdatedAt")).isEqualTo(setAt.toString());
+        MvcTestResult shown = get(thumbnail, alice);
+        assertThat(shown).hasStatusOk().hasContentType("image/png");
+        assertThat(shown.getResponse().getContentAsByteArray()).isEqualTo(PNG);
+        assertThat(shown.getResponse().getHeader("Cache-Control")).isEqualTo("max-age=31536000, private");
+
+        MvcTestResult replaced = upload(thumbnail, JPEG, agent);
+        assertThat(Instant.parse(read(replaced, "$.thumbnailUpdatedAt"))).isAfter(setAt);
+        assertThat(get(thumbnail, alice)).hasContentType("image/jpeg");
+
+        MvcTestResult removed = delete(thumbnail, agent);
+        assertThat(removed)
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.thumbnailUpdatedAt")
+                .isNull();
+        assertThat(get(thumbnail, alice)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(delete(thumbnail, agent)).hasStatusOk();
+    }
+
+    @Test
+    void onlyStaffSetThumbnailsAndCustomersOnlySeeThoseOfPublishedArticles() {
+        String draft = read(write("下書き", "まだ", false), "$.id");
+        String thumbnail = articles + "/" + draft + "/thumbnail";
+        assertThat(upload(thumbnail, PNG, admin)).hasStatusOk();
+
+        assertThat(get(thumbnail, agent)).hasStatusOk();
+        assertThat(get(thumbnail, alice)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(upload(thumbnail, PNG, alice)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(delete(thumbnail, alice)).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void thumbnailsAreSmallImagesOfExistingArticles() {
+        String id = read(write("VPN", "再起動", true), "$.id");
+        String thumbnail = articles + "/" + id + "/thumbnail";
+        byte[] largest = Arrays.copyOf(PNG, 2 * 1024 * 1024);
+
+        assertThat(upload(thumbnail, "<svg/>".getBytes(StandardCharsets.UTF_8), agent))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(upload(thumbnail, Arrays.copyOf(largest, largest.length + 1), agent))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(upload(thumbnail, largest, agent)).hasStatusOk();
+        assertThat(get(thumbnail, agent).getResponse().getContentAsByteArray()).isEqualTo(largest);
+
+        String missing = articles + "/" + UUID.randomUUID() + "/thumbnail";
+        assertThat(upload(missing, PNG, agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(delete(missing, agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get(missing, agent)).hasStatus(HttpStatus.NOT_FOUND);
+        String otherKey = projectKey + "X";
+        assertThat(post("/api/projects", Map.of("key", otherKey, "name", "別", "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+        String other = "/api/projects/" + otherKey + "/articles/" + id + "/thumbnail";
+        assertThat(upload(other, PNG, agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(delete(other, agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get(other, agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get(thumbnail, agent)).hasStatusOk();
+    }
+
+    private MvcTestResult upload(String uri, byte[] image, RequestPostProcessor as) {
+        return mvc.put()
+                .uri(uri)
+                .with(as)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .content(image)
+                .exchange();
     }
 
     private MvcTestResult rate(String id, boolean helpful, RequestPostProcessor as) {

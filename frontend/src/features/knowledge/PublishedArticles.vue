@@ -2,7 +2,8 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { cardClass, inputClass } from '@/shared/ui/classes'
-import { useArticles } from './api'
+import { thumbnailUrl, useArticles } from './api'
+import ArticleThumbnail from './ArticleThumbnail.vue'
 import { useDebounced } from './debounced'
 
 const props = defineProps<{ projectKey: string }>()
@@ -41,15 +42,25 @@ const hasArticles = computed(
     >
       {{ t('knowledge.noMatch', { query }) }}
     </p>
-    <ul v-else :class="[cardClass, 'mt-3 divide-y divide-slate-200 dark:divide-slate-800']">
+    <ul v-else class="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <li v-for="article in published" :key="article.id">
         <RouterLink
           :to="{ name: 'portal-article', params: { projectKey, articleId: article.id } }"
-          class="block px-5 py-3 transition first:rounded-t-2xl last:rounded-b-2xl hover:bg-slate-50 dark:hover:bg-slate-800/50"
+          :class="[
+            cardClass,
+            'group block h-full overflow-hidden transition hover:border-brand-500/40 hover:shadow-md',
+          ]"
         >
-          <span class="block font-medium">{{ article.title }}</span>
-          <span class="mt-0.5 line-clamp-1 text-sm text-slate-500 dark:text-slate-400">
-            {{ article.body }}
+          <ArticleThumbnail :src="thumbnailUrl(projectKey, article)" />
+          <span class="block px-4 pt-3 pb-4">
+            <span
+              class="block font-medium group-hover:text-brand-700 dark:group-hover:text-brand-100"
+            >
+              {{ article.title }}
+            </span>
+            <span class="mt-1 line-clamp-2 text-sm text-slate-500 dark:text-slate-400">
+              {{ article.body }}
+            </span>
           </span>
         </RouterLink>
       </li>
