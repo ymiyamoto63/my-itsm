@@ -7,14 +7,14 @@ import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.HexFormat;
 
-public record SetupToken(String value) {
+public record SecretToken(String value) {
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    public static SetupToken generate() {
+    public static SecretToken generate() {
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
-        return new SetupToken(Base64.getUrlEncoder().withoutPadding().encodeToString(bytes));
+        return new SecretToken(Base64.getUrlEncoder().withoutPadding().encodeToString(bytes));
     }
 
     public String hash() {
@@ -28,6 +28,6 @@ public record SetupToken(String value) {
 
     @Override
     public String toString() {
-        return "SetupToken[hidden]";
+        return "SecretToken[hidden]";
     }
 }

@@ -3,7 +3,7 @@ package com.example.backend.identity.web;
 import com.example.backend.identity.application.PasswordSetup;
 import com.example.backend.identity.application.UserAccount;
 import com.example.backend.identity.domain.NewPassword;
-import com.example.backend.identity.domain.SetupToken;
+import com.example.backend.identity.domain.SecretToken;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,13 +28,13 @@ class PasswordSetupController {
 
     @GetMapping
     SetupResponse find(@PathVariable String token) {
-        UserAccount account = setup.find(new SetupToken(token));
+        UserAccount account = setup.find(new SecretToken(token));
         return new SetupResponse(account.user().email().value(), account.user().displayName());
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void complete(@PathVariable String token, @Valid @RequestBody PasswordBody body) {
-        setup.complete(new SetupToken(token), new NewPassword(body.password()));
+        setup.complete(new SecretToken(token), new NewPassword(body.password()));
     }
 }
