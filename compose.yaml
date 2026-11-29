@@ -80,5 +80,19 @@ services:
       web:
         condition: service_started
 
+  map:
+    image: nginx:1.31-alpine
+    profiles: ["map", "demo-named"]
+    volumes:
+      - ./floorplan/public:/usr/share/nginx/html:ro
+
+  map-tunnel:
+    image: cloudflare/cloudflared:2026.11.2
+    profiles: ["map"]
+    command: ["tunnel", "--no-autoupdate", "--url", "http://map:80"]
+    depends_on:
+      map:
+        condition: service_started
+
 volumes:
   db-data:
