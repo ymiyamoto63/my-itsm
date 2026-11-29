@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ProjectReport } from '../api'
-import { lastDays, summarize } from '../report-summary'
+import { summarize } from '../report-summary'
 
 const empty: ProjectReport = {
   days: [],
@@ -50,12 +50,5 @@ describe('summarize', () => {
       busiestDay: 0,
       firstResponseRate: null,
     })
-  })
-})
-
-describe('lastDays', () => {
-  it('ends today and counts today as one of the days', () => {
-    expect(lastDays(7, new Date(2026, 0, 3))).toEqual({ from: '2025-12-28', to: '2026-01-03' })
-    expect(lastDays(1, new Date(2026, 10, 29))).toEqual({ from: '2026-11-29', to: '2026-11-29' })
   })
 })

@@ -127,11 +127,41 @@ class ReportApiTest extends ApiTest {
     }
 
     @Test
+    void theLastDaysEndTodayInTheTimeZoneOfTheProject() {
+        for (String zone : List.of("Pacific/Kiritimati", "Pacific/Pago_Pago")) {
+            jdbc.sql("""
+                            UPDATE project_calendars SET time_zone = :zone
+                            WHERE project_id = (SELECT id FROM service_projects WHERE key = :key)
+                            """).param("zone", zone).param("key", projectKey).update();
+            LocalDate local = LocalDate.now(ZoneId.of(zone));
+
+            MvcTestResult report = get("/api/projects/" + projectKey + "/report?days=7", agent);
+
+            assertThat(readAll(report, "$.days[*].date"))
+                    .containsExactlyElementsOf(local.minusDays(6)
+                            .datesUntil(local.plusDays(1))
+                            .map(LocalDate::toString)
+                            .toList());
+        }
+        assertThat(get("/api/projects/" + projectKey + "/report?days=92", agent))
+                .hasStatusOk();
+        assertThat(get("/api/projects/" + projectKey + "/report?days=93", agent))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(get("/api/projects/" + projectKey + "/report?days=0", agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(get("/api/projects/" + projectKey + "/report?days=1", agent))
+                .bodyJson()
+                .extractingPath("$.days.length()")
+                .isEqualTo(1);
+    }
+
+    @Test
     void theReportIsForStaffAndSpansUpToAQuarter() {
         assertThat(report(today, today.minusDays(1))).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(report(today.minusDays(91), today)).hasStatusOk();
         assertThat(report(today.minusDays(92), today)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(get("/api/projects/" + projectKey + "/report?from=" + today, agent))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(get("/api/projects/" + projectKey + "/report?to=" + today, agent))
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(get("/api/projects/" + projectKey + "/report?from=" + today + "&to=" + today, alice))
                 .hasStatus(HttpStatus.FORBIDDEN);

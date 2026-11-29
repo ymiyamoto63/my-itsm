@@ -20,6 +20,13 @@ public record ReportPeriod(LocalDate first, LocalDate last) {
         }
     }
 
+    public static ReportPeriod lastDays(int count, LocalDate today) {
+        if (count < 1) {
+            throw new InvalidInputException("a report period has at least one day");
+        }
+        return new ReportPeriod(today.minusDays(count - 1L), today);
+    }
+
     public List<LocalDate> days() {
         return first.datesUntil(last.plusDays(1)).toList();
     }
