@@ -16,6 +16,6 @@ class StandardWorkflow {
 
     @EventListener
     void give(ProjectCreated event) {
-        workflows.save(event.project(), WorkflowDraft.standard());
+        workflows.save(event.project().id(), WorkflowDraft.standard());
     }
 }

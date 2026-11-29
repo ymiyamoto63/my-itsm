@@ -1,3 +1,5 @@
 package com.example.backend.project.domain;
 
-public record ProjectCreated(ProjectId project) {}
+import com.example.backend.identity.domain.User;
+
+public record ProjectCreated(ServiceProject project, User creator) {}

@@ -16,6 +16,6 @@ class StandardSlaGoals {
 
     @EventListener
     void give(ProjectCreated event) {
-        goals.save(event.project(), SlaGoals.standard());
+        goals.save(event.project().id(), SlaGoals.standard());
     }
 }

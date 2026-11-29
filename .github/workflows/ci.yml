@@ -57,7 +57,7 @@ jobs:
           TARGET_CLASSES: ${{ steps.scope.outputs.target-classes }}
         run: |
           if [ -n "$TARGET_CLASSES" ]; then set -- "-DtargetClasses=$TARGET_CLASSES"; fi
-          ../scripts/fail-on-warnings.sh ./mvnw -B test-compile pitest:mutationCoverage "$@"
+          ../scripts/fail-on-warnings.sh ./mvnw -B test-compile org.pitest:pitest-maven:mutationCoverage "$@"
       - name: List mutants that were not killed
         if: failure() && steps.scope.outputs.scope != 'skip'
         run: |

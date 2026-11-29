@@ -2,11 +2,13 @@ package com.example.backend.identity.web;
 
 import com.example.backend.identity.application.CustomerSignUp;
 import com.example.backend.identity.application.SignUpSettings;
+import com.example.backend.identity.application.SignedInUser;
 import com.example.backend.identity.domain.EmailAddress;
 import com.example.backend.shared.domain.InvalidInputException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -43,8 +45,8 @@ class SignUpController {
     }
 
     @PutMapping("/api/settings/sign-up")
-    SignUpPolicy setPolicy(@RequestBody SignUpPolicy body) {
-        settings.set(body.open());
+    SignUpPolicy setPolicy(@AuthenticationPrincipal SignedInUser signedIn, @RequestBody SignUpPolicy body) {
+        settings.set(body.open(), signedIn.user());
         return body;
     }
 }

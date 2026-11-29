@@ -239,10 +239,6 @@ class UserAdministrationApiTest extends ApiTest {
         return readAll(result, "$[*].email");
     }
 
-    private static RequestPostProcessor anonymous() {
-        return request -> request;
-    }
-
     private MvcTestResult postSignIn(String address, String password) {
         return mvc.post()
                 .uri("/api/auth/login")
