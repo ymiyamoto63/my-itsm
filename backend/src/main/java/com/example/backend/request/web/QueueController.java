@@ -2,6 +2,7 @@ package com.example.backend.request.web;
 
 import com.example.backend.identity.application.SignedInUser;
 import com.example.backend.request.application.RequestDesk;
+import com.example.backend.request.domain.Label;
 import com.example.backend.request.domain.RequestKey;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -56,6 +58,20 @@ class QueueController {
             @Valid @RequestBody PriorityRequest request) {
         return RequestResponse.of(
                 desk.changePriority(signedIn.user(), RequestKey.parse(key), request.priority()), signedIn.user());
+    }
+
+    @PutMapping("/api/requests/{key}/labels")
+    RequestResponse label(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable String key,
+            @Valid @RequestBody LabelsRequest request) {
+        return RequestResponse.of(
+                desk.changeLabels(signedIn.user(), RequestKey.parse(key), request.toLabels()), signedIn.user());
+    }
+
+    @GetMapping("/api/labels")
+    List<String> labels(@RequestParam(defaultValue = "") String prefix) {
+        return desk.labelsStartingWith(prefix).stream().map(Label::value).toList();
     }
 
     @PutMapping("/api/requests/{key}/problem")

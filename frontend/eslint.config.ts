@@ -3,6 +3,14 @@ import { defineConfigWithVueTs, vueTsConfigs } from '@vue/eslint-config-typescri
 import pluginVue from 'eslint-plugin-vue'
 import skipFormatting from '@vue/eslint-config-prettier/skip-formatting'
 
+const staleQueryClient = {
+  selector: "CallExpression[callee.property.name='clear'][callee.object.name=/[qQ]ueryClient$/]",
+  message:
+    'QueryClient.clear() detaches mounted useQuery observers, so they keep showing stale data such as the previous user. Use removeQueries or setQueryData instead.',
+}
+
+const requestKeyInPath = /\/[A-Z][A-Z0-9]*-[0-9]+\b/.source
+
 export default defineConfigWithVueTs(
   {
     name: 'app/files-to-lint',
@@ -19,15 +27,7 @@ export default defineConfigWithVueTs(
     name: 'app/rules',
     rules: {
       eqeqeq: ['error', 'always'],
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector:
-            "CallExpression[callee.property.name='clear'][callee.object.name=/[qQ]ueryClient$/]",
-          message:
-            'QueryClient.clear() detaches mounted useQuery observers, so they keep showing stale data such as the previous user. Use removeQueries or setQueryData instead.',
-        },
-      ],
+      'no-restricted-syntax': ['error', staleQueryClient],
       'no-console': ['error', { allow: ['warn', 'error'] }],
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
@@ -38,6 +38,25 @@ export default defineConfigWithVueTs(
       'vue/no-unused-refs': 'error',
       'vue/no-useless-v-bind': 'error',
       'vue/prefer-true-attribute-shorthand': 'error',
+    },
+  },
+
+  {
+    name: 'app/e2e-rules',
+    files: ['e2e/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        staleQueryClient,
+        ...[
+          `Literal[value=/${requestKeyInPath}/]`,
+          `TemplateElement[value.raw=/${requestKeyInPath}/]`,
+        ].map((selector) => ({
+          selector,
+          message:
+            'A fixed request key such as IT-1 exists only after other tests ran, and not on a fresh database. Create the request in the test and use its key.',
+        })),
+      ],
     },
   },
 

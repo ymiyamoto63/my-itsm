@@ -39,6 +39,7 @@ const savedFilterSchema = z.object({
     priorities: z.array(z.enum(priorities)),
     assignees: z.object({ me: z.boolean(), unassigned: z.boolean(), users: z.array(z.string()) }),
     sla: z.enum(slaConditions),
+    labels: z.array(z.string()),
     text: z.string(),
   }),
 })
@@ -172,6 +173,19 @@ export type BulkChange =
   | { type: 'ASSIGN'; assigneeId: string | null }
   | { type: 'PRIORITY'; priority: Priority }
   | { type: 'STATUS'; status: string }
+  | { type: 'LABEL'; label: string }
+
+export function useLabelSuggestions(prefix: MaybeRefOrGetter<string>) {
+  return useQuery(() => ({
+    queryKey: ['labels', toValue(prefix)],
+    queryFn: () =>
+      getJson(
+        `/api/labels?${new URLSearchParams({ prefix: toValue(prefix) }).toString()}`,
+        z.array(z.string()),
+      ),
+    staleTime: 30_000,
+  }))
+}
 
 const bulkOutcomeSchema = z.object({ updated: z.array(z.string()), skipped: z.array(z.string()) })
 
@@ -184,6 +198,7 @@ export function useBulkChange() {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ['queue'] }),
         queryClient.invalidateQueries({ queryKey: ['requests'] }),
+        queryClient.invalidateQueries({ queryKey: ['labels'] }),
       ]),
   })
 }

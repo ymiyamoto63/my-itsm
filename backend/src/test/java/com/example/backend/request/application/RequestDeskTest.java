@@ -13,6 +13,7 @@ import com.example.backend.identity.domain.User;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.WorkCategory;
+import com.example.backend.request.domain.Labels;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestContent;
@@ -63,6 +64,7 @@ class RequestDeskTest {
                 null,
                 null,
                 null,
+                Labels.of(List.of()),
                 Instant.EPOCH,
                 Instant.EPOCH);
         when(requests.findByKey(key)).thenReturn(Optional.of(request));

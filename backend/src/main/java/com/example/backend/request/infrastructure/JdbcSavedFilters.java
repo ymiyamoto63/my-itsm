@@ -6,6 +6,7 @@ import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.application.SavedFilters;
 import com.example.backend.request.domain.AssigneeFilter;
+import com.example.backend.request.domain.Label;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.QueueFilter;
@@ -36,7 +37,7 @@ class JdbcSavedFilters implements SavedFilters {
     private static final String SELECT = """
             SELECT f.id, f.owner_id, owner.display_name AS owner_name, f.name, f.shared,
                    f.project_keys, f.request_type_ids, f.work_categories, f.statuses, f.priorities,
-                   f.assignee_me, f.assignee_unassigned, f.assignee_ids, f.sla, f.search_text
+                   f.assignee_me, f.assignee_unassigned, f.assignee_ids, f.sla, f.labels, f.search_text
             FROM saved_queue_filters f
             JOIN users owner ON owner.id = f.owner_id
             """;
@@ -69,10 +70,10 @@ class JdbcSavedFilters implements SavedFilters {
             return withDraft(jdbc.sql("""
                                     INSERT INTO saved_queue_filters (
                                         owner_id, name, shared, project_keys, request_type_ids, work_categories, statuses, priorities,
-                                        assignee_me, assignee_unassigned, assignee_ids, sla, search_text)
+                                        assignee_me, assignee_unassigned, assignee_ids, sla, labels, search_text)
                                     VALUES (
                                         :owner, :name, :shared, :projects, :types, :categories, :statuses, :priorities,
-                                        :me, :unassigned, :assignees, :sla, :text)
+                                        :me, :unassigned, :assignees, :sla, :labels, :text)
                                     RETURNING id
                                     """), draft)
                     .param("owner", owner.value())
@@ -92,7 +93,7 @@ class JdbcSavedFilters implements SavedFilters {
                                         request_type_ids = :types, work_categories = :categories,
                                         statuses = :statuses, priorities = :priorities,
                                         assignee_me = :me, assignee_unassigned = :unassigned,
-                                        assignee_ids = :assignees, sla = :sla, search_text = :text
+                                        assignee_ids = :assignees, sla = :sla, labels = :labels, search_text = :text
                                     WHERE id = :id
                                     """), draft).param("id", id.value()).update();
         } catch (DuplicateKeyException e) {
@@ -133,6 +134,7 @@ class JdbcSavedFilters implements SavedFilters {
                         "assignees",
                         filter.assignees().users().stream().map(UserId::value).toArray(UUID[]::new))
                 .param("sla", filter.sla().name())
+                .param("labels", filter.labels().stream().map(Label::value).toArray(String[]::new))
                 .param("text", filter.text().query());
     }
 
@@ -152,6 +154,7 @@ class JdbcSavedFilters implements SavedFilters {
                         rs.getBoolean("assignee_unassigned"),
                         values(rs.getArray("assignee_ids"), UUID.class, UserId::new)),
                 SlaCondition.valueOf(rs.getString("sla")),
+                values(rs.getArray("labels"), String.class, Label::new),
                 new SearchTerms(rs.getString("search_text")));
         return new SavedFilter(
                 new SavedFilterId(rs.getObject("id", UUID.class)),

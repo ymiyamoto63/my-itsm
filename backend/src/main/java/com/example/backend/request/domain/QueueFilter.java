@@ -14,6 +14,7 @@ public record QueueFilter(
         Set<Priority> priorities,
         AssigneeFilter assignees,
         SlaCondition sla,
+        Set<Label> labels,
         SearchTerms text) {
 
     public QueueFilter {
@@ -22,5 +23,6 @@ public record QueueFilter(
         workCategories = Set.copyOf(workCategories);
         statuses = Set.copyOf(statuses);
         priorities = Set.copyOf(priorities);
+        labels = Set.copyOf(labels);
     }
 }

@@ -42,6 +42,7 @@ public final class TestRequests {
                 null,
                 null,
                 null,
+                Labels.of(List.of()),
                 createdAt,
                 createdAt);
     }
@@ -65,6 +66,7 @@ public final class TestRequests {
                         List.of(approver), status(StatusCategory.IN_PROGRESS), status(StatusCategory.RESOLVED)),
                 request.problem(),
                 request.changePlan(),
+                Labels.of(List.of()),
                 request.createdAt(),
                 request.updatedAt());
     }
@@ -87,6 +89,7 @@ public final class TestRequests {
                 request.approval(),
                 request.problem(),
                 plan,
+                Labels.of(List.of()),
                 request.createdAt(),
                 request.updatedAt());
     }
@@ -109,6 +112,7 @@ public final class TestRequests {
                 request.approval(),
                 request.problem(),
                 request.changePlan(),
+                Labels.of(List.of()),
                 request.createdAt(),
                 request.updatedAt());
     }

@@ -64,6 +64,7 @@ export const requestSchema = z.object({
   approval: z.object({ approvers: z.array(participantSchema), awaitsYou: z.boolean() }).nullable(),
   problem: z.string().nullable(),
   changePlan: changePlanSchema.nullable(),
+  labels: z.array(z.string()),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 })
@@ -84,6 +85,11 @@ const changeSchema = z.discriminatedUnion('type', [
     type: z.literal('PRIORITY_CHANGED'),
     from: z.enum(priorities),
     to: z.enum(priorities),
+  }),
+  z.object({
+    type: z.literal('LABELS_CHANGED'),
+    from: z.array(z.string()),
+    to: z.array(z.string()),
   }),
   z.object({
     type: z.literal('COMMENTED'),
@@ -322,6 +328,7 @@ export type RequestChange =
   | { kind: 'priority'; priority: Priority }
   | { kind: 'problem'; problem: string | null }
   | { kind: 'changePlan'; plan: ChangePlan }
+  | { kind: 'labels'; labels: string[] }
 
 function sendChange(key: string, change: RequestChange) {
   switch (change.kind) {
@@ -355,6 +362,8 @@ function sendChange(key: string, change: RequestChange) {
       )
     case 'changePlan':
       return sendJson('PUT', `${requestPath(key)}/change-plan`, change.plan, requestSchema)
+    case 'labels':
+      return sendJson('PUT', `${requestPath(key)}/labels`, { labels: change.labels }, requestSchema)
   }
 }
 
@@ -379,6 +388,8 @@ export function useChangeRequest(key: MaybeRefOrGetter<string>) {
           return queryClient.invalidateQueries({ queryKey: ['requests'] })
         case 'changePlan':
           return Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: ['changes'] })])
+        case 'labels':
+          return Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: ['labels'] })])
         case 'status':
         case 'assignee':
         case 'priority':

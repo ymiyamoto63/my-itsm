@@ -29,6 +29,7 @@ public record ServiceRequest(
         @Nullable PendingApproval approval,
         @Nullable RequestKey problem,
         @Nullable ChangePlan changePlan,
+        Labels labels,
         Instant createdAt,
         Instant updatedAt) {
 

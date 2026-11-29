@@ -291,6 +291,7 @@ class QueueFilterApiTest extends ApiTest {
                 "priorities", List.of("HIGHEST"),
                 "assignees", Map.of("me", true, "unassigned", true, "users", List.of(agentId)),
                 "sla", sla,
+                "labels", List.of("network"),
                 "text", text);
     }
 

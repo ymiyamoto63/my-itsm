@@ -6,6 +6,8 @@ import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestType;
 import com.example.backend.project.domain.ServiceProject;
 import com.example.backend.request.domain.ChangePlan;
+import com.example.backend.request.domain.Label;
+import com.example.backend.request.domain.Labels;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.QueueFilter;
 import com.example.backend.request.domain.RequestContent;
@@ -42,6 +44,10 @@ public interface ServiceRequests {
     void assign(RequestId id, @Nullable UserId assignee);
 
     void changePriority(RequestId id, Priority priority);
+
+    void replaceLabels(RequestId id, Labels labels);
+
+    List<Label> labelsStartingWith(String prefix, int limit);
 
     void touch(RequestId id);
 

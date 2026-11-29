@@ -30,6 +30,7 @@ record RequestResponse(
         @Nullable Approval approval,
         @Nullable String problem,
         @Nullable ChangePlanResponse changePlan,
+        List<String> labels,
         Instant createdAt,
         Instant updatedAt) {
 
@@ -80,6 +81,7 @@ record RequestResponse(
                                 request.changePlan().risk(),
                                 request.changePlan().start(),
                                 request.changePlan().end()),
+                viewer.role().isStaff() ? request.labels().names() : List.of(),
                 request.createdAt(),
                 request.updatedAt());
     }

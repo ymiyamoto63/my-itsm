@@ -5,6 +5,7 @@ import { priorities, useStaff, type Priority, type ServiceRequest } from '@/feat
 import { inlineInputClass, primaryButtonClass, quietButtonClass } from '@/shared/ui/classes'
 import { useBulkChange, type BulkChange } from './api'
 import { BULK_LIMIT, statusChoices } from './bulk-change'
+import { typedLabels } from './labels'
 
 const props = defineProps<{ selected: ServiceRequest[] }>()
 const emit = defineEmits<{ clear: [] }>()
@@ -17,7 +18,8 @@ const bulk = useBulkChange()
 const assignee = ref('')
 const priority = ref('')
 const status = ref('')
-const result = ref<{ updated: number; skipped: string[] } | null>(null)
+const label = ref('')
+const result = ref<{ updated: number; skipped: string[]; type: BulkChange['type'] } | null>(null)
 
 const statuses = computed(() => statusChoices(props.selected))
 const tooMany = computed(() => props.selected.length > BULK_LIMIT)
@@ -28,13 +30,16 @@ const change = computed<BulkChange | null>(() => {
   }
   if (priority.value !== '') return { type: 'PRIORITY', priority: priority.value as Priority }
   if (status.value !== '') return { type: 'STATUS', status: status.value }
+  const [typed] = typedLabels(label.value)
+  if (typed !== undefined) return { type: 'LABEL', label: typed }
   return null
 })
 
-function choose(which: 'assignee' | 'priority' | 'status', value: string) {
+function choose(which: 'assignee' | 'priority' | 'status' | 'label', value: string) {
   assignee.value = which === 'assignee' ? value : ''
   priority.value = which === 'priority' ? value : ''
   status.value = which === 'status' ? value : ''
+  label.value = which === 'label' ? value : ''
 }
 
 function apply() {
@@ -44,7 +49,11 @@ function apply() {
     { keys: props.selected.map((request) => request.key), change: current },
     {
       onSuccess: (outcome) => {
-        result.value = { updated: outcome.updated.length, skipped: outcome.skipped }
+        result.value = {
+          updated: outcome.updated.length,
+          skipped: outcome.skipped,
+          type: current.type,
+        }
         choose('assignee', '')
         emit('clear')
       },
@@ -98,6 +107,13 @@ function apply() {
           {{ t('queue.bulk.statusChoice', { name: choice.name, count: choice.applicable }) }}
         </option>
       </select>
+      <input
+        :value="label"
+        :aria-label="t('queue.bulk.label')"
+        :placeholder="t('queue.bulk.label')"
+        :class="[inlineInputClass, 'w-40']"
+        @input="choose('label', ($event.target as HTMLInputElement).value)"
+      />
       <button
         type="button"
         :class="primaryButtonClass"
@@ -118,7 +134,10 @@ function apply() {
     </div>
     <p v-if="result" role="status" class="mt-3 text-sm text-slate-600 dark:text-slate-300">
       {{ t('queue.bulk.done', { count: result.updated }) }}
-      <template v-if="result.skipped.length > 0">
+      <template v-if="result.skipped.length > 0 && result.type === 'LABEL'">
+        {{ t('queue.bulk.skippedLabel', { keys: result.skipped.join('、') }) }}
+      </template>
+      <template v-else-if="result.skipped.length > 0">
         {{ t('queue.bulk.skipped', { keys: result.skipped.join('、') }) }}
       </template>
     </p>

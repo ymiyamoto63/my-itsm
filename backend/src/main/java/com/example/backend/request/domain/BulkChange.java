@@ -10,4 +10,6 @@ public sealed interface BulkChange {
     record Prioritize(Priority priority) implements BulkChange {}
 
     record Move(String statusName) implements BulkChange {}
+
+    record AddLabel(Label label) implements BulkChange {}
 }

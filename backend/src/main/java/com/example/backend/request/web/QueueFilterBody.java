@@ -5,6 +5,7 @@ import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.domain.AssigneeFilter;
+import com.example.backend.request.domain.Label;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.QueueFilter;
 import com.example.backend.request.domain.SlaCondition;
@@ -25,6 +26,7 @@ record QueueFilterBody(
         @NotNull List<@NotNull Priority> priorities,
         @NotNull @Valid Assignees assignees,
         @NotNull SlaCondition sla,
+        @NotNull List<@NotNull String> labels,
         @NotNull String text) {
 
     record Assignees(
@@ -48,6 +50,7 @@ record QueueFilterBody(
                                 .sorted()
                                 .toList()),
                 filter.sla(),
+                filter.labels().stream().map(Label::value).sorted().toList(),
                 filter.text().query());
     }
 
@@ -63,6 +66,7 @@ record QueueFilterBody(
                         assignees.unassigned(),
                         assignees.users().stream().map(UserId::new).collect(Collectors.toSet())),
                 sla,
+                labels.stream().map(Label::new).collect(Collectors.toSet()),
                 new SearchTerms(text));
     }
 }

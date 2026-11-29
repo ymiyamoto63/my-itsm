@@ -2,6 +2,7 @@ package com.example.backend.request.web;
 
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.request.domain.BulkChange;
+import com.example.backend.request.domain.Label;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestKey;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
@@ -23,7 +24,8 @@ record BulkRequest(
     @JsonSubTypes({
         @JsonSubTypes.Type(value = Assign.class, name = "ASSIGN"),
         @JsonSubTypes.Type(value = Prioritize.class, name = "PRIORITY"),
-        @JsonSubTypes.Type(value = Move.class, name = "STATUS")
+        @JsonSubTypes.Type(value = Move.class, name = "STATUS"),
+        @JsonSubTypes.Type(value = AddLabel.class, name = "LABEL")
     })
     sealed interface Change {
         BulkChange toChange();
@@ -40,6 +42,13 @@ record BulkRequest(
         @Override
         public BulkChange toChange() {
             return new BulkChange.Prioritize(priority);
+        }
+    }
+
+    record AddLabel(@NotNull String label) implements Change {
+        @Override
+        public BulkChange toChange() {
+            return new BulkChange.AddLabel(new Label(label));
         }
     }
 
