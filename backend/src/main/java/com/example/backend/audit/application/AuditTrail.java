@@ -79,6 +79,8 @@ class AuditTrail {
                     case EMAIL_CHANNEL_DELETED -> AuditAction.EMAIL_CHANNEL_DELETED;
                     case WEBHOOK_CREATED -> AuditAction.WEBHOOK_CREATED;
                     case WEBHOOK_DELETED -> AuditAction.WEBHOOK_DELETED;
+                    case ON_CALL -> AuditAction.ON_CALL_CHANGED;
+                    case ON_CALL_DELETED -> AuditAction.ON_CALL_DELETED;
                 },
                 requestType == null ? project : project + " / " + requestType,
                 change.changes());

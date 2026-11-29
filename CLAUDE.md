@@ -9,13 +9,14 @@ Jira Service Management のクローン。JSM の機能を段階的に再現す�
 ## コミット前に必ず通すこと
 
 - バックエンド: `cd backend && ./mvnw spotless:apply verify` (JDK 25 とテスト用の Docker が必要)
-- バックエンドのミューテーションテスト: `cd backend && ./mvnw test-compile pitest:mutationCoverage`。生き残ったミュータントは 0 件でなければならない
+- バックエンドのミューテーションテスト: `cd backend && ../scripts/fail-on-warnings.sh ./mvnw test-compile pitest:mutationCoverage`。生き残ったミュータントは 0 件でなければならない。時間切れ (`TIMED_OUT`) のミュータントも PIT が警告を出し、CI では失敗になる
 - フロントエンド: `cd frontend && npm run format && ../scripts/fail-on-warnings.sh npm run check` (ビルドまで含む。Node.js は `.node-version` のバージョン)
 - コメントの検査: `node scripts/check-no-comments.mjs`
 - マイグレーションの検査: `node scripts/check-migrations.mjs` (main で適用済みのファイルの変更・削除と、番号の重複・後戻りを検出する)
 - ロードマップの検査: `node scripts/check-roadmap.mjs` (表で完了の小フェーズと「進行中・予定の作業」のチェックの食い違いを検出する)
 - 列挙の検査: `node scripts/check-enum-sync.mjs` (バックエンドの enum を写したフロントエンドの一覧に、足りない値がないかを検出する)
 - アップロードの上限の検査: `node scripts/check-upload-limits.mjs` (ファイルやバイト列を受け取るエンドポイントに、nginx の `client_max_body_size` を設定し忘れていないかを検出する)
+- 監査ログの項目名の検査: `node scripts/check-audit-fields.mjs` (バックエンドが記録する変更の項目に、画面の表示名がないかを検出する)
 - 画面に関わる変更は E2E も: `cd frontend && npm run e2e` (README.md の手順)
 - 警告も失敗として扱う。CI は `scripts/fail-on-warnings.sh` で出力に警告があれば落ちるので、手元でも警告を消してからコミットする
 

@@ -89,7 +89,7 @@ JDK 25 が必要です (`JAVA_HOME` を JDK 25 に向けてください)。Maven
 ミューテーションテスト (すべてのクラスで 30 分ほどかかります。範囲の絞り方は [docs/architecture.md](docs/architecture.md)):
 
 ```bash
-cd backend && ./mvnw test-compile pitest:mutationCoverage
+cd backend && ../scripts/fail-on-warnings.sh ./mvnw test-compile pitest:mutationCoverage
 ```
 
 フロントエンド:
@@ -113,13 +113,14 @@ E2E は、ブラウザのコンソールにエラーや警告が出たり、API 
 
 ```bash
 cd backend && ./mvnw spotless:apply verify
-cd backend && ./mvnw test-compile pitest:mutationCoverage
+cd backend && ../scripts/fail-on-warnings.sh ./mvnw test-compile pitest:mutationCoverage
 cd frontend && npm run format && ../scripts/fail-on-warnings.sh npm run check
 node scripts/check-no-comments.mjs
 node scripts/check-migrations.mjs
 node scripts/check-roadmap.mjs
 node scripts/check-enum-sync.mjs
 node scripts/check-upload-limits.mjs
+node scripts/check-audit-fields.mjs
 ```
 
 CI では、これらのコマンドを `scripts/fail-on-warnings.sh` 経由で実行します。成功しても、出力に警告 (`WARN`、`WARNING`、`npm warn`、`[Vue warn]` など) やエラーがあれば失敗します。
