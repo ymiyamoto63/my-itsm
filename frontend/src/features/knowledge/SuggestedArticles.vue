@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { cardClass } from '@/shared/ui/classes'
 import ArticleFeedback from './ArticleFeedback.vue'
 import { useArticleSuggestions } from './api'
-import { useDebounced } from './debounced'
+import { useDebounced } from '@/shared/ui/debounced'
 
 const props = defineProps<{ projectKey: string; text: string }>()
 const emit = defineEmits<{ solved: [] }>()

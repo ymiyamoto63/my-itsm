@@ -1,0 +1,46 @@
+package com.example.backend.request.web;
+
+import com.example.backend.asset.domain.AssetId;
+import com.example.backend.identity.application.SignedInUser;
+import com.example.backend.request.application.AssetLinks;
+import com.example.backend.request.domain.RequestKey;
+import jakarta.validation.Valid;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+class AssetLinkController {
+
+    private final AssetLinks links;
+
+    AssetLinkController(AssetLinks links) {
+        this.links = links;
+    }
+
+    @GetMapping("/api/requests/{key}/assets")
+    List<LinkedAssetResponse> assets(@PathVariable String key) {
+        return links.assetsOf(RequestKey.parse(key)).stream()
+                .map(LinkedAssetResponse::of)
+                .toList();
+    }
+
+    @PutMapping("/api/requests/{key}/assets")
+    List<LinkedAssetResponse> link(@PathVariable String key, @Valid @RequestBody AssetLinksRequest request) {
+        return links.link(RequestKey.parse(key), request.ids()).stream()
+                .map(LinkedAssetResponse::of)
+                .toList();
+    }
+
+    @GetMapping("/api/assets/{id}/requests")
+    List<RequestResponse> requests(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable UUID id) {
+        return links.requestsUsing(new AssetId(id)).stream()
+                .map(request -> RequestResponse.of(request, signedIn.user()))
+                .toList();
+    }
+}
