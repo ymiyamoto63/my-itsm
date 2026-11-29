@@ -38,14 +38,28 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          fetch-depth: 2
+      - id: scope
+        name: Choose what to mutate
+        working-directory: .
+        env:
+          DIFF_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+        run: node scripts/select-mutation-scope.mjs
+      - if: steps.scope.outputs.scope != 'skip'
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '25'
           cache: maven
-      - run: ../scripts/fail-on-warnings.sh ./mvnw -B test-compile pitest:mutationCoverage
+      - if: steps.scope.outputs.scope != 'skip'
+        env:
+          TARGET_CLASSES: ${{ steps.scope.outputs.target-classes }}
+        run: |
+          if [ -n "$TARGET_CLASSES" ]; then set -- "-DtargetClasses=$TARGET_CLASSES"; fi
+          ../scripts/fail-on-warnings.sh ./mvnw -B test-compile pitest:mutationCoverage "$@"
       - name: List mutants that were not killed
-        if: failure()
+        if: failure() && steps.scope.outputs.scope != 'skip'
         run: |
           python3 - <<'EOF'
           import xml.etree.ElementTree as ET
@@ -80,7 +94,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - run: node --test scripts/comments.test.mjs scripts/migrations.test.mjs
+      - run: node --test scripts/comments.test.mjs scripts/migrations.test.mjs scripts/mutation-scope.test.mjs
       - run: node scripts/check-no-comments.mjs
       - run: node scripts/check-migrations.mjs
 

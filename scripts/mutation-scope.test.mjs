@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { existsSync } from 'node:fs'
+import { CLASS_THAT_ALWAYS_HAS_MUTANTS, mutationScope, targetClassesArgument } from './mutation-scope.mjs'
+
+const MAIN = 'backend/src/main/java/com/example/backend/'
+const TEST = 'backend/src/test/java/com/example/backend/'
+
+function scopeOf(changedPaths, existing = changedPaths) {
+  return mutationScope(changedPaths, (path) => existing.includes(path))
+}
+
+test('skips when nothing in the backend code or its tests changed', () => {
+  assert.equal(scopeOf(['frontend/src/App.vue', 'docs/roadmap.md']).scope, 'skip')
+  assert.equal(scopeOf(['backend/src/main/resources/application.properties']).scope, 'skip')
+})
+
+test('mutates the production classes that changed', () => {
+  assert.deepEqual(scopeOf([`${MAIN}request/domain/Request.java`, `${MAIN}identity/domain/User.java`]).classes, [
+    'com.example.backend.identity.domain.User',
+    'com.example.backend.request.domain.Request',
+  ])
+})
+
+test('ignores deleted production classes', () => {
+  assert.equal(scopeOf([`${MAIN}request/domain/Gone.java`], []).scope, 'skip')
+})
+
+test('mutates the class whose test changed', () => {
+  const existing = [`${TEST}identity/domain/UserTest.java`, `${MAIN}identity/domain/User.java`]
+  assert.deepEqual(scopeOf([existing[0]], existing).classes, ['com.example.backend.identity.domain.User'])
+  assert.deepEqual(scopeOf([`${TEST}identity/UsersTests.java`], [`${TEST}identity/UsersTests.java`, `${MAIN}identity/Users.java`]).classes, [
+    'com.example.backend.identity.Users',
+  ])
+})
+
+test('ignores changed tests that do not belong to one class', () => {
+  assert.equal(scopeOf([`${TEST}request/RequestApiTest.java`, `${TEST}TestRequests.java`]).scope, 'skip')
+})
+
+test('mutates everything when a test is deleted or the build changes', () => {
+  assert.equal(scopeOf([`${TEST}request/RequestApiTest.java`], []).scope, 'full')
+  assert.equal(scopeOf(['backend/pom.xml']).scope, 'full')
+  assert.equal(scopeOf(['backend/.mvn/wrapper/maven-wrapper.properties']).scope, 'full')
+  assert.equal(scopeOf(['backend/mvnw']).scope, 'full')
+})
+
+test('targets each class with its nested classes, and a class that always has mutants so that PIT never warns that it found none', () => {
+  const always = CLASS_THAT_ALWAYS_HAS_MUTANTS
+  assert.equal(targetClassesArgument(['a.B', 'c.D']), `${always},${always}$*,a.B,a.B$*,c.D,c.D$*`)
+  assert.equal(targetClassesArgument([always]), `${always},${always}$*`)
+})
+
+test('the class that always has mutants exists', () => {
+  const path = `../backend/src/main/java/${CLASS_THAT_ALWAYS_HAS_MUTANTS.replaceAll('.', '/')}.java`
+  assert.ok(existsSync(new URL(path, import.meta.url)))
+})
