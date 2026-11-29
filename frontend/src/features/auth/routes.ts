@@ -3,6 +3,7 @@ import AccountPage from './AccountPage.vue'
 import AccountSetupPage from './AccountSetupPage.vue'
 import PasswordResetPage from './PasswordResetPage.vue'
 import SignInPage from './SignInPage.vue'
+import SignUpPage from './SignUpPage.vue'
 
 export const authRoutes: RouteRecordRaw[] = [
   { path: '/login', name: 'sign-in', component: SignInPage, meta: { public: true } },
@@ -12,6 +13,7 @@ export const authRoutes: RouteRecordRaw[] = [
     component: PasswordResetPage,
     meta: { public: true },
   },
+  { path: '/sign-up', name: 'sign-up', component: SignUpPage, meta: { public: true } },
   { path: '/account', name: 'account', component: AccountPage },
   {
     path: '/account-setup/:token',

@@ -180,6 +180,29 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    void anUnknownSenderBecomesACustomerWhileSignUpIsOpen() {
+        String stranger = "stranger" + RUNS.get() + "@example.com";
+        assertThat(put("/api/settings/sign-up", Map.of("open", true), admin)).hasStatusOk();
+        try {
+            MvcTestResult received = receive(mail(stranger, address, "初めての相談", "アカウントがありません"));
+
+            assertThat(read(received, "$.outcome")).isEqualTo("CREATED");
+            String key = read(received, "$.request");
+            assertThat(read(get("/api/users?q=" + stranger, admin), "$[0].displayName"))
+                    .isEqualTo("Sender");
+            assertThat(read(get("/api/users?q=" + stranger, admin), "$[0].status"))
+                    .isEqualTo("INVITED");
+            assertThat(read(get("/api/requests/" + key, agent), "$.reporter.id"))
+                    .isEqualTo(idOf(stranger));
+            assertThat(mailpit.receivedBy(stranger))
+                    .extracting(ReceivedMail::subject)
+                    .containsExactlyInAnyOrder("アカウントの登録", "[" + key + "] 依頼を受け付けました: 初めての相談");
+        } finally {
+            put("/api/settings/sign-up", Map.of("open", false), admin);
+        }
+    }
+
+    @Test
     void mailsNobodyShouldActOnAreIgnored() {
         assertThat(read(receive(mail("stranger@example.com", address, "知らない人", "")), "$.outcome"))
                 .isEqualTo("UNKNOWN_SENDER");
@@ -246,6 +269,16 @@ class MailIntakeApiTest extends ApiTest {
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(receive("From: not an address\r\nTo: " + address + "\r\nSubject: x\r\n\r\n本文\r\n"))
                 .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void recipientsThatAreNotAddressesAreSkipped() {
+        String raw = "Message-ID: <" + projectKey + ".group@mail.example>\r\n"
+                + "From: Alice <" + customerEmail + ">\r\n"
+                + "To: undisclosed-recipients:;, Help <" + address + ">\r\n"
+                + "Subject: group\r\n\r\n本文\r\n";
+
+        assertThat(read(receive(raw), "$.outcome")).isEqualTo("CREATED");
     }
 
     @Test

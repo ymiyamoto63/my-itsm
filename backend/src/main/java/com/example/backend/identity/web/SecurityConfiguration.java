@@ -49,7 +49,8 @@ class SecurityConfiguration {
                                 "/error",
                                 "/api/auth/me",
                                 "/api/account-setup/*",
-                                "/api/password-reset")
+                                "/api/password-reset",
+                                "/api/sign-up")
                         .permitAll()
                         .requestMatchers("/api/**")
                         .authenticated()

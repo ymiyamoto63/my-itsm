@@ -1,5 +1,6 @@
 package com.example.backend.request.application;
 
+import com.example.backend.identity.application.CustomerAccounts;
 import com.example.backend.identity.application.UserAccount;
 import com.example.backend.identity.application.Users;
 import com.example.backend.identity.domain.User;
@@ -32,6 +33,7 @@ public class MailIntake {
     private final ReporterReplies replies;
     private final ApplicationEventPublisher events;
     private final StatusChanges statusChanges;
+    private final CustomerAccounts customers;
 
     public MailIntake(
             ProjectAdministration projects,
@@ -41,7 +43,8 @@ public class MailIntake {
             RequestHistory history,
             ReporterReplies replies,
             ApplicationEventPublisher events,
-            StatusChanges statusChanges) {
+            StatusChanges statusChanges,
+            CustomerAccounts customers) {
         this.projects = projects;
         this.users = users;
         this.receivedMails = receivedMails;
@@ -50,6 +53,7 @@ public class MailIntake {
         this.replies = replies;
         this.events = events;
         this.statusChanges = statusChanges;
+        this.customers = customers;
     }
 
     @Transactional
@@ -64,7 +68,9 @@ public class MailIntake {
         if (route.isEmpty()) {
             return MailOutcome.ignored(MailOutcome.Kind.NO_PROJECT);
         }
-        Optional<User> sender = users.findAccountByEmail(mail.from()).map(UserAccount::user);
+        Optional<User> sender = users.findAccountByEmail(mail.from())
+                .map(UserAccount::user)
+                .or(() -> customers.registerIfOpen(mail.from(), mail.senderDisplayName()));
         if (sender.isEmpty()) {
             return MailOutcome.ignored(MailOutcome.Kind.UNKNOWN_SENDER);
         }
