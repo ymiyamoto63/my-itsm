@@ -104,3 +104,65 @@ export function useSla(keys: MaybeRefOrGetter<string[]>) {
     }
   })
 }
+
+const linkKinds = ['RELATES', 'DUPLICATES', 'BLOCKS'] as const
+type LinkKind = (typeof linkKinds)[number]
+
+const requestLinkSchema = z.object({
+  id: z.uuid(),
+  kind: z.enum(linkKinds),
+  direction: z.enum(['OUTWARD', 'INWARD']),
+  key: z.string(),
+  summary: z.string(),
+  status: z.object({ id: z.uuid(), name: z.string(), category: z.enum(statusCategories) }),
+})
+export type RequestLink = z.infer<typeof requestLinkSchema>
+
+const linksPath = (key: string) => `/api/requests/${encodeURIComponent(key)}/links`
+
+export function useRequestLinks(key: MaybeRefOrGetter<string>) {
+  return useQuery(() => ({
+    queryKey: ['requests', toValue(key), 'links'],
+    queryFn: () => getJson(linksPath(toValue(key)), z.array(requestLinkSchema)),
+  }))
+}
+
+export interface NewLink {
+  from: string
+  kind: LinkKind
+  to: string
+  closeAsDuplicate: boolean
+}
+
+export function useLinkRequests() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (link: NewLink) =>
+      sendJson(
+        'POST',
+        linksPath(link.from),
+        { kind: link.kind, target: link.to, closeAsDuplicate: link.closeAsDuplicate },
+        z.array(requestLinkSchema),
+      ),
+    onSuccess: (_, link) =>
+      Promise.all(
+        [link.from, link.to].map((key) =>
+          queryClient.invalidateQueries({ queryKey: ['requests', key] }),
+        ),
+      ),
+  })
+}
+
+export function useUnlinkRequests(key: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (link: RequestLink) =>
+      remove(`${linksPath(toValue(key))}/${encodeURIComponent(link.id)}`),
+    onSuccess: (_, link) =>
+      Promise.all(
+        [toValue(key), link.key].map((each) =>
+          queryClient.invalidateQueries({ queryKey: ['requests', each, 'links'] }),
+        ),
+      ),
+  })
+}
