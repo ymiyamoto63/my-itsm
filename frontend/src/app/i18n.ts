@@ -2,6 +2,7 @@ import { createI18n } from 'vue-i18n'
 import { assetMessages } from '@/features/asset'
 import { authMessages } from '@/features/auth'
 import { knowledgeMessages } from '@/features/knowledge'
+import { onCallMessages } from '@/features/on-call'
 import { organizationMessages } from '@/features/organization'
 import { portalMessages } from '@/features/portal'
 import { projectAdminMessages } from '@/features/project-admin'
@@ -27,6 +28,7 @@ export const i18n = createI18n({
       ...knowledgeMessages,
       ...assetMessages,
       ...reportMessages,
+      ...onCallMessages,
       ...userAdminMessages,
       ...auditLogMessages,
     },

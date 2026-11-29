@@ -3,6 +3,7 @@ import { createRouter, createWebHistory, type RouterHistory } from 'vue-router'
 import { assetRoutes } from '@/features/asset'
 import { authRoutes, currentUserQuery, type Role } from '@/features/auth'
 import { knowledgeRoutes } from '@/features/knowledge'
+import { onCallRoutes } from '@/features/on-call'
 import { organizationRoutes } from '@/features/organization'
 import { portalRoutes } from '@/features/portal'
 import { projectAdminRoutes } from '@/features/project-admin'
@@ -31,6 +32,7 @@ export function createAppRouter(
       ...knowledgeRoutes,
       ...assetRoutes,
       ...reportRoutes,
+      ...onCallRoutes,
       ...projectAdminRoutes,
       ...organizationRoutes,
       ...userAdminRoutes,
