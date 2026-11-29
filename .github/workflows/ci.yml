@@ -98,7 +98,7 @@ jobs:
       - run: ../scripts/fail-on-warnings.sh npm run check
 
   repository:
-    name: Repository rules (no comments, applied migrations unchanged, frontend lists match backend enums, uploads fit nginx, CI runs every check)
+    name: Repository rules (no comments, applied migrations unchanged, frontend lists match backend enums, uploads fit nginx, CI runs every check, tables used only by dependent features)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -113,6 +113,7 @@ jobs:
       - run: node scripts/check-upload-limits.mjs
       - run: node scripts/check-audit-fields.mjs
       - run: node scripts/check-ci-workflow.mjs
+      - run: node scripts/check-table-ownership.mjs
       - name: The DB design page can be generated from the migrations
         run: node scripts/write-db-design.mjs "$RUNNER_TEMP/db.html"
 

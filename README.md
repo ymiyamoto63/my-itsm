@@ -130,6 +130,7 @@ node scripts/check-enum-sync.mjs
 node scripts/check-upload-limits.mjs
 node scripts/check-audit-fields.mjs
 node scripts/check-ci-workflow.mjs
+node scripts/check-table-ownership.mjs
 ```
 
 CI では、これらのコマンドを `scripts/fail-on-warnings.sh` 経由で実行します。成功しても、出力に警告 (`WARN`、`WARNING`、`npm warn`、`[Vue warn]` など) やエラーがあれば失敗します。
