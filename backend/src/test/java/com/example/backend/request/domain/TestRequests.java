@@ -38,6 +38,7 @@ public final class TestRequests {
                 reporter,
                 assignee,
                 null,
+                List.of(),
                 null,
                 null,
                 null,
@@ -59,6 +60,7 @@ public final class TestRequests {
                 request.reporter(),
                 request.assignee(),
                 request.sharedWith(),
+                request.participants(),
                 new PendingApproval(
                         List.of(approver), status(StatusCategory.IN_PROGRESS), status(StatusCategory.RESOLVED)),
                 request.problem(),
@@ -81,9 +83,32 @@ public final class TestRequests {
                 request.reporter(),
                 request.assignee(),
                 request.sharedWith(),
+                request.participants(),
                 request.approval(),
                 request.problem(),
                 plan,
+                request.createdAt(),
+                request.updatedAt());
+    }
+
+    public static ServiceRequest withParticipants(ServiceRequest request, List<Participant> participants) {
+        return new ServiceRequest(
+                request.id(),
+                request.key(),
+                request.requestTypeId(),
+                request.requestTypeName(),
+                request.workCategory(),
+                request.content(),
+                request.status(),
+                request.nextStatuses(),
+                request.priority(),
+                request.reporter(),
+                request.assignee(),
+                request.sharedWith(),
+                participants,
+                request.approval(),
+                request.problem(),
+                request.changePlan(),
                 request.createdAt(),
                 request.updatedAt());
     }

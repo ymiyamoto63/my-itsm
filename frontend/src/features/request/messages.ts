@@ -1,6 +1,17 @@
 export const requestMessages = {
   request: {
     details: '詳細',
+    participants: {
+      title: '参加者',
+      lead: '参加者は依頼を見て返信でき、返信やステータスの変更をメールで受け取ります。',
+      none: '参加者はいません。',
+      email: '参加者のメールアドレス',
+      emailPlaceholder: "name{'@'}example.com",
+      add: '加える',
+      remove: '{name} さんを外す',
+      leave: 'この依頼から抜ける',
+      failed: '参加者を変更できませんでした。登録済みのお客様のメールアドレスか確かめてください。',
+    },
     satisfaction: {
       title: '対応の満足度',
       ask: '今回の対応はいかがでしたか。5 段階で評価してください。',

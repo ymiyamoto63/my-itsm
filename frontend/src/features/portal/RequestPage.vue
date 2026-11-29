@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { computed } from 'vue'
+import { useRouter } from 'vue-router'
 import {
   ActivityTimeline,
   CommentComposer,
   isOpen,
+  ParticipantsCard,
   RequestDetails,
   SatisfactionCard,
   useActivity,
@@ -23,6 +25,8 @@ const activity = useActivity(() => props.requestKey)
 const reporterAction = useReporterAction(() => props.requestKey)
 const actions = computed(() => new Set(request.data.value?.reporterActions ?? []))
 const user = useCurrentUser()
+const router = useRouter()
+const isReporter = computed(() => request.data.value?.reporter.id === user.data.value?.id)
 const canRate = computed(() => {
   const current = request.data.value
   return (
@@ -87,6 +91,14 @@ if (submitted) {
             {{ t('portal.reopen') }}
           </button>
         </div>
+        <ParticipantsCard
+          v-if="user.data.value && (isReporter || request.data.value.participants.length > 0)"
+          class="mt-6"
+          :request="request.data.value"
+          :can-manage="isReporter"
+          :viewer-id="user.data.value.id"
+          @left="router.push({ name: 'my-requests' })"
+        />
         <SatisfactionCard v-if="canRate" class="mt-6" :request-key="requestKey" can-rate />
         <section v-if="activity.data.value" class="mt-8">
           <h2 class="mb-3 text-sm font-semibold">{{ t('request.activity.title') }}</h2>

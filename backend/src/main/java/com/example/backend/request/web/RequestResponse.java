@@ -26,6 +26,7 @@ record RequestResponse(
         ParticipantResponse reporter,
         @Nullable ParticipantResponse assignee,
         @Nullable SharedWith sharedWith,
+        List<ParticipantResponse> participants,
         @Nullable Approval approval,
         @Nullable String problem,
         @Nullable ChangePlanResponse changePlan,
@@ -62,6 +63,7 @@ record RequestResponse(
                         : new SharedWith(
                                 request.sharedWith().id().value(),
                                 request.sharedWith().name()),
+                request.participants().stream().map(ParticipantResponse::of).toList(),
                 request.approval() == null
                         ? null
                         : new Approval(

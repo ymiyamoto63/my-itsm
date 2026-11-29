@@ -9,6 +9,7 @@ import com.example.backend.request.domain.StatusCategory;
 import com.example.backend.request.domain.StatusLabel;
 import java.net.URI;
 import java.util.List;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 public record RequestNotices(URI baseUrl) {
@@ -38,12 +39,20 @@ public record RequestNotices(URI baseUrl) {
         return switch (activity.change()) {
             case ActivityChange.Commented comment when comment.internal() -> List.of();
             case ActivityChange.Commented comment
-            when actor.is(request.reporter()) ->
-                toOtherThan(actor, request.assignee(), assigneeReply(request, senderOf(actor), comment.body()));
+            when isCustomer(request, actor) ->
+                Stream.concat(
+                                toOtherThan(
+                                        actor,
+                                        request.assignee(),
+                                        assigneeReply(request, senderOf(actor), comment.body()))
+                                        .stream(),
+                                toCustomers(request, actor, reporterReply(request, senderOf(actor), comment.body()))
+                                        .stream())
+                        .toList();
             case ActivityChange.Commented comment ->
-                toOtherThan(actor, request.reporter(), reporterReply(request, senderOf(actor), comment.body()));
+                toCustomers(request, actor, reporterReply(request, senderOf(actor), comment.body()));
             case ActivityChange.StatusChanged change ->
-                toOtherThan(actor, request.reporter(), statusChanged(request, change.to()));
+                toCustomers(request, actor, statusChanged(request, change.to()));
             case ActivityChange.AssigneeChanged change -> toOtherThan(actor, change.to(), assigned(request));
             case ActivityChange.PriorityChanged ignored -> List.of();
             case ActivityChange.ApprovalDecided ignored -> List.of();
@@ -78,6 +87,21 @@ public record RequestNotices(URI baseUrl) {
 
     private static List<Notice> toOtherThan(Actor actor, @Nullable Participant recipient, Message message) {
         return recipient == null || actor.is(recipient) ? List.of() : List.of(message.to(recipient));
+    }
+
+    private static List<Participant> customersOf(ServiceRequest request) {
+        return Stream.concat(Stream.of(request.reporter()), request.participants().stream())
+                .toList();
+    }
+
+    private static boolean isCustomer(ServiceRequest request, Actor actor) {
+        return customersOf(request).stream().anyMatch(actor::is);
+    }
+
+    private static List<Notice> toCustomers(ServiceRequest request, Actor actor, Message message) {
+        return customersOf(request).stream()
+                .flatMap(customer -> toOtherThan(actor, customer, message).stream())
+                .toList();
     }
 
     private static String senderOf(Actor actor) {

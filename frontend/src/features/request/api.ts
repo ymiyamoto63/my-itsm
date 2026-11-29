@@ -2,7 +2,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/v
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { workCategories } from '@/features/project'
-import { getJson, getOptionalJson, sendJson } from '@/shared/api/http'
+import { getJson, getOptionalJson, remove, sendJson } from '@/shared/api/http'
 
 export const statusCategories = [
   'WAITING_FOR_SUPPORT',
@@ -59,6 +59,7 @@ export const requestSchema = z.object({
   reporter: participantSchema,
   assignee: participantSchema.nullable(),
   sharedWith: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+  participants: z.array(participantSchema),
   approval: z.object({ approvers: z.array(participantSchema), awaitsYou: z.boolean() }).nullable(),
   problem: z.string().nullable(),
   changePlan: changePlanSchema.nullable(),
@@ -243,6 +244,32 @@ export function useRate(key: MaybeRefOrGetter<string>) {
       sendJson('PUT', `${requestPath(toValue(key))}/satisfaction`, rating, satisfactionSchema),
     onSuccess: (saved) => {
       queryClient.setQueryData(satisfactionQuery(toValue(key)).queryKey, saved)
+    },
+  })
+}
+
+export function useAddParticipant(key: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (email: string) =>
+      sendJson(
+        'POST',
+        `${requestPath(toValue(key))}/participants`,
+        { email },
+        z.array(participantSchema),
+      ),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: requestQuery(toValue(key)).queryKey }),
+  })
+}
+
+export function useRemoveParticipant(key: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (userId: string) =>
+      remove(`${requestPath(toValue(key))}/participants/${encodeURIComponent(userId)}`),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['requests'] })
     },
   })
 }

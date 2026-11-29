@@ -58,6 +58,7 @@ class RequestDeskTest {
                 new Participant(new UserId(UUID.randomUUID()), "アリス"),
                 null,
                 null,
+                List.of(),
                 null,
                 null,
                 null,
