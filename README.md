@@ -125,6 +125,8 @@ node floorplan/serve.mjs --no-open
 
 `backend/src/main/resources/db/migration/` に `V<番号>__<説明>.sql` を追加します。起動時に Flyway が適用します。適用済みのファイルは編集しないでください (`node scripts/check-migrations.mjs` と CI が検出します)。
 
+開発用データは `backend/src/main/resources/db/dev/` の `R__dev_*.sql` (`dev` プロファイルだけ) で、内容が変わるたびに流し直されます。何度流しても同じ結果になるように書きます (`ON CONFLICT` など)。Flyway は繰り返し用のファイルを名前の順に流すので、利用者 (`R__dev_users.sql`) を参照するファイルは、それより後になる名前にします (例: `R__dev_workplace_assets.sql`)。
+
 ## ローカル DB で backend だけ動かす
 
 compose を使わずに、Testcontainers の PostgreSQL と Mailpit でバックエンドを起動できます (Mailpit の画面のポートは起動ログの `mailpit` コンテナで確認します):
