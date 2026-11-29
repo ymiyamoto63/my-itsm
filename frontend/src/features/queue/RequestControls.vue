@@ -48,7 +48,7 @@ function onPriorityChange(event: Event) {
 </script>
 
 <template>
-  <aside :class="[cardClass, 'space-y-6 p-5 lg:sticky lg:top-20']">
+  <aside :class="[cardClass, 'space-y-6 p-5']">
     <p v-if="changeError" role="alert" class="text-sm text-red-600">{{ changeError }}</p>
 
     <div>

@@ -68,6 +68,34 @@ const pages = [
   '/admin/audit-log',
 ]
 
+function stickyWithContentBelow(page: Page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll('main *')]
+      .filter(
+        (element) =>
+          getComputedStyle(element).position === 'sticky' && element.nextElementSibling !== null,
+      )
+      .map((element) => element.outerHTML.slice(0, 80)),
+  )
+}
+
+test('nothing sticks over the content that follows it on a wide screen', async ({
+  page,
+  signIn,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await signIn('admin', '/')
+  const portalForm = await page.request.get('/api/projects/IT/request-types')
+  const [requestType] = (await portalForm.json()) as { id: string }[]
+  const covering: string[] = []
+  for (const path of [...pages, '/queue/IT-1', `/portal/IT/${requestType?.id ?? ''}`]) {
+    await page.goto(path)
+    await page.waitForLoadState('networkidle')
+    for (const element of await stickyWithContentBelow(page)) covering.push(`${path}: ${element}`)
+  }
+  expect(covering).toEqual([])
+})
+
 test('every page fits a 390px screen without scrolling sideways', async ({ page, signIn }) => {
   await page.setViewportSize({ width: 390, height: 800 })
   await signIn('admin', '/admin/users')
