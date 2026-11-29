@@ -7,6 +7,7 @@ import {
   ActivityTimeline,
   CommentComposer,
   RequestDetails,
+  SatisfactionCard,
   useActivity,
   useRequest,
 } from '@/features/request'
@@ -63,6 +64,11 @@ const composer = ref<InstanceType<typeof CommentComposer>>()
           <IncidentList
             v-if="request.data.value.workCategory === 'PROBLEM'"
             :problem-key="request.data.value.key"
+          />
+          <SatisfactionCard
+            v-if="['RESOLVED', 'CLOSED'].includes(request.data.value.status.category)"
+            :request-key="request.data.value.key"
+            :can-rate="false"
           />
           <RequestAssets :request-key="request.data.value.key" />
           <ArticleFinder

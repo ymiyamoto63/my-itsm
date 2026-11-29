@@ -5,12 +5,15 @@ import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.ServiceRequest;
+import com.example.backend.request.domain.StatusCategory;
 import com.example.backend.request.domain.StatusLabel;
 import java.net.URI;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 public record RequestNotices(URI baseUrl) {
+
+    private static final String RATING_REQUEST = "対応はいかがでしたか。依頼のページから 5 段階で評価をお願いします。\n";
 
     public List<Notice> forSubmission(ServiceRequest request) {
         return List.of(new Notice(
@@ -114,10 +117,14 @@ public record RequestNotices(URI baseUrl) {
                 %s さん
 
                 依頼「%s」のステータスが「%s」になりました。
-
+                %s
                 %s
                 """.formatted(
-                                recipient.displayName(), request.content().summary(), to.name(), portalLink(request)));
+                                recipient.displayName(),
+                                request.content().summary(),
+                                to.name(),
+                                to.category() == StatusCategory.RESOLVED ? RATING_REQUEST : "",
+                                portalLink(request)));
     }
 
     private Message assigned(ServiceRequest request) {

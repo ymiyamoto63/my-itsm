@@ -5,10 +5,12 @@ import {
   ActivityTimeline,
   CommentComposer,
   RequestDetails,
+  SatisfactionCard,
   useActivity,
   useReporterAction,
   useRequest,
 } from '@/features/request'
+import { useCurrentUser } from '@/features/auth'
 import { secondaryButtonClass } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
 
@@ -19,6 +21,15 @@ const request = useRequest(() => props.requestKey)
 const activity = useActivity(() => props.requestKey)
 const reporterAction = useReporterAction(() => props.requestKey)
 const actions = computed(() => new Set(request.data.value?.reporterActions ?? []))
+const user = useCurrentUser()
+const canRate = computed(() => {
+  const current = request.data.value
+  return (
+    current !== undefined &&
+    current.reporter.id === user.data.value?.id &&
+    (current.status.category === 'RESOLVED' || current.status.category === 'CLOSED')
+  )
+})
 const historyState = window.history.state as Record<string, unknown> | null
 const submitted = historyState?.submitted === true
 if (submitted) {
@@ -75,6 +86,7 @@ if (submitted) {
             {{ t('portal.reopen') }}
           </button>
         </div>
+        <SatisfactionCard v-if="canRate" class="mt-6" :request-key="requestKey" can-rate />
         <section v-if="activity.data.value" class="mt-8">
           <h2 class="mb-3 text-sm font-semibold">{{ t('request.activity.title') }}</h2>
           <ActivityTimeline :activities="activity.data.value" />
