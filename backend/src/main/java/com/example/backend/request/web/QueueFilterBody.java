@@ -5,9 +5,11 @@ import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.domain.AssigneeFilter;
+import com.example.backend.request.domain.DayCount;
 import com.example.backend.request.domain.Label;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.QueueFilter;
+import com.example.backend.request.domain.QueueOrder;
 import com.example.backend.request.domain.SlaCondition;
 import com.example.backend.request.domain.StatusCategory;
 import com.example.backend.shared.domain.SearchTerms;
@@ -17,6 +19,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 
 record QueueFilterBody(
         @NotNull List<@NotNull String> projects,
@@ -27,7 +30,11 @@ record QueueFilterBody(
         @NotNull @Valid Assignees assignees,
         @NotNull SlaCondition sla,
         @NotNull List<@NotNull String> labels,
-        @NotNull String text) {
+        @NotNull String text,
+        @NotNull String reporter,
+        @Nullable Integer createdWithinDays,
+        @Nullable Integer notUpdatedForDays,
+        @NotNull QueueOrder order) {
 
     record Assignees(
             boolean me, boolean unassigned, @NotNull List<@NotNull UUID> users) {}
@@ -51,7 +58,11 @@ record QueueFilterBody(
                                 .toList()),
                 filter.sla(),
                 filter.labels().stream().map(Label::value).sorted().toList(),
-                filter.text().query());
+                filter.text().query(),
+                filter.reporter().query(),
+                filter.createdWithin() == null ? null : filter.createdWithin().days(),
+                filter.notUpdatedFor() == null ? null : filter.notUpdatedFor().days(),
+                filter.order());
     }
 
     QueueFilter toFilter() {
@@ -67,6 +78,10 @@ record QueueFilterBody(
                         assignees.users().stream().map(UserId::new).collect(Collectors.toSet())),
                 sla,
                 labels.stream().map(Label::new).collect(Collectors.toSet()),
-                new SearchTerms(text));
+                new SearchTerms(text),
+                new SearchTerms(reporter),
+                createdWithinDays == null ? null : new DayCount(createdWithinDays),
+                notUpdatedForDays == null ? null : new DayCount(notUpdatedForDays),
+                order);
     }
 }

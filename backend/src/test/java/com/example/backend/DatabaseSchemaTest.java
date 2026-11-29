@@ -17,6 +17,7 @@ import com.example.backend.request.domain.ApprovalScope;
 import com.example.backend.request.domain.ChangeRisk;
 import com.example.backend.request.domain.LinkKind;
 import com.example.backend.request.domain.Priority;
+import com.example.backend.request.domain.QueueOrder;
 import com.example.backend.request.domain.SlaCondition;
 import com.example.backend.request.domain.SlaMetric;
 import com.example.backend.request.domain.StatusCategory;
@@ -46,6 +47,7 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("saved_queue_filters_statuses_is_known", namesOf(StatusCategory.values())),
             Map.entry("saved_queue_filters_priorities_is_known", namesOf(Priority.values())),
             Map.entry("saved_queue_filters_sla_is_known", namesOf(SlaCondition.values())),
+            Map.entry("saved_queue_filters_queue_order_is_known", namesOf(QueueOrder.values())),
             Map.entry("automation_rules_fires_on_is_known", namesOf(Trigger.values())),
             Map.entry("automation_runs_outcome_is_known", namesOf(RuleRun.Outcome.values())),
             Map.entry("request_types_work_category_is_known", namesOf(WorkCategory.values())),

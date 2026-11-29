@@ -124,6 +124,58 @@ class QueueFilterApiTest extends ApiTest {
     }
 
     @Test
+    void narrowsTheQueueByReporterOrTheirOrganization() {
+        RequestPostProcessor bob = signedIn("filter.bob@example.com", "ボブ 経理", "CUSTOMER");
+        String organization = read(post("/api/organizations", Map.of("name", "経理部 " + project), admin), "$.id");
+        assertThat(post(
+                        "/api/organizations/" + organization + "/members",
+                        Map.of("email", "filter.bob@example.com"),
+                        admin))
+                .hasStatus(HttpStatus.CREATED);
+        String alices = submit(project, typeA);
+        String bobs = submitAs(project, typeA, bob);
+        String scope = "project=" + project + "&reporter=";
+
+        assertThat(queue(scope + "ありす", agent)).isEmpty();
+        assertThat(queue(scope + "アリス", agent)).containsExactly(alices);
+        assertThat(queue(scope + "FILTER.BOB@", agent)).containsExactly(bobs);
+        assertThat(queue(scope + "経理部 " + project, agent)).containsExactly(bobs);
+        assertThat(queue(scope + "example.com", agent)).containsExactlyInAnyOrder(alices, bobs);
+        assertThat(queue(scope + "アリス 経理部", agent)).isEmpty();
+    }
+
+    @Test
+    void narrowsTheQueueByAgeAndSortsIt() {
+        String fresh = submit(project, typeA);
+        String month = submit(project, typeA);
+        String week = submit(project, typeA);
+        assertThat(put("/api/requests/" + fresh + "/priority", Map.of("priority", "LOW"), admin))
+                .hasStatusOk();
+        assertThat(put("/api/requests/" + week + "/priority", Map.of("priority", "HIGHEST"), admin))
+                .hasStatusOk();
+        dated(month, "30 days", "20 days");
+        dated(week, "7 days", "7 days");
+        String scope = "project=" + project;
+
+        assertThat(queue(scope + "&createdWithinDays=1", agent)).containsExactly(fresh);
+        assertThat(queue(scope + "&createdWithinDays=8", agent)).containsExactlyInAnyOrder(fresh, week);
+        assertThat(queue(scope + "&notUpdatedForDays=7", agent)).containsExactlyInAnyOrder(week, month);
+        assertThat(queue(scope + "&notUpdatedForDays=8", agent)).containsExactly(month);
+        assertThat(queue(scope, agent)).containsExactly(fresh, week, month);
+        assertThat(queue(scope + "&order=RECENTLY_UPDATED", agent)).containsExactly(fresh, week, month);
+        assertThat(queue(scope + "&order=LEAST_RECENTLY_UPDATED", agent)).containsExactly(month, week, fresh);
+        assertThat(queue(scope + "&order=NEWEST", agent)).containsExactly(fresh, week, month);
+        assertThat(queue(scope + "&order=OLDEST", agent)).containsExactly(month, week, fresh);
+        assertThat(queue(scope + "&order=PRIORITY", agent)).containsExactly(week, month, fresh);
+        for (String invalid :
+                List.of("createdWithinDays=0", "notUpdatedForDays=366", "createdWithinDays=x", "order=RANDOM")) {
+            assertThat(mvc.get().uri("/api/queue?" + invalid).with(agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        }
+        assertThat(queue(scope + "&createdWithinDays=365&notUpdatedForDays=1", agent))
+                .containsExactlyInAnyOrder(week, month);
+    }
+
+    @Test
     void showsAtMostTheNewestRequestsThatFit() {
         List<String> keys = IntStream.rangeClosed(0, RequestDesk.QUEUE_LIMIT)
                 .mapToObj(i -> submit(project, typeA))
@@ -243,6 +295,15 @@ class QueueFilterApiTest extends ApiTest {
         return submit(key, type, "依頼", "");
     }
 
+    private String submitAs(String key, String type, RequestPostProcessor as) {
+        MvcTestResult created = post(
+                "/api/projects/" + key + "/requests",
+                Map.of("requestTypeId", type, "summary", "依頼", "details", "", "answers", Map.of()),
+                as);
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        return read(created, "$.key");
+    }
+
     private String submit(String key, String type, String summary, String details) {
         MvcTestResult created = post(
                 "/api/projects/" + key + "/requests",
@@ -261,6 +322,19 @@ class QueueFilterApiTest extends ApiTest {
                         Map.of("timeZone", "UTC", "workingHours", everyDay, "holidays", List.of()),
                         admin))
                 .hasStatusOk();
+    }
+
+    private void dated(String key, String created, String updated) {
+        jdbc.sql("""
+                        UPDATE service_requests r
+                        SET created_at = now() - CAST(:created AS interval), updated_at = now() - CAST(:updated AS interval)
+                        FROM service_projects p
+                        WHERE p.id = r.project_id AND p.key || '-' || r.number = :key
+                        """)
+                .param("created", created)
+                .param("updated", updated)
+                .param("key", key)
+                .update();
     }
 
     private void age(String key, String interval) {
@@ -283,16 +357,20 @@ class QueueFilterApiTest extends ApiTest {
     }
 
     private Map<String, Object> filter(List<String> projects, String sla, String text) {
-        return Map.of(
-                "projects", projects,
-                "requestTypes", List.of(typeA),
-                "workCategories", List.of("INCIDENT"),
-                "statuses", List.of("WAITING_FOR_SUPPORT", "IN_PROGRESS"),
-                "priorities", List.of("HIGHEST"),
-                "assignees", Map.of("me", true, "unassigned", true, "users", List.of(agentId)),
-                "sla", sla,
-                "labels", List.of("network"),
-                "text", text);
+        return Map.ofEntries(
+                Map.entry("projects", projects),
+                Map.entry("requestTypes", List.of(typeA)),
+                Map.entry("workCategories", List.of("INCIDENT")),
+                Map.entry("statuses", List.of("WAITING_FOR_SUPPORT", "IN_PROGRESS")),
+                Map.entry("priorities", List.of("HIGHEST")),
+                Map.entry("assignees", Map.of("me", true, "unassigned", true, "users", List.of(agentId))),
+                Map.entry("sla", sla),
+                Map.entry("labels", List.of("network")),
+                Map.entry("text", text),
+                Map.entry("reporter", text.isEmpty() ? "" : "アリス"),
+                Map.entry("createdWithinDays", 30),
+                Map.entry("notUpdatedForDays", text.length() + 1),
+                Map.entry("order", text.isEmpty() ? "RECENTLY_UPDATED" : "PRIORITY"));
     }
 
     private static Map<String, Object> saved(String name, boolean shared, Map<String, Object> filter) {

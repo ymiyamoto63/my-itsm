@@ -18,7 +18,16 @@ import { inlineInputClass, quietButtonClass } from '@/shared/ui/classes'
 import { useDebounced } from '@/shared/ui/debounced'
 import { useLabelSuggestions } from './api'
 import FilterMenu from './FilterMenu.vue'
-import { emptyFilter, sameFilter, slaConditions, type QueueFilter } from './queue-filter'
+import {
+  createdWithinChoices,
+  emptyFilter,
+  notUpdatedForChoices,
+  queueOrders,
+  sameFilter,
+  slaConditions,
+  type QueueFilter,
+  type QueueOrder,
+} from './queue-filter'
 
 const filter = defineModel<QueueFilter>({ required: true })
 
@@ -135,17 +144,50 @@ const selectedSla = computed({
   },
 })
 
-const typed = ref(filter.value.text)
-const settled = useDebounced(typed)
-watch(settled, (text) => {
-  if (text.trim() !== filter.value.text.trim()) update({ text })
-})
-watch(
-  () => filter.value.text,
-  (text) => {
-    if (text.trim() !== typed.value.trim()) typed.value = text
+function useTypedField(field: 'text' | 'reporter') {
+  const typed = ref(filter.value[field])
+  const settled = useDebounced(typed)
+  watch(settled, (value) => {
+    if (value.trim() !== filter.value[field].trim()) update({ [field]: value })
+  })
+  watch(
+    () => filter.value[field],
+    (value) => {
+      if (value.trim() !== typed.value.trim()) typed.value = value
+    },
+  )
+  return typed
+}
+const typed = useTypedField('text')
+const typedReporter = useTypedField('reporter')
+
+const createdWithinOptions = createdWithinChoices.map((days) => ({
+  value: String(days),
+  label: t('queue.filter.createdWithinChoice', { days }),
+}))
+const notUpdatedForOptions = notUpdatedForChoices.map((days) => ({
+  value: String(days),
+  label: t('queue.filter.notUpdatedForChoice', { days }),
+}))
+function daysModel(field: 'createdWithinDays' | 'notUpdatedForDays') {
+  return computed({
+    get: () => {
+      const days = filter.value[field]
+      return days === null ? [] : [String(days)]
+    },
+    set: (values: string[]) => {
+      update({ [field]: values[0] === undefined ? null : Number(values[0]) })
+    },
+  })
+}
+const selectedCreatedWithin = daysModel('createdWithinDays')
+const selectedNotUpdatedFor = daysModel('notUpdatedForDays')
+const order = computed({
+  get: () => filter.value.order,
+  set: (value: QueueOrder) => {
+    update({ order: value })
   },
-)
+})
 
 const isEmpty = computed(() => sameFilter(filter.value, emptyFilter()))
 </script>
@@ -197,6 +239,34 @@ const isEmpty = computed(() => sameFilter(filter.value, emptyFilter()))
       :empty-hint="t('queue.filter.noLabels')"
     />
     <FilterMenu v-model="selectedSla" :label="t('queue.filter.sla')" :options="slaOptions" single />
+    <FilterMenu
+      v-model="selectedCreatedWithin"
+      :label="t('queue.filter.createdWithin')"
+      :options="createdWithinOptions"
+      single
+    />
+    <FilterMenu
+      v-model="selectedNotUpdatedFor"
+      :label="t('queue.filter.notUpdatedFor')"
+      :options="notUpdatedForOptions"
+      single
+    />
+    <input
+      v-model="typedReporter"
+      type="search"
+      :aria-label="t('queue.filter.reporter')"
+      :placeholder="t('queue.filter.reporter')"
+      :class="[inlineInputClass, 'w-full sm:w-56']"
+    />
+    <select
+      v-model="order"
+      :aria-label="t('queue.filter.order')"
+      :class="[inlineInputClass, 'w-full sm:w-auto']"
+    >
+      <option v-for="choice in queueOrders" :key="choice" :value="choice">
+        {{ t(`queue.filter.orders.${choice}`) }}
+      </option>
+    </select>
     <button v-if="!isEmpty" type="button" :class="quietButtonClass" @click="filter = emptyFilter()">
       {{ t('queue.filter.clear') }}
     </button>
