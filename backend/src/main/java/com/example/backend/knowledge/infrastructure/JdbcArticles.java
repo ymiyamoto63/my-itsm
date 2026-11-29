@@ -5,10 +5,10 @@ import com.example.backend.knowledge.application.Articles;
 import com.example.backend.knowledge.domain.Article;
 import com.example.backend.knowledge.domain.ArticleDraft;
 import com.example.backend.knowledge.domain.ArticleId;
-import com.example.backend.knowledge.domain.ArticleSearch;
 import com.example.backend.knowledge.domain.Feedback;
 import com.example.backend.knowledge.domain.Thumbnail;
 import com.example.backend.project.domain.ProjectId;
+import com.example.backend.shared.domain.SearchTerms;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
@@ -37,7 +37,7 @@ class JdbcArticles implements Articles {
     }
 
     @Override
-    public List<Article> search(ProjectId project, ArticleSearch search) {
+    public List<Article> search(ProjectId project, SearchTerms search) {
         List<String> terms = search.terms();
         String matchesEveryTerm = IntStream.range(0, terms.size())
                 .mapToObj(i -> " AND (" + matches("title", i) + " OR " + matches("body", i) + ")")

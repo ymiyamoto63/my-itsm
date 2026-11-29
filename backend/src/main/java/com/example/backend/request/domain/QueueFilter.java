@@ -3,6 +3,7 @@ package com.example.backend.request.domain;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.project.domain.WorkCategory;
+import com.example.backend.shared.domain.SearchTerms;
 import java.util.Set;
 
 public record QueueFilter(
@@ -12,7 +13,8 @@ public record QueueFilter(
         Set<StatusCategory> statuses,
         Set<Priority> priorities,
         AssigneeFilter assignees,
-        SlaCondition sla) {
+        SlaCondition sla,
+        SearchTerms text) {
 
     public QueueFilter {
         projects = Set.copyOf(projects);

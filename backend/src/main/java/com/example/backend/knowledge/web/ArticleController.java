@@ -3,9 +3,9 @@ package com.example.backend.knowledge.web;
 import com.example.backend.identity.application.SignedInUser;
 import com.example.backend.knowledge.application.KnowledgeBase;
 import com.example.backend.knowledge.domain.ArticleId;
-import com.example.backend.knowledge.domain.ArticleSearch;
 import com.example.backend.knowledge.domain.Thumbnail;
 import com.example.backend.project.domain.ProjectKey;
+import com.example.backend.shared.domain.SearchTerms;
 import jakarta.validation.Valid;
 import java.io.IOException;
 import java.io.InputStream;
@@ -44,7 +44,7 @@ class ArticleController {
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @RequestParam(defaultValue = "") String q) {
-        return knowledgeBase.search(signedIn.user(), new ProjectKey(key), ArticleSearch.parse(q)).stream()
+        return knowledgeBase.search(signedIn.user(), new ProjectKey(key), new SearchTerms(q)).stream()
                 .map(ArticleResponse::of)
                 .toList();
     }

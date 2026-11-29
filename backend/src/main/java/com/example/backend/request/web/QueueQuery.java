@@ -10,6 +10,7 @@ import com.example.backend.request.domain.QueueFilter;
 import com.example.backend.request.domain.SlaCondition;
 import com.example.backend.request.domain.StatusCategory;
 import com.example.backend.shared.domain.InvalidInputException;
+import com.example.backend.shared.domain.SearchTerms;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -24,7 +25,8 @@ record QueueQuery(
         @Nullable List<StatusCategory> status,
         @Nullable List<Priority> priority,
         @Nullable List<String> assignee,
-        @Nullable SlaCondition sla) {
+        @Nullable SlaCondition sla,
+        @Nullable String text) {
 
     static final String ME = "me";
     static final String NOBODY = "none";
@@ -46,7 +48,8 @@ record QueueQuery(
                 Set.copyOf(Objects.requireNonNullElse(status, List.of())),
                 Set.copyOf(Objects.requireNonNullElse(priority, List.of())),
                 new AssigneeFilter(assignees.contains(ME), assignees.contains(NOBODY), users),
-                Objects.requireNonNullElse(sla, SlaCondition.ANY));
+                Objects.requireNonNullElse(sla, SlaCondition.ANY),
+                new SearchTerms(Objects.requireNonNullElse(text, "")));
     }
 
     private static UserId userId(String token) {

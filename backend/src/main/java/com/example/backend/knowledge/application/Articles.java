@@ -4,15 +4,15 @@ import com.example.backend.identity.domain.UserId;
 import com.example.backend.knowledge.domain.Article;
 import com.example.backend.knowledge.domain.ArticleDraft;
 import com.example.backend.knowledge.domain.ArticleId;
-import com.example.backend.knowledge.domain.ArticleSearch;
 import com.example.backend.knowledge.domain.Thumbnail;
 import com.example.backend.project.domain.ProjectId;
+import com.example.backend.shared.domain.SearchTerms;
 import java.util.List;
 import java.util.Optional;
 
 public interface Articles {
 
-    List<Article> search(ProjectId project, ArticleSearch search);
+    List<Article> search(ProjectId project, SearchTerms search);
 
     Optional<Article> find(ProjectId project, ArticleId id);
 

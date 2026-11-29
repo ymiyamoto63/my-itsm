@@ -15,6 +15,7 @@ import com.example.backend.request.domain.SavedFilterId;
 import com.example.backend.request.domain.SlaCondition;
 import com.example.backend.request.domain.StatusCategory;
 import com.example.backend.shared.domain.ConflictException;
+import com.example.backend.shared.domain.SearchTerms;
 import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -35,7 +36,7 @@ class JdbcSavedFilters implements SavedFilters {
     private static final String SELECT = """
             SELECT f.id, f.owner_id, owner.display_name AS owner_name, f.name, f.shared,
                    f.project_keys, f.request_type_ids, f.work_categories, f.statuses, f.priorities,
-                   f.assignee_me, f.assignee_unassigned, f.assignee_ids, f.sla
+                   f.assignee_me, f.assignee_unassigned, f.assignee_ids, f.sla, f.search_text
             FROM saved_queue_filters f
             JOIN users owner ON owner.id = f.owner_id
             """;
@@ -68,10 +69,10 @@ class JdbcSavedFilters implements SavedFilters {
             return withDraft(jdbc.sql("""
                                     INSERT INTO saved_queue_filters (
                                         owner_id, name, shared, project_keys, request_type_ids, work_categories, statuses, priorities,
-                                        assignee_me, assignee_unassigned, assignee_ids, sla)
+                                        assignee_me, assignee_unassigned, assignee_ids, sla, search_text)
                                     VALUES (
                                         :owner, :name, :shared, :projects, :types, :categories, :statuses, :priorities,
-                                        :me, :unassigned, :assignees, :sla)
+                                        :me, :unassigned, :assignees, :sla, :text)
                                     RETURNING id
                                     """), draft)
                     .param("owner", owner.value())
@@ -91,7 +92,7 @@ class JdbcSavedFilters implements SavedFilters {
                                         request_type_ids = :types, work_categories = :categories,
                                         statuses = :statuses, priorities = :priorities,
                                         assignee_me = :me, assignee_unassigned = :unassigned,
-                                        assignee_ids = :assignees, sla = :sla
+                                        assignee_ids = :assignees, sla = :sla, search_text = :text
                                     WHERE id = :id
                                     """), draft).param("id", id.value()).update();
         } catch (DuplicateKeyException e) {
@@ -131,7 +132,8 @@ class JdbcSavedFilters implements SavedFilters {
                 .param(
                         "assignees",
                         filter.assignees().users().stream().map(UserId::value).toArray(UUID[]::new))
-                .param("sla", filter.sla().name());
+                .param("sla", filter.sla().name())
+                .param("text", filter.text().query());
     }
 
     private static ConflictException duplicateName(SavedFilterDraft draft) {
@@ -149,7 +151,8 @@ class JdbcSavedFilters implements SavedFilters {
                         rs.getBoolean("assignee_me"),
                         rs.getBoolean("assignee_unassigned"),
                         values(rs.getArray("assignee_ids"), UUID.class, UserId::new)),
-                SlaCondition.valueOf(rs.getString("sla")));
+                SlaCondition.valueOf(rs.getString("sla")),
+                new SearchTerms(rs.getString("search_text")));
         return new SavedFilter(
                 new SavedFilterId(rs.getObject("id", UUID.class)),
                 new Participant(new UserId(rs.getObject("owner_id", UUID.class)), rs.getString("owner_name")),

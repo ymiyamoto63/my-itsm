@@ -33,6 +33,8 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -200,7 +202,11 @@ class JdbcServiceRequests implements ServiceRequests {
 
     @Override
     public List<ServiceRequest> findQueue(QueueFilter filter, UserId viewer) {
-        return jdbc.sql(SELECT + """
+        List<String> terms = filter.text().terms();
+        String matchesEveryTerm = IntStream.range(0, terms.size())
+                .mapToObj(JdbcServiceRequests::matchesTerm)
+                .collect(Collectors.joining());
+        JdbcClient.StatementSpec statement = jdbc.sql(SELECT + """
                         WHERE (cardinality(:projects) = 0 OR p.key = ANY(:projects))
                           AND (cardinality(:types) = 0 OR r.request_type_id = ANY(:types))
                           AND (cardinality(:categories) = 0 OR r.work_category = ANY(:categories))
@@ -210,7 +216,7 @@ class JdbcServiceRequests implements ServiceRequests {
                                OR (:me AND r.assignee_id = :viewer)
                                OR (:unassigned AND r.assignee_id IS NULL)
                                OR r.assignee_id = ANY(:assignees))
-                        """ + NEWEST_FIRST)
+                        """ + matchesEveryTerm + NEWEST_FIRST)
                 .param(
                         "projects",
                         filter.projects().stream().map(ProjectKey::value).toArray(String[]::new))
@@ -232,9 +238,28 @@ class JdbcServiceRequests implements ServiceRequests {
                 .param(
                         "assignees",
                         filter.assignees().users().stream().map(UserId::value).toArray(UUID[]::new))
-                .param("viewer", viewer.value())
-                .query(this::map)
-                .list();
+                .param("viewer", viewer.value());
+        for (int i = 0; i < terms.size(); i++) {
+            statement = statement.param("term" + i, "%" + escapeLike(terms.get(i)) + "%");
+        }
+        return statement.query(this::map).list();
+    }
+
+    private static String matchesTerm(int term) {
+        String like = " LIKE :term" + term + " ESCAPE '\\'";
+        return """
+                 AND (lower(p.key || '-' || r.number)%1$s
+                      OR lower(normalize(r.summary, NFKC))%1$s
+                      OR lower(normalize(r.details, NFKC))%1$s
+                      OR EXISTS (
+                          SELECT 1 FROM request_activity c
+                          WHERE c.request_id = r.id AND c.kind = 'COMMENTED'
+                            AND lower(normalize(c.body, NFKC))%1$s))
+                """.formatted(like);
+    }
+
+    private static String escapeLike(String term) {
+        return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     @Override
