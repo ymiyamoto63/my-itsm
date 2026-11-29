@@ -43,8 +43,7 @@ class JdbcCustomerNoticeTemplates implements CustomerNoticeTemplates {
                         INSERT INTO customer_notice_templates (project_id, event, enabled, subject, body)
                         SELECT id, :event, :enabled, :subject, :body FROM service_projects WHERE key = :project
                         ON CONFLICT (project_id, event) DO UPDATE
-                        SET enabled = EXCLUDED.enabled, subject = EXCLUDED.subject, body = EXCLUDED.body,
-                            updated_at = now()
+                        SET enabled = EXCLUDED.enabled, subject = EXCLUDED.subject, body = EXCLUDED.body
                         """)
                 .param("project", project.value())
                 .param("event", event.name())
