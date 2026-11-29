@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
 import { formatDateTime, PriorityLabel, StatusBadge, WorkCategoryBadge } from '@/features/request'
@@ -19,6 +19,7 @@ import {
   useSla,
   type SavedFilter,
 } from './api'
+import BulkBar from './BulkBar.vue'
 import QueueFilterBar from './QueueFilterBar.vue'
 import SaveFilterDialog from './SaveFilterDialog.vue'
 import SlaBadge from './SlaBadge.vue'
@@ -70,6 +71,26 @@ const changedFromBase = computed(
 
 const queue = useQueue(filter)
 const sla = useSla(() => queue.data.value?.map((request) => request.key) ?? [])
+
+const chosen = ref<Set<string>>(new Set())
+const selected = computed(() =>
+  (queue.data.value ?? []).filter((request) => chosen.value.has(request.key)),
+)
+const allSelected = computed(
+  () => (queue.data.value?.length ?? 0) > 0 && selected.value.length === queue.data.value?.length,
+)
+
+function toggle(key: string) {
+  const next = new Set(chosen.value)
+  if (!next.delete(key)) next.add(key)
+  chosen.value = next
+}
+
+function toggleAll() {
+  chosen.value = allSelected.value
+    ? new Set()
+    : new Set(queue.data.value?.map((request) => request.key))
+}
 
 function urgentClocks(key: string) {
   const urgent = mostUrgent(sla.data.value?.get(key) ?? [])
@@ -193,6 +214,8 @@ const emptyMessage = computed(() =>
           </button>
         </div>
 
+        <BulkBar :selected="selected" @clear="chosen = new Set()" />
+
         <QueryState :queries="[savedFilters, queue]">
           <p v-if="queue.data.value?.length === 0" :class="emptyStateClass">
             {{ emptyMessage }}
@@ -201,6 +224,14 @@ const emptyMessage = computed(() =>
             <table class="w-full text-left text-sm">
               <thead class="text-xs text-slate-500 dark:text-slate-400">
                 <tr class="border-b border-slate-200 dark:border-slate-800">
+                  <th scope="col" class="w-10 py-2.5 pl-4">
+                    <input
+                      type="checkbox"
+                      :checked="allSelected"
+                      :aria-label="t('queue.bulk.selectAll')"
+                      @change="toggleAll"
+                    />
+                  </th>
                   <th scope="col" class="px-4 py-2.5 font-medium whitespace-nowrap">
                     {{ t('queue.columns.key') }}
                   </th>
@@ -233,6 +264,14 @@ const emptyMessage = computed(() =>
                   :key="request.key"
                   class="transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
                 >
+                  <td class="py-3 pl-4">
+                    <input
+                      type="checkbox"
+                      :checked="chosen.has(request.key)"
+                      :aria-label="t('queue.bulk.select', { key: request.key })"
+                      @change="toggle(request.key)"
+                    />
+                  </td>
                   <td class="px-4 py-3 font-mono text-xs whitespace-nowrap text-slate-500">
                     {{ request.key }}
                   </td>

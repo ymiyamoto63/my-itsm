@@ -2,7 +2,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/v
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { workCategories } from '@/features/project'
-import { priorities, requestSchema, statusCategories } from '@/features/request'
+import { priorities, requestSchema, statusCategories, type Priority } from '@/features/request'
 import { getJson, remove, sendJson } from '@/shared/api/http'
 import { slaConditions, toSearchParams, type QueueFilter } from './queue-filter'
 
@@ -164,5 +164,25 @@ export function useUnlinkRequests(key: MaybeRefOrGetter<string>) {
           queryClient.invalidateQueries({ queryKey: ['requests', each, 'links'] }),
         ),
       ),
+  })
+}
+
+export type BulkChange =
+  | { type: 'ASSIGN'; assigneeId: string | null }
+  | { type: 'PRIORITY'; priority: Priority }
+  | { type: 'STATUS'; status: string }
+
+const bulkOutcomeSchema = z.object({ updated: z.array(z.string()), skipped: z.array(z.string()) })
+
+export function useBulkChange() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: { keys: string[]; change: BulkChange }) =>
+      sendJson('POST', '/api/queue/bulk', input, bulkOutcomeSchema),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['queue'] }),
+        queryClient.invalidateQueries({ queryKey: ['requests'] }),
+      ]),
   })
 }
