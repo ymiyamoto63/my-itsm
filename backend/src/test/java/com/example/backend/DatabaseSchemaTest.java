@@ -3,6 +3,7 @@ package com.example.backend;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.alert.domain.AlertStatus;
+import com.example.backend.alert.domain.EscalationTarget;
 import com.example.backend.audit.domain.AuditAction;
 import com.example.backend.automation.domain.RuleRun;
 import com.example.backend.automation.domain.Trigger;
@@ -57,6 +58,7 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("service_projects_portal_color_is_known", namesOf(PortalColor.values())),
             Map.entry("alerts_priority_is_known", namesOf(Priority.values())),
             Map.entry("alerts_status_is_known", namesOf(AlertStatus.values())),
+            Map.entry("escalation_steps_target_is_known", namesOf(EscalationTarget.values())),
             Map.entry("audit_entries_action_is_known", namesOf(AuditAction.values())));
 
     @Test

@@ -23,7 +23,12 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import tools.jackson.databind.json.JsonMapper;
 
 @Import({TestcontainersConfiguration.class, Mailpit.class})
-@SpringBootTest(properties = {"app.inbound-mail.token=" + ApiTest.INBOUND_MAIL_TOKEN, "app.automation.schedule=-"})
+@SpringBootTest(
+        properties = {
+            "app.inbound-mail.token=" + ApiTest.INBOUND_MAIL_TOKEN,
+            "app.automation.schedule=-",
+            "app.alert.escalation-schedule=-"
+        })
 @AutoConfigureMockMvc
 public abstract class ApiTest {
 

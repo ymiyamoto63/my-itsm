@@ -51,7 +51,8 @@ class AlertController {
             @Nullable Instant acknowledgedAt,
             @Nullable Person closedBy,
             @Nullable Instant closedAt,
-            @Nullable String request) {
+            @Nullable String request,
+            int escalations) {
 
         static AlertResponse of(Alert alert, Map<UserId, User> people) {
             return new AlertResponse(
@@ -70,7 +71,8 @@ class AlertController {
                     alert.acknowledgedAt(),
                     person(alert.closedBy(), people),
                     alert.closedAt(),
-                    Optional.ofNullable(alert.request()).map(RequestKey::value).orElse(null));
+                    Optional.ofNullable(alert.request()).map(RequestKey::value).orElse(null),
+                    alert.escalations());
         }
 
         private static @Nullable Person person(@Nullable UserId id, Map<UserId, User> people) {

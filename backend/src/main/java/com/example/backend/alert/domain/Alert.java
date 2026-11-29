@@ -23,4 +23,5 @@ public record Alert(
         @Nullable Instant acknowledgedAt,
         @Nullable UserId closedBy,
         @Nullable Instant closedAt,
-        @Nullable RequestKey request) {}
+        @Nullable RequestKey request,
+        int escalations) {}

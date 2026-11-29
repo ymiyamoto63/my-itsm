@@ -9,6 +9,11 @@ export type AlertStatus = (typeof alertStatuses)[number]
 
 export const maxIntegrations = 10
 
+export const escalationTargets = ['NEXT_ON_CALL', 'ADMINS', 'USER'] as const
+type EscalationTarget = (typeof escalationTargets)[number]
+export const maxEscalationSteps = 5
+export const maxEscalationMinutes = 1440
+
 const personSchema = z.object({ id: z.uuid(), displayName: z.string() })
 
 const alertSchema = z.object({
@@ -28,6 +33,7 @@ const alertSchema = z.object({
   closedBy: personSchema.nullable(),
   closedAt: z.string().nullable(),
   request: z.string().nullable(),
+  escalations: z.number(),
 })
 
 const integrationSchema = z.object({
@@ -115,5 +121,45 @@ export function useDeleteIntegration(key: MaybeRefOrGetter<string>) {
     mutationFn: (id: string) =>
       remove(`${projectPath(toValue(key))}/alert-integrations/${encodeURIComponent(id)}`),
     onSuccess: () => queryClient.invalidateQueries(integrationsQuery(toValue(key))),
+  })
+}
+
+const escalationSchema = z.object({
+  steps: z.array(
+    z.object({
+      afterMinutes: z.number(),
+      target: z.enum(escalationTargets),
+      user: personSchema.nullable(),
+    }),
+  ),
+})
+export type Escalation = z.infer<typeof escalationSchema>
+
+export interface EscalationStepBody {
+  afterMinutes: number
+  target: EscalationTarget
+  userId: string | null
+}
+
+function escalationQuery(key: string) {
+  return queryOptions({
+    queryKey: ['projects', key, 'escalation'],
+    queryFn: () => getJson(`${projectPath(key)}/escalation`, escalationSchema),
+    enabled: key !== '',
+  })
+}
+
+export function useEscalation(key: MaybeRefOrGetter<string>) {
+  return useQuery(() => escalationQuery(toValue(key)))
+}
+
+export function useSaveEscalation(key: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (steps: EscalationStepBody[]) =>
+      sendJson('PUT', `${projectPath(toValue(key))}/escalation`, { steps }, escalationSchema),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(escalationQuery(toValue(key)).queryKey, saved)
+    },
   })
 }

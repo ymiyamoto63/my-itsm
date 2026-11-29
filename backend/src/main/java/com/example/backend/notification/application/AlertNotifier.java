@@ -1,5 +1,6 @@
 package com.example.backend.notification.application;
 
+import com.example.backend.alert.domain.AlertEscalated;
 import com.example.backend.alert.domain.AlertRaised;
 import com.example.backend.identity.application.Users;
 import com.example.backend.notification.domain.AlertNotices;
@@ -25,10 +26,16 @@ class AlertNotifier {
 
     @TransactionalEventListener
     void raised(AlertRaised event) {
-        for (var recipient : event.recipients()) {
-            Notice notice = notices.forRaised(event.alert(), recipient);
-            users.findById(recipient)
-                    .ifPresent(user -> outbox.send(new Mail(user.email(), null, notice.subject(), notice.body())));
-        }
+        event.recipients().forEach(recipient -> deliver(notices.forRaised(event.alert(), recipient)));
+    }
+
+    @TransactionalEventListener
+    void escalated(AlertEscalated event) {
+        event.recipients().forEach(recipient -> deliver(notices.forEscalated(event.alert(), event.step(), recipient)));
+    }
+
+    private void deliver(Notice notice) {
+        users.findById(notice.recipient())
+                .ifPresent(user -> outbox.send(new Mail(user.email(), null, notice.subject(), notice.body())));
     }
 }

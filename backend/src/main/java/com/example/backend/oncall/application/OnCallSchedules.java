@@ -6,6 +6,7 @@ import com.example.backend.identity.domain.UserId;
 import com.example.backend.oncall.domain.OnCallOverride;
 import com.example.backend.oncall.domain.OnCallPlan;
 import com.example.backend.oncall.domain.OnCallRotation;
+import com.example.backend.oncall.domain.OnCallShift;
 import com.example.backend.project.application.BusinessCalendars;
 import com.example.backend.project.application.ServiceProjects;
 import com.example.backend.project.domain.ProjectKey;
@@ -71,6 +72,19 @@ public class OnCallSchedules {
         ServiceProject project = project(key);
         ZoneId zone = calendars.find(project.id()).zone();
         return rotations.find(project.id()).flatMap(rotation -> rotation.onCallAt(Instant.now(), zone));
+    }
+
+    @Anyone
+    @Transactional(readOnly = true)
+    public Optional<UserId> onCallNext(ProjectKey key) {
+        ServiceProject project = project(key);
+        ZoneId zone = calendars.find(project.id()).zone();
+        return rotations
+                .find(project.id())
+                .flatMap(rotation -> rotation.timeline(Instant.now(), 2, zone).stream()
+                        .skip(1)
+                        .findFirst()
+                        .map(OnCallShift::user));
     }
 
     @AdminOnly

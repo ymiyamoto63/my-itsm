@@ -7,6 +7,7 @@ import { PriorityLabel, formatDateTime } from '@/features/request'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { cardClass, emptyStateClass, inputClass } from '@/shared/ui/classes'
 import { alertStatuses, useAlerts, type AlertStatus } from './api'
+import EscalationEditor from './EscalationEditor.vue'
 import IntegrationEditor from './IntegrationEditor.vue'
 
 const { t } = useI18n()
@@ -106,6 +107,13 @@ const alerts = useAlerts(projectKey, status)
           </li>
         </ul>
       </QueryState>
+
+      <EscalationEditor
+        v-if="projectKey !== ''"
+        :key="`escalation-${projectKey}`"
+        :project-key="projectKey"
+        :editable="user?.role === 'ADMIN'"
+      />
 
       <IntegrationEditor
         v-if="user?.role === 'ADMIN' && projectKey !== ''"

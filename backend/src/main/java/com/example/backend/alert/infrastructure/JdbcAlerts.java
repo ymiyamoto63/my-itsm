@@ -5,6 +5,9 @@ import com.example.backend.alert.domain.Alert;
 import com.example.backend.alert.domain.AlertId;
 import com.example.backend.alert.domain.AlertIntegrationId;
 import com.example.backend.alert.domain.AlertStatus;
+import com.example.backend.alert.domain.DueEscalation;
+import com.example.backend.alert.domain.EscalationStep;
+import com.example.backend.alert.domain.EscalationTarget;
 import com.example.backend.alert.domain.IncomingAlert;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.ProjectId;
@@ -16,6 +19,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -29,7 +33,8 @@ class JdbcAlerts implements Alerts {
     private static final String SELECT = """
             SELECT a.id, p.key AS project_key, a.alias, a.message, a.description, a.priority, a.status,
                    a.occurrences, a.created_at, a.last_occurred_at, a.responder_id, a.acknowledged_by,
-                   a.acknowledged_at, a.closed_by, a.closed_at, r.number AS request_number
+                   a.acknowledged_at, a.closed_by, a.closed_at, r.number AS request_number,
+                   (SELECT count(*) FROM alert_escalations e WHERE e.alert_id = a.id) AS escalations
             FROM alerts a
             JOIN service_projects p ON p.id = a.project_id
             LEFT JOIN service_requests r ON r.id = a.request_id
@@ -117,6 +122,38 @@ class JdbcAlerts implements Alerts {
     }
 
     @Override
+    public List<DueEscalation> claimDueEscalations(Instant now) {
+        return jdbc.sql("""
+                        WITH claimed AS (
+                            INSERT INTO alert_escalations (alert_id, position)
+                            SELECT a.id, s.position
+                            FROM alerts a
+                            JOIN escalation_steps s ON s.project_id = a.project_id
+                            WHERE a.status = 'OPEN'
+                              AND a.created_at + make_interval(mins => s.after_minutes) <= :now
+                            ON CONFLICT DO NOTHING
+                            RETURNING alert_id, position
+                        )
+                        SELECT c.alert_id, p.key, c.position, s.after_minutes, s.target, s.user_id
+                        FROM claimed c
+                        JOIN alerts a ON a.id = c.alert_id
+                        JOIN service_projects p ON p.id = a.project_id
+                        JOIN escalation_steps s ON s.project_id = a.project_id AND s.position = c.position
+                        ORDER BY a.created_at, c.position
+                        """)
+                .param("now", OffsetDateTime.ofInstant(now, ZoneOffset.UTC))
+                .query((rs, rowNum) -> new DueEscalation(
+                        new AlertId(rs.getObject("alert_id", UUID.class)),
+                        new ProjectKey(rs.getString("key")),
+                        rs.getInt("position"),
+                        new EscalationStep(
+                                rs.getInt("after_minutes"),
+                                EscalationTarget.valueOf(rs.getString("target")),
+                                userId(rs, "user_id"))))
+                .list();
+    }
+
+    @Override
     public boolean linkRequest(AlertId id, RequestId request) {
         return jdbc.sql("UPDATE alerts SET request_id = :request WHERE id = :id AND request_id IS NULL")
                         .param("id", id.value())
@@ -144,7 +181,8 @@ class JdbcAlerts implements Alerts {
                 nullableInstant(rs, "acknowledged_at"),
                 userId(rs, "closed_by"),
                 nullableInstant(rs, "closed_at"),
-                requestNumber == null ? null : new RequestKey(project, requestNumber));
+                requestNumber == null ? null : new RequestKey(project, requestNumber),
+                rs.getInt("escalations"));
     }
 
     private static Instant instant(ResultSet rs, String column) throws SQLException {
