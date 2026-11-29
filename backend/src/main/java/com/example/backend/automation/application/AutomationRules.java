@@ -30,7 +30,7 @@ public interface AutomationRules {
 
     Optional<AutomationRule> update(ProjectId project, RuleId id, RuleDraft draft);
 
-    boolean delete(ProjectId project, RuleId id);
+    void delete(ProjectId project, RuleId id);
 
     void recordRun(RuleId rule, RequestId request, RuleRun.Outcome outcome, String detail);
 

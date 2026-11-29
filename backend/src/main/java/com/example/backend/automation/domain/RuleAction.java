@@ -44,16 +44,26 @@ public sealed interface RuleAction {
 
     record CallWebhook(URI url) implements RuleAction {
 
-        private static final int LONGEST_URL = 2000;
-
         public CallWebhook {
-            String scheme = url.getScheme();
-            if (!url.isAbsolute()
-                    || url.getHost() == null
-                    || !("https".equals(scheme) || "http".equals(scheme))
-                    || url.toString().length() > LONGEST_URL) {
-                throw new InvalidInputException("a webhook needs an http or https URL");
-            }
+            requireWebUrl(url, "a webhook");
+        }
+    }
+
+    record PostToChat(ChatService service, URI url, String message) implements RuleAction {
+
+        public PostToChat {
+            requireWebUrl(url, "a chat message");
+            message = Text.required(message, "message", 2_000);
+        }
+    }
+
+    private static void requireWebUrl(URI url, String what) {
+        String scheme = url.getScheme();
+        if (!url.isAbsolute()
+                || url.getHost() == null
+                || !("https".equals(scheme) || "http".equals(scheme))
+                || url.toString().length() > 2000) {
+            throw new InvalidInputException(what + " needs an http or https URL");
         }
     }
 }

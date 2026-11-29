@@ -1,7 +1,6 @@
 package com.example.backend.automation.infrastructure;
 
 import com.example.backend.automation.application.Webhooks;
-import com.example.backend.automation.domain.WebhookEvent;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -28,11 +27,11 @@ class HttpWebhooks implements Webhooks {
     }
 
     @Override
-    public void post(URI url, WebhookEvent event) {
+    public void post(URI url, Object payload) {
         HttpRequest request = HttpRequest.newBuilder(url)
                 .timeout(TIMEOUT)
                 .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(event)))
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(payload)))
                 .build();
         int status;
         try {

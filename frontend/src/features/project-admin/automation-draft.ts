@@ -41,6 +41,7 @@ export const actionTypes = [
   'COMMENT',
   'NOTIFY',
   'WEBHOOK',
+  'CHAT',
 ] as const
 export type ActionType = (typeof actionTypes)[number]
 
@@ -69,6 +70,8 @@ export function newAction(type: ActionType, firstStatus: string): RuleAction {
       return { type, recipient: 'ASSIGNEE', address: null, subject: '', body: '' }
     case 'WEBHOOK':
       return { type, url: '' }
+    case 'CHAT':
+      return { type, service: 'SLACK', url: '', message: '' }
   }
 }
 
@@ -97,6 +100,8 @@ export function isComplete(rule: RuleInput): boolean {
           )
         case 'WEBHOOK':
           return /^https?:\/\/\S+$/.test(action.url.trim())
+        case 'CHAT':
+          return /^https?:\/\/\S+$/.test(action.url.trim()) && action.message.trim() !== ''
         case 'ASSIGN':
         case 'SET_PRIORITY':
           return true
@@ -126,6 +131,8 @@ function trimmedAction(action: RuleAction): RuleAction {
       }
     case 'WEBHOOK':
       return { ...action, url: action.url.trim() }
+    case 'CHAT':
+      return { ...action, url: action.url.trim(), message: action.message.trim() }
     case 'ASSIGN':
     case 'SET_PRIORITY':
     case 'MOVE_TO':

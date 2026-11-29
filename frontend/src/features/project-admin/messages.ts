@@ -227,6 +227,7 @@ export const projectAdminMessages = {
         internalComment: '社内メモ「{body}」',
         notify: '{to}にメール「{subject}」',
         webhook: 'Webhook {url}',
+        chat: '{service} に「{message}」',
       },
       triggers: {
         REQUEST_CREATED: '依頼が作られたとき',
@@ -252,6 +253,7 @@ export const projectAdminMessages = {
         COMMENT: 'コメントする',
         NOTIFY: 'メールを送る',
         WEBHOOK: 'Webhook を呼ぶ',
+        CHAT: 'Slack・Teams に送る',
       },
       recipients: {
         REPORTER: '報告者',
@@ -265,6 +267,19 @@ export const projectAdminMessages = {
       mailHint:
         '件名の前に依頼番号が付き、本文の後に依頼へのリンクが付きます。担当者がいないときは送りません。',
       webhookUrl: 'Webhook の URL',
+      chatServices: {
+        SLACK: 'Slack',
+        TEAMS: 'Teams',
+      },
+      chatService: '送り先のサービス',
+      chatUrl: 'チャンネルの Webhook の URL',
+      chatMessage: 'チャットに送る文',
+      chatHint: {
+        SLACK:
+          'Slack の「Incoming Webhooks」でチャンネルに追加した URL (https://hooks.slack.com/...) を入れます。文の後に、依頼へのリンクとステータス・優先度が付きます。',
+        TEAMS:
+          'Teams の「ワークフロー」で「Webhook 要求を受信したらチャネルに投稿する」を作り、その URL を入れます。文の後に、依頼へのリンクとステータス・優先度がカードで付きます。',
+      },
       webhookHint:
         '依頼の番号・要約・ステータス・優先度などを JSON で POST します。5 秒以内に 2xx を返さないとルールは失敗します。',
     },

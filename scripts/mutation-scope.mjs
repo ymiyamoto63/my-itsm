@@ -2,6 +2,7 @@ const MAIN_SOURCES = 'backend/src/main/java/'
 const TEST_SOURCES = 'backend/src/test/java/'
 const BUILD_FILES = ['backend/pom.xml', 'backend/mvnw', 'backend/.mvn/']
 const TEST_SUFFIXES = ['Tests', 'Test']
+const FEATURE_DEPTH = 3
 export const CLASS_THAT_ALWAYS_HAS_MUTANTS = 'com.example.backend.shared.domain.Text'
 
 function classOf(sourcePath, root) {
@@ -27,10 +28,18 @@ export function mutationScope(changedPaths, exists) {
     if (mainSource !== null && exists(mainSource)) mainSources.add(mainSource)
   }
   if (mainSources.size === 0) return { scope: 'skip', reason: 'no backend production code or its tests changed' }
-  const classes = [...mainSources].map((path) => classOf(path, MAIN_SOURCES)).sort()
-  return { scope: 'classes', reason: `${String(classes.length)} changed classes`, classes }
+  const changed = [...mainSources].map((path) => classOf(path, MAIN_SOURCES))
+  const classes = [...new Set(changed.map(featureOf))].sort()
+  return { scope: 'classes', reason: `${String(changed.length)} changed classes in ${String(classes.length)} features`, classes }
+}
+
+function featureOf(className) {
+  const parts = className.split('.')
+  return parts.length > FEATURE_DEPTH + 1 ? `${parts.slice(0, FEATURE_DEPTH + 1).join('.')}.*` : className
 }
 
 export function targetClassesArgument(classes) {
-  return [...new Set([CLASS_THAT_ALWAYS_HAS_MUTANTS, ...classes])].flatMap((name) => [name, `${name}$*`]).join(',')
+  return [...new Set([CLASS_THAT_ALWAYS_HAS_MUTANTS, ...classes])]
+    .flatMap((name) => (name.endsWith('.*') ? [name] : [name, `${name}$*`]))
+    .join(',')
 }

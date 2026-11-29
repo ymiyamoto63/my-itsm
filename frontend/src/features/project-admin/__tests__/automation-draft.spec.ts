@@ -108,6 +108,28 @@ describe('automation rule drafts', () => {
     expect(isComplete({ ...rule, actions: [newAction('WEBHOOK', '')] })).toBe(false)
   })
 
+  it('needs an http URL and a message for chat messages, and trims them', () => {
+    const rule = { ...newRule(), name: '連絡' }
+    const chat = {
+      type: 'CHAT' as const,
+      service: 'TEAMS' as const,
+      url: ' https://example.logic.azure.com/workflows/a ',
+      message: ' 新しい依頼 ',
+    }
+    expect(newAction('CHAT', '')).toEqual({ type: 'CHAT', service: 'SLACK', url: '', message: '' })
+    expect(isComplete({ ...rule, actions: [chat] })).toBe(true)
+    expect(isComplete({ ...rule, actions: [{ ...chat, url: 'hooks.slack.com' }] })).toBe(false)
+    expect(isComplete({ ...rule, actions: [{ ...chat, message: ' ' }] })).toBe(false)
+    expect(trimmed({ ...rule, actions: [chat] }).actions).toEqual([
+      {
+        type: 'CHAT',
+        service: 'TEAMS',
+        url: 'https://example.logic.azure.com/workflows/a',
+        message: '新しい依頼',
+      },
+    ])
+  })
+
   it('trims mails and webhooks and drops the address of mails to people', () => {
     const rule = {
       ...newRule(),

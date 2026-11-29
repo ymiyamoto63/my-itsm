@@ -11,7 +11,13 @@ import {
   quietButtonClass,
   secondaryButtonClass,
 } from '@/shared/ui/classes'
-import { recipients, triggers, useSaveAutomationRule, type RuleInput } from './automation-api'
+import {
+  chatServices,
+  recipients,
+  triggers,
+  useSaveAutomationRule,
+  type RuleInput,
+} from './automation-api'
 import {
   LONGEST_WAIT_HOURS,
   MAX_ACTIONS,
@@ -295,6 +301,42 @@ function submit() {
             />
             <p class="text-xs text-slate-500 dark:text-slate-400">
               {{ t('projectAdmin.automation.webhookHint') }}
+            </p>
+          </template>
+          <template v-if="action.type === 'CHAT'">
+            <div class="grid gap-2 sm:grid-cols-[10rem_minmax(0,1fr)]">
+              <select
+                v-model="action.service"
+                :aria-label="t('projectAdmin.automation.chatService')"
+                :class="inputClass"
+              >
+                <option v-for="service in chatServices" :key="service" :value="service">
+                  {{ t(`projectAdmin.automation.chatServices.${service}`) }}
+                </option>
+              </select>
+              <input
+                v-model="action.url"
+                type="url"
+                maxlength="2000"
+                :placeholder="
+                  action.service === 'SLACK'
+                    ? 'https://hooks.slack.com/services/...'
+                    : 'https://....logic.azure.com/workflows/...'
+                "
+                :aria-label="t('projectAdmin.automation.chatUrl')"
+                :class="inputClass"
+              />
+            </div>
+            <textarea
+              v-model="action.message"
+              rows="2"
+              maxlength="2000"
+              :aria-label="t('projectAdmin.automation.chatMessage')"
+              :placeholder="t('projectAdmin.automation.chatMessage')"
+              :class="inputClass"
+            />
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              {{ t(`projectAdmin.automation.chatHint.${action.service}`) }}
             </p>
           </template>
           <template v-if="action.type === 'COMMENT'">
