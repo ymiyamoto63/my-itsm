@@ -44,6 +44,7 @@ public class ProjectAdministration {
     private final RequestTypes requestTypes;
     private final BusinessCalendars calendars;
     private final EmailChannels emailChannels;
+    private final RequestWebhooks webhooks;
     private final ApplicationEventPublisher events;
 
     public ProjectAdministration(
@@ -51,11 +52,13 @@ public class ProjectAdministration {
             RequestTypes requestTypes,
             BusinessCalendars calendars,
             EmailChannels emailChannels,
+            RequestWebhooks webhooks,
             ApplicationEventPublisher events) {
         this.projects = projects;
         this.requestTypes = requestTypes;
         this.calendars = calendars;
         this.emailChannels = emailChannels;
+        this.webhooks = webhooks;
         this.events = events;
     }
 
@@ -237,6 +240,9 @@ public class ProjectAdministration {
                 .filter(channel -> channel.requestTypeId().equals(id))
                 .isPresent()) {
             throw new ConflictException("request type " + type.name() + " receives email, so it cannot be deleted");
+        }
+        if (webhooks.usesRequestType(id)) {
+            throw new ConflictException("request type " + type.name() + " receives webhooks, so it cannot be deleted");
         }
         requestTypes.delete(type.id());
         events.publishEvent(

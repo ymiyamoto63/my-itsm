@@ -30,6 +30,8 @@ export const auditLogMessages = {
       REQUEST_TYPE_DELETED: 'リクエストタイプを削除',
       EMAIL_CHANNEL_CHANGED: 'メールの受付を変更',
       EMAIL_CHANNEL_DELETED: 'メールの受付を停止',
+      WEBHOOK_CREATED: 'Webhook を作成',
+      WEBHOOK_DELETED: 'Webhook を削除',
       WORKFLOW_CHANGED: 'ワークフローを変更',
       SLA_GOALS_CHANGED: 'SLA の目標を変更',
       CUSTOMER_NOTICE_CHANGED: 'お客様への通知を変更',

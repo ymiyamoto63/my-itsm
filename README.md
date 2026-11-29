@@ -50,6 +50,16 @@ printf 'Message-ID: <1@example>\r\nFrom: customer@example.com\r\nTo: it@support.
       -H 'Authorization: Bearer dev-inbound-mail-token' -H 'Content-Type: message/rfc822' --data-binary @-
 ```
 
+IT ヘルプデスクには、開発用の Webhook (`監視ツール (開発用)`) もあります。プロジェクトの設定の「Webhook」で作ると URL は一度だけ表示されますが、開発用のものは URL が決まっています。手で試す (`key` が同じ間は、依頼が解決されるまで同じ依頼にコメントが付きます):
+
+```bash
+curl -s -X POST http://localhost:8080/api/webhooks/dev-monitoring-webhook \
+  -H 'Content-Type: application/json' \
+  -d '{"summary": "ディスクの空きが 5% 未満", "details": "db-01 の /var", "key": "disk-db-01"}'
+```
+
+API はほかに、アカウントの画面で作る API トークンを `Authorization: Bearer` に付けても呼べます。
+
 インターネットに公開してデモをする手順は [docs/demo.md](docs/demo.md) にあります。
 
 ソースの変更で自動的に再ビルドする:

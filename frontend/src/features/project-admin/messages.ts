@@ -48,6 +48,7 @@ export const projectAdminMessages = {
       workflow: 'ワークフロー',
       portal: 'ポータル',
       email: 'メール',
+      webhooks: 'Webhook',
       notices: 'お客様への通知',
       automation: '自動化',
     },
@@ -113,6 +114,29 @@ export const projectAdminMessages = {
         ignored: '登録されていないアドレスからのメールと、自動返信のメールは受け付けません。',
       },
       saved: 'メールの受付を保存しました',
+    },
+    webhooks: {
+      lead: '監視ツールなどのほかのサービスから、Webhook で依頼を作ります。Webhook ごとに専用の URL を発行するので、送り元のサービスに登録してください。',
+      name: 'Webhook の名前',
+      namePlaceholder: '例: 監視ツール',
+      requestType: '作る依頼のリクエストタイプ',
+      create: 'Webhook を作る',
+      created:
+        'Webhook「{name}」を作りました。この URL は二度と表示されないので、今コピーして送り元のサービスに登録してください。',
+      url: 'Webhook の URL',
+      limit: 'Webhook は 1 つのプロジェクトに {count} 個までです。',
+      howTitle: '送り方',
+      rules: {
+        request:
+          'URL に JSON を POST すると依頼を作ります。summary が要約 (必須)、details が詳細になります。',
+        key: 'key を付けると、同じ key の依頼が解決されるまでは、新しい依頼を作らずにその依頼へコメントを足します。',
+        reporter: '依頼の報告者は、Webhook を作った管理者になります。',
+      },
+      none: 'まだ Webhook はありません。',
+      neverReceived: 'まだ受け取っていません',
+      lastReceivedAt: '最後に受け取った日時: {date}',
+      deleteConfirm:
+        'Webhook「{name}」を削除しますか? この URL に送られても依頼を作らなくなります。',
     },
     portal: {
       lead: 'お客様がポータルでこのプロジェクトを開いたときの見出しを決めます。',
