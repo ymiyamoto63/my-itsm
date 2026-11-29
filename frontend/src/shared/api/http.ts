@@ -83,6 +83,18 @@ export async function postJson(path: string, body: unknown): Promise<void> {
   })
 }
 
+export async function sendFile<T>(
+  path: string,
+  field: string,
+  file: File,
+  schema: z.ZodType<T>,
+): Promise<T> {
+  const body = new FormData()
+  body.append(field, file)
+  const response = await send(path, { method: 'POST', body })
+  return schema.parse(await response.json())
+}
+
 export async function putBlob(path: string, body: Blob): Promise<void> {
   await send(path, { method: 'PUT', headers: { 'Content-Type': body.type }, body })
 }

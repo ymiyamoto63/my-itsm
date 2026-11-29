@@ -1,0 +1,92 @@
+import { describe, expect, it } from 'vitest'
+import { HttpError } from '@/shared/api/http'
+import {
+  attachmentUrl,
+  formatSize,
+  MAX_ATTACHMENT_BYTES,
+  useAttachmentDrafts,
+  type Attachment,
+} from '../attachments'
+
+function file(name: string, size: number): File {
+  return new File([new Uint8Array(size)], name)
+}
+
+function saved(id: string, name: string): Attachment {
+  return { id, fileName: name, contentType: 'text/plain', size: 1 }
+}
+
+function flush() {
+  return new Promise((resolve) => setTimeout(resolve, 0))
+}
+
+describe('formatSize', () => {
+  it('uses the largest unit that keeps the number readable', () => {
+    expect(formatSize(512)).toBe('512 B')
+    expect(formatSize(1536)).toBe('1.5 KB')
+    expect(formatSize(MAX_ATTACHMENT_BYTES)).toBe('10 MB')
+  })
+})
+
+describe('attachmentUrl', () => {
+  it('points at the download of the file', () => {
+    expect(attachmentUrl({ id: 'a/b' })).toBe('/api/attachments/a%2Fb')
+  })
+})
+
+describe('useAttachmentDrafts', () => {
+  it('uploads each file and sends only the uploaded ones', async () => {
+    const drafts = useAttachmentDrafts((upload) =>
+      upload.name === 'broken.txt'
+        ? Promise.reject(new HttpError(500))
+        : Promise.resolve(saved(upload.name, upload.name)),
+    )
+
+    drafts.add([file('a.txt', 1), file('broken.txt', 1)])
+
+    expect(drafts.uploading.value).toBe(true)
+    await flush()
+    expect(drafts.uploading.value).toBe(false)
+    expect(drafts.ids.value).toEqual(['a.txt'])
+    expect(drafts.drafts.value.map((draft) => draft.problem)).toEqual([undefined, 'failed'])
+  })
+
+  it('does not upload empty or too large files', async () => {
+    const uploaded: string[] = []
+    const drafts = useAttachmentDrafts((upload) => {
+      uploaded.push(upload.name)
+      return Promise.resolve(saved(upload.name, upload.name))
+    })
+
+    drafts.add([file('empty.txt', 0), file('big.bin', MAX_ATTACHMENT_BYTES + 1)])
+    await flush()
+
+    expect(uploaded).toEqual([])
+    expect(drafts.drafts.value.map((draft) => draft.problem)).toEqual(['empty', 'tooLarge'])
+    expect(drafts.uploading.value).toBe(false)
+  })
+
+  it('treats a file the server finds too large like one found here', async () => {
+    const drafts = useAttachmentDrafts(() => Promise.reject(new HttpError(413)))
+
+    drafts.add([file('big.bin', 1)])
+    await flush()
+
+    expect(drafts.drafts.value[0]?.problem).toBe('tooLarge')
+  })
+
+  it('removes and clears drafts and limits how many are sent at once', async () => {
+    const drafts = useAttachmentDrafts((upload) => Promise.resolve(saved(upload.name, upload.name)))
+
+    drafts.add(Array.from({ length: 11 }, (_, n) => file(`${String(n)}.txt`, 1)))
+    await flush()
+    expect(drafts.tooMany.value).toBe(true)
+
+    drafts.remove(drafts.drafts.value[0]?.key ?? -1)
+    expect(drafts.tooMany.value).toBe(false)
+    expect(drafts.ids.value).toHaveLength(10)
+
+    drafts.clear()
+    expect(drafts.drafts.value).toEqual([])
+  })
+})

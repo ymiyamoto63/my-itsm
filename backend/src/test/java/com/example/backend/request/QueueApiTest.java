@@ -225,7 +225,8 @@ class QueueApiTest extends ApiTest {
         assertThat(reply)
                 .bodyJson()
                 .extractingPath("$.change")
-                .isEqualTo(Map.of("type", "COMMENTED", "body", "再起動してください", "internal", false));
+                .isEqualTo(
+                        Map.of("type", "COMMENTED", "body", "再起動してください", "internal", false, "attachments", List.of()));
         assertThat(reply).bodyJson().extractingPath("$.actor.displayName").isEqualTo("担当者");
         assertThat(comment(key, "ハードウェア故障かも", true, agent)).hasStatus(HttpStatus.CREATED);
         assertThat(transition(key, "WAITING_FOR_CUSTOMER", agent)).hasStatusOk();
@@ -307,7 +308,8 @@ class QueueApiTest extends ApiTest {
                 .hasStatus(HttpStatus.CREATED)
                 .bodyJson()
                 .extractingPath("$.change")
-                .isEqualTo(Map.of("type", "COMMENTED", "body", "再起動しても直りません", "internal", false));
+                .isEqualTo(Map.of(
+                        "type", "COMMENTED", "body", "再起動しても直りません", "internal", false, "attachments", List.of()));
 
         assertThat(mvc.get().uri("/api/requests/" + key).with(agent))
                 .bodyJson()

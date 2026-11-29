@@ -1,6 +1,7 @@
 package com.example.backend.request.application;
 
 import com.example.backend.identity.domain.User;
+import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.LinkKind;
 import com.example.backend.request.domain.RequestKey;
@@ -71,8 +72,10 @@ public class RequestLinking {
         changes.comment(
                 duplicate.key(),
                 Actor.of(actor),
-                "この依頼は " + original.key().value() + "「" + original.content().summary() + "」と同じ内容のため、そちらで対応します。",
-                false);
+                new ActivityChange.Commented(
+                        "この依頼は " + original.key().value() + "「"
+                                + original.content().summary() + "」と同じ内容のため、そちらで対応します。",
+                        false));
         if (duplicate.status().category().isOpen()) {
             statusChanges.move(
                     changes.get(duplicate.key()),

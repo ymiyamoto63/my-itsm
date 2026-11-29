@@ -69,11 +69,11 @@ public class RequestChanges {
     }
 
     @CanIgnoreReturnValue
-    public Activity comment(RequestKey key, Actor actor, String body, boolean internal) {
+    public Activity comment(RequestKey key, Actor actor, ActivityChange.Commented comment) {
         ServiceRequest request = get(key);
-        Activity comment = history.record(request, actor, new ActivityChange.Commented(body, internal));
+        Activity recorded = history.record(request, actor, comment);
         requests.touch(request.id());
-        return comment;
+        return recorded;
     }
 
     public void linkProblem(RequestKey key, Actor actor, @Nullable RequestKey problemKey) {

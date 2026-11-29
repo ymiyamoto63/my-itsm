@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import { getJson, getOptionalJson, HttpError, post, sendJson } from '../http'
+import { getJson, getOptionalJson, HttpError, post, sendFile, sendJson } from '../http'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -25,6 +25,22 @@ describe('http', () => {
     await post('/api/auth/logout')
 
     expect(sentHeaders(fetchMock).get('X-XSRF-TOKEN')).toBe('abc=123')
+  })
+
+  it('sends a file as multipart form data with the CSRF header', async () => {
+    document.cookie = 'XSRF-TOKEN=abc'
+    const fetchMock = stubFetch(Response.json({ id: 'a' }))
+    const file = new File(['hello'], 'hello.txt', { type: 'text/plain' })
+
+    const saved = await sendFile('/api/attachments', 'file', file, z.object({ id: z.string() }))
+
+    expect(saved).toEqual({ id: 'a' })
+    const init = fetchMock.mock.calls[0]?.[1]
+    expect(init?.method).toBe('POST')
+    expect(init?.body).toBeInstanceOf(FormData)
+    expect((init?.body as FormData).get('file')).toBe(file)
+    expect(sentHeaders(fetchMock).get('X-XSRF-TOKEN')).toBe('abc')
+    expect(sentHeaders(fetchMock).has('Content-Type')).toBe(false)
   })
 
   it('does not send the CSRF header on reads', async () => {

@@ -37,6 +37,7 @@ class RequestDeskTest {
     private final RequestDesk desk = new RequestDesk(
             requests,
             new RequestChanges(requests, history, new StatusChanges(requests, history, mock(), mock()), mock()),
+            mock(),
             mock());
 
     @Test

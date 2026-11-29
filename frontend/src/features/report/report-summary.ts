@@ -31,14 +31,3 @@ export function summarize(report: ProjectReport): ReportSummary {
     averageRating: ratingCount === 0 ? null : ratingSum / ratingCount,
   }
 }
-
-function isoDate(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${String(date.getFullYear())}-${month}-${day}`
-}
-
-export function lastDays(count: number, today: Date): { from: string; to: string } {
-  const first = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (count - 1))
-  return { from: isoDate(first), to: isoDate(today) }
-}

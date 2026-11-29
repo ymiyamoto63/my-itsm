@@ -5,6 +5,7 @@ import com.example.backend.automation.domain.RuleAction;
 import com.example.backend.automation.domain.RuleRun;
 import com.example.backend.automation.domain.Trigger;
 import com.example.backend.request.application.RequestChanges;
+import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
@@ -75,7 +76,8 @@ class RuleRunner {
                         changes.moveTo(key, actor, status);
                     }
                 }
-                case RuleAction.Comment(var body, var internal) -> changes.comment(key, actor, body, internal);
+                case RuleAction.Comment(var body, var internal) ->
+                    changes.comment(key, actor, new ActivityChange.Commented(body, internal));
                 case RuleAction.Notify notify -> messenger.notify(changes.get(key), notify);
                 case RuleAction.CallWebhook webhook -> messenger.call(rule, trigger, changes.get(key), webhook);
                 case RuleAction.PostToChat chat -> messenger.chat(rule, trigger, changes.get(key), chat);

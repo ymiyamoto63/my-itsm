@@ -12,7 +12,7 @@ import {
 } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { useReport } from './api'
-import { lastDays, summarize } from './report-summary'
+import { summarize } from './report-summary'
 
 const MAX_DAYS = 92
 const DAY = 24 * 60 * 60 * 1000
@@ -20,9 +20,9 @@ const DAY = 24 * 60 * 60 * 1000
 const { t } = useI18n()
 const projects = useProjects()
 const projectKey = ref('')
-const initial = lastDays(30, new Date())
-const from = ref(initial.from)
-const to = ref(initial.to)
+const recentDays = ref<number | null>(30)
+const chosenFrom = ref('')
+const chosenTo = ref('')
 
 watch(
   () => projects.data.value,
@@ -35,22 +35,52 @@ watch(
 )
 
 const validPeriod = computed(() => {
-  const span = (Date.parse(to.value) - Date.parse(from.value)) / DAY
+  if (recentDays.value !== null) return true
+  const span = (Date.parse(chosenTo.value) - Date.parse(chosenFrom.value)) / DAY
   return span >= 0 && span < MAX_DAYS
 })
 
-const query = computed(() =>
-  projectKey.value !== '' && validPeriod.value
-    ? { projectKey: projectKey.value, from: from.value, to: to.value }
-    : null,
-)
+const query = computed(() => {
+  if (projectKey.value === '' || !validPeriod.value) return null
+  const period =
+    recentDays.value === null
+      ? { from: chosenFrom.value, to: chosenTo.value }
+      : { days: recentDays.value }
+  return { projectKey: projectKey.value, period }
+})
 const report = useReport(query)
 const summary = computed(() => (report.data.value ? summarize(report.data.value) : null))
 
+function shownDay(position: 'first' | 'last'): string {
+  const days = report.data.value?.days ?? []
+  return (position === 'first' ? days[0] : days.at(-1))?.date ?? ''
+}
+
+function chooseDates(change: { from?: string; to?: string }) {
+  if (recentDays.value !== null) {
+    chosenFrom.value = shownDay('first')
+    chosenTo.value = shownDay('last')
+    recentDays.value = null
+  }
+  chosenFrom.value = change.from ?? chosenFrom.value
+  chosenTo.value = change.to ?? chosenTo.value
+}
+
+const from = computed({
+  get: () => (recentDays.value === null ? chosenFrom.value : shownDay('first')),
+  set: (value: string) => {
+    chooseDates({ from: value })
+  },
+})
+const to = computed({
+  get: () => (recentDays.value === null ? chosenTo.value : shownDay('last')),
+  set: (value: string) => {
+    chooseDates({ to: value })
+  },
+})
+
 function choose(days: number) {
-  const period = lastDays(days, new Date())
-  from.value = period.from
-  to.value = period.to
+  recentDays.value = days
 }
 
 const dayFormat = new Intl.DateTimeFormat('ja-JP', { month: 'numeric', day: 'numeric' })
@@ -105,7 +135,8 @@ const tileClass = [cardClass, 'p-4']
             v-for="days in [7, 30, 90]"
             :key="days"
             type="button"
-            :class="secondaryButtonClass"
+            :class="[secondaryButtonClass, recentDays === days ? 'ring-2 ring-brand-400' : '']"
+            :aria-pressed="recentDays === days"
             @click="choose(days)"
           >
             {{ t('report.preset', { days }) }}

@@ -26,18 +26,20 @@ const reportSchema = z.object({
 })
 export type ProjectReport = z.infer<typeof reportSchema>
 
+type ReportPeriod = { days: number } | { from: string; to: string }
+
 export interface ReportQuery {
   projectKey: string
-  from: string
-  to: string
+  period: ReportPeriod
 }
 
-function reportQuery({ projectKey, from, to }: ReportQuery) {
+function reportQuery({ projectKey, period }: ReportQuery) {
+  const params = 'days' in period ? { days: String(period.days) } : period
   return queryOptions({
-    queryKey: ['report', projectKey, from, to],
+    queryKey: ['report', projectKey, params],
     queryFn: () =>
       getJson(
-        `/api/projects/${encodeURIComponent(projectKey)}/report?${new URLSearchParams({ from, to }).toString()}`,
+        `/api/projects/${encodeURIComponent(projectKey)}/report?${new URLSearchParams(params).toString()}`,
         reportSchema,
       ),
   })
@@ -47,7 +49,7 @@ export function useReport(query: MaybeRefOrGetter<ReportQuery | null>) {
   return useQuery(() => {
     const current = toValue(query)
     return {
-      ...reportQuery(current ?? { projectKey: '', from: '', to: '' }),
+      ...reportQuery(current ?? { projectKey: '', period: { days: 1 } }),
       enabled: current !== null,
     }
   })
