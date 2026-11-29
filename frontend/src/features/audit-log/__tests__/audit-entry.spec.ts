@@ -29,3 +29,31 @@ describe('audit entries', () => {
     })
   })
 })
+
+describe('audit entries of how requests are handled', () => {
+  it('names an SLA goal by its metric and priority and shows the target as a duration', () => {
+    expect(
+      describeChange({ field: 'sla.FIRST_RESPONSE.HIGH', before: '60', after: '90' }, t),
+    ).toEqual({
+      field:
+        'auditLog.fields.sla({"metric":"projectAdmin.sla.metrics.FIRST_RESPONSE","priority":"request.priority.HIGH"})',
+      before: 'auditLog.values.hours({"count":1})',
+      after: 'auditLog.values.minutes({"count":90})',
+    })
+  })
+
+  it('names notices, triggers and switches, and shortens a long body to its start', () => {
+    expect(describeValue('notice', 'SUBMITTED', t)).toBe(
+      'projectAdmin.notices.events.SUBMITTED.title',
+    )
+    expect(describeValue('trigger', 'REQUEST_CREATED', t)).toBe(
+      'projectAdmin.automation.triggers.REQUEST_CREATED',
+    )
+    expect(describeValue('enabled', 'true', t)).toBe('auditLog.values.enabled.true')
+    expect(describeValue('body', '本文', t)).toBe('本文')
+    expect(describeValue('body', '本文\n', t)).toBe('本文')
+    expect(describeValue('body', '一行目\n二行目', t)).toBe('一行目…')
+    expect(describeValue('body', 'あ'.repeat(41), t)).toBe(`${'あ'.repeat(40)}…`)
+    expect(describeValue('body', 'あ'.repeat(40), t)).toBe('あ'.repeat(40))
+  })
+})

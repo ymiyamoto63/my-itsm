@@ -1,13 +1,19 @@
 package com.example.backend.audit.application;
 
+import com.example.backend.asset.domain.AssetTypeChanged;
 import com.example.backend.audit.domain.AuditAction;
+import com.example.backend.automation.domain.AutomationRuleChanged;
 import com.example.backend.identity.domain.AccountChanged;
 import com.example.backend.identity.domain.InvitationIssued;
 import com.example.backend.identity.domain.SignUpPolicyChanged;
 import com.example.backend.identity.domain.User;
+import com.example.backend.notification.domain.CustomerNoticeChanged;
+import com.example.backend.organization.domain.OrganizationChanged;
 import com.example.backend.project.domain.ProjectCreated;
 import com.example.backend.project.domain.ProjectSettingChanged;
+import com.example.backend.request.domain.ProjectProcessChanged;
 import com.example.backend.shared.domain.SettingChange;
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -73,6 +79,71 @@ class AuditTrail {
                     case EMAIL_CHANNEL_DELETED -> AuditAction.EMAIL_CHANNEL_DELETED;
                 },
                 requestType == null ? project : project + " / " + requestType,
+                change.changes());
+    }
+
+    @EventListener
+    void organizationChanged(OrganizationChanged change) {
+        log.record(
+                change.actor(),
+                switch (change.kind()) {
+                    case CREATED -> AuditAction.ORGANIZATION_CREATED;
+                    case RENAMED -> AuditAction.ORGANIZATION_RENAMED;
+                    case DELETED -> AuditAction.ORGANIZATION_DELETED;
+                    case MEMBER_ADDED -> AuditAction.ORGANIZATION_MEMBER_ADDED;
+                    case MEMBER_REMOVED -> AuditAction.ORGANIZATION_MEMBER_REMOVED;
+                },
+                change.organization(),
+                change.changes());
+    }
+
+    @EventListener
+    void processChanged(ProjectProcessChanged change) {
+        log.record(
+                change.actor(),
+                switch (change.part()) {
+                    case WORKFLOW -> AuditAction.WORKFLOW_CHANGED;
+                    case SLA_GOALS -> AuditAction.SLA_GOALS_CHANGED;
+                },
+                change.project().value(),
+                change.changes());
+    }
+
+    @EventListener
+    void noticeChanged(CustomerNoticeChanged change) {
+        List<SettingChange> changes = new ArrayList<>();
+        changes.add(new SettingChange("notice", "", change.event().name()));
+        changes.addAll(change.changes());
+        log.record(
+                change.actor(),
+                change.reset() ? AuditAction.CUSTOMER_NOTICE_RESET : AuditAction.CUSTOMER_NOTICE_CHANGED,
+                change.project().value(),
+                changes);
+    }
+
+    @EventListener
+    void ruleChanged(AutomationRuleChanged change) {
+        log.record(
+                change.actor(),
+                switch (change.kind()) {
+                    case CREATED -> AuditAction.AUTOMATION_RULE_CREATED;
+                    case CHANGED -> AuditAction.AUTOMATION_RULE_CHANGED;
+                    case DELETED -> AuditAction.AUTOMATION_RULE_DELETED;
+                },
+                change.project().value() + " / " + change.rule(),
+                change.changes());
+    }
+
+    @EventListener
+    void assetTypeChanged(AssetTypeChanged change) {
+        log.record(
+                change.actor(),
+                switch (change.kind()) {
+                    case CREATED -> AuditAction.ASSET_TYPE_CREATED;
+                    case CHANGED -> AuditAction.ASSET_TYPE_CHANGED;
+                    case DELETED -> AuditAction.ASSET_TYPE_DELETED;
+                },
+                change.type(),
                 change.changes());
     }
 

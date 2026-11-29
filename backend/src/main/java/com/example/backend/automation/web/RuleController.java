@@ -2,6 +2,7 @@ package com.example.backend.automation.web;
 
 import com.example.backend.automation.application.RuleAdministration;
 import com.example.backend.automation.domain.RuleId;
+import com.example.backend.identity.application.SignedInUser;
 import com.example.backend.project.domain.ProjectKey;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -9,6 +10,7 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -35,21 +37,28 @@ class RuleController {
     }
 
     @PostMapping
-    ResponseEntity<RuleResponse> create(@PathVariable String key, @Valid @RequestBody RuleBody body) {
-        RuleResponse created = RuleResponse.of(rules.create(new ProjectKey(key), body.toDraft()));
+    ResponseEntity<RuleResponse> create(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable String key,
+            @Valid @RequestBody RuleBody body) {
+        RuleResponse created = RuleResponse.of(rules.create(new ProjectKey(key), body.toDraft(), signedIn.user()));
         return ResponseEntity.created(URI.create("/api/projects/" + key + "/automation/rules/" + created.id()))
                 .body(created);
     }
 
     @PutMapping("/{id}")
-    RuleResponse update(@PathVariable String key, @PathVariable UUID id, @Valid @RequestBody RuleBody body) {
-        return RuleResponse.of(rules.update(new ProjectKey(key), new RuleId(id), body.toDraft()));
+    RuleResponse update(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable String key,
+            @PathVariable UUID id,
+            @Valid @RequestBody RuleBody body) {
+        return RuleResponse.of(rules.update(new ProjectKey(key), new RuleId(id), body.toDraft(), signedIn.user()));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void delete(@PathVariable String key, @PathVariable UUID id) {
-        rules.delete(new ProjectKey(key), new RuleId(id));
+    void delete(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key, @PathVariable UUID id) {
+        rules.delete(new ProjectKey(key), new RuleId(id), signedIn.user());
     }
 
     @GetMapping("/{id}/runs")

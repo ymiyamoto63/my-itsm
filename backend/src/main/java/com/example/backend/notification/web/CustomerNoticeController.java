@@ -1,10 +1,12 @@
 package com.example.backend.notification.web;
 
+import com.example.backend.identity.application.SignedInUser;
 import com.example.backend.notification.application.CustomerNoticeSettings;
 import com.example.backend.notification.domain.CustomerEvent;
 import com.example.backend.project.domain.ProjectKey;
 import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -30,12 +32,19 @@ class CustomerNoticeController {
 
     @PutMapping("/{event}")
     List<CustomerNoticeResponse> update(
-            @PathVariable String key, @PathVariable CustomerEvent event, @Valid @RequestBody CustomerNoticeBody body) {
-        return CustomerNoticeResponse.of(settings.update(new ProjectKey(key), event, body.toTemplate()));
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable String key,
+            @PathVariable CustomerEvent event,
+            @Valid @RequestBody CustomerNoticeBody body) {
+        return CustomerNoticeResponse.of(
+                settings.update(new ProjectKey(key), event, body.toTemplate(), signedIn.user()));
     }
 
     @DeleteMapping("/{event}")
-    List<CustomerNoticeResponse> reset(@PathVariable String key, @PathVariable CustomerEvent event) {
-        return CustomerNoticeResponse.of(settings.reset(new ProjectKey(key), event));
+    List<CustomerNoticeResponse> reset(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable String key,
+            @PathVariable CustomerEvent event) {
+        return CustomerNoticeResponse.of(settings.reset(new ProjectKey(key), event, signedIn.user()));
     }
 }

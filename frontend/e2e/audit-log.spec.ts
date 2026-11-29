@@ -23,6 +23,8 @@ test('an admin sees who invited a user and with which role', async ({ page, sign
     'true',
   )
   await expect(entry).toHaveCount(0)
+  await areas.getByRole('button', { name: '資産' }).click()
+  await expect(entry).toHaveCount(0)
   await areas.getByRole('button', { name: 'ユーザー' }).click()
   await expect(entry.first()).toContainText('ユーザーを招待')
 })

@@ -50,23 +50,27 @@ class OrganizationController {
     }
 
     @PostMapping
-    ResponseEntity<OrganizationResponse> create(@Valid @RequestBody OrganizationRequest request) {
+    ResponseEntity<OrganizationResponse> create(
+            @AuthenticationPrincipal SignedInUser signedIn, @Valid @RequestBody OrganizationRequest request) {
         OrganizationResponse created =
-                OrganizationResponse.of(administration.create(new OrganizationName(request.name())));
+                OrganizationResponse.of(administration.create(new OrganizationName(request.name()), signedIn.user()));
         return ResponseEntity.created(URI.create("/api/organizations/" + created.id()))
                 .body(created);
     }
 
     @PutMapping("/{id}")
-    OrganizationResponse rename(@PathVariable UUID id, @Valid @RequestBody OrganizationRequest request) {
+    OrganizationResponse rename(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable UUID id,
+            @Valid @RequestBody OrganizationRequest request) {
         return OrganizationResponse.of(
-                administration.rename(new OrganizationId(id), new OrganizationName(request.name())));
+                administration.rename(new OrganizationId(id), new OrganizationName(request.name()), signedIn.user()));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void delete(@PathVariable UUID id) {
-        administration.delete(new OrganizationId(id));
+    void delete(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable UUID id) {
+        administration.delete(new OrganizationId(id), signedIn.user());
     }
 
     @GetMapping("/{id}/members")
@@ -78,15 +82,19 @@ class OrganizationController {
 
     @PostMapping("/{id}/members")
     @ResponseStatus(HttpStatus.CREATED)
-    MemberResponse addMember(@PathVariable UUID id, @Valid @RequestBody MemberRequest request) {
+    MemberResponse addMember(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable UUID id,
+            @Valid @RequestBody MemberRequest request) {
         EmailAddress email = EmailAddress.parse(request.email())
                 .orElseThrow(() -> new InvalidInputException("the email is not an email address"));
-        return MemberResponse.of(administration.addMember(new OrganizationId(id), email));
+        return MemberResponse.of(administration.addMember(new OrganizationId(id), email, signedIn.user()));
     }
 
     @DeleteMapping("/{id}/members/{userId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void removeMember(@PathVariable UUID id, @PathVariable UUID userId) {
-        administration.removeMember(new OrganizationId(id), new UserId(userId));
+    void removeMember(
+            @AuthenticationPrincipal SignedInUser signedIn, @PathVariable UUID id, @PathVariable UUID userId) {
+        administration.removeMember(new OrganizationId(id), new UserId(userId), signedIn.user());
     }
 }

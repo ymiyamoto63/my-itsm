@@ -42,12 +42,13 @@ class AuditHistoryTest {
         StoredLog log = new StoredLog(AuditHistory.PAGE_SIZE + 1);
         AuditEntryId before = new AuditEntryId(UUID.randomUUID());
 
-        AuditPage page = new AuditHistory(log).page(AuditArea.USERS, before);
+        AuditPage page = new AuditHistory(log).page(AuditArea.ASSETS, before);
 
         assertThat(page.entries()).hasSize(AuditHistory.PAGE_SIZE);
         assertThat(page.next()).isEqualTo(page.entries().getLast().id());
         assertThat(log.askedFor)
-                .containsExactly(AuditAction.USER_INVITED, AuditAction.ACCOUNT_CHANGED, AuditAction.SIGN_UP_CHANGED);
+                .containsExactly(
+                        AuditAction.ASSET_TYPE_CREATED, AuditAction.ASSET_TYPE_CHANGED, AuditAction.ASSET_TYPE_DELETED);
         assertThat(log.askedBefore).isEqualTo(before);
     }
 

@@ -1,10 +1,12 @@
 package com.example.backend.request.web;
 
+import com.example.backend.identity.application.SignedInUser;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.request.application.ServiceLevels;
 import com.example.backend.request.domain.RequestKey;
 import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -34,7 +36,10 @@ class SlaController {
     }
 
     @PutMapping("/api/projects/{key}/sla-goals")
-    SlaGoalsBody updateGoals(@PathVariable String key, @Valid @RequestBody SlaGoalsBody body) {
-        return SlaGoalsBody.of(serviceLevels.updateGoals(new ProjectKey(key), body.toGoals()));
+    SlaGoalsBody updateGoals(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable String key,
+            @Valid @RequestBody SlaGoalsBody body) {
+        return SlaGoalsBody.of(serviceLevels.updateGoals(new ProjectKey(key), body.toGoals(), signedIn.user()));
     }
 }
