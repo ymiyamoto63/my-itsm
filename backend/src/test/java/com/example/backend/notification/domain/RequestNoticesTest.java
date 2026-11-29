@@ -94,8 +94,12 @@ class RequestNoticesTest {
                     assertThat(notice.body())
                             .startsWith("アリス さん\n")
                             .contains("依頼「PC が動かない」のステータスが「解決済み」になりました。")
+                            .contains("5 段階で評価をお願いします。")
                             .endsWith("https://desk.example.com/requests/IT-7\n");
                 });
+        assertThat(notices.forActivity(request(AGENT), statusChange(AGENT, "対応中", StatusCategory.IN_PROGRESS)))
+                .singleElement()
+                .satisfies(notice -> assertThat(notice.body()).doesNotContain("評価"));
         assertThat(notices.forActivity(request(AGENT), statusChange(ALICE, "解決済み")))
                 .isEmpty();
     }
@@ -164,10 +168,14 @@ class RequestNoticesTest {
     }
 
     private static Activity statusChange(Participant actor, String to) {
+        return statusChange(actor, to, StatusCategory.RESOLVED);
+    }
+
+    private static Activity statusChange(Participant actor, String to, StatusCategory category) {
         return new Activity(
                 new Actor.Person(actor),
                 new ActivityChange.StatusChanged(
-                        TestRequests.label(StatusCategory.IN_PROGRESS), new StatusLabel(to, StatusCategory.RESOLVED)),
+                        TestRequests.label(StatusCategory.IN_PROGRESS), new StatusLabel(to, category)),
                 Instant.EPOCH);
     }
 

@@ -2,7 +2,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/v
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { workCategories } from '@/features/project'
-import { getJson, sendJson } from '@/shared/api/http'
+import { getJson, getOptionalJson, sendJson } from '@/shared/api/http'
 
 export const statusCategories = [
   'WAITING_FOR_SUPPORT',
@@ -160,6 +160,19 @@ function changeScheduleQuery(from: string, to: string) {
   })
 }
 
+const satisfactionSchema = z.object({
+  rating: z.number().int().min(1).max(5),
+  comment: z.string(),
+  ratedAt: z.iso.datetime(),
+})
+
+function satisfactionQuery(key: string) {
+  return queryOptions({
+    queryKey: ['requests', key, 'satisfaction'],
+    queryFn: () => getOptionalJson(`${requestPath(key)}/satisfaction`, satisfactionSchema),
+  })
+}
+
 const staffQuery = queryOptions({
   queryKey: ['staff'],
   queryFn: () => getJson('/api/staff', z.array(participantSchema)),
@@ -207,6 +220,26 @@ export function useChangeSchedule(window: MaybeRefOrGetter<ScheduleWindow | null
       ...changeScheduleQuery(current?.from ?? '', current?.to ?? ''),
       enabled: current !== null,
     }
+  })
+}
+
+export function useSatisfaction(key: MaybeRefOrGetter<string>) {
+  return useQuery(() => satisfactionQuery(toValue(key)))
+}
+
+interface Rating {
+  rating: number
+  comment: string
+}
+
+export function useRate(key: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (rating: Rating) =>
+      sendJson('PUT', `${requestPath(toValue(key))}/satisfaction`, rating, satisfactionSchema),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(satisfactionQuery(toValue(key)).queryKey, saved)
+    },
   })
 }
 

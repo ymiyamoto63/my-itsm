@@ -1,6 +1,19 @@
 export const requestMessages = {
   request: {
     details: '詳細',
+    satisfaction: {
+      title: '対応の満足度',
+      ask: '今回の対応はいかがでしたか。5 段階で評価してください。',
+      comment: 'ひとこと (任意)',
+      commentPlaceholder: '良かった点や、改善してほしい点',
+      send: '評価を送る',
+      update: '評価を更新する',
+      saved: '評価を受け付けました。ありがとうございます。何度でも変更できます。',
+      failed: '評価を送れませんでした。',
+      none: 'まだ評価されていません。',
+      ratedAt: '{at} に評価',
+      label: { 1: 'とても不満', 2: '不満', 3: '普通', 4: '満足', 5: 'とても満足' },
+    },
     sharedWith: '{name} に共有',
     approval: {
       waiting: '承認待ち',
