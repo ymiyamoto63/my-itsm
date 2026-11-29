@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.example.backend.ApiTest;
 import com.example.backend.notification.domain.CustomerEvent;
 import com.jayway.jsonpath.JsonPath;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -479,9 +478,5 @@ class AuditLogApiTest extends ApiTest {
 
     private static Map<String, Object> fieldWithId(String id, String label) {
         return Map.of("id", id, "label", label, "kind", "SHORT_TEXT", "required", true, "options", List.of());
-    }
-
-    private static String body(MvcTestResult result) {
-        return new String(result.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
     }
 }

@@ -69,24 +69,22 @@ class JdbcOrganizations implements Organizations {
     }
 
     @Override
-    public boolean rename(OrganizationId id, OrganizationName name) {
+    public void rename(OrganizationId id, OrganizationName name) {
         try {
-            return jdbc.sql("UPDATE organizations SET name = :name WHERE id = :id")
-                            .param("id", id.value())
-                            .param("name", name.value())
-                            .update()
-                    > 0;
+            jdbc.sql("UPDATE organizations SET name = :name WHERE id = :id")
+                    .param("id", id.value())
+                    .param("name", name.value())
+                    .update();
         } catch (DuplicateKeyException e) {
             throw nameTaken(name);
         }
     }
 
     @Override
-    public boolean delete(OrganizationId id) {
-        return jdbc.sql("DELETE FROM organizations WHERE id = :id")
-                        .param("id", id.value())
-                        .update()
-                > 0;
+    public void delete(OrganizationId id) {
+        jdbc.sql("DELETE FROM organizations WHERE id = :id")
+                .param("id", id.value())
+                .update();
     }
 
     @Override

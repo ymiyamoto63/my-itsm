@@ -10,6 +10,7 @@ import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_
 import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_USE_JAVA_UTIL_LOGGING;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
+import com.google.errorprone.annotations.CheckReturnValue;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaModifier;
@@ -21,6 +22,7 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import java.lang.annotation.Annotation;
 import java.util.Optional;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Component;
@@ -56,6 +58,13 @@ class ArchitectureTest {
             .mayOnlyBeAccessedByLayers("Web", "Infrastructure")
             .whereLayer("Domain")
             .mayOnlyBeAccessedByLayers("Web", "Application", "Infrastructure");
+
+    @ArchTest
+    static final ArchRule applicationResultsAreUsed = classes()
+            .that()
+            .resideInAPackage(APPLICATION)
+            .should(liveInAPackageAnnotatedWith(CheckReturnValue.class))
+            .because("an ignored result of a use case or a port hides a missed step");
 
     @ArchTest
     static final ArchRule domainIsPlainJava = noClasses()
@@ -282,6 +291,19 @@ class ArchitectureTest {
                         .filter(field -> field.getModifiers().contains(JavaModifier.PUBLIC))
                         .filter(field -> !field.getModifiers().contains(JavaModifier.FINAL))
                         .forEach(field -> events.add(SimpleConditionEvent.satisfied(field, field.getDescription())));
+            }
+        };
+    }
+
+    private static ArchCondition<JavaClass> liveInAPackageAnnotatedWith(Class<? extends Annotation> annotation) {
+        return new ArchCondition<>("live in a package annotated with @" + annotation.getSimpleName()) {
+            @Override
+            public void check(JavaClass item, ConditionEvents events) {
+                boolean annotated = item.getPackage().isAnnotatedWith(annotation);
+                events.add(new SimpleConditionEvent(
+                        item,
+                        annotated,
+                        item.getPackageName() + " is not annotated with @" + annotation.getSimpleName()));
             }
         };
     }

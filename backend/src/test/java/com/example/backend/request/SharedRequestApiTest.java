@@ -3,7 +3,6 @@ package com.example.backend.request;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -164,9 +163,5 @@ class SharedRequestApiTest extends ApiTest {
         MvcTestResult result = get("/api/requests/mine", as);
         assertThat(result).hasStatusOk();
         return readAll(result, "$[*].key");
-    }
-
-    private static String body(MvcTestResult stream) {
-        return new String(stream.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
     }
 }

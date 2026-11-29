@@ -57,26 +57,24 @@ class JdbcAssetTypes implements AssetTypes {
     }
 
     @Override
-    public boolean update(AssetTypeId id, AssetTypeDraft draft) {
+    public void update(AssetTypeId id, AssetTypeDraft draft) {
         try {
-            return jdbc.sql("UPDATE asset_types SET name = :name, attributes = :attributes WHERE id = :id")
-                            .param("id", id.value())
-                            .param("name", draft.name())
-                            .param("attributes", draft.attributes().toArray(String[]::new))
-                            .update()
-                    > 0;
+            jdbc.sql("UPDATE asset_types SET name = :name, attributes = :attributes WHERE id = :id")
+                    .param("id", id.value())
+                    .param("name", draft.name())
+                    .param("attributes", draft.attributes().toArray(String[]::new))
+                    .update();
         } catch (DuplicateKeyException e) {
             throw nameTaken(draft);
         }
     }
 
     @Override
-    public boolean delete(AssetTypeId id) {
+    public void delete(AssetTypeId id) {
         try {
-            return jdbc.sql("DELETE FROM asset_types WHERE id = :id")
-                            .param("id", id.value())
-                            .update()
-                    > 0;
+            jdbc.sql("DELETE FROM asset_types WHERE id = :id")
+                    .param("id", id.value())
+                    .update();
         } catch (DataIntegrityViolationException e) {
             throw new ConflictException("asset type " + id.value() + " still has assets");
         }

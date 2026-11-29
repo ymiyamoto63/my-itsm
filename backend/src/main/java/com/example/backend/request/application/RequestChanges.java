@@ -15,6 +15,7 @@ import com.example.backend.request.domain.StatusId;
 import com.example.backend.request.domain.WorkflowStatus;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -67,6 +68,7 @@ public class RequestChanges {
         history.record(request, actor, new ActivityChange.PriorityChanged(request.priority(), priority));
     }
 
+    @CanIgnoreReturnValue
     public Activity comment(RequestKey key, Actor actor, String body, boolean internal) {
         ServiceRequest request = get(key);
         Activity comment = history.record(request, actor, new ActivityChange.Commented(body, internal));

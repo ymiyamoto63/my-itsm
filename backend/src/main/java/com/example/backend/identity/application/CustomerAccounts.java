@@ -5,6 +5,7 @@ import com.example.backend.identity.domain.Role;
 import com.example.backend.identity.domain.SetupPurpose;
 import com.example.backend.identity.domain.SignUpRequested;
 import com.example.backend.identity.domain.User;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import java.util.Optional;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
@@ -24,6 +25,7 @@ public class CustomerAccounts {
         this.events = events;
     }
 
+    @CanIgnoreReturnValue
     public Optional<User> registerIfOpen(EmailAddress email, String displayName) {
         if (!settings.customerSignUpOpen()) {
             return Optional.empty();

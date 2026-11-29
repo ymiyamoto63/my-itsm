@@ -1,4 +1,4 @@
-const MAIN_SOURCES = 'backend/src/main/java/'
+export const MAIN_SOURCES = 'backend/src/main/java/'
 const TEST_SOURCES = 'backend/src/test/java/'
 const BUILD_FILES = ['backend/pom.xml', 'backend/mvnw', 'backend/.mvn/']
 const TEST_SUFFIXES = ['Tests', 'Test']
@@ -42,4 +42,10 @@ export function targetClassesArgument(classes) {
   return [...new Set([CLASS_THAT_ALWAYS_HAS_MUTANTS, ...classes])]
     .flatMap((name) => (name.endsWith('.*') ? [name] : [name, `${name}$*`]))
     .join(',')
+}
+
+export function mutationShards(result, mainClassPaths) {
+  if (result.scope === 'skip') return []
+  const groups = result.scope === 'full' ? [...new Set(mainClassPaths.map((path) => featureOf(classOf(path, MAIN_SOURCES))))].sort() : result.classes
+  return groups.map((group) => ({ name: group.replace(/^com\.example\.backend\./, '').replace(/\.\*$/, ''), targetClasses: targetClassesArgument([group]) }))
 }
