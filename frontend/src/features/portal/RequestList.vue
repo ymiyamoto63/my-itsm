@@ -18,6 +18,9 @@ defineProps<{ requests: ServiceRequest[] }>()
             <template v-if="request.sharedWith">
               {{ request.reporter.displayName }} · {{ request.sharedWith.name }} ·
             </template>
+            <template v-else-if="request.participants.length > 0">
+              {{ request.reporter.displayName }} ·
+            </template>
             {{ request.requestTypeName }} · {{ formatDateTime(request.createdAt) }}
           </span>
         </span>

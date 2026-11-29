@@ -1,0 +1,47 @@
+import { expect, test } from './fixtures'
+
+test('a customer adds a colleague who follows and answers the request', async ({
+  page,
+  signIn,
+  browser,
+}) => {
+  const summary = `会議室のプロジェクター ${String(Date.now())}`
+  await signIn('customer', '/portal/IT')
+  await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
+  await page.getByLabel('要約').fill(summary)
+  await page.getByLabel('影響の大きさ').selectOption('自分だけ')
+  await page.getByRole('button', { name: '送信' }).click()
+  await expect(page).toHaveURL(/\/requests\/IT-\d+$/)
+  const key = page.url().split('/').at(-1) ?? ''
+
+  const card = page.getByRole('region', { name: '参加者' })
+  await expect(card.getByText('参加者はいません。')).toBeVisible()
+  await card.getByLabel('参加者のメールアドレス').fill('customer2@example.com')
+  await card.getByRole('button', { name: '加える' }).click()
+  await expect(card.getByRole('listitem')).toHaveCount(1)
+
+  const colleagueContext = await browser.newContext()
+  const colleague = await colleagueContext.newPage()
+  await colleague.goto('/requests')
+  await colleague.getByLabel('メールアドレス').fill('customer2@example.com')
+  await colleague.getByLabel('パスワード').fill('password')
+  await colleague.getByRole('button', { name: 'ログイン' }).click()
+  await colleague.getByRole('link', { name: new RegExp(summary) }).click()
+  await colleague.getByRole('textbox', { name: '返信' }).fill('隣の部屋も映りません')
+  await colleague.getByRole('button', { name: '返信する' }).click()
+  await expect(colleague.getByText('隣の部屋も映りません')).toBeVisible()
+
+  await colleague
+    .getByRole('region', { name: '参加者' })
+    .getByRole('button', { name: 'この依頼から抜ける' })
+    .click()
+  await expect(colleague).toHaveURL(/\/requests$/)
+  await expect(colleague.getByRole('link', { name: new RegExp(summary) })).toHaveCount(0)
+  await colleagueContext.close()
+
+  await page.goto(`/requests/${key}`)
+  await expect(page.getByText('隣の部屋も映りません')).toBeVisible()
+  await expect(
+    page.getByRole('region', { name: '参加者' }).getByText('参加者はいません。'),
+  ).toBeVisible()
+})

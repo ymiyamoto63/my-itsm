@@ -27,6 +27,7 @@ class RequestNoticesTest {
     private static final Participant ALICE = new Participant(new UserId(UUID.randomUUID()), "アリス");
     private static final Participant AGENT = new Participant(new UserId(UUID.randomUUID()), "担当者");
     private static final Participant ADMIN = new Participant(new UserId(UUID.randomUUID()), "管理者");
+    private static final Participant BOB = new Participant(new UserId(UUID.randomUUID()), "ボブ");
 
     private final RequestNotices notices = new RequestNotices(URI.create("https://desk.example.com"));
 
@@ -102,6 +103,40 @@ class RequestNoticesTest {
                 .satisfies(notice -> assertThat(notice.body()).doesNotContain("評価"));
         assertThat(notices.forActivity(request(AGENT), statusChange(ALICE, "解決済み")))
                 .isEmpty();
+    }
+
+    @Test
+    void participantsHearRepliesAndStatusChangesLikeTheReporter() {
+        ServiceRequest request = TestRequests.withParticipants(request(AGENT), List.of(BOB));
+
+        assertThat(notices.forActivity(request, comment(AGENT, false)))
+                .extracting(Notice::recipient)
+                .containsExactly(ALICE.id(), BOB.id());
+        assertThat(notices.forActivity(request, statusChange(AGENT, "解決済み")))
+                .extracting(Notice::recipient)
+                .containsExactly(ALICE.id(), BOB.id());
+        assertThat(notices.forActivity(request, statusChange(BOB, "解決済み")))
+                .extracting(Notice::recipient)
+                .containsExactly(ALICE.id());
+    }
+
+    @Test
+    void aParticipantsReplyReachesTheAssigneeAndTheOtherCustomers() {
+        ServiceRequest request = TestRequests.withParticipants(request(AGENT), List.of(BOB));
+
+        assertThat(notices.forActivity(request, comment(BOB, false)))
+                .satisfiesExactly(
+                        notice -> {
+                            assertThat(notice.recipient()).isEqualTo(AGENT.id());
+                            assertThat(notice.body()).contains("担当している依頼に ボブ さんから返信がありました。");
+                        },
+                        notice -> {
+                            assertThat(notice.recipient()).isEqualTo(ALICE.id());
+                            assertThat(notice.body()).contains("ボブ さんから返信がありました。");
+                        });
+        assertThat(notices.forActivity(request, comment(ALICE, false)))
+                .extracting(Notice::recipient)
+                .containsExactly(AGENT.id(), BOB.id());
     }
 
     @Test

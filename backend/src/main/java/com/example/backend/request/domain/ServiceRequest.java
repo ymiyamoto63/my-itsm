@@ -25,6 +25,7 @@ public record ServiceRequest(
         Participant reporter,
         @Nullable Participant assignee,
         @Nullable Organization sharedWith,
+        List<Participant> participants,
         @Nullable PendingApproval approval,
         @Nullable RequestKey problem,
         @Nullable ChangePlan changePlan,
@@ -33,17 +34,23 @@ public record ServiceRequest(
 
     public ServiceRequest {
         nextStatuses = List.copyOf(nextStatuses);
+        participants = List.copyOf(participants);
     }
 
     public boolean isVisibleTo(User viewer, Collection<OrganizationId> viewerOrganizations) {
         return viewer.role().isStaff()
                 || isReportedBy(viewer)
+                || participates(viewer)
                 || (sharedWith != null && viewerOrganizations.contains(sharedWith.id()))
                 || (approval != null && approval.awaits(viewer));
     }
 
     public boolean isReportedBy(User viewer) {
         return reporter.id().equals(viewer.id());
+    }
+
+    public boolean participates(User viewer) {
+        return participants.stream().anyMatch(participant -> participant.id().equals(viewer.id()));
     }
 
     public Set<ReporterAction> reporterActionsFor(User viewer) {
@@ -58,6 +65,8 @@ public record ServiceRequest(
         return isReportedBy(viewer)
                 || (action == ReporterAction.REPLY
                         && !viewer.role().isStaff()
-                        && (sharedWith != null || (approval != null && approval.awaits(viewer))));
+                        && (sharedWith != null
+                                || participates(viewer)
+                                || (approval != null && approval.awaits(viewer))));
     }
 }

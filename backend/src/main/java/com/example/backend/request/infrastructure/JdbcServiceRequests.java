@@ -55,6 +55,11 @@ class JdbcServiceRequests implements ServiceRequests {
                    r.reporter_id, reporter.display_name AS reporter_name,
                    r.assignee_id, assignee.display_name AS assignee_name,
                    r.shared_with, shared.name AS shared_with_name,
+                   (SELECT COALESCE(json_agg(json_build_object('id', pu.id, 'displayName', pu.display_name)
+                               ORDER BY rp.added_at, pu.id), '[]')
+                    FROM request_participants rp
+                    JOIN users pu ON pu.id = rp.user_id
+                    WHERE rp.request_id = r.id) AS participants,
                    (SELECT json_build_object(
                                'approvers', (SELECT json_agg(json_build_object(
                                                      'id', approver.id, 'displayName', approver.display_name)
@@ -88,6 +93,8 @@ class JdbcServiceRequests implements ServiceRequests {
     private static final TypeReference<List<AnswerRow>> ANSWER_ROWS = new TypeReference<>() {};
 
     private static final TypeReference<List<StatusRow>> STATUS_ROWS = new TypeReference<>() {};
+
+    private static final TypeReference<List<ApproverRow>> PARTICIPANT_ROWS = new TypeReference<>() {};
 
     private final JdbcClient jdbc;
     private final JsonMapper json;
@@ -169,6 +176,7 @@ class JdbcServiceRequests implements ServiceRequests {
     public List<ServiceRequest> findVisibleToCustomer(UserId customer) {
         return jdbc.sql(SELECT + """
                         WHERE r.reporter_id = :customer
+                           OR r.id IN (SELECT request_id FROM request_participants WHERE user_id = :customer)
                            OR r.shared_with IN (SELECT organization_id FROM organization_members WHERE user_id = :customer)
                         """ + NEWEST_FIRST)
                 .param("customer", customer.value())
@@ -346,6 +354,9 @@ class JdbcServiceRequests implements ServiceRequests {
                 sharedWith == null
                         ? null
                         : new Organization(new OrganizationId(sharedWith), rs.getString("shared_with_name")),
+                json.readValue(rs.getString("participants"), PARTICIPANT_ROWS).stream()
+                        .map(row -> new Participant(new UserId(row.id()), row.displayName()))
+                        .toList(),
                 approval == null ? null : pendingApproval(json.readValue(approval, ApprovalRow.class)),
                 problemKey(rs),
                 changePlan(rs),

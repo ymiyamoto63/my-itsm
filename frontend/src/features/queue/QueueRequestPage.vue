@@ -2,11 +2,13 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RequestAssets } from '@/features/asset'
+import { useCurrentUser } from '@/features/auth'
 import { ArticleFinder } from '@/features/knowledge'
 import {
   ActivityTimeline,
   CommentComposer,
   isOpen,
+  ParticipantsCard,
   RequestDetails,
   SatisfactionCard,
   useActivity,
@@ -23,6 +25,7 @@ const props = defineProps<{ requestKey: string }>()
 const { t } = useI18n()
 const request = useRequest(() => props.requestKey)
 const activity = useActivity(() => props.requestKey)
+const user = useCurrentUser()
 const composer = ref<InstanceType<typeof CommentComposer>>()
 </script>
 
@@ -65,6 +68,12 @@ const composer = ref<InstanceType<typeof CommentComposer>>()
           <IncidentList
             v-if="request.data.value.workCategory === 'PROBLEM'"
             :problem-key="request.data.value.key"
+          />
+          <ParticipantsCard
+            v-if="user.data.value"
+            :request="request.data.value"
+            can-manage
+            :viewer-id="user.data.value.id"
           />
           <SatisfactionCard
             v-if="!isOpen(request.data.value.status.category)"

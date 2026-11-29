@@ -259,6 +259,7 @@ class AutomationRuleTest {
                 request.reporter(),
                 request.assignee(),
                 request.sharedWith(),
+                request.participants(),
                 request.approval(),
                 request.problem(),
                 request.changePlan(),
