@@ -204,7 +204,8 @@
       "summary": "Flyway のマイグレーション (ユーザー、プロジェクト、依頼、履歴) と、dev プロファイルだけで入る開発用データ。",
       "paths": [
         "backend/src/main/resources/db/**"
-      ]
+      ],
+      "details": "論理設計 (ER 図) と物理設計 (列、型、制約、索引) は、この図と同じ場所の db.html にある (ローカルなら http://127.0.0.1:4378/db.html、共有用のコピーなら <公開した URL>/db.html)。node scripts/check-floorplan.mjs --write が、マイグレーションを使い捨ての PostgreSQL に適用して、そのカタログから毎回作り直す。"
     },
     {
       "id": "tests",

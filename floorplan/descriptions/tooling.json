@@ -30,7 +30,27 @@
     },
     "scripts/check-floorplan.mjs": {
       "name": "アーキテクチャ図の検査",
-      "description": "固定したコミットの floorplan で図を作り直し、部品に入っていないファイルや説明のないファイル・エンドポイントがあれば失敗する。--write で index.html を生成する。"
+      "description": "固定したコミットの floorplan で図を作り直し、部品に入っていないファイルや説明のないファイル・エンドポイントがあれば失敗する。--write で index.html と DB 設計の db.html を、--export で共有用の floorplan/public/ を生成する。"
+    },
+    "scripts/floorplan-checkout.mjs": {
+      "name": "floorplan の取得",
+      "description": "スクリプト内で固定したコミットの floorplan を一時フォルダに取得し、スキルのフォルダを返す。図の生成と ER 図の配置 (ELK) が使う。"
+    },
+    "scripts/db-schema.mjs": {
+      "name": "DB スキーマの読み取り",
+      "description": "compose.yaml と同じ PostgreSQL の使い捨てコンテナに Flyway のマイグレーションを番号順に適用し、カタログからテーブル、列、制約、索引と、各テーブルを作ったマイグレーションを JSON で読み出す。"
+    },
+    "scripts/db-design.mjs": {
+      "name": "DB 設計ページの描画",
+      "description": "スキーマからリレーションと多重度、中間テーブル、キーを求め、ELK の入力を作り、配置結果を ER 図 (SVG) と物理設計の表を持つ 1 枚の HTML にする。"
+    },
+    "scripts/write-db-design.mjs": {
+      "name": "DB 設計ページの生成",
+      "description": "スキーマを読み、ELK で ER 図を配置して、DB 設計の HTML を指定したパスに書き出す。check-floorplan.mjs から、また単独でも呼べる。"
+    },
+    "scripts/db-design.test.mjs": {
+      "name": "DB 設計ページのテスト",
+      "description": "多重度、中間テーブルの判定、キーの印、HTML のエスケープ、ER 図とリレーション一覧の内容を確かめる。"
     }
   }
 }

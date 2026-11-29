@@ -7,6 +7,7 @@ import com.example.backend.knowledge.domain.ArticleDraft;
 import com.example.backend.knowledge.domain.ArticleId;
 import com.example.backend.knowledge.domain.ArticleSearch;
 import com.example.backend.knowledge.domain.Feedback;
+import com.example.backend.knowledge.domain.Thumbnail;
 import com.example.backend.project.domain.ProjectId;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -25,7 +26,8 @@ class JdbcArticles implements Articles {
     private static final String COLUMNS = """
             id, title, body, published, updated_at,
             (SELECT count(*) FROM article_feedback f WHERE f.article_id = articles.id AND f.helpful) AS helpful,
-            (SELECT count(*) FROM article_feedback f WHERE f.article_id = articles.id AND NOT f.helpful) AS unhelpful
+            (SELECT count(*) FROM article_feedback f WHERE f.article_id = articles.id AND NOT f.helpful) AS unhelpful,
+            (SELECT t.updated_at FROM article_thumbnails t WHERE t.article_id = articles.id) AS thumbnail_updated_at
             """;
 
     private final JdbcClient jdbc;
@@ -107,6 +109,29 @@ class JdbcArticles implements Articles {
     }
 
     @Override
+    public Optional<Thumbnail> thumbnail(ArticleId id) {
+        return jdbc.sql("SELECT image FROM article_thumbnails WHERE article_id = :id")
+                .param("id", id.value())
+                .query((rs, rowNum) -> Thumbnail.of(rs.getBytes("image")))
+                .optional();
+    }
+
+    @Override
+    public void setThumbnail(ArticleId id, Thumbnail thumbnail) {
+        jdbc.sql("""
+                        INSERT INTO article_thumbnails (article_id, image) VALUES (:id, :image)
+                        ON CONFLICT (article_id) DO UPDATE SET image = :image, updated_at = now()
+                        """).param("id", id.value()).param("image", thumbnail.image()).update();
+    }
+
+    @Override
+    public void removeThumbnail(ArticleId id) {
+        jdbc.sql("DELETE FROM article_thumbnails WHERE article_id = :id")
+                .param("id", id.value())
+                .update();
+    }
+
+    @Override
     public void rate(ArticleId id, UserId rater, boolean helpful) {
         jdbc.sql("""
                         INSERT INTO article_feedback (article_id, user_id, helpful)
@@ -126,6 +151,9 @@ class JdbcArticles implements Articles {
                 rs.getString("body"),
                 rs.getBoolean("published"),
                 rs.getObject("updated_at", OffsetDateTime.class).toInstant(),
-                new Feedback(rs.getInt("helpful"), rs.getInt("unhelpful")));
+                new Feedback(rs.getInt("helpful"), rs.getInt("unhelpful")),
+                Optional.ofNullable(rs.getObject("thumbnail_updated_at", OffsetDateTime.class))
+                        .map(OffsetDateTime::toInstant)
+                        .orElse(null));
     }
 }

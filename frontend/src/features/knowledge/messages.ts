@@ -12,6 +12,16 @@ export const knowledgeMessages = {
     draft: '下書き',
     articleTitle: 'タイトル',
     body: '本文',
+    thumbnail: {
+      label: 'サムネイル画像',
+      hint: 'PNG・JPEG・GIF・WebP、2 MB まで。設定しないと標準の画像を表示します。',
+      choose: '画像を選ぶ',
+      remove: '標準の画像に戻す',
+      problem: {
+        type: 'PNG・JPEG・GIF・WebP の画像を選んでください。',
+        size: '2 MB 以下の画像を選んでください。',
+      },
+    },
     publish: 'ポータルに公開する',
     publishHint: '外すと下書きになり、スタッフだけが見られます。',
     create: '記事を作成',

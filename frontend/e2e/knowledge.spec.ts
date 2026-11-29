@@ -1,3 +1,4 @@
+import { crc32 } from 'node:zlib'
 import { expect, test } from './fixtures'
 
 test('customers read the articles agents publish', async ({ page, signIn }) => {
@@ -92,4 +93,71 @@ test('a customer solves their problem from a suggested article without sending',
   await expect(page.getByRole('button', { name: /パスワードを忘れたとき/ })).toContainText(
     /立たなかった [1-9]/,
   )
+})
+
+const orangePng = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAACAAAAASCAIAAAC1qksFAAAAH0lEQVR42mN4VqFBU8QwasGoBaMWjFowasGoBfSwAADLQG2u4s2R9QAAAABJRU5ErkJggg==',
+  'base64',
+)
+
+function paddedPng(png: Buffer, bytes: number) {
+  const type = Buffer.from('paDd')
+  const data = Buffer.alloc(bytes)
+  const length = Buffer.alloc(4)
+  length.writeUInt32BE(bytes)
+  const crc = Buffer.alloc(4)
+  crc.writeUInt32BE(crc32(Buffer.concat([type, data])))
+  const iend = png.length - 12
+  return Buffer.concat([png.subarray(0, iend), length, type, data, crc, png.subarray(iend)])
+}
+
+test('articles show their thumbnail, or the default image without one', async ({
+  page,
+  signIn,
+}) => {
+  const title = `プリンターの紙詰まり ${String(Date.now())}`
+  await signIn('agent', '/knowledge/IT')
+  await page.getByRole('button', { name: /新しい記事/ }).click()
+  await page.getByLabel('タイトル').fill(title)
+  await page.getByLabel('本文').fill('トレイを開けて紙を取り除いてください。')
+  const preview = page.getByTestId('thumbnail-preview')
+  await expect(preview.locator('[data-default-thumbnail]')).toBeVisible()
+  await page.getByLabel('画像を選ぶ').setInputFiles({
+    name: 'notes.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('not an image'),
+  })
+  await expect(page.getByRole('alert')).toHaveText('PNG・JPEG・GIF・WebP の画像を選んでください。')
+  await page.getByLabel('画像を選ぶ').setInputFiles({
+    name: 'printer.png',
+    mimeType: 'image/png',
+    buffer: paddedPng(orangePng, 1_900_000),
+  })
+  await expect(preview.locator('img')).toHaveJSProperty('naturalWidth', 32)
+  await page.getByRole('checkbox', { name: /ポータルに公開する/ }).check()
+  await page.getByRole('button', { name: '記事を作成' }).click()
+  await expect(page.getByRole('button', { name: new RegExp(title) })).toContainText('公開中')
+  await expect(preview.locator('img')).toHaveAttribute('src', /\/thumbnail\?v=/)
+  await page.getByRole('button', { name: 'ログアウト' }).click()
+
+  await signIn('customer', '/portal/IT')
+  const card = page.getByRole('link', { name: new RegExp(title) })
+  await expect(card.locator('img')).toHaveJSProperty('naturalWidth', 32)
+  await expect(
+    page.getByRole('link', { name: /VPN につながらないとき/ }).locator('[data-default-thumbnail]'),
+  ).toBeVisible()
+  await card.click()
+  await expect(page.getByRole('heading', { name: title })).toBeVisible()
+  await expect(page.getByRole('article').locator('img')).toHaveJSProperty('naturalWidth', 32)
+  await page.getByRole('button', { name: 'ログアウト' }).click()
+
+  await signIn('agent', '/knowledge/IT')
+  await page.getByRole('button', { name: new RegExp(title) }).click()
+  await page.getByRole('button', { name: '標準の画像に戻す' }).click()
+  await expect(preview.locator('[data-default-thumbnail]')).toBeVisible()
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByRole('button', { name: '保存' })).toBeDisabled()
+  await expect(
+    page.getByRole('button', { name: new RegExp(title) }).locator('[data-default-thumbnail]'),
+  ).toBeVisible()
 })

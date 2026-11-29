@@ -1,20 +1,8 @@
 import { execFileSync } from 'node:child_process'
-import { existsSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
-
-const FLOORPLAN_REPOSITORY = 'https://github.com/haydenschmitty/floorplan'
-const FLOORPLAN_COMMIT = '94f81b463b7617e06d873ac71323ce71644c8399'
-
-function floorplanSkill() {
-  const checkout = process.env.FLOORPLAN_HOME ?? join(tmpdir(), `floorplan-${FLOORPLAN_COMMIT}`)
-  if (!existsSync(join(checkout, '.git'))) {
-    execFileSync('git', ['init', '--quiet', checkout])
-    execFileSync('git', ['-C', checkout, 'fetch', '--quiet', '--depth', '1', FLOORPLAN_REPOSITORY, FLOORPLAN_COMMIT])
-    execFileSync('git', ['-C', checkout, 'checkout', '--quiet', 'FETCH_HEAD'])
-  }
-  return join(checkout, 'skills', 'floorplan')
-}
+import { floorplanSkill } from './floorplan-checkout.mjs'
+import { writeDbDesign } from './write-db-design.mjs'
 
 function run(script, args) {
   return execFileSync(process.execPath, [join(skill, 'scripts', script), process.cwd(), ...args], {
@@ -26,8 +14,16 @@ function run(script, args) {
 
 const skill = floorplanSkill()
 run('scan.mjs', [])
-if (process.argv.includes('--write')) {
+if (process.argv.includes('--write') || process.argv.includes('--export')) {
   process.stdout.write(run('build.mjs', []))
+  const pages = ['floorplan/db.html']
+  if (process.argv.includes('--export')) {
+    mkdirSync('floorplan/public', { recursive: true })
+    execFileSync(process.execPath, ['floorplan/serve.mjs', '--export', 'floorplan/public/index.html'], { stdio: 'inherit' })
+    pages.push('floorplan/public/db.html')
+  }
+  const schema = await writeDbDesign(pages)
+  console.log(`DB design of ${String(schema.tables.length)} tables written to ${pages.join(', ')}`)
   process.exit(0)
 }
 let result

@@ -90,7 +90,7 @@ src/
 
 ## アーキテクチャ図
 
-`floorplan/` に [floorplan](https://github.com/haydenschmitty/floorplan) のアーキテクチャ図の元データ (`architecture.json`、`descriptions/`) を置く。図は頼まれたときだけ作り直し、CI では検査しない。`node scripts/check-floorplan.mjs` は、スクリプト内で固定したコミットの floorplan で図を組み立て、部品に入っていないファイルや説明のないファイル・エンドポイント、警告があれば失敗する。図を作り直したときの確認に使う。`--write` を付けると `floorplan/index.html` を生成する。
+`floorplan/` に [floorplan](https://github.com/haydenschmitty/floorplan) のアーキテクチャ図の元データ (`architecture.json`、`descriptions/`) を置く。図は頼まれたときだけ作り直し、CI では検査しない。`node scripts/check-floorplan.mjs` は、スクリプト内で固定したコミットの floorplan で図を組み立て、部品に入っていないファイルや説明のないファイル・エンドポイント、警告があれば失敗する。図を作り直したときの確認に使う。`--write` を付けると `floorplan/index.html` と DB 設計の `floorplan/db.html` を、`--export` を付けると共有用の `floorplan/public/index.html` と `floorplan/public/db.html` も生成する。DB 設計は `scripts/db-schema.mjs` がマイグレーションを使い捨ての PostgreSQL (compose.yaml と同じイメージ) に番号順に適用してカタログを読み、`scripts/db-design.mjs` が ER 図 (配置は floorplan に同梱の ELK) と物理設計の表にする。手で書く元データはない。CI は生成が壊れていないことだけを確かめる (図の中身の鮮度は見ない)。
 
 ## CI
 
