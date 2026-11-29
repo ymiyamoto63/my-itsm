@@ -66,10 +66,10 @@ docker compose --profile demo-named up --build --detach --wait
 `floorplan/` のアーキテクチャ図も、同じ仕組みで公開できます。`node floorplan/serve.mjs` の画面 (http://127.0.0.1:4378) をそのままトンネルに通すことはしません。このサーバーは、画面の質問欄から PC の Claude Code や Codex を自分のアカウントで動かすためのものです。`127.0.0.1` と `localhost` 以外の宛先からの接続を拒否するため、トンネル経由では開けません。代わりに、質問欄がなく PC のパスも含まない共有用のコピー (`--export`) を作り、それを `map` サービス (nginx) で配信します。
 
 ```bash
-node scripts/check-floorplan.mjs --write
-mkdir -p floorplan/public
-node floorplan/serve.mjs --export floorplan/public/index.html
+node scripts/check-floorplan.mjs --export
 ```
+
+`floorplan/public/` に図 (`index.html`) と DB 設計 (`db.html`、論理設計の ER 図と物理設計) ができます。DB 設計は公開した URL の `/db.html` で開けます (図の「DB マイグレーション」の詳細にも書いてあります)。DB 設計を作るために Docker で使い捨ての PostgreSQL を起動します。
 
 Quick Tunnel で図だけを公開する (アプリは起動しない):
 
@@ -80,9 +80,9 @@ docker compose logs map-tunnel | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com
 
 終えるときは `docker compose --profile map down` です。
 
-名前付きのトンネルでは、`demo-named` プロファイルが `map` サービスも起動します。トンネルの「Public Hostname」に、もう 1 つ `map.<ドメイン>` → Type `HTTP`、URL `map:80` を足します。同じトークンのままで、`https://map.<ドメイン>` で開けます。図にはコードの構成 (ファイル、エンドポイント、その説明) がすべて載っています。そのため Access でこのホスト名も見せる相手を限ります。
+名前付きのトンネルでは、`demo-named` プロファイルが `map` サービスも起動します。トンネルの「Public Hostname」に、もう 1 つ `map.<ドメイン>` → Type `HTTP`、URL `map:80` を足します。同じトークンのままで、`https://map.<ドメイン>` で開けます。図にはコードの構成 (ファイル、エンドポイント、その説明) と DB のスキーマがすべて載っています。そのため Access でこのホスト名も見せる相手を限ります。
 
-図を作り直したら `--export` をもう一度実行します。`map` サービスはファイルを読み直すので、再起動は要りません。
+図を作り直したら、またはマイグレーションを足したら `--export` をもう一度実行します。`map` サービスはファイルを読み直すので、再起動は要りません。
 
 ## 注意
 
