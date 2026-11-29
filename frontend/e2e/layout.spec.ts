@@ -48,3 +48,41 @@ for (const width of [390, 768, 1024, 1280]) {
     expect(await wrappedLabels(tabs.getByRole('link'))).toEqual([])
   })
 }
+
+const pages = [
+  '/',
+  '/requests',
+  '/approvals',
+  '/account',
+  '/queue',
+  '/changes',
+  '/reports',
+  '/assets',
+  '/knowledge',
+  '/on-call',
+  '/alerts',
+  '/admin/projects',
+  '/admin/projects/IT',
+  '/admin/users',
+  '/admin/organizations',
+  '/admin/audit-log',
+]
+
+test('every page fits a 390px screen without scrolling sideways', async ({ page, signIn }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await signIn('admin', '/admin/users')
+  const stamp = String(Date.now())
+  await page
+    .getByLabel('メールアドレス', { exact: true })
+    .fill(`a.person.with.a.rather.long.address.${stamp}@subsidiary.example.com`)
+  await page.getByLabel('表示名', { exact: true }).fill(`長い名前の利用者 ${stamp}`)
+  await page.getByRole('button', { name: '招待する' }).click()
+  await expect(page.getByRole('status')).toContainText('招待のメールを送りました')
+  const overflowing: string[] = []
+  for (const path of pages) {
+    await page.goto(path)
+    await page.waitForLoadState('networkidle')
+    if ((await pageOverflow(page)) > 0) overflowing.push(path)
+  }
+  expect(overflowing).toEqual([])
+})
