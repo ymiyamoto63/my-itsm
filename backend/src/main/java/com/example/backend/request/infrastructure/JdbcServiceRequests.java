@@ -298,6 +298,19 @@ class JdbcServiceRequests implements ServiceRequests {
     }
 
     @Override
+    public List<ServiceRequest> findActiveInProjectBetween(ProjectKey project, Instant from, Instant to) {
+        return jdbc.sql(SELECT + """
+                        WHERE p.key = :project AND r.created_at < :to AND r.updated_at >= :from
+                        ORDER BY r.created_at, r.id
+                        """)
+                .param("project", project.value())
+                .param("from", OffsetDateTime.ofInstant(from, ZoneOffset.UTC))
+                .param("to", OffsetDateTime.ofInstant(to, ZoneOffset.UTC))
+                .query(this::map)
+                .list();
+    }
+
+    @Override
     public List<ServiceRequest> findIncidentsOf(RequestId problem) {
         return jdbc.sql(SELECT + "WHERE r.problem_id = :problem" + NEWEST_FIRST)
                 .param("problem", problem.value())

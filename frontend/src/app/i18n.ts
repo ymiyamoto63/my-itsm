@@ -6,6 +6,7 @@ import { organizationMessages } from '@/features/organization'
 import { portalMessages } from '@/features/portal'
 import { projectAdminMessages } from '@/features/project-admin'
 import { queueMessages } from '@/features/queue'
+import { reportMessages } from '@/features/report'
 import { requestMessages } from '@/features/request'
 import { sharedMessages } from '@/shared/i18n/messages'
 
@@ -23,6 +24,7 @@ export const i18n = createI18n({
       ...organizationMessages,
       ...knowledgeMessages,
       ...assetMessages,
+      ...reportMessages,
     },
   },
 })

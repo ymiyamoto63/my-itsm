@@ -1,0 +1,44 @@
+import type { ProjectReport } from './api'
+
+export interface ReportSummary {
+  created: number
+  resolved: number
+  busiestDay: number
+  firstResponseRate: number | null
+  resolutionRate: number | null
+  ratingCount: number
+  averageRating: number | null
+}
+
+function rate(report: ProjectReport, metric: ProjectReport['sla'][number]['metric']) {
+  const result = report.sla.find((entry) => entry.metric === metric)
+  if (result === undefined || result.met + result.breached === 0) {
+    return null
+  }
+  return result.met / (result.met + result.breached)
+}
+
+export function summarize(report: ProjectReport): ReportSummary {
+  const ratingCount = report.ratings.reduce((sum, count) => sum + count, 0)
+  const ratingSum = report.ratings.reduce((sum, count, index) => sum + count * (index + 1), 0)
+  return {
+    created: report.days.reduce((sum, day) => sum + day.created, 0),
+    resolved: report.days.reduce((sum, day) => sum + day.resolved, 0),
+    busiestDay: Math.max(0, ...report.days.map((day) => Math.max(day.created, day.resolved))),
+    firstResponseRate: rate(report, 'FIRST_RESPONSE'),
+    resolutionRate: rate(report, 'RESOLUTION'),
+    ratingCount,
+    averageRating: ratingCount === 0 ? null : ratingSum / ratingCount,
+  }
+}
+
+function isoDate(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${String(date.getFullYear())}-${month}-${day}`
+}
+
+export function lastDays(count: number, today: Date): { from: string; to: string } {
+  const first = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (count - 1))
+  return { from: isoDate(first), to: isoDate(today) }
+}

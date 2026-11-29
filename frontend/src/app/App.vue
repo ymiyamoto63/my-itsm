@@ -81,6 +81,14 @@ function signOutAndLeave() {
             {{ t('asset.nav') }}
           </RouterLink>
           <RouterLink
+            v-if="isStaff(user.role)"
+            :to="{ name: 'reports' }"
+            :class="navItemClass"
+            :active-class="navItemActiveClass"
+          >
+            {{ t('report.nav') }}
+          </RouterLink>
+          <RouterLink
             v-if="user.role === 'ADMIN'"
             :to="{ name: 'admin-projects' }"
             :class="navItemClass"
