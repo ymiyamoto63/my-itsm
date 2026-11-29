@@ -81,15 +81,34 @@ function stickyWithContentBelow(page: Page) {
 
 test('nothing sticks over the content that follows it on a wide screen', async ({
   page,
+  request,
   signIn,
 }) => {
+  const stamp = String(Date.now())
+  const mailed = await request.post('/api/inbound-mail', {
+    headers: { Authorization: 'Bearer dev-inbound-mail-token', 'Content-Type': 'message/rfc822' },
+    data: [
+      `Message-ID: <${stamp}@layout.e2e.example>`,
+      'From: customer@example.com',
+      'To: it@support.my-jsm.example',
+      `Subject: layout ${stamp}`,
+      '',
+      'layout',
+    ].join('\r\n'),
+  })
+  expect(mailed.ok()).toBe(true)
   await page.setViewportSize({ width: 1280, height: 720 })
   await signIn('admin', '/')
+  const found = (await (await page.request.get(`/api/queue?text=${stamp}`)).json()) as {
+    key: string
+  }[]
   const portalForm = await page.request.get('/api/projects/IT/request-types')
   const requestTypes = (await portalForm.json()) as { id: string }[]
   const covering: string[] = []
+  const requestPages = found.map((each) => `/queue/${each.key}`)
   const formPages = requestTypes.slice(0, 1).map((type) => `/portal/IT/${type.id}`)
-  for (const path of [...pages, '/queue/IT-1', ...formPages]) {
+  expect(requestPages).toHaveLength(1)
+  for (const path of [...pages, ...requestPages, ...formPages]) {
     await page.goto(path)
     await page.waitForLoadState('networkidle')
     for (const element of await stickyWithContentBelow(page)) covering.push(`${path}: ${element}`)
