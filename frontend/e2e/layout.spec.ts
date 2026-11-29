@@ -86,9 +86,10 @@ test('nothing sticks over the content that follows it on a wide screen', async (
   await page.setViewportSize({ width: 1280, height: 720 })
   await signIn('admin', '/')
   const portalForm = await page.request.get('/api/projects/IT/request-types')
-  const [requestType] = (await portalForm.json()) as { id: string }[]
+  const requestTypes = (await portalForm.json()) as { id: string }[]
   const covering: string[] = []
-  for (const path of [...pages, '/queue/IT-1', `/portal/IT/${requestType?.id ?? ''}`]) {
+  const formPages = requestTypes.slice(0, 1).map((type) => `/portal/IT/${type.id}`)
+  for (const path of [...pages, '/queue/IT-1', ...formPages]) {
     await page.goto(path)
     await page.waitForLoadState('networkidle')
     for (const element of await stickyWithContentBelow(page)) covering.push(`${path}: ${element}`)
