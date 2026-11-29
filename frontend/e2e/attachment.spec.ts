@@ -51,11 +51,11 @@ test('a customer sends a file with a reply and the agent keeps an internal one',
     {
       name: 'ダンプ.bin',
       mimeType: 'application/octet-stream',
-      buffer: Buffer.alloc(9 * 1024 * 1024, 1),
+      buffer: Buffer.alloc(10 * 1024 * 1024, 1),
     },
   ])
   await expect(
-    agent.getByRole('list', { name: '添付するファイル' }).getByText('9 MB'),
+    agent.getByRole('list', { name: '添付するファイル' }).getByText('10 MB', { exact: true }),
   ).toBeVisible()
   await agent.getByRole('button', { name: 'メモを残す' }).click()
   await expect(agent.getByRole('link', { name: /調査メモ\.txt/ })).toBeVisible()
