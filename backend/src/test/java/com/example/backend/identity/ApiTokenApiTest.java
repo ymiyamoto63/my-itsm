@@ -1,0 +1,119 @@
+package com.example.backend.identity;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.example.backend.ApiTest;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+class ApiTokenApiTest extends ApiTest {
+
+    private static final AtomicInteger RUNS = new AtomicInteger();
+
+    private RequestPostProcessor agent;
+    private String agentEmail = "";
+
+    @BeforeEach
+    void setUp() {
+        agentEmail = "token.agent" + RUNS.incrementAndGet() + "." + System.nanoTime() + "@example.com";
+        agent = signedIn(agentEmail, "トークン 担当", "AGENT");
+    }
+
+    @Test
+    void aTokenActsAsItsOwnerUntilRevoked() {
+        MvcTestResult issued = post("/api/account/tokens", Map.of("name", " 監視ツール "), agent);
+        assertThat(issued).hasStatus(HttpStatus.CREATED);
+        String secret = read(issued, "$.secret");
+        String id = read(issued, "$.token.id");
+        assertThat(secret).matches("mjsm_[A-Za-z0-9_-]{43}");
+        assertThat(get("/api/account/tokens", agent)).bodyJson().isLenientlyEqualTo("""
+                [{"name": "監視ツール", "lastUsedAt": null}]
+                """);
+        assertThat(get("/api/account/tokens", agent)).bodyJson().doesNotHavePath("$[0].secret");
+
+        assertThat(mvc.get().uri("/api/staff").header(HttpHeaders.AUTHORIZATION, "Bearer " + secret))
+                .hasStatusOk();
+        assertThat(get("/api/account/tokens", agent))
+                .bodyJson()
+                .extractingPath("$[0].lastUsedAt")
+                .isNotNull();
+
+        assertThat(delete("/api/account/tokens/" + id, agent)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(withToken(secret, "/api/staff")).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(get("/api/account/tokens", agent)).bodyJson().isEqualTo("[]");
+    }
+
+    @Test
+    void aTokenChangesDataWithoutACsrfToken() {
+        RequestPostProcessor admin = signedIn("token.writer@example.com", "書き込む管理者", "ADMIN");
+        String secret = read(post("/api/account/tokens", Map.of("name", "同期"), admin), "$.secret");
+
+        assertThat(mvc.post()
+                        .uri("/api/organizations")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + secret)
+                        .contentType("application/json")
+                        .content("{\"name\": \"トークンの会社 " + System.nanoTime() + "\"}"))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(mvc.post()
+                        .uri("/api/organizations")
+                        .header(
+                                HttpHeaders.AUTHORIZATION,
+                                "Bearer " + read(post("/api/account/tokens", Map.of("name", "担当"), agent), "$.secret"))
+                        .contentType("application/json")
+                        .content("{\"name\": \"担当者の会社\"}"))
+                .hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void aTokenCannotManageTheAccount() {
+        String secret = read(post("/api/account/tokens", Map.of("name", "CI"), agent), "$.secret");
+
+        assertThat(withToken(secret, "/api/account/tokens")).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(withToken(secret, "/api/auth/me")).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void unknownTokensAndTokensOfDeactivatedUsersAreRejected() {
+        RequestPostProcessor admin = signedIn("token.admin@example.com", "管理者", "ADMIN");
+        String secret = read(post("/api/account/tokens", Map.of("name", "CI"), agent), "$.secret");
+
+        assertThat(withToken("mjsm_" + "x".repeat(43), "/api/staff")).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(withToken(secret.substring("mjsm_".length()), "/api/staff")).hasStatus(HttpStatus.UNAUTHORIZED);
+        put(
+                "/api/users/" + idOf(agentEmail),
+                Map.of("displayName", "トークン 担当", "role", "AGENT", "active", false),
+                admin);
+        assertThat(withToken(secret, "/api/staff")).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void eachPersonManagesOnlyTheirOwnTokensUpToALimit() {
+        RequestPostProcessor other = signedIn("token.other@example.com", "別の人", "CUSTOMER");
+        String id = read(post("/api/account/tokens", Map.of("name", "CI"), agent), "$.token.id");
+
+        assertThat(get("/api/account/tokens", other)).bodyJson().isEqualTo("[]");
+        assertThat(delete("/api/account/tokens/" + id, other)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(delete("/api/account/tokens/" + UUID.randomUUID(), agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(post("/api/account/tokens", Map.of("name", " "), agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        for (int i = 1; i < 10; i++) {
+            assertThat(post("/api/account/tokens", Map.of("name", "CI " + i), agent))
+                    .hasStatus(HttpStatus.CREATED);
+        }
+        assertThat(post("/api/account/tokens", Map.of("name", "11 本目"), agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(get("/api/account/tokens", anonymous())).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    private MvcTestResult withToken(String secret, String uri) {
+        return mvc.get()
+                .uri(uri)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + secret)
+                .exchange();
+    }
+}

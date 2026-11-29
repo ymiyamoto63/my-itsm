@@ -10,8 +10,6 @@ export const userAdminMessages = {
       role: 'ロール',
       submit: '招待する',
       sent: '{name} さんに招待のメールを送りました。メールが届かないときは、このリンクを本人に伝えてください。',
-      copy: 'リンクをコピー',
-      copied: 'コピーしました',
       link: '招待のリンク',
     },
     signUp: {

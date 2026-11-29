@@ -1,5 +1,6 @@
 package com.example.backend.identity.web;
 
+import com.example.backend.identity.application.ApiTokenSignIn;
 import com.example.backend.identity.application.Users;
 import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Value;
@@ -38,6 +39,22 @@ class SecurityConfiguration {
 
     @Bean
     @Order(2)
+    SecurityFilterChain apiTokenFilterChain(HttpSecurity http, ApiTokenSignIn signIn) {
+        return http.securityMatcher(ApiTokenAuthentication.BEARER_REQUESTS)
+                .authorizeHttpRequests(requests -> requests.requestMatchers("/api/account/**", "/api/auth/**")
+                        .denyAll()
+                        .anyRequest()
+                        .authenticated())
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .addFilterBefore(new ApiTokenAuthentication(signIn), AnonymousAuthenticationFilter.class)
+                .exceptionHandling(exceptions ->
+                        exceptions.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                .build();
+    }
+
+    @Bean
+    @Order(3)
     SecurityFilterChain securityFilterChain(HttpSecurity http, Users users) {
         var unauthorized = new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED);
         var csrfTokens = CookieCsrfTokenRepository.withHttpOnlyFalse();

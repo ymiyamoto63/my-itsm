@@ -1,7 +1,7 @@
 package com.example.backend.identity.infrastructure;
 
 import com.example.backend.identity.application.PasswordSetups;
-import com.example.backend.identity.domain.SetupToken;
+import com.example.backend.identity.domain.SecretToken;
 import com.example.backend.identity.domain.UserId;
 import java.time.Duration;
 import java.util.Optional;
@@ -19,7 +19,7 @@ class JdbcPasswordSetups implements PasswordSetups {
     }
 
     @Override
-    public void issue(UserId user, SetupToken token, Duration validity) {
+    public void issue(UserId user, SecretToken token, Duration validity) {
         clear(user);
         jdbc.sql("""
                         INSERT INTO password_setup_tokens (token_hash, user_id, expires_at)
@@ -32,7 +32,7 @@ class JdbcPasswordSetups implements PasswordSetups {
     }
 
     @Override
-    public Optional<UserId> findUser(SetupToken token) {
+    public Optional<UserId> findUser(SecretToken token) {
         return jdbc.sql("SELECT user_id FROM password_setup_tokens WHERE token_hash = :hash AND expires_at > now()")
                 .param("hash", token.hash())
                 .query(UUID.class)

@@ -1,7 +1,7 @@
 package com.example.backend.identity.application;
 
+import com.example.backend.identity.domain.SecretToken;
 import com.example.backend.identity.domain.SetupPurpose;
-import com.example.backend.identity.domain.SetupToken;
 import com.example.backend.identity.domain.UserId;
 import java.net.URI;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,7 +19,7 @@ class SetupLinks {
     }
 
     URI issue(UserId user, SetupPurpose purpose) {
-        SetupToken token = SetupToken.generate();
+        SecretToken token = SecretToken.generate();
         setups.issue(user, token, purpose.validity());
         return baseUrl.resolve("/account-setup/" + token.value());
     }

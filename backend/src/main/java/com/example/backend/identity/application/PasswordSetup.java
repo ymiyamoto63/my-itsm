@@ -4,8 +4,8 @@ import com.example.backend.identity.domain.AccountStatus;
 import com.example.backend.identity.domain.EmailAddress;
 import com.example.backend.identity.domain.NewPassword;
 import com.example.backend.identity.domain.PasswordResetRequested;
+import com.example.backend.identity.domain.SecretToken;
 import com.example.backend.identity.domain.SetupPurpose;
-import com.example.backend.identity.domain.SetupToken;
 import com.example.backend.shared.application.Anyone;
 import com.example.backend.shared.domain.NotFoundException;
 import org.springframework.context.ApplicationEventPublisher;
@@ -45,18 +45,18 @@ public class PasswordSetup {
     }
 
     @Transactional(readOnly = true)
-    public UserAccount find(SetupToken token) {
+    public UserAccount find(SecretToken token) {
         return accountFor(token);
     }
 
     @Transactional
-    public void complete(SetupToken token, NewPassword password) {
+    public void complete(SecretToken token, NewPassword password) {
         UserAccount account = accountFor(token);
         users.setPasswordHash(account.user().id(), encoder.encode(password.value()));
         setups.clear(account.user().id());
     }
 
-    private UserAccount accountFor(SetupToken token) {
+    private UserAccount accountFor(SecretToken token) {
         return setups.findUser(token)
                 .flatMap(users::findAccountById)
                 .filter(account -> account.status() != AccountStatus.DEACTIVATED)

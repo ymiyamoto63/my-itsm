@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { HttpError } from '@/shared/api/http'
 import { cardClass, inputClass, primaryButtonClass } from '@/shared/ui/classes'
+import ApiTokensPanel from './ApiTokensPanel.vue'
 import { passwordMinLength, passwordProblem, useChangePassword } from './account-setup'
 import { useCurrentUser, useRename } from './current-user'
 
@@ -166,5 +167,7 @@ function savePassword() {
         </p>
       </div>
     </form>
+
+    <ApiTokensPanel />
   </section>
 </template>
