@@ -96,7 +96,7 @@ public class MailIntake {
             return MailOutcome.ignored(MailOutcome.Kind.EMPTY_REPLY);
         }
         if (request.isReportedBy(sender)) {
-            replies.reply(request, sender, body);
+            replies.reply(request, sender, body, List.of());
         } else {
             history.record(request, Actor.of(sender), new ActivityChange.Commented(body, false));
             requests.touch(request.id());

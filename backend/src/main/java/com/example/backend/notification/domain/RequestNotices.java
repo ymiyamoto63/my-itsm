@@ -3,6 +3,7 @@ package com.example.backend.notification.domain;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Actor;
+import com.example.backend.request.domain.Attachment;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.request.domain.StatusCategory;
@@ -10,6 +11,7 @@ import java.net.URI;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
@@ -32,13 +34,13 @@ public record RequestNotices(URI baseUrl) {
                                 toOtherThan(
                                         actor,
                                         request.assignee(),
-                                        assigneeReply(request, senderOf(actor), comment.body()))
+                                        assigneeReply(request, senderOf(actor), textOf(comment)))
                                         .stream(),
-                                toCustomers(request, actor, customerReply(request, templates, actor, comment.body()))
+                                toCustomers(request, actor, customerReply(request, templates, actor, textOf(comment)))
                                         .stream())
                         .toList();
             case ActivityChange.Commented comment ->
-                toCustomers(request, actor, customerReply(request, templates, actor, comment.body()));
+                toCustomers(request, actor, customerReply(request, templates, actor, textOf(comment)));
             case ActivityChange.StatusChanged change ->
                 toCustomers(
                         request,
@@ -170,5 +172,13 @@ public record RequestNotices(URI baseUrl) {
 
     private String queueLink(ServiceRequest request) {
         return baseUrl.resolve("/queue/" + request.key().value()).toString();
+    }
+
+    private static String textOf(ActivityChange.Commented comment) {
+        if (comment.attachments().isEmpty()) {
+            return comment.body();
+        }
+        String files = comment.attachments().stream().map(Attachment::fileName).collect(Collectors.joining("、"));
+        return (comment.body() + "\n\n添付ファイル: " + files).strip();
     }
 }

@@ -6,6 +6,7 @@ import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.ApprovalDecision;
+import com.example.backend.request.domain.Attachment;
 import com.example.backend.request.domain.ChangeRisk;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
@@ -59,13 +60,13 @@ class JdbcRequestActivities implements RequestActivities {
     @Override
     public Activity record(RequestId request, Actor actor, ActivityChange change) {
         Row row = toRow(change);
-        OffsetDateTime at = jdbc.sql("""
+        Map.Entry<UUID, OffsetDateTime> recorded = jdbc.sql("""
                         INSERT INTO request_activity
                             (request_id, actor_id, rule_name, kind, from_value, to_value, from_name, to_name,
                              from_user_id, to_user_id, body, internal)
                         VALUES (:request, :actor, :rule, :kind, :from, :to, :fromName, :toName,
                                 :fromUser, :toUser, :body, :internal)
-                        RETURNING created_at
+                        RETURNING id, created_at
                         """)
                 .param("request", request.value())
                 .param(
@@ -82,9 +83,21 @@ class JdbcRequestActivities implements RequestActivities {
                 .param("toUser", row.toUser(), Types.OTHER)
                 .param("body", row.body())
                 .param("internal", row.internal())
-                .query(OffsetDateTime.class)
+                .query((rs, rowNum) ->
+                        Map.entry(rs.getObject("id", UUID.class), rs.getObject("created_at", OffsetDateTime.class)))
                 .single();
-        return new Activity(actor, change, at.toInstant());
+        if (change instanceof ActivityChange.Commented comment
+                && !comment.attachments().isEmpty()) {
+            jdbc.sql("UPDATE attachments SET activity_id = :activity WHERE id = ANY(:ids) AND activity_id IS NULL")
+                    .param("activity", recorded.getKey())
+                    .param(
+                            "ids",
+                            comment.attachments().stream()
+                                    .map(attachment -> attachment.id().value())
+                                    .toArray(UUID[]::new))
+                    .update();
+        }
+        return new Activity(actor, change, recorded.getValue().toInstant());
     }
 
     @Override
@@ -94,9 +107,24 @@ class JdbcRequestActivities implements RequestActivities {
 
     @Override
     public Map<RequestId, List<Activity>> findByRequests(List<RequestId> requests) {
+        UUID[] ids = requests.stream().map(RequestId::value).toArray(UUID[]::new);
+        Map<UUID, List<Attachment>> attachments = jdbc
+                .sql("""
+                        SELECT t.id, t.activity_id, t.file_name, t.content_type, t.size_bytes
+                        FROM attachments t
+                        JOIN request_activity a ON a.id = t.activity_id
+                        WHERE a.request_id = ANY(:requests)
+                        ORDER BY t.uploaded_at, t.id
+                        """)
+                .param("requests", ids)
+                .query((rs, rowNum) -> Map.entry(rs.getObject("activity_id", UUID.class), JdbcAttachments.map(rs)))
+                .list()
+                .stream()
+                .collect(Collectors.groupingBy(
+                        Map.Entry::getKey, Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
         return jdbc
                 .sql("""
-                        SELECT a.request_id, a.kind, a.from_value, a.to_value, a.from_name AS from_status, a.to_name AS to_status, a.body, a.internal, a.created_at,
+                        SELECT a.id, a.request_id, a.kind, a.from_value, a.to_value, a.from_name AS from_status, a.to_name AS to_status, a.body, a.internal, a.created_at,
                                a.actor_id, actor.display_name AS actor_name, a.rule_name,
                                a.from_user_id, from_user.display_name AS from_name,
                                a.to_user_id, to_user.display_name AS to_name
@@ -107,8 +135,9 @@ class JdbcRequestActivities implements RequestActivities {
                         WHERE a.request_id = ANY(:requests)
                         ORDER BY a.created_at, a.id
                         """)
-                .param("requests", requests.stream().map(RequestId::value).toArray(UUID[]::new))
-                .query((rs, rowNum) -> Map.entry(new RequestId(rs.getObject("request_id", UUID.class)), map(rs)))
+                .param("requests", ids)
+                .query((rs, rowNum) ->
+                        Map.entry(new RequestId(rs.getObject("request_id", UUID.class)), map(rs, attachments)))
                 .list()
                 .stream()
                 .collect(Collectors.groupingBy(
@@ -132,7 +161,7 @@ class JdbcRequestActivities implements RequestActivities {
                 new Row(Kind.ASSIGNEE_CHANGED, null, null, null, null, idOf(from), idOf(to), null, false);
             case ActivityChange.PriorityChanged(Priority from, Priority to) ->
                 new Row(Kind.PRIORITY_CHANGED, from.name(), to.name(), null, null, null, null, null, false);
-            case ActivityChange.Commented(String body, boolean internal) ->
+            case ActivityChange.Commented(String body, boolean internal, var attachments) ->
                 new Row(Kind.COMMENTED, null, null, null, null, null, null, body, internal);
             case ActivityChange.ApprovalDecided(ApprovalDecision decision) ->
                 new Row(Kind.APPROVAL_DECIDED, null, decision.name(), null, null, null, null, null, false);
@@ -155,7 +184,7 @@ class JdbcRequestActivities implements RequestActivities {
         return participant == null ? null : participant.id().value();
     }
 
-    private static Activity map(ResultSet rs) throws SQLException {
+    private static Activity map(ResultSet rs, Map<UUID, List<Attachment>> attachments) throws SQLException {
         String from = rs.getString("from_value");
         String to = rs.getString("to_value");
         ActivityChange change = switch (Kind.valueOf(rs.getString("kind"))) {
@@ -169,7 +198,11 @@ class JdbcRequestActivities implements RequestActivities {
                         participant(rs.getObject("to_user_id", UUID.class), rs.getString("to_name")));
             case PRIORITY_CHANGED ->
                 new ActivityChange.PriorityChanged(Priority.valueOf(required(from)), Priority.valueOf(required(to)));
-            case COMMENTED -> new ActivityChange.Commented(required(rs.getString("body")), rs.getBoolean("internal"));
+            case COMMENTED ->
+                new ActivityChange.Commented(
+                        required(rs.getString("body")),
+                        rs.getBoolean("internal"),
+                        attachments.getOrDefault(rs.getObject("id", UUID.class), List.of()));
             case APPROVAL_DECIDED -> new ActivityChange.ApprovalDecided(ApprovalDecision.valueOf(required(to)));
             case PROBLEM_LINKED -> new ActivityChange.ProblemLinked(keyOf(from), keyOf(to));
             case CHANGE_PLANNED -> new ActivityChange.ChangePlanned(ChangeRisk.valueOf(required(to)));

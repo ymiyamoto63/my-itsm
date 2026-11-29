@@ -3,6 +3,7 @@ import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { workCategories } from '@/features/project'
 import { getJson, getOptionalJson, remove, sendJson } from '@/shared/api/http'
+import { attachmentSchema } from './attachments'
 
 export const statusCategories = [
   'WAITING_FOR_SUPPORT',
@@ -84,7 +85,12 @@ const changeSchema = z.discriminatedUnion('type', [
     from: z.enum(priorities),
     to: z.enum(priorities),
   }),
-  z.object({ type: z.literal('COMMENTED'), body: z.string(), internal: z.boolean() }),
+  z.object({
+    type: z.literal('COMMENTED'),
+    body: z.string(),
+    internal: z.boolean(),
+    attachments: z.array(attachmentSchema),
+  }),
   z.object({ type: z.literal('APPROVAL_DECIDED'), decision: z.enum(approvalDecisions) }),
   z.object({
     type: z.literal('PROBLEM_LINKED'),
@@ -373,6 +379,7 @@ export function useChangeRequest(key: MaybeRefOrGetter<string>) {
 export interface CommentInput {
   body: string
   internal: boolean
+  attachmentIds: string[]
 }
 
 export type CommentAuthor = 'staff' | 'reporter'
@@ -380,7 +387,12 @@ export type CommentAuthor = 'staff' | 'reporter'
 function sendComment(key: string, author: CommentAuthor, comment: CommentInput) {
   return author === 'staff'
     ? sendJson('POST', `${requestPath(key)}/comments`, comment, activitySchema)
-    : sendJson('POST', `${requestPath(key)}/replies`, { body: comment.body }, activitySchema)
+    : sendJson(
+        'POST',
+        `${requestPath(key)}/replies`,
+        { body: comment.body, attachmentIds: comment.attachmentIds },
+        activitySchema,
+      )
 }
 
 export function useComment(key: MaybeRefOrGetter<string>, author: CommentAuthor) {

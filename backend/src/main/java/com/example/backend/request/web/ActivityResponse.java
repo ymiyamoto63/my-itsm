@@ -13,6 +13,7 @@ import com.example.backend.request.domain.StatusLabel;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -50,7 +51,7 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
 
     record PriorityChanged(Priority from, Priority to) implements Change {}
 
-    record Commented(String body, boolean internal) implements Change {}
+    record Commented(String body, boolean internal, List<AttachmentResponse> attachments) implements Change {}
 
     record ApprovalDecided(ApprovalDecision decision) implements Change {}
 
@@ -78,7 +79,11 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
                         ParticipantResponse.ofNullable(assigneeChanged.from()),
                         ParticipantResponse.ofNullable(assigneeChanged.to()));
             case ActivityChange.PriorityChanged(Priority from, Priority to) -> new PriorityChanged(from, to);
-            case ActivityChange.Commented(String body, boolean internal) -> new Commented(body, internal);
+            case ActivityChange.Commented(String body, boolean internal, var attachments) ->
+                new Commented(
+                        body,
+                        internal,
+                        attachments.stream().map(AttachmentResponse::of).toList());
             case ActivityChange.ApprovalDecided(ApprovalDecision decision) -> new ApprovalDecided(decision);
             case ActivityChange.ProblemLinked(RequestKey from, RequestKey to) ->
                 new ProblemLinked(from == null ? null : from.value(), to == null ? null : to.value());

@@ -11,6 +11,7 @@ import com.example.backend.project.domain.RequestType;
 import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.Actor;
+import com.example.backend.request.domain.AttachmentId;
 import com.example.backend.request.domain.ReporterAction;
 import com.example.backend.request.domain.RequestContent;
 import com.example.backend.request.domain.RequestKey;
@@ -39,6 +40,7 @@ public class RequestPortal {
     private final ApplicationEventPublisher events;
     private final Organizations organizations;
     private final ProjectWorkflows workflows;
+    private final PendingAttachments attachments;
 
     public RequestPortal(
             ProjectAdministration projects,
@@ -48,7 +50,8 @@ public class RequestPortal {
             StatusChanges statusChanges,
             ApplicationEventPublisher events,
             Organizations organizations,
-            ProjectWorkflows workflows) {
+            ProjectWorkflows workflows,
+            PendingAttachments attachments) {
         this.projects = projects;
         this.requests = requests;
         this.activities = activities;
@@ -57,6 +60,7 @@ public class RequestPortal {
         this.events = events;
         this.organizations = organizations;
         this.workflows = workflows;
+        this.attachments = attachments;
     }
 
     @Transactional
@@ -100,8 +104,9 @@ public class RequestPortal {
     }
 
     @Transactional
-    public Activity reply(User customer, RequestKey key, String body) {
-        return replies.reply(ownRequest(customer, key, ReporterAction.REPLY), customer, body);
+    public Activity reply(User customer, RequestKey key, String body, List<AttachmentId> attachmentIds) {
+        ServiceRequest request = ownRequest(customer, key, ReporterAction.REPLY);
+        return replies.reply(request, customer, body, attachments.claim(customer, attachmentIds));
     }
 
     @Transactional

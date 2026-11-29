@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test'
 
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
+// external: without a UTF-8 locale Chromium names every download with a non-ASCII file name "download"
+const env = { ...process.env, LANG: 'C.UTF-8' }
 
 export default defineConfig({
   testDir: './e2e',
@@ -17,7 +19,7 @@ export default defineConfig({
       name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
-        ...(executablePath === undefined ? {} : { launchOptions: { executablePath } }),
+        launchOptions: { env, ...(executablePath === undefined ? {} : { executablePath }) },
       },
     },
   ],

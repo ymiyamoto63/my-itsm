@@ -80,7 +80,11 @@ class QueueController {
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @Valid @RequestBody CommentRequest request) {
-        return ActivityResponse.of(
-                desk.comment(signedIn.user(), RequestKey.parse(key), request.body(), request.internal()));
+        return ActivityResponse.of(desk.comment(
+                signedIn.user(),
+                RequestKey.parse(key),
+                request.body(),
+                request.internal(),
+                AttachmentResponse.idsOf(request.attachmentIds())));
     }
 }

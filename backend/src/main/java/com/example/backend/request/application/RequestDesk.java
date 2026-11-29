@@ -3,7 +3,9 @@ package com.example.backend.request.application;
 import com.example.backend.identity.domain.User;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.request.domain.Activity;
+import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Actor;
+import com.example.backend.request.domain.AttachmentId;
 import com.example.backend.request.domain.ChangePlan;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.QueueFilter;
@@ -33,11 +35,14 @@ public class RequestDesk {
     private final ServiceRequests requests;
     private final RequestChanges changes;
     private final SlaMeter meter;
+    private final PendingAttachments attachments;
 
-    public RequestDesk(ServiceRequests requests, RequestChanges changes, SlaMeter meter) {
+    public RequestDesk(
+            ServiceRequests requests, RequestChanges changes, SlaMeter meter, PendingAttachments attachments) {
         this.requests = requests;
         this.changes = changes;
         this.meter = meter;
+        this.attachments = attachments;
     }
 
     @Transactional(readOnly = true)
@@ -96,7 +101,11 @@ public class RequestDesk {
     }
 
     @Transactional
-    public Activity comment(User actor, RequestKey key, String body, boolean internal) {
-        return changes.comment(key, Actor.of(actor), body, internal);
+    public Activity comment(
+            User actor, RequestKey key, String body, boolean internal, List<AttachmentId> attachmentIds) {
+        return changes.comment(
+                key,
+                Actor.of(actor),
+                new ActivityChange.Commented(body, internal, attachments.claim(actor, attachmentIds)));
     }
 }

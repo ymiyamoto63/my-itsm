@@ -71,7 +71,11 @@ class RequestController {
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @Valid @RequestBody ReplyRequest request) {
-        return ActivityResponse.of(portal.reply(signedIn.user(), RequestKey.parse(key), request.body()));
+        return ActivityResponse.of(portal.reply(
+                signedIn.user(),
+                RequestKey.parse(key),
+                request.body(),
+                AttachmentResponse.idsOf(request.attachmentIds())));
     }
 
     @PostMapping("/api/requests/{key}/resolve")

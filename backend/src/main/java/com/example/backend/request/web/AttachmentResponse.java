@@ -1,0 +1,19 @@
+package com.example.backend.request.web;
+
+import com.example.backend.request.domain.Attachment;
+import com.example.backend.request.domain.AttachmentId;
+import java.util.List;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+
+record AttachmentResponse(UUID id, String fileName, String contentType, int size) {
+
+    static AttachmentResponse of(Attachment attachment) {
+        return new AttachmentResponse(
+                attachment.id().value(), attachment.fileName(), attachment.contentType(), attachment.size());
+    }
+
+    static List<AttachmentId> idsOf(@Nullable List<UUID> ids) {
+        return ids == null ? List.of() : ids.stream().map(AttachmentId::new).toList();
+    }
+}

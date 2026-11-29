@@ -44,6 +44,17 @@ export const requestMessages = {
       saveNote: 'メモを残す',
       sending: '送信中…',
       failed: '送信できませんでした。',
+      attach: 'ファイルを添付',
+      attachments: '添付するファイル',
+      dropHint: 'ファイルをここにドロップしても添付できます (1 つ 10 MB まで)',
+      uploading: 'アップロード中…',
+      removeAttachment: '{name} を外す',
+      tooMany: '添付できるのは 1 回に {max} 個までです。',
+      problem: {
+        tooLarge: '10 MB を超えています',
+        empty: '空のファイルです',
+        failed: 'アップロードできませんでした',
+      },
     },
     category: {
       WAITING_FOR_SUPPORT: 'サポート待ち',
@@ -87,6 +98,7 @@ export const requestMessages = {
       problemLinked: '{actor}が問題 {to} に結び付けました',
       problemUnlinked: '{actor}が問題 {from} との結び付きを外しました',
       changePlanned: '{actor}が変更の予定を決めました ({risk})',
+      attachments: '添付ファイル',
     },
   },
 }

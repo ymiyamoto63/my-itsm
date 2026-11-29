@@ -8,6 +8,8 @@ import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.ApprovalDecision;
+import com.example.backend.request.domain.Attachment;
+import com.example.backend.request.domain.AttachmentId;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestKey;
@@ -62,6 +64,26 @@ class RequestNoticesTest {
                 });
         assertThat(notices.forActivity(request(AGENT), comment(AGENT, true), STANDARD))
                 .isEmpty();
+    }
+
+    @Test
+    void repliesNameTheirAttachments() {
+        List<Attachment> files = List.of(file("画面.png"), file("ログ.txt"));
+        Activity withText = new Activity(
+                new Actor.Person(AGENT), new ActivityChange.Commented("見てください", false, files), Instant.EPOCH);
+        Activity filesOnly =
+                new Activity(new Actor.Person(ALICE), new ActivityChange.Commented("", false, files), Instant.EPOCH);
+
+        assertThat(notices.forActivity(request(AGENT), withText, STANDARD))
+                .singleElement()
+                .satisfies(notice -> assertThat(notice.body()).contains("\n見てください\n\n添付ファイル: 画面.png、ログ.txt\n"));
+        assertThat(notices.forActivity(request(AGENT), filesOnly, STANDARD))
+                .singleElement()
+                .satisfies(notice -> assertThat(notice.body()).contains("\n添付ファイル: 画面.png、ログ.txt\n"));
+    }
+
+    private static Attachment file(String name) {
+        return new Attachment(new AttachmentId(UUID.randomUUID()), name, "text/plain", 1);
     }
 
     @Test

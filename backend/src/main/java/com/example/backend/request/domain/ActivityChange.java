@@ -1,6 +1,8 @@
 package com.example.backend.request.domain;
 
+import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.Text;
+import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 public sealed interface ActivityChange {
@@ -29,10 +31,21 @@ public sealed interface ActivityChange {
         }
     }
 
-    record Commented(String body, boolean internal) implements ActivityChange {
+    record Commented(String body, boolean internal, List<Attachment> attachments) implements ActivityChange {
 
         public Commented {
-            body = Text.required(body, "comment", 10_000);
+            attachments = List.copyOf(attachments);
+            if (attachments.size() > Attachment.MAX_PER_COMMENT) {
+                throw new InvalidInputException(
+                        "a comment can have at most " + Attachment.MAX_PER_COMMENT + " attachments");
+            }
+            body = attachments.isEmpty()
+                    ? Text.required(body, "comment", 10_000)
+                    : Text.optional(body, "comment", 10_000);
+        }
+
+        public Commented(String body, boolean internal) {
+            this(body, internal, List.of());
         }
 
         @Override
