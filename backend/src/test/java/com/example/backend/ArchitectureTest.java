@@ -108,7 +108,7 @@ class ArchitectureTest {
             .arePublic()
             .should(beGuardedByAnAccessAnnotation())
             .because("authorization is decided in the application layer, so every use case must say who may call it"
-                    + " with @AdminOnly, @StaffOnly, @SignedIn or @MailGatewayOnly");
+                    + " with @AdminOnly, @StaffOnly, @SignedIn, @MailGatewayOnly or @Anyone");
 
     @ArchTest
     static final ArchRule servicesAreCalledThroughTheirPublicMethods = methods()
@@ -139,7 +139,7 @@ class ArchitectureTest {
             .dependOnClassesThat()
             .haveFullyQualifiedName(PreAuthorize.class.getName())
             .because(
-                    "use @AdminOnly, @StaffOnly, @SignedIn or @MailGatewayOnly so each access rule is written in one place");
+                    "use @AdminOnly, @StaffOnly, @SignedIn, @MailGatewayOnly or @Anyone so each access rule is written in one place");
 
     @ArchTest
     static final ArchRule controllersLiveInWeb = classes()

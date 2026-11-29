@@ -3,7 +3,13 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useProjects } from '@/features/project'
 import { WorkCategoryBadge } from '@/features/request'
-import { cardClass, emptyStateClass, inputClass, secondaryButtonClass } from '@/shared/ui/classes'
+import {
+  cardClass,
+  emptyStateClass,
+  inlineInputClass,
+  inputClass,
+  secondaryButtonClass,
+} from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { useReport } from './api'
 import { lastDays, summarize } from './report-summary'
@@ -80,7 +86,7 @@ const tileClass = [cardClass, 'p-4']
       <div class="mt-6 flex flex-wrap items-end gap-3">
         <label class="text-sm">
           <span class="text-slate-600 dark:text-slate-300">{{ t('report.project') }}</span>
-          <select v-model="projectKey" :class="[inputClass, 'mt-1 w-56']">
+          <select v-model="projectKey" :class="[inlineInputClass, 'mt-1 block w-56']">
             <option v-for="project in projects.data.value" :key="project.key" :value="project.key">
               {{ project.name }} ({{ project.key }})
             </option>

@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { priorities, useStaff, type Priority, type ServiceRequest } from '@/features/request'
-import { inputClass, primaryButtonClass, quietButtonClass } from '@/shared/ui/classes'
+import { inlineInputClass, primaryButtonClass, quietButtonClass } from '@/shared/ui/classes'
 import { useBulkChange, type BulkChange } from './api'
 import { BULK_LIMIT, statusChoices } from './bulk-change'
 
@@ -66,7 +66,7 @@ function apply() {
     <select
       :value="assignee"
       :aria-label="t('queue.bulk.assignee')"
-      :class="[inputClass, 'w-auto']"
+      :class="inlineInputClass"
       @change="choose('assignee', ($event.target as HTMLSelectElement).value)"
     >
       <option value="">{{ t('queue.bulk.assignee') }}</option>
@@ -78,7 +78,7 @@ function apply() {
     <select
       :value="priority"
       :aria-label="t('queue.bulk.priority')"
-      :class="[inputClass, 'w-auto']"
+      :class="inlineInputClass"
       @change="choose('priority', ($event.target as HTMLSelectElement).value)"
     >
       <option value="">{{ t('queue.bulk.priority') }}</option>
@@ -89,7 +89,7 @@ function apply() {
     <select
       :value="status"
       :aria-label="t('queue.bulk.status')"
-      :class="[inputClass, 'w-auto']"
+      :class="inlineInputClass"
       @change="choose('status', ($event.target as HTMLSelectElement).value)"
     >
       <option value="">{{ t('queue.bulk.status') }}</option>

@@ -12,13 +12,15 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 @Repository
 class JdbcUsers implements Users {
 
-    private static final String SELECT = "SELECT id, email, display_name, role, password_hash FROM users ";
+    private static final String SELECT =
+            "SELECT id, email, display_name, role, password_hash, deactivated_at IS NOT NULL AS deactivated FROM users ";
 
     private final JdbcClient jdbc;
 
@@ -30,24 +32,89 @@ class JdbcUsers implements Users {
     public Optional<UserAccount> findAccountByEmail(EmailAddress email) {
         return jdbc.sql(SELECT + "WHERE email = :email")
                 .param("email", email.value())
-                .query((rs, rowNum) -> new UserAccount(user(rs), rs.getString("password_hash")))
+                .query((rs, rowNum) -> account(rs))
+                .optional();
+    }
+
+    @Override
+    public Optional<UserAccount> findAccountById(UserId id) {
+        return jdbc.sql(SELECT + "WHERE id = :id")
+                .param("id", id.value())
+                .query((rs, rowNum) -> account(rs))
                 .optional();
     }
 
     @Override
     public Optional<User> findById(UserId id) {
-        return jdbc.sql(SELECT + "WHERE id = :id")
-                .param("id", id.value())
-                .query((rs, rowNum) -> user(rs))
-                .optional();
+        return findAccountById(id).map(UserAccount::user);
     }
 
     @Override
     public List<User> findByRoles(Collection<Role> roles) {
-        return jdbc.sql(SELECT + "WHERE role IN (:roles) ORDER BY display_name, email")
+        return jdbc.sql(SELECT + "WHERE role IN (:roles) AND deactivated_at IS NULL ORDER BY display_name, email")
                 .param("roles", roles.stream().map(Role::name).toList())
                 .query((rs, rowNum) -> user(rs))
                 .list();
+    }
+
+    @Override
+    public List<UserAccount> search(String text, @Nullable Role role, int limit) {
+        return jdbc.sql(SELECT + """
+                        WHERE (:role::text IS NULL OR role = :role)
+                          AND (strpos(lower(display_name), lower(:text)) > 0 OR strpos(email, lower(:text)) > 0)
+                        ORDER BY display_name, email
+                        LIMIT :limit
+                        """)
+                .param("role", role == null ? null : role.name())
+                .param("text", text)
+                .param("limit", limit)
+                .query((rs, rowNum) -> account(rs))
+                .list();
+    }
+
+    @Override
+    public User insert(EmailAddress email, String displayName, Role role) {
+        UUID id = jdbc.sql("""
+                        INSERT INTO users (email, display_name, role)
+                        VALUES (:email, :displayName, :role)
+                        RETURNING id
+                        """)
+                .param("email", email.value())
+                .param("displayName", displayName)
+                .param("role", role.name())
+                .query(UUID.class)
+                .single();
+        return new User(new UserId(id), email, displayName, role);
+    }
+
+    @Override
+    public void update(UserId id, String displayName, Role role) {
+        jdbc.sql("UPDATE users SET display_name = :displayName, role = :role WHERE id = :id")
+                .param("id", id.value())
+                .param("displayName", displayName)
+                .param("role", role.name())
+                .update();
+    }
+
+    @Override
+    public void setDeactivated(UserId id, boolean deactivated) {
+        jdbc.sql("""
+                        UPDATE users
+                        SET deactivated_at = CASE WHEN :deactivated THEN coalesce(deactivated_at, now()) END
+                        WHERE id = :id
+                        """).param("id", id.value()).param("deactivated", deactivated).update();
+    }
+
+    @Override
+    public void setPasswordHash(UserId id, String passwordHash) {
+        jdbc.sql("UPDATE users SET password_hash = :hash WHERE id = :id")
+                .param("id", id.value())
+                .param("hash", passwordHash)
+                .update();
+    }
+
+    private static UserAccount account(ResultSet rs) throws SQLException {
+        return new UserAccount(user(rs), rs.getString("password_hash"), rs.getBoolean("deactivated"));
     }
 
     private static User user(ResultSet rs) throws SQLException {

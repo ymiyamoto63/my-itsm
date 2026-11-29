@@ -14,7 +14,8 @@ class SignedInUserTest {
 
     private final SignedInUser signedIn = new SignedInUser(new UserAccount(
             new User(new UserId(UUID.randomUUID()), new EmailAddress("agent@example.com"), "担当者", Role.AGENT),
-            "{noop}secret"));
+            "{noop}secret",
+            false));
 
     @Test
     void signsInWithTheEmailAddressAndCarriesTheRole() {

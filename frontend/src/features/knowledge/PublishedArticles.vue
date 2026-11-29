@@ -33,7 +33,7 @@ const hasArticles = computed(
         type="search"
         :aria-label="t('knowledge.search')"
         :placeholder="t('knowledge.searchPlaceholder')"
-        :class="[inputClass, 'w-full sm:w-72']"
+        :class="[inputClass, 'sm:w-72']"
       />
     </div>
     <p
