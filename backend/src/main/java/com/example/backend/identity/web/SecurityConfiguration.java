@@ -1,5 +1,6 @@
 package com.example.backend.identity.web;
 
+import com.example.backend.identity.application.Users;
 import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -9,10 +10,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.factory.PasswordEncoderFactories;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.authentication.AuthenticationEntryPointFailureHandler;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 
 @Configuration(proxyBeanMethods = false)
@@ -34,12 +38,17 @@ class SecurityConfiguration {
 
     @Bean
     @Order(2)
-    SecurityFilterChain securityFilterChain(HttpSecurity http) {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, Users users) {
         var unauthorized = new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED);
         var csrfTokens = CookieCsrfTokenRepository.withHttpOnlyFalse();
         return http.authorizeHttpRequests(requests -> requests.dispatcherTypeMatchers(DispatcherType.ASYNC)
                         .permitAll()
-                        .requestMatchers("/actuator/health", "/actuator/health/**", "/error", "/api/auth/me")
+                        .requestMatchers(
+                                "/actuator/health",
+                                "/actuator/health/**",
+                                "/error",
+                                "/api/auth/me",
+                                "/api/account-setup/*")
                         .permitAll()
                         .requestMatchers("/api/**")
                         .authenticated()
@@ -58,7 +67,13 @@ class SecurityConfiguration {
                             csrfTokens.saveToken(csrfTokens.generateToken(request), request, response);
                             response.setStatus(HttpStatus.NO_CONTENT.value());
                         }))
+                .addFilterAfter(new SignedInAccountRefresh(users), SecurityContextHolderFilter.class)
                 .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint(unauthorized))
                 .build();
+    }
+
+    @Bean
+    PasswordEncoder passwordEncoder() {
+        return PasswordEncoderFactories.createDelegatingPasswordEncoder();
     }
 }

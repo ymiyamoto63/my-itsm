@@ -75,6 +75,14 @@ export async function putJson(path: string, body: unknown): Promise<void> {
   })
 }
 
+export async function postJson(path: string, body: unknown): Promise<void> {
+  await send(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
 export async function putBlob(path: string, body: Blob): Promise<void> {
   await send(path, { method: 'PUT', headers: { 'Content-Type': body.type }, body })
 }

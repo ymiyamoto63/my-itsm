@@ -8,6 +8,7 @@ import { portalRoutes } from '@/features/portal'
 import { projectAdminRoutes } from '@/features/project-admin'
 import { queueRoutes } from '@/features/queue'
 import { reportRoutes } from '@/features/report'
+import { userAdminRoutes } from '@/features/user-admin'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -31,6 +32,7 @@ export function createAppRouter(
       ...reportRoutes,
       ...projectAdminRoutes,
       ...organizationRoutes,
+      ...userAdminRoutes,
     ],
   })
 
