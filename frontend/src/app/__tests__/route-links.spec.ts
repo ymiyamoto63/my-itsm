@@ -20,11 +20,11 @@ function paramsOf(path: string) {
 const links = sources.flatMap(([file, source]) =>
   [...source.matchAll(/name:\s*'([\w-]+)',\s*params:\s*\{([^}]*)\}/g)].map((match) => ({
     file,
-    name: match[1],
+    name: match[1] ?? '',
     params: (match[2] ?? '')
       .split(',')
       .map((entry) => /^\s*(\w+)\s*(?::|$)/.exec(entry)?.[1])
-      .filter((param) => param !== undefined),
+      .filter((param): param is string => param !== undefined),
   })),
 )
 
