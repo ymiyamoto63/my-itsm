@@ -33,13 +33,13 @@ class AuditTrail {
         log.record(
                 invitation.inviter(),
                 AuditAction.USER_INVITED,
-                accountName(invited),
+                invited.nameWithEmail(),
                 List.of(new SettingChange("role", "", invited.role().name())));
     }
 
     @EventListener
     void accountChanged(AccountChanged change) {
-        log.record(change.actor(), AuditAction.ACCOUNT_CHANGED, accountName(change.account()), change.changes());
+        log.record(change.actor(), AuditAction.ACCOUNT_CHANGED, change.account().nameWithEmail(), change.changes());
     }
 
     @EventListener
@@ -145,9 +145,5 @@ class AuditTrail {
                 },
                 change.type(),
                 change.changes());
-    }
-
-    private static String accountName(User user) {
-        return user.displayName() + " <" + user.email().value() + ">";
     }
 }
