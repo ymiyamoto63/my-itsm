@@ -37,9 +37,12 @@ class ProjectController {
     }
 
     @PostMapping
-    ResponseEntity<ProjectResponse> create(@Valid @RequestBody ProjectRequest request) {
+    ResponseEntity<ProjectResponse> create(
+            @AuthenticationPrincipal SignedInUser signedIn, @Valid @RequestBody ProjectRequest request) {
         ProjectResponse created = ProjectResponse.of(administration.createProject(
-                new ProjectKey(request.key()), new ProjectDetails(request.name(), request.description())));
+                new ProjectKey(request.key()),
+                new ProjectDetails(request.name(), request.description()),
+                signedIn.user()));
         return ResponseEntity.created(URI.create("/api/projects/" + created.key()))
                 .body(created);
     }
@@ -50,13 +53,20 @@ class ProjectController {
     }
 
     @PutMapping("/{key}")
-    ProjectResponse update(@PathVariable String key, @Valid @RequestBody ProjectDetailsRequest request) {
-        return ProjectResponse.of(administration.updateProject(new ProjectKey(key), request.toDetails()));
+    ProjectResponse update(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable String key,
+            @Valid @RequestBody ProjectDetailsRequest request) {
+        return ProjectResponse.of(
+                administration.updateProject(new ProjectKey(key), request.toDetails(), signedIn.user()));
     }
 
     @PutMapping("/{key}/portal")
-    ProjectResponse updatePortal(@PathVariable String key, @Valid @RequestBody PortalRequest request) {
-        return ProjectResponse.of(administration.updatePortal(new ProjectKey(key), request.toLook()));
+    ProjectResponse updatePortal(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable String key,
+            @Valid @RequestBody PortalRequest request) {
+        return ProjectResponse.of(administration.updatePortal(new ProjectKey(key), request.toLook(), signedIn.user()));
     }
 
     @GetMapping("/{key}/calendar")
@@ -65,8 +75,12 @@ class ProjectController {
     }
 
     @PutMapping("/{key}/calendar")
-    CalendarResponse updateCalendar(@PathVariable String key, @Valid @RequestBody CalendarRequest request) {
-        return CalendarResponse.of(administration.updateCalendar(new ProjectKey(key), request.toCalendar()));
+    CalendarResponse updateCalendar(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable String key,
+            @Valid @RequestBody CalendarRequest request) {
+        return CalendarResponse.of(
+                administration.updateCalendar(new ProjectKey(key), request.toCalendar(), signedIn.user()));
     }
 
     @GetMapping("/{key}/email-channel")
@@ -75,14 +89,17 @@ class ProjectController {
     }
 
     @PutMapping("/{key}/email-channel")
-    EmailChannelResponse updateEmailChannel(@PathVariable String key, @Valid @RequestBody EmailChannelBody body) {
+    EmailChannelResponse updateEmailChannel(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable String key,
+            @Valid @RequestBody EmailChannelBody body) {
         return EmailChannelResponse.of(
-                Optional.of(administration.updateEmailChannel(new ProjectKey(key), body.toChannel())));
+                Optional.of(administration.updateEmailChannel(new ProjectKey(key), body.toChannel(), signedIn.user())));
     }
 
     @DeleteMapping("/{key}/email-channel")
-    ResponseEntity<Void> deleteEmailChannel(@PathVariable String key) {
-        administration.deleteEmailChannel(new ProjectKey(key));
+    ResponseEntity<Void> deleteEmailChannel(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key) {
+        administration.deleteEmailChannel(new ProjectKey(key), signedIn.user());
         return ResponseEntity.noContent().build();
     }
 
@@ -95,9 +112,11 @@ class ProjectController {
 
     @PostMapping("/{key}/request-types")
     ResponseEntity<RequestTypeResponse> createRequestType(
-            @PathVariable String key, @Valid @RequestBody RequestTypeRequest request) {
-        RequestTypeResponse created =
-                RequestTypeResponse.of(administration.createRequestType(new ProjectKey(key), request.toDraft()));
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable String key,
+            @Valid @RequestBody RequestTypeRequest request) {
+        RequestTypeResponse created = RequestTypeResponse.of(
+                administration.createRequestType(new ProjectKey(key), request.toDraft(), signedIn.user()));
         return ResponseEntity.created(URI.create("/api/projects/" + key + "/request-types/" + created.id()))
                 .body(created);
     }
@@ -111,14 +130,18 @@ class ProjectController {
 
     @PutMapping("/{key}/request-types/{id}")
     RequestTypeResponse updateRequestType(
-            @PathVariable String key, @PathVariable UUID id, @Valid @RequestBody RequestTypeRequest request) {
-        return RequestTypeResponse.of(
-                administration.updateRequestType(new ProjectKey(key), new RequestTypeId(id), request.toDraft()));
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable String key,
+            @PathVariable UUID id,
+            @Valid @RequestBody RequestTypeRequest request) {
+        return RequestTypeResponse.of(administration.updateRequestType(
+                new ProjectKey(key), new RequestTypeId(id), request.toDraft(), signedIn.user()));
     }
 
     @DeleteMapping("/{key}/request-types/{id}")
-    ResponseEntity<Void> deleteRequestType(@PathVariable String key, @PathVariable UUID id) {
-        administration.deleteRequestType(new ProjectKey(key), new RequestTypeId(id));
+    ResponseEntity<Void> deleteRequestType(
+            @AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key, @PathVariable UUID id) {
+        administration.deleteRequestType(new ProjectKey(key), new RequestTypeId(id), signedIn.user());
         return ResponseEntity.noContent().build();
     }
 }

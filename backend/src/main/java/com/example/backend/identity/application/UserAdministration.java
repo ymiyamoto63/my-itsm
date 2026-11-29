@@ -1,5 +1,6 @@
 package com.example.backend.identity.application;
 
+import com.example.backend.identity.domain.AccountChanged;
 import com.example.backend.identity.domain.AccountStatus;
 import com.example.backend.identity.domain.EmailAddress;
 import com.example.backend.identity.domain.InvitationIssued;
@@ -11,6 +12,7 @@ import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.domain.ConflictException;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
+import com.example.backend.shared.domain.SettingChange;
 import com.example.backend.shared.domain.Text;
 import java.net.URI;
 import java.util.List;
@@ -69,7 +71,15 @@ public class UserAdministration {
         }
         users.update(id, name, role);
         users.setDeactivated(id, !active);
-        return new UserAccount(new User(id, account.user().email(), name, role), account.passwordHash(), !active);
+        User changed = new User(id, account.user().email(), name, role);
+        List<SettingChange> changes = SettingChange.differences(
+                new SettingChange("displayName", account.user().displayName(), name),
+                new SettingChange("role", account.user().role().name(), role.name()),
+                new SettingChange("active", String.valueOf(!account.deactivated()), String.valueOf(active)));
+        if (!changes.isEmpty()) {
+            events.publishEvent(new AccountChanged(actor, changed, changes));
+        }
+        return new UserAccount(changed, account.passwordHash(), !active);
     }
 
     private Invitation issueInvitation(UserAccount account, User inviter) {

@@ -11,7 +11,10 @@ import com.example.backend.project.domain.MailRoute;
 import com.example.backend.project.domain.PortalLook;
 import com.example.backend.project.domain.ProjectCreated;
 import com.example.backend.project.domain.ProjectDetails;
+import com.example.backend.project.domain.ProjectId;
 import com.example.backend.project.domain.ProjectKey;
+import com.example.backend.project.domain.ProjectSetting;
+import com.example.backend.project.domain.ProjectSettingChanged;
 import com.example.backend.project.domain.RequestType;
 import com.example.backend.project.domain.RequestTypeDraft;
 import com.example.backend.project.domain.RequestTypeId;
@@ -22,6 +25,7 @@ import com.example.backend.shared.application.SignedIn;
 import com.example.backend.shared.domain.ConflictException;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
+import com.example.backend.shared.domain.SettingChange;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
@@ -67,27 +71,52 @@ public class ProjectAdministration {
 
     @AdminOnly
     @Transactional
-    public ServiceProject createProject(ProjectKey key, ProjectDetails details) {
+    public ServiceProject createProject(ProjectKey key, ProjectDetails details, User actor) {
         ServiceProject created = projects.insert(key, details);
         calendars.save(created.id(), BusinessCalendar.standard());
-        events.publishEvent(new ProjectCreated(created.id()));
+        events.publishEvent(new ProjectCreated(created, actor));
         return created;
     }
 
     @AdminOnly
     @Transactional
-    public ServiceProject updateProject(ProjectKey key, ProjectDetails details) {
-        ServiceProject updated = getProject(key).withDetails(details);
+    public ServiceProject updateProject(ProjectKey key, ProjectDetails details, User actor) {
+        ServiceProject current = getProject(key);
+        ServiceProject updated = current.withDetails(details);
         projects.update(updated);
+        recordProjectChanges(
+                actor,
+                key,
+                ProjectSetting.DETAILS,
+                SettingChange.differences(
+                        new SettingChange("name", current.details().name(), details.name()),
+                        new SettingChange("description", current.details().description(), details.description())));
         return updated;
     }
 
     @AdminOnly
     @Transactional
-    public ServiceProject updatePortal(ProjectKey key, PortalLook portal) {
-        ServiceProject updated = getProject(key).withPortal(portal);
+    public ServiceProject updatePortal(ProjectKey key, PortalLook portal, User actor) {
+        ServiceProject current = getProject(key);
+        ServiceProject updated = current.withPortal(portal);
         projects.update(updated);
+        recordProjectChanges(
+                actor,
+                key,
+                ProjectSetting.PORTAL,
+                SettingChange.differences(
+                        new SettingChange("greeting", current.portal().greeting(), portal.greeting()),
+                        new SettingChange(
+                                "color",
+                                current.portal().color().name(),
+                                portal.color().name())));
         return updated;
+    }
+
+    private void recordProjectChanges(User actor, ProjectKey key, ProjectSetting setting, List<SettingChange> changes) {
+        if (!changes.isEmpty()) {
+            events.publishEvent(new ProjectSettingChanged(actor, key, setting, null, changes));
+        }
     }
 
     @AdminOnly
@@ -98,8 +127,26 @@ public class ProjectAdministration {
 
     @AdminOnly
     @Transactional
-    public BusinessCalendar updateCalendar(ProjectKey key, BusinessCalendar calendar) {
-        calendars.save(getProject(key).id(), calendar);
+    public BusinessCalendar updateCalendar(ProjectKey key, BusinessCalendar calendar, User actor) {
+        ProjectId project = getProject(key).id();
+        BusinessCalendar current = calendars.find(project);
+        calendars.save(project, calendar);
+        if (!current.equals(calendar)) {
+            events.publishEvent(new ProjectSettingChanged(
+                    actor,
+                    key,
+                    ProjectSetting.CALENDAR,
+                    null,
+                    SettingChange.differences(
+                            new SettingChange(
+                                    "zone",
+                                    current.zone().getId(),
+                                    calendar.zone().getId()),
+                            new SettingChange(
+                                    "holidays",
+                                    String.valueOf(current.holidays().size()),
+                                    String.valueOf(calendar.holidays().size())))));
+        }
         return calendar;
     }
 
@@ -135,19 +182,21 @@ public class ProjectAdministration {
 
     @AdminOnly
     @Transactional
-    public RequestType createRequestType(ProjectKey key, RequestTypeDraft draft) {
+    public RequestType createRequestType(ProjectKey key, RequestTypeDraft draft, User actor) {
         if (draft.fields().stream().anyMatch(field -> field.id() != null)) {
             throw new InvalidInputException("a new request type cannot reuse existing fields");
         }
         RequestTypeId id = requestTypes.insert(getProject(key).id(), draft);
+        events.publishEvent(
+                new ProjectSettingChanged(actor, key, ProjectSetting.REQUEST_TYPE_CREATED, draft.name(), List.of()));
         return getRequestType(key, id);
     }
 
     @AdminOnly
     @Transactional
-    public RequestType updateRequestType(ProjectKey key, RequestTypeId id, RequestTypeDraft draft) {
-        Set<FieldId> current =
-                getRequestType(key, id).fields().stream().map(FormField::id).collect(Collectors.toSet());
+    public RequestType updateRequestType(ProjectKey key, RequestTypeId id, RequestTypeDraft draft, User actor) {
+        RequestType before = getRequestType(key, id);
+        Set<FieldId> current = before.fields().stream().map(FormField::id).collect(Collectors.toSet());
         boolean refersToForeignField = draft.fields().stream()
                 .map(FieldDraft::id)
                 .filter(Objects::nonNull)
@@ -156,12 +205,32 @@ public class ProjectAdministration {
             throw new InvalidInputException("a field does not belong to this request type");
         }
         requestTypes.update(id, draft);
-        return getRequestType(key, id);
+        RequestType after = getRequestType(key, id);
+        if (!before.equals(after)) {
+            events.publishEvent(new ProjectSettingChanged(
+                    actor,
+                    key,
+                    ProjectSetting.REQUEST_TYPE_CHANGED,
+                    after.name(),
+                    SettingChange.differences(
+                            new SettingChange("name", before.name(), after.name()),
+                            new SettingChange("description", before.description(), after.description()),
+                            new SettingChange(
+                                    "workCategory",
+                                    before.workCategory().name(),
+                                    after.workCategory().name()),
+                            new SettingChange("fields", fieldLabels(before), fieldLabels(after)))));
+        }
+        return after;
+    }
+
+    private static String fieldLabels(RequestType type) {
+        return type.fields().stream().map(field -> field.definition().label()).collect(Collectors.joining(", "));
     }
 
     @AdminOnly
     @Transactional
-    public void deleteRequestType(ProjectKey key, RequestTypeId id) {
+    public void deleteRequestType(ProjectKey key, RequestTypeId id, User actor) {
         RequestType type = getRequestType(key, id);
         if (emailChannels
                 .find(key)
@@ -170,6 +239,8 @@ public class ProjectAdministration {
             throw new ConflictException("request type " + type.name() + " receives email, so it cannot be deleted");
         }
         requestTypes.delete(type.id());
+        events.publishEvent(
+                new ProjectSettingChanged(actor, key, ProjectSetting.REQUEST_TYPE_DELETED, type.name(), List.of()));
     }
 
     @AdminOnly
@@ -180,19 +251,48 @@ public class ProjectAdministration {
 
     @AdminOnly
     @Transactional
-    public EmailChannel updateEmailChannel(ProjectKey key, EmailChannel channel) {
+    public EmailChannel updateEmailChannel(ProjectKey key, EmailChannel channel, User actor) {
         ServiceProject project = getProject(key);
-        if (requestTypes.find(project.id(), channel.requestTypeId()).isEmpty()) {
-            throw new InvalidInputException("the request type for email does not belong to this project");
-        }
+        RequestType type = requestTypes
+                .find(project.id(), channel.requestTypeId())
+                .orElseThrow(
+                        () -> new InvalidInputException("the request type for email does not belong to this project"));
+        Optional<EmailChannel> current = emailChannels.find(key);
         emailChannels.save(project.id(), channel);
+        if (!current.equals(Optional.of(channel))) {
+            events.publishEvent(new ProjectSettingChanged(
+                    actor,
+                    key,
+                    ProjectSetting.EMAIL_CHANNEL_CHANGED,
+                    null,
+                    SettingChange.differences(
+                            new SettingChange(
+                                    "address",
+                                    current.map(old -> old.address().value()).orElse(""),
+                                    channel.address().value()),
+                            new SettingChange(
+                                    "requestType",
+                                    current.flatMap(old -> requestTypes.find(project.id(), old.requestTypeId()))
+                                            .map(RequestType::name)
+                                            .orElse(""),
+                                    type.name()))));
+        }
         return channel;
     }
 
     @AdminOnly
     @Transactional
-    public void deleteEmailChannel(ProjectKey key) {
-        emailChannels.delete(getProject(key).id());
+    public void deleteEmailChannel(ProjectKey key, User actor) {
+        ServiceProject project = getProject(key);
+        emailChannels.find(key).ifPresent(channel -> {
+            emailChannels.delete(project.id());
+            events.publishEvent(new ProjectSettingChanged(
+                    actor,
+                    key,
+                    ProjectSetting.EMAIL_CHANNEL_DELETED,
+                    null,
+                    List.of(new SettingChange("address", channel.address().value(), ""))));
+        });
     }
 
     @MailGatewayOnly

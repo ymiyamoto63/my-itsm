@@ -60,6 +60,10 @@ public abstract class ApiTest {
         return user(accounts.loadUserByUsername(email));
     }
 
+    protected static RequestPostProcessor anonymous() {
+        return request -> request;
+    }
+
     protected String idOf(String email) {
         return jdbc.sql("SELECT id FROM users WHERE email = :email")
                 .param("email", email)

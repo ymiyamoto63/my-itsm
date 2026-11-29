@@ -150,10 +150,6 @@ class AccountApiTest extends ApiTest {
         return post("/api/password-reset", Map.of("email", address), anonymous());
     }
 
-    private static RequestPostProcessor anonymous() {
-        return request -> request;
-    }
-
     private MvcTestResult postSignIn(String password) {
         return mvc.post()
                 .uri("/api/auth/login")

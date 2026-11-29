@@ -8,6 +8,7 @@ import { projectAdminMessages } from '@/features/project-admin'
 import { queueMessages } from '@/features/queue'
 import { reportMessages } from '@/features/report'
 import { requestMessages } from '@/features/request'
+import { auditLogMessages } from '@/features/audit-log'
 import { userAdminMessages } from '@/features/user-admin'
 import { sharedMessages } from '@/shared/i18n/messages'
 
@@ -27,6 +28,7 @@ export const i18n = createI18n({
       ...assetMessages,
       ...reportMessages,
       ...userAdminMessages,
+      ...auditLogMessages,
     },
   },
 })

@@ -2,6 +2,7 @@ package com.example.backend;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.audit.domain.AuditAction;
 import com.example.backend.automation.domain.RuleRun;
 import com.example.backend.automation.domain.Trigger;
 import com.example.backend.identity.domain.Role;
@@ -52,7 +53,8 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("workflow_statuses_approval_scope_is_known", namesOf(ApprovalScope.values())),
             Map.entry("request_links_kind_is_known", namesOf(LinkKind.values())),
             Map.entry("customer_notice_templates_event_is_known", namesOf(CustomerEvent.values())),
-            Map.entry("service_projects_portal_color_is_known", namesOf(PortalColor.values())));
+            Map.entry("service_projects_portal_color_is_known", namesOf(PortalColor.values())),
+            Map.entry("audit_entries_action_is_known", namesOf(AuditAction.values())));
 
     @Test
     void everyForeignKeyIsBackedByAnIndex() {
