@@ -81,6 +81,8 @@ class AuditTrail {
                     case WEBHOOK_DELETED -> AuditAction.WEBHOOK_DELETED;
                     case ON_CALL -> AuditAction.ON_CALL_CHANGED;
                     case ON_CALL_DELETED -> AuditAction.ON_CALL_DELETED;
+                    case ALERT_INTEGRATION_CREATED -> AuditAction.ALERT_INTEGRATION_CREATED;
+                    case ALERT_INTEGRATION_DELETED -> AuditAction.ALERT_INTEGRATION_DELETED;
                 },
                 requestType == null ? project : project + " / " + requestType,
                 change.changes());

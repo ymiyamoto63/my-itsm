@@ -13,6 +13,7 @@ import com.example.backend.project.domain.ProjectSetting;
 import com.example.backend.project.domain.ProjectSettingChanged;
 import com.example.backend.project.domain.ServiceProject;
 import com.example.backend.shared.application.AdminOnly;
+import com.example.backend.shared.application.Anyone;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
@@ -62,6 +63,14 @@ public class OnCallSchedules {
         return scheduleOf(
                 rotations.find(project.id()).orElse(null),
                 calendars.find(project.id()).zone());
+    }
+
+    @Anyone
+    @Transactional(readOnly = true)
+    public Optional<UserId> onCallNow(ProjectKey key) {
+        ServiceProject project = project(key);
+        ZoneId zone = calendars.find(project.id()).zone();
+        return rotations.find(project.id()).flatMap(rotation -> rotation.onCallAt(Instant.now(), zone));
     }
 
     @AdminOnly

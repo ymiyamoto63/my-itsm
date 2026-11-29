@@ -1,6 +1,5 @@
 package com.example.backend.automation.domain;
 
-import com.example.backend.request.domain.Priority;
 import java.util.List;
 import java.util.Map;
 
@@ -15,22 +14,12 @@ public final class ChatPayload {
         };
     }
 
-    static String priorityLabel(Priority priority) {
-        return switch (priority) {
-            case HIGHEST -> "最高";
-            case HIGH -> "高";
-            case MEDIUM -> "中";
-            case LOW -> "低";
-            case LOWEST -> "最低";
-        };
-    }
-
     private static String title(WebhookEvent event) {
         return event.request() + " " + event.summary();
     }
 
     private static String details(WebhookEvent event) {
-        return "ステータス: " + event.status() + " · 優先度: " + priorityLabel(event.priority());
+        return "ステータス: " + event.status() + " · 優先度: " + event.priority().label();
     }
 
     private static Map<String, Object> slack(String message, WebhookEvent event) {
@@ -78,7 +67,11 @@ public final class ChatPayload {
                                 "facts",
                                 List.of(
                                         Map.of("title", "ステータス", "value", event.status()),
-                                        Map.of("title", "優先度", "value", priorityLabel(event.priority()))))),
+                                        Map.of(
+                                                "title",
+                                                "優先度",
+                                                "value",
+                                                event.priority().label())))),
                 "actions",
                 List.of(Map.of(
                         "type",
