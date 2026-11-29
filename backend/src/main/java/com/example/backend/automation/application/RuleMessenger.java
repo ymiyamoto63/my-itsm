@@ -1,6 +1,7 @@
 package com.example.backend.automation.application;
 
 import com.example.backend.automation.domain.AutomationRule;
+import com.example.backend.automation.domain.ChatPayload;
 import com.example.backend.automation.domain.RuleAction;
 import com.example.backend.automation.domain.Trigger;
 import com.example.backend.automation.domain.WebhookEvent;
@@ -46,6 +47,15 @@ class RuleMessenger {
 
     void call(AutomationRule rule, Trigger trigger, ServiceRequest request, RuleAction.CallWebhook webhook) {
         webhooks.post(webhook.url(), WebhookEvent.of(rule, trigger, request, baseUrl, Instant.now()));
+    }
+
+    void chat(AutomationRule rule, Trigger trigger, ServiceRequest request, RuleAction.PostToChat chat) {
+        webhooks.post(
+                chat.url(),
+                ChatPayload.of(
+                        chat.service(),
+                        chat.message(),
+                        WebhookEvent.of(rule, trigger, request, baseUrl, Instant.now())));
     }
 
     private Optional<EmailAddress> recipientOf(ServiceRequest request, RuleAction.Notify notify) {

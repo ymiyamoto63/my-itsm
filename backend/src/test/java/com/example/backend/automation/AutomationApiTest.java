@@ -413,6 +413,60 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    void chatMessagesReachSlackAndTeamsInTheirOwnShape() throws IOException {
+        Map<String, String> received = new java.util.concurrent.ConcurrentHashMap<>();
+        HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
+        for (String path : List.of("/slack", "/teams")) {
+            server.createContext(path, exchange -> {
+                received.put(path, new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+                exchange.sendResponseHeaders(200, -1);
+                exchange.close();
+            });
+        }
+        server.start();
+        try {
+            String base = "http://localhost:" + server.getAddress().getPort();
+            MvcTestResult created = post(
+                    rules,
+                    rule(
+                            "チャットに知らせる",
+                            "REQUEST_CREATED",
+                            conditions(),
+                            chat("SLACK", base + "/slack", "新しい依頼です"),
+                            chat("TEAMS", " " + base + "/teams ", "新しい依頼です")),
+                    admin);
+            assertThat(created).hasStatus(HttpStatus.CREATED);
+            assertThat(read(created, "$.actions[1].url")).isEqualTo(base + "/teams");
+            assertThat(read(created, "$.actions[1].service")).isEqualTo("TEAMS");
+
+            String key = submit(typeId);
+
+            assertThat(JsonPath.<String>read(received.get("/slack"), "$.blocks[0].text.text"))
+                    .startsWith("新しい依頼です\n*<")
+                    .contains("/queue/" + key + "|" + key + " ");
+            assertThat(JsonPath.<String>read(received.get("/teams"), "$.attachments[0].content.type"))
+                    .isEqualTo("AdaptiveCard");
+            assertThat(JsonPath.<String>read(received.get("/teams"), "$.attachments[0].content.actions[0].url"))
+                    .endsWith("/queue/" + key);
+        } finally {
+            server.stop(0);
+        }
+    }
+
+    @Test
+    void aChatMessageNeedsAWebUrlAndText() {
+        for (Map<String, Object> action : List.of(
+                chat("SLACK", "ftp://example.com/hook", "本文"),
+                chat("SLACK", "https://hooks.example.com/a", " "),
+                chat("SLACK", "https://hooks.example.com/a", "x".repeat(2001)),
+                Map.<String, Object>of(
+                        "type", "CHAT", "service", "DISCORD", "url", "https://a.example", "message", "x"))) {
+            assertThat(post(rules, rule("x", "REQUEST_CREATED", conditions(), action), admin))
+                    .hasStatus(HttpStatus.BAD_REQUEST);
+        }
+    }
+
+    @Test
     void webhooksHearAboutTheRequestAndFailuresUndoTheRule() throws IOException {
         List<String> received = new CopyOnWriteArrayList<>();
         HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
@@ -537,6 +591,10 @@ class AutomationApiTest extends ApiTest {
         action.put("subject", subject);
         action.put("body", body);
         return action;
+    }
+
+    private static Map<String, Object> chat(String service, String url, String message) {
+        return Map.of("type", "CHAT", "service", service, "url", url, "message", message);
     }
 
     private static Map<String, Object> webhook(String url) {

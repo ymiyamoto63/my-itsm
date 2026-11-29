@@ -15,11 +15,16 @@ test('skips when nothing in the backend code or its tests changed', () => {
   assert.equal(scopeOf(['backend/src/main/resources/application.properties']).scope, 'skip')
 })
 
-test('mutates the production classes that changed', () => {
-  assert.deepEqual(scopeOf([`${MAIN}request/domain/Request.java`, `${MAIN}identity/domain/User.java`]).classes, [
-    'com.example.backend.identity.domain.User',
-    'com.example.backend.request.domain.Request',
-  ])
+test('mutates every class of the features whose production classes changed', () => {
+  assert.deepEqual(
+    scopeOf([
+      `${MAIN}request/domain/Request.java`,
+      `${MAIN}request/application/RequestDesk.java`,
+      `${MAIN}identity/domain/User.java`,
+    ]).classes,
+    ['com.example.backend.identity.*', 'com.example.backend.request.*'],
+  )
+  assert.deepEqual(scopeOf([`${MAIN}BackendApplication.java`]).classes, ['com.example.backend.BackendApplication'])
 })
 
 test('ignores deleted production classes', () => {
@@ -28,9 +33,9 @@ test('ignores deleted production classes', () => {
 
 test('mutates the class whose test changed', () => {
   const existing = [`${TEST}identity/domain/UserTest.java`, `${MAIN}identity/domain/User.java`]
-  assert.deepEqual(scopeOf([existing[0]], existing).classes, ['com.example.backend.identity.domain.User'])
+  assert.deepEqual(scopeOf([existing[0]], existing).classes, ['com.example.backend.identity.*'])
   assert.deepEqual(scopeOf([`${TEST}identity/UsersTests.java`], [`${TEST}identity/UsersTests.java`, `${MAIN}identity/Users.java`]).classes, [
-    'com.example.backend.identity.Users',
+    'com.example.backend.identity.*',
   ])
 })
 
@@ -48,6 +53,7 @@ test('mutates everything when a test is deleted or the build changes', () => {
 test('targets each class with its nested classes, and a class that always has mutants so that PIT never warns that it found none', () => {
   const always = CLASS_THAT_ALWAYS_HAS_MUTANTS
   assert.equal(targetClassesArgument(['a.B', 'c.D']), `${always},${always}$*,a.B,a.B$*,c.D,c.D$*`)
+  assert.equal(targetClassesArgument(['a.b.c.d.*']), `${always},${always}$*,a.b.c.d.*`)
   assert.equal(targetClassesArgument([always]), `${always},${always}$*`)
 })
 

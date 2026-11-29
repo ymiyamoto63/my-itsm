@@ -78,6 +78,7 @@ class RuleRunner {
                 case RuleAction.Comment(var body, var internal) -> changes.comment(key, actor, body, internal);
                 case RuleAction.Notify notify -> messenger.notify(changes.get(key), notify);
                 case RuleAction.CallWebhook webhook -> messenger.call(rule, trigger, changes.get(key), webhook);
+                case RuleAction.PostToChat chat -> messenger.chat(rule, trigger, changes.get(key), chat);
             }
         }
         rules.recordRun(rule.id(), request.id(), RuleRun.Outcome.SUCCEEDED, "");

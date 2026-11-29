@@ -14,6 +14,7 @@ export const triggers = [
 export type Trigger = (typeof triggers)[number]
 
 export const recipients = ['REPORTER', 'ASSIGNEE', 'ADDRESS'] as const
+export const chatServices = ['SLACK', 'TEAMS'] as const
 
 const actionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ASSIGN'), assignee: z.string().nullable() }),
@@ -28,6 +29,12 @@ const actionSchema = z.discriminatedUnion('type', [
     body: z.string(),
   }),
   z.object({ type: z.literal('WEBHOOK'), url: z.string() }),
+  z.object({
+    type: z.literal('CHAT'),
+    service: z.enum(chatServices),
+    url: z.string(),
+    message: z.string(),
+  }),
 ])
 export type RuleAction = z.infer<typeof actionSchema>
 

@@ -2,6 +2,7 @@ package com.example.backend.automation.infrastructure;
 
 import com.example.backend.automation.application.AutomationRules;
 import com.example.backend.automation.domain.AutomationRule;
+import com.example.backend.automation.domain.ChatService;
 import com.example.backend.automation.domain.Conditions;
 import com.example.backend.automation.domain.RuleAction;
 import com.example.backend.automation.domain.RuleDraft;
@@ -69,7 +70,8 @@ class JdbcAutomationRules implements AutomationRules {
         @JsonSubTypes.Type(value = MoveToRow.class, name = "MOVE_TO"),
         @JsonSubTypes.Type(value = CommentRow.class, name = "COMMENT"),
         @JsonSubTypes.Type(value = NotifyRow.class, name = "NOTIFY"),
-        @JsonSubTypes.Type(value = WebhookRow.class, name = "WEBHOOK")
+        @JsonSubTypes.Type(value = WebhookRow.class, name = "WEBHOOK"),
+        @JsonSubTypes.Type(value = ChatRow.class, name = "CHAT")
     })
     private sealed interface ActionRow {}
 
@@ -86,6 +88,8 @@ class JdbcAutomationRules implements AutomationRules {
             implements ActionRow {}
 
     private record WebhookRow(String url) implements ActionRow {}
+
+    private record ChatRow(ChatService service, String url, String message) implements ActionRow {}
 
     @Override
     public List<AutomationRule> findByProject(ProjectId project) {
@@ -189,12 +193,11 @@ class JdbcAutomationRules implements AutomationRules {
     }
 
     @Override
-    public boolean delete(ProjectId project, RuleId id) {
-        return jdbc.sql("DELETE FROM automation_rules WHERE project_id = :project AND id = :id")
-                        .param("project", project.value())
-                        .param("id", id.value())
-                        .update()
-                > 0;
+    public void delete(ProjectId project, RuleId id) {
+        jdbc.sql("DELETE FROM automation_rules WHERE project_id = :project AND id = :id")
+                .param("project", project.value())
+                .param("id", id.value())
+                .update();
     }
 
     @Override
@@ -262,6 +265,8 @@ class JdbcAutomationRules implements AutomationRules {
             case RuleAction.Notify(var recipient, var address, var subject, var body) ->
                 new NotifyRow(recipient, address == null ? null : address.value(), subject, body);
             case RuleAction.CallWebhook(var url) -> new WebhookRow(url.toString());
+            case RuleAction.PostToChat(var service, var url, var message) ->
+                new ChatRow(service, url.toString(), message);
         };
     }
 
@@ -274,6 +279,8 @@ class JdbcAutomationRules implements AutomationRules {
             case NotifyRow(var recipient, var address, var subject, var body) ->
                 new RuleAction.Notify(recipient, address == null ? null : new EmailAddress(address), subject, body);
             case WebhookRow(var url) -> new RuleAction.CallWebhook(URI.create(url));
+            case ChatRow(var service, var url, var message) ->
+                new RuleAction.PostToChat(service, URI.create(url), message);
         };
     }
 

@@ -1,6 +1,7 @@
 package com.example.backend.automation.web;
 
 import com.example.backend.automation.domain.AutomationRule;
+import com.example.backend.automation.domain.ChatService;
 import com.example.backend.automation.domain.Conditions;
 import com.example.backend.automation.domain.RuleAction;
 import com.example.backend.automation.domain.RuleDraft;
@@ -44,7 +45,8 @@ record RuleBody(
         @JsonSubTypes.Type(value = MoveTo.class, name = "MOVE_TO"),
         @JsonSubTypes.Type(value = Comment.class, name = "COMMENT"),
         @JsonSubTypes.Type(value = Notify.class, name = "NOTIFY"),
-        @JsonSubTypes.Type(value = Webhook.class, name = "WEBHOOK")
+        @JsonSubTypes.Type(value = Webhook.class, name = "WEBHOOK"),
+        @JsonSubTypes.Type(value = Chat.class, name = "CHAT")
     })
     sealed interface ActionBody {}
 
@@ -64,6 +66,11 @@ record RuleBody(
             implements ActionBody {}
 
     record Webhook(@NotNull String url) implements ActionBody {}
+
+    record Chat(
+            @NotNull ChatService service,
+            @NotNull String url,
+            @NotNull String message) implements ActionBody {}
 
     static RuleBody of(AutomationRule rule) {
         Conditions conditions = rule.conditions();
@@ -109,6 +116,7 @@ record RuleBody(
             case RuleAction.Notify(var recipient, var address, var subject, var body) ->
                 new Notify(recipient, address == null ? null : address.value(), subject, body);
             case RuleAction.CallWebhook(var url) -> new Webhook(url.toString());
+            case RuleAction.PostToChat(var service, var url, var message) -> new Chat(service, url.toString(), message);
         };
     }
 
@@ -121,6 +129,7 @@ record RuleBody(
             case Notify(var recipient, var address, var subject, var text) ->
                 new RuleAction.Notify(recipient, address == null ? null : emailOf(address), subject, text);
             case Webhook(var url) -> new RuleAction.CallWebhook(uriOf(url));
+            case Chat(var service, var url, var message) -> new RuleAction.PostToChat(service, uriOf(url), message);
         };
     }
 

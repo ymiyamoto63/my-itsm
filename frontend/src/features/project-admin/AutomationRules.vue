@@ -79,6 +79,11 @@ function describe(action: RuleAction): string {
       })
     case 'WEBHOOK':
       return t('projectAdmin.automation.summary.webhook', { url: action.url })
+    case 'CHAT':
+      return t('projectAdmin.automation.summary.chat', {
+        service: t(`projectAdmin.automation.chatServices.${action.service}`),
+        message: action.message.length > 40 ? `${action.message.slice(0, 40)}…` : action.message,
+      })
   }
 }
 
