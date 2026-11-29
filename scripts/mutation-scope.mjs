@@ -4,6 +4,7 @@ const BUILD_FILES = ['backend/pom.xml', 'backend/mvnw', 'backend/.mvn/']
 const TEST_SUFFIXES = ['Tests', 'Test']
 const FEATURE_DEPTH = 3
 export const CLASS_THAT_ALWAYS_HAS_MUTANTS = 'com.example.backend.shared.domain.Text'
+export const MOST_CLASSES_IN_ONE_SHARD = 60
 
 function classOf(sourcePath, root) {
   return sourcePath.slice(root.length, -'.java'.length).replaceAll('/', '.')
@@ -29,13 +30,13 @@ export function mutationScope(changedPaths, exists) {
   }
   if (mainSources.size === 0) return { scope: 'skip', reason: 'no backend production code or its tests changed' }
   const changed = [...mainSources].map((path) => classOf(path, MAIN_SOURCES))
-  const classes = [...new Set(changed.map(featureOf))].sort()
+  const classes = [...new Set(changed.map((name) => featureOf(name)))].sort()
   return { scope: 'classes', reason: `${String(changed.length)} changed classes in ${String(classes.length)} features`, classes }
 }
 
-function featureOf(className) {
+function featureOf(className, depth = FEATURE_DEPTH) {
   const parts = className.split('.')
-  return parts.length > FEATURE_DEPTH + 1 ? `${parts.slice(0, FEATURE_DEPTH + 1).join('.')}.*` : className
+  return parts.length > depth + 1 ? `${parts.slice(0, depth + 1).join('.')}.*` : className
 }
 
 export function targetClassesArgument(classes) {
@@ -44,8 +45,19 @@ export function targetClassesArgument(classes) {
     .join(',')
 }
 
+function splitByLayer(group, mainClasses) {
+  if (!group.endsWith('.*')) return [group]
+  const prefix = group.slice(0, -'*'.length)
+  const members = mainClasses.filter((name) => name.startsWith(prefix))
+  if (members.length <= MOST_CLASSES_IN_ONE_SHARD) return [group]
+  return [...new Set(members.map((name) => featureOf(name, FEATURE_DEPTH + 1)))].sort()
+}
+
 export function mutationShards(result, mainClassPaths) {
   if (result.scope === 'skip') return []
-  const groups = result.scope === 'full' ? [...new Set(mainClassPaths.map((path) => featureOf(classOf(path, MAIN_SOURCES))))].sort() : result.classes
-  return groups.map((group) => ({ name: group.replace(/^com\.example\.backend\./, '').replace(/\.\*$/, ''), targetClasses: targetClassesArgument([group]) }))
+  const mainClasses = mainClassPaths.map((path) => classOf(path, MAIN_SOURCES))
+  const groups = result.scope === 'full' ? [...new Set(mainClasses.map((name) => featureOf(name)))].sort() : result.classes
+  return groups
+    .flatMap((group) => splitByLayer(group, mainClasses))
+    .map((group) => ({ name: group.replace(/^com\.example\.backend\./, '').replace(/\.\*$/, ''), targetClasses: targetClassesArgument([group]) }))
 }

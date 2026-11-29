@@ -17,6 +17,7 @@ Jira Service Management のクローン。JSM の機能を段階的に再現す�
 - 列挙の検査: `node scripts/check-enum-sync.mjs` (バックエンドの enum を写したフロントエンドの一覧に、足りない値がないかを検出する)
 - アップロードの上限の検査: `node scripts/check-upload-limits.mjs` (ファイルやバイト列を受け取るエンドポイントに、nginx の `client_max_body_size` を設定し忘れていないかを検出する)
 - 監査ログの項目名の検査: `node scripts/check-audit-fields.mjs` (バックエンドが記録する変更の項目に、画面の表示名がないかを検出する)
+- CI の検査: `node scripts/check-ci-workflow.mjs` (`CI passed` がすべてのジョブを待つこと、`scripts/check-*.mjs` を CI が実行し CLAUDE.md と README.md に書いてあること、Maven のキャッシュを使うジョブが `backend` の後に動くことを検査する)
 - 画面に関わる変更は E2E も: `cd frontend && npm run e2e` (README.md の手順)
 - 警告も失敗として扱う。CI は `scripts/fail-on-warnings.sh` で出力に警告があれば落ちるので、手元でも警告を消してからコミットする
 
