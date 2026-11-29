@@ -6,7 +6,7 @@ import {
   type QueryClient,
 } from '@tanstack/vue-query'
 import { z } from 'zod'
-import { getOptionalJson, post, postForm } from '@/shared/api/http'
+import { getOptionalJson, post, postForm, sendJson } from '@/shared/api/http'
 
 const currentUserSchema = z.object({
   id: z.uuid(),
@@ -59,6 +59,17 @@ export function useSignIn() {
     },
     onSuccess: (user) => {
       switchUser(queryClient, user)
+    },
+  })
+}
+
+export function useRename() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (displayName: string) =>
+      sendJson('PUT', '/api/account', { displayName }, currentUserSchema),
+    onSuccess: (user) => {
+      queryClient.setQueryData(currentUserQuery.queryKey, user)
     },
   })
 }

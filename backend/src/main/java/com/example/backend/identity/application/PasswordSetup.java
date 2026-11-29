@@ -1,10 +1,14 @@
 package com.example.backend.identity.application;
 
 import com.example.backend.identity.domain.AccountStatus;
+import com.example.backend.identity.domain.EmailAddress;
 import com.example.backend.identity.domain.NewPassword;
+import com.example.backend.identity.domain.PasswordResetRequested;
+import com.example.backend.identity.domain.SetupPurpose;
 import com.example.backend.identity.domain.SetupToken;
 import com.example.backend.shared.application.Anyone;
 import com.example.backend.shared.domain.NotFoundException;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,11 +20,28 @@ public class PasswordSetup {
     private final Users users;
     private final PasswordSetups setups;
     private final PasswordEncoder encoder;
+    private final SetupLinks links;
+    private final ApplicationEventPublisher events;
 
-    public PasswordSetup(Users users, PasswordSetups setups, PasswordEncoder encoder) {
+    public PasswordSetup(
+            Users users,
+            PasswordSetups setups,
+            PasswordEncoder encoder,
+            SetupLinks links,
+            ApplicationEventPublisher events) {
         this.users = users;
         this.setups = setups;
         this.encoder = encoder;
+        this.links = links;
+        this.events = events;
+    }
+
+    @Transactional
+    public void requestReset(EmailAddress email) {
+        users.findAccountByEmail(email)
+                .filter(account -> account.status() != AccountStatus.DEACTIVATED)
+                .ifPresent(account -> events.publishEvent(new PasswordResetRequested(
+                        account.user(), links.issue(account.user().id(), SetupPurpose.PASSWORD_RESET))));
     }
 
     @Transactional(readOnly = true)

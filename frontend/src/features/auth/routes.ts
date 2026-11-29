@@ -1,9 +1,18 @@
 import type { RouteRecordRaw } from 'vue-router'
+import AccountPage from './AccountPage.vue'
 import AccountSetupPage from './AccountSetupPage.vue'
+import PasswordResetPage from './PasswordResetPage.vue'
 import SignInPage from './SignInPage.vue'
 
 export const authRoutes: RouteRecordRaw[] = [
   { path: '/login', name: 'sign-in', component: SignInPage, meta: { public: true } },
+  {
+    path: '/password-reset',
+    name: 'password-reset',
+    component: PasswordResetPage,
+    meta: { public: true },
+  },
+  { path: '/account', name: 'account', component: AccountPage },
   {
     path: '/account-setup/:token',
     name: 'account-setup',

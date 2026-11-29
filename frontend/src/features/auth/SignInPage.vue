@@ -31,6 +31,11 @@ async function goToRequestedPage() {
       >
         <SignInForm @signed-in="goToRequestedPage" />
       </div>
+      <p class="mt-4 text-center text-sm">
+        <RouterLink :to="{ name: 'password-reset' }" class="text-brand-600 hover:underline">
+          {{ t('auth.forgot') }}
+        </RouterLink>
+      </p>
       <div v-if="showDevAccounts" class="mt-6 text-xs text-slate-500 dark:text-slate-400">
         <p class="font-medium">{{ t('auth.devAccounts') }}</p>
         <ul class="mt-1 space-y-0.5 font-mono">

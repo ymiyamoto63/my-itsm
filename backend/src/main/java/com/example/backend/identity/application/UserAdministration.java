@@ -4,7 +4,7 @@ import com.example.backend.identity.domain.AccountStatus;
 import com.example.backend.identity.domain.EmailAddress;
 import com.example.backend.identity.domain.InvitationIssued;
 import com.example.backend.identity.domain.Role;
-import com.example.backend.identity.domain.SetupToken;
+import com.example.backend.identity.domain.SetupPurpose;
 import com.example.backend.identity.domain.User;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.shared.application.AdminOnly;
@@ -15,7 +15,6 @@ import com.example.backend.shared.domain.Text;
 import java.net.URI;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,22 +24,16 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserAdministration {
 
     public static final int SEARCH_LIMIT = 200;
-    private static final int DISPLAY_NAME_LIMIT = 100;
+    static final int DISPLAY_NAME_LIMIT = 100;
 
     private final Users users;
-    private final PasswordSetups setups;
+    private final SetupLinks links;
     private final ApplicationEventPublisher events;
-    private final URI baseUrl;
 
-    public UserAdministration(
-            Users users,
-            PasswordSetups setups,
-            ApplicationEventPublisher events,
-            @Value("${app.base-url}") URI baseUrl) {
+    public UserAdministration(Users users, SetupLinks links, ApplicationEventPublisher events) {
         this.users = users;
-        this.setups = setups;
+        this.links = links;
         this.events = events;
-        this.baseUrl = baseUrl;
     }
 
     @Transactional(readOnly = true)
@@ -80,9 +73,7 @@ public class UserAdministration {
     }
 
     private Invitation issueInvitation(UserAccount account, User inviter) {
-        SetupToken token = SetupToken.generate();
-        setups.issue(account.user().id(), token);
-        URI link = baseUrl.resolve("/account-setup/" + token.value());
+        URI link = links.issue(account.user().id(), SetupPurpose.INVITATION);
         events.publishEvent(new InvitationIssued(account.user(), inviter, link));
         return new Invitation(account, link);
     }

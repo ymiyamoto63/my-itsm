@@ -11,8 +11,6 @@ public record SetupToken(String value) {
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
-    public static final int VALID_DAYS = 7;
-
     public static SetupToken generate() {
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);

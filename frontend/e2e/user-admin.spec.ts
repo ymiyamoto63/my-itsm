@@ -21,7 +21,9 @@ test('an invited agent sets a password, signs in, and is locked out once deactiv
   const invitedContext = await browser.newContext()
   const invited = await invitedContext.newPage()
   await invited.goto(new URL(link).pathname)
-  await expect(invited.getByText(`${name} さん、ようこそ`)).toBeVisible()
+  await expect(
+    invited.getByText(`${name} さん、サインインに使うパスワードを決めてください`),
+  ).toBeVisible()
   await invited.getByLabel('新しいパスワード').fill('correct horse battery')
   await invited.getByLabel('もう一度入力').fill('correct horse batter')
   await invited.getByRole('button', { name: 'パスワードを決めてサインイン' }).click()

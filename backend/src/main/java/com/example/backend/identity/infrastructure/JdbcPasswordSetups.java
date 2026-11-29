@@ -3,6 +3,7 @@ package com.example.backend.identity.infrastructure;
 import com.example.backend.identity.application.PasswordSetups;
 import com.example.backend.identity.domain.SetupToken;
 import com.example.backend.identity.domain.UserId;
+import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -18,15 +19,15 @@ class JdbcPasswordSetups implements PasswordSetups {
     }
 
     @Override
-    public void issue(UserId user, SetupToken token) {
+    public void issue(UserId user, SetupToken token, Duration validity) {
         clear(user);
         jdbc.sql("""
                         INSERT INTO password_setup_tokens (token_hash, user_id, expires_at)
-                        VALUES (:hash, :user, now() + make_interval(days => :days))
+                        VALUES (:hash, :user, now() + make_interval(secs => :seconds))
                         """)
                 .param("hash", token.hash())
                 .param("user", user.value())
-                .param("days", SetupToken.VALID_DAYS)
+                .param("seconds", validity.toSeconds())
                 .update();
     }
 
