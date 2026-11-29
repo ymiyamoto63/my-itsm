@@ -18,6 +18,7 @@ import com.example.backend.request.domain.TestRequests;
 import java.net.URI;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -29,23 +30,27 @@ class RequestNoticesTest {
     private static final Participant ADMIN = new Participant(new UserId(UUID.randomUUID()), "管理者");
     private static final Participant BOB = new Participant(new UserId(UUID.randomUUID()), "ボブ");
 
+    private static final CustomerTemplates STANDARD = new CustomerTemplates(Map.of());
+
     private final RequestNotices notices = new RequestNotices(URI.create("https://desk.example.com"));
 
     @Test
     void reporterHearsTheRequestWasReceived() {
-        assertThat(notices.forSubmission(request(null))).singleElement().satisfies(notice -> {
-            assertThat(notice.recipient()).isEqualTo(ALICE.id());
-            assertThat(notice.subject()).isEqualTo("[IT-7] 依頼を受け付けました: PC が動かない");
-            assertThat(notice.body())
-                    .startsWith("アリス さん\n")
-                    .contains("IT-7 PC が動かない\n")
-                    .endsWith("https://desk.example.com/requests/IT-7\n");
-        });
+        assertThat(notices.forSubmission(request(null), STANDARD))
+                .singleElement()
+                .satisfies(notice -> {
+                    assertThat(notice.recipient()).isEqualTo(ALICE.id());
+                    assertThat(notice.subject()).isEqualTo("[IT-7] 依頼を受け付けました: PC が動かない");
+                    assertThat(notice.body())
+                            .startsWith("アリス さん\n")
+                            .contains("IT-7 PC が動かない\n")
+                            .endsWith("https://desk.example.com/requests/IT-7\n");
+                });
     }
 
     @Test
     void reporterHearsPublicRepliesFromOthers() {
-        assertThat(notices.forActivity(request(AGENT), comment(AGENT, false)))
+        assertThat(notices.forActivity(request(AGENT), comment(AGENT, false), STANDARD))
                 .singleElement()
                 .satisfies(notice -> {
                     assertThat(notice.recipient()).isEqualTo(ALICE.id());
@@ -55,23 +60,26 @@ class RequestNoticesTest {
                             .contains("\n本文\n")
                             .endsWith("https://desk.example.com/requests/IT-7\n");
                 });
-        assertThat(notices.forActivity(request(AGENT), comment(AGENT, true))).isEmpty();
+        assertThat(notices.forActivity(request(AGENT), comment(AGENT, true), STANDARD))
+                .isEmpty();
     }
 
     @Test
     void reporterHearsRepliesFromRulesAsSupport() {
         Activity reply =
                 new Activity(new Actor.Rule("受付の自動返信"), new ActivityChange.Commented("本文", false), Instant.EPOCH);
-        assertThat(notices.forActivity(request(AGENT), reply)).singleElement().satisfies(notice -> {
-            assertThat(notice.recipient()).isEqualTo(ALICE.id());
-            assertThat(notice.subject()).isEqualTo("[IT-7] サポートから返信がありました");
-            assertThat(notice.body()).contains("サポートから返信がありました。");
-        });
+        assertThat(notices.forActivity(request(AGENT), reply, STANDARD))
+                .singleElement()
+                .satisfies(notice -> {
+                    assertThat(notice.recipient()).isEqualTo(ALICE.id());
+                    assertThat(notice.subject()).isEqualTo("[IT-7] サポートから返信がありました");
+                    assertThat(notice.body()).contains("サポートから返信がありました。");
+                });
     }
 
     @Test
     void assigneeHearsTheReportersReplies() {
-        assertThat(notices.forActivity(request(AGENT), comment(ALICE, false)))
+        assertThat(notices.forActivity(request(AGENT), comment(ALICE, false), STANDARD))
                 .singleElement()
                 .satisfies(notice -> {
                     assertThat(notice.recipient()).isEqualTo(AGENT.id());
@@ -81,13 +89,15 @@ class RequestNoticesTest {
                             .contains("\n本文\n")
                             .endsWith("https://desk.example.com/queue/IT-7\n");
                 });
-        assertThat(notices.forActivity(request(null), comment(ALICE, false))).isEmpty();
-        assertThat(notices.forActivity(request(ALICE), comment(ALICE, false))).isEmpty();
+        assertThat(notices.forActivity(request(null), comment(ALICE, false), STANDARD))
+                .isEmpty();
+        assertThat(notices.forActivity(request(ALICE), comment(ALICE, false), STANDARD))
+                .isEmpty();
     }
 
     @Test
     void reporterHearsStatusChangesMadeByOthers() {
-        assertThat(notices.forActivity(request(AGENT), statusChange(AGENT, "解決済み")))
+        assertThat(notices.forActivity(request(AGENT), statusChange(AGENT, "解決済み"), STANDARD))
                 .singleElement()
                 .satisfies(notice -> {
                     assertThat(notice.recipient()).isEqualTo(ALICE.id());
@@ -98,10 +108,11 @@ class RequestNoticesTest {
                             .contains("5 段階で評価をお願いします。")
                             .endsWith("https://desk.example.com/requests/IT-7\n");
                 });
-        assertThat(notices.forActivity(request(AGENT), statusChange(AGENT, "対応中", StatusCategory.IN_PROGRESS)))
+        assertThat(notices.forActivity(
+                        request(AGENT), statusChange(AGENT, "対応中", StatusCategory.IN_PROGRESS), STANDARD))
                 .singleElement()
                 .satisfies(notice -> assertThat(notice.body()).doesNotContain("評価"));
-        assertThat(notices.forActivity(request(AGENT), statusChange(ALICE, "解決済み")))
+        assertThat(notices.forActivity(request(AGENT), statusChange(ALICE, "解決済み"), STANDARD))
                 .isEmpty();
     }
 
@@ -109,13 +120,13 @@ class RequestNoticesTest {
     void participantsHearRepliesAndStatusChangesLikeTheReporter() {
         ServiceRequest request = TestRequests.withParticipants(request(AGENT), List.of(BOB));
 
-        assertThat(notices.forActivity(request, comment(AGENT, false)))
+        assertThat(notices.forActivity(request, comment(AGENT, false), STANDARD))
                 .extracting(Notice::recipient)
                 .containsExactly(ALICE.id(), BOB.id());
-        assertThat(notices.forActivity(request, statusChange(AGENT, "解決済み")))
+        assertThat(notices.forActivity(request, statusChange(AGENT, "解決済み"), STANDARD))
                 .extracting(Notice::recipient)
                 .containsExactly(ALICE.id(), BOB.id());
-        assertThat(notices.forActivity(request, statusChange(BOB, "解決済み")))
+        assertThat(notices.forActivity(request, statusChange(BOB, "解決済み"), STANDARD))
                 .extracting(Notice::recipient)
                 .containsExactly(ALICE.id());
     }
@@ -124,7 +135,7 @@ class RequestNoticesTest {
     void aParticipantsReplyReachesTheAssigneeAndTheOtherCustomers() {
         ServiceRequest request = TestRequests.withParticipants(request(AGENT), List.of(BOB));
 
-        assertThat(notices.forActivity(request, comment(BOB, false)))
+        assertThat(notices.forActivity(request, comment(BOB, false), STANDARD))
                 .satisfiesExactly(
                         notice -> {
                             assertThat(notice.recipient()).isEqualTo(AGENT.id());
@@ -134,14 +145,14 @@ class RequestNoticesTest {
                             assertThat(notice.recipient()).isEqualTo(ALICE.id());
                             assertThat(notice.body()).contains("ボブ さんから返信がありました。");
                         });
-        assertThat(notices.forActivity(request, comment(ALICE, false)))
+        assertThat(notices.forActivity(request, comment(ALICE, false), STANDARD))
                 .extracting(Notice::recipient)
                 .containsExactly(AGENT.id(), BOB.id());
     }
 
     @Test
     void newAssigneeHearsTheyWereAssignedBySomeoneElse() {
-        assertThat(notices.forActivity(request(null), assign(ADMIN, AGENT)))
+        assertThat(notices.forActivity(request(null), assign(ADMIN, AGENT), STANDARD))
                 .singleElement()
                 .satisfies(notice -> {
                     assertThat(notice.recipient()).isEqualTo(AGENT.id());
@@ -151,8 +162,10 @@ class RequestNoticesTest {
                             .contains("依頼「PC が動かない」の担当者になりました。")
                             .endsWith("https://desk.example.com/queue/IT-7\n");
                 });
-        assertThat(notices.forActivity(request(null), assign(AGENT, AGENT))).isEmpty();
-        assertThat(notices.forActivity(request(AGENT), assign(AGENT, null))).isEmpty();
+        assertThat(notices.forActivity(request(null), assign(AGENT, AGENT), STANDARD))
+                .isEmpty();
+        assertThat(notices.forActivity(request(AGENT), assign(AGENT, null), STANDARD))
+                .isEmpty();
     }
 
     @Test
@@ -162,7 +175,7 @@ class RequestNoticesTest {
                 new ActivityChange.PriorityChanged(Priority.MEDIUM, Priority.HIGH),
                 Instant.EPOCH);
 
-        assertThat(notices.forActivity(request(AGENT), change)).isEmpty();
+        assertThat(notices.forActivity(request(AGENT), change, STANDARD)).isEmpty();
     }
 
     @Test
@@ -185,7 +198,40 @@ class RequestNoticesTest {
         Activity decision = new Activity(
                 new Actor.Person(AGENT), new ActivityChange.ApprovalDecided(ApprovalDecision.APPROVED), Instant.EPOCH);
 
-        assertThat(notices.forActivity(request(AGENT), decision)).isEmpty();
+        assertThat(notices.forActivity(request(AGENT), decision, STANDARD)).isEmpty();
+    }
+
+    @Test
+    void customersGetTheProjectsOwnWordingAndNothingForATurnedOffEvent() {
+        CustomerTemplates templates = new CustomerTemplates(Map.of(
+                CustomerEvent.SUBMITTED,
+                new NoticeTemplate(true, "受付 {{summary}}", "{{name}} 様 {{key}} {{link}}"),
+                CustomerEvent.STATUS_CHANGED,
+                new NoticeTemplate(false, "変更", "{{status}}")));
+
+        assertThat(notices.forSubmission(request(null), templates))
+                .singleElement()
+                .satisfies(notice -> {
+                    assertThat(notice.subject()).isEqualTo("[IT-7] 受付 PC が動かない");
+                    assertThat(notice.body()).isEqualTo("アリス 様 IT-7 https://desk.example.com/requests/IT-7");
+                });
+        assertThat(notices.forActivity(request(AGENT), statusChange(AGENT, "解決済み"), templates))
+                .isEmpty();
+        assertThat(notices.forActivity(request(AGENT), comment(AGENT, false), templates))
+                .singleElement()
+                .satisfies(notice -> assertThat(notice.subject()).isEqualTo("[IT-7] 担当者 さんから返信がありました"));
+    }
+
+    @Test
+    void turningCustomerRepliesOffStillTellsTheAssignee() {
+        CustomerTemplates templates = new CustomerTemplates(
+                Map.of(CustomerEvent.REPLIED, CustomerEvent.REPLIED.standard().withEnabled(false)));
+
+        assertThat(notices.forActivity(request(AGENT), comment(ALICE, false), templates))
+                .singleElement()
+                .satisfies(notice -> assertThat(notice.recipient()).isEqualTo(AGENT.id()));
+        assertThat(notices.forActivity(request(AGENT), comment(AGENT, false), templates))
+                .isEmpty();
     }
 
     private static ServiceRequest request(@Nullable Participant assignee) {

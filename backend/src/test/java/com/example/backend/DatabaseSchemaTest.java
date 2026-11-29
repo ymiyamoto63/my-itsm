@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.example.backend.automation.domain.RuleRun;
 import com.example.backend.automation.domain.Trigger;
 import com.example.backend.identity.domain.Role;
+import com.example.backend.notification.domain.CustomerEvent;
 import com.example.backend.project.domain.FieldKind;
 import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.domain.ActivityChange;
@@ -48,7 +49,8 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("saved_queue_filters_work_categories_is_known", namesOf(WorkCategory.values())),
             Map.entry("service_requests_change_risk_is_known", namesOf(ChangeRisk.values())),
             Map.entry("workflow_statuses_approval_scope_is_known", namesOf(ApprovalScope.values())),
-            Map.entry("request_links_kind_is_known", namesOf(LinkKind.values())));
+            Map.entry("request_links_kind_is_known", namesOf(LinkKind.values())),
+            Map.entry("customer_notice_templates_event_is_known", namesOf(CustomerEvent.values())));
 
     @Test
     void everyForeignKeyIsBackedByAnIndex() {

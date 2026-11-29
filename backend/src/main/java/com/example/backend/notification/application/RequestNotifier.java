@@ -2,6 +2,7 @@ package com.example.backend.notification.application;
 
 import com.example.backend.identity.application.Users;
 import com.example.backend.identity.domain.EmailAddress;
+import com.example.backend.notification.domain.CustomerTemplates;
 import com.example.backend.notification.domain.Mail;
 import com.example.backend.notification.domain.Notice;
 import com.example.backend.notification.domain.RequestNotices;
@@ -23,28 +24,39 @@ class RequestNotifier {
     private final Users users;
     private final Outbox outbox;
     private final EmailChannels emailChannels;
+    private final CustomerNoticeTemplates templates;
     private final RequestNotices notices;
 
-    RequestNotifier(Users users, Outbox outbox, EmailChannels emailChannels, @Value("${app.base-url}") URI baseUrl) {
+    RequestNotifier(
+            Users users,
+            Outbox outbox,
+            EmailChannels emailChannels,
+            CustomerNoticeTemplates templates,
+            @Value("${app.base-url}") URI baseUrl) {
         this.users = users;
         this.outbox = outbox;
         this.emailChannels = emailChannels;
+        this.templates = templates;
         this.notices = new RequestNotices(baseUrl);
     }
 
     @TransactionalEventListener
     void submitted(RequestSubmitted event) {
-        deliver(event.request(), notices.forSubmission(event.request()));
+        deliver(event.request(), notices.forSubmission(event.request(), templatesOf(event.request())));
     }
 
     @TransactionalEventListener
     void recorded(ActivityRecorded event) {
-        deliver(event.request(), notices.forActivity(event.request(), event.activity()));
+        deliver(event.request(), notices.forActivity(event.request(), event.activity(), templatesOf(event.request())));
     }
 
     @TransactionalEventListener
     void approvalRequested(ApprovalRequested event) {
         deliver(event.request(), notices.forApproval(event.request(), event.approvers()));
+    }
+
+    private CustomerTemplates templatesOf(ServiceRequest request) {
+        return templates.find(request.key().project());
     }
 
     private void deliver(ServiceRequest request, List<Notice> pending) {
