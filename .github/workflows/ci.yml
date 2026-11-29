@@ -28,6 +28,8 @@ jobs:
           java-version: '25'
           cache: maven
       - run: ../scripts/fail-on-warnings.sh ./mvnw -B verify
+      - name: Put the mutation testing plugin in the Maven cache that the mutation jobs restore
+        run: ../scripts/fail-on-warnings.sh ./mvnw -B -q org.pitest:pitest-maven:help
 
   mutation-scope:
     name: Choose what to mutate
@@ -46,7 +48,7 @@ jobs:
 
   mutation:
     name: Backend mutation testing (${{ matrix.shard.name }}, every mutant must be killed)
-    needs: mutation-scope
+    needs: [mutation-scope, backend]
     if: needs.mutation-scope.outputs.shards != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -68,7 +70,7 @@ jobs:
           TARGET_CLASSES: ${{ matrix.shard.targetClasses }}
         run: ../scripts/fail-on-warnings.sh ./mvnw -B test-compile org.pitest:pitest-maven:mutationCoverage "-DtargetClasses=$TARGET_CLASSES"
       - name: List mutants that were not killed
-        if: failure()
+        if: failure() && hashFiles('backend/target/pit-reports/mutations.xml') != ''
         run: |
           python3 - <<'EOF'
           import xml.etree.ElementTree as ET
@@ -96,20 +98,22 @@ jobs:
       - run: ../scripts/fail-on-warnings.sh npm run check
 
   repository:
-    name: Repository rules (no comments, applied migrations unchanged, frontend lists match backend enums, uploads fit nginx)
+    name: Repository rules (no comments, applied migrations unchanged, frontend lists match backend enums, uploads fit nginx, CI runs every check, tables used only by dependent features)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - run: node --test scripts/comments.test.mjs scripts/migrations.test.mjs scripts/mutation-scope.test.mjs scripts/db-design.test.mjs scripts/roadmap.test.mjs scripts/enum-sync.test.mjs scripts/upload-limits.test.mjs scripts/audit-fields.test.mjs
+      - run: node --test scripts/*.test.mjs
       - run: node scripts/check-no-comments.mjs
       - run: node scripts/check-migrations.mjs
       - run: node scripts/check-roadmap.mjs
       - run: node scripts/check-enum-sync.mjs
       - run: node scripts/check-upload-limits.mjs
       - run: node scripts/check-audit-fields.mjs
+      - run: node scripts/check-ci-workflow.mjs
+      - run: node scripts/check-table-ownership.mjs
       - name: The DB design page can be generated from the migrations
         run: node scripts/write-db-design.mjs "$RUNNER_TEMP/db.html"
 

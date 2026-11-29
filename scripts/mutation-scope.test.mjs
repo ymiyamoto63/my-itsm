@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { existsSync } from 'node:fs'
-import { CLASS_THAT_ALWAYS_HAS_MUTANTS, mutationScope, mutationShards, targetClassesArgument } from './mutation-scope.mjs'
+import { CLASS_THAT_ALWAYS_HAS_MUTANTS, MOST_CLASSES_IN_ONE_SHARD, mutationScope, mutationShards, targetClassesArgument } from './mutation-scope.mjs'
 
 const MAIN = 'backend/src/main/java/com/example/backend/'
 const TEST = 'backend/src/test/java/com/example/backend/'
@@ -77,4 +77,18 @@ test('runs one shard per feature, for every feature on main and for the changed 
     { name: 'request', targetClasses: `${always},com.example.backend.request.*` },
   ])
   assert.deepEqual(mutationShards(scopeOf(['docs/roadmap.md']), sources), [])
+})
+
+test('splits a feature with too many classes for one shard into one shard per layer', () => {
+  const always = `${CLASS_THAT_ALWAYS_HAS_MUTANTS},${CLASS_THAT_ALWAYS_HAS_MUTANTS}$*`
+  const domain = Array.from({ length: MOST_CLASSES_IN_ONE_SHARD }, (_, index) => `${MAIN}request/domain/D${String(index)}.java`)
+  const sources = [...domain, `${MAIN}request/web/W.java`, `${MAIN}request/Root.java`, `${MAIN}identity/domain/User.java`]
+  const expected = [
+    { name: 'request.Root', targetClasses: `${always},com.example.backend.request.Root,com.example.backend.request.Root$*` },
+    { name: 'request.domain', targetClasses: `${always},com.example.backend.request.domain.*` },
+    { name: 'request.web', targetClasses: `${always},com.example.backend.request.web.*` },
+  ]
+  assert.deepEqual(mutationShards(scopeOf([`${MAIN}request/web/W.java`]), sources), expected)
+  assert.deepEqual(mutationShards({ scope: 'full' }, sources), [{ name: 'identity', targetClasses: `${always},com.example.backend.identity.*` }, ...expected])
+  assert.deepEqual(mutationShards({ scope: 'full' }, sources.slice(2)).map((shard) => shard.name), ['identity', 'request'])
 })
