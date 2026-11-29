@@ -54,6 +54,11 @@ class ProjectController {
         return ProjectResponse.of(administration.updateProject(new ProjectKey(key), request.toDetails()));
     }
 
+    @PutMapping("/{key}/portal")
+    ProjectResponse updatePortal(@PathVariable String key, @Valid @RequestBody PortalRequest request) {
+        return ProjectResponse.of(administration.updatePortal(new ProjectKey(key), request.toLook()));
+    }
+
     @GetMapping("/{key}/calendar")
     CalendarResponse calendar(@PathVariable String key) {
         return CalendarResponse.of(administration.getCalendar(new ProjectKey(key)));

@@ -2,13 +2,23 @@ package com.example.backend.project.web;
 
 import com.example.backend.project.domain.FieldKind;
 import com.example.backend.project.domain.RequestType;
+import com.example.backend.project.domain.ShownWhen;
 import com.example.backend.project.domain.WorkCategory;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 
 record RequestTypeResponse(UUID id, String name, String description, WorkCategory workCategory, List<Field> fields) {
 
-    record Field(UUID id, String label, FieldKind kind, boolean required, List<String> options) {}
+    record Field(
+            UUID id,
+            String label,
+            FieldKind kind,
+            boolean required,
+            List<String> options,
+            @Nullable Condition shownWhen) {}
+
+    record Condition(int field, String option) {}
 
     static RequestTypeResponse of(RequestType type) {
         return new RequestTypeResponse(
@@ -22,7 +32,12 @@ record RequestTypeResponse(UUID id, String name, String description, WorkCategor
                                 field.definition().label(),
                                 field.definition().kind(),
                                 field.definition().required(),
-                                field.definition().options()))
+                                field.definition().options(),
+                                condition(field.definition().shownWhen())))
                         .toList());
+    }
+
+    private static @Nullable Condition condition(@Nullable ShownWhen shownWhen) {
+        return shownWhen == null ? null : new Condition(shownWhen.field(), shownWhen.option());
     }
 }

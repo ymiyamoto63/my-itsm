@@ -46,6 +46,7 @@ export const projectAdminMessages = {
       calendar: '営業時間',
       sla: 'SLA',
       workflow: 'ワークフロー',
+      portal: 'ポータル',
       email: 'メール',
       notices: 'お客様への通知',
       automation: '自動化',
@@ -112,6 +113,23 @@ export const projectAdminMessages = {
         ignored: '登録されていないアドレスからのメールと、自動返信のメールは受け付けません。',
       },
       saved: 'メールの受付を保存しました',
+    },
+    portal: {
+      lead: 'お客様がポータルでこのプロジェクトを開いたときの見出しを決めます。',
+      greeting: '案内文',
+      greetingPlaceholder:
+        '例: 平日 9 時から 18 時まで受け付けています。急ぎの障害は内線 1234 へ。',
+      color: '色',
+      colors: {
+        BLUE: '青',
+        TEAL: '青緑',
+        GREEN: '緑',
+        VIOLET: '紫',
+        ROSE: '赤',
+        AMBER: '黄',
+      },
+      preview: 'プレビュー',
+      saved: 'ポータルの見た目を保存しました',
     },
     notices: {
       lead: 'お客様 (報告者と参加者) に送るメールを、出来事ごとにオンとオフにし、文面を変えられます。件名の先頭には、返信を依頼に結び付けるための [IT-12] のような依頼番号がかならず付きます。担当者や承認者へのメールは変わりません。',
@@ -274,6 +292,11 @@ export const projectAdminMessages = {
       nameRequired: 'リクエストタイプ名を入力してください。',
       labelRequired: '名前が空の項目があります。',
       optionsRequired: '選択肢の項目には選択肢を 1 つ以上入れてください。',
+      conditionBroken:
+        '表示する条件が、前にない項目か、なくなった選択肢を指しています。条件を選び直してください。',
     },
+    condition: '表示する条件',
+    always: '常に表示する',
+    shownWhen: '「{field}」が「{option}」のとき',
   },
 }

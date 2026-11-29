@@ -7,6 +7,7 @@ import com.example.backend.shared.domain.InvalidInputException;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.IntStream;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 
 class RequestTypeDraftTest {
@@ -24,7 +25,7 @@ class RequestTypeDraftTest {
     @Test
     void sameExistingFieldCannotAppearTwice() {
         FieldId id = new FieldId(UUID.randomUUID());
-        FieldDefinition definition = new FieldDefinition("項目", FieldKind.SHORT_TEXT, false, List.of());
+        FieldDefinition definition = new FieldDefinition("項目", FieldKind.SHORT_TEXT, false, List.of(), null);
 
         assertThatThrownBy(() -> new RequestTypeDraft(
                         "x",
@@ -41,10 +42,44 @@ class RequestTypeDraftTest {
                 .hasSize(2);
     }
 
+    @Test
+    void aConditionPointsToAnOptionOfAnEarlierSelectField() {
+        FieldDraft os = select("OS", "Windows", "Mac");
+        FieldDraft note = text("メモ", null);
+
+        assertThat(draft(os, text("バージョン", new ShownWhen(0, "Mac"))).fields()).hasSize(2);
+        assertThatThrownBy(() -> draft(os, text("バージョン", new ShownWhen(1, "Mac"))))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessage("a condition refers to an earlier field");
+        assertThatThrownBy(() -> draft(os, text("バージョン", new ShownWhen(2, "Mac"))))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessage("a condition refers to an earlier field");
+        assertThatThrownBy(() -> draft(os, text("バージョン", new ShownWhen(0, "Linux"))))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessage("a condition uses an option of an earlier select field");
+        assertThatThrownBy(() -> draft(note, text("バージョン", new ShownWhen(0, "Mac"))))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessage("a condition uses an option of an earlier select field");
+        assertThatThrownBy(() -> new ShownWhen(-1, "Mac")).isInstanceOf(InvalidInputException.class);
+        assertThatThrownBy(() -> new ShownWhen(0, " ")).isInstanceOf(InvalidInputException.class);
+    }
+
+    private static RequestTypeDraft draft(FieldDraft... fields) {
+        return new RequestTypeDraft("x", "", WorkCategory.SERVICE_REQUEST, List.of(fields));
+    }
+
+    private static FieldDraft select(String label, String... options) {
+        return new FieldDraft(null, new FieldDefinition(label, FieldKind.SELECT, true, List.of(options), null));
+    }
+
+    private static FieldDraft text(String label, @Nullable ShownWhen shownWhen) {
+        return new FieldDraft(null, new FieldDefinition(label, FieldKind.SHORT_TEXT, true, List.of(), shownWhen));
+    }
+
     private static List<FieldDraft> fields(int count) {
         return IntStream.range(0, count)
-                .mapToObj(i ->
-                        new FieldDraft(null, new FieldDefinition("項目 " + i, FieldKind.SHORT_TEXT, false, List.of())))
+                .mapToObj(i -> new FieldDraft(
+                        null, new FieldDefinition("項目 " + i, FieldKind.SHORT_TEXT, false, List.of(), null)))
                 .toList();
     }
 }

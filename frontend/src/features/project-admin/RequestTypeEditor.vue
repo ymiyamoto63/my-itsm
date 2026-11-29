@@ -18,12 +18,15 @@ import {
 } from '@/features/project'
 import RequestFormPreview from './RequestFormPreview.vue'
 import {
+  conditionChoices,
   draftFrom,
   emptyDraft,
   moveField,
   newField,
   problemsOf,
   toInput,
+  type DraftCondition,
+  type FieldDraft,
   type RequestTypeDraft,
 } from './request-type-draft'
 
@@ -63,6 +66,19 @@ const saveError = computed(() => {
 
 function addField() {
   draft.value.fields.push(newField())
+}
+
+function conditionValue(condition: DraftCondition | null): string {
+  return condition === null ? '' : JSON.stringify([condition.clientId, condition.option])
+}
+
+function setCondition(field: FieldDraft, value: string) {
+  if (value === '') {
+    field.shownWhen = null
+    return
+  }
+  const [clientId, option] = JSON.parse(value) as [string, string]
+  field.shownWhen = { clientId, option }
 }
 
 function removeField(index: number) {
@@ -190,6 +206,26 @@ function remove() {
                 rows="3"
                 :class="inputClass"
               />
+            </div>
+            <div v-if="conditionChoices(draft, index).length > 0" class="mt-3 space-y-1">
+              <label :for="`${field.clientId}-condition`" class="block text-xs font-medium">
+                {{ t('projectAdmin.condition') }}
+              </label>
+              <select
+                :id="`${field.clientId}-condition`"
+                :value="conditionValue(field.shownWhen)"
+                :class="inputClass"
+                @change="setCondition(field, ($event.target as HTMLSelectElement).value)"
+              >
+                <option value="">{{ t('projectAdmin.always') }}</option>
+                <option
+                  v-for="choice in conditionChoices(draft, index)"
+                  :key="conditionValue(choice)"
+                  :value="conditionValue(choice)"
+                >
+                  {{ t('projectAdmin.shownWhen', { field: choice.label, option: choice.option }) }}
+                </option>
+              </select>
             </div>
             <div class="mt-3 flex items-center justify-between">
               <label class="inline-flex items-center gap-2 text-sm">

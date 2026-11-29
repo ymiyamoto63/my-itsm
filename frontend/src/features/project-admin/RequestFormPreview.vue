@@ -2,18 +2,15 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RequestForm, type FormFieldShape } from '@/features/portal'
-import { optionsOf, type RequestTypeDraft } from './request-type-draft'
+import { toInput, type RequestTypeDraft } from './request-type-draft'
 
 const props = defineProps<{ draft: RequestTypeDraft }>()
 
 const { t } = useI18n()
 const fields = computed<FormFieldShape[]>(() =>
-  props.draft.fields.map((field) => ({
-    key: field.clientId,
-    label: field.label,
-    kind: field.kind,
-    required: field.required,
-    options: optionsOf(field),
+  toInput(props.draft).fields.map((field, index) => ({
+    ...field,
+    key: props.draft.fields[index]?.clientId ?? String(index),
   })),
 )
 </script>

@@ -1,4 +1,4 @@
-import type { FieldKind, RequestType } from '@/features/project'
+import type { FieldKind, RequestType, ShownWhen } from '@/features/project'
 
 export interface FormFieldShape {
   key: string
@@ -6,6 +6,7 @@ export interface FormFieldShape {
   kind: FieldKind
   required: boolean
   options: string[]
+  shownWhen: ShownWhen | null
 }
 
 export interface RequestFormValues {
@@ -24,10 +25,27 @@ export function fieldsOf(type: RequestType): FormFieldShape[] {
 
 export const SUMMARY = 'summary'
 
+export function visibleFields(
+  fields: FormFieldShape[],
+  answers: Record<string, string>,
+): FormFieldShape[] {
+  const shown: boolean[] = []
+  return fields.filter((field, position) => {
+    const condition = field.shownWhen
+    const controlling = condition === null ? undefined : fields[condition.field]
+    shown[position] =
+      condition === null ||
+      (controlling !== undefined &&
+        shown[condition.field] === true &&
+        (answers[controlling.key] ?? '').trim() === condition.option)
+    return shown[position]
+  })
+}
+
 export function missingOf(fields: FormFieldShape[], values: RequestFormValues): Set<string> {
   const missing = new Set<string>()
   if (values.summary.trim() === '') missing.add(SUMMARY)
-  for (const field of fields) {
+  for (const field of visibleFields(fields, values.answers)) {
     if (field.required && (values.answers[field.key] ?? '').trim() === '') missing.add(field.key)
   }
   return missing
@@ -35,7 +53,7 @@ export function missingOf(fields: FormFieldShape[], values: RequestFormValues): 
 
 export function toAnswers(fields: FormFieldShape[], values: RequestFormValues) {
   return Object.fromEntries(
-    fields
+    visibleFields(fields, values.answers)
       .map((field) => [field.key, (values.answers[field.key] ?? '').trim()] as const)
       .filter(([, value]) => value !== ''),
   )

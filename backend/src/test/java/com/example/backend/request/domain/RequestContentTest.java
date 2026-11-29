@@ -9,6 +9,7 @@ import com.example.backend.project.domain.FieldKind;
 import com.example.backend.project.domain.FormField;
 import com.example.backend.project.domain.RequestType;
 import com.example.backend.project.domain.RequestTypeId;
+import com.example.backend.project.domain.ShownWhen;
 import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.util.List;
@@ -28,10 +29,11 @@ class RequestContentTest {
             "",
             WorkCategory.SERVICE_REQUEST,
             List.of(
-                    new FormField(NOTE, new FieldDefinition("メモ", FieldKind.SHORT_TEXT, false, List.of())),
-                    new FormField(REASON, new FieldDefinition("理由", FieldKind.LONG_TEXT, true, List.of())),
+                    new FormField(NOTE, new FieldDefinition("メモ", FieldKind.SHORT_TEXT, false, List.of(), null)),
+                    new FormField(REASON, new FieldDefinition("理由", FieldKind.LONG_TEXT, true, List.of(), null)),
                     new FormField(
-                            SYSTEM, new FieldDefinition("システム", FieldKind.SELECT, false, List.of("メール", "Wiki")))));
+                            SYSTEM,
+                            new FieldDefinition("システム", FieldKind.SELECT, false, List.of("メール", "Wiki"), null))));
 
     @Test
     void answersFollowTheFormOrderAndSkipBlankOptionalFields() {
@@ -86,5 +88,45 @@ class RequestContentTest {
                 .isInstanceOf(InvalidInputException.class);
         assertThat(RequestContent.fill(TYPE, "申請", "", Map.of(REASON, "x")).details())
                 .isEmpty();
+    }
+
+    @Test
+    void fieldsHiddenByTheirConditionAreNeitherRequiredNorKept() {
+        FieldId os = new FieldId(UUID.randomUUID());
+        FieldId version = new FieldId(UUID.randomUUID());
+        FieldId chip = new FieldId(UUID.randomUUID());
+        RequestType type = new RequestType(
+                new RequestTypeId(UUID.randomUUID()),
+                "PC の相談",
+                "",
+                WorkCategory.SERVICE_REQUEST,
+                List.of(
+                        new FormField(
+                                os, new FieldDefinition("OS", FieldKind.SELECT, true, List.of("Windows", "Mac"), null)),
+                        new FormField(
+                                version,
+                                new FieldDefinition(
+                                        "macOS のバージョン",
+                                        FieldKind.SELECT,
+                                        true,
+                                        List.of("14", "15"),
+                                        new ShownWhen(0, "Mac"))),
+                        new FormField(
+                                chip,
+                                new FieldDefinition(
+                                        "チップ", FieldKind.SHORT_TEXT, true, List.of(), new ShownWhen(1, "15")))));
+
+        assertThat(RequestContent.fill(type, "相談", "", Map.of(os, "Windows", version, "15", chip, "M4"))
+                        .answers())
+                .containsExactly(new Answer(os, "OS", "Windows"));
+        assertThatThrownBy(() -> RequestContent.fill(type, "相談", "", Map.of(os, " Mac ")))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessage("macOS のバージョン is required");
+        assertThat(RequestContent.fill(type, "相談", "", Map.of(os, "Mac", version, "14", chip, "M4"))
+                        .answers())
+                .extracting(Answer::label)
+                .containsExactly("OS", "macOS のバージョン");
+        assertThatThrownBy(() -> RequestContent.fill(type, "相談", "", Map.of(os, "Mac", version, "15")))
+                .hasMessage("チップ is required");
     }
 }

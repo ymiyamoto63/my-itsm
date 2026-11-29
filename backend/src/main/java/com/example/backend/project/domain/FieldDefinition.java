@@ -4,8 +4,14 @@ import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.Text;
 import java.util.HashSet;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
-public record FieldDefinition(String label, FieldKind kind, boolean required, List<String> options) {
+public record FieldDefinition(
+        String label,
+        FieldKind kind,
+        boolean required,
+        List<String> options,
+        @Nullable ShownWhen shownWhen) {
 
     public FieldDefinition {
         label = Text.required(label, "field label", 100);

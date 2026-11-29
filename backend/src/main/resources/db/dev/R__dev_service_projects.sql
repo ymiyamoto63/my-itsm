@@ -3,6 +3,10 @@ INSERT INTO service_projects (key, name, description) VALUES
     ('GA', '総務', '備品や施設に関する依頼を受け付けます。')
 ON CONFLICT (key) DO NOTHING;
 
+UPDATE service_projects
+SET portal_greeting = E'平日 9 時から 18 時まで受け付けています。\nメールやチャットがつながらないときは、内線 1234 にお電話ください。'
+WHERE key = 'IT' AND portal_greeting = '';
+
 INSERT INTO project_calendars (project_id, time_zone)
 SELECT id, 'Asia/Tokyo' FROM service_projects WHERE key IN ('IT', 'GA')
 ON CONFLICT (project_id) DO NOTHING;
@@ -71,16 +75,18 @@ FROM (VALUES
 JOIN service_projects p ON p.key = t.project_key
 ON CONFLICT (project_id, name) DO UPDATE SET work_category = EXCLUDED.work_category;
 
-INSERT INTO request_type_fields (request_type_id, label, kind, required, options, position)
-SELECT rt.id, f.label, f.kind, f.required, f.options, f.position
+INSERT INTO request_type_fields
+    (request_type_id, label, kind, required, options, position, shown_when_position, shown_when_option)
+SELECT rt.id, f.label, f.kind, f.required, f.options, f.position, f.shown_when_position, f.shown_when_option
 FROM (VALUES
-    ('IT', 'PC・ソフトウェアのトラブル', '発生しているアプリ', 'SHORT_TEXT', false, '{}'::text[], 0),
-    ('IT', 'PC・ソフトウェアのトラブル', '影響の大きさ', 'SELECT', true, '{自分だけ,チーム全体,全社}'::text[], 1),
-    ('IT', 'アカウントの申請', '対象のシステム', 'SELECT', true, '{メール,社内 Wiki,経費精算}'::text[], 0),
-    ('IT', 'アカウントの申請', '申請の理由', 'LONG_TEXT', true, '{}'::text[], 1),
-    ('GA', '備品の購入', '品名', 'SHORT_TEXT', true, '{}'::text[], 0),
-    ('GA', '備品の購入', '数量', 'SHORT_TEXT', true, '{}'::text[], 1)
-) AS f (project_key, type_name, label, kind, required, options, position)
+    ('IT', 'PC・ソフトウェアのトラブル', '発生しているアプリ', 'SHORT_TEXT', false, '{}'::text[], 0, NULL::integer, NULL),
+    ('IT', 'PC・ソフトウェアのトラブル', '影響の大きさ', 'SELECT', true, '{自分だけ,チーム全体,全社}'::text[], 1, NULL, NULL),
+    ('IT', 'PC・ソフトウェアのトラブル', '止まっている業務', 'LONG_TEXT', true, '{}'::text[], 2, 1, '全社'),
+    ('IT', 'アカウントの申請', '対象のシステム', 'SELECT', true, '{メール,社内 Wiki,経費精算}'::text[], 0, NULL, NULL),
+    ('IT', 'アカウントの申請', '申請の理由', 'LONG_TEXT', true, '{}'::text[], 1, NULL, NULL),
+    ('GA', '備品の購入', '品名', 'SHORT_TEXT', true, '{}'::text[], 0, NULL, NULL),
+    ('GA', '備品の購入', '数量', 'SHORT_TEXT', true, '{}'::text[], 1, NULL, NULL)
+) AS f (project_key, type_name, label, kind, required, options, position, shown_when_position, shown_when_option)
 JOIN service_projects p ON p.key = f.project_key
 JOIN request_types rt ON rt.project_id = p.id AND rt.name = f.type_name
 WHERE NOT EXISTS (SELECT 1 FROM request_type_fields existing WHERE existing.request_type_id = rt.id);

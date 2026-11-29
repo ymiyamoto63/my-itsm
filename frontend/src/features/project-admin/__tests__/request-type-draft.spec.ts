@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  conditionChoices,
   draftFrom,
   emptyDraft,
   moveField,
@@ -21,6 +22,15 @@ const stored = {
       kind: 'SELECT' as const,
       required: true,
       options: ['メール', 'Wiki'],
+      shownWhen: null,
+    },
+    {
+      id: '0193a1f2-7c4e-7b2a-9d1e-3f5a6b7c8d02',
+      label: 'Wiki のスペース',
+      kind: 'SHORT_TEXT' as const,
+      required: false,
+      options: [],
+      shownWhen: { field: 0, option: 'Wiki' },
     },
   ],
 }
@@ -31,8 +41,27 @@ describe('request type draft', () => {
       name: 'アカウント申請',
       description: '',
       workCategory: 'INCIDENT',
-      fields: [stored.fields[0]],
+      fields: stored.fields,
     })
+  })
+
+  it('keeps a condition on its field when the fields are reordered and reports it once it points forward', () => {
+    const draft = draftFrom(stored)
+    moveField(draft, 1, -1)
+    expect(toInput(draft).fields[0]?.shownWhen).toEqual({ field: 1, option: 'Wiki' })
+    expect(problemsOf(draft)).toEqual(['conditionBroken'])
+    moveField(draft, 0, 1)
+    expect(problemsOf(draft)).toEqual([])
+  })
+
+  it('reports a condition whose option was removed and offers only options of earlier fields', () => {
+    const draft = draftFrom(stored)
+    expect(conditionChoices(draft, 1).map((choice) => choice.option)).toEqual(['メール', 'Wiki'])
+    expect(conditionChoices(draft, 0)).toEqual([])
+    draft.fields = draft.fields.map((field, index) =>
+      index === 0 ? { ...field, optionsText: 'メール' } : field,
+    )
+    expect(problemsOf(draft)).toEqual(['conditionBroken'])
   })
 
   it('reads one option per line and drops blanks and duplicates', () => {

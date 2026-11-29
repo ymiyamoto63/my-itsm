@@ -10,11 +10,13 @@ import com.example.backend.project.domain.ProjectId;
 import com.example.backend.project.domain.RequestType;
 import com.example.backend.project.domain.RequestTypeDraft;
 import com.example.backend.project.domain.RequestTypeId;
+import com.example.backend.project.domain.ShownWhen;
 import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.shared.domain.ConflictException;
 import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -23,6 +25,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -109,16 +112,20 @@ class JdbcRequestTypes implements RequestTypes {
             FieldDraft field = fields.get(position);
             FieldDefinition definition = field.definition();
             FieldId fieldId = field.id();
+            ShownWhen shownWhen = definition.shownWhen();
             JdbcClient.StatementSpec statement = fieldId == null
                     ? jdbc.sql("""
                                     INSERT INTO request_type_fields
-                                        (request_type_id, label, kind, required, options, position)
-                                    VALUES (:type, :label, :kind, :required, :options, :position)
+                                        (request_type_id, label, kind, required, options, position,
+                                         shown_when_position, shown_when_option)
+                                    VALUES (:type, :label, :kind, :required, :options, :position,
+                                            :shownWhenPosition, :shownWhenOption)
                                     """).param("type", requestType.value())
                     : jdbc.sql("""
                                     UPDATE request_type_fields
                                     SET label = :label, kind = :kind, required = :required,
-                                        options = :options, position = :position
+                                        options = :options, position = :position,
+                                        shown_when_position = :shownWhenPosition, shown_when_option = :shownWhenOption
                                     WHERE id = :id
                                     """).param("id", fieldId.value());
             statement
@@ -127,6 +134,8 @@ class JdbcRequestTypes implements RequestTypes {
                     .param("required", definition.required())
                     .param("options", definition.options().toArray(String[]::new))
                     .param("position", position)
+                    .param("shownWhenPosition", shownWhen == null ? null : shownWhen.field(), Types.INTEGER)
+                    .param("shownWhenOption", shownWhen == null ? null : shownWhen.option(), Types.VARCHAR)
                     .update();
         }
     }
@@ -135,7 +144,8 @@ class JdbcRequestTypes implements RequestTypes {
         Map<UUID, Row> types = new LinkedHashMap<>();
         jdbc.sql("""
                         SELECT t.id, t.name, t.description, t.work_category,
-                               f.id AS field_id, f.label, f.kind, f.required, f.options
+                               f.id AS field_id, f.label, f.kind, f.required, f.options,
+                               f.shown_when_position, f.shown_when_option
                         FROM request_types t
                         LEFT JOIN request_type_fields f ON f.request_type_id = t.id
                         WHERE\s""" + condition + " ORDER BY t.position, t.id, f.position")
@@ -154,7 +164,8 @@ class JdbcRequestTypes implements RequestTypes {
                                         rs.getString("label"),
                                         FieldKind.valueOf(rs.getString("kind")),
                                         rs.getBoolean("required"),
-                                        options(rs.getArray("options")))));
+                                        options(rs.getArray("options")),
+                                        shownWhen(rs))));
                     }
                 });
         return types.values().stream()
@@ -165,6 +176,11 @@ class JdbcRequestTypes implements RequestTypes {
 
     private static ConflictException duplicateName(RequestTypeDraft draft) {
         return new ConflictException("request type " + draft.name() + " already exists in this project");
+    }
+
+    private static @Nullable ShownWhen shownWhen(ResultSet rs) throws SQLException {
+        String option = rs.getString("shown_when_option");
+        return option == null ? null : new ShownWhen(rs.getInt("shown_when_position"), option);
     }
 
     private static List<String> options(Array array) throws SQLException {

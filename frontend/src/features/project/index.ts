@@ -1,3 +1,4 @@
+export { default as PortalBanner } from './PortalBanner.vue'
 export {
   daysOfWeek,
   fieldKinds,
@@ -10,13 +11,17 @@ export {
   useRequestTypes,
   useRequestTypesOf,
   useSaveRequestType,
+  useUpdatePortal,
   useUpdateProject,
+  portalColors,
   workCategories,
   type BusinessCalendar,
   type DayOfWeek,
   type FieldKind,
+  type PortalColor,
   type Project,
   type RequestType,
   type RequestTypeInput,
+  type ShownWhen,
   type WorkCategory,
 } from './api'

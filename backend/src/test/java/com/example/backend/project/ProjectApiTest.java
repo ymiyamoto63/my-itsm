@@ -253,6 +253,89 @@ class ProjectApiTest extends ApiTest {
         return Map.of("date", date, "name", name);
     }
 
+    @Test
+    void adminSetsThePortalGreetingAndColorWithoutTouchingTheDetails() {
+        String key = createProject();
+
+        assertThat(read(get("/api/projects/" + key, agent), "$.portal.color")).isEqualTo("BLUE");
+        assertThat(read(get("/api/projects/" + key, agent), "$.portal.greeting"))
+                .isEmpty();
+        MvcTestResult updated =
+                put("/api/projects/" + key + "/portal", Map.of("greeting", " 困ったらここから ", "color", "TEAL"), admin);
+        assertThat(read(updated, "$.portal.greeting")).isEqualTo("困ったらここから");
+        assertThat(read(updated, "$.name")).isEqualTo("テスト");
+        assertThat(put("/api/projects/" + key, Map.of("name", "改名", "description", ""), admin))
+                .hasStatusOk();
+        assertThat(read(get("/api/projects/" + key, agent), "$.portal.color")).isEqualTo("TEAL");
+        assertThat(put("/api/projects/" + key + "/portal", Map.of("greeting", "", "color", "BLACK"), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put(
+                        "/api/projects/" + key + "/portal",
+                        Map.of("greeting", "あ".repeat(1001), "color", "TEAL"),
+                        admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put("/api/projects/" + key + "/portal", Map.of("greeting", "", "color", "TEAL"), agent))
+                .hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(put("/api/projects/NOPE/portal", Map.of("greeting", "", "color", "TEAL"), admin))
+                .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void aFieldIsShownOnlyForAnOptionOfAnEarlierSelectField() {
+        String key = createProject();
+        Map<String, Object> version = field(null, "macOS のバージョン", "SHORT_TEXT", List.of());
+        version.put("shownWhen", Map.of("field", 0, "option", "Mac"));
+        MvcTestResult created = post(
+                "/api/projects/" + key + "/request-types",
+                requestType("PC", List.of(field(null, "OS", "SELECT", List.of("Windows", "Mac")), version)),
+                admin);
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        assertThat(read(created, "$.fields[1].shownWhen.option")).isEqualTo("Mac");
+        assertThat(created)
+                .bodyJson()
+                .extractingPath("$.fields[1].shownWhen.field")
+                .isEqualTo(0);
+        assertThat(created).bodyJson().extractingPath("$.fields[0].shownWhen").isNull();
+        String typeId = read(created, "$.id");
+        String osId = read(created, "$.fields[0].id");
+        String versionId = read(created, "$.fields[1].id");
+        RequestPostProcessor customer = signedIn("project.customer@example.com", "お客様", "CUSTOMER");
+
+        MvcTestResult windows = post(
+                "/api/projects/" + key + "/requests",
+                Map.of(
+                        "requestTypeId",
+                        typeId,
+                        "summary",
+                        "遅い",
+                        "details",
+                        "",
+                        "answers",
+                        Map.of(osId, "Windows", versionId, "15")),
+                customer);
+        assertThat(windows).hasStatus(HttpStatus.CREATED);
+        assertThat(readAll(windows, "$.answers[*].label")).containsExactly("OS");
+        assertThat(post(
+                        "/api/projects/" + key + "/requests",
+                        Map.of("requestTypeId", typeId, "summary", "遅い", "details", "", "answers", Map.of(osId, "Mac")),
+                        customer))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+
+        Map<String, Object> reordered = field(versionId, "macOS のバージョン", "SHORT_TEXT", List.of());
+        reordered.put("shownWhen", Map.of("field", 1, "option", "Mac"));
+        assertThat(put(
+                        "/api/projects/" + key + "/request-types/" + typeId,
+                        requestType("PC", List.of(reordered, field(osId, "OS", "SELECT", List.of("Windows", "Mac")))),
+                        admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        Map<String, Object> plain = field(versionId, "macOS のバージョン", "SHORT_TEXT", List.of());
+        MvcTestResult cleared = put(
+                "/api/projects/" + key + "/request-types/" + typeId,
+                requestType("PC", List.of(field(osId, "OS", "SELECT", List.of("Windows", "Mac")), plain)),
+                admin);
+        assertThat(cleared).bodyJson().extractingPath("$.fields[1].shownWhen").isNull();
+    }
+
     private String createProject() {
         String key = newKey();
         assertThat(post("/api/projects", project(key, "テスト"), admin)).hasStatus(HttpStatus.CREATED);

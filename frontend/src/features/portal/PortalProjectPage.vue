@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { PublishedArticles } from '@/features/knowledge'
-import { useProject, useRequestTypes } from '@/features/project'
+import { PortalBanner, useProject, useRequestTypes } from '@/features/project'
 import { cardClass, emptyStateClass } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
 
@@ -23,8 +23,7 @@ const requestTypes = useRequestTypes(() => props.projectKey)
 
     <QueryState :queries="[project, requestTypes]">
       <template v-if="project.data.value">
-        <h1 class="mt-3 text-2xl font-bold">{{ project.data.value.name }}</h1>
-        <p class="mt-1 text-slate-500 dark:text-slate-400">{{ project.data.value.description }}</p>
+        <PortalBanner :project="project.data.value" class="mt-3" />
 
         <h2 class="mt-8 text-sm font-semibold text-slate-500 dark:text-slate-400">
           {{ t('portal.pickRequestType') }}
