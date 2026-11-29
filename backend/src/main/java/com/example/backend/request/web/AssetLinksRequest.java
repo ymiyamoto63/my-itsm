@@ -1,0 +1,15 @@
+package com.example.backend.request.web;
+
+import com.example.backend.asset.domain.AssetId;
+import jakarta.validation.constraints.NotNull;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+record AssetLinksRequest(@NotNull List<@NotNull UUID> assetIds) {
+
+    Set<AssetId> ids() {
+        return assetIds.stream().map(AssetId::new).collect(Collectors.toSet());
+    }
+}

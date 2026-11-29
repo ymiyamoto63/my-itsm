@@ -1,0 +1,53 @@
+package com.example.backend.asset.web;
+
+import com.example.backend.asset.application.AssetCatalog;
+import com.example.backend.asset.application.AssetTypeAdministration;
+import com.example.backend.asset.domain.AssetTypeId;
+import jakarta.validation.Valid;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/asset-types")
+class AssetTypeController {
+
+    private final AssetCatalog catalog;
+    private final AssetTypeAdministration administration;
+
+    AssetTypeController(AssetCatalog catalog, AssetTypeAdministration administration) {
+        this.catalog = catalog;
+        this.administration = administration;
+    }
+
+    @GetMapping
+    List<AssetTypeBody> list() {
+        return catalog.types().stream().map(AssetTypeBody::of).toList();
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    AssetTypeBody create(@Valid @RequestBody AssetTypeBody body) {
+        return AssetTypeBody.of(administration.create(body.toDraft()));
+    }
+
+    @PutMapping("/{id}")
+    AssetTypeBody update(@PathVariable UUID id, @Valid @RequestBody AssetTypeBody body) {
+        return AssetTypeBody.of(administration.update(new AssetTypeId(id), body.toDraft()));
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@PathVariable UUID id) {
+        administration.delete(new AssetTypeId(id));
+    }
+}

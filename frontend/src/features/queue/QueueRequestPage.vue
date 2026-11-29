@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { RequestAssets } from '@/features/asset'
 import { ArticleFinder } from '@/features/knowledge'
 import {
   ActivityTimeline,
@@ -63,6 +64,7 @@ const composer = ref<InstanceType<typeof CommentComposer>>()
             v-if="request.data.value.workCategory === 'PROBLEM'"
             :problem-key="request.data.value.key"
           />
+          <RequestAssets :request-key="request.data.value.key" />
           <ArticleFinder
             :project-key="request.data.value.projectKey"
             @pick="(reference) => composer?.insert(reference)"

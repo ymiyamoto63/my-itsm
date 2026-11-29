@@ -2,9 +2,9 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { cardClass, inputClass } from '@/shared/ui/classes'
+import { useDebounced } from '@/shared/ui/debounced'
 import { thumbnailUrl, useArticles } from './api'
 import ArticleThumbnail from './ArticleThumbnail.vue'
-import { useDebounced } from './debounced'
 
 const props = defineProps<{ projectKey: string }>()
 
