@@ -39,7 +39,7 @@ public abstract class ApiTest {
     protected Mailpit mailpit;
 
     @Autowired
-    private JsonMapper json;
+    protected JsonMapper json;
 
     @Autowired
     private ProjectWorkflows workflows;

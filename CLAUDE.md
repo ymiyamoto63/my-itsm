@@ -14,6 +14,7 @@ Jira Service Management のクローン。JSM の機能を段階的に再現す�
 - コメントの検査: `node scripts/check-no-comments.mjs`
 - マイグレーションの検査: `node scripts/check-migrations.mjs` (main で適用済みのファイルの変更・削除と、番号の重複・後戻りを検出する)
 - ロードマップの検査: `node scripts/check-roadmap.mjs` (表で完了の小フェーズと「進行中・予定の作業」のチェックの食い違いを検出する)
+- 列挙の検査: `node scripts/check-enum-sync.mjs` (バックエンドの enum を写したフロントエンドの一覧に、足りない値がないかを検出する)
 - 画面に関わる変更は E2E も: `cd frontend && npm run e2e` (README.md の手順)
 - 警告も失敗として扱う。CI は `scripts/fail-on-warnings.sh` で出力に警告があれば落ちるので、手元でも警告を消してからコミットする
 

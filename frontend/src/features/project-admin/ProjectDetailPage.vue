@@ -18,6 +18,7 @@ import EmailChannelEditor from './EmailChannelEditor.vue'
 import PortalLookEditor from './PortalLookEditor.vue'
 import RequestTypeEditor from './RequestTypeEditor.vue'
 import SlaGoalsEditor from './SlaGoalsEditor.vue'
+import WebhookEditor from './WebhookEditor.vue'
 import WorkflowEditor from './WorkflowEditor.vue'
 
 const props = defineProps<{ projectKey: string }>()
@@ -36,6 +37,7 @@ const sections = [
   'sla',
   'portal',
   'email',
+  'webhooks',
   'notices',
   'automation',
 ] as const
@@ -139,14 +141,14 @@ function saveSettings() {
 
         <nav
           :aria-label="t('projectAdmin.settings')"
-          class="mt-8 flex gap-1 border-b border-slate-200 dark:border-slate-800"
+          class="mt-8 flex flex-wrap gap-x-1 border-b border-slate-200 dark:border-slate-800"
         >
           <RouterLink
             v-for="item in sections"
             :key="item"
             :to="{ query: item === 'requestTypes' ? {} : { section: item } }"
             :aria-current="section === item ? 'page' : undefined"
-            class="-mb-px border-b-2 px-3 py-2 text-sm font-medium transition"
+            class="-mb-px border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap transition"
             :class="
               section === item
                 ? 'border-brand-600 text-brand-700 dark:text-brand-100'
@@ -175,6 +177,10 @@ function saveSettings() {
 
         <div v-else-if="section === 'email'" class="mt-6">
           <EmailChannelEditor :project-key="project.data.value.key" />
+        </div>
+
+        <div v-else-if="section === 'webhooks'" class="mt-6">
+          <WebhookEditor :project-key="project.data.value.key" />
         </div>
 
         <div v-else-if="section === 'notices'" class="mt-6">

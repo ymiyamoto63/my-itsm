@@ -39,6 +39,16 @@ class SecurityConfiguration {
 
     @Bean
     @Order(2)
+    SecurityFilterChain webhookFilterChain(HttpSecurity http) {
+        return http.securityMatcher("/api/webhooks/*")
+                .authorizeHttpRequests(requests -> requests.anyRequest().permitAll())
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .build();
+    }
+
+    @Bean
+    @Order(3)
     SecurityFilterChain apiTokenFilterChain(HttpSecurity http, ApiTokenSignIn signIn) {
         return http.securityMatcher(ApiTokenAuthentication.BEARER_REQUESTS)
                 .authorizeHttpRequests(requests -> requests.requestMatchers("/api/account/**", "/api/auth/**")
@@ -54,7 +64,7 @@ class SecurityConfiguration {
     }
 
     @Bean
-    @Order(3)
+    @Order(4)
     SecurityFilterChain securityFilterChain(HttpSecurity http, Users users) {
         var unauthorized = new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED);
         var csrfTokens = CookieCsrfTokenRepository.withHttpOnlyFalse();

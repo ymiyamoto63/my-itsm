@@ -87,17 +87,18 @@ jobs:
       - run: ../scripts/fail-on-warnings.sh npm run check
 
   repository:
-    name: Repository rules (no comments, applied migrations unchanged)
+    name: Repository rules (no comments, applied migrations unchanged, frontend lists match backend enums)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - run: node --test scripts/comments.test.mjs scripts/migrations.test.mjs scripts/mutation-scope.test.mjs scripts/db-design.test.mjs scripts/roadmap.test.mjs
+      - run: node --test scripts/comments.test.mjs scripts/migrations.test.mjs scripts/mutation-scope.test.mjs scripts/db-design.test.mjs scripts/roadmap.test.mjs scripts/enum-sync.test.mjs
       - run: node scripts/check-no-comments.mjs
       - run: node scripts/check-migrations.mjs
       - run: node scripts/check-roadmap.mjs
+      - run: node scripts/check-enum-sync.mjs
       - name: The DB design page can be generated from the migrations
         run: node scripts/write-db-design.mjs "$RUNNER_TEMP/db.html"
 
