@@ -11,7 +11,7 @@ const { data: user } = useCurrentUser()
 const signOut = useSignOut()
 useRequestUpdates(() => user.value?.id)
 const navItemClass =
-  'rounded-md px-2 py-1 text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+  'whitespace-nowrap rounded-md px-2 py-1 text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
 const navItemActiveClass = 'bg-slate-100 dark:bg-slate-800'
 
 function signOutAndLeave() {
@@ -29,11 +29,13 @@ function signOutAndLeave() {
     <header
       class="sticky top-0 z-10 border-b border-slate-200 bg-white/80 backdrop-blur dark:border-slate-800 dark:bg-slate-900/80"
     >
-      <div class="mx-auto flex h-14 max-w-7xl items-center justify-between px-6">
+      <div
+        class="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-6 py-2"
+      >
         <RouterLink to="/" class="text-sm font-semibold text-brand-600">{{
           t('app.name')
         }}</RouterLink>
-        <div v-if="user" class="flex items-center gap-4 text-sm">
+        <nav v-if="user" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
           <RouterLink
             :to="{ name: 'my-requests' }"
             :class="navItemClass"
@@ -143,7 +145,7 @@ function signOutAndLeave() {
           >
             {{ t('auth.signOut') }}
           </button>
-        </div>
+        </nav>
       </div>
     </header>
     <main>

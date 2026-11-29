@@ -87,7 +87,7 @@ public class OrganizationAdministration {
                     actor,
                     organization,
                     OrganizationChanged.Kind.MEMBER_ADDED,
-                    List.of(new SettingChange("member", "", memberName(user))));
+                    List.of(new SettingChange("member", "", user.nameWithEmail())));
         }
         return user;
     }
@@ -104,17 +104,13 @@ public class OrganizationAdministration {
                             actor,
                             organization,
                             OrganizationChanged.Kind.MEMBER_REMOVED,
-                            List.of(new SettingChange("member", memberName(user), "")));
+                            List.of(new SettingChange("member", user.nameWithEmail(), "")));
                 });
     }
 
     private void publish(
             User actor, Organization organization, OrganizationChanged.Kind kind, List<SettingChange> changes) {
         events.publishEvent(new OrganizationChanged(actor, organization.name(), kind, changes));
-    }
-
-    private static String memberName(User user) {
-        return user.displayName() + " <" + user.email().value() + ">";
     }
 
     private Organization get(OrganizationId id) {
