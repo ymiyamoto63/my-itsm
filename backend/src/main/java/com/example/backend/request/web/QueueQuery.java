@@ -5,9 +5,11 @@ import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.domain.AssigneeFilter;
+import com.example.backend.request.domain.DayCount;
 import com.example.backend.request.domain.Label;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.QueueFilter;
+import com.example.backend.request.domain.QueueOrder;
 import com.example.backend.request.domain.SlaCondition;
 import com.example.backend.request.domain.StatusCategory;
 import com.example.backend.shared.domain.InvalidInputException;
@@ -28,7 +30,11 @@ record QueueQuery(
         @Nullable List<String> assignee,
         @Nullable SlaCondition sla,
         @Nullable List<String> label,
-        @Nullable String text) {
+        @Nullable String text,
+        @Nullable String reporter,
+        @Nullable Integer createdWithinDays,
+        @Nullable Integer notUpdatedForDays,
+        @Nullable QueueOrder order) {
 
     static final String ME = "me";
     static final String NOBODY = "none";
@@ -54,7 +60,11 @@ record QueueQuery(
                 Objects.requireNonNullElse(label, List.<String>of()).stream()
                         .map(Label::new)
                         .collect(Collectors.toSet()),
-                new SearchTerms(Objects.requireNonNullElse(text, "")));
+                new SearchTerms(Objects.requireNonNullElse(text, "")),
+                new SearchTerms(Objects.requireNonNullElse(reporter, "")),
+                createdWithinDays == null ? null : new DayCount(createdWithinDays),
+                notUpdatedForDays == null ? null : new DayCount(notUpdatedForDays),
+                Objects.requireNonNullElse(order, QueueOrder.RECENTLY_UPDATED));
     }
 
     private static UserId userId(String token) {

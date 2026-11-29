@@ -10,6 +10,18 @@ import {
 export const slaConditions = ['ANY', 'AT_RISK', 'BREACHED'] as const
 type SlaCondition = (typeof slaConditions)[number]
 
+export const queueOrders = [
+  'RECENTLY_UPDATED',
+  'LEAST_RECENTLY_UPDATED',
+  'NEWEST',
+  'OLDEST',
+  'PRIORITY',
+] as const
+export type QueueOrder = (typeof queueOrders)[number]
+
+export const createdWithinChoices = [1, 7, 30, 90] as const
+export const notUpdatedForChoices = [1, 3, 7, 30] as const
+
 export interface QueueFilter {
   projects: string[]
   requestTypes: string[]
@@ -20,6 +32,10 @@ export interface QueueFilter {
   sla: SlaCondition
   labels: string[]
   text: string
+  reporter: string
+  createdWithinDays: number | null
+  notUpdatedForDays: number | null
+  order: QueueOrder
 }
 
 export const queueViews = ['MINE', 'UNASSIGNED', 'OPEN', 'DONE'] as const
@@ -44,6 +60,10 @@ export function emptyFilter(): QueueFilter {
     sla: 'ANY',
     labels: [],
     text: '',
+    reporter: '',
+    createdWithinDays: null,
+    notUpdatedForDays: null,
+    order: 'RECENTLY_UPDATED',
   }
 }
 
@@ -70,6 +90,10 @@ function known<T extends string>(values: readonly T[], raw: string[]): T[] {
   return values.filter((value) => raw.includes(value))
 }
 
+function dayChoice(choices: readonly number[], raw: string | undefined): number | null {
+  return choices.find((days) => String(days) === raw) ?? null
+}
+
 export const CUSTOM_VIEW = 'custom'
 
 export function filterFromQuery(query: LocationQuery): QueueFilter {
@@ -89,6 +113,10 @@ export function filterFromQuery(query: LocationQuery): QueueFilter {
     sla: slaConditions.find((condition) => condition === sla) ?? 'ANY',
     labels: listOf(query.label),
     text: listOf(query.text)[0]?.trim() ?? '',
+    reporter: listOf(query.reporter)[0]?.trim() ?? '',
+    createdWithinDays: dayChoice(createdWithinChoices, listOf(query.createdWithinDays)[0]),
+    notUpdatedForDays: dayChoice(notUpdatedForChoices, listOf(query.notUpdatedForDays)[0]),
+    order: queueOrders.find((order) => order === listOf(query.order)[0]) ?? 'RECENTLY_UPDATED',
   }
 }
 
@@ -107,6 +135,10 @@ export function filterToQuery(filter: QueueFilter): LocationQueryRaw {
     sla: filter.sla === 'ANY' ? [] : [filter.sla],
     label: [...filter.labels].sort(),
     text: filter.text.trim() === '' ? [] : [filter.text.trim()],
+    reporter: filter.reporter.trim() === '' ? [] : [filter.reporter.trim()],
+    createdWithinDays: filter.createdWithinDays === null ? [] : [String(filter.createdWithinDays)],
+    notUpdatedForDays: filter.notUpdatedForDays === null ? [] : [String(filter.notUpdatedForDays)],
+    order: filter.order === 'RECENTLY_UPDATED' ? [] : [filter.order],
   }
 }
 

@@ -6,10 +6,12 @@ import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.application.SavedFilters;
 import com.example.backend.request.domain.AssigneeFilter;
+import com.example.backend.request.domain.DayCount;
 import com.example.backend.request.domain.Label;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.QueueFilter;
+import com.example.backend.request.domain.QueueOrder;
 import com.example.backend.request.domain.SavedFilter;
 import com.example.backend.request.domain.SavedFilterDraft;
 import com.example.backend.request.domain.SavedFilterId;
@@ -20,6 +22,7 @@ import com.example.backend.shared.domain.SearchTerms;
 import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -27,6 +30,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -37,7 +41,8 @@ class JdbcSavedFilters implements SavedFilters {
     private static final String SELECT = """
             SELECT f.id, f.owner_id, owner.display_name AS owner_name, f.name, f.shared,
                    f.project_keys, f.request_type_ids, f.work_categories, f.statuses, f.priorities,
-                   f.assignee_me, f.assignee_unassigned, f.assignee_ids, f.sla, f.labels, f.search_text
+                   f.assignee_me, f.assignee_unassigned, f.assignee_ids, f.sla, f.labels, f.search_text,
+                   f.reporter_text, f.created_within_days, f.not_updated_for_days, f.queue_order
             FROM saved_queue_filters f
             JOIN users owner ON owner.id = f.owner_id
             """;
@@ -70,10 +75,12 @@ class JdbcSavedFilters implements SavedFilters {
             return withDraft(jdbc.sql("""
                                     INSERT INTO saved_queue_filters (
                                         owner_id, name, shared, project_keys, request_type_ids, work_categories, statuses, priorities,
-                                        assignee_me, assignee_unassigned, assignee_ids, sla, labels, search_text)
+                                        assignee_me, assignee_unassigned, assignee_ids, sla, labels, search_text,
+                                        reporter_text, created_within_days, not_updated_for_days, queue_order)
                                     VALUES (
                                         :owner, :name, :shared, :projects, :types, :categories, :statuses, :priorities,
-                                        :me, :unassigned, :assignees, :sla, :labels, :text)
+                                        :me, :unassigned, :assignees, :sla, :labels, :text,
+                                        :reporter, :createdWithin, :notUpdatedFor, :order)
                                     RETURNING id
                                     """), draft)
                     .param("owner", owner.value())
@@ -93,7 +100,9 @@ class JdbcSavedFilters implements SavedFilters {
                                         request_type_ids = :types, work_categories = :categories,
                                         statuses = :statuses, priorities = :priorities,
                                         assignee_me = :me, assignee_unassigned = :unassigned,
-                                        assignee_ids = :assignees, sla = :sla, labels = :labels, search_text = :text
+                                        assignee_ids = :assignees, sla = :sla, labels = :labels, search_text = :text,
+                                        reporter_text = :reporter, created_within_days = :createdWithin,
+                                        not_updated_for_days = :notUpdatedFor, queue_order = :order
                                     WHERE id = :id
                                     """), draft).param("id", id.value()).update();
         } catch (DuplicateKeyException e) {
@@ -135,7 +144,20 @@ class JdbcSavedFilters implements SavedFilters {
                         filter.assignees().users().stream().map(UserId::value).toArray(UUID[]::new))
                 .param("sla", filter.sla().name())
                 .param("labels", filter.labels().stream().map(Label::value).toArray(String[]::new))
-                .param("text", filter.text().query());
+                .param("text", filter.text().query())
+                .param("reporter", filter.reporter().query())
+                .param("createdWithin", days(filter.createdWithin()), Types.INTEGER)
+                .param("notUpdatedFor", days(filter.notUpdatedFor()), Types.INTEGER)
+                .param("order", filter.order().name());
+    }
+
+    private static @Nullable Integer days(@Nullable DayCount count) {
+        return count == null ? null : count.days();
+    }
+
+    private static @Nullable DayCount dayCount(ResultSet rs, String column) throws SQLException {
+        int days = rs.getInt(column);
+        return rs.wasNull() ? null : new DayCount(days);
     }
 
     private static ConflictException duplicateName(SavedFilterDraft draft) {
@@ -155,7 +177,11 @@ class JdbcSavedFilters implements SavedFilters {
                         values(rs.getArray("assignee_ids"), UUID.class, UserId::new)),
                 SlaCondition.valueOf(rs.getString("sla")),
                 values(rs.getArray("labels"), String.class, Label::new),
-                new SearchTerms(rs.getString("search_text")));
+                new SearchTerms(rs.getString("search_text")),
+                new SearchTerms(rs.getString("reporter_text")),
+                dayCount(rs, "created_within_days"),
+                dayCount(rs, "not_updated_for_days"),
+                QueueOrder.valueOf(rs.getString("queue_order")));
         return new SavedFilter(
                 new SavedFilterId(rs.getObject("id", UUID.class)),
                 new Participant(new UserId(rs.getObject("owner_id", UUID.class)), rs.getString("owner_name")),

@@ -5,6 +5,7 @@ import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.shared.domain.SearchTerms;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 public record QueueFilter(
         Set<ProjectKey> projects,
@@ -15,7 +16,11 @@ public record QueueFilter(
         AssigneeFilter assignees,
         SlaCondition sla,
         Set<Label> labels,
-        SearchTerms text) {
+        SearchTerms text,
+        SearchTerms reporter,
+        @Nullable DayCount createdWithin,
+        @Nullable DayCount notUpdatedFor,
+        QueueOrder order) {
 
     public QueueFilter {
         projects = Set.copyOf(projects);

@@ -13,12 +13,14 @@ import com.example.backend.request.application.ServiceRequests;
 import com.example.backend.request.domain.Answer;
 import com.example.backend.request.domain.ChangePlan;
 import com.example.backend.request.domain.ChangeRisk;
+import com.example.backend.request.domain.DayCount;
 import com.example.backend.request.domain.Label;
 import com.example.backend.request.domain.Labels;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.PendingApproval;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.QueueFilter;
+import com.example.backend.request.domain.QueueOrder;
 import com.example.backend.request.domain.RequestContent;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
@@ -32,6 +34,7 @@ import java.sql.Types;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -96,6 +99,9 @@ class JdbcServiceRequests implements ServiceRequests {
             """;
 
     private static final String NEWEST_FIRST = " ORDER BY r.updated_at DESC, r.id DESC";
+    private static final String PRIORITY_RANK = Arrays.stream(Priority.values())
+            .map(Enum::name)
+            .collect(Collectors.joining("', '", "array_position(ARRAY['", "'], r.priority)"));
 
     private static final TypeReference<List<AnswerRow>> ANSWER_ROWS = new TypeReference<>() {};
 
@@ -208,10 +214,15 @@ class JdbcServiceRequests implements ServiceRequests {
     @Override
     public List<ServiceRequest> findQueue(QueueFilter filter, UserId viewer) {
         List<String> terms = filter.text().terms();
+        List<String> reporterTerms = filter.reporter().terms();
         String matchesEveryTerm = IntStream.range(0, terms.size())
                 .mapToObj(JdbcServiceRequests::matchesTerm)
                 .collect(Collectors.joining());
-        JdbcClient.StatementSpec statement = jdbc.sql(SELECT + """
+        String reporterMatchesEveryTerm = IntStream.range(0, reporterTerms.size())
+                .mapToObj(JdbcServiceRequests::reporterMatchesTerm)
+                .collect(Collectors.joining());
+        JdbcClient.StatementSpec statement = jdbc.sql(
+                        SELECT + """
                         WHERE (cardinality(:projects) = 0 OR p.key = ANY(:projects))
                           AND (cardinality(:types) = 0 OR r.request_type_id = ANY(:types))
                           AND (cardinality(:categories) = 0 OR r.work_category = ANY(:categories))
@@ -223,7 +234,11 @@ class JdbcServiceRequests implements ServiceRequests {
                                OR r.assignee_id = ANY(:assignees))
                           AND (cardinality(:labels) = 0
                                OR EXISTS (SELECT 1 FROM request_labels l WHERE l.request_id = r.id AND l.label = ANY(:labels)))
-                        """ + matchesEveryTerm + NEWEST_FIRST)
+                          AND (CAST(:createdWithin AS int) IS NULL
+                               OR r.created_at >= now() - make_interval(days => CAST(:createdWithin AS int)))
+                          AND (CAST(:notUpdatedFor AS int) IS NULL
+                               OR r.updated_at <= now() - make_interval(days => CAST(:notUpdatedFor AS int)))
+                        """ + matchesEveryTerm + reporterMatchesEveryTerm + orderBy(filter.order()))
                 .param(
                         "projects",
                         filter.projects().stream().map(ProjectKey::value).toArray(String[]::new))
@@ -246,9 +261,14 @@ class JdbcServiceRequests implements ServiceRequests {
                         "assignees",
                         filter.assignees().users().stream().map(UserId::value).toArray(UUID[]::new))
                 .param("labels", filter.labels().stream().map(Label::value).toArray(String[]::new))
+                .param("createdWithin", days(filter.createdWithin()), Types.INTEGER)
+                .param("notUpdatedFor", days(filter.notUpdatedFor()), Types.INTEGER)
                 .param("viewer", viewer.value());
         for (int i = 0; i < terms.size(); i++) {
             statement = statement.param("term" + i, "%" + escapeLike(terms.get(i)) + "%");
+        }
+        for (int i = 0; i < reporterTerms.size(); i++) {
+            statement = statement.param("reporter" + i, "%" + escapeLike(reporterTerms.get(i)) + "%");
         }
         return statement.query(this::map).list();
     }
@@ -264,6 +284,32 @@ class JdbcServiceRequests implements ServiceRequests {
                           WHERE c.request_id = r.id AND c.kind = 'COMMENTED'
                             AND lower(normalize(c.body, NFKC))%1$s))
                 """.formatted(like);
+    }
+
+    private static String reporterMatchesTerm(int term) {
+        String like = " LIKE :reporter" + term + " ESCAPE '\\'";
+        return """
+                 AND (lower(normalize(reporter.display_name, NFKC))%1$s
+                      OR reporter.email%1$s
+                      OR EXISTS (
+                          SELECT 1 FROM organization_members m
+                          JOIN organizations o ON o.id = m.organization_id
+                          WHERE m.user_id = r.reporter_id AND lower(normalize(o.name, NFKC))%1$s))
+                """.formatted(like);
+    }
+
+    private static @Nullable Integer days(@Nullable DayCount count) {
+        return count == null ? null : count.days();
+    }
+
+    private static String orderBy(QueueOrder order) {
+        return switch (order) {
+            case RECENTLY_UPDATED -> NEWEST_FIRST;
+            case LEAST_RECENTLY_UPDATED -> " ORDER BY r.updated_at, r.id";
+            case NEWEST -> " ORDER BY r.created_at DESC, r.id DESC";
+            case OLDEST -> " ORDER BY r.created_at, r.id";
+            case PRIORITY -> " ORDER BY " + PRIORITY_RANK + ", r.updated_at DESC, r.id DESC";
+        };
     }
 
     private static String escapeLike(String term) {

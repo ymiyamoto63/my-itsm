@@ -20,6 +20,10 @@ describe('queue filter', () => {
       sla: 'BREACHED' as const,
       labels: ['vpn', 'network'],
       text: ' VPN 障害 ',
+      reporter: ' 経理部 ',
+      createdWithinDays: 7,
+      notUpdatedForDays: 3,
+      order: 'PRIORITY' as const,
     }
 
     const query = filterToQuery(filter) as Record<string, string[]>
@@ -34,6 +38,10 @@ describe('queue filter', () => {
       sla: ['BREACHED'],
       label: ['network', 'vpn'],
       text: ['VPN 障害'],
+      reporter: ['経理部'],
+      createdWithinDays: ['7'],
+      notUpdatedForDays: ['3'],
+      order: ['PRIORITY'],
     })
     expect(sameFilter(filterFromQuery(query), filter)).toBe(true)
   })
@@ -47,6 +55,9 @@ describe('queue filter', () => {
         workCategory: ['BUG', 'CHANGE'],
         project: 'IT',
         text: '   ',
+        createdWithinDays: '45',
+        notUpdatedForDays: 'x',
+        order: 'RANDOM',
       }),
     ).toEqual({
       ...emptyFilter(),

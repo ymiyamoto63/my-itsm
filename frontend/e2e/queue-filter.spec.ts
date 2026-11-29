@@ -112,3 +112,53 @@ test('an agent finds a request by a word in its details and keeps the search as 
   await page.getByRole('button', { name: 'このビューを削除' }).click()
   await expect(search).toHaveValue('')
 })
+
+test('an agent narrows the queue to new requests from one customer and sorts them', async ({
+  page,
+  request,
+  signIn,
+}) => {
+  const stamp = String(Date.now())
+  const summaries = [`並べ替え 1 ${stamp}`, `並べ替え 2 ${stamp}`]
+  for (const [index, summary] of summaries.entries()) {
+    const raw = [
+      `Message-ID: <${stamp}.${String(index)}@sort.e2e.example>`,
+      'From: customer2@example.com',
+      'To: it@support.my-jsm.example',
+      `Subject: =?UTF-8?B?${Buffer.from(summary).toString('base64')}?=`,
+      'Content-Type: text/plain; charset=UTF-8',
+      '',
+      '並べ替えの確認',
+    ].join('\r\n')
+    const mailed = await request.post('/api/inbound-mail', {
+      headers: { Authorization: 'Bearer dev-inbound-mail-token', 'Content-Type': 'message/rfc822' },
+      data: raw,
+    })
+    expect(mailed.ok()).toBe(true)
+  }
+
+  await signIn('agent', '/queue?view=open')
+  const filters = page.getByRole('group', { name: '絞り込み' })
+  await filters.getByRole('searchbox', { name: '報告者 (名前・メール・組織)' }).fill('二郎')
+  await filters.getByRole('button', { name: /作成日/ }).click()
+  await page.getByRole('checkbox', { name: '過去 1 日に作成' }).check()
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(/createdWithinDays=1/)
+  const rows = page.getByRole('table').locator('tbody tr')
+  await expect(rows.filter({ hasText: summaries[0] })).toHaveCount(1)
+  await expect(rows.filter({ hasNotText: '顧客 二郎' })).toHaveCount(0)
+  await expect(rows.first()).toContainText(summaries[1] ?? '')
+
+  await filters.getByRole('combobox', { name: '並べ替え' }).selectOption('作成が古い順')
+  await expect(page).toHaveURL(/order=OLDEST/)
+  const ours = rows.filter({ hasText: stamp })
+  await expect(ours.first()).toContainText(summaries[0] ?? '')
+  await expect(ours.last()).toContainText(summaries[1] ?? '')
+
+  await page.reload()
+  await expect(filters.getByRole('combobox', { name: '並べ替え' })).toHaveValue('OLDEST')
+  await expect(filters.getByRole('searchbox', { name: '報告者 (名前・メール・組織)' })).toHaveValue(
+    '二郎',
+  )
+  await expect(filters.getByRole('button', { name: /作成日: 過去 1 日に作成/ })).toBeVisible()
+})

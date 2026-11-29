@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { workCategories } from '@/features/project'
 import { priorities, requestSchema, statusCategories, type Priority } from '@/features/request'
 import { getJson, remove, sendJson } from '@/shared/api/http'
-import { slaConditions, toSearchParams, type QueueFilter } from './queue-filter'
+import { queueOrders, slaConditions, toSearchParams, type QueueFilter } from './queue-filter'
 
 export const QUEUE_LIMIT = 200
 
@@ -41,6 +41,10 @@ const savedFilterSchema = z.object({
     sla: z.enum(slaConditions),
     labels: z.array(z.string()),
     text: z.string(),
+    reporter: z.string(),
+    createdWithinDays: z.number().int().nullable(),
+    notUpdatedForDays: z.number().int().nullable(),
+    order: z.enum(queueOrders),
   }),
 })
 export type SavedFilter = z.infer<typeof savedFilterSchema>
