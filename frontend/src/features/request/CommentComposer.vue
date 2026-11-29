@@ -62,6 +62,7 @@ function send() {
     @dragover.prevent="dragging = true"
     @dragleave="dragging = false"
     @drop.prevent="drop"
+    @paste="attachments.addPasted"
   >
     <div
       v-if="author === 'staff'"

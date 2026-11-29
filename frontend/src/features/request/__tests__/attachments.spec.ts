@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { HttpError } from '@/shared/api/http'
 import {
   attachmentUrl,
+  previewUrl,
   formatSize,
   MAX_ATTACHMENT_BYTES,
   useAttachmentDrafts,
@@ -13,7 +14,7 @@ function file(name: string, size: number): File {
 }
 
 function saved(id: string, name: string): Attachment {
-  return { id, fileName: name, contentType: 'text/plain', size: 1 }
+  return { id, fileName: name, contentType: 'text/plain', size: 1, image: false }
 }
 
 function flush() {
@@ -31,6 +32,10 @@ describe('formatSize', () => {
 describe('attachmentUrl', () => {
   it('points at the download of the file', () => {
     expect(attachmentUrl({ id: 'a/b' })).toBe('/api/attachments/a%2Fb')
+  })
+
+  it('shows images from their preview', () => {
+    expect(previewUrl({ id: 'a/b' })).toBe('/api/attachments/a%2Fb/preview')
   })
 })
 
@@ -103,5 +108,28 @@ describe('useAttachmentDrafts', () => {
     await flush()
 
     expect(drafts.ids.value).toEqual(['dropped.txt'])
+  })
+
+  it('adds the images pasted into it but leaves pasted text alone', async () => {
+    const drafts = useAttachmentDrafts((upload) => Promise.resolve(saved(upload.name, upload.name)))
+    function paste(types: string[]) {
+      return Object.assign(new Event('paste', { cancelable: true }), {
+        clipboardData: { files: [file('image.png', 1)], types },
+      }) as unknown as ClipboardEvent
+    }
+    const image = paste(['Files'])
+    const text = paste(['text/plain', 'Files'])
+    const nothing = Object.assign(new Event('paste', { cancelable: true }), {
+      clipboardData: null,
+    }) as unknown as ClipboardEvent
+
+    drafts.addPasted(image)
+    drafts.addPasted(text)
+    drafts.addPasted(nothing)
+    await flush()
+
+    expect(drafts.ids.value).toEqual(['image.png'])
+    expect(image.defaultPrevented).toBe(true)
+    expect(text.defaultPrevented).toBe(false)
   })
 })

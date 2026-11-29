@@ -102,7 +102,12 @@ function send() {
         </RouterLink>
       </div>
       <div v-else class="mt-4 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <form :class="[cardClass, 'p-6 sm:p-8']" novalidate @submit.prevent="send">
+        <form
+          :class="[cardClass, 'p-6 sm:p-8']"
+          novalidate
+          @submit.prevent="send"
+          @paste="attachments.addPasted"
+        >
           <h1 class="text-xl font-bold">{{ requestType.name }}</h1>
           <p v-if="requestType.description" class="mt-1 text-sm text-slate-500 dark:text-slate-400">
             {{ requestType.description }}

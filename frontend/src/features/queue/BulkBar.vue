@@ -54,71 +54,73 @@ function apply() {
 </script>
 
 <template>
-  <div
-    v-if="selected.length > 0"
-    role="region"
-    :aria-label="t('queue.bulk.title')"
-    class="mt-4 flex flex-wrap items-center gap-2 rounded-xl bg-brand-50 p-3 ring-1 ring-brand-200 dark:bg-brand-500/10 dark:ring-brand-500/30"
-  >
-    <span class="text-sm font-semibold">
-      {{ t('queue.bulk.selected', { count: selected.length }) }}
-    </span>
-    <select
-      :value="assignee"
-      :aria-label="t('queue.bulk.assignee')"
-      :class="inlineInputClass"
-      @change="choose('assignee', ($event.target as HTMLSelectElement).value)"
+  <div>
+    <div
+      v-if="selected.length > 0"
+      role="region"
+      :aria-label="t('queue.bulk.title')"
+      class="mt-4 flex flex-wrap items-center gap-2 rounded-xl bg-brand-50 p-3 ring-1 ring-brand-200 dark:bg-brand-500/10 dark:ring-brand-500/30"
     >
-      <option value="">{{ t('queue.bulk.assignee') }}</option>
-      <option :value="UNASSIGNED">{{ t('queue.unassigned') }}</option>
-      <option v-for="member in staff.data.value" :key="member.id" :value="member.id">
-        {{ member.displayName }}
-      </option>
-    </select>
-    <select
-      :value="priority"
-      :aria-label="t('queue.bulk.priority')"
-      :class="inlineInputClass"
-      @change="choose('priority', ($event.target as HTMLSelectElement).value)"
-    >
-      <option value="">{{ t('queue.bulk.priority') }}</option>
-      <option v-for="option in priorities" :key="option" :value="option">
-        {{ t(`request.priority.${option}`) }}
-      </option>
-    </select>
-    <select
-      :value="status"
-      :aria-label="t('queue.bulk.status')"
-      :class="inlineInputClass"
-      @change="choose('status', ($event.target as HTMLSelectElement).value)"
-    >
-      <option value="">{{ t('queue.bulk.status') }}</option>
-      <option v-for="choice in statuses" :key="choice.name" :value="choice.name">
-        {{ t('queue.bulk.statusChoice', { name: choice.name, count: choice.applicable }) }}
-      </option>
-    </select>
-    <button
-      type="button"
-      :class="primaryButtonClass"
-      :disabled="change === null || tooMany || bulk.isPending.value"
-      @click="apply"
-    >
-      {{ t('queue.bulk.apply', { count: selected.length }) }}
-    </button>
-    <button type="button" :class="quietButtonClass" @click="emit('clear')">
-      {{ t('queue.bulk.clear') }}
-    </button>
-    <p v-if="tooMany" class="w-full text-sm text-red-600">
-      {{ t('queue.bulk.tooMany', { count: BULK_LIMIT }) }}
-    </p>
-    <p v-if="bulk.isError.value" role="alert" class="w-full text-sm text-red-600">
-      {{ t('queue.bulk.failed') }}
+      <span class="text-sm font-semibold">
+        {{ t('queue.bulk.selected', { count: selected.length }) }}
+      </span>
+      <select
+        :value="assignee"
+        :aria-label="t('queue.bulk.assignee')"
+        :class="inlineInputClass"
+        @change="choose('assignee', ($event.target as HTMLSelectElement).value)"
+      >
+        <option value="">{{ t('queue.bulk.assignee') }}</option>
+        <option :value="UNASSIGNED">{{ t('queue.unassigned') }}</option>
+        <option v-for="member in staff.data.value" :key="member.id" :value="member.id">
+          {{ member.displayName }}
+        </option>
+      </select>
+      <select
+        :value="priority"
+        :aria-label="t('queue.bulk.priority')"
+        :class="inlineInputClass"
+        @change="choose('priority', ($event.target as HTMLSelectElement).value)"
+      >
+        <option value="">{{ t('queue.bulk.priority') }}</option>
+        <option v-for="option in priorities" :key="option" :value="option">
+          {{ t(`request.priority.${option}`) }}
+        </option>
+      </select>
+      <select
+        :value="status"
+        :aria-label="t('queue.bulk.status')"
+        :class="inlineInputClass"
+        @change="choose('status', ($event.target as HTMLSelectElement).value)"
+      >
+        <option value="">{{ t('queue.bulk.status') }}</option>
+        <option v-for="choice in statuses" :key="choice.name" :value="choice.name">
+          {{ t('queue.bulk.statusChoice', { name: choice.name, count: choice.applicable }) }}
+        </option>
+      </select>
+      <button
+        type="button"
+        :class="primaryButtonClass"
+        :disabled="change === null || tooMany || bulk.isPending.value"
+        @click="apply"
+      >
+        {{ t('queue.bulk.apply', { count: selected.length }) }}
+      </button>
+      <button type="button" :class="quietButtonClass" @click="emit('clear')">
+        {{ t('queue.bulk.clear') }}
+      </button>
+      <p v-if="tooMany" class="w-full text-sm text-red-600">
+        {{ t('queue.bulk.tooMany', { count: BULK_LIMIT }) }}
+      </p>
+      <p v-if="bulk.isError.value" role="alert" class="w-full text-sm text-red-600">
+        {{ t('queue.bulk.failed') }}
+      </p>
+    </div>
+    <p v-if="result" role="status" class="mt-3 text-sm text-slate-600 dark:text-slate-300">
+      {{ t('queue.bulk.done', { count: result.updated }) }}
+      <template v-if="result.skipped.length > 0">
+        {{ t('queue.bulk.skipped', { keys: result.skipped.join('、') }) }}
+      </template>
     </p>
   </div>
-  <p v-if="result" role="status" class="mt-3 text-sm text-slate-600 dark:text-slate-300">
-    {{ t('queue.bulk.done', { count: result.updated }) }}
-    <template v-if="result.skipped.length > 0">
-      {{ t('queue.bulk.skipped', { keys: result.skipped.join('、') }) }}
-    </template>
-  </p>
 </template>

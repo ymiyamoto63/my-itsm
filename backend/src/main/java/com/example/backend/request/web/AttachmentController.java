@@ -56,13 +56,21 @@ class AttachmentController {
 
     @GetMapping("/api/attachments/{id}")
     ResponseEntity<byte[]> download(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable UUID id) {
-        AttachmentFile file = attachments.download(signedIn.user(), new AttachmentId(id));
+        return serve(attachments.download(signedIn.user(), new AttachmentId(id)), ContentDisposition.attachment());
+    }
+
+    @GetMapping("/api/attachments/{id}/preview")
+    ResponseEntity<byte[]> preview(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable UUID id) {
+        return serve(attachments.preview(signedIn.user(), new AttachmentId(id)), ContentDisposition.inline());
+    }
+
+    private static ResponseEntity<byte[]> serve(AttachmentFile file, ContentDisposition.Builder disposition) {
         Attachment attachment = file.attachment();
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(attachment.contentType()))
                 .header(
                         HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.attachment()
+                        disposition
                                 .filename(attachment.fileName(), StandardCharsets.UTF_8)
                                 .build()
                                 .toString())

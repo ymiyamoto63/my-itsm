@@ -32,6 +32,7 @@ export default defineConfigWithVueTs(
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
       'vue/block-lang': ['error', { script: { lang: 'ts' } }],
+      'vue/no-multiple-template-root': 'error',
       'vue/component-api-style': ['error', ['script-setup']],
       'vue/define-macros-order': 'error',
       'vue/no-unused-refs': 'error',
