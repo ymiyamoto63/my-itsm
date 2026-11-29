@@ -1,6 +1,5 @@
 package com.example.backend.request.infrastructure;
 
-import com.example.backend.identity.domain.UserId;
 import com.example.backend.request.application.Satisfactions;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.Satisfaction;
@@ -53,16 +52,15 @@ class JdbcSatisfactions implements Satisfactions {
     }
 
     @Override
-    public void save(RequestId request, UserId rater, Satisfaction satisfaction) {
+    public void save(RequestId request, Satisfaction satisfaction) {
         jdbc.sql("""
-                        INSERT INTO satisfaction_ratings (request_id, rater_id, rating, comment, rated_at)
-                        VALUES (:request, :rater, :rating, :comment, :ratedAt)
+                        INSERT INTO satisfaction_ratings (request_id, rating, comment, rated_at)
+                        VALUES (:request, :rating, :comment, :ratedAt)
                         ON CONFLICT (request_id) DO UPDATE
-                        SET rater_id = EXCLUDED.rater_id, rating = EXCLUDED.rating,
+                        SET rating = EXCLUDED.rating,
                             comment = EXCLUDED.comment, rated_at = EXCLUDED.rated_at
                         """)
                 .param("request", request.value())
-                .param("rater", rater.value())
                 .param("rating", satisfaction.rating())
                 .param("comment", satisfaction.comment())
                 .param("ratedAt", OffsetDateTime.ofInstant(satisfaction.ratedAt(), ZoneOffset.UTC))

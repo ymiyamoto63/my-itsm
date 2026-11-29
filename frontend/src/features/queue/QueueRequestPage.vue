@@ -6,6 +6,7 @@ import { ArticleFinder } from '@/features/knowledge'
 import {
   ActivityTimeline,
   CommentComposer,
+  isOpen,
   RequestDetails,
   SatisfactionCard,
   useActivity,
@@ -66,7 +67,7 @@ const composer = ref<InstanceType<typeof CommentComposer>>()
             :problem-key="request.data.value.key"
           />
           <SatisfactionCard
-            v-if="['RESOLVED', 'CLOSED'].includes(request.data.value.status.category)"
+            v-if="!isOpen(request.data.value.status.category)"
             :request-key="request.data.value.key"
             :can-rate="false"
           />
