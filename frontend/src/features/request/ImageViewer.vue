@@ -1,0 +1,57 @@
+<script setup lang="ts">
+import { onMounted, onUnmounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { attachmentUrl, formatSize, previewUrl, type Attachment } from './attachments'
+
+defineProps<{ attachment: Attachment }>()
+const emit = defineEmits<{ close: [] }>()
+
+const { t } = useI18n()
+const closeButton = ref<HTMLButtonElement>()
+
+function closeOnEscape(event: KeyboardEvent) {
+  if (event.key === 'Escape') emit('close')
+}
+
+onMounted(() => {
+  window.addEventListener('keydown', closeOnEscape)
+  closeButton.value?.focus()
+})
+onUnmounted(() => {
+  window.removeEventListener('keydown', closeOnEscape)
+})
+</script>
+
+<template>
+  <div
+    role="dialog"
+    aria-modal="true"
+    :aria-label="attachment.fileName"
+    class="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-slate-950/85 p-4"
+    @click.self="emit('close')"
+  >
+    <img
+      :src="previewUrl(attachment)"
+      :alt="attachment.fileName"
+      class="max-h-[80vh] max-w-full rounded-lg bg-white object-contain shadow-2xl"
+    />
+    <div class="flex max-w-full flex-wrap items-center justify-center gap-3 text-sm text-white">
+      <span class="truncate font-medium">{{ attachment.fileName }}</span>
+      <span class="text-slate-300">{{ formatSize(attachment.size) }}</span>
+      <a
+        :href="attachmentUrl(attachment)"
+        class="rounded-lg bg-white/10 px-3 py-1 hover:bg-white/20"
+      >
+        {{ t('request.activity.download') }}
+      </a>
+      <button
+        ref="closeButton"
+        type="button"
+        class="rounded-lg bg-white/10 px-3 py-1 hover:bg-white/20"
+        @click="emit('close')"
+      >
+        {{ t('request.activity.closeImage') }}
+      </button>
+    </div>
+  </div>
+</template>

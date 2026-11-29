@@ -1,6 +1,11 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { formatSize, MAX_ATTACHMENTS_PER_COMMENT, type AttachmentDrafts } from './attachments'
+import {
+  formatSize,
+  MAX_ATTACHMENTS_PER_COMMENT,
+  previewUrl,
+  type AttachmentDrafts,
+} from './attachments'
 
 defineProps<{ attachments: AttachmentDrafts }>()
 
@@ -20,6 +25,12 @@ const { t } = useI18n()
             : 'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800',
         ]"
       >
+        <img
+          v-if="draft.saved?.image"
+          :src="previewUrl(draft.saved)"
+          alt=""
+          class="size-8 shrink-0 rounded object-cover"
+        />
         <span class="truncate font-medium">{{ draft.fileName }}</span>
         <span class="shrink-0 text-slate-500 dark:text-slate-400">
           {{

@@ -3,6 +3,7 @@ package com.example.backend.request.domain;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.Text;
 import java.util.Locale;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 public record Attachment(AttachmentId id, String fileName, String contentType, int size) {
@@ -11,6 +12,7 @@ public record Attachment(AttachmentId id, String fileName, String contentType, i
     public static final int MAX_PER_COMMENT = 10;
     public static final String UNKNOWN_TYPE = "application/octet-stream";
 
+    private static final Set<String> IMAGE_TYPES = Set.of("image/png", "image/jpeg", "image/gif", "image/webp");
     private static final Pattern MEDIA_TYPE = Pattern.compile("[a-z0-9][a-z0-9!#$&^_.+-]*/[a-z0-9][a-z0-9!#$&^_.+-]*");
 
     public Attachment {
@@ -23,6 +25,10 @@ public record Attachment(AttachmentId id, String fileName, String contentType, i
 
     public static boolean fits(int size) {
         return size > 0 && size <= MAX_BYTES;
+    }
+
+    public boolean isImage() {
+        return IMAGE_TYPES.contains(contentType);
     }
 
     private static String mediaTypeOf(String contentType) {

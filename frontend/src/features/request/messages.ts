@@ -46,7 +46,7 @@ export const requestMessages = {
       failed: '送信できませんでした。',
       attach: 'ファイルを添付',
       attachments: '添付するファイル',
-      dropHint: 'ファイルをここにドロップしても添付できます (1 つ 10 MB まで)',
+      dropHint: 'ファイルはドロップや画像の貼り付けでも添付できます (1 つ 10 MB まで)',
       uploading: 'アップロード中…',
       removeAttachment: '{name} を外す',
       tooMany: '添付できるのは 1 回に {max} 個までです。',
@@ -99,6 +99,9 @@ export const requestMessages = {
       problemUnlinked: '{actor}が問題 {from} との結び付きを外しました',
       changePlanned: '{actor}が変更の予定を決めました ({risk})',
       attachments: '添付ファイル',
+      viewImage: '{name} を大きく表示',
+      closeImage: '閉じる',
+      download: 'ダウンロード',
     },
   },
 }

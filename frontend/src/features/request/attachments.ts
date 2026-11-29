@@ -10,12 +10,17 @@ export const attachmentSchema = z.object({
   fileName: z.string(),
   contentType: z.string(),
   size: z.number(),
+  image: z.boolean(),
 })
 
 export type Attachment = z.infer<typeof attachmentSchema>
 
 export function attachmentUrl(attachment: Pick<Attachment, 'id'>): string {
   return `/api/attachments/${encodeURIComponent(attachment.id)}`
+}
+
+export function previewUrl(attachment: Pick<Attachment, 'id'>): string {
+  return `${attachmentUrl(attachment)}/preview`
 }
 
 const sizeFormat = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 1 })
@@ -97,7 +102,25 @@ export function useAttachmentDrafts(upload: Upload = uploadAttachment) {
     add(event.dataTransfer?.files ?? [])
   }
 
-  return { drafts, add, addDropped, remove: removeDraft, clear, uploading, ids, tooMany, ready }
+  function addPasted(event: ClipboardEvent) {
+    const data = event.clipboardData
+    if (data === null || data.files.length === 0 || data.types.includes('text/plain')) return
+    event.preventDefault()
+    add(data.files)
+  }
+
+  return {
+    drafts,
+    add,
+    addDropped,
+    addPasted,
+    remove: removeDraft,
+    clear,
+    uploading,
+    ids,
+    tooMany,
+    ready,
+  }
 }
 
 export type AttachmentDrafts = ReturnType<typeof useAttachmentDrafts>

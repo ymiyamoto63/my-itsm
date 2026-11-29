@@ -76,6 +76,28 @@ class AttachmentApiTest extends ApiTest {
     }
 
     @Test
+    void imagesAreShownInPlaceToThoseWhoCanSeeThem() {
+        String key = submit();
+        MvcTestResult image = upload("画面.webp", "image/webp", "webp", alice);
+        assertThat(JsonPath.<Boolean>read(body(image), "$.image")).isTrue();
+        String id = read(image, "$.id");
+        MvcTestResult page = upload("罠.svg", "image/svg+xml", "<svg/>", alice);
+        assertThat(JsonPath.<Boolean>read(body(page), "$.image")).isFalse();
+        String svg = read(page, "$.id");
+        assertThat(reply(key, "画像です", List.of(id, svg), alice)).hasStatus(HttpStatus.CREATED);
+
+        MvcTestResult preview = get("/api/attachments/" + id + "/preview", agent);
+        assertThat(preview).hasStatusOk();
+        assertThat(body(preview)).isEqualTo("webp");
+        assertThat(preview.getResponse().getContentType()).isEqualTo("image/webp");
+        assertThat(preview.getResponse().getHeader("Content-Disposition")).startsWith("inline;");
+        assertThat(preview.getResponse().getHeader("X-Content-Type-Options")).isEqualTo("nosniff");
+        assertThat(get("/api/attachments/" + id + "/preview", bob)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/attachments/" + svg + "/preview", agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/attachments/" + svg, agent)).hasStatusOk();
+    }
+
+    @Test
     void filesSentWithARequestStayWithIt() {
         String id = read(upload("見積.pdf", "application/pdf", "pdf", alice), "$.id");
         String bobs = read(upload("ボブの.txt", "text/plain", "bob", bob), "$.id");

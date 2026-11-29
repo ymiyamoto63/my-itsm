@@ -47,6 +47,15 @@ public class RequestAttachments {
                 .orElseThrow(() -> new NotFoundException("no attachment " + id.value()));
     }
 
+    @Transactional(readOnly = true)
+    public AttachmentFile preview(User viewer, AttachmentId id) {
+        AttachmentFile file = download(viewer, id);
+        if (!file.attachment().isImage()) {
+            throw new NotFoundException("no preview of " + id.value());
+        }
+        return file;
+    }
+
     private boolean isVisible(StoredAttachment stored, User viewer) {
         RequestKey request = stored.request();
         if (request == null) {

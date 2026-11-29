@@ -16,13 +16,15 @@ function pick(event: Event) {
 </script>
 
 <template>
-  <input ref="input" type="file" multiple class="hidden" @change="pick" />
-  <button
-    type="button"
-    class="rounded-lg px-2 py-1 text-sm text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-    :title="t('request.composer.dropHint')"
-    @click="input?.click()"
-  >
-    📎 {{ t('request.composer.attach') }}
-  </button>
+  <div class="contents">
+    <input ref="input" type="file" multiple class="hidden" @change="pick" />
+    <button
+      type="button"
+      class="rounded-lg px-2 py-1 text-sm text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+      :title="t('request.composer.dropHint')"
+      @click="input?.click()"
+    >
+      📎 {{ t('request.composer.attach') }}
+    </button>
+  </div>
 </template>

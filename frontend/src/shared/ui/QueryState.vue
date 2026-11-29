@@ -26,5 +26,5 @@ const failureMessage = computed(() =>
   <p v-else-if="failure !== undefined" role="alert" class="mt-6 text-sm text-red-600">
     {{ failureMessage }}
   </p>
-  <slot v-else />
+  <div v-else class="contents"><slot /></div>
 </template>

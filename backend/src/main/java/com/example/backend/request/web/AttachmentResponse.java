@@ -6,11 +6,15 @@ import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-record AttachmentResponse(UUID id, String fileName, String contentType, int size) {
+record AttachmentResponse(UUID id, String fileName, String contentType, int size, boolean image) {
 
     static AttachmentResponse of(Attachment attachment) {
         return new AttachmentResponse(
-                attachment.id().value(), attachment.fileName(), attachment.contentType(), attachment.size());
+                attachment.id().value(),
+                attachment.fileName(),
+                attachment.contentType(),
+                attachment.size(),
+                attachment.isImage());
     }
 
     static List<AttachmentId> idsOf(@Nullable List<UUID> ids) {
