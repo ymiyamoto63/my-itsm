@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.BiFunction;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
@@ -69,22 +70,16 @@ public class OnCallSchedules {
     @Anyone
     @Transactional(readOnly = true)
     public Optional<UserId> onCallNow(ProjectKey key) {
-        ServiceProject project = project(key);
-        ZoneId zone = calendars.find(project.id()).zone();
-        return rotations.find(project.id()).flatMap(rotation -> rotation.onCallAt(Instant.now(), zone));
+        return inRotation(key, (rotation, zone) -> rotation.onCallAt(Instant.now(), zone));
     }
 
     @Anyone
     @Transactional(readOnly = true)
     public Optional<UserId> onCallNext(ProjectKey key) {
-        ServiceProject project = project(key);
-        ZoneId zone = calendars.find(project.id()).zone();
-        return rotations
-                .find(project.id())
-                .flatMap(rotation -> rotation.timeline(Instant.now(), 2, zone).stream()
-                        .skip(1)
-                        .findFirst()
-                        .map(OnCallShift::user));
+        return inRotation(key, (rotation, zone) -> {
+            List<OnCallShift> shifts = rotation.timeline(Instant.now(), 2, zone);
+            return Optional.ofNullable(shifts.getLast().user());
+        });
     }
 
     @AdminOnly
@@ -160,6 +155,12 @@ public class OnCallSchedules {
         return members.stream()
                 .map(id -> Objects.requireNonNull(people.get(id)).displayName())
                 .collect(Collectors.joining("、"));
+    }
+
+    private Optional<UserId> inRotation(ProjectKey key, BiFunction<OnCallRotation, ZoneId, Optional<UserId>> read) {
+        ServiceProject project = project(key);
+        ZoneId zone = calendars.find(project.id()).zone();
+        return rotations.find(project.id()).flatMap(rotation -> read.apply(rotation, zone));
     }
 
     private ServiceProject project(ProjectKey key) {

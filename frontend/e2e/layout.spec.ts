@@ -48,3 +48,34 @@ for (const width of [390, 768, 1024, 1280]) {
     expect(await wrappedLabels(tabs.getByRole('link'))).toEqual([])
   })
 }
+
+const pages = [
+  '/',
+  '/requests',
+  '/approvals',
+  '/account',
+  '/queue',
+  '/changes',
+  '/reports',
+  '/assets',
+  '/knowledge',
+  '/on-call',
+  '/alerts',
+  '/admin/projects',
+  '/admin/projects/IT',
+  '/admin/users',
+  '/admin/organizations',
+  '/admin/audit-log',
+]
+
+test('every page fits a 390px screen without scrolling sideways', async ({ page, signIn }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await signIn('admin', '/')
+  const overflowing: string[] = []
+  for (const path of pages) {
+    await page.goto(path)
+    await page.waitForLoadState('networkidle')
+    if ((await pageOverflow(page)) > 0) overflowing.push(path)
+  }
+  expect(overflowing).toEqual([])
+})

@@ -104,6 +104,31 @@ class EscalationApiTest extends ApiTest {
     }
 
     @Test
+    void withASingleMemberTheNextOnCallIsThatSamePerson() {
+        assertThat(put(
+                        projectUri("/on-call"),
+                        Map.of(
+                                "firstHandoff",
+                                "2020-01-01T09:00",
+                                "shiftDays",
+                                7,
+                                "memberIds",
+                                List.of(idOf(secondEmail)),
+                                "overrides",
+                                List.of()),
+                        admin))
+                .hasStatusOk();
+        assertThat(put(projectUri("/escalation"), steps(step(1, "NEXT_ON_CALL", null)), admin))
+                .hasStatusOk();
+        String id = raise("ひとりの当番");
+        age(id, 2);
+
+        clock.tick();
+
+        assertThat(subjectsTo(secondEmail)).contains("[" + projectKey + "] 確認されていないアラート: ひとりの当番");
+    }
+
+    @Test
     void acknowledgedAndClosedAlertsAreNotEscalated() {
         assertThat(put(projectUri("/escalation"), steps(step(1, "USER", backupId)), admin))
                 .hasStatusOk();
