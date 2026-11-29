@@ -47,6 +47,12 @@ function run(chosen: AlertAction) {
             <span class="text-slate-500 dark:text-slate-400">
               {{ t('alert.occurrences', { count: alert.data.value.occurrences }) }}
             </span>
+            <span
+              v-if="alert.data.value.escalations > 0"
+              class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-200"
+            >
+              {{ t('alert.escalations', { count: alert.data.value.escalations }) }}
+            </span>
           </p>
           <h1 class="text-xl font-semibold break-words">{{ alert.data.value.summary }}</h1>
         </header>

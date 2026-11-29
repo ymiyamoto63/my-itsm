@@ -1,10 +1,22 @@
 package com.example.backend.notification.domain;
 
 import com.example.backend.alert.domain.Alert;
+import com.example.backend.alert.domain.EscalationStep;
 import com.example.backend.identity.domain.UserId;
 import java.net.URI;
 
 public record AlertNotices(URI baseUrl) {
+
+    public Notice forEscalated(Alert alert, EscalationStep step, UserId recipient) {
+        return new Notice(
+                recipient, "[" + alert.project().value() + "] 確認されていないアラート: " + alert.message(), """
+                アラート「%s」が届いてから %d 分たっても、まだ確認されていません。
+                エスカレーションの手順で、あなたにお知らせしています。確認してください。
+
+                %s
+                """.formatted(
+                                alert.message(), step.afterMinutes(), link(alert)));
+    }
 
     public Notice forRaised(Alert alert, UserId recipient) {
         String reason =
@@ -19,10 +31,10 @@ public record AlertNotices(URI baseUrl) {
                 %s
 
                 %s%s
-                """.formatted(
-                                alert.message(),
-                                reason,
-                                details,
-                                baseUrl.resolve("/alerts/" + alert.id().value())));
+                """.formatted(alert.message(), reason, details, link(alert)));
+    }
+
+    private String link(Alert alert) {
+        return baseUrl.resolve("/alerts/" + alert.id().value()).toString();
     }
 }

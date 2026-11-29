@@ -22,3 +22,10 @@ JOIN (VALUES
     AS a (id, alias, message, description, priority, status, occurrences, age) ON true
 WHERE p.key = 'IT'
 ON CONFLICT DO NOTHING;
+
+INSERT INTO escalation_steps (project_id, position, after_minutes, target)
+SELECT p.id, s.position, s.after_minutes, s.target
+FROM service_projects p
+JOIN (VALUES (0, 15, 'NEXT_ON_CALL'), (1, 30, 'ADMINS')) AS s (position, after_minutes, target) ON true
+WHERE p.key = 'IT'
+ON CONFLICT DO NOTHING;
