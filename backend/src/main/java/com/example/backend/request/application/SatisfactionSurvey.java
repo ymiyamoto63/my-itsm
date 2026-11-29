@@ -43,7 +43,7 @@ public class SatisfactionSurvey {
             throw new ConflictException(key.value() + " is not resolved yet");
         }
         Satisfaction satisfaction = new Satisfaction(rating, comment, Instant.now());
-        satisfactions.save(request.id(), reporter.id(), satisfaction);
+        satisfactions.save(request.id(), satisfaction);
         return satisfaction;
     }
 }

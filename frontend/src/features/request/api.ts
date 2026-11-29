@@ -13,6 +13,10 @@ export const statusCategories = [
 ] as const
 export type StatusCategory = (typeof statusCategories)[number]
 
+export function isOpen(category: StatusCategory): boolean {
+  return category !== 'RESOLVED' && category !== 'CLOSED'
+}
+
 const statusSchema = z.object({
   id: z.uuid(),
   name: z.string(),

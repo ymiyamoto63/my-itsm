@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import {
   ActivityTimeline,
   CommentComposer,
+  isOpen,
   RequestDetails,
   SatisfactionCard,
   useActivity,
@@ -27,7 +28,7 @@ const canRate = computed(() => {
   return (
     current !== undefined &&
     current.reporter.id === user.data.value?.id &&
-    (current.status.category === 'RESOLVED' || current.status.category === 'CLOSED')
+    !isOpen(current.status.category)
   )
 })
 const historyState = window.history.state as Record<string, unknown> | null

@@ -11,6 +11,7 @@ export { formatDateTime } from './format'
 export { useRequestUpdates } from './live-updates'
 export {
   changeRisks,
+  isOpen,
   priorities,
   requestSchema,
   statusCategories,
