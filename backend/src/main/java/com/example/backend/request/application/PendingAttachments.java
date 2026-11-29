@@ -3,6 +3,7 @@ package com.example.backend.request.application;
 import com.example.backend.identity.domain.User;
 import com.example.backend.request.domain.Attachment;
 import com.example.backend.request.domain.AttachmentId;
+import com.example.backend.request.domain.RequestId;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.util.List;
 import org.springframework.stereotype.Component;
@@ -23,5 +24,9 @@ class PendingAttachments {
             throw new InvalidInputException("only files you uploaded and have not sent yet can be attached");
         }
         return found;
+    }
+
+    void attachToRequest(RequestId request, List<Attachment> files) {
+        attachments.attachToRequest(request, files);
     }
 }

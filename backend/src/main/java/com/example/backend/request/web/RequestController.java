@@ -40,7 +40,8 @@ class RequestController {
                         request.summary(),
                         request.details(),
                         request.values(),
-                        request.organization()),
+                        request.organization(),
+                        AttachmentResponse.idsOf(request.attachmentIds())),
                 signedIn.user());
         return ResponseEntity.created(URI.create("/api/requests/" + created.key()))
                 .body(created);

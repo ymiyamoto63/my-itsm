@@ -1,5 +1,8 @@
 export { requestMessages } from './messages'
 export { default as ActivityTimeline } from './ActivityTimeline.vue'
+export { default as AttachButton } from './AttachButton.vue'
+export { default as AttachmentDraftList } from './AttachmentDraftList.vue'
+export { useAttachmentDrafts } from './attachments'
 export { default as CommentComposer } from './CommentComposer.vue'
 export { default as PriorityLabel } from './PriorityLabel.vue'
 export { default as RequestDetails } from './RequestDetails.vue'

@@ -91,5 +91,13 @@ export function useAttachmentDrafts(upload: Upload = uploadAttachment) {
   const ids = computed(() => drafts.value.flatMap((draft) => (draft.saved ? [draft.saved.id] : [])))
   const tooMany = computed(() => ids.value.length > MAX_ATTACHMENTS_PER_COMMENT)
 
-  return { drafts, add, remove: removeDraft, clear, uploading, ids, tooMany }
+  const ready = computed(() => !uploading.value && !tooMany.value)
+
+  function addDropped(event: DragEvent) {
+    add(event.dataTransfer?.files ?? [])
+  }
+
+  return { drafts, add, addDropped, remove: removeDraft, clear, uploading, ids, tooMany, ready }
 }
+
+export type AttachmentDrafts = ReturnType<typeof useAttachmentDrafts>

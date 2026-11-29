@@ -119,6 +119,7 @@ export interface RequestInput {
   details: string
   answers: Record<string, string>
   sharedWith: string | null
+  attachmentIds: string[]
 }
 
 const requestPath = (key: string) => `/api/requests/${encodeURIComponent(key)}`
@@ -209,6 +210,17 @@ export function useDecideApproval(key: MaybeRefOrGetter<string>) {
 
 export function useRequest(key: MaybeRefOrGetter<string>) {
   return useQuery(() => requestQuery(toValue(key)))
+}
+
+function requestAttachmentsQuery(key: string) {
+  return queryOptions({
+    queryKey: ['requests', key, 'attachments'],
+    queryFn: () => getJson(`${requestPath(key)}/attachments`, z.array(attachmentSchema)),
+  })
+}
+
+export function useRequestAttachments(key: MaybeRefOrGetter<string>) {
+  return useQuery(() => requestAttachmentsQuery(toValue(key)))
 }
 
 export function useActivity(key: MaybeRefOrGetter<string>) {

@@ -10,9 +10,16 @@ test('a customer sends a file with a reply and the agent keeps an internal one',
   await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
   await page.getByLabel('要約').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')
+  await page.locator('input[type=file]').setInputFiles({
+    name: '画面.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from('真っ白'),
+  })
+  await expect(page.getByRole('list', { name: '添付するファイル' }).getByText('9 B')).toBeVisible()
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page).toHaveURL(/\/requests\/IT-\d+$/)
   const key = page.url().split('/').at(-1) ?? ''
+  await expect(page.getByRole('link', { name: /画面\.txt/ })).toBeVisible()
 
   await page.locator('input[type=file]').setInputFiles({
     name: 'エラー.log',
@@ -37,6 +44,7 @@ test('a customer sends a file with a reply and the agent keeps an internal one',
   await agent.getByLabel('パスワード').fill('password')
   await agent.getByRole('button', { name: 'ログイン' }).click()
   await expect(agent.getByRole('link', { name: /エラー\.log/ })).toBeVisible()
+  await expect(agent.getByRole('link', { name: /画面\.txt/ })).toBeVisible()
   await agent.getByRole('radio', { name: '社内メモ' }).click()
   await agent.locator('input[type=file]').setInputFiles({
     name: '調査メモ.txt',

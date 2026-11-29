@@ -88,7 +88,8 @@ class JdbcRequestActivities implements RequestActivities {
                 .single();
         if (change instanceof ActivityChange.Commented comment
                 && !comment.attachments().isEmpty()) {
-            jdbc.sql("UPDATE attachments SET activity_id = :activity WHERE id = ANY(:ids) AND activity_id IS NULL")
+            jdbc.sql(
+                            "UPDATE attachments SET activity_id = :activity WHERE id = ANY(:ids) AND activity_id IS NULL AND request_id IS NULL")
                     .param("activity", recorded.getKey())
                     .param(
                             "ids",
