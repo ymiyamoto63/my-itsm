@@ -17,6 +17,7 @@ import {
 import QueryState from '@/shared/ui/QueryState.vue'
 import ChangePlanCard from './ChangePlanCard.vue'
 import IncidentList from './IncidentList.vue'
+import LinksCard from './LinksCard.vue'
 import ProblemPicker from './ProblemPicker.vue'
 import RequestControls from './RequestControls.vue'
 
@@ -69,6 +70,7 @@ const composer = ref<InstanceType<typeof CommentComposer>>()
             v-if="request.data.value.workCategory === 'PROBLEM'"
             :problem-key="request.data.value.key"
           />
+          <LinksCard :request="request.data.value" />
           <ParticipantsCard
             v-if="user.data.value"
             :request="request.data.value"

@@ -10,6 +10,7 @@ import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.ApprovalScope;
 import com.example.backend.request.domain.ChangeRisk;
+import com.example.backend.request.domain.LinkKind;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.SlaCondition;
 import com.example.backend.request.domain.SlaMetric;
@@ -46,7 +47,8 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("service_requests_work_category_is_known", namesOf(WorkCategory.values())),
             Map.entry("saved_queue_filters_work_categories_is_known", namesOf(WorkCategory.values())),
             Map.entry("service_requests_change_risk_is_known", namesOf(ChangeRisk.values())),
-            Map.entry("workflow_statuses_approval_scope_is_known", namesOf(ApprovalScope.values())));
+            Map.entry("workflow_statuses_approval_scope_is_known", namesOf(ApprovalScope.values())),
+            Map.entry("request_links_kind_is_known", namesOf(LinkKind.values())));
 
     @Test
     void everyForeignKeyIsBackedByAnIndex() {
