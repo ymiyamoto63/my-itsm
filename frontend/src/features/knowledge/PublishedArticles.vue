@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { cardClass, inputClass } from '@/shared/ui/classes'
 import { useArticles } from './api'
-import { useDebounced } from './debounced'
+import { useDebounced } from '@/shared/ui/debounced'
 
 const props = defineProps<{ projectKey: string }>()
 

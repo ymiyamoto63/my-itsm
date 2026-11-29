@@ -1,0 +1,150 @@
+import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { toValue, type MaybeRefOrGetter } from 'vue'
+import { z } from 'zod'
+import { requestSchema } from '@/features/request'
+import { getJson, remove, sendJson } from '@/shared/api/http'
+
+const assetTypeSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  attributes: z.array(z.string()),
+})
+export type AssetType = z.infer<typeof assetTypeSchema>
+
+const assetSchema = z.object({
+  id: z.uuid(),
+  type: z.object({ id: z.uuid(), name: z.string() }),
+  name: z.string(),
+  owner: z.object({ id: z.uuid(), displayName: z.string(), email: z.string() }).nullable(),
+  attributes: z.array(z.object({ name: z.string(), value: z.string() })),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+})
+export type Asset = z.infer<typeof assetSchema>
+
+const linkedAssetSchema = z.object({ id: z.uuid(), name: z.string(), typeName: z.string() })
+
+export interface AssetInput {
+  typeId: string
+  name: string
+  owner: string | null
+  attributes: Record<string, string>
+}
+
+export interface AssetTypeInput {
+  name: string
+  attributes: string[]
+}
+
+export interface AssetSearch {
+  query: string
+  typeId: string | null
+}
+
+const assetPath = (id: string) => `/api/assets/${encodeURIComponent(id)}`
+const requestAssetsPath = (key: string) => `/api/requests/${encodeURIComponent(key)}/assets`
+
+const assetTypesQuery = queryOptions({
+  queryKey: ['asset-types'],
+  queryFn: () => getJson('/api/asset-types', z.array(assetTypeSchema)),
+})
+
+function assetsQuery(search: AssetSearch) {
+  const params = new URLSearchParams({ q: search.query })
+  if (search.typeId !== null) params.set('type', search.typeId)
+  return queryOptions({
+    queryKey: ['assets', 'search', search.query, search.typeId],
+    queryFn: () => getJson(`/api/assets?${params.toString()}`, z.array(assetSchema)),
+  })
+}
+
+function assetQuery(id: string) {
+  return queryOptions({
+    queryKey: ['assets', id],
+    queryFn: () => getJson(assetPath(id), assetSchema),
+  })
+}
+
+function assetRequestsQuery(id: string) {
+  return queryOptions({
+    queryKey: ['assets', id, 'requests'],
+    queryFn: () => getJson(`${assetPath(id)}/requests`, z.array(requestSchema)),
+  })
+}
+
+function requestAssetsQuery(key: string) {
+  return queryOptions({
+    queryKey: ['assets', 'of-request', key],
+    queryFn: () => getJson(requestAssetsPath(key), z.array(linkedAssetSchema)),
+  })
+}
+
+export function useAssetTypes() {
+  return useQuery(assetTypesQuery)
+}
+
+export function useAssets(search: MaybeRefOrGetter<AssetSearch>) {
+  return useQuery(() => assetsQuery(toValue(search)))
+}
+
+export function useAsset(id: MaybeRefOrGetter<string | undefined>) {
+  return useQuery(() => {
+    const current = toValue(id)
+    return { ...assetQuery(current ?? ''), enabled: current !== undefined }
+  })
+}
+
+export function useAssetRequests(id: MaybeRefOrGetter<string>) {
+  return useQuery(() => assetRequestsQuery(toValue(id)))
+}
+
+export function useRequestAssets(key: MaybeRefOrGetter<string>) {
+  return useQuery(() => requestAssetsQuery(toValue(key)))
+}
+
+function useInvalidating<T, R>(mutationFn: (input: T) => Promise<R>, prefix: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [prefix] }),
+  })
+}
+
+export function useSaveAsset() {
+  return useInvalidating(
+    ({ id, input }: { id: string | null; input: AssetInput }) =>
+      id === null
+        ? sendJson('POST', '/api/assets', input, assetSchema)
+        : sendJson('PUT', assetPath(id), input, assetSchema),
+    'assets',
+  )
+}
+
+export function useDeleteAsset() {
+  return useInvalidating((id: string) => remove(assetPath(id)), 'assets')
+}
+
+export function useLinkAssets(key: MaybeRefOrGetter<string>) {
+  return useInvalidating(
+    (assetIds: string[]) =>
+      sendJson('PUT', requestAssetsPath(toValue(key)), { assetIds }, z.array(linkedAssetSchema)),
+    'assets',
+  )
+}
+
+export function useSaveAssetType() {
+  return useInvalidating(
+    ({ id, input }: { id: string | null; input: AssetTypeInput }) =>
+      id === null
+        ? sendJson('POST', '/api/asset-types', input, assetTypeSchema)
+        : sendJson('PUT', `/api/asset-types/${encodeURIComponent(id)}`, input, assetTypeSchema),
+    'asset-types',
+  )
+}
+
+export function useDeleteAssetType() {
+  return useInvalidating(
+    (id: string) => remove(`/api/asset-types/${encodeURIComponent(id)}`),
+    'asset-types',
+  )
+}
