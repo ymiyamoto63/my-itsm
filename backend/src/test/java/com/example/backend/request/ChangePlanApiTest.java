@@ -3,6 +3,7 @@ package com.example.backend.request;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.jayway.jsonpath.JsonPath;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -121,6 +122,46 @@ class ChangePlanApiTest extends ApiTest {
         assertThat(schedule(at(24), at(24), agent)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(schedule(at(0), at(92 * 24), agent)).hasStatusOk();
         assertThat(schedule(at(0), at(92 * 24 + 1), agent)).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void aRequestPassesEveryApprovalInARowThatDoesNotCoverIt() {
+        askForHighRiskApprovals(Map.of(0, 1, 1, 2));
+
+        String question = submit(serviceType, alice);
+
+        assertThat(statusOf(question)).isEqualTo("WAITING_FOR_CUSTOMER");
+    }
+
+    @Test
+    void approvalsThatLeadToEachOtherStopAfterOneRound() {
+        askForHighRiskApprovals(Map.of(0, 1, 1, 0));
+
+        String question = submit(serviceType, alice);
+
+        assertThat(statusOf(question)).isEqualTo("WAITING_FOR_SUPPORT");
+    }
+
+    private void askForHighRiskApprovals(Map<Integer, Integer> approvedByPosition) {
+        String uri = "/api/projects/" + projectKey + "/workflow";
+        MvcTestResult workflow = get(uri, admin);
+        List<Map<String, Object>> statuses = JsonPath.read(body(workflow), "$.statuses");
+        approvedByPosition.forEach((position, approved) -> statuses.get(position)
+                .put(
+                        "approval",
+                        Map.of(
+                                "approvers",
+                                List.of(Map.of("email", managerEmail)),
+                                "approved",
+                                approved,
+                                "declined",
+                                3,
+                                "scope",
+                                "HIGH_RISK_CHANGES")));
+        Object initial = JsonPath.read(body(workflow), "$.initial");
+        Object transitions = JsonPath.read(body(workflow), "$.transitions");
+        assertThat(put(uri, Map.of("statuses", statuses, "initial", initial, "transitions", transitions), admin))
+                .hasStatusOk();
     }
 
     @Test

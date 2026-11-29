@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { existsSync } from 'node:fs'
-import { CLASS_THAT_ALWAYS_HAS_MUTANTS, mutationScope, targetClassesArgument } from './mutation-scope.mjs'
+import { CLASS_THAT_ALWAYS_HAS_MUTANTS, mutationScope, mutationShards, targetClassesArgument } from './mutation-scope.mjs'
 
 const MAIN = 'backend/src/main/java/com/example/backend/'
 const TEST = 'backend/src/test/java/com/example/backend/'
@@ -60,4 +60,21 @@ test('targets each class with its nested classes, and a class that always has mu
 test('the class that always has mutants exists', () => {
   const path = `../backend/src/main/java/${CLASS_THAT_ALWAYS_HAS_MUTANTS.replaceAll('.', '/')}.java`
   assert.ok(existsSync(new URL(path, import.meta.url)))
+})
+
+test('runs one shard per feature, for every feature on main and for the changed ones on pull requests', () => {
+  const always = `${CLASS_THAT_ALWAYS_HAS_MUTANTS},${CLASS_THAT_ALWAYS_HAS_MUTANTS}$*`
+  const sources = [`${MAIN}BackendApplication.java`, `${MAIN}request/domain/A.java`, `${MAIN}request/web/B.java`, `${MAIN}shared/domain/Text.java`]
+  assert.deepEqual(mutationShards({ scope: 'full' }, sources), [
+    {
+      name: 'BackendApplication',
+      targetClasses: `${always},com.example.backend.BackendApplication,com.example.backend.BackendApplication$*`,
+    },
+    { name: 'request', targetClasses: `${always},com.example.backend.request.*` },
+    { name: 'shared', targetClasses: `${always},com.example.backend.shared.*` },
+  ])
+  assert.deepEqual(mutationShards(scopeOf([`${MAIN}request/domain/A.java`]), sources), [
+    { name: 'request', targetClasses: `${always},com.example.backend.request.*` },
+  ])
+  assert.deepEqual(mutationShards(scopeOf(['docs/roadmap.md']), sources), [])
 })

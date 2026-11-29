@@ -7,6 +7,7 @@ import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.request.domain.StatusCategory;
 import com.example.backend.request.domain.WorkflowStatus;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -25,6 +26,7 @@ class ReporterReplies {
         this.workflows = workflows;
     }
 
+    @CanIgnoreReturnValue
     Activity reply(ServiceRequest request, User customer, String body) {
         Actor actor = Actor.of(customer);
         Activity reply = history.record(request, actor, new ActivityChange.Commented(body, false));

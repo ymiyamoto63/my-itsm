@@ -5,6 +5,7 @@ import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.ActivityRecorded;
 import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.ServiceRequest;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
@@ -19,6 +20,7 @@ class RequestHistory {
         this.events = events;
     }
 
+    @CanIgnoreReturnValue
     Activity record(ServiceRequest request, Actor actor, ActivityChange change) {
         Activity activity = activities.record(request.id(), actor, change);
         events.publishEvent(new ActivityRecorded(request, activity));

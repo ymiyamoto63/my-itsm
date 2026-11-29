@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
 import com.jayway.jsonpath.JsonPath;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -243,9 +242,5 @@ class ApprovalApiTest extends ApiTest {
 
     private MvcTestResult decide(String key, String decision, RequestPostProcessor as) {
         return post("/api/requests/" + key + "/approval", Map.of("decision", decision), as);
-    }
-
-    private static String body(MvcTestResult result) {
-        return new String(result.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
     }
 }

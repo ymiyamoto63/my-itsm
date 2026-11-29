@@ -6,7 +6,9 @@ import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.request.domain.StatusId;
 import com.example.backend.request.domain.WorkflowStatus;
 import com.example.backend.shared.domain.ConflictException;
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -45,10 +47,13 @@ class StatusChanges {
         return approvalSteps.entered(request, to.id());
     }
 
-    private void passThrough(ServiceRequest request, Actor actor, Optional<StatusId> next) {
-        next.ifPresent(status -> {
+    private void passThrough(ServiceRequest request, Actor actor, Optional<StatusId> first) {
+        Set<StatusId> passed = new HashSet<>();
+        Optional<StatusId> next = first;
+        while (next.isPresent() && passed.add(next.get())) {
             ServiceRequest arrived = requests.findByKey(request.key()).orElseThrow();
-            moveOnce(arrived, actor, workflows.find(request.key().project()).status(status));
-        });
+            next = moveOnce(
+                    arrived, actor, workflows.find(request.key().project()).status(next.get()));
+        }
     }
 }

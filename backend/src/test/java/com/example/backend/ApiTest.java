@@ -154,7 +154,7 @@ public abstract class ApiTest {
         return JsonPath.read(body(result), path);
     }
 
-    private static String body(MvcTestResult result) {
+    protected static String body(MvcTestResult result) {
         return new String(result.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
     }
 }

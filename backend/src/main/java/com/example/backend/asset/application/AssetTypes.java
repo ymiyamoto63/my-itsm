@@ -14,7 +14,7 @@ public interface AssetTypes {
 
     AssetType insert(AssetTypeDraft draft);
 
-    boolean update(AssetTypeId id, AssetTypeDraft draft);
+    void update(AssetTypeId id, AssetTypeDraft draft);
 
-    boolean delete(AssetTypeId id);
+    void delete(AssetTypeId id);
 }

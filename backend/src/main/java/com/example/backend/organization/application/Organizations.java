@@ -18,9 +18,9 @@ public interface Organizations {
 
     Organization insert(OrganizationName name);
 
-    boolean rename(OrganizationId id, OrganizationName name);
+    void rename(OrganizationId id, OrganizationName name);
 
-    boolean delete(OrganizationId id);
+    void delete(OrganizationId id);
 
     List<User> findMembers(OrganizationId id);
 
