@@ -1,0 +1,59 @@
+package com.example.backend.request.application;
+
+import com.example.backend.project.application.BusinessCalendars;
+import com.example.backend.project.application.ServiceProjects;
+import com.example.backend.project.domain.ProjectKey;
+import com.example.backend.project.domain.ServiceProject;
+import com.example.backend.request.domain.ProjectReport;
+import com.example.backend.request.domain.ReportPeriod;
+import com.example.backend.request.domain.RequestId;
+import com.example.backend.request.domain.ServiceRequest;
+import com.example.backend.shared.application.StaffOnly;
+import com.example.backend.shared.domain.NotFoundException;
+import java.time.ZoneId;
+import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@StaffOnly
+public class ProjectReports {
+
+    private final ServiceProjects projects;
+    private final BusinessCalendars calendars;
+    private final ServiceRequests requests;
+    private final RequestActivities activities;
+    private final SlaMeter meter;
+    private final Satisfactions satisfactions;
+
+    public ProjectReports(
+            ServiceProjects projects,
+            BusinessCalendars calendars,
+            ServiceRequests requests,
+            RequestActivities activities,
+            SlaMeter meter,
+            Satisfactions satisfactions) {
+        this.projects = projects;
+        this.calendars = calendars;
+        this.requests = requests;
+        this.activities = activities;
+        this.meter = meter;
+        this.satisfactions = satisfactions;
+    }
+
+    @Transactional(readOnly = true)
+    public ProjectReport report(ProjectKey key, ReportPeriod period) {
+        ServiceProject project =
+                projects.findByKey(key).orElseThrow(() -> new NotFoundException("no project " + key.value()));
+        ZoneId zone = calendars.find(project.id()).zone();
+        List<ServiceRequest> found = requests.findActiveInProjectBetween(key, period.start(zone), period.end(zone));
+        List<RequestId> ids = found.stream().map(ServiceRequest::id).toList();
+        return ProjectReport.of(
+                period,
+                zone,
+                found,
+                activities.findByRequests(ids),
+                meter.measure(found),
+                satisfactions.findByRequests(ids));
+    }
+}

@@ -6,7 +6,11 @@ import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.Satisfaction;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -28,6 +32,24 @@ class JdbcSatisfactions implements Satisfactions {
                         rs.getString("comment"),
                         rs.getObject("rated_at", OffsetDateTime.class).toInstant()))
                 .optional();
+    }
+
+    @Override
+    public Map<RequestId, Satisfaction> findByRequests(List<RequestId> requests) {
+        UUID[] ids = requests.stream().map(RequestId::value).toArray(UUID[]::new);
+        return jdbc
+                .sql("SELECT request_id, rating, comment, rated_at FROM satisfaction_ratings"
+                        + " WHERE request_id = ANY(:requests)")
+                .param("requests", ids)
+                .query((rs, rowNum) -> Map.entry(
+                        new RequestId(rs.getObject("request_id", UUID.class)),
+                        new Satisfaction(
+                                rs.getInt("rating"),
+                                rs.getString("comment"),
+                                rs.getObject("rated_at", OffsetDateTime.class).toInstant())))
+                .list()
+                .stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     @Override

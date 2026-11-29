@@ -2,6 +2,7 @@ package com.example.backend.request.application;
 
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.organization.domain.OrganizationId;
+import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestType;
 import com.example.backend.project.domain.ServiceProject;
 import com.example.backend.request.domain.ChangePlan;
@@ -51,4 +52,6 @@ public interface ServiceRequests {
     void planChange(RequestId change, ChangePlan plan);
 
     List<ServiceRequest> findChangesPlannedBetween(Instant from, Instant to);
+
+    List<ServiceRequest> findActiveInProjectBetween(ProjectKey project, Instant from, Instant to);
 }
