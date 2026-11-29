@@ -6,6 +6,7 @@ import com.example.backend.knowledge.domain.ArticleDraft;
 import com.example.backend.knowledge.domain.ArticleId;
 import com.example.backend.knowledge.domain.ArticleSearch;
 import com.example.backend.knowledge.domain.ArticleSuggestions;
+import com.example.backend.knowledge.domain.Thumbnail;
 import com.example.backend.project.application.ProjectAdministration;
 import com.example.backend.project.domain.ProjectId;
 import com.example.backend.project.domain.ProjectKey;
@@ -56,6 +57,24 @@ public class KnowledgeBase {
         articles.rate(read(rater, key, id).id(), rater.id(), helpful);
     }
 
+    @SignedIn
+    @Transactional(readOnly = true)
+    public Thumbnail thumbnail(User viewer, ProjectKey key, ArticleId id) {
+        return articles.thumbnail(read(viewer, key, id).id()).orElseThrow(() -> notFound(id));
+    }
+
+    @Transactional
+    public Article setThumbnail(ProjectKey key, ArticleId id, Thumbnail thumbnail) {
+        articles.setThumbnail(found(key, id).id(), thumbnail);
+        return found(key, id);
+    }
+
+    @Transactional
+    public Article removeThumbnail(ProjectKey key, ArticleId id) {
+        articles.removeThumbnail(found(key, id).id());
+        return found(key, id);
+    }
+
     @Transactional
     public Article write(ProjectKey key, ArticleDraft draft) {
         return articles.insert(projectId(key), draft);
@@ -71,6 +90,10 @@ public class KnowledgeBase {
         if (!articles.delete(projectId(key), id)) {
             throw notFound(id);
         }
+    }
+
+    private Article found(ProjectKey key, ArticleId id) {
+        return articles.find(projectId(key), id).orElseThrow(() -> notFound(id));
     }
 
     private ProjectId projectId(ProjectKey key) {

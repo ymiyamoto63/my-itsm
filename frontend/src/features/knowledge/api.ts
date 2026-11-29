@@ -7,7 +7,7 @@ import {
 } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
-import { getJson, putJson, remove, sendJson } from '@/shared/api/http'
+import { getJson, putBlob, putJson, remove, sendJson } from '@/shared/api/http'
 
 const articleSchema = z.object({
   id: z.uuid(),
@@ -17,6 +17,7 @@ const articleSchema = z.object({
   updatedAt: z.iso.datetime(),
   helpful: z.number().int(),
   unhelpful: z.number().int(),
+  thumbnailUpdatedAt: z.iso.datetime().nullable(),
 })
 
 export type Article = z.infer<typeof articleSchema>
@@ -27,8 +28,21 @@ export interface ArticleInput {
   published: boolean
 }
 
+export type ThumbnailChange =
+  { kind: 'keep' } | { kind: 'replace'; file: File } | { kind: 'remove' }
+
 function articlesPath(projectKey: string) {
   return `/api/projects/${encodeURIComponent(projectKey)}/articles`
+}
+
+function thumbnailPath(projectKey: string, id: string) {
+  return `${articlesPath(projectKey)}/${encodeURIComponent(id)}/thumbnail`
+}
+
+export function thumbnailUrl(projectKey: string, article: Article): string | null {
+  return article.thumbnailUpdatedAt === null
+    ? null
+    : `${thumbnailPath(projectKey, article.id)}?${new URLSearchParams({ v: article.thumbnailUpdatedAt }).toString()}`
 }
 
 function articlesKey(projectKey: string) {
@@ -101,13 +115,25 @@ export function useRateArticle(projectKey: MaybeRefOrGetter<string>) {
 export function useSaveArticle(projectKey: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ id, input }: { id: string | null; input: ArticleInput }) => {
-      const base = articlesPath(toValue(projectKey))
-      return id === null
+    mutationFn: async ({
+      id,
+      input,
+      thumbnail,
+    }: {
+      id: string | null
+      input: ArticleInput
+      thumbnail: ThumbnailChange
+    }) => {
+      const key = toValue(projectKey)
+      const base = articlesPath(key)
+      const saved = await (id === null
         ? sendJson('POST', base, input, articleSchema)
-        : sendJson('PUT', `${base}/${encodeURIComponent(id)}`, input, articleSchema)
+        : sendJson('PUT', `${base}/${encodeURIComponent(id)}`, input, articleSchema))
+      if (thumbnail.kind === 'replace') await putBlob(thumbnailPath(key, saved.id), thumbnail.file)
+      if (thumbnail.kind === 'remove') await remove(thumbnailPath(key, saved.id))
+      return saved
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: articlesKey(toValue(projectKey)) }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: articlesKey(toValue(projectKey)) }),
   })
 }
 

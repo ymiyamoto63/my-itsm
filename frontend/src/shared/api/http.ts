@@ -75,6 +75,10 @@ export async function putJson(path: string, body: unknown): Promise<void> {
   })
 }
 
+export async function putBlob(path: string, body: Blob): Promise<void> {
+  await send(path, { method: 'PUT', headers: { 'Content-Type': body.type }, body })
+}
+
 export async function postForm(path: string, fields: Record<string, string>): Promise<void> {
   await send(path, { method: 'POST', body: new URLSearchParams(fields) })
 }

@@ -3,7 +3,8 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDateTime } from '@/features/request'
 import QueryState from '@/shared/ui/QueryState.vue'
-import { useArticle } from './api'
+import { thumbnailUrl, useArticle } from './api'
+import ArticleThumbnail from './ArticleThumbnail.vue'
 import ArticleFeedback from './ArticleFeedback.vue'
 
 const props = defineProps<{ projectKey: string; articleId: string }>()
@@ -26,6 +27,10 @@ const article = useArticle(
     </RouterLink>
     <QueryState :queries="[article]">
       <article v-if="article.data.value" class="mt-3">
+        <ArticleThumbnail
+          :src="thumbnailUrl(projectKey, article.data.value)"
+          class="mb-6 rounded-2xl ring-1 ring-slate-200 dark:ring-slate-800"
+        />
         <h1 class="text-2xl font-bold">{{ article.data.value.title }}</h1>
         <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
           {{ t('knowledge.updatedAt', { time: formatDateTime(article.data.value.updatedAt) }) }}

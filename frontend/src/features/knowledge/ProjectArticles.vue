@@ -5,7 +5,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { formatDateTime } from '@/features/request'
 import { emptyStateClass, secondaryButtonClass } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
-import { useArticles, type Article } from './api'
+import { thumbnailUrl, useArticles, type Article } from './api'
+import ArticleThumbnail from './ArticleThumbnail.vue'
 import ArticleEditor from './ArticleEditor.vue'
 
 const props = defineProps<{ projectKey: string }>()
@@ -52,26 +53,36 @@ async function select(id: string | undefined) {
               :aria-current="article.id === selectedId ? 'true' : undefined"
               @click="select(article.id)"
             >
-              <span class="block">{{ article.title }}</span>
-              <span class="mt-0.5 flex items-center gap-2 text-xs font-normal text-slate-500">
-                <span
-                  class="rounded-full px-1.5 py-0.5"
-                  :class="
-                    article.published
-                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-200'
-                      : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
-                  "
-                >
-                  {{ article.published ? t('knowledge.published') : t('knowledge.draft') }}
-                </span>
-                {{ formatDateTime(article.updatedAt) }}
-                <span v-if="article.helpful + article.unhelpful > 0">
-                  {{
-                    t('knowledge.feedback.counts', {
-                      helpful: article.helpful,
-                      unhelpful: article.unhelpful,
-                    })
-                  }}
+              <span class="flex items-start gap-3">
+                <ArticleThumbnail
+                  :src="thumbnailUrl(projectKey, article)"
+                  class="mt-0.5 w-14 shrink-0 rounded ring-1 ring-slate-200 dark:ring-slate-800"
+                />
+                <span class="min-w-0">
+                  <span class="block">{{ article.title }}</span>
+                  <span
+                    class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-normal text-slate-500"
+                  >
+                    <span
+                      class="rounded-full px-1.5 py-0.5"
+                      :class="
+                        article.published
+                          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-200'
+                          : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                      "
+                    >
+                      {{ article.published ? t('knowledge.published') : t('knowledge.draft') }}
+                    </span>
+                    {{ formatDateTime(article.updatedAt) }}
+                    <span v-if="article.helpful + article.unhelpful > 0">
+                      {{
+                        t('knowledge.feedback.counts', {
+                          helpful: article.helpful,
+                          unhelpful: article.unhelpful,
+                        })
+                      }}
+                    </span>
+                  </span>
                 </span>
               </span>
             </button>

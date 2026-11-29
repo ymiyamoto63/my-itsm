@@ -4,12 +4,18 @@ import com.example.backend.identity.application.SignedInUser;
 import com.example.backend.knowledge.application.KnowledgeBase;
 import com.example.backend.knowledge.domain.ArticleId;
 import com.example.backend.knowledge.domain.ArticleSearch;
+import com.example.backend.knowledge.domain.Thumbnail;
 import com.example.backend.project.domain.ProjectKey;
 import jakarta.validation.Valid;
+import java.io.IOException;
+import java.io.InputStream;
 import java.net.URI;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -58,6 +64,28 @@ class ArticleController {
             @PathVariable UUID id,
             @Valid @RequestBody FeedbackRequest request) {
         knowledgeBase.rate(signedIn.user(), new ProjectKey(key), new ArticleId(id), request.helpful());
+    }
+
+    @GetMapping("/{id}/thumbnail")
+    ResponseEntity<byte[]> thumbnail(
+            @AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key, @PathVariable UUID id) {
+        Thumbnail thumbnail = knowledgeBase.thumbnail(signedIn.user(), new ProjectKey(key), new ArticleId(id));
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(thumbnail.format().mediaType()))
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePrivate())
+                .body(thumbnail.image());
+    }
+
+    @PutMapping("/{id}/thumbnail")
+    ArticleResponse setThumbnail(@PathVariable String key, @PathVariable UUID id, InputStream image)
+            throws IOException {
+        Thumbnail thumbnail = Thumbnail.of(image.readNBytes(Thumbnail.MAX_BYTES + 1));
+        return ArticleResponse.of(knowledgeBase.setThumbnail(new ProjectKey(key), new ArticleId(id), thumbnail));
+    }
+
+    @DeleteMapping("/{id}/thumbnail")
+    ArticleResponse removeThumbnail(@PathVariable String key, @PathVariable UUID id) {
+        return ArticleResponse.of(knowledgeBase.removeThumbnail(new ProjectKey(key), new ArticleId(id)));
     }
 
     @GetMapping("/{id}")

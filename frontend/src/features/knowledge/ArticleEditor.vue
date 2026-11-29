@@ -1,14 +1,24 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { HttpError } from '@/shared/api/http'
 import {
   cardClass,
   inputClass,
   primaryButtonClass,
+  quietButtonClass,
   secondaryButtonClass,
 } from '@/shared/ui/classes'
-import { useDeleteArticle, useSaveArticle, type Article, type ArticleInput } from './api'
+import {
+  thumbnailUrl,
+  useDeleteArticle,
+  useSaveArticle,
+  type Article,
+  type ArticleInput,
+  type ThumbnailChange,
+} from './api'
+import ArticleThumbnail from './ArticleThumbnail.vue'
+import { thumbnailProblem, thumbnailTypes, type ThumbnailProblem } from './thumbnail'
 
 const props = defineProps<{ projectKey: string; article: Article | null }>()
 const emit = defineEmits<{ saved: [article: Article]; deleted: [] }>()
@@ -26,17 +36,56 @@ function inputOf(article: Article | null): ArticleInput {
 }
 
 const input = ref<ArticleInput>(inputOf(props.article))
+const thumbnail = ref<ThumbnailChange>({ kind: 'keep' })
+const pickedUrl = ref<string | null>(null)
+const pickProblem = ref<ThumbnailProblem | null>(null)
+
+function changeThumbnail(change: ThumbnailChange) {
+  if (pickedUrl.value !== null) URL.revokeObjectURL(pickedUrl.value)
+  pickedUrl.value = change.kind === 'replace' ? URL.createObjectURL(change.file) : null
+  thumbnail.value = change
+}
+
 watch(
   () => props.article,
   (article) => {
     input.value = inputOf(article)
+    changeThumbnail({ kind: 'keep' })
+    pickProblem.value = null
     save.reset()
     deleteArticle.reset()
   },
 )
+onBeforeUnmount(() => {
+  changeThumbnail({ kind: 'keep' })
+})
+
+const thumbnailSrc = computed(() => {
+  if (thumbnail.value.kind === 'remove') return null
+  if (pickedUrl.value !== null) return pickedUrl.value
+  return props.article === null ? null : thumbnailUrl(props.projectKey, props.article)
+})
+
+function pickThumbnail(event: Event) {
+  const picker = event.target as HTMLInputElement
+  const file = picker.files?.[0]
+  picker.value = ''
+  if (file === undefined) return
+  pickProblem.value = thumbnailProblem(file)
+  if (pickProblem.value === null) changeThumbnail({ kind: 'replace', file })
+}
+
+function removeThumbnail() {
+  pickProblem.value = null
+  changeThumbnail(
+    (props.article?.thumbnailUpdatedAt ?? null) === null ? { kind: 'keep' } : { kind: 'remove' },
+  )
+}
 
 const changed = computed(
-  () => JSON.stringify(input.value) !== JSON.stringify(inputOf(props.article)),
+  () =>
+    thumbnail.value.kind !== 'keep' ||
+    JSON.stringify(input.value) !== JSON.stringify(inputOf(props.article)),
 )
 const complete = computed(() => input.value.title.trim() !== '' && input.value.body.trim() !== '')
 const error = computed(() => {
@@ -52,6 +101,7 @@ function submit() {
     {
       id: props.article?.id ?? null,
       input: { ...input.value, title: input.value.title.trim(), body: input.value.body.trim() },
+      thumbnail: thumbnail.value,
     },
     {
       onSuccess: (article) => {
@@ -94,6 +144,48 @@ function removeArticle() {
         :class="[inputClass, 'leading-relaxed']"
       />
     </div>
+    <fieldset class="space-y-1.5">
+      <legend class="block text-sm font-medium">{{ t('knowledge.thumbnail.label') }}</legend>
+      <div class="flex flex-wrap items-center gap-4">
+        <ArticleThumbnail
+          :src="thumbnailSrc"
+          class="w-48 rounded-lg ring-1 ring-slate-200 dark:ring-slate-800"
+          data-testid="thumbnail-preview"
+        />
+        <div class="space-y-2">
+          <div class="flex flex-wrap gap-2">
+            <label
+              :class="[
+                secondaryButtonClass,
+                'cursor-pointer focus-within:ring-3 focus-within:ring-brand-500/20',
+              ]"
+            >
+              {{ t('knowledge.thumbnail.choose') }}
+              <input
+                type="file"
+                class="sr-only"
+                :accept="thumbnailTypes.join(',')"
+                @change="pickThumbnail"
+              />
+            </label>
+            <button
+              v-if="thumbnailSrc !== null"
+              type="button"
+              :class="quietButtonClass"
+              @click="removeThumbnail"
+            >
+              {{ t('knowledge.thumbnail.remove') }}
+            </button>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            {{ t('knowledge.thumbnail.hint') }}
+          </p>
+          <p v-if="pickProblem" role="alert" class="text-xs text-red-600 dark:text-red-400">
+            {{ t(`knowledge.thumbnail.problem.${pickProblem}`) }}
+          </p>
+        </div>
+      </div>
+    </fieldset>
     <label class="flex items-start gap-2 text-sm">
       <input v-model="input.published" type="checkbox" class="mt-0.5" />
       <span>
