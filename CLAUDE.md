@@ -9,7 +9,7 @@ Jira Service Management のクローン。JSM の機能を段階的に再現す�
 ## コミット前に必ず通すこと
 
 - バックエンド: `cd backend && ./mvnw spotless:apply verify` (JDK 25 とテスト用の Docker が必要)
-- バックエンドのミューテーションテスト: `cd backend && ./mvnw test-compile pitest:mutationCoverage`。生き残ったミュータントは 0 件でなければならない
+- バックエンドのミューテーションテスト: `cd backend && ../scripts/fail-on-warnings.sh ./mvnw test-compile pitest:mutationCoverage`。生き残ったミュータントは 0 件でなければならない。時間切れ (`TIMED_OUT`) のミュータントも PIT が警告を出し、CI では失敗になる
 - フロントエンド: `cd frontend && npm run format && ../scripts/fail-on-warnings.sh npm run check` (ビルドまで含む。Node.js は `.node-version` のバージョン)
 - コメントの検査: `node scripts/check-no-comments.mjs`
 - マイグレーションの検査: `node scripts/check-migrations.mjs` (main で適用済みのファイルの変更・削除と、番号の重複・後戻りを検出する)

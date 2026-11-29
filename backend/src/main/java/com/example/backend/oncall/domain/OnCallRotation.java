@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.TreeSet;
+import java.util.stream.LongStream;
 import java.util.stream.Stream;
 
 public record OnCallRotation(
@@ -46,9 +47,9 @@ public record OnCallRotation(
         long first = Math.max(shiftAt(from, zone), 0);
         Instant until = handoff(first + shifts, zone);
         TreeSet<Instant> boundaries = new TreeSet<>(List.of(from));
-        for (long index = first; index <= first + shifts; index++) {
-            boundaries.add(handoff(index, zone));
-        }
+        LongStream.rangeClosed(first, first + shifts)
+                .mapToObj(index -> handoff(index, zone))
+                .forEach(boundaries::add);
         overrides.stream()
                 .flatMap(override -> Stream.of(override.startsAt(), override.endsAt()))
                 .forEach(boundaries::add);
