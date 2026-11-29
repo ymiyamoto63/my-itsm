@@ -8,6 +8,8 @@ import com.example.backend.project.application.ProjectAdministration;
 import com.example.backend.project.domain.MailRoute;
 import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Actor;
+import com.example.backend.request.domain.Attachment;
+import com.example.backend.request.domain.FileUpload;
 import com.example.backend.request.domain.InboundMail;
 import com.example.backend.request.domain.MailOutcome;
 import com.example.backend.request.domain.ReporterAction;
@@ -34,6 +36,8 @@ public class MailIntake {
     private final ApplicationEventPublisher events;
     private final StatusChanges statusChanges;
     private final CustomerAccounts customers;
+    private final AttachmentStore store;
+    private final Attachments attachments;
 
     public MailIntake(
             ProjectAdministration projects,
@@ -44,7 +48,9 @@ public class MailIntake {
             ReporterReplies replies,
             ApplicationEventPublisher events,
             StatusChanges statusChanges,
-            CustomerAccounts customers) {
+            CustomerAccounts customers,
+            AttachmentStore store,
+            Attachments attachments) {
         this.projects = projects;
         this.users = users;
         this.receivedMails = receivedMails;
@@ -54,6 +60,8 @@ public class MailIntake {
         this.events = events;
         this.statusChanges = statusChanges;
         this.customers = customers;
+        this.store = store;
+        this.attachments = attachments;
     }
 
     @Transactional
@@ -92,21 +100,31 @@ public class MailIntake {
 
     private MailOutcome comment(ServiceRequest request, User sender, InboundMail mail) {
         String body = mail.reply();
-        if (body.isEmpty()) {
+        if (body.isEmpty() && mail.files().stream().noneMatch(FileUpload::fitsTheLimit)) {
             return MailOutcome.ignored(MailOutcome.Kind.EMPTY_REPLY);
         }
+        List<Attachment> files = save(sender, mail);
         if (request.isReportedBy(sender)) {
-            replies.reply(request, sender, body, List.of());
+            replies.reply(request, sender, body, files);
         } else {
-            history.record(request, Actor.of(sender), new ActivityChange.Commented(body, false));
+            history.record(request, Actor.of(sender), new ActivityChange.Commented(body, false, files));
             requests.touch(request.id());
         }
         return new MailOutcome(MailOutcome.Kind.COMMENTED, request.key());
     }
 
+    private List<Attachment> save(User sender, InboundMail mail) {
+        return mail.files().stream()
+                .filter(FileUpload::fitsTheLimit)
+                .limit(Attachment.MAX_PER_COMMENT)
+                .map(file -> store.save(sender.id(), file))
+                .toList();
+    }
+
     private MailOutcome open(MailRoute route, User reporter, InboundMail mail) {
         RequestContent content = new RequestContent(mail.summary(), mail.details(), List.of());
         ServiceRequest opened = requests.open(route.project(), route.requestType(), content, reporter.id(), null);
+        attachments.attachToRequest(opened.id(), save(reporter, mail));
         events.publishEvent(new RequestSubmitted(opened));
         statusChanges.arrived(opened, Actor.of(reporter));
         return new MailOutcome(MailOutcome.Kind.CREATED, opened.key());

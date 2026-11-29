@@ -1,6 +1,7 @@
 package com.example.backend.request.web;
 
 import com.example.backend.identity.domain.EmailAddress;
+import com.example.backend.request.domain.FileUpload;
 import com.example.backend.request.domain.InboundMail;
 import com.example.backend.shared.domain.InvalidInputException;
 import jakarta.mail.Address;
@@ -10,10 +11,13 @@ import jakarta.mail.Part;
 import jakarta.mail.Session;
 import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.internet.MimeMessage;
+import jakarta.mail.internet.MimeUtility;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
@@ -42,7 +46,8 @@ final class InboundMailParser {
                             .toList(),
                     Optional.ofNullable(message.getSubject()).orElse(""),
                     plainText(message).orElse(""),
-                    isAutomated(message));
+                    isAutomated(message),
+                    files(message));
         } catch (MessagingException | IOException e) {
             throw new InvalidInputException("the mail could not be read: " + e.getMessage());
         }
@@ -80,6 +85,23 @@ final class InboundMailParser {
             }
         }
         return Optional.empty();
+    }
+
+    private static List<FileUpload> files(Part part) throws MessagingException, IOException {
+        if (part.getContent() instanceof Multipart multipart) {
+            List<FileUpload> files = new ArrayList<>();
+            for (int i = 0; i < multipart.getCount(); i++) {
+                files.addAll(files(multipart.getBodyPart(i)));
+            }
+            return files;
+        }
+        String name = part.getFileName();
+        if (name == null) {
+            return List.of();
+        }
+        try (InputStream content = part.getInputStream()) {
+            return List.of(new FileUpload(MimeUtility.decodeText(name), part.getContentType(), content.readAllBytes()));
+        }
     }
 
     private static boolean isAutomated(MimeMessage message) throws MessagingException {

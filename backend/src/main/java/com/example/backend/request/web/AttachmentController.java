@@ -5,8 +5,11 @@ import com.example.backend.request.application.RequestAttachments;
 import com.example.backend.request.domain.Attachment;
 import com.example.backend.request.domain.AttachmentFile;
 import com.example.backend.request.domain.AttachmentId;
+import com.example.backend.request.domain.FileUpload;
+import com.example.backend.request.domain.RequestKey;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.http.ContentDisposition;
@@ -38,9 +41,17 @@ class AttachmentController {
             throws IOException {
         return AttachmentResponse.of(attachments.upload(
                 signedIn.user(),
-                Objects.requireNonNullElse(file.getOriginalFilename(), ""),
-                Objects.requireNonNullElse(file.getContentType(), Attachment.UNKNOWN_TYPE),
-                file.getBytes()));
+                new FileUpload(
+                        Objects.requireNonNullElse(file.getOriginalFilename(), ""),
+                        Objects.requireNonNullElse(file.getContentType(), Attachment.UNKNOWN_TYPE),
+                        file.getBytes())));
+    }
+
+    @GetMapping("/api/requests/{key}/attachments")
+    List<AttachmentResponse> ofRequest(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key) {
+        return attachments.ofRequest(signedIn.user(), RequestKey.parse(key)).stream()
+                .map(AttachmentResponse::of)
+                .toList();
     }
 
     @GetMapping("/api/attachments/{id}")

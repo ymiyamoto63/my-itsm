@@ -236,6 +236,61 @@ class MailIntakeApiTest extends ApiTest {
         MvcTestResult request = get("/api/requests/" + key, customer);
         assertThat(read(request, "$.summary")).isEqualTo("添付つきの相談");
         assertThat(read(request, "$.details")).isEqualTo("テキストの本文");
+        MvcTestResult files = get("/api/requests/" + key + "/attachments", customer);
+        assertThat(readAll(files, "$[*].fileName")).containsExactly("a.txt");
+        assertThat(readAll(files, "$[*].contentType")).containsExactly("application/pdf");
+        assertThat(body(get("/api/attachments/" + read(files, "$[0].id"), agent)))
+                .isEqualTo("添付");
+    }
+
+    @Test
+    void theFilesOfAMailComeWithItWithinTheLimits() {
+        StringBuilder raw = new StringBuilder(
+                header(customerEmail, address, "ファイルの多い相談")
+                        + "MIME-Version: 1.0\r\n"
+                        + "Content-Type: multipart/mixed; boundary=outer\r\n\r\n"
+                        + "--outer\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n本文\r\n"
+                        + "--outer\r\nContent-Type: image/png\r\n"
+                        + "Content-Disposition: inline; filename=\"=?UTF-8?B?" + base64("画面.png")
+                        + "?=\"\r\n\r\npng\r\n"
+                        + "--outer\r\nContent-Type: text/plain\r\nContent-Disposition: attachment; filename=empty.txt\r\n\r\n\r\n");
+        for (int n = 1; n <= 10; n++) {
+            raw.append("--outer\r\nContent-Type: text/plain\r\nContent-Disposition: attachment; filename=")
+                    .append(n)
+                    .append(".txt\r\n\r\nfile\r\n");
+        }
+        raw.append("--outer--\r\n");
+
+        String key = read(receive(raw.toString()), "$.request");
+
+        List<String> names = readAll(get("/api/requests/" + key + "/attachments", customer), "$[*].fileName");
+        assertThat(names).hasSize(10).startsWith("画面.png", "1.txt").doesNotContain("empty.txt", "10.txt");
+    }
+
+    @Test
+    void aReplyByMailCanBeJustAFile() {
+        String key = read(receive(mail(customerEmail, address, "相談", "本文")), "$.request");
+        String raw = header(customerEmail, address, "Re: [" + key + "] 相談")
+                + "MIME-Version: 1.0\r\n"
+                + "Content-Type: multipart/mixed; boundary=outer\r\n\r\n"
+                + "--outer\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n\r\n"
+                + "--outer\r\nContent-Type: text/plain\r\nContent-Disposition: attachment; filename=log.txt\r\n\r\nlog\r\n"
+                + "--outer--\r\n";
+        String onlyEmpty = header(customerEmail, address, "Re: [" + key + "] 相談")
+                + "MIME-Version: 1.0\r\n"
+                + "Content-Type: multipart/mixed; boundary=outer\r\n\r\n"
+                + "--outer\r\nContent-Type: text/plain\r\nContent-Disposition: attachment; filename=empty.txt\r\n\r\n\r\n"
+                + "--outer--\r\n";
+
+        assertThat(read(receive(raw), "$.outcome")).isEqualTo("COMMENTED");
+        assertThat(read(receive(onlyEmpty), "$.outcome")).isEqualTo("EMPTY_REPLY");
+
+        assertThat(readAll(
+                        get("/api/requests/" + key + "/activity", agent),
+                        "$[?(@.change.type == 'COMMENTED')].change.attachments[*].fileName"))
+                .containsExactly("log.txt");
+        assertThat(readAll(get("/api/requests/" + key + "/attachments", customer), "$"))
+                .isEmpty();
     }
 
     @Test

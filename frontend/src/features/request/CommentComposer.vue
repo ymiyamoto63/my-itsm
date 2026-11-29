@@ -3,7 +3,9 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { cardClass, primaryButtonClass } from '@/shared/ui/classes'
 import { useComment, type CommentAuthor } from './api'
-import { formatSize, MAX_ATTACHMENTS_PER_COMMENT, useAttachmentDrafts } from './attachments'
+import AttachButton from './AttachButton.vue'
+import AttachmentDraftList from './AttachmentDraftList.vue'
+import { useAttachmentDrafts } from './attachments'
 
 const props = defineProps<{ requestKey: string; author: CommentAuthor }>()
 
@@ -15,24 +17,16 @@ const attachments = useAttachmentDrafts()
 const canSend = computed(
   () =>
     (body.value.trim() !== '' || attachments.ids.value.length > 0) &&
-    !attachments.uploading.value &&
-    !attachments.tooMany.value &&
+    attachments.ready.value &&
     !comment.isPending.value,
 )
 
 const textarea = ref<HTMLTextAreaElement>()
-const fileInput = ref<HTMLInputElement>()
 const dragging = ref(false)
-
-function pick(event: Event) {
-  const input = event.target as HTMLInputElement
-  attachments.add(input.files ?? [])
-  input.value = ''
-}
 
 function drop(event: DragEvent) {
   dragging.value = false
-  attachments.add(event.dataTransfer?.files ?? [])
+  attachments.addDropped(event)
 }
 
 function insert(text: string) {
@@ -119,56 +113,12 @@ function send() {
       @keydown.meta.enter.prevent="send"
       @keydown.ctrl.enter.prevent="send"
     />
-    <ul
-      v-if="attachments.drafts.value.length > 0"
-      :aria-label="t('request.composer.attachments')"
-      class="flex flex-wrap gap-2 px-4 pb-3"
-    >
-      <li
-        v-for="draft in attachments.drafts.value"
-        :key="draft.key"
-        :class="[
-          'flex max-w-full items-center gap-2 rounded-lg border px-2.5 py-1 text-xs',
-          draft.problem
-            ? 'border-red-300 bg-red-50 text-red-700 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-200'
-            : 'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800',
-        ]"
-      >
-        <span class="truncate font-medium">{{ draft.fileName }}</span>
-        <span class="shrink-0 text-slate-500 dark:text-slate-400">
-          {{
-            draft.problem
-              ? t(`request.composer.problem.${draft.problem}`)
-              : draft.saved
-                ? formatSize(draft.size)
-                : t('request.composer.uploading')
-          }}
-        </span>
-        <button
-          type="button"
-          class="shrink-0 rounded px-1 text-slate-500 hover:bg-slate-200 hover:text-slate-800 dark:hover:bg-slate-700"
-          :aria-label="t('request.composer.removeAttachment', { name: draft.fileName })"
-          @click="attachments.remove(draft.key)"
-        >
-          ×
-        </button>
-      </li>
-    </ul>
+    <AttachmentDraftList :attachments="attachments" class="px-4 pb-3" />
     <div
       class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 px-4 py-2.5 dark:border-slate-800"
     >
-      <input ref="fileInput" type="file" multiple class="hidden" @change="pick" />
-      <button
-        type="button"
-        class="mr-auto rounded-lg px-2 py-1 text-sm text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-        :title="t('request.composer.dropHint')"
-        @click="fileInput?.click()"
-      >
-        📎 {{ t('request.composer.attach') }}
-      </button>
-      <p v-if="attachments.tooMany.value" role="alert" class="text-sm text-red-600">
-        {{ t('request.composer.tooMany', { max: MAX_ATTACHMENTS_PER_COMMENT }) }}
-      </p>
+      <AttachButton :attachments="attachments" />
+      <span class="mr-auto" />
       <p v-if="comment.isError.value" role="alert" class="text-sm text-red-600">
         {{ t('request.composer.failed') }}
       </p>

@@ -76,6 +76,27 @@ class AttachmentApiTest extends ApiTest {
     }
 
     @Test
+    void filesSentWithARequestStayWithIt() {
+        String id = read(upload("見積.pdf", "application/pdf", "pdf", alice), "$.id");
+        String bobs = read(upload("ボブの.txt", "text/plain", "bob", bob), "$.id");
+
+        assertThat(submit(List.of(bobs))).hasStatus(HttpStatus.BAD_REQUEST);
+        MvcTestResult created = submit(List.of(id));
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        String key = read(created, "$.key");
+
+        assertThat(readAll(get("/api/requests/" + key + "/attachments", agent), "$[*].fileName"))
+                .containsExactly("見積.pdf");
+        assertThat(body(get("/api/attachments/" + id, agent))).isEqualTo("pdf");
+        assertThat(get("/api/attachments/" + id, alice)).hasStatusOk();
+        assertThat(get("/api/attachments/" + id, bob)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/requests/" + key + "/attachments", bob)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(reply(key, "もう一度", List.of(id), alice)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(readAll(get("/api/requests/" + submit() + "/attachments", alice), "$"))
+                .isEmpty();
+    }
+
+    @Test
     void customersCannotDownloadTheFilesOfAnInternalNote() {
         String key = submit();
         String shared = read(upload("手順.txt", "text/plain", "steps", agent), "$.id");
@@ -209,11 +230,25 @@ class AttachmentApiTest extends ApiTest {
     }
 
     private String submit() {
-        MvcTestResult created = post(
-                "/api/projects/" + projectKey + "/requests",
-                Map.of("requestTypeId", typeId, "summary", "画面が固まる", "details", "", "answers", Map.of()),
-                alice);
+        MvcTestResult created = submit(List.of());
         assertThat(created).hasStatus(HttpStatus.CREATED);
         return read(created, "$.key");
+    }
+
+    private MvcTestResult submit(List<String> attachmentIds) {
+        return post(
+                "/api/projects/" + projectKey + "/requests",
+                Map.of(
+                        "requestTypeId",
+                        typeId,
+                        "summary",
+                        "画面が固まる",
+                        "details",
+                        "",
+                        "answers",
+                        Map.of(),
+                        "attachmentIds",
+                        attachmentIds),
+                alice);
     }
 }

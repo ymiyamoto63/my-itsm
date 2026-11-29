@@ -15,7 +15,8 @@ public record InboundMail(
         List<EmailAddress> recipients,
         String subject,
         String text,
-        boolean automated) {
+        boolean automated,
+        List<FileUpload> files) {
 
     private static final Pattern REQUEST_KEY = Pattern.compile("\\[([A-Z][A-Z0-9]{1,9}-[1-9][0-9]{0,8})]");
     private static final int SUMMARY_LIMIT = 255;
@@ -23,6 +24,7 @@ public record InboundMail(
 
     public InboundMail {
         recipients = List.copyOf(recipients);
+        files = List.copyOf(files);
     }
 
     public Optional<RequestKey> referencedRequestIn(ProjectKey project) {

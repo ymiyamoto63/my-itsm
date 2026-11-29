@@ -3,6 +3,7 @@ package com.example.backend.request.web;
 import com.example.backend.organization.domain.OrganizationId;
 import com.example.backend.project.domain.FieldId;
 import jakarta.validation.constraints.NotNull;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -13,7 +14,8 @@ record SubmitRequestRequest(
         @NotNull String summary,
         @NotNull String details,
         @NotNull Map<UUID, @NotNull String> answers,
-        @Nullable UUID sharedWith) {
+        @Nullable UUID sharedWith,
+        @Nullable List<UUID> attachmentIds) {
 
     @Nullable
     OrganizationId organization() {

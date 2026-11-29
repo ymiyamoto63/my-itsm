@@ -11,6 +11,7 @@ import com.example.backend.project.domain.RequestType;
 import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.Actor;
+import com.example.backend.request.domain.Attachment;
 import com.example.backend.request.domain.AttachmentId;
 import com.example.backend.request.domain.ReporterAction;
 import com.example.backend.request.domain.RequestContent;
@@ -23,6 +24,7 @@ import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -71,14 +73,17 @@ public class RequestPortal {
             String summary,
             String details,
             Map<FieldId, String> values,
-            @Nullable OrganizationId sharedWith) {
+            @Nullable OrganizationId sharedWith,
+            List<AttachmentId> attachmentIds) {
         RequestType type = projects.getRequestTypeFor(reporter, projectKey, typeId);
+        List<Attachment> files = attachments.claim(reporter, attachmentIds);
         RequestContent content = RequestContent.fill(type, summary, details, values);
         if (sharedWith != null && !organizationIdsOf(reporter).contains(sharedWith)) {
             throw new InvalidInputException("a request can be shared only with an organization of the reporter");
         }
         ServiceRequest submitted =
                 requests.open(projects.getProject(projectKey), type, content, reporter.id(), sharedWith);
+        attachments.attachToRequest(submitted.id(), files);
         events.publishEvent(new RequestSubmitted(submitted));
         statusChanges.arrived(submitted, Actor.of(reporter));
         return get(reporter, submitted.key());
@@ -91,9 +96,16 @@ public class RequestPortal {
 
     @Transactional(readOnly = true)
     public ServiceRequest get(User viewer, RequestKey key) {
-        return requests.findByKey(key)
-                .filter(request -> request.isVisibleTo(viewer, organizationIdsOf(viewer)))
-                .orElseThrow(() -> new NotFoundException("no request " + key.value()));
+        return visible(viewer, key).orElseThrow(() -> new NotFoundException("no request " + key.value()));
+    }
+
+    @Transactional(readOnly = true)
+    public boolean canSee(User viewer, RequestKey key) {
+        return visible(viewer, key).isPresent();
+    }
+
+    private Optional<ServiceRequest> visible(User viewer, RequestKey key) {
+        return requests.findByKey(key).filter(request -> request.isVisibleTo(viewer, organizationIdsOf(viewer)));
     }
 
     @Transactional(readOnly = true)

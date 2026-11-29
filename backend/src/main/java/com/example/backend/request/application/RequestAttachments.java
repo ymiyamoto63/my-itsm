@@ -6,10 +6,11 @@ import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Attachment;
 import com.example.backend.request.domain.AttachmentFile;
 import com.example.backend.request.domain.AttachmentId;
+import com.example.backend.request.domain.FileUpload;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.shared.application.SignedIn;
 import com.example.backend.shared.domain.NotFoundException;
-import java.util.UUID;
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,39 +19,47 @@ import org.springframework.transaction.annotation.Transactional;
 public class RequestAttachments {
 
     private final Attachments attachments;
+    private final AttachmentStore store;
     private final RequestPortal portal;
 
-    public RequestAttachments(Attachments attachments, RequestPortal portal) {
+    public RequestAttachments(Attachments attachments, AttachmentStore store, RequestPortal portal) {
         this.attachments = attachments;
+        this.store = store;
         this.portal = portal;
     }
 
     @Transactional
-    public Attachment upload(User uploader, String fileName, String contentType, byte[] content) {
-        Attachment attachment =
-                new Attachment(new AttachmentId(UUID.randomUUID()), fileName, contentType, content.length);
-        attachments.deleteStalePending(uploader.id());
-        attachments.store(uploader.id(), attachment, content);
-        return attachment;
+    public Attachment upload(User uploader, FileUpload file) {
+        return store.save(uploader.id(), file);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Attachment> ofRequest(User viewer, RequestKey key) {
+        return attachments.findByRequest(portal.get(viewer, key).id());
     }
 
     @Transactional(readOnly = true)
     public AttachmentFile download(User viewer, AttachmentId id) {
         return attachments
                 .find(id)
-                .filter(stored -> stored.isPendingFor(viewer) || isOnAVisibleComment(stored, viewer))
+                .filter(stored -> stored.isPendingFor(viewer) || isVisible(stored, viewer))
                 .map(StoredAttachment::file)
                 .orElseThrow(() -> new NotFoundException("no attachment " + id.value()));
     }
 
-    private boolean isOnAVisibleComment(StoredAttachment stored, User viewer) {
+    private boolean isVisible(StoredAttachment stored, User viewer) {
         RequestKey request = stored.request();
+        if (request == null) {
+            return false;
+        }
+        if (stored.onTheRequest()) {
+            return portal.canSee(viewer, request);
+        }
         AttachmentId id = stored.file().attachment().id();
-        return request != null
-                && portal.activity(viewer, request).stream()
-                        .map(Activity::change)
-                        .anyMatch(change -> change instanceof ActivityChange.Commented comment
-                                && comment.attachments().stream()
-                                        .anyMatch(attachment -> attachment.id().equals(id)));
+        return portal.activity(viewer, request).stream()
+                .map(Activity::change)
+                .anyMatch(change -> change instanceof ActivityChange.Commented comment
+                        && comment.attachments().stream()
+                                .anyMatch(attachment -> attachment.id().equals(id)));
     }
 }

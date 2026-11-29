@@ -6,6 +6,7 @@ import com.example.backend.request.application.StoredAttachment;
 import com.example.backend.request.domain.Attachment;
 import com.example.backend.request.domain.AttachmentFile;
 import com.example.backend.request.domain.AttachmentId;
+import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -43,7 +44,7 @@ class JdbcAttachments implements Attachments {
     public void deleteStalePending(UserId uploader) {
         jdbc.sql("""
                         DELETE FROM attachments
-                        WHERE uploader_id = :uploader AND activity_id IS NULL AND uploaded_at < now() - interval '1 day'
+                        WHERE uploader_id = :uploader AND activity_id IS NULL AND request_id IS NULL AND uploaded_at < now() - interval '1 day'
                         """).param("uploader", uploader.value()).update();
     }
 
@@ -52,7 +53,7 @@ class JdbcAttachments implements Attachments {
         return jdbc.sql("""
                         SELECT id, file_name, content_type, size_bytes
                         FROM attachments
-                        WHERE uploader_id = :uploader AND activity_id IS NULL AND id = ANY(:ids)
+                        WHERE uploader_id = :uploader AND activity_id IS NULL AND request_id IS NULL AND id = ANY(:ids)
                         ORDER BY uploaded_at, id
                         """)
                 .param("uploader", uploader.value())
@@ -64,11 +65,11 @@ class JdbcAttachments implements Attachments {
     @Override
     public Optional<StoredAttachment> find(AttachmentId id) {
         return jdbc.sql("""
-                        SELECT t.id, t.file_name, t.content_type, t.size_bytes, t.content, t.uploader_id,
+                        SELECT t.id, t.file_name, t.content_type, t.size_bytes, t.content, t.uploader_id, t.request_id IS NOT NULL AS on_request,
                                p.key || '-' || r.number AS request_key
                         FROM attachments t
                         LEFT JOIN request_activity a ON a.id = t.activity_id
-                        LEFT JOIN service_requests r ON r.id = a.request_id
+                        LEFT JOIN service_requests r ON r.id = COALESCE(t.request_id, a.request_id)
                         LEFT JOIN service_projects p ON p.id = r.project_id
                         WHERE t.id = :id
                         """)
@@ -78,9 +79,36 @@ class JdbcAttachments implements Attachments {
                     return new StoredAttachment(
                             new AttachmentFile(map(rs), rs.getBytes("content")),
                             new UserId(rs.getObject("uploader_id", UUID.class)),
-                            request == null ? null : RequestKey.parse(request));
+                            request == null ? null : RequestKey.parse(request),
+                            rs.getBoolean("on_request"));
                 })
                 .optional();
+    }
+
+    @Override
+    public void attachToRequest(RequestId request, List<Attachment> attachments) {
+        jdbc.sql(
+                        "UPDATE attachments SET request_id = :request WHERE id = ANY(:ids) AND request_id IS NULL AND activity_id IS NULL")
+                .param("request", request.value())
+                .param(
+                        "ids",
+                        attachments.stream()
+                                .map(attachment -> attachment.id().value())
+                                .toArray(UUID[]::new))
+                .update();
+    }
+
+    @Override
+    public List<Attachment> findByRequest(RequestId request) {
+        return jdbc.sql("""
+                        SELECT id, file_name, content_type, size_bytes
+                        FROM attachments
+                        WHERE request_id = :request
+                        ORDER BY uploaded_at, id
+                        """)
+                .param("request", request.value())
+                .query((rs, rowNum) -> map(rs))
+                .list();
     }
 
     static Attachment map(ResultSet rs) throws SQLException {

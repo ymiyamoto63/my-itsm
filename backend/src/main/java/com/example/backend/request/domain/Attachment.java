@@ -16,9 +16,13 @@ public record Attachment(AttachmentId id, String fileName, String contentType, i
     public Attachment {
         fileName = Text.required(fileName, "file name", 255).replaceAll("[\\p{Cntrl}/\\\\]", "_");
         contentType = mediaTypeOf(contentType);
-        if (size <= 0 || size > MAX_BYTES) {
+        if (!fits(size)) {
             throw new InvalidInputException("a file must have 1 to " + MAX_BYTES + " bytes");
         }
+    }
+
+    public static boolean fits(int size) {
+        return size > 0 && size <= MAX_BYTES;
     }
 
     private static String mediaTypeOf(String contentType) {

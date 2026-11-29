@@ -5,7 +5,12 @@ import { useRouter } from 'vue-router'
 import { SuggestedArticles } from '@/features/knowledge'
 import { useMyOrganizations } from '@/features/organization'
 import { useProject, useRequestTypes } from '@/features/project'
-import { useSubmitRequest } from '@/features/request'
+import {
+  AttachButton,
+  AttachmentDraftList,
+  useAttachmentDrafts,
+  useSubmitRequest,
+} from '@/features/request'
 import {
   cardClass,
   inputClass,
@@ -25,6 +30,13 @@ const requestTypes = useRequestTypes(() => props.projectKey)
 const submit = useSubmitRequest(() => props.projectKey)
 const organizations = useMyOrganizations()
 const sharedWith = ref<string | null>(null)
+const attachments = useAttachmentDrafts()
+const dragging = ref(false)
+
+function drop(event: DragEvent) {
+  dragging.value = false
+  attachments.addDropped(event)
+}
 
 const requestType = computed(() =>
   requestTypes.data.value?.find((type) => type.id === props.requestTypeId),
@@ -39,7 +51,7 @@ const missing = computed(() =>
 
 function send() {
   attempted.value = true
-  if (missing.value.size > 0) return
+  if (missing.value.size > 0 || !attachments.ready.value) return
   submit.mutate(
     {
       requestTypeId: props.requestTypeId,
@@ -47,6 +59,7 @@ function send() {
       details: values.value.details.trim(),
       answers: toAnswers(fields.value, values.value),
       sharedWith: sharedWith.value,
+      attachmentIds: attachments.ids.value,
     },
     {
       onSuccess: (request) => {
@@ -95,6 +108,25 @@ function send() {
             {{ requestType.description }}
           </p>
           <RequestForm v-model="values" class="mt-6" :fields="fields" :missing="missing" />
+          <div
+            :class="[
+              'mt-5 rounded-lg border border-dashed p-3',
+              dragging
+                ? 'border-brand-400 bg-brand-50 dark:bg-brand-500/10'
+                : 'border-slate-300 dark:border-slate-700',
+            ]"
+            @dragover.prevent="dragging = true"
+            @dragleave="dragging = false"
+            @drop.prevent="drop"
+          >
+            <div class="flex flex-wrap items-center gap-2">
+              <AttachButton :attachments="attachments" />
+              <span class="text-xs text-slate-500 dark:text-slate-400">
+                {{ t('request.composer.dropHint') }}
+              </span>
+            </div>
+            <AttachmentDraftList :attachments="attachments" class="mt-2" />
+          </div>
           <div v-if="organizations.data.value?.length" class="mt-5 space-y-1.5">
             <label for="share-with" class="block text-sm font-medium">
               {{ t('portal.shareWith') }}
@@ -123,7 +155,11 @@ function send() {
             >
               {{ t('common.cancel') }}
             </RouterLink>
-            <button type="submit" :class="primaryButtonClass" :disabled="submit.isPending.value">
+            <button
+              type="submit"
+              :class="primaryButtonClass"
+              :disabled="submit.isPending.value || !attachments.ready.value"
+            >
               {{ submit.isPending.value ? t('portal.submitting') : t('portal.submit') }}
             </button>
           </div>

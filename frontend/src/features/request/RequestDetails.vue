@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { cardClass } from '@/shared/ui/classes'
-import type { ServiceRequest } from './api'
+import { useRequestAttachments, type ServiceRequest } from './api'
+import AttachmentLinks from './AttachmentLinks.vue'
 import { formatDateTime } from './format'
 import ApprovalPanel from './ApprovalPanel.vue'
 import StatusBadge from './StatusBadge.vue'
 import WorkCategoryBadge from './WorkCategoryBadge.vue'
 
-defineProps<{ request: ServiceRequest; showReporter?: boolean }>()
+const props = defineProps<{ request: ServiceRequest; showReporter?: boolean }>()
 
 const { t } = useI18n()
+const attachments = useRequestAttachments(() => props.request.key)
 </script>
 
 <template>
@@ -54,6 +56,15 @@ const { t } = useI18n()
     <div v-if="request.details" class="mt-6 border-t border-slate-200 pt-6 dark:border-slate-800">
       <h2 class="text-sm text-slate-500 dark:text-slate-400">{{ t('request.details') }}</h2>
       <p class="mt-1 text-sm whitespace-pre-wrap">{{ request.details }}</p>
+    </div>
+    <div
+      v-if="attachments.data.value?.length"
+      class="mt-6 border-t border-slate-200 pt-6 dark:border-slate-800"
+    >
+      <h2 class="text-sm text-slate-500 dark:text-slate-400">
+        {{ t('request.activity.attachments') }}
+      </h2>
+      <AttachmentLinks :attachments="attachments.data.value" class="mt-2" />
     </div>
   </article>
 </template>

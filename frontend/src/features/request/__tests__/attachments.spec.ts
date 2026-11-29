@@ -45,8 +45,10 @@ describe('useAttachmentDrafts', () => {
     drafts.add([file('a.txt', 1), file('broken.txt', 1)])
 
     expect(drafts.uploading.value).toBe(true)
+    expect(drafts.ready.value).toBe(false)
     await flush()
     expect(drafts.uploading.value).toBe(false)
+    expect(drafts.ready.value).toBe(true)
     expect(drafts.ids.value).toEqual(['a.txt'])
     expect(drafts.drafts.value.map((draft) => draft.problem)).toEqual([undefined, 'failed'])
   })
@@ -81,6 +83,7 @@ describe('useAttachmentDrafts', () => {
     drafts.add(Array.from({ length: 11 }, (_, n) => file(`${String(n)}.txt`, 1)))
     await flush()
     expect(drafts.tooMany.value).toBe(true)
+    expect(drafts.ready.value).toBe(false)
 
     drafts.remove(drafts.drafts.value[0]?.key ?? -1)
     expect(drafts.tooMany.value).toBe(false)
@@ -88,5 +91,17 @@ describe('useAttachmentDrafts', () => {
 
     drafts.clear()
     expect(drafts.drafts.value).toEqual([])
+  })
+
+  it('adds the files dropped on it', async () => {
+    const drafts = useAttachmentDrafts((upload) => Promise.resolve(saved(upload.name, upload.name)))
+    const dropped = Object.assign(new Event('drop'), {
+      dataTransfer: { files: [file('dropped.txt', 1)] },
+    }) as unknown as DragEvent
+
+    drafts.addDropped(dropped)
+    await flush()
+
+    expect(drafts.ids.value).toEqual(['dropped.txt'])
   })
 })
