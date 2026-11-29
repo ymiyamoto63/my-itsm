@@ -111,6 +111,7 @@ function requestTypesQuery(key: string) {
     queryKey: ['projects', key, 'request-types'],
     queryFn: () =>
       getJson(`/api/projects/${encodeURIComponent(key)}/request-types`, z.array(requestTypeSchema)),
+    enabled: key !== '',
   })
 }
 

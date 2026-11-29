@@ -34,6 +34,8 @@ export const auditLogMessages = {
       WEBHOOK_DELETED: 'Webhook を削除',
       ON_CALL_CHANGED: '当番表を変更',
       ON_CALL_DELETED: '当番表を削除',
+      ALERT_INTEGRATION_CREATED: 'アラートの受け口を作成',
+      ALERT_INTEGRATION_DELETED: 'アラートの受け口を削除',
       WORKFLOW_CHANGED: 'ワークフローを変更',
       SLA_GOALS_CHANGED: 'SLA の目標を変更',
       CUSTOMER_NOTICE_CHANGED: 'お客様への通知を変更',

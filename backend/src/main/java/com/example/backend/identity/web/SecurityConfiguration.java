@@ -40,7 +40,7 @@ class SecurityConfiguration {
     @Bean
     @Order(2)
     SecurityFilterChain webhookFilterChain(HttpSecurity http) {
-        return http.securityMatcher("/api/webhooks/*")
+        return http.securityMatcher("/api/webhooks/*", "/api/alert-intake/*")
                 .authorizeHttpRequests(requests -> requests.anyRequest().permitAll())
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))

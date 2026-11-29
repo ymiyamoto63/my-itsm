@@ -1,0 +1,96 @@
+package com.example.backend.alert.application;
+
+import com.example.backend.alert.domain.Alert;
+import com.example.backend.alert.domain.AlertId;
+import com.example.backend.alert.domain.AlertStatus;
+import com.example.backend.identity.application.Users;
+import com.example.backend.identity.domain.User;
+import com.example.backend.identity.domain.UserId;
+import com.example.backend.project.application.ServiceProjects;
+import com.example.backend.project.domain.ProjectKey;
+import com.example.backend.project.domain.RequestTypeId;
+import com.example.backend.project.domain.ServiceProject;
+import com.example.backend.request.application.RequestRaising;
+import com.example.backend.request.domain.ServiceRequest;
+import com.example.backend.shared.application.StaffOnly;
+import com.example.backend.shared.domain.ConflictException;
+import com.example.backend.shared.domain.NotFoundException;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Stream;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@StaffOnly
+public class AlertDesk {
+
+    public static final int LIST_LIMIT = 200;
+
+    private final ServiceProjects projects;
+    private final Alerts alerts;
+    private final Users users;
+    private final RequestRaising raising;
+
+    public AlertDesk(ServiceProjects projects, Alerts alerts, Users users, RequestRaising raising) {
+        this.projects = projects;
+        this.alerts = alerts;
+        this.users = users;
+        this.raising = raising;
+    }
+
+    @Transactional(readOnly = true)
+    public AlertListing list(ProjectKey key, AlertStatus status) {
+        ServiceProject project =
+                projects.findByKey(key).orElseThrow(() -> new NotFoundException("no project " + key.value()));
+        return listingOf(alerts.findByProject(project.id(), status, LIST_LIMIT));
+    }
+
+    @Transactional(readOnly = true)
+    public AlertListing get(AlertId id) {
+        return listingOf(List.of(find(id)));
+    }
+
+    @Transactional
+    public AlertListing acknowledge(AlertId id, User actor) {
+        if (!alerts.acknowledge(find(id).id(), actor.id())) {
+            throw new ConflictException("only an open alert can be acknowledged");
+        }
+        return get(id);
+    }
+
+    @Transactional
+    public AlertListing close(AlertId id, User actor) {
+        if (!alerts.close(find(id).id(), actor.id())) {
+            throw new ConflictException("the alert is already closed");
+        }
+        return get(id);
+    }
+
+    @Transactional
+    public AlertListing openRequest(AlertId id, RequestTypeId type, User actor) {
+        Alert alert = find(id);
+        ServiceRequest opened =
+                raising.raise(actor, alert.project(), type, alert.message(), alert.description(), alert.priority());
+        if (!alerts.linkRequest(id, opened.id())) {
+            throw new ConflictException("a request was already made from this alert");
+        }
+        return get(id);
+    }
+
+    private Alert find(AlertId id) {
+        return alerts.find(id).orElseThrow(() -> new NotFoundException("no alert " + id.value()));
+    }
+
+    private AlertListing listingOf(List<Alert> found) {
+        Map<UserId, User> people = new LinkedHashMap<>();
+        found.stream()
+                .flatMap(alert -> Stream.of(alert.responder(), alert.acknowledgedBy(), alert.closedBy()))
+                .filter(Objects::nonNull)
+                .distinct()
+                .forEach(id -> users.findById(id).ifPresent(user -> people.put(id, user)));
+        return new AlertListing(found, people);
+    }
+}

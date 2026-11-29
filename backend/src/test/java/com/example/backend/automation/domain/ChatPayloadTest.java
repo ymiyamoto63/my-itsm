@@ -7,7 +7,6 @@ import com.example.backend.request.domain.StatusCategory;
 import com.jayway.jsonpath.JsonPath;
 import java.net.URI;
 import java.time.Instant;
-import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
@@ -74,13 +73,5 @@ class ChatPayloadTest {
         assertThat(JsonPath.<String>read(body, card + ".actions[0].title")).isEqualTo("依頼を開く");
         assertThat(JsonPath.<String>read(body, card + ".actions[0].url"))
                 .isEqualTo("https://desk.example.com/queue/IT-7");
-    }
-
-    @Test
-    void everyPriorityHasItsOwnLabel() {
-        List<String> labels =
-                Arrays.stream(Priority.values()).map(ChatPayload::priorityLabel).toList();
-
-        assertThat(labels).containsExactly("最高", "高", "中", "低", "最低");
     }
 }

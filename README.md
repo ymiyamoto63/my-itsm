@@ -58,6 +58,14 @@ curl -s -X POST http://localhost:8080/api/webhooks/dev-monitoring-webhook \
   -d '{"summary": "ディスクの空きが 5% 未満", "details": "db-01 の /var", "key": "disk-db-01"}'
 ```
 
+IT ヘルプデスクには、開発用のアラートの受け口 (`監視ツールのアラート (開発用)`) もあります。届いたアラートは「アラート」の画面に出て、いまの当番にメールで知らせます。手で試す (`key` が同じ間は 1 つにまとめて回数を数え、`"resolved": true` でクローズします):
+
+```bash
+curl -s -X POST http://localhost:8080/api/alert-intake/dev-monitoring-alerts \
+  -H 'Content-Type: application/json' \
+  -d '{"summary": "CPU 使用率が 95% を超えた", "key": "cpu-web-01", "priority": "P2"}'
+```
+
 API はほかに、アカウントの画面で作る API トークンを `Authorization: Bearer` に付けても呼べます。
 
 インターネットに公開してデモをする手順は [docs/demo.md](docs/demo.md) にあります。
