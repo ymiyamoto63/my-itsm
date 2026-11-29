@@ -46,19 +46,26 @@ test('a customer sends a file with a reply and the agent keeps an internal one',
   await expect(agent.getByRole('link', { name: /エラー\.log/ })).toBeVisible()
   await expect(agent.getByRole('link', { name: /画面\.txt/ })).toBeVisible()
   await agent.getByRole('radio', { name: '社内メモ' }).click()
-  await agent.locator('input[type=file]').setInputFiles({
-    name: '調査メモ.txt',
-    mimeType: 'text/plain',
-    buffer: Buffer.from('社内だけ'),
-  })
-  await expect(agent.getByRole('button', { name: 'メモを残す' })).toBeEnabled()
+  await agent.locator('input[type=file]').setInputFiles([
+    { name: '調査メモ.txt', mimeType: 'text/plain', buffer: Buffer.from('社内だけ') },
+    {
+      name: 'ダンプ.bin',
+      mimeType: 'application/octet-stream',
+      buffer: Buffer.alloc(9 * 1024 * 1024, 1),
+    },
+  ])
+  await expect(agent.getByRole('list', { name: '添付するファイル' }).getByText('9 MB')).toBeVisible()
   await agent.getByRole('button', { name: 'メモを残す' }).click()
   await expect(agent.getByRole('link', { name: /調査メモ\.txt/ })).toBeVisible()
+  const dump = agent.waitForEvent('download')
+  await agent.getByRole('link', { name: /ダンプ\.bin/ }).click()
+  expect((await dump).suggestedFilename()).toBe('ダンプ.bin')
   await agentContext.close()
 
   await page.reload()
   await expect(page.getByRole('link', { name: /エラー\.log/ })).toBeVisible()
   await expect(page.getByText('調査メモ.txt')).toHaveCount(0)
+  await expect(page.getByText('ダンプ.bin')).toHaveCount(0)
 })
 
 const pixel =
