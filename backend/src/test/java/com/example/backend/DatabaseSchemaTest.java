@@ -7,6 +7,7 @@ import com.example.backend.automation.domain.Trigger;
 import com.example.backend.identity.domain.Role;
 import com.example.backend.notification.domain.CustomerEvent;
 import com.example.backend.project.domain.FieldKind;
+import com.example.backend.project.domain.PortalColor;
 import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.ApprovalScope;
@@ -50,7 +51,8 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("service_requests_change_risk_is_known", namesOf(ChangeRisk.values())),
             Map.entry("workflow_statuses_approval_scope_is_known", namesOf(ApprovalScope.values())),
             Map.entry("request_links_kind_is_known", namesOf(LinkKind.values())),
-            Map.entry("customer_notice_templates_event_is_known", namesOf(CustomerEvent.values())));
+            Map.entry("customer_notice_templates_event_is_known", namesOf(CustomerEvent.values())),
+            Map.entry("service_projects_portal_color_is_known", namesOf(PortalColor.values())));
 
     @Test
     void everyForeignKeyIsBackedByAnIndex() {

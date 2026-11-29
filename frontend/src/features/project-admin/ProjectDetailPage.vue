@@ -15,6 +15,7 @@ import AutomationRules from './AutomationRules.vue'
 import BusinessCalendarEditor from './BusinessCalendarEditor.vue'
 import CustomerNoticesEditor from './CustomerNoticesEditor.vue'
 import EmailChannelEditor from './EmailChannelEditor.vue'
+import PortalLookEditor from './PortalLookEditor.vue'
 import RequestTypeEditor from './RequestTypeEditor.vue'
 import SlaGoalsEditor from './SlaGoalsEditor.vue'
 import WorkflowEditor from './WorkflowEditor.vue'
@@ -33,6 +34,7 @@ const sections = [
   'workflow',
   'calendar',
   'sla',
+  'portal',
   'email',
   'notices',
   'automation',
@@ -165,6 +167,10 @@ function saveSettings() {
 
         <div v-else-if="section === 'sla'" class="mt-6">
           <SlaGoalsEditor :project-key="project.data.value.key" />
+        </div>
+
+        <div v-else-if="section === 'portal'" class="mt-6">
+          <PortalLookEditor :project="project.data.value" />
         </div>
 
         <div v-else-if="section === 'email'" class="mt-6">

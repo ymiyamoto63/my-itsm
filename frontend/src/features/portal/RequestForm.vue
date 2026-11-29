@@ -1,10 +1,20 @@
 <script setup lang="ts">
-import { useId } from 'vue'
+import { computed, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { inputClass } from '@/shared/ui/classes'
-import { emptyValues, SUMMARY, type FormFieldShape, type RequestFormValues } from './request-form'
+import {
+  emptyValues,
+  SUMMARY,
+  visibleFields,
+  type FormFieldShape,
+  type RequestFormValues,
+} from './request-form'
 
-const { disabled, missing = new Set<string>() } = defineProps<{
+const {
+  fields,
+  disabled,
+  missing = new Set<string>(),
+} = defineProps<{
   fields: FormFieldShape[]
   disabled?: boolean
   missing?: Set<string>
@@ -13,6 +23,7 @@ const values = defineModel<RequestFormValues>({ default: emptyValues })
 
 const { t } = useI18n()
 const id = useId()
+const shown = computed(() => visibleFields(fields, values.value.answers))
 
 function fieldClass(key: string) {
   return [inputClass, missing.has(key) ? 'border-red-500 focus:border-red-500' : '']
@@ -48,7 +59,7 @@ function fieldClass(key: string) {
         maxlength="10000"
       />
     </div>
-    <div v-for="field in fields" :key="field.key" class="space-y-1.5">
+    <div v-for="field in shown" :key="field.key" class="space-y-1.5">
       <label :for="`${id}-${field.key}`" class="block text-sm font-medium" data-test="form-label">
         {{ field.label || t('portal.untitledField') }}
         <span v-if="field.required" class="text-red-600">*</span>

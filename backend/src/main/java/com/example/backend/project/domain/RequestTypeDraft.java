@@ -26,5 +26,22 @@ public record RequestTypeDraft(String name, String description, WorkCategory wor
         if (existingIds != distinctIds) {
             throw new InvalidInputException("a field appears twice");
         }
+        for (int position = 0; position < fields.size(); position++) {
+            checkCondition(fields, position);
+        }
+    }
+
+    private static void checkCondition(List<FieldDraft> fields, int position) {
+        ShownWhen condition = fields.get(position).definition().shownWhen();
+        if (condition == null) {
+            return;
+        }
+        if (condition.field() >= position) {
+            throw new InvalidInputException("a condition refers to an earlier field");
+        }
+        FieldDefinition controlling = fields.get(condition.field()).definition();
+        if (!controlling.options().contains(condition.option())) {
+            throw new InvalidInputException("a condition uses an option of an earlier select field");
+        }
     }
 }

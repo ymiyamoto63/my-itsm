@@ -23,6 +23,7 @@ const saved = {
       kind: 'SHORT_TEXT',
       required: true,
       options: [],
+      shownWhen: null,
     },
   ],
 }
@@ -75,7 +76,7 @@ describe('RequestTypeEditor', () => {
       name: '備品の購入',
       description: '',
       workCategory: 'CHANGE',
-      fields: [{ label: '品名', kind: 'SHORT_TEXT', required: true, options: [] }],
+      fields: [{ label: '品名', kind: 'SHORT_TEXT', required: true, options: [], shownWhen: null }],
     })
     expect(wrapper.emitted('saved')?.[0]).toEqual([saved])
   })

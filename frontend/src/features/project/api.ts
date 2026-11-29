@@ -14,7 +14,14 @@ const projectSchema = z.object({
   key: z.string(),
   name: z.string(),
   description: z.string(),
+  portal: z.object({
+    greeting: z.string(),
+    color: z.enum(['BLUE', 'TEAL', 'GREEN', 'VIOLET', 'ROSE', 'AMBER']),
+  }),
 })
+
+export const portalColors = projectSchema.shape.portal.shape.color.options
+export type PortalColor = (typeof portalColors)[number]
 
 export const workCategories = ['SERVICE_REQUEST', 'INCIDENT', 'PROBLEM', 'CHANGE'] as const
 export type WorkCategory = (typeof workCategories)[number]
@@ -34,6 +41,7 @@ const requestTypeSchema = z.object({
       kind: z.enum(fieldKinds),
       required: z.boolean(),
       options: z.array(z.string()),
+      shownWhen: z.object({ field: z.number().int(), option: z.string() }).nullable(),
     }),
   ),
 })
@@ -77,7 +85,13 @@ export interface RequestTypeInput {
     kind: FieldKind
     required: boolean
     options: string[]
+    shownWhen: ShownWhen | null
   }[]
+}
+
+export interface ShownWhen {
+  field: number
+  option: string
 }
 
 const projectsQuery = queryOptions({
@@ -142,6 +156,23 @@ export function useUpdateProject(key: MaybeRefOrGetter<string>) {
   return useMutation({
     mutationFn: (input: Omit<ProjectInput, 'key'>) =>
       sendJson('PUT', `/api/projects/${encodeURIComponent(toValue(key))}`, input, projectSchema),
+    onSuccess: (project) => {
+      queryClient.setQueryData(projectQuery(project.key).queryKey, project)
+      return queryClient.invalidateQueries({ queryKey: projectsQuery.queryKey, exact: true })
+    },
+  })
+}
+
+export function useUpdatePortal(key: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: Project['portal']) =>
+      sendJson(
+        'PUT',
+        `/api/projects/${encodeURIComponent(toValue(key))}/portal`,
+        input,
+        projectSchema,
+      ),
     onSuccess: (project) => {
       queryClient.setQueryData(projectQuery(project.key).queryKey, project)
       return queryClient.invalidateQueries({ queryKey: projectsQuery.queryKey, exact: true })

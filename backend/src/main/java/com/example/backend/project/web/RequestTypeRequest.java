@@ -5,6 +5,7 @@ import com.example.backend.project.domain.FieldDraft;
 import com.example.backend.project.domain.FieldId;
 import com.example.backend.project.domain.FieldKind;
 import com.example.backend.project.domain.RequestTypeDraft;
+import com.example.backend.project.domain.ShownWhen;
 import com.example.backend.project.domain.WorkCategory;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -23,7 +24,15 @@ record RequestTypeRequest(
             @NotNull String label,
             @NotNull FieldKind kind,
             boolean required,
-            @NotNull List<@NotNull String> options) {}
+            @NotNull List<@NotNull String> options,
+            @Nullable @Valid Condition shownWhen) {}
+
+    record Condition(@NotNull Integer field, @NotNull String option) {
+
+        ShownWhen toShownWhen() {
+            return new ShownWhen(field, option);
+        }
+    }
 
     RequestTypeDraft toDraft() {
         return new RequestTypeDraft(
@@ -33,7 +42,14 @@ record RequestTypeRequest(
                 fields.stream()
                         .map(field -> new FieldDraft(
                                 field.id() == null ? null : new FieldId(field.id()),
-                                new FieldDefinition(field.label(), field.kind(), field.required(), field.options())))
+                                new FieldDefinition(
+                                        field.label(),
+                                        field.kind(),
+                                        field.required(),
+                                        field.options(),
+                                        field.shownWhen() == null
+                                                ? null
+                                                : field.shownWhen().toShownWhen())))
                         .toList());
     }
 }

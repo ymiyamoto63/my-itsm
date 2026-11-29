@@ -29,7 +29,7 @@ public record RequestContent(String summary, String details, List<Answer> answer
             throw new InvalidInputException("an answer refers to a field that is not on this form");
         }
         List<Answer> answers = new ArrayList<>();
-        for (FormField field : type.fields()) {
+        for (FormField field : type.visibleFields(values)) {
             String value = valueFor(field.definition(), values.getOrDefault(field.id(), ""));
             if (!value.isEmpty()) {
                 answers.add(new Answer(field.id(), field.definition().label(), value));

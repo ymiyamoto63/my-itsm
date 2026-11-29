@@ -8,6 +8,7 @@ import com.example.backend.project.domain.FieldDraft;
 import com.example.backend.project.domain.FieldId;
 import com.example.backend.project.domain.FormField;
 import com.example.backend.project.domain.MailRoute;
+import com.example.backend.project.domain.PortalLook;
 import com.example.backend.project.domain.ProjectCreated;
 import com.example.backend.project.domain.ProjectDetails;
 import com.example.backend.project.domain.ProjectKey;
@@ -76,7 +77,15 @@ public class ProjectAdministration {
     @AdminOnly
     @Transactional
     public ServiceProject updateProject(ProjectKey key, ProjectDetails details) {
-        ServiceProject updated = new ServiceProject(getProject(key).id(), key, details);
+        ServiceProject updated = getProject(key).withDetails(details);
+        projects.update(updated);
+        return updated;
+    }
+
+    @AdminOnly
+    @Transactional
+    public ServiceProject updatePortal(ProjectKey key, PortalLook portal) {
+        ServiceProject updated = getProject(key).withPortal(portal);
         projects.update(updated);
         return updated;
     }

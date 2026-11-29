@@ -1,6 +1,8 @@
 package com.example.backend.project.infrastructure;
 
 import com.example.backend.project.application.ServiceProjects;
+import com.example.backend.project.domain.PortalColor;
+import com.example.backend.project.domain.PortalLook;
 import com.example.backend.project.domain.ProjectDetails;
 import com.example.backend.project.domain.ProjectId;
 import com.example.backend.project.domain.ProjectKey;
@@ -18,7 +20,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JdbcServiceProjects implements ServiceProjects {
 
-    private static final String COLUMNS = "id, key, name, description";
+    private static final String COLUMNS = "id, key, name, description, portal_greeting, portal_color";
 
     private final JdbcClient jdbc;
 
@@ -60,9 +62,15 @@ class JdbcServiceProjects implements ServiceProjects {
 
     @Override
     public void update(ServiceProject project) {
-        jdbc.sql("UPDATE service_projects SET name = :name, description = :description WHERE id = :id")
+        jdbc.sql("""
+                        UPDATE service_projects
+                        SET name = :name, description = :description, portal_greeting = :greeting, portal_color = :color
+                        WHERE id = :id
+                        """)
                 .param("name", project.details().name())
                 .param("description", project.details().description())
+                .param("greeting", project.portal().greeting())
+                .param("color", project.portal().color().name())
                 .param("id", project.id().value())
                 .update();
     }
@@ -71,6 +79,7 @@ class JdbcServiceProjects implements ServiceProjects {
         return new ServiceProject(
                 new ProjectId(rs.getObject("id", UUID.class)),
                 new ProjectKey(rs.getString("key")),
-                new ProjectDetails(rs.getString("name"), rs.getString("description")));
+                new ProjectDetails(rs.getString("name"), rs.getString("description")),
+                new PortalLook(rs.getString("portal_greeting"), PortalColor.valueOf(rs.getString("portal_color"))));
     }
 }
