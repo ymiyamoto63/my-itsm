@@ -8,6 +8,7 @@ import { useAccounts, type Account, type AccountSearch } from './api'
 import { searchLimit } from './account-draft'
 import AccountEditor from './AccountEditor.vue'
 import InviteForm from './InviteForm.vue'
+import SignUpSetting from './SignUpSetting.vue'
 
 const roles: Account['role'][] = ['CUSTOMER', 'AGENT', 'ADMIN']
 const statusClasses: Record<Account['status'], string> = {
@@ -36,7 +37,10 @@ const selected = computed(() =>
       </p>
     </div>
 
-    <InviteForm />
+    <div class="grid gap-6 lg:grid-cols-[1fr_22rem]">
+      <InviteForm />
+      <SignUpSetting />
+    </div>
 
     <div class="flex flex-wrap gap-2">
       <input

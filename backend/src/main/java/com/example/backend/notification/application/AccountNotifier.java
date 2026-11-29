@@ -2,8 +2,10 @@ package com.example.backend.notification.application;
 
 import com.example.backend.identity.domain.InvitationIssued;
 import com.example.backend.identity.domain.PasswordResetRequested;
+import com.example.backend.identity.domain.SignUpRequested;
 import com.example.backend.notification.domain.InvitationNotice;
 import com.example.backend.notification.domain.PasswordResetNotice;
+import com.example.backend.notification.domain.SignUpNotice;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
@@ -19,6 +21,11 @@ class AccountNotifier {
     @TransactionalEventListener
     void issued(InvitationIssued invitation) {
         outbox.send(InvitationNotice.of(invitation));
+    }
+
+    @TransactionalEventListener
+    void signUpRequested(SignUpRequested signUp) {
+        outbox.send(SignUpNotice.of(signUp));
     }
 
     @TransactionalEventListener

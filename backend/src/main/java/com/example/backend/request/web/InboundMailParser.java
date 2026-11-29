@@ -17,6 +17,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Properties;
 import org.jspecify.annotations.Nullable;
@@ -28,10 +29,17 @@ final class InboundMailParser {
     static InboundMail parse(byte[] raw) {
         try {
             MimeMessage message = new MimeMessage(Session.getInstance(new Properties()), new ByteArrayInputStream(raw));
+            InternetAddress sender = internetAddresses(message.getFrom()).stream()
+                    .findFirst()
+                    .orElseThrow(() -> new InvalidInputException("the mail has no sender"));
             return new InboundMail(
                     messageId(message, raw),
-                    sender(message),
-                    addresses(message.getAllRecipients()),
+                    EmailAddress.parse(sender.getAddress()).orElseThrow(),
+                    Objects.requireNonNullElse(sender.getPersonal(), ""),
+                    internetAddresses(message.getAllRecipients()).stream()
+                            .map(address ->
+                                    EmailAddress.parse(address.getAddress()).orElseThrow())
+                            .toList(),
                     Optional.ofNullable(message.getSubject()).orElse(""),
                     plainText(message).orElse(""),
                     isAutomated(message));
@@ -45,20 +53,14 @@ final class InboundMailParser {
         return id == null || id.isBlank() ? "sha256:" + sha256(raw) : id.strip();
     }
 
-    private static EmailAddress sender(MimeMessage message) throws MessagingException {
-        return addresses(message.getFrom()).stream()
-                .findFirst()
-                .orElseThrow(() -> new InvalidInputException("the mail has no sender"));
-    }
-
-    private static List<EmailAddress> addresses(Address @Nullable [] addresses) {
+    private static List<InternetAddress> internetAddresses(Address @Nullable [] addresses) {
         if (addresses == null) {
             return List.of();
         }
         return Arrays.stream(addresses)
                 .filter(InternetAddress.class::isInstance)
-                .map(address -> EmailAddress.parse(((InternetAddress) address).getAddress()))
-                .flatMap(Optional::stream)
+                .map(InternetAddress.class::cast)
+                .filter(address -> EmailAddress.parse(address.getAddress()).isPresent())
                 .toList();
     }
 

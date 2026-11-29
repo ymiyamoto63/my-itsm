@@ -9,3 +9,4 @@ export {
   type CurrentUser,
   type Role,
 } from './current-user'
+export { signUpPolicyQuery, useSignUpPolicy } from './account-setup'

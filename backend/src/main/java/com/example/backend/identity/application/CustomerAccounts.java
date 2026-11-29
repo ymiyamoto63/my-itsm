@@ -1,0 +1,35 @@
+package com.example.backend.identity.application;
+
+import com.example.backend.identity.domain.EmailAddress;
+import com.example.backend.identity.domain.Role;
+import com.example.backend.identity.domain.SetupPurpose;
+import com.example.backend.identity.domain.SignUpRequested;
+import com.example.backend.identity.domain.User;
+import java.util.Optional;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Component;
+
+@Component
+public class CustomerAccounts {
+
+    private final Users users;
+    private final SiteSettings settings;
+    private final SetupLinks links;
+    private final ApplicationEventPublisher events;
+
+    CustomerAccounts(Users users, SiteSettings settings, SetupLinks links, ApplicationEventPublisher events) {
+        this.users = users;
+        this.settings = settings;
+        this.links = links;
+        this.events = events;
+    }
+
+    public Optional<User> registerIfOpen(EmailAddress email, String displayName) {
+        if (!settings.customerSignUpOpen()) {
+            return Optional.empty();
+        }
+        User created = users.insert(email, displayName, Role.CUSTOMER);
+        events.publishEvent(new SignUpRequested(created, links.issue(created.id(), SetupPurpose.SIGN_UP)));
+        return Optional.of(created);
+    }
+}
