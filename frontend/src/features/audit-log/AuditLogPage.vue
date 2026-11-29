@@ -52,7 +52,7 @@ const choices = computed(() => [
       <p v-if="entries.length === 0" :class="[emptyStateClass, 'mt-0']">
         {{ t('auditLog.none') }}
       </p>
-      <ol v-else class="divide-y divide-slate-200 dark:divide-slate-800">
+      <ol v-else class="divide-y divide-slate-200 wrap-anywhere dark:divide-slate-800">
         <li v-for="entry in entries" :key="entry.id" class="py-3">
           <div class="flex flex-wrap items-baseline gap-x-2 text-sm">
             <time
