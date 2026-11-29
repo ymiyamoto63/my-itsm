@@ -44,6 +44,7 @@ Quick Tunnel は Server-Sent Events を通さないため、ほかの人の操�
 3. 「Public Hostname」(「Published application routes」) に次を設定して保存する
    - Subdomain: `demo` など、Domain: 取得したドメイン
    - Service: Type `HTTP`、URL `web:80`
+   - アーキテクチャ図も公開するなら、もう 1 つ `map` → `map:80` を足す (下の「アーキテクチャ図の公開」)
 4. リポジトリの直下の `.env` (Git の管理外) にトークンを書く
 
 ```bash
@@ -59,6 +60,29 @@ docker compose --profile demo-named up --build --detach --wait
 `https://demo.<ドメイン>` で開けます。終えるときは `docker compose --profile demo-named down` です。URL は次に起動したときも同じです。
 
 見せる相手を限りたいときは、「Zero Trust」→「Access」でこのホスト名にアプリケーションを作り、許可するメールアドレスを指定します (50 人までは無料)。開く人はメールに届くコードでログインしてから画面に進みます。
+
+## アーキテクチャ図の公開
+
+`floorplan/` のアーキテクチャ図も、同じ仕組みで公開できます。`node floorplan/serve.mjs` の画面 (http://127.0.0.1:4378) をそのままトンネルに通すことはしません。このサーバーは、画面の質問欄から PC の Claude Code や Codex を自分のアカウントで動かすためのものです。`127.0.0.1` と `localhost` 以外の宛先からの接続を拒否するため、トンネル経由では開けません。代わりに、質問欄がなく PC のパスも含まない共有用のコピー (`--export`) を作り、それを `map` サービス (nginx) で配信します。
+
+```bash
+node scripts/check-floorplan.mjs --write
+mkdir -p floorplan/public
+node floorplan/serve.mjs --export floorplan/public/index.html
+```
+
+Quick Tunnel で図だけを公開する (アプリは起動しない):
+
+```bash
+docker compose --profile map up --detach
+docker compose logs map-tunnel | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com'
+```
+
+終えるときは `docker compose --profile map down` です。
+
+名前付きのトンネルでは、`demo-named` プロファイルが `map` サービスも起動します。トンネルの「Public Hostname」に、もう 1 つ `map.<ドメイン>` → Type `HTTP`、URL `map:80` を足します。同じトークンのままで、`https://map.<ドメイン>` で開けます。図にはコードの構成 (ファイル、エンドポイント、その説明) がすべて載っています。そのため Access でこのホスト名も見せる相手を限ります。
+
+図を作り直したら `--export` をもう一度実行します。`map` サービスはファイルを読み直すので、再起動は要りません。
 
 ## 注意
 
