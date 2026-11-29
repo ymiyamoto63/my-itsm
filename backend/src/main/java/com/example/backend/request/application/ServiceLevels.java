@@ -1,15 +1,24 @@
 package com.example.backend.request.application;
 
+import com.example.backend.identity.domain.User;
 import com.example.backend.project.application.ProjectAdministration;
+import com.example.backend.project.domain.ProjectId;
 import com.example.backend.project.domain.ProjectKey;
+import com.example.backend.request.domain.Priority;
+import com.example.backend.request.domain.ProjectProcessChanged;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.SlaClock;
 import com.example.backend.request.domain.SlaGoals;
+import com.example.backend.request.domain.SlaMetric;
 import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
+import com.example.backend.shared.domain.SettingChange;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,13 +31,19 @@ public class ServiceLevels {
     private final ProjectSlaGoals goals;
     private final ServiceRequests requests;
     private final SlaMeter meter;
+    private final ApplicationEventPublisher events;
 
     public ServiceLevels(
-            ProjectAdministration projects, ProjectSlaGoals goals, ServiceRequests requests, SlaMeter meter) {
+            ProjectAdministration projects,
+            ProjectSlaGoals goals,
+            ServiceRequests requests,
+            SlaMeter meter,
+            ApplicationEventPublisher events) {
         this.projects = projects;
         this.goals = goals;
         this.requests = requests;
         this.meter = meter;
+        this.events = events;
     }
 
     @StaffOnly
@@ -48,8 +63,30 @@ public class ServiceLevels {
 
     @AdminOnly
     @Transactional
-    public SlaGoals updateGoals(ProjectKey key, SlaGoals updated) {
-        goals.save(projects.getProject(key).id(), updated);
+    public SlaGoals updateGoals(ProjectKey key, SlaGoals updated, User actor) {
+        ProjectId project = projects.getProject(key).id();
+        Map<String, String> before = targets(goals.find(project));
+        goals.save(project, updated);
+        Map<String, String> after = targets(updated);
+        List<SettingChange> changes = Arrays.stream(SlaMetric.values())
+                .flatMap(metric -> Arrays.stream(Priority.values()).map(priority -> goalName(metric, priority)))
+                .map(goal -> new SettingChange(goal, before.getOrDefault(goal, ""), after.getOrDefault(goal, "")))
+                .filter(change -> !change.before().equals(change.after()))
+                .toList();
+        if (!changes.isEmpty()) {
+            events.publishEvent(new ProjectProcessChanged(actor, key, ProjectProcessChanged.Part.SLA_GOALS, changes));
+        }
         return updated;
+    }
+
+    private static String goalName(SlaMetric metric, Priority priority) {
+        return "sla." + metric.name() + "." + priority.name();
+    }
+
+    private static Map<String, String> targets(SlaGoals slaGoals) {
+        return slaGoals.goals().stream()
+                .collect(Collectors.toMap(
+                        goal -> goalName(goal.metric(), goal.priority()),
+                        goal -> String.valueOf(goal.target().toMinutes())));
     }
 }

@@ -3,11 +3,15 @@ package com.example.backend.audit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.notification.domain.CustomerEvent;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -225,6 +229,207 @@ class AuditLogApiTest extends ApiTest {
     }
 
     @Test
+    void organizationsAreRecordedWithTheirMembers() {
+        String name = "監査の会社 " + run;
+        String customerEmail = "audit.member" + run + "@example.com";
+        signedIn(customerEmail, "監査 会員", "CUSTOMER");
+        String colleagueEmail = "audit.colleague" + run + "@example.com";
+        signedIn(colleagueEmail, "監査 同僚", "CUSTOMER");
+        String organization = read(post("/api/organizations", Map.of("name", name), admin), "$.id");
+        String uri = "/api/organizations/" + organization;
+        put(uri, Map.of("name", name + " 本社"), admin);
+        put(uri, Map.of("name", name + " 本社"), admin);
+        post(uri + "/members", Map.of("email", colleagueEmail), admin);
+        post(uri + "/members", Map.of("email", customerEmail), admin);
+        post(uri + "/members", Map.of("email", customerEmail), admin);
+        delete(uri + "/members/" + idOf(customerEmail), admin);
+        delete(uri + "/members/" + idOf(customerEmail), admin);
+        delete(uri, admin);
+
+        String member = "監査 会員 <" + customerEmail + ">";
+        assertThat(entries("USERS"))
+                .containsExactly(
+                        Map.of("action", "ORGANIZATION_DELETED", "subject", name + " 本社", "changes", List.of()),
+                        Map.of(
+                                "action",
+                                "ORGANIZATION_MEMBER_REMOVED",
+                                "subject",
+                                name + " 本社",
+                                "changes",
+                                List.of(change("member", member, ""))),
+                        Map.of(
+                                "action",
+                                "ORGANIZATION_MEMBER_ADDED",
+                                "subject",
+                                name + " 本社",
+                                "changes",
+                                List.of(change("member", "", member))),
+                        Map.of(
+                                "action",
+                                "ORGANIZATION_MEMBER_ADDED",
+                                "subject",
+                                name + " 本社",
+                                "changes",
+                                List.of(change("member", "", "監査 同僚 <" + colleagueEmail + ">"))),
+                        Map.of(
+                                "action",
+                                "ORGANIZATION_RENAMED",
+                                "subject",
+                                name + " 本社",
+                                "changes",
+                                List.of(change("name", name, name + " 本社"))),
+                        Map.of("action", "ORGANIZATION_CREATED", "subject", name, "changes", List.of()));
+    }
+
+    @Test
+    void howRequestsAreHandledIsRecorded() {
+        String key = "AP" + RUNS.incrementAndGet() + "X";
+        String project = "/api/projects/" + key;
+        post("/api/projects", Map.of("key", key, "name", "進め方", "description", ""), admin);
+        MvcTestResult workflow = get(project + "/workflow", admin);
+        List<Map<String, Object>> statuses = JsonPath.read(body(workflow), "$.statuses[*]['id','name','category']");
+        List<Map<String, Object>> renamed = new ArrayList<>(statuses);
+        Map<String, Object> first = new HashMap<>(statuses.getFirst());
+        first.put("name", "受付");
+        renamed.set(0, first);
+        Map<String, Object> changedWorkflow = Map.of("statuses", renamed, "initial", 0, "transitions", List.of());
+        put(project + "/workflow", changedWorkflow, admin);
+        put(project + "/workflow", changedWorkflow, admin);
+        List<Map<String, Object>> goals = JsonPath.read(body(get(project + "/sla-goals", admin)), "$.goals[*]");
+        List<Map<String, Object>> changedGoals = new ArrayList<>(goals.subList(1, goals.size()));
+        Map<String, Object> slower = new HashMap<>(goals.get(1));
+        slower.put("targetMinutes", 999);
+        changedGoals.set(0, slower);
+        put(project + "/sla-goals", Map.of("goals", changedGoals), admin);
+        put(project + "/sla-goals", Map.of("goals", changedGoals), admin);
+        String notice = project + "/customer-notices/SUBMITTED";
+        put(notice, Map.of("enabled", false, "subject", "受け付けました", "body", "本文"), admin);
+        put(notice, Map.of("enabled", false, "subject", "受け付けました", "body", "本文"), admin);
+        delete(notice, admin);
+        delete(notice, admin);
+        String rules = project + "/automation/rules";
+        Map<String, Object> conditions =
+                Map.of("requestTypes", List.of(), "priorities", List.of(), "statuses", List.of());
+        Map<String, Object> comment = Map.of("type", "COMMENT", "body", "受付", "internal", false);
+        Map<String, Object> rule = Map.of(
+                "name",
+                "受付の返信",
+                "enabled",
+                true,
+                "trigger",
+                "REQUEST_CREATED",
+                "conditions",
+                conditions,
+                "actions",
+                List.of(comment));
+        String ruleId = read(post(rules, rule, admin), "$.id");
+        Map<String, Object> changedRule = new HashMap<>(rule);
+        changedRule.put("name", "最初の返信");
+        changedRule.put("enabled", false);
+        put(rules + "/" + ruleId, changedRule, admin);
+        put(rules + "/" + ruleId, changedRule, admin);
+        delete(rules + "/" + ruleId, admin);
+
+        List<Map<String, Object>> recorded = entries("PROJECTS");
+
+        String goalKey =
+                "sla." + goals.get(1).get("metric") + "." + goals.get(1).get("priority");
+        String removedKey =
+                "sla." + goals.getFirst().get("metric") + "." + goals.getFirst().get("priority");
+        assertThat(recorded)
+                .containsExactly(
+                        Map.of("action", "AUTOMATION_RULE_DELETED", "subject", key + " / 最初の返信", "changes", List.of()),
+                        Map.of(
+                                "action",
+                                "AUTOMATION_RULE_CHANGED",
+                                "subject",
+                                key + " / 最初の返信",
+                                "changes",
+                                List.of(change("name", "受付の返信", "最初の返信"), change("enabled", "true", "false"))),
+                        Map.of("action", "AUTOMATION_RULE_CREATED", "subject", key + " / 受付の返信", "changes", List.of()),
+                        Map.of(
+                                "action",
+                                "CUSTOMER_NOTICE_RESET",
+                                "subject",
+                                key,
+                                "changes",
+                                List.of(
+                                        change("notice", "", "SUBMITTED"),
+                                        change("enabled", "false", "true"),
+                                        change("subject", "受け付けました", "依頼を受け付けました: {{summary}}"),
+                                        Map.of("field", "body", "before", "本文", "after", standardBody()))),
+                        Map.of(
+                                "action",
+                                "CUSTOMER_NOTICE_CHANGED",
+                                "subject",
+                                key,
+                                "changes",
+                                List.of(
+                                        change("notice", "", "SUBMITTED"),
+                                        change("enabled", "true", "false"),
+                                        change("subject", "依頼を受け付けました: {{summary}}", "受け付けました"),
+                                        Map.of("field", "body", "before", standardBody(), "after", "本文"))),
+                        Map.of(
+                                "action",
+                                "SLA_GOALS_CHANGED",
+                                "subject",
+                                key,
+                                "changes",
+                                List.of(
+                                        change(
+                                                removedKey,
+                                                String.valueOf(goals.getFirst().get("targetMinutes")),
+                                                ""),
+                                        change(
+                                                goalKey,
+                                                String.valueOf(goals.get(1).get("targetMinutes")),
+                                                "999"))),
+                        Map.of(
+                                "action",
+                                "WORKFLOW_CHANGED",
+                                "subject",
+                                key,
+                                "changes",
+                                List.of(change(
+                                        "statuses",
+                                        names(statuses),
+                                        "受付"
+                                                + names(statuses)
+                                                        .substring(
+                                                                names(statuses).indexOf(","))))),
+                        Map.of(
+                                "action",
+                                "PROJECT_CREATED",
+                                "subject",
+                                key,
+                                "changes",
+                                List.of(change("name", "", "進め方"))));
+    }
+
+    @Test
+    void assetTypesAreRecordedInTheirOwnArea() {
+        String name = "監査の機器 " + run;
+        String type = read(post("/api/asset-types", Map.of("name", name, "attributes", List.of("型番")), admin), "$.id");
+        Map<String, Object> changed = Map.of("name", name, "attributes", List.of("型番", "設置場所"));
+        put("/api/asset-types/" + type, changed, admin);
+        put("/api/asset-types/" + type, changed, admin);
+        delete("/api/asset-types/" + type, admin);
+
+        assertThat(entries("ASSETS"))
+                .containsExactly(
+                        Map.of("action", "ASSET_TYPE_DELETED", "subject", name, "changes", List.of()),
+                        Map.of(
+                                "action",
+                                "ASSET_TYPE_CHANGED",
+                                "subject",
+                                name,
+                                "changes",
+                                List.of(change("attributes", "型番", "型番, 設置場所"))),
+                        Map.of("action", "ASSET_TYPE_CREATED", "subject", name, "changes", List.of()));
+        assertThat(entries("PROJECTS")).isEmpty();
+    }
+
+    @Test
     void onlyAdminsReadTheLog() {
         RequestPostProcessor agent = signedIn("audit.agent@example.com", "担当者", "AGENT");
 
@@ -238,6 +443,14 @@ class AuditLogApiTest extends ApiTest {
                 body(get("/api/audit-log?area=" + area, admin)),
                 "$.entries[?(@.actor.id == '" + adminId + "')]['action','subject','changes']");
         return mine;
+    }
+
+    private static String names(List<Map<String, Object>> statuses) {
+        return statuses.stream().map(status -> (String) status.get("name")).collect(Collectors.joining(", "));
+    }
+
+    private static String standardBody() {
+        return CustomerEvent.SUBMITTED.standard().body();
     }
 
     private static Map<String, String> change(String field, String before, String after) {

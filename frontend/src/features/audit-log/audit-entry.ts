@@ -2,24 +2,56 @@ import type { SettingChange } from './api'
 
 type Translate = (key: string, named?: Record<string, unknown>) => string
 
+const longestShown = 40
+const slaPrefix = 'sla.'
+
 const translatedValues: Record<string, (value: string, t: Translate) => string> = {
   role: (value, t) => t(`role.${value}`),
   active: (value, t) => t(`auditLog.values.active.${value}`),
+  enabled: (value, t) => t(`auditLog.values.enabled.${value}`),
   customerSignUp: (value, t) => t(`auditLog.values.customerSignUp.${value}`),
   color: (value, t) => t(`projectAdmin.portal.colors.${value}`),
   workCategory: (value, t) => t(`request.workCategory.${value}`),
   holidays: (value, t) => t('auditLog.values.holidays', { count: value }),
+  notice: (value, t) => t(`projectAdmin.notices.events.${value}.title`),
+  trigger: (value, t) => t(`projectAdmin.automation.triggers.${value}`),
+  body: (value) => shortened(value),
+}
+
+function shortened(text: string): string {
+  const firstLine = text.split('\n')[0] ?? ''
+  const chars = Array.from(firstLine)
+  return chars.length > longestShown || firstLine !== text.trimEnd()
+    ? `${chars.slice(0, longestShown).join('')}…`
+    : firstLine
+}
+
+function duration(minutes: string, t: Translate): string {
+  const total = Number(minutes)
+  return total % 60 === 0
+    ? t('auditLog.values.hours', { count: total / 60 })
+    : t('auditLog.values.minutes', { count: total })
 }
 
 export function describeValue(field: string, value: string, t: Translate): string {
   if (value === '') return t('auditLog.values.none')
+  if (field.startsWith(slaPrefix)) return duration(value, t)
   const translate = translatedValues[field]
   return translate === undefined ? value : translate(value, t)
 }
 
+function describeField(field: string, t: Translate): string {
+  if (!field.startsWith(slaPrefix)) return t(`auditLog.fields.${field}`)
+  const [metric, priority] = field.slice(slaPrefix.length).split('.')
+  return t('auditLog.fields.sla', {
+    metric: t(`projectAdmin.sla.metrics.${metric ?? ''}`),
+    priority: t(`request.priority.${priority ?? ''}`),
+  })
+}
+
 export function describeChange(change: SettingChange, t: Translate) {
   return {
-    field: t(`auditLog.fields.${change.field}`),
+    field: describeField(change.field, t),
     before: change.before === '' ? null : describeValue(change.field, change.before, t),
     after: describeValue(change.field, change.after, t),
   }

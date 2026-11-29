@@ -3,7 +3,7 @@ import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { getJson } from '@/shared/api/http'
 
-export const auditAreas = ['USERS', 'PROJECTS'] as const
+export const auditAreas = ['USERS', 'PROJECTS', 'ASSETS'] as const
 export type AuditArea = (typeof auditAreas)[number]
 
 const changeSchema = z.object({ field: z.string(), before: z.string(), after: z.string() })
@@ -17,6 +17,11 @@ const entrySchema = z.object({
     'USER_INVITED',
     'ACCOUNT_CHANGED',
     'SIGN_UP_CHANGED',
+    'ORGANIZATION_CREATED',
+    'ORGANIZATION_RENAMED',
+    'ORGANIZATION_DELETED',
+    'ORGANIZATION_MEMBER_ADDED',
+    'ORGANIZATION_MEMBER_REMOVED',
     'PROJECT_CREATED',
     'PROJECT_DETAILS_CHANGED',
     'PORTAL_CHANGED',
@@ -26,6 +31,16 @@ const entrySchema = z.object({
     'REQUEST_TYPE_DELETED',
     'EMAIL_CHANNEL_CHANGED',
     'EMAIL_CHANNEL_DELETED',
+    'WORKFLOW_CHANGED',
+    'SLA_GOALS_CHANGED',
+    'CUSTOMER_NOTICE_CHANGED',
+    'CUSTOMER_NOTICE_RESET',
+    'AUTOMATION_RULE_CREATED',
+    'AUTOMATION_RULE_CHANGED',
+    'AUTOMATION_RULE_DELETED',
+    'ASSET_TYPE_CREATED',
+    'ASSET_TYPE_CHANGED',
+    'ASSET_TYPE_DELETED',
   ]),
   subject: z.string(),
   changes: z.array(changeSchema),

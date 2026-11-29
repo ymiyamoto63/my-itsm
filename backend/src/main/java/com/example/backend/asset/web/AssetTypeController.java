@@ -3,10 +3,12 @@ package com.example.backend.asset.web;
 import com.example.backend.asset.application.AssetCatalog;
 import com.example.backend.asset.application.AssetTypeAdministration;
 import com.example.backend.asset.domain.AssetTypeId;
+import com.example.backend.identity.application.SignedInUser;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -36,18 +38,21 @@ class AssetTypeController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    AssetTypeBody create(@Valid @RequestBody AssetTypeBody body) {
-        return AssetTypeBody.of(administration.create(body.toDraft()));
+    AssetTypeBody create(@AuthenticationPrincipal SignedInUser signedIn, @Valid @RequestBody AssetTypeBody body) {
+        return AssetTypeBody.of(administration.create(body.toDraft(), signedIn.user()));
     }
 
     @PutMapping("/{id}")
-    AssetTypeBody update(@PathVariable UUID id, @Valid @RequestBody AssetTypeBody body) {
-        return AssetTypeBody.of(administration.update(new AssetTypeId(id), body.toDraft()));
+    AssetTypeBody update(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable UUID id,
+            @Valid @RequestBody AssetTypeBody body) {
+        return AssetTypeBody.of(administration.update(new AssetTypeId(id), body.toDraft(), signedIn.user()));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void delete(@PathVariable UUID id) {
-        administration.delete(new AssetTypeId(id));
+    void delete(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable UUID id) {
+        administration.delete(new AssetTypeId(id), signedIn.user());
     }
 }
