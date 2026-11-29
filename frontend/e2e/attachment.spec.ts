@@ -54,7 +54,9 @@ test('a customer sends a file with a reply and the agent keeps an internal one',
       buffer: Buffer.alloc(9 * 1024 * 1024, 1),
     },
   ])
-  await expect(agent.getByRole('list', { name: '添付するファイル' }).getByText('9 MB')).toBeVisible()
+  await expect(
+    agent.getByRole('list', { name: '添付するファイル' }).getByText('9 MB'),
+  ).toBeVisible()
   await agent.getByRole('button', { name: 'メモを残す' }).click()
   await expect(agent.getByRole('link', { name: /調査メモ\.txt/ })).toBeVisible()
   const dump = agent.waitForEvent('download')

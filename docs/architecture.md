@@ -88,6 +88,7 @@ src/
 - **コメントの禁止** (`scripts/check-no-comments.mjs`): Git で管理しているファイルと、まだ追加していない (無視されていない) ファイルのコメントを検出して失敗する。例外は、動作に必要なもの (`/// <reference>`、シェバン、Dockerfile の `# syntax=`) と、コードからは読み取れない外部の事情を書いた 1 行のコメントで `external:` で始まるもの。生成物や外部から取り込んだもの (`.claude/`、`mvnw`、`package-lock.json`) と、変更できない適用済みのマイグレーション (`V1__init.sql`) は対象外。知らない種類のファイルがあると失敗するので、ファイルの種類を増やしたらスクリプトに追加する。文字列と、JavaScript・TypeScript の正規表現リテラルの中の `//` はコメントとみなさない。読み取りの処理は `scripts/comments.mjs` にあり、`node --test scripts/comments.test.mjs` で検査する (CI の Repository rules で実行)。
 - **適用済みのマイグレーションの保護** (`scripts/check-migrations.mjs`): main (main の上では 1 つ前のコミット) との差分で、適用済みの `V*.sql` の変更・削除と、新しいマイグレーションの名前の誤り・番号の重複・適用済みの最大より小さい番号を検出して失敗する。CI のテスト用 DB は毎回空から作るので、Flyway のチェックサム検査ではこれらを見つけられない。判定の処理は `scripts/migrations.mjs` にあり、`node --test scripts/migrations.test.mjs` で検査する (CI の Repository rules で実行)。
 - **列挙の食い違いの検出** (`scripts/check-enum-sync.mjs`): フロントエンドの一覧 (`z.enum([...])` と `[...] as const`) のうち、バックエンドの enum の定数と半分以上が重なるものを、その enum を写したものとみなし、enum の定数が欠けていれば失敗する。バックエンドに値を足してフロントエンドに足し忘れると、zod の検査で画面が読み込めなくなるため。画面だけの値 (逆向きのリンクなど) を足すのはかまわない。判定の処理は `scripts/enum-sync.mjs` にあり、`node --test scripts/enum-sync.test.mjs` で検査する (CI の Repository rules で実行)。
+- **アップロードの上限の検出** (`scripts/check-upload-limits.mjs`): コントローラのうち、本文に `MultipartFile`・`@RequestBody byte[]`・`InputStream` を受け取る `POST`・`PUT`・`PATCH` のパスを集め、`frontend/nginx.conf` でそのパスに当たる `location` (完全一致を先に、次に正規表現) に `client_max_body_size` がなければ失敗する。nginx の既定の上限は 1 MB で、手元の開発 (Vite) では通るのに Docker の構成だけで 413 になるため。判定の処理は `scripts/upload-limits.mjs` にあり、`node --test scripts/upload-limits.test.mjs` で検査する (CI の Repository rules で実行)。
 - **警告の禁止** (`scripts/fail-on-warnings.sh <コマンド>`): コマンドが成功しても、出力に警告やエラーがあれば失敗する。CI のビルド、テスト、E2E 後のサーバーログに使う。
 
 ## アーキテクチャ図
@@ -100,7 +101,7 @@ src/
 
 | ジョブ | 内容 |
 | --- | --- |
-| Repository rules | コメントの禁止、適用済みのマイグレーションの保護、ロードマップの検査、列挙の食い違いの検出と、それらの検査スクリプトのテスト。DB 設計のページが生成できること |
+| Repository rules | コメントの禁止、適用済みのマイグレーションの保護、ロードマップの検査、列挙の食い違いの検出、アップロードの上限の検出と、それらの検査スクリプトのテスト。DB 設計のページが生成できること |
 | Backend | `./mvnw verify` (Spotless、Error Prone、NullAway、ArchUnit、Testcontainers を使うテスト) |
 | Backend mutation testing | `./mvnw test-compile pitest:mutationCoverage` を機能ごとのジョブで並列に実行する。main ではすべての機能、pull request では変わったクラスを含む機能だけを解析し、対象が無ければ解析しない。失敗したときは生き残ったミュータントの場所を注釈で表示 |
 | Frontend | `npm ci`、`npm audit`、`npm run check` (format、lint、型チェック、import ルール、未使用コード、テスト、ビルド) |
