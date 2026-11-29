@@ -48,7 +48,8 @@ class SecurityConfiguration {
                                 "/actuator/health/**",
                                 "/error",
                                 "/api/auth/me",
-                                "/api/account-setup/*")
+                                "/api/account-setup/*",
+                                "/api/password-reset")
                         .permitAll()
                         .requestMatchers("/api/**")
                         .authenticated()

@@ -1,7 +1,7 @@
 import { queryOptions, useMutation, useQuery } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
-import { getJson, postJson } from '@/shared/api/http'
+import { getJson, postJson, putJson } from '@/shared/api/http'
 
 export const passwordMinLength = 10
 
@@ -23,6 +23,19 @@ export function useSetPassword() {
   return useMutation({
     mutationFn: ({ token, password }: { token: string; password: string }) =>
       postJson(`/api/account-setup/${encodeURIComponent(token)}`, { password }),
+  })
+}
+
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: (change: { currentPassword: string; password: string }) =>
+      putJson('/api/account/password', change),
+  })
+}
+
+export function useRequestReset() {
+  return useMutation({
+    mutationFn: (email: string) => postJson('/api/password-reset', { email }),
   })
 }
 

@@ -1,7 +1,7 @@
 package com.example.backend.notification.domain;
 
 import com.example.backend.identity.domain.InvitationIssued;
-import com.example.backend.identity.domain.SetupToken;
+import com.example.backend.identity.domain.SetupPurpose;
 
 public final class InvitationNotice {
 
@@ -18,7 +18,7 @@ public final class InvitationNotice {
                 """.formatted(
                         invitation.invited().displayName(),
                         invitation.inviter().displayName(),
-                        SetupToken.VALID_DAYS,
+                        SetupPurpose.INVITATION.validity().toDays(),
                         invitation.link());
         return new Mail(invitation.invited().email(), null, "サービスデスクへの招待", body);
     }
