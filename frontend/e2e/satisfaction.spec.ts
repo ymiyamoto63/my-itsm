@@ -23,7 +23,11 @@ test('a customer rates a resolved request and the agent sees the rating', async 
   await card.getByRole('button', { name: '評価を送る' }).click()
   await expect(card.getByText('評価を受け付けました')).toBeVisible()
   await card.getByRole('radio', { name: 'とても満足' }).click()
+  const updated = page.waitForResponse(
+    (response) => response.url().endsWith('/satisfaction') && response.request().method() === 'PUT',
+  )
   await card.getByRole('button', { name: '評価を更新する' }).click()
+  await updated
 
   await page.reload()
   await expect(card.getByRole('radio', { name: 'とても満足' })).toHaveAttribute(

@@ -33,10 +33,7 @@ public class BehalfRequests {
 
     @Transactional(readOnly = true)
     public List<User> findCustomers(String text) {
-        return users.search(text.strip(), Role.CUSTOMER, CUSTOMER_LIMIT).stream()
-                .filter(account -> !account.deactivated())
-                .map(UserAccount::user)
-                .toList();
+        return users.searchActive(text.strip(), Role.CUSTOMER, CUSTOMER_LIMIT);
     }
 
     @Transactional
