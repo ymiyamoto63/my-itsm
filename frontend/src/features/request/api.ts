@@ -96,6 +96,7 @@ const changeSchema = z.discriminatedUnion('type', [
     body: z.string(),
     internal: z.boolean(),
     attachments: z.array(attachmentSchema),
+    mentioned: z.array(participantSchema),
   }),
   z.object({ type: z.literal('APPROVAL_DECIDED'), decision: z.enum(approvalDecisions) }),
   z.object({
@@ -403,6 +404,7 @@ export interface CommentInput {
   body: string
   internal: boolean
   attachmentIds: string[]
+  mentionIds: string[]
 }
 
 export type CommentAuthor = 'staff' | 'reporter'

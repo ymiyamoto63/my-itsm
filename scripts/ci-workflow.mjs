@@ -15,14 +15,21 @@ function jobsOf(workflow) {
     if (!inJobs) continue
     const job = /^ {2}([\w-]+):\s*$/.exec(line)
     if (job) {
-      current = { needs: [], cachesMaven: false }
+      current = { needs: [], setupJavaCache: false, runsMaven: false, cacheStep: null, savedKey: null, restoredKey: null, failsOnMiss: false }
       jobs.set(job[1], current)
       continue
     }
     if (current === null) continue
     const needs = /^ {4}needs:\s*(.+)$/.exec(line)
     if (needs) current.needs = needs[1].replace(/^\[|\]$/g, '').split(',').map((name) => name.trim())
-    if (/^\s+cache:\s*maven\s*$/.test(line)) current.cachesMaven = true
+    if (/^\s+cache:\s*maven\s*$/.test(line)) current.setupJavaCache = true
+    if (line.includes('./mvnw')) current.runsMaven = true
+    const uses = /^\s+- uses:\s*actions\/cache(\/restore)?@/.exec(line)
+    if (uses) current.cacheStep = uses[1] ? 'restore' : 'save'
+    const key = /^\s+key:\s*(.+?)\s*$/.exec(line)
+    if (key && current.cacheStep === 'save') current.savedKey = key[1]
+    if (key && current.cacheStep === 'restore') current.restoredKey = key[1]
+    if (/^\s+fail-on-cache-miss:\s*true\s*$/.test(line)) current.failsOnMiss = true
   }
   return jobs
 }
@@ -38,9 +45,17 @@ export function workflowProblems({ workflow, checkScripts, documents }) {
       if (name !== GATE_JOB && !gate.needs.includes(name)) problems.push(`${GATE_JOB} の needs にジョブ ${name} がない (失敗してもマージを止めない)`)
     }
   }
+  const warmer = jobs.get(MAVEN_CACHE_WARMER)
   for (const [name, job] of jobs) {
-    if (name !== MAVEN_CACHE_WARMER && job.cachesMaven && !job.needs.includes(MAVEN_CACHE_WARMER)) {
-      problems.push(`ジョブ ${name} は Maven のキャッシュを使うのに ${MAVEN_CACHE_WARMER} の後に動かない (空のキャッシュで並んで Maven Central から取り、429 で落ちる)`)
+    if (job.setupJavaCache) {
+      problems.push(`ジョブ ${name} が setup-java の cache: maven を使う (キーがあると保存し直さないので、後から取ったプラグインがキャッシュに入らない)`)
+    }
+    if (name === MAVEN_CACHE_WARMER || !job.runsMaven) continue
+    if (!job.needs.includes(MAVEN_CACHE_WARMER)) {
+      problems.push(`ジョブ ${name} は Maven を使うのに ${MAVEN_CACHE_WARMER} の後に動かない (空のキャッシュで並んで Maven Central から取り、429 で落ちる)`)
+    }
+    if (job.restoredKey === null || job.restoredKey !== warmer?.savedKey || !job.failsOnMiss) {
+      problems.push(`ジョブ ${name} は ${MAVEN_CACHE_WARMER} が保存した Maven のキャッシュを、同じキーと fail-on-cache-miss: true で戻していない`)
     }
   }
   for (const script of checkScripts.filter((name) => !CHECKS_RUN_ONLY_ON_REQUEST.includes(name))) {

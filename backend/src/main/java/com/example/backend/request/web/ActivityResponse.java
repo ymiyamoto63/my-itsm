@@ -55,7 +55,9 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
 
     record LabelsChanged(List<String> from, List<String> to) implements Change {}
 
-    record Commented(String body, boolean internal, List<AttachmentResponse> attachments) implements Change {}
+    record Commented(
+            String body, boolean internal, List<AttachmentResponse> attachments, List<ParticipantResponse> mentioned)
+            implements Change {}
 
     record ApprovalDecided(ApprovalDecision decision) implements Change {}
 
@@ -84,11 +86,12 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
                         ParticipantResponse.ofNullable(assigneeChanged.to()));
             case ActivityChange.PriorityChanged(Priority from, Priority to) -> new PriorityChanged(from, to);
             case ActivityChange.LabelsChanged(Labels from, Labels to) -> new LabelsChanged(from.names(), to.names());
-            case ActivityChange.Commented(String body, boolean internal, var attachments) ->
+            case ActivityChange.Commented(String body, boolean internal, var attachments, var mentioned) ->
                 new Commented(
                         body,
                         internal,
-                        attachments.stream().map(AttachmentResponse::of).toList());
+                        attachments.stream().map(AttachmentResponse::of).toList(),
+                        mentioned.stream().map(ParticipantResponse::of).toList());
             case ActivityChange.ApprovalDecided(ApprovalDecision decision) -> new ApprovalDecided(decision);
             case ActivityChange.ProblemLinked(RequestKey from, RequestKey to) ->
                 new ProblemLinked(from == null ? null : from.value(), to == null ? null : to.value());

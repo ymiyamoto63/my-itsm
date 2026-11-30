@@ -36,6 +36,7 @@ export const requestMessages = {
     },
     composer: {
       reply: '返信',
+      mention: 'メンションする人',
       internalNote: '社内メモ',
       replyPlaceholder: '依頼者への返信を書く',
       notePlaceholder: 'チーム内だけのメモを書く (依頼者には見えません)',
@@ -85,6 +86,7 @@ export const requestMessages = {
       title: 'やり取り',
       empty: 'まだやり取りはありません。',
       internal: '社内メモ',
+      mentioned: 'メンション: {names}',
       automated: '自動',
       person: '{name} さん',
       rule: '自動化ルール「{name}」',

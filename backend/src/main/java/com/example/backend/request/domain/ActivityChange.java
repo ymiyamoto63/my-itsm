@@ -4,6 +4,7 @@ import com.example.backend.identity.domain.Participant;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.Text;
 import com.example.backend.workflow.domain.StatusLabel;
+import java.util.Comparator;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 
@@ -40,10 +41,19 @@ public sealed interface ActivityChange {
         }
     }
 
-    record Commented(String body, boolean internal, List<Attachment> attachments) implements ActivityChange {
+    record Commented(String body, boolean internal, List<Attachment> attachments, List<Participant> mentioned)
+            implements ActivityChange {
+
+        public static final int MAX_MENTIONS = 20;
 
         public Commented {
             attachments = List.copyOf(attachments);
+            mentioned = mentioned.stream()
+                    .sorted(Comparator.comparing(Participant::displayName))
+                    .toList();
+            if (mentioned.size() > MAX_MENTIONS) {
+                throw new InvalidInputException("a comment can mention at most " + MAX_MENTIONS + " people");
+            }
             if (attachments.size() > Attachment.MAX_PER_COMMENT) {
                 throw new InvalidInputException(
                         "a comment can have at most " + Attachment.MAX_PER_COMMENT + " attachments");
@@ -54,7 +64,11 @@ public sealed interface ActivityChange {
         }
 
         public Commented(String body, boolean internal) {
-            this(body, internal, List.of());
+            this(body, internal, List.of(), List.of());
+        }
+
+        public Commented(String body, boolean internal, List<Attachment> attachments) {
+            this(body, internal, attachments, List.of());
         }
 
         @Override

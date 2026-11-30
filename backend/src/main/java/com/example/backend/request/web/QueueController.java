@@ -101,6 +101,7 @@ class QueueController {
                 RequestKey.parse(key),
                 request.body(),
                 request.internal(),
-                AttachmentResponse.idsOf(request.attachmentIds())));
+                AttachmentResponse.idsOf(request.attachmentIds()),
+                request.mentioned()));
     }
 }
