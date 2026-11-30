@@ -12,7 +12,7 @@ import java.util.Set;
 import org.springframework.stereotype.Component;
 
 @Component
-class StatusChanges {
+public class StatusChanges {
 
     private final ServiceRequests requests;
     private final RequestHistory history;
@@ -27,12 +27,12 @@ class StatusChanges {
         this.workflows = workflows;
     }
 
-    void arrived(ServiceRequest request, Actor actor) {
+    public void arrived(ServiceRequest request, Actor actor) {
         passThrough(
                 request, actor, approvalSteps.entered(request, request.status().id()));
     }
 
-    void move(ServiceRequest request, Actor actor, WorkflowStatus to) {
+    public void move(ServiceRequest request, Actor actor, WorkflowStatus to) {
         passThrough(request, actor, moveOnce(request, actor, to));
     }
 

@@ -13,7 +13,7 @@ import java.util.List;
 import org.springframework.stereotype.Component;
 
 @Component
-class ReporterReplies {
+public class ReporterReplies {
 
     private final ServiceRequests requests;
     private final RequestHistory history;
@@ -29,7 +29,7 @@ class ReporterReplies {
     }
 
     @CanIgnoreReturnValue
-    Activity reply(ServiceRequest request, User customer, String body, List<Attachment> attachments) {
+    public Activity reply(ServiceRequest request, User customer, String body, List<Attachment> attachments) {
         Actor actor = Actor.of(customer);
         Activity reply = history.record(request, actor, new ActivityChange.Commented(body, false, attachments));
         if (request.status().category() == StatusCategory.WAITING_FOR_CUSTOMER) {
