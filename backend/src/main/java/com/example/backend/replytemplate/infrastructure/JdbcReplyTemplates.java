@@ -62,7 +62,7 @@ class JdbcReplyTemplates implements ReplyTemplates {
     public Optional<ReplyTemplate> update(ReplyTemplateId id, ReplyTemplateDraft draft) {
         try {
             return jdbc.sql("""
-                            UPDATE reply_templates SET name = :name, body = :body, updated_at = now()
+                            UPDATE reply_templates SET name = :name, body = :body
                             WHERE id = :id
                             RETURNING id, name, body
                             """)

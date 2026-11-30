@@ -3,7 +3,6 @@ package com.example.backend.alert.application;
 import com.example.backend.alert.domain.AlertIntegration;
 import com.example.backend.alert.domain.AlertIntegrationId;
 import com.example.backend.identity.domain.SecretToken;
-import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.ProjectId;
 import com.example.backend.project.domain.ProjectKey;
 import java.util.List;
@@ -15,7 +14,7 @@ public interface AlertIntegrations {
 
     List<AlertIntegration> findByProject(ProjectId project);
 
-    AlertIntegration insert(ProjectId project, String name, UserId createdBy, SecretToken secret);
+    AlertIntegration insert(ProjectId project, String name, SecretToken secret);
 
     Optional<AlertIntegration> delete(ProjectId project, AlertIntegrationId id);
 

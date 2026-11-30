@@ -21,19 +21,29 @@ import com.example.backend.request.domain.SlaCondition;
 import com.example.backend.request.domain.SlaMetric;
 import com.example.backend.workflow.domain.ApprovalScope;
 import com.example.backend.workflow.domain.StatusCategory;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.DayOfWeek;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 class DatabaseSchemaTest extends ApiTest {
 
     private static final Pattern QUOTED = Pattern.compile("'([A-Z_]+)'");
     private static final Pattern CAMEL_HUMP = Pattern.compile("(?<=[a-z])(?=[A-Z])");
+    private static final Pattern INSERTED_COLUMNS = Pattern.compile("(?i)INSERT\\s+INTO\\s+\\w+\\s*\\([^)]*\\)");
+    private static final Pattern ASSIGNMENTS =
+            Pattern.compile("(?is)\\bSET\\s+(.*?)(?=\\bWHERE\\b|\\bRETURNING\\b|\"\"\"|\";|$)");
+    private static final Pattern ASSIGNED_COLUMN = Pattern.compile("\\b\\w+\\s*=(?!=)");
 
     private static final Map<String, Set<String>> KNOWN_VALUES = Map.ofEntries(
             Map.entry("users_role_is_known", namesOf(Role.values())),
@@ -96,6 +106,62 @@ class DatabaseSchemaTest extends ApiTest {
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
 
         assertThat(inDatabase).isEqualTo(KNOWN_VALUES);
+    }
+
+    @Test
+    void everyColumnIsReadSomewhere() throws IOException {
+        List<String> sources =
+                mainSources().stream().map(DatabaseSchemaTest::writesRemoved).toList();
+        var columns = jdbc.sql("""
+                        SELECT c.table_name, c.column_name
+                        FROM information_schema.columns c
+                        WHERE c.table_schema = 'public' AND c.table_name NOT LIKE 'flyway%'
+                          AND NOT EXISTS (
+                              SELECT 1
+                              FROM information_schema.key_column_usage k
+                              JOIN information_schema.table_constraints t USING (constraint_schema, constraint_name)
+                              WHERE t.constraint_type IN ('PRIMARY KEY', 'UNIQUE')
+                                AND k.table_name = c.table_name AND k.column_name = c.column_name)
+                        ORDER BY 1, 2
+                        """)
+                .query((rs, row) -> List.of(rs.getString(1), rs.getString(2)))
+                .list();
+
+        assertThat(columns.stream()
+                        .filter(column -> sources.stream()
+                                .noneMatch(
+                                        source -> mentions(source, column.get(0)) && mentions(source, column.get(1))))
+                        .map(column -> column.get(0) + "." + column.get(1)))
+                .as("columns that no source mentioning their table reads (they are only written)")
+                .isEmpty();
+    }
+
+    private static boolean mentions(String source, String name) {
+        return Pattern.compile("\\b" + name + "\\b").matcher(source).find();
+    }
+
+    private static List<String> mainSources() throws IOException {
+        try (Stream<Path> files = Files.walk(Path.of("src/main/java"))) {
+            return files.filter(file -> file.toString().endsWith(".java"))
+                    .map(DatabaseSchemaTest::contentOf)
+                    .toList();
+        }
+    }
+
+    private static String contentOf(Path file) {
+        try {
+            return Files.readString(file);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static String writesRemoved(String sources) {
+        String withoutInserts = INSERTED_COLUMNS.matcher(sources).replaceAll("");
+        return ASSIGNMENTS
+                .matcher(withoutInserts)
+                .replaceAll(match -> Matcher.quoteReplacement(
+                        ASSIGNED_COLUMN.matcher(match.group(1)).replaceAll("")));
     }
 
     private static Set<String> quotedValues(String definition) {
