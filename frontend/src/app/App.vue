@@ -100,6 +100,14 @@ function signOutAndLeave() {
           </RouterLink>
           <RouterLink
             v-if="isStaff(user.role)"
+            :to="{ name: 'services' }"
+            :class="navItemClass"
+            :active-class="navItemActiveClass"
+          >
+            {{ t('serviceCatalog.nav') }}
+          </RouterLink>
+          <RouterLink
+            v-if="isStaff(user.role)"
             :to="{ name: 'reports' }"
             :class="navItemClass"
             :active-class="navItemActiveClass"

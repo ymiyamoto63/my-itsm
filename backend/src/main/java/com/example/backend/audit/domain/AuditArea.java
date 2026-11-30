@@ -4,5 +4,6 @@ public enum AuditArea {
     USERS,
     PROJECTS,
     ASSETS,
-    HELP_CENTER
+    HELP_CENTER,
+    SERVICES
 }

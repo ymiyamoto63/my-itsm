@@ -1,0 +1,14 @@
+package com.example.backend.servicecatalog.domain;
+
+import com.example.backend.shared.domain.Text;
+
+public record ItServiceDraft(String name, String description, ServiceTier tier) {
+
+    public static final int NAME_LIMIT = 100;
+    public static final int DESCRIPTION_LIMIT = 2_000;
+
+    public ItServiceDraft {
+        name = Text.required(name, "name", NAME_LIMIT);
+        description = Text.optional(description, "description", DESCRIPTION_LIMIT);
+    }
+}

@@ -20,6 +20,7 @@ import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.QueueOrder;
 import com.example.backend.request.domain.SlaCondition;
 import com.example.backend.request.domain.SlaMetric;
+import com.example.backend.servicecatalog.domain.ServiceTier;
 import com.example.backend.team.domain.AssignmentMethod;
 import com.example.backend.workflow.domain.ApprovalScope;
 import com.example.backend.workflow.domain.StatusCategory;
@@ -40,7 +41,7 @@ import org.junit.jupiter.api.Test;
 
 class DatabaseSchemaTest extends ApiTest {
 
-    private static final Pattern QUOTED = Pattern.compile("'([A-Z_]+)'");
+    private static final Pattern QUOTED = Pattern.compile("'([A-Z][A-Z0-9_]*)'");
     private static final Pattern CAMEL_HUMP = Pattern.compile("(?<=[a-z])(?=[A-Z])");
     private static final Pattern INSERTED_COLUMNS = Pattern.compile("(?i)INSERT\\s+INTO\\s+\\w+\\s*\\([^)]*\\)");
     private static final Pattern ASSIGNMENTS =
@@ -76,7 +77,8 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("audit_entries_action_is_known", namesOf(AuditAction.values())),
             Map.entry("teams_assignment_is_known", namesOf(AssignmentMethod.values())),
             Map.entry("staff_fields_kind_is_known", namesOf(FieldKind.values())),
-            Map.entry("announcements_tone_is_known", namesOf(Tone.values())));
+            Map.entry("announcements_tone_is_known", namesOf(Tone.values())),
+            Map.entry("services_tier_is_known", namesOf(ServiceTier.values())));
 
     @Test
     void everyForeignKeyIsBackedByAnIndex() {
