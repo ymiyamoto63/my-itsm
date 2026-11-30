@@ -8,10 +8,11 @@ import {
   emptyStateClass,
   inlineInputClass,
   inputClass,
+  quietButtonClass,
   secondaryButtonClass,
 } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
-import { useReport } from './api'
+import { reportExportUrl, useReport } from './api'
 import { summarize } from './report-summary'
 
 const MAX_DAYS = 92
@@ -142,6 +143,9 @@ const tileClass = [cardClass, 'p-4']
             {{ t('report.preset', { days }) }}
           </button>
         </div>
+        <a v-if="query" :href="reportExportUrl(query)" download :class="quietButtonClass">
+          {{ t('report.exportCsv') }}
+        </a>
       </div>
       <p v-if="!validPeriod" role="alert" class="mt-3 text-sm text-red-600">
         {{ t('report.invalidPeriod') }}

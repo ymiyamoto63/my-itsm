@@ -2,7 +2,6 @@ package com.example.backend.csvexport.application;
 
 import com.example.backend.identity.domain.Participant;
 import com.example.backend.identity.domain.User;
-import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.application.RequestDesk;
 import com.example.backend.request.domain.Label;
 import com.example.backend.request.domain.QueueFilter;
@@ -49,7 +48,7 @@ public class QueueExport {
                 request.key().value(),
                 request.content().summary(),
                 request.requestTypeName(),
-                category(request.workCategory()),
+                WorkCategoryLabel.of(request.workCategory()),
                 request.status().name(),
                 request.priority().label(),
                 request.reporter().displayName(),
@@ -58,15 +57,6 @@ public class QueueExport {
                 request.labels().values().stream().map(Label::value).collect(Collectors.joining(" ")),
                 time(request.createdAt(), zone),
                 time(request.updatedAt(), zone));
-    }
-
-    private static String category(WorkCategory category) {
-        return switch (category) {
-            case SERVICE_REQUEST -> "サービスリクエスト";
-            case INCIDENT -> "インシデント";
-            case PROBLEM -> "問題";
-            case CHANGE -> "変更";
-        };
     }
 
     private static String name(@Nullable Participant participant) {
