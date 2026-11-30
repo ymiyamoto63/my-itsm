@@ -54,3 +54,43 @@ test('an admin forms a team, an agent hands a request to it and narrows the queu
   await expect(page.getByRole('link', { name: summary })).toBeVisible()
   await expect(page.getByRole('link', { name: /チームの確認/ })).toHaveCount(1)
 })
+
+test('a request of a type a team handles arrives with that team and a member as assignee', async ({
+  page,
+  signIn,
+}) => {
+  const key = `TR${String(Date.now() % 1_000_000)}`
+  await signIn('admin', '/admin/projects')
+  await page.getByRole('button', { name: '新しいプロジェクト' }).click()
+  await page.getByLabel('名前').fill('振り分けの窓口')
+  await page.getByLabel('キー').fill(key)
+  await page.getByRole('button', { name: '作成' }).click()
+  await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()
+  await page.getByLabel('リクエストタイプ名').fill('回線の不調')
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByRole('button', { name: /回線の不調/ })).toBeVisible()
+
+  await page.getByRole('link', { name: 'チーム' }).click()
+  await page.getByRole('button', { name: 'チームを追加' }).click()
+  await page.getByLabel('チームの名前').fill('回線')
+  await page.getByRole('checkbox', { name: 'エージェント 花子' }).check()
+  await page.getByLabel('担当者の割り当て').selectOption({ label: 'メンバーに順番に割り当てる' })
+  await page.getByRole('checkbox', { name: '回線の不調' }).check()
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByText('受け持ち: 回線の不調')).toBeVisible()
+  await page.getByRole('button', { name: 'ログアウト' }).click()
+
+  await signIn('customer', `/portal/${key}`)
+  await page.getByRole('link', { name: /回線の不調/ }).click()
+  await page.getByLabel('要約').fill('社内の Wi-Fi がつながらない')
+  await page.getByRole('button', { name: '送信' }).click()
+  await expect(page.getByText('社内の Wi-Fi がつながらない')).toBeVisible()
+  const requestKey = page.url().split('/').at(-1) ?? ''
+  await page.getByRole('button', { name: 'ログアウト' }).click()
+
+  await signIn('agent', `/queue/${requestKey}`)
+  await expect(page.getByLabel('担当チーム').locator('option:checked')).toHaveText('回線')
+  await expect(page.getByLabel('担当者', { exact: true }).locator('option:checked')).toHaveText(
+    'エージェント 花子',
+  )
+})

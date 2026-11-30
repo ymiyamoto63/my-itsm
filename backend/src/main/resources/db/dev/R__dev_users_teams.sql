@@ -12,3 +12,11 @@ JOIN service_projects p ON p.id = t.project_id
 JOIN users u ON u.email = 'agent@example.com'
 WHERE p.key = 'IT' AND t.name = 'ネットワーク'
 ON CONFLICT DO NOTHING;
+
+INSERT INTO request_type_teams (request_type_id, team_id)
+SELECT rt.id, t.id
+FROM request_types rt
+JOIN teams t ON t.project_id = rt.project_id AND t.name = 'アカウント'
+JOIN service_projects p ON p.id = rt.project_id
+WHERE p.key = 'IT' AND rt.name = 'アカウントの申請'
+ON CONFLICT DO NOTHING;

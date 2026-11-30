@@ -1,12 +1,18 @@
 <script setup lang="ts">
 import { ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRequestTypes } from '@/features/project'
 import { useStaff } from '@/features/request'
 import { HttpError } from '@/shared/api/http'
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
 import { assignmentMethods, TEAM_NAME_LIMIT, type TeamBody } from './api'
 
-const props = defineProps<{ initial: TeamBody; saving: boolean; error: Error | null }>()
+const props = defineProps<{
+  projectKey: string
+  initial: TeamBody
+  saving: boolean
+  error: Error | null
+}>()
 const emit = defineEmits<{ save: [body: TeamBody]; cancel: [] }>()
 
 const { t } = useI18n()
@@ -15,10 +21,17 @@ const staff = useStaff()
 const name = ref(props.initial.name)
 const memberIds = ref<string[]>([...props.initial.memberIds])
 const assignment = ref(props.initial.assignment)
+const requestTypeIds = ref<string[]>([...props.initial.requestTypeIds])
+const requestTypes = useRequestTypes(() => props.projectKey)
 
 function save() {
   if (name.value.trim() === '') return
-  emit('save', { name: name.value, memberIds: memberIds.value, assignment: assignment.value })
+  emit('save', {
+    name: name.value,
+    memberIds: memberIds.value,
+    assignment: assignment.value,
+    requestTypeIds: requestTypeIds.value,
+  })
 }
 </script>
 
@@ -58,6 +71,20 @@ function save() {
       </select>
       <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('team.assignmentHint') }}</p>
     </div>
+    <fieldset class="space-y-1.5">
+      <legend class="text-sm font-medium">{{ t('team.requestTypes') }}</legend>
+      <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('team.requestTypesHint') }}</p>
+      <div class="grid gap-1 sm:grid-cols-2">
+        <label
+          v-for="type in requestTypes.data.value"
+          :key="type.id"
+          class="flex items-center gap-2 text-sm"
+        >
+          <input v-model="requestTypeIds" type="checkbox" :value="type.id" />
+          {{ type.name }}
+        </label>
+      </div>
+    </fieldset>
     <p v-if="error" role="alert" class="text-sm text-red-600">
       {{
         error instanceof HttpError && error.status === 409 ? t('team.duplicate') : t('team.failed')
