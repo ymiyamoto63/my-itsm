@@ -1,0 +1,128 @@
+package com.example.backend.team.application;
+
+import com.example.backend.identity.application.Users;
+import com.example.backend.identity.domain.Participant;
+import com.example.backend.identity.domain.User;
+import com.example.backend.identity.domain.UserId;
+import com.example.backend.project.application.ServiceProjects;
+import com.example.backend.project.domain.ProjectId;
+import com.example.backend.project.domain.ProjectKey;
+import com.example.backend.project.domain.ProjectSetting;
+import com.example.backend.project.domain.ProjectSettingChanged;
+import com.example.backend.shared.application.AdminOnly;
+import com.example.backend.shared.application.StaffOnly;
+import com.example.backend.shared.domain.InvalidInputException;
+import com.example.backend.shared.domain.NotFoundException;
+import com.example.backend.shared.domain.SettingChange;
+import com.example.backend.team.domain.Team;
+import com.example.backend.team.domain.TeamDraft;
+import com.example.backend.team.domain.TeamId;
+import com.example.backend.team.domain.TeamRef;
+import java.util.List;
+import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@StaffOnly
+public class TeamDirectory {
+
+    public static final int MAX_TEAMS = 50;
+
+    private final ServiceProjects projects;
+    private final Teams teams;
+    private final Users users;
+    private final ApplicationEventPublisher events;
+
+    public TeamDirectory(ServiceProjects projects, Teams teams, Users users, ApplicationEventPublisher events) {
+        this.projects = projects;
+        this.teams = teams;
+        this.users = users;
+        this.events = events;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Team> list(ProjectKey key) {
+        return teams.findByProject(project(key));
+    }
+
+    @Transactional(readOnly = true)
+    public TeamRef inProject(ProjectKey key, TeamId id) {
+        return teams.findById(id)
+                .filter(team -> team.project().equals(key))
+                .orElseThrow(() -> new InvalidInputException("the team is not in " + key.value()))
+                .ref();
+    }
+
+    @AdminOnly
+    @Transactional
+    public Team create(ProjectKey key, TeamDraft draft, User actor) {
+        ProjectId project = project(key);
+        if (teams.countByProject(project) >= MAX_TEAMS) {
+            throw new InvalidInputException("a project has at most " + MAX_TEAMS + " teams");
+        }
+        staffOnly(draft);
+        Team created = teams.insert(project, draft);
+        publish(actor, key, ProjectSetting.TEAM_CREATED, changes(null, created));
+        return created;
+    }
+
+    @AdminOnly
+    @Transactional
+    public Team change(TeamId id, TeamDraft draft, User actor) {
+        Team before = existing(id);
+        staffOnly(draft);
+        Team after = teams.update(id, draft);
+        List<SettingChange> changes = changes(before, after);
+        if (!changes.isEmpty()) {
+            publish(actor, before.project(), ProjectSetting.TEAM_CHANGED, changes);
+        }
+        return after;
+    }
+
+    @AdminOnly
+    @Transactional
+    public void delete(TeamId id, User actor) {
+        Team team = existing(id);
+        teams.delete(id);
+        publish(
+                actor,
+                team.project(),
+                ProjectSetting.TEAM_DELETED,
+                List.of(new SettingChange("name", team.name(), "")));
+    }
+
+    private void staffOnly(TeamDraft draft) {
+        for (UserId member : draft.members()) {
+            if (users.findById(member).filter(user -> user.role().isStaff()).isEmpty()) {
+                throw new InvalidInputException("only agents and admins can be team members");
+            }
+        }
+    }
+
+    private static List<SettingChange> changes(@Nullable Team before, Team after) {
+        return SettingChange.differences(
+                new SettingChange("name", before == null ? "" : before.name(), after.name()),
+                new SettingChange("teamMembers", before == null ? "" : names(before), names(after)));
+    }
+
+    private static String names(Team team) {
+        return team.members().stream().map(Participant::displayName).collect(Collectors.joining("、"));
+    }
+
+    private void publish(User actor, ProjectKey key, ProjectSetting setting, List<SettingChange> changes) {
+        events.publishEvent(new ProjectSettingChanged(actor, key, setting, null, changes));
+    }
+
+    private Team existing(TeamId id) {
+        return teams.findById(id).orElseThrow(() -> new NotFoundException("no team " + id.value()));
+    }
+
+    private ProjectId project(ProjectKey key) {
+        return projects.findByKey(key)
+                .orElseThrow(() -> new NotFoundException("no project " + key.value()))
+                .id();
+    }
+}

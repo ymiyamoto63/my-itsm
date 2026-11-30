@@ -13,6 +13,7 @@ import com.example.backend.request.domain.QueueOrder;
 import com.example.backend.request.domain.SlaCondition;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.SearchTerms;
+import com.example.backend.team.domain.TeamId;
 import com.example.backend.workflow.domain.StatusCategory;
 import java.util.List;
 import java.util.Objects;
@@ -28,6 +29,7 @@ record QueueQuery(
         @Nullable List<StatusCategory> status,
         @Nullable List<Priority> priority,
         @Nullable List<String> assignee,
+        @Nullable List<UUID> team,
         @Nullable SlaCondition sla,
         @Nullable List<String> label,
         @Nullable String text,
@@ -56,6 +58,9 @@ record QueueQuery(
                 Set.copyOf(Objects.requireNonNullElse(status, List.of())),
                 Set.copyOf(Objects.requireNonNullElse(priority, List.of())),
                 new AssigneeFilter(assignees.contains(ME), assignees.contains(NOBODY), users),
+                Objects.requireNonNullElse(team, List.<UUID>of()).stream()
+                        .map(TeamId::new)
+                        .collect(Collectors.toSet()),
                 Objects.requireNonNullElse(sla, SlaCondition.ANY),
                 Objects.requireNonNullElse(label, List.<String>of()).stream()
                         .map(Label::new)

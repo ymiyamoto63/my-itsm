@@ -84,6 +84,9 @@ class AuditTrail {
                     case ALERT_INTEGRATION_CREATED -> AuditAction.ALERT_INTEGRATION_CREATED;
                     case ALERT_INTEGRATION_DELETED -> AuditAction.ALERT_INTEGRATION_DELETED;
                     case ESCALATION -> AuditAction.ESCALATION_CHANGED;
+                    case TEAM_CREATED -> AuditAction.TEAM_CREATED;
+                    case TEAM_CHANGED -> AuditAction.TEAM_CHANGED;
+                    case TEAM_DELETED -> AuditAction.TEAM_DELETED;
                 },
                 requestType == null ? project : project + " / " + requestType,
                 change.changes());

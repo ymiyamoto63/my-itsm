@@ -14,6 +14,7 @@ import {
   type Priority,
   type StatusCategory,
 } from '@/features/request'
+import { useTeamsOf } from '@/features/team'
 import { inlineInputClass, quietButtonClass } from '@/shared/ui/classes'
 import { useDebounced } from '@/shared/ui/debounced'
 import { useLabelSuggestions } from './api'
@@ -35,6 +36,7 @@ const { t } = useI18n()
 const projects = useProjects()
 const staff = useStaff()
 const requestTypes = useRequestTypesOf(() => filter.value.projects)
+const teams = useTeamsOf(() => filter.value.projects)
 
 const ME = 'me'
 const NOBODY = 'none'
@@ -65,6 +67,12 @@ const assigneeOptions = computed(() => [
   { value: NOBODY, label: t('queue.unassigned') },
   ...(staff.data.value ?? []).map((member) => ({ value: member.id, label: member.displayName })),
 ])
+const teamOptions = computed(() =>
+  teams.value.map(({ project, team }) => ({
+    value: team.id,
+    label: filter.value.projects.length > 1 ? `${project}: ${team.name}` : team.name,
+  })),
+)
 const labels = useLabelSuggestions('')
 const labelOptions = computed(() =>
   [...new Set([...(labels.data.value ?? []), ...filter.value.labels])].map((label) => ({
@@ -88,7 +96,14 @@ const selectedProjects = computed({
         .filter((entry) => projects.includes(entry.project))
         .map((entry) => entry.type.id),
     )
-    update({ projects, requestTypes: filter.value.requestTypes.filter((id) => known.has(id)) })
+    const knownTeams = new Set(
+      teams.value.filter((entry) => projects.includes(entry.project)).map((entry) => entry.team.id),
+    )
+    update({
+      projects,
+      requestTypes: filter.value.requestTypes.filter((id) => known.has(id)),
+      teams: filter.value.teams.filter((id) => knownTeams.has(id)),
+    })
   },
 })
 const selectedRequestTypes = computed({
@@ -129,6 +144,12 @@ const selectedAssignees = computed({
         users: tokens.filter((token) => token !== ME && token !== NOBODY),
       },
     })
+  },
+})
+const selectedTeams = computed({
+  get: () => filter.value.teams,
+  set: (values: string[]) => {
+    update({ teams: values })
   },
 })
 const selectedLabels = computed({
@@ -231,6 +252,12 @@ const isEmpty = computed(() => sameFilter(filter.value, emptyFilter()))
       v-model="selectedAssignees"
       :label="t('queue.filter.assignee')"
       :options="assigneeOptions"
+    />
+    <FilterMenu
+      v-model="selectedTeams"
+      :label="t('queue.filter.team')"
+      :options="teamOptions"
+      :empty-hint="t('queue.filter.pickProjectFirst')"
     />
     <FilterMenu
       v-model="selectedLabels"

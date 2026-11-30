@@ -59,6 +59,7 @@ export const requestSchema = z.object({
   priority: z.enum(priorities),
   reporter: participantSchema,
   assignee: participantSchema.nullable(),
+  team: z.object({ id: z.uuid(), name: z.string() }).nullable(),
   sharedWith: z.object({ id: z.uuid(), name: z.string() }).nullable(),
   participants: z.array(participantSchema),
   approval: z.object({ approvers: z.array(participantSchema), awaitsYou: z.boolean() }).nullable(),
@@ -105,6 +106,11 @@ const changeSchema = z.discriminatedUnion('type', [
     to: z.string().nullable(),
   }),
   z.object({ type: z.literal('CHANGE_PLANNED'), risk: z.enum(changeRisks) }),
+  z.object({
+    type: z.literal('TEAM_CHANGED'),
+    from: z.string().nullable(),
+    to: z.string().nullable(),
+  }),
 ])
 
 const actorSchema = z.discriminatedUnion('type', [
@@ -326,6 +332,7 @@ export function useSubmitRequest(projectKey: MaybeRefOrGetter<string>) {
 export type RequestChange =
   | { kind: 'status'; statusId: string }
   | { kind: 'assignee'; assigneeId: string | null }
+  | { kind: 'team'; teamId: string | null }
   | { kind: 'priority'; priority: Priority }
   | { kind: 'problem'; problem: string | null }
   | { kind: 'changePlan'; plan: ChangePlan }
@@ -347,6 +354,8 @@ function sendChange(key: string, change: RequestChange) {
         { assigneeId: change.assigneeId },
         requestSchema,
       )
+    case 'team':
+      return sendJson('PUT', `${requestPath(key)}/team`, { teamId: change.teamId }, requestSchema)
     case 'priority':
       return sendJson(
         'PUT',
@@ -393,6 +402,7 @@ export function useChangeRequest(key: MaybeRefOrGetter<string>) {
           return Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: ['labels'] })])
         case 'status':
         case 'assignee':
+        case 'team':
         case 'priority':
           return refresh()
       }

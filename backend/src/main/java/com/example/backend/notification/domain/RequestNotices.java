@@ -50,6 +50,7 @@ public record RequestNotices(URI baseUrl) {
             case ActivityChange.ApprovalDecided ignored -> List.of();
             case ActivityChange.ProblemLinked ignored -> List.of();
             case ActivityChange.ChangePlanned ignored -> List.of();
+            case ActivityChange.TeamChanged ignored -> List.of();
         };
     }
 

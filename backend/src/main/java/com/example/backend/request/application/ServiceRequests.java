@@ -15,6 +15,7 @@ import com.example.backend.request.domain.RequestContent;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
+import com.example.backend.team.domain.TeamId;
 import com.example.backend.workflow.domain.StatusId;
 import java.time.Instant;
 import java.util.List;
@@ -43,6 +44,8 @@ public interface ServiceRequests {
     boolean changeStatus(RequestId id, StatusId from, StatusId to);
 
     void assign(RequestId id, @Nullable UserId assignee);
+
+    void assignTeam(RequestId id, @Nullable TeamId team);
 
     void changePriority(RequestId id, Priority priority);
 

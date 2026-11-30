@@ -47,6 +47,9 @@ export const auditLogMessages = {
       ASSET_TYPE_CREATED: '資産の種類を追加',
       ASSET_TYPE_CHANGED: '資産の種類を変更',
       ASSET_TYPE_DELETED: '資産の種類を削除',
+      TEAM_CREATED: 'チームを作成',
+      TEAM_CHANGED: 'チームを変更',
+      TEAM_DELETED: 'チームを削除',
     },
     fields: {
       displayName: '表示名',
@@ -65,6 +68,7 @@ export const auditLogMessages = {
       requestType: 'リクエストタイプ',
       member: 'メンバー',
       members: '当番のメンバー',
+      teamMembers: 'チームのメンバー',
       steps: 'エスカレーションの手順',
       firstHandoff: '最初の交代',
       shiftDays: '交代の間隔 (日)',

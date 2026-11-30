@@ -40,7 +40,8 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
         @JsonSubTypes.Type(value = Commented.class, name = "COMMENTED"),
         @JsonSubTypes.Type(value = ApprovalDecided.class, name = "APPROVAL_DECIDED"),
         @JsonSubTypes.Type(value = ProblemLinked.class, name = "PROBLEM_LINKED"),
-        @JsonSubTypes.Type(value = ChangePlanned.class, name = "CHANGE_PLANNED")
+        @JsonSubTypes.Type(value = ChangePlanned.class, name = "CHANGE_PLANNED"),
+        @JsonSubTypes.Type(value = TeamChanged.class, name = "TEAM_CHANGED")
     })
     sealed interface Change {}
 
@@ -64,6 +65,8 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
     record ProblemLinked(@Nullable String from, @Nullable String to) implements Change {}
 
     record ChangePlanned(ChangeRisk risk) implements Change {}
+
+    record TeamChanged(@Nullable String from, @Nullable String to) implements Change {}
 
     static ActivityResponse of(Activity activity) {
         return new ActivityResponse(actorOf(activity.actor()), activity.at(), changeOf(activity.change()));
@@ -96,6 +99,7 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
             case ActivityChange.ProblemLinked(RequestKey from, RequestKey to) ->
                 new ProblemLinked(from == null ? null : from.value(), to == null ? null : to.value());
             case ActivityChange.ChangePlanned(ChangeRisk risk) -> new ChangePlanned(risk);
+            case ActivityChange.TeamChanged(String from, String to) -> new TeamChanged(from, to);
         };
     }
 }

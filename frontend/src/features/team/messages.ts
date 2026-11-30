@@ -1,0 +1,21 @@
+export const teamMessages = {
+  team: {
+    lead: '依頼を受け持つエージェントのまとまりです。依頼に担当チームを付けて、キューでチームごとに絞り込めます。',
+    empty: 'まだチームがありません。',
+    add: 'チームを追加',
+    full: 'チームは 1 つのプロジェクトに {count} 個までです。',
+    name: 'チームの名前',
+    members: 'メンバー',
+    noMembers: 'メンバーはいません',
+    save: '保存',
+    saving: '保存中…',
+    cancel: 'やめる',
+    edit: '編集',
+    editLabel: '{name} を編集',
+    delete: '削除',
+    deleteLabel: '{name} を削除',
+    deleteConfirm: 'チーム「{name}」を削除しますか。依頼の担当チームは外れます。',
+    duplicate: '同じ名前のチームがあります。',
+    failed: '保存できませんでした。',
+  },
+}

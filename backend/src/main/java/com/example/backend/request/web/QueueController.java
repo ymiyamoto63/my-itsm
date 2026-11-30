@@ -4,8 +4,11 @@ import com.example.backend.identity.application.SignedInUser;
 import com.example.backend.request.application.RequestDesk;
 import com.example.backend.request.domain.Label;
 import com.example.backend.request.domain.RequestKey;
+import com.example.backend.team.domain.TeamId;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -49,6 +52,21 @@ class QueueController {
             @RequestBody AssignRequest request) {
         return RequestResponse.of(
                 desk.assign(signedIn.user(), RequestKey.parse(key), request.assignee()), signedIn.user());
+    }
+
+    record TeamRequest(@Nullable UUID teamId) {}
+
+    @PutMapping("/api/requests/{key}/team")
+    RequestResponse assignTeam(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable String key,
+            @RequestBody TeamRequest request) {
+        return RequestResponse.of(
+                desk.assignTeam(
+                        signedIn.user(),
+                        RequestKey.parse(key),
+                        request.teamId() == null ? null : new TeamId(request.teamId())),
+                signedIn.user());
     }
 
     @PutMapping("/api/requests/{key}/priority")

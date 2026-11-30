@@ -27,6 +27,13 @@ public sealed interface ActivityChange {
         }
     }
 
+    record TeamChanged(@Nullable String from, @Nullable String to) implements ActivityChange {
+        @Override
+        public boolean visibleToCustomer() {
+            return false;
+        }
+    }
+
     record LabelsChanged(Labels from, Labels to) implements ActivityChange {
         @Override
         public boolean visibleToCustomer() {

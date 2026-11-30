@@ -364,6 +364,7 @@ class QueueFilterApiTest extends ApiTest {
                 Map.entry("statuses", List.of("WAITING_FOR_SUPPORT", "IN_PROGRESS")),
                 Map.entry("priorities", List.of("HIGHEST")),
                 Map.entry("assignees", Map.of("me", true, "unassigned", true, "users", List.of(agentId))),
+                Map.entry("teams", List.of("019a0000-0000-7000-8000-000000000001")),
                 Map.entry("sla", sla),
                 Map.entry("labels", List.of("network")),
                 Map.entry("text", text),
