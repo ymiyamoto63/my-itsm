@@ -3,7 +3,7 @@ import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { getJson } from '@/shared/api/http'
 
-export const auditAreas = ['USERS', 'PROJECTS', 'ASSETS', 'HELP_CENTER'] as const
+export const auditAreas = ['USERS', 'PROJECTS', 'ASSETS', 'HELP_CENTER', 'SERVICES'] as const
 export type AuditArea = (typeof auditAreas)[number]
 
 const changeSchema = z.object({ field: z.string(), before: z.string(), after: z.string() })
@@ -51,6 +51,9 @@ const entrySchema = z.object({
     'ANNOUNCEMENT_CREATED',
     'ANNOUNCEMENT_CHANGED',
     'ANNOUNCEMENT_DELETED',
+    'SERVICE_CREATED',
+    'SERVICE_CHANGED',
+    'SERVICE_DELETED',
     'TEAM_CREATED',
     'TEAM_CHANGED',
     'TEAM_DELETED',

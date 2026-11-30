@@ -12,6 +12,7 @@ import com.example.backend.notification.domain.CustomerNoticeChanged;
 import com.example.backend.organization.domain.OrganizationChanged;
 import com.example.backend.project.domain.ProjectCreated;
 import com.example.backend.project.domain.ProjectSettingChanged;
+import com.example.backend.servicecatalog.domain.ItServiceChanged;
 import com.example.backend.shared.domain.SettingChange;
 import com.example.backend.workflow.domain.ProjectProcessChanged;
 import java.util.ArrayList;
@@ -169,6 +170,19 @@ class AuditTrail {
                     case DELETED -> AuditAction.ANNOUNCEMENT_DELETED;
                 },
                 change.title(),
+                change.changes());
+    }
+
+    @EventListener
+    void serviceChanged(ItServiceChanged change) {
+        log.record(
+                change.actor(),
+                switch (change.kind()) {
+                    case CREATED -> AuditAction.SERVICE_CREATED;
+                    case CHANGED -> AuditAction.SERVICE_CHANGED;
+                    case DELETED -> AuditAction.SERVICE_DELETED;
+                },
+                change.service(),
                 change.changes());
     }
 }

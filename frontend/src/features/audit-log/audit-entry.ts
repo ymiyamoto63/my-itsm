@@ -19,6 +19,7 @@ const translatedValues: Record<string, (value: string, t: Translate) => string> 
   assignment: (value, t) => t(`team.assignments.${value}`),
   body: (value) => shortened(value),
   tone: (value, t) => t(`announcement.tones.${value}`),
+  tier: (value, t) => t(`serviceCatalog.tiers.${value}`),
   period: (value) => period(value),
 }
 
