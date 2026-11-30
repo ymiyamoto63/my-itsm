@@ -8,7 +8,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Component;
 
 @Component
-class AttachmentStore {
+public class AttachmentStore {
 
     private final Attachments attachments;
 
@@ -16,7 +16,7 @@ class AttachmentStore {
         this.attachments = attachments;
     }
 
-    Attachment save(UserId uploader, FileUpload file) {
+    public Attachment save(UserId uploader, FileUpload file) {
         Attachment attachment =
                 new Attachment(new AttachmentId(UUID.randomUUID()), file.fileName(), file.contentType(), file.size());
         attachments.deleteStalePending(uploader);

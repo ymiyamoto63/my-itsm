@@ -1,0 +1,38 @@
+package com.example.backend.report.web;
+
+import com.example.backend.report.domain.ProjectReport;
+import java.util.List;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+
+record ReportResponse(
+        List<ProjectReport.Day> days,
+        List<ProjectReport.SlaResult> sla,
+        List<Integer> ratings,
+        List<AssigneeItem> byAssignee,
+        List<ProjectReport.CategoryCount> byWorkCategory,
+        List<ProjectReport.TypeCount> byRequestType) {
+
+    record Person(UUID id, String displayName) {}
+
+    record AssigneeItem(@Nullable Person assignee, int total, int open) {}
+
+    static ReportResponse of(ProjectReport report) {
+        return new ReportResponse(
+                report.days(),
+                report.sla(),
+                report.ratings(),
+                report.byAssignee().stream()
+                        .map(count -> new AssigneeItem(
+                                count.assignee() == null
+                                        ? null
+                                        : new Person(
+                                                count.assignee().id().value(),
+                                                count.assignee().displayName()),
+                                count.total(),
+                                count.open()))
+                        .toList(),
+                report.byWorkCategory(),
+                report.byRequestType());
+    }
+}

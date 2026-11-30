@@ -10,7 +10,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
 @Component
-class RequestHistory {
+public class RequestHistory {
 
     private final RequestActivities activities;
     private final ApplicationEventPublisher events;
@@ -21,7 +21,7 @@ class RequestHistory {
     }
 
     @CanIgnoreReturnValue
-    Activity record(ServiceRequest request, Actor actor, ActivityChange change) {
+    public Activity record(ServiceRequest request, Actor actor, ActivityChange change) {
         Activity activity = activities.record(request.id(), actor, change);
         events.publishEvent(new ActivityRecorded(request, activity));
         return activity;
