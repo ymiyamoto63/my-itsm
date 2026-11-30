@@ -5,7 +5,7 @@ import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.Text;
 import java.util.Set;
 
-public record TeamDraft(String name, Set<UserId> members) {
+public record TeamDraft(String name, Set<UserId> members, AssignmentMethod assignment) {
 
     public static final int NAME_LIMIT = 50;
     public static final int MAX_MEMBERS = 100;

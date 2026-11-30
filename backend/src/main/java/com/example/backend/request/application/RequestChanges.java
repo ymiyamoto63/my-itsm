@@ -84,6 +84,12 @@ public class RequestChanges {
                 actor,
                 new ActivityChange.TeamChanged(
                         request.team() == null ? null : request.team().name(), team == null ? null : team.name()));
+        if (team != null && request.assignee() == null) {
+            teams.nextAssignee(team.id(), requests::openCountsByAssignee).ifPresent(assignee -> {
+                requests.assign(request.id(), assignee.id());
+                history.record(request, actor, new ActivityChange.AssigneeChanged(null, assignee));
+            });
+        }
     }
 
     public void changePriority(RequestKey key, Actor actor, Priority priority) {

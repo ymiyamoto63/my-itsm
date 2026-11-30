@@ -1,7 +1,7 @@
-INSERT INTO teams (project_id, name)
-SELECT p.id, t.name
+INSERT INTO teams (project_id, name, assignment)
+SELECT p.id, t.name, t.assignment
 FROM service_projects p
-CROSS JOIN (VALUES ('ネットワーク'), ('アカウント')) AS t (name)
+CROSS JOIN (VALUES ('ネットワーク', 'ROUND_ROBIN'), ('アカウント', 'MANUAL')) AS t (name, assignment)
 WHERE p.key = 'IT'
 ON CONFLICT (project_id, name) DO NOTHING;
 

@@ -27,14 +27,21 @@ test('an admin forms a team, an agent hands a request to it and narrows the queu
   await page.getByRole('button', { name: 'チームを追加' }).click()
   await page.getByLabel('チームの名前').fill(team)
   await page.getByRole('checkbox', { name: 'エージェント 花子' }).check()
+  await page.getByLabel('担当者の割り当て').selectOption({ label: 'メンバーに順番に割り当てる' })
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('heading', { name: team })).toBeVisible()
+  await expect(
+    page.getByRole('listitem').filter({ hasText: team }).getByText('メンバーに順番に割り当てる'),
+  ).toBeVisible()
   await page.getByRole('button', { name: 'ログアウト' }).click()
 
   await signIn('agent', '/queue?view=open')
   await page.getByRole('link', { name: summary }).click()
   await page.getByLabel('担当チーム').selectOption({ label: team })
   await expect(page.getByText(`担当チームを ${team} にしました`)).toBeVisible()
+  await expect(page.getByLabel('担当者', { exact: true }).locator('option:checked')).toHaveText(
+    'エージェント 花子',
+  )
 
   await page.goto('/queue?view=open')
   const filters = page.getByRole('group', { name: '絞り込み' })

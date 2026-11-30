@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useStaff } from '@/features/request'
 import { HttpError } from '@/shared/api/http'
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
-import { TEAM_NAME_LIMIT, type TeamBody } from './api'
+import { assignmentMethods, TEAM_NAME_LIMIT, type TeamBody } from './api'
 
 const props = defineProps<{ initial: TeamBody; saving: boolean; error: Error | null }>()
 const emit = defineEmits<{ save: [body: TeamBody]; cancel: [] }>()
@@ -14,10 +14,11 @@ const id = useId()
 const staff = useStaff()
 const name = ref(props.initial.name)
 const memberIds = ref<string[]>([...props.initial.memberIds])
+const assignment = ref(props.initial.assignment)
 
 function save() {
   if (name.value.trim() === '') return
-  emit('save', { name: name.value, memberIds: memberIds.value })
+  emit('save', { name: name.value, memberIds: memberIds.value, assignment: assignment.value })
 }
 </script>
 
@@ -46,6 +47,17 @@ function save() {
         </label>
       </div>
     </fieldset>
+    <div class="space-y-1.5">
+      <label :for="`${id}-assignment`" class="block text-sm font-medium">
+        {{ t('team.assignment') }}
+      </label>
+      <select :id="`${id}-assignment`" v-model="assignment" :class="inputClass">
+        <option v-for="method in assignmentMethods" :key="method" :value="method">
+          {{ t(`team.assignments.${method}`) }}
+        </option>
+      </select>
+      <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('team.assignmentHint') }}</p>
+    </div>
     <p v-if="error" role="alert" class="text-sm text-red-600">
       {{
         error instanceof HttpError && error.status === 409 ? t('team.duplicate') : t('team.failed')

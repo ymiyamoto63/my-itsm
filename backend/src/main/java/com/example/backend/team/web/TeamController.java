@@ -4,6 +4,7 @@ import com.example.backend.identity.application.SignedInUser;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.team.application.TeamDirectory;
+import com.example.backend.team.domain.AssignmentMethod;
 import com.example.backend.team.domain.Team;
 import com.example.backend.team.domain.TeamDraft;
 import com.example.backend.team.domain.TeamId;
@@ -27,16 +28,19 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class TeamController {
 
-    record TeamBody(@NotNull String name, @NotNull Set<UUID> memberIds) {
+    record TeamBody(
+            @NotNull String name,
+            @NotNull Set<UUID> memberIds,
+            @NotNull AssignmentMethod assignment) {
 
         TeamDraft toDraft() {
-            return new TeamDraft(name, memberIds.stream().map(UserId::new).collect(Collectors.toSet()));
+            return new TeamDraft(name, memberIds.stream().map(UserId::new).collect(Collectors.toSet()), assignment);
         }
     }
 
     record Person(UUID id, String displayName) {}
 
-    record TeamResponse(UUID id, String name, List<Person> members) {
+    record TeamResponse(UUID id, String name, List<Person> members, AssignmentMethod assignment) {
 
         static TeamResponse of(Team team) {
             return new TeamResponse(
@@ -44,7 +48,8 @@ class TeamController {
                     team.name(),
                     team.members().stream()
                             .map(member -> new Person(member.id().value(), member.displayName()))
-                            .toList());
+                            .toList(),
+                    team.assignment());
         }
     }
 

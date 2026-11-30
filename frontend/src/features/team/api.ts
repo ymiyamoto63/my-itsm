@@ -9,10 +9,14 @@ import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { getJson, remove, sendJson } from '@/shared/api/http'
 
+export const assignmentMethods = ['MANUAL', 'ROUND_ROBIN', 'FEWEST_OPEN'] as const
+type AssignmentMethod = (typeof assignmentMethods)[number]
+
 const teamSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   members: z.array(z.object({ id: z.uuid(), displayName: z.string() })),
+  assignment: z.enum(assignmentMethods),
 })
 const teamsSchema = z.array(teamSchema)
 
@@ -20,6 +24,7 @@ export type Team = z.infer<typeof teamSchema>
 export interface TeamBody {
   name: string
   memberIds: string[]
+  assignment: AssignmentMethod
 }
 
 export const TEAM_NAME_LIMIT = 50
