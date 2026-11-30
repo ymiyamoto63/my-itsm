@@ -119,6 +119,9 @@ class LabelApiTest extends ApiTest {
         assertThat(get("/api/labels?prefix=" + run, agent))
                 .bodyJson()
                 .isEqualTo(json(List.of(run + "-vpn", run + "-printer")));
+        assertThat(get("/api/labels?prefix=" + fullWidth(run), agent))
+                .bodyJson()
+                .isEqualTo(json(List.of(run + "-vpn", run + "-printer")));
         assertThat(get("/api/labels?prefix=" + run + "%", agent)).bodyJson().isEqualTo("[]");
         assertThat(readAll(get("/api/labels", agent), "$[*]")).hasSizeLessThanOrEqualTo(10);
     }
@@ -172,5 +175,12 @@ class LabelApiTest extends ApiTest {
 
     private String json(Object value) {
         return json.writeValueAsString(value);
+    }
+
+    private static String fullWidth(String ascii) {
+        return ascii.chars()
+                .map(c -> c + 0xFEE0)
+                .collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append)
+                .toString();
     }
 }

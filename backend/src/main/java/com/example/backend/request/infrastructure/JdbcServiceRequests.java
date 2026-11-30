@@ -15,6 +15,7 @@ import com.example.backend.request.domain.ChangePlan;
 import com.example.backend.request.domain.ChangeRisk;
 import com.example.backend.request.domain.DayCount;
 import com.example.backend.request.domain.Label;
+import com.example.backend.request.domain.LabelPrefix;
 import com.example.backend.request.domain.Labels;
 import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.PendingApproval;
@@ -36,7 +37,6 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -348,13 +348,13 @@ class JdbcServiceRequests implements ServiceRequests {
     }
 
     @Override
-    public List<Label> labelsStartingWith(String prefix, int limit) {
+    public List<Label> labelsStartingWith(LabelPrefix prefix, int limit) {
         return jdbc.sql("""
                         SELECT label FROM request_labels
                         WHERE lower(label) LIKE :prefix ESCAPE '\\'
                         GROUP BY label ORDER BY count(*) DESC, label LIMIT :limit
                         """)
-                .param("prefix", escapeLike(prefix.toLowerCase(Locale.ROOT)) + "%")
+                .param("prefix", escapeLike(prefix.value()) + "%")
                 .param("limit", limit)
                 .query((rs, rowNum) -> new Label(rs.getString("label")))
                 .list();

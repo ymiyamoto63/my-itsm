@@ -7,6 +7,7 @@ import com.example.backend.project.domain.RequestType;
 import com.example.backend.project.domain.ServiceProject;
 import com.example.backend.request.domain.ChangePlan;
 import com.example.backend.request.domain.Label;
+import com.example.backend.request.domain.LabelPrefix;
 import com.example.backend.request.domain.Labels;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.QueueFilter;
@@ -47,7 +48,7 @@ public interface ServiceRequests {
 
     void replaceLabels(RequestId id, Labels labels);
 
-    List<Label> labelsStartingWith(String prefix, int limit);
+    List<Label> labelsStartingWith(LabelPrefix prefix, int limit);
 
     void touch(RequestId id);
 
