@@ -225,6 +225,31 @@ class StaffFieldApiTest extends ApiTest {
                 .hasStatus(HttpStatus.BAD_REQUEST);
     }
 
+    @Test
+    void aUserFieldHoldsAnActiveAgentOrAdmin() {
+        signedIn("staffield.gone@example.com", "退職 太郎", "AGENT");
+        jdbc.sql("UPDATE users SET deactivated_at = now() WHERE email = 'staffield.gone@example.com'")
+                .update();
+        replace(List.of(field(null, "二次対応", "USER", List.of())));
+        String owner = read(get(fieldsPath(), agent), "$[0].id");
+        String key = submit();
+
+        assertThat(answer(key, owner, idOf("staffield.admin@example.com"), agent))
+                .hasStatusOk();
+        assertThat(readAll(get(answersPath(key), agent), "$[*].value"))
+                .containsExactly(idOf("staffield.admin@example.com"));
+        assertThat(answer(key, owner, idOf("staffield.alice@example.com"), agent))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson()
+                .extractingPath("$.detail")
+                .isEqualTo("二次対応 must be an agent or an admin");
+        assertThat(answer(key, owner, idOf("staffield.gone@example.com"), agent))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(answer(key, owner, "花子", agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(answer(key, owner, "", agent)).hasStatusOk();
+        assertThat(readAll(get(fieldsPath(), agent), "$[*].kind")).containsExactly("USER");
+    }
+
     private String createProject(String key) {
         assertThat(post("/api/projects", Map.of("key", key, "name", "スタッフ用", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);

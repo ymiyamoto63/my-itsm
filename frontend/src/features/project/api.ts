@@ -34,8 +34,11 @@ export const fieldKinds = [
   'DATE',
   'NUMBER',
   'CHECKBOX',
+  'USER',
 ] as const
 export type FieldKind = (typeof fieldKinds)[number]
+
+export const requestTypeFieldKinds = fieldKinds.filter((kind) => kind !== 'USER')
 
 export function hasOptions(kind: FieldKind): boolean {
   return kind === 'SELECT' || kind === 'MULTI_SELECT'

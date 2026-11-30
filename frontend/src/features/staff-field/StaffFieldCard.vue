@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CHECKED, checkedValue, choicesOf, toggledChoice } from '@/features/project'
+import { useStaff } from '@/features/request'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { cardClass, inputClass } from '@/shared/ui/classes'
 import {
@@ -18,6 +19,11 @@ const { t } = useI18n()
 const answers = useStaffAnswers(() => props.requestKey)
 const answer = useAnswerStaffField(() => props.requestKey)
 const failed = ref<StaffAnswer | null>(null)
+const staff = useStaff()
+
+function isListed(id: string) {
+  return (staff.data.value ?? []).some((person) => person.id === id)
+}
 
 function save(field: StaffAnswer, event: Event) {
   const value = (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value
@@ -80,6 +86,21 @@ function store(field: StaffAnswer, value: string) {
             :class="inputClass"
             @change="save(field, $event)"
           />
+          <select
+            v-else-if="field.kind === 'USER'"
+            :id="`staff-field-${field.id}`"
+            :value="field.value"
+            :class="inputClass"
+            @change="save(field, $event)"
+          >
+            <option value="">{{ t('staffField.card.unset') }}</option>
+            <option v-if="field.value && !isListed(field.value)" :value="field.value">
+              {{ t('staffField.card.unknownUser') }}
+            </option>
+            <option v-for="person in staff.data.value" :key="person.id" :value="person.id">
+              {{ person.displayName }}
+            </option>
+          </select>
           <div
             v-else-if="field.kind === 'MULTI_SELECT'"
             :id="`staff-field-${field.id}`"

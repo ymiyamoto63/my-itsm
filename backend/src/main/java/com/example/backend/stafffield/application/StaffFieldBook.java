@@ -1,7 +1,9 @@
 package com.example.backend.stafffield.application;
 
+import com.example.backend.identity.application.StaffDirectory;
 import com.example.backend.identity.domain.User;
 import com.example.backend.project.application.ServiceProjects;
+import com.example.backend.project.domain.FieldKind;
 import com.example.backend.project.domain.ProjectId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.ProjectSetting;
@@ -35,13 +37,19 @@ public class StaffFieldBook {
     private final ServiceProjects projects;
     private final RequestChanges requests;
     private final StaffFields fields;
+    private final StaffDirectory staff;
     private final ApplicationEventPublisher events;
 
     public StaffFieldBook(
-            ServiceProjects projects, RequestChanges requests, StaffFields fields, ApplicationEventPublisher events) {
+            ServiceProjects projects,
+            RequestChanges requests,
+            StaffFields fields,
+            StaffDirectory staff,
+            ApplicationEventPublisher events) {
         this.projects = projects;
         this.requests = requests;
         this.fields = fields;
+        this.staff = staff;
         this.events = events;
     }
 
@@ -90,8 +98,16 @@ public class StaffFieldBook {
                 .findFirst()
                 .orElseThrow(() -> new NotFoundException("no staff field " + id.value()));
         String accepted = field.accept(value);
+        if (field.kind() == FieldKind.USER && !accepted.isEmpty() && !isStaff(accepted)) {
+            throw new InvalidInputException(field.label() + " must be an agent or an admin");
+        }
         fields.answer(request.id(), id, accepted);
         return new StaffAnswer(field, accepted);
+    }
+
+    private boolean isStaff(String id) {
+        return staff.listStaff().stream()
+                .anyMatch(user -> user.id().value().toString().equals(id));
     }
 
     private static String describe(List<StaffField> list) {
@@ -107,6 +123,7 @@ public class StaffFieldBook {
             case DATE -> field.label() + "（日付）";
             case NUMBER -> field.label() + "（数値）";
             case CHECKBOX -> field.label() + "（チェックボックス）";
+            case USER -> field.label() + "（ユーザー）";
         };
     }
 

@@ -46,6 +46,7 @@ export const projectAdminMessages = {
       DATE: '日付',
       NUMBER: '数値',
       CHECKBOX: 'チェックボックス',
+      USER: 'ユーザー',
     },
     preview: 'ポータルでの見え方',
     sections: {

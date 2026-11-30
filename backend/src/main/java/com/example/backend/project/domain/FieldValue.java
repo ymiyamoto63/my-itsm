@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 public final class FieldValue {
@@ -28,6 +29,7 @@ public final class FieldValue {
             case DATE -> date(label, raw.strip());
             case NUMBER -> number(label, raw.strip());
             case CHECKBOX -> checked(label, raw.strip());
+            case USER -> user(label, raw.strip());
         };
     }
 
@@ -78,6 +80,17 @@ public final class FieldValue {
             throw new InvalidInputException(label + " has too many digits");
         }
         return number.toPlainString();
+    }
+
+    private static String user(String label, String value) {
+        if (value.isEmpty()) {
+            return "";
+        }
+        try {
+            return UUID.fromString(value).toString();
+        } catch (IllegalArgumentException e) {
+            throw new InvalidInputException(label + " must be a user");
+        }
     }
 
     private static String checked(String label, String value) {

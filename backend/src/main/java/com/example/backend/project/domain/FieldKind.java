@@ -7,7 +7,8 @@ public enum FieldKind {
     MULTI_SELECT,
     DATE,
     NUMBER,
-    CHECKBOX;
+    CHECKBOX,
+    USER;
 
     public boolean hasOptions() {
         return this == SELECT || this == MULTI_SELECT;
