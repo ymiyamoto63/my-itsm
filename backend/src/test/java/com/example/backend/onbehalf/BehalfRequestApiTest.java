@@ -95,6 +95,21 @@ class BehalfRequestApiTest extends ApiTest {
     }
 
     @Test
+    void deactivatedCustomersDoNotCrowdOutActiveOnes() {
+        jdbc.sql("""
+                        INSERT INTO users (email, display_name, role, deactivated_at)
+                        SELECT 'behalf.gone' || n || '@example.com', '代理 あ' || n, 'CUSTOMER', now()
+                        FROM generate_series(1, 25) AS n
+                        ON CONFLICT DO NOTHING
+                        """).update();
+
+        assertThat(get("/api/customers?text=代理", agent))
+                .bodyJson()
+                .extractingPath("$[0].displayName")
+                .isEqualTo("代理 アリス");
+    }
+
+    @Test
     void onlyStaffRaiseRequestsAndOnlyForActiveCustomers() {
         Map<String, Object> forAgent = Map.of(
                 "customerId",
