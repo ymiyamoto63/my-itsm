@@ -2,6 +2,9 @@ export { default as PortalBanner } from './PortalBanner.vue'
 export {
   CHECKED,
   checkedValue,
+  choicesOf,
+  hasOptions,
+  toggledChoice,
   daysOfWeek,
   fieldKinds,
   useBusinessCalendar,

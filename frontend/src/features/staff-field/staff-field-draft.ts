@@ -1,4 +1,4 @@
-import type { FieldKind } from '@/features/project'
+import { hasOptions, type FieldKind } from '@/features/project'
 import type { StaffField, StaffFieldBody } from './api'
 
 export interface StaffFieldDraft {
@@ -31,7 +31,7 @@ export function newDraft(): StaffFieldDraft {
 }
 
 function optionsOf(draft: StaffFieldDraft): string[] {
-  if (draft.kind !== 'SELECT') return []
+  if (!hasOptions(draft.kind)) return []
   return [
     ...new Set(
       draft.optionsText
@@ -58,7 +58,7 @@ export function problemsOf(drafts: StaffFieldDraft[]): DraftProblem[] {
   const problems: DraftProblem[] = []
   if (labels.some((label) => label === '')) problems.push('labelRequired')
   if (new Set(labels).size !== labels.length) problems.push('labelDuplicated')
-  if (drafts.some((draft) => draft.kind === 'SELECT' && optionsOf(draft).length === 0)) {
+  if (drafts.some((draft) => hasOptions(draft.kind) && optionsOf(draft).length === 0)) {
     problems.push('optionsRequired')
   }
   return problems

@@ -6,6 +6,10 @@ describe('formatAnswer', () => {
     expect(formatAnswer('CHECKBOX', 'true', 'はい')).toBe('はい')
   })
 
+  it('lists the choices of a multi-select', () => {
+    expect(formatAnswer('MULTI_SELECT', '東京\n大阪', 'はい')).toBe('東京、大阪')
+  })
+
   it('shows a date as a local calendar date', () => {
     expect(formatAnswer('DATE', '2026-12-24', 'はい')).toBe('2026/12/24')
   })

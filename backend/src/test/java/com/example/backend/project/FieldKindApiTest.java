@@ -83,6 +83,49 @@ class FieldKindApiTest extends ApiTest {
         assertThat(submit(Map.of(count, "3", agreed, "true"))).hasStatus(HttpStatus.CREATED);
     }
 
+    @Test
+    void aCustomerPicksSeveralOptionsOfAMultiSelect() {
+        RequestPostProcessor admin = signedIn("kinds.admin@example.com", "管理者", "ADMIN");
+        MvcTestResult type = post(
+                "/api/projects/" + project + "/request-types",
+                Map.of(
+                        "name",
+                        "拠点の障害",
+                        "description",
+                        "",
+                        "workCategory",
+                        "INCIDENT",
+                        "fields",
+                        List.of(Map.of(
+                                "label",
+                                "拠点",
+                                "kind",
+                                "MULTI_SELECT",
+                                "required",
+                                true,
+                                "options",
+                                List.of("東京", "大阪")))),
+                admin);
+        assertThat(type).bodyJson().extractingPath("$.fields[0].kind").isEqualTo("MULTI_SELECT");
+        String sites = read(type, "$.fields[0].id");
+
+        MvcTestResult created = post(
+                "/api/projects/" + project + "/requests",
+                Map.of(
+                        "requestTypeId",
+                        read(type, "$.id"),
+                        "summary",
+                        "停電",
+                        "details",
+                        "",
+                        "answers",
+                        Map.of(sites, "大阪\n東京")),
+                alice);
+
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        assertThat(created).bodyJson().extractingPath("$.answers[0].value").isEqualTo("東京\n大阪");
+    }
+
     private static Map<String, Object> field(String label, String kind, boolean required) {
         return Map.of("label", label, "kind", kind, "required", required, "options", List.of());
     }

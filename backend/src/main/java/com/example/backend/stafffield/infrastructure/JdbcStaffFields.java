@@ -75,7 +75,9 @@ class JdbcStaffFields implements StaffFields {
         jdbc.sql("""
                         DELETE FROM staff_field_values v USING staff_fields f
                         WHERE v.field_id = f.id AND f.id = :id
-                          AND (f.kind <> :kind OR (:kind = 'SELECT' AND NOT (v.value = ANY(:options))))
+                          AND (f.kind <> :kind
+                               OR (:kind IN ('SELECT', 'MULTI_SELECT')
+                                   AND NOT (string_to_array(v.value, E'\\n') <@ :options::text[])))
                         """)
                 .param("id", id.value())
                 .param("kind", draft.kind().name())

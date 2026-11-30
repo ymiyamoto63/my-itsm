@@ -11,6 +11,7 @@ import {
 } from '@/shared/ui/classes'
 import {
   fieldKinds,
+  hasOptions,
   useDeleteRequestType,
   useSaveRequestType,
   workCategories,
@@ -218,7 +219,7 @@ function remove() {
                 </select>
               </div>
             </div>
-            <div v-if="field.kind === 'SELECT'" class="mt-3 space-y-1">
+            <div v-if="hasOptions(field.kind)" class="mt-3 space-y-1">
               <label :for="`${field.clientId}-options`" class="block text-xs font-medium">
                 {{ t('projectAdmin.options') }}
               </label>

@@ -1,9 +1,10 @@
-import type {
-  FieldKind,
-  RequestType,
-  RequestTypeInput,
-  ShownWhen,
-  WorkCategory,
+import {
+  hasOptions,
+  type FieldKind,
+  type RequestType,
+  type RequestTypeInput,
+  type ShownWhen,
+  type WorkCategory,
 } from '@/features/project'
 
 export interface FieldDraft {
@@ -76,7 +77,7 @@ export function newField(): FieldDraft {
 }
 
 function optionsOf(field: FieldDraft): string[] {
-  if (field.kind !== 'SELECT') return []
+  if (!hasOptions(field.kind)) return []
   return [
     ...new Set(
       field.optionsText
@@ -151,7 +152,7 @@ export function problemsOf(draft: RequestTypeDraft): DraftProblem[] {
   const problems: DraftProblem[] = []
   if (draft.name.trim() === '') problems.push('nameRequired')
   if (draft.fields.some((field) => field.label.trim() === '')) problems.push('labelRequired')
-  if (draft.fields.some((field) => field.kind === 'SELECT' && optionsOf(field).length === 0)) {
+  if (draft.fields.some((field) => hasOptions(field.kind) && optionsOf(field).length === 0)) {
     problems.push('optionsRequired')
   }
   if (draft.fields.some((_, index) => hasBrokenCondition(draft, index))) {
