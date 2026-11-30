@@ -20,6 +20,7 @@ import EmailChannelEditor from './EmailChannelEditor.vue'
 import PortalLookEditor from './PortalLookEditor.vue'
 import RequestTypeEditor from './RequestTypeEditor.vue'
 import SlaGoalsEditor from './SlaGoalsEditor.vue'
+import SlaScopePicker from './SlaScopePicker.vue'
 import WebhookEditor from './WebhookEditor.vue'
 import WorkflowEditor from './WorkflowEditor.vue'
 
@@ -36,6 +37,13 @@ const groups = computed(() => [
   ),
 ])
 const updateProject = useUpdateProject(() => props.projectKey)
+const slaScope = ref<string | null>(null)
+watch(
+  () => props.projectKey,
+  () => {
+    slaScope.value = null
+  },
+)
 
 const sections = [
   'requestTypes',
@@ -185,7 +193,13 @@ function saveSettings() {
         </div>
 
         <div v-else-if="section === 'sla'" class="mt-6">
-          <SlaGoalsEditor :project-key="project.data.value.key" />
+          <SlaScopePicker v-model="slaScope" :project-key="project.data.value.key" />
+          <SlaGoalsEditor
+            :key="slaScope ?? ''"
+            class="mt-4"
+            :project-key="project.data.value.key"
+            :request-type-id="slaScope"
+          />
         </div>
 
         <div v-else-if="section === 'portal'" class="mt-6">

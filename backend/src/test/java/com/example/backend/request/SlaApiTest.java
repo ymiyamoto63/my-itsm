@@ -137,10 +137,65 @@ class SlaApiTest extends ApiTest {
         assertThat(sla(agent, Arrays.copyOf(tooMany, 200))).hasStatusOk();
     }
 
+    @Test
+    void aRequestTypeOverridesSomeGoalsAndFollowsTheProjectForTheRest() {
+        String other = read(
+                post(
+                        "/api/projects/" + projectKey + "/request-types",
+                        Map.of("name", "障害", "description", "", "workCategory", "INCIDENT", "fields", List.of()),
+                        admin),
+                "$.id");
+        String typeGoals = "/api/projects/" + projectKey + "/request-types/" + typeId + "/sla-goals";
+        assertThat(get(typeGoals, admin)).bodyJson().isStrictlyEqualTo("""
+                {"goals": []}""");
+
+        String overridden = """
+                {"goals": [{"metric": "RESOLUTION", "priority": "MEDIUM", "targetMinutes": 120}]}""";
+        assertThat(put(typeGoals, Map.of("goals", List.of(goal("RESOLUTION", "MEDIUM", 120))), admin))
+                .hasStatusOk()
+                .bodyJson()
+                .isStrictlyEqualTo(overridden);
+        assertThat(get(typeGoals, admin)).bodyJson().isStrictlyEqualTo(overridden);
+        assertThat(sla(agent, submit())).bodyJson().isLenientlyEqualTo("""
+                [{"clocks": [
+                    {"metric": "FIRST_RESPONSE", "goalMinutes": 240},
+                    {"metric": "RESOLUTION", "goalMinutes": 120}]}]
+                """);
+        assertThat(sla(agent, submit(other))).bodyJson().isLenientlyEqualTo("""
+                [{"clocks": [
+                    {"metric": "FIRST_RESPONSE", "goalMinutes": 240},
+                    {"metric": "RESOLUTION", "goalMinutes": 960}]}]
+                """);
+
+        MvcTestResult log = get("/api/audit-log?area=PROJECTS", admin);
+        assertThat(readAll(log, "$.entries[?(@.action == 'SLA_GOALS_CHANGED')].subject"))
+                .contains(projectKey + " / 相談");
+    }
+
+    @Test
+    void requestTypeGoalsAreForAdminsAndTheirOwnProject() {
+        String typeGoals = "/api/projects/" + projectKey + "/request-types/" + typeId + "/sla-goals";
+        assertThat(get(typeGoals, agent)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(put(typeGoals, Map.of("goals", List.of()), agent)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get("/api/projects/IT/request-types/" + typeId + "/sla-goals", admin))
+                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(put(
+                        "/api/projects/IT/request-types/" + typeId + "/sla-goals",
+                        Map.of("goals", List.of(goal("RESOLUTION", "MEDIUM", 120))),
+                        admin))
+                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(put(typeGoals, Map.of("goals", List.of(goal("RESOLUTION", "MEDIUM", 0))), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
     private String submit() {
+        return submit(typeId);
+    }
+
+    private String submit(String type) {
         MvcTestResult created = post(
                 "/api/projects/" + projectKey + "/requests",
-                Map.of("requestTypeId", typeId, "summary", "PC が動かない", "details", "", "answers", Map.of()),
+                Map.of("requestTypeId", type, "summary", "PC が動かない", "details", "", "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);
         return read(created, "$.key");

@@ -295,6 +295,10 @@ export const projectAdminMessages = {
     },
     sla: {
       lead: '優先度ごとに、初回応答と解決までの目標を営業時間で決めます。空欄の組み合わせには SLA を付けません。',
+      typeLead:
+        'このリクエストタイプだけの目標です。空欄の組み合わせは、プロジェクトの目標 (薄い字) に従います。',
+      scope: '目標を決める対象',
+      projectScope: 'プロジェクト全体',
       priority: '優先度',
       hours: '時間',
       goalLabel: '{priority} の{metric}の目標 (時間)',
