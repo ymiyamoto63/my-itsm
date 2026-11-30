@@ -24,11 +24,11 @@ test('an agent declares a major incident, resolves it and leaves a review', asyn
   await expect(banner.getByRole('link', { name: `${key} ${summary}` })).toBeVisible()
 
   await page.getByRole('button', { name: '解決済み' }).click()
+  await expect(banner.getByRole('link', { name: `${key} ${summary}` })).toHaveCount(0)
   await card.getByLabel('原因').fill('メールの中継サーバーの証明書が切れていた')
   await card.getByLabel('対策').fill('証明書の期限を監視し、30 日前に知らせる')
   await card.getByRole('button', { name: '振り返りを保存' }).click()
   await expect(card).toContainText('に保存')
-  await expect(banner.getByRole('link', { name: `${key} ${summary}` })).toHaveCount(0)
 
   await page.getByRole('link', { name: '重大インシデント', exact: true }).click()
   const item = page.getByRole('listitem').filter({ hasText: summary })

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useQueryClient } from '@tanstack/vue-query'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDateTime, isOpen, type ServiceRequest } from '@/features/request'
@@ -34,6 +35,9 @@ const failed = computed(
 const canSave = computed(
   () => cause.value.trim() !== '' && actions.value.trim() !== '' && !review.isPending.value,
 )
+
+const queryClient = useQueryClient()
+watch(open, () => queryClient.invalidateQueries({ queryKey: ['major-incidents'] }))
 
 watch(
   () => incident.value?.review,
