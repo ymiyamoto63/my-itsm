@@ -51,12 +51,14 @@ for (const width of [390, 768, 1024, 1280]) {
 
 const pages = [
   '/',
+  '/portal/IT',
   '/requests',
   '/approvals',
   '/account',
   '/queue',
   '/changes',
   '/reports',
+  '/work-report',
   '/assets',
   '/knowledge',
   '/reply-templates',
@@ -67,6 +69,7 @@ const pages = [
   '/admin/users',
   '/admin/organizations',
   '/admin/audit-log',
+  '/admin/announcements',
 ]
 
 function stickyWithContentBelow(page: Page) {
