@@ -8,6 +8,10 @@ public record SlaGoal(SlaMetric metric, Priority priority, Duration target) {
     public static final Duration LONGEST = Duration.ofHours(1000);
 
     public SlaGoal {
+        checkTarget(target);
+    }
+
+    public static void checkTarget(Duration target) {
         if (target.isNegative() || target.isZero() || target.compareTo(LONGEST) > 0) {
             throw new InvalidInputException("an SLA goal is between one minute and " + LONGEST.toHours() + " hours");
         }

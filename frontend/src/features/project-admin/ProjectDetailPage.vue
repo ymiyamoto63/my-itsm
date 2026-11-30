@@ -20,6 +20,7 @@ import EmailChannelEditor from './EmailChannelEditor.vue'
 import PortalLookEditor from './PortalLookEditor.vue'
 import RequestTypeEditor from './RequestTypeEditor.vue'
 import SlaGoalsEditor from './SlaGoalsEditor.vue'
+import SlaMetricsEditor from './SlaMetricsEditor.vue'
 import SlaScopePicker from './SlaScopePicker.vue'
 import WebhookEditor from './WebhookEditor.vue'
 import WorkflowEditor from './WorkflowEditor.vue'
@@ -199,6 +200,11 @@ function saveSettings() {
             class="mt-4"
             :project-key="project.data.value.key"
             :request-type-id="slaScope"
+          />
+          <SlaMetricsEditor
+            v-if="slaScope === null"
+            class="mt-10"
+            :project-key="project.data.value.key"
           />
         </div>
 

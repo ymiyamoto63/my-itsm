@@ -21,6 +21,8 @@ import com.example.backend.request.domain.QueueOrder;
 import com.example.backend.request.domain.SlaCondition;
 import com.example.backend.request.domain.SlaMetric;
 import com.example.backend.servicecatalog.domain.ServiceTier;
+import com.example.backend.slametric.domain.SlaStart;
+import com.example.backend.slametric.domain.SlaStop;
 import com.example.backend.team.domain.AssignmentMethod;
 import com.example.backend.workflow.domain.ApprovalScope;
 import com.example.backend.workflow.domain.StatusCategory;
@@ -59,6 +61,10 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("project_sla_goals_priority_is_known", namesOf(Priority.values())),
             Map.entry("request_type_sla_goals_metric_is_known", namesOf(SlaMetric.values())),
             Map.entry("request_type_sla_goals_priority_is_known", namesOf(Priority.values())),
+            Map.entry("sla_metrics_starts_on_is_known", namesOf(SlaStart.values())),
+            Map.entry("sla_metrics_stops_on_is_known", namesOf(SlaStop.values())),
+            Map.entry("sla_metrics_paused_in_is_known", namesOf(StatusCategory.values())),
+            Map.entry("sla_metric_goals_priority_is_known", namesOf(Priority.values())),
             Map.entry("saved_queue_filters_statuses_is_known", namesOf(StatusCategory.values())),
             Map.entry("saved_queue_filters_priorities_is_known", namesOf(Priority.values())),
             Map.entry("saved_queue_filters_sla_is_known", namesOf(SlaCondition.values())),

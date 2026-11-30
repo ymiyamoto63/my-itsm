@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { SlaClock } from './api'
+import type { ClockTiming } from './api'
 import { useDurationText } from './duration-text'
 import { remainingMinutes, toneOf } from './sla-clock'
 
-const props = defineProps<{ clock: SlaClock }>()
+const props = defineProps<{ clock: ClockTiming }>()
 
 const { t } = useI18n()
 

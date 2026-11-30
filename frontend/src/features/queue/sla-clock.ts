@@ -1,12 +1,12 @@
-import type { SlaClock } from './api'
+import type { ClockTiming, SlaClock } from './api'
 
 export type SlaTone = 'running' | 'paused' | 'met' | 'breached'
 
-export function remainingMinutes(clock: SlaClock): number {
+export function remainingMinutes(clock: ClockTiming): number {
   return clock.goalMinutes - clock.elapsedMinutes
 }
 
-export function toneOf(clock: SlaClock): SlaTone {
+export function toneOf(clock: ClockTiming): SlaTone {
   if (remainingMinutes(clock) < 0) return 'breached'
   if (clock.phase === 'STOPPED') return 'met'
   return clock.phase === 'RUNNING' ? 'running' : 'paused'
