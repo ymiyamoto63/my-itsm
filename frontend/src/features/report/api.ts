@@ -33,15 +33,22 @@ export interface ReportQuery {
   period: ReportPeriod
 }
 
-function reportQuery({ projectKey, period }: ReportQuery) {
-  const params = 'days' in period ? { days: String(period.days) } : period
+function periodParams(period: ReportPeriod): Record<string, string> {
+  return 'days' in period ? { days: String(period.days) } : period
+}
+
+function reportUrl({ projectKey, period }: ReportQuery, path: string): string {
+  return `/api/projects/${encodeURIComponent(projectKey)}/${path}?${new URLSearchParams(periodParams(period)).toString()}`
+}
+
+export function reportExportUrl(query: ReportQuery): string {
+  return reportUrl(query, 'report/export')
+}
+
+function reportQuery(query: ReportQuery) {
   return queryOptions({
-    queryKey: ['report', projectKey, params],
-    queryFn: () =>
-      getJson(
-        `/api/projects/${encodeURIComponent(projectKey)}/report?${new URLSearchParams(params).toString()}`,
-        reportSchema,
-      ),
+    queryKey: ['report', query.projectKey, periodParams(query.period)],
+    queryFn: () => getJson(reportUrl(query, 'report'), reportSchema),
   })
 }
 

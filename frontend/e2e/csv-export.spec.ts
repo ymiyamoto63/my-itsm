@@ -29,3 +29,18 @@ test('an agent downloads the narrowed queue as a CSV file', async ({ page, reque
   expect(csv.startsWith(`${String.fromCharCode(0xfeff)}"キー","要約"`)).toBe(true)
   expect(csv).toContain(`"${summary}"`)
 })
+
+test('an agent downloads the report of a project as a CSV file', async ({ page, signIn }) => {
+  await signIn('agent', '/')
+  await page.getByRole('link', { name: 'レポート' }).click()
+  await page.getByLabel('プロジェクト').selectOption({ label: 'IT ヘルプデスク (IT)' })
+  await page.getByRole('button', { name: '直近 7 日' }).click()
+
+  const download = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'CSV で書き出す' }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toBe('report-IT.csv')
+  const lines = (await readFile(await file.path(), 'utf8')).split('\r\n')
+  expect(lines[0]).toBe(`${String.fromCharCode(0xfeff)}"集計","項目","件数"`)
+  expect(lines.filter((line) => line.startsWith('"作成",'))).toHaveLength(7)
+})

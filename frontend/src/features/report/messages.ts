@@ -7,6 +7,7 @@ export const reportMessages = {
     from: '開始日',
     to: '終了日',
     preset: '直近 {days} 日',
+    exportCsv: 'CSV で書き出す',
     invalidPeriod: '期間は開始日から終了日まで、92 日以内で指定してください。',
     created: '作成',
     resolved: '解決',
