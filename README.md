@@ -68,7 +68,7 @@ curl -s -X POST http://localhost:8080/api/alert-intake/dev-monitoring-alerts \
 
 API はほかに、アカウントの画面で作る API トークンを `Authorization: Bearer` に付けても呼べます。
 
-インターネットに公開してデモをする手順は [docs/demo.md](docs/demo.md) にあります。
+インターネットに公開してデモをする手順 (GitHub Codespaces、または手元の PC と Cloudflare のトンネル) は [docs/demo.md](docs/demo.md) にあります。
 
 ソースの変更で自動的に再ビルドする:
 

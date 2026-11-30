@@ -1,5 +1,42 @@
 # デモの公開
 
+公開の方法は 2 通りあります。
+
+- **GitHub Codespaces**: GitHub のクラウド上の開発環境で compose を起動し、そのポートを公開します。手元の PC では何も動かさず、使うのはブラウザだけです。社内プロキシの下からでも使えます。
+- **手元の PC + Cloudflare のトンネル**: 手元の PC で compose を起動し、トンネルで公開します。トンネルは cloudflared から Cloudflare への接続を使います。プロキシの下ではつながらないことがあります。
+
+## GitHub Codespaces
+
+`.devcontainer/devcontainer.json` に設定があります。Docker の入った 4 コア・16 GB のマシンで起動し、起動のたびに `docker compose up --build --detach --wait` を実行します。
+
+### 費用
+
+個人のアカウントには毎月の無料枠があります (GitHub Free でコア時間 120 時間・ストレージ 15 GB)。4 コアのマシンは 1 時間で 4 コア時間を使うので、無料で動かせるのは月 30 時間です。無料枠を超えた分は 1 時間 0.36 ドルです。支払い方法を登録していなければ、無料枠を使い切った時点で止まり、課金はされません。止めている間は、ストレージの分だけが使われます。
+
+### 始める
+
+1. GitHub のリポジトリの画面で「Code」→「Codespaces」→「Create codespace on main」を選ぶ。2 回目からは、一覧から前の codespace を開く
+2. ブラウザで開く VS Code の画面で、compose の起動が終わるまで待つ。初回はイメージのビルドがあるので 10 分ほどかかる。進み具合は「View Creation Log」で見られる
+3. 下のパネルの「PORTS」タブで、`8080` (my-jsm) を右クリックし、「Port Visibility」→「Public」にする
+4. 「Forwarded Address」の `https://<codespace の名前>-8080.app.github.dev` を見せる相手に渡す
+
+公開の設定は devcontainer.json では指定できないので、codespace を作るたびに 3 の操作が要ります。`8025` (Mailpit) は Private のままにします。Private のポートは codespace の持ち主しか開けないので、メールはその画面で見せます。
+
+### 止まらないようにする
+
+codespace は、操作がないまま一定の時間がたつと止まります (既定は 30 分)。公開した URL へのアクセスだけでは、操作とみなされません。デモの間は次のどちらかをします。
+
+- GitHub の「Settings」→「Codespaces」→「Default idle timeout」を最大の 240 分にする
+- ターミナルで `docker compose logs --follow web` を開いておく。アクセスのたびに nginx のログが出力され、ターミナルの出力は操作とみなされる
+
+どちらの場合も、1 つの codespace は起動から 12 時間で止まります。
+
+### 終える
+
+「Code」→「Codespaces」の一覧で、その codespace を「Stop codespace」にします。止めるとコア時間は使われません。データは次に起動したときも残ります。いらなくなったら「Delete」します。
+
+## 手元の PC + Cloudflare のトンネル
+
 手元の PC で compose を起動し、Cloudflare のトンネルでインターネットに公開します。公開されるのは PC で起動している間だけです。方法は 2 つあります。
 
 | | Quick Tunnel | 名前付きのトンネル |
@@ -12,7 +49,7 @@
 
 どちらも、プロファイルを付けない普段の `docker compose up` ではトンネルは起動しません。
 
-## Quick Tunnel
+### Quick Tunnel
 
 [Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) はアカウントなしで使えます。
 
@@ -25,9 +62,9 @@ docker compose logs tunnel | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com'
 
 Quick Tunnel は Server-Sent Events を通さないため、ほかの人の操作は、画面の移動や再読み込み、`/api/updates` の接続の張り直し (5 分ごと) のときに反映されます。同時に処理できるリクエストは 200 件までで、稼働の保証はありません。
 
-## 名前付きのトンネル
+### 名前付きのトンネル
 
-### 1. ドメインを取得する (初回だけ)
+#### 1. ドメインを取得する (初回だけ)
 
 ドメインの購入は支払いを伴うので、本人が Cloudflare のダッシュボードで行います。
 
@@ -37,7 +74,7 @@ Quick Tunnel は Server-Sent Events を通さないため、ほかの人の操�
 
 ほかの登録業者で取ったドメインも、ネームサーバーを Cloudflare に向ければ使えます。
 
-### 2. トンネルを作る (初回だけ)
+#### 2. トンネルを作る (初回だけ)
 
 1. ダッシュボードの「Zero Trust」→「Networks」→「Tunnels」で「Create a tunnel」を選び、種類は「Cloudflared」にする
 2. 名前 (例: `my-jsm-demo`) を付けて保存する。インストール方法の画面に出るコマンドの `--token` の後ろの文字列 (トークン) を控える。インストールは不要 (compose が cloudflared を起動する)
@@ -51,7 +88,7 @@ Quick Tunnel は Server-Sent Events を通さないため、ほかの人の操�
 echo 'CLOUDFLARE_TUNNEL_TOKEN=<控えたトークン>' >> .env
 ```
 
-### 3. 公開する
+#### 3. 公開する
 
 ```bash
 docker compose --profile demo-named up --build --detach --wait
@@ -87,5 +124,5 @@ docker compose logs map-tunnel | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com
 ## 注意
 
 - **URL を知っていれば誰でも開け、開発用アカウント (パスワードはすべて `password`) でログインできます。** URL は見せる相手にだけ渡し、デモが終わったらすぐ止めます。名前付きのトンネルは URL が変わらないので、上の Access で相手を限るのがおすすめです。データは compose の `db-data` ボリュームに残るので、見られて困るものは入れません。
-- **メールは外に送られません。** 通知メールは Mailpit に届き、PC の http://localhost:8025 で読めます。デモではこの画面を見せます。メールの本文のリンクは `app.base-url` (`http://localhost:8080`) を指します。
+- **メールは外に送られません。** 通知メールは Mailpit に届き、PC の http://localhost:8025 (Codespaces ではポート `8025` の Forwarded Address) で読めます。デモではこの画面を見せます。メールの本文のリンクは `app.base-url` (`http://localhost:8080`) を指します。
 - **メールでの受付は試せません。** メールの中継サービスがないためです。README.md の `curl` で、受付のメールを手で送ることはできます。
