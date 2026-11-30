@@ -20,6 +20,7 @@ Jira Service Management のクローン。JSM の機能を段階的に再現す�
 - CI の検査: `node scripts/check-ci-workflow.mjs` (`CI passed` がすべてのジョブを待つこと、`scripts/check-*.mjs` を CI が実行し CLAUDE.md と README.md に書いてあること、Maven を使うジョブが `backend` の後に動き、`backend` が保存したキャッシュを同じキーで戻すことを検査する)
 - 表の持ち主の検査: `node scripts/check-table-ownership.mjs` (機能の SQL が、Java で依存していない機能の表を使っていないか、1 つの表に複数の機能が行を足していないかを検出する)
 - 開発用データの順序の検査: `node scripts/check-dev-data-order.mjs` (開発用データのファイルが、後から流れるファイルの足す表を使っていないかを検出する)
+- 画面の幅の検査の対象: `node scripts/check-layout-pages.mjs` (サインインして引数なしで開ける画面が、すべて `frontend/e2e/layout.spec.ts` の幅の検査で開かれているかを検出する)
 - 画面に関わる変更は E2E も: `cd frontend && npm run e2e` (README.md の手順)
 - 警告も失敗として扱う。CI は `scripts/fail-on-warnings.sh` で出力に警告があれば落ちるので、手元でも警告を消してからコミットする
 

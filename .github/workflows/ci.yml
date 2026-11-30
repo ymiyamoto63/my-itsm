@@ -126,6 +126,7 @@ jobs:
       - run: node scripts/check-ci-workflow.mjs
       - run: node scripts/check-table-ownership.mjs
       - run: node scripts/check-dev-data-order.mjs
+      - run: node scripts/check-layout-pages.mjs
       - name: The DB design page can be generated from the migrations
         run: node scripts/write-db-design.mjs "$RUNNER_TEMP/db.html"
 
