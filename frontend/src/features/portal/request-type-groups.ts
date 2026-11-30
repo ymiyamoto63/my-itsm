@@ -17,3 +17,7 @@ export function groupRequestTypes(types: RequestType[]): RequestTypeGroup[] {
     ...(ungrouped === undefined ? [] : [{ name: '', types: ungrouped }]),
   ]
 }
+
+export function activeGroup(groups: RequestTypeGroup[], chosen: string | null): string | null {
+  return groups.some((group) => group.name === chosen) ? chosen : null
+}

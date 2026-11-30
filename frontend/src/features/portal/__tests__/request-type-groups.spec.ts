@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { RequestType } from '@/features/project'
-import { groupRequestTypes } from '../request-type-groups'
+import { activeGroup, groupRequestTypes } from '../request-type-groups'
 
 function type(name: string, group: string): RequestType {
   return {
@@ -32,5 +32,16 @@ describe('groupRequestTypes', () => {
   it('returns one unnamed group when no request type has a group', () => {
     expect(groupRequestTypes([type('相談', '')]).map((group) => group.name)).toEqual([''])
     expect(groupRequestTypes([])).toEqual([])
+  })
+})
+
+describe('activeGroup', () => {
+  const groups = groupRequestTypes([type('PC の故障', '機器'), type('相談', '')])
+
+  it('keeps the chosen group only while the project has it', () => {
+    expect(activeGroup(groups, '機器')).toBe('機器')
+    expect(activeGroup(groups, '')).toBe('')
+    expect(activeGroup(groups, null)).toBeNull()
+    expect(activeGroup(groups, '別の窓口のグループ')).toBeNull()
   })
 })
