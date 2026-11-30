@@ -15,6 +15,7 @@ import { workLogRoutes } from '@/features/work-log'
 import { announcementRoutes } from '@/features/announcement'
 import { serviceCatalogRoutes } from '@/features/service-catalog'
 import { majorIncidentRoutes } from '@/features/major-incident'
+import { onBehalfRoutes } from '@/features/on-behalf'
 import { auditLogRoutes } from '@/features/audit-log'
 import { userAdminRoutes } from '@/features/user-admin'
 
@@ -49,6 +50,7 @@ export function createAppRouter(
       ...announcementRoutes,
       ...serviceCatalogRoutes,
       ...majorIncidentRoutes,
+      ...onBehalfRoutes,
     ],
   })
 

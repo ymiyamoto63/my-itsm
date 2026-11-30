@@ -18,6 +18,7 @@ import { requestMessages } from '@/features/request'
 import { announcementMessages } from '@/features/announcement'
 import { serviceCatalogMessages } from '@/features/service-catalog'
 import { majorIncidentMessages } from '@/features/major-incident'
+import { onBehalfMessages } from '@/features/on-behalf'
 import { auditLogMessages } from '@/features/audit-log'
 import { userAdminMessages } from '@/features/user-admin'
 import { sharedMessages } from '@/shared/i18n/messages'
@@ -45,6 +46,7 @@ export const i18n = createI18n({
       ...announcementMessages,
       ...serviceCatalogMessages,
       ...majorIncidentMessages,
+      ...onBehalfMessages,
       ...onCallMessages,
       ...alertMessages,
       ...userAdminMessages,
