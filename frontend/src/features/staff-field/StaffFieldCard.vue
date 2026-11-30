@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { CHECKED, checkedValue } from '@/features/project'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { cardClass, inputClass } from '@/shared/ui/classes'
 import {
@@ -20,6 +21,10 @@ const failed = ref<StaffAnswer | null>(null)
 
 function save(field: StaffAnswer, event: Event) {
   const value = (event.target as HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement).value
+  store(field, value)
+}
+
+function store(field: StaffAnswer, value: string) {
   if (value === field.value) return
   failed.value = null
   answer.mutate(
@@ -75,6 +80,32 @@ function save(field: StaffAnswer, event: Event) {
             :class="inputClass"
             @change="save(field, $event)"
           />
+          <input
+            v-else-if="field.kind === 'DATE'"
+            :id="`staff-field-${field.id}`"
+            type="date"
+            :value="field.value"
+            :class="inputClass"
+            @change="save(field, $event)"
+          />
+          <input
+            v-else-if="field.kind === 'NUMBER'"
+            :id="`staff-field-${field.id}`"
+            :value="field.value"
+            inputmode="decimal"
+            maxlength="30"
+            :class="inputClass"
+            @change="save(field, $event)"
+          />
+          <div v-else-if="field.kind === 'CHECKBOX'">
+            <input
+              :id="`staff-field-${field.id}`"
+              type="checkbox"
+              :checked="field.value === CHECKED"
+              class="size-4 rounded border-slate-300 dark:border-slate-600"
+              @change="store(field, checkedValue($event))"
+            />
+          </div>
           <input
             v-else
             :id="`staff-field-${field.id}`"

@@ -23,6 +23,10 @@ test('an admin adds staff fields, an agent fills them in and the customer never 
   await impact.getByLabel('項目の名前').fill('影響度')
   await impact.getByLabel('種類').selectOption({ label: '選択肢' })
   await impact.getByLabel('選択肢 (1 行に 1 つ)').fill('高\n低')
+  await page.getByRole('button', { name: '項目を追加' }).click()
+  const checked = page.locator('[data-test="staff-field-row"]').nth(2)
+  await checked.getByLabel('項目の名前').fill('上長に確認済み')
+  await checked.getByLabel('種類').selectOption({ label: 'チェックボックス' })
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('status')).toHaveText('保存しました。')
   await page.getByRole('button', { name: 'ログアウト' }).click()
@@ -49,9 +53,13 @@ test('an admin adds staff fields, an agent fills them in and the customer never 
   saved = answered()
   await card.getByLabel('影響度').selectOption('高')
   await saved
+  saved = answered()
+  await card.getByLabel('上長に確認済み').check()
+  await saved
   await page.reload()
   await expect(card.getByLabel('契約番号')).toHaveValue('C-2026-001')
   await expect(card.getByLabel('影響度')).toHaveValue('高')
+  await expect(card.getByLabel('上長に確認済み')).toBeChecked()
   await page.getByRole('button', { name: 'ログアウト' }).click()
 
   await signIn('customer', `/requests/${requestKey}`)

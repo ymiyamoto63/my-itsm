@@ -26,6 +26,7 @@ export const requestMessages = {
       label: { 1: 'とても不満', 2: '不満', 3: '普通', 4: '満足', 5: 'とても満足' },
     },
     sharedWith: '{name} に共有',
+    answerChecked: 'はい',
     approval: {
       waiting: '承認待ち',
       approvers: '承認者: {names}',
