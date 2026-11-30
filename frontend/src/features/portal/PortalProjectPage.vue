@@ -5,7 +5,7 @@ import { PublishedArticles } from '@/features/knowledge'
 import { PortalBanner, useProject, useRequestTypes } from '@/features/project'
 import { cardClass, emptyStateClass } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
-import { groupRequestTypes } from './request-type-groups'
+import { activeGroup, groupRequestTypes } from './request-type-groups'
 
 const props = defineProps<{ projectKey: string }>()
 
@@ -15,18 +15,19 @@ const requestTypes = useRequestTypes(() => props.projectKey)
 const groups = computed(() => groupRequestTypes(requestTypes.data.value ?? []))
 const grouped = computed(() => groups.value.some((group) => group.name !== ''))
 const chosen = ref<string | null>(null)
+const active = computed(() => activeGroup(groups.value, chosen.value))
 const shown = computed(() =>
-  groups.value.filter((group) => chosen.value === null || group.name === chosen.value),
+  groups.value.filter((group) => active.value === null || group.name === active.value),
 )
 
 function groupName(name: string) {
   return name === '' ? t('portal.otherRequestTypes') : name
 }
 
-function chipClass(active: boolean) {
+function chipClass(pressed: boolean) {
   return [
     'rounded-full border px-3 py-1 text-sm transition',
-    active
+    pressed
       ? 'border-brand-600 bg-brand-600 text-white'
       : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800',
   ]
@@ -61,8 +62,8 @@ function chipClass(active: boolean) {
           >
             <button
               type="button"
-              :class="chipClass(chosen === null)"
-              :aria-pressed="chosen === null"
+              :class="chipClass(active === null)"
+              :aria-pressed="active === null"
               @click="chosen = null"
             >
               {{ t('portal.allGroups') }}
@@ -71,8 +72,8 @@ function chipClass(active: boolean) {
               v-for="group in groups"
               :key="group.name"
               type="button"
-              :class="chipClass(chosen === group.name)"
-              :aria-pressed="chosen === group.name"
+              :class="chipClass(active === group.name)"
+              :aria-pressed="active === group.name"
               @click="chosen = group.name"
             >
               {{ groupName(group.name) }}
