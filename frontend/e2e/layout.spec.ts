@@ -62,6 +62,7 @@ const pages = [
   '/assets',
   '/services',
   '/major-incidents',
+  '/raise-request',
   '/knowledge',
   '/reply-templates',
   '/on-call',
