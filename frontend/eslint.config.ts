@@ -56,6 +56,12 @@ export default defineConfigWithVueTs(
           message:
             'A fixed request key such as IT-1 exists only after other tests ran, and not on a fresh database. Create the request in the test and use its key.',
         })),
+        {
+          selector:
+            "ExpressionStatement[expression.argument.callee.property.name='click'] + ExpressionStatement[expression.argument.callee.property.name='reload']",
+          message:
+            'Reloading right after a click can cut off the request the click sent. Wait for what the page shows once it is saved before reloading.',
+        },
       ],
     },
   },

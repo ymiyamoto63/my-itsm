@@ -73,6 +73,21 @@ class JdbcUsers implements Users {
     }
 
     @Override
+    public List<User> searchActive(String text, Role role, int limit) {
+        return jdbc.sql(SELECT + """
+                        WHERE role = :role AND deactivated_at IS NULL
+                          AND (strpos(lower(display_name), lower(:text)) > 0 OR strpos(email, lower(:text)) > 0)
+                        ORDER BY display_name, email
+                        LIMIT :limit
+                        """)
+                .param("role", role.name())
+                .param("text", text)
+                .param("limit", limit)
+                .query((rs, rowNum) -> account(rs).user())
+                .list();
+    }
+
+    @Override
     public User insert(EmailAddress email, String displayName, Role role) {
         UUID id = jdbc.sql("""
                         INSERT INTO users (email, display_name, role)

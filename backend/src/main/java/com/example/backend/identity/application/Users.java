@@ -21,6 +21,8 @@ public interface Users {
 
     List<UserAccount> search(String text, @Nullable Role role, int limit);
 
+    List<User> searchActive(String text, Role role, int limit);
+
     User insert(EmailAddress email, String displayName, Role role);
 
     void update(UserId id, String displayName, Role role);
