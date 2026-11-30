@@ -33,7 +33,22 @@ async function signIn(page: Page, account: Account, path: string) {
   await page.getByLabel('メールアドレス').fill(`${account}@example.com`)
   await page.getByLabel('パスワード').fill('password')
   await page.getByRole('button', { name: 'ログイン' }).click()
-  await expect(page.getByRole('button', { name: 'ログアウト' })).toBeVisible()
+  await expect(userMenu(page)).toBeVisible()
+}
+
+export function userMenu(page: Page) {
+  return page.getByRole('button', { name: 'ユーザーメニュー' })
+}
+
+export async function openAccount(page: Page) {
+  await userMenu(page).click()
+  await page.getByRole('menuitem', { name: 'アカウント設定' }).click()
+}
+
+export async function signOut(page: Page) {
+  await userMenu(page).click()
+  await page.getByRole('menuitem', { name: 'ログアウト' }).click()
+  await expect(page.getByRole('button', { name: 'ログイン' })).toBeVisible()
 }
 
 export { expect }

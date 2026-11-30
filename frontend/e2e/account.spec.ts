@@ -1,5 +1,5 @@
 import { type Browser, type Page } from '@playwright/test'
-import { expect, test } from './fixtures'
+import { expect, openAccount, signOut, test, userMenu } from './fixtures'
 
 async function inviteCustomer(page: Page, browser: Browser, email: string, name: string) {
   await page.getByLabel('メールアドレス', { exact: true }).fill(email)
@@ -12,7 +12,7 @@ async function inviteCustomer(page: Page, browser: Browser, email: string, name:
   await invited.getByLabel('新しいパスワード').fill('first password')
   await invited.getByLabel('もう一度入力').fill('first password')
   await invited.getByRole('button', { name: 'パスワードを決めてサインイン' }).click()
-  await expect(invited.getByRole('button', { name: 'ログアウト' })).toBeVisible()
+  await expect(invited.getByRole('button', { name: 'ユーザーメニュー' })).toBeVisible()
   return { context, invited }
 }
 
@@ -26,12 +26,12 @@ test('a user renames themselves, changes the password, and can ask for a reset l
   await signIn('admin', '/admin/users')
   const { context, invited } = await inviteCustomer(page, browser, email, `顧客 ${stamp}`)
 
-  await invited.getByRole('link', { name: `顧客 ${stamp} のアカウント` }).click()
+  await openAccount(invited)
   await expect(invited.getByRole('heading', { name: 'アカウント' })).toBeVisible()
   await invited.getByLabel('表示名').fill(`改名 ${stamp}`)
   await invited.getByRole('button', { name: '表示名を保存' }).click()
   await expect(invited.getByRole('status')).toHaveText('表示名を保存しました。')
-  await expect(invited.getByRole('link', { name: `改名 ${stamp} のアカウント` })).toBeVisible()
+  await expect(userMenu(invited)).toContainText(`改名 ${stamp}`)
 
   await invited.getByLabel('今のパスワード').fill('wrong password')
   await invited.getByLabel('新しいパスワード').fill('second password')
@@ -42,7 +42,7 @@ test('a user renames themselves, changes the password, and can ask for a reset l
   await invited.getByRole('button', { name: 'パスワードを変更' }).click()
   await expect(invited.getByText('パスワードを変更しました。')).toBeVisible()
 
-  await invited.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(invited)
   await invited.getByLabel('メールアドレス').fill(email)
   await invited.getByLabel('パスワード').fill('second password')
   await invited.getByRole('button', { name: 'ログイン' }).click()
@@ -50,7 +50,7 @@ test('a user renames themselves, changes the password, and can ask for a reset l
     invited.getByRole('heading', { name: `こんにちは、改名 ${stamp} さん` }),
   ).toBeVisible()
 
-  await invited.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(invited)
   await invited.getByRole('link', { name: 'パスワードを忘れたとき' }).click()
   await invited.getByLabel('メールアドレス').fill(email)
   await invited.getByRole('button', { name: 'リンクを送る' }).click()

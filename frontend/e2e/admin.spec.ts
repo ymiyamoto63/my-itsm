@@ -3,7 +3,7 @@ import { expect, test } from './fixtures'
 test('an admin edits a request type and previews the portal form', async ({ page, signIn }) => {
   await signIn('admin')
 
-  await page.getByRole('link', { name: '管理', exact: true }).click()
+  await page.getByRole('link', { name: 'プロジェクト', exact: true }).click()
   await page.getByRole('link', { name: /IT ヘルプデスク/ }).click()
   await page.getByRole('button', { name: /アカウントの申請/ }).click()
 
@@ -20,7 +20,7 @@ test('an agent is kept out of the admin screens', async ({ page, signIn }) => {
   await signIn('agent', '/admin/projects')
 
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole('link', { name: '管理', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'プロジェクト', exact: true })).toHaveCount(0)
 })
 
 test('an admin sets the business hours and holidays of a new project', async ({ page, signIn }) => {

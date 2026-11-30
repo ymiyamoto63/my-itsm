@@ -1,5 +1,5 @@
 import { crc32 } from 'node:zlib'
-import { expect, test } from './fixtures'
+import { expect, signOut, test } from './fixtures'
 
 test('customers read the articles agents publish', async ({ page, signIn }) => {
   const title = `Wi-Fi が遅いとき ${String(Date.now())}`
@@ -14,19 +14,19 @@ test('customers read the articles agents publish', async ({ page, signIn }) => {
   await page.getByRole('button', { name: '記事を作成' }).click()
   const listed = page.getByRole('button', { name: new RegExp(title) })
   await expect(listed).toContainText('下書き')
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('customer', '/portal/IT')
   await expect(page.getByRole('link', { name: /VPN につながらないとき/ })).toBeVisible()
   await expect(page.getByRole('link', { name: new RegExp(title) })).toHaveCount(0)
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('agent', '/knowledge/IT')
   await page.getByRole('button', { name: new RegExp(title) }).click()
   await page.getByRole('checkbox', { name: /ポータルに公開する/ }).check()
   await page.getByRole('button', { name: '保存' }).click()
   await expect(listed).toContainText('公開中')
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('customer', '/portal/IT')
   await page.getByRole('link', { name: new RegExp(title) }).click()
@@ -49,7 +49,7 @@ test('customers search articles and agents paste one into a reply', async ({ pag
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page).toHaveURL(/\/requests\/IT-\d+$/)
   const key = page.url().split('/').at(-1) ?? ''
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('agent', `/queue/${key}`)
   const finder = page.getByRole('region', { name: '記事を探す' })
@@ -60,7 +60,7 @@ test('customers search articles and agents paste one into a reply', async ({ pag
   )
   await page.getByRole('button', { name: '返信する' }).click()
   await expect(page.getByRole('textbox', { name: '返信', exact: true })).toHaveValue('')
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('customer', `/requests/${key}`)
   await page.getByRole('link', { name: /\/portal\/IT\/articles\// }).click()
@@ -84,7 +84,7 @@ test('a customer solves their problem from a suggested article without sending',
   await page.getByRole('link', { name: /パスワードを忘れたとき/ }).click()
   await page.getByRole('button', { name: 'いいえ' }).click()
   await expect(page.getByRole('status')).toHaveText('ご意見ありがとうございます。')
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('agent', '/knowledge/IT')
   await expect(page.getByRole('button', { name: /VPN につながらないとき/ })).toContainText(
@@ -138,7 +138,7 @@ test('articles show their thumbnail, or the default image without one', async ({
   await page.getByRole('button', { name: '記事を作成' }).click()
   await expect(page.getByRole('button', { name: new RegExp(title) })).toContainText('公開中')
   await expect(preview.locator('img')).toHaveAttribute('src', /\/thumbnail\?v=/)
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('customer', '/portal/IT')
   const card = page.getByRole('link', { name: new RegExp(title) })
@@ -149,7 +149,7 @@ test('articles show their thumbnail, or the default image without one', async ({
   await card.click()
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
   await expect(page.getByRole('article').locator('img')).toHaveJSProperty('naturalWidth', 32)
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('agent', '/knowledge/IT')
   await page.getByRole('button', { name: new RegExp(title) }).click()

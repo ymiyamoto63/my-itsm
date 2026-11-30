@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, signOut, test } from './fixtures'
 
 test('an agent declares a major incident, resolves it and leaves a review', async ({
   page,
@@ -13,7 +13,7 @@ test('an agent declares a major incident, resolves it and leaves a review', asyn
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page).toHaveURL(/\/requests\/IT-\d+$/)
   const key = page.url().split('/').at(-1) ?? ''
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('agent', `/queue/${key}`)
   const card = page.getByRole('region', { name: '重大インシデント', exact: true })

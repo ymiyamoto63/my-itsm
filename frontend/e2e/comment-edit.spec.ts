@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, signOut, test } from './fixtures'
 
 test('an agent corrects a reply, deletes a note and the customer sees the correction', async ({
   page,
@@ -13,7 +13,7 @@ test('an agent corrects a reply, deletes a note and the customer sees the correc
   await expect(page).toHaveURL(/\/requests\/IT-\d+$/)
   const portalUrl = page.url()
   const key = portalUrl.split('/').at(-1) ?? ''
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('agent', `/queue/${key}`)
   await page.getByRole('textbox', { name: '返信' }).fill('再起動をおためしください')
@@ -33,7 +33,7 @@ test('an agent corrects a reply, deletes a note and the customer sees the correc
   await note.getByRole('button', { name: '本当に削除する' }).click()
   await expect(page.getByText('別の依頼に書くはずだったメモ')).toHaveCount(0)
   await expect(page.getByText('このコメントは削除されました。')).toBeVisible()
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('customer', `/requests/${key}`)
   await expect(page.getByText('再起動をお試しください')).toBeVisible()

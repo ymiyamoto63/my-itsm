@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, signOut, test } from './fixtures'
 
 test('an admin forms a team, an agent hands a request to it and narrows the queue by it', async ({
   page,
@@ -33,7 +33,7 @@ test('an admin forms a team, an agent hands a request to it and narrows the queu
   await expect(
     page.getByRole('listitem').filter({ hasText: team }).getByText('メンバーに順番に割り当てる'),
   ).toBeVisible()
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('agent', '/queue?view=open')
   await page.getByRole('link', { name: summary }).click()
@@ -78,7 +78,7 @@ test('a request of a type a team handles arrives with that team and a member as 
   await page.getByRole('checkbox', { name: '回線の不調' }).check()
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByText('受け持ち: 回線の不調')).toBeVisible()
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('customer', `/portal/${key}`)
   await page.getByRole('link', { name: /回線の不調/ }).click()
@@ -86,7 +86,7 @@ test('a request of a type a team handles arrives with that team and a member as 
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page.getByText('社内の Wi-Fi がつながらない')).toBeVisible()
   const requestKey = page.url().split('/').at(-1) ?? ''
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('agent', `/queue/${requestKey}`)
   await expect(page.getByLabel('担当チーム').locator('option:checked')).toHaveText('回線')
