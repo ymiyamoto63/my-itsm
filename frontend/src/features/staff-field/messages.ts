@@ -1,0 +1,31 @@
+export const staffFieldMessages = {
+  staffField: {
+    lead: 'エージェントと管理者だけが見て書き込む、依頼の項目です。お客様のポータルやメールには出ません。',
+    empty: 'まだ項目がありません。',
+    add: '項目を追加',
+    full: '項目は 1 つのプロジェクトに {count} 個までです。',
+    label: '項目の名前',
+    kind: '種類',
+    options: '選択肢 (1 行に 1 つ)',
+    moveUp: '{label} を上へ',
+    moveDown: '{label} を下へ',
+    remove: '{label} を削除',
+    removeHint: '削除した項目や、種類を変えた項目、なくした選択肢の値は、依頼から消えます。',
+    save: '保存',
+    saving: '保存中…',
+    saved: '保存しました。',
+    failed: '保存できませんでした。',
+    problems: {
+      labelRequired: '項目の名前を入力してください。',
+      labelDuplicated: '同じ名前の項目があります。',
+      optionsRequired: '選択肢の項目には選択肢を 1 つ以上入力してください。',
+    },
+    card: {
+      title: 'スタッフ用の項目',
+      hint: 'お客様には見えません。入力欄を離れると保存します。',
+      unset: '未選択',
+      saving: '保存中…',
+      failed: '{label} を保存できませんでした。',
+    },
+  },
+}

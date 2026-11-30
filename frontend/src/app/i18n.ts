@@ -11,6 +11,7 @@ import { projectAdminMessages } from '@/features/project-admin'
 import { queueMessages } from '@/features/queue'
 import { reportMessages } from '@/features/report'
 import { teamMessages } from '@/features/team'
+import { staffFieldMessages } from '@/features/staff-field'
 import { workLogMessages } from '@/features/work-log'
 import { requestMessages } from '@/features/request'
 import { auditLogMessages } from '@/features/audit-log'
@@ -35,6 +36,7 @@ export const i18n = createI18n({
       ...reportMessages,
       ...teamMessages,
       ...workLogMessages,
+      ...staffFieldMessages,
       ...onCallMessages,
       ...alertMessages,
       ...userAdminMessages,

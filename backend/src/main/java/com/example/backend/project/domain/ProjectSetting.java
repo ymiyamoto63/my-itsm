@@ -18,5 +18,6 @@ public enum ProjectSetting {
     ESCALATION,
     TEAM_CREATED,
     TEAM_CHANGED,
-    TEAM_DELETED
+    TEAM_DELETED,
+    STAFF_FIELDS_CHANGED
 }
