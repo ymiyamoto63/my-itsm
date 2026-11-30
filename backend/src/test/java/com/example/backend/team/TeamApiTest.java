@@ -153,6 +153,10 @@ class TeamApiTest extends ApiTest {
                 .extractingPath("$[?(@.change.type == 'TEAM_CHANGED')].change")
                 .isEqualTo(List.of(
                         teamChanged(null, "ネットワーク"), teamChanged("ネットワーク", "アカウント"), teamChanged("アカウント", null)));
+        assertThat(get("/api/requests/" + vpn + "/activity", alice))
+                .bodyJson()
+                .extractingPath("$[?(@.change.type == 'TEAM_CHANGED')]")
+                .isEqualTo(List.of());
 
         String elsewhere = "TX" + RUNS.incrementAndGet();
         assertThat(post("/api/projects", Map.of("key", elsewhere, "name", "別", "description", ""), admin))
