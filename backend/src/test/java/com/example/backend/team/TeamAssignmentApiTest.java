@@ -108,6 +108,33 @@ class TeamAssignmentApiTest extends ApiTest {
                 .hasStatus(HttpStatus.BAD_REQUEST);
     }
 
+    @Test
+    void membersWhoCanNoLongerTakeRequestsDropOutOfTheTeam() {
+        String team = team("入れ替わり", "ROUND_ROBIN");
+        jdbc.sql("UPDATE users SET role = 'CUSTOMER' WHERE id = :id::uuid")
+                .param("id", second)
+                .update();
+
+        List<String> members = readAll(
+                get("/api/projects/" + projectKey + "/teams", agent), "$[?(@.id == '" + team + "')].members[*].id");
+        assertThat(members).containsExactly(first);
+        assertThat(put(
+                        "/api/teams/" + team,
+                        Map.of(
+                                "name",
+                                "入れ替わり",
+                                "memberIds",
+                                members,
+                                "assignment",
+                                "ROUND_ROBIN",
+                                "requestTypeIds",
+                                List.of()),
+                        admin))
+                .hasStatusOk();
+        assertThat(List.of(handOver(submit("一"), team), handOver(submit("二"), team)))
+                .containsExactly(first, first);
+    }
+
     private String staff(String email, String displayName) {
         signedIn(email, displayName, "AGENT");
         return idOf(email);
