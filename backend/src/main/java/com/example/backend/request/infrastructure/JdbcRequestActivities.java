@@ -100,6 +100,17 @@ class JdbcRequestActivities implements RequestActivities {
                                     .toArray(UUID[]::new))
                     .update();
         }
+        if (change instanceof ActivityChange.Commented comment
+                && !comment.mentioned().isEmpty()) {
+            jdbc.sql("INSERT INTO activity_mentions (activity_id, user_id) SELECT :activity, unnest(:users)")
+                    .param("activity", recorded.getKey())
+                    .param(
+                            "users",
+                            comment.mentioned().stream()
+                                    .map(person -> person.id().value())
+                                    .toArray(UUID[]::new))
+                    .update();
+        }
         return new Activity(actor, change, recorded.getValue().toInstant());
     }
 
@@ -125,6 +136,22 @@ class JdbcRequestActivities implements RequestActivities {
                 .stream()
                 .collect(Collectors.groupingBy(
                         Map.Entry::getKey, Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
+        Map<UUID, List<Participant>> mentions = jdbc
+                .sql("""
+                        SELECT m.activity_id, u.id, u.display_name
+                        FROM activity_mentions m
+                        JOIN request_activity a ON a.id = m.activity_id
+                        JOIN users u ON u.id = m.user_id
+                        WHERE a.request_id = ANY(:requests)
+                        """)
+                .param("requests", ids)
+                .query((rs, rowNum) -> Map.entry(
+                        rs.getObject("activity_id", UUID.class),
+                        new Participant(new UserId(rs.getObject("id", UUID.class)), rs.getString("display_name"))))
+                .list()
+                .stream()
+                .collect(Collectors.groupingBy(
+                        Map.Entry::getKey, Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
         return jdbc
                 .sql("""
                         SELECT a.id, a.request_id, a.kind, a.from_value, a.to_value, a.from_name AS from_status, a.to_name AS to_status, a.body, a.internal, a.created_at,
@@ -139,8 +166,8 @@ class JdbcRequestActivities implements RequestActivities {
                         ORDER BY a.created_at, a.id
                         """)
                 .param("requests", ids)
-                .query((rs, rowNum) ->
-                        Map.entry(new RequestId(rs.getObject("request_id", UUID.class)), map(rs, attachments)))
+                .query((rs, rowNum) -> Map.entry(
+                        new RequestId(rs.getObject("request_id", UUID.class)), map(rs, attachments, mentions)))
                 .list()
                 .stream()
                 .collect(Collectors.groupingBy(
@@ -166,7 +193,7 @@ class JdbcRequestActivities implements RequestActivities {
                 new Row(Kind.PRIORITY_CHANGED, from.name(), to.name(), null, null, null, null, null, false);
             case ActivityChange.LabelsChanged(Labels from, Labels to) ->
                 new Row(Kind.LABELS_CHANGED, from.text(), to.text(), null, null, null, null, null, false);
-            case ActivityChange.Commented(String body, boolean internal, var attachments) ->
+            case ActivityChange.Commented(String body, boolean internal, var attachments, var mentioned) ->
                 new Row(Kind.COMMENTED, null, null, null, null, null, null, body, internal);
             case ActivityChange.ApprovalDecided(ApprovalDecision decision) ->
                 new Row(Kind.APPROVAL_DECIDED, null, decision.name(), null, null, null, null, null, false);
@@ -189,7 +216,9 @@ class JdbcRequestActivities implements RequestActivities {
         return participant == null ? null : participant.id().value();
     }
 
-    private static Activity map(ResultSet rs, Map<UUID, List<Attachment>> attachments) throws SQLException {
+    private static Activity map(
+            ResultSet rs, Map<UUID, List<Attachment>> attachments, Map<UUID, List<Participant>> mentions)
+            throws SQLException {
         String from = rs.getString("from_value");
         String to = rs.getString("to_value");
         ActivityChange change = switch (Kind.valueOf(rs.getString("kind"))) {
@@ -207,7 +236,8 @@ class JdbcRequestActivities implements RequestActivities {
                 new ActivityChange.Commented(
                         required(rs.getString("body")),
                         rs.getBoolean("internal"),
-                        attachments.getOrDefault(rs.getObject("id", UUID.class), List.of()));
+                        attachments.getOrDefault(rs.getObject("id", UUID.class), List.of()),
+                        mentions.getOrDefault(rs.getObject("id", UUID.class), List.of()));
             case APPROVAL_DECIDED -> new ActivityChange.ApprovalDecided(ApprovalDecision.valueOf(required(to)));
             case PROBLEM_LINKED -> new ActivityChange.ProblemLinked(keyOf(from), keyOf(to));
             case CHANGE_PLANNED -> new ActivityChange.ChangePlanned(ChangeRisk.valueOf(required(to)));

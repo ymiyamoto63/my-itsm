@@ -27,20 +27,11 @@ public record RequestNotices(URI baseUrl) {
     public List<Notice> forActivity(ServiceRequest request, Activity activity, CustomerTemplates templates) {
         Actor actor = activity.actor();
         return switch (activity.change()) {
-            case ActivityChange.Commented comment when comment.internal() -> List.of();
-            case ActivityChange.Commented comment
-            when isCustomer(request, actor) ->
-                Stream.concat(
-                                toOtherThan(
-                                        actor,
-                                        request.assignee(),
-                                        assigneeReply(request, senderOf(actor), textOf(comment)))
-                                        .stream(),
-                                toCustomers(request, actor, customerReply(request, templates, actor, textOf(comment)))
-                                        .stream())
-                        .toList();
             case ActivityChange.Commented comment ->
-                toCustomers(request, actor, customerReply(request, templates, actor, textOf(comment)));
+                Stream.concat(
+                                commentNotices(request, actor, comment, templates).stream(),
+                                mentionNotices(request, actor, comment).stream())
+                        .toList();
             case ActivityChange.StatusChanged change ->
                 toCustomers(
                         request,
@@ -135,6 +126,53 @@ public record RequestNotices(URI baseUrl) {
             all.put("link", portalLink(request));
             return new Notice(recipient.id(), subject(request, template.renderSubject(all)), template.renderBody(all));
         };
+    }
+
+    private List<Notice> commentNotices(
+            ServiceRequest request, Actor actor, ActivityChange.Commented comment, CustomerTemplates templates) {
+        if (comment.internal()) {
+            return List.of();
+        }
+        if (isCustomer(request, actor)) {
+            return Stream.concat(
+                            toOtherThan(
+                                    actor, request.assignee(), assigneeReply(request, senderOf(actor), textOf(comment)))
+                                    .stream(),
+                            toCustomers(request, actor, customerReply(request, templates, actor, textOf(comment)))
+                                    .stream())
+                    .toList();
+        }
+        return toCustomers(request, actor, customerReply(request, templates, actor, textOf(comment)));
+    }
+
+    private List<Notice> mentionNotices(ServiceRequest request, Actor actor, ActivityChange.Commented comment) {
+        String sender = senderOf(actor);
+        return comment.mentioned().stream()
+                .flatMap(person -> toOtherThan(
+                        actor,
+                        person,
+                        recipient -> new Notice(
+                                recipient.id(),
+                                subject(
+                                        request,
+                                        sender + "がメンションしました: "
+                                                + request.content().summary()),
+                                """
+                                %s さん
+
+                                %sが依頼「%s」のコメントであなたをメンションしました。
+
+                                %s
+
+                                %s
+                                """.formatted(
+                                                recipient.displayName(),
+                                                sender,
+                                                request.content().summary(),
+                                                textOf(comment),
+                                                queueLink(request))))
+                        .stream())
+                .toList();
     }
 
     private Message assigneeReply(ServiceRequest request, String sender, String body) {

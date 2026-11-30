@@ -117,10 +117,16 @@ public class RequestDesk {
 
     @Transactional
     public Activity comment(
-            User actor, RequestKey key, String body, boolean internal, List<AttachmentId> attachmentIds) {
+            User actor,
+            RequestKey key,
+            String body,
+            boolean internal,
+            List<AttachmentId> attachmentIds,
+            List<UserId> mentionIds) {
         return changes.comment(
                 key,
                 Actor.of(actor),
-                new ActivityChange.Commented(body, internal, attachments.claim(actor, attachmentIds)));
+                new ActivityChange.Commented(
+                        body, internal, attachments.claim(actor, attachmentIds), changes.mentionable(mentionIds)));
     }
 }

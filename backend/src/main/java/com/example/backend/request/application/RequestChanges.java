@@ -17,6 +17,8 @@ import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.workflow.domain.StatusId;
 import com.example.backend.workflow.domain.WorkflowStatus;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
+import java.util.Collection;
+import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
@@ -116,6 +118,16 @@ public class RequestChanges {
                 .filter(problem -> problem.workCategory() == WorkCategory.PROBLEM
                         && problem.key().project().equals(incident.key().project()))
                 .orElseThrow(() -> new InvalidInputException(key.value() + " is not a problem of this project"));
+    }
+
+    public List<Participant> mentionable(Collection<UserId> ids) {
+        return ids.stream()
+                .distinct()
+                .map(id -> users.findById(id)
+                        .filter(user -> user.role().isStaff())
+                        .map(Participant::of)
+                        .orElseThrow(() -> new InvalidInputException("only agents and admins can be mentioned")))
+                .toList();
     }
 
     private Participant staffMember(UserId id) {

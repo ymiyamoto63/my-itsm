@@ -110,6 +110,16 @@ function describe(activity: Activity): string {
               >{{ segment.text }}</a><template v-else>{{ segment.text }}</template>
           </template>
         </p>
+        <p
+          v-if="activity.change.mentioned.length > 0"
+          class="mt-1.5 text-xs text-slate-500 dark:text-slate-400"
+        >
+          {{
+            t('request.activity.mentioned', {
+              names: activity.change.mentioned.map((person) => person.displayName).join('、'),
+            })
+          }}
+        </p>
         <AttachmentLinks :attachments="activity.change.attachments" class="mt-2" />
       </article>
       <p v-else class="flex flex-wrap gap-x-2 px-1 text-xs text-slate-500 dark:text-slate-400">
