@@ -11,6 +11,7 @@ import { projectAdminRoutes } from '@/features/project-admin'
 import { queueRoutes } from '@/features/queue'
 import { replyTemplateRoutes } from '@/features/reply-template'
 import { reportRoutes } from '@/features/report'
+import { workLogRoutes } from '@/features/work-log'
 import { auditLogRoutes } from '@/features/audit-log'
 import { userAdminRoutes } from '@/features/user-admin'
 
@@ -35,6 +36,7 @@ export function createAppRouter(
       ...replyTemplateRoutes,
       ...assetRoutes,
       ...reportRoutes,
+      ...workLogRoutes,
       ...onCallRoutes,
       ...alertRoutes,
       ...projectAdminRoutes,

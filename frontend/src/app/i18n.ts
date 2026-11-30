@@ -10,6 +10,7 @@ import { portalMessages } from '@/features/portal'
 import { projectAdminMessages } from '@/features/project-admin'
 import { queueMessages } from '@/features/queue'
 import { reportMessages } from '@/features/report'
+import { workLogMessages } from '@/features/work-log'
 import { requestMessages } from '@/features/request'
 import { auditLogMessages } from '@/features/audit-log'
 import { userAdminMessages } from '@/features/user-admin'
@@ -31,6 +32,7 @@ export const i18n = createI18n({
       ...replyTemplateMessages,
       ...assetMessages,
       ...reportMessages,
+      ...workLogMessages,
       ...onCallMessages,
       ...alertMessages,
       ...userAdminMessages,
