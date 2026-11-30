@@ -8,6 +8,7 @@ import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.AttachmentId;
 import com.example.backend.request.domain.ChangePlan;
 import com.example.backend.request.domain.Label;
+import com.example.backend.request.domain.LabelPrefix;
 import com.example.backend.request.domain.Labels;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.QueueFilter;
@@ -86,7 +87,7 @@ public class RequestDesk {
 
     @Transactional(readOnly = true)
     public List<Label> labelsStartingWith(String prefix) {
-        return requests.labelsStartingWith(prefix.strip(), LABEL_SUGGESTIONS);
+        return requests.labelsStartingWith(new LabelPrefix(prefix), LABEL_SUGGESTIONS);
     }
 
     @Transactional
