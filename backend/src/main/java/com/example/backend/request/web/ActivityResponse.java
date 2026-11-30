@@ -57,7 +57,13 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
     record LabelsChanged(List<String> from, List<String> to) implements Change {}
 
     record Commented(
-            String body, boolean internal, List<AttachmentResponse> attachments, List<ParticipantResponse> mentioned)
+            UUID id,
+            String body,
+            boolean internal,
+            List<AttachmentResponse> attachments,
+            List<ParticipantResponse> mentioned,
+            @Nullable Instant editedAt,
+            boolean deleted)
             implements Change {}
 
     record ApprovalDecided(ApprovalDecision decision) implements Change {}
@@ -69,7 +75,7 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
     record TeamChanged(@Nullable String from, @Nullable String to) implements Change {}
 
     static ActivityResponse of(Activity activity) {
-        return new ActivityResponse(actorOf(activity.actor()), activity.at(), changeOf(activity.change()));
+        return new ActivityResponse(actorOf(activity.actor()), activity.at(), changeOf(activity));
     }
 
     private static ActorResponse actorOf(Actor actor) {
@@ -79,8 +85,8 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
         };
     }
 
-    private static Change changeOf(ActivityChange change) {
-        return switch (change) {
+    private static Change changeOf(Activity activity) {
+        return switch (activity.change()) {
             case ActivityChange.StatusChanged(StatusLabel from, StatusLabel to) ->
                 new StatusChanged(new Label(from.name(), from.category()), new Label(to.name(), to.category()));
             case ActivityChange.AssigneeChanged assigneeChanged ->
@@ -89,12 +95,19 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
                         ParticipantResponse.ofNullable(assigneeChanged.to()));
             case ActivityChange.PriorityChanged(Priority from, Priority to) -> new PriorityChanged(from, to);
             case ActivityChange.LabelsChanged(Labels from, Labels to) -> new LabelsChanged(from.names(), to.names());
-            case ActivityChange.Commented(String body, boolean internal, var attachments, var mentioned) ->
+            case ActivityChange.Commented comment ->
                 new Commented(
-                        body,
-                        internal,
-                        attachments.stream().map(AttachmentResponse::of).toList(),
-                        mentioned.stream().map(ParticipantResponse::of).toList());
+                        activity.id().value(),
+                        comment.body(),
+                        comment.internal(),
+                        comment.attachments().stream()
+                                .map(AttachmentResponse::of)
+                                .toList(),
+                        comment.mentioned().stream()
+                                .map(ParticipantResponse::of)
+                                .toList(),
+                        comment.editedAt(),
+                        comment.deleted());
             case ActivityChange.ApprovalDecided(ApprovalDecision decision) -> new ApprovalDecided(decision);
             case ActivityChange.ProblemLinked(RequestKey from, RequestKey to) ->
                 new ProblemLinked(from == null ? null : from.value(), to == null ? null : to.value());

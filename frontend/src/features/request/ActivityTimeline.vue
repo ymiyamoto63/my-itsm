@@ -1,13 +1,63 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { Activity, Actor } from './api'
+import { inputClass, primaryButtonClass, quietButtonClass } from '@/shared/ui/classes'
+import { useDeleteComment, useEditComment, type Activity, type Actor } from './api'
 import AttachmentLinks from './AttachmentLinks.vue'
 import { formatDateTime } from './format'
 import { segmentsOf } from './linkify'
 
-const props = defineProps<{ activities: Activity[]; showRuleNames?: boolean }>()
+interface CommentEditor {
+  requestKey: string
+  userId: string
+  admin: boolean
+}
+
+const props = defineProps<{
+  activities: Activity[]
+  showRuleNames?: boolean
+  editor?: CommentEditor
+}>()
 
 const { t } = useI18n()
+const editComment = useEditComment(() => props.editor?.requestKey ?? '')
+const deleteComment = useDeleteComment(() => props.editor?.requestKey ?? '')
+const editingId = ref<string | null>(null)
+const draft = ref('')
+const deletingId = ref<string | null>(null)
+
+function isAuthor(activity: Activity): boolean {
+  return activity.actor.type === 'PERSON' && activity.actor.id === props.editor?.userId
+}
+
+function canDelete(activity: Activity): boolean {
+  return isAuthor(activity) || props.editor?.admin === true
+}
+
+function startEditing(id: string, body: string) {
+  editingId.value = id
+  draft.value = body
+  deletingId.value = null
+}
+
+function saveEdit(id: string) {
+  editComment.mutate(
+    { id, body: draft.value },
+    {
+      onSuccess: () => {
+        editingId.value = null
+      },
+    },
+  )
+}
+
+function confirmDelete(id: string) {
+  deleteComment.mutate(id, {
+    onSuccess: () => {
+      deletingId.value = null
+    },
+  })
+}
 
 function nameOf(actor: Actor): string {
   if (actor.type === 'PERSON') {
@@ -100,9 +150,76 @@ function describe(activity: Activity): string {
           <time :datetime="activity.at" class="text-xs text-slate-500">
             {{ formatDateTime(activity.at) }}
           </time>
+          <span
+            v-if="activity.change.editedAt !== null && !activity.change.deleted"
+            class="text-xs text-slate-500"
+            :title="formatDateTime(activity.change.editedAt)"
+          >
+            {{ t('request.activity.edited') }}
+          </span>
+          <span
+            v-if="editor && !activity.change.deleted && editingId !== activity.change.id"
+            class="ml-auto flex gap-1"
+          >
+            <button
+              v-if="isAuthor(activity)"
+              type="button"
+              :class="quietButtonClass"
+              @click="startEditing(activity.change.id, activity.change.body)"
+            >
+              {{ t('request.activity.edit') }}
+            </button>
+            <button
+              v-if="canDelete(activity) && deletingId !== activity.change.id"
+              type="button"
+              :class="quietButtonClass"
+              @click="deletingId = activity.change.id"
+            >
+              {{ t('request.activity.delete') }}
+            </button>
+            <button
+              v-if="deletingId === activity.change.id"
+              type="button"
+              :class="[quietButtonClass, 'text-red-700 dark:text-red-300']"
+              :disabled="deleteComment.isPending.value"
+              @click="confirmDelete(activity.change.id)"
+            >
+              {{ t('request.activity.confirmDelete') }}
+            </button>
+          </span>
         </header>
         <p
-          v-if="activity.change.body !== ''"
+          v-if="activity.change.deleted"
+          class="mt-1.5 text-sm text-slate-500 italic dark:text-slate-400"
+        >
+          {{ t('request.activity.deleted') }}
+        </p>
+        <form
+          v-else-if="editingId === activity.change.id"
+          class="mt-2 space-y-2"
+          @submit.prevent="saveEdit(activity.change.id)"
+        >
+          <textarea
+            v-model="draft"
+            rows="4"
+            :aria-label="t('request.activity.editLabel')"
+            :class="inputClass"
+          />
+          <div class="flex gap-2">
+            <button
+              type="submit"
+              :class="primaryButtonClass"
+              :disabled="editComment.isPending.value || draft.trim() === ''"
+            >
+              {{ t('request.activity.save') }}
+            </button>
+            <button type="button" :class="quietButtonClass" @click="editingId = null">
+              {{ t('request.activity.cancel') }}
+            </button>
+          </div>
+        </form>
+        <p
+          v-else-if="activity.change.body !== ''"
           class="mt-1.5 text-sm break-words whitespace-pre-wrap"
         >
           <template v-for="(segment, position) in segmentsOf(activity.change.body)" :key="position">

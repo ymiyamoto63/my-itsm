@@ -37,8 +37,11 @@ class SlaClockTest {
     @Test
     void firstPublicReplyFromSomeoneElseStopsTheFirstResponseClock() {
         comment(REPORTER, false, at(1, 10, 15));
-        history.add(
-                new Activity(new Actor.Rule("自動返信"), new ActivityChange.Commented("受け付けました", false), at(1, 10, 20)));
+        history.add(new Activity(
+                new ActivityId(UUID.randomUUID()),
+                new Actor.Rule("自動返信"),
+                new ActivityChange.Commented("受け付けました", false),
+                at(1, 10, 20)));
         comment(AGENT, true, at(1, 10, 30));
         comment(AGENT, false, at(1, 11, 0));
         comment(AGENT, false, at(1, 11, 30));
@@ -119,11 +122,16 @@ class SlaClockTest {
     }
 
     private void comment(Participant actor, boolean internal, Instant when) {
-        history.add(new Activity(new Actor.Person(actor), new ActivityChange.Commented("返信", internal), when));
+        history.add(new Activity(
+                new ActivityId(UUID.randomUUID()),
+                new Actor.Person(actor),
+                new ActivityChange.Commented("返信", internal),
+                when));
     }
 
     private void move(StatusCategory to, Instant when) {
         history.add(new Activity(
+                new ActivityId(UUID.randomUUID()),
                 new Actor.Person(AGENT),
                 new ActivityChange.StatusChanged(TestRequests.label(status), TestRequests.label(to)),
                 when));

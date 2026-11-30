@@ -7,6 +7,7 @@ import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
+import com.example.backend.request.domain.ActivityId;
 import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.ApprovalDecision;
 import com.example.backend.request.domain.Attachment;
@@ -70,9 +71,15 @@ class RequestNoticesTest {
     void repliesNameTheirAttachments() {
         List<Attachment> files = List.of(file("画面.png"), file("ログ.txt"));
         Activity withText = new Activity(
-                new Actor.Person(AGENT), new ActivityChange.Commented("見てください", false, files), Instant.EPOCH);
-        Activity filesOnly =
-                new Activity(new Actor.Person(ALICE), new ActivityChange.Commented("", false, files), Instant.EPOCH);
+                new ActivityId(UUID.randomUUID()),
+                new Actor.Person(AGENT),
+                new ActivityChange.Commented("見てください", false, files),
+                Instant.EPOCH);
+        Activity filesOnly = new Activity(
+                new ActivityId(UUID.randomUUID()),
+                new Actor.Person(ALICE),
+                new ActivityChange.Commented("", false, files),
+                Instant.EPOCH);
 
         assertThat(notices.forActivity(request(AGENT), withText, STANDARD))
                 .singleElement()
@@ -88,8 +95,11 @@ class RequestNoticesTest {
 
     @Test
     void reporterHearsRepliesFromRulesAsSupport() {
-        Activity reply =
-                new Activity(new Actor.Rule("受付の自動返信"), new ActivityChange.Commented("本文", false), Instant.EPOCH);
+        Activity reply = new Activity(
+                new ActivityId(UUID.randomUUID()),
+                new Actor.Rule("受付の自動返信"),
+                new ActivityChange.Commented("本文", false),
+                Instant.EPOCH);
         assertThat(notices.forActivity(request(AGENT), reply, STANDARD))
                 .singleElement()
                 .satisfies(notice -> {
@@ -193,6 +203,7 @@ class RequestNoticesTest {
     @Test
     void priorityChangesAreNotMailed() {
         Activity change = new Activity(
+                new ActivityId(UUID.randomUUID()),
                 new Actor.Person(AGENT),
                 new ActivityChange.PriorityChanged(Priority.MEDIUM, Priority.HIGH),
                 Instant.EPOCH);
@@ -218,7 +229,10 @@ class RequestNoticesTest {
     @Test
     void decisionsAreNotMailedOnTheirOwn() {
         Activity decision = new Activity(
-                new Actor.Person(AGENT), new ActivityChange.ApprovalDecided(ApprovalDecision.APPROVED), Instant.EPOCH);
+                new ActivityId(UUID.randomUUID()),
+                new Actor.Person(AGENT),
+                new ActivityChange.ApprovalDecided(ApprovalDecision.APPROVED),
+                Instant.EPOCH);
 
         assertThat(notices.forActivity(request(AGENT), decision, STANDARD)).isEmpty();
     }
@@ -267,7 +281,11 @@ class RequestNoticesTest {
     }
 
     private static Activity comment(Participant actor, boolean internal) {
-        return new Activity(new Actor.Person(actor), new ActivityChange.Commented("本文", internal), Instant.EPOCH);
+        return new Activity(
+                new ActivityId(UUID.randomUUID()),
+                new Actor.Person(actor),
+                new ActivityChange.Commented("本文", internal),
+                Instant.EPOCH);
     }
 
     private static Activity statusChange(Participant actor, String to) {
@@ -276,6 +294,7 @@ class RequestNoticesTest {
 
     private static Activity statusChange(Participant actor, String to, StatusCategory category) {
         return new Activity(
+                new ActivityId(UUID.randomUUID()),
                 new Actor.Person(actor),
                 new ActivityChange.StatusChanged(
                         TestRequests.label(StatusCategory.IN_PROGRESS), new StatusLabel(to, category)),
@@ -283,6 +302,10 @@ class RequestNoticesTest {
     }
 
     private static Activity assign(Participant actor, @Nullable Participant to) {
-        return new Activity(new Actor.Person(actor), new ActivityChange.AssigneeChanged(null, to), Instant.EPOCH);
+        return new Activity(
+                new ActivityId(UUID.randomUUID()),
+                new Actor.Person(actor),
+                new ActivityChange.AssigneeChanged(null, to),
+                Instant.EPOCH);
     }
 }

@@ -10,6 +10,7 @@ import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
+import com.example.backend.request.domain.ActivityId;
 import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.ApprovalDecision;
 import com.example.backend.request.domain.Labels;
@@ -61,7 +62,8 @@ class AutomationRuleTest {
                 .isEmpty();
         assertThat(Trigger.of(activity(AGENT, new ActivityChange.ApprovalDecided(ApprovalDecision.APPROVED)), REPORTER))
                 .isEmpty();
-        Activity byRule = new Activity(new Actor.Rule("自動"), statusChange(), Instant.EPOCH);
+        Activity byRule =
+                new Activity(new ActivityId(UUID.randomUUID()), new Actor.Rule("自動"), statusChange(), Instant.EPOCH);
         assertThat(Trigger.of(byRule, REPORTER)).isEqualTo(Optional.empty());
     }
 
@@ -236,7 +238,7 @@ class AutomationRuleTest {
     }
 
     private static Activity activity(Participant actor, ActivityChange change) {
-        return new Activity(new Actor.Person(actor), change, Instant.EPOCH);
+        return new Activity(new ActivityId(UUID.randomUUID()), new Actor.Person(actor), change, Instant.EPOCH);
     }
 
     private static ActivityChange statusChange() {
