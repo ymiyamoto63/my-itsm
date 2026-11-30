@@ -94,6 +94,36 @@ class RequestContentTest {
     }
 
     @Test
+    void aFieldShowsWhenItsOptionIsAmongTheChoicesOfAMultiSelect() {
+        FieldId sites = new FieldId(UUID.randomUUID());
+        FieldId room = new FieldId(UUID.randomUUID());
+        RequestType type = new RequestType(
+                new RequestTypeId(UUID.randomUUID()),
+                "障害",
+                "",
+                "",
+                WorkCategory.INCIDENT,
+                List.of(
+                        new FormField(
+                                sites,
+                                new FieldDefinition("拠点", FieldKind.MULTI_SELECT, true, List.of("東京", "大阪"), null)),
+                        new FormField(
+                                room,
+                                new FieldDefinition(
+                                        "大阪の部屋", FieldKind.SHORT_TEXT, true, List.of(), new ShownWhen(0, "大阪")))));
+
+        assertThat(RequestContent.fill(type, "停電", "", Map.of(sites, "東京", room, "3F"))
+                        .answers())
+                .containsExactly(new Answer(sites, "拠点", FieldKind.MULTI_SELECT, "東京"));
+        assertThatThrownBy(() -> RequestContent.fill(type, "停電", "", Map.of(sites, "大阪\n東京")))
+                .hasMessage("大阪の部屋 is required");
+        assertThat(RequestContent.fill(type, "停電", "", Map.of(sites, "大阪\n東京", room, "3F"))
+                        .answers())
+                .extracting(Answer::value)
+                .containsExactly("東京\n大阪", "3F");
+    }
+
+    @Test
     void fieldsHiddenByTheirConditionAreNeitherRequiredNorKept() {
         FieldId os = new FieldId(UUID.randomUUID());
         FieldId version = new FieldId(UUID.randomUUID());

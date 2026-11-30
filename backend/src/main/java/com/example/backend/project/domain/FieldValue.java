@@ -5,7 +5,9 @@ import com.example.backend.shared.domain.Text;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 public final class FieldValue {
 
@@ -22,6 +24,7 @@ public final class FieldValue {
             case SHORT_TEXT -> Text.optional(raw, label, SHORT_TEXT_LIMIT);
             case LONG_TEXT -> Text.optional(raw, label, LONG_TEXT_LIMIT);
             case SELECT -> chosen(label, options, raw.strip());
+            case MULTI_SELECT -> chosenAll(label, options, raw);
             case DATE -> date(label, raw.strip());
             case NUMBER -> number(label, raw.strip());
             case CHECKBOX -> checked(label, raw.strip());
@@ -33,6 +36,21 @@ public final class FieldValue {
             throw new InvalidInputException(label + " must be one of its options");
         }
         return value;
+    }
+
+    public static List<String> choices(String value) {
+        return Arrays.stream(value.split("\n"))
+                .map(String::strip)
+                .filter(choice -> !choice.isEmpty())
+                .toList();
+    }
+
+    private static String chosenAll(String label, List<String> options, String raw) {
+        List<String> chosen = choices(raw);
+        if (!options.containsAll(chosen)) {
+            throw new InvalidInputException(label + " must be some of its options");
+        }
+        return options.stream().filter(chosen::contains).collect(Collectors.joining("\n"));
     }
 
     private static String date(String label, String value) {

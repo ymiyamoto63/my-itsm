@@ -25,13 +25,9 @@ public record RequestType(
             ShownWhen condition = field.definition().shownWhen();
             shown[position] = condition == null
                     || (shown[condition.field()]
-                            && condition
-                                    .option()
-                                    .equals(values.getOrDefault(
-                                                    fields.get(condition.field())
-                                                            .id(),
-                                                    "")
-                                            .strip()));
+                            && FieldValue.choices(values.getOrDefault(
+                                            fields.get(condition.field()).id(), ""))
+                                    .contains(condition.option()));
             if (shown[position]) {
                 visible.add(field);
             }

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CHECKED, checkedValue } from '@/features/project'
+import { CHECKED, checkedValue, choicesOf, toggledChoice } from '@/features/project'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { cardClass, inputClass } from '@/shared/ui/classes'
 import {
@@ -80,6 +80,27 @@ function store(field: StaffAnswer, value: string) {
             :class="inputClass"
             @change="save(field, $event)"
           />
+          <div
+            v-else-if="field.kind === 'MULTI_SELECT'"
+            :id="`staff-field-${field.id}`"
+            role="group"
+            :aria-label="field.label"
+            class="flex flex-wrap gap-x-4 gap-y-1"
+          >
+            <label
+              v-for="option in field.options"
+              :key="option"
+              class="flex items-center gap-2 text-sm"
+            >
+              <input
+                type="checkbox"
+                class="size-4 rounded border-slate-300 dark:border-slate-600"
+                :checked="choicesOf(field.value).includes(option)"
+                @change="store(field, toggledChoice(field.value, option, field.options))"
+              />
+              {{ option }}
+            </label>
+          </div>
           <input
             v-else-if="field.kind === 'DATE'"
             :id="`staff-field-${field.id}`"

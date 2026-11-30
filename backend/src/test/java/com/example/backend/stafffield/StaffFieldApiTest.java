@@ -201,6 +201,30 @@ class StaffFieldApiTest extends ApiTest {
         assertThat(readAll(get(answersPath(low), agent), "$[*].value")).containsExactly("", "");
     }
 
+    @Test
+    void aMultiSelectKeepsOnlyTheChoicesTheOptionsStillAllow() {
+        replace(List.of(field(null, "影響する拠点", "MULTI_SELECT", List.of("東京", "大阪", "福岡"))));
+        String sites = read(get(fieldsPath(), agent), "$[0].id");
+        String both = submit();
+        String one = submit();
+
+        assertThat(answer(both, sites, "福岡\n 東京 \n\n東京", agent)).hasStatusOk();
+        assertThat(answer(one, sites, "東京", agent)).hasStatusOk();
+        assertThat(answer(one, sites, "東京\n札幌", agent))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson()
+                .extractingPath("$.detail")
+                .isEqualTo("影響する拠点 must be some of its options");
+        assertThat(readAll(get(answersPath(both), agent), "$[*].value")).containsExactly("東京\n福岡");
+
+        replace(List.of(field(sites, "影響する拠点", "MULTI_SELECT", List.of("東京", "大阪"))));
+        assertThat(readAll(get(answersPath(both), agent), "$[*].value")).containsExactly("");
+        assertThat(readAll(get(answersPath(one), agent), "$[*].value")).containsExactly("東京");
+        assertThat(readAll(get(fieldsPath(), agent), "$[*].kind")).containsExactly("MULTI_SELECT");
+        assertThat(replace(List.of(field(null, "拠点", "MULTI_SELECT", List.of()))))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
     private String createProject(String key) {
         assertThat(post("/api/projects", Map.of("key", key, "name", "スタッフ用", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);

@@ -36,6 +36,15 @@ class FieldValueTest {
     }
 
     @Test
+    void aMultiSelectionKeepsTheOrderOfTheOptionsWithoutRepeats() {
+        assertThat(accept(FieldKind.MULTI_SELECT, "B\n A \n\nB")).isEqualTo("A\nB");
+        assertThat(accept(FieldKind.MULTI_SELECT, " \n ")).isEmpty();
+        assertThatThrownBy(() -> accept(FieldKind.MULTI_SELECT, "A\nC"))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessage("項目 must be some of its options");
+    }
+
+    @Test
     void aDateIsACalendarDay() {
         assertThat(accept(FieldKind.DATE, " 2026-12-31 ")).isEqualTo("2026-12-31");
         assertThat(accept(FieldKind.DATE, "")).isEmpty();

@@ -30,11 +30,31 @@ export const fieldKinds = [
   'SHORT_TEXT',
   'LONG_TEXT',
   'SELECT',
+  'MULTI_SELECT',
   'DATE',
   'NUMBER',
   'CHECKBOX',
 ] as const
 export type FieldKind = (typeof fieldKinds)[number]
+
+export function hasOptions(kind: FieldKind): boolean {
+  return kind === 'SELECT' || kind === 'MULTI_SELECT'
+}
+
+export function choicesOf(value: string): string[] {
+  return value
+    .split('\n')
+    .map((choice) => choice.trim())
+    .filter((choice) => choice !== '')
+}
+
+export function toggledChoice(value: string, option: string, options: string[]): string {
+  const chosen = choicesOf(value)
+  const next = chosen.includes(option)
+    ? chosen.filter((choice) => choice !== option)
+    : [...chosen, option]
+  return options.filter((candidate) => next.includes(candidate)).join('\n')
+}
 
 export const CHECKED = 'true'
 

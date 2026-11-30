@@ -1,4 +1,4 @@
-import type { FieldKind, RequestType, ShownWhen } from '@/features/project'
+import { choicesOf, type FieldKind, type RequestType, type ShownWhen } from '@/features/project'
 
 export interface FormFieldShape {
   key: string
@@ -37,7 +37,7 @@ export function visibleFields(
       condition === null ||
       (controlling !== undefined &&
         shown[condition.field] === true &&
-        (answers[controlling.key] ?? '').trim() === condition.option)
+        choicesOf(answers[controlling.key] ?? '').includes(condition.option))
     return shown[position]
   })
 }

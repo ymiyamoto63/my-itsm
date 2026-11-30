@@ -2,7 +2,7 @@
 import { computed, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { inputClass } from '@/shared/ui/classes'
-import { CHECKED, checkedValue } from '@/features/project'
+import { CHECKED, checkedValue, choicesOf, toggledChoice } from '@/features/project'
 import {
   emptyValues,
   SUMMARY,
@@ -86,6 +86,35 @@ function fieldClass(key: string) {
         <option :value="undefined" disabled>{{ t('portal.selectPlaceholder') }}</option>
         <option v-for="option in field.options" :key="option" :value="option">{{ option }}</option>
       </select>
+      <div
+        v-else-if="field.kind === 'MULTI_SELECT'"
+        :id="`${id}-${field.key}`"
+        role="group"
+        :aria-label="field.label"
+        :aria-invalid="missing.has(field.key)"
+        class="flex flex-wrap gap-x-4 gap-y-2"
+      >
+        <label
+          v-for="option in field.options"
+          :key="option"
+          class="flex items-center gap-2 text-sm"
+        >
+          <input
+            type="checkbox"
+            class="size-4 rounded border-slate-300 dark:border-slate-600"
+            :checked="choicesOf(values.answers[field.key] ?? '').includes(option)"
+            :disabled="disabled"
+            @change="
+              values.answers[field.key] = toggledChoice(
+                values.answers[field.key] ?? '',
+                option,
+                field.options,
+              )
+            "
+          />
+          {{ option }}
+        </label>
+      </div>
       <input
         v-else-if="field.kind === 'DATE'"
         :id="`${id}-${field.key}`"

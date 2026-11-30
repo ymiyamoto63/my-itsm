@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { fieldKinds } from '@/features/project'
+import { fieldKinds, hasOptions } from '@/features/project'
 import QueryState from '@/shared/ui/QueryState.vue'
 import {
   cardClass,
@@ -125,7 +125,7 @@ function save() {
                 </button>
               </div>
             </div>
-            <div v-if="draft.kind === 'SELECT'" class="mt-3 space-y-1">
+            <div v-if="hasOptions(draft.kind)" class="mt-3 space-y-1">
               <label :for="`${draft.clientId}-options`" class="block text-xs font-medium">
                 {{ t('staffField.options') }}
               </label>

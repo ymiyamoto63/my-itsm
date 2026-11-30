@@ -18,10 +18,10 @@ public record FieldDefinition(
         options = options.stream()
                 .map(option -> Text.required(option, "option", 100))
                 .toList();
-        if (kind == FieldKind.SELECT && options.isEmpty()) {
+        if (kind.hasOptions() && options.isEmpty()) {
             throw new InvalidInputException("a select field needs at least one option");
         }
-        if (kind != FieldKind.SELECT && !options.isEmpty()) {
+        if (!kind.hasOptions() && !options.isEmpty()) {
             throw new InvalidInputException("only a select field has options");
         }
         if (new HashSet<>(options).size() != options.size()) {

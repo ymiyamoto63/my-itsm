@@ -44,3 +44,46 @@ test('a customer answers date, number and checkbox fields and sees them in the r
   await expect(answers.getByText('1000')).toBeVisible()
   await expect(answers.getByText('はい')).toBeVisible()
 })
+
+test('a customer picks several sites and answers the question one of them calls for', async ({
+  page,
+  signIn,
+}) => {
+  const key = `MS${String(Date.now() % 1_000_000)}`
+  await signIn('admin', '/admin/projects')
+  await page.getByRole('button', { name: '新しいプロジェクト' }).click()
+  await page.getByLabel('名前').fill('拠点の窓口')
+  await page.getByLabel('キー').fill(key)
+  await page.getByRole('button', { name: '作成' }).click()
+  await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()
+  await page.getByLabel('リクエストタイプ名').fill('停電の報告')
+  const rows = page.locator('[data-test="field-row"]')
+  await page.getByRole('button', { name: '項目を追加' }).click()
+  await rows.nth(0).locator('[data-test="field-label"]').fill('止まった拠点')
+  await rows.nth(0).locator('[data-test="field-kind"]').selectOption({ label: '複数選択' })
+  await rows.nth(0).locator('[data-test="field-options"]').fill('東京\n大阪\n福岡')
+  await page.getByRole('button', { name: '項目を追加' }).click()
+  await rows.nth(1).locator('[data-test="field-label"]').fill('大阪のフロア')
+  await rows
+    .nth(1)
+    .getByLabel('表示する条件')
+    .selectOption({ label: '「止まった拠点」が「大阪」のとき' })
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByRole('button', { name: /停電の報告/ })).toBeVisible()
+  await signOut(page)
+
+  await signIn('customer', `/portal/${key}`)
+  await page.getByRole('link', { name: /停電の報告/ }).click()
+  await page.getByLabel('要約').fill('照明が消えた')
+  const sites = page.getByRole('group', { name: '止まった拠点' })
+  await sites.getByLabel('福岡').check()
+  await expect(page.getByLabel('大阪のフロア')).toHaveCount(0)
+  await sites.getByLabel('大阪').check()
+  await page.getByLabel('大阪のフロア').fill('3F')
+  await page.getByRole('button', { name: '送信' }).click()
+
+  await expect(page).toHaveURL(new RegExp(`/requests/${key}-\\d+$`))
+  const answers = page.locator('dl')
+  await expect(answers.getByText('大阪、福岡')).toBeVisible()
+  await expect(answers.getByText('3F')).toBeVisible()
+})

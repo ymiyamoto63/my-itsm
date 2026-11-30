@@ -27,6 +27,11 @@ test('an admin adds staff fields, an agent fills them in and the customer never 
   const checked = page.locator('[data-test="staff-field-row"]').nth(2)
   await checked.getByLabel('項目の名前').fill('上長に確認済み')
   await checked.getByLabel('種類').selectOption({ label: 'チェックボックス' })
+  await page.getByRole('button', { name: '項目を追加' }).click()
+  const teams = page.locator('[data-test="staff-field-row"]').nth(3)
+  await teams.getByLabel('項目の名前').fill('関わるチーム')
+  await teams.getByLabel('種類').selectOption({ label: '複数選択' })
+  await teams.getByLabel('選択肢 (1 行に 1 つ)').fill('法務\n経理\n営業')
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('status')).toHaveText('保存しました。')
   await signOut(page)
@@ -56,10 +61,21 @@ test('an admin adds staff fields, an agent fills them in and the customer never 
   saved = answered()
   await card.getByLabel('上長に確認済み').check()
   await saved
+  saved = answered()
+  await card.getByRole('group', { name: '関わるチーム' }).getByLabel('営業').check()
+  await saved
+  saved = answered()
+  await card.getByRole('group', { name: '関わるチーム' }).getByLabel('法務').check()
+  await saved
   await page.reload()
   await expect(card.getByLabel('契約番号')).toHaveValue('C-2026-001')
   await expect(card.getByLabel('影響度')).toHaveValue('高')
   await expect(card.getByLabel('上長に確認済み')).toBeChecked()
+  await expect(card.getByRole('group', { name: '関わるチーム' }).getByLabel('法務')).toBeChecked()
+  await expect(card.getByRole('group', { name: '関わるチーム' }).getByLabel('営業')).toBeChecked()
+  await expect(
+    card.getByRole('group', { name: '関わるチーム' }).getByLabel('経理'),
+  ).not.toBeChecked()
   await signOut(page)
 
   await signIn('customer', `/requests/${requestKey}`)
