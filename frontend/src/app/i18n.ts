@@ -4,6 +4,7 @@ import { authMessages } from '@/features/auth'
 import { knowledgeMessages } from '@/features/knowledge'
 import { alertMessages } from '@/features/alert'
 import { onCallMessages } from '@/features/on-call'
+import { replyTemplateMessages } from '@/features/reply-template'
 import { organizationMessages } from '@/features/organization'
 import { portalMessages } from '@/features/portal'
 import { projectAdminMessages } from '@/features/project-admin'
@@ -27,6 +28,7 @@ export const i18n = createI18n({
       ...projectAdminMessages,
       ...organizationMessages,
       ...knowledgeMessages,
+      ...replyTemplateMessages,
       ...assetMessages,
       ...reportMessages,
       ...onCallMessages,
