@@ -14,6 +14,9 @@ import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
+import com.example.backend.team.application.TeamDirectory;
+import com.example.backend.team.domain.TeamId;
+import com.example.backend.team.domain.TeamRef;
 import com.example.backend.workflow.domain.StatusId;
 import com.example.backend.workflow.domain.WorkflowStatus;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
@@ -30,12 +33,19 @@ public class RequestChanges {
     private final RequestHistory history;
     private final StatusChanges statusChanges;
     private final Users users;
+    private final TeamDirectory teams;
 
-    RequestChanges(ServiceRequests requests, RequestHistory history, StatusChanges statusChanges, Users users) {
+    RequestChanges(
+            ServiceRequests requests,
+            RequestHistory history,
+            StatusChanges statusChanges,
+            Users users,
+            TeamDirectory teams) {
         this.requests = requests;
         this.history = history;
         this.statusChanges = statusChanges;
         this.users = users;
+        this.teams = teams;
     }
 
     public ServiceRequest get(RequestKey key) {
@@ -60,6 +70,20 @@ public class RequestChanges {
         }
         requests.assign(request.id(), assigneeId);
         history.record(request, actor, new ActivityChange.AssigneeChanged(request.assignee(), assignee));
+    }
+
+    public void assignTeam(RequestKey key, Actor actor, @Nullable TeamId teamId) {
+        ServiceRequest request = get(key);
+        TeamRef team = teamId == null ? null : teams.inProject(key.project(), teamId);
+        if (Objects.equals(request.team(), team)) {
+            return;
+        }
+        requests.assignTeam(request.id(), teamId);
+        history.record(
+                request,
+                actor,
+                new ActivityChange.TeamChanged(
+                        request.team() == null ? null : request.team().name(), team == null ? null : team.name()));
     }
 
     public void changePriority(RequestKey key, Actor actor, Priority priority) {

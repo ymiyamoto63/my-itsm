@@ -25,6 +25,7 @@ record RequestResponse(
         Priority priority,
         ParticipantResponse reporter,
         @Nullable ParticipantResponse assignee,
+        @Nullable Team team,
         @Nullable SharedWith sharedWith,
         List<ParticipantResponse> participants,
         @Nullable Approval approval,
@@ -37,6 +38,8 @@ record RequestResponse(
     record Answer(UUID fieldId, String label, String value) {}
 
     record SharedWith(UUID id, String name) {}
+
+    record Team(UUID id, String name) {}
 
     record ChangePlanResponse(ChangeRisk risk, Instant start, Instant end) {}
 
@@ -59,6 +62,9 @@ record RequestResponse(
                 request.priority(),
                 ParticipantResponse.of(request.reporter()),
                 ParticipantResponse.ofNullable(request.assignee()),
+                request.team() == null || !viewer.role().isStaff()
+                        ? null
+                        : new Team(request.team().id().value(), request.team().name()),
                 request.sharedWith() == null
                         ? null
                         : new SharedWith(

@@ -6,6 +6,7 @@ import com.example.backend.organization.domain.Organization;
 import com.example.backend.organization.domain.OrganizationId;
 import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.project.domain.WorkCategory;
+import com.example.backend.team.domain.TeamRef;
 import com.example.backend.workflow.domain.ApprovalScope;
 import com.example.backend.workflow.domain.ReporterAction;
 import com.example.backend.workflow.domain.WorkflowStatus;
@@ -28,6 +29,7 @@ public record ServiceRequest(
         Priority priority,
         Participant reporter,
         @Nullable Participant assignee,
+        @Nullable TeamRef team,
         @Nullable Organization sharedWith,
         List<Participant> participants,
         @Nullable PendingApproval approval,

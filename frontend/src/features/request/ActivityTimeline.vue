@@ -58,6 +58,10 @@ function describe(activity: Activity): string {
         actor,
         risk: t(`request.risk.${change.risk}`),
       })
+    case 'TEAM_CHANGED':
+      return change.to === null
+        ? t('request.activity.teamCleared', { actor, from: change.from ?? '' })
+        : t('request.activity.teamChanged', { actor, to: change.to })
     case 'COMMENTED':
       return ''
   }

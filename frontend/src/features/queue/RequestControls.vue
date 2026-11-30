@@ -10,6 +10,7 @@ import {
   type Priority,
   type ServiceRequest,
 } from '@/features/request'
+import { useTeams } from '@/features/team'
 import { HttpError } from '@/shared/api/http'
 import { cardClass, inputClass, secondaryButtonClass } from '@/shared/ui/classes'
 import LabelEditor from './LabelEditor.vue'
@@ -20,6 +21,7 @@ const props = defineProps<{ request: ServiceRequest }>()
 const { t } = useI18n()
 const { data: me } = useCurrentUser()
 const staff = useStaff()
+const teams = useTeams(() => props.request.projectKey)
 const change = useChangeRequest(() => props.request.key)
 
 const changeError = computed(() => {
@@ -37,6 +39,11 @@ function assign(assigneeId: string | null) {
 function onAssigneeChange(event: Event) {
   const value = (event.target as HTMLSelectElement).value
   assign(value === '' ? null : value)
+}
+
+function onTeamChange(event: Event) {
+  const value = (event.target as HTMLSelectElement).value
+  change.mutate({ kind: 'team', teamId: value === '' ? null : value })
 }
 
 function onPriorityChange(event: Event) {
@@ -101,6 +108,24 @@ function onPriorityChange(event: Event) {
       >
         {{ t('queue.assignToMe') }}
       </button>
+    </div>
+
+    <div>
+      <label for="team" class="text-xs font-medium text-slate-500 dark:text-slate-400">
+        {{ t('queue.team') }}
+      </label>
+      <select
+        id="team"
+        :class="[inputClass, 'mt-1.5']"
+        :value="request.team?.id ?? ''"
+        :disabled="change.isPending.value"
+        @change="onTeamChange"
+      >
+        <option value="">{{ t('queue.noTeam') }}</option>
+        <option v-for="team in teams.data.value" :key="team.id" :value="team.id">
+          {{ team.name }}
+        </option>
+      </select>
     </div>
 
     <div>

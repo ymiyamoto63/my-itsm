@@ -37,7 +37,7 @@ class RequestDeskTest {
     private final RequestHistory history = new RequestHistory(activities, mock());
     private final RequestDesk desk = new RequestDesk(
             requests,
-            new RequestChanges(requests, history, new StatusChanges(requests, history, mock(), mock()), mock()),
+            new RequestChanges(requests, history, new StatusChanges(requests, history, mock(), mock()), mock(), mock()),
             mock(),
             mock());
 
@@ -58,6 +58,7 @@ class RequestDeskTest {
                 List.of(inProgress),
                 Priority.MEDIUM,
                 new Participant(new UserId(UUID.randomUUID()), "アリス"),
+                null,
                 null,
                 null,
                 List.of(),

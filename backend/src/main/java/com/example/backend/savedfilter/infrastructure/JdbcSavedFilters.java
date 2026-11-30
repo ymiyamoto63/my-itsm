@@ -18,6 +18,7 @@ import com.example.backend.savedfilter.domain.SavedFilterDraft;
 import com.example.backend.savedfilter.domain.SavedFilterId;
 import com.example.backend.shared.domain.ConflictException;
 import com.example.backend.shared.domain.SearchTerms;
+import com.example.backend.team.domain.TeamId;
 import com.example.backend.workflow.domain.StatusCategory;
 import java.sql.Array;
 import java.sql.ResultSet;
@@ -41,7 +42,7 @@ class JdbcSavedFilters implements SavedFilters {
     private static final String SELECT = """
             SELECT f.id, f.owner_id, owner.display_name AS owner_name, f.name, f.shared,
                    f.project_keys, f.request_type_ids, f.work_categories, f.statuses, f.priorities,
-                   f.assignee_me, f.assignee_unassigned, f.assignee_ids, f.sla, f.labels, f.search_text,
+                   f.assignee_me, f.assignee_unassigned, f.assignee_ids, f.team_ids, f.sla, f.labels, f.search_text,
                    f.reporter_text, f.created_within_days, f.not_updated_for_days, f.queue_order
             FROM saved_queue_filters f
             JOIN users owner ON owner.id = f.owner_id
@@ -75,11 +76,11 @@ class JdbcSavedFilters implements SavedFilters {
             return withDraft(jdbc.sql("""
                                     INSERT INTO saved_queue_filters (
                                         owner_id, name, shared, project_keys, request_type_ids, work_categories, statuses, priorities,
-                                        assignee_me, assignee_unassigned, assignee_ids, sla, labels, search_text,
+                                        assignee_me, assignee_unassigned, assignee_ids, team_ids, sla, labels, search_text,
                                         reporter_text, created_within_days, not_updated_for_days, queue_order)
                                     VALUES (
                                         :owner, :name, :shared, :projects, :types, :categories, :statuses, :priorities,
-                                        :me, :unassigned, :assignees, :sla, :labels, :text,
+                                        :me, :unassigned, :assignees, :teams, :sla, :labels, :text,
                                         :reporter, :createdWithin, :notUpdatedFor, :order)
                                     RETURNING id
                                     """), draft)
@@ -100,7 +101,7 @@ class JdbcSavedFilters implements SavedFilters {
                                         request_type_ids = :types, work_categories = :categories,
                                         statuses = :statuses, priorities = :priorities,
                                         assignee_me = :me, assignee_unassigned = :unassigned,
-                                        assignee_ids = :assignees, sla = :sla, labels = :labels, search_text = :text,
+                                        assignee_ids = :assignees, team_ids = :teams, sla = :sla, labels = :labels, search_text = :text,
                                         reporter_text = :reporter, created_within_days = :createdWithin,
                                         not_updated_for_days = :notUpdatedFor, queue_order = :order
                                     WHERE id = :id
@@ -142,6 +143,7 @@ class JdbcSavedFilters implements SavedFilters {
                 .param(
                         "assignees",
                         filter.assignees().users().stream().map(UserId::value).toArray(UUID[]::new))
+                .param("teams", filter.teams().stream().map(TeamId::value).toArray(UUID[]::new))
                 .param("sla", filter.sla().name())
                 .param("labels", filter.labels().stream().map(Label::value).toArray(String[]::new))
                 .param("text", filter.text().query())
@@ -175,6 +177,7 @@ class JdbcSavedFilters implements SavedFilters {
                         rs.getBoolean("assignee_me"),
                         rs.getBoolean("assignee_unassigned"),
                         values(rs.getArray("assignee_ids"), UUID.class, UserId::new)),
+                values(rs.getArray("team_ids"), UUID.class, TeamId::new),
                 SlaCondition.valueOf(rs.getString("sla")),
                 values(rs.getArray("labels"), String.class, Label::new),
                 new SearchTerms(rs.getString("search_text")),

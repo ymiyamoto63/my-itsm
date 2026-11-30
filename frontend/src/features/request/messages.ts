@@ -94,6 +94,8 @@ export const requestMessages = {
       statusChanged: '{actor}がステータスを「{from}」から「{to}」に変更しました',
       assigned: '{actor}が担当者を {to} さんにしました',
       unassigned: '{actor}が担当者を外しました',
+      teamChanged: '{actor}が担当チームを {to} にしました',
+      teamCleared: '{actor}が担当チーム {from} を外しました',
       priorityChanged: '{actor}が優先度を「{from}」から「{to}」に変更しました',
       labelsChanged: '{actor}がラベルを「{to}」にしました',
       labelsCleared: '{actor}がラベルをすべて外しました',

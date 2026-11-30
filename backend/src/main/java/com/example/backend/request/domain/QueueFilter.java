@@ -4,6 +4,7 @@ import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.shared.domain.SearchTerms;
+import com.example.backend.team.domain.TeamId;
 import com.example.backend.workflow.domain.StatusCategory;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
@@ -15,6 +16,7 @@ public record QueueFilter(
         Set<StatusCategory> statuses,
         Set<Priority> priorities,
         AssigneeFilter assignees,
+        Set<TeamId> teams,
         SlaCondition sla,
         Set<Label> labels,
         SearchTerms text,
@@ -29,6 +31,7 @@ public record QueueFilter(
         workCategories = Set.copyOf(workCategories);
         statuses = Set.copyOf(statuses);
         priorities = Set.copyOf(priorities);
+        teams = Set.copyOf(teams);
         labels = Set.copyOf(labels);
     }
 }

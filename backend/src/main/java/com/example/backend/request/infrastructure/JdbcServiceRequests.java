@@ -26,6 +26,8 @@ import com.example.backend.request.domain.RequestContent;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
+import com.example.backend.team.domain.TeamId;
+import com.example.backend.team.domain.TeamRef;
 import com.example.backend.workflow.domain.StatusCategory;
 import com.example.backend.workflow.domain.StatusId;
 import com.example.backend.workflow.domain.WorkflowStatus;
@@ -62,6 +64,7 @@ class JdbcServiceRequests implements ServiceRequests {
                     WHERE t.from_status_id = r.status_id) AS next_statuses,
                    r.reporter_id, reporter.display_name AS reporter_name,
                    r.assignee_id, assignee.display_name AS assignee_name,
+                   r.team_id, team.name AS team_name,
                    r.shared_with, shared.name AS shared_with_name,
                    (SELECT COALESCE(json_agg(json_build_object('id', pu.id, 'displayName', pu.display_name)
                                ORDER BY rp.added_at, pu.id), '[]')
@@ -93,6 +96,7 @@ class JdbcServiceRequests implements ServiceRequests {
             JOIN workflow_statuses status ON status.id = r.status_id
             JOIN users reporter ON reporter.id = r.reporter_id
             LEFT JOIN users assignee ON assignee.id = r.assignee_id
+            LEFT JOIN teams team ON team.id = r.team_id
             LEFT JOIN organizations shared ON shared.id = r.shared_with
             LEFT JOIN service_requests problem ON problem.id = r.problem_id
             LEFT JOIN service_projects problem_project ON problem_project.id = problem.project_id
@@ -232,6 +236,7 @@ class JdbcServiceRequests implements ServiceRequests {
                                OR (:me AND r.assignee_id = :viewer)
                                OR (:unassigned AND r.assignee_id IS NULL)
                                OR r.assignee_id = ANY(:assignees))
+                          AND (cardinality(:teams) = 0 OR r.team_id = ANY(:teams))
                           AND (cardinality(:labels) = 0
                                OR EXISTS (SELECT 1 FROM request_labels l WHERE l.request_id = r.id AND l.label = ANY(:labels)))
                           AND (CAST(:createdWithin AS int) IS NULL
@@ -260,6 +265,7 @@ class JdbcServiceRequests implements ServiceRequests {
                 .param(
                         "assignees",
                         filter.assignees().users().stream().map(UserId::value).toArray(UUID[]::new))
+                .param("teams", filter.teams().stream().map(TeamId::value).toArray(UUID[]::new))
                 .param("labels", filter.labels().stream().map(Label::value).toArray(String[]::new))
                 .param("createdWithin", days(filter.createdWithin()), Types.INTEGER)
                 .param("notUpdatedFor", days(filter.notUpdatedFor()), Types.INTEGER)
@@ -332,6 +338,14 @@ class JdbcServiceRequests implements ServiceRequests {
         jdbc.sql("UPDATE service_requests SET assignee_id = :assignee, updated_at = now() WHERE id = :id")
                 .param("id", id.value())
                 .param("assignee", assignee == null ? null : assignee.value(), Types.OTHER)
+                .update();
+    }
+
+    @Override
+    public void assignTeam(RequestId id, @Nullable TeamId team) {
+        jdbc.sql("UPDATE service_requests SET team_id = :team, updated_at = now() WHERE id = :id")
+                .param("id", id.value())
+                .param("team", team == null ? null : team.value(), Types.OTHER)
                 .update();
     }
 
@@ -432,6 +446,7 @@ class JdbcServiceRequests implements ServiceRequests {
 
     private ServiceRequest map(ResultSet rs, int rowNum) throws SQLException {
         UUID assigneeId = rs.getObject("assignee_id", UUID.class);
+        UUID teamId = rs.getObject("team_id", UUID.class);
         UUID sharedWith = rs.getObject("shared_with", UUID.class);
         String approval = rs.getString("approval");
         List<Answer> answers = json.readValue(rs.getString("answers"), ANSWER_ROWS).stream()
@@ -455,6 +470,7 @@ class JdbcServiceRequests implements ServiceRequests {
                 Priority.valueOf(rs.getString("priority")),
                 new Participant(new UserId(rs.getObject("reporter_id", UUID.class)), rs.getString("reporter_name")),
                 assigneeId == null ? null : new Participant(new UserId(assigneeId), rs.getString("assignee_name")),
+                teamId == null ? null : new TeamRef(new TeamId(teamId), rs.getString("team_name")),
                 sharedWith == null
                         ? null
                         : new Organization(new OrganizationId(sharedWith), rs.getString("shared_with_name")),

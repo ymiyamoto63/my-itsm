@@ -19,6 +19,7 @@ import com.example.backend.request.domain.SlaClock;
 import com.example.backend.request.domain.SlaCondition;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
+import com.example.backend.team.domain.TeamId;
 import com.example.backend.workflow.domain.StatusId;
 import java.time.Duration;
 import java.time.Instant;
@@ -70,6 +71,12 @@ public class RequestDesk {
     @Transactional
     public ServiceRequest assign(User actor, RequestKey key, @Nullable UserId assigneeId) {
         changes.assign(key, Actor.of(actor), assigneeId);
+        return changes.get(key);
+    }
+
+    @Transactional
+    public ServiceRequest assignTeam(User actor, RequestKey key, @Nullable TeamId team) {
+        changes.assignTeam(key, Actor.of(actor), team);
         return changes.get(key);
     }
 

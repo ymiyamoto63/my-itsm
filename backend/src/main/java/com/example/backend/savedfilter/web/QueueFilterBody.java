@@ -12,6 +12,7 @@ import com.example.backend.request.domain.QueueFilter;
 import com.example.backend.request.domain.QueueOrder;
 import com.example.backend.request.domain.SlaCondition;
 import com.example.backend.shared.domain.SearchTerms;
+import com.example.backend.team.domain.TeamId;
 import com.example.backend.workflow.domain.StatusCategory;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -28,6 +29,7 @@ record QueueFilterBody(
         @NotNull List<@NotNull StatusCategory> statuses,
         @NotNull List<@NotNull Priority> priorities,
         @NotNull @Valid Assignees assignees,
+        @NotNull List<@NotNull UUID> teams,
         @NotNull SlaCondition sla,
         @NotNull List<@NotNull String> labels,
         @NotNull String text,
@@ -56,6 +58,7 @@ record QueueFilterBody(
                                 .map(UserId::value)
                                 .sorted()
                                 .toList()),
+                filter.teams().stream().map(TeamId::value).sorted().toList(),
                 filter.sla(),
                 filter.labels().stream().map(Label::value).sorted().toList(),
                 filter.text().query(),
@@ -76,6 +79,7 @@ record QueueFilterBody(
                         assignees.me(),
                         assignees.unassigned(),
                         assignees.users().stream().map(UserId::new).collect(Collectors.toSet())),
+                teams.stream().map(TeamId::new).collect(Collectors.toSet()),
                 sla,
                 labels.stream().map(Label::new).collect(Collectors.toSet()),
                 new SearchTerms(text),
