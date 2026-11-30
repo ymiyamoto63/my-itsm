@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCurrentUser } from '@/features/auth'
+import { HelpCenterSearch } from '@/features/help-center'
 import { useProjects } from '@/features/project'
 import { useMyRequests } from '@/features/request'
 import { cardClass, emptyStateClass } from '@/shared/ui/classes'
@@ -19,6 +20,7 @@ const recent = computed(() => requests.data.value?.slice(0, 5) ?? [])
   <section class="mx-auto max-w-5xl px-6 py-10">
     <h1 class="text-2xl font-bold">{{ t('portal.greeting', { name: user?.displayName }) }}</h1>
     <p class="mt-1 text-slate-500 dark:text-slate-400">{{ t('portal.lead') }}</p>
+    <HelpCenterSearch />
 
     <QueryState :queries="[projects]">
       <p v-if="projects.data.value?.length === 0" :class="emptyStateClass">
