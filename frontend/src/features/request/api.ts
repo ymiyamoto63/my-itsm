@@ -2,7 +2,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/v
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { workCategories } from '@/features/project'
-import { getJson, getOptionalJson, remove, sendJson } from '@/shared/api/http'
+import { getJson, getOptionalJson, putJson, remove, sendJson } from '@/shared/api/http'
 import { attachmentSchema } from './attachments'
 
 export const statusCategories = [
@@ -94,10 +94,13 @@ const changeSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('COMMENTED'),
+    id: z.uuid(),
     body: z.string(),
     internal: z.boolean(),
     attachments: z.array(attachmentSchema),
     mentioned: z.array(participantSchema),
+    editedAt: z.iso.datetime().nullable(),
+    deleted: z.boolean(),
   }),
   z.object({ type: z.literal('APPROVAL_DECIDED'), decision: z.enum(approvalDecisions) }),
   z.object({
@@ -434,6 +437,27 @@ export function useComment(key: MaybeRefOrGetter<string>, author: CommentAuthor)
   const refresh = useRefreshAfterChange(key)
   return useMutation({
     mutationFn: (comment: CommentInput) => sendComment(toValue(key), author, comment),
+    onSettled: refresh,
+  })
+}
+
+function commentPath(key: string, id: string) {
+  return `${requestPath(key)}/comments/${encodeURIComponent(id)}`
+}
+
+export function useEditComment(key: MaybeRefOrGetter<string>) {
+  const refresh = useRefreshAfterChange(key)
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: string }) =>
+      putJson(commentPath(toValue(key), id), { body }),
+    onSettled: refresh,
+  })
+}
+
+export function useDeleteComment(key: MaybeRefOrGetter<string>) {
+  const refresh = useRefreshAfterChange(key)
+  return useMutation({
+    mutationFn: (id: string) => remove(commentPath(toValue(key), id)),
     onSettled: refresh,
   })
 }

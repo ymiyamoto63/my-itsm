@@ -5,6 +5,7 @@ import com.example.backend.identity.domain.UserId;
 import com.example.backend.request.application.RequestActivities;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
+import com.example.backend.request.domain.ActivityId;
 import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.ApprovalDecision;
 import com.example.backend.request.domain.Attachment;
@@ -18,10 +19,13 @@ import com.example.backend.workflow.domain.StatusLabel;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.time.Instant;
 import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
@@ -112,7 +116,11 @@ class JdbcRequestActivities implements RequestActivities {
                                     .toArray(UUID[]::new))
                     .update();
         }
-        return new Activity(actor, change, recorded.getValue().toInstant());
+        return new Activity(
+                new ActivityId(recorded.getKey()),
+                actor,
+                change,
+                recorded.getValue().toInstant());
     }
 
     @Override
@@ -155,7 +163,7 @@ class JdbcRequestActivities implements RequestActivities {
                         Map.Entry::getKey, Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
         return jdbc
                 .sql("""
-                        SELECT a.id, a.request_id, a.kind, a.from_value, a.to_value, a.from_name AS from_status, a.to_name AS to_status, a.body, a.internal, a.created_at,
+                        SELECT a.id, a.request_id, a.kind, a.from_value, a.to_value, a.from_name AS from_status, a.to_name AS to_status, a.body, a.internal, a.edited_at, a.deleted, a.created_at,
                                a.actor_id, actor.display_name AS actor_name, a.rule_name,
                                a.from_user_id, from_user.display_name AS from_name,
                                a.to_user_id, to_user.display_name AS to_name
@@ -173,6 +181,39 @@ class JdbcRequestActivities implements RequestActivities {
                 .stream()
                 .collect(Collectors.groupingBy(
                         Map.Entry::getKey, Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
+    }
+
+    @Override
+    public Optional<Activity> find(RequestId request, ActivityId id) {
+        return findByRequest(request).stream()
+                .filter(activity -> activity.id().equals(id))
+                .findFirst();
+    }
+
+    @Override
+    public void replaceComment(ActivityId id, ActivityChange.Commented comment) {
+        Instant editedAt = comment.editedAt();
+        jdbc.sql("""
+                        UPDATE request_activity SET body = :body, edited_at = :editedAt, deleted = :deleted
+                        WHERE id = :id AND kind = 'COMMENTED'
+                        """)
+                .param("id", id.value())
+                .param("body", comment.body())
+                .param("editedAt", editedAt == null ? null : OffsetDateTime.ofInstant(editedAt, ZoneOffset.UTC))
+                .param("deleted", comment.deleted())
+                .update();
+        if (comment.deleted()) {
+            jdbc.sql("DELETE FROM attachments WHERE activity_id = :id")
+                    .param("id", id.value())
+                    .update();
+            jdbc.sql("DELETE FROM activity_mentions WHERE activity_id = :id")
+                    .param("id", id.value())
+                    .update();
+        }
+    }
+
+    private static @Nullable Instant instantOf(@Nullable OffsetDateTime at) {
+        return at == null ? null : at.toInstant();
     }
 
     private static Row toRow(ActivityChange change) {
@@ -194,8 +235,8 @@ class JdbcRequestActivities implements RequestActivities {
                 new Row(Kind.PRIORITY_CHANGED, from.name(), to.name(), null, null, null, null, null, false);
             case ActivityChange.LabelsChanged(Labels from, Labels to) ->
                 new Row(Kind.LABELS_CHANGED, from.text(), to.text(), null, null, null, null, null, false);
-            case ActivityChange.Commented(String body, boolean internal, var attachments, var mentioned) ->
-                new Row(Kind.COMMENTED, null, null, null, null, null, null, body, internal);
+            case ActivityChange.Commented comment ->
+                new Row(Kind.COMMENTED, null, null, null, null, null, null, comment.body(), comment.internal());
             case ActivityChange.ApprovalDecided(ApprovalDecision decision) ->
                 new Row(Kind.APPROVAL_DECIDED, null, decision.name(), null, null, null, null, null, false);
             case ActivityChange.ProblemLinked(RequestKey from, RequestKey to) ->
@@ -240,7 +281,9 @@ class JdbcRequestActivities implements RequestActivities {
                         required(rs.getString("body")),
                         rs.getBoolean("internal"),
                         attachments.getOrDefault(rs.getObject("id", UUID.class), List.of()),
-                        mentions.getOrDefault(rs.getObject("id", UUID.class), List.of()));
+                        mentions.getOrDefault(rs.getObject("id", UUID.class), List.of()),
+                        instantOf(rs.getObject("edited_at", OffsetDateTime.class)),
+                        rs.getBoolean("deleted"));
             case APPROVAL_DECIDED -> new ActivityChange.ApprovalDecided(ApprovalDecision.valueOf(required(to)));
             case PROBLEM_LINKED -> new ActivityChange.ProblemLinked(keyOf(from), keyOf(to));
             case CHANGE_PLANNED -> new ActivityChange.ChangePlanned(ChangeRisk.valueOf(required(to)));
@@ -254,7 +297,10 @@ class JdbcRequestActivities implements RequestActivities {
                         new UserId(rs.getObject("actor_id", UUID.class)), required(rs.getString("actor_name"))))
                 : new Actor.Rule(rule);
         return new Activity(
-                actor, change, rs.getObject("created_at", OffsetDateTime.class).toInstant());
+                new ActivityId(rs.getObject("id", UUID.class)),
+                actor,
+                change,
+                rs.getObject("created_at", OffsetDateTime.class).toInstant());
     }
 
     private static @Nullable Participant participant(@Nullable UUID id, @Nullable String name) {

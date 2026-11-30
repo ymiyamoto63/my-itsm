@@ -57,6 +57,15 @@ const composer = ref<InstanceType<typeof CommentComposer>>()
               v-if="activity.data.value"
               :activities="activity.data.value"
               show-rule-names
+              :editor="
+                user.data.value
+                  ? {
+                      requestKey,
+                      userId: user.data.value.id,
+                      admin: user.data.value.role === 'ADMIN',
+                    }
+                  : undefined
+              "
             />
           </section>
           <CommentComposer ref="composer" :request-key="requestKey" author="staff" />

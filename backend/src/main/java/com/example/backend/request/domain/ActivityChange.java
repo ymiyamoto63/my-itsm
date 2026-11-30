@@ -2,8 +2,10 @@ package com.example.backend.request.domain;
 
 import com.example.backend.identity.domain.Participant;
 import com.example.backend.shared.domain.InvalidInputException;
+import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.Text;
 import com.example.backend.workflow.domain.StatusLabel;
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -48,7 +50,13 @@ public sealed interface ActivityChange {
         }
     }
 
-    record Commented(String body, boolean internal, List<Attachment> attachments, List<Participant> mentioned)
+    record Commented(
+            String body,
+            boolean internal,
+            List<Attachment> attachments,
+            List<Participant> mentioned,
+            @Nullable Instant editedAt,
+            boolean deleted)
             implements ActivityChange {
 
         public static final int MAX_MENTIONS = 20;
@@ -65,13 +73,34 @@ public sealed interface ActivityChange {
                 throw new InvalidInputException(
                         "a comment can have at most " + Attachment.MAX_PER_COMMENT + " attachments");
             }
-            body = attachments.isEmpty()
-                    ? Text.required(body, "comment", 10_000)
-                    : Text.optional(body, "comment", 10_000);
+            if (deleted) {
+                body = "";
+                attachments = List.of();
+                mentioned = List.of();
+            } else {
+                body = attachments.isEmpty()
+                        ? Text.required(body, "comment", 10_000)
+                        : Text.optional(body, "comment", 10_000);
+            }
+        }
+
+        public Commented(String body, boolean internal, List<Attachment> attachments, List<Participant> mentioned) {
+            this(body, internal, attachments, mentioned, null, false);
         }
 
         public Commented(String body, boolean internal) {
             this(body, internal, List.of(), List.of());
+        }
+
+        public Commented edited(String newBody, Instant at) {
+            if (deleted) {
+                throw new NotFoundException("the comment was deleted");
+            }
+            return new Commented(newBody, internal, attachments, mentioned, at, false);
+        }
+
+        public Commented removed() {
+            return new Commented("", internal, List.of(), List.of(), editedAt, true);
         }
 
         public Commented(String body, boolean internal, List<Attachment> attachments) {

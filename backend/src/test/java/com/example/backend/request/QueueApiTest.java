@@ -225,7 +225,11 @@ class QueueApiTest extends ApiTest {
         assertThat(reply)
                 .bodyJson()
                 .extractingPath("$.change")
-                .isEqualTo(Map.of(
+                .asMap()
+                .containsEntry("editedAt", null)
+                .containsAllEntriesOf(Map.of(
+                        "deleted",
+                        false,
                         "type",
                         "COMMENTED",
                         "body",
@@ -317,7 +321,11 @@ class QueueApiTest extends ApiTest {
                 .hasStatus(HttpStatus.CREATED)
                 .bodyJson()
                 .extractingPath("$.change")
-                .isEqualTo(Map.of(
+                .asMap()
+                .containsEntry("editedAt", null)
+                .containsAllEntriesOf(Map.of(
+                        "deleted",
+                        false,
                         "type",
                         "COMMENTED",
                         "body",
