@@ -1,5 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
+import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
+import { workCategories } from '@/features/project'
+import { priorities, statusCategories } from '@/features/request'
 import { getJson, remove, sendJson } from '@/shared/api/http'
 
 export const tiers = ['TIER_1', 'TIER_2', 'TIER_3', 'TIER_4'] as const
@@ -44,4 +47,55 @@ export function useSaveService() {
 
 export function useDeleteService() {
   return useServiceMutation((id: string) => remove(`/api/services/${id}`))
+}
+
+const linkedServiceSchema = z.object({ id: z.uuid(), name: z.string() })
+const affectedRequestSchema = z.object({
+  key: z.string(),
+  summary: z.string(),
+  workCategory: z.enum(workCategories),
+  priority: z.enum(priorities),
+  status: z.object({ name: z.string(), category: z.enum(statusCategories) }),
+  assignee: z.string().nullable(),
+  updatedAt: z.iso.datetime({ offset: true }),
+})
+
+export const MAX_SERVICES_PER_REQUEST = 10
+
+const requestServicesPath = (key: string) => `/api/requests/${encodeURIComponent(key)}/services`
+
+export function useRequestServices(key: MaybeRefOrGetter<string>) {
+  return useQuery(() => ({
+    queryKey: ['services', 'of-request', toValue(key)],
+    queryFn: () => getJson(requestServicesPath(toValue(key)), z.array(linkedServiceSchema)),
+  }))
+}
+
+export function useLinkServices(key: MaybeRefOrGetter<string>) {
+  return useServiceMutation((ids: string[]) =>
+    sendJson(
+      'PUT',
+      requestServicesPath(toValue(key)),
+      { serviceIds: ids },
+      z.array(linkedServiceSchema),
+    ),
+  )
+}
+
+export function useOpenRequestCounts() {
+  return useQuery({
+    queryKey: ['services', 'open-request-counts'],
+    queryFn: () => getJson('/api/services/open-request-counts', z.record(z.string(), z.number())),
+  })
+}
+
+export function useOpenRequests(id: MaybeRefOrGetter<string>) {
+  return useQuery(() => ({
+    queryKey: ['services', toValue(id), 'open-requests'],
+    queryFn: () =>
+      getJson(
+        `/api/services/${encodeURIComponent(toValue(id))}/open-requests`,
+        z.array(affectedRequestSchema),
+      ),
+  }))
 }

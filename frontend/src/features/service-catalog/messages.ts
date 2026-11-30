@@ -27,5 +27,16 @@ export const serviceCatalogMessages = {
     deleteConfirm: 'サービス「{name}」を削除しますか。',
     failed: '保存できませんでした。',
     nameTaken: '同じ名前のサービスがすでにあります。',
+    openRequests: '未解決の依頼 {count} 件',
+    openRequestsOf: '{name} の未解決の依頼',
+    unassigned: '担当者なし',
+    ofRequest: {
+      title: '影響するサービス',
+      lead: 'この依頼で止まっている、または影響を受けているサービスです。',
+      none: 'まだ付けていません。',
+      add: 'サービスを付ける',
+      remove: '{name} を外す',
+      failed: 'サービスを付けられませんでした。',
+    },
   },
 }

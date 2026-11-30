@@ -10,6 +10,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -39,6 +40,14 @@ class JdbcItServices implements ItServices {
                 .param("id", id.value())
                 .query(JdbcItServices::map)
                 .optional();
+    }
+
+    @Override
+    public List<ItService> findByIds(Set<ItServiceId> ids) {
+        return jdbc.sql(SELECT + " WHERE id = ANY(:ids) ORDER BY tier, lower(name)")
+                .param("ids", ids.stream().map(ItServiceId::value).toArray(UUID[]::new))
+                .query(JdbcItServices::map)
+                .list();
     }
 
     @Override
