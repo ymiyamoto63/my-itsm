@@ -4,7 +4,7 @@ import com.example.backend.csvexport.application.QueueExport;
 import com.example.backend.csvexport.application.ReportExport;
 import com.example.backend.identity.application.SignedInUser;
 import com.example.backend.project.domain.ProjectKey;
-import com.example.backend.report.domain.ReportPeriod;
+import com.example.backend.report.domain.ReportRange;
 import com.example.backend.request.domain.QueueQuery;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.nio.charset.StandardCharsets;
@@ -52,14 +52,9 @@ class CsvExportController {
             @RequestParam(required = false) @Nullable LocalDate from,
             @RequestParam(required = false) @Nullable LocalDate to) {
         ProjectKey project = new ProjectKey(key);
-        String filename = "report-" + project.value() + ".csv";
-        if (days != null) {
-            return csv(filename, reports.recent(project, days).render());
-        }
-        if (from == null || to == null) {
-            throw new InvalidInputException("a report needs days, or from and to");
-        }
-        return csv(filename, reports.report(project, new ReportPeriod(from, to)).render());
+        return csv(
+                "report-" + project.value() + ".csv",
+                reports.report(project, ReportRange.of(days, from, to)).render());
     }
 
     private static ResponseEntity<String> csv(String filename, String body) {
