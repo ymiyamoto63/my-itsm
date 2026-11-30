@@ -1,10 +1,14 @@
 package com.example.backend.request.domain;
 
+import com.example.backend.identity.domain.Participant;
 import com.example.backend.identity.domain.User;
 import com.example.backend.organization.domain.Organization;
 import com.example.backend.organization.domain.OrganizationId;
 import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.project.domain.WorkCategory;
+import com.example.backend.workflow.domain.ApprovalScope;
+import com.example.backend.workflow.domain.ReporterAction;
+import com.example.backend.workflow.domain.WorkflowStatus;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.EnumSet;
@@ -36,6 +40,13 @@ public record ServiceRequest(
     public ServiceRequest {
         nextStatuses = List.copyOf(nextStatuses);
         participants = List.copyOf(participants);
+    }
+
+    public boolean fallsUnder(ApprovalScope scope) {
+        return switch (scope) {
+            case EVERY_REQUEST -> true;
+            case HIGH_RISK_CHANGES -> changePlan != null && changePlan.risk() == ChangeRisk.HIGH;
+        };
     }
 
     public boolean isVisibleTo(User viewer, Collection<OrganizationId> viewerOrganizations) {

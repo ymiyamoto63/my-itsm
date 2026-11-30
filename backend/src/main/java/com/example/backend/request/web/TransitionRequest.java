@@ -1,6 +1,6 @@
 package com.example.backend.request.web;
 
-import com.example.backend.request.domain.StatusId;
+import com.example.backend.workflow.domain.StatusId;
 import jakarta.validation.constraints.NotNull;
 import java.util.UUID;
 

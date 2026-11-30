@@ -31,6 +31,7 @@ com.example.backend
 | サービスの呼び出し | `@Service` の public でないメソッドは、そのクラスの中からだけ呼ぶ。ほかの Bean が持つのは Spring のプロキシで、public でない呼び出しは本体に届かない。共有する処理は `@Component` に移す |
 | 配置 | `@RestController` は `web` に置き、名前は `...Controller`。`@Repository` は `infrastructure` に置く |
 | 機能間 | 機能パッケージ同士に循環依存がない。他の機能の `web` と `infrastructure` は参照しない |
+| 機能の大きさ | 1 つの機能のクラス (入れ子のクラスと `package-info` を除く) は 100 個まで。超える前に機能を分ける |
 | shared | `shared` はどの機能にも依存しない |
 | 戻り値 | `application` のパッケージには `package-info.java` で `@CheckReturnValue` (Error Prone) を付ける。ユースケースやポートの戻り値を捨てるとコンパイルが失敗する。捨ててよい戻り値のメソッドには `@CanIgnoreReturnValue` を付け、呼び出し側が使わない戻り値はメソッドを `void` にする |
 | 書き方 | フィールドインジェクション、`System.out`/`System.err`、汎用例外の throw、`java.util.logging`、`java.util.Date`/`Calendar`/`java.sql.Timestamp`、public な非 final フィールドを禁止 |

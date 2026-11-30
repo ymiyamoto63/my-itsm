@@ -1,5 +1,6 @@
 package com.example.backend.request.infrastructure;
 
+import com.example.backend.identity.domain.Participant;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.request.application.RequestActivities;
 import com.example.backend.request.domain.Activity;
@@ -9,12 +10,11 @@ import com.example.backend.request.domain.ApprovalDecision;
 import com.example.backend.request.domain.Attachment;
 import com.example.backend.request.domain.ChangeRisk;
 import com.example.backend.request.domain.Labels;
-import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
-import com.example.backend.request.domain.StatusCategory;
-import com.example.backend.request.domain.StatusLabel;
+import com.example.backend.workflow.domain.StatusCategory;
+import com.example.backend.workflow.domain.StatusLabel;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;

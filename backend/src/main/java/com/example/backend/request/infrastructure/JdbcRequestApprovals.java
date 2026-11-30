@@ -1,9 +1,9 @@
 package com.example.backend.request.infrastructure;
 
 import com.example.backend.request.application.RequestApprovals;
-import com.example.backend.request.domain.ApprovalStep;
 import com.example.backend.request.domain.RequestId;
-import com.example.backend.request.domain.StatusId;
+import com.example.backend.workflow.domain.ApprovalStep;
+import com.example.backend.workflow.domain.StatusId;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;

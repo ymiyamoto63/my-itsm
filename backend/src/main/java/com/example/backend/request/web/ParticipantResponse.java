@@ -1,6 +1,6 @@
 package com.example.backend.request.web;
 
-import com.example.backend.request.domain.Participant;
+import com.example.backend.identity.domain.Participant;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 

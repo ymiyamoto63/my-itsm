@@ -3,7 +3,7 @@ package com.example.backend.automation.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.request.domain.Priority;
-import com.example.backend.request.domain.StatusCategory;
+import com.example.backend.workflow.domain.StatusCategory;
 import com.jayway.jsonpath.JsonPath;
 import java.net.URI;
 import java.time.Instant;

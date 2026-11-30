@@ -1,6 +1,8 @@
 package com.example.backend.request.domain;
 
+import com.example.backend.identity.domain.Participant;
 import com.example.backend.identity.domain.User;
+import com.example.backend.workflow.domain.WorkflowStatus;
 import java.util.List;
 
 public record PendingApproval(List<Participant> approvers, WorkflowStatus approved, WorkflowStatus declined) {

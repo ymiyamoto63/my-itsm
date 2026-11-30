@@ -15,7 +15,7 @@ import com.example.backend.request.domain.RequestContent;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
-import com.example.backend.request.domain.StatusId;
+import com.example.backend.workflow.domain.StatusId;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;

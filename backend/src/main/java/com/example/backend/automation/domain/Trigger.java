@@ -1,8 +1,8 @@
 package com.example.backend.automation.domain;
 
+import com.example.backend.identity.domain.Participant;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
-import com.example.backend.request.domain.Participant;
 import java.util.Optional;
 
 public enum Trigger {

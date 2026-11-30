@@ -1,5 +1,6 @@
 package com.example.backend.request.domain;
 
+import com.example.backend.identity.domain.Participant;
 import com.example.backend.identity.domain.User;
 import com.example.backend.shared.domain.Text;
 import java.util.Optional;

@@ -1,6 +1,11 @@
 package com.example.backend.request.domain;
 
+import com.example.backend.identity.domain.Participant;
 import com.example.backend.project.domain.WorkCategory;
+import com.example.backend.workflow.domain.StatusCategory;
+import com.example.backend.workflow.domain.StatusId;
+import com.example.backend.workflow.domain.StatusLabel;
+import com.example.backend.workflow.domain.WorkflowStatus;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;

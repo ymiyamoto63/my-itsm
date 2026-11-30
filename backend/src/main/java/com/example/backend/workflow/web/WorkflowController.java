@@ -1,0 +1,35 @@
+package com.example.backend.workflow.web;
+
+import com.example.backend.identity.application.SignedInUser;
+import com.example.backend.project.domain.ProjectKey;
+import com.example.backend.workflow.application.Workflows;
+import jakarta.validation.Valid;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+class WorkflowController {
+
+    private final Workflows workflows;
+
+    WorkflowController(Workflows workflows) {
+        this.workflows = workflows;
+    }
+
+    @GetMapping("/api/projects/{key}/workflow")
+    WorkflowBody workflow(@PathVariable String key) {
+        return WorkflowBody.of(workflows.get(new ProjectKey(key)));
+    }
+
+    @PutMapping("/api/projects/{key}/workflow")
+    WorkflowBody update(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable String key,
+            @Valid @RequestBody WorkflowBody body) {
+        return WorkflowBody.of(workflows.update(new ProjectKey(key), body.toDraft(), signedIn.user()));
+    }
+}

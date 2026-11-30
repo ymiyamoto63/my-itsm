@@ -23,6 +23,9 @@ import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 import java.lang.annotation.Annotation;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Component;
@@ -37,6 +40,7 @@ class ArchitectureTest {
     private static final String APPLICATION = "..application..";
     private static final String DOMAIN = "..domain..";
     private static final String INFRASTRUCTURE = "..infrastructure..";
+    private static final int MAX_CLASSES_PER_FEATURE = 100;
 
     @ArchTest
     static final ArchRule layersDependInward = layeredArchitecture()
@@ -183,6 +187,15 @@ class ArchitectureTest {
             .because("another feature may use only the application and domain layers of a feature");
 
     @ArchTest
+    static final ArchRule featuresStaySmall = classes()
+            .that()
+            .areTopLevelClasses()
+            .and()
+            .doNotHaveSimpleName("package-info")
+            .should(belongToAFeatureOfAtMost(MAX_CLASSES_PER_FEATURE))
+            .because("a feature that keeps growing hides several features, so split it before it passes the limit");
+
+    @ArchTest
     static final ArchRule sharedDependsOnNoFeature = noClasses()
             .that()
             .resideInAPackage(ROOT + ".shared..")
@@ -240,6 +253,30 @@ class ArchitectureTest {
                         events.add(SimpleConditionEvent.violated(dependency, dependency.getDescription()));
                     }
                 });
+            }
+        };
+    }
+
+    private static ArchCondition<JavaClass> belongToAFeatureOfAtMost(int limit) {
+        return new ArchCondition<>("belong to a feature of at most " + limit + " classes") {
+            private final Map<String, Integer> classesPerFeature = new HashMap<>();
+
+            @Override
+            public void init(Collection<JavaClass> allObjectsToTest) {
+                classesPerFeature.clear();
+            }
+
+            @Override
+            public void check(JavaClass item, ConditionEvents events) {
+                featureOf(item).ifPresent(feature -> classesPerFeature.merge(feature, 1, Integer::sum));
+            }
+
+            @Override
+            public void finish(ConditionEvents events) {
+                classesPerFeature.forEach((feature, count) -> events.add(new SimpleConditionEvent(
+                        feature,
+                        count <= limit,
+                        feature + " has " + count + " classes, more than " + limit + "; split it into features")));
             }
         };
     }

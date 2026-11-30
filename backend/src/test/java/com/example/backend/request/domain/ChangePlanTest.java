@@ -3,9 +3,12 @@ package com.example.backend.request.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.identity.domain.Participant;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.shared.domain.InvalidInputException;
+import com.example.backend.workflow.domain.ApprovalScope;
+import com.example.backend.workflow.domain.StatusCategory;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -37,11 +40,11 @@ class ChangePlanTest {
     void aHighRiskScopeCoversOnlyHighRiskChanges() {
         ServiceRequest unplanned = request(1);
 
-        assertThat(ApprovalScope.EVERY_REQUEST.covers(unplanned)).isTrue();
-        assertThat(ApprovalScope.HIGH_RISK_CHANGES.covers(unplanned)).isFalse();
-        assertThat(ApprovalScope.HIGH_RISK_CHANGES.covers(planned(1, ChangeRisk.MEDIUM, 0, 1)))
+        assertThat(unplanned.fallsUnder(ApprovalScope.EVERY_REQUEST)).isTrue();
+        assertThat(unplanned.fallsUnder(ApprovalScope.HIGH_RISK_CHANGES)).isFalse();
+        assertThat(planned(1, ChangeRisk.MEDIUM, 0, 1).fallsUnder(ApprovalScope.HIGH_RISK_CHANGES))
                 .isFalse();
-        assertThat(ApprovalScope.HIGH_RISK_CHANGES.covers(planned(1, ChangeRisk.HIGH, 0, 1)))
+        assertThat(planned(1, ChangeRisk.HIGH, 0, 1).fallsUnder(ApprovalScope.HIGH_RISK_CHANGES))
                 .isTrue();
     }
 

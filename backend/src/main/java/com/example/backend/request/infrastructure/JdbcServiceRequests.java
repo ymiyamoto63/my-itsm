@@ -1,5 +1,6 @@
 package com.example.backend.request.infrastructure;
 
+import com.example.backend.identity.domain.Participant;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.organization.domain.Organization;
 import com.example.backend.organization.domain.OrganizationId;
@@ -17,7 +18,6 @@ import com.example.backend.request.domain.DayCount;
 import com.example.backend.request.domain.Label;
 import com.example.backend.request.domain.LabelPrefix;
 import com.example.backend.request.domain.Labels;
-import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.PendingApproval;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.QueueFilter;
@@ -26,9 +26,9 @@ import com.example.backend.request.domain.RequestContent;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
-import com.example.backend.request.domain.StatusCategory;
-import com.example.backend.request.domain.StatusId;
-import com.example.backend.request.domain.WorkflowStatus;
+import com.example.backend.workflow.domain.StatusCategory;
+import com.example.backend.workflow.domain.StatusId;
+import com.example.backend.workflow.domain.WorkflowStatus;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
