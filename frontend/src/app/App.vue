@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { isStaff, useCurrentUser, useSignOut } from '@/features/auth'
+import { MajorIncidentBanner } from '@/features/major-incident'
 import { useRequestUpdates } from '@/features/request'
 
 const { t } = useI18n()
@@ -108,6 +109,14 @@ function signOutAndLeave() {
           </RouterLink>
           <RouterLink
             v-if="isStaff(user.role)"
+            :to="{ name: 'major-incidents' }"
+            :class="navItemClass"
+            :active-class="navItemActiveClass"
+          >
+            {{ t('majorIncident.nav') }}
+          </RouterLink>
+          <RouterLink
+            v-if="isStaff(user.role)"
             :to="{ name: 'reports' }"
             :class="navItemClass"
             :active-class="navItemActiveClass"
@@ -187,6 +196,7 @@ function signOutAndLeave() {
           </button>
         </nav>
       </div>
+      <MajorIncidentBanner v-if="user && isStaff(user.role)" />
     </header>
     <main>
       <RouterView />

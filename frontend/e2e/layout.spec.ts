@@ -61,6 +61,7 @@ const pages = [
   '/work-report',
   '/assets',
   '/services',
+  '/major-incidents',
   '/knowledge',
   '/reply-templates',
   '/on-call',
