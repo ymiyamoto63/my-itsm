@@ -6,6 +6,7 @@ import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.ServiceProject;
 import com.example.backend.report.domain.ProjectReport;
 import com.example.backend.report.domain.ReportPeriod;
+import com.example.backend.report.domain.ReportRange;
 import com.example.backend.request.application.RequestActivities;
 import com.example.backend.request.application.ServiceRequests;
 import com.example.backend.request.application.SlaMeter;
@@ -17,7 +18,6 @@ import com.example.backend.shared.domain.NotFoundException;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
-import java.util.function.Function;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,20 +48,14 @@ public class ProjectReports {
     }
 
     @Transactional(readOnly = true)
-    public ProjectReport report(ProjectKey key, ReportPeriod period) {
-        return report(key, zone -> period);
-    }
-
-    @Transactional(readOnly = true)
-    public ProjectReport recent(ProjectKey key, int days) {
-        return report(key, zone -> ReportPeriod.lastDays(days, LocalDate.now(zone)));
-    }
-
-    private ProjectReport report(ProjectKey key, Function<ZoneId, ReportPeriod> periodIn) {
+    public ProjectReport report(ProjectKey key, ReportRange range) {
         ServiceProject project =
                 projects.findByKey(key).orElseThrow(() -> new NotFoundException("no project " + key.value()));
         ZoneId zone = calendars.find(project.id()).zone();
-        ReportPeriod period = periodIn.apply(zone);
+        ReportPeriod period = switch (range) {
+            case ReportRange.Recent recent -> ReportPeriod.lastDays(recent.days(), LocalDate.now(zone));
+            case ReportRange.Between between -> between.period();
+        };
         List<ServiceRequest> found = requests.findActiveInProjectBetween(key, period.start(zone), period.end(zone));
         List<RequestId> ids = found.stream().map(ServiceRequest::id).toList();
         return ProjectReport.of(

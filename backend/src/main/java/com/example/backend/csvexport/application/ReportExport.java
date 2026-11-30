@@ -4,7 +4,7 @@ import com.example.backend.identity.domain.Participant;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.report.application.ProjectReports;
 import com.example.backend.report.domain.ProjectReport;
-import com.example.backend.report.domain.ReportPeriod;
+import com.example.backend.report.domain.ReportRange;
 import com.example.backend.request.domain.SlaMetric;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.CsvTable;
@@ -28,16 +28,8 @@ public class ReportExport {
     }
 
     @Transactional(readOnly = true)
-    public CsvTable report(ProjectKey project, ReportPeriod period) {
-        return table(reports.report(project, period));
-    }
-
-    @Transactional(readOnly = true)
-    public CsvTable recent(ProjectKey project, int days) {
-        return table(reports.recent(project, days));
-    }
-
-    private static CsvTable table(ProjectReport report) {
+    public CsvTable report(ProjectKey project, ReportRange range) {
+        ProjectReport report = reports.report(project, range);
         List<Integer> ratings = report.ratings();
         return new CsvTable(
                 HEADER,

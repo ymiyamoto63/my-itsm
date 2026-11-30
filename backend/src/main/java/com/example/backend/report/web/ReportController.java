@@ -2,8 +2,7 @@ package com.example.backend.report.web;
 
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.report.application.ProjectReports;
-import com.example.backend.report.domain.ReportPeriod;
-import com.example.backend.shared.domain.InvalidInputException;
+import com.example.backend.report.domain.ReportRange;
 import java.time.LocalDate;
 import org.jspecify.annotations.Nullable;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,13 +25,6 @@ class ReportController {
             @RequestParam(required = false) @Nullable Integer days,
             @RequestParam(required = false) @Nullable LocalDate from,
             @RequestParam(required = false) @Nullable LocalDate to) {
-        ProjectKey project = new ProjectKey(key);
-        if (days != null) {
-            return ReportResponse.of(reports.recent(project, days));
-        }
-        if (from == null || to == null) {
-            throw new InvalidInputException("a report needs days, or from and to");
-        }
-        return ReportResponse.of(reports.report(project, new ReportPeriod(from, to)));
+        return ReportResponse.of(reports.report(new ProjectKey(key), ReportRange.of(days, from, to)));
     }
 }
