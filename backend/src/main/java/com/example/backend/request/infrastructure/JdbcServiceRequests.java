@@ -5,6 +5,7 @@ import com.example.backend.identity.domain.UserId;
 import com.example.backend.organization.domain.Organization;
 import com.example.backend.organization.domain.OrganizationId;
 import com.example.backend.project.domain.FieldId;
+import com.example.backend.project.domain.FieldKind;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestType;
 import com.example.backend.project.domain.RequestTypeId;
@@ -123,7 +124,8 @@ class JdbcServiceRequests implements ServiceRequests {
         this.json = json;
     }
 
-    private record AnswerRow(UUID fieldId, String label, String value) {}
+    private record AnswerRow(
+            UUID fieldId, String label, @Nullable FieldKind kind, String value) {}
 
     private record StatusRow(UUID id, String name, StatusCategory category) {}
 
@@ -162,7 +164,8 @@ class JdbcServiceRequests implements ServiceRequests {
                 .param(
                         "answers",
                         json.writeValueAsString(content.answers().stream()
-                                .map(answer -> new AnswerRow(answer.fieldId().value(), answer.label(), answer.value()))
+                                .map(answer -> new AnswerRow(
+                                        answer.fieldId().value(), answer.label(), answer.kind(), answer.value()))
                                 .toList()))
                 .param("reporter", reporter.value())
                 .param("sharedWith", sharedWith == null ? null : sharedWith.value(), Types.OTHER)
@@ -469,7 +472,11 @@ class JdbcServiceRequests implements ServiceRequests {
         UUID sharedWith = rs.getObject("shared_with", UUID.class);
         String approval = rs.getString("approval");
         List<Answer> answers = json.readValue(rs.getString("answers"), ANSWER_ROWS).stream()
-                .map(row -> new Answer(new FieldId(row.fieldId()), row.label(), row.value()))
+                .map(row -> new Answer(
+                        new FieldId(row.fieldId()),
+                        row.label(),
+                        row.kind() == null ? FieldKind.SHORT_TEXT : row.kind(),
+                        row.value()))
                 .toList();
         UUID requestTypeId = rs.getObject("request_type_id", UUID.class);
         return new ServiceRequest(

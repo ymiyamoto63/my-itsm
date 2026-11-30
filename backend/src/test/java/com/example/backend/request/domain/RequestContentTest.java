@@ -44,7 +44,9 @@ class RequestContentTest {
         assertThat(content.summary()).isEqualTo("申請");
         assertThat(content.details()).isEqualTo("詳細");
         assertThat(content.answers())
-                .containsExactly(new Answer(REASON, "理由", "入社"), new Answer(SYSTEM, "システム", "Wiki"));
+                .containsExactly(
+                        new Answer(REASON, "理由", FieldKind.LONG_TEXT, "入社"),
+                        new Answer(SYSTEM, "システム", FieldKind.SELECT, "Wiki"));
     }
 
     @Test
@@ -58,7 +60,7 @@ class RequestContentTest {
     void selectAnswerMustBeAnOption() {
         assertThatThrownBy(() -> RequestContent.fill(TYPE, "申請", "", Map.of(REASON, "x", SYSTEM, "Slack")))
                 .isInstanceOf(InvalidInputException.class)
-                .hasMessage("システム must be one of the options");
+                .hasMessage("システム must be one of its options");
     }
 
     @Test
@@ -120,7 +122,7 @@ class RequestContentTest {
 
         assertThat(RequestContent.fill(type, "相談", "", Map.of(os, "Windows", version, "15", chip, "M4"))
                         .answers())
-                .containsExactly(new Answer(os, "OS", "Windows"));
+                .containsExactly(new Answer(os, "OS", FieldKind.SELECT, "Windows"));
         assertThatThrownBy(() -> RequestContent.fill(type, "相談", "", Map.of(os, " Mac ")))
                 .isInstanceOf(InvalidInputException.class)
                 .hasMessage("macOS のバージョン is required");

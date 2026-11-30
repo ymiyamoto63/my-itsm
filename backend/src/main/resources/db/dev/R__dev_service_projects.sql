@@ -85,7 +85,9 @@ FROM (VALUES
     ('IT', 'アカウントの申請', '対象のシステム', 'SELECT', true, '{メール,社内 Wiki,経費精算}'::text[], 0, NULL, NULL),
     ('IT', 'アカウントの申請', '申請の理由', 'LONG_TEXT', true, '{}'::text[], 1, NULL, NULL),
     ('GA', '備品の購入', '品名', 'SHORT_TEXT', true, '{}'::text[], 0, NULL, NULL),
-    ('GA', '備品の購入', '数量', 'SHORT_TEXT', true, '{}'::text[], 1, NULL, NULL)
+    ('GA', '備品の購入', '数量', 'NUMBER', true, '{}'::text[], 1, NULL, NULL),
+    ('GA', '備品の購入', '希望の納期', 'DATE', false, '{}'::text[], 2, NULL, NULL),
+    ('GA', '備品の購入', '上長の了承を得た', 'CHECKBOX', false, '{}'::text[], 3, NULL, NULL)
 ) AS f (project_key, type_name, label, kind, required, options, position, shown_when_position, shown_when_option)
 JOIN service_projects p ON p.key = f.project_key
 JOIN request_types rt ON rt.project_id = p.id AND rt.name = f.type_name

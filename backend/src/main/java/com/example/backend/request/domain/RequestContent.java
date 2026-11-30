@@ -2,6 +2,7 @@ package com.example.backend.request.domain;
 
 import com.example.backend.project.domain.FieldDefinition;
 import com.example.backend.project.domain.FieldId;
+import com.example.backend.project.domain.FieldValue;
 import com.example.backend.project.domain.FormField;
 import com.example.backend.project.domain.RequestType;
 import com.example.backend.shared.domain.InvalidInputException;
@@ -14,12 +15,9 @@ import java.util.stream.Collectors;
 
 public record RequestContent(String summary, String details, List<Answer> answers) {
 
-    private static final int SHORT_TEXT_LIMIT = 255;
-    private static final int LONG_TEXT_LIMIT = 10_000;
-
     public RequestContent {
-        summary = Text.required(summary, "summary", SHORT_TEXT_LIMIT);
-        details = Text.optional(details, "details", LONG_TEXT_LIMIT);
+        summary = Text.required(summary, "summary", FieldValue.SHORT_TEXT_LIMIT);
+        details = Text.optional(details, "details", FieldValue.LONG_TEXT_LIMIT);
         answers = List.copyOf(answers);
     }
 
@@ -32,23 +30,20 @@ public record RequestContent(String summary, String details, List<Answer> answer
         for (FormField field : type.visibleFields(values)) {
             String value = valueFor(field.definition(), values.getOrDefault(field.id(), ""));
             if (!value.isEmpty()) {
-                answers.add(new Answer(field.id(), field.definition().label(), value));
+                answers.add(new Answer(
+                        field.id(),
+                        field.definition().label(),
+                        field.definition().kind(),
+                        value));
             }
         }
         return new RequestContent(summary, details, answers);
     }
 
     private static String valueFor(FieldDefinition field, String raw) {
-        String value = switch (field.kind()) {
-            case SHORT_TEXT -> Text.optional(raw, field.label(), SHORT_TEXT_LIMIT);
-            case LONG_TEXT -> Text.optional(raw, field.label(), LONG_TEXT_LIMIT);
-            case SELECT -> raw.strip();
-        };
+        String value = FieldValue.accept(field.kind(), field.label(), field.options(), raw);
         if (value.isEmpty() && field.required()) {
             throw new InvalidInputException(field.label() + " is required");
-        }
-        if (!value.isEmpty() && !field.options().isEmpty() && !field.options().contains(value)) {
-            throw new InvalidInputException(field.label() + " must be one of the options");
         }
         return value;
     }

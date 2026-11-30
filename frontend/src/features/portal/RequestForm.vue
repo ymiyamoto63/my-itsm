@@ -2,6 +2,7 @@
 import { computed, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { inputClass } from '@/shared/ui/classes'
+import { CHECKED, checkedValue } from '@/features/project'
 import {
   emptyValues,
   SUMMARY,
@@ -85,6 +86,36 @@ function fieldClass(key: string) {
         <option :value="undefined" disabled>{{ t('portal.selectPlaceholder') }}</option>
         <option v-for="option in field.options" :key="option" :value="option">{{ option }}</option>
       </select>
+      <input
+        v-else-if="field.kind === 'DATE'"
+        :id="`${id}-${field.key}`"
+        v-model="values.answers[field.key]"
+        type="date"
+        :class="fieldClass(field.key)"
+        :disabled="disabled"
+        :aria-invalid="missing.has(field.key)"
+      />
+      <input
+        v-else-if="field.kind === 'NUMBER'"
+        :id="`${id}-${field.key}`"
+        v-model="values.answers[field.key]"
+        inputmode="decimal"
+        :class="fieldClass(field.key)"
+        :disabled="disabled"
+        :aria-invalid="missing.has(field.key)"
+        maxlength="30"
+      />
+      <div v-else-if="field.kind === 'CHECKBOX'">
+        <input
+          :id="`${id}-${field.key}`"
+          type="checkbox"
+          :checked="values.answers[field.key] === CHECKED"
+          class="size-4 rounded border-slate-300 dark:border-slate-600"
+          :disabled="disabled"
+          :aria-invalid="missing.has(field.key)"
+          @change="values.answers[field.key] = checkedValue($event)"
+        />
+      </div>
       <input
         v-else
         :id="`${id}-${field.key}`"

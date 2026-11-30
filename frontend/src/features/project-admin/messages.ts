@@ -42,6 +42,9 @@ export const projectAdminMessages = {
       SHORT_TEXT: '短いテキスト',
       LONG_TEXT: '長いテキスト',
       SELECT: '選択肢',
+      DATE: '日付',
+      NUMBER: '数値',
+      CHECKBOX: 'チェックボックス',
     },
     preview: 'ポータルでの見え方',
     sections: {

@@ -3,8 +3,8 @@ package com.example.backend.stafffield;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.project.domain.FieldValue;
 import com.example.backend.stafffield.application.StaffFieldBook;
-import com.example.backend.stafffield.domain.StaffField;
 import com.jayway.jsonpath.JsonPath;
 import java.util.HashMap;
 import java.util.List;
@@ -106,6 +106,27 @@ class StaffFieldApiTest extends ApiTest {
     }
 
     @Test
+    void staffFieldsTakeDatesNumbersAndCheckboxes() {
+        replace(List.of(
+                field(null, "期限", "DATE", List.of()),
+                field(null, "台数", "NUMBER", List.of()),
+                field(null, "確認済み", "CHECKBOX", List.of())));
+        String due = read(get(fieldsPath(), agent), "$[0].id");
+        String count = read(get(fieldsPath(), agent), "$[1].id");
+        String checked = read(get(fieldsPath(), agent), "$[2].id");
+        String key = submit();
+
+        assertThat(answer(key, due, "2026-12-24", agent)).hasStatusOk();
+        assertThat(answer(key, count, "1,000", agent)).hasStatusOk();
+        assertThat(answer(key, checked, "true", agent)).hasStatusOk();
+        assertThat(readAll(get(answersPath(key), agent), "$[*].value")).containsExactly("2026-12-24", "1000", "true");
+        assertThat(answer(key, due, "12月24日", agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(answer(key, count, "たくさん", agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(answer(key, checked, "false", agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(readAll(get(fieldsPath(), agent), "$[*].kind")).containsExactly("DATE", "NUMBER", "CHECKBOX");
+    }
+
+    @Test
     void agentsFillInStaffFieldsThatCustomersNeverSee() {
         replace(List.of(
                 field(null, "契約番号", "SHORT_TEXT", List.of()),
@@ -121,22 +142,22 @@ class StaffFieldApiTest extends ApiTest {
                 .bodyJson()
                 .isLenientlyEqualTo(json.writeValueAsString(Map.of("id", contract, "label", "契約番号", "value", "C-100")));
         assertThat(answer(key, impact, "低", agent)).hasStatusOk();
-        assertThat(answer(key, memo, "a".repeat(StaffField.LONG_TEXT_LIMIT), agent))
+        assertThat(answer(key, memo, "a".repeat(FieldValue.LONG_TEXT_LIMIT), agent))
                 .hasStatusOk();
         assertThat(readAll(get(answersPath(key), agent), "$[*].value"))
-                .containsExactly("C-100", "低", "a".repeat(StaffField.LONG_TEXT_LIMIT));
+                .containsExactly("C-100", "低", "a".repeat(FieldValue.LONG_TEXT_LIMIT));
 
-        assertThat(answer(key, memo, "a".repeat(StaffField.LONG_TEXT_LIMIT + 1), agent))
+        assertThat(answer(key, memo, "a".repeat(FieldValue.LONG_TEXT_LIMIT + 1), agent))
                 .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(answer(key, contract, "a".repeat(StaffField.SHORT_TEXT_LIMIT + 1), agent))
+        assertThat(answer(key, contract, "a".repeat(FieldValue.SHORT_TEXT_LIMIT + 1), agent))
                 .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(answer(key, contract, "a".repeat(StaffField.SHORT_TEXT_LIMIT), agent))
+        assertThat(answer(key, contract, "a".repeat(FieldValue.SHORT_TEXT_LIMIT), agent))
                 .hasStatusOk();
         assertThat(answer(key, impact, "中", agent)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(answer(key, contract, " ", agent)).hasStatusOk();
         assertThat(answer(key, impact, "", agent)).hasStatusOk();
         assertThat(readAll(get(answersPath(key), agent), "$[*].value"))
-                .containsExactly("", "", "a".repeat(StaffField.LONG_TEXT_LIMIT));
+                .containsExactly("", "", "a".repeat(FieldValue.LONG_TEXT_LIMIT));
 
         assertThat(answer(key, contract, "C-1", alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get(answersPath(key), alice)).hasStatus(HttpStatus.FORBIDDEN);
