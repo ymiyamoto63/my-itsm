@@ -2,6 +2,24 @@ export const sharedMessages = {
   app: {
     name: 'my-jsm',
   },
+  nav: {
+    main: 'メインメニュー',
+    helpCenter: 'ヘルプセンター',
+    userMenu: 'ユーザーメニュー',
+    account: 'アカウント設定',
+    open: 'メニューを開く',
+    close: 'メニューを閉じる',
+    collapse: 'メニューを折りたたむ',
+    expand: 'メニューを広げる',
+    groups: {
+      mine: '自分の作業',
+      serviceDesk: 'サービスデスク',
+      changesAndAssets: '変更と資産',
+      knowledge: 'ナレッジ',
+      insights: '分析',
+      admin: '管理',
+    },
+  },
   common: {
     save: '保存',
     saving: '保存中…',

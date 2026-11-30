@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, signOut, test } from './fixtures'
 
 test('an admin groups request types and the customer picks one by its group', async ({
   page,
@@ -22,7 +22,7 @@ test('an admin groups request types and the customer picks one by its group', as
     await page.getByRole('button', { name: '保存' }).click()
     await expect(page.getByRole('button', { name: new RegExp(name) })).toBeVisible()
   }
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('customer', `/portal/${key}`)
   await expect(page.getByRole('heading', { level: 3 })).toHaveText(['機器', 'アカウント', 'その他'])

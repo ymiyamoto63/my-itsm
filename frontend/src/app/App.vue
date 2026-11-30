@@ -1,205 +1,141 @@
 <script setup lang="ts">
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
-import { isStaff, useCurrentUser, useSignOut } from '@/features/auth'
+import { useRoute } from 'vue-router'
+import { z } from 'zod'
+import {
+  DialogContent,
+  DialogDescription,
+  DialogOverlay,
+  DialogPortal,
+  DialogRoot,
+  DialogTitle,
+  DialogTrigger,
+} from 'reka-ui'
+import { AnnouncementBell } from '@/features/announcement'
+import { isStaff, useCurrentUser } from '@/features/auth'
 import { MajorIncidentBanner } from '@/features/major-incident'
-import { useRequestUpdates } from '@/features/request'
+import { useApprovals, useRequestUpdates } from '@/features/request'
+import AppIcon from '@/shared/ui/AppIcon.vue'
+import { readStored, writeStored } from '@/shared/ui/stored'
+import MainNav from './MainNav.vue'
+import { navigationFor } from './navigation'
+import UserMenu from './UserMenu.vue'
 
 const { t } = useI18n()
 const route = useRoute()
-const router = useRouter()
 const { data: user } = useCurrentUser()
-const signOut = useSignOut()
+const signedIn = computed(
+  () => !route.meta.public && user.value !== null && user.value !== undefined,
+)
 useRequestUpdates(() => user.value?.id)
-const navItemClass =
-  'whitespace-nowrap rounded-md px-2 py-1 text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
-const navItemActiveClass = 'bg-slate-100 dark:bg-slate-800'
+const approvals = useApprovals(signedIn)
+const groups = computed(() =>
+  user.value ? navigationFor(t, user.value.role, approvals.data.value?.length ?? 0) : [],
+)
 
-function signOutAndLeave() {
-  signOut.mutate(undefined, {
-    onSuccess: () => {
-      void router.replace({ name: 'sign-in' })
-    },
-  })
+const collapsedKey = 'nav.collapsed'
+const collapsed = ref(readStored(collapsedKey, z.boolean(), false))
+function toggleCollapsed() {
+  collapsed.value = !collapsed.value
+  writeStored(collapsedKey, collapsed.value)
 }
+
+const drawerOpen = ref(false)
+watch(
+  () => route.fullPath,
+  () => {
+    drawerOpen.value = false
+  },
+)
+
+const iconButtonClass =
+  'flex size-9 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
 </script>
 
 <template>
   <RouterView v-if="route.meta.public" />
-  <div v-else class="min-h-dvh">
-    <header
-      class="sticky top-0 z-10 border-b border-slate-200 bg-white/80 backdrop-blur dark:border-slate-800 dark:bg-slate-900/80"
+  <div v-else class="flex min-h-dvh">
+    <aside
+      v-if="user"
+      class="sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-slate-200 bg-white transition-[width] lg:flex dark:border-slate-800 dark:bg-slate-900"
+      :class="collapsed ? 'w-16' : 'w-60'"
     >
-      <div
-        class="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-6 py-2"
+      <RouterLink
+        to="/"
+        class="flex h-14 shrink-0 items-center gap-2 px-5 text-sm font-semibold text-brand-600"
       >
-        <RouterLink to="/" class="text-sm font-semibold text-brand-600">{{
-          t('app.name')
-        }}</RouterLink>
-        <nav v-if="user" class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-          <RouterLink
-            :to="{ name: 'my-requests' }"
-            :class="navItemClass"
-            :active-class="navItemActiveClass"
-          >
-            {{ t('portal.myRequests') }}
-          </RouterLink>
-          <RouterLink
-            :to="{ name: 'approvals' }"
-            :class="navItemClass"
-            :active-class="navItemActiveClass"
-          >
-            {{ t('portal.approvals.nav') }}
-          </RouterLink>
-          <RouterLink
-            v-if="isStaff(user.role)"
-            :to="{ name: 'queue' }"
-            :class="navItemClass"
-            :active-class="navItemActiveClass"
-          >
-            {{ t('queue.nav') }}
-          </RouterLink>
-          <RouterLink
-            v-if="isStaff(user.role)"
-            :to="{ name: 'change-schedule' }"
-            :class="navItemClass"
-            :active-class="navItemActiveClass"
-          >
-            {{ t('queue.schedule.nav') }}
-          </RouterLink>
-          <RouterLink
-            v-if="isStaff(user.role)"
-            :to="{ name: 'on-call' }"
-            :class="navItemClass"
-            :active-class="navItemActiveClass"
-          >
-            {{ t('onCall.nav') }}
-          </RouterLink>
-          <RouterLink
-            v-if="isStaff(user.role)"
-            :to="{ name: 'alerts' }"
-            :class="navItemClass"
-            :active-class="navItemActiveClass"
-          >
-            {{ t('alert.nav') }}
-          </RouterLink>
-          <RouterLink
-            v-if="isStaff(user.role)"
-            :to="{ name: 'knowledge' }"
-            :class="navItemClass"
-            :active-class="navItemActiveClass"
-          >
-            {{ t('knowledge.nav') }}
-          </RouterLink>
-          <RouterLink
-            v-if="isStaff(user.role)"
-            :to="{ name: 'assets' }"
-            :class="navItemClass"
-            :active-class="navItemActiveClass"
-          >
-            {{ t('asset.nav') }}
-          </RouterLink>
-          <RouterLink
-            v-if="isStaff(user.role)"
-            :to="{ name: 'services' }"
-            :class="navItemClass"
-            :active-class="navItemActiveClass"
-          >
-            {{ t('serviceCatalog.nav') }}
-          </RouterLink>
-          <RouterLink
-            v-if="isStaff(user.role)"
-            :to="{ name: 'major-incidents' }"
-            :class="navItemClass"
-            :active-class="navItemActiveClass"
-          >
-            {{ t('majorIncident.nav') }}
-          </RouterLink>
-          <RouterLink
-            v-if="isStaff(user.role)"
-            :to="{ name: 'reports' }"
-            :class="navItemClass"
-            :active-class="navItemActiveClass"
-          >
-            {{ t('report.nav') }}
-          </RouterLink>
-          <RouterLink
-            v-if="isStaff(user.role)"
-            :to="{ name: 'work-report' }"
-            :class="navItemClass"
-            :active-class="navItemActiveClass"
-          >
-            {{ t('workLog.nav') }}
-          </RouterLink>
-          <RouterLink
-            v-if="user.role === 'ADMIN'"
-            :to="{ name: 'admin-projects' }"
-            :class="navItemClass"
-            :active-class="navItemActiveClass"
-          >
-            {{ t('projectAdmin.nav') }}
-          </RouterLink>
-          <RouterLink
-            v-if="user.role === 'ADMIN'"
-            :to="{ name: 'admin-organizations' }"
-            :class="navItemClass"
-            :active-class="navItemActiveClass"
-          >
-            {{ t('organization.nav') }}
-          </RouterLink>
-          <RouterLink
-            v-if="user.role === 'ADMIN'"
-            :to="{ name: 'admin-users' }"
-            :class="navItemClass"
-            :active-class="navItemActiveClass"
-          >
-            {{ t('userAdmin.nav') }}
-          </RouterLink>
-          <RouterLink
-            v-if="user.role === 'ADMIN'"
-            :to="{ name: 'admin-announcements' }"
-            :class="navItemClass"
-            :active-class="navItemActiveClass"
-          >
-            {{ t('announcement.nav') }}
-          </RouterLink>
-          <RouterLink
-            v-if="user.role === 'ADMIN'"
-            :to="{ name: 'admin-audit-log' }"
-            :class="navItemClass"
-            :active-class="navItemActiveClass"
-          >
-            {{ t('auditLog.nav') }}
-          </RouterLink>
-          <RouterLink
-            :to="{ name: 'account' }"
-            :class="navItemClass"
-            :active-class="navItemActiveClass"
-            :aria-label="t('account.nav', { name: user.displayName })"
-          >
-            <span class="font-medium text-slate-900 dark:text-slate-100">{{
-              user.displayName
-            }}</span>
-            <span
-              class="ml-2 rounded-full bg-brand-50 px-2 py-0.5 text-xs text-brand-700 dark:bg-brand-500/15 dark:text-brand-100"
-            >
-              {{ t(`role.${user.role}`) }}
-            </span>
-          </RouterLink>
-          <button
-            type="button"
-            :class="navItemClass"
-            :disabled="signOut.isPending.value"
-            @click="signOutAndLeave"
-          >
-            {{ t('auth.signOut') }}
-          </button>
-        </nav>
+        <span
+          aria-hidden="true"
+          class="flex size-6 items-center justify-center rounded-md bg-brand-600 text-xs text-white"
+          >m</span
+        >
+        <span :class="collapsed ? 'sr-only' : ''">{{ t('app.name') }}</span>
+      </RouterLink>
+      <div class="min-h-0 flex-1 overflow-y-auto px-2 py-2">
+        <MainNav :groups="groups" :collapsed="collapsed" />
       </div>
-      <MajorIncidentBanner v-if="user && isStaff(user.role)" />
-    </header>
-    <main>
-      <RouterView />
-    </main>
+      <button
+        type="button"
+        class="m-2 flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-500 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+        :class="collapsed ? 'justify-center' : ''"
+        :aria-label="collapsed ? t('nav.expand') : t('nav.collapse')"
+        :aria-expanded="!collapsed"
+        @click="toggleCollapsed"
+      >
+        <AppIcon :name="collapsed ? 'panel-expand' : 'panel-collapse'" />
+        <span v-if="!collapsed">{{ t('nav.collapse') }}</span>
+      </button>
+    </aside>
+
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header
+        class="sticky top-0 z-10 border-b border-slate-200 bg-white/80 backdrop-blur dark:border-slate-800 dark:bg-slate-900/80"
+      >
+        <div class="flex h-14 items-center gap-2 px-4 sm:px-6">
+          <DialogRoot v-if="user" v-model:open="drawerOpen">
+            <DialogTrigger :class="[iconButtonClass, 'lg:hidden']" :aria-label="t('nav.open')">
+              <AppIcon name="menu" />
+            </DialogTrigger>
+            <DialogPortal>
+              <DialogOverlay class="fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-xs" />
+              <DialogContent
+                class="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-white shadow-xl dark:bg-slate-900"
+              >
+                <div class="flex h-14 shrink-0 items-center justify-between px-4">
+                  <DialogTitle class="text-sm font-semibold text-brand-600">{{
+                    t('app.name')
+                  }}</DialogTitle>
+                  <button
+                    type="button"
+                    :class="iconButtonClass"
+                    :aria-label="t('nav.close')"
+                    @click="drawerOpen = false"
+                  >
+                    <AppIcon name="close" />
+                  </button>
+                </div>
+                <DialogDescription class="sr-only">{{ t('nav.main') }}</DialogDescription>
+                <div class="min-h-0 flex-1 overflow-y-auto px-2 pb-4">
+                  <MainNav :groups="groups" :collapsed="false" />
+                </div>
+              </DialogContent>
+            </DialogPortal>
+          </DialogRoot>
+          <RouterLink to="/" class="text-sm font-semibold text-brand-600 lg:hidden">{{
+            t('app.name')
+          }}</RouterLink>
+          <div class="flex-1" />
+          <template v-if="user">
+            <AnnouncementBell />
+            <UserMenu :user="user" />
+          </template>
+        </div>
+        <MajorIncidentBanner v-if="user && isStaff(user.role)" />
+      </header>
+      <main class="min-w-0 flex-1">
+        <RouterView />
+      </main>
+    </div>
   </div>
 </template>

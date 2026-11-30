@@ -1,5 +1,6 @@
 export const replyTemplateMessages = {
   replyTemplate: {
+    nav: '返信のテンプレート',
     finder: {
       title: '返信のテンプレート',
       search: 'テンプレートを探す',

@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, signOut, test } from './fixtures'
 
 test('an admin adds staff fields, an agent fills them in and the customer never sees them', async ({
   page,
@@ -34,7 +34,7 @@ test('an admin adds staff fields, an agent fills them in and the customer never 
   await teams.getByLabel('選択肢 (1 行に 1 つ)').fill('法務\n経理\n営業')
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('status')).toHaveText('保存しました。')
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('customer', `/portal/${key}`)
   await page.getByRole('link', { name: /契約の相談/ }).click()
@@ -42,7 +42,7 @@ test('an admin adds staff fields, an agent fills them in and the customer never 
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page.getByText('契約を延長したい')).toBeVisible()
   const requestKey = page.url().split('/').at(-1) ?? ''
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('agent', `/queue/${requestKey}`)
   const card = page.getByRole('region', { name: 'スタッフ用の項目' })
@@ -76,7 +76,7 @@ test('an admin adds staff fields, an agent fills them in and the customer never 
   await expect(
     card.getByRole('group', { name: '関わるチーム' }).getByLabel('経理'),
   ).not.toBeChecked()
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('customer', `/requests/${requestKey}`)
   await expect(page.getByText('契約を延長したい')).toBeVisible()

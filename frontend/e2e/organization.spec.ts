@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, signOut, test } from './fixtures'
 
 test('a customer shares a request with their organization', async ({ page, signIn, browser }) => {
   const organization = `総務部 ${String(Date.now())}`
@@ -18,7 +18,7 @@ test('a customer shares a request with their organization', async ({ page, signI
   await email.fill('customer2@example.com')
   await page.getByRole('button', { name: 'メンバーを追加' }).click()
   await expect(page.getByText('顧客 二郎')).toBeVisible()
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('customer', '/portal/IT')
   await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()

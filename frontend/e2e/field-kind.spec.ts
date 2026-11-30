@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, signOut, test } from './fixtures'
 
 test('a customer answers date, number and checkbox fields and sees them in the request', async ({
   page,
@@ -26,7 +26,7 @@ test('a customer answers date, number and checkbox fields and sees them in the r
   await rows.nth(2).getByLabel('必須').check()
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('button', { name: /PC の貸し出し/ })).toBeVisible()
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('customer', `/portal/${key}`)
   await page.getByRole('link', { name: /PC の貸し出し/ }).click()
@@ -70,7 +70,7 @@ test('a customer picks several sites and answers the question one of them calls 
     .selectOption({ label: '「止まった拠点」が「大阪」のとき' })
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('button', { name: /停電の報告/ })).toBeVisible()
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('customer', `/portal/${key}`)
   await page.getByRole('link', { name: /停電の報告/ }).click()

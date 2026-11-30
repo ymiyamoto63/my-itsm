@@ -1,0 +1,116 @@
+import type { Role } from '@/features/auth'
+import type { IconName } from '@/shared/ui/icons'
+
+interface NavItem {
+  route: string
+  label: string
+  icon: IconName
+  badge?: number
+}
+
+export interface NavGroup {
+  label: string
+  items: NavItem[]
+}
+
+type Audience = 'everyone' | 'staff' | 'admin'
+
+type NavEntry = Omit<NavItem, 'badge'> & { audience: Audience }
+
+type Translate = (key: string) => string
+
+const groupsOf = (t: Translate): { label: string; entries: NavEntry[] }[] => [
+  {
+    label: t('nav.groups.mine'),
+    entries: [
+      { route: 'home', label: t('nav.helpCenter'), icon: 'home', audience: 'everyone' },
+      { route: 'my-requests', label: t('portal.myRequests'), icon: 'inbox', audience: 'everyone' },
+      { route: 'approvals', label: t('portal.approvals.nav'), icon: 'check', audience: 'everyone' },
+    ],
+  },
+  {
+    label: t('nav.groups.serviceDesk'),
+    entries: [
+      { route: 'queue', label: t('queue.nav'), icon: 'queue', audience: 'staff' },
+      { route: 'major-incidents', label: t('majorIncident.nav'), icon: 'flame', audience: 'staff' },
+      { route: 'alerts', label: t('alert.nav'), icon: 'bell-ring', audience: 'staff' },
+      { route: 'on-call', label: t('onCall.nav'), icon: 'phone', audience: 'staff' },
+    ],
+  },
+  {
+    label: t('nav.groups.changesAndAssets'),
+    entries: [
+      {
+        route: 'change-schedule',
+        label: t('queue.schedule.nav'),
+        icon: 'calendar',
+        audience: 'staff',
+      },
+      { route: 'assets', label: t('asset.nav'), icon: 'box', audience: 'staff' },
+      { route: 'services', label: t('serviceCatalog.nav'), icon: 'layers', audience: 'staff' },
+    ],
+  },
+  {
+    label: t('nav.groups.knowledge'),
+    entries: [
+      { route: 'knowledge', label: t('knowledge.nav'), icon: 'book', audience: 'staff' },
+      {
+        route: 'reply-templates',
+        label: t('replyTemplate.nav'),
+        icon: 'message',
+        audience: 'staff',
+      },
+    ],
+  },
+  {
+    label: t('nav.groups.insights'),
+    entries: [
+      { route: 'reports', label: t('report.nav'), icon: 'chart', audience: 'staff' },
+      { route: 'work-report', label: t('workLog.nav'), icon: 'clock', audience: 'staff' },
+    ],
+  },
+  {
+    label: t('nav.groups.admin'),
+    entries: [
+      { route: 'admin-projects', label: t('projectAdmin.nav'), icon: 'folder', audience: 'admin' },
+      {
+        route: 'admin-organizations',
+        label: t('organization.nav'),
+        icon: 'building',
+        audience: 'admin',
+      },
+      { route: 'admin-users', label: t('userAdmin.nav'), icon: 'users', audience: 'admin' },
+      {
+        route: 'admin-announcements',
+        label: t('announcement.nav'),
+        icon: 'megaphone',
+        audience: 'admin',
+      },
+      { route: 'admin-audit-log', label: t('auditLog.nav'), icon: 'scroll', audience: 'admin' },
+    ],
+  },
+]
+
+const audiences: Record<Role, Audience[]> = {
+  CUSTOMER: ['everyone'],
+  AGENT: ['everyone', 'staff'],
+  ADMIN: ['everyone', 'staff', 'admin'],
+}
+
+export function navigationFor(t: Translate, role: Role, awaitingApprovals: number): NavGroup[] {
+  return groupsOf(t)
+    .map((group) => ({
+      label: group.label,
+      items: group.entries
+        .filter((entry) => audiences[role].includes(entry.audience))
+        .filter(
+          (entry) => entry.route !== 'approvals' || role !== 'CUSTOMER' || awaitingApprovals > 0,
+        )
+        .map(({ route, label, icon }): NavItem =>
+          route === 'approvals' && awaitingApprovals > 0
+            ? { route, label, icon, badge: awaitingApprovals }
+            : { route, label, icon },
+        ),
+    }))
+    .filter((group) => group.items.length > 0)
+}

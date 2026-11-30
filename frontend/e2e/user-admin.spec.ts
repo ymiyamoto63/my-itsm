@@ -30,7 +30,7 @@ test('an invited agent sets a password, signs in, and is locked out once deactiv
   await expect(invited.getByRole('alert')).toHaveText('2 つのパスワードが一致しません。')
   await invited.getByLabel('もう一度入力').fill('correct horse battery')
   await invited.getByRole('button', { name: 'パスワードを決めてサインイン' }).click()
-  await expect(invited.getByRole('button', { name: 'ログアウト' })).toBeVisible()
+  await expect(invited.getByRole('button', { name: 'ユーザーメニュー' })).toBeVisible()
   await expect(invited.getByRole('heading', { name: `こんにちは、${name} さん` })).toBeVisible()
 
   await page.getByRole('searchbox', { name: '名前かメールアドレスで探す' }).fill(email)

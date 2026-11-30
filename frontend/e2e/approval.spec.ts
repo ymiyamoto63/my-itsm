@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, signOut, test } from './fixtures'
 
 test('an approver lets a request through from their approvals', async ({ page, signIn }) => {
   const key = `AP${String(Date.now() % 1_000_000)}`
@@ -20,7 +20,7 @@ test('an approver lets a request through from their approvals', async ({ page, s
   await page.getByLabel('却下されたら').selectOption({ label: '解決済み' })
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('status')).toHaveText('保存しました')
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('customer', `/portal/${key}`)
   await page.getByRole('link', { name: /購入の申請/ }).click()
@@ -29,7 +29,7 @@ test('an approver lets a request through from their approvals', async ({ page, s
   const approval = page.getByRole('region', { name: '承認待ち' })
   await expect(approval).toBeVisible()
   await expect(approval.getByRole('button', { name: '承認する' })).toHaveCount(0)
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('agent')
   await page.getByRole('link', { name: '承認', exact: true }).click()

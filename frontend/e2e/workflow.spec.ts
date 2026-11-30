@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, signOut, test } from './fixtures'
 
 test('requests of a project follow the workflow its admin draws', async ({ page, signIn }) => {
   const key = `WF${String(Date.now() % 1_000_000)}`
@@ -27,7 +27,7 @@ test('requests of a project follow the workflow its admin draws', async ({ page,
   await expect(
     page.getByRole('button', { name: '「受付」から「承認待ち」に移れる' }),
   ).toHaveAttribute('aria-pressed', 'true')
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('customer', `/portal/${key}`)
   await page.getByRole('link', { name: /備品の購入/ }).click()
@@ -35,7 +35,7 @@ test('requests of a project follow the workflow its admin draws', async ({ page,
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page.getByText('受付', { exact: true })).toBeVisible()
   const requestKey = page.url().split('/').at(-1) ?? ''
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('agent', `/queue/${requestKey}`)
   await expect(page.getByRole('button', { name: '対応中' })).toHaveCount(0)

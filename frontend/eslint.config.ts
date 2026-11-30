@@ -62,6 +62,12 @@ export default defineConfigWithVueTs(
           message:
             'Reloading right after a click can cut off the request the click sent. Wait for what the page shows once it is saved before reloading.',
         },
+        {
+          selector:
+            "CallExpression[callee.property.name='getByRole'][arguments.0.value='button']:has(Property[key.name='name'][value.value='ログアウト'])",
+          message:
+            'Sign-out sits in the user menu, not on a button of its own. Call signOut(page) from ./fixtures.',
+        },
       ],
     },
   },

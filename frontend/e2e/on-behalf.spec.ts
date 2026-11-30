@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, signOut, test } from './fixtures'
 
 test('an agent raises a request for a customer who then sees it as their own', async ({
   page,
@@ -19,7 +19,7 @@ test('an agent raises a request for a customer who then sees it as their own', a
   await page.getByRole('button', { name: '依頼を出す' }).click()
   await expect(page).toHaveURL(/\/queue\/IT-\d+$/)
   await expect(page.getByRole('heading', { name: summary })).toBeVisible()
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('customer', '/requests')
   await expect(page.getByRole('link', { name: summary })).toBeVisible()
