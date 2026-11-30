@@ -37,7 +37,9 @@ test('an agent saves a reply template and pastes it into a reply filled in for t
   await finder.getByRole('searchbox').fill(stamp)
   await finder.getByRole('button', { name: `${name} を返信に貼り付け` }).click()
   const reply = page.getByRole('textbox', { name: '返信', exact: true })
-  await expect(reply).toHaveValue(`顧客 一郎 様、${key} の件でお待たせしています。エージェント 花子`)
+  await expect(reply).toHaveValue(
+    `顧客 一郎 様、${key} の件でお待たせしています。エージェント 花子`,
+  )
   await page.getByRole('button', { name: '返信する' }).click()
   await expect(page.getByText(`顧客 一郎 様、${key} の件でお待たせしています。`)).toBeVisible()
 
