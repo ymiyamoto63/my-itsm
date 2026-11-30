@@ -1,6 +1,7 @@
 package com.example.backend.shared.domain;
 
 import java.text.Normalizer;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.MatchResult;
@@ -30,9 +31,18 @@ public record SearchTerms(String query) {
         return words(query);
     }
 
+    public boolean matches(String... texts) {
+        List<String> normalized =
+                Arrays.stream(texts).map(SearchTerms::normalize).toList();
+        return terms().stream().allMatch(term -> normalized.stream().anyMatch(text -> text.contains(term)));
+    }
+
+    private static String normalize(String text) {
+        return Normalizer.normalize(text, Normalizer.Form.NFKC).toLowerCase(Locale.ROOT);
+    }
+
     private static List<String> words(String query) {
-        String normalized = Normalizer.normalize(query, Normalizer.Form.NFKC).toLowerCase(Locale.ROOT);
-        return WORD.matcher(normalized)
+        return WORD.matcher(normalize(query))
                 .results()
                 .map(MatchResult::group)
                 .distinct()
