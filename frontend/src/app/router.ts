@@ -9,6 +9,7 @@ import { organizationRoutes } from '@/features/organization'
 import { portalRoutes } from '@/features/portal'
 import { projectAdminRoutes } from '@/features/project-admin'
 import { queueRoutes } from '@/features/queue'
+import { replyTemplateRoutes } from '@/features/reply-template'
 import { reportRoutes } from '@/features/report'
 import { auditLogRoutes } from '@/features/audit-log'
 import { userAdminRoutes } from '@/features/user-admin'
@@ -31,6 +32,7 @@ export function createAppRouter(
       ...portalRoutes,
       ...queueRoutes,
       ...knowledgeRoutes,
+      ...replyTemplateRoutes,
       ...assetRoutes,
       ...reportRoutes,
       ...onCallRoutes,
