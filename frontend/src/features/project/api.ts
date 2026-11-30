@@ -26,8 +26,21 @@ export type PortalColor = (typeof portalColors)[number]
 export const workCategories = ['SERVICE_REQUEST', 'INCIDENT', 'PROBLEM', 'CHANGE'] as const
 export type WorkCategory = (typeof workCategories)[number]
 
-export const fieldKinds = ['SHORT_TEXT', 'LONG_TEXT', 'SELECT'] as const
+export const fieldKinds = [
+  'SHORT_TEXT',
+  'LONG_TEXT',
+  'SELECT',
+  'DATE',
+  'NUMBER',
+  'CHECKBOX',
+] as const
 export type FieldKind = (typeof fieldKinds)[number]
+
+export const CHECKED = 'true'
+
+export function checkedValue(event: Event): string {
+  return (event.target as HTMLInputElement).checked ? CHECKED : ''
+}
 
 const requestTypeSchema = z.object({
   id: z.uuid(),

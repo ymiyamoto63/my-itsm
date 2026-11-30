@@ -1,6 +1,7 @@
 package com.example.backend.request.web;
 
 import com.example.backend.identity.domain.User;
+import com.example.backend.project.domain.FieldKind;
 import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.domain.ChangeRisk;
 import com.example.backend.request.domain.Priority;
@@ -35,7 +36,7 @@ record RequestResponse(
         Instant createdAt,
         Instant updatedAt) {
 
-    record Answer(UUID fieldId, String label, String value) {}
+    record Answer(UUID fieldId, String label, FieldKind kind, String value) {}
 
     record SharedWith(UUID id, String name) {}
 
@@ -54,7 +55,8 @@ record RequestResponse(
                 request.content().summary(),
                 request.content().details(),
                 request.content().answers().stream()
-                        .map(answer -> new Answer(answer.fieldId().value(), answer.label(), answer.value()))
+                        .map(answer ->
+                                new Answer(answer.fieldId().value(), answer.label(), answer.kind(), answer.value()))
                         .toList(),
                 StatusResponse.of(request.status()),
                 request.nextStatuses().stream().map(StatusResponse::of).toList(),

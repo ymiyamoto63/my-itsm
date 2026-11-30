@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { cardClass } from '@/shared/ui/classes'
 import { useRequestAttachments, type ServiceRequest } from './api'
 import AttachmentLinks from './AttachmentLinks.vue'
-import { formatDateTime } from './format'
+import { formatAnswer, formatDateTime } from './format'
 import ApprovalPanel from './ApprovalPanel.vue'
 import StatusBadge from './StatusBadge.vue'
 import WorkCategoryBadge from './WorkCategoryBadge.vue'
@@ -49,7 +49,9 @@ const attachments = useRequestAttachments(() => props.request.key)
     <dl v-if="request.answers.length > 0" class="mt-6 grid gap-4 text-sm sm:grid-cols-2">
       <div v-for="answer in request.answers" :key="answer.fieldId">
         <dt class="text-slate-500 dark:text-slate-400">{{ answer.label }}</dt>
-        <dd class="mt-0.5 whitespace-pre-wrap">{{ answer.value }}</dd>
+        <dd class="mt-0.5 whitespace-pre-wrap">
+          {{ formatAnswer(answer.kind, answer.value, t('request.answerChecked')) }}
+        </dd>
       </div>
     </dl>
 

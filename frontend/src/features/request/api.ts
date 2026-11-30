@@ -1,7 +1,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
-import { workCategories } from '@/features/project'
+import { fieldKinds, workCategories } from '@/features/project'
 import { getJson, getOptionalJson, putJson, remove, sendJson } from '@/shared/api/http'
 import { attachmentSchema } from './attachments'
 
@@ -52,7 +52,9 @@ export const requestSchema = z.object({
   workCategory: z.enum(workCategories),
   summary: z.string(),
   details: z.string(),
-  answers: z.array(z.object({ fieldId: z.uuid(), label: z.string(), value: z.string() })),
+  answers: z.array(
+    z.object({ fieldId: z.uuid(), label: z.string(), kind: z.enum(fieldKinds), value: z.string() }),
+  ),
   status: statusSchema,
   nextStatuses: z.array(statusSchema),
   reporterActions: z.array(z.enum(reporterActions)),

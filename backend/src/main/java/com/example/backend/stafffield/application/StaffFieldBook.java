@@ -103,6 +103,9 @@ public class StaffFieldBook {
             case SHORT_TEXT -> field.label() + "（短いテキスト）";
             case LONG_TEXT -> field.label() + "（長いテキスト）";
             case SELECT -> field.label() + "（選択肢: " + String.join(" / ", field.options()) + "）";
+            case DATE -> field.label() + "（日付）";
+            case NUMBER -> field.label() + "（数値）";
+            case CHECKBOX -> field.label() + "（チェックボックス）";
         };
     }
 
