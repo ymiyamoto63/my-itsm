@@ -3,8 +3,8 @@ package com.example.backend;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
-import com.example.backend.request.application.ProjectWorkflows;
 import com.example.backend.request.domain.RequestKey;
+import com.example.backend.workflow.application.ProjectWorkflows;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
 import java.util.List;

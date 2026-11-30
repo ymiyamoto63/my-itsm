@@ -7,7 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.example.backend.automation.domain.Trigger;
 import com.example.backend.automation.domain.WebhookEvent;
 import com.example.backend.request.domain.Priority;
-import com.example.backend.request.domain.StatusCategory;
+import com.example.backend.workflow.domain.StatusCategory;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;

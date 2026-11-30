@@ -3,13 +3,13 @@ package com.example.backend.request;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
-import com.example.backend.request.application.ProjectWorkflows;
 import com.example.backend.request.application.ServiceRequests;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
-import com.example.backend.request.domain.StatusCategory;
-import com.example.backend.request.domain.StatusId;
-import com.example.backend.request.domain.Workflow;
+import com.example.backend.workflow.application.ProjectWorkflows;
+import com.example.backend.workflow.domain.StatusCategory;
+import com.example.backend.workflow.domain.StatusId;
+import com.example.backend.workflow.domain.Workflow;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;

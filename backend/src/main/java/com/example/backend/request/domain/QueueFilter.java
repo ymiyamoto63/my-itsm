@@ -4,6 +4,7 @@ import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.shared.domain.SearchTerms;
+import com.example.backend.workflow.domain.StatusCategory;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 

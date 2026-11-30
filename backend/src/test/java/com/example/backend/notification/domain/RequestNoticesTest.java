@@ -2,6 +2,7 @@ package com.example.backend.notification.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.identity.domain.Participant;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.request.domain.Activity;
@@ -10,13 +11,12 @@ import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.ApprovalDecision;
 import com.example.backend.request.domain.Attachment;
 import com.example.backend.request.domain.AttachmentId;
-import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
-import com.example.backend.request.domain.StatusCategory;
-import com.example.backend.request.domain.StatusLabel;
 import com.example.backend.request.domain.TestRequests;
+import com.example.backend.workflow.domain.StatusCategory;
+import com.example.backend.workflow.domain.StatusLabel;
 import java.net.URI;
 import java.time.Instant;
 import java.util.List;

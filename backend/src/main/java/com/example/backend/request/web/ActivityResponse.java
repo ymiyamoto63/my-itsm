@@ -1,16 +1,16 @@
 package com.example.backend.request.web;
 
+import com.example.backend.identity.domain.Participant;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.ApprovalDecision;
 import com.example.backend.request.domain.ChangeRisk;
 import com.example.backend.request.domain.Labels;
-import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestKey;
-import com.example.backend.request.domain.StatusCategory;
-import com.example.backend.request.domain.StatusLabel;
+import com.example.backend.workflow.domain.StatusCategory;
+import com.example.backend.workflow.domain.StatusLabel;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import java.time.Instant;

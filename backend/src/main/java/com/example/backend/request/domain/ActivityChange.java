@@ -1,7 +1,9 @@
 package com.example.backend.request.domain;
 
+import com.example.backend.identity.domain.Participant;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.Text;
+import com.example.backend.workflow.domain.StatusLabel;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 

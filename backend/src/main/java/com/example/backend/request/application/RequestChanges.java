@@ -1,6 +1,7 @@
 package com.example.backend.request.application;
 
 import com.example.backend.identity.application.Users;
+import com.example.backend.identity.domain.Participant;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.domain.Activity;
@@ -8,14 +9,13 @@ import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.ChangePlan;
 import com.example.backend.request.domain.Labels;
-import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
-import com.example.backend.request.domain.StatusId;
-import com.example.backend.request.domain.WorkflowStatus;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
+import com.example.backend.workflow.domain.StatusId;
+import com.example.backend.workflow.domain.WorkflowStatus;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;

@@ -1,5 +1,6 @@
 package com.example.backend.savedfilter.infrastructure;
 
+import com.example.backend.identity.domain.Participant;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestTypeId;
@@ -7,18 +8,17 @@ import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.domain.AssigneeFilter;
 import com.example.backend.request.domain.DayCount;
 import com.example.backend.request.domain.Label;
-import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.QueueFilter;
 import com.example.backend.request.domain.QueueOrder;
 import com.example.backend.request.domain.SlaCondition;
-import com.example.backend.request.domain.StatusCategory;
 import com.example.backend.savedfilter.application.SavedFilters;
 import com.example.backend.savedfilter.domain.SavedFilter;
 import com.example.backend.savedfilter.domain.SavedFilterDraft;
 import com.example.backend.savedfilter.domain.SavedFilterId;
 import com.example.backend.shared.domain.ConflictException;
 import com.example.backend.shared.domain.SearchTerms;
+import com.example.backend.workflow.domain.StatusCategory;
 import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;

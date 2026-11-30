@@ -2,7 +2,7 @@ package com.example.backend.automation.domain;
 
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.ServiceRequest;
-import com.example.backend.request.domain.StatusCategory;
+import com.example.backend.workflow.domain.StatusCategory;
 import java.net.URI;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;

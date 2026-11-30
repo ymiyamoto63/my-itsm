@@ -1,7 +1,7 @@
 package com.example.backend.savedfilter.domain;
 
+import com.example.backend.identity.domain.Participant;
 import com.example.backend.identity.domain.User;
-import com.example.backend.request.domain.Participant;
 
 public record SavedFilter(SavedFilterId id, Participant owner, SavedFilterDraft draft) {
 

@@ -1,9 +1,9 @@
 package com.example.backend.report.domain;
 
+import com.example.backend.identity.domain.Participant;
 import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
-import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;

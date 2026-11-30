@@ -2,9 +2,11 @@ package com.example.backend.request.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.identity.domain.Participant;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.BusinessCalendar;
 import com.example.backend.project.domain.ProjectKey;
+import com.example.backend.workflow.domain.StatusCategory;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDateTime;

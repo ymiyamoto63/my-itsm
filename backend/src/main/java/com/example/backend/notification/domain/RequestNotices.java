@@ -1,12 +1,12 @@
 package com.example.backend.notification.domain;
 
+import com.example.backend.identity.domain.Participant;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.Attachment;
-import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.ServiceRequest;
-import com.example.backend.request.domain.StatusCategory;
+import com.example.backend.workflow.domain.StatusCategory;
 import java.net.URI;
 import java.util.HashMap;
 import java.util.List;

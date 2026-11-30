@@ -1,8 +1,8 @@
 package com.example.backend.request.application;
 
-import com.example.backend.request.domain.ApprovalStep;
 import com.example.backend.request.domain.RequestId;
-import com.example.backend.request.domain.StatusId;
+import com.example.backend.workflow.domain.ApprovalStep;
+import com.example.backend.workflow.domain.StatusId;
 
 public interface RequestApprovals {
 

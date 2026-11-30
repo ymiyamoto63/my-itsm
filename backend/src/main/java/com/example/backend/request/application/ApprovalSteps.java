@@ -1,11 +1,12 @@
 package com.example.backend.request.application;
 
+import com.example.backend.identity.domain.Participant;
 import com.example.backend.request.domain.ApprovalRequested;
-import com.example.backend.request.domain.ApprovalStep;
-import com.example.backend.request.domain.Approver;
-import com.example.backend.request.domain.Participant;
 import com.example.backend.request.domain.ServiceRequest;
-import com.example.backend.request.domain.StatusId;
+import com.example.backend.workflow.application.ProjectWorkflows;
+import com.example.backend.workflow.domain.ApprovalStep;
+import com.example.backend.workflow.domain.Approver;
+import com.example.backend.workflow.domain.StatusId;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.context.ApplicationEventPublisher;
@@ -31,7 +32,7 @@ class ApprovalSteps {
             return Optional.empty();
         }
         ApprovalStep step = found.get();
-        if (!step.scope().covers(request)) {
+        if (!request.fallsUnder(step.scope())) {
             return Optional.of(step.approved());
         }
         List<Participant> approvers =
