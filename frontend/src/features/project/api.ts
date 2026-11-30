@@ -33,6 +33,7 @@ const requestTypeSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   description: z.string(),
+  group: z.string(),
   workCategory: z.enum(workCategories),
   fields: z.array(
     z.object({
@@ -78,6 +79,7 @@ export interface ProjectInput {
 export interface RequestTypeInput {
   name: string
   description: string
+  group: string
   workCategory: WorkCategory
   fields: {
     id?: string

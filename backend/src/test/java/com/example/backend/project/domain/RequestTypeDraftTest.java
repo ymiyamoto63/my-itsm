@@ -14,11 +14,11 @@ class RequestTypeDraftTest {
 
     @Test
     void holdsUpToThirtyFields() {
-        assertThat(new RequestTypeDraft("x", "", WorkCategory.SERVICE_REQUEST, fields(RequestTypeDraft.MAX_FIELDS))
+        assertThat(new RequestTypeDraft("x", "", "", WorkCategory.SERVICE_REQUEST, fields(RequestTypeDraft.MAX_FIELDS))
                         .fields())
                 .hasSize(RequestTypeDraft.MAX_FIELDS);
         assertThatThrownBy(() -> new RequestTypeDraft(
-                        "x", "", WorkCategory.SERVICE_REQUEST, fields(RequestTypeDraft.MAX_FIELDS + 1)))
+                        "x", "", "", WorkCategory.SERVICE_REQUEST, fields(RequestTypeDraft.MAX_FIELDS + 1)))
                 .isInstanceOf(InvalidInputException.class);
     }
 
@@ -30,11 +30,13 @@ class RequestTypeDraftTest {
         assertThatThrownBy(() -> new RequestTypeDraft(
                         "x",
                         "",
+                        "",
                         WorkCategory.SERVICE_REQUEST,
                         List.of(new FieldDraft(id, definition), new FieldDraft(id, definition))))
                 .isInstanceOf(InvalidInputException.class);
         assertThat(new RequestTypeDraft(
                                 "x",
+                                "",
                                 "",
                                 WorkCategory.SERVICE_REQUEST,
                                 List.of(new FieldDraft(null, definition), new FieldDraft(null, definition)))
@@ -65,7 +67,7 @@ class RequestTypeDraftTest {
     }
 
     private static RequestTypeDraft draft(FieldDraft... fields) {
-        return new RequestTypeDraft("x", "", WorkCategory.SERVICE_REQUEST, List.of(fields));
+        return new RequestTypeDraft("x", "", "", WorkCategory.SERVICE_REQUEST, List.of(fields));
     }
 
     private static FieldDraft select(String label, String... options) {

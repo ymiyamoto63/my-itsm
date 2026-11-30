@@ -15,6 +15,7 @@ const saved = {
   id: '0193a1f2-7c4e-7b2a-9d1e-3f5a6b7c8d9e',
   name: '備品の購入',
   description: '',
+  group: '',
   workCategory: 'CHANGE',
   fields: [
     {
@@ -31,7 +32,7 @@ const saved = {
 function mountEditor() {
   const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
   return mount(RequestTypeEditor, {
-    props: { projectKey: 'GA', requestType: null },
+    props: { projectKey: 'GA', requestType: null, groups: [] },
     global: {
       plugins: [
         [VueQueryPlugin, { queryClient }],
@@ -75,6 +76,7 @@ describe('RequestTypeEditor', () => {
     expect(JSON.parse(init?.body as string)).toEqual({
       name: '備品の購入',
       description: '',
+      group: '',
       workCategory: 'CHANGE',
       fields: [{ label: '品名', kind: 'SHORT_TEXT', required: true, options: [], shownWhen: null }],
     })

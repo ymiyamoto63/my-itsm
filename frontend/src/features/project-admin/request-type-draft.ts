@@ -24,9 +24,12 @@ export interface DraftCondition {
 export interface RequestTypeDraft {
   name: string
   description: string
+  group: string
   workCategory: WorkCategory
   fields: FieldDraft[]
 }
+
+export const GROUP_LIMIT = 50
 
 let nextClientId = 0
 
@@ -36,7 +39,7 @@ function clientId(): string {
 }
 
 export function emptyDraft(): RequestTypeDraft {
-  return { name: '', description: '', workCategory: 'SERVICE_REQUEST', fields: [] }
+  return { name: '', description: '', group: '', workCategory: 'SERVICE_REQUEST', fields: [] }
 }
 
 export function draftFrom(type: RequestType): RequestTypeDraft {
@@ -44,6 +47,7 @@ export function draftFrom(type: RequestType): RequestTypeDraft {
   return {
     name: type.name,
     description: type.description,
+    group: type.group,
     workCategory: type.workCategory,
     fields: type.fields.map((field, position) => ({
       clientId: clientIds[position] ?? clientId(),
@@ -87,6 +91,7 @@ export function toInput(draft: RequestTypeDraft): RequestTypeInput {
   return {
     name: draft.name.trim(),
     description: draft.description.trim(),
+    group: draft.group.trim(),
     workCategory: draft.workCategory,
     fields: draft.fields.map((field) => ({
       ...(field.id === undefined ? {} : { id: field.id }),

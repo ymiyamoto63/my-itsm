@@ -1,15 +1,36 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { PublishedArticles } from '@/features/knowledge'
 import { PortalBanner, useProject, useRequestTypes } from '@/features/project'
 import { cardClass, emptyStateClass } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
+import { groupRequestTypes } from './request-type-groups'
 
 const props = defineProps<{ projectKey: string }>()
 
 const { t } = useI18n()
 const project = useProject(() => props.projectKey)
 const requestTypes = useRequestTypes(() => props.projectKey)
+const groups = computed(() => groupRequestTypes(requestTypes.data.value ?? []))
+const grouped = computed(() => groups.value.some((group) => group.name !== ''))
+const chosen = ref<string | null>(null)
+const shown = computed(() =>
+  groups.value.filter((group) => chosen.value === null || group.name === chosen.value),
+)
+
+function groupName(name: string) {
+  return name === '' ? t('portal.otherRequestTypes') : name
+}
+
+function chipClass(active: boolean) {
+  return [
+    'rounded-full border px-3 py-1 text-sm transition',
+    active
+      ? 'border-brand-600 bg-brand-600 text-white'
+      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800',
+  ]
+}
 </script>
 
 <template>
@@ -28,29 +49,67 @@ const requestTypes = useRequestTypes(() => props.projectKey)
         <h2 class="mt-8 text-sm font-semibold text-slate-500 dark:text-slate-400">
           {{ t('portal.pickRequestType') }}
         </h2>
-        <p v-if="requestTypes.data.value?.length === 0" :class="[emptyStateClass, 'mt-3']">
+        <p v-if="groups.length === 0" :class="[emptyStateClass, 'mt-3']">
           {{ t('portal.noRequestTypes') }}
         </p>
-        <ul v-else :class="[cardClass, 'mt-3 divide-y divide-slate-200 dark:divide-slate-800']">
-          <li v-for="type in requestTypes.data.value" :key="type.id">
-            <RouterLink
-              :to="{ name: 'portal-new-request', params: { projectKey, requestTypeId: type.id } }"
-              class="group flex items-center gap-4 px-5 py-4 transition first:rounded-t-2xl last:rounded-b-2xl hover:bg-slate-50 dark:hover:bg-slate-800/50"
+        <template v-else>
+          <div
+            v-if="grouped"
+            role="group"
+            :aria-label="t('portal.groupFilter')"
+            class="mt-3 flex flex-wrap gap-2"
+          >
+            <button
+              type="button"
+              :class="chipClass(chosen === null)"
+              :aria-pressed="chosen === null"
+              @click="chosen = null"
             >
-              <span class="min-w-0 flex-1">
-                <span class="block font-medium">{{ type.name }}</span>
-                <span class="block text-sm text-slate-500 dark:text-slate-400">
-                  {{ type.description }}
-                </span>
-              </span>
-              <span
-                class="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-brand-600"
-                aria-hidden="true"
-                >→</span
-              >
-            </RouterLink>
-          </li>
-        </ul>
+              {{ t('portal.allGroups') }}
+            </button>
+            <button
+              v-for="group in groups"
+              :key="group.name"
+              type="button"
+              :class="chipClass(chosen === group.name)"
+              :aria-pressed="chosen === group.name"
+              @click="chosen = group.name"
+            >
+              {{ groupName(group.name) }}
+            </button>
+          </div>
+          <section
+            v-for="group in shown"
+            :key="group.name"
+            class="mt-4"
+            :aria-label="grouped ? groupName(group.name) : undefined"
+          >
+            <h3 v-if="grouped" class="mb-2 text-sm font-semibold">{{ groupName(group.name) }}</h3>
+            <ul :class="[cardClass, 'divide-y divide-slate-200 dark:divide-slate-800']">
+              <li v-for="type in group.types" :key="type.id">
+                <RouterLink
+                  :to="{
+                    name: 'portal-new-request',
+                    params: { projectKey, requestTypeId: type.id },
+                  }"
+                  class="group flex items-center gap-4 px-5 py-4 transition first:rounded-t-2xl last:rounded-b-2xl hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                >
+                  <span class="min-w-0 flex-1">
+                    <span class="block font-medium">{{ type.name }}</span>
+                    <span class="block text-sm text-slate-500 dark:text-slate-400">
+                      {{ type.description }}
+                    </span>
+                  </span>
+                  <span
+                    class="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-brand-600"
+                    aria-hidden="true"
+                    >→</span
+                  >
+                </RouterLink>
+              </li>
+            </ul>
+          </section>
+        </template>
 
         <PublishedArticles :project-key="projectKey" class="mt-10" />
       </template>

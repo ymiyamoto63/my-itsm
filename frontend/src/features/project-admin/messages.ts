@@ -16,6 +16,9 @@ export const projectAdminMessages = {
     pickRequestType: '左の一覧からリクエストタイプを選ぶか、新しく作成してください。',
     typeName: 'リクエストタイプ名',
     typeDescription: 'ポータルに表示する説明',
+    typeGroup: 'グループ',
+    typeGroupHint:
+      'ポータルでは、同じグループのリクエストタイプをまとめて並べます。空のままにすると「その他」に入ります。',
     workCategory: '作業の種類',
     workCategoryHint: {
       SERVICE_REQUEST: '申請や問い合わせなど、決まった手順で応える依頼です。',

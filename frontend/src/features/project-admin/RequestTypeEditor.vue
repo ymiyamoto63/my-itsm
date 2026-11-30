@@ -25,12 +25,17 @@ import {
   newField,
   problemsOf,
   toInput,
+  GROUP_LIMIT,
   type DraftCondition,
   type FieldDraft,
   type RequestTypeDraft,
 } from './request-type-draft'
 
-const props = defineProps<{ projectKey: string; requestType: RequestType | null }>()
+const props = defineProps<{
+  projectKey: string
+  requestType: RequestType | null
+  groups: string[]
+}>()
 const emit = defineEmits<{ saved: [requestType: RequestType]; deleted: [] }>()
 
 const { t } = useI18n()
@@ -128,6 +133,24 @@ function remove() {
             rows="2"
             :class="inputClass"
           />
+        </div>
+        <div class="space-y-1.5">
+          <label for="type-group" class="block text-sm font-medium">
+            {{ t('projectAdmin.typeGroup') }}
+          </label>
+          <input
+            id="type-group"
+            v-model="draft.group"
+            list="type-groups"
+            :maxlength="GROUP_LIMIT"
+            :class="[inputClass, 'sm:max-w-64']"
+          />
+          <datalist id="type-groups">
+            <option v-for="group in groups" :key="group" :value="group" />
+          </datalist>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            {{ t('projectAdmin.typeGroupHint') }}
+          </p>
         </div>
         <div class="space-y-1.5">
           <label for="type-work-category" class="block text-sm font-medium">

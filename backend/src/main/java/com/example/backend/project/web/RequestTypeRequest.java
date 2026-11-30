@@ -16,6 +16,7 @@ import org.jspecify.annotations.Nullable;
 record RequestTypeRequest(
         @NotNull String name,
         @NotNull String description,
+        @Nullable String group,
         @NotNull WorkCategory workCategory,
         @NotNull List<@NotNull @Valid Field> fields) {
 
@@ -38,6 +39,7 @@ record RequestTypeRequest(
         return new RequestTypeDraft(
                 name,
                 description,
+                group == null ? "" : group,
                 workCategory,
                 fields.stream()
                         .map(field -> new FieldDraft(

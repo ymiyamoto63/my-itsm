@@ -27,6 +27,7 @@ class RequestContentTest {
             new RequestTypeId(UUID.randomUUID()),
             "アカウント申請",
             "",
+            "",
             WorkCategory.SERVICE_REQUEST,
             List.of(
                     new FormField(NOTE, new FieldDefinition("メモ", FieldKind.SHORT_TEXT, false, List.of(), null)),
@@ -98,6 +99,7 @@ class RequestContentTest {
         RequestType type = new RequestType(
                 new RequestTypeId(UUID.randomUUID()),
                 "PC の相談",
+                "",
                 "",
                 WorkCategory.SERVICE_REQUEST,
                 List.of(

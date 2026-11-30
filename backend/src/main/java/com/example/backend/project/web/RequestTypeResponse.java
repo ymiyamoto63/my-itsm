@@ -8,7 +8,8 @@ import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
-record RequestTypeResponse(UUID id, String name, String description, WorkCategory workCategory, List<Field> fields) {
+record RequestTypeResponse(
+        UUID id, String name, String description, String group, WorkCategory workCategory, List<Field> fields) {
 
     record Field(
             UUID id,
@@ -25,6 +26,7 @@ record RequestTypeResponse(UUID id, String name, String description, WorkCategor
                 type.id().value(),
                 type.name(),
                 type.description(),
+                type.group(),
                 type.workCategory(),
                 type.fields().stream()
                         .map(field -> new Field(

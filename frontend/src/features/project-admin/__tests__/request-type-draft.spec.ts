@@ -14,6 +14,7 @@ const stored = {
   id: '0193a1f2-7c4e-7b2a-9d1e-3f5a6b7c8d9e',
   name: 'アカウント申請',
   description: '',
+  group: '機器',
   workCategory: 'INCIDENT' as const,
   fields: [
     {
@@ -40,6 +41,7 @@ describe('request type draft', () => {
     expect(toInput(draftFrom(stored))).toEqual({
       name: 'アカウント申請',
       description: '',
+      group: '機器',
       workCategory: 'INCIDENT',
       fields: stored.fields,
     })
