@@ -39,10 +39,12 @@ function mention(person: Mentionable) {
   body.value = next.body
   chosen.value = [...chosen.value, person]
   caret.value = next.caret
-  requestAnimationFrame(() => {
-    textarea.value?.focus()
-    textarea.value?.setSelectionRange(next.caret, next.caret)
-  })
+  const field = textarea.value
+  if (field) {
+    field.value = next.body
+    field.focus()
+    field.setSelectionRange(next.caret, next.caret)
+  }
 }
 
 function keydown(event: KeyboardEvent) {

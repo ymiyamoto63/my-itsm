@@ -26,7 +26,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: maven
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
       - run: ../scripts/fail-on-warnings.sh ./mvnw -B verify
       - name: Put the mutation testing plugin in the Maven cache that the mutation jobs restore
         run: ../scripts/fail-on-warnings.sh ./mvnw -B -q org.pitest:pitest-maven:help
@@ -65,7 +70,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: maven
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
+          fail-on-cache-miss: true
       - env:
           TARGET_CLASSES: ${{ matrix.shard.targetClasses }}
         run: ../scripts/fail-on-warnings.sh ./mvnw -B test-compile org.pitest:pitest-maven:mutationCoverage "-DtargetClasses=$TARGET_CLASSES"

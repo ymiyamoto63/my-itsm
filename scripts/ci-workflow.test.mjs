@@ -7,8 +7,16 @@ const job = (name, ...lines) => [`  ${name}:`, '    runs-on: ubuntu-latest', ...
 const gate = (...needs) => job('ci-passed', `    needs: [${needs.join(', ')}]`)
 const problemsOf = (jobs, checkScripts = [], documents = {}) => workflowProblems({ workflow: workflow(jobs), checkScripts, documents })
 
+const warmer = ['      - uses: actions/cache@abc # v6', '          key: maven-k', '      - run: ./mvnw verify']
+const restore = (key = 'maven-k', failOnMiss = true) => [
+  '      - uses: actions/cache/restore@abc # v6',
+  `          key: ${key}`,
+  ...(failOnMiss ? ['          fail-on-cache-miss: true'] : []),
+  '      - run: ./mvnw pitest',
+]
+
 test('accepts a workflow whose gate waits for every job', () => {
-  assert.deepEqual(problemsOf([...job('backend', '        cache: maven'), ...job('mutation', '    needs: [scope, backend]', '        cache: maven'), ...job('scope'), ...gate('backend', 'mutation', 'scope')]), [])
+  assert.deepEqual(problemsOf([...job('backend', ...warmer), ...job('mutation', '    needs: [scope, backend]', ...restore()), ...job('scope'), ...gate('backend', 'mutation', 'scope')]), [])
 })
 
 test('rejects a job that the gate does not wait for, so that its failure would not block the merge', () => {
@@ -16,11 +24,24 @@ test('rejects a job that the gate does not wait for, so that its failure would n
   assert.deepEqual(problemsOf(job('backend')), ['ジョブ ci-passed がない'])
 })
 
-test('rejects a job that fills the Maven cache alongside the backend job', () => {
-  assert.deepEqual(problemsOf([...job('backend', '        cache: maven'), ...job('mutation', '    needs: scope', '        cache: maven'), ...job('scope'), ...gate('backend', 'mutation', 'scope')]), [
-    'ジョブ mutation は Maven のキャッシュを使うのに backend の後に動かない (空のキャッシュで並んで Maven Central から取り、429 で落ちる)',
+test('rejects a Maven job that runs alongside the backend job instead of after it', () => {
+  assert.deepEqual(problemsOf([...job('backend', ...warmer), ...job('mutation', '    needs: scope', ...restore()), ...job('scope'), ...gate('backend', 'mutation', 'scope')]), [
+    'ジョブ mutation は Maven を使うのに backend の後に動かない (空のキャッシュで並んで Maven Central から取り、429 で落ちる)',
   ])
-  assert.deepEqual(problemsOf([...job('backend', '        cache: maven'), ...job('mutation', '    needs: backend', '        cache: maven'), ...gate('backend', 'mutation')]), [])
+})
+
+test('rejects a Maven job that does not restore exactly the cache the backend job saved', () => {
+  const missing = 'ジョブ mutation は backend が保存した Maven のキャッシュを、同じキーと fail-on-cache-miss: true で戻していない'
+  const withMutation = (...lines) => problemsOf([...job('backend', ...warmer), ...job('mutation', '    needs: backend', ...lines), ...gate('backend', 'mutation')])
+  assert.deepEqual(withMutation('      - run: ./mvnw pitest'), [missing])
+  assert.deepEqual(withMutation(...restore('maven-other')), [missing])
+  assert.deepEqual(withMutation(...restore('maven-k', false)), [missing])
+})
+
+test('rejects the setup-java Maven cache, which is never saved again once its key exists', () => {
+  assert.deepEqual(problemsOf([...job('backend', '        cache: maven', ...warmer), ...gate('backend')]), [
+    'ジョブ backend が setup-java の cache: maven を使う (キーがあると保存し直さないので、後から取ったプラグインがキャッシュに入らない)',
+  ])
 })
 
 test('rejects a check script that CI does not run or the documents do not list, except the ones run only on request', () => {
