@@ -132,19 +132,26 @@ class JdbcTeams implements Teams {
                         AssignmentMethod.valueOf(rs.getString("assignment")),
                         lastAssigned(rs.getObject("last_assigned_id", UUID.class))))
                 .optional()
-                .map(lock -> new Rotation(lock.assignment(), assignable(id), lock.lastAssigned()));
+                .map(lock -> new Rotation(
+                        lock.assignment(),
+                        activeStaff(new UUID[] {id.value()}).getOrDefault(id.value(), List.of()),
+                        lock.lastAssigned()));
     }
 
-    private List<Participant> assignable(TeamId id) {
-        return jdbc.sql("""
-                        SELECT u.id, u.display_name
+    private Map<UUID, List<Participant>> activeStaff(UUID[] teams) {
+        return jdbc
+                .sql("""
+                        SELECT m.team_id, u.id, u.display_name
                         FROM team_members m JOIN users u ON u.id = m.user_id
-                        WHERE m.team_id = :team AND u.role IN ('AGENT', 'ADMIN') AND u.deactivated_at IS NULL
+                        WHERE m.team_id = ANY(:teams) AND u.role IN ('AGENT', 'ADMIN') AND u.deactivated_at IS NULL
                         ORDER BY u.display_name, u.id
                         """)
-                .param("team", id.value())
-                .query(JdbcTeams::participant)
-                .list();
+                .param("teams", teams)
+                .query((rs, row) -> Map.entry(rs.getObject("team_id", UUID.class), participant(rs)))
+                .list()
+                .stream()
+                .collect(Collectors.groupingBy(
+                        Map.Entry::getKey, Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
     }
 
     @Override
@@ -159,7 +166,7 @@ class JdbcTeams implements Teams {
         return id == null ? null : new UserId(id);
     }
 
-    private static Participant participant(ResultSet rs, int rowNum) throws SQLException {
+    private static Participant participant(ResultSet rs) throws SQLException {
         return new Participant(new UserId(rs.getObject("id", UUID.class)), rs.getString("display_name"));
     }
 
@@ -209,19 +216,7 @@ class JdbcTeams implements Teams {
                 .stream()
                 .collect(Collectors.groupingBy(
                         Map.Entry::getKey, Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
-        Map<UUID, List<Participant>> members = jdbc
-                .sql("""
-                        SELECT m.team_id, u.id, u.display_name
-                        FROM team_members m JOIN users u ON u.id = m.user_id
-                        WHERE m.team_id = ANY(:teams)
-                        ORDER BY u.display_name, u.id
-                        """)
-                .param("teams", ids)
-                .query((rs, row) -> Map.entry(rs.getObject("team_id", UUID.class), participant(rs, row)))
-                .list()
-                .stream()
-                .collect(Collectors.groupingBy(
-                        Map.Entry::getKey, Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
+        Map<UUID, List<Participant>> members = activeStaff(ids);
         return rows.stream()
                 .map(row -> new Team(
                         row.id(),
