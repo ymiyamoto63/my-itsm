@@ -1,3 +1,4 @@
+import { formatPeriod } from '@/features/announcement'
 import type { SettingChange } from './api'
 
 type Translate = (key: string, named?: Record<string, unknown>) => string
@@ -17,6 +18,13 @@ const translatedValues: Record<string, (value: string, t: Translate) => string> 
   trigger: (value, t) => t(`projectAdmin.automation.triggers.${value}`),
   assignment: (value, t) => t(`team.assignments.${value}`),
   body: (value) => shortened(value),
+  tone: (value, t) => t(`announcement.tones.${value}`),
+  period: (value) => period(value),
+}
+
+function period(value: string): string {
+  const [startsAt = '', endsAt = ''] = value.split(' 〜 ')
+  return formatPeriod(startsAt, endsAt === '' ? null : endsAt)
 }
 
 function shortened(text: string): string {

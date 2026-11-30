@@ -140,6 +140,14 @@ function signOutAndLeave() {
           </RouterLink>
           <RouterLink
             v-if="user.role === 'ADMIN'"
+            :to="{ name: 'admin-announcements' }"
+            :class="navItemClass"
+            :active-class="navItemActiveClass"
+          >
+            {{ t('announcement.nav') }}
+          </RouterLink>
+          <RouterLink
+            v-if="user.role === 'ADMIN'"
             :to="{ name: 'admin-audit-log' }"
             :class="navItemClass"
             :active-class="navItemActiveClass"

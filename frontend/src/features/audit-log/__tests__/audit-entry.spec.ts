@@ -57,4 +57,14 @@ describe('audit entries of how requests are handled', () => {
     expect(describeValue('body', 'あ'.repeat(41), t)).toBe(`${'あ'.repeat(40)}…`)
     expect(describeValue('body', 'あ'.repeat(40), t)).toBe('あ'.repeat(40))
   })
+
+  it('shows the tone and the period of an announcement in local time', () => {
+    expect(describeValue('tone', 'OUTAGE', t)).toBe('announcement.tones.OUTAGE')
+    const period = describeValue('period', '2026-12-01T00:30:00Z 〜 ', t)
+    expect(period).toMatch(/〜 $/)
+    expect(period).not.toContain('2026-12-01T')
+    expect(describeValue('period', '2026-12-01T00:30:00Z 〜 2026-12-02T00:30:00Z', t)).not.toMatch(
+      /〜 $/,
+    )
+  })
 })
