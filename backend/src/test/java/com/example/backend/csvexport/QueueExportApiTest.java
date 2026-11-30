@@ -1,0 +1,105 @@
+package com.example.backend.csvexport;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.example.backend.ApiTest;
+import com.example.backend.shared.domain.CsvTable;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+class QueueExportApiTest extends ApiTest {
+
+    private static final AtomicInteger RUNS = new AtomicInteger();
+
+    private RequestPostProcessor admin;
+    private RequestPostProcessor agent;
+    private RequestPostProcessor alice;
+    private String project = "";
+    private String typeId = "";
+
+    @BeforeEach
+    void setUp() {
+        admin = signedIn("export.admin@example.com", "管理者", "ADMIN");
+        agent = signedIn("export.agent@example.com", "担当者", "AGENT");
+        alice = signedIn("export.alice@example.com", "アリス", "CUSTOMER");
+        project = "EX" + RUNS.incrementAndGet();
+        assertThat(post("/api/projects", Map.of("key", project, "name", "書き出し", "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+        typeId = read(
+                post(
+                        "/api/projects/" + project + "/request-types",
+                        Map.of("name", "故障", "description", "", "workCategory", "INCIDENT", "fields", List.of()),
+                        admin),
+                "$.id");
+    }
+
+    @Test
+    void agentsDownloadTheFilteredQueueAsCsvInTheirTimeZone() {
+        String first = submit("=画面が映らない");
+        String second = submit("キーボードが壊れた");
+        assertThat(put("/api/requests/" + second + "/labels", Map.of("labels", List.of("ハード", "至急")), agent))
+                .hasStatusOk();
+        assertThat(put("/api/requests/" + second + "/priority", Map.of("priority", "HIGH"), agent))
+                .hasStatusOk();
+        assertThat(put(
+                        "/api/requests/" + second + "/assignee",
+                        Map.of("assigneeId", idOf("export.agent@example.com")),
+                        agent))
+                .hasStatusOk();
+
+        MvcTestResult result = get("/api/queue/export?project=" + project + "&zone=Asia/Tokyo", agent);
+
+        assertThat(result).hasStatusOk().hasContentType("text/csv;charset=UTF-8");
+        assertThat(result.getResponse().getHeader("Content-Disposition"))
+                .isEqualTo("attachment; filename=\"queue.csv\"");
+        List<String> lines = lines(result);
+        assertThat(lines.get(0))
+                .isEqualTo(CsvTable.BYTE_ORDER_MARK
+                        + "\"キー\",\"要約\",\"リクエストタイプ\",\"作業の種類\",\"ステータス\",\"優先度\",\"報告者\",\"担当者\","
+                        + "\"チーム\",\"ラベル\",\"作成日時\",\"更新日時\"");
+        assertThat(lines).hasSize(3);
+        assertThat(lines.get(1))
+                .startsWith("\"" + second + "\",\"キーボードが壊れた\",\"故障\",\"インシデント\",\"サポート待ち\",\"高\",\"アリス\",\"担当者\",\"\","
+                        + "\"ハード 至急\",\"20");
+        assertThat(lines.get(2)).startsWith("\"" + first + "\",\"'=画面が映らない\",").contains("\"アリス\",\"\",\"\",\"\",");
+        String created =
+                jdbc.sql("""
+                        SELECT to_char(r.created_at AT TIME ZONE 'Asia/Tokyo', 'YYYY-MM-DD HH24:MI')
+                        FROM service_requests r JOIN service_projects p ON p.id = r.project_id
+                        WHERE p.key = :project AND r.number = 1
+                        """).param("project", project).query(String.class).single();
+        assertThat(lines.get(2)).contains(",\"" + created + "\",");
+
+        assertThat(lines(get("/api/queue/export?project=" + project + "&label=ハード", agent)))
+                .hasSize(2);
+    }
+
+    @Test
+    void onlyStaffDownloadTheQueueAndTheTimeZoneIsChecked() {
+        assertThat(get("/api/queue/export?project=" + project, alice)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get("/api/queue/export?project=" + project, anonymous())).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(get("/api/queue/export?zone=Mars/Base", agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(lines(get("/api/queue/export?project=" + project, agent))).hasSize(1);
+    }
+
+    private static List<String> lines(MvcTestResult result) {
+        assertThat(result).hasStatusOk();
+        return List.of(new String(result.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8).split("\r\n"));
+    }
+
+    private String submit(String summary) {
+        MvcTestResult created = post(
+                "/api/projects/" + project + "/requests",
+                Map.of("requestTypeId", typeId, "summary", summary, "details", "", "answers", Map.of()),
+                alice);
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        return read(created, "$.key");
+    }
+}

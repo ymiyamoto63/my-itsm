@@ -3,6 +3,7 @@ package com.example.backend.request.web;
 import com.example.backend.identity.application.SignedInUser;
 import com.example.backend.request.application.RequestDesk;
 import com.example.backend.request.domain.Label;
+import com.example.backend.request.domain.QueueQuery;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.team.domain.TeamId;
 import jakarta.validation.Valid;

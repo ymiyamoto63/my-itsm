@@ -1,16 +1,9 @@
-package com.example.backend.request.web;
+package com.example.backend.request.domain;
 
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.project.domain.WorkCategory;
-import com.example.backend.request.domain.AssigneeFilter;
-import com.example.backend.request.domain.DayCount;
-import com.example.backend.request.domain.Label;
-import com.example.backend.request.domain.Priority;
-import com.example.backend.request.domain.QueueFilter;
-import com.example.backend.request.domain.QueueOrder;
-import com.example.backend.request.domain.SlaCondition;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.SearchTerms;
 import com.example.backend.team.domain.TeamId;
@@ -22,7 +15,7 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
-record QueueQuery(
+public record QueueQuery(
         @Nullable List<String> project,
         @Nullable List<UUID> requestType,
         @Nullable List<WorkCategory> workCategory,
@@ -41,7 +34,7 @@ record QueueQuery(
     static final String ME = "me";
     static final String NOBODY = "none";
 
-    QueueFilter toFilter() {
+    public QueueFilter toFilter() {
         List<String> assignees = Objects.requireNonNullElse(assignee, List.of());
         Set<UserId> users = assignees.stream()
                 .filter(token -> !token.equals(ME) && !token.equals(NOBODY))

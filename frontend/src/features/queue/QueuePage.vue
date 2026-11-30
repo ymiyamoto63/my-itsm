@@ -31,6 +31,7 @@ import {
   presetFilter,
   queueViews,
   sameFilter,
+  toSearchParams,
   type QueueFilter,
   type QueueView,
 } from './queue-filter'
@@ -70,6 +71,12 @@ const changedFromBase = computed(
 )
 
 const queue = useQueue(filter)
+const exportHref = computed(() => {
+  if (filter.value === null) return null
+  const zone = new URLSearchParams({ zone: Intl.DateTimeFormat().resolvedOptions().timeZone })
+  const params = toSearchParams(filter.value)
+  return `/api/queue/export?${params === '' ? '' : `${params}&`}${zone.toString()}`
+})
 const sla = useSla(() => queue.data.value?.map((request) => request.key) ?? [])
 
 const chosen = ref<Set<string>>(new Set())
@@ -212,6 +219,9 @@ const emptyMessage = computed(() =>
           >
             {{ t('queue.saved.delete') }}
           </button>
+          <a v-if="exportHref !== null" :href="exportHref" download :class="quietButtonClass">
+            {{ t('queue.exportCsv') }}
+          </a>
         </div>
 
         <BulkBar :selected="selected" @clear="chosen = new Set()" />
