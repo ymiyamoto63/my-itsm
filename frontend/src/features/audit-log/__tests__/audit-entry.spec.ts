@@ -50,6 +50,7 @@ describe('audit entries of how requests are handled', () => {
       'projectAdmin.automation.triggers.REQUEST_CREATED',
     )
     expect(describeValue('enabled', 'true', t)).toBe('auditLog.values.enabled.true')
+    expect(describeValue('assignment', 'ROUND_ROBIN', t)).toBe('team.assignments.ROUND_ROBIN')
     expect(describeValue('body', '本文', t)).toBe('本文')
     expect(describeValue('body', '本文\n', t)).toBe('本文')
     expect(describeValue('body', '一行目\n二行目', t)).toBe('一行目…')

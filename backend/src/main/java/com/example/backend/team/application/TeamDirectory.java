@@ -18,7 +18,9 @@ import com.example.backend.team.domain.Team;
 import com.example.backend.team.domain.TeamDraft;
 import com.example.backend.team.domain.TeamId;
 import com.example.backend.team.domain.TeamRef;
+import com.example.backend.team.domain.Workload;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
@@ -94,6 +96,13 @@ public class TeamDirectory {
                 List.of(new SettingChange("name", team.name(), "")));
     }
 
+    @Transactional
+    public Optional<Participant> nextAssignee(TeamId id, Workload workload) {
+        Optional<Participant> next = teams.lockRotation(id).flatMap(rotation -> rotation.next(workload));
+        next.ifPresent(person -> teams.recordAssignment(id, person.id()));
+        return next;
+    }
+
     private void staffOnly(TeamDraft draft) {
         for (UserId member : draft.members()) {
             if (users.findById(member).filter(user -> user.role().isStaff()).isEmpty()) {
@@ -105,7 +114,11 @@ public class TeamDirectory {
     private static List<SettingChange> changes(@Nullable Team before, Team after) {
         return SettingChange.differences(
                 new SettingChange("name", before == null ? "" : before.name(), after.name()),
-                new SettingChange("teamMembers", before == null ? "" : names(before), names(after)));
+                new SettingChange("teamMembers", before == null ? "" : names(before), names(after)),
+                new SettingChange(
+                        "assignment",
+                        before == null ? "" : before.assignment().name(),
+                        after.assignment().name()));
     }
 
     private static String names(Team team) {

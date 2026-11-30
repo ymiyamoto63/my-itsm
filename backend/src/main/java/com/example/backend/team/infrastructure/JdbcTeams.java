@@ -6,6 +6,8 @@ import com.example.backend.project.domain.ProjectId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.shared.domain.ConflictException;
 import com.example.backend.team.application.Teams;
+import com.example.backend.team.domain.AssignmentMethod;
+import com.example.backend.team.domain.Rotation;
 import com.example.backend.team.domain.Team;
 import com.example.backend.team.domain.TeamDraft;
 import com.example.backend.team.domain.TeamId;
@@ -16,6 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -23,7 +26,10 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JdbcTeams implements Teams {
 
-    private record Row(TeamId id, ProjectKey project, String name) {}
+    private record Row(TeamId id, ProjectKey project, String name, AssignmentMethod assignment) {}
+
+    private record Lock(
+            AssignmentMethod assignment, @Nullable UserId lastAssigned) {}
 
     private final JdbcClient jdbc;
 
@@ -34,7 +40,7 @@ class JdbcTeams implements Teams {
     @Override
     public List<Team> findByProject(ProjectId project) {
         return withMembers(jdbc.sql("""
-                        SELECT t.id, p.key, t.name FROM teams t JOIN service_projects p ON p.id = t.project_id
+                        SELECT t.id, p.key, t.name, t.assignment FROM teams t JOIN service_projects p ON p.id = t.project_id
                         WHERE t.project_id = :project ORDER BY t.name, t.id
                         """)
                 .param("project", project.value())
@@ -45,7 +51,7 @@ class JdbcTeams implements Teams {
     @Override
     public Optional<Team> findById(TeamId id) {
         return withMembers(jdbc.sql("""
-                                SELECT t.id, p.key, t.name FROM teams t JOIN service_projects p ON p.id = t.project_id
+                                SELECT t.id, p.key, t.name, t.assignment FROM teams t JOIN service_projects p ON p.id = t.project_id
                                 WHERE t.id = :id
                                 """)
                         .param("id", id.value())
@@ -67,9 +73,11 @@ class JdbcTeams implements Teams {
     public Team insert(ProjectId project, TeamDraft draft) {
         UUID id;
         try {
-            id = jdbc.sql("INSERT INTO teams (project_id, name) VALUES (:project, :name) RETURNING id")
+            id = jdbc.sql(
+                            "INSERT INTO teams (project_id, name, assignment) VALUES (:project, :name, :assignment) RETURNING id")
                     .param("project", project.value())
                     .param("name", draft.name())
+                    .param("assignment", draft.assignment().name())
                     .query(UUID.class)
                     .single();
         } catch (DuplicateKeyException e) {
@@ -82,9 +90,10 @@ class JdbcTeams implements Teams {
     @Override
     public Team update(TeamId id, TeamDraft draft) {
         try {
-            jdbc.sql("UPDATE teams SET name = :name WHERE id = :id")
+            jdbc.sql("UPDATE teams SET name = :name, assignment = :assignment WHERE id = :id")
                     .param("id", id.value())
                     .param("name", draft.name())
+                    .param("assignment", draft.assignment().name())
                     .update();
         } catch (DuplicateKeyException e) {
             throw duplicateName(draft);
@@ -96,6 +105,45 @@ class JdbcTeams implements Teams {
     @Override
     public void delete(TeamId id) {
         jdbc.sql("DELETE FROM teams WHERE id = :id").param("id", id.value()).update();
+    }
+
+    @Override
+    public Optional<Rotation> lockRotation(TeamId id) {
+        return jdbc.sql("SELECT assignment, last_assigned_id FROM teams WHERE id = :id FOR UPDATE")
+                .param("id", id.value())
+                .query((rs, rowNum) -> new Lock(
+                        AssignmentMethod.valueOf(rs.getString("assignment")),
+                        lastAssigned(rs.getObject("last_assigned_id", UUID.class))))
+                .optional()
+                .map(lock -> new Rotation(lock.assignment(), assignable(id), lock.lastAssigned()));
+    }
+
+    private List<Participant> assignable(TeamId id) {
+        return jdbc.sql("""
+                        SELECT u.id, u.display_name
+                        FROM team_members m JOIN users u ON u.id = m.user_id
+                        WHERE m.team_id = :team AND u.role IN ('AGENT', 'ADMIN') AND u.deactivated_at IS NULL
+                        ORDER BY u.display_name, u.id
+                        """)
+                .param("team", id.value())
+                .query(JdbcTeams::participant)
+                .list();
+    }
+
+    @Override
+    public void recordAssignment(TeamId id, UserId assignee) {
+        jdbc.sql("UPDATE teams SET last_assigned_id = :assignee WHERE id = :id")
+                .param("id", id.value())
+                .param("assignee", assignee.value())
+                .update();
+    }
+
+    private static @Nullable UserId lastAssigned(@Nullable UUID id) {
+        return id == null ? null : new UserId(id);
+    }
+
+    private static Participant participant(ResultSet rs, int rowNum) throws SQLException {
+        return new Participant(new UserId(rs.getObject("id", UUID.class)), rs.getString("display_name"));
     }
 
     private void replaceMembers(TeamId id, TeamDraft draft) {
@@ -117,9 +165,7 @@ class JdbcTeams implements Teams {
                         ORDER BY u.display_name, u.id
                         """)
                 .param("teams", rows.stream().map(row -> row.id().value()).toArray(UUID[]::new))
-                .query((rs, row) -> Map.entry(
-                        rs.getObject("team_id", UUID.class),
-                        new Participant(new UserId(rs.getObject("id", UUID.class)), rs.getString("display_name"))))
+                .query((rs, row) -> Map.entry(rs.getObject("team_id", UUID.class), participant(rs, row)))
                 .list()
                 .stream()
                 .collect(Collectors.groupingBy(
@@ -129,13 +175,17 @@ class JdbcTeams implements Teams {
                         row.id(),
                         row.project(),
                         row.name(),
-                        members.getOrDefault(row.id().value(), List.of())))
+                        members.getOrDefault(row.id().value(), List.of()),
+                        row.assignment()))
                 .toList();
     }
 
     private static Row row(ResultSet rs, int rowNum) throws SQLException {
         return new Row(
-                new TeamId(rs.getObject("id", UUID.class)), new ProjectKey(rs.getString("key")), rs.getString("name"));
+                new TeamId(rs.getObject("id", UUID.class)),
+                new ProjectKey(rs.getString("key")),
+                rs.getString("name"),
+                AssignmentMethod.valueOf(rs.getString("assignment")));
     }
 
     private static ConflictException duplicateName(TeamDraft draft) {

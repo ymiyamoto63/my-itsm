@@ -19,6 +19,7 @@ import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.QueueOrder;
 import com.example.backend.request.domain.SlaCondition;
 import com.example.backend.request.domain.SlaMetric;
+import com.example.backend.team.domain.AssignmentMethod;
 import com.example.backend.workflow.domain.ApprovalScope;
 import com.example.backend.workflow.domain.StatusCategory;
 import java.io.IOException;
@@ -71,7 +72,8 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("alerts_priority_is_known", namesOf(Priority.values())),
             Map.entry("alerts_status_is_known", namesOf(AlertStatus.values())),
             Map.entry("escalation_steps_target_is_known", namesOf(EscalationTarget.values())),
-            Map.entry("audit_entries_action_is_known", namesOf(AuditAction.values())));
+            Map.entry("audit_entries_action_is_known", namesOf(AuditAction.values())),
+            Map.entry("teams_assignment_is_known", namesOf(AssignmentMethod.values())));
 
     @Test
     void everyForeignKeyIsBackedByAnIndex() {

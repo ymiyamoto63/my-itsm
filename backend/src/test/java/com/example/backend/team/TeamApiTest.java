@@ -66,23 +66,41 @@ class TeamApiTest extends ApiTest {
 
         assertThat(put(
                         "/api/teams/" + network,
-                        Map.of("name", "回線", "memberIds", List.of(idOf("team.agent@example.com"))),
+                        Map.of(
+                                "name",
+                                "回線",
+                                "memberIds",
+                                List.of(idOf("team.agent@example.com")),
+                                "assignment",
+                                "MANUAL"),
                         admin))
                 .hasStatusOk()
                 .bodyJson()
                 .isLenientlyEqualTo(json.writeValueAsString(
                         Map.of("name", "回線", "members", List.of(Map.of("displayName", "担当 花子")))));
-        assertThat(put("/api/teams/" + network, Map.of("name", "アカウント", "memberIds", List.of()), admin))
+        assertThat(put(
+                        "/api/teams/" + network,
+                        Map.of("name", "アカウント", "memberIds", List.of(), "assignment", "MANUAL"),
+                        admin))
                 .hasStatus(HttpStatus.CONFLICT);
         assertThat(put(
                         "/api/teams/" + network,
-                        Map.of("name", "回線", "memberIds", List.of(idOf("team.alice@example.com"))),
+                        Map.of(
+                                "name",
+                                "回線",
+                                "memberIds",
+                                List.of(idOf("team.alice@example.com")),
+                                "assignment",
+                                "MANUAL"),
                         admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(delete("/api/teams/" + network, admin)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(readAll(get(teamsPath(), agent), "$[*].name")).containsExactly("アカウント");
         assertThat(delete("/api/teams/" + network, admin)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(put("/api/teams/" + network, Map.of("name", "a", "memberIds", List.of()), admin))
+        assertThat(put(
+                        "/api/teams/" + network,
+                        Map.of("name", "a", "memberIds", List.of(), "assignment", "MANUAL"),
+                        admin))
                 .hasStatus(HttpStatus.NOT_FOUND);
 
         MvcTestResult log = get("/api/audit-log?area=PROJECTS", admin);
@@ -102,7 +120,7 @@ class TeamApiTest extends ApiTest {
         assertThat(create("", List.of())).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(create("あ".repeat(51), List.of())).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(create("あ".repeat(50), List.of())).hasStatus(HttpStatus.CREATED);
-        assertThat(post(teamsPath(), Map.of("name", "a", "memberIds", List.of()), agent))
+        assertThat(post(teamsPath(), Map.of("name", "a", "memberIds", List.of(), "assignment", "MANUAL"), agent))
                 .hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get(teamsPath(), alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get("/api/projects/NOPE/teams", agent)).hasStatus(HttpStatus.NOT_FOUND);
@@ -162,7 +180,10 @@ class TeamApiTest extends ApiTest {
         assertThat(post("/api/projects", Map.of("key", elsewhere, "name", "別", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         String foreign = read(
-                post("/api/projects/" + elsewhere + "/teams", Map.of("name", "別", "memberIds", List.of()), admin),
+                post(
+                        "/api/projects/" + elsewhere + "/teams",
+                        Map.of("name", "別", "memberIds", List.of(), "assignment", "MANUAL"),
+                        admin),
                 "$.id");
         assertThat(put("/api/requests/" + vpn + "/team", Map.of("teamId", foreign), agent))
                 .hasStatus(HttpStatus.BAD_REQUEST);
@@ -193,7 +214,7 @@ class TeamApiTest extends ApiTest {
     }
 
     private MvcTestResult create(String name, List<String> members) {
-        return post(teamsPath(), Map.of("name", name, "memberIds", members), admin);
+        return post(teamsPath(), Map.of("name", name, "memberIds", members, "assignment", "MANUAL"), admin);
     }
 
     private String submit(String summary) {

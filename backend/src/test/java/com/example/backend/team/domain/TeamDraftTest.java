@@ -15,9 +15,9 @@ class TeamDraftTest {
 
     @Test
     void aTeamHasAtMostAHundredMembers() {
-        assertThat(new TeamDraft("回線", members(TeamDraft.MAX_MEMBERS)).members())
+        assertThat(new TeamDraft("回線", members(TeamDraft.MAX_MEMBERS), AssignmentMethod.MANUAL).members())
                 .hasSize(TeamDraft.MAX_MEMBERS);
-        assertThatThrownBy(() -> new TeamDraft("回線", members(TeamDraft.MAX_MEMBERS + 1)))
+        assertThatThrownBy(() -> new TeamDraft("回線", members(TeamDraft.MAX_MEMBERS + 1), AssignmentMethod.MANUAL))
                 .isInstanceOf(InvalidInputException.class);
     }
 

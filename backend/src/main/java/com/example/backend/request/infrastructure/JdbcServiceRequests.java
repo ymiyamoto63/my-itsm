@@ -39,7 +39,9 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -347,6 +349,23 @@ class JdbcServiceRequests implements ServiceRequests {
                 .param("id", id.value())
                 .param("team", team == null ? null : team.value(), Types.OTHER)
                 .update();
+    }
+
+    @Override
+    public Map<UserId, Integer> openCountsByAssignee(Set<UserId> people) {
+        return jdbc
+                .sql("""
+                        SELECT r.assignee_id, count(*) AS open
+                        FROM service_requests r JOIN workflow_statuses status ON status.id = r.status_id
+                        WHERE r.assignee_id = ANY(:people) AND status.category NOT IN ('RESOLVED', 'CLOSED')
+                        GROUP BY r.assignee_id
+                        """)
+                .param("people", people.stream().map(UserId::value).toArray(UUID[]::new))
+                .query((rs, rowNum) ->
+                        Map.entry(new UserId(rs.getObject("assignee_id", UUID.class)), rs.getInt("open")))
+                .list()
+                .stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     @Override

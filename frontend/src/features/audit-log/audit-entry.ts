@@ -15,6 +15,7 @@ const translatedValues: Record<string, (value: string, t: Translate) => string> 
   holidays: (value, t) => t('auditLog.values.holidays', { count: value }),
   notice: (value, t) => t(`projectAdmin.notices.events.${value}.title`),
   trigger: (value, t) => t(`projectAdmin.automation.triggers.${value}`),
+  assignment: (value, t) => t(`team.assignments.${value}`),
   body: (value) => shortened(value),
 }
 

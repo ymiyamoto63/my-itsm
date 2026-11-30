@@ -1,0 +1,132 @@
+package com.example.backend.team;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.example.backend.ApiTest;
+import com.jayway.jsonpath.JsonPath;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+class TeamAssignmentApiTest extends ApiTest {
+
+    private RequestPostProcessor admin;
+    private RequestPostProcessor agent;
+    private RequestPostProcessor alice;
+    private String projectKey = "";
+    private String typeId = "";
+    private String first = "";
+    private String second = "";
+    private String away = "";
+
+    @BeforeEach
+    void setUp() {
+        String run = UUID.randomUUID().toString().substring(0, 8);
+        admin = signedIn("assign.admin@example.com", "管理者", "ADMIN");
+        agent = signedIn("assign.agent@example.com", "受付 担当", "AGENT");
+        alice = signedIn("assign.alice@example.com", "アリス", "CUSTOMER");
+        first = staff(run + ".first@example.com", "割当 一郎");
+        second = staff(run + ".second@example.com", "割当 二郎");
+        away = staff(run + ".away@example.com", "割当 不在");
+        jdbc.sql("UPDATE users SET deactivated_at = now() WHERE id = :id::uuid")
+                .param("id", away)
+                .update();
+        projectKey = "TA" + run.substring(0, 4).toUpperCase(Locale.ROOT);
+        assertThat(post("/api/projects", Map.of("key", projectKey, "name", "割り当て", "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+        typeId = read(
+                post(
+                        "/api/projects/" + projectKey + "/request-types",
+                        Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
+                        admin),
+                "$.id");
+    }
+
+    @Test
+    void aRoundRobinTeamHandsRequestsToItsActiveMembersInTurn() {
+        String team = team("順番", "ROUND_ROBIN");
+
+        assertThat(List.of(handOver(submit("一"), team), handOver(submit("二"), team), handOver(submit("三"), team)))
+                .containsExactly(first, second, first);
+
+        String taken = submit("担当者あり");
+        String receptionist = idOf("assign.agent@example.com");
+        assertThat(put("/api/requests/" + taken + "/assignee", Map.of("assigneeId", receptionist), agent))
+                .hasStatusOk();
+        assertThat(handOver(taken, team)).isEqualTo(receptionist);
+
+        String key = submit("履歴");
+        assertThat(handOver(key, team)).isEqualTo(second);
+        assertThat(readAll(get("/api/requests/" + key + "/activity", agent), "$[*].change.type"))
+                .containsExactly("TEAM_CHANGED", "ASSIGNEE_CHANGED");
+    }
+
+    @Test
+    void aFewestOpenTeamHandsARequestToTheMemberWithTheFewestOpenRequests() {
+        String team = team("少ない人", "FEWEST_OPEN");
+        String busy = submit("忙しい");
+        assertThat(put("/api/requests/" + busy + "/assignee", Map.of("assigneeId", first), agent))
+                .hasStatusOk();
+
+        String one = submit("一");
+        assertThat(handOver(one, team)).isEqualTo(second);
+        assertThat(handOver(submit("二"), team)).isEqualTo(first);
+        String three = submit("三");
+        assertThat(handOver(three, team)).isEqualTo(second);
+        assertThat(transition(one, "RESOLVED", agent)).hasStatusOk();
+        assertThat(transition(three, "RESOLVED", agent)).hasStatusOk();
+        assertThat(handOver(submit("四"), team)).isEqualTo(second);
+    }
+
+    @Test
+    void aManualTeamOrATeamWithoutActiveMembersLeavesTheRequestUnassigned() {
+        String manual = team("手作業", "MANUAL");
+        String empty = read(
+                post(
+                        "/api/projects/" + projectKey + "/teams",
+                        Map.of("name", "不在", "memberIds", List.of(away), "assignment", "ROUND_ROBIN"),
+                        admin),
+                "$.id");
+
+        assertThat(handOver(submit("一"), manual)).isNull();
+        assertThat(handOver(submit("二"), empty)).isNull();
+        assertThat(post("/api/projects/" + projectKey + "/teams", Map.of("name", "a", "memberIds", List.of()), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    private String staff(String email, String displayName) {
+        signedIn(email, displayName, "AGENT");
+        return idOf(email);
+    }
+
+    private String team(String name, String assignment) {
+        return read(
+                post(
+                        "/api/projects/" + projectKey + "/teams",
+                        Map.of("name", name, "memberIds", List.of(first, second, away), "assignment", assignment),
+                        admin),
+                "$.id");
+    }
+
+    private @Nullable String handOver(String key, String team) {
+        assertThat(put("/api/requests/" + key + "/team", Map.of("teamId", team), agent))
+                .hasStatusOk();
+        Map<String, String> assignee = JsonPath.read(body(get("/api/requests/" + key, agent)), "$.assignee");
+        return assignee == null ? null : assignee.get("id");
+    }
+
+    private String submit(String summary) {
+        return read(
+                post(
+                        "/api/projects/" + projectKey + "/requests",
+                        Map.of("requestTypeId", typeId, "summary", summary, "details", "", "answers", Map.of()),
+                        alice),
+                "$.key");
+    }
+}

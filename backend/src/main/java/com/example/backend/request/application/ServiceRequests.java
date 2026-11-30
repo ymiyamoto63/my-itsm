@@ -19,7 +19,9 @@ import com.example.backend.team.domain.TeamId;
 import com.example.backend.workflow.domain.StatusId;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 public interface ServiceRequests {
@@ -46,6 +48,8 @@ public interface ServiceRequests {
     void assign(RequestId id, @Nullable UserId assignee);
 
     void assignTeam(RequestId id, @Nullable TeamId team);
+
+    Map<UserId, Integer> openCountsByAssignee(Set<UserId> people);
 
     void changePriority(RequestId id, Priority priority);
 

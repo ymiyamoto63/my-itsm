@@ -7,6 +7,14 @@ export const teamMessages = {
     name: 'チームの名前',
     members: 'メンバー',
     noMembers: 'メンバーはいません',
+    assignment: '担当者の割り当て',
+    assignmentHint:
+      '依頼にこのチームを付けたとき、担当者がいなければ、サインインできるメンバーから自動で選びます。',
+    assignments: {
+      MANUAL: '自動で割り当てない',
+      ROUND_ROBIN: 'メンバーに順番に割り当てる',
+      FEWEST_OPEN: '未解決の依頼が最も少ない人に割り当てる',
+    },
     save: '保存',
     saving: '保存中…',
     cancel: 'やめる',

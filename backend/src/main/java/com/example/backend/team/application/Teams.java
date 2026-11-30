@@ -1,6 +1,8 @@
 package com.example.backend.team.application;
 
+import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.ProjectId;
+import com.example.backend.team.domain.Rotation;
 import com.example.backend.team.domain.Team;
 import com.example.backend.team.domain.TeamDraft;
 import com.example.backend.team.domain.TeamId;
@@ -20,4 +22,8 @@ public interface Teams {
     Team update(TeamId id, TeamDraft draft);
 
     void delete(TeamId id);
+
+    Optional<Rotation> lockRotation(TeamId id);
+
+    void recordAssignment(TeamId id, UserId assignee);
 }
