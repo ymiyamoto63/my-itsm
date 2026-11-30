@@ -1,0 +1,226 @@
+package com.example.backend.stafffield;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.example.backend.ApiTest;
+import com.example.backend.stafffield.application.StaffFieldBook;
+import com.example.backend.stafffield.domain.StaffField;
+import com.jayway.jsonpath.JsonPath;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.IntStream;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+class StaffFieldApiTest extends ApiTest {
+
+    private static final AtomicInteger RUNS = new AtomicInteger();
+
+    private RequestPostProcessor admin;
+    private RequestPostProcessor agent;
+    private RequestPostProcessor alice;
+    private String projectKey = "";
+    private String typeId = "";
+
+    @BeforeEach
+    void setUp() {
+        admin = signedIn("staffield.admin@example.com", "管理者", "ADMIN");
+        agent = signedIn("staffield.agent@example.com", "担当 花子", "AGENT");
+        alice = signedIn("staffield.alice@example.com", "アリス", "CUSTOMER");
+        projectKey = "SF" + RUNS.incrementAndGet();
+        typeId = createProject(projectKey);
+    }
+
+    @Test
+    void adminsDefineStaffFieldsAndTheChangesAreAudited() {
+        assertThat(replace(List.of(
+                        field(null, " 契約番号 ", "SHORT_TEXT", List.of()),
+                        field(null, "影響度", "SELECT", List.of("高", " 低 ")))))
+                .hasStatusOk()
+                .bodyJson()
+                .isLenientlyEqualTo(json.writeValueAsString(List.of(
+                        Map.of("label", "契約番号", "kind", "SHORT_TEXT", "options", List.of()),
+                        Map.of("label", "影響度", "kind", "SELECT", "options", List.of("高", "低")))));
+        String contract = read(get(fieldsPath(), agent), "$[0].id");
+        String impact = read(get(fieldsPath(), agent), "$[1].id");
+
+        assertThat(replace(List.of(
+                        field(impact, "契約番号", "SELECT", List.of("高", "低")),
+                        field(contract, "影響度", "SHORT_TEXT", List.of()))))
+                .hasStatusOk();
+        assertThat(readAll(get(fieldsPath(), agent), "$[*].id")).containsExactly(impact, contract);
+        assertThat(replace(List.of(field(contract, "メモ", "LONG_TEXT", List.of()))))
+                .hasStatusOk();
+        assertThat(replace(List.of(field(contract, "メモ", "LONG_TEXT", List.of()))))
+                .hasStatusOk();
+        assertThat(readAll(get(fieldsPath(), agent), "$[*].label")).containsExactly("メモ");
+
+        MvcTestResult log = get("/api/audit-log?area=PROJECTS", admin);
+        String mine = "$.entries[?(@.subject == '" + projectKey + "' && @.action == 'STAFF_FIELDS_CHANGED')]";
+        assertThat(JsonPath.<List<Map<String, String>>>read(body(log), mine + ".changes[*]"))
+                .containsExactly(
+                        Map.of("field", "staffFields", "before", "契約番号（選択肢: 高 / 低）、影響度（短いテキスト）", "after", "メモ（長いテキスト）"),
+                        Map.of(
+                                "field",
+                                "staffFields",
+                                "before",
+                                "契約番号（短いテキスト）、影響度（選択肢: 高 / 低）",
+                                "after",
+                                "契約番号（選択肢: 高 / 低）、影響度（短いテキスト）"),
+                        Map.of("field", "staffFields", "before", "", "after", "契約番号（短いテキスト）、影響度（選択肢: 高 / 低）"));
+    }
+
+    @Test
+    void staffFieldsHaveLimitsAndOnlyAdminsChangeThem() {
+        List<Map<String, Object>> tooMany = IntStream.rangeClosed(0, StaffFieldBook.MAX_FIELDS)
+                .mapToObj(n -> field(null, "項目" + n, "SHORT_TEXT", List.of()))
+                .toList();
+        assertThat(replace(tooMany)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(replace(tooMany.subList(0, StaffFieldBook.MAX_FIELDS))).hasStatusOk();
+        assertThat(replace(List.of(
+                        field(null, "同じ", "SHORT_TEXT", List.of()), field(null, " 同じ", "LONG_TEXT", List.of()))))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(replace(List.of(field(null, "選択", "SELECT", List.of())))).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(replace(List.of(field(null, "", "SHORT_TEXT", List.of())))).hasStatus(HttpStatus.BAD_REQUEST);
+
+        createProject(projectKey + "X");
+        assertThat(put(
+                        "/api/projects/" + projectKey + "X/staff-fields",
+                        Map.of("fields", List.of(field(null, "外", "SHORT_TEXT", List.of()))),
+                        admin))
+                .hasStatusOk();
+        String foreign = read(get("/api/projects/" + projectKey + "X/staff-fields", agent), "$[0].id");
+        assertThat(replace(List.of(field(foreign, "外", "SHORT_TEXT", List.of()))))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(readAll(get(fieldsPath(), agent), "$[*].label")).hasSize(StaffFieldBook.MAX_FIELDS);
+
+        assertThat(put(fieldsPath(), Map.of("fields", List.of()), agent)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get(fieldsPath(), alice)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get("/api/projects/NOPE/staff-fields", agent)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void agentsFillInStaffFieldsThatCustomersNeverSee() {
+        replace(List.of(
+                field(null, "契約番号", "SHORT_TEXT", List.of()),
+                field(null, "影響度", "SELECT", List.of("高", "低")),
+                field(null, "メモ", "LONG_TEXT", List.of())));
+        String contract = read(get(fieldsPath(), agent), "$[0].id");
+        String impact = read(get(fieldsPath(), agent), "$[1].id");
+        String memo = read(get(fieldsPath(), agent), "$[2].id");
+        String key = submit();
+
+        assertThat(answer(key, contract, "  C-100  ", agent))
+                .hasStatusOk()
+                .bodyJson()
+                .isLenientlyEqualTo(json.writeValueAsString(Map.of("id", contract, "label", "契約番号", "value", "C-100")));
+        assertThat(answer(key, impact, "低", agent)).hasStatusOk();
+        assertThat(answer(key, memo, "a".repeat(StaffField.LONG_TEXT_LIMIT), agent))
+                .hasStatusOk();
+        assertThat(readAll(get(answersPath(key), agent), "$[*].value"))
+                .containsExactly("C-100", "低", "a".repeat(StaffField.LONG_TEXT_LIMIT));
+
+        assertThat(answer(key, memo, "a".repeat(StaffField.LONG_TEXT_LIMIT + 1), agent))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(answer(key, contract, "a".repeat(StaffField.SHORT_TEXT_LIMIT + 1), agent))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(answer(key, contract, "a".repeat(StaffField.SHORT_TEXT_LIMIT), agent))
+                .hasStatusOk();
+        assertThat(answer(key, impact, "中", agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(answer(key, contract, " ", agent)).hasStatusOk();
+        assertThat(answer(key, impact, "", agent)).hasStatusOk();
+        assertThat(readAll(get(answersPath(key), agent), "$[*].value"))
+                .containsExactly("", "", "a".repeat(StaffField.LONG_TEXT_LIMIT));
+
+        assertThat(answer(key, contract, "C-1", alice)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get(answersPath(key), alice)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(body(get("/api/requests/" + key, alice))).doesNotContain("staff", "C-1");
+        assertThat(get(answersPath(projectKey + "-999"), agent)).hasStatus(HttpStatus.NOT_FOUND);
+
+        createProject(projectKey + "Y");
+        put(
+                "/api/projects/" + projectKey + "Y/staff-fields",
+                Map.of("fields", List.of(field(null, "外", "SHORT_TEXT", List.of()))),
+                admin);
+        String foreign = read(get("/api/projects/" + projectKey + "Y/staff-fields", agent), "$[0].id");
+        assertThat(answer(key, foreign, "x", agent)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void changingAFieldDropsTheValuesItNoLongerAllows() {
+        replace(List.of(field(null, "影響度", "SELECT", List.of("高", "低")), field(null, "契約番号", "SHORT_TEXT", List.of())));
+        String impact = read(get(fieldsPath(), agent), "$[0].id");
+        String contract = read(get(fieldsPath(), agent), "$[1].id");
+        String high = submit();
+        String low = submit();
+        answer(high, impact, "高", agent);
+        answer(low, impact, "低", agent);
+        answer(high, contract, "C-1", agent);
+
+        replace(List.of(
+                field(impact, "影響度", "SELECT", List.of("低", "中")), field(contract, "契約番号", "SHORT_TEXT", List.of())));
+        assertThat(readAll(get(answersPath(high), agent), "$[*].value")).containsExactly("", "C-1");
+        assertThat(readAll(get(answersPath(low), agent), "$[*].value")).containsExactly("低", "");
+
+        replace(List.of(
+                field(impact, "影響度", "SELECT", List.of("低", "中")), field(contract, "契約番号", "LONG_TEXT", List.of())));
+        assertThat(readAll(get(answersPath(high), agent), "$[*].value")).containsExactly("", "");
+        assertThat(readAll(get(answersPath(low), agent), "$[*].value")).containsExactly("低", "");
+
+        replace(List.of(field(contract, "契約番号", "LONG_TEXT", List.of())));
+        answer(high, contract, "残る", agent);
+        replace(List.of(field(contract, "契約番号", "LONG_TEXT", List.of()), field(null, "影響度", "SHORT_TEXT", List.of())));
+        assertThat(readAll(get(answersPath(high), agent), "$[*].value")).containsExactly("残る", "");
+        assertThat(readAll(get(answersPath(low), agent), "$[*].value")).containsExactly("", "");
+    }
+
+    private String createProject(String key) {
+        assertThat(post("/api/projects", Map.of("key", key, "name", "スタッフ用", "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+        return read(
+                post(
+                        "/api/projects/" + key + "/request-types",
+                        Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
+                        admin),
+                "$.id");
+    }
+
+    private String submit() {
+        MvcTestResult created = post(
+                "/api/projects/" + projectKey + "/requests",
+                Map.of("requestTypeId", typeId, "summary", "VPN", "details", "", "answers", Map.of()),
+                alice);
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        return read(created, "$.key");
+    }
+
+    private MvcTestResult replace(List<Map<String, Object>> fields) {
+        return put(fieldsPath(), Map.of("fields", fields), admin);
+    }
+
+    private MvcTestResult answer(String key, String field, String value, RequestPostProcessor as) {
+        return put(answersPath(key) + "/" + field, Map.of("value", value), as);
+    }
+
+    private static Map<String, Object> field(@Nullable String id, String label, String kind, List<String> options) {
+        Map<String, Object> field = new HashMap<>(Map.of("label", label, "kind", kind, "options", options));
+        if (id != null) {
+            field.put("id", id);
+        }
+        return field;
+    }
+
+    private String fieldsPath() {
+        return "/api/projects/" + projectKey + "/staff-fields";
+    }
+
+    private static String answersPath(String key) {
+        return "/api/requests/" + key + "/staff-fields";
+    }
+}

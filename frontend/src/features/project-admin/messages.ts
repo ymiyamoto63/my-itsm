@@ -47,6 +47,7 @@ export const projectAdminMessages = {
       sla: 'SLA',
       workflow: 'ワークフロー',
       teams: 'チーム',
+      staffFields: 'スタッフ用の項目',
       portal: 'ポータル',
       email: 'メール',
       webhooks: 'Webhook',

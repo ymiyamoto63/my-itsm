@@ -51,6 +51,7 @@ const entrySchema = z.object({
     'TEAM_CREATED',
     'TEAM_CHANGED',
     'TEAM_DELETED',
+    'STAFF_FIELDS_CHANGED',
   ]),
   subject: z.string(),
   changes: z.array(changeSchema),

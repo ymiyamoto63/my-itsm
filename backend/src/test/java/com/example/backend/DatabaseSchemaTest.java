@@ -73,7 +73,8 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("alerts_status_is_known", namesOf(AlertStatus.values())),
             Map.entry("escalation_steps_target_is_known", namesOf(EscalationTarget.values())),
             Map.entry("audit_entries_action_is_known", namesOf(AuditAction.values())),
-            Map.entry("teams_assignment_is_known", namesOf(AssignmentMethod.values())));
+            Map.entry("teams_assignment_is_known", namesOf(AssignmentMethod.values())),
+            Map.entry("staff_fields_kind_is_known", namesOf(FieldKind.values())));
 
     @Test
     void everyForeignKeyIsBackedByAnIndex() {

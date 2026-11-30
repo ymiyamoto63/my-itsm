@@ -1,0 +1,34 @@
+CREATE TABLE staff_fields (
+    id         uuid PRIMARY KEY DEFAULT uuidv7(),
+    project_id uuid NOT NULL REFERENCES service_projects (id) ON DELETE CASCADE,
+    label      text NOT NULL,
+    kind       text NOT NULL CONSTRAINT staff_fields_kind_is_known CHECK (kind IN ('SHORT_TEXT', 'LONG_TEXT', 'SELECT')),
+    options    text[] NOT NULL DEFAULT '{}',
+    position   integer NOT NULL,
+    CONSTRAINT staff_fields_project_id_label_key UNIQUE (project_id, label) DEFERRABLE INITIALLY DEFERRED
+);
+
+CREATE TABLE staff_field_values (
+    request_id uuid NOT NULL REFERENCES service_requests (id) ON DELETE CASCADE,
+    field_id   uuid NOT NULL REFERENCES staff_fields (id) ON DELETE CASCADE,
+    value      text NOT NULL,
+    PRIMARY KEY (request_id, field_id)
+);
+
+CREATE INDEX staff_field_values_field_id_idx ON staff_field_values (field_id);
+
+ALTER TABLE audit_entries
+    DROP CONSTRAINT audit_entries_action_is_known,
+    ADD CONSTRAINT audit_entries_action_is_known CHECK (action IN (
+        'USER_INVITED', 'ACCOUNT_CHANGED', 'SIGN_UP_CHANGED',
+        'ORGANIZATION_CREATED', 'ORGANIZATION_RENAMED', 'ORGANIZATION_DELETED',
+        'ORGANIZATION_MEMBER_ADDED', 'ORGANIZATION_MEMBER_REMOVED',
+        'PROJECT_CREATED', 'PROJECT_DETAILS_CHANGED', 'PORTAL_CHANGED', 'CALENDAR_CHANGED',
+        'REQUEST_TYPE_CREATED', 'REQUEST_TYPE_CHANGED', 'REQUEST_TYPE_DELETED',
+        'EMAIL_CHANNEL_CHANGED', 'EMAIL_CHANNEL_DELETED', 'WEBHOOK_CREATED', 'WEBHOOK_DELETED',
+        'ON_CALL_CHANGED', 'ON_CALL_DELETED', 'ALERT_INTEGRATION_CREATED', 'ALERT_INTEGRATION_DELETED',
+        'ESCALATION_CHANGED', 'TEAM_CREATED', 'TEAM_CHANGED', 'TEAM_DELETED', 'STAFF_FIELDS_CHANGED',
+        'WORKFLOW_CHANGED', 'SLA_GOALS_CHANGED', 'CUSTOMER_NOTICE_CHANGED', 'CUSTOMER_NOTICE_RESET',
+        'AUTOMATION_RULE_CREATED', 'AUTOMATION_RULE_CHANGED', 'AUTOMATION_RULE_DELETED',
+        'ASSET_TYPE_CREATED', 'ASSET_TYPE_CHANGED', 'ASSET_TYPE_DELETED'
+    ));

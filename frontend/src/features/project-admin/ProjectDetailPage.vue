@@ -11,6 +11,7 @@ import {
 } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { useProject, useRequestTypes, useUpdateProject, type RequestType } from '@/features/project'
+import { StaffFieldEditor } from '@/features/staff-field'
 import { TeamEditor } from '@/features/team'
 import AutomationRules from './AutomationRules.vue'
 import BusinessCalendarEditor from './BusinessCalendarEditor.vue'
@@ -35,6 +36,7 @@ const sections = [
   'requestTypes',
   'workflow',
   'teams',
+  'staffFields',
   'calendar',
   'sla',
   'portal',
@@ -167,6 +169,10 @@ function saveSettings() {
 
         <div v-else-if="section === 'teams'" class="mt-6">
           <TeamEditor :project-key="project.data.value.key" />
+        </div>
+
+        <div v-else-if="section === 'staffFields'" class="mt-6">
+          <StaffFieldEditor :project-key="project.data.value.key" />
         </div>
 
         <div v-else-if="section === 'calendar'" class="mt-6">
