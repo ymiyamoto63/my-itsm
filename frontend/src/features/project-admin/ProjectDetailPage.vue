@@ -30,6 +30,11 @@ const route = useRoute()
 const router = useRouter()
 const project = useProject(() => props.projectKey)
 const requestTypes = useRequestTypes(() => props.projectKey)
+const groups = computed(() => [
+  ...new Set(
+    (requestTypes.data.value ?? []).map((type) => type.group).filter((group) => group !== ''),
+  ),
+])
 const updateProject = useUpdateProject(() => props.projectKey)
 
 const sections = [
@@ -249,6 +254,7 @@ function saveSettings() {
             :key="selectedId"
             :project-key="project.data.value.key"
             :request-type="selected"
+            :groups="groups"
             @saved="(saved) => select(saved.id)"
             @deleted="select(undefined)"
           />

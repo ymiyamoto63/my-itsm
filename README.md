@@ -131,6 +131,7 @@ node scripts/check-upload-limits.mjs
 node scripts/check-audit-fields.mjs
 node scripts/check-ci-workflow.mjs
 node scripts/check-table-ownership.mjs
+node scripts/check-dev-data-order.mjs
 ```
 
 CI では、これらのコマンドを `scripts/fail-on-warnings.sh` 経由で実行します。成功しても、出力に警告 (`WARN`、`WARNING`、`npm warn`、`[Vue warn]` など) やエラーがあれば失敗します。
@@ -152,7 +153,7 @@ node floorplan/serve.mjs --no-open
 
 `backend/src/main/resources/db/migration/` に `V<番号>__<説明>.sql` を追加します。起動時に Flyway が適用します。適用済みのファイルは編集しないでください (`node scripts/check-migrations.mjs` と CI が検出します)。
 
-開発用データは `backend/src/main/resources/db/dev/` の `R__dev_*.sql` (`dev` プロファイルだけ) で、内容が変わるたびに流し直されます。何度流しても同じ結果になるように書きます (`ON CONFLICT` など)。Flyway は繰り返し用のファイルを名前の順に流すので、利用者 (`R__dev_users.sql`) を参照するファイルは、それより後になる名前にします (例: `R__dev_workplace_assets.sql`)。
+開発用データは `backend/src/main/resources/db/dev/` の `R__dev_*.sql` (`dev` プロファイルだけ) で、内容が変わるたびに流し直されます。何度流しても同じ結果になるように書きます (`ON CONFLICT` など)。Flyway は繰り返し用のファイルを名前の順に流すので、ほかのファイルが行を足す表 (利用者の `R__dev_users.sql`、プロジェクトの `R__dev_service_projects.sql` など) を参照するファイルは、それより後になる名前にします (例: `R__dev_workplace_assets.sql`、`R__dev_service_projects_reply_templates.sql`)。`node scripts/check-dev-data-order.mjs` と CI が順序の誤りを検出します。名前を変えたファイルの古い記録は `dev` プロファイルでは無視します (`spring.flyway.ignore-migration-patterns`)。
 
 ## ローカル DB で backend だけ動かす
 

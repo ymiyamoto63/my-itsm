@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import com.example.backend.ApiTest;
+import com.example.backend.project.domain.RequestTypeDraft;
+import com.jayway.jsonpath.JsonPath;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -138,6 +140,39 @@ class ProjectApiTest extends ApiTest {
                 .extractingPath("$[*].name")
                 .asArray()
                 .containsExactly("B の依頼", "A の依頼");
+    }
+
+    @Test
+    void requestTypesCarryAGroupAndItsChangeIsAudited() {
+        String key = createProject();
+        String types = "/api/projects/" + key + "/request-types";
+        String id = read(post(types, grouped("PC の故障", " ハードウェア "), admin), "$.id");
+        post(types, requestType("相談", List.of()), admin);
+
+        assertThat(readAll(get(types, agent), "$[*].group")).containsExactly("ハードウェア", "");
+        assertThat(post(types, grouped("長い", "あ".repeat(RequestTypeDraft.GROUP_LIMIT + 1)), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put(types + "/" + id, grouped("PC の故障", "あ".repeat(RequestTypeDraft.GROUP_LIMIT)), admin))
+                .hasStatusOk();
+        assertThat(put(types + "/" + id, grouped("PC の故障", "機器"), admin))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.group")
+                .isEqualTo("機器");
+
+        assertThat(JsonPath.<List<Map<String, String>>>read(
+                        body(get("/api/audit-log?area=PROJECTS", admin)),
+                        "$.entries[?(@.subject == '" + key
+                                + " / PC の故障' && @.action == 'REQUEST_TYPE_CHANGED')].changes[0]"))
+                .containsExactly(
+                        Map.of("field", "group", "before", "あ".repeat(RequestTypeDraft.GROUP_LIMIT), "after", "機器"),
+                        Map.of(
+                                "field",
+                                "group",
+                                "before",
+                                "ハードウェア",
+                                "after",
+                                "あ".repeat(RequestTypeDraft.GROUP_LIMIT)));
     }
 
     @Test
@@ -352,6 +387,20 @@ class ProjectApiTest extends ApiTest {
 
     private static Map<String, Object> requestType(String name, List<Map<String, Object>> fields) {
         return Map.of("name", name, "description", "", "workCategory", "SERVICE_REQUEST", "fields", fields);
+    }
+
+    private static Map<String, Object> grouped(String name, String group) {
+        return Map.of(
+                "name",
+                name,
+                "description",
+                "",
+                "group",
+                group,
+                "workCategory",
+                "SERVICE_REQUEST",
+                "fields",
+                List.of());
     }
 
     private static Map<String, Object> field(@Nullable String id, String label, String kind, List<String> options) {

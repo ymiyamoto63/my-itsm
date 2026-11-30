@@ -6,7 +6,12 @@ import java.util.List;
 import java.util.Map;
 
 public record RequestType(
-        RequestTypeId id, String name, String description, WorkCategory workCategory, List<FormField> fields) {
+        RequestTypeId id,
+        String name,
+        String description,
+        String group,
+        WorkCategory workCategory,
+        List<FormField> fields) {
 
     public RequestType {
         fields = List.copyOf(fields);

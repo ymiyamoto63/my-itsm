@@ -71,6 +71,7 @@ export const auditLogMessages = {
       members: '当番のメンバー',
       teamMembers: 'チームのメンバー',
       staffFields: 'スタッフ用の項目',
+      group: 'グループ',
       assignment: '担当者の割り当て',
       requestTypes: '受け持つリクエストタイプ',
       steps: 'エスカレーションの手順',

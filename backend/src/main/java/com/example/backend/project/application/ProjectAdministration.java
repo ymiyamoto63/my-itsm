@@ -218,6 +218,7 @@ public class ProjectAdministration {
                     SettingChange.differences(
                             new SettingChange("name", before.name(), after.name()),
                             new SettingChange("description", before.description(), after.description()),
+                            new SettingChange("group", before.group(), after.group()),
                             new SettingChange(
                                     "workCategory",
                                     before.workCategory().name(),
