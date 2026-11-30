@@ -1,0 +1,122 @@
+package com.example.backend.announcement.infrastructure;
+
+import com.example.backend.announcement.application.Announcements;
+import com.example.backend.announcement.domain.Announcement;
+import com.example.backend.announcement.domain.AnnouncementDraft;
+import com.example.backend.announcement.domain.AnnouncementId;
+import com.example.backend.announcement.domain.Tone;
+import com.example.backend.project.domain.ProjectId;
+import com.example.backend.project.domain.ProjectKey;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Types;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class JdbcAnnouncements implements Announcements {
+
+    private static final String SELECT = """
+            SELECT a.id, p.key, a.title, a.body, a.tone, a.starts_at, a.ends_at
+            FROM announcements a LEFT JOIN service_projects p ON p.id = a.project_id
+            """;
+    private static final String ORDER = " ORDER BY a.starts_at DESC, a.id DESC";
+
+    private final JdbcClient jdbc;
+
+    JdbcAnnouncements(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    @Override
+    public List<Announcement> findAll() {
+        return jdbc.sql(SELECT + ORDER).query(JdbcAnnouncements::map).list();
+    }
+
+    @Override
+    public List<Announcement> findFor(@Nullable ProjectId project) {
+        return jdbc.sql(SELECT + " WHERE a.project_id IS NULL OR a.project_id = :project" + ORDER)
+                .param("project", project == null ? null : project.value(), Types.OTHER)
+                .query(JdbcAnnouncements::map)
+                .list();
+    }
+
+    @Override
+    public Optional<Announcement> find(AnnouncementId id) {
+        return jdbc.sql(SELECT + " WHERE a.id = :id")
+                .param("id", id.value())
+                .query(JdbcAnnouncements::map)
+                .optional();
+    }
+
+    @Override
+    public int count() {
+        return jdbc.sql("SELECT count(*) FROM announcements")
+                .query(Integer.class)
+                .single();
+    }
+
+    @Override
+    public Announcement insert(@Nullable ProjectId project, AnnouncementDraft draft) {
+        UUID id = written(jdbc.sql("""
+                        INSERT INTO announcements (project_id, title, body, tone, starts_at, ends_at)
+                        VALUES (:project, :title, :body, :tone, :startsAt, :endsAt)
+                        RETURNING id
+                        """), project, draft).query(UUID.class).single();
+        return find(new AnnouncementId(id)).orElseThrow();
+    }
+
+    @Override
+    public Announcement update(AnnouncementId id, @Nullable ProjectId project, AnnouncementDraft draft) {
+        written(jdbc.sql("""
+                        UPDATE announcements
+                        SET project_id = :project, title = :title, body = :body, tone = :tone,
+                            starts_at = :startsAt, ends_at = :endsAt
+                        WHERE id = :id
+                        """), project, draft).param("id", id.value()).update();
+        return find(id).orElseThrow();
+    }
+
+    @Override
+    public void delete(AnnouncementId id) {
+        jdbc.sql("DELETE FROM announcements WHERE id = :id")
+                .param("id", id.value())
+                .update();
+    }
+
+    private static JdbcClient.StatementSpec written(
+            JdbcClient.StatementSpec statement, @Nullable ProjectId project, AnnouncementDraft draft) {
+        Instant endsAt = draft.endsAt();
+        return statement
+                .param("project", project == null ? null : project.value(), Types.OTHER)
+                .param("title", draft.title())
+                .param("body", draft.body())
+                .param("tone", draft.tone().name())
+                .param("startsAt", OffsetDateTime.ofInstant(draft.startsAt(), ZoneOffset.UTC))
+                .param(
+                        "endsAt",
+                        endsAt == null ? null : OffsetDateTime.ofInstant(endsAt, ZoneOffset.UTC),
+                        Types.TIMESTAMP_WITH_TIMEZONE);
+    }
+
+    private static Announcement map(ResultSet rs, int row) throws SQLException {
+        String key = rs.getString("key");
+        OffsetDateTime endsAt = rs.getObject("ends_at", OffsetDateTime.class);
+        return new Announcement(
+                new AnnouncementId(rs.getObject("id", UUID.class)),
+                new AnnouncementDraft(
+                        key == null ? null : new ProjectKey(key),
+                        rs.getString("title"),
+                        rs.getString("body"),
+                        Tone.valueOf(rs.getString("tone")),
+                        rs.getObject("starts_at", OffsetDateTime.class).toInstant(),
+                        endsAt == null ? null : endsAt.toInstant()));
+    }
+}

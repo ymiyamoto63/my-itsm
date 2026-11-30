@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.alert.domain.AlertStatus;
 import com.example.backend.alert.domain.EscalationTarget;
+import com.example.backend.announcement.domain.Tone;
 import com.example.backend.audit.domain.AuditAction;
 import com.example.backend.automation.domain.RuleRun;
 import com.example.backend.automation.domain.Trigger;
@@ -74,7 +75,8 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("escalation_steps_target_is_known", namesOf(EscalationTarget.values())),
             Map.entry("audit_entries_action_is_known", namesOf(AuditAction.values())),
             Map.entry("teams_assignment_is_known", namesOf(AssignmentMethod.values())),
-            Map.entry("staff_fields_kind_is_known", namesOf(FieldKind.values())));
+            Map.entry("staff_fields_kind_is_known", namesOf(FieldKind.values())),
+            Map.entry("announcements_tone_is_known", namesOf(Tone.values())));
 
     @Test
     void everyForeignKeyIsBackedByAnIndex() {

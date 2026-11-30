@@ -1,5 +1,6 @@
 package com.example.backend.audit.application;
 
+import com.example.backend.announcement.domain.AnnouncementChanged;
 import com.example.backend.asset.domain.AssetTypeChanged;
 import com.example.backend.audit.domain.AuditAction;
 import com.example.backend.automation.domain.AutomationRuleChanged;
@@ -155,6 +156,19 @@ class AuditTrail {
                     case DELETED -> AuditAction.ASSET_TYPE_DELETED;
                 },
                 change.type(),
+                change.changes());
+    }
+
+    @EventListener
+    void announcementChanged(AnnouncementChanged change) {
+        log.record(
+                change.actor(),
+                switch (change.kind()) {
+                    case CREATED -> AuditAction.ANNOUNCEMENT_CREATED;
+                    case CHANGED -> AuditAction.ANNOUNCEMENT_CHANGED;
+                    case DELETED -> AuditAction.ANNOUNCEMENT_DELETED;
+                },
+                change.title(),
                 change.changes());
     }
 }

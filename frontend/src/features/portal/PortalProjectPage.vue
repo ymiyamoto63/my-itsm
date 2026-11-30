@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { AnnouncementBanner } from '@/features/announcement'
 import { PublishedArticles } from '@/features/knowledge'
 import { PortalBanner, useProject, useRequestTypes } from '@/features/project'
 import { cardClass, emptyStateClass } from '@/shared/ui/classes'
@@ -46,6 +47,7 @@ function chipClass(pressed: boolean) {
     <QueryState :queries="[project, requestTypes]">
       <template v-if="project.data.value">
         <PortalBanner :project="project.data.value" class="mt-3" />
+        <AnnouncementBanner :project-key="projectKey" class="mt-4" />
 
         <h2 class="mt-8 text-sm font-semibold text-slate-500 dark:text-slate-400">
           {{ t('portal.pickRequestType') }}

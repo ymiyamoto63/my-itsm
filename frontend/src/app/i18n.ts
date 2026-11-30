@@ -15,6 +15,7 @@ import { helpCenterMessages } from '@/features/help-center'
 import { staffFieldMessages } from '@/features/staff-field'
 import { workLogMessages } from '@/features/work-log'
 import { requestMessages } from '@/features/request'
+import { announcementMessages } from '@/features/announcement'
 import { auditLogMessages } from '@/features/audit-log'
 import { userAdminMessages } from '@/features/user-admin'
 import { sharedMessages } from '@/shared/i18n/messages'
@@ -39,6 +40,7 @@ export const i18n = createI18n({
       ...workLogMessages,
       ...staffFieldMessages,
       ...helpCenterMessages,
+      ...announcementMessages,
       ...onCallMessages,
       ...alertMessages,
       ...userAdminMessages,
