@@ -769,3 +769,4 @@ JSM (Jira Service Management) の機能を段階的に再現する。UI は JSM 
 - [x] フェーズ 13-1 (2026-11-30)
 - [x] フェーズ 13-2 (2026-11-30)
 - [x] フェーズ 13-3 (2026-11-30)
+- [x] フェーズ 13 の完了時の全体の点検 (2026-11-30): 書くだけでどこからも読まれない列が 8 つ残っていた (`alert_escalations.notified_at`、`alert_integrations.created_by`、`articles.created_at`、`on_call_rotations.updated_at`、`received_mails.received_at`、`reply_templates.updated_at`、`request_types.created_at`、`saved_queue_filters.created_at`)。13-1 の `reply_templates.updated_at` と、13-3 の PR で見つけて消した `work_logs.created_at` もこの種類だった。点検の項目にあっても文章だけでは漏れ続けたので、V46 で消し、再発防止として `DatabaseSchemaTest` に、表を扱うソースのどれにも (挿入の列と `SET` の左辺を除いて) 現れない列を検出する検査を足した (主キーと一意の制約の列は制約が読むので除く。消す前の 8 列で落ちることを確かめた)。アラートの連携を誰が作ったかは監査ログに残っている。13-2 の CI で見つかった、カーソルの位置を後から戻す不具合と PIT のキャッシュの問題は 13-2 で直した。main の push の CI は 13-1 まで成功している

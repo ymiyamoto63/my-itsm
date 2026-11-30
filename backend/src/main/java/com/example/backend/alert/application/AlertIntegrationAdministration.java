@@ -50,7 +50,7 @@ public class AlertIntegrationAdministration {
             throw new InvalidInputException("a project has at most " + MAX_INTEGRATIONS + " alert integrations");
         }
         SecretToken secret = SecretToken.generate();
-        AlertIntegration integration = integrations.insert(project.id(), label, actor.id(), secret);
+        AlertIntegration integration = integrations.insert(project.id(), label, secret);
         events.publishEvent(new ProjectSettingChanged(
                 actor,
                 key,

@@ -1,8 +1,7 @@
-INSERT INTO alert_integrations (id, project_id, name, token_hash, created_by)
+INSERT INTO alert_integrations (id, project_id, name, token_hash)
 SELECT '019acb00-0000-7000-8000-0000000a1e01', p.id, '監視ツールのアラート (開発用)',
-       encode(sha256(convert_to('dev-monitoring-alerts', 'UTF8')), 'hex'), u.id
+       encode(sha256(convert_to('dev-monitoring-alerts', 'UTF8')), 'hex')
 FROM service_projects p
-JOIN users u ON u.email = 'admin@example.com'
 WHERE p.key = 'IT'
 ON CONFLICT DO NOTHING;
 

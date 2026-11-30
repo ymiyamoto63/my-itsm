@@ -4,7 +4,6 @@ import com.example.backend.alert.application.AlertIntegrations;
 import com.example.backend.alert.domain.AlertIntegration;
 import com.example.backend.alert.domain.AlertIntegrationId;
 import com.example.backend.identity.domain.SecretToken;
-import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.ProjectId;
 import com.example.backend.project.domain.ProjectKey;
 import java.sql.ResultSet;
@@ -36,15 +35,14 @@ class JdbcAlertIntegrations implements AlertIntegrations {
     }
 
     @Override
-    public AlertIntegration insert(ProjectId project, String name, UserId createdBy, SecretToken secret) {
+    public AlertIntegration insert(ProjectId project, String name, SecretToken secret) {
         return jdbc.sql("""
-                        INSERT INTO alert_integrations (project_id, name, token_hash, created_by)
-                        VALUES (:project, :name, :hash, :createdBy)
+                        INSERT INTO alert_integrations (project_id, name, token_hash)
+                        VALUES (:project, :name, :hash)
                         RETURNING\s""" + COLUMNS)
                 .param("project", project.value())
                 .param("name", name)
                 .param("hash", secret.hash())
-                .param("createdBy", createdBy.value())
                 .query(JdbcAlertIntegrations::integration)
                 .single();
     }
