@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, signOut, test } from './fixtures'
 
 test('an admin lists a service by tier and agents find it there', async ({ page, signIn }) => {
   const name = `経費精算システム ${String(Date.now())}`
@@ -26,13 +26,13 @@ test('an admin lists a service by tier and agents find it there', async ({ page,
   await expect(page.getByText('同じ名前のサービスがすでにあります。')).toBeVisible()
   await expect(page.getByRole('button', { name: '保存' })).toBeDisabled()
   await page.getByRole('button', { name: 'やめる' }).click()
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('agent', '/services')
   await page.getByLabel('サービスを絞り込む').fill('経費精算')
   await expect(page.getByRole('heading', { name })).toBeVisible()
   await expect(page.getByRole('button', { name: `${name} を編集` })).toHaveCount(0)
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('admin', '/services')
   page.once('dialog', (dialog) => dialog.accept())

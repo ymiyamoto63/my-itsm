@@ -1,6 +1,9 @@
 export const announcementMessages = {
   announcement: {
-    nav: 'お知らせ',
+    nav: 'お知らせの管理',
+    bell: 'お知らせ',
+    bellUnseen: 'お知らせ (未読 {count} 件)',
+    none: 'いま出ているお知らせはありません。',
     title: 'お知らせ',
     lead: '障害やメンテナンスなどを、期間を決めてヘルプセンターとポータルの上に出します。',
     empty: 'まだお知らせがありません。',

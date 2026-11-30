@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, signOut, test } from './fixtures'
 
 test('an agent reads the report of the requests of a project', async ({ page, signIn }) => {
   await signIn('customer', '/portal/IT')
@@ -7,7 +7,7 @@ test('an agent reads the report of the requests of a project', async ({ page, si
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page).toHaveURL(/\/requests\/IT-\d+$/)
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('agent', '/')
   await page.getByRole('link', { name: 'レポート' }).click()

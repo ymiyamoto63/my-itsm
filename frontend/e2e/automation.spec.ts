@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, signOut, test } from './fixtures'
 
 test('an automation rule answers and assigns new requests', async ({ page, signIn }) => {
   const key = `AU${String(Date.now() % 1_000_000)}`
@@ -24,7 +24,7 @@ test('an automation rule answers and assigns new requests', async ({ page, signI
   const rule = page.getByRole('article', { name: '受付の自動返信' })
   await expect(rule).toContainText('依頼が作られたとき')
   await expect(rule).toContainText('担当者を エージェント 花子 にする')
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('customer', `/portal/${key}`)
   await page.getByRole('link', { name: /パスワード/ }).click()
@@ -33,13 +33,13 @@ test('an automation rule answers and assigns new requests', async ({ page, signI
   await expect(page.getByText('受け付けました。担当者からご連絡します。')).toBeVisible()
   await expect(page.getByText('サポート', { exact: true })).toBeVisible()
   const requestKey = page.url().split('/').at(-1) ?? ''
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('agent', `/queue/${requestKey}`)
   await expect(
     page.getByText('自動化ルール「受付の自動返信」が担当者を エージェント 花子 さんにしました'),
   ).toBeVisible()
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('admin', `/admin/projects/${key}?section=automation`)
   await page.getByRole('button', { name: '実行記録' }).click()

@@ -6,7 +6,10 @@ test('an admin sets up the on-call rotation and agents see who is on call', asyn
   browser,
 }) => {
   await signIn('admin', '/')
-  await page.getByRole('banner').getByRole('link', { name: '当番' }).click()
+  await page
+    .getByRole('navigation', { name: 'メインメニュー' })
+    .getByRole('link', { name: '当番' })
+    .click()
   await page.getByLabel('プロジェクト').selectOption({ label: 'IT ヘルプデスク' })
   const editor = page.getByRole('form', { name: '当番表' })
   await expect(editor.getByRole('list', { name: 'メンバー (この順番で回ります)' })).toBeVisible()

@@ -1,6 +1,6 @@
 export const projectAdminMessages = {
   projectAdmin: {
-    nav: '管理',
+    nav: 'プロジェクト',
     projects: 'サービスプロジェクト',
     projectsLead: '依頼を受け付ける窓口ごとにプロジェクトを作ります。',
     newProject: '新しいプロジェクト',

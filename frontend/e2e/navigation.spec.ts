@@ -1,0 +1,56 @@
+import { expect, test } from './fixtures'
+
+test('staff move around with the grouped sidebar and can fold it down to icons', async ({
+  page,
+  signIn,
+}) => {
+  await signIn('admin')
+  const menu = page.getByRole('navigation', { name: 'メインメニュー' })
+  await expect(menu.getByRole('group', { name: 'サービスデスク' })).toBeVisible()
+  await expect(menu.getByRole('group', { name: '管理' })).toBeVisible()
+
+  await menu.getByRole('link', { name: 'キュー', exact: true }).click()
+  await expect(menu.getByRole('link', { name: 'キュー', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+
+  await page.getByRole('button', { name: 'メニューを折りたたむ' }).click()
+  await expect(menu.getByText('サービスデスク')).toHaveCount(0)
+  await page.reload()
+  await menu.getByRole('link', { name: '資産', exact: true }).click()
+  await expect(page).toHaveURL(/\/assets$/)
+  await page.getByRole('button', { name: 'メニューを広げる' }).click()
+  await expect(menu.getByText('サービスデスク')).toBeVisible()
+})
+
+test('customers see a short menu', async ({ page, signIn }) => {
+  await signIn('customer')
+  const menu = page.getByRole('navigation', { name: 'メインメニュー' })
+
+  await expect(menu.getByRole('link')).toHaveText(['ヘルプセンター', 'マイリクエスト'])
+})
+
+test('the account menu and the notices sit at the top right', async ({ page, signIn }) => {
+  await signIn('agent')
+
+  await page.getByRole('button', { name: /^お知らせ/ }).click()
+  await expect(page.getByRole('dialog')).toContainText('お知らせ')
+  await page.keyboard.press('Escape')
+
+  await page.getByRole('button', { name: 'ユーザーメニュー' }).click()
+  await expect(page.getByRole('menu')).toContainText('agent@example.com')
+  await expect(page.getByRole('menu')).toContainText('エージェント')
+})
+
+test('a phone opens the menu from the top bar', async ({ page, signIn }) => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  await signIn('agent')
+  await expect(page.getByRole('navigation', { name: 'メインメニュー' })).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'メニューを開く' }).click()
+  await page.getByRole('link', { name: '当番' }).click()
+
+  await expect(page).toHaveURL(/\/on-call$/)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})

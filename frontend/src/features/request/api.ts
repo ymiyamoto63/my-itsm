@@ -213,8 +213,8 @@ export function useMyRequests() {
   return useQuery(myRequestsQuery)
 }
 
-export function useApprovals() {
-  return useQuery(approvalsQuery)
+export function useApprovals(enabled: MaybeRefOrGetter<boolean> = true) {
+  return useQuery({ ...approvalsQuery, enabled })
 }
 
 export function useDecideApproval(key: MaybeRefOrGetter<string>) {

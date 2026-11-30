@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, signOut, test } from './fixtures'
 
 test('an agent marks the services a request affects and sees it from the service', async ({
   page,
@@ -12,7 +12,7 @@ test('an agent marks the services a request affects and sees it from the service
   await page.getByLabel('名前', { exact: true }).fill(service)
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('heading', { name: service })).toBeVisible()
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('customer', '/portal/IT')
   await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
@@ -21,7 +21,7 @@ test('an agent marks the services a request affects and sees it from the service
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page).toHaveURL(/\/requests\/IT-\d+$/)
   const key = page.url().split('/').at(-1) ?? ''
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('agent', `/queue/${key}`)
   const card = page.getByRole('region', { name: '影響するサービス' })
@@ -41,7 +41,7 @@ test('an agent marks the services a request affects and sees it from the service
   await expect(page.getByRole('region', { name: '影響するサービス' })).toContainText(
     'まだ付けていません。',
   )
-  await page.getByRole('button', { name: 'ログアウト' }).click()
+  await signOut(page)
 
   await signIn('admin', '/services')
   page.once('dialog', (dialog) => dialog.accept())

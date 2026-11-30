@@ -7,7 +7,10 @@ test('an admin connects a monitoring tool and staff handle its alerts', async ({
 }) => {
   const stamp = String(Date.now())
   await signIn('admin', '/')
-  await page.getByRole('banner').getByRole('link', { name: 'アラート' }).click()
+  await page
+    .getByRole('navigation', { name: 'メインメニュー' })
+    .getByRole('link', { name: 'アラート' })
+    .click()
   await page.getByLabel('プロジェクト').selectOption({ label: 'IT ヘルプデスク' })
   const integrations = page.getByRole('region', { name: '受け口' })
   await integrations.getByLabel('名前').fill(`Prometheus ${stamp}`)

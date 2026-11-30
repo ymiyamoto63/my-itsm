@@ -47,7 +47,6 @@ export const authMessages = {
     failed: '送れませんでした。入力を確かめて、もう一度お試しください。',
   },
   account: {
-    nav: '{name} のアカウント',
     title: 'アカウント',
     profile: 'プロフィール',
     displayName: '表示名',
