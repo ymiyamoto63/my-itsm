@@ -24,6 +24,7 @@ export const staffFieldMessages = {
       title: 'スタッフ用の項目',
       hint: 'お客様には見えません。入力欄を離れると保存します。',
       unset: '未選択',
+      unknownUser: '（無効なユーザー）',
       saving: '保存中…',
       failed: '{label} を保存できませんでした。',
     },

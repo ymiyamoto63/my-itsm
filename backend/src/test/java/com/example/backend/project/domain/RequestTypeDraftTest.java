@@ -66,6 +66,15 @@ class RequestTypeDraftTest {
         assertThatThrownBy(() -> new ShownWhen(0, " ")).isInstanceOf(InvalidInputException.class);
     }
 
+    @Test
+    void onlyStaffFieldsHoldAUser() {
+        FieldDraft owner = new FieldDraft(null, new FieldDefinition("担当", FieldKind.USER, false, List.of(), null));
+
+        assertThatThrownBy(() -> draft(text("メモ", null), owner))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessage("only staff fields can hold a user");
+    }
+
     private static RequestTypeDraft draft(FieldDraft... fields) {
         return new RequestTypeDraft("x", "", "", WorkCategory.SERVICE_REQUEST, List.of(fields));
     }

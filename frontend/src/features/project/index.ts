@@ -4,6 +4,7 @@ export {
   checkedValue,
   choicesOf,
   hasOptions,
+  requestTypeFieldKinds,
   toggledChoice,
   daysOfWeek,
   fieldKinds,

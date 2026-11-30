@@ -45,6 +45,16 @@ class FieldValueTest {
     }
 
     @Test
+    void aUserIsWrittenAsTheirId() {
+        assertThat(accept(FieldKind.USER, " 01A22EA5-63C5-75AC-898F-453F522F1791 "))
+                .isEqualTo("01a22ea5-63c5-75ac-898f-453f522f1791");
+        assertThat(accept(FieldKind.USER, "")).isEmpty();
+        assertThatThrownBy(() -> accept(FieldKind.USER, "花子"))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessage("項目 must be a user");
+    }
+
+    @Test
     void aDateIsACalendarDay() {
         assertThat(accept(FieldKind.DATE, " 2026-12-31 ")).isEqualTo("2026-12-31");
         assertThat(accept(FieldKind.DATE, "")).isEmpty();

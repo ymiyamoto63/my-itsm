@@ -29,6 +29,9 @@ public record RequestTypeDraft(
         if (existingIds != distinctIds) {
             throw new InvalidInputException("a field appears twice");
         }
+        if (fields.stream().anyMatch(field -> field.definition().kind() == FieldKind.USER)) {
+            throw new InvalidInputException("only staff fields can hold a user");
+        }
         for (int position = 0; position < fields.size(); position++) {
             checkCondition(fields, position);
         }

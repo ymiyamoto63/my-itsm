@@ -10,7 +10,7 @@ import {
   secondaryButtonClass,
 } from '@/shared/ui/classes'
 import {
-  fieldKinds,
+  requestTypeFieldKinds,
   hasOptions,
   useDeleteRequestType,
   useSaveRequestType,
@@ -213,7 +213,7 @@ function remove() {
                   data-test="field-kind"
                   :class="inputClass"
                 >
-                  <option v-for="kind in fieldKinds" :key="kind" :value="kind">
+                  <option v-for="kind in requestTypeFieldKinds" :key="kind" :value="kind">
                     {{ t(`projectAdmin.kinds.${kind}`) }}
                   </option>
                 </select>

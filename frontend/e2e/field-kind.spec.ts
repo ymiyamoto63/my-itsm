@@ -87,3 +87,16 @@ test('a customer picks several sites and answers the question one of them calls 
   await expect(answers.getByText('大阪、福岡')).toBeVisible()
   await expect(answers.getByText('3F')).toBeVisible()
 })
+
+test('a user field is offered for staff fields but not for the portal form', async ({
+  page,
+  signIn,
+}) => {
+  await signIn('admin', '/admin/projects')
+  await page.getByRole('link', { name: /IT ヘルプデスク/ }).click()
+  await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()
+  await page.getByRole('button', { name: '項目を追加' }).click()
+  const kind = page.locator('[data-test="field-row"]').first().locator('[data-test="field-kind"]')
+  await expect(kind.getByRole('option', { name: '日付' })).toHaveCount(1)
+  await expect(kind.getByRole('option', { name: 'ユーザー' })).toHaveCount(0)
+})
