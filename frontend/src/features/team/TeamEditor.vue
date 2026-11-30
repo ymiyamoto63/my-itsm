@@ -74,7 +74,8 @@ function removeTeam(team: Team) {
       <template v-if="teams.data.value">
         <div v-if="adding" :class="[cardClass, 'p-5']">
           <TeamForm
-            :initial="{ name: '', memberIds: [], assignment: 'MANUAL' }"
+            :project-key="projectKey"
+            :initial="{ name: '', memberIds: [], assignment: 'MANUAL', requestTypeIds: [] }"
             :saving="create.isPending.value"
             :error="create.error.value"
             @save="add"
@@ -100,7 +101,9 @@ function removeTeam(team: Team) {
                 name: team.name,
                 memberIds: team.members.map((member) => member.id),
                 assignment: team.assignment,
+                requestTypeIds: team.requestTypes.map((type) => type.id),
               }"
+              :project-key="projectKey"
               :saving="change.isPending.value"
               :error="change.error.value"
               @save="(body) => save(team.id, body)"
@@ -118,6 +121,16 @@ function removeTeam(team: Team) {
                 </p>
                 <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   {{ t(`team.assignments.${team.assignment}`) }}
+                </p>
+                <p
+                  v-if="team.requestTypes.length > 0"
+                  class="mt-1 text-xs text-slate-500 dark:text-slate-400"
+                >
+                  {{
+                    t('team.handles', {
+                      types: team.requestTypes.map((type) => type.name).join('、'),
+                    })
+                  }}
                 </p>
               </div>
               <button

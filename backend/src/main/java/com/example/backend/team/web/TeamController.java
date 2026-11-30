@@ -3,6 +3,7 @@ package com.example.backend.team.web;
 import com.example.backend.identity.application.SignedInUser;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.ProjectKey;
+import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.team.application.TeamDirectory;
 import com.example.backend.team.domain.AssignmentMethod;
 import com.example.backend.team.domain.Team;
@@ -31,16 +32,28 @@ class TeamController {
     record TeamBody(
             @NotNull String name,
             @NotNull Set<UUID> memberIds,
-            @NotNull AssignmentMethod assignment) {
+            @NotNull AssignmentMethod assignment,
+            @NotNull Set<UUID> requestTypeIds) {
 
         TeamDraft toDraft() {
-            return new TeamDraft(name, memberIds.stream().map(UserId::new).collect(Collectors.toSet()), assignment);
+            return new TeamDraft(
+                    name,
+                    memberIds.stream().map(UserId::new).collect(Collectors.toSet()),
+                    assignment,
+                    requestTypeIds.stream().map(RequestTypeId::new).collect(Collectors.toSet()));
         }
     }
 
     record Person(UUID id, String displayName) {}
 
-    record TeamResponse(UUID id, String name, List<Person> members, AssignmentMethod assignment) {
+    record RequestTypeResponse(UUID id, String name) {}
+
+    record TeamResponse(
+            UUID id,
+            String name,
+            List<Person> members,
+            AssignmentMethod assignment,
+            List<RequestTypeResponse> requestTypes) {
 
         static TeamResponse of(Team team) {
             return new TeamResponse(
@@ -49,7 +62,10 @@ class TeamController {
                     team.members().stream()
                             .map(member -> new Person(member.id().value(), member.displayName()))
                             .toList(),
-                    team.assignment());
+                    team.assignment(),
+                    team.requestTypes().stream()
+                            .map(type -> new RequestTypeResponse(type.id().value(), type.name()))
+                            .toList());
         }
     }
 

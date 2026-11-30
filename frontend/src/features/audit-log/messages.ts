@@ -70,6 +70,7 @@ export const auditLogMessages = {
       members: '当番のメンバー',
       teamMembers: 'チームのメンバー',
       assignment: '担当者の割り当て',
+      requestTypes: '受け持つリクエストタイプ',
       steps: 'エスカレーションの手順',
       firstHandoff: '最初の交代',
       shiftDays: '交代の間隔 (日)',

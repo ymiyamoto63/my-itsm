@@ -9,11 +9,14 @@ import com.example.backend.project.domain.ProjectId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.ProjectSetting;
 import com.example.backend.project.domain.ProjectSettingChanged;
+import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.shared.application.AdminOnly;
+import com.example.backend.shared.application.Anyone;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
+import com.example.backend.team.domain.HandledRequestType;
 import com.example.backend.team.domain.Team;
 import com.example.backend.team.domain.TeamDraft;
 import com.example.backend.team.domain.TeamId;
@@ -96,6 +99,13 @@ public class TeamDirectory {
                 List.of(new SettingChange("name", team.name(), "")));
     }
 
+    @Anyone
+    @Transactional(readOnly = true)
+    public Optional<TeamRef> handling(RequestTypeId type) {
+        return teams.findByRequestType(type);
+    }
+
+    @Anyone
     @Transactional
     public Optional<Participant> nextAssignee(TeamId id, Workload workload) {
         Optional<Participant> next = teams.lockRotation(id).flatMap(rotation -> rotation.next(workload));
@@ -118,7 +128,12 @@ public class TeamDirectory {
                 new SettingChange(
                         "assignment",
                         before == null ? "" : before.assignment().name(),
-                        after.assignment().name()));
+                        after.assignment().name()),
+                new SettingChange("requestTypes", before == null ? "" : typeNames(before), typeNames(after)));
+    }
+
+    private static String typeNames(Team team) {
+        return team.requestTypes().stream().map(HandledRequestType::name).collect(Collectors.joining("、"));
     }
 
     private static String names(Team team) {

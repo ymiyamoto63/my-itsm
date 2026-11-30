@@ -90,7 +90,15 @@ class TeamAssignmentApiTest extends ApiTest {
         String empty = read(
                 post(
                         "/api/projects/" + projectKey + "/teams",
-                        Map.of("name", "不在", "memberIds", List.of(away), "assignment", "ROUND_ROBIN"),
+                        Map.of(
+                                "name",
+                                "不在",
+                                "memberIds",
+                                List.of(away),
+                                "assignment",
+                                "ROUND_ROBIN",
+                                "requestTypeIds",
+                                List.of()),
                         admin),
                 "$.id");
 
@@ -109,7 +117,15 @@ class TeamAssignmentApiTest extends ApiTest {
         return read(
                 post(
                         "/api/projects/" + projectKey + "/teams",
-                        Map.of("name", name, "memberIds", List.of(first, second, away), "assignment", assignment),
+                        Map.of(
+                                "name",
+                                name,
+                                "memberIds",
+                                List.of(first, second, away),
+                                "assignment",
+                                assignment,
+                                "requestTypeIds",
+                                List.of()),
                         admin),
                 "$.id");
     }

@@ -73,12 +73,18 @@ public class RequestChanges {
     }
 
     public void assignTeam(RequestKey key, Actor actor, @Nullable TeamId teamId) {
-        ServiceRequest request = get(key);
-        TeamRef team = teamId == null ? null : teams.inProject(key.project(), teamId);
+        handOver(get(key), actor, teamId == null ? null : teams.inProject(key.project(), teamId));
+    }
+
+    public void handOver(RequestKey key, Actor actor, TeamRef team) {
+        handOver(get(key), actor, team);
+    }
+
+    private void handOver(ServiceRequest request, Actor actor, @Nullable TeamRef team) {
         if (Objects.equals(request.team(), team)) {
             return;
         }
-        requests.assignTeam(request.id(), teamId);
+        requests.assignTeam(request.id(), team == null ? null : team.id());
         history.record(
                 request,
                 actor,
