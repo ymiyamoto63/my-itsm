@@ -3,6 +3,7 @@ export const queueMessages = {
     nav: 'キュー',
     title: 'キュー',
     lead: '対応が必要な依頼です。更新が新しい順に並んでいます。',
+    exportCsv: 'CSV で書き出す',
     views: {
       title: 'ビュー',
       MINE: '自分の担当',
