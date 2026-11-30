@@ -14,6 +14,7 @@ import {
   useActivity,
   useRequest,
 } from '@/features/request'
+import { MajorIncidentCard } from '@/features/major-incident'
 import { ReplyTemplateFinder } from '@/features/reply-template'
 import { RequestServices } from '@/features/service-catalog'
 import { StaffFieldCard } from '@/features/staff-field'
@@ -62,6 +63,10 @@ const composer = ref<InstanceType<typeof CommentComposer>>()
         </div>
         <div class="space-y-6">
           <RequestControls :request="request.data.value" />
+          <MajorIncidentCard
+            v-if="request.data.value.workCategory === 'INCIDENT'"
+            :request="request.data.value"
+          />
           <ProblemPicker
             v-if="request.data.value.workCategory === 'INCIDENT'"
             :request="request.data.value"

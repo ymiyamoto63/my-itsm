@@ -1,0 +1,30 @@
+export const majorIncidentMessages = {
+  majorIncident: {
+    nav: '重大インシデント',
+    title: '重大インシデント',
+    lead: '宣言された重大インシデントの新しい 50 件です。解決したら、原因と対策の振り返りを残します。',
+    empty: '重大インシデントはまだありません。',
+    banner: '対応中の重大インシデント',
+    bannerItem: '{key} {summary}',
+    states: { active: '対応中', awaitingReview: '振り返り待ち', reviewed: '振り返り済み' },
+    declaredBy: '{name} が {at} に宣言',
+    assignee: '担当: {name}',
+    unassigned: '担当者なし',
+    card: {
+      title: '重大インシデント',
+      lead: '多くの人に影響する障害なら、重大インシデントとして宣言し、スタッフの画面の上に出します。',
+      declare: '重大インシデントとして宣言',
+      declareConfirm:
+        'この依頼を重大インシデントとして宣言しますか。スタッフ全員の画面の上に出ます。',
+      withdraw: '宣言を取り消す',
+      withdrawConfirm: '重大インシデントの宣言を取り消しますか。振り返りも消えます。',
+      reviewLead: '解決したら、原因と再発を防ぐ対策を残します。',
+      cause: '原因',
+      actions: '対策',
+      save: '振り返りを保存',
+      saving: '保存中…',
+      saved: '{name} が {at} に保存',
+      failed: '保存できませんでした。',
+    },
+  },
+}
