@@ -1,0 +1,86 @@
+package com.example.backend.affectedservice.application;
+
+import com.example.backend.request.application.RequestChanges;
+import com.example.backend.request.application.ServiceRequests;
+import com.example.backend.request.domain.RequestKey;
+import com.example.backend.request.domain.ServiceRequest;
+import com.example.backend.servicecatalog.application.ItServices;
+import com.example.backend.servicecatalog.domain.ItService;
+import com.example.backend.servicecatalog.domain.ItServiceId;
+import com.example.backend.shared.application.StaffOnly;
+import com.example.backend.shared.domain.InvalidInputException;
+import com.example.backend.shared.domain.NotFoundException;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@StaffOnly
+public class AffectedServices {
+
+    public static final int MAX_SERVICES = 10;
+
+    private final RequestChanges changes;
+    private final ServiceRequests requests;
+    private final RequestServices links;
+    private final ItServices services;
+
+    public AffectedServices(
+            RequestChanges changes, ServiceRequests requests, RequestServices links, ItServices services) {
+        this.changes = changes;
+        this.requests = requests;
+        this.links = links;
+        this.services = services;
+    }
+
+    @Transactional(readOnly = true)
+    public List<ItService> servicesOf(RequestKey key) {
+        return services.findByIds(links.findServicesOf(changes.get(key).id()));
+    }
+
+    @Transactional
+    public List<ItService> link(RequestKey key, Set<ItServiceId> ids) {
+        ServiceRequest request = changes.get(key);
+        if (ids.size() > MAX_SERVICES) {
+            throw new InvalidInputException("a request affects at most " + MAX_SERVICES + " services");
+        }
+        List<ItService> found = services.findByIds(ids);
+        if (found.size() != ids.size()) {
+            throw new InvalidInputException("some of the services do not exist");
+        }
+        links.replace(request.id(), ids);
+        return found;
+    }
+
+    @Transactional(readOnly = true)
+    public List<ServiceRequest> openRequestsAffecting(ItServiceId service) {
+        if (services.find(service).isEmpty()) {
+            throw new NotFoundException("no service " + service.value());
+        }
+        return requests.findByKeys(links.findRequestsAffecting(service)).stream()
+                .filter(request -> request.status().category().isOpen())
+                .sorted(Comparator.comparing(ServiceRequest::updatedAt).reversed())
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Map<ItServiceId, Integer> openRequestCounts() {
+        Map<RequestKey, Set<ItServiceId>> all = links.findAll();
+        Set<RequestKey> open = requests.findByKeys(List.copyOf(all.keySet())).stream()
+                .filter(request -> request.status().category().isOpen())
+                .map(ServiceRequest::key)
+                .collect(Collectors.toSet());
+        Map<ItServiceId, Integer> counts = new HashMap<>();
+        all.forEach((key, services) -> {
+            if (open.contains(key)) {
+                services.forEach(service -> counts.merge(service, 1, Integer::sum));
+            }
+        });
+        return counts;
+    }
+}

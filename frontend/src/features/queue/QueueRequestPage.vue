@@ -15,6 +15,7 @@ import {
   useRequest,
 } from '@/features/request'
 import { ReplyTemplateFinder } from '@/features/reply-template'
+import { RequestServices } from '@/features/service-catalog'
 import { StaffFieldCard } from '@/features/staff-field'
 import { WorkLogCard } from '@/features/work-log'
 import QueryState from '@/shared/ui/QueryState.vue'
@@ -87,6 +88,7 @@ const composer = ref<InstanceType<typeof CommentComposer>>()
           />
           <StaffFieldCard :request-key="request.data.value.key" />
           <RequestAssets :request-key="request.data.value.key" />
+          <RequestServices :request-key="request.data.value.key" />
           <WorkLogCard
             :request-key="request.data.value.key"
             :project-key="request.data.value.projectKey"

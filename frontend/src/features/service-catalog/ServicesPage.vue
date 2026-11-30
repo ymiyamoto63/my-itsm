@@ -14,6 +14,7 @@ import {
 import {
   MAX_SERVICES,
   useDeleteService,
+  useOpenRequestCounts,
   useSaveService,
   useServices,
   type ItService,
@@ -21,10 +22,13 @@ import {
 } from './api'
 import { groupByTier } from './service-groups'
 import ServiceForm from './ServiceForm.vue'
+import ServiceOpenRequests from './ServiceOpenRequests.vue'
 
 const { t } = useI18n()
 const { data: user } = useCurrentUser()
 const services = useServices()
+const counts = useOpenRequestCounts()
+const expanded = ref<string | null>(null)
 const save = useSaveService()
 const deletion = useDeleteService()
 const editing = ref<string | null>(null)
@@ -45,6 +49,14 @@ function namesOtherThan(id: string | null): string[] {
   return (services.data.value ?? [])
     .filter((service) => service.id !== id)
     .map((service) => service.name.toLowerCase())
+}
+
+function openCount(service: ItService): number {
+  return counts.data.value?.[service.id] ?? 0
+}
+
+function toggle(service: ItService) {
+  expanded.value = expanded.value === service.id ? null : service.id
 }
 
 function blank(): ServiceBody {
@@ -159,6 +171,23 @@ function removeService(service: ItService) {
                   >
                     {{ service.description }}
                   </p>
+                  <button
+                    v-if="openCount(service) > 0"
+                    type="button"
+                    class="mt-2 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-900 hover:bg-amber-200 dark:bg-amber-500/15 dark:text-amber-200"
+                    :aria-expanded="expanded === service.id"
+                    @click="toggle(service)"
+                  >
+                    {{ t('serviceCatalog.openRequests', { count: openCount(service) }) }}
+                  </button>
+                  <div
+                    v-if="expanded === service.id"
+                    class="mt-2"
+                    role="region"
+                    :aria-label="t('serviceCatalog.openRequestsOf', { name: service.name })"
+                  >
+                    <ServiceOpenRequests :service-id="service.id" />
+                  </div>
                 </div>
                 <template v-if="isAdmin">
                   <button
