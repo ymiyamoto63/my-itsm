@@ -85,3 +85,40 @@ test('an admin sets a rule to resolve requests left waiting for the customer', a
   await page.getByRole('alertdialog').getByRole('button', { name: '削除' }).click()
   await expect(rule).toHaveCount(0)
 })
+
+test('a rule notes every priority change an agent makes', async ({ page, signIn }) => {
+  const key = `AP${String(Date.now() % 1_000_000)}`
+  await signIn('admin', '/admin/projects')
+  await page.getByRole('button', { name: '新しいプロジェクト' }).click()
+  await page.getByLabel('名前').fill('優先度の記録')
+  await page.getByLabel('キー').fill(key)
+  await page.getByRole('button', { name: '作成' }).click()
+  await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()
+  await page.getByLabel('リクエストタイプ名').fill('相談')
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByRole('button', { name: /相談/ })).toBeVisible()
+
+  await page.getByRole('link', { name: '自動化' }).click()
+  await page.getByRole('button', { name: '新しいルール' }).click()
+  await page.getByLabel('ルール名').fill('優先度の変更を残す')
+  await page.getByLabel('優先度が変わったとき').check()
+  await page.getByLabel('コメントの本文').fill('優先度が変わったので見直してください')
+  await page.getByLabel('社内メモにする').check()
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByRole('article', { name: '優先度の変更を残す' })).toContainText(
+    '優先度が変わったとき',
+  )
+  await signOut(page)
+
+  await signIn('customer', `/portal/${key}`)
+  await page.getByRole('link', { name: /相談/ }).click()
+  await page.getByLabel('要約').fill('急ぎかもしれません')
+  await page.getByRole('button', { name: '送信' }).click()
+  await expect(page.getByRole('heading', { name: '急ぎかもしれません' })).toBeVisible()
+  const requestKey = page.url().split('/').at(-1) ?? ''
+  await signOut(page)
+
+  await signIn('agent', `/queue/${requestKey}`)
+  await page.getByLabel('優先度').selectOption('HIGH')
+  await expect(page.getByText('優先度が変わったので見直してください')).toBeVisible()
+})

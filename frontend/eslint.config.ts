@@ -64,6 +64,12 @@ export default defineConfigWithVueTs(
         },
         {
           selector:
+            "ExpressionStatement[expression.argument.callee.property.name='click'] + :matches(ExpressionStatement, VariableDeclaration) CallExpression[callee.object.name='page'][callee.property.name='url']",
+          message:
+            'The URL right after a click may still be the old page. Wait for what the new page shows before reading the URL.',
+        },
+        {
+          selector:
             "CallExpression[callee.property.name='getByRole'][arguments.0.value='button']:has(Property[key.name='name'][value.value='ログアウト'])",
           message:
             'Sign-out sits in the user menu, not on a button of its own. Call signOut(page) from ./fixtures.',

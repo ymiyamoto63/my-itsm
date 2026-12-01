@@ -26,7 +26,7 @@ class RuleEngine {
     @TransactionalEventListener
     void recorded(ActivityRecorded event) {
         Trigger.of(event.activity(), event.request().reporter())
-                .ifPresent(trigger -> run(event.request().key(), trigger));
+                .forEach(trigger -> run(event.request().key(), trigger));
     }
 
     private void run(RequestKey key, Trigger trigger) {
