@@ -174,6 +174,103 @@ class ApprovalApiTest extends ApiTest {
     }
 
     @Test
+    void agentsAddAndRemoveApproversOfOneRequest() {
+        String key = read(submit(), "$.key");
+        String extraEmail = "approval" + RUNS.get() + ".extra@example.com";
+        RequestPostProcessor extra = signedIn(extraEmail, "課長", "CUSTOMER");
+
+        MvcTestResult added = addApprover(key, extraEmail, agent);
+
+        assertThat(readAll(added, "$.approvers[*].displayName")).containsExactlyInAnyOrder("部長", "担当者", "課長");
+        assertThat(mailpit.receivedBy(extraEmail))
+                .extracting(ReceivedMail::subject)
+                .containsExactly("[" + key + "] 承認をお願いします: モニターを買いたい");
+        assertThat(readAll(get("/api/approvals", extra), "$[*].key")).containsExactly(key);
+        assertThat(addApprover(key, extraEmail, agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(addApprover(key, "nobody" + RUNS.get() + "@example.com", agent))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(addApprover(key, extraEmail, reporter)).hasStatus(HttpStatus.FORBIDDEN);
+
+        String extraId = readAll(
+                        get("/api/requests/" + key, extra), "$.approval.approvers[?(@.displayName == '課長')].id")
+                .getFirst();
+        assertThat(delete("/api/requests/" + key + "/approval/approvers/" + extraId, reporter))
+                .hasStatus(HttpStatus.FORBIDDEN);
+        MvcTestResult removed = delete("/api/requests/" + key + "/approval/approvers/" + extraId, agent);
+        assertThat(readAll(removed, "$.approvers[*].displayName")).containsExactlyInAnyOrder("部長", "担当者");
+        assertThat(get("/api/requests/" + key, extra)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(delete("/api/requests/" + key + "/approval/approvers/" + extraId, agent))
+                .hasStatus(HttpStatus.NOT_FOUND);
+
+        assertThat(decide(key, "APPROVED", manager)).hasStatusOk();
+        assertThat(addApprover(key, extraEmail, agent)).hasStatus(HttpStatus.CONFLICT);
+    }
+
+    @Test
+    void approversWhoApprovedAndTheLastNeededOnesStay() {
+        assertThat(askForApprovalOnArrival(projectKey, List.of(managerEmail, agentEmail), "EVERY_REQUEST", 2, admin))
+                .isEqualTo(200);
+        String key = read(submit(), "$.key");
+        String managerId = readAll(
+                        get("/api/requests/" + key, manager), "$.approval.approvers[?(@.displayName == '部長')].id")
+                .getFirst();
+        String agentId = readAll(
+                        get("/api/requests/" + key, agent), "$.approval.approvers[?(@.displayName == '担当者')].id")
+                .getFirst();
+
+        assertThat(delete("/api/requests/" + key + "/approval/approvers/" + agentId, agent))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        String extraEmail = "approval" + RUNS.get() + ".second@example.com";
+        signedIn(extraEmail, "係長", "CUSTOMER");
+        assertThat(addApprover(key, extraEmail, agent)).hasStatusOk();
+        assertThat(decide(key, "APPROVED", manager)).hasStatusOk();
+
+        assertThat(delete("/api/requests/" + key + "/approval/approvers/" + managerId, agent))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(delete("/api/requests/" + key + "/approval/approvers/" + agentId, agent))
+                .hasStatusOk();
+        assertThat(readAll(get("/api/requests/" + key, agent), "$.approval.approvers[*].displayName"))
+                .containsExactlyInAnyOrder("部長", "係長");
+    }
+
+    @Test
+    void anAgentApproverMustHandleTheProject() {
+        String key = read(submit(), "$.key");
+        String outsiderEmail = "approval" + RUNS.get() + ".outsider@example.com";
+        signedIn(outsiderEmail, "部外", "AGENT");
+        handOnlyTo(projectKey, List.of(agentEmail), admin);
+
+        assertThat(addApprover(key, outsiderEmail, agent)).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void addedApproversHaveAnActiveAccountAndAreAtMostTen() {
+        String key = read(submit(), "$.key");
+        String deactivatedEmail = "approval" + RUNS.get() + ".left@example.com";
+        signedIn(deactivatedEmail, "退職", "CUSTOMER");
+        jdbc.sql("UPDATE users SET deactivated_at = now() WHERE email = :email")
+                .param("email", deactivatedEmail)
+                .update();
+
+        assertThat(addApprover(key, deactivatedEmail, agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(addApprover(key, "not-an-email", agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        for (int i = 3; i <= 10; i++) {
+            String email = "approval" + RUNS.get() + ".board" + i + "@example.com";
+            signedIn(email, "委員" + i, "CUSTOMER");
+            assertThat(addApprover(key, email, agent)).hasStatusOk();
+        }
+        String eleventh = "approval" + RUNS.get() + ".board11@example.com";
+        signedIn(eleventh, "委員11", "CUSTOMER");
+        assertThat(addApprover(key, eleventh, agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(readAll(get("/api/requests/" + key, agent), "$.approval.approvers[*].id"))
+                .hasSize(10);
+    }
+
+    private MvcTestResult addApprover(String key, String email, RequestPostProcessor as) {
+        return post("/api/requests/" + key + "/approval/approvers", Map.of("email", email), as);
+    }
+
+    @Test
     void movingARequestAwayWithdrawsTheApprovalAndMovingItBackAsksAgain() {
         String key = read(submit(), "$.key");
 

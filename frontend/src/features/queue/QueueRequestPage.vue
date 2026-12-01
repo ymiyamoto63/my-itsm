@@ -14,6 +14,7 @@ import {
   useActivity,
   useRequest,
 } from '@/features/request'
+import { ApproverCard } from '@/features/approver'
 import { MajorIncidentCard } from '@/features/major-incident'
 import { ProblemRecordCard } from '@/features/problem'
 import { ReplyTemplateFinder } from '@/features/reply-template'
@@ -86,6 +87,7 @@ const changeOptions = computed(() =>
         </div>
         <div class="space-y-6">
           <RequestControls :request="request.data.value" />
+          <ApproverCard :request="request.data.value" />
           <MajorIncidentCard
             v-if="request.data.value.workCategory === 'INCIDENT'"
             :request="request.data.value"

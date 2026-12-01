@@ -12,5 +12,9 @@ public interface RequestApprovals {
 
     void approve(RequestId request, UserId approver, Instant at);
 
+    void addApprover(RequestId request, UserId approver);
+
+    void removeApprover(RequestId request, UserId approver);
+
     void close(RequestId request);
 }
