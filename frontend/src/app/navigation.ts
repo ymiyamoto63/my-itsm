@@ -1,8 +1,30 @@
 import type { Role } from '@/features/auth'
 import type { IconName } from '@/shared/ui/icons'
 
+export type NavRoute =
+  | 'home'
+  | 'my-requests'
+  | 'approvals'
+  | 'queue'
+  | 'major-incidents'
+  | 'alerts'
+  | 'on-call'
+  | 'change-schedule'
+  | 'assets'
+  | 'services'
+  | 'knowledge'
+  | 'reply-templates'
+  | 'reports'
+  | 'work-report'
+  | 'admin-projects'
+  | 'admin-organizations'
+  | 'admin-users'
+  | 'admin-announcements'
+  | 'admin-audit-log'
+  | 'manual'
+
 interface NavItem {
-  route: string
+  route: NavRoute
   label: string
   icon: IconName
   badge?: number
@@ -88,6 +110,10 @@ const groupsOf = (t: Translate): { label: string; entries: NavEntry[] }[] => [
       },
       { route: 'admin-audit-log', label: t('auditLog.nav'), icon: 'scroll', audience: 'admin' },
     ],
+  },
+  {
+    label: t('nav.groups.help'),
+    entries: [{ route: 'manual', label: t('manual.nav'), icon: 'help', audience: 'everyone' }],
   },
 ]
 

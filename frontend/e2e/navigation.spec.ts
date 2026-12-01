@@ -28,7 +28,11 @@ test('customers see a short menu', async ({ page, signIn }) => {
   await signIn('customer')
   const menu = page.getByRole('navigation', { name: 'メインメニュー' })
 
-  await expect(menu.getByRole('link')).toHaveText(['ヘルプセンター', 'マイリクエスト'])
+  await expect(menu.getByRole('link')).toHaveText([
+    'ヘルプセンター',
+    'マイリクエスト',
+    'マニュアル',
+  ])
 })
 
 test('the account menu and the notices sit at the top right', async ({ page, signIn }) => {
@@ -53,4 +57,31 @@ test('a phone opens the menu from the top bar', async ({ page, signIn }) => {
 
   await expect(page).toHaveURL(/\/on-call$/)
   await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('the manual explains only the menu items the reader can use', async ({ page, signIn }) => {
+  await signIn('customer')
+  await page
+    .getByRole('navigation', { name: 'メインメニュー' })
+    .getByRole('link', { name: 'マニュアル' })
+    .click()
+
+  await expect(page.getByRole('heading', { name: 'マニュアル', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'マイリクエスト', level: 3 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'キュー', level: 3 })).toHaveCount(0)
+
+  await page.getByRole('searchbox', { name: 'マニュアルを検索' }).fill('満足度')
+  await expect(page.getByRole('heading', { level: 3 })).toHaveText(['マイリクエスト'])
+  await page
+    .getByRole('article', { name: 'マイリクエスト' })
+    .getByRole('link', { name: /この画面を開く/ })
+    .click()
+  await expect(page).toHaveURL(/\/requests$/)
+})
+
+test('staff read the manual for the admin pages too', async ({ page, signIn }) => {
+  await signIn('admin', '/manual')
+
+  await expect(page.getByRole('heading', { name: 'キュー', level: 3 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '監査ログ', level: 3 })).toBeVisible()
 })

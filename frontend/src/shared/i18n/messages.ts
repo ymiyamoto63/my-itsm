@@ -18,6 +18,7 @@ export const sharedMessages = {
       knowledge: 'ナレッジ',
       insights: '分析',
       admin: '管理',
+      help: 'ヘルプ',
     },
   },
   common: {
