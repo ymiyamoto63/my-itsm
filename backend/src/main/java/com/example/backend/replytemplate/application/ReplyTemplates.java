@@ -15,7 +15,7 @@ public interface ReplyTemplates {
 
     ReplyTemplate insert(ProjectId project, ReplyTemplateDraft draft);
 
-    Optional<ReplyTemplate> update(ReplyTemplateId id, ReplyTemplateDraft draft);
+    Optional<ReplyTemplate> update(ProjectId project, ReplyTemplateId id, ReplyTemplateDraft draft);
 
-    boolean delete(ReplyTemplateId id);
+    boolean delete(ProjectId project, ReplyTemplateId id);
 }

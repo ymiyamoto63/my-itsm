@@ -4,6 +4,8 @@ import com.example.backend.identity.domain.User;
 import com.example.backend.link.domain.LinkKind;
 import com.example.backend.link.domain.RequestLink;
 import com.example.backend.link.domain.RequestLinkId;
+import com.example.backend.project.application.AgentScope;
+import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.request.application.RequestChanges;
 import com.example.backend.request.application.StatusChanges;
 import com.example.backend.request.domain.ActivityChange;
@@ -16,6 +18,7 @@ import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.workflow.application.ProjectWorkflows;
 import java.util.List;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,24 +30,33 @@ public class RequestLinking {
     private final RequestLinks links;
     private final StatusChanges statusChanges;
     private final ProjectWorkflows workflows;
+    private final AgentScope scope;
 
     public RequestLinking(
-            RequestChanges changes, RequestLinks links, StatusChanges statusChanges, ProjectWorkflows workflows) {
+            RequestChanges changes,
+            RequestLinks links,
+            StatusChanges statusChanges,
+            ProjectWorkflows workflows,
+            AgentScope scope) {
         this.changes = changes;
         this.links = links;
         this.statusChanges = statusChanges;
         this.workflows = workflows;
+        this.scope = scope;
     }
 
     @Transactional(readOnly = true)
-    public List<RequestLink> linksOf(RequestKey key) {
-        return links.findFor(changes.get(key).id());
+    public List<RequestLink> linksOf(User viewer, RequestKey key) {
+        return linksSeenBy(viewer, changes.get(key));
     }
 
     @Transactional
     public List<RequestLink> link(
             User actor, RequestKey key, LinkKind kind, RequestKey otherKey, boolean closeAsDuplicate) {
         ServiceRequest request = changes.get(key);
+        if (!scope.handles(actor, otherKey.project())) {
+            throw new NotFoundException("no request " + otherKey.value());
+        }
         ServiceRequest other = changes.get(otherKey);
         if (request.id().equals(other.id())) {
             throw new InvalidInputException("a request cannot be linked to itself");
@@ -59,16 +71,23 @@ public class RequestLinking {
         if (closeAsDuplicate) {
             closeInFavourOf(actor, request, other);
         }
-        return links.findFor(request.id());
+        return linksSeenBy(actor, request);
     }
 
     @Transactional
-    public List<RequestLink> unlink(RequestKey key, RequestLinkId link) {
+    public List<RequestLink> unlink(User actor, RequestKey key, RequestLinkId link) {
         ServiceRequest request = changes.get(key);
         if (!links.remove(request.id(), link)) {
             throw new NotFoundException("no link " + link.value() + " on " + key.value());
         }
-        return links.findFor(request.id());
+        return linksSeenBy(actor, request);
+    }
+
+    private List<RequestLink> linksSeenBy(User viewer, ServiceRequest request) {
+        Set<ProjectKey> closed = scope.closedTo(viewer);
+        return links.findFor(request.id()).stream()
+                .filter(link -> !closed.contains(link.other().key().project()))
+                .toList();
     }
 
     private void closeInFavourOf(User actor, ServiceRequest duplicate, ServiceRequest original) {

@@ -25,8 +25,8 @@ class RequestLinkController {
     }
 
     @GetMapping("/api/requests/{key}/links")
-    List<RequestLinkResponse> list(@PathVariable String key) {
-        return RequestLinkResponse.of(linking.linksOf(RequestKey.parse(key)));
+    List<RequestLinkResponse> list(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key) {
+        return RequestLinkResponse.of(linking.linksOf(signedIn.user(), RequestKey.parse(key)));
     }
 
     @PostMapping("/api/requests/{key}/links")
@@ -43,7 +43,8 @@ class RequestLinkController {
     }
 
     @DeleteMapping("/api/requests/{key}/links/{id}")
-    List<RequestLinkResponse> unlink(@PathVariable String key, @PathVariable UUID id) {
-        return RequestLinkResponse.of(linking.unlink(RequestKey.parse(key), new RequestLinkId(id)));
+    List<RequestLinkResponse> unlink(
+            @AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key, @PathVariable UUID id) {
+        return RequestLinkResponse.of(linking.unlink(signedIn.user(), RequestKey.parse(key), new RequestLinkId(id)));
     }
 }

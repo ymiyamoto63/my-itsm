@@ -66,15 +66,15 @@ class ReplyTemplateController {
         return TemplateResponse.of(library.create(new ProjectKey(key), body.toDraft()));
     }
 
-    @PutMapping("/api/reply-templates/{id}")
-    TemplateResponse change(@PathVariable UUID id, @Valid @RequestBody TemplateBody body) {
-        return TemplateResponse.of(library.change(new ReplyTemplateId(id), body.toDraft()));
+    @PutMapping("/api/projects/{key}/reply-templates/{id}")
+    TemplateResponse change(@PathVariable String key, @PathVariable UUID id, @Valid @RequestBody TemplateBody body) {
+        return TemplateResponse.of(library.change(new ProjectKey(key), new ReplyTemplateId(id), body.toDraft()));
     }
 
-    @DeleteMapping("/api/reply-templates/{id}")
+    @DeleteMapping("/api/projects/{key}/reply-templates/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void delete(@PathVariable UUID id) {
-        library.delete(new ReplyTemplateId(id));
+    void delete(@PathVariable String key, @PathVariable UUID id) {
+        library.delete(new ProjectKey(key), new ReplyTemplateId(id));
     }
 
     @GetMapping("/api/requests/{key}/reply-templates")

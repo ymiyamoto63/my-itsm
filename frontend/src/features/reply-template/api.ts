@@ -58,12 +58,16 @@ export function useCreateTemplate(projectKey: MaybeRefOrGetter<string>) {
   )
 }
 
-export function useChangeTemplate() {
+function templatePath(projectKey: MaybeRefOrGetter<string>, id: string) {
+  return `/api/projects/${encodeURIComponent(toValue(projectKey))}/reply-templates/${id}`
+}
+
+export function useChangeTemplate(projectKey: MaybeRefOrGetter<string>) {
   return useTemplateMutation(({ id, ...body }: TemplateBody & { id: string }) =>
-    sendJson('PUT', `/api/reply-templates/${id}`, body, templateSchema),
+    sendJson('PUT', templatePath(projectKey, id), body, templateSchema),
   )
 }
 
-export function useDeleteTemplate() {
-  return useTemplateMutation((id: string) => remove(`/api/reply-templates/${id}`))
+export function useDeleteTemplate(projectKey: MaybeRefOrGetter<string>) {
+  return useTemplateMutation((id: string) => remove(templatePath(projectKey, id)))
 }

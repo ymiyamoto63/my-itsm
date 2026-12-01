@@ -6,6 +6,7 @@ import com.example.backend.alert.domain.AlertStatus;
 import com.example.backend.identity.application.Users;
 import com.example.backend.identity.domain.User;
 import com.example.backend.identity.domain.UserId;
+import com.example.backend.project.application.AgentScope;
 import com.example.backend.project.application.ServiceProjects;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestTypeId;
@@ -33,12 +34,14 @@ public class AlertDesk {
     private final Alerts alerts;
     private final Users users;
     private final RequestRaising raising;
+    private final AgentScope scope;
 
-    public AlertDesk(ServiceProjects projects, Alerts alerts, Users users, RequestRaising raising) {
+    public AlertDesk(ServiceProjects projects, Alerts alerts, Users users, RequestRaising raising, AgentScope scope) {
         this.projects = projects;
         this.alerts = alerts;
         this.users = users;
         this.raising = raising;
+        this.scope = scope;
     }
 
     @Transactional(readOnly = true)
@@ -49,39 +52,41 @@ public class AlertDesk {
     }
 
     @Transactional(readOnly = true)
-    public AlertListing get(AlertId id) {
-        return listingOf(List.of(find(id)));
+    public AlertListing get(AlertId id, User viewer) {
+        return listingOf(List.of(find(id, viewer)));
     }
 
     @Transactional
     public AlertListing acknowledge(AlertId id, User actor) {
-        if (!alerts.acknowledge(find(id).id(), actor.id())) {
+        if (!alerts.acknowledge(find(id, actor).id(), actor.id())) {
             throw new ConflictException("only an open alert can be acknowledged");
         }
-        return get(id);
+        return get(id, actor);
     }
 
     @Transactional
     public AlertListing close(AlertId id, User actor) {
-        if (!alerts.close(find(id).id(), actor.id())) {
+        if (!alerts.close(find(id, actor).id(), actor.id())) {
             throw new ConflictException("the alert is already closed");
         }
-        return get(id);
+        return get(id, actor);
     }
 
     @Transactional
     public AlertListing openRequest(AlertId id, RequestTypeId type, User actor) {
-        Alert alert = find(id);
+        Alert alert = find(id, actor);
         ServiceRequest opened =
                 raising.raise(actor, alert.project(), type, alert.message(), alert.description(), alert.priority());
         if (!alerts.linkRequest(id, opened.id())) {
             throw new ConflictException("a request was already made from this alert");
         }
-        return get(id);
+        return get(id, actor);
     }
 
-    private Alert find(AlertId id) {
-        return alerts.find(id).orElseThrow(() -> new NotFoundException("no alert " + id.value()));
+    private Alert find(AlertId id, User viewer) {
+        return alerts.find(id)
+                .filter(alert -> scope.handles(viewer, alert.project()))
+                .orElseThrow(() -> new NotFoundException("no alert " + id.value()));
     }
 
     private AlertListing listingOf(List<Alert> found) {

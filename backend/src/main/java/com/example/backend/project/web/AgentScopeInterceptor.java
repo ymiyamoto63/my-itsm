@@ -11,10 +11,13 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import org.springframework.http.server.PathContainer;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.servlet.HandlerInterceptor;
+import org.springframework.web.util.ServletRequestPathUtils;
 
 @Component
 class AgentScopeInterceptor implements HandlerInterceptor {
@@ -30,12 +33,19 @@ class AgentScopeInterceptor implements HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
-        Optional<ProjectKey> project = projectOf(request.getRequestURI());
+        Optional<ProjectKey> project = projectOf(matchedPath(request));
         Optional<User> agent = signedInAgent();
         if (project.isPresent() && agent.isPresent() && !scope.handles(agent.get(), project.get())) {
             throw new NotFoundException("no project " + project.get().value());
         }
         return true;
+    }
+
+    private static String matchedPath(HttpServletRequest request) {
+        return ServletRequestPathUtils.getParsedRequestPath(request).pathWithinApplication().elements().stream()
+                .map(element ->
+                        element instanceof PathContainer.PathSegment segment ? segment.valueToMatch() : element.value())
+                .collect(Collectors.joining());
     }
 
     static Optional<ProjectKey> projectOf(String path) {

@@ -203,6 +203,29 @@ class AlertApiTest extends ApiTest {
     }
 
     @Test
+    void anAgentCannotReachAlertsOfAProjectTheyDoNotHandle() {
+        String id = read(send(alert("証明書の期限切れが近い", null, null, "LOW")), "$.alert");
+        String typeId = read(
+                post(
+                        "/api/projects/" + projectKey + "/request-types",
+                        Map.of("name", "障害", "description", "", "workCategory", "INCIDENT", "fields", List.of()),
+                        admin),
+                "$.id");
+        handOnlyTo(projectKey, List.of(), admin);
+
+        assertThat(get("/api/alerts/" + id, agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(post("/api/alerts/" + id + "/acknowledge", Map.of(), agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(post("/api/alerts/" + id + "/close", Map.of(), agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(post("/api/alerts/" + id + "/request", Map.of("requestTypeId", typeId), agent))
+                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/alerts/" + id, admin))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.status")
+                .isEqualTo("OPEN");
+    }
+
+    @Test
     void anUnknownProjectHasNoAlertsOrIntegrations() {
         assertThat(get("/api/projects/NONE/alerts", agent)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(get("/api/projects/NONE/alert-integrations", admin)).hasStatus(HttpStatus.NOT_FOUND);

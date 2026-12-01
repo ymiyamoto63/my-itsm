@@ -3,6 +3,7 @@ package com.example.backend.project;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -75,6 +76,10 @@ class ProjectAgentApiTest extends ApiTest {
         assertThat(get("/api/projects/" + projectKey + "/request-types", outsider))
                 .hasStatus(HttpStatus.NOT_FOUND);
         assertThat(get("/api/requests/" + key, outsider)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(getEncoded("/api/projects/" + projectKey + "/report?days=7", outsider))
+                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(getEncoded("/api/requests/" + key, outsider)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(getEncoded("/api/requests/" + key, member)).hasStatusOk();
         assertThat(get("/api/requests/" + key + "/activity", outsider)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(post("/api/requests/" + key + "/comments", Map.of("body", "見えないはず"), outsider))
                 .hasStatus(HttpStatus.NOT_FOUND);
@@ -104,6 +109,14 @@ class ProjectAgentApiTest extends ApiTest {
                 .formatted(projectKey);
         assertThat(readAll(log, changed + ".field")).containsExactly("agentAccess", "projectAgents");
         assertThat(readAll(log, changed + ".after")).containsExactly("LISTED", "人事 担当");
+    }
+
+    private MvcTestResult getEncoded(String path, RequestPostProcessor as) {
+        String key = path.replaceFirst("^/api/(projects|requests)/", "");
+        String escaped = path.substring(0, path.length() - key.length())
+                + "%%%02X".formatted((int) key.charAt(0))
+                + key.substring(1);
+        return mvc.get().uri(URI.create(escaped)).with(as).exchange();
     }
 
     @Test

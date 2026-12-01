@@ -95,8 +95,8 @@ class AlertController {
     }
 
     @GetMapping("/api/alerts/{id}")
-    AlertResponse get(@PathVariable UUID id) {
-        return single(desk.get(new AlertId(id)));
+    AlertResponse get(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable UUID id) {
+        return single(desk.get(new AlertId(id), signedIn.user()));
     }
 
     @PostMapping("/api/alerts/{id}/acknowledge")
