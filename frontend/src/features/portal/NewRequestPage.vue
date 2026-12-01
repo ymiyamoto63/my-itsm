@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { z } from 'zod'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { SuggestedArticles } from '@/features/knowledge'
@@ -11,14 +12,12 @@ import {
   useAttachmentDrafts,
   useSubmitRequest,
 } from '@/features/request'
-import {
-  cardClass,
-  inputClass,
-  primaryButtonClass,
-  secondaryButtonClass,
-} from '@/shared/ui/classes'
+import { cardClass, primaryButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
+import { readStored, writeStored } from '@/shared/ui/stored'
+import { defaultSharing } from './my-requests'
 import RequestForm from './RequestForm.vue'
+import SharingChoice from './SharingChoice.vue'
 import { emptyValues, fieldsOf, missingOf, toAnswers } from './request-form'
 
 const props = defineProps<{ projectKey: string; requestTypeId: string }>()
@@ -29,7 +28,21 @@ const project = useProject(() => props.projectKey)
 const requestTypes = useRequestTypes(() => props.projectKey)
 const submit = useSubmitRequest(() => props.projectKey)
 const organizations = useMyOrganizations()
+const lastSharedWithKey = 'portal.lastSharedWith'
 const sharedWith = ref<string | null>(null)
+let sharingDefaulted = false
+watch(
+  () => organizations.data.value,
+  (mine) => {
+    if (mine === undefined || sharingDefaulted) return
+    sharingDefaulted = true
+    sharedWith.value = defaultSharing(
+      mine,
+      readStored(lastSharedWithKey, z.string().nullable(), null),
+    )
+  },
+  { immediate: true },
+)
 const attachments = useAttachmentDrafts()
 const dragging = ref(false)
 
@@ -51,7 +64,7 @@ const missing = computed(() =>
 
 function send() {
   attempted.value = true
-  if (missing.value.size > 0 || !attachments.ready.value) return
+  if (missing.value.size > 0 || !attachments.ready.value || organizations.isPending.value) return
   submit.mutate(
     {
       requestTypeId: props.requestTypeId,
@@ -63,6 +76,7 @@ function send() {
     },
     {
       onSuccess: (request) => {
+        if (sharedWith.value !== null) writeStored(lastSharedWithKey, sharedWith.value)
         void router.push({
           name: 'request',
           params: { requestKey: request.key },
@@ -132,24 +146,17 @@ function send() {
             </div>
             <AttachmentDraftList :attachments="attachments" class="mt-2" />
           </div>
-          <div v-if="organizations.data.value?.length" class="mt-5 space-y-1.5">
-            <label for="share-with" class="block text-sm font-medium">
-              {{ t('portal.shareWith') }}
-            </label>
-            <select id="share-with" v-model="sharedWith" :class="inputClass">
-              <option :value="null">{{ t('portal.shareWithNobody') }}</option>
-              <option
-                v-for="organization in organizations.data.value"
-                :key="organization.id"
-                :value="organization.id"
-              >
-                {{ organization.name }}
-              </option>
-            </select>
+          <fieldset v-if="organizations.data.value?.length" class="mt-5 space-y-2">
+            <legend class="text-sm font-medium">{{ t('portal.shareWith') }}</legend>
+            <SharingChoice
+              v-model="sharedWith"
+              name="share-with"
+              :organizations="organizations.data.value"
+            />
             <p class="text-xs text-slate-500 dark:text-slate-400">
-              {{ t('portal.shareWithHint') }}
+              {{ t('portal.shareWithLater') }}
             </p>
-          </div>
+          </fieldset>
           <p v-if="submit.isError.value" role="alert" class="mt-5 text-sm text-red-600">
             {{ t('portal.submitFailed') }}
           </p>
@@ -163,7 +170,9 @@ function send() {
             <button
               type="submit"
               :class="primaryButtonClass"
-              :disabled="submit.isPending.value || !attachments.ready.value"
+              :disabled="
+                submit.isPending.value || !attachments.ready.value || organizations.isPending.value
+              "
             >
               {{ submit.isPending.value ? t('portal.submitting') : t('portal.submit') }}
             </button>

@@ -368,6 +368,14 @@ class JdbcServiceRequests implements ServiceRequests {
     }
 
     @Override
+    public void share(RequestId id, @Nullable OrganizationId organization) {
+        jdbc.sql("UPDATE service_requests SET shared_with = :organization, updated_at = now() WHERE id = :id")
+                .param("id", id.value())
+                .param("organization", organization == null ? null : organization.value(), Types.OTHER)
+                .update();
+    }
+
+    @Override
     public Map<UserId, Integer> openCountsByAssignee(Set<UserId> people) {
         return jdbc
                 .sql("""

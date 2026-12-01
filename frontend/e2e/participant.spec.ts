@@ -10,6 +10,7 @@ test('a customer adds a colleague who follows and answers the request', async ({
   await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
   await page.getByLabel('要約').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')
+  await page.getByRole('radio', { name: /^自分だけ/ }).check()
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page).toHaveURL(/\/requests\/IT-\d+$/)
   const key = page.url().split('/').at(-1) ?? ''

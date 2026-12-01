@@ -16,6 +16,7 @@ import {
 import { useCurrentUser } from '@/features/auth'
 import { secondaryButtonClass } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
+import SharingCard from './SharingCard.vue'
 
 const props = defineProps<{ requestKey: string }>()
 
@@ -91,6 +92,7 @@ if (submitted) {
             {{ t('portal.reopen') }}
           </button>
         </div>
+        <SharingCard v-if="isReporter" class="mt-6" :request="request.data.value" />
         <ParticipantsCard
           v-if="user.data.value && (isReporter || request.data.value.participants.length > 0)"
           class="mt-6"

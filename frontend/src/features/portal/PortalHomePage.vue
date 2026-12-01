@@ -8,13 +8,18 @@ import { useProjects } from '@/features/project'
 import { useMyRequests } from '@/features/request'
 import { cardClass, emptyStateClass } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
+import { involves } from './my-requests'
 import RequestList from './RequestList.vue'
 
 const { t } = useI18n()
 const { data: user } = useCurrentUser()
 const projects = useProjects()
 const requests = useMyRequests()
-const recent = computed(() => requests.data.value?.slice(0, 5) ?? [])
+const recent = computed(() => {
+  const viewer = user.value
+  if (viewer === undefined || viewer === null) return []
+  return (requests.data.value ?? []).filter((request) => involves(request, viewer.id)).slice(0, 5)
+})
 </script>
 
 <template>
@@ -46,7 +51,7 @@ const recent = computed(() => requests.data.value?.slice(0, 5) ?? [])
       </ul>
     </QueryState>
 
-    <div v-if="recent.length > 0" class="mt-12">
+    <div v-if="user && recent.length > 0" class="mt-12">
       <div class="flex items-baseline justify-between">
         <h2 class="text-lg font-semibold">{{ t('portal.recentRequests') }}</h2>
         <RouterLink :to="{ name: 'my-requests' }" class="text-sm text-brand-600 hover:underline">
@@ -54,7 +59,7 @@ const recent = computed(() => requests.data.value?.slice(0, 5) ?? [])
         </RouterLink>
       </div>
       <div :class="[cardClass, 'mt-3 overflow-hidden']">
-        <RequestList :requests="recent" />
+        <RequestList :requests="recent" :viewer-id="user.id" />
       </div>
     </div>
   </section>
