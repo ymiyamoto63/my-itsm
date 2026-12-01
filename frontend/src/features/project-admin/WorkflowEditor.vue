@@ -201,7 +201,10 @@ function submit() {
               />
               {{ t('projectAdmin.workflow.askForApproval', { name: status.name }) }}
             </label>
-            <div v-if="status.approval" class="mt-3 grid gap-3 sm:grid-cols-[2fr_1fr_1fr_1fr]">
+            <div
+              v-if="status.approval"
+              class="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr]"
+            >
               <div class="space-y-1.5">
                 <label :for="`approvers-${status.key}`" class="block text-xs font-medium">
                   {{ t('projectAdmin.workflow.approvers') }}
@@ -211,6 +214,19 @@ function submit() {
                   v-model="status.approval.approvers"
                   rows="2"
                   :placeholder="t('projectAdmin.workflow.approversPlaceholder')"
+                  :class="inputClass"
+                />
+              </div>
+              <div class="space-y-1.5">
+                <label :for="`needed-${status.key}`" class="block text-xs font-medium">
+                  {{ t('projectAdmin.workflow.needed') }}
+                </label>
+                <input
+                  :id="`needed-${status.key}`"
+                  v-model.number="status.approval.needed"
+                  type="number"
+                  min="1"
+                  :max="MAX_APPROVERS"
                   :class="inputClass"
                 />
               </div>
@@ -262,7 +278,7 @@ function submit() {
                   </option>
                 </select>
               </div>
-              <p class="text-xs text-slate-500 sm:col-span-4 dark:text-slate-400">
+              <p class="text-xs text-slate-500 sm:col-span-2 lg:col-span-5 dark:text-slate-400">
                 {{ t('projectAdmin.workflow.approvalHint', { max: MAX_APPROVERS }) }}
                 {{ t('projectAdmin.workflow.scopeHint') }}
               </p>

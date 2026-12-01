@@ -10,7 +10,10 @@ import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.shared.application.SignedIn;
 import com.example.backend.shared.domain.ConflictException;
 import com.example.backend.shared.domain.ForbiddenException;
+import com.example.backend.workflow.domain.WorkflowStatus;
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,13 +25,19 @@ public class Approvals {
     private final RequestPortal portal;
     private final RequestHistory history;
     private final StatusChanges statusChanges;
+    private final RequestApprovals approvals;
 
     public Approvals(
-            ServiceRequests requests, RequestPortal portal, RequestHistory history, StatusChanges statusChanges) {
+            ServiceRequests requests,
+            RequestPortal portal,
+            RequestHistory history,
+            StatusChanges statusChanges,
+            RequestApprovals approvals) {
         this.requests = requests;
         this.portal = portal;
         this.history = history;
         this.statusChanges = statusChanges;
+        this.approvals = approvals;
     }
 
     @Transactional(readOnly = true)
@@ -48,7 +57,12 @@ public class Approvals {
         }
         Actor actor = Actor.of(approver);
         history.record(request, actor, new ActivityChange.ApprovalDecided(decision));
-        statusChanges.move(request, actor, approval.outcome(decision));
+        Optional<WorkflowStatus> outcome = approval.outcome(decision);
+        if (outcome.isPresent()) {
+            statusChanges.move(request, actor, outcome.get());
+        } else {
+            approvals.approve(request.id(), approver.id(), Instant.now());
+        }
         return requests.findByKey(key).orElseThrow();
     }
 }

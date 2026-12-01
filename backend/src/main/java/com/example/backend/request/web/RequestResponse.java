@@ -44,7 +44,8 @@ record RequestResponse(
 
     record ChangePlanResponse(ChangeRisk risk, Instant start, Instant end) {}
 
-    record Approval(List<ParticipantResponse> approvers, boolean awaitsYou) {}
+    record Approval(
+            List<ParticipantResponse> approvers, List<ParticipantResponse> approvedBy, int needed, boolean awaitsYou) {}
 
     static RequestResponse of(ServiceRequest request, User viewer) {
         return new RequestResponse(
@@ -79,6 +80,10 @@ record RequestResponse(
                                 request.approval().approvers().stream()
                                         .map(ParticipantResponse::of)
                                         .toList(),
+                                request.approval().approvedBy().stream()
+                                        .map(ParticipantResponse::of)
+                                        .toList(),
+                                request.approval().needed(),
                                 request.approval().awaits(viewer)),
                 request.problem() == null || !viewer.role().isStaff()
                         ? null

@@ -76,11 +76,16 @@ class JdbcProjectWorkflows implements ProjectWorkflows {
     }
 
     private record ApproverRow(
-            StatusId status, StatusId approved, StatusId declined, ApprovalScope scope, Approver approver) {}
+            StatusId status,
+            int needed,
+            StatusId approved,
+            StatusId declined,
+            ApprovalScope scope,
+            Approver approver) {}
 
     private Map<StatusId, ApprovalStep> approvals(ProjectKey project) {
         List<ApproverRow> rows = jdbc.sql("""
-                        SELECT s.id, s.approved_status_id, s.declined_status_id, s.approval_scope,
+                        SELECT s.id, s.approvals_needed, s.approved_status_id, s.declined_status_id, s.approval_scope,
                                u.id AS user_id, u.display_name, u.email
                         FROM workflow_statuses s
                         JOIN service_projects p ON p.id = s.project_id
@@ -92,6 +97,7 @@ class JdbcProjectWorkflows implements ProjectWorkflows {
                 .param("project", project.value())
                 .query((rs, rowNum) -> new ApproverRow(
                         new StatusId(rs.getObject("id", UUID.class)),
+                        rs.getInt("approvals_needed"),
                         new StatusId(rs.getObject("approved_status_id", UUID.class)),
                         new StatusId(rs.getObject("declined_status_id", UUID.class)),
                         ApprovalScope.valueOf(rs.getString("approval_scope")),
@@ -105,6 +111,7 @@ class JdbcProjectWorkflows implements ProjectWorkflows {
                     ApproverRow first = entry.getValue().getFirst();
                     return new ApprovalStep(
                             entry.getValue().stream().map(ApproverRow::approver).toList(),
+                            first.needed(),
                             first.approved(),
                             first.declined(),
                             first.scope());
@@ -131,7 +138,7 @@ class JdbcProjectWorkflows implements ProjectWorkflows {
         jdbc.sql("""
                         UPDATE workflow_statuses
                         SET initial = false, name = id::text, approved_status_id = NULL, declined_status_id = NULL,
-                            approval_scope = 'EVERY_REQUEST'
+                            approval_scope = 'EVERY_REQUEST', approvals_needed = 1
                         WHERE project_id = :project
                         """).param("project", project.value()).update();
         try {
@@ -188,10 +195,12 @@ class JdbcProjectWorkflows implements ProjectWorkflows {
             UUID status = ids.get(position);
             jdbc.sql("""
                             UPDATE workflow_statuses
-                            SET approved_status_id = :approved, declined_status_id = :declined, approval_scope = :scope
+                            SET approved_status_id = :approved, declined_status_id = :declined, approval_scope = :scope,
+                                approvals_needed = :needed
                             WHERE id = :status
                             """)
                     .param("scope", approval.scope().name())
+                    .param("needed", approval.needed())
                     .param("approved", ids.get(approval.approved()))
                     .param("declined", ids.get(approval.declined()))
                     .param("status", status)

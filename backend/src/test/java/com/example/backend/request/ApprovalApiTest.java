@@ -127,6 +127,53 @@ class ApprovalApiTest extends ApiTest {
     }
 
     @Test
+    void aBoardNeedsEnoughApprovalsAndAnyDeclineStopsTheRequest() {
+        assertThat(askForApprovalOnArrival(projectKey, List.of(managerEmail, agentEmail), "EVERY_REQUEST", 3, admin))
+                .isEqualTo(400);
+        assertThat(askForApprovalOnArrival(projectKey, List.of(managerEmail, agentEmail), "EVERY_REQUEST", 2, admin))
+                .isEqualTo(200);
+        assertThat(get("/api/projects/" + projectKey + "/workflow", admin))
+                .bodyJson()
+                .extractingPath("$.statuses[0].approval.needed")
+                .isEqualTo(2);
+        String key = read(submit(), "$.key");
+
+        MvcTestResult first = decide(key, "APPROVED", manager);
+
+        assertThat(first)
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.status.name")
+                .isEqualTo("サポート待ち");
+        assertThat(readAll(first, "$.approval.approvedBy[*].displayName")).containsExactly("部長");
+        assertThat(first).bodyJson().extractingPath("$.approval.needed").isEqualTo(2);
+        assertThat(first).bodyJson().extractingPath("$.approval.awaitsYou").isEqualTo(false);
+        assertThat(readAll(get("/api/approvals", manager), "$[*].key")).isEmpty();
+        assertThat(readAll(get("/api/approvals", agent), "$[*].key")).contains(key);
+        assertThat(decide(key, "APPROVED", manager)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get("/api/requests/" + key, manager)).hasStatusOk();
+
+        MvcTestResult second = decide(key, "APPROVED", agent);
+
+        assertThat(second)
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.status.name")
+                .isEqualTo("対応中");
+        assertThat(second).bodyJson().extractingPath("$.approval").isNull();
+        assertThat(readAll(get("/api/requests/" + key + "/activity", reporter), "$[*].change.type"))
+                .containsExactly("APPROVAL_DECIDED", "APPROVAL_DECIDED", "STATUS_CHANGED");
+
+        String declined = read(submit(), "$.key");
+        assertThat(decide(declined, "APPROVED", manager)).hasStatusOk();
+        assertThat(decide(declined, "DECLINED", agent))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.status.category")
+                .isEqualTo("RESOLVED");
+    }
+
+    @Test
     void movingARequestAwayWithdrawsTheApprovalAndMovingItBackAsksAgain() {
         String key = read(submit(), "$.key");
 

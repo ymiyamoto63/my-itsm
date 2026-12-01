@@ -123,6 +123,11 @@ describe('workflow draft', () => {
     waiting.approval.approved = ids.working
     waiting.approval.declined = ids.resolved
     waiting.approval.scope = 'HIGH_RISK_CHANGES'
+    waiting.approval.needed = 3
+    expect(problemsOf(draft)).toEqual(['neededOutOfRange'])
+    waiting.approval.needed = 0
+    expect(problemsOf(draft)).toEqual(['neededOutOfRange'])
+    waiting.approval.needed = 2
 
     const input = toInput(draft)
 
@@ -132,12 +137,14 @@ describe('workflow draft', () => {
         { email: 'boss@example.com', displayName: null },
         { email: 'lead@example.com', displayName: null },
       ],
+      needed: 2,
       approved: 1,
       declined: 2,
       scope: 'HIGH_RISK_CHANGES',
     })
     expect(draftFrom(input).statuses[0]?.approval).toEqual({
       approvers: 'boss@example.com\nlead@example.com',
+      needed: 2,
       approved: ids.working,
       declined: ids.resolved,
       scope: 'HIGH_RISK_CHANGES',

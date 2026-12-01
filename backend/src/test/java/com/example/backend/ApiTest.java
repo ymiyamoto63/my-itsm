@@ -122,6 +122,13 @@ public abstract class ApiTest {
 
     protected void askForApprovalOnArrival(
             String projectKey, List<String> approvers, String scope, RequestPostProcessor admin) {
+        if (askForApprovalOnArrival(projectKey, approvers, scope, 1, admin) != 200) {
+            throw new IllegalStateException("could not ask for approval in " + projectKey);
+        }
+    }
+
+    protected int askForApprovalOnArrival(
+            String projectKey, List<String> approvers, String scope, int needed, RequestPostProcessor admin) {
         String uri = "/api/projects/" + projectKey + "/workflow";
         MvcTestResult workflow = get(uri, admin);
         List<Map<String, Object>> statuses = JsonPath.read(body(workflow), "$.statuses");
@@ -133,6 +140,8 @@ public abstract class ApiTest {
                                 approvers.stream()
                                         .map(email -> Map.of("email", email))
                                         .toList(),
+                                "needed",
+                                needed,
                                 "approved",
                                 1,
                                 "declined",
@@ -146,9 +155,7 @@ public abstract class ApiTest {
                 JsonPath.read(body(workflow), "$.initial"),
                 "transitions",
                 JsonPath.read(body(workflow), "$.transitions"));
-        if (put(uri, updated, admin).getResponse().getStatus() != 200) {
-            throw new IllegalStateException("could not ask for approval in " + projectKey);
-        }
+        return put(uri, updated, admin).getResponse().getStatus();
     }
 
     protected void handOnlyTo(String projectKey, List<String> agentEmails, RequestPostProcessor admin) {

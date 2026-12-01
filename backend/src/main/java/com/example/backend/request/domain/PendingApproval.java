@@ -4,21 +4,33 @@ import com.example.backend.identity.domain.Participant;
 import com.example.backend.identity.domain.User;
 import com.example.backend.workflow.domain.WorkflowStatus;
 import java.util.List;
+import java.util.Optional;
 
-public record PendingApproval(List<Participant> approvers, WorkflowStatus approved, WorkflowStatus declined) {
+public record PendingApproval(
+        List<Participant> approvers,
+        List<Participant> approvedBy,
+        int needed,
+        WorkflowStatus approved,
+        WorkflowStatus declined) {
 
     public PendingApproval {
         approvers = List.copyOf(approvers);
+        approvedBy = List.copyOf(approvedBy);
     }
 
-    public boolean awaits(User user) {
+    public boolean involves(User user) {
         return approvers.stream().anyMatch(approver -> approver.id().equals(user.id()));
     }
 
-    public WorkflowStatus outcome(ApprovalDecision decision) {
+    public boolean awaits(User user) {
+        return involves(user)
+                && approvedBy.stream().noneMatch(approver -> approver.id().equals(user.id()));
+    }
+
+    public Optional<WorkflowStatus> outcome(ApprovalDecision decision) {
         return switch (decision) {
-            case APPROVED -> approved;
-            case DECLINED -> declined;
+            case APPROVED -> approvedBy.size() + 1 >= needed ? Optional.of(approved) : Optional.empty();
+            case DECLINED -> Optional.of(declined);
         };
     }
 }

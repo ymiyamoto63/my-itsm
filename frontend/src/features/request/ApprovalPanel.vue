@@ -11,6 +11,9 @@ const decide = useDecideApproval(() => props.request.key)
 const approvers = computed(
   () => props.request.approval?.approvers.map((approver) => approver.displayName).join('、') ?? '',
 )
+const approvedBy = computed(
+  () => props.request.approval?.approvedBy.map((approver) => approver.displayName).join('、') ?? '',
+)
 </script>
 
 <template>
@@ -24,6 +27,17 @@ const approvers = computed(
     </p>
     <p class="mt-1 text-amber-900/80 dark:text-amber-100/80">
       {{ t('request.approval.approvers', { names: approvers }) }}
+    </p>
+    <p v-if="request.approval.needed > 1" class="mt-1 text-amber-900/80 dark:text-amber-100/80">
+      {{
+        t('request.approval.progress', {
+          done: request.approval.approvedBy.length,
+          needed: request.approval.needed,
+        })
+      }}
+      <template v-if="request.approval.approvedBy.length > 0">
+        {{ t('request.approval.approvedBy', { names: approvedBy }) }}
+      </template>
     </p>
     <template v-if="request.approval.awaitsYou">
       <p class="mt-3">{{ t('request.approval.yourTurn') }}</p>

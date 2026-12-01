@@ -70,7 +70,11 @@ public final class TestRequests {
                 request.sharedWith(),
                 request.participants(),
                 new PendingApproval(
-                        List.of(approver), status(StatusCategory.IN_PROGRESS), status(StatusCategory.RESOLVED)),
+                        List.of(approver),
+                        List.of(),
+                        1,
+                        status(StatusCategory.IN_PROGRESS),
+                        status(StatusCategory.RESOLVED)),
                 request.problem(),
                 request.changePlan(),
                 Labels.of(List.of()),

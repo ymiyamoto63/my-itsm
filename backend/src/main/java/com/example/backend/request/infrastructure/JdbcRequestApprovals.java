@@ -1,9 +1,13 @@
 package com.example.backend.request.infrastructure;
 
+import com.example.backend.identity.domain.UserId;
 import com.example.backend.request.application.RequestApprovals;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.workflow.domain.ApprovalStep;
 import com.example.backend.workflow.domain.StatusId;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -20,11 +24,13 @@ class JdbcRequestApprovals implements RequestApprovals {
     @Override
     public void open(RequestId request, StatusId status, ApprovalStep step) {
         UUID approval = jdbc.sql("""
-                        INSERT INTO request_approvals (request_id, status_id, approved_status_id, declined_status_id)
-                        VALUES (:request, :status, :approved, :declined)
+                        INSERT INTO request_approvals
+                            (request_id, status_id, approved_status_id, declined_status_id, approvals_needed)
+                        VALUES (:request, :status, :approved, :declined, :needed)
                         RETURNING id
                         """)
                 .param("request", request.value())
+                .param("needed", step.needed())
                 .param("status", status.value())
                 .param("approved", step.approved().value())
                 .param("declined", step.declined().value())
@@ -40,6 +46,20 @@ class JdbcRequestApprovals implements RequestApprovals {
                         step.approvers().stream()
                                 .map(approver -> approver.participant().id().value())
                                 .toArray(UUID[]::new))
+                .update();
+    }
+
+    @Override
+    public void approve(RequestId request, UserId approver, Instant at) {
+        jdbc.sql("""
+                        UPDATE request_approval_approvers ap
+                        SET approved_at = :at
+                        FROM request_approvals a
+                        WHERE ap.approval_id = a.id AND a.request_id = :request AND ap.user_id = :approver
+                        """)
+                .param("request", request.value())
+                .param("approver", approver.value())
+                .param("at", OffsetDateTime.ofInstant(at, ZoneOffset.UTC))
                 .update();
     }
 

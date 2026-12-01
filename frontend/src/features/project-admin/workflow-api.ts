@@ -16,6 +16,7 @@ const workflowSchema = z.object({
       approval: z
         .object({
           approvers: z.array(z.object({ email: z.string(), displayName: z.string().nullable() })),
+          needed: z.number().int(),
           approved: z.number().int(),
           declined: z.number().int(),
           scope: z.enum(approvalScopes),

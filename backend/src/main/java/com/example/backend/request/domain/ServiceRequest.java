@@ -56,7 +56,7 @@ public record ServiceRequest(
                 || isReportedBy(viewer)
                 || participates(viewer)
                 || (sharedWith != null && viewerOrganizations.contains(sharedWith.id()))
-                || (approval != null && approval.awaits(viewer));
+                || (approval != null && approval.involves(viewer));
     }
 
     public boolean isReportedBy(User viewer) {
@@ -81,6 +81,6 @@ public record ServiceRequest(
                         && !viewer.role().isStaff()
                         && (sharedWith != null
                                 || participates(viewer)
-                                || (approval != null && approval.awaits(viewer))));
+                                || (approval != null && approval.involves(viewer))));
     }
 }

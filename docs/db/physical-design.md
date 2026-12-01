@@ -6,9 +6,9 @@
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V67__add_fix_change_to_problem_records.sql` |
+| 最新のマイグレーション | `V68__add_approvals_needed.sql` |
 | 表の数 | 66 |
-| 列の数 | 347 |
+| 列の数 | 350 |
 | 外部キーの数 | 111 |
 
 ## 表の一覧
@@ -485,6 +485,7 @@
 | 7 | `approved_status_id` | 承認したときのステータス | `uuid` | NULL |  | FK |
 | 8 | `declined_status_id` | 却下したときのステータス | `uuid` | NULL |  | FK |
 | 9 | `approval_scope` | 承認の対象 | `text` | NOT NULL | `'EVERY_REQUEST'::text` |  |
+| 10 | `approvals_needed` | 必要な承認の数 | `integer` | NOT NULL | `1` |  |
 
 制約
 
@@ -493,6 +494,7 @@
 | `workflow_statuses_approval_has_both_outcomes` | 検査 | `CHECK (((approved_status_id IS NULL) = (declined_status_id IS NULL)))` |
 | `workflow_statuses_approval_moves_on` | 検査 | `CHECK (((approved_status_id <> id) AND (declined_status_id <> id)))` |
 | `workflow_statuses_approval_scope_is_known` | 検査 | `CHECK ((approval_scope = ANY (ARRAY['EVERY_REQUEST'::text, 'HIGH_RISK_CHANGES'::text])))` |
+| `workflow_statuses_approvals_needed_in_range` | 検査 | `CHECK (((approvals_needed >= 1) AND (approvals_needed <= 10)))` |
 | `workflow_statuses_category_is_known` | 検査 | `CHECK ((category = ANY (ARRAY['WAITING_FOR_SUPPORT'::text, 'IN_PROGRESS'::text, 'WAITING_FOR_CUSTOMER'::text, 'RESOLVED'::text, 'CLOSED'::text])))` |
 | `workflow_statuses_initial_waits_for_support` | 検査 | `CHECK (((NOT initial) OR (category = 'WAITING_FOR_SUPPORT'::text)))` |
 | `workflow_statuses_approved_in_same_project` | 外部キー | `FOREIGN KEY (approved_status_id, project_id) REFERENCES workflow_statuses(id, project_id)` |
@@ -575,11 +577,13 @@
 | 4 | `approved_status_id` | 承認したときのステータス | `uuid` | NOT NULL |  | FK |
 | 5 | `declined_status_id` | 却下したときのステータス | `uuid` | NOT NULL |  | FK |
 | 6 | `created_at` | 作成日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
+| 7 | `approvals_needed` | 必要な承認の数 | `integer` | NOT NULL | `1` |  |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
+| `request_approvals_approvals_needed_in_range` | 検査 | `CHECK (((approvals_needed >= 1) AND (approvals_needed <= 10)))` |
 | `request_approvals_approved_status_id_fkey` | 外部キー | `FOREIGN KEY (approved_status_id) REFERENCES workflow_statuses(id) ON DELETE CASCADE` |
 | `request_approvals_declined_status_id_fkey` | 外部キー | `FOREIGN KEY (declined_status_id) REFERENCES workflow_statuses(id) ON DELETE CASCADE` |
 | `request_approvals_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
@@ -604,6 +608,7 @@
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `approval_id` | 承認 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `user_id` | 承認者 | `uuid` | NOT NULL |  | FK, PK |
+| 3 | `approved_at` | 承認日時 | `timestamp with time zone` | NULL |  |  |
 
 制約
 

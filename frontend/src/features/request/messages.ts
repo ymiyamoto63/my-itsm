@@ -30,6 +30,8 @@ export const requestMessages = {
     approval: {
       waiting: '承認待ち',
       approvers: '承認者: {names}',
+      progress: '必要な {needed} 人のうち {done} 人が承認しました。',
+      approvedBy: '({names})',
       yourTurn: 'あなたの承認を待っています。内容を確かめて、承認するか却下してください。',
       approve: '承認する',
       decline: '却下する',

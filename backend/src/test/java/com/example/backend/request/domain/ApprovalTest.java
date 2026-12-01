@@ -22,13 +22,19 @@ class ApprovalTest {
 
     @Test
     void approvalsAwaitOnlyTheirApprovers() {
+        User colleague = customer("colleague");
         PendingApproval approval = new PendingApproval(
-                List.of(Participant.of(manager)),
+                List.of(Participant.of(manager), Participant.of(colleague)),
+                List.of(Participant.of(colleague)),
+                2,
                 TestRequests.status(StatusCategory.IN_PROGRESS),
                 TestRequests.status(StatusCategory.RESOLVED));
 
         assertThat(approval.awaits(manager)).isTrue();
+        assertThat(approval.awaits(colleague)).isFalse();
         assertThat(approval.awaits(stranger)).isFalse();
+        assertThat(approval.involves(colleague)).isTrue();
+        assertThat(approval.involves(stranger)).isFalse();
     }
 
     @Test
@@ -48,13 +54,22 @@ class ApprovalTest {
     }
 
     @Test
-    void eachDecisionLeadsToItsOwnStatus() {
+    void enoughApprovalsOrASingleDeclineDecide() {
         WorkflowStatus approved = TestRequests.status(StatusCategory.IN_PROGRESS);
         WorkflowStatus declined = TestRequests.status(StatusCategory.RESOLVED);
-        PendingApproval approval = new PendingApproval(List.of(), approved, declined);
+        Participant first = Participant.of(manager);
+        Participant second = Participant.of(stranger);
 
-        assertThat(approval.outcome(ApprovalDecision.APPROVED)).isEqualTo(approved);
-        assertThat(approval.outcome(ApprovalDecision.DECLINED)).isEqualTo(declined);
+        PendingApproval none = new PendingApproval(List.of(first, second), List.of(), 2, approved, declined);
+        assertThat(none.outcome(ApprovalDecision.APPROVED)).isEmpty();
+        assertThat(none.outcome(ApprovalDecision.DECLINED)).contains(declined);
+
+        PendingApproval one = new PendingApproval(List.of(first, second), List.of(first), 2, approved, declined);
+        assertThat(one.outcome(ApprovalDecision.APPROVED)).contains(approved);
+        assertThat(one.outcome(ApprovalDecision.DECLINED)).contains(declined);
+
+        PendingApproval single = new PendingApproval(List.of(first), List.of(), 1, approved, declined);
+        assertThat(single.outcome(ApprovalDecision.APPROVED)).contains(approved);
     }
 
     private static User customer(String name) {

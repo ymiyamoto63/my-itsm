@@ -28,7 +28,8 @@ public record WorkflowDraft(List<StatusDraft> statuses, int initial, Set<Transit
         }
     }
 
-    public record ApprovalDraft(List<EmailAddress> approvers, int approved, int declined, ApprovalScope scope) {
+    public record ApprovalDraft(
+            List<EmailAddress> approvers, int needed, int approved, int declined, ApprovalScope scope) {
 
         public static final int MAX_APPROVERS = 10;
 
@@ -39,6 +40,9 @@ public record WorkflowDraft(List<StatusDraft> statuses, int initial, Set<Transit
             }
             if (Set.copyOf(approvers).size() != approvers.size()) {
                 throw new InvalidInputException("an approver appears twice");
+            }
+            if (needed < 1 || needed > approvers.size()) {
+                throw new InvalidInputException("an approval needs 1 to " + approvers.size() + " approvals");
             }
         }
     }
