@@ -40,6 +40,18 @@ describe('automation rule drafts', () => {
     expect(labelsOf('   ')).toEqual([])
   })
 
+  it('needs a label without spaces and a chosen team', () => {
+    const rule = { ...newRule(), name: '受付' }
+    expect(isComplete({ ...rule, actions: [newAction('ADD_LABEL', '')] })).toBe(false)
+    expect(isComplete({ ...rule, actions: [{ type: 'ADD_LABEL', label: ' 至急 ' }] })).toBe(true)
+    expect(isComplete({ ...rule, actions: [{ type: 'REMOVE_LABEL', label: '至 急' }] })).toBe(false)
+    expect(isComplete({ ...rule, actions: [newAction('HAND_OVER', '')] })).toBe(false)
+    expect(isComplete({ ...rule, actions: [{ type: 'HAND_OVER', team: 'team-1' }] })).toBe(true)
+    expect(
+      trimmed({ ...rule, actions: [{ type: 'REMOVE_LABEL', label: ' 至急 ' }] }).actions,
+    ).toEqual([{ type: 'REMOVE_LABEL', label: '至急' }])
+  })
+
   it('toggles a condition value in and out', () => {
     expect(toggle(['HIGH'], 'LOW')).toEqual(['HIGH', 'LOW'])
     expect(toggle(['HIGH', 'LOW'], 'HIGH')).toEqual(['LOW'])

@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRequestTypes } from '@/features/project'
 import { useStaff } from '@/features/request'
+import { useTeams } from '@/features/team'
 import {
   cardClass,
   emptyStateClass,
@@ -28,6 +29,7 @@ const rules = useAutomationRules(() => props.projectKey)
 const requestTypes = useRequestTypes(() => props.projectKey)
 const workflow = useWorkflow(() => props.projectKey)
 const staff = useStaff()
+const teams = useTeams(() => props.projectKey)
 const deleteRule = useDeleteAutomationRule(() => props.projectKey)
 
 const statuses = computed(() =>
@@ -64,6 +66,14 @@ function describe(action: RuleAction): string {
     case 'MOVE_TO':
       return t('projectAdmin.automation.summary.moveTo', {
         status: nameIn(statuses.value, action.status, (status) => status.name),
+      })
+    case 'ADD_LABEL':
+      return t('projectAdmin.automation.summary.addLabel', { label: action.label })
+    case 'REMOVE_LABEL':
+      return t('projectAdmin.automation.summary.removeLabel', { label: action.label })
+    case 'HAND_OVER':
+      return t('projectAdmin.automation.summary.handOver', {
+        team: nameIn(teams.data.value, action.team, (team) => team.name),
       })
     case 'COMMENT':
       return t(
@@ -125,7 +135,7 @@ function conditionsOf(rule: AutomationRule): string[] {
 </script>
 
 <template>
-  <QueryState :queries="[rules, requestTypes, workflow, staff]">
+  <QueryState :queries="[rules, requestTypes, workflow, staff, teams]">
     <div class="max-w-3xl space-y-4">
       <div class="flex flex-wrap items-start justify-between gap-3">
         <p class="max-w-xl text-sm text-slate-500 dark:text-slate-400">
@@ -149,6 +159,7 @@ function conditionsOf(rule: AutomationRule): string[] {
         :request-types="requestTypes.data.value ?? []"
         :statuses="statuses"
         :staff="staff.data.value ?? []"
+        :teams="teams.data.value ?? []"
         @done="editing = null"
       />
 
@@ -166,6 +177,7 @@ function conditionsOf(rule: AutomationRule): string[] {
             :request-types="requestTypes.data.value ?? []"
             :statuses="statuses"
             :staff="staff.data.value ?? []"
+            :teams="teams.data.value ?? []"
             @done="editing = null"
           />
           <article v-else :class="[cardClass, 'space-y-3 p-4']" :aria-label="rule.name">

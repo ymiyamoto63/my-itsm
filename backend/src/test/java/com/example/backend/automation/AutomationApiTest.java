@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.jspecify.annotations.Nullable;
@@ -252,6 +253,76 @@ class AutomationApiTest extends ApiTest {
                                 comment("x")),
                         admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void rulesLabelRequestsAndHandThemToATeam() {
+        String team = read(
+                post(
+                        "/api/projects/" + projectKey + "/teams",
+                        Map.of(
+                                "name",
+                                "一次対応",
+                                "memberIds",
+                                List.of(idOf("auto.agent@example.com")),
+                                "assignment",
+                                "ROUND_ROBIN",
+                                "requestTypeIds",
+                                List.of()),
+                        admin),
+                "$.id");
+        assertThat(post(
+                        rules,
+                        rule(
+                                "受付",
+                                "REQUEST_CREATED",
+                                conditions(),
+                                Map.of("type", "ADD_LABEL", "label", "受付済み"),
+                                Map.of("type", "ADD_LABEL", "label", "ＶＰＮ"),
+                                Map.of("type", "HAND_OVER", "team", team)),
+                        admin))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(post(
+                        rules,
+                        rule("着手", "STATUS_CHANGED", conditions(), Map.of("type", "REMOVE_LABEL", "label", "受付済み")),
+                        admin))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(readAll(get(rules, admin), "$[0].actions[*].type"))
+                .containsExactly("ADD_LABEL", "ADD_LABEL", "HAND_OVER");
+        assertThat(read(get(rules, admin), "$[0].actions[1].label")).isEqualTo("VPN");
+
+        String key = submit(typeId);
+
+        assertThat(readAll(get("/api/requests/" + key, agent), "$.labels[*]")).containsExactly("VPN", "受付済み");
+        assertThat(read(get("/api/requests/" + key, agent), "$.team.name")).isEqualTo("一次対応");
+        assertThat(assigneeOf(key)).containsExactly("担当者");
+
+        assertThat(transition(key, "IN_PROGRESS", agent)).hasStatusOk();
+
+        assertThat(readAll(get("/api/requests/" + key, agent), "$.labels[*]")).containsExactly("VPN");
+    }
+
+    @Test
+    void labelAndTeamActionsNeedARealLabelAndATeamOfTheProject() {
+        assertThat(post(
+                        rules,
+                        rule("x", "REQUEST_CREATED", conditions(), Map.of("type", "ADD_LABEL", "label", "空 白")),
+                        admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post(
+                        rules,
+                        rule(
+                                "x",
+                                "REQUEST_CREATED",
+                                conditions(),
+                                Map.of(
+                                        "type",
+                                        "HAND_OVER",
+                                        "team",
+                                        UUID.randomUUID().toString())),
+                        admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(readAll(get(rules, admin), "$[*].id")).isEmpty();
     }
 
     @Test

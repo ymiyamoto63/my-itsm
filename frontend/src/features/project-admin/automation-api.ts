@@ -26,6 +26,9 @@ const actionSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ASSIGN'), assignee: z.string().nullable() }),
   z.object({ type: z.literal('SET_PRIORITY'), priority: z.enum(priorities) }),
   z.object({ type: z.literal('MOVE_TO'), status: z.string() }),
+  z.object({ type: z.literal('ADD_LABEL'), label: z.string() }),
+  z.object({ type: z.literal('REMOVE_LABEL'), label: z.string() }),
+  z.object({ type: z.literal('HAND_OVER'), team: z.string() }),
   z.object({ type: z.literal('COMMENT'), body: z.string(), internal: z.boolean() }),
   z.object({
     type: z.literal('NOTIFY'),

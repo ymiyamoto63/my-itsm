@@ -16,10 +16,12 @@ import com.example.backend.project.domain.ProjectId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.project.domain.WorkCategory;
+import com.example.backend.request.domain.Label;
 import com.example.backend.request.domain.Labels;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
+import com.example.backend.team.domain.TeamId;
 import com.example.backend.workflow.domain.StatusId;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
@@ -77,6 +79,9 @@ class JdbcAutomationRules implements AutomationRules {
         @JsonSubTypes.Type(value = AssignRow.class, name = "ASSIGN"),
         @JsonSubTypes.Type(value = SetPriorityRow.class, name = "SET_PRIORITY"),
         @JsonSubTypes.Type(value = MoveToRow.class, name = "MOVE_TO"),
+        @JsonSubTypes.Type(value = AddLabelRow.class, name = "ADD_LABEL"),
+        @JsonSubTypes.Type(value = RemoveLabelRow.class, name = "REMOVE_LABEL"),
+        @JsonSubTypes.Type(value = HandOverRow.class, name = "HAND_OVER"),
         @JsonSubTypes.Type(value = CommentRow.class, name = "COMMENT"),
         @JsonSubTypes.Type(value = NotifyRow.class, name = "NOTIFY"),
         @JsonSubTypes.Type(value = WebhookRow.class, name = "WEBHOOK"),
@@ -89,6 +94,12 @@ class JdbcAutomationRules implements AutomationRules {
     private record SetPriorityRow(Priority priority) implements ActionRow {}
 
     private record MoveToRow(UUID status) implements ActionRow {}
+
+    private record AddLabelRow(String label) implements ActionRow {}
+
+    private record RemoveLabelRow(String label) implements ActionRow {}
+
+    private record HandOverRow(UUID team) implements ActionRow {}
 
     private record CommentRow(String body, boolean internal) implements ActionRow {}
 
@@ -273,6 +284,9 @@ class JdbcAutomationRules implements AutomationRules {
             case RuleAction.Assign(var assignee) -> new AssignRow(assignee == null ? null : assignee.value());
             case RuleAction.SetPriority(var priority) -> new SetPriorityRow(priority);
             case RuleAction.MoveTo(var status) -> new MoveToRow(status.value());
+            case RuleAction.AddLabel(var label) -> new AddLabelRow(label.value());
+            case RuleAction.RemoveLabel(var label) -> new RemoveLabelRow(label.value());
+            case RuleAction.HandOver(var team) -> new HandOverRow(team.value());
             case RuleAction.Comment(var body, var internal) -> new CommentRow(body, internal);
             case RuleAction.Notify(var recipient, var address, var subject, var body) ->
                 new NotifyRow(recipient, address == null ? null : address.value(), subject, body);
@@ -287,6 +301,9 @@ class JdbcAutomationRules implements AutomationRules {
             case AssignRow(var assignee) -> new RuleAction.Assign(assignee == null ? null : new UserId(assignee));
             case SetPriorityRow(var priority) -> new RuleAction.SetPriority(priority);
             case MoveToRow(var status) -> new RuleAction.MoveTo(new StatusId(status));
+            case AddLabelRow(var label) -> new RuleAction.AddLabel(new Label(label));
+            case RemoveLabelRow(var label) -> new RuleAction.RemoveLabel(new Label(label));
+            case HandOverRow(var team) -> new RuleAction.HandOver(new TeamId(team));
             case CommentRow(var body, var internal) -> new RuleAction.Comment(body, internal);
             case NotifyRow(var recipient, var address, var subject, var body) ->
                 new RuleAction.Notify(recipient, address == null ? null : new EmailAddress(address), subject, body);
