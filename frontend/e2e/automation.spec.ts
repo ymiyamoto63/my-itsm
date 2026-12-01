@@ -130,3 +130,54 @@ test('a rule notes priority changes on requests with its label', async ({ page, 
   await page.getByLabel('優先度').selectOption('HIGHEST')
   await expect(page.getByText('優先度が変わったので見直してください')).toBeVisible()
 })
+
+test('a rule labels a request and hands it to a team', async ({ page, request, signIn }) => {
+  const stamp = String(Date.now())
+  const ruleName = `アカウントへ ${stamp}`
+  const summary = `振り分けの確認 ${stamp}`
+  const route = `route-${stamp}`
+  const raw = [
+    `Message-ID: <${stamp}@automation.e2e.example>`,
+    'From: customer@example.com',
+    'To: it@support.my-jsm.example',
+    `Subject: =?UTF-8?B?${Buffer.from(summary).toString('base64')}?=`,
+    'Content-Type: text/plain; charset=UTF-8',
+    '',
+    'アカウントのことです',
+  ].join('\r\n')
+  const mailed = await request.post('/api/inbound-mail', {
+    headers: { Authorization: 'Bearer dev-inbound-mail-token', 'Content-Type': 'message/rfc822' },
+    data: raw,
+  })
+  expect(mailed.ok()).toBe(true)
+
+  await signIn('admin', '/admin/projects/IT?section=automation')
+  await page.getByRole('button', { name: '新しいルール' }).click()
+  await page.getByLabel('ルール名').fill(ruleName)
+  await page.getByLabel('優先度が変わったとき').check()
+  await page.getByLabel('ラベル (どれかが付いている依頼)').fill(route)
+  await page.getByLabel('1 番目の操作').selectOption('HAND_OVER')
+  await page.getByLabel('チームに振り分ける').selectOption({ label: 'アカウント' })
+  await page.getByRole('button', { name: '操作を追加' }).click()
+  await page.getByLabel('2 番目の操作').selectOption('ADD_LABEL')
+  await page.getByLabel('ラベルを付ける').fill('引き継ぎ')
+  await page.getByRole('button', { name: '保存' }).click()
+  const rule = page.getByRole('article', { name: ruleName })
+  await expect(rule).toContainText('チーム「アカウント」に振り分ける')
+  await expect(rule).toContainText('ラベル「引き継ぎ」を付ける')
+  await signOut(page)
+
+  await signIn('agent', '/queue?view=open')
+  await page.getByRole('link', { name: summary }).click()
+  const labels = page.getByLabel('ラベル', { exact: true })
+  await labels.fill(route)
+  await labels.press('Enter')
+  await expect(page.getByText(`ラベルを「${route}」にしました`)).toBeVisible()
+  await page.getByLabel('優先度').selectOption('HIGH')
+  await expect(
+    page.getByText(`自動化ルール「${ruleName}」が担当チームを アカウント にしました`),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('complementary').getByRole('button', { name: 'ラベル「引き継ぎ」を外す' }),
+  ).toBeVisible()
+})

@@ -38,6 +38,9 @@ export const actionTypes = [
   'ASSIGN',
   'SET_PRIORITY',
   'MOVE_TO',
+  'ADD_LABEL',
+  'REMOVE_LABEL',
+  'HAND_OVER',
   'COMMENT',
   'NOTIFY',
   'WEBHOOK',
@@ -71,6 +74,11 @@ export function newAction(type: ActionType, firstStatus: string): RuleAction {
       return { type, priority: 'HIGH' }
     case 'MOVE_TO':
       return { type, status: firstStatus }
+    case 'ADD_LABEL':
+    case 'REMOVE_LABEL':
+      return { type, label: '' }
+    case 'HAND_OVER':
+      return { type, team: '' }
     case 'COMMENT':
       return { type, body: '', internal: false }
     case 'NOTIFY':
@@ -100,6 +108,11 @@ export function isComplete(rule: RuleInput): boolean {
       switch (action.type) {
         case 'MOVE_TO':
           return action.status !== ''
+        case 'ADD_LABEL':
+        case 'REMOVE_LABEL':
+          return /^\S{1,50}$/.test(action.label.trim())
+        case 'HAND_OVER':
+          return action.team !== ''
         case 'COMMENT':
           return action.body.trim() !== ''
         case 'NOTIFY':
@@ -131,6 +144,9 @@ export function trimmed(rule: RuleInput): RuleInput {
 
 function trimmedAction(action: RuleAction): RuleAction {
   switch (action.type) {
+    case 'ADD_LABEL':
+    case 'REMOVE_LABEL':
+      return { ...action, label: action.label.trim() }
     case 'COMMENT':
       return { ...action, body: action.body.trim() }
     case 'NOTIFY':
@@ -147,6 +163,7 @@ function trimmedAction(action: RuleAction): RuleAction {
     case 'ASSIGN':
     case 'SET_PRIORITY':
     case 'MOVE_TO':
+    case 'HAND_OVER':
       return action
   }
 }

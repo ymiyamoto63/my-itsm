@@ -42,6 +42,7 @@ const props = defineProps<{
   requestTypes: RequestType[]
   statuses: { id: string; name: string }[]
   staff: { id: string; displayName: string }[]
+  teams: { id: string; name: string }[]
 }>()
 const emit = defineEmits<{ done: [] }>()
 
@@ -282,6 +283,25 @@ function submit() {
             >
               <option v-for="status in statuses" :key="status.id" :value="status.id">
                 {{ status.name }}
+              </option>
+            </select>
+            <input
+              v-else-if="action.type === 'ADD_LABEL' || action.type === 'REMOVE_LABEL'"
+              v-model="action.label"
+              type="text"
+              maxlength="50"
+              :aria-label="t(`projectAdmin.automation.actions.${action.type}`)"
+              :class="inputClass"
+            />
+            <select
+              v-else-if="action.type === 'HAND_OVER'"
+              v-model="action.team"
+              :aria-label="t('projectAdmin.automation.actions.HAND_OVER')"
+              :class="inputClass"
+            >
+              <option value="" disabled>{{ t('projectAdmin.automation.chooseTeam') }}</option>
+              <option v-for="team in teams" :key="team.id" :value="team.id">
+                {{ team.name }}
               </option>
             </select>
             <button
