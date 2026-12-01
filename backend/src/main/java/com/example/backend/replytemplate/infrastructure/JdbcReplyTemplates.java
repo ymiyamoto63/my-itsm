@@ -59,14 +59,15 @@ class JdbcReplyTemplates implements ReplyTemplates {
     }
 
     @Override
-    public Optional<ReplyTemplate> update(ReplyTemplateId id, ReplyTemplateDraft draft) {
+    public Optional<ReplyTemplate> update(ProjectId project, ReplyTemplateId id, ReplyTemplateDraft draft) {
         try {
             return jdbc.sql("""
                             UPDATE reply_templates SET name = :name, body = :body
-                            WHERE id = :id
+                            WHERE id = :id AND project_id = :project
                             RETURNING id, name, body
                             """)
                     .param("id", id.value())
+                    .param("project", project.value())
                     .param("name", draft.name())
                     .param("body", draft.body())
                     .query(JdbcReplyTemplates::map)
@@ -77,9 +78,10 @@ class JdbcReplyTemplates implements ReplyTemplates {
     }
 
     @Override
-    public boolean delete(ReplyTemplateId id) {
-        return jdbc.sql("DELETE FROM reply_templates WHERE id = :id")
+    public boolean delete(ProjectId project, ReplyTemplateId id) {
+        return jdbc.sql("DELETE FROM reply_templates WHERE id = :id AND project_id = :project")
                         .param("id", id.value())
+                        .param("project", project.value())
                         .update()
                 > 0;
     }

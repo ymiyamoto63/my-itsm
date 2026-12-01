@@ -1,6 +1,7 @@
 package com.example.backend.request.application;
 
 import com.example.backend.identity.domain.User;
+import com.example.backend.project.application.AgentScope;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Attachment;
@@ -21,11 +22,13 @@ public class RequestAttachments {
     private final Attachments attachments;
     private final AttachmentStore store;
     private final RequestPortal portal;
+    private final AgentScope scope;
 
-    public RequestAttachments(Attachments attachments, AttachmentStore store, RequestPortal portal) {
+    public RequestAttachments(Attachments attachments, AttachmentStore store, RequestPortal portal, AgentScope scope) {
         this.attachments = attachments;
         this.store = store;
         this.portal = portal;
+        this.scope = scope;
     }
 
     @Transactional
@@ -58,7 +61,7 @@ public class RequestAttachments {
 
     private boolean isVisible(StoredAttachment stored, User viewer) {
         RequestKey request = stored.request();
-        if (request == null) {
+        if (request == null || !scope.handles(viewer, request.project())) {
             return false;
         }
         if (stored.onTheRequest()) {

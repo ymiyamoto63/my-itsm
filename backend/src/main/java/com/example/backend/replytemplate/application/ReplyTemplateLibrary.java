@@ -49,13 +49,13 @@ public class ReplyTemplateLibrary {
     }
 
     @Transactional
-    public ReplyTemplate change(ReplyTemplateId id, ReplyTemplateDraft draft) {
-        return templates.update(id, draft).orElseThrow(() -> missing(id));
+    public ReplyTemplate change(ProjectKey key, ReplyTemplateId id, ReplyTemplateDraft draft) {
+        return templates.update(project(key), id, draft).orElseThrow(() -> missing(id));
     }
 
     @Transactional
-    public void delete(ReplyTemplateId id) {
-        if (!templates.delete(id)) {
+    public void delete(ProjectKey key, ReplyTemplateId id) {
+        if (!templates.delete(project(key), id)) {
             throw missing(id);
         }
     }

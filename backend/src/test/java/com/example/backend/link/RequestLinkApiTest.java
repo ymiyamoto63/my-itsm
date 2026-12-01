@@ -18,12 +18,13 @@ class RequestLinkApiTest extends ApiTest {
 
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
+    private RequestPostProcessor admin;
     private String projectKey = "";
     private String typeId = "";
 
     @BeforeEach
     void setUp() {
-        RequestPostProcessor admin = signedIn("link.admin@example.com", "管理者", "ADMIN");
+        admin = signedIn("link.admin@example.com", "管理者", "ADMIN");
         agent = signedIn("link.agent@example.com", "担当者", "AGENT");
         alice = signedIn("link.alice@example.com", "アリス", "CUSTOMER");
         projectKey = "LK" + KEYS.incrementAndGet();
@@ -104,6 +105,30 @@ class RequestLinkApiTest extends ApiTest {
                 .hasStatus(HttpStatus.NOT_FOUND);
     }
 
+    @Test
+    void anAgentNeitherSeesNorMakesLinksToProjectsTheyDoNotHandle() {
+        String printer = submit("プリンターが動かない");
+        String hiddenKey = projectKey + "X";
+        assertThat(post("/api/projects", Map.of("key", hiddenKey, "name", "人事", "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+        String hiddenType = read(
+                post(
+                        "/api/projects/" + hiddenKey + "/request-types",
+                        Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
+                        admin),
+                "$.id");
+        String salary = submit(hiddenKey, hiddenType, "給与の相談");
+        String bonus = submit(hiddenKey, hiddenType, "賞与の相談");
+        assertThat(link(printer, "RELATES", salary, false, admin)).hasStatusOk();
+        handOnlyTo(hiddenKey, List.of(), admin);
+
+        assertThat(readAll(get("/api/requests/" + printer + "/links", agent), "$[*]"))
+                .isEmpty();
+        assertThat(link(printer, "RELATES", bonus, false)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(readAll(get("/api/requests/" + printer + "/links", admin), "$[*].key"))
+                .containsExactly(salary);
+    }
+
     private MvcTestResult link(String key, String kind, String target, boolean close) {
         return link(key, kind, target, close, agent);
     }
@@ -116,9 +141,13 @@ class RequestLinkApiTest extends ApiTest {
     }
 
     private String submit(String summary) {
+        return submit(projectKey, typeId, summary);
+    }
+
+    private String submit(String project, String type, String summary) {
         MvcTestResult created = post(
-                "/api/projects/" + projectKey + "/requests",
-                Map.of("requestTypeId", typeId, "summary", summary, "details", "", "answers", Map.of()),
+                "/api/projects/" + project + "/requests",
+                Map.of("requestTypeId", type, "summary", summary, "details", "", "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);
         return read(created, "$.key");

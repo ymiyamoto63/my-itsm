@@ -17,6 +17,7 @@ class ReplyTemplateApiTest extends ApiTest {
 
     private static final AtomicInteger RUNS = new AtomicInteger();
 
+    private RequestPostProcessor admin;
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
     private String projectKey = "";
@@ -24,7 +25,7 @@ class ReplyTemplateApiTest extends ApiTest {
 
     @BeforeEach
     void setUp() {
-        RequestPostProcessor admin = signedIn("template.admin@example.com", "管理者", "ADMIN");
+        admin = signedIn("template.admin@example.com", "管理者", "ADMIN");
         agent = signedIn("template.agent@example.com", "担当 花子", "AGENT");
         alice = signedIn("template.alice@example.com", "アリス", "CUSTOMER");
         projectKey = "RT" + RUNS.incrementAndGet();
@@ -49,19 +50,32 @@ class ReplyTemplateApiTest extends ApiTest {
         assertThat(readAll(get(templatesPath(), agent), "$[*].name")).containsExactly("VPN", "パスワード");
         assertThat(create("VPN", "同じ名前")).hasStatus(HttpStatus.CONFLICT);
 
-        assertThat(put("/api/reply-templates/" + later, Map.of("name", "初期化", "body", "新しい本文"), agent))
+        assertThat(put(templatesPath() + "/" + later, Map.of("name", "初期化", "body", "新しい本文"), agent))
                 .hasStatusOk()
                 .bodyJson()
                 .isLenientlyEqualTo(json.writeValueAsString(Map.of("id", later, "name", "初期化", "body", "新しい本文")));
-        assertThat(put("/api/reply-templates/" + later, Map.of("name", "VPN", "body", "本文"), agent))
+        assertThat(put(templatesPath() + "/" + later, Map.of("name", "VPN", "body", "本文"), agent))
                 .hasStatus(HttpStatus.CONFLICT);
         assertThat(readAll(get(templatesPath(), agent), "$[*].name")).containsExactly("VPN", "初期化");
 
-        assertThat(delete("/api/reply-templates/" + later, agent)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(delete(templatesPath() + "/" + later, agent)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(readAll(get(templatesPath(), agent), "$[*].name")).containsExactly("VPN");
-        assertThat(delete("/api/reply-templates/" + later, agent)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(put("/api/reply-templates/" + later, Map.of("name", "a", "body", "b"), agent))
+        assertThat(delete(templatesPath() + "/" + later, agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(put(templatesPath() + "/" + later, Map.of("name", "a", "body", "b"), agent))
                 .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void aTemplateIsChangedOnlyThroughItsOwnProject() {
+        String vpn = read(create("VPN", "接続の手順です。"), "$.id");
+        String otherKey = projectKey + "X";
+        assertThat(post("/api/projects", Map.of("key", otherKey, "name", "別", "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+        String otherPath = "/api/projects/" + otherKey + "/reply-templates/" + vpn;
+
+        assertThat(put(otherPath, Map.of("name", "乗っ取り", "body", "b"), agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(delete(otherPath, agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(readAll(get(templatesPath(), agent), "$[*].name")).containsExactly("VPN");
     }
 
     @Test

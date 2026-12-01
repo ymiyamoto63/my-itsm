@@ -119,6 +119,22 @@ class AttachmentApiTest extends ApiTest {
     }
 
     @Test
+    void agentsOutsideTheProjectCannotDownloadItsFiles() {
+        String sentWithRequest = read(upload("見積.pdf", "application/pdf", "pdf", alice), "$.id");
+        String key = read(submit(List.of(sentWithRequest)), "$.key");
+        String sentWithReply = read(upload("画面.png", "image/png", "png", alice), "$.id");
+        assertThat(reply(key, "画面です", List.of(sentWithReply), alice)).hasStatus(HttpStatus.CREATED);
+        handOnlyTo(projectKey, List.of("attachment.agent@example.com"), admin);
+
+        for (String id : List.of(sentWithRequest, sentWithReply)) {
+            assertThat(get("/api/attachments/" + id, agent)).hasStatusOk();
+            assertThat(get("/api/attachments/" + id, otherAgent)).hasStatus(HttpStatus.NOT_FOUND);
+        }
+        assertThat(get("/api/attachments/" + sentWithReply + "/preview", otherAgent))
+                .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
     void customersCannotDownloadTheFilesOfAnInternalNote() {
         String key = submit();
         String shared = read(upload("手順.txt", "text/plain", "steps", agent), "$.id");
