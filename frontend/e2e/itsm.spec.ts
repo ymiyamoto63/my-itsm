@@ -37,6 +37,19 @@ test('an agent ties incidents to the problem behind them', async ({ page, signIn
   const incidents = agent.getByRole('region', { name: '結び付いたインシデント' })
   await expect(incidents.getByRole('link', { name: new RegExp(incidentSummary) })).toBeVisible()
   await expect(incidents.getByText(incident)).toBeVisible()
+
+  const record = agent.getByRole('region', { name: '原因と回避策' })
+  await record.getByLabel('根本原因').fill('メールサーバーのディスクがいっぱいになる')
+  await record.getByLabel('既知のエラーにする').check()
+  await expect(record.getByRole('button', { name: '保存' })).toBeDisabled()
+  await record.getByLabel('回避策', { exact: true }).fill('古いログを消してから再起動する')
+  await record.getByRole('button', { name: '保存' }).click()
+  await expect(record.getByText('保存しました。')).toBeVisible()
+
+  await agent.goto(`/queue/${incident}`)
+  const workaround = agent.getByRole('note', { name: `問題 ${problem} の回避策` })
+  await expect(workaround.getByText('既知のエラー')).toBeVisible()
+  await expect(workaround.getByText('古いログを消してから再起動する')).toBeVisible()
   await agentContext.close()
 })
 
