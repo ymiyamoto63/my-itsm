@@ -12,7 +12,7 @@ const sharedWith = defineModel<string | null>({ required: true })
 const { t } = useI18n()
 
 const optionClass = (selected: boolean) => [
-  'flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-brand-500/30 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60',
+  'relative flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-brand-500/30 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60',
   selected
     ? 'border-brand-500 bg-brand-50 dark:border-brand-400 dark:bg-brand-500/10'
     : 'border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/50',
@@ -29,7 +29,7 @@ const optionClass = (selected: boolean) => [
       <input
         v-model="sharedWith"
         type="radio"
-        class="sr-only"
+        class="absolute inset-0 cursor-pointer opacity-0 disabled:cursor-not-allowed"
         :name="name"
         :value="organization.id"
         :disabled="disabled"
@@ -53,7 +53,7 @@ const optionClass = (selected: boolean) => [
       <input
         v-model="sharedWith"
         type="radio"
-        class="sr-only"
+        class="absolute inset-0 cursor-pointer opacity-0 disabled:cursor-not-allowed"
         :name="name"
         :value="null"
         :disabled="disabled"
