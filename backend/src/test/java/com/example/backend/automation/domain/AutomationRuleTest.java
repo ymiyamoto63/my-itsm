@@ -28,7 +28,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -44,27 +43,33 @@ class AutomationRuleTest {
     private static final List<RuleAction> COMMENT = List.of(new RuleAction.Comment("受付", false));
 
     @Test
-    void peopleChangingStatusOrReportersReplyingInPublicSetOffRules() {
-        assertThat(Trigger.of(activity(AGENT, statusChange()), REPORTER)).contains(Trigger.STATUS_CHANGED);
-        assertThat(Trigger.of(activity(REPORTER, statusChange()), REPORTER)).contains(Trigger.STATUS_CHANGED);
+    void peopleChangingRequestsOrCommentingSetOffRules() {
+        assertThat(Trigger.of(activity(AGENT, statusChange()), REPORTER)).containsExactly(Trigger.STATUS_CHANGED);
+        assertThat(Trigger.of(activity(REPORTER, statusChange()), REPORTER)).containsExactly(Trigger.STATUS_CHANGED);
+        assertThat(Trigger.of(
+                        activity(AGENT, new ActivityChange.PriorityChanged(Priority.LOW, Priority.HIGH)), REPORTER))
+                .containsExactly(Trigger.PRIORITY_CHANGED);
+        assertThat(Trigger.of(activity(AGENT, new ActivityChange.AssigneeChanged(null, AGENT)), REPORTER))
+                .containsExactly(Trigger.ASSIGNEE_CHANGED);
+    }
+
+    @Test
+    void aPublicReplyFromTheReporterIsAlsoACustomerReply() {
         assertThat(Trigger.of(activity(REPORTER, new ActivityChange.Commented("返信", false)), REPORTER))
-                .contains(Trigger.CUSTOMER_REPLIED);
+                .containsExactly(Trigger.CUSTOMER_REPLIED, Trigger.COMMENT_ADDED);
+        assertThat(Trigger.of(activity(AGENT, new ActivityChange.Commented("返信", false)), REPORTER))
+                .containsExactly(Trigger.COMMENT_ADDED);
+        assertThat(Trigger.of(activity(REPORTER, new ActivityChange.Commented("メモ", true)), REPORTER))
+                .containsExactly(Trigger.COMMENT_ADDED);
     }
 
     @Test
     void otherChangesAndEverythingRulesDoSetOffNothing() {
-        assertThat(Trigger.of(activity(AGENT, new ActivityChange.Commented("返信", false)), REPORTER))
-                .isEmpty();
-        assertThat(Trigger.of(activity(REPORTER, new ActivityChange.Commented("メモ", true)), REPORTER))
-                .isEmpty();
-        assertThat(Trigger.of(
-                        activity(AGENT, new ActivityChange.PriorityChanged(Priority.LOW, Priority.HIGH)), REPORTER))
-                .isEmpty();
         assertThat(Trigger.of(activity(AGENT, new ActivityChange.ApprovalDecided(ApprovalDecision.APPROVED)), REPORTER))
                 .isEmpty();
         Activity byRule =
                 new Activity(new ActivityId(UUID.randomUUID()), new Actor.Rule("自動"), statusChange(), Instant.EPOCH);
-        assertThat(Trigger.of(byRule, REPORTER)).isEqualTo(Optional.empty());
+        assertThat(Trigger.of(byRule, REPORTER)).isEmpty();
     }
 
     @Test

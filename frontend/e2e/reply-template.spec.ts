@@ -32,6 +32,7 @@ test('an agent saves a reply template and pastes it into a reply filled in for t
 
   await page.goto('/queue?view=open')
   await page.getByRole('link', { name: summary }).click()
+  await expect(page).toHaveURL(/\/queue\/[A-Z][A-Z0-9]*-\d+$/)
   const key = new URL(page.url()).pathname.split('/').at(-1) ?? ''
   const finder = page.getByRole('region', { name: '返信のテンプレート' })
   await finder.getByRole('searchbox').fill(stamp)

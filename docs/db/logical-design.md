@@ -813,7 +813,7 @@ erDiagram
 | プロジェクト | `project_id` | |
 | 名前 | `name` | |
 | 有効 | `enabled` | |
-| きっかけ | `fires_on` | `REQUEST_CREATED`・`STATUS_CHANGED`・`CUSTOMER_REPLIED`・`REQUEST_IDLE` (一定時間更新なし)・`SLA_NEARLY_BREACHED` (SLA の期限が近い) |
+| きっかけ | `fires_on` | `REQUEST_CREATED` (依頼の作成)・`STATUS_CHANGED`・`COMMENT_ADDED`・`REQUEST_IDLE` (一定時間更新なし)・`SLA_NEARLY_BREACHED` (SLA の期限が近い) など。一覧はバックエンドの `Trigger` と同じ |
 | 条件 | `conditions` | 依頼が満たすべき条件の一覧 |
 | 操作 | `actions` | 実行する操作の一覧 |
 | 作成日時 | `created_at` | |

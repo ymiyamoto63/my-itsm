@@ -183,6 +183,28 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    void commentsPriorityAndAssigneeChangesSetOffRules() {
+        post(rules, rule("コメントを拾う", "COMMENT_ADDED", conditions(), assign("auto.agent@example.com")), admin);
+        post(rules, rule("優先度の記録", "PRIORITY_CHANGED", conditions(), internalComment("優先度が変わりました")), admin);
+        post(rules, rule("担当の記録", "ASSIGNEE_CHANGED", conditions(), internalComment("担当が変わりました")), admin);
+        String key = submit(typeId);
+
+        assertThat(post("/api/requests/" + key + "/comments", Map.of("body", "社内で確認", "internal", true), agent))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(assigneeOf(key)).containsExactly("担当者");
+        assertThat(put("/api/requests/" + key + "/priority", Map.of("priority", "HIGH"), agent))
+                .hasStatusOk();
+        assertThat(put(
+                        "/api/requests/" + key + "/assignee",
+                        Map.of("assigneeId", idOf("auto.admin@example.com")),
+                        agent))
+                .hasStatusOk();
+
+        assertThat(readAll(get("/api/requests/" + key + "/activity", agent), "$[*].change.body"))
+                .containsExactly("社内で確認", "優先度が変わりました", "担当が変わりました");
+    }
+
+    @Test
     void movesToTheCurrentStatusAreSkipped() {
         String ruleId = read(
                 post(

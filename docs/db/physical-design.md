@@ -6,7 +6,7 @@
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V63__add_project_agents.sql` |
+| 最新のマイグレーション | `V64__add_change_automation_triggers.sql` |
 | 表の数 | 65 |
 | 列の数 | 342 |
 | 外部キーの数 | 109 |
@@ -1440,7 +1440,7 @@
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `automation_rules_fires_on_is_known` | 検査 | `CHECK ((fires_on = ANY (ARRAY['REQUEST_CREATED'::text, 'STATUS_CHANGED'::text, 'CUSTOMER_REPLIED'::text, 'REQUEST_IDLE'::text, 'SLA_NEARLY_BREACHED'::text])))` |
+| `automation_rules_fires_on_is_known` | 検査 | `CHECK ((fires_on = ANY (ARRAY['REQUEST_CREATED'::text, 'STATUS_CHANGED'::text, 'CUSTOMER_REPLIED'::text, 'COMMENT_ADDED'::text, 'PRIORITY_CHANGED'::text, 'ASSIGNEE_CHANGED'::text, 'REQUEST_IDLE'::text, 'SLA_NEARLY_BREACHED'::text])))` |
 | `automation_rules_timed_triggers_wait` | 検査 | `CHECK (((fires_on = ANY (ARRAY['REQUEST_IDLE'::text, 'SLA_NEARLY_BREACHED'::text])) = (wait_minutes IS NOT NULL)))` |
 | `automation_rules_wait_is_positive` | 検査 | `CHECK ((wait_minutes > 0))` |
 | `automation_rules_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
