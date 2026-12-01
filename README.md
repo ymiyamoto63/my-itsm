@@ -135,6 +135,7 @@ node scripts/check-dev-data-order.mjs
 node scripts/check-layout-pages.mjs
 node scripts/check-invisible-characters.mjs
 node scripts/check-manual.mjs
+node scripts/check-db-docs.mjs
 ```
 
 CI では、これらのコマンドを `scripts/fail-on-warnings.sh` 経由で実行します。成功しても、出力に警告 (`WARN`、`WARNING`、`npm warn`、`[Vue warn]` など) やエラーがあれば失敗します。
