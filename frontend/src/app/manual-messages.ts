@@ -173,6 +173,14 @@ const sections = {
       '右上のベルからお知らせを読めます。',
     ],
   },
+  glossary: {
+    summary:
+      'この画面で使う言葉 (依頼、SLA、インシデント、当番など) の意味を、業務の領域ごとにまとめています。',
+    steps: [
+      '領域の名前を押すと、その領域の用語に移れます。',
+      '検索欄に語を入れると、用語の名前、別名、説明にその語を含むものだけに絞り込めます。',
+    ],
+  },
 } satisfies Record<NavRoute, ManualSection>
 
 export const manualMessages = {

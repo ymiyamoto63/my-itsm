@@ -32,6 +32,7 @@ test('customers see a short menu', async ({ page, signIn }) => {
     'ヘルプセンター',
     'マイリクエスト',
     'マニュアル',
+    '用語集',
   ])
 })
 
@@ -84,4 +85,19 @@ test('staff read the manual for the admin pages too', async ({ page, signIn }) =
 
   await expect(page.getByRole('heading', { name: 'キュー', level: 3 })).toBeVisible()
   await expect(page.getByRole('heading', { name: '監査ログ', level: 3 })).toBeVisible()
+})
+
+test('the glossary explains the words by business domain', async ({ page, signIn }) => {
+  await signIn('customer')
+  await page
+    .getByRole('navigation', { name: 'メインメニュー' })
+    .getByRole('link', { name: '用語集' })
+    .click()
+
+  await expect(page.getByRole('heading', { name: '用語集', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'インシデント・問題・変更 (ITSM)' })).toBeVisible()
+
+  await page.getByRole('searchbox', { name: '用語を検索' }).fill('CSAT')
+  await expect(page.getByRole('term')).toHaveText([/満足度/])
+  await expect(page.getByRole('definition')).toContainText(['5 段階'])
 })

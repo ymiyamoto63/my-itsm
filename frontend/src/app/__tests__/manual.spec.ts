@@ -33,7 +33,13 @@ describe('manual', () => {
   })
 
   it('shows a customer the approvals even while none wait', () => {
-    expect(manualRoutes('CUSTOMER')).toEqual(['home', 'my-requests', 'approvals', 'manual'])
+    expect(manualRoutes('CUSTOMER')).toEqual([
+      'home',
+      'my-requests',
+      'approvals',
+      'manual',
+      'glossary',
+    ])
   })
 
   it('keeps the admin settings out of the agent manual', () => {

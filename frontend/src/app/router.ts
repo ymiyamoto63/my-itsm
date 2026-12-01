@@ -18,6 +18,7 @@ import { majorIncidentRoutes } from '@/features/major-incident'
 import { onBehalfRoutes } from '@/features/on-behalf'
 import { auditLogRoutes } from '@/features/audit-log'
 import { userAdminRoutes } from '@/features/user-admin'
+import GlossaryPage from './GlossaryPage.vue'
 import ManualPage from './ManualPage.vue'
 
 declare module 'vue-router' {
@@ -53,6 +54,7 @@ export function createAppRouter(
       ...majorIncidentRoutes,
       ...onBehalfRoutes,
       { path: '/manual', name: 'manual', component: ManualPage },
+      { path: '/glossary', name: 'glossary', component: GlossaryPage },
     ],
   })
 

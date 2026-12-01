@@ -22,6 +22,7 @@ export type NavRoute =
   | 'admin-announcements'
   | 'admin-audit-log'
   | 'manual'
+  | 'glossary'
 
 interface NavItem {
   route: NavRoute
@@ -113,7 +114,10 @@ const groupsOf = (t: Translate): { label: string; entries: NavEntry[] }[] => [
   },
   {
     label: t('nav.groups.help'),
-    entries: [{ route: 'manual', label: t('manual.nav'), icon: 'help', audience: 'everyone' }],
+    entries: [
+      { route: 'manual', label: t('manual.nav'), icon: 'help', audience: 'everyone' },
+      { route: 'glossary', label: t('glossary.nav'), icon: 'book-a', audience: 'everyone' },
+    ],
   },
 ]
 
