@@ -1,6 +1,6 @@
 export const sharedMessages = {
   app: {
-    name: 'my-jsm',
+    name: 'my-itsm',
   },
   nav: {
     main: 'メインメニュー',

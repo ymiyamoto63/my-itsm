@@ -1,6 +1,6 @@
-# my-jsm
+# my-itsm
 
-Jira Service Management のクローン。JSM の機能を段階的に再現する。UI は JSM に似せず、より使いやすいものを目指す。
+ITSM (IT サービスマネジメント) のサービスデスク。主要な ITSM 製品の機能を段階的にそろえ、より使いやすい UI を目指す。
 
 - 構成と品質チェック: docs/architecture.md
 - 計画と進捗: docs/roadmap.md。作業の区切りごとに更新する
@@ -22,6 +22,7 @@ Jira Service Management のクローン。JSM の機能を段階的に再現す�
 - 開発用データの順序の検査: `node scripts/check-dev-data-order.mjs` (開発用データのファイルが、後から流れるファイルの足す表を使っていないかを検出する)
 - 画面の幅の検査の対象: `node scripts/check-layout-pages.mjs` (サインインして引数なしで開ける画面が、すべて `frontend/e2e/layout.spec.ts` の幅の検査で開かれているかを検出する)
 - 見えない文字の検査: `node scripts/check-invisible-characters.mjs` (BOM やゼロ幅の文字がソースにそのまま入っていないかを検出する。フォーマッターが `\uFEFF` などのエスケープを文字に置き換えるので、文字コードから組み立てる)
+- 製品名の検査: `node scripts/check-product-names.mjs` (ほかの製品やその会社の名前がリポジトリに入っていないかを検出する。語の一覧はスクリプトに base64 で持つ。lock ファイルは対象外)
 - マニュアルの更新の検査: `node scripts/check-manual.mjs` (main との差分で、画面やメニューを変えたり、ロードマップの小フェーズを完了にしたりしたのに、マニュアル (`frontend/src/app/manual-messages.ts`) を変えていないものを検出する)
 - DB の設計書の検査: `node scripts/check-db-docs.mjs` (Docker が必要。マイグレーションを適用した DB と `docs/db/` の論理設計書・物理設計書が食い違っていないかを検出する。表や列を足したら論理設計書に実体と属性を書き、`--write` で物理設計書と ER 図を作り直す)
 - 画面に関わる変更は E2E も: `cd frontend && npm run e2e` (README.md の手順)

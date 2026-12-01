@@ -2,8 +2,8 @@
   "$schema": "floorplan/architecture@1",
   "audience": "developers",
   "project": {
-    "name": "my-jsm",
-    "summary": "Jira Service Management のクローン。Vue 3 のフロントエンド (nginx 配信) が同一オリジンで Spring Boot 4 の REST API を呼び、API は PostgreSQL に JDBC で読み書きする。顧客はポータルから依頼を送り、エージェントはキューで対応し、管理者は窓口とリクエストタイプを設定する。",
+    "name": "my-itsm",
+    "summary": "ITSM のサービスデスク。Vue 3 のフロントエンド (nginx 配信) が同一オリジンで Spring Boot 4 の REST API を呼び、API は PostgreSQL に JDBC で読み書きする。顧客はポータルから依頼を送り、エージェントはキューで対応し、管理者は窓口とリクエストタイプを設定する。",
     "entrypoints": [
       "frontend/src/main.ts",
       "backend/src/main/java/com/example/backend/BackendApplication.java"

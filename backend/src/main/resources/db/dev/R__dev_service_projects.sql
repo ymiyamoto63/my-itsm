@@ -95,7 +95,7 @@ JOIN request_types rt ON rt.project_id = p.id AND rt.name = f.type_name
 WHERE NOT EXISTS (SELECT 1 FROM request_type_fields existing WHERE existing.request_type_id = rt.id);
 
 INSERT INTO project_email_channels (project_id, address, request_type_id)
-SELECT p.id, 'it@support.my-jsm.example', rt.id
+SELECT p.id, 'it@support.my-itsm.example', rt.id
 FROM service_projects p
 JOIN request_types rt ON rt.project_id = p.id AND rt.name = 'PC・ソフトウェアのトラブル'
 WHERE p.key = 'IT'

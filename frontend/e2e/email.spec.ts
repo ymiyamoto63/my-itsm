@@ -6,7 +6,7 @@ async function sendMail(request: APIRequestContext, subject: string, text: strin
   const raw = [
     `Message-ID: <${String(Date.now())}.${String(Math.random())}@e2e.example>`,
     'From: Customer <customer@example.com>',
-    'To: IT <it@support.my-jsm.example>',
+    'To: IT <it@support.my-itsm.example>',
     `Subject: =?UTF-8?B?${encode(subject)}?=`,
     'MIME-Version: 1.0',
     'Content-Type: text/plain; charset=UTF-8',
@@ -61,7 +61,7 @@ test('an admin turns on email for a new project', async ({ page, signIn }) => {
 
   await page.getByRole('link', { name: 'メール', exact: true }).click()
   await page.getByLabel('メールで依頼を受け付ける').check()
-  await page.getByLabel('受付アドレス').fill(`${key.toLowerCase()}@support.my-jsm.example`)
+  await page.getByLabel('受付アドレス').fill(`${key.toLowerCase()}@support.my-itsm.example`)
   await page
     .getByLabel('メールから作る依頼のリクエストタイプ')
     .selectOption({ label: 'メールの問い合わせ' })
@@ -70,7 +70,7 @@ test('an admin turns on email for a new project', async ({ page, signIn }) => {
 
   await page.reload()
   await expect(page.getByLabel('受付アドレス')).toHaveValue(
-    `${key.toLowerCase()}@support.my-jsm.example`,
+    `${key.toLowerCase()}@support.my-itsm.example`,
   )
   await expect(
     page.getByLabel('メールから作る依頼のリクエストタイプ').locator('option:checked'),
@@ -81,7 +81,7 @@ test('the IT help desk receives mail at its seeded address', async ({ page, sign
   await signIn('admin', '/admin/projects/IT?section=email')
 
   await expect(page.getByLabel('メールで依頼を受け付ける')).toBeChecked()
-  await expect(page.getByLabel('受付アドレス')).toHaveValue('it@support.my-jsm.example')
+  await expect(page.getByLabel('受付アドレス')).toHaveValue('it@support.my-itsm.example')
   await expect(
     page.getByLabel('メールから作る依頼のリクエストタイプ').locator('option:checked'),
   ).toHaveText('PC・ソフトウェアのトラブル')

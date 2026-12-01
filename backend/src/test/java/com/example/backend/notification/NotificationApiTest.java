@@ -60,7 +60,7 @@ class NotificationApiTest extends ApiTest {
         assertThat(received)
                 .extracting(ReceivedMail::subject)
                 .containsExactly("[" + key + "] 依頼を受け付けました: PC が動かない", "[" + key + "] 担当者 さんから返信がありました");
-        assertThat(received).extracting(ReceivedMail::from).containsOnly("no-reply@my-jsm.example");
+        assertThat(received).extracting(ReceivedMail::from).containsOnly("no-reply@my-itsm.example");
         assertThat(received).allSatisfy(mail -> assertThat(mail.replyTo()).isEmpty());
         assertThat(received.getLast().text())
                 .contains("再起動してください")

@@ -9,7 +9,7 @@ public record ApiToken(
         Instant createdAt,
         @Nullable Instant lastUsedAt) {
 
-    public static final String PREFIX = "mjsm_";
+    public static final String PREFIX = "mitsm_";
 
     public static SecretToken newSecret() {
         return new SecretToken(PREFIX + SecretToken.generate().value());

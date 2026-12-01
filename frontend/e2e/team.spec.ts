@@ -11,7 +11,7 @@ test('an admin forms a team, an agent hands a request to it and narrows the queu
   const raw = [
     `Message-ID: <${stamp}@team.e2e.example>`,
     'From: customer@example.com',
-    'To: it@support.my-jsm.example',
+    'To: it@support.my-itsm.example',
     `Subject: =?UTF-8?B?${Buffer.from(summary).toString('base64')}?=`,
     'Content-Type: text/plain; charset=UTF-8',
     '',
