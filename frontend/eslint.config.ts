@@ -42,6 +42,34 @@ export default defineConfigWithVueTs(
   },
 
   {
+    name: 'app/xss-rules',
+    files: ['src/**/*.{ts,vue}'],
+    ignores: ['src/**/__tests__/**'],
+    rules: {
+      'vue/no-v-html': 'error',
+      'vue/no-v-text-v-html-on-component': 'error',
+      'no-eval': 'error',
+      'no-new-func': 'error',
+      'no-script-url': 'error',
+      'no-restricted-properties': [
+        'error',
+        ...[
+          { property: 'innerHTML' },
+          { property: 'outerHTML' },
+          { property: 'insertAdjacentHTML' },
+          { property: 'srcdoc' },
+          { object: 'document', property: 'write' },
+          { object: 'document', property: 'writeln' },
+        ].map((target) => ({
+          ...target,
+          message:
+            'Writing HTML from strings lets text that people typed run as script. Render it with Vue templates, which escape it.',
+        })),
+      ],
+    },
+  },
+
+  {
     name: 'app/e2e-rules',
     files: ['e2e/**/*.ts'],
     rules: {

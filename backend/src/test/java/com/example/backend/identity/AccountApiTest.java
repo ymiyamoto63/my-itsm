@@ -5,6 +5,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
+import com.example.backend.identity.application.SignedInUser;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -14,7 +15,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
@@ -74,6 +78,46 @@ class AccountApiTest extends ApiTest {
         assertThat(postSignIn(NEW_PASSWORD)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(put("/api/account/password", Map.of("currentPassword", "x", "password", NEW_PASSWORD), anonymous()))
                 .hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void aNewPasswordSignsOutTheOtherSessionsButKeepsThisOne() {
+        MockHttpSession here = sessionOf(postSignIn(PASSWORD));
+        MockHttpSession elsewhere = sessionOf(postSignIn(PASSWORD));
+        assertThat(myRequests(elsewhere)).hasStatusOk();
+
+        assertThat(mvc.put()
+                        .uri("/api/account/password")
+                        .session(here)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of("currentPassword", PASSWORD, "password", NEW_PASSWORD)))
+                        .with(csrf())
+                        .exchange())
+                .hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(myRequests(here)).hasStatusOk();
+        assertThat(myRequests(elsewhere)).hasStatus(HttpStatus.UNAUTHORIZED);
+        SecurityContext kept = (SecurityContext) Objects.requireNonNull(
+                here.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY));
+        assertThat(Objects.requireNonNull(kept.getAuthentication()).getPrincipal())
+                .isInstanceOfSatisfying(
+                        SignedInUser.class,
+                        user -> assertThat(user.getPassword()).isNull());
+    }
+
+    @Test
+    void aResetPasswordSignsOutEverySession() {
+        MockHttpSession session = sessionOf(postSignIn(PASSWORD));
+        assertThat(myRequests(session)).hasStatusOk();
+        requestReset(email);
+        String text = mailpit.receivedBy(email).getFirst().text();
+        String token = text.substring(text.indexOf("/account-setup/") + "/account-setup/".length())
+                .strip();
+
+        assertThat(post("/api/account-setup/" + token, Map.of("password", NEW_PASSWORD), anonymous()))
+                .hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(myRequests(session)).hasStatus(HttpStatus.UNAUTHORIZED);
     }
 
     @Test
@@ -148,6 +192,15 @@ class AccountApiTest extends ApiTest {
 
     private MvcTestResult requestReset(String address) {
         return post("/api/password-reset", Map.of("email", address), anonymous());
+    }
+
+    private MvcTestResult myRequests(MockHttpSession session) {
+        return mvc.get().uri("/api/requests/mine").session(session).exchange();
+    }
+
+    private static MockHttpSession sessionOf(MvcTestResult signIn) {
+        assertThat(signIn).hasStatus(HttpStatus.NO_CONTENT);
+        return (MockHttpSession) Objects.requireNonNull(signIn.getRequest().getSession(false));
     }
 
     private MvcTestResult postSignIn(String password) {

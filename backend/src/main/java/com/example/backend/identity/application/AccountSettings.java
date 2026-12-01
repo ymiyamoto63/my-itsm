@@ -29,12 +29,13 @@ public class AccountSettings {
     }
 
     @Transactional
-    public void changePassword(User user, String currentPassword, NewPassword password) {
+    public UserAccount changePassword(User user, String currentPassword, NewPassword password) {
         String hash =
                 users.findAccountById(user.id()).map(UserAccount::passwordHash).orElseThrow();
         if (!encoder.matches(currentPassword, hash)) {
             throw new InvalidInputException("the current password is wrong");
         }
         users.setPasswordHash(user.id(), encoder.encode(password.value()));
+        return users.findAccountById(user.id()).orElseThrow();
     }
 }

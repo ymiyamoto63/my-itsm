@@ -3,6 +3,7 @@ package com.example.backend.project.application;
 import com.example.backend.identity.domain.Role;
 import com.example.backend.identity.domain.User;
 import com.example.backend.project.domain.ProjectKey;
+import com.example.backend.shared.application.MailGatewayOnly;
 import com.example.backend.shared.application.SignedIn;
 import java.util.Set;
 import org.springframework.stereotype.Service;
@@ -26,5 +27,11 @@ public class AgentScope {
     @Transactional(readOnly = true)
     public boolean handles(User viewer, ProjectKey project) {
         return !closedTo(viewer).contains(project);
+    }
+
+    @MailGatewayOnly
+    @Transactional(readOnly = true)
+    public boolean handlesMailFrom(User sender, ProjectKey project) {
+        return handles(sender, project);
     }
 }

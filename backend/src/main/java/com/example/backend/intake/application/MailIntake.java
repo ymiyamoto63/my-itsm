@@ -6,6 +6,7 @@ import com.example.backend.identity.application.Users;
 import com.example.backend.identity.domain.User;
 import com.example.backend.intake.domain.InboundMail;
 import com.example.backend.intake.domain.MailOutcome;
+import com.example.backend.project.application.AgentScope;
 import com.example.backend.project.application.ProjectAdministration;
 import com.example.backend.project.domain.MailRoute;
 import com.example.backend.request.application.AttachmentStore;
@@ -44,6 +45,7 @@ public class MailIntake {
     private final CustomerAccounts customers;
     private final AttachmentStore store;
     private final Attachments attachments;
+    private final AgentScope scope;
 
     public MailIntake(
             ProjectAdministration projects,
@@ -56,7 +58,8 @@ public class MailIntake {
             StatusChanges statusChanges,
             CustomerAccounts customers,
             AttachmentStore store,
-            Attachments attachments) {
+            Attachments attachments,
+            AgentScope scope) {
         this.projects = projects;
         this.users = users;
         this.receivedMails = receivedMails;
@@ -68,6 +71,7 @@ public class MailIntake {
         this.customers = customers;
         this.store = store;
         this.attachments = attachments;
+        this.scope = scope;
     }
 
     @Transactional
@@ -98,8 +102,9 @@ public class MailIntake {
         return open(route.get(), sender.get(), mail);
     }
 
-    private static boolean canAnswerByMail(ServiceRequest request, User sender) {
-        return sender.role().isStaff()
+    private boolean canAnswerByMail(ServiceRequest request, User sender) {
+        return (sender.role().isStaff()
+                        && scope.handlesMailFrom(sender, request.key().project()))
                 || (request.isReportedBy(sender)
                         && request.status().category().reporterActions().contains(ReporterAction.REPLY));
     }
