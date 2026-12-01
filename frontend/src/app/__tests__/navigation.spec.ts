@@ -40,7 +40,7 @@ describe('navigation', () => {
   })
 
   it('keeps the customer menu short', () => {
-    expect(routeNames('CUSTOMER')).toEqual(['home', 'my-requests', 'manual'])
+    expect(routeNames('CUSTOMER')).toEqual(['home', 'my-requests', 'manual', 'glossary'])
   })
 
   it('shows a customer the approvals only while some wait for them', () => {
