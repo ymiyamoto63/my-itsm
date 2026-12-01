@@ -22,6 +22,7 @@ import { onBehalfMessages } from '@/features/on-behalf'
 import { auditLogMessages } from '@/features/audit-log'
 import { userAdminMessages } from '@/features/user-admin'
 import { sharedMessages } from '@/shared/i18n/messages'
+import { glossaryMessages } from './glossary-messages'
 import { manualMessages } from './manual-messages'
 
 export const i18n = createI18n({
@@ -53,6 +54,7 @@ export const i18n = createI18n({
       ...userAdminMessages,
       ...auditLogMessages,
       ...manualMessages,
+      ...glossaryMessages,
     },
   },
 })
