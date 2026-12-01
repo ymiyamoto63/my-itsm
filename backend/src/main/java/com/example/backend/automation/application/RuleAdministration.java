@@ -9,6 +9,7 @@ import com.example.backend.automation.domain.RuleRun;
 import com.example.backend.identity.application.StaffDirectory;
 import com.example.backend.identity.domain.User;
 import com.example.backend.identity.domain.UserId;
+import com.example.backend.project.application.AgentScope;
 import com.example.backend.project.application.ProjectAdministration;
 import com.example.backend.project.domain.ProjectId;
 import com.example.backend.project.domain.ProjectKey;
@@ -40,6 +41,7 @@ public class RuleAdministration {
     private final Workflows workflows;
     private final StaffDirectory staff;
     private final TeamDirectory teams;
+    private final AgentScope scope;
     private final AutomationRules rules;
     private final ApplicationEventPublisher events;
 
@@ -48,12 +50,14 @@ public class RuleAdministration {
             Workflows workflows,
             StaffDirectory staff,
             TeamDirectory teams,
+            AgentScope scope,
             AutomationRules rules,
             ApplicationEventPublisher events) {
         this.projects = projects;
         this.workflows = workflows;
         this.staff = staff;
         this.teams = teams;
+        this.scope = scope;
         this.rules = rules;
         this.events = events;
     }
@@ -116,8 +120,13 @@ public class RuleAdministration {
             switch (action) {
                 case RuleAction.MoveTo(StatusId to) -> named.add(to);
                 case RuleAction.Assign(UserId assignee)
-                when assignee != null && staff.findStaff(assignee).isEmpty() ->
-                    throw new InvalidInputException("only agents and admins can be assigned");
+                when assignee != null -> {
+                    User member = staff.findStaff(assignee)
+                            .orElseThrow(() -> new InvalidInputException("only agents and admins can be assigned"));
+                    if (!scope.handles(member, key)) {
+                        throw new InvalidInputException(member.displayName() + " does not handle " + key.value());
+                    }
+                }
                 case RuleAction.HandOver(TeamId team) -> {
                     var _ = teams.inProject(key, team);
                 }

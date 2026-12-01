@@ -326,6 +326,19 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    void rulesAssignOnlyAgentsWhoHandleTheProject() {
+        signedIn("auto.outsider@example.com", "部外", "AGENT");
+        handOnlyTo(projectKey, List.of("auto.agent@example.com"), admin);
+
+        assertThat(post(rules, rule("x", "REQUEST_CREATED", conditions(), assign("auto.outsider@example.com")), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post(rules, rule("x", "REQUEST_CREATED", conditions(), assign("auto.agent@example.com")), admin))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(post(rules, rule("y", "REQUEST_CREATED", conditions(), assign("auto.admin@example.com")), admin))
+                .hasStatus(HttpStatus.CREATED);
+    }
+
+    @Test
     void movesToTheCurrentStatusAreSkipped() {
         String ruleId = read(
                 post(
