@@ -19,6 +19,8 @@ import com.example.backend.shared.domain.ChangeKind;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
+import com.example.backend.team.application.TeamDirectory;
+import com.example.backend.team.domain.TeamId;
 import com.example.backend.workflow.application.Workflows;
 import com.example.backend.workflow.domain.StatusId;
 import com.example.backend.workflow.domain.WorkflowStatus;
@@ -37,6 +39,7 @@ public class RuleAdministration {
     private final ProjectAdministration projects;
     private final Workflows workflows;
     private final StaffDirectory staff;
+    private final TeamDirectory teams;
     private final AutomationRules rules;
     private final ApplicationEventPublisher events;
 
@@ -44,11 +47,13 @@ public class RuleAdministration {
             ProjectAdministration projects,
             Workflows workflows,
             StaffDirectory staff,
+            TeamDirectory teams,
             AutomationRules rules,
             ApplicationEventPublisher events) {
         this.projects = projects;
         this.workflows = workflows;
         this.staff = staff;
+        this.teams = teams;
         this.rules = rules;
         this.events = events;
     }
@@ -113,6 +118,9 @@ public class RuleAdministration {
                 case RuleAction.Assign(UserId assignee)
                 when assignee != null && staff.findStaff(assignee).isEmpty() ->
                     throw new InvalidInputException("only agents and admins can be assigned");
+                case RuleAction.HandOver(TeamId team) -> {
+                    var _ = teams.inProject(key, team);
+                }
                 default -> {}
             }
         }

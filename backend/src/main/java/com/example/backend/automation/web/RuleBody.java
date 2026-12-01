@@ -11,9 +11,11 @@ import com.example.backend.identity.domain.EmailAddress;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.project.domain.WorkCategory;
+import com.example.backend.request.domain.Label;
 import com.example.backend.request.domain.Labels;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.shared.domain.InvalidInputException;
+import com.example.backend.team.domain.TeamId;
 import com.example.backend.workflow.domain.StatusId;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
@@ -49,6 +51,9 @@ record RuleBody(
         @JsonSubTypes.Type(value = Assign.class, name = "ASSIGN"),
         @JsonSubTypes.Type(value = SetPriority.class, name = "SET_PRIORITY"),
         @JsonSubTypes.Type(value = MoveTo.class, name = "MOVE_TO"),
+        @JsonSubTypes.Type(value = AddLabel.class, name = "ADD_LABEL"),
+        @JsonSubTypes.Type(value = RemoveLabel.class, name = "REMOVE_LABEL"),
+        @JsonSubTypes.Type(value = HandOver.class, name = "HAND_OVER"),
         @JsonSubTypes.Type(value = Comment.class, name = "COMMENT"),
         @JsonSubTypes.Type(value = Notify.class, name = "NOTIFY"),
         @JsonSubTypes.Type(value = Webhook.class, name = "WEBHOOK"),
@@ -61,6 +66,12 @@ record RuleBody(
     record SetPriority(@NotNull Priority priority) implements ActionBody {}
 
     record MoveTo(@NotNull UUID status) implements ActionBody {}
+
+    record AddLabel(@NotNull String label) implements ActionBody {}
+
+    record RemoveLabel(@NotNull String label) implements ActionBody {}
+
+    record HandOver(@NotNull UUID team) implements ActionBody {}
 
     record Comment(@NotNull String body, @NotNull Boolean internal) implements ActionBody {}
 
@@ -124,6 +135,9 @@ record RuleBody(
             case RuleAction.Assign(var assignee) -> new Assign(assignee == null ? null : assignee.value());
             case RuleAction.SetPriority(var priority) -> new SetPriority(priority);
             case RuleAction.MoveTo(var status) -> new MoveTo(status.value());
+            case RuleAction.AddLabel(var label) -> new AddLabel(label.value());
+            case RuleAction.RemoveLabel(var label) -> new RemoveLabel(label.value());
+            case RuleAction.HandOver(var team) -> new HandOver(team.value());
             case RuleAction.Comment(var body, var internal) -> new Comment(body, internal);
             case RuleAction.Notify(var recipient, var address, var subject, var body) ->
                 new Notify(recipient, address == null ? null : address.value(), subject, body);
@@ -137,6 +151,9 @@ record RuleBody(
             case Assign(var assignee) -> new RuleAction.Assign(assignee == null ? null : new UserId(assignee));
             case SetPriority(var priority) -> new RuleAction.SetPriority(priority);
             case MoveTo(var status) -> new RuleAction.MoveTo(new StatusId(status));
+            case AddLabel(var label) -> new RuleAction.AddLabel(new Label(label));
+            case RemoveLabel(var label) -> new RuleAction.RemoveLabel(new Label(label));
+            case HandOver(var team) -> new RuleAction.HandOver(new TeamId(team));
             case Comment(var text, var internal) -> new RuleAction.Comment(text, internal);
             case Notify(var recipient, var address, var subject, var text) ->
                 new RuleAction.Notify(recipient, address == null ? null : emailOf(address), subject, text);

@@ -53,6 +53,7 @@ public class TeamDirectory {
         return teams.findByProject(project(key));
     }
 
+    @Anyone
     @Transactional(readOnly = true)
     public TeamRef inProject(ProjectKey key, TeamId id) {
         return teams.findById(id)

@@ -76,6 +76,11 @@ class RuleRunner {
                         changes.moveTo(key, actor, status);
                     }
                 }
+                case RuleAction.AddLabel(var label) ->
+                    changes.changeLabels(key, actor, changes.get(key).labels().with(label));
+                case RuleAction.RemoveLabel(var label) ->
+                    changes.changeLabels(key, actor, changes.get(key).labels().without(label));
+                case RuleAction.HandOver(var team) -> changes.assignTeam(key, actor, team);
                 case RuleAction.Comment(var body, var internal) ->
                     changes.comment(key, actor, new ActivityChange.Commented(body, internal));
                 case RuleAction.Notify notify -> messenger.notify(changes.get(key), notify);

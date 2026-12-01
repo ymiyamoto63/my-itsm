@@ -34,6 +34,10 @@ public record Labels(List<Label> values) {
         return new Labels(Stream.concat(values.stream(), Stream.of(label)).toList());
     }
 
+    public Labels without(Label label) {
+        return new Labels(values.stream().filter(value -> !value.equals(label)).toList());
+    }
+
     public List<String> names() {
         return values.stream().map(Label::value).toList();
     }
