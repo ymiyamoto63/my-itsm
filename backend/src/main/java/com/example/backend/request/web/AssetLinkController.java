@@ -39,7 +39,7 @@ class AssetLinkController {
 
     @GetMapping("/api/assets/{id}/requests")
     List<RequestResponse> requests(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable UUID id) {
-        return links.requestsUsing(new AssetId(id)).stream()
+        return links.requestsUsing(signedIn.user(), new AssetId(id)).stream()
                 .map(request -> RequestResponse.of(request, signedIn.user()))
                 .toList();
     }

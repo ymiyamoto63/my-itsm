@@ -77,6 +77,12 @@ class AffectedServiceApiTest extends ApiTest {
         assertThat(readAll(get("/api/services/" + mail + "/open-requests", agent), "$[*].key"))
                 .containsExactly(first);
         assertThat(counts()).containsEntry(mail, 1);
+        handOnlyTo(project, List.of("affected.agent@example.com"), admin);
+        RequestPostProcessor outsider = signedIn("affected.outsider@example.com", "別の担当者", "AGENT");
+        assertThat(readAll(get("/api/services/" + mail + "/open-requests", outsider), "$[*].key"))
+                .isEmpty();
+        assertThat(readAll(get("/api/services/" + mail + "/open-requests", agent), "$[*].key"))
+                .containsExactly(first);
 
         assertThat(readAll(link(first, List.of(), agent), "$[*].name")).isEmpty();
         assertThat(readAll(get("/api/services/" + vpn + "/open-requests", agent), "$[*].key"))

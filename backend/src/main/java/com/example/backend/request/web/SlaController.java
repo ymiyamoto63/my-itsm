@@ -26,8 +26,13 @@ class SlaController {
     }
 
     @GetMapping("/api/sla")
-    List<SlaResponse> measure(@RequestParam List<String> requests) {
-        return serviceLevels.measure(requests.stream().map(RequestKey::parse).toList()).entrySet().stream()
+    List<SlaResponse> measure(@AuthenticationPrincipal SignedInUser signedIn, @RequestParam List<String> requests) {
+        return serviceLevels
+                .measure(
+                        signedIn.user(),
+                        requests.stream().map(RequestKey::parse).toList())
+                .entrySet()
+                .stream()
                 .map(entry -> SlaResponse.of(entry.getKey(), entry.getValue()))
                 .toList();
     }

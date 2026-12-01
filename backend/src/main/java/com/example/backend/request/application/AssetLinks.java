@@ -3,6 +3,9 @@ package com.example.backend.request.application;
 import com.example.backend.asset.application.Assets;
 import com.example.backend.asset.domain.Asset;
 import com.example.backend.asset.domain.AssetId;
+import com.example.backend.identity.domain.User;
+import com.example.backend.project.application.AgentScope;
+import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.shared.application.StaffOnly;
@@ -24,12 +27,15 @@ public class AssetLinks {
     private final RequestAssets links;
     private final Assets assets;
     private final ServiceRequests requests;
+    private final AgentScope scope;
 
-    public AssetLinks(RequestChanges changes, RequestAssets links, Assets assets, ServiceRequests requests) {
+    public AssetLinks(
+            RequestChanges changes, RequestAssets links, Assets assets, ServiceRequests requests, AgentScope scope) {
         this.changes = changes;
         this.links = links;
         this.assets = assets;
         this.requests = requests;
+        this.scope = scope;
     }
 
     @Transactional(readOnly = true)
@@ -52,11 +58,13 @@ public class AssetLinks {
     }
 
     @Transactional(readOnly = true)
-    public List<ServiceRequest> requestsUsing(AssetId asset) {
+    public List<ServiceRequest> requestsUsing(User viewer, AssetId asset) {
         if (assets.findById(asset).isEmpty()) {
             throw new NotFoundException("no asset " + asset.value());
         }
+        Set<ProjectKey> closed = scope.closedTo(viewer);
         return requests.findByKeys(links.findRequestsUsing(asset)).stream()
+                .filter(request -> !closed.contains(request.key().project()))
                 .sorted(Comparator.comparing(ServiceRequest::updatedAt).reversed())
                 .toList();
     }

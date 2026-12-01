@@ -2,6 +2,8 @@ package com.example.backend.bulk.application;
 
 import com.example.backend.bulk.domain.BulkChange;
 import com.example.backend.identity.domain.User;
+import com.example.backend.project.application.AgentScope;
+import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.request.application.RequestChanges;
 import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.Label;
@@ -9,10 +11,12 @@ import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
+import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.workflow.domain.WorkflowStatus;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,9 +27,11 @@ public class BulkEditor {
     public static final int MAX_REQUESTS = 50;
 
     private final RequestChanges changes;
+    private final AgentScope scope;
 
-    public BulkEditor(RequestChanges changes) {
+    public BulkEditor(RequestChanges changes, AgentScope scope) {
         this.changes = changes;
+        this.scope = scope;
     }
 
     public record Outcome(List<RequestKey> updated, List<RequestKey> skipped) {}
@@ -36,6 +42,13 @@ public class BulkEditor {
         if (distinct.isEmpty() || distinct.size() > MAX_REQUESTS) {
             throw new InvalidInputException("choose 1 to " + MAX_REQUESTS + " requests");
         }
+        Set<ProjectKey> closed = scope.closedTo(actor);
+        distinct.stream()
+                .filter(key -> closed.contains(key.project()))
+                .findFirst()
+                .ifPresent(key -> {
+                    throw new NotFoundException("no request " + key.value());
+                });
         List<ServiceRequest> requests = distinct.stream().map(changes::get).toList();
         List<RequestKey> updated = new ArrayList<>();
         List<RequestKey> skipped = new ArrayList<>();

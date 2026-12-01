@@ -114,6 +114,12 @@ class ChangePlanApiTest extends ApiTest {
         assertThat(schedule).bodyJson().extractingPath("$[1].overlaps").isEqualTo(List.of(early));
         assertThat(schedule).bodyJson().extractingPath("$[2].overlaps").isEqualTo(List.of());
         assertThat(readAll(schedule(at(14), at(16), agent), "$[*].request.key")).containsExactly(late);
+
+        handOnlyTo(projectKey, List.of("change.agent@example.com"), admin);
+        RequestPostProcessor outsider = signedIn("change.outsider@example.com", "別の担当者", "AGENT");
+        assertThat(readAll(schedule(at(0), at(24), agent), "$[*].request.key")).containsExactly(early, late, apart);
+        assertThat(readAll(schedule(at(0), at(24), outsider), "$[*].request.key"))
+                .doesNotContain(early, late, apart);
     }
 
     @Test

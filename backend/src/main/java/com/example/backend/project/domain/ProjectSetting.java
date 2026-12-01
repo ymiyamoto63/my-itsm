@@ -21,5 +21,6 @@ public enum ProjectSetting {
     TEAM_DELETED,
     STAFF_FIELDS_CHANGED,
     SLA_METRICS_CHANGED,
-    PORTAL_ACCESS
+    PORTAL_ACCESS,
+    AGENTS
 }

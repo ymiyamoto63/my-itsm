@@ -133,6 +133,12 @@ class AssetApiTest extends ApiTest {
                 .containsExactly("PC-200", "PC-201");
         assertThat(readAll(get("/api/assets/" + first + "/requests", agent), "$[*].key"))
                 .containsExactly(request);
+        handOnlyTo(request.substring(0, request.indexOf('-')), List.of("asset.agent@example.com"), admin);
+        RequestPostProcessor outsider = signedIn("asset.outsider@example.com", "別の担当者", "AGENT");
+        assertThat(readAll(get("/api/assets/" + first + "/requests", outsider), "$[*].key"))
+                .isEmpty();
+        assertThat(readAll(get("/api/assets/" + first + "/requests", agent), "$[*].key"))
+                .containsExactly(request);
 
         assertThat(readAll(link(request, List.of(second), agent), "$[*].name")).containsExactly("PC-201");
         assertThat(readAll(get("/api/assets/" + first + "/requests", agent), "$[*].key"))

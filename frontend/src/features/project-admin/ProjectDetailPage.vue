@@ -18,6 +18,7 @@ import BusinessCalendarEditor from './BusinessCalendarEditor.vue'
 import CustomerNoticesEditor from './CustomerNoticesEditor.vue'
 import EmailChannelEditor from './EmailChannelEditor.vue'
 import PortalAccessEditor from './PortalAccessEditor.vue'
+import ProjectAgentsEditor from './ProjectAgentsEditor.vue'
 import PortalLookEditor from './PortalLookEditor.vue'
 import RequestTypeEditor from './RequestTypeEditor.vue'
 import SlaGoalsEditor from './SlaGoalsEditor.vue'
@@ -183,7 +184,8 @@ function saveSettings() {
         </div>
 
         <div v-else-if="section === 'teams'" class="mt-6">
-          <TeamEditor :project-key="project.data.value.key" />
+          <ProjectAgentsEditor :project-key="project.data.value.key" />
+          <TeamEditor class="mt-10" :project-key="project.data.value.key" />
         </div>
 
         <div v-else-if="section === 'staffFields'" class="mt-6">

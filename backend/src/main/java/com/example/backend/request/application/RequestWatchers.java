@@ -2,6 +2,7 @@ package com.example.backend.request.application;
 
 import com.example.backend.identity.domain.User;
 import com.example.backend.organization.domain.OrganizationId;
+import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.request.domain.ActivityRecorded;
 import com.example.backend.request.domain.ApprovalRequested;
 import com.example.backend.request.domain.RequestSubmitted;
@@ -19,8 +20,12 @@ class RequestWatchers {
 
     private final Set<Watcher> watchers = ConcurrentHashMap.newKeySet();
 
-    void add(User viewer, List<OrganizationId> organizations, RequestChangeListener listener) {
-        watchers.add(new Watcher(viewer, organizations, listener));
+    void add(
+            User viewer,
+            List<OrganizationId> organizations,
+            Set<ProjectKey> closedProjects,
+            RequestChangeListener listener) {
+        watchers.add(new Watcher(viewer, organizations, closedProjects, listener));
     }
 
     @TransactionalEventListener
@@ -44,7 +49,9 @@ class RequestWatchers {
 
     private void notifyWatchers(ServiceRequest request, Predicate<User> seesChange) {
         for (Watcher watcher : watchers) {
-            if (request.isVisibleTo(watcher.viewer, watcher.organizations) && seesChange.test(watcher.viewer)) {
+            if (request.isVisibleTo(watcher.viewer, watcher.organizations)
+                    && !watcher.closedProjects.contains(request.key().project())
+                    && seesChange.test(watcher.viewer)) {
                 deliver(watcher, request);
             }
         }
@@ -62,11 +69,17 @@ class RequestWatchers {
 
         private final User viewer;
         private final List<OrganizationId> organizations;
+        private final Set<ProjectKey> closedProjects;
         private final RequestChangeListener listener;
 
-        private Watcher(User viewer, List<OrganizationId> organizations, RequestChangeListener listener) {
+        private Watcher(
+                User viewer,
+                List<OrganizationId> organizations,
+                Set<ProjectKey> closedProjects,
+                RequestChangeListener listener) {
             this.viewer = viewer;
             this.organizations = organizations;
+            this.closedProjects = closedProjects;
             this.listener = listener;
         }
     }

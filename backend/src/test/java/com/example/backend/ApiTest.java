@@ -151,6 +151,20 @@ public abstract class ApiTest {
         }
     }
 
+    protected void handOnlyTo(String projectKey, List<String> agentEmails, RequestPostProcessor admin) {
+        Map<String, Object> agents = Map.of(
+                "access",
+                "LISTED",
+                "agentIds",
+                agentEmails.stream().map(this::idOf).toList());
+        if (put("/api/projects/" + projectKey + "/agents", agents, admin)
+                        .getResponse()
+                        .getStatus()
+                != 200) {
+            throw new IllegalStateException("could not limit the agents of " + projectKey);
+        }
+    }
+
     protected static String read(MvcTestResult result, String path) {
         return JsonPath.read(body(result), path);
     }

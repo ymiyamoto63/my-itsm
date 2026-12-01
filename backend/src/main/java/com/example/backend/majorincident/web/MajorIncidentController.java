@@ -87,8 +87,8 @@ class MajorIncidentController {
     }
 
     @GetMapping("/api/major-incidents")
-    List<DeclaredResponse> latest() {
-        return desk.latest().stream().map(DeclaredResponse::of).toList();
+    List<DeclaredResponse> latest(@AuthenticationPrincipal SignedInUser signedIn) {
+        return desk.latest(signedIn.user()).stream().map(DeclaredResponse::of).toList();
     }
 
     @GetMapping("/api/requests/{key}/major-incident")

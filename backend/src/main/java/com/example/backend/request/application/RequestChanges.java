@@ -2,7 +2,11 @@ package com.example.backend.request.application;
 
 import com.example.backend.identity.application.Users;
 import com.example.backend.identity.domain.Participant;
+import com.example.backend.identity.domain.Role;
+import com.example.backend.identity.domain.User;
 import com.example.backend.identity.domain.UserId;
+import com.example.backend.project.application.ProjectAgentLists;
+import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
@@ -34,18 +38,21 @@ public class RequestChanges {
     private final StatusChanges statusChanges;
     private final Users users;
     private final TeamDirectory teams;
+    private final ProjectAgentLists projectAgents;
 
     RequestChanges(
             ServiceRequests requests,
             RequestHistory history,
             StatusChanges statusChanges,
             Users users,
-            TeamDirectory teams) {
+            TeamDirectory teams,
+            ProjectAgentLists projectAgents) {
         this.requests = requests;
         this.history = history;
         this.statusChanges = statusChanges;
         this.users = users;
         this.teams = teams;
+        this.projectAgents = projectAgents;
     }
 
     public ServiceRequest get(RequestKey key) {
@@ -64,7 +71,7 @@ public class RequestChanges {
 
     public void assign(RequestKey key, Actor actor, @Nullable UserId assigneeId) {
         ServiceRequest request = get(key);
-        Participant assignee = assigneeId == null ? null : staffMember(assigneeId);
+        Participant assignee = assigneeId == null ? null : staffMember(assigneeId, key.project());
         if (Objects.equals(request.assignee(), assignee)) {
             return;
         }
@@ -166,10 +173,13 @@ public class RequestChanges {
                 .toList();
     }
 
-    private Participant staffMember(UserId id) {
-        return users.findById(id)
-                .filter(user -> user.role().isStaff())
-                .map(Participant::of)
+    private Participant staffMember(UserId id, ProjectKey project) {
+        User user = users.findById(id)
+                .filter(found -> found.role().isStaff())
                 .orElseThrow(() -> new InvalidInputException("only agents and admins can be assigned"));
+        if (user.role() == Role.AGENT && projectAgents.closedTo(id).contains(project)) {
+            throw new InvalidInputException(user.displayName() + " does not handle " + project.value());
+        }
+        return Participant.of(user);
     }
 }
