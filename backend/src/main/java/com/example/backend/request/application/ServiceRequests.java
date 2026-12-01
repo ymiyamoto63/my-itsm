@@ -55,7 +55,7 @@ public interface ServiceRequests {
 
     void replaceLabels(RequestId id, Labels labels);
 
-    List<Label> labelsStartingWith(LabelPrefix prefix, int limit);
+    List<Label> labelsStartingWith(LabelPrefix prefix, Set<ProjectKey> hidden, int limit);
 
     void touch(RequestId id);
 

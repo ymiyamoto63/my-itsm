@@ -3,6 +3,7 @@ package com.example.backend.majorincident;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.majorincident.application.MajorIncidentDesk;
 import com.example.backend.majorincident.domain.ReviewDraft;
 import java.util.ArrayList;
 import java.util.List;
@@ -120,6 +121,27 @@ class MajorIncidentApiTest extends ApiTest {
         assertThat(review(key, "原因", "対策", alice)).hasStatus(HttpStatus.FORBIDDEN);
     }
 
+    @Test
+    void incidentsOfClosedProjectsDoNotCrowdOutTheOnesAnAgentHandles() {
+        String visibleProject = project + "V";
+        assertThat(post("/api/projects", Map.of("key", visibleProject, "name", "見える", "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+        String visibleType = typeIn(visibleProject, "障害", "INCIDENT");
+        String visible = submitIn(visibleProject, visibleType, "見える障害");
+        assertThat(put("/api/requests/" + visible + "/major-incident", Map.of(), agent))
+                .hasStatusOk();
+        handOnlyTo(project, List.of("major.agent@example.com"), admin);
+        for (int i = 0; i < MajorIncidentDesk.LIST_LIMIT; i++) {
+            String hidden = submit(incidentType, "見えない障害 " + i);
+            assertThat(put("/api/requests/" + hidden + "/major-incident", Map.of(), agent))
+                    .hasStatusOk();
+        }
+
+        RequestPostProcessor outsider = signedIn("major.outsider@example.com", "別の担当", "AGENT");
+        List<String> seen = readAll(get("/api/major-incidents", outsider), "$[*].key");
+        assertThat(seen).contains(visible).noneMatch(key -> key.startsWith(project + "-"));
+    }
+
     private List<Map<String, String>> mine() {
         MvcTestResult result = get("/api/major-incidents", agent);
         assertThat(result).hasStatusOk();
@@ -143,17 +165,25 @@ class MajorIncidentApiTest extends ApiTest {
     }
 
     private String type(String name, String category) {
+        return typeIn(project, name, category);
+    }
+
+    private String typeIn(String in, String name, String category) {
         return read(
                 post(
-                        "/api/projects/" + project + "/request-types",
+                        "/api/projects/" + in + "/request-types",
                         Map.of("name", name, "description", "", "workCategory", category, "fields", List.of()),
                         admin),
                 "$.id");
     }
 
     private String submit(String typeId, String summary) {
+        return submitIn(project, typeId, summary);
+    }
+
+    private String submitIn(String in, String typeId, String summary) {
         MvcTestResult created = post(
-                "/api/projects/" + project + "/requests",
+                "/api/projects/" + in + "/requests",
                 Map.of("requestTypeId", typeId, "summary", summary, "details", "", "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);
