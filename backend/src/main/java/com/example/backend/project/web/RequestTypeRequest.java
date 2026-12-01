@@ -18,6 +18,7 @@ record RequestTypeRequest(
         @NotNull String description,
         @Nullable String group,
         @NotNull WorkCategory workCategory,
+        @Nullable Boolean standardChange,
         @NotNull List<@NotNull @Valid Field> fields) {
 
     record Field(
@@ -41,6 +42,7 @@ record RequestTypeRequest(
                 description,
                 group == null ? "" : group,
                 workCategory,
+                Boolean.TRUE.equals(standardChange),
                 fields.stream()
                         .map(field -> new FieldDraft(
                                 field.id() == null ? null : new FieldId(field.id()),

@@ -9,6 +9,7 @@ function type(name: string, group: string): RequestType {
     description: '',
     group,
     workCategory: 'SERVICE_REQUEST',
+    standardChange: false,
     fields: [],
   }
 }

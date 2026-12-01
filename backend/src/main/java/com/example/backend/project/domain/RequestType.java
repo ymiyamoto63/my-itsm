@@ -11,6 +11,7 @@ public record RequestType(
         String description,
         String group,
         WorkCategory workCategory,
+        boolean standardChange,
         List<FormField> fields) {
 
     public RequestType {

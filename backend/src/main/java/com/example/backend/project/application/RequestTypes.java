@@ -13,6 +13,8 @@ public interface RequestTypes {
 
     Optional<RequestType> find(ProjectId project, RequestTypeId id);
 
+    boolean isStandardChange(RequestTypeId id);
+
     RequestTypeId insert(ProjectId project, RequestTypeDraft draft);
 
     void update(RequestTypeId id, RequestTypeDraft draft);

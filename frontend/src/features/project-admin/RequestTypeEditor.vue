@@ -169,6 +169,20 @@ function remove() {
           <p class="text-xs text-slate-500 dark:text-slate-400">
             {{ t(`projectAdmin.workCategoryHint.${draft.workCategory}`) }}
           </p>
+          <label v-if="draft.workCategory === 'CHANGE'" class="flex items-start gap-2 pt-1 text-sm">
+            <input
+              v-model="draft.standardChange"
+              data-test="standard-change"
+              type="checkbox"
+              class="mt-1"
+            />
+            <span>
+              {{ t('projectAdmin.standardChange') }}
+              <span class="block text-xs text-slate-500 dark:text-slate-400">
+                {{ t('projectAdmin.standardChangeHint') }}
+              </span>
+            </span>
+          </label>
         </div>
       </div>
 

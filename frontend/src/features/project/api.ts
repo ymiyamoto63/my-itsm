@@ -71,6 +71,7 @@ const requestTypeSchema = z.object({
   description: z.string(),
   group: z.string(),
   workCategory: z.enum(workCategories),
+  standardChange: z.boolean(),
   fields: z.array(
     z.object({
       id: z.uuid(),
@@ -117,6 +118,7 @@ export interface RequestTypeInput {
   description: string
   group: string
   workCategory: WorkCategory
+  standardChange: boolean
   fields: {
     id?: string
     label: string

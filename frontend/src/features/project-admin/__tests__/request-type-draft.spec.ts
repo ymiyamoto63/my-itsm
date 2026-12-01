@@ -16,6 +16,7 @@ const stored = {
   description: '',
   group: '機器',
   workCategory: 'INCIDENT' as const,
+  standardChange: false,
   fields: [
     {
       id: '0193a1f2-7c4e-7b2a-9d1e-3f5a6b7c8d01',
@@ -43,8 +44,23 @@ describe('request type draft', () => {
       description: '',
       group: '機器',
       workCategory: 'INCIDENT',
+      standardChange: false,
       fields: stored.fields,
     })
+  })
+
+  it('keeps a standard change only for a change request type', () => {
+    const change = {
+      ...emptyDraft(),
+      name: '証明書の更新',
+      workCategory: 'CHANGE' as const,
+      standardChange: true,
+    }
+    expect(toInput(change).standardChange).toBe(true)
+    expect(toInput({ ...change, workCategory: 'INCIDENT' }).standardChange).toBe(false)
+    expect(
+      draftFrom({ ...stored, workCategory: 'CHANGE', standardChange: true }).standardChange,
+    ).toBe(true)
   })
 
   it('keeps a condition on its field when the fields are reordered and reports it once it points forward', () => {
