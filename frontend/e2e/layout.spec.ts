@@ -73,6 +73,7 @@ const pages = [
   '/admin/organizations',
   '/admin/audit-log',
   '/admin/announcements',
+  '/manual',
 ]
 
 function stickyWithContentBelow(page: Page) {

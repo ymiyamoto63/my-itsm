@@ -18,6 +18,7 @@ import { majorIncidentRoutes } from '@/features/major-incident'
 import { onBehalfRoutes } from '@/features/on-behalf'
 import { auditLogRoutes } from '@/features/audit-log'
 import { userAdminRoutes } from '@/features/user-admin'
+import ManualPage from './ManualPage.vue'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -51,6 +52,7 @@ export function createAppRouter(
       ...serviceCatalogRoutes,
       ...majorIncidentRoutes,
       ...onBehalfRoutes,
+      { path: '/manual', name: 'manual', component: ManualPage },
     ],
   })
 

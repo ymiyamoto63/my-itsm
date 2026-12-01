@@ -22,6 +22,7 @@ Jira Service Management のクローン。JSM の機能を段階的に再現す�
 - 開発用データの順序の検査: `node scripts/check-dev-data-order.mjs` (開発用データのファイルが、後から流れるファイルの足す表を使っていないかを検出する)
 - 画面の幅の検査の対象: `node scripts/check-layout-pages.mjs` (サインインして引数なしで開ける画面が、すべて `frontend/e2e/layout.spec.ts` の幅の検査で開かれているかを検出する)
 - 見えない文字の検査: `node scripts/check-invisible-characters.mjs` (BOM やゼロ幅の文字がソースにそのまま入っていないかを検出する。フォーマッターが `\uFEFF` などのエスケープを文字に置き換えるので、文字コードから組み立てる)
+- マニュアルの更新の検査: `node scripts/check-manual.mjs` (main との差分で、画面やメニューを変えたり、ロードマップの小フェーズを完了にしたりしたのに、マニュアル (`frontend/src/app/manual-messages.ts`) を変えていないものを検出する)
 - 画面に関わる変更は E2E も: `cd frontend && npm run e2e` (README.md の手順)
 - 警告も失敗として扱う。CI は `scripts/fail-on-warnings.sh` で出力に警告があれば落ちるので、手元でも警告を消してからコミットする
 
@@ -45,6 +46,12 @@ Jira Service Management のクローン。JSM の機能を段階的に再現す�
 
 各フェーズを終えたら、次のフェーズに進む前に phase-review スキルで全体を点検する。
 
+## マニュアル
+
+- アプリの「マニュアル」(`/manual`) は、メニューの項目ごとに機能と使い方を説明する。本文は `frontend/src/app/manual-messages.ts` にあり、利用者のロールで開けるメニューの項目だけを表示する。
+- 要件・設計・コードの変更で、機能や使い方 (画面、操作、できること、権限) が変わるときは、同じ PR でマニュアルも直す。設計の節には、マニュアルのどこをどう変えるかも書く。
+- メニューの項目を足したら節を足す (`Record<NavRoute, …>` の型とテストが、節の漏れと余りを検出する)。画面やメニューを変えた PR と小フェーズを完了にする PR は、マニュアルを変えていないと `scripts/check-manual.mjs` が CI を落とす。文章が実際の動きと合っているかは機械では確かめられないので、phase-review スキルで点検する。
+
 ## アーキテクチャ図 (floorplan)
 
 - `floorplan/` に [floorplan](https://github.com/haydenschmitty/floorplan) で作ったアーキテクチャ図を置く。リポジトリに入れるのは手で書く元データ (`floorplan/architecture.json` と `floorplan/descriptions/*.json`) だけで、生成物 (`index.html`、`graph.json` など) は入れない。floorplan は自分のフォルダを丸ごと無視するので、元データは `git add -f` で追加する。
@@ -65,8 +72,8 @@ Jira Service Management のクローン。JSM の機能を段階的に再現す�
 
 ## フェーズの進め方
 
-- 1 つの小フェーズ (6-3 など) を 1 つの PR にする。設計を決めたら docs/roadmap.md に「フェーズ X の設計」の節を書き (データ、API、権限、画面、受け入れたこと、開発用データ)、表の状態を「完了」に、「進行中・予定の作業」のチェックを付ける。
-- 小フェーズの中の順序: マイグレーション → domain → application → infrastructure → web → API テスト・domain のテスト → フロントエンド → E2E → 開発用データ → ロードマップ。
+- 1 つの小フェーズ (6-3 など) を 1 つの PR にする。設計を決めたら docs/roadmap.md に「フェーズ X の設計」の節を書き (データ、API、権限、画面、マニュアル、受け入れたこと、開発用データ)、表の状態を「完了」に、「進行中・予定の作業」のチェックを付ける。
+- 小フェーズの中の順序: マイグレーション → domain → application → infrastructure → web → API テスト・domain のテスト → フロントエンド → E2E → 開発用データ → マニュアル → ロードマップ。
 - 機能の間の依存は一方向にする (ArchUnit が循環を検出する)。たとえば依頼と資産の結び付きは依頼の機能が持ち、資産の機能は依頼を知らない。
 - ミューテーションテストの生き残りは `backend/target/pit-reports/mutations.xml` で確かめ、直したら `-DtargetClasses` で変更したクラスだけ再実行する。手元で PIT を実行している間はバックエンドのファイルを変更しない。
 - 生き残りが「到達しない分岐」や「結果の変わらない戻り値」なら、テストを足すより先にコードの冗長さを消す。

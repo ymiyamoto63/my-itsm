@@ -1,0 +1,81 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useCurrentUser } from '@/features/auth'
+import AppIcon from '@/shared/ui/AppIcon.vue'
+import { cardClass, inputClass } from '@/shared/ui/classes'
+import { manualFor } from './manual'
+
+const { t } = useI18n()
+const { data: user } = useCurrentUser()
+const query = ref('')
+
+const groups = computed(() => (user.value ? manualFor(user.value.role, query.value) : []))
+</script>
+
+<template>
+  <section class="mx-auto max-w-4xl space-y-6 px-6 py-8">
+    <div>
+      <h1 class="text-xl font-bold">{{ t('manual.title') }}</h1>
+      <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('manual.lead') }}</p>
+    </div>
+    <input
+      v-model="query"
+      type="search"
+      :aria-label="t('manual.search')"
+      :placeholder="t('manual.search')"
+      :class="inputClass"
+    />
+    <nav
+      v-if="groups.length > 0 && query === ''"
+      :aria-label="t('manual.contents')"
+      :class="[cardClass, 'p-4']"
+    >
+      <ul class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+        <li v-for="group in groups" :key="group.label">
+          <p class="text-xs font-semibold text-slate-400 dark:text-slate-500">{{ group.label }}</p>
+          <ul class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+            <li v-for="item in group.items" :key="item.route">
+              <a :href="`#manual-${item.route}`" class="text-brand-600 hover:underline">{{
+                item.label
+              }}</a>
+            </li>
+          </ul>
+        </li>
+      </ul>
+    </nav>
+    <p v-if="groups.length === 0" class="text-sm text-slate-500 dark:text-slate-400">
+      {{ t('manual.noMatch', { query }) }}
+    </p>
+    <section v-for="group in groups" :key="group.label" :aria-label="group.label" class="space-y-3">
+      <h2 class="text-sm font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+        {{ group.label }}
+      </h2>
+      <article
+        v-for="item in group.items"
+        :id="`manual-${item.route}`"
+        :key="item.route"
+        :aria-labelledby="`manual-${item.route}-title`"
+        :class="[cardClass, 'scroll-mt-20 space-y-3 p-5']"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 :id="`manual-${item.route}-title`" class="flex items-center gap-2 font-semibold">
+            <AppIcon :name="item.icon" />
+            {{ item.label }}
+          </h3>
+          <RouterLink
+            :to="{ name: item.route }"
+            class="text-sm text-brand-600 hover:underline"
+            :aria-label="`${item.label}: ${t('manual.open')}`"
+          >
+            {{ t('manual.open') }}
+          </RouterLink>
+        </div>
+        <p class="text-sm">{{ item.summary }}</p>
+        <ol class="list-decimal space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-300">
+          <li v-for="step in item.steps" :key="step">{{ step }}</li>
+        </ol>
+      </article>
+    </section>
+  </section>
+</template>
