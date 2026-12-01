@@ -1,5 +1,8 @@
 package com.example.backend.affectedservice.application;
 
+import com.example.backend.identity.domain.User;
+import com.example.backend.project.application.AgentScope;
+import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.request.application.RequestChanges;
 import com.example.backend.request.application.ServiceRequests;
 import com.example.backend.request.domain.RequestKey;
@@ -29,13 +32,19 @@ public class AffectedServices {
     private final ServiceRequests requests;
     private final RequestServices links;
     private final ItServices services;
+    private final AgentScope scope;
 
     public AffectedServices(
-            RequestChanges changes, ServiceRequests requests, RequestServices links, ItServices services) {
+            RequestChanges changes,
+            ServiceRequests requests,
+            RequestServices links,
+            ItServices services,
+            AgentScope scope) {
         this.changes = changes;
         this.requests = requests;
         this.links = links;
         this.services = services;
+        this.scope = scope;
     }
 
     @Transactional(readOnly = true)
@@ -58,12 +67,14 @@ public class AffectedServices {
     }
 
     @Transactional(readOnly = true)
-    public List<ServiceRequest> openRequestsAffecting(ItServiceId service) {
+    public List<ServiceRequest> openRequestsAffecting(User viewer, ItServiceId service) {
         if (services.find(service).isEmpty()) {
             throw new NotFoundException("no service " + service.value());
         }
+        Set<ProjectKey> closed = scope.closedTo(viewer);
         return requests.findByKeys(links.findRequestsAffecting(service)).stream()
                 .filter(request -> request.status().category().isOpen())
+                .filter(request -> !closed.contains(request.key().project()))
                 .sorted(Comparator.comparing(ServiceRequest::updatedAt).reversed())
                 .toList();
     }

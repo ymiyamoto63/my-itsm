@@ -28,7 +28,11 @@ test('an admin forms a team, an agent hands a request to it and narrows the queu
   await page.getByLabel('チームの名前').fill(team)
   await page.getByRole('checkbox', { name: 'エージェント 花子' }).check()
   await page.getByLabel('担当者の割り当て').selectOption({ label: 'メンバーに順番に割り当てる' })
-  await page.getByRole('button', { name: '保存' }).click()
+  await page
+    .locator('form')
+    .filter({ has: page.getByLabel('チームの名前') })
+    .getByRole('button', { name: '保存' })
+    .click()
   await expect(page.getByRole('heading', { name: team })).toBeVisible()
   await expect(
     page.getByRole('listitem').filter({ hasText: team }).getByText('メンバーに順番に割り当てる'),
@@ -76,7 +80,11 @@ test('a request of a type a team handles arrives with that team and a member as 
   await page.getByRole('checkbox', { name: 'エージェント 花子' }).check()
   await page.getByLabel('担当者の割り当て').selectOption({ label: 'メンバーに順番に割り当てる' })
   await page.getByRole('checkbox', { name: '回線の不調' }).check()
-  await page.getByRole('button', { name: '保存' }).click()
+  await page
+    .locator('form')
+    .filter({ has: page.getByLabel('チームの名前') })
+    .getByRole('button', { name: '保存' })
+    .click()
   await expect(page.getByText('受け持ち: 回線の不調')).toBeVisible()
   await signOut(page)
 

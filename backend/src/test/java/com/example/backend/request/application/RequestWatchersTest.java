@@ -19,6 +19,7 @@ import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -34,12 +35,12 @@ class RequestWatchersTest {
         List<RequestKey> heard = new ArrayList<>();
         List<RequestKey> attemptsToGone = new ArrayList<>();
         List<RequestKey> attemptsToClosed = new ArrayList<>();
-        watchers.add(AGENT, List.of(), heard::add);
-        watchers.add(AGENT, List.of(), key -> {
+        watchers.add(AGENT, List.of(), Set.of(), heard::add);
+        watchers.add(AGENT, List.of(), Set.of(), key -> {
             attemptsToGone.add(key);
             throw new IOException("client went away");
         });
-        watchers.add(AGENT, List.of(), key -> {
+        watchers.add(AGENT, List.of(), Set.of(), key -> {
             attemptsToClosed.add(key);
             throw new IllegalStateException("stream already closed");
         });
@@ -53,13 +54,26 @@ class RequestWatchersTest {
     }
 
     @Test
+    void agentsDoNotHearAboutProjectsTheyDoNotHandle() {
+        List<RequestKey> handling = new ArrayList<>();
+        List<RequestKey> outside = new ArrayList<>();
+        watchers.add(AGENT, List.of(), Set.of(), handling::add);
+        watchers.add(AGENT, List.of(), Set.of(new ProjectKey("IT")), outside::add);
+
+        watchers.submitted(new RequestSubmitted(request(4)));
+
+        assertThat(handling).containsExactly(key(4));
+        assertThat(outside).isEmpty();
+    }
+
+    @Test
     void approversHearTheyAreAskedToDecide() {
         User manager =
                 new User(new UserId(UUID.randomUUID()), new EmailAddress("manager@example.com"), "部長", Role.CUSTOMER);
         List<RequestKey> managerHeard = new ArrayList<>();
         List<RequestKey> agentHeard = new ArrayList<>();
-        watchers.add(manager, List.of(), managerHeard::add);
-        watchers.add(AGENT, List.of(), agentHeard::add);
+        watchers.add(manager, List.of(), Set.of(), managerHeard::add);
+        watchers.add(AGENT, List.of(), Set.of(), agentHeard::add);
 
         watchers.approvalRequested(new ApprovalRequested(request(3), List.of(Participant.of(manager))));
 

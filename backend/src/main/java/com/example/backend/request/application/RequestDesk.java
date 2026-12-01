@@ -2,6 +2,8 @@ package com.example.backend.request.application;
 
 import com.example.backend.identity.domain.User;
 import com.example.backend.identity.domain.UserId;
+import com.example.backend.project.application.AgentScope;
+import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Actor;
@@ -25,6 +27,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,18 +44,27 @@ public class RequestDesk {
     private final RequestChanges changes;
     private final SlaMeter meter;
     private final PendingAttachments attachments;
+    private final AgentScope scope;
 
     public RequestDesk(
-            ServiceRequests requests, RequestChanges changes, SlaMeter meter, PendingAttachments attachments) {
+            ServiceRequests requests,
+            RequestChanges changes,
+            SlaMeter meter,
+            PendingAttachments attachments,
+            AgentScope scope) {
         this.requests = requests;
         this.changes = changes;
         this.meter = meter;
         this.attachments = attachments;
+        this.scope = scope;
     }
 
     @Transactional(readOnly = true)
     public List<ServiceRequest> queue(User viewer, QueueFilter filter) {
-        List<ServiceRequest> found = requests.findQueue(filter, viewer.id());
+        Set<ProjectKey> closed = scope.closedTo(viewer);
+        List<ServiceRequest> found = requests.findQueue(filter, viewer.id()).stream()
+                .filter(request -> !closed.contains(request.key().project()))
+                .toList();
         if (filter.sla() != SlaCondition.ANY) {
             Map<RequestKey, List<SlaClock>> clocks = meter.measure(found);
             found = found.stream()
@@ -110,11 +122,14 @@ public class RequestDesk {
     }
 
     @Transactional(readOnly = true)
-    public List<ScheduledChange> changeSchedule(Instant from, Instant to) {
+    public List<ScheduledChange> changeSchedule(User viewer, Instant from, Instant to) {
         if (!to.isAfter(from) || Duration.between(from, to).compareTo(LONGEST_SCHEDULE) > 0) {
             throw new InvalidInputException("a schedule spans up to 92 days");
         }
-        return ScheduledChange.of(requests.findChangesPlannedBetween(from, to));
+        Set<ProjectKey> closed = scope.closedTo(viewer);
+        return ScheduledChange.of(requests.findChangesPlannedBetween(from, to).stream()
+                .filter(request -> !closed.contains(request.key().project()))
+                .toList());
     }
 
     @Transactional(readOnly = true)

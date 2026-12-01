@@ -61,6 +61,7 @@ export const auditLogMessages = {
       STAFF_FIELDS_CHANGED: 'スタッフ用の項目を変更',
       SLA_METRICS_CHANGED: 'SLA の独自の指標を変更',
       PORTAL_ACCESS_CHANGED: 'ポータルを使えるお客様を変更',
+      PROJECT_AGENTS_CHANGED: 'プロジェクトを扱うエージェントを変更',
     },
     fields: {
       displayName: '表示名',
@@ -85,6 +86,8 @@ export const auditLogMessages = {
       portalAccess: 'ポータルを使えるお客様',
       portalCustomers: '招待したお客様',
       portalOrganizations: '招待した組織',
+      agentAccess: 'プロジェクトを扱うエージェント',
+      projectAgents: '扱うエージェント',
       group: 'グループ',
       assignment: '担当者の割り当て',
       requestTypes: '受け持つリクエストタイプ',

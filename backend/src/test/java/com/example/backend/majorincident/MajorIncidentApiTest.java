@@ -57,6 +57,10 @@ class MajorIncidentApiTest extends ApiTest {
                         "summary", "全社でメールが止まった",
                         "category", "WAITING_FOR_SUPPORT",
                         "declaredBy", "担当の大野"));
+        handOnlyTo(project, List.of("major.agent@example.com"), admin);
+        RequestPostProcessor outsider = signedIn("major.outsider@example.com", "別の担当", "AGENT");
+        assertThat(readAll(get("/api/major-incidents", outsider), "$[*].key")).doesNotContain(key);
+        assertThat(mine()).hasSize(1);
 
         assertThat(review(key, "設定の誤り", "変更の手順を見直す", agent)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(transition(key, "RESOLVED", agent)).hasStatusOk();

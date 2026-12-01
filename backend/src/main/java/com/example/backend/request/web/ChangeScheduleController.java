@@ -35,7 +35,7 @@ class ChangeScheduleController {
     @GetMapping("/api/changes")
     List<ScheduledChangeResponse> schedule(
             @AuthenticationPrincipal SignedInUser signedIn, @RequestParam Instant from, @RequestParam Instant to) {
-        return desk.changeSchedule(from, to).stream()
+        return desk.changeSchedule(signedIn.user(), from, to).stream()
                 .map(change -> ScheduledChangeResponse.of(change, signedIn.user()))
                 .toList();
     }

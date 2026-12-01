@@ -1,6 +1,7 @@
 package com.example.backend.request.application;
 
 import com.example.backend.identity.domain.User;
+import com.example.backend.project.application.AgentScope;
 import com.example.backend.project.application.ProjectAdministration;
 import com.example.backend.project.domain.ProjectId;
 import com.example.backend.project.domain.ProjectKey;
@@ -19,6 +20,7 @@ import com.example.backend.workflow.domain.ProjectProcessChanged;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
@@ -34,6 +36,7 @@ public class ServiceLevels {
     private final ProjectSlaGoals goals;
     private final ServiceRequests requests;
     private final SlaMeter meter;
+    private final AgentScope scope;
     private final ApplicationEventPublisher events;
 
     public ServiceLevels(
@@ -41,21 +44,26 @@ public class ServiceLevels {
             ProjectSlaGoals goals,
             ServiceRequests requests,
             SlaMeter meter,
+            AgentScope scope,
             ApplicationEventPublisher events) {
         this.projects = projects;
         this.goals = goals;
         this.requests = requests;
         this.meter = meter;
+        this.scope = scope;
         this.events = events;
     }
 
     @StaffOnly
     @Transactional(readOnly = true)
-    public Map<RequestKey, List<SlaClock>> measure(List<RequestKey> keys) {
+    public Map<RequestKey, List<SlaClock>> measure(User viewer, List<RequestKey> keys) {
         if (keys.size() > MAX_REQUESTS) {
             throw new InvalidInputException("SLAs can be measured for at most " + MAX_REQUESTS + " requests at once");
         }
-        return meter.measure(requests.findByKeys(keys));
+        Set<ProjectKey> closed = scope.closedTo(viewer);
+        return meter.measure(requests.findByKeys(keys).stream()
+                .filter(request -> !closed.contains(request.key().project()))
+                .toList());
     }
 
     @AdminOnly

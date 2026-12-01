@@ -1,6 +1,7 @@
 package com.example.backend.affectedservice.web;
 
 import com.example.backend.affectedservice.application.AffectedServices;
+import com.example.backend.identity.application.SignedInUser;
 import com.example.backend.identity.domain.Participant;
 import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.domain.Priority;
@@ -18,6 +19,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -86,8 +88,8 @@ class AffectedServiceController {
     }
 
     @GetMapping("/api/services/{id}/open-requests")
-    List<AffectedRequest> openRequests(@PathVariable UUID id) {
-        return affected.openRequestsAffecting(new ItServiceId(id)).stream()
+    List<AffectedRequest> openRequests(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable UUID id) {
+        return affected.openRequestsAffecting(signedIn.user(), new ItServiceId(id)).stream()
                 .map(AffectedRequest::of)
                 .toList();
     }

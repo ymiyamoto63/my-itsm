@@ -4,6 +4,8 @@ import com.example.backend.identity.domain.User;
 import com.example.backend.majorincident.domain.DeclaredIncident;
 import com.example.backend.majorincident.domain.MajorIncident;
 import com.example.backend.majorincident.domain.ReviewDraft;
+import com.example.backend.project.application.AgentScope;
+import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.application.RequestChanges;
 import com.example.backend.request.application.ServiceRequests;
@@ -16,6 +18,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
@@ -30,11 +33,14 @@ public class MajorIncidentDesk {
     private final RequestChanges changes;
     private final ServiceRequests requests;
     private final MajorIncidents incidents;
+    private final AgentScope scope;
 
-    public MajorIncidentDesk(RequestChanges changes, ServiceRequests requests, MajorIncidents incidents) {
+    public MajorIncidentDesk(
+            RequestChanges changes, ServiceRequests requests, MajorIncidents incidents, AgentScope scope) {
         this.changes = changes;
         this.requests = requests;
         this.incidents = incidents;
+        this.scope = scope;
     }
 
     @Transactional(readOnly = true)
@@ -43,8 +49,11 @@ public class MajorIncidentDesk {
     }
 
     @Transactional(readOnly = true)
-    public List<DeclaredIncident> latest() {
-        List<MajorIncident> found = incidents.findLatest(LIST_LIMIT);
+    public List<DeclaredIncident> latest(User viewer) {
+        Set<ProjectKey> closed = scope.closedTo(viewer);
+        List<MajorIncident> found = incidents.findLatest(LIST_LIMIT).stream()
+                .filter(incident -> !closed.contains(incident.request().project()))
+                .toList();
         Map<RequestKey, ServiceRequest> byKey =
                 requests.findByKeys(found.stream().map(MajorIncident::request).toList()).stream()
                         .collect(Collectors.toMap(ServiceRequest::key, Function.identity()));
