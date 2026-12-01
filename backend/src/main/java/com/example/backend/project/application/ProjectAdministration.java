@@ -45,6 +45,7 @@ public class ProjectAdministration {
     private final BusinessCalendars calendars;
     private final EmailChannels emailChannels;
     private final RequestWebhooks webhooks;
+    private final PortalAudiences audiences;
     private final ApplicationEventPublisher events;
 
     public ProjectAdministration(
@@ -53,23 +54,43 @@ public class ProjectAdministration {
             BusinessCalendars calendars,
             EmailChannels emailChannels,
             RequestWebhooks webhooks,
+            PortalAudiences audiences,
             ApplicationEventPublisher events) {
         this.projects = projects;
         this.requestTypes = requestTypes;
         this.calendars = calendars;
         this.emailChannels = emailChannels;
         this.webhooks = webhooks;
+        this.audiences = audiences;
         this.events = events;
     }
 
     @Transactional(readOnly = true)
-    public List<ServiceProject> listProjects() {
-        return projects.findAll();
+    public List<ServiceProject> listProjectsFor(User viewer) {
+        List<ServiceProject> all = projects.findAll();
+        if (viewer.role().isStaff()) {
+            return all;
+        }
+        Set<ProjectId> admitted = audiences.admitting(viewer.id());
+        return all.stream().filter(project -> admitted.contains(project.id())).toList();
     }
 
     @Transactional(readOnly = true)
     public ServiceProject getProject(ProjectKey key) {
-        return projects.findByKey(key).orElseThrow(() -> new NotFoundException("no project " + key.value()));
+        return projects.findByKey(key).orElseThrow(() -> noProject(key));
+    }
+
+    @Transactional(readOnly = true)
+    public ServiceProject getProjectFor(User viewer, ProjectKey key) {
+        ServiceProject project = getProject(key);
+        if (!viewer.role().isStaff() && !audiences.admitting(viewer.id()).contains(project.id())) {
+            throw noProject(key);
+        }
+        return project;
+    }
+
+    private static NotFoundException noProject(ProjectKey key) {
+        return new NotFoundException("no project " + key.value());
     }
 
     @AdminOnly
@@ -160,7 +181,7 @@ public class ProjectAdministration {
 
     @Transactional(readOnly = true)
     public List<RequestType> listRequestTypesFor(User viewer, ProjectKey key) {
-        return listRequestTypes(key).stream()
+        return requestTypes.findByProject(getProjectFor(viewer, key).id()).stream()
                 .filter(type -> type.isOfferedTo(viewer))
                 .toList();
     }
@@ -172,6 +193,7 @@ public class ProjectAdministration {
 
     @Transactional(readOnly = true)
     public RequestType getRequestTypeFor(User viewer, ProjectKey key, RequestTypeId id) {
+        var _ = getProjectFor(viewer, key);
         RequestType type = getRequestType(key, id);
         if (!type.isOfferedTo(viewer)) {
             throw noRequestType(id);

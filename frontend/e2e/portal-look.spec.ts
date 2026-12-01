@@ -37,8 +37,9 @@ test('an admin sets the portal look and a field shown for one option', async ({ 
   const banner = page.locator('[data-test="portal-banner"]')
   await expect(banner).toHaveAttribute('data-color', 'GREEN')
   await expect(banner).toContainText('急ぎは内線 5678 へ')
-  await page.getByRole('button', { name: '保存' }).click()
-  await expect(page.getByRole('status')).toHaveText('ポータルの見た目を保存しました')
+  const look = page.locator('form').filter({ has: page.getByLabel('案内文') })
+  await look.getByRole('button', { name: '保存' }).click()
+  await expect(look.getByRole('status')).toHaveText('ポータルの見た目を保存しました')
 
   await page.getByRole('link', { name: 'リクエストタイプ' }).click()
   await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()

@@ -50,8 +50,9 @@ class ArticleController {
     }
 
     @GetMapping("/suggestions")
-    List<ArticleResponse> suggest(@PathVariable String key, @RequestParam String text) {
-        return knowledgeBase.suggest(new ProjectKey(key), text).stream()
+    List<ArticleResponse> suggest(
+            @AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key, @RequestParam String text) {
+        return knowledgeBase.suggest(signedIn.user(), new ProjectKey(key), text).stream()
                 .map(ArticleResponse::of)
                 .toList();
     }

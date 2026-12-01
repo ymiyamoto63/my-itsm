@@ -31,7 +31,7 @@ public class HelpCenter {
         if (search.terms().isEmpty()) {
             return new HelpCenterResults(List.of(), List.of());
         }
-        List<ServiceProject> all = projects.listProjects();
+        List<ServiceProject> all = projects.listProjectsFor(viewer);
         List<FoundRequestType> types = all.stream()
                 .flatMap(project -> projects.listRequestTypesFor(viewer, project.key()).stream()
                         .filter(type -> search.matches(type.name(), type.description(), type.group()))

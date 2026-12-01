@@ -32,8 +32,10 @@ class ProjectController {
     }
 
     @GetMapping
-    List<ProjectResponse> list() {
-        return administration.listProjects().stream().map(ProjectResponse::of).toList();
+    List<ProjectResponse> list(@AuthenticationPrincipal SignedInUser signedIn) {
+        return administration.listProjectsFor(signedIn.user()).stream()
+                .map(ProjectResponse::of)
+                .toList();
     }
 
     @PostMapping
@@ -48,8 +50,8 @@ class ProjectController {
     }
 
     @GetMapping("/{key}")
-    ProjectResponse get(@PathVariable String key) {
-        return ProjectResponse.of(administration.getProject(new ProjectKey(key)));
+    ProjectResponse get(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key) {
+        return ProjectResponse.of(administration.getProjectFor(signedIn.user(), new ProjectKey(key)));
     }
 
     @PutMapping("/{key}")

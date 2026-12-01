@@ -32,7 +32,7 @@ public class KnowledgeBase {
     @SignedIn
     @Transactional(readOnly = true)
     public List<Article> search(User viewer, ProjectKey key, SearchTerms search) {
-        return articles.search(projectId(key), search).stream()
+        return articles.search(projectIdFor(viewer, key), search).stream()
                 .filter(article -> article.isVisibleTo(viewer))
                 .toList();
     }
@@ -40,15 +40,15 @@ public class KnowledgeBase {
     @SignedIn
     @Transactional(readOnly = true)
     public Article read(User viewer, ProjectKey key, ArticleId id) {
-        return articles.find(projectId(key), id)
+        return articles.find(projectIdFor(viewer, key), id)
                 .filter(article -> article.isVisibleTo(viewer))
                 .orElseThrow(() -> notFound(id));
     }
 
     @SignedIn
     @Transactional(readOnly = true)
-    public List<Article> suggest(ProjectKey key, String text) {
-        return ArticleSuggestions.forText(text, articles.search(projectId(key), SearchTerms.none()));
+    public List<Article> suggest(User viewer, ProjectKey key, String text) {
+        return ArticleSuggestions.forText(text, articles.search(projectIdFor(viewer, key), SearchTerms.none()));
     }
 
     @SignedIn
@@ -94,6 +94,10 @@ public class KnowledgeBase {
 
     private Article found(ProjectKey key, ArticleId id) {
         return articles.find(projectId(key), id).orElseThrow(() -> notFound(id));
+    }
+
+    private ProjectId projectIdFor(User viewer, ProjectKey key) {
+        return projects.getProjectFor(viewer, key).id();
     }
 
     private ProjectId projectId(ProjectKey key) {

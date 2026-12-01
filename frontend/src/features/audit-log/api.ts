@@ -59,6 +59,7 @@ const entrySchema = z.object({
     'TEAM_DELETED',
     'STAFF_FIELDS_CHANGED',
     'SLA_METRICS_CHANGED',
+    'PORTAL_ACCESS_CHANGED',
   ]),
   subject: z.string(),
   changes: z.array(changeSchema),

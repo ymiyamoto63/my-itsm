@@ -12,6 +12,7 @@ import com.example.backend.identity.domain.Role;
 import com.example.backend.link.domain.LinkKind;
 import com.example.backend.notification.domain.CustomerEvent;
 import com.example.backend.project.domain.FieldKind;
+import com.example.backend.project.domain.PortalAccess;
 import com.example.backend.project.domain.PortalColor;
 import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.domain.ActivityChange;
@@ -64,6 +65,7 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("sla_metrics_starts_on_is_known", namesOf(SlaStart.values())),
             Map.entry("sla_metrics_stops_on_is_known", namesOf(SlaStop.values())),
             Map.entry("sla_metrics_paused_in_is_known", namesOf(StatusCategory.values())),
+            Map.entry("service_projects_portal_access_is_known", namesOf(PortalAccess.values())),
             Map.entry("sla_metric_goals_priority_is_known", namesOf(Priority.values())),
             Map.entry("saved_queue_filters_statuses_is_known", namesOf(StatusCategory.values())),
             Map.entry("saved_queue_filters_priorities_is_known", namesOf(Priority.values())),
