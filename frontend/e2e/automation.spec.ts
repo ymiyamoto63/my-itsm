@@ -86,7 +86,7 @@ test('an admin sets a rule to resolve requests left waiting for the customer', a
   await expect(rule).toHaveCount(0)
 })
 
-test('a rule notes every priority change an agent makes', async ({ page, signIn }) => {
+test('a rule notes priority changes on requests with its label', async ({ page, signIn }) => {
   const key = `AP${String(Date.now() % 1_000_000)}`
   await signIn('admin', '/admin/projects')
   await page.getByRole('button', { name: '新しいプロジェクト' }).click()
@@ -102,12 +102,13 @@ test('a rule notes every priority change an agent makes', async ({ page, signIn 
   await page.getByRole('button', { name: '新しいルール' }).click()
   await page.getByLabel('ルール名').fill('優先度の変更を残す')
   await page.getByLabel('優先度が変わったとき').check()
+  await page.getByLabel('ラベル (どれかが付いている依頼)').fill('至急')
   await page.getByLabel('コメントの本文').fill('優先度が変わったので見直してください')
   await page.getByLabel('社内メモにする').check()
   await page.getByRole('button', { name: '保存' }).click()
-  await expect(page.getByRole('article', { name: '優先度の変更を残す' })).toContainText(
-    '優先度が変わったとき',
-  )
+  const rule = page.getByRole('article', { name: '優先度の変更を残す' })
+  await expect(rule).toContainText('優先度が変わったとき')
+  await expect(rule).toContainText('ラベル「至急」')
   await signOut(page)
 
   await signIn('customer', `/portal/${key}`)
@@ -120,5 +121,12 @@ test('a rule notes every priority change an agent makes', async ({ page, signIn 
 
   await signIn('agent', `/queue/${requestKey}`)
   await page.getByLabel('優先度').selectOption('HIGH')
+  await expect(page.getByText('優先度を「中」から「高」に変更しました')).toBeVisible()
+  await expect(page.getByText('優先度が変わったので見直してください')).toHaveCount(0)
+  const labels = page.getByLabel('ラベル', { exact: true })
+  await labels.fill('至急')
+  await labels.press('Enter')
+  await expect(page.getByText('ラベルを「至急」にしました')).toBeVisible()
+  await page.getByLabel('優先度').selectOption('HIGHEST')
   await expect(page.getByText('優先度が変わったので見直してください')).toBeVisible()
 })

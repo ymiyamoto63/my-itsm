@@ -307,8 +307,19 @@ class AuditLogApiTest extends ApiTest {
         delete(notice, admin);
         delete(notice, admin);
         String rules = project + "/automation/rules";
-        Map<String, Object> conditions =
-                Map.of("requestTypes", List.of(), "priorities", List.of(), "statuses", List.of());
+        Map<String, Object> conditions = Map.of(
+                "requestTypes",
+                List.of(),
+                "priorities",
+                List.of(),
+                "statuses",
+                List.of(),
+                "workCategories",
+                List.of(),
+                "labels",
+                List.of(),
+                "assignee",
+                "ANY");
         Map<String, Object> comment = Map.of("type", "COMMENT", "body", "受付", "internal", false);
         Map<String, Object> rule = Map.of(
                 "name",

@@ -237,6 +237,15 @@ export const projectAdminMessages = {
       requestTypes: 'リクエストタイプ',
       priorities: '優先度',
       statuses: 'ステータス (動いた後)',
+      workCategories: '作業の種類',
+      labels: 'ラベル (どれかが付いている依頼)',
+      labelsHint: '空白で区切って入力',
+      assignee: '担当者',
+      assigneePresences: {
+        ANY: '担当者を問わない',
+        ASSIGNED: '担当者がいる',
+        UNASSIGNED: '担当者がいない',
+      },
       then: '実行すること',
       addAction: '操作を追加',
       removeAction: '操作を削除',
@@ -255,6 +264,7 @@ export const projectAdminMessages = {
       failed: '失敗',
       any: 'すべて',
       summary: {
+        labels: 'ラベル「{labels}」',
         assign: '担当者を {name} にする',
         unassign: '担当者を外す',
         priority: '優先度を「{priority}」にする',

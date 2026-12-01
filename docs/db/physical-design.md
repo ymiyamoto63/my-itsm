@@ -6,7 +6,7 @@
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V64__add_change_automation_triggers.sql` |
+| 最新のマイグレーション | `V65__add_automation_conditions.sql` |
 | 表の数 | 65 |
 | 列の数 | 342 |
 | 外部キーの数 | 109 |

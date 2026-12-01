@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   hoursOf,
   isComplete,
+  labelsOf,
   minutesOf,
   newAction,
   newRule,
@@ -32,6 +33,11 @@ describe('automation rule drafts', () => {
     expect(isComplete({ ...rule, actions: [newAction('MOVE_TO', '')] })).toBe(false)
     expect(isComplete({ ...rule, actions: [newAction('MOVE_TO', 'resolved')] })).toBe(true)
     expect(isComplete({ ...rule, actions: [newAction('SET_PRIORITY', '')] })).toBe(true)
+  })
+
+  it('reads labels separated by any spaces once each', () => {
+    expect(labelsOf(' VPN  至急\tVPN ')).toEqual(['VPN', '至急'])
+    expect(labelsOf('   ')).toEqual([])
   })
 
   it('toggles a condition value in and out', () => {

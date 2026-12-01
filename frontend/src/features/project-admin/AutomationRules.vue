@@ -110,6 +110,16 @@ function conditionsOf(rule: AutomationRule): string[] {
   if (wanted.length > 0) {
     parts.push(wanted.map((id) => nameIn(statuses.value, id, (status) => status.name)).join('・'))
   }
+  const { workCategories, labels, assignee } = rule.conditions
+  if (workCategories.length > 0) {
+    parts.push(workCategories.map((category) => t(`request.workCategory.${category}`)).join('・'))
+  }
+  if (labels.length > 0) {
+    parts.push(t('projectAdmin.automation.summary.labels', { labels: labels.join('・') }))
+  }
+  if (assignee !== 'ANY') {
+    parts.push(t(`projectAdmin.automation.assigneePresences.${assignee}`))
+  }
   return parts
 }
 </script>

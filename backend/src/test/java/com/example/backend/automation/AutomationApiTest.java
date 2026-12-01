@@ -205,6 +205,56 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    void rulesCanWaitForALabelAWorkCategoryAndNoAssignee() {
+        Map<String, Object> conditions = narrowed(
+                List.of(), List.of(), List.of(), List.of("SERVICE_REQUEST"), List.of("ＶＰＮ", "至急"), "UNASSIGNED");
+        MvcTestResult created =
+                post(rules, rule("至急の確認", "PRIORITY_CHANGED", conditions, internalComment("至急の依頼です")), admin);
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        assertThat(created)
+                .bodyJson()
+                .extractingPath("$.conditions")
+                .isEqualTo(Map.of(
+                        "requestTypes", List.of(),
+                        "priorities", List.of(),
+                        "statuses", List.of(),
+                        "workCategories", List.of("SERVICE_REQUEST"),
+                        "labels", List.of("VPN", "至急"),
+                        "assignee", "UNASSIGNED"));
+        assertThat(get(rules, admin))
+                .bodyJson()
+                .extractingPath("$[0].conditions.assignee")
+                .isEqualTo("UNASSIGNED");
+        String key = submit(typeId);
+
+        assertThat(put("/api/requests/" + key + "/priority", Map.of("priority", "HIGH"), agent))
+                .hasStatusOk();
+        assertThat(put("/api/requests/" + key + "/labels", Map.of("labels", List.of("至急")), agent))
+                .hasStatusOk();
+        assertThat(put("/api/requests/" + key + "/priority", Map.of("priority", "HIGHEST"), agent))
+                .hasStatusOk();
+        assertThat(put(
+                        "/api/requests/" + key + "/assignee",
+                        Map.of("assigneeId", idOf("auto.agent@example.com")),
+                        agent))
+                .hasStatusOk();
+        assertThat(put("/api/requests/" + key + "/priority", Map.of("priority", "LOW"), agent))
+                .hasStatusOk();
+
+        assertThat(readAll(get("/api/requests/" + key + "/activity", agent), "$[*].change.body"))
+                .containsExactly("至急の依頼です");
+        assertThat(post(
+                        rules,
+                        rule(
+                                "x",
+                                "PRIORITY_CHANGED",
+                                narrowed(List.of(), List.of(), List.of(), List.of(), List.of("空 白"), "ANY"),
+                                comment("x")),
+                        admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void movesToTheCurrentStatusAreSkipped() {
         String ruleId = read(
                 post(
@@ -637,7 +687,29 @@ class AutomationApiTest extends ApiTest {
 
     private static Map<String, Object> conditions(
             List<String> requestTypes, List<String> priorities, List<String> statuses) {
-        return Map.of("requestTypes", requestTypes, "priorities", priorities, "statuses", statuses);
+        return narrowed(requestTypes, priorities, statuses, List.of(), List.of(), "ANY");
+    }
+
+    private static Map<String, Object> narrowed(
+            List<String> requestTypes,
+            List<String> priorities,
+            List<String> statuses,
+            List<String> workCategories,
+            List<String> labels,
+            String assignee) {
+        return Map.of(
+                "requestTypes",
+                requestTypes,
+                "priorities",
+                priorities,
+                "statuses",
+                statuses,
+                "workCategories",
+                workCategories,
+                "labels",
+                labels,
+                "assignee",
+                assignee);
     }
 
     private static Map<String, Object> rule(
