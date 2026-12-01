@@ -1,5 +1,6 @@
 package com.example.backend.automation.web;
 
+import com.example.backend.automation.domain.AssigneePresence;
 import com.example.backend.automation.domain.AutomationRule;
 import com.example.backend.automation.domain.ChatService;
 import com.example.backend.automation.domain.Conditions;
@@ -9,6 +10,8 @@ import com.example.backend.automation.domain.Trigger;
 import com.example.backend.identity.domain.EmailAddress;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.RequestTypeId;
+import com.example.backend.project.domain.WorkCategory;
+import com.example.backend.request.domain.Labels;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.workflow.domain.StatusId;
@@ -36,7 +39,10 @@ record RuleBody(
     record ConditionsBody(
             @NotNull List<@NotNull UUID> requestTypes,
             @NotNull List<@NotNull Priority> priorities,
-            @NotNull List<@NotNull UUID> statuses) {}
+            @NotNull List<@NotNull UUID> statuses,
+            @NotNull List<@NotNull WorkCategory> workCategories,
+            @NotNull List<@NotNull String> labels,
+            @NotNull AssigneePresence assignee) {}
 
     @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
     @JsonSubTypes({
@@ -88,7 +94,10 @@ record RuleBody(
                         conditions.statuses().stream()
                                 .map(StatusId::value)
                                 .sorted()
-                                .toList()),
+                                .toList(),
+                        conditions.workCategories().stream().sorted().toList(),
+                        conditions.labels().names(),
+                        conditions.assignee()),
                 rule.actions().stream().map(RuleBody::body).toList());
     }
 
@@ -103,7 +112,10 @@ record RuleBody(
                                 .map(RequestTypeId::new)
                                 .collect(Collectors.toSet()),
                         Set.copyOf(conditions.priorities()),
-                        conditions.statuses().stream().map(StatusId::new).collect(Collectors.toSet())),
+                        conditions.statuses().stream().map(StatusId::new).collect(Collectors.toSet()),
+                        Set.copyOf(conditions.workCategories()),
+                        Labels.of(conditions.labels()),
+                        conditions.assignee()),
                 actions.stream().map(RuleBody::action).toList());
     }
 

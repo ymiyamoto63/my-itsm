@@ -51,7 +51,14 @@ export function newRule(): RuleInput {
     enabled: true,
     trigger: 'REQUEST_CREATED',
     waitMinutes: null,
-    conditions: { requestTypes: [], priorities: [], statuses: [] },
+    conditions: {
+      requestTypes: [],
+      priorities: [],
+      statuses: [],
+      workCategories: [],
+      labels: [],
+      assignee: 'ANY',
+    },
     actions: [newAction('COMMENT', '')],
   }
 }
@@ -73,6 +80,10 @@ export function newAction(type: ActionType, firstStatus: string): RuleAction {
     case 'CHAT':
       return { type, service: 'SLACK', url: '', message: '' }
   }
+}
+
+export function labelsOf(text: string): string[] {
+  return [...new Set(text.split(/\s+/).filter((label) => label !== ''))]
 }
 
 export function toggle<T>(values: readonly T[], value: T): T[] {

@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
+import { workCategories } from '@/features/project'
 import { priorities } from '@/features/request'
 import { getJson, remove, sendJson } from '@/shared/api/http'
 
@@ -15,6 +16,8 @@ export const triggers = [
   'SLA_NEARLY_BREACHED',
 ] as const
 export type Trigger = (typeof triggers)[number]
+
+export const assigneePresences = ['ANY', 'ASSIGNED', 'UNASSIGNED'] as const
 
 export const recipients = ['REPORTER', 'ASSIGNEE', 'ADDRESS'] as const
 export const chatServices = ['SLACK', 'TEAMS'] as const
@@ -50,6 +53,9 @@ const ruleInputSchema = z.object({
     requestTypes: z.array(z.string()),
     priorities: z.array(z.enum(priorities)),
     statuses: z.array(z.string()),
+    workCategories: z.array(z.enum(workCategories)),
+    labels: z.array(z.string()),
+    assignee: z.enum(assigneePresences),
   }),
   actions: z.array(actionSchema),
 })

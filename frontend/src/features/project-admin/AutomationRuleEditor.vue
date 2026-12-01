@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { RequestType } from '@/features/project'
+import { workCategories, type RequestType } from '@/features/project'
 import { priorities } from '@/features/request'
 import { HttpError } from '@/shared/api/http'
 import {
@@ -12,6 +12,7 @@ import {
   secondaryButtonClass,
 } from '@/shared/ui/classes'
 import {
+  assigneePresences,
   chatServices,
   recipients,
   triggers,
@@ -25,6 +26,7 @@ import {
   hoursOf,
   isComplete,
   isTimed,
+  labelsOf,
   minutesOf,
   newAction,
   toggle,
@@ -46,6 +48,7 @@ const emit = defineEmits<{ done: [] }>()
 const { t } = useI18n()
 const save = useSaveAutomationRule(() => props.projectKey)
 const rule = ref<RuleInput>(JSON.parse(JSON.stringify(props.initial)) as RuleInput)
+const labelText = ref(rule.value.conditions.labels.join(' '))
 const firstStatus = computed(() => props.statuses[0]?.id ?? '')
 const canSave = computed(() => isComplete(rule.value) && !save.isPending.value)
 const saveError = computed(() => {
@@ -189,6 +192,44 @@ function submit() {
           </label>
         </div>
       </div>
+      <div class="space-y-1.5">
+        <p class="text-sm font-medium">{{ t('projectAdmin.automation.workCategories') }}</p>
+        <div class="flex flex-wrap gap-x-4 gap-y-1">
+          <label
+            v-for="category in workCategories"
+            :key="category"
+            class="flex items-center gap-1.5 text-sm"
+          >
+            <input
+              type="checkbox"
+              class="size-4"
+              :checked="rule.conditions.workCategories.includes(category)"
+              @change="
+                rule.conditions.workCategories = toggle(rule.conditions.workCategories, category)
+              "
+            />
+            {{ t(`request.workCategory.${category}`) }}
+          </label>
+        </div>
+      </div>
+      <label class="block space-y-1.5">
+        <span class="text-sm font-medium">{{ t('projectAdmin.automation.labels') }}</span>
+        <input
+          v-model="labelText"
+          type="text"
+          :class="inputClass"
+          :placeholder="t('projectAdmin.automation.labelsHint')"
+          @input="rule.conditions.labels = labelsOf(labelText)"
+        />
+      </label>
+      <label class="block space-y-1.5">
+        <span class="text-sm font-medium">{{ t('projectAdmin.automation.assignee') }}</span>
+        <select v-model="rule.conditions.assignee" :class="inputClass">
+          <option v-for="presence in assigneePresences" :key="presence" :value="presence">
+            {{ t(`projectAdmin.automation.assigneePresences.${presence}`) }}
+          </option>
+        </select>
+      </label>
     </fieldset>
 
     <fieldset class="space-y-3">

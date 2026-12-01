@@ -1,6 +1,7 @@
 package com.example.backend.automation.infrastructure;
 
 import com.example.backend.automation.application.AutomationRules;
+import com.example.backend.automation.domain.AssigneePresence;
 import com.example.backend.automation.domain.AutomationRule;
 import com.example.backend.automation.domain.ChatService;
 import com.example.backend.automation.domain.Conditions;
@@ -14,6 +15,8 @@ import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.ProjectId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestTypeId;
+import com.example.backend.project.domain.WorkCategory;
+import com.example.backend.request.domain.Labels;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
@@ -61,7 +64,13 @@ class JdbcAutomationRules implements AutomationRules {
         this.json = json;
     }
 
-    private record ConditionsRow(List<UUID> requestTypes, List<Priority> priorities, List<UUID> statuses) {}
+    private record ConditionsRow(
+            List<UUID> requestTypes,
+            List<Priority> priorities,
+            List<UUID> statuses,
+            List<WorkCategory> workCategories,
+            List<String> labels,
+            AssigneePresence assignee) {}
 
     @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
     @JsonSubTypes({
@@ -248,7 +257,10 @@ class JdbcAutomationRules implements AutomationRules {
                                 conditions.statuses().stream()
                                         .map(StatusId::value)
                                         .sorted()
-                                        .toList())),
+                                        .toList(),
+                                conditions.workCategories().stream().sorted().toList(),
+                                conditions.labels().names(),
+                                conditions.assignee())),
                 "actions",
                         json.writerFor(ACTION_ROWS)
                                 .writeValueAsString(draft.actions().stream()
@@ -301,7 +313,10 @@ class JdbcAutomationRules implements AutomationRules {
                                 .map(RequestTypeId::new)
                                 .collect(Collectors.toSet()),
                         Set.copyOf(conditions.priorities()),
-                        conditions.statuses().stream().map(StatusId::new).collect(Collectors.toSet())),
+                        conditions.statuses().stream().map(StatusId::new).collect(Collectors.toSet()),
+                        Set.copyOf(conditions.workCategories()),
+                        Labels.of(conditions.labels()),
+                        conditions.assignee()),
                 json.readValue(rs.getString("actions"), ACTION_ROWS).stream()
                         .map(JdbcAutomationRules::action)
                         .toList());
