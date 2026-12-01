@@ -46,6 +46,7 @@ public class ProjectAdministration {
     private final EmailChannels emailChannels;
     private final RequestWebhooks webhooks;
     private final PortalAudiences audiences;
+    private final AgentScope scope;
     private final ApplicationEventPublisher events;
 
     public ProjectAdministration(
@@ -55,6 +56,7 @@ public class ProjectAdministration {
             EmailChannels emailChannels,
             RequestWebhooks webhooks,
             PortalAudiences audiences,
+            AgentScope scope,
             ApplicationEventPublisher events) {
         this.projects = projects;
         this.requestTypes = requestTypes;
@@ -62,6 +64,7 @@ public class ProjectAdministration {
         this.emailChannels = emailChannels;
         this.webhooks = webhooks;
         this.audiences = audiences;
+        this.scope = scope;
         this.events = events;
     }
 
@@ -69,7 +72,10 @@ public class ProjectAdministration {
     public List<ServiceProject> listProjectsFor(User viewer) {
         List<ServiceProject> all = projects.findAll();
         if (viewer.role().isStaff()) {
-            return all;
+            Set<ProjectKey> closed = scope.closedTo(viewer);
+            return all.stream()
+                    .filter(project -> !closed.contains(project.key()))
+                    .toList();
         }
         Set<ProjectId> admitted = audiences.admitting(viewer.id());
         return all.stream().filter(project -> admitted.contains(project.id())).toList();
