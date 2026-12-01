@@ -13,8 +13,10 @@ class ProblemRecordTest {
 
     @Test
     void aRootCauseAndAWorkaroundFitInTheLimit() {
-        assertThat(new ProblemRecord(LONGEST, LONGEST, true).rootCause()).hasSize(ProblemRecord.MAX_LENGTH);
-        assertThatThrownBy(() -> new ProblemRecord(TOO_LONG, "", false)).isInstanceOf(InvalidInputException.class);
-        assertThatThrownBy(() -> new ProblemRecord("", TOO_LONG, false)).isInstanceOf(InvalidInputException.class);
+        assertThat(new ProblemRecord(LONGEST, LONGEST, true, null).rootCause()).hasSize(ProblemRecord.MAX_LENGTH);
+        assertThatThrownBy(() -> new ProblemRecord(TOO_LONG, "", false, null))
+                .isInstanceOf(InvalidInputException.class);
+        assertThatThrownBy(() -> new ProblemRecord("", TOO_LONG, false, null))
+                .isInstanceOf(InvalidInputException.class);
     }
 }

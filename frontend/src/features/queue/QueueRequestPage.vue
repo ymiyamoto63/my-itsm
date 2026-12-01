@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RequestAssets } from '@/features/asset'
 import { useCurrentUser } from '@/features/auth'
@@ -26,6 +26,8 @@ import IncidentList from './IncidentList.vue'
 import LinksCard from './LinksCard.vue'
 import ProblemPicker from './ProblemPicker.vue'
 import RequestControls from './RequestControls.vue'
+import { useQueue } from './api'
+import { emptyFilter } from './queue-filter'
 
 const props = defineProps<{ requestKey: string }>()
 
@@ -34,6 +36,17 @@ const request = useRequest(() => props.requestKey)
 const activity = useActivity(() => props.requestKey)
 const user = useCurrentUser()
 const composer = ref<InstanceType<typeof CommentComposer>>()
+const changes = useQueue(() =>
+  request.data.value?.workCategory === 'PROBLEM'
+    ? { ...emptyFilter(), projects: [request.data.value.projectKey], workCategories: ['CHANGE'] }
+    : null,
+)
+const changeOptions = computed(() =>
+  (changes.data.value ?? []).map((change) => ({
+    key: change.key,
+    label: `${change.key} ${change.summary}`,
+  })),
+)
 </script>
 
 <template>
@@ -88,6 +101,7 @@ const composer = ref<InstanceType<typeof CommentComposer>>()
           <ProblemRecordCard
             v-if="request.data.value.workCategory === 'PROBLEM'"
             :problem-key="request.data.value.key"
+            :changes="changeOptions"
           />
           <IncidentList
             v-if="request.data.value.workCategory === 'PROBLEM'"

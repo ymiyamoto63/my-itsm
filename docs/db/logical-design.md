@@ -368,6 +368,7 @@ erDiagram
     users ||--o{ major_incidents : "宣言した人"
     service_requests ||--o| major_incidents : "依頼"
     users |o--o{ major_incidents : "振り返った人"
+    service_requests |o--o{ problem_records : "恒久対策の変更"
     service_requests ||--o| problem_records : "依頼"
     users |o--o{ request_activity : "操作した人"
     users |o--o{ request_activity : "変更前の利用者"
@@ -556,6 +557,7 @@ erDiagram
 | 根本原因 | `root_cause` | |
 | 回避策 | `workaround` | 恒久対策までのあいだ使える手順 |
 | 既知のエラー | `known_error` | 原因が分かり、回避策があるもの |
+| 恒久対策の変更 | `fix_change_id` | 根本原因を取り除く、同じプロジェクトの変更の依頼。変更を消すと空になる |
 
 ## チーム
 

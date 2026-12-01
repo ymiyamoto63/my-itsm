@@ -15,6 +15,7 @@ import { workLogRoutes } from '@/features/work-log'
 import { announcementRoutes } from '@/features/announcement'
 import { serviceCatalogRoutes } from '@/features/service-catalog'
 import { majorIncidentRoutes } from '@/features/major-incident'
+import { problemRoutes } from '@/features/problem'
 import { onBehalfRoutes } from '@/features/on-behalf'
 import { auditLogRoutes } from '@/features/audit-log'
 import { userAdminRoutes } from '@/features/user-admin'
@@ -52,6 +53,7 @@ export function createAppRouter(
       ...announcementRoutes,
       ...serviceCatalogRoutes,
       ...majorIncidentRoutes,
+      ...problemRoutes,
       ...onBehalfRoutes,
       { path: '/manual', name: 'manual', component: ManualPage },
       { path: '/glossary', name: 'glossary', component: GlossaryPage },

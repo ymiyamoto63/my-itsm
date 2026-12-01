@@ -6,10 +6,10 @@
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V66__create_problem_records.sql` |
+| 最新のマイグレーション | `V67__add_fix_change_to_problem_records.sql` |
 | 表の数 | 66 |
-| 列の数 | 346 |
-| 外部キーの数 | 110 |
+| 列の数 | 347 |
+| 外部キーの数 | 111 |
 
 ## 表の一覧
 
@@ -1002,12 +1002,14 @@
 | 2 | `root_cause` | 根本原因 | `text` | NOT NULL |  |  |
 | 3 | `workaround` | 回避策 | `text` | NOT NULL |  |  |
 | 4 | `known_error` | 既知のエラー | `boolean` | NOT NULL |  |  |
+| 5 | `fix_change_id` | 恒久対策の変更 | `uuid` | NULL |  | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
 | `problem_records_known_error_has_workaround` | 検査 | `CHECK (((NOT known_error) OR (workaround <> ''::text)))` |
+| `problem_records_fix_change_id_fkey` | 外部キー | `FOREIGN KEY (fix_change_id) REFERENCES service_requests(id) ON DELETE SET NULL` |
 | `problem_records_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
 | `problem_records_pkey` | 主キー | `PRIMARY KEY (request_id)` |
 
@@ -1015,6 +1017,8 @@
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `problem_records_fix_change_id_idx` |  |  | `btree (fix_change_id)` |
+| `problem_records_known_error_idx` |  |  | `btree (request_id) WHERE known_error` |
 | `problem_records_pkey` | 一意 | 制約 | `btree (request_id)` |
 
 ## チーム
