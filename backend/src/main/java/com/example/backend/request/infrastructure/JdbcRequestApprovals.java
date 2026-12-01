@@ -64,6 +64,29 @@ class JdbcRequestApprovals implements RequestApprovals {
     }
 
     @Override
+    public void addApprover(RequestId request, UserId approver) {
+        jdbc.sql("""
+                        INSERT INTO request_approval_approvers (approval_id, user_id)
+                        SELECT id, :approver FROM request_approvals WHERE request_id = :request
+                        """)
+                .param("request", request.value())
+                .param("approver", approver.value())
+                .update();
+    }
+
+    @Override
+    public void removeApprover(RequestId request, UserId approver) {
+        jdbc.sql("""
+                        DELETE FROM request_approval_approvers ap
+                        USING request_approvals a
+                        WHERE ap.approval_id = a.id AND a.request_id = :request AND ap.user_id = :approver
+                        """)
+                .param("request", request.value())
+                .param("approver", approver.value())
+                .update();
+    }
+
+    @Override
     public void close(RequestId request) {
         jdbc.sql("DELETE FROM request_approvals WHERE request_id = :request")
                 .param("request", request.value())

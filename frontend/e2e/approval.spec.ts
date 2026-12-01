@@ -41,6 +41,17 @@ test('a request goes through once enough approvers approve it', async ({ page, s
   await expect(waiting.getByRole('button', { name: '承認する' })).toHaveCount(0)
   await signOut(page)
 
+  await signIn('agent', '/queue')
+  await page.goto(`/queue/${key}-1`)
+  const approvers = page.getByRole('region', { name: '承認者', exact: true })
+  await expect(approvers.getByText('承認済み')).toBeVisible()
+  await approvers.getByLabel('足す承認者のメールアドレス').fill('customer2@example.com')
+  await approvers.getByRole('button', { name: '足す' }).click()
+  await expect(approvers.getByRole('listitem')).toHaveCount(3)
+  await approvers.getByRole('button', { name: '顧客 二郎 を承認者から外す' }).click()
+  await expect(approvers.getByRole('listitem')).toHaveCount(2)
+  await signOut(page)
+
   await signIn('admin')
   await page.getByRole('link', { name: '承認', exact: true }).click()
   await page.getByRole('link', { name: new RegExp(summary) }).click()
