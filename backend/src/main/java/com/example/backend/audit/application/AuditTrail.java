@@ -90,6 +90,7 @@ class AuditTrail {
                     case TEAM_CHANGED -> AuditAction.TEAM_CHANGED;
                     case TEAM_DELETED -> AuditAction.TEAM_DELETED;
                     case STAFF_FIELDS_CHANGED -> AuditAction.STAFF_FIELDS_CHANGED;
+                    case SLA_METRICS_CHANGED -> AuditAction.SLA_METRICS_CHANGED;
                 },
                 requestType == null ? project : project + " / " + requestType,
                 change.changes());

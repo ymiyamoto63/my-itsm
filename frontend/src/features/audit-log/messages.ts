@@ -59,6 +59,7 @@ export const auditLogMessages = {
       TEAM_CHANGED: 'チームを変更',
       TEAM_DELETED: 'チームを削除',
       STAFF_FIELDS_CHANGED: 'スタッフ用の項目を変更',
+      SLA_METRICS_CHANGED: 'SLA の独自の指標を変更',
     },
     fields: {
       displayName: '表示名',
@@ -79,6 +80,7 @@ export const auditLogMessages = {
       members: '当番のメンバー',
       teamMembers: 'チームのメンバー',
       staffFields: 'スタッフ用の項目',
+      slaMetrics: 'SLA の独自の指標',
       group: 'グループ',
       assignment: '担当者の割り当て',
       requestTypes: '受け持つリクエストタイプ',

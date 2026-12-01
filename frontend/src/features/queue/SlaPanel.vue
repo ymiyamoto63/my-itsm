@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { useSla } from './api'
+import { useCustomSla, useSla } from './api'
 import SlaBadge from './SlaBadge.vue'
 import { useDurationText } from './duration-text'
 
@@ -8,6 +8,7 @@ const props = defineProps<{ requestKey: string }>()
 
 const { t } = useI18n()
 const sla = useSla(() => [props.requestKey])
+const custom = useCustomSla(() => props.requestKey)
 const durationText = useDurationText()
 </script>
 
@@ -31,7 +32,25 @@ const durationText = useDurationText()
         </span>
         <SlaBadge :clock="clock" />
       </li>
-      <li v-if="(sla.data.value.get(requestKey) ?? []).length === 0" class="text-xs text-slate-500">
+      <li
+        v-for="clock in custom.data.value ?? []"
+        :key="`custom-${clock.metric}`"
+        class="flex items-center justify-between gap-2 text-sm"
+      >
+        <span>
+          {{ clock.metric }}
+          <span class="block text-xs text-slate-500 dark:text-slate-400">
+            {{ t('queue.sla.goal', { duration: durationText(clock.goalMinutes) }) }}
+          </span>
+        </span>
+        <SlaBadge :clock="clock" />
+      </li>
+      <li
+        v-if="
+          (sla.data.value.get(requestKey) ?? []).length + (custom.data.value ?? []).length === 0
+        "
+        class="text-xs text-slate-500"
+      >
         {{ t('queue.sla.none') }}
       </li>
     </ul>
