@@ -148,6 +148,21 @@ export const projectAdminMessages = {
       deleteConfirm:
         'Webhook「{name}」を削除しますか? この URL に送られても依頼を作らなくなります。',
     },
+    portalAccess: {
+      title: 'ポータルを使えるお客様',
+      lead: '招待したお客様と組織だけに限ると、ほかのお客様にはポータルの一覧にも出ず、依頼もナレッジも見られなくなります。エージェントと管理者はいつでも使えます。',
+      accesses: {
+        EVERYONE: 'すべてのお客様',
+        INVITED: '招待したお客様と組織だけ',
+      },
+      organizations: '招待する組織',
+      noOrganizations: '組織はまだありません。',
+      customers: '招待したお客様',
+      search: 'お客様を名前かメールで探す',
+      invite: '{name} を招待',
+      uninvite: '{name} の招待をやめる',
+      saved: '保存しました',
+    },
     portal: {
       lead: 'お客様がポータルでこのプロジェクトを開いたときの見出しを決めます。',
       greeting: '案内文',
