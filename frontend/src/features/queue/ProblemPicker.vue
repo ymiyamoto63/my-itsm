@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { ProblemWorkaround } from '@/features/problem'
 import { useChangeRequest, type ServiceRequest } from '@/features/request'
 import { cardClass, inputClass } from '@/shared/ui/classes'
 import { useQueue } from './api'
@@ -52,6 +53,7 @@ function onChange(event: Event) {
         {{ option.label }}
       </option>
     </select>
+    <ProblemWorkaround v-if="request.problem !== null" :problem-key="request.problem" />
     <RouterLink
       v-if="request.problem !== null"
       :to="`/queue/${request.problem}`"

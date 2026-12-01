@@ -15,6 +15,7 @@ import {
   useRequest,
 } from '@/features/request'
 import { MajorIncidentCard } from '@/features/major-incident'
+import { ProblemRecordCard } from '@/features/problem'
 import { ReplyTemplateFinder } from '@/features/reply-template'
 import { RequestServices } from '@/features/service-catalog'
 import { StaffFieldCard } from '@/features/staff-field'
@@ -83,6 +84,10 @@ const composer = ref<InstanceType<typeof CommentComposer>>()
           <ChangePlanCard
             v-if="request.data.value.workCategory === 'CHANGE'"
             :request="request.data.value"
+          />
+          <ProblemRecordCard
+            v-if="request.data.value.workCategory === 'PROBLEM'"
+            :problem-key="request.data.value.key"
           />
           <IncidentList
             v-if="request.data.value.workCategory === 'PROBLEM'"

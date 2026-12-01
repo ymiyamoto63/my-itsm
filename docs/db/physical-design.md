@@ -6,10 +6,10 @@
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V65__add_automation_conditions.sql` |
-| 表の数 | 65 |
-| 列の数 | 342 |
-| 外部キーの数 | 109 |
+| 最新のマイグレーション | `V66__create_problem_records.sql` |
+| 表の数 | 66 |
+| 列の数 | 346 |
+| 外部キーの数 | 110 |
 
 ## 表の一覧
 
@@ -39,6 +39,7 @@
 | [`organization_members`](#organization_members) | 組織のメンバー | 利用者と組織 | `V11__create_organizations.sql` |
 | [`organizations`](#organizations) | 組織 | 利用者と組織 | `V11__create_organizations.sql` |
 | [`password_setup_tokens`](#password_setup_tokens) | パスワード設定トークン | 利用者と組織 | `V29__add_account_management.sql` |
+| [`problem_records`](#problem_records) | 問題の記録 | 依頼 | `V66__create_problem_records.sql` |
 | [`project_agents`](#project_agents) | プロジェクトのエージェント | サービスプロジェクト | `V63__add_project_agents.sql` |
 | [`project_calendars`](#project_calendars) | 営業カレンダー | 営業時間と SLA | `V7__create_business_calendars.sql` |
 | [`project_email_channels`](#project_email_channels) | メールの受付窓口 | 受付チャネル | `V9__create_email_channels.sql` |
@@ -990,6 +991,31 @@
 | `major_incidents_declared_by_idx` |  |  | `btree (declared_by)` |
 | `major_incidents_pkey` | 一意 | 制約 | `btree (request_id)` |
 | `major_incidents_reviewed_by_idx` |  |  | `btree (reviewed_by)` |
+
+### problem_records
+
+論理名: 問題の記録 / 主題領域: 依頼 / 作成したマイグレーション: `V66__create_problem_records.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `request_id` | 依頼 | `uuid` | NOT NULL |  | FK, PK |
+| 2 | `root_cause` | 根本原因 | `text` | NOT NULL |  |  |
+| 3 | `workaround` | 回避策 | `text` | NOT NULL |  |  |
+| 4 | `known_error` | 既知のエラー | `boolean` | NOT NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `problem_records_known_error_has_workaround` | 検査 | `CHECK (((NOT known_error) OR (workaround <> ''::text)))` |
+| `problem_records_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
+| `problem_records_pkey` | 主キー | `PRIMARY KEY (request_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `problem_records_pkey` | 一意 | 制約 | `btree (request_id)` |
 
 ## チーム
 

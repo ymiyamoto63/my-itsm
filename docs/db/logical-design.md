@@ -352,6 +352,7 @@ erDiagram
     work_logs["作業時間"]
     satisfaction_ratings["満足度の評価"]
     major_incidents["重大インシデント"]
+    problem_records["問題の記録"]
     users["利用者"]
     service_projects["サービスプロジェクト"]
     request_types["依頼タイプ"]
@@ -367,6 +368,7 @@ erDiagram
     users ||--o{ major_incidents : "宣言した人"
     service_requests ||--o| major_incidents : "依頼"
     users |o--o{ major_incidents : "振り返った人"
+    service_requests ||--o| problem_records : "依頼"
     users |o--o{ request_activity : "操作した人"
     users |o--o{ request_activity : "変更前の利用者"
     service_requests ||--o{ request_activity : "依頼"
@@ -543,6 +545,17 @@ erDiagram
 | 対策 | `actions` | 振り返りの対策 |
 | 振り返った人 | `reviewed_by` | |
 | 振り返り日時 | `reviewed_at` | |
+
+### 問題の記録 (`problem_records`)
+
+問題の依頼について調べて分かったこと。依頼ごとに 1 件。既知のエラーには回避策が要る。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 依頼 | `request_id` | 問題の依頼 |
+| 根本原因 | `root_cause` | |
+| 回避策 | `workaround` | 恒久対策までのあいだ使える手順 |
+| 既知のエラー | `known_error` | 原因が分かり、回避策があるもの |
 
 ## チーム
 
