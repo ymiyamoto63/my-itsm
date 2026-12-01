@@ -109,7 +109,7 @@ jobs:
       - run: ../scripts/fail-on-warnings.sh npm run check
 
   repository:
-    name: Repository rules (no comments, applied migrations unchanged, frontend lists match backend enums, uploads fit nginx, CI runs every check, tables used only by dependent features, dev data in order, no invisible characters, manual updated with the features)
+    name: Repository rules (no comments, applied migrations unchanged, frontend lists match backend enums, uploads fit nginx, CI runs every check, tables used only by dependent features, dev data in order, no invisible characters, manual updated with the features, DB designs match the migrations)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -131,6 +131,8 @@ jobs:
       - run: node scripts/check-manual.mjs
       - name: The DB design page can be generated from the migrations
         run: node scripts/write-db-design.mjs "$RUNNER_TEMP/db.html"
+      - name: The logical and physical DB designs match the migrations
+        run: node scripts/check-db-docs.mjs
 
   e2e:
     name: End-to-end (Docker images, Playwright, clean browser console and server logs)
