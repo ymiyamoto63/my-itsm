@@ -7,6 +7,7 @@ export type NavRoute =
   | 'approvals'
   | 'queue'
   | 'major-incidents'
+  | 'known-errors'
   | 'alerts'
   | 'on-call'
   | 'change-schedule'
@@ -56,6 +57,12 @@ const groupsOf = (t: Translate): { label: string; entries: NavEntry[] }[] => [
     entries: [
       { route: 'queue', label: t('queue.nav'), icon: 'queue', audience: 'staff' },
       { route: 'major-incidents', label: t('majorIncident.nav'), icon: 'flame', audience: 'staff' },
+      {
+        route: 'known-errors',
+        label: t('problem.knownErrors.nav'),
+        icon: 'book',
+        audience: 'staff',
+      },
       { route: 'alerts', label: t('alert.nav'), icon: 'bell-ring', audience: 'staff' },
       { route: 'on-call', label: t('onCall.nav'), icon: 'phone', audience: 'staff' },
     ],

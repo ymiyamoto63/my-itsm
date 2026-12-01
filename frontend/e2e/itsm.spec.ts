@@ -90,3 +90,50 @@ test('an agent plans changes and sees where they overlap', async ({ page, signIn
   await expect(entry.getByText('リスク高')).toBeVisible()
   await expect(entry.getByText(new RegExp(`${network}.*と重なっています`))).toBeVisible()
 })
+
+test('an agent finds a known error and the change that fixes it', async ({ page, signIn }) => {
+  const stamp = String(Date.now())
+  const word = `プリンタ停止${stamp}`
+
+  async function raise(type: RegExp, summary: string) {
+    await page.goto('/portal/IT')
+    await page.getByRole('link', { name: type }).click()
+    await page.getByLabel('要約').fill(summary)
+    await page.getByRole('button', { name: '送信' }).click()
+    await expect(page).toHaveURL(/\/requests\/IT-\d+$/)
+    return page.url().split('/').at(-1) ?? ''
+  }
+
+  await signIn('agent', '/portal/IT')
+  const change = await raise(/システムの変更/, `プリンタのドライバを更新 ${stamp}`)
+  const problem = await raise(/問題の調査/, `${word} の原因`)
+
+  await page.goto(`/queue/${problem}`)
+  const record = page.getByRole('region', { name: '原因と回避策' })
+  await record.getByLabel('根本原因').fill('古いドライバ')
+  await record.getByLabel('回避策', { exact: true }).fill('印刷キューを消してから印刷し直す')
+  await record.getByLabel('既知のエラーにする').check()
+  await record
+    .getByLabel('恒久対策の変更')
+    .selectOption({ label: `${change} プリンタのドライバを更新 ${stamp}` })
+  await record.getByRole('button', { name: '保存' }).click()
+  await expect(record.getByText('保存しました。')).toBeVisible()
+  await expect(record.getByRole('link', { name: `${change} を開く` })).toBeVisible()
+
+  await page
+    .getByRole('navigation', { name: 'メインメニュー' })
+    .getByRole('link', { name: '既知のエラー' })
+    .click()
+  await expect(page.getByRole('heading', { name: '既知のエラー' })).toBeVisible()
+  await page.getByRole('searchbox', { name: '要約・原因・回避策の語で探す' }).fill(word)
+  const found = page.getByRole('listitem').filter({ hasText: problem })
+  await expect(found.getByText('印刷キューを消してから印刷し直す')).toBeVisible()
+  await found.getByRole('link', { name: new RegExp(`${change} プリンタのドライバを更新`) }).click()
+  await expect(page).toHaveURL(new RegExp(`/queue/${change}$`))
+
+  await page.goto('/known-errors')
+  await page
+    .getByRole('searchbox', { name: '要約・原因・回避策の語で探す' })
+    .fill(`${word} 見つからない語`)
+  await expect(page.getByText('既知のエラーはありません。')).toBeVisible()
+})
