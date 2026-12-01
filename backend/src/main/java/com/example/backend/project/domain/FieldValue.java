@@ -8,6 +8,7 @@ import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public final class FieldValue {
@@ -17,6 +18,8 @@ public final class FieldValue {
     public static final int MAX_INTEGER_DIGITS = 15;
     public static final int MAX_FRACTION_DIGITS = 6;
     public static final String CHECKED = "true";
+
+    private static final Pattern FOUR_DIGIT_YEAR_DATE = Pattern.compile("\\d{4}-\\d{2}-\\d{2}");
 
     private FieldValue() {}
 
@@ -59,10 +62,14 @@ public final class FieldValue {
         if (value.isEmpty()) {
             return "";
         }
+        InvalidInputException notADate = new InvalidInputException(label + " must be a date like 2026-12-31");
+        if (!FOUR_DIGIT_YEAR_DATE.matcher(value).matches()) {
+            throw notADate;
+        }
         try {
             return LocalDate.parse(value).toString();
         } catch (DateTimeParseException e) {
-            throw new InvalidInputException(label + " must be a date like 2026-12-31");
+            throw notADate;
         }
     }
 

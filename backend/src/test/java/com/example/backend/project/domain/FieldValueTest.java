@@ -62,6 +62,10 @@ class FieldValueTest {
                 .isInstanceOf(InvalidInputException.class)
                 .hasMessage("項目 must be a date like 2026-12-31");
         assertThatThrownBy(() -> accept(FieldKind.DATE, "12/31")).isInstanceOf(InvalidInputException.class);
+        assertThat(accept(FieldKind.DATE, "0001-01-01")).isEqualTo("0001-01-01");
+        assertThat(accept(FieldKind.DATE, "9999-12-31")).isEqualTo("9999-12-31");
+        assertThatThrownBy(() -> accept(FieldKind.DATE, "+12026-12-31")).isInstanceOf(InvalidInputException.class);
+        assertThatThrownBy(() -> accept(FieldKind.DATE, "-2026-12-31")).isInstanceOf(InvalidInputException.class);
     }
 
     @Test
