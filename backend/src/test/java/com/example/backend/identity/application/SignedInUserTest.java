@@ -33,4 +33,18 @@ class SignedInUserTest {
 
         assertThat(signedIn.getPassword()).isNull();
     }
+
+    @Test
+    void staysValidOnlyWhileThePasswordIsTheSameAndTheAccountIsActive() {
+        User user = signedIn.user();
+        signedIn.eraseCredentials();
+
+        assertThat(signedIn.isStillValidFor(new UserAccount(user, "{noop}secret", false)))
+                .isTrue();
+        assertThat(signedIn.isStillValidFor(new UserAccount(user, "{noop}changed", false)))
+                .isFalse();
+        assertThat(signedIn.isStillValidFor(new UserAccount(user, "{noop}secret", true)))
+                .isFalse();
+        assertThat(signedIn.isStillValidFor(new UserAccount(user, null, false))).isFalse();
+    }
 }

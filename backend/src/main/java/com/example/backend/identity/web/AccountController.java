@@ -3,10 +3,17 @@ package com.example.backend.identity.web;
 import com.example.backend.identity.application.AccountSettings;
 import com.example.backend.identity.application.SignedInUser;
 import com.example.backend.identity.domain.NewPassword;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -23,6 +30,7 @@ class AccountController {
             @NotNull String currentPassword, @NotNull String password) {}
 
     private final AccountSettings settings;
+    private final SecurityContextRepository sessionContexts = new HttpSessionSecurityContextRepository();
 
     AccountController(AccountSettings settings) {
         this.settings = settings;
@@ -35,7 +43,17 @@ class AccountController {
 
     @PutMapping("/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void changePassword(@Valid @RequestBody PasswordChangeBody body, @AuthenticationPrincipal SignedInUser signedIn) {
-        settings.changePassword(signedIn.user(), body.currentPassword(), new NewPassword(body.password()));
+    void changePassword(
+            @Valid @RequestBody PasswordChangeBody body,
+            @AuthenticationPrincipal SignedInUser signedIn,
+            HttpServletRequest request,
+            HttpServletResponse response) {
+        SignedInUser changed = new SignedInUser(
+                settings.changePassword(signedIn.user(), body.currentPassword(), new NewPassword(body.password())));
+        changed.eraseCredentials();
+        SecurityContext context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(
+                UsernamePasswordAuthenticationToken.authenticated(changed, null, changed.getAuthorities()));
+        sessionContexts.saveContext(context, request, response);
     }
 }

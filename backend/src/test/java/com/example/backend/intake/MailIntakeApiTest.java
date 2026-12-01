@@ -149,6 +149,23 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    void anAgentOutsideTheProjectCannotCommentByMail() {
+        String key = read(receive(mail(customerEmail, address, "人事の相談", "")), "$.request");
+        String handlerEmail = "intake.handler." + projectKey.toLowerCase(Locale.ROOT) + "@example.com";
+        signedIn(handlerEmail, "担当の人", "AGENT");
+        handOnlyTo(projectKey, List.of(handlerEmail), admin);
+
+        MvcTestResult replied = receive(mail(agentEmail, address, "Re: [" + key + "] 人事の相談", "外から書きます"));
+
+        assertThat(read(replied, "$.outcome")).isEqualTo("CREATED");
+        assertThat(read(replied, "$.request")).isNotEqualTo(key);
+        assertThat(readAll(
+                        get("/api/requests/" + key + "/activity", customer),
+                        "$[?(@.change.type == 'COMMENTED')].change.body"))
+                .isEmpty();
+    }
+
+    @Test
     void aMailAboutSomeoneElsesRequestOpensANewOne() {
         String key = read(receive(mail(customerEmail, address, "アリスの依頼", "")), "$.request");
 
