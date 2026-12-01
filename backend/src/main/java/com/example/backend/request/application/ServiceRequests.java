@@ -49,6 +49,8 @@ public interface ServiceRequests {
 
     void assignTeam(RequestId id, @Nullable TeamId team);
 
+    void share(RequestId id, @Nullable OrganizationId organization);
+
     Map<UserId, Integer> openCountsByAssignee(Set<UserId> people);
 
     void changePriority(RequestId id, Priority priority);

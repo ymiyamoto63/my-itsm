@@ -24,7 +24,7 @@ test('a customer shares a request with their organization', async ({ page, signI
   await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
   await page.getByLabel('要約').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('チーム全体')
-  await page.getByLabel('共有先').selectOption({ label: organization })
+  await page.getByRole('radio', { name: new RegExp(`^${organization} に共有`) }).check()
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page.getByText(`${organization} に共有`)).toBeVisible()
 
@@ -34,7 +34,8 @@ test('a customer shares a request with their organization', async ({ page, signI
   await colleague.getByLabel('メールアドレス').fill('customer2@example.com')
   await colleague.getByLabel('パスワード').fill('password')
   await colleague.getByRole('button', { name: 'ログイン' }).click()
-  await colleague.getByRole('radio', { name: '組織に共有された依頼' }).click()
+  await colleague.getByRole('tab', { name: /組織の問い合わせ/ }).click()
+  await colleague.getByRole('radio', { name: new RegExp(`^${organization}`) }).click()
   await colleague.getByRole('link', { name: new RegExp(summary) }).click()
   await colleague.getByRole('textbox', { name: '返信' }).fill('別の会議室でも映りません')
   await colleague.getByRole('button', { name: '返信する' }).click()
@@ -43,4 +44,58 @@ test('a customer shares a request with their organization', async ({ page, signI
   await colleagueContext.close()
 
   await expect(page.getByText('別の会議室でも映りません')).toBeVisible()
+})
+
+test('requests are shared with the organization by default and the reporter can take it back', async ({
+  page,
+  signIn,
+  browser,
+}) => {
+  const summary = `複合機の紙詰まり ${String(Date.now())}`
+
+  await signIn('customer', '/portal/IT')
+  await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
+  await page.getByLabel('要約').fill(summary)
+  await page.getByLabel('影響の大きさ').selectOption('チーム全体')
+  await expect(page.getByRole('radio', { name: /^営業部 に共有/ })).toBeChecked()
+  await page.getByRole('button', { name: '送信' }).click()
+  await expect(page.getByText('営業部 に共有').first()).toBeVisible()
+
+  const colleagueContext = await browser.newContext()
+  const colleague = await colleagueContext.newPage()
+  await colleague.goto('/requests')
+  await colleague.getByLabel('メールアドレス').fill('customer2@example.com')
+  await colleague.getByLabel('パスワード').fill('password')
+  await colleague.getByRole('button', { name: 'ログイン' }).click()
+  await expect(colleague.getByRole('tab', { name: /自分の問い合わせ/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+  await expect(colleague.getByRole('link', { name: new RegExp(summary) })).toHaveCount(0)
+  await colleague.getByRole('tab', { name: /組織の問い合わせ/ }).click()
+  await expect(colleague).toHaveURL(/view=organization/)
+  await colleague.getByRole('searchbox', { name: '依頼を探す' }).fill(summary)
+  await expect(colleague.getByRole('link', { name: new RegExp(summary) })).toContainText(
+    '顧客 一郎',
+  )
+
+  await page
+    .getByRole('region', { name: '共有先' })
+    .getByRole('radio', { name: /^自分だけ/ })
+    .check()
+  await expect(
+    page.getByRole('region', { name: '共有先' }).getByRole('radio', { name: /^自分だけ/ }),
+  ).toBeChecked()
+  await expect(page.locator('[data-test="shared-with"]')).toHaveCount(0)
+
+  await colleague.reload()
+  await expect(colleague.getByRole('tab', { name: /組織の問い合わせ/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+  await expect(colleague.getByRole('link', { name: new RegExp(summary) })).toHaveCount(0)
+  await colleagueContext.close()
+
+  await page.getByRole('link', { name: 'マイリクエスト' }).first().click()
+  await expect(page.getByRole('link', { name: new RegExp(summary) })).toContainText('自分だけ')
 })

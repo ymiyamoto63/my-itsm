@@ -79,15 +79,30 @@ public class RequestPortal {
         RequestType type = projects.getRequestTypeFor(reporter, projectKey, typeId);
         List<Attachment> files = attachments.claim(reporter, attachmentIds);
         RequestContent content = RequestContent.fill(type, summary, details, values);
-        if (sharedWith != null && !organizationIdsOf(reporter).contains(sharedWith)) {
-            throw new InvalidInputException("a request can be shared only with an organization of the reporter");
-        }
+        requireOwnOrganization(reporter, sharedWith);
         ServiceRequest submitted =
                 requests.open(projects.getProject(projectKey), type, content, reporter.id(), sharedWith);
         attachments.attachToRequest(submitted.id(), files);
         events.publishEvent(new RequestSubmitted(submitted));
         statusChanges.arrived(submitted, Actor.of(reporter));
         return get(reporter, submitted.key());
+    }
+
+    @Transactional
+    public ServiceRequest share(User reporter, RequestKey key, @Nullable OrganizationId sharedWith) {
+        ServiceRequest request = get(reporter, key);
+        if (!request.isReportedBy(reporter)) {
+            throw new ForbiddenException("only the reporter can change who sees " + key.value());
+        }
+        requireOwnOrganization(reporter, sharedWith);
+        requests.share(request.id(), sharedWith);
+        return get(reporter, key);
+    }
+
+    private void requireOwnOrganization(User reporter, @Nullable OrganizationId sharedWith) {
+        if (sharedWith != null && !organizationIdsOf(reporter).contains(sharedWith)) {
+            throw new InvalidInputException("a request can be shared only with an organization of the reporter");
+        }
     }
 
     @Transactional(readOnly = true)

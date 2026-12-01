@@ -341,6 +341,18 @@ export function useSubmitRequest(projectKey: MaybeRefOrGetter<string>) {
   })
 }
 
+export function useShareRequest(key: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (organizationId: string | null) =>
+      sendJson('PUT', `${requestPath(toValue(key))}/sharing`, { organizationId }, requestSchema),
+    onSuccess: (request) => {
+      queryClient.setQueryData(requestQuery(request.key).queryKey, request)
+      return queryClient.invalidateQueries({ queryKey: myRequestsQuery.queryKey })
+    },
+  })
+}
+
 export type RequestChange =
   | { kind: 'status'; statusId: string }
   | { kind: 'assignee'; assigneeId: string | null }

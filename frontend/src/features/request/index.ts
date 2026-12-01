@@ -27,6 +27,7 @@ export {
   useMyRequests,
   useReporterAction,
   useRequest,
+  useShareRequest,
   useStaff,
   useSubmitRequest,
   type ChangeRisk,

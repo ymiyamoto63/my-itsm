@@ -110,6 +110,44 @@ class SharedRequestApiTest extends ApiTest {
     }
 
     @Test
+    void theReporterSharesARequestAfterSubmittingIt() {
+        String key = read(submit(null), "$.key");
+
+        MvcTestResult shared = share(key, organizationId, alice);
+        assertThat(shared).hasStatusOk();
+        assertThat(shared).bodyJson().extractingPath("$.sharedWith.name").isEqualTo(organizationName);
+        assertThat(mine(bob)).contains(key);
+
+        MvcTestResult unshared = share(key, null, alice);
+        assertThat(unshared).hasStatusOk();
+        assertThat(unshared).bodyJson().extractingPath("$.sharedWith").isNull();
+        assertThat(mine(bob)).doesNotContain(key);
+        assertThat(mine(alice)).contains(key);
+    }
+
+    @Test
+    void onlyTheReporterChangesWhoSeesARequest() {
+        String key = read(submit(organizationId), "$.key");
+
+        assertThat(share(key, null, bob)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(share(key, null, carol)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(share(key, null, agent)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(mine(bob)).contains(key);
+    }
+
+    @Test
+    void aRequestIsSharedOnlyWithTheReportersOrganizations() {
+        String key = read(submit(null), "$.key");
+        String other = read(post("/api/organizations", Map.of("name", organizationName + " 外"), admin), "$.id");
+
+        assertThat(share(key, other, alice)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(get("/api/requests/" + key, alice))
+                .bodyJson()
+                .extractingPath("$.sharedWith")
+                .isNull();
+    }
+
+    @Test
     void leavingTheOrganizationHidesItsRequests() {
         String key = read(submit(organizationId), "$.key");
 
@@ -157,6 +195,12 @@ class SharedRequestApiTest extends ApiTest {
         body.put("answers", Map.of());
         body.put("sharedWith", sharedWith);
         return post("/api/projects/" + projectKey + "/requests", body, alice);
+    }
+
+    private MvcTestResult share(String key, @Nullable String organization, RequestPostProcessor as) {
+        Map<String, @Nullable Object> body = new HashMap<>();
+        body.put("organizationId", organization);
+        return put("/api/requests/" + key + "/sharing", body, as);
     }
 
     private List<String> mine(RequestPostProcessor as) {
