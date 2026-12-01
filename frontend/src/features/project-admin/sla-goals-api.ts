@@ -16,29 +16,37 @@ const slaGoalsSchema = z.object({
 })
 export type SlaGoals = z.infer<typeof slaGoalsSchema>
 
-function slaGoalsQuery(key: string) {
+function slaGoalsPath(key: string, requestTypeId: string | null) {
+  const project = `/api/projects/${encodeURIComponent(key)}`
+  return requestTypeId === null
+    ? `${project}/sla-goals`
+    : `${project}/request-types/${encodeURIComponent(requestTypeId)}/sla-goals`
+}
+
+function slaGoalsQuery(key: string, requestTypeId: string | null) {
   return queryOptions({
-    queryKey: ['projects', key, 'sla-goals'],
-    queryFn: () => getJson(`/api/projects/${encodeURIComponent(key)}/sla-goals`, slaGoalsSchema),
+    queryKey: ['projects', key, 'sla-goals', requestTypeId],
+    queryFn: () => getJson(slaGoalsPath(key, requestTypeId), slaGoalsSchema),
   })
 }
 
-export function useSlaGoals(key: MaybeRefOrGetter<string>) {
-  return useQuery(() => slaGoalsQuery(toValue(key)))
+export function useSlaGoals(
+  key: MaybeRefOrGetter<string>,
+  requestTypeId: MaybeRefOrGetter<string | null> = null,
+) {
+  return useQuery(() => slaGoalsQuery(toValue(key), toValue(requestTypeId)))
 }
 
-export function useSaveSlaGoals(key: MaybeRefOrGetter<string>) {
+export function useSaveSlaGoals(
+  key: MaybeRefOrGetter<string>,
+  requestTypeId: MaybeRefOrGetter<string | null> = null,
+) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: SlaGoals) =>
-      sendJson(
-        'PUT',
-        `/api/projects/${encodeURIComponent(toValue(key))}/sla-goals`,
-        input,
-        slaGoalsSchema,
-      ),
+      sendJson('PUT', slaGoalsPath(toValue(key), toValue(requestTypeId)), input, slaGoalsSchema),
     onSuccess: (goals) => {
-      queryClient.setQueryData(slaGoalsQuery(toValue(key)).queryKey, goals)
+      queryClient.setQueryData(slaGoalsQuery(toValue(key), toValue(requestTypeId)).queryKey, goals)
     },
   })
 }

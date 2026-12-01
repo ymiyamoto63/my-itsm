@@ -42,6 +42,7 @@ public class Workflows {
             events.publishEvent(new ProjectProcessChanged(
                     actor,
                     key,
+                    null,
                     ProjectProcessChanged.Part.WORKFLOW,
                     SettingChange.differences(new SettingChange("statuses", statusNames(before), statusNames(after)))));
         }

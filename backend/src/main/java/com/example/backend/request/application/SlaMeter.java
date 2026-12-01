@@ -5,6 +5,7 @@ import com.example.backend.project.application.ServiceProjects;
 import com.example.backend.project.domain.BusinessCalendar;
 import com.example.backend.project.domain.ProjectId;
 import com.example.backend.project.domain.ProjectKey;
+import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
@@ -37,7 +38,13 @@ public class SlaMeter {
         this.activities = activities;
     }
 
-    private record ProjectSettings(BusinessCalendar calendar, SlaGoals goals) {}
+    private record ProjectSettings(BusinessCalendar calendar, SlaGoals goals, Map<RequestTypeId, SlaGoals> typeGoals) {
+
+        SlaGoals goalsFor(ServiceRequest request) {
+            RequestTypeId type = request.requestTypeId();
+            return type == null ? goals : goals.overriddenBy(typeGoals.getOrDefault(type, SlaGoals.NONE));
+        }
+    }
 
     public Map<RequestKey, List<SlaClock>> measure(List<ServiceRequest> requests) {
         Instant now = Instant.now();
@@ -52,7 +59,7 @@ public class SlaMeter {
                     SlaClock.measure(
                             request,
                             histories.getOrDefault(request.id(), List.of()),
-                            project.goals(),
+                            project.goalsFor(request),
                             project.calendar(),
                             now));
         }
@@ -61,6 +68,6 @@ public class SlaMeter {
 
     private ProjectSettings settingsOf(ProjectKey key) {
         ProjectId id = projects.findByKey(key).orElseThrow().id();
-        return new ProjectSettings(calendars.find(id), goals.find(id));
+        return new ProjectSettings(calendars.find(id), goals.find(id), goals.findTypeGoals(id));
     }
 }

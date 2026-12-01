@@ -118,7 +118,9 @@ class AuditTrail {
                     case WORKFLOW -> AuditAction.WORKFLOW_CHANGED;
                     case SLA_GOALS -> AuditAction.SLA_GOALS_CHANGED;
                 },
-                change.project().value(),
+                change.requestType() == null
+                        ? change.project().value()
+                        : change.project().value() + " / " + change.requestType(),
                 change.changes());
     }
 

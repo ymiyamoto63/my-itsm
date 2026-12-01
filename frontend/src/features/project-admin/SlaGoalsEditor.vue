@@ -15,11 +15,23 @@ import {
   type SlaGoalsDraft,
 } from './sla-goals-draft'
 
-const props = defineProps<{ projectKey: string }>()
+const props = defineProps<{ projectKey: string; requestTypeId: string | null }>()
 
 const { t } = useI18n()
-const goals = useSlaGoals(() => props.projectKey)
-const save = useSaveSlaGoals(() => props.projectKey)
+const goals = useSlaGoals(
+  () => props.projectKey,
+  () => props.requestTypeId,
+)
+const projectGoals = useSlaGoals(() => props.projectKey)
+const save = useSaveSlaGoals(
+  () => props.projectKey,
+  () => props.requestTypeId,
+)
+const inherited = computed(() =>
+  props.requestTypeId === null || projectGoals.data.value === undefined
+    ? null
+    : draftFrom(projectGoals.data.value),
+)
 
 const draft = ref<SlaGoalsDraft | null>(null)
 const baseline = ref('')
@@ -63,7 +75,9 @@ function submit() {
   <QueryState :queries="[goals]">
     <form v-if="draft" class="max-w-3xl space-y-6" @submit.prevent="submit">
       <div :class="[cardClass, 'overflow-x-auto p-5']">
-        <p class="text-sm text-slate-500 dark:text-slate-400">{{ t('projectAdmin.sla.lead') }}</p>
+        <p class="text-sm text-slate-500 dark:text-slate-400">
+          {{ requestTypeId === null ? t('projectAdmin.sla.lead') : t('projectAdmin.sla.typeLead') }}
+        </p>
         <table class="mt-4 w-full text-left text-sm">
           <thead class="text-xs text-slate-500 dark:text-slate-400">
             <tr>
@@ -98,6 +112,7 @@ function submit() {
                         })
                       "
                       :aria-invalid="!isValidHours(draft[metric][priority])"
+                      :placeholder="inherited?.[metric][priority] ?? ''"
                       :class="inputClass"
                     />
                   </div>
