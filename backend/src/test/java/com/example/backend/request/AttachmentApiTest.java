@@ -94,7 +94,10 @@ class AttachmentApiTest extends ApiTest {
         assertThat(preview.getResponse().getHeader("X-Content-Type-Options")).isEqualTo("nosniff");
         assertThat(get("/api/attachments/" + id + "/preview", bob)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(get("/api/attachments/" + svg + "/preview", agent)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(get("/api/attachments/" + svg, agent)).hasStatusOk();
+        MvcTestResult download = get("/api/attachments/" + svg, agent);
+        assertThat(download).hasStatusOk();
+        assertThat(download.getResponse().getHeader("Content-Security-Policy"))
+                .isEqualTo("default-src 'none'; frame-ancestors 'none'; sandbox");
     }
 
     @Test
