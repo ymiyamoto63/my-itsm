@@ -9,7 +9,7 @@ test('an agent narrows the queue and keeps the conditions as a shared view', asy
   const raw = [
     `Message-ID: <${String(Date.now())}@filter.e2e.example>`,
     'From: customer@example.com',
-    'To: it@support.my-jsm.example',
+    'To: it@support.my-itsm.example',
     `Subject: =?UTF-8?B?${Buffer.from(summary).toString('base64')}?=`,
     'Content-Type: text/plain; charset=UTF-8',
     '',
@@ -75,7 +75,7 @@ test('an agent finds a request by a word in its details and keeps the search as 
   const raw = [
     `Message-ID: <${stamp}@search.e2e.example>`,
     'From: customer@example.com',
-    'To: it@support.my-jsm.example',
+    'To: it@support.my-itsm.example',
     `Subject: =?UTF-8?B?${Buffer.from(summary).toString('base64')}?=`,
     'Content-Type: text/plain; charset=UTF-8',
     '',
@@ -124,7 +124,7 @@ test('an agent narrows the queue to new requests from one customer and sorts the
     const raw = [
       `Message-ID: <${stamp}.${String(index)}@sort.e2e.example>`,
       'From: customer2@example.com',
-      'To: it@support.my-jsm.example',
+      'To: it@support.my-itsm.example',
       `Subject: =?UTF-8?B?${Buffer.from(summary).toString('base64')}?=`,
       'Content-Type: text/plain; charset=UTF-8',
       '',

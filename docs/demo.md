@@ -17,7 +17,7 @@
 
 1. GitHub のリポジトリの画面で「Code」→「Codespaces」→「Create codespace on main」を選ぶ。2 回目からは、一覧から前の codespace を開く
 2. ブラウザで開く VS Code の画面で、compose の起動が終わるまで待つ。初回はイメージのビルドがあるので 10 分ほどかかる。進み具合は「View Creation Log」で見られる
-3. 下のパネルの「PORTS」タブで、`8080` (my-jsm) を右クリックし、「Port Visibility」→「Public」にする
+3. 下のパネルの「PORTS」タブで、`8080` (my-itsm) を右クリックし、「Port Visibility」→「Public」にする
 4. 「Forwarded Address」の `https://<codespace の名前>-8080.app.github.dev` を見せる相手に渡す
 
 公開の設定は devcontainer.json では指定できないので、codespace を作るたびに 3 の操作が要ります。`8025` (Mailpit) は Private のままにします。Private のポートは codespace の持ち主しか開けないので、メールはその画面で見せます。
@@ -77,7 +77,7 @@ Quick Tunnel は Server-Sent Events を通さないため、ほかの人の操�
 #### 2. トンネルを作る (初回だけ)
 
 1. ダッシュボードの「Zero Trust」→「Networks」→「Tunnels」で「Create a tunnel」を選び、種類は「Cloudflared」にする
-2. 名前 (例: `my-jsm-demo`) を付けて保存する。インストール方法の画面に出るコマンドの `--token` の後ろの文字列 (トークン) を控える。インストールは不要 (compose が cloudflared を起動する)
+2. 名前 (例: `my-itsm-demo`) を付けて保存する。インストール方法の画面に出るコマンドの `--token` の後ろの文字列 (トークン) を控える。インストールは不要 (compose が cloudflared を起動する)
 3. 「Public Hostname」(「Published application routes」) に次を設定して保存する
    - Subdomain: `demo` など、Domain: 取得したドメイン
    - Service: Type `HTTP`、URL `web:80`

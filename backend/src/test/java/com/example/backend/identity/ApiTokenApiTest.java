@@ -32,7 +32,7 @@ class ApiTokenApiTest extends ApiTest {
         assertThat(issued).hasStatus(HttpStatus.CREATED);
         String secret = read(issued, "$.secret");
         String id = read(issued, "$.token.id");
-        assertThat(secret).matches("mjsm_[A-Za-z0-9_-]{43}");
+        assertThat(secret).matches("mitsm_[A-Za-z0-9_-]{43}");
         assertThat(get("/api/account/tokens", agent)).bodyJson().isLenientlyEqualTo("""
                 [{"name": "監視ツール", "lastUsedAt": null}]
                 """);
@@ -84,8 +84,8 @@ class ApiTokenApiTest extends ApiTest {
         RequestPostProcessor admin = signedIn("token.admin@example.com", "管理者", "ADMIN");
         String secret = read(post("/api/account/tokens", Map.of("name", "CI"), agent), "$.secret");
 
-        assertThat(withToken("mjsm_" + "x".repeat(43), "/api/staff")).hasStatus(HttpStatus.UNAUTHORIZED);
-        assertThat(withToken(secret.substring("mjsm_".length()), "/api/staff")).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(withToken("mitsm_" + "x".repeat(43), "/api/staff")).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(withToken(secret.substring("mitsm_".length()), "/api/staff")).hasStatus(HttpStatus.UNAUTHORIZED);
         put(
                 "/api/users/" + idOf(agentEmail),
                 Map.of("displayName", "トークン 担当", "role", "AGENT", "active", false),

@@ -27,7 +27,7 @@ test('a user issues an API token, calls the API with it, and revokes it', async 
   await panel.getByRole('button', { name: 'トークンを作る' }).click()
   await expect(panel.getByRole('status')).toContainText('トークン「監視ツール」を作りました。')
   const secret = await panel.getByLabel('API トークン', { exact: true }).inputValue()
-  expect(secret).toMatch(/^mjsm_/)
+  expect(secret).toMatch(/^mitsm_/)
   await expect(panel.getByText('まだ使われていません')).toBeVisible()
 
   const api = await request.newContext({

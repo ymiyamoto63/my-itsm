@@ -139,7 +139,7 @@ test('a rule labels a request and hands it to a team', async ({ page, request, s
   const raw = [
     `Message-ID: <${stamp}@automation.e2e.example>`,
     'From: customer@example.com',
-    'To: it@support.my-jsm.example',
+    'To: it@support.my-itsm.example',
     `Subject: =?UTF-8?B?${Buffer.from(summary).toString('base64')}?=`,
     'Content-Type: text/plain; charset=UTF-8',
     '',

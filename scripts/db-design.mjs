@@ -285,7 +285,7 @@ export function renderDbDesign(schema, layout) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>my-jsm DB 設計</title>
+<title>my-itsm DB 設計</title>
 <style>${STYLE}</style>
 </head>
 <body>

@@ -100,7 +100,7 @@ test('nothing sticks over the content that follows it on a wide screen', async (
     data: [
       `Message-ID: <${stamp}@layout.e2e.example>`,
       'From: customer@example.com',
-      'To: it@support.my-jsm.example',
+      'To: it@support.my-itsm.example',
       `Subject: layout ${stamp}`,
       '',
       'layout',
