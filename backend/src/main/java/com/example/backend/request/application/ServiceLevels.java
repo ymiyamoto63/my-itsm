@@ -4,6 +4,8 @@ import com.example.backend.identity.domain.User;
 import com.example.backend.project.application.ProjectAdministration;
 import com.example.backend.project.domain.ProjectId;
 import com.example.backend.project.domain.ProjectKey;
+import com.example.backend.project.domain.RequestType;
+import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.SlaClock;
@@ -18,6 +20,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -65,18 +68,41 @@ public class ServiceLevels {
     @Transactional
     public SlaGoals updateGoals(ProjectKey key, SlaGoals updated, User actor) {
         ProjectId project = projects.getProject(key).id();
-        Map<String, String> before = targets(goals.find(project));
+        SlaGoals before = goals.find(project);
         goals.save(project, updated);
-        Map<String, String> after = targets(updated);
+        record(actor, key, null, before, updated);
+        return updated;
+    }
+
+    @AdminOnly
+    @Transactional(readOnly = true)
+    public SlaGoals typeGoals(ProjectKey key, RequestTypeId type) {
+        return goals.findForType(projects.getRequestType(key, type).id());
+    }
+
+    @AdminOnly
+    @Transactional
+    public SlaGoals updateTypeGoals(ProjectKey key, RequestTypeId type, SlaGoals updated, User actor) {
+        RequestType requestType = projects.getRequestType(key, type);
+        SlaGoals before = goals.findForType(requestType.id());
+        goals.saveForType(requestType.id(), updated);
+        record(actor, key, requestType.name(), before, updated);
+        return updated;
+    }
+
+    private void record(User actor, ProjectKey key, @Nullable String requestType, SlaGoals before, SlaGoals after) {
+        Map<String, String> targetsBefore = targets(before);
+        Map<String, String> targetsAfter = targets(after);
         List<SettingChange> changes = Arrays.stream(SlaMetric.values())
                 .flatMap(metric -> Arrays.stream(Priority.values()).map(priority -> goalName(metric, priority)))
-                .map(goal -> new SettingChange(goal, before.getOrDefault(goal, ""), after.getOrDefault(goal, "")))
+                .map(goal -> new SettingChange(
+                        goal, targetsBefore.getOrDefault(goal, ""), targetsAfter.getOrDefault(goal, "")))
                 .filter(change -> !change.before().equals(change.after()))
                 .toList();
         if (!changes.isEmpty()) {
-            events.publishEvent(new ProjectProcessChanged(actor, key, ProjectProcessChanged.Part.SLA_GOALS, changes));
+            events.publishEvent(
+                    new ProjectProcessChanged(actor, key, requestType, ProjectProcessChanged.Part.SLA_GOALS, changes));
         }
-        return updated;
     }
 
     private static String goalName(SlaMetric metric, Priority priority) {

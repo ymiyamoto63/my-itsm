@@ -10,6 +10,8 @@ import java.util.stream.Stream;
 
 public record SlaGoals(List<SlaGoal> goals) {
 
+    public static final SlaGoals NONE = new SlaGoals(List.of());
+
     public SlaGoals {
         if (goals.stream()
                         .map(goal -> List.of(goal.metric(), goal.priority()))
@@ -49,6 +51,16 @@ public record SlaGoals(List<SlaGoal> goals) {
             case LOW -> Duration.ofHours(40);
             case LOWEST -> Duration.ofHours(80);
         };
+    }
+
+    public SlaGoals overriddenBy(SlaGoals overrides) {
+        return new SlaGoals(Stream.concat(
+                        overrides.goals().stream(),
+                        goals.stream()
+                                .filter(goal -> overrides
+                                        .targetFor(goal.metric(), goal.priority())
+                                        .isEmpty()))
+                .toList());
     }
 
     public Optional<Duration> targetFor(SlaMetric metric, Priority priority) {
