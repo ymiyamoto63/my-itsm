@@ -23,6 +23,7 @@ Jira Service Management のクローン。JSM の機能を段階的に再現す�
 - 画面の幅の検査の対象: `node scripts/check-layout-pages.mjs` (サインインして引数なしで開ける画面が、すべて `frontend/e2e/layout.spec.ts` の幅の検査で開かれているかを検出する)
 - 見えない文字の検査: `node scripts/check-invisible-characters.mjs` (BOM やゼロ幅の文字がソースにそのまま入っていないかを検出する。フォーマッターが `\uFEFF` などのエスケープを文字に置き換えるので、文字コードから組み立てる)
 - マニュアルの更新の検査: `node scripts/check-manual.mjs` (main との差分で、画面やメニューを変えたり、ロードマップの小フェーズを完了にしたりしたのに、マニュアル (`frontend/src/app/manual-messages.ts`) を変えていないものを検出する)
+- DB の設計書の検査: `node scripts/check-db-docs.mjs` (Docker が必要。マイグレーションを適用した DB と `docs/db/` の論理設計書・物理設計書が食い違っていないかを検出する。表や列を足したら論理設計書に実体と属性を書き、`--write` で物理設計書と ER 図を作り直す)
 - 画面に関わる変更は E2E も: `cd frontend && npm run e2e` (README.md の手順)
 - 警告も失敗として扱う。CI は `scripts/fail-on-warnings.sh` で出力に警告があれば落ちるので、手元でも警告を消してからコミットする
 
