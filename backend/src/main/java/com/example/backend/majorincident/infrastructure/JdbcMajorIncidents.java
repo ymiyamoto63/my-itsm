@@ -16,6 +16,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -49,8 +50,11 @@ class JdbcMajorIncidents implements MajorIncidents {
     }
 
     @Override
-    public List<MajorIncident> findLatest(int limit) {
-        return jdbc.sql(SELECT + " ORDER BY m.declared_at DESC, m.request_id DESC LIMIT :limit")
+    public List<MajorIncident> findLatest(Set<ProjectKey> hidden, int limit) {
+        return jdbc.sql(
+                        SELECT
+                                + " WHERE NOT (p.key = ANY(:hidden)) ORDER BY m.declared_at DESC, m.request_id DESC LIMIT :limit")
+                .param("hidden", hidden.stream().map(ProjectKey::value).toArray(String[]::new))
                 .param("limit", limit)
                 .query(JdbcMajorIncidents::map)
                 .list();

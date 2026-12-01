@@ -89,8 +89,11 @@ class QueueController {
     }
 
     @GetMapping("/api/labels")
-    List<String> labels(@RequestParam(defaultValue = "") String prefix) {
-        return desk.labelsStartingWith(prefix).stream().map(Label::value).toList();
+    List<String> labels(
+            @AuthenticationPrincipal SignedInUser signedIn, @RequestParam(defaultValue = "") String prefix) {
+        return desk.labelsStartingWith(signedIn.user(), prefix).stream()
+                .map(Label::value)
+                .toList();
     }
 
     @PutMapping("/api/requests/{key}/problem")

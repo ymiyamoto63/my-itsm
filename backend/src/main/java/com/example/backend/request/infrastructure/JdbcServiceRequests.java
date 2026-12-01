@@ -384,13 +384,17 @@ class JdbcServiceRequests implements ServiceRequests {
     }
 
     @Override
-    public List<Label> labelsStartingWith(LabelPrefix prefix, int limit) {
+    public List<Label> labelsStartingWith(LabelPrefix prefix, Set<ProjectKey> hidden, int limit) {
         return jdbc.sql("""
-                        SELECT label FROM request_labels
-                        WHERE lower(label) LIKE :prefix ESCAPE '\\'
-                        GROUP BY label ORDER BY count(*) DESC, label LIMIT :limit
+                        SELECT l.label FROM request_labels l
+                        JOIN service_requests r ON r.id = l.request_id
+                        JOIN service_projects p ON p.id = r.project_id
+                        WHERE lower(l.label) LIKE :prefix ESCAPE '\\'
+                          AND NOT (p.key = ANY(:hidden))
+                        GROUP BY l.label ORDER BY count(*) DESC, l.label LIMIT :limit
                         """)
                 .param("prefix", escapeLike(prefix.value()) + "%")
+                .param("hidden", hidden.stream().map(ProjectKey::value).toArray(String[]::new))
                 .param("limit", limit)
                 .query((rs, rowNum) -> new Label(rs.getString("label")))
                 .list();

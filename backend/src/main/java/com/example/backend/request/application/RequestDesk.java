@@ -105,8 +105,8 @@ public class RequestDesk {
     }
 
     @Transactional(readOnly = true)
-    public List<Label> labelsStartingWith(String prefix) {
-        return requests.labelsStartingWith(new LabelPrefix(prefix), LABEL_SUGGESTIONS);
+    public List<Label> labelsStartingWith(User viewer, String prefix) {
+        return requests.labelsStartingWith(new LabelPrefix(prefix), scope.closedTo(viewer), LABEL_SUGGESTIONS);
     }
 
     @Transactional
