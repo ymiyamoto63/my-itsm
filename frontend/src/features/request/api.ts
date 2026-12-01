@@ -64,7 +64,14 @@ export const requestSchema = z.object({
   team: z.object({ id: z.uuid(), name: z.string() }).nullable(),
   sharedWith: z.object({ id: z.uuid(), name: z.string() }).nullable(),
   participants: z.array(participantSchema),
-  approval: z.object({ approvers: z.array(participantSchema), awaitsYou: z.boolean() }).nullable(),
+  approval: z
+    .object({
+      approvers: z.array(participantSchema),
+      approvedBy: z.array(participantSchema),
+      needed: z.number().int(),
+      awaitsYou: z.boolean(),
+    })
+    .nullable(),
   problem: z.string().nullable(),
   changePlan: changePlanSchema.nullable(),
   labels: z.array(z.string()),

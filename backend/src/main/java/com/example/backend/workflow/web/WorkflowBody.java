@@ -30,6 +30,7 @@ record WorkflowBody(
 
     record Approval(
             @NotNull List<@NotNull Approver> approvers,
+            @Nullable Integer needed,
             int approved,
             int declined,
             @NotNull ApprovalScope scope) {
@@ -41,6 +42,7 @@ record WorkflowBody(
                                     .orElseThrow(() ->
                                             new InvalidInputException(approver.email() + " is not an email address")))
                             .toList(),
+                    needed == null ? 1 : needed,
                     approved,
                     declined,
                     scope);
@@ -68,6 +70,7 @@ record WorkflowBody(
                                                                 approver.participant()
                                                                         .displayName()))
                                                         .toList(),
+                                                step.needed(),
                                                 ids.indexOf(step.approved()),
                                                 ids.indexOf(step.declined()),
                                                 step.scope()))

@@ -81,6 +81,13 @@ class JdbcServiceRequests implements ServiceRequests {
                                              FROM request_approval_approvers ap
                                              JOIN users approver ON approver.id = ap.user_id
                                              WHERE ap.approval_id = a.id),
+                               'approvedBy', (SELECT COALESCE(json_agg(json_build_object(
+                                                     'id', approver.id, 'displayName', approver.display_name)
+                                                     ORDER BY ap.approved_at, approver.id), '[]')
+                                              FROM request_approval_approvers ap
+                                              JOIN users approver ON approver.id = ap.user_id
+                                              WHERE ap.approval_id = a.id AND ap.approved_at IS NOT NULL),
+                               'needed', a.approvals_needed,
                                'approved', json_build_object(
                                    'id', approved.id, 'name', approved.name, 'category', approved.category),
                                'declined', json_build_object(
@@ -131,7 +138,12 @@ class JdbcServiceRequests implements ServiceRequests {
 
     private record ApproverRow(UUID id, String displayName) {}
 
-    private record ApprovalRow(List<ApproverRow> approvers, StatusRow approved, StatusRow declined) {}
+    private record ApprovalRow(
+            List<ApproverRow> approvers,
+            List<ApproverRow> approvedBy,
+            int needed,
+            StatusRow approved,
+            StatusRow declined) {}
 
     @Override
     public ServiceRequest open(
@@ -213,7 +225,8 @@ class JdbcServiceRequests implements ServiceRequests {
                             SELECT 1
                             FROM request_approvals a
                             JOIN request_approval_approvers ap ON ap.approval_id = a.id
-                            WHERE a.request_id = r.id AND a.status_id = r.status_id AND ap.user_id = :approver)
+                            WHERE a.request_id = r.id AND a.status_id = r.status_id AND ap.user_id = :approver
+                              AND ap.approved_at IS NULL)
                         """ + NEWEST_FIRST)
                 .param("approver", approver.value())
                 .query(this::map)
@@ -532,11 +545,17 @@ class JdbcServiceRequests implements ServiceRequests {
 
     private static PendingApproval pendingApproval(ApprovalRow row) {
         return new PendingApproval(
-                row.approvers().stream()
-                        .map(approver -> new Participant(new UserId(approver.id()), approver.displayName()))
-                        .toList(),
+                participants(row.approvers()),
+                participants(row.approvedBy()),
+                row.needed(),
                 status(row.approved()),
                 status(row.declined()));
+    }
+
+    private static List<Participant> participants(List<ApproverRow> rows) {
+        return rows.stream()
+                .map(approver -> new Participant(new UserId(approver.id()), approver.displayName()))
+                .toList();
     }
 
     private static WorkflowStatus status(StatusRow row) {

@@ -1,6 +1,6 @@
 import { expect, signOut, test } from './fixtures'
 
-test('an approver lets a request through from their approvals', async ({ page, signIn }) => {
+test('a request goes through once enough approvers approve it', async ({ page, signIn }) => {
   const key = `AP${String(Date.now() % 1_000_000)}`
   const summary = `ノート PC を買いたい ${String(Date.now())}`
   await signIn('admin', '/admin/projects')
@@ -15,7 +15,8 @@ test('an approver lets a request through from their approvals', async ({ page, s
 
   await page.getByRole('link', { name: 'ワークフロー' }).click()
   await page.getByRole('checkbox', { name: '「サポート待ち」で承認を求める' }).check()
-  await page.getByLabel('承認者のメールアドレス').fill('agent@example.com')
+  await page.getByLabel('承認者のメールアドレス').fill('agent@example.com\nadmin@example.com')
+  await page.getByLabel('必要な承認の数').fill('2')
   await page.getByLabel('承認されたら').selectOption({ label: '対応中' })
   await page.getByLabel('却下されたら').selectOption({ label: '解決済み' })
   await page.getByRole('button', { name: '保存' }).click()
@@ -35,7 +36,16 @@ test('an approver lets a request through from their approvals', async ({ page, s
   await page.getByRole('link', { name: '承認', exact: true }).click()
   await page.getByRole('link', { name: new RegExp(summary) }).click()
   await page.getByRole('button', { name: '承認する' }).click()
-  await expect(page.getByText(/さんが承認しました/)).toBeVisible()
+  const waiting = page.getByRole('region', { name: '承認待ち' })
+  await expect(waiting.getByText('必要な 2 人のうち 1 人が承認しました。')).toBeVisible()
+  await expect(waiting.getByRole('button', { name: '承認する' })).toHaveCount(0)
+  await signOut(page)
+
+  await signIn('admin')
+  await page.getByRole('link', { name: '承認', exact: true }).click()
+  await page.getByRole('link', { name: new RegExp(summary) }).click()
+  await page.getByRole('button', { name: '承認する' }).click()
+  await expect(page.getByText(/さんが承認しました/).first()).toBeVisible()
   await expect(page.getByRole('region', { name: '承認待ち' })).toHaveCount(0)
   await expect(page.getByText('対応中', { exact: true }).first()).toBeVisible()
 })

@@ -79,6 +79,7 @@ export const projectAdminMessages = {
       askForApproval: '「{name}」で承認を求める',
       approvers: '承認者のメールアドレス',
       approversPlaceholder: "manager{'@'}example.com",
+      needed: '必要な承認の数',
       whenApproved: '承認されたら',
       whenDeclined: '却下されたら',
       pickStatus: '選んでください',
@@ -90,7 +91,7 @@ export const projectAdminMessages = {
       scopeHint:
         '「リスクが高い変更だけ」にすると、それ以外の依頼は承認を待たずに「承認されたら」のステータスへ進みます。',
       approvalHint:
-        '依頼がこのステータスに入ると、承認者にメールで知らせます。承認者の誰か 1 人が決めると、選んだステータスに移ります。承認者は {max} 人まで、お客様も選べます。',
+        '依頼がこのステータスに入ると、承認者にメールで知らせます。「必要な承認の数」だけ承認されると「承認されたら」のステータスへ、誰か 1 人が却下すると「却下されたら」のステータスへ移ります。承認者は {max} 人まで、お客様も選べます。',
       categories: {
         WAITING_FOR_SUPPORT: 'サポート待ち',
         IN_PROGRESS: '対応中',
@@ -107,6 +108,7 @@ export const projectAdminMessages = {
         noResolvedStatus: '分類が解決済みのステータスが 1 つは必要です。',
         approvalWithoutApprovers: '承認を求めるステータスには、承認者を 1 人以上入れてください。',
         tooManyApprovers: '承認者は {approvers} 人までです。',
+        neededOutOfRange: '必要な承認の数は、1 から承認者の人数までにしてください。',
         approvalWithoutOutcome: '承認されたときと却下されたときの移り先を選んでください。',
       },
     },

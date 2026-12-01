@@ -7,6 +7,7 @@ export const MAX_APPROVERS = 10
 
 interface ApprovalDraft {
   approvers: string
+  needed: number
   approved: string
   declined: string
   scope: ApprovalScope
@@ -34,6 +35,7 @@ export type WorkflowProblem =
   | 'noResolvedStatus'
   | 'approvalWithoutApprovers'
   | 'tooManyApprovers'
+  | 'neededOutOfRange'
   | 'approvalWithoutOutcome'
 
 let created = 0
@@ -54,6 +56,7 @@ export function draftFrom(workflow: Workflow): WorkflowDraft {
           ? null
           : {
               approvers: status.approval.approvers.map((approver) => approver.email).join('\n'),
+              needed: status.approval.needed,
               approved: keys[status.approval.approved] ?? '',
               declined: keys[status.approval.declined] ?? '',
               scope: status.approval.scope,
@@ -78,6 +81,7 @@ export function toInput(draft: WorkflowDraft): Workflow {
                 email,
                 displayName: null,
               })),
+              needed: status.approval.needed,
               approved: indexOf.get(status.approval.approved) ?? -1,
               declined: indexOf.get(status.approval.declined) ?? -1,
               scope: status.approval.scope,
@@ -113,6 +117,16 @@ export function problemsOf(draft: WorkflowDraft): WorkflowProblem[] {
     problems.push('approvalWithoutApprovers')
   if (approvals.some((approval) => approverEmails(approval).length > MAX_APPROVERS))
     problems.push('tooManyApprovers')
+  if (
+    approvals.some(
+      (approval) =>
+        approverEmails(approval).length > 0 &&
+        (!Number.isInteger(approval.needed) ||
+          approval.needed < 1 ||
+          approval.needed > approverEmails(approval).length),
+    )
+  )
+    problems.push('neededOutOfRange')
   if (approvals.some((approval) => !keys.has(approval.approved) || !keys.has(approval.declined)))
     problems.push('approvalWithoutOutcome')
   return problems
@@ -131,7 +145,7 @@ function approverEmails(approval: ApprovalDraft): string[] {
 
 export function askForApproval(status: StatusDraft, ask: boolean): void {
   status.approval = ask
-    ? { approvers: '', approved: '', declined: '', scope: 'EVERY_REQUEST' }
+    ? { approvers: '', needed: 1, approved: '', declined: '', scope: 'EVERY_REQUEST' }
     : null
 }
 

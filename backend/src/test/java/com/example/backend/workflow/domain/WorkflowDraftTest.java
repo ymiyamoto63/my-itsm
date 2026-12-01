@@ -110,18 +110,26 @@ class WorkflowDraftTest {
                 null,
                 "承認待ち",
                 StatusCategory.WAITING_FOR_SUPPORT,
-                new ApprovalDraft(List.of(email("a")), 1, 2, ApprovalScope.EVERY_REQUEST));
+                new ApprovalDraft(List.of(email("a")), 1, 1, 2, ApprovalScope.EVERY_REQUEST));
 
         assertThat(new WorkflowDraft(List.of(asking, RESOLVED, CLOSED), 0, Set.of())
                         .statuses()
                         .getFirst()
                         .approval())
-                .isEqualTo(new ApprovalDraft(List.of(email("a")), 1, 2, ApprovalScope.EVERY_REQUEST));
-        assertInvalid(() -> new ApprovalDraft(List.of(), 1, 2, ApprovalScope.EVERY_REQUEST));
-        assertThat(new ApprovalDraft(emails(10), 1, 2, ApprovalScope.EVERY_REQUEST).approvers())
+                .isEqualTo(new ApprovalDraft(List.of(email("a")), 1, 1, 2, ApprovalScope.EVERY_REQUEST));
+        assertInvalid(() -> new ApprovalDraft(List.of(), 1, 1, 2, ApprovalScope.EVERY_REQUEST));
+        assertThat(new ApprovalDraft(emails(10), 1, 1, 2, ApprovalScope.EVERY_REQUEST).approvers())
                 .hasSize(10);
-        assertInvalid(() -> new ApprovalDraft(emails(11), 1, 2, ApprovalScope.EVERY_REQUEST));
-        assertInvalid(() -> new ApprovalDraft(List.of(email("a"), email("a")), 1, 2, ApprovalScope.EVERY_REQUEST));
+        assertInvalid(() -> new ApprovalDraft(emails(11), 1, 1, 2, ApprovalScope.EVERY_REQUEST));
+        assertInvalid(() -> new ApprovalDraft(List.of(email("a"), email("a")), 1, 1, 2, ApprovalScope.EVERY_REQUEST));
+    }
+
+    @Test
+    void anApprovalNeedsAtLeastOneApprovalAndNoMoreThanItsApprovers() {
+        assertThat(new ApprovalDraft(emails(10), 10, 1, 2, ApprovalScope.EVERY_REQUEST).needed())
+                .isEqualTo(10);
+        assertInvalid(() -> new ApprovalDraft(emails(3), 0, 1, 2, ApprovalScope.EVERY_REQUEST));
+        assertInvalid(() -> new ApprovalDraft(emails(3), 4, 1, 2, ApprovalScope.EVERY_REQUEST));
     }
 
     @Test
@@ -138,7 +146,7 @@ class WorkflowDraftTest {
                                 null,
                                 "完了",
                                 StatusCategory.CLOSED,
-                                new ApprovalDraft(List.of(email("a")), 0, 1, ApprovalScope.EVERY_REQUEST))),
+                                new ApprovalDraft(List.of(email("a")), 1, 0, 1, ApprovalScope.EVERY_REQUEST))),
                 0,
                 Set.of()));
     }
@@ -148,7 +156,7 @@ class WorkflowDraftTest {
                 null,
                 "承認待ち",
                 StatusCategory.WAITING_FOR_SUPPORT,
-                new ApprovalDraft(List.of(email("a")), approved, declined, ApprovalScope.EVERY_REQUEST));
+                new ApprovalDraft(List.of(email("a")), 1, approved, declined, ApprovalScope.EVERY_REQUEST));
     }
 
     private static EmailAddress email(String name) {
