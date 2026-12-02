@@ -2,10 +2,13 @@ package com.example.backend.change.web;
 
 import com.example.backend.change.application.ChangeDesk;
 import com.example.backend.change.domain.ChangeRecord;
+import com.example.backend.change.domain.ChangeResult;
+import com.example.backend.change.domain.ChangeReview;
 import com.example.backend.change.domain.ChangeType;
 import com.example.backend.request.domain.RequestKey;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import org.jspecify.annotations.Nullable;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -18,12 +21,28 @@ class ChangeRecordController {
     record ChangeRecordBody(
             @NotNull ChangeType type, @NotNull String rollbackPlan) {
 
-        static ChangeRecordBody of(ChangeRecord record) {
-            return new ChangeRecordBody(record.type(), record.rollbackPlan());
+        ChangeRecord toRecord() {
+            return new ChangeRecord(type, rollbackPlan, null);
+        }
+    }
+
+    record ChangeReviewBody(
+            @NotNull ChangeResult result, @NotNull String notes) {
+
+        static @Nullable ChangeReviewBody of(@Nullable ChangeReview review) {
+            return review == null ? null : new ChangeReviewBody(review.result(), review.notes());
         }
 
-        ChangeRecord toRecord() {
-            return new ChangeRecord(type, rollbackPlan);
+        ChangeReview toReview() {
+            return new ChangeReview(result, notes);
+        }
+    }
+
+    record ChangeRecordResponse(
+            ChangeType type, String rollbackPlan, @Nullable ChangeReviewBody review) {
+
+        static ChangeRecordResponse of(ChangeRecord record) {
+            return new ChangeRecordResponse(record.type(), record.rollbackPlan(), ChangeReviewBody.of(record.review()));
         }
     }
 
@@ -34,12 +53,17 @@ class ChangeRecordController {
     }
 
     @GetMapping("/api/requests/{key}/change-record")
-    ChangeRecordBody recordOf(@PathVariable String key) {
-        return ChangeRecordBody.of(desk.recordOf(RequestKey.parse(key)));
+    ChangeRecordResponse recordOf(@PathVariable String key) {
+        return ChangeRecordResponse.of(desk.recordOf(RequestKey.parse(key)));
     }
 
     @PutMapping("/api/requests/{key}/change-record")
-    ChangeRecordBody record(@PathVariable String key, @Valid @RequestBody ChangeRecordBody body) {
-        return ChangeRecordBody.of(desk.record(RequestKey.parse(key), body.toRecord()));
+    ChangeRecordResponse record(@PathVariable String key, @Valid @RequestBody ChangeRecordBody body) {
+        return ChangeRecordResponse.of(desk.record(RequestKey.parse(key), body.toRecord()));
+    }
+
+    @PutMapping("/api/requests/{key}/change-record/review")
+    ChangeRecordResponse review(@PathVariable String key, @Valid @RequestBody ChangeReviewBody body) {
+        return ChangeRecordResponse.of(desk.review(RequestKey.parse(key), body.toReview()));
     }
 }

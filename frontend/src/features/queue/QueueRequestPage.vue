@@ -104,6 +104,7 @@ const changeOptions = computed(() =>
           <ChangeRecordCard
             v-if="request.data.value.workCategory === 'CHANGE'"
             :change-key="request.data.value.key"
+            :resolved="!isOpen(request.data.value.status.category)"
           />
           <ProblemRecordCard
             v-if="request.data.value.workCategory === 'PROBLEM'"

@@ -8,6 +8,7 @@ import com.example.backend.announcement.domain.Tone;
 import com.example.backend.audit.domain.AuditAction;
 import com.example.backend.automation.domain.RuleRun;
 import com.example.backend.automation.domain.Trigger;
+import com.example.backend.change.domain.ChangeResult;
 import com.example.backend.identity.domain.Role;
 import com.example.backend.link.domain.LinkKind;
 import com.example.backend.notification.domain.CustomerEvent;
@@ -90,6 +91,7 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("teams_assignment_is_known", namesOf(AssignmentMethod.values())),
             Map.entry("staff_fields_kind_is_known", namesOf(FieldKind.values())),
             Map.entry("announcements_tone_is_known", namesOf(Tone.values())),
+            Map.entry("change_records_result_is_known", namesOf(ChangeResult.values())),
             Map.entry("services_tier_is_known", namesOf(ServiceTier.values())));
 
     @Test

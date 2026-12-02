@@ -16,5 +16,19 @@ export const changeMessages = {
       saved: '保存しました。',
       failed: '保存できませんでした。',
     },
+    review: {
+      title: '実施後のレビュー',
+      lead: '変更を解決にしたら、結果と振り返りを残します。成功でなかったときは振り返りを書きます。',
+      notYet: '依頼を解決にすると、レビューを残せます。',
+      result: '結果',
+      results: {
+        SUCCESS: '成功',
+        PARTIAL: '一部失敗',
+        FAILED: '失敗',
+      },
+      notes: '振り返り',
+      notesNeeded: '成功でなかったときは、振り返りを書きます。',
+      save: 'レビューを保存',
+    },
   },
 }
