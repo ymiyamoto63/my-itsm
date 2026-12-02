@@ -2,8 +2,12 @@ package com.example.backend.change.infrastructure;
 
 import com.example.backend.change.application.ChangeRecords;
 import com.example.backend.change.domain.ChangeRecord;
+import com.example.backend.change.domain.ChangeResult;
+import com.example.backend.change.domain.ChangeReview;
 import com.example.backend.change.domain.ChangeType;
 import com.example.backend.request.domain.RequestId;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -19,11 +23,12 @@ class JdbcChangeRecords implements ChangeRecords {
 
     @Override
     public Optional<ChangeRecord> find(RequestId change) {
-        return jdbc.sql("SELECT emergency, rollback_plan FROM change_records WHERE request_id = :change")
+        return jdbc.sql("""
+                        SELECT emergency, rollback_plan, result, review_notes
+                        FROM change_records WHERE request_id = :change
+                        """)
                 .param("change", change.value())
-                .query((rs, row) -> new ChangeRecord(
-                        rs.getBoolean("emergency") ? ChangeType.EMERGENCY : ChangeType.NORMAL,
-                        rs.getString("rollback_plan")))
+                .query(JdbcChangeRecords::record)
                 .optional();
     }
 
@@ -40,5 +45,28 @@ class JdbcChangeRecords implements ChangeRecords {
                 .param("emergency", record.type() == ChangeType.EMERGENCY)
                 .param("rollbackPlan", record.rollbackPlan())
                 .update();
+    }
+
+    @Override
+    public void saveReview(RequestId change, ChangeReview review) {
+        jdbc.sql("""
+                        INSERT INTO change_records (request_id, emergency, rollback_plan, result, review_notes)
+                        VALUES (:change, false, '', :result, :notes)
+                        ON CONFLICT (request_id) DO UPDATE
+                        SET result = EXCLUDED.result,
+                            review_notes = EXCLUDED.review_notes
+                        """)
+                .param("change", change.value())
+                .param("result", review.result().name())
+                .param("notes", review.notes())
+                .update();
+    }
+
+    private static ChangeRecord record(ResultSet rs, int row) throws SQLException {
+        String result = rs.getString("result");
+        return new ChangeRecord(
+                rs.getBoolean("emergency") ? ChangeType.EMERGENCY : ChangeType.NORMAL,
+                rs.getString("rollback_plan"),
+                result == null ? null : new ChangeReview(ChangeResult.valueOf(result), rs.getString("review_notes")));
     }
 }

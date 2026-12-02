@@ -1,6 +1,7 @@
 package com.example.backend.change.application;
 
 import com.example.backend.change.domain.ChangeRecord;
+import com.example.backend.change.domain.ChangeReview;
 import com.example.backend.change.domain.ChangeType;
 import com.example.backend.project.application.RequestTypes;
 import com.example.backend.project.domain.RequestTypeId;
@@ -9,6 +10,7 @@ import com.example.backend.request.application.RequestChanges;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.shared.application.StaffOnly;
+import com.example.backend.shared.domain.ConflictException;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import org.springframework.stereotype.Service;
@@ -31,8 +33,8 @@ public class ChangeDesk {
     @Transactional(readOnly = true)
     public ChangeRecord recordOf(RequestKey key) {
         ServiceRequest change = change(key);
-        ChangeRecord saved = records.find(change.id()).orElse(new ChangeRecord(ChangeType.NORMAL, ""));
-        return isStandard(change) ? new ChangeRecord(ChangeType.STANDARD, saved.rollbackPlan()) : saved;
+        ChangeRecord saved = records.find(change.id()).orElse(new ChangeRecord(ChangeType.NORMAL, "", null));
+        return isStandard(change) ? new ChangeRecord(ChangeType.STANDARD, saved.rollbackPlan(), saved.review()) : saved;
     }
 
     @Transactional
@@ -42,7 +44,17 @@ public class ChangeDesk {
             throw new InvalidInputException("only a change of a standard change request type is a standard change");
         }
         records.save(change.id(), record);
-        return record;
+        return recordOf(key);
+    }
+
+    @Transactional
+    public ChangeRecord review(RequestKey key, ChangeReview review) {
+        ServiceRequest change = change(key);
+        if (change.status().category().isOpen()) {
+            throw new ConflictException(key.value() + " is reviewed once it is resolved");
+        }
+        records.saveReview(change.id(), review);
+        return recordOf(key);
     }
 
     private boolean isStandard(ServiceRequest change) {

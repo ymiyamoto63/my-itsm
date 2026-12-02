@@ -99,6 +99,17 @@ test('an agent plans changes and sees where they overlap', async ({ page, signIn
   await page.reload()
   await expect(record.getByLabel('変更の種類')).toHaveValue('EMERGENCY')
   await expect(record.getByLabel('切り戻し計画')).toHaveValue('元の経路に戻す')
+
+  await expect(record.getByText('依頼を解決にすると、レビューを残せます。')).toBeVisible()
+  await page.getByRole('button', { name: '解決済み', exact: true }).click()
+  await record.getByLabel('結果').selectOption({ label: '一部失敗' })
+  await expect(record.getByRole('button', { name: 'レビューを保存' })).toBeDisabled()
+  await record.getByLabel('振り返り').fill('一部の拠点で切り戻した')
+  await record.getByRole('button', { name: 'レビューを保存' }).click()
+  await expect(record.getByRole('status')).toHaveText('保存しました。')
+  await page.reload()
+  await expect(record.getByLabel('結果')).toHaveValue('PARTIAL')
+  await expect(record.getByLabel('振り返り')).toHaveValue('一部の拠点で切り戻した')
 })
 
 test('an agent finds a known error and the change that fixes it', async ({ page, signIn }) => {

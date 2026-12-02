@@ -6,9 +6,9 @@
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V69__add_change_records.sql` |
+| 最新のマイグレーション | `V70__add_change_reviews.sql` |
 | 表の数 | 67 |
-| 列の数 | 354 |
+| 列の数 | 356 |
 | 外部キーの数 | 112 |
 
 ## 表の一覧
@@ -1038,11 +1038,15 @@
 | 1 | `request_id` | 依頼 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `emergency` | 緊急 | `boolean` | NOT NULL |  |  |
 | 3 | `rollback_plan` | 切り戻し計画 | `text` | NOT NULL |  |  |
+| 4 | `result` | 結果 | `text` | NULL |  |  |
+| 5 | `review_notes` | 振り返り | `text` | NOT NULL | `''::text` |  |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
+| `change_records_result_is_known` | 検査 | `CHECK ((result = ANY (ARRAY['SUCCESS'::text, 'PARTIAL'::text, 'FAILED'::text])))` |
+| `change_records_review_notes_need_a_result` | 検査 | `CHECK (((result IS NOT NULL) OR (review_notes = ''::text)))` |
 | `change_records_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
 | `change_records_pkey` | 主キー | `PRIMARY KEY (request_id)` |
 

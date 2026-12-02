@@ -1,8 +1,10 @@
 package com.example.backend.change.domain;
 
 import com.example.backend.shared.domain.InvalidInputException;
+import org.jspecify.annotations.Nullable;
 
-public record ChangeRecord(ChangeType type, String rollbackPlan) {
+public record ChangeRecord(
+        ChangeType type, String rollbackPlan, @Nullable ChangeReview review) {
 
     public static final int MAX_LENGTH = 10_000;
 
