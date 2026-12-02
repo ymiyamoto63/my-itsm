@@ -52,12 +52,21 @@ class JdbcRequestTypes implements RequestTypes {
     }
 
     @Override
+    public boolean isStandardChange(RequestTypeId id) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM request_types WHERE id = :id AND standard_change)")
+                .param("id", id.value())
+                .query(Boolean.class)
+                .single();
+    }
+
+    @Override
     public RequestTypeId insert(ProjectId project, RequestTypeDraft draft) {
         UUID id;
         try {
             id = jdbc.sql("""
-                                INSERT INTO request_types (project_id, name, description, group_name, work_category, position)
-                                VALUES (:project, :name, :description, :group, :category,
+                                INSERT INTO request_types
+                                        (project_id, name, description, group_name, work_category, standard_change, position)
+                                VALUES (:project, :name, :description, :group, :category, :standardChange,
                                         (SELECT coalesce(max(position) + 1, 0) FROM request_types WHERE project_id = :project))
                                 RETURNING id
                                 """)
@@ -66,6 +75,7 @@ class JdbcRequestTypes implements RequestTypes {
                     .param("description", draft.description())
                     .param("group", draft.group())
                     .param("category", draft.workCategory().name())
+                    .param("standardChange", draft.standardChange())
                     .query(UUID.class)
                     .single();
         } catch (DuplicateKeyException e) {
@@ -80,12 +90,13 @@ class JdbcRequestTypes implements RequestTypes {
     public void update(RequestTypeId id, RequestTypeDraft draft) {
         try {
             jdbc.sql("UPDATE request_types SET name = :name, description = :description, group_name = :group,"
-                            + " work_category = :category"
+                            + " work_category = :category, standard_change = :standardChange"
                             + " WHERE id = :id")
                     .param("name", draft.name())
                     .param("description", draft.description())
                     .param("group", draft.group())
                     .param("category", draft.workCategory().name())
+                    .param("standardChange", draft.standardChange())
                     .param("id", id.value())
                     .update();
         } catch (DuplicateKeyException e) {
@@ -146,7 +157,7 @@ class JdbcRequestTypes implements RequestTypes {
     private List<RequestType> load(String condition, Map<String, Object> params) {
         Map<UUID, Row> types = new LinkedHashMap<>();
         jdbc.sql("""
-                        SELECT t.id, t.name, t.description, t.group_name, t.work_category,
+                        SELECT t.id, t.name, t.description, t.group_name, t.work_category, t.standard_change,
                                f.id AS field_id, f.label, f.kind, f.required, f.options,
                                f.shown_when_position, f.shown_when_option
                         FROM request_types t
@@ -159,7 +170,9 @@ class JdbcRequestTypes implements RequestTypes {
                     String description = rs.getString("description");
                     String group = rs.getString("group_name");
                     WorkCategory category = WorkCategory.valueOf(rs.getString("work_category"));
-                    Row row = types.computeIfAbsent(id, key -> new Row(key, name, description, group, category));
+                    boolean standardChange = rs.getBoolean("standard_change");
+                    Row row = types.computeIfAbsent(
+                            id, key -> new Row(key, name, description, group, category, standardChange));
                     UUID fieldId = rs.getObject("field_id", UUID.class);
                     if (fieldId != null) {
                         row.fields.add(new FormField(
@@ -174,7 +187,13 @@ class JdbcRequestTypes implements RequestTypes {
                 });
         return types.values().stream()
                 .map(row -> new RequestType(
-                        new RequestTypeId(row.id), row.name, row.description, row.group, row.category, row.fields))
+                        new RequestTypeId(row.id),
+                        row.name,
+                        row.description,
+                        row.group,
+                        row.category,
+                        row.standardChange,
+                        row.fields))
                 .toList();
     }
 
@@ -192,9 +211,15 @@ class JdbcRequestTypes implements RequestTypes {
     }
 
     private record Row(
-            UUID id, String name, String description, String group, WorkCategory category, List<FormField> fields) {
-        Row(UUID id, String name, String description, String group, WorkCategory category) {
-            this(id, name, description, group, category, new ArrayList<>());
+            UUID id,
+            String name,
+            String description,
+            String group,
+            WorkCategory category,
+            boolean standardChange,
+            List<FormField> fields) {
+        Row(UUID id, String name, String description, String group, WorkCategory category, boolean standardChange) {
+            this(id, name, description, group, category, standardChange, new ArrayList<>());
         }
     }
 }

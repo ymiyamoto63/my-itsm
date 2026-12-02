@@ -6,7 +6,12 @@ import java.util.List;
 import java.util.Objects;
 
 public record RequestTypeDraft(
-        String name, String description, String group, WorkCategory workCategory, List<FieldDraft> fields) {
+        String name,
+        String description,
+        String group,
+        WorkCategory workCategory,
+        boolean standardChange,
+        List<FieldDraft> fields) {
 
     public static final int MAX_FIELDS = 30;
     public static final int GROUP_LIMIT = 50;
@@ -16,6 +21,9 @@ public record RequestTypeDraft(
         description = Text.optional(description, "description", 1000);
         group = Text.optional(group, "group", GROUP_LIMIT);
         fields = List.copyOf(fields);
+        if (standardChange && workCategory != WorkCategory.CHANGE) {
+            throw new InvalidInputException("only a change request type is a standard change");
+        }
         if (fields.size() > MAX_FIELDS) {
             throw new InvalidInputException("a request type has at most " + MAX_FIELDS + " fields");
         }

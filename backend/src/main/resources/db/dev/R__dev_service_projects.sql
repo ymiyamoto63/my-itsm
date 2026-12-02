@@ -63,17 +63,19 @@ JOIN (VALUES
     ON edge.from_category = f.category AND edge.to_category = t.category
 WHERE NOT EXISTS (SELECT 1 FROM workflow_transitions existing WHERE existing.project_id = f.project_id);
 
-INSERT INTO request_types (project_id, name, description, work_category, position)
-SELECT p.id, t.name, t.description, t.work_category, t.position
+INSERT INTO request_types (project_id, name, description, work_category, standard_change, position)
+SELECT p.id, t.name, t.description, t.work_category, t.standard_change, t.position
 FROM (VALUES
-    ('IT', 'PC・ソフトウェアのトラブル', '動かない、遅い、エラーが出るといった問題を報告します。', 'INCIDENT', 0),
-    ('IT', 'アカウントの申請', '新しいアカウントや権限の追加を申請します。', 'SERVICE_REQUEST', 1),
-    ('IT', '問題の調査', '繰り返し起きる障害の根本原因を調べます。', 'PROBLEM', 2),
-    ('IT', 'システムの変更', 'サーバーや設定の変更を計画し、決めた時間帯に実施します。', 'CHANGE', 3),
-    ('GA', '備品の購入', '業務で使う備品の購入を依頼します。', 'SERVICE_REQUEST', 0)
-) AS t (project_key, name, description, work_category, position)
+    ('IT', 'PC・ソフトウェアのトラブル', '動かない、遅い、エラーが出るといった問題を報告します。', 'INCIDENT', false, 0),
+    ('IT', 'アカウントの申請', '新しいアカウントや権限の追加を申請します。', 'SERVICE_REQUEST', false, 1),
+    ('IT', '問題の調査', '繰り返し起きる障害の根本原因を調べます。', 'PROBLEM', false, 2),
+    ('IT', 'システムの変更', 'サーバーや設定の変更を計画し、決めた時間帯に実施します。', 'CHANGE', false, 3),
+    ('IT', '証明書の更新', '期限の近いサーバー証明書を、決まった手順で更新します。', 'CHANGE', true, 4),
+    ('GA', '備品の購入', '業務で使う備品の購入を依頼します。', 'SERVICE_REQUEST', false, 0)
+) AS t (project_key, name, description, work_category, standard_change, position)
 JOIN service_projects p ON p.key = t.project_key
-ON CONFLICT (project_id, name) DO UPDATE SET work_category = EXCLUDED.work_category;
+ON CONFLICT (project_id, name) DO UPDATE
+SET work_category = EXCLUDED.work_category, standard_change = EXCLUDED.standard_change;
 
 INSERT INTO request_type_fields
     (request_type_id, label, kind, required, options, position, shown_when_position, shown_when_option)

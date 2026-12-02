@@ -15,6 +15,7 @@ import {
   useRequest,
 } from '@/features/request'
 import { ApproverCard } from '@/features/approver'
+import { ChangeRecordCard } from '@/features/change'
 import { MajorIncidentCard } from '@/features/major-incident'
 import { ProblemRecordCard } from '@/features/problem'
 import { ReplyTemplateFinder } from '@/features/reply-template'
@@ -99,6 +100,10 @@ const changeOptions = computed(() =>
           <ChangePlanCard
             v-if="request.data.value.workCategory === 'CHANGE'"
             :request="request.data.value"
+          />
+          <ChangeRecordCard
+            v-if="request.data.value.workCategory === 'CHANGE'"
+            :change-key="request.data.value.key"
           />
           <ProblemRecordCard
             v-if="request.data.value.workCategory === 'PROBLEM'"

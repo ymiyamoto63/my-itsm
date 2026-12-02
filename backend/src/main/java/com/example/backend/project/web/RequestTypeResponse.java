@@ -9,7 +9,13 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 record RequestTypeResponse(
-        UUID id, String name, String description, String group, WorkCategory workCategory, List<Field> fields) {
+        UUID id,
+        String name,
+        String description,
+        String group,
+        WorkCategory workCategory,
+        boolean standardChange,
+        List<Field> fields) {
 
     record Field(
             UUID id,
@@ -28,6 +34,7 @@ record RequestTypeResponse(
                 type.description(),
                 type.group(),
                 type.workCategory(),
+                type.standardChange(),
                 type.fields().stream()
                         .map(field -> new Field(
                                 field.id().value(),

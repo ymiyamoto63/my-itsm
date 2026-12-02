@@ -89,6 +89,16 @@ test('an agent plans changes and sees where they overlap', async ({ page, signIn
   const entry = page.getByRole('listitem').filter({ hasText: `データベースの更新 ${stamp}` })
   await expect(entry.getByText('リスク高')).toBeVisible()
   await expect(entry.getByText(new RegExp(`${network}.*と重なっています`))).toBeVisible()
+
+  await page.goto(`/queue/${network}`)
+  const record = page.getByRole('region', { name: '変更の種類と切り戻し' })
+  await record.getByLabel('変更の種類').selectOption({ label: '緊急の変更' })
+  await record.getByLabel('切り戻し計画').fill('元の経路に戻す')
+  await record.getByRole('button', { name: '保存' }).click()
+  await expect(record.getByRole('status')).toHaveText('保存しました。')
+  await page.reload()
+  await expect(record.getByLabel('変更の種類')).toHaveValue('EMERGENCY')
+  await expect(record.getByLabel('切り戻し計画')).toHaveValue('元の経路に戻す')
 })
 
 test('an agent finds a known error and the change that fixes it', async ({ page, signIn }) => {

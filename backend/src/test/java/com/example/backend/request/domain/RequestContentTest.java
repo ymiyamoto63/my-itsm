@@ -29,6 +29,7 @@ class RequestContentTest {
             "",
             "",
             WorkCategory.SERVICE_REQUEST,
+            false,
             List.of(
                     new FormField(NOTE, new FieldDefinition("メモ", FieldKind.SHORT_TEXT, false, List.of(), null)),
                     new FormField(REASON, new FieldDefinition("理由", FieldKind.LONG_TEXT, true, List.of(), null)),
@@ -103,6 +104,7 @@ class RequestContentTest {
                 "",
                 "",
                 WorkCategory.INCIDENT,
+                false,
                 List.of(
                         new FormField(
                                 sites,
@@ -134,6 +136,7 @@ class RequestContentTest {
                 "",
                 "",
                 WorkCategory.SERVICE_REQUEST,
+                false,
                 List.of(
                         new FormField(
                                 os, new FieldDefinition("OS", FieldKind.SELECT, true, List.of("Windows", "Mac"), null)),

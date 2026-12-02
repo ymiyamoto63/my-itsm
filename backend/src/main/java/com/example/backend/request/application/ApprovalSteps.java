@@ -1,6 +1,8 @@
 package com.example.backend.request.application;
 
 import com.example.backend.identity.domain.Participant;
+import com.example.backend.project.application.RequestTypes;
+import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.request.domain.ApprovalRequested;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.workflow.application.ProjectWorkflows;
@@ -17,12 +19,23 @@ class ApprovalSteps {
 
     private final ProjectWorkflows workflows;
     private final RequestApprovals approvals;
+    private final RequestTypes requestTypes;
     private final ApplicationEventPublisher events;
 
-    ApprovalSteps(ProjectWorkflows workflows, RequestApprovals approvals, ApplicationEventPublisher events) {
+    ApprovalSteps(
+            ProjectWorkflows workflows,
+            RequestApprovals approvals,
+            RequestTypes requestTypes,
+            ApplicationEventPublisher events) {
         this.workflows = workflows;
         this.approvals = approvals;
+        this.requestTypes = requestTypes;
         this.events = events;
+    }
+
+    private boolean isStandardChange(ServiceRequest request) {
+        RequestTypeId type = request.requestTypeId();
+        return type != null && requestTypes.isStandardChange(type);
     }
 
     Optional<StatusId> entered(ServiceRequest request, StatusId status) {
@@ -32,7 +45,7 @@ class ApprovalSteps {
             return Optional.empty();
         }
         ApprovalStep step = found.get();
-        if (!request.fallsUnder(step.scope())) {
+        if (!request.fallsUnder(step.scope()) || isStandardChange(request)) {
             return Optional.of(step.approved());
         }
         List<Participant> approvers =

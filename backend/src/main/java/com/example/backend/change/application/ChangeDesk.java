@@ -1,0 +1,60 @@
+package com.example.backend.change.application;
+
+import com.example.backend.change.domain.ChangeRecord;
+import com.example.backend.change.domain.ChangeType;
+import com.example.backend.project.application.RequestTypes;
+import com.example.backend.project.domain.RequestTypeId;
+import com.example.backend.project.domain.WorkCategory;
+import com.example.backend.request.application.RequestChanges;
+import com.example.backend.request.domain.RequestKey;
+import com.example.backend.request.domain.ServiceRequest;
+import com.example.backend.shared.application.StaffOnly;
+import com.example.backend.shared.domain.InvalidInputException;
+import com.example.backend.shared.domain.NotFoundException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@StaffOnly
+public class ChangeDesk {
+
+    private final RequestChanges changes;
+    private final RequestTypes requestTypes;
+    private final ChangeRecords records;
+
+    public ChangeDesk(RequestChanges changes, RequestTypes requestTypes, ChangeRecords records) {
+        this.changes = changes;
+        this.requestTypes = requestTypes;
+        this.records = records;
+    }
+
+    @Transactional(readOnly = true)
+    public ChangeRecord recordOf(RequestKey key) {
+        ServiceRequest change = change(key);
+        ChangeRecord saved = records.find(change.id()).orElse(new ChangeRecord(ChangeType.NORMAL, ""));
+        return isStandard(change) ? new ChangeRecord(ChangeType.STANDARD, saved.rollbackPlan()) : saved;
+    }
+
+    @Transactional
+    public ChangeRecord record(RequestKey key, ChangeRecord record) {
+        ServiceRequest change = change(key);
+        if (isStandard(change) != (record.type() == ChangeType.STANDARD)) {
+            throw new InvalidInputException("only a change of a standard change request type is a standard change");
+        }
+        records.save(change.id(), record);
+        return record;
+    }
+
+    private boolean isStandard(ServiceRequest change) {
+        RequestTypeId type = change.requestTypeId();
+        return type != null && requestTypes.isStandardChange(type);
+    }
+
+    private ServiceRequest change(RequestKey key) {
+        ServiceRequest request = changes.get(key);
+        if (request.workCategory() != WorkCategory.CHANGE) {
+            throw new NotFoundException(key.value() + " is not a change");
+        }
+        return request;
+    }
+}

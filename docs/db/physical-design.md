@@ -6,10 +6,10 @@
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V68__add_approvals_needed.sql` |
-| 表の数 | 66 |
-| 列の数 | 350 |
-| 外部キーの数 | 111 |
+| 最新のマイグレーション | `V69__add_change_records.sql` |
+| 表の数 | 67 |
+| 列の数 | 354 |
+| 外部キーの数 | 112 |
 
 ## 表の一覧
 
@@ -30,6 +30,7 @@
 | [`audit_entries`](#audit_entries) | 監査ログ | 監査ログ | `V31__create_audit_entries.sql` |
 | [`automation_rules`](#automation_rules) | 自動化のルール | 自動化 | `V16__create_automation_rules.sql` |
 | [`automation_runs`](#automation_runs) | 自動化の実行記録 | 自動化 | `V16__create_automation_rules.sql` |
+| [`change_records`](#change_records) | 変更の記録 | 依頼 | `V69__add_change_records.sql` |
 | [`customer_notice_templates`](#customer_notice_templates) | お客様への通知のひな形 | お客様への連絡と定型文 | `V26__create_customer_notice_templates.sql` |
 | [`escalation_steps`](#escalation_steps) | エスカレーションの手順 | アラートとオンコール | `V39__create_escalation_steps.sql` |
 | [`major_incidents`](#major_incidents) | 重大インシデント | 依頼 | `V55__create_major_incidents.sql` |
@@ -388,11 +389,13 @@
 | 5 | `position` | 表示順 | `integer` | NOT NULL |  |  |
 | 6 | `work_category` | 作業の分類 | `text` | NOT NULL | `'SERVICE_REQUEST'::text` |  |
 | 7 | `group_name` | グループ名 | `text` | NOT NULL | `''::text` |  |
+| 8 | `standard_change` | 標準の変更 | `boolean` | NOT NULL | `false` |  |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
+| `request_types_standard_change_is_a_change` | 検査 | `CHECK (((NOT standard_change) OR (work_category = 'CHANGE'::text)))` |
 | `request_types_work_category_is_known` | 検査 | `CHECK ((work_category = ANY (ARRAY['SERVICE_REQUEST'::text, 'INCIDENT'::text, 'PROBLEM'::text, 'CHANGE'::text])))` |
 | `request_types_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
 | `request_types_pkey` | 主キー | `PRIMARY KEY (id)` |
@@ -1025,6 +1028,29 @@
 | `problem_records_fix_change_id_idx` |  |  | `btree (fix_change_id)` |
 | `problem_records_known_error_idx` |  |  | `btree (request_id) WHERE known_error` |
 | `problem_records_pkey` | 一意 | 制約 | `btree (request_id)` |
+
+### change_records
+
+論理名: 変更の記録 / 主題領域: 依頼 / 作成したマイグレーション: `V69__add_change_records.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `request_id` | 依頼 | `uuid` | NOT NULL |  | FK, PK |
+| 2 | `emergency` | 緊急 | `boolean` | NOT NULL |  |  |
+| 3 | `rollback_plan` | 切り戻し計画 | `text` | NOT NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `change_records_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
+| `change_records_pkey` | 主キー | `PRIMARY KEY (request_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `change_records_pkey` | 一意 | 制約 | `btree (request_id)` |
 
 ## チーム
 

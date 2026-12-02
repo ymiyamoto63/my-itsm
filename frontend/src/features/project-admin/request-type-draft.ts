@@ -27,6 +27,7 @@ export interface RequestTypeDraft {
   description: string
   group: string
   workCategory: WorkCategory
+  standardChange: boolean
   fields: FieldDraft[]
 }
 
@@ -40,7 +41,14 @@ function clientId(): string {
 }
 
 export function emptyDraft(): RequestTypeDraft {
-  return { name: '', description: '', group: '', workCategory: 'SERVICE_REQUEST', fields: [] }
+  return {
+    name: '',
+    description: '',
+    group: '',
+    workCategory: 'SERVICE_REQUEST',
+    standardChange: false,
+    fields: [],
+  }
 }
 
 export function draftFrom(type: RequestType): RequestTypeDraft {
@@ -50,6 +58,7 @@ export function draftFrom(type: RequestType): RequestTypeDraft {
     description: type.description,
     group: type.group,
     workCategory: type.workCategory,
+    standardChange: type.standardChange,
     fields: type.fields.map((field, position) => ({
       clientId: clientIds[position] ?? clientId(),
       id: field.id,
@@ -94,6 +103,7 @@ export function toInput(draft: RequestTypeDraft): RequestTypeInput {
     description: draft.description.trim(),
     group: draft.group.trim(),
     workCategory: draft.workCategory,
+    standardChange: draft.workCategory === 'CHANGE' && draft.standardChange,
     fields: draft.fields.map((field) => ({
       ...(field.id === undefined ? {} : { id: field.id }),
       label: field.label.trim(),

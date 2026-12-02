@@ -221,6 +221,7 @@ erDiagram
 | 表示順 | `position` | |
 | 作業の分類 | `work_category` | `SERVICE_REQUEST`・`INCIDENT`・`PROBLEM`・`CHANGE`。この依頼タイプで作った依頼の分類になる |
 | グループ名 | `group_name` | ポータルで依頼タイプをまとめて見せる見出し。空ならグループなし |
+| 標準の変更 | `standard_change` | 事前に承認済みの変更。この依頼タイプの依頼は、ワークフローの承認の手順で承認を待たずに進む。作業の分類が `CHANGE` のときだけ真にできる |
 
 ### 依頼タイプのフィールド (`request_type_fields`)
 
@@ -356,6 +357,7 @@ erDiagram
     satisfaction_ratings["満足度の評価"]
     major_incidents["重大インシデント"]
     problem_records["問題の記録"]
+    change_records["変更の記録"]
     users["利用者"]
     service_projects["サービスプロジェクト"]
     request_types["依頼タイプ"]
@@ -368,6 +370,7 @@ erDiagram
     request_activity |o--o{ attachments : "コメント"
     service_requests |o--o{ attachments : "依頼"
     users ||--o{ attachments : "アップロードした人"
+    service_requests ||--o| change_records : "依頼"
     users ||--o{ major_incidents : "宣言した人"
     service_requests ||--o| major_incidents : "依頼"
     users |o--o{ major_incidents : "振り返った人"
@@ -561,6 +564,16 @@ erDiagram
 | 回避策 | `workaround` | 恒久対策までのあいだ使える手順 |
 | 既知のエラー | `known_error` | 原因が分かり、回避策があるもの |
 | 恒久対策の変更 | `fix_change_id` | 根本原因を取り除く、同じプロジェクトの変更の依頼。変更を消すと空になる |
+
+### 変更の記録 (`change_records`)
+
+変更の依頼の種類と、元へ戻す手順。依頼ごとに 1 件。標準の変更かどうかは依頼タイプで決まり、ここには持たない。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 依頼 | `request_id` | 変更の依頼 |
+| 緊急 | `emergency` | 緊急の変更なら真、通常の変更なら偽。標準の変更では使わない |
+| 切り戻し計画 | `rollback_plan` | うまくいかなかったときに元へ戻す手順。空なら未記入 |
 
 ## チーム
 

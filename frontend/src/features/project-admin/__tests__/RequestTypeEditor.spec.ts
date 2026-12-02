@@ -17,6 +17,7 @@ const saved = {
   description: '',
   group: '',
   workCategory: 'CHANGE',
+  standardChange: false,
   fields: [
     {
       id: '0193a1f2-7c4e-7b2a-9d1e-3f5a6b7c8d01',
@@ -78,9 +79,29 @@ describe('RequestTypeEditor', () => {
       description: '',
       group: '',
       workCategory: 'CHANGE',
+      standardChange: false,
       fields: [{ label: '品名', kind: 'SHORT_TEXT', required: true, options: [], shownWhen: null }],
     })
     expect(wrapper.emitted('saved')?.[0]).toEqual([saved])
+  })
+
+  it('offers a standard change only for a change request type', async () => {
+    const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json(saved))
+    vi.stubGlobal('fetch', fetchMock)
+    const wrapper = mountEditor()
+
+    await wrapper.get('#type-name').setValue('証明書の更新')
+    expect(wrapper.find('[data-test="standard-change"]').exists()).toBe(false)
+    await wrapper.get('#type-work-category').setValue('CHANGE')
+    await wrapper.get('[data-test="standard-change"]').setValue(true)
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    const [, init] = fetchMock.mock.calls[0] ?? []
+    expect(JSON.parse(init?.body as string)).toMatchObject({
+      workCategory: 'CHANGE',
+      standardChange: true,
+    })
   })
 
   it('keeps save disabled while a select field has no options', async () => {

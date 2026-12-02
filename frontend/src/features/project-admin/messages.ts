@@ -20,6 +20,9 @@ export const projectAdminMessages = {
     typeGroupHint:
       'ポータルでは、同じグループのリクエストタイプをまとめて並べます。空のままにすると「その他」に入ります。',
     workCategory: '作業の種類',
+    standardChange: '標準の変更 (事前に承認済み)',
+    standardChangeHint:
+      'この種類の変更は、ワークフローに承認の手順があっても承認を待たずに進みます。手順の決まった、危険の少ない変更に使います。',
     workCategoryHint: {
       SERVICE_REQUEST: '申請や問い合わせなど、決まった手順で応える依頼です。',
       INCIDENT: '障害の報告です。キューで絞り込め、原因を調べる「問題」に結び付けられます。',
