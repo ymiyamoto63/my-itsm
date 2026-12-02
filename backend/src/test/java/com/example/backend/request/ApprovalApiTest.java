@@ -241,6 +241,10 @@ class ApprovalApiTest extends ApiTest {
         handOnlyTo(projectKey, List.of(agentEmail), admin);
 
         assertThat(addApprover(key, outsiderEmail, agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(askForApprovalOnArrival(projectKey, List.of(managerEmail, outsiderEmail), "EVERY_REQUEST", 1, admin))
+                .isEqualTo(400);
+        assertThat(askForApprovalOnArrival(projectKey, List.of(managerEmail, agentEmail), "EVERY_REQUEST", 2, admin))
+                .isEqualTo(200);
     }
 
     @Test

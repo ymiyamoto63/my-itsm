@@ -1,14 +1,20 @@
 package com.example.backend.workflow.application;
 
+import com.example.backend.identity.application.UserAccount;
+import com.example.backend.identity.application.Users;
 import com.example.backend.identity.domain.User;
+import com.example.backend.project.application.AgentScope;
 import com.example.backend.project.application.ProjectAdministration;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.shared.application.AdminOnly;
+import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.SettingChange;
 import com.example.backend.workflow.domain.ProjectProcessChanged;
 import com.example.backend.workflow.domain.Workflow;
 import com.example.backend.workflow.domain.WorkflowDraft;
 import com.example.backend.workflow.domain.WorkflowStatus;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -20,11 +26,20 @@ public class Workflows {
 
     private final ProjectAdministration projects;
     private final ProjectWorkflows workflows;
+    private final Users users;
+    private final AgentScope scope;
     private final ApplicationEventPublisher events;
 
-    public Workflows(ProjectAdministration projects, ProjectWorkflows workflows, ApplicationEventPublisher events) {
+    public Workflows(
+            ProjectAdministration projects,
+            ProjectWorkflows workflows,
+            Users users,
+            AgentScope scope,
+            ApplicationEventPublisher events) {
         this.projects = projects;
         this.workflows = workflows;
+        this.users = users;
+        this.scope = scope;
         this.events = events;
     }
 
@@ -36,6 +51,7 @@ public class Workflows {
     @Transactional
     public Workflow update(ProjectKey key, WorkflowDraft draft, User actor) {
         Workflow before = get(key);
+        checkApprovers(key, draft);
         workflows.save(projects.getProject(key).id(), draft);
         Workflow after = workflows.find(key);
         if (!before.equals(after)) {
@@ -47,6 +63,21 @@ public class Workflows {
                     SettingChange.differences(new SettingChange("statuses", statusNames(before), statusNames(after)))));
         }
         return after;
+    }
+
+    private void checkApprovers(ProjectKey key, WorkflowDraft draft) {
+        draft.statuses().stream()
+                .map(WorkflowDraft.StatusDraft::approval)
+                .filter(Objects::nonNull)
+                .flatMap(approval -> approval.approvers().stream())
+                .map(users::findAccountByEmail)
+                .flatMap(Optional::stream)
+                .map(UserAccount::user)
+                .filter(approver -> !scope.handles(approver, key))
+                .findFirst()
+                .ifPresent(approver -> {
+                    throw new InvalidInputException(approver.displayName() + " does not handle " + key.value());
+                });
     }
 
     private static String statusNames(Workflow workflow) {
