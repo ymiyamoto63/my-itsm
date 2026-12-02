@@ -6,10 +6,10 @@
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V70__add_change_reviews.sql` |
-| 表の数 | 67 |
-| 列の数 | 356 |
-| 外部キーの数 | 112 |
+| 最新のマイグレーション | `V71__add_tenants.sql` |
+| 表の数 | 68 |
+| 列の数 | 424 |
+| 外部キーの数 | 179 |
 
 ## 表の一覧
 
@@ -76,12 +76,39 @@
 | [`staff_fields`](#staff_fields) | エージェント用フィールド | 依頼タイプとフィールド | `V50__create_staff_fields.sql` |
 | [`team_members`](#team_members) | チームのメンバー | チーム | `V47__create_teams.sql` |
 | [`teams`](#teams) | チーム | チーム | `V47__create_teams.sql` |
+| [`tenants`](#tenants) | テナント | テナント | `V71__add_tenants.sql` |
 | [`users`](#users) | 利用者 | 利用者と組織 | `V2__create_users.sql` |
 | [`webhook_alerts`](#webhook_alerts) | Webhook のアラート | 受付チャネル | `V34__create_request_webhooks.sql` |
 | [`work_logs`](#work_logs) | 作業時間 | 依頼 | `V45__create_work_logs.sql` |
 | [`workflow_status_approvers`](#workflow_status_approvers) | ステータスの承認者 | ワークフローと承認 | `V13__create_approvals.sql` |
 | [`workflow_statuses`](#workflow_statuses) | ステータス | ワークフローと承認 | `V12__create_workflows.sql` |
 | [`workflow_transitions`](#workflow_transitions) | ステータスの遷移 | ワークフローと承認 | `V12__create_workflows.sql` |
+
+## テナント
+
+### tenants
+
+論理名: テナント / 主題領域: テナント / 作成したマイグレーション: `V71__add_tenants.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `id` | テナント ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 2 | `slug` | スラッグ | `text` | NOT NULL |  | UQ |
+
+制約
+
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `tenants_slug_is_valid` | 検査 | `CHECK ((slug ~ '^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$'::text))` |
+| `tenants_pkey` | 主キー | `PRIMARY KEY (id)` |
+| `tenants_slug_key` | 一意 | `UNIQUE (slug)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `tenants_pkey` | 一意 | 制約 | `btree (id)` |
+| `tenants_slug_key` | 一意 | 制約 | `btree (slug)` |
 
 ## 利用者と組織
 
@@ -91,13 +118,14 @@
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | 利用者 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 1 | `id` | 利用者 ID | `uuid` | NOT NULL | `uuidv7()` | PK, UQ |
 | 2 | `email` | メールアドレス | `text` | NOT NULL |  |  |
 | 3 | `display_name` | 表示名 | `text` | NOT NULL |  |  |
 | 4 | `password_hash` | パスワードのハッシュ | `text` | NULL |  |  |
 | 5 | `role` | 役割 | `text` | NOT NULL |  |  |
 | 6 | `created_at` | 作成日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
 | 7 | `deactivated_at` | 無効にした日時 | `timestamp with time zone` | NULL |  |  |
+| 8 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
 
 制約
 
@@ -105,14 +133,18 @@
 | --- | --- | --- |
 | `users_email_is_lowercase` | 検査 | `CHECK ((email = lower(email)))` |
 | `users_role_is_known` | 検査 | `CHECK ((role = ANY (ARRAY['CUSTOMER'::text, 'AGENT'::text, 'ADMIN'::text])))` |
+| `users_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `users_pkey` | 主キー | `PRIMARY KEY (id)` |
+| `users_id_tenant_id_key` | 一意 | `UNIQUE (id, tenant_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `users_email_key` | 一意 |  | `btree (email)` |
+| `users_email_key` | 一意 |  | `btree (tenant_id, email)` |
+| `users_id_tenant_id_key` | 一意 | 制約 | `btree (id, tenant_id)` |
 | `users_pkey` | 一意 | 制約 | `btree (id)` |
+| `users_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### password_setup_tokens
 
@@ -123,12 +155,14 @@
 | 1 | `token_hash` | トークンのハッシュ | `text` | NOT NULL |  | PK |
 | 2 | `user_id` | 利用者 | `uuid` | NOT NULL |  | FK |
 | 3 | `expires_at` | 有効期限 | `timestamp with time zone` | NOT NULL |  |  |
+| 4 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `password_setup_tokens_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE` |
+| `password_setup_tokens_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `password_setup_tokens_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id, tenant_id) REFERENCES users(id, tenant_id) ON DELETE CASCADE` |
 | `password_setup_tokens_pkey` | 主キー | `PRIMARY KEY (token_hash)` |
 
 索引
@@ -136,7 +170,8 @@
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `password_setup_tokens_pkey` | 一意 | 制約 | `btree (token_hash)` |
-| `password_setup_tokens_user_id_idx` |  |  | `btree (user_id)` |
+| `password_setup_tokens_tenant_id_idx` |  |  | `btree (tenant_id)` |
+| `password_setup_tokens_user_id_tenant_idx` |  |  | `btree (user_id, tenant_id)` |
 
 ### api_tokens
 
@@ -150,12 +185,14 @@
 | 4 | `token_hash` | トークンのハッシュ | `text` | NOT NULL |  | UQ |
 | 5 | `created_at` | 作成日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
 | 6 | `last_used_at` | 最後に使った日時 | `timestamp with time zone` | NULL |  |  |
+| 7 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `api_tokens_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE` |
+| `api_tokens_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `api_tokens_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id, tenant_id) REFERENCES users(id, tenant_id) ON DELETE CASCADE` |
 | `api_tokens_pkey` | 主キー | `PRIMARY KEY (id)` |
 | `api_tokens_token_hash_key` | 一意 | `UNIQUE (token_hash)` |
 
@@ -164,8 +201,9 @@
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `api_tokens_pkey` | 一意 | 制約 | `btree (id)` |
+| `api_tokens_tenant_id_idx` |  |  | `btree (tenant_id)` |
 | `api_tokens_token_hash_key` | 一意 | 制約 | `btree (token_hash)` |
-| `api_tokens_user_id_idx` |  |  | `btree (user_id)` |
+| `api_tokens_user_id_tenant_idx` |  |  | `btree (user_id, tenant_id)` |
 
 ### organizations
 
@@ -173,22 +211,27 @@
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | 組織 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 1 | `id` | 組織 ID | `uuid` | NOT NULL | `uuidv7()` | PK, UQ |
 | 2 | `name` | 組織名 | `text` | NOT NULL |  |  |
 | 3 | `created_at` | 作成日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
+| 4 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
+| `organizations_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `organizations_pkey` | 主キー | `PRIMARY KEY (id)` |
+| `organizations_id_tenant_id_key` | 一意 | `UNIQUE (id, tenant_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `organizations_name_key` | 一意 |  | `btree (lower(name))` |
+| `organizations_id_tenant_id_key` | 一意 | 制約 | `btree (id, tenant_id)` |
+| `organizations_name_key` | 一意 |  | `btree (tenant_id, lower(name))` |
 | `organizations_pkey` | 一意 | 制約 | `btree (id)` |
+| `organizations_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### organization_members
 
@@ -198,21 +241,25 @@
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `organization_id` | 組織 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `user_id` | 利用者 | `uuid` | NOT NULL |  | FK, PK |
+| 3 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `organization_members_organization_id_fkey` | 外部キー | `FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE` |
-| `organization_members_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE` |
+| `organization_members_organization_id_fkey` | 外部キー | `FOREIGN KEY (organization_id, tenant_id) REFERENCES organizations(id, tenant_id) ON DELETE CASCADE` |
+| `organization_members_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `organization_members_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id, tenant_id) REFERENCES users(id, tenant_id) ON DELETE CASCADE` |
 | `organization_members_pkey` | 主キー | `PRIMARY KEY (organization_id, user_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `organization_members_organization_id_tenant_idx` |  |  | `btree (organization_id, tenant_id)` |
 | `organization_members_pkey` | 一意 | 制約 | `btree (organization_id, user_id)` |
-| `organization_members_user` |  |  | `btree (user_id)` |
+| `organization_members_tenant_id_idx` |  |  | `btree (tenant_id)` |
+| `organization_members_user_id_tenant_idx` |  |  | `btree (user_id, tenant_id)` |
 
 ### site_settings
 
@@ -220,21 +267,22 @@
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | 設定 ID | `boolean` | NOT NULL | `true` | PK |
-| 2 | `customer_sign_up` | お客様の自己登録 | `boolean` | NOT NULL | `false` |  |
+| 1 | `customer_sign_up` | お客様の自己登録 | `boolean` | NOT NULL | `false` |  |
+| 2 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, PK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `site_settings_has_one_row` | 検査 | `CHECK (id)` |
-| `site_settings_pkey` | 主キー | `PRIMARY KEY (id)` |
+| `site_settings_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `site_settings_pkey` | 主キー | `PRIMARY KEY (tenant_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `site_settings_pkey` | 一意 | 制約 | `btree (id)` |
+| `site_settings_pkey` | 一意 | 制約 | `btree (tenant_id)` |
+| `site_settings_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ## サービスプロジェクト
 
@@ -244,7 +292,7 @@
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | プロジェクト ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 1 | `id` | プロジェクト ID | `uuid` | NOT NULL | `uuidv7()` | PK, UQ |
 | 2 | `key` | キー | `text` | NOT NULL |  |  |
 | 3 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 4 | `description` | 説明 | `text` | NOT NULL | `''::text` |  |
@@ -254,6 +302,7 @@
 | 8 | `portal_color` | ポータルの色 | `text` | NOT NULL | `'BLUE'::text` |  |
 | 9 | `portal_access` | ポータルの利用範囲 | `text` | NOT NULL | `'EVERYONE'::text` |  |
 | 10 | `agent_access` | エージェントの利用範囲 | `text` | NOT NULL | `'ALL_AGENTS'::text` |  |
+| 11 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
 
 制約
 
@@ -263,14 +312,18 @@
 | `service_projects_key_shape` | 検査 | `CHECK ((key ~ '^[A-Z][A-Z0-9]{1,9}$'::text))` |
 | `service_projects_portal_access_is_known` | 検査 | `CHECK ((portal_access = ANY (ARRAY['EVERYONE'::text, 'INVITED'::text])))` |
 | `service_projects_portal_color_is_known` | 検査 | `CHECK ((portal_color = ANY (ARRAY['BLUE'::text, 'TEAL'::text, 'GREEN'::text, 'VIOLET'::text, 'ROSE'::text, 'AMBER'::text])))` |
+| `service_projects_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `service_projects_pkey` | 主キー | `PRIMARY KEY (id)` |
+| `service_projects_id_tenant_id_key` | 一意 | `UNIQUE (id, tenant_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `service_projects_key_key` | 一意 |  | `btree (key)` |
+| `service_projects_id_tenant_id_key` | 一意 | 制約 | `btree (id, tenant_id)` |
+| `service_projects_key_key` | 一意 |  | `btree (tenant_id, key)` |
 | `service_projects_pkey` | 一意 | 制約 | `btree (id)` |
+| `service_projects_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### project_agents
 
@@ -280,13 +333,15 @@
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `user_id` | エージェント | `uuid` | NOT NULL |  | FK, PK |
+| 3 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `project_agents_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
-| `project_agents_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE` |
+| `project_agents_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES service_projects(id, tenant_id) ON DELETE CASCADE` |
+| `project_agents_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `project_agents_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id, tenant_id) REFERENCES users(id, tenant_id) ON DELETE CASCADE` |
 | `project_agents_pkey` | 主キー | `PRIMARY KEY (project_id, user_id)` |
 
 索引
@@ -294,7 +349,9 @@
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `project_agents_pkey` | 一意 | 制約 | `btree (project_id, user_id)` |
-| `project_agents_user` |  |  | `btree (user_id)` |
+| `project_agents_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
+| `project_agents_tenant_id_idx` |  |  | `btree (tenant_id)` |
+| `project_agents_user_id_tenant_idx` |  |  | `btree (user_id, tenant_id)` |
 
 ### project_portal_customers
 
@@ -304,13 +361,15 @@
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `user_id` | お客様 | `uuid` | NOT NULL |  | FK, PK |
+| 3 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `project_portal_customers_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
-| `project_portal_customers_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE` |
+| `project_portal_customers_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES service_projects(id, tenant_id) ON DELETE CASCADE` |
+| `project_portal_customers_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `project_portal_customers_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id, tenant_id) REFERENCES users(id, tenant_id) ON DELETE CASCADE` |
 | `project_portal_customers_pkey` | 主キー | `PRIMARY KEY (project_id, user_id)` |
 
 索引
@@ -318,7 +377,9 @@
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `project_portal_customers_pkey` | 一意 | 制約 | `btree (project_id, user_id)` |
-| `project_portal_customers_user` |  |  | `btree (user_id)` |
+| `project_portal_customers_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
+| `project_portal_customers_tenant_id_idx` |  |  | `btree (tenant_id)` |
+| `project_portal_customers_user_id_tenant_idx` |  |  | `btree (user_id, tenant_id)` |
 
 ### project_portal_organizations
 
@@ -328,21 +389,25 @@
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `organization_id` | 組織 | `uuid` | NOT NULL |  | FK, PK |
+| 3 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `project_portal_organizations_organization_id_fkey` | 外部キー | `FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE` |
-| `project_portal_organizations_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
+| `project_portal_organizations_organization_id_fkey` | 外部キー | `FOREIGN KEY (organization_id, tenant_id) REFERENCES organizations(id, tenant_id) ON DELETE CASCADE` |
+| `project_portal_organizations_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES service_projects(id, tenant_id) ON DELETE CASCADE` |
+| `project_portal_organizations_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `project_portal_organizations_pkey` | 主キー | `PRIMARY KEY (project_id, organization_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `project_portal_organizations_organization` |  |  | `btree (organization_id)` |
+| `project_portal_organizations_organization_id_tenant_idx` |  |  | `btree (organization_id, tenant_id)` |
 | `project_portal_organizations_pkey` | 一意 | 制約 | `btree (project_id, organization_id)` |
+| `project_portal_organizations_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
+| `project_portal_organizations_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### announcements
 
@@ -357,6 +422,7 @@
 | 5 | `tone` | 種類 | `text` | NOT NULL |  |  |
 | 6 | `starts_at` | 表示の開始日時 | `timestamp with time zone` | NOT NULL |  |  |
 | 7 | `ends_at` | 表示の終了日時 | `timestamp with time zone` | NULL |  |  |
+| 8 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
@@ -364,7 +430,8 @@
 | --- | --- | --- |
 | `announcements_ends_after_start` | 検査 | `CHECK (((ends_at IS NULL) OR (ends_at > starts_at)))` |
 | `announcements_tone_is_known` | 検査 | `CHECK ((tone = ANY (ARRAY['INFO'::text, 'MAINTENANCE'::text, 'OUTAGE'::text])))` |
-| `announcements_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
+| `announcements_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES service_projects(id, tenant_id) ON DELETE CASCADE` |
+| `announcements_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `announcements_pkey` | 主キー | `PRIMARY KEY (id)` |
 
 索引
@@ -372,7 +439,8 @@
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `announcements_pkey` | 一意 | 制約 | `btree (id)` |
-| `announcements_project_id_idx` |  |  | `btree (project_id)` |
+| `announcements_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
+| `announcements_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ## 依頼タイプとフィールド
 
@@ -382,14 +450,15 @@
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | 依頼タイプ ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK |
+| 1 | `id` | 依頼タイプ ID | `uuid` | NOT NULL | `uuidv7()` | PK, UQ |
+| 2 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, UQ |
 | 3 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 4 | `description` | 説明 | `text` | NOT NULL | `''::text` |  |
 | 5 | `position` | 表示順 | `integer` | NOT NULL |  |  |
 | 6 | `work_category` | 作業の分類 | `text` | NOT NULL | `'SERVICE_REQUEST'::text` |  |
 | 7 | `group_name` | グループ名 | `text` | NOT NULL | `''::text` |  |
 | 8 | `standard_change` | 標準の変更 | `boolean` | NOT NULL | `false` |  |
+| 9 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
 
 制約
 
@@ -397,16 +466,23 @@
 | --- | --- | --- |
 | `request_types_standard_change_is_a_change` | 検査 | `CHECK (((NOT standard_change) OR (work_category = 'CHANGE'::text)))` |
 | `request_types_work_category_is_known` | 検査 | `CHECK ((work_category = ANY (ARRAY['SERVICE_REQUEST'::text, 'INCIDENT'::text, 'PROBLEM'::text, 'CHANGE'::text])))` |
-| `request_types_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
+| `request_types_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES service_projects(id, tenant_id) ON DELETE CASCADE` |
+| `request_types_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `request_types_pkey` | 主キー | `PRIMARY KEY (id)` |
+| `request_types_id_project_id_tenant_id_key` | 一意 | `UNIQUE (id, project_id, tenant_id)` |
+| `request_types_id_tenant_id_key` | 一意 | `UNIQUE (id, tenant_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `request_types_id_project_id_tenant_id_key` | 一意 | 制約 | `btree (id, project_id, tenant_id)` |
 | `request_types_id_project_key` | 一意 |  | `btree (id, project_id)` |
+| `request_types_id_tenant_id_key` | 一意 | 制約 | `btree (id, tenant_id)` |
 | `request_types_pkey` | 一意 | 制約 | `btree (id)` |
+| `request_types_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
 | `request_types_project_name_key` | 一意 |  | `btree (project_id, name)` |
+| `request_types_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### request_type_fields
 
@@ -423,6 +499,7 @@
 | 7 | `position` | 表示順 | `integer` | NOT NULL |  |  |
 | 8 | `shown_when_position` | 表示条件のフィールド | `integer` | NULL |  |  |
 | 9 | `shown_when_option` | 表示条件の選択肢 | `text` | NULL |  |  |
+| 10 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
@@ -432,7 +509,8 @@
 | `request_type_fields_condition_looks_back` | 検査 | `CHECK (((shown_when_position IS NULL) OR ((shown_when_position >= 0) AND (shown_when_position < "position"))))` |
 | `request_type_fields_kind_is_known` | 検査 | `CHECK ((kind = ANY (ARRAY['SHORT_TEXT'::text, 'LONG_TEXT'::text, 'SELECT'::text, 'MULTI_SELECT'::text, 'DATE'::text, 'NUMBER'::text, 'CHECKBOX'::text, 'USER'::text])))` |
 | `request_type_fields_options_only_for_select` | 検査 | `CHECK (((kind = ANY (ARRAY['SELECT'::text, 'MULTI_SELECT'::text])) = (cardinality(options) > 0)))` |
-| `request_type_fields_request_type_id_fkey` | 外部キー | `FOREIGN KEY (request_type_id) REFERENCES request_types(id) ON DELETE CASCADE` |
+| `request_type_fields_request_type_id_fkey` | 外部キー | `FOREIGN KEY (request_type_id, tenant_id) REFERENCES request_types(id, tenant_id) ON DELETE CASCADE` |
+| `request_type_fields_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `request_type_fields_pkey` | 主キー | `PRIMARY KEY (id)` |
 
 索引
@@ -441,6 +519,8 @@
 | --- | --- | --- | --- |
 | `request_type_fields_pkey` | 一意 | 制約 | `btree (id)` |
 | `request_type_fields_request_type_id` |  |  | `btree (request_type_id, "position")` |
+| `request_type_fields_request_type_id_tenant_idx` |  |  | `btree (request_type_id, tenant_id)` |
+| `request_type_fields_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### staff_fields
 
@@ -448,28 +528,34 @@
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | フィールド ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 1 | `id` | フィールド ID | `uuid` | NOT NULL | `uuidv7()` | PK, UQ |
 | 2 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, UQ |
 | 3 | `label` | ラベル | `text` | NOT NULL |  | UQ |
 | 4 | `kind` | 種類 | `text` | NOT NULL |  |  |
 | 5 | `options` | 選択肢 | `text[]` | NOT NULL | `'{}'::text[]` |  |
 | 6 | `position` | 表示順 | `integer` | NOT NULL |  |  |
+| 7 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
 | `staff_fields_kind_is_known` | 検査 | `CHECK ((kind = ANY (ARRAY['SHORT_TEXT'::text, 'LONG_TEXT'::text, 'SELECT'::text, 'MULTI_SELECT'::text, 'DATE'::text, 'NUMBER'::text, 'CHECKBOX'::text, 'USER'::text])))` |
-| `staff_fields_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
+| `staff_fields_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES service_projects(id, tenant_id) ON DELETE CASCADE` |
+| `staff_fields_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `staff_fields_pkey` | 主キー | `PRIMARY KEY (id)` |
+| `staff_fields_id_tenant_id_key` | 一意 | `UNIQUE (id, tenant_id)` |
 | `staff_fields_project_id_label_key` | 一意 | `UNIQUE (project_id, label) DEFERRABLE INITIALLY DEFERRED` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `staff_fields_id_tenant_id_key` | 一意 | 制約 | `btree (id, tenant_id)` |
 | `staff_fields_pkey` | 一意 | 制約 | `btree (id)` |
 | `staff_fields_project_id_label_key` | 一意 | 制約 | `btree (project_id, label)` |
+| `staff_fields_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
+| `staff_fields_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ## ワークフローと承認
 
@@ -479,8 +565,8 @@
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | ステータス ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK |
+| 1 | `id` | ステータス ID | `uuid` | NOT NULL | `uuidv7()` | PK, UQ |
+| 2 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, UQ |
 | 3 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 4 | `category` | 分類 | `text` | NOT NULL |  |  |
 | 5 | `position` | 表示順 | `integer` | NOT NULL |  |  |
@@ -489,6 +575,7 @@
 | 8 | `declined_status_id` | 却下したときのステータス | `uuid` | NULL |  | FK |
 | 9 | `approval_scope` | 承認の対象 | `text` | NOT NULL | `'EVERY_REQUEST'::text` |  |
 | 10 | `approvals_needed` | 必要な承認の数 | `integer` | NOT NULL | `1` |  |
+| 11 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
 
 制約
 
@@ -500,21 +587,28 @@
 | `workflow_statuses_approvals_needed_in_range` | 検査 | `CHECK (((approvals_needed >= 1) AND (approvals_needed <= 10)))` |
 | `workflow_statuses_category_is_known` | 検査 | `CHECK ((category = ANY (ARRAY['WAITING_FOR_SUPPORT'::text, 'IN_PROGRESS'::text, 'WAITING_FOR_CUSTOMER'::text, 'RESOLVED'::text, 'CLOSED'::text])))` |
 | `workflow_statuses_initial_waits_for_support` | 検査 | `CHECK (((NOT initial) OR (category = 'WAITING_FOR_SUPPORT'::text)))` |
-| `workflow_statuses_approved_in_same_project` | 外部キー | `FOREIGN KEY (approved_status_id, project_id) REFERENCES workflow_statuses(id, project_id)` |
-| `workflow_statuses_declined_in_same_project` | 外部キー | `FOREIGN KEY (declined_status_id, project_id) REFERENCES workflow_statuses(id, project_id)` |
-| `workflow_statuses_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
+| `workflow_statuses_approved_in_same_project` | 外部キー | `FOREIGN KEY (approved_status_id, project_id, tenant_id) REFERENCES workflow_statuses(id, project_id, tenant_id)` |
+| `workflow_statuses_declined_in_same_project` | 外部キー | `FOREIGN KEY (declined_status_id, project_id, tenant_id) REFERENCES workflow_statuses(id, project_id, tenant_id)` |
+| `workflow_statuses_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES service_projects(id, tenant_id) ON DELETE CASCADE` |
+| `workflow_statuses_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `workflow_statuses_pkey` | 主キー | `PRIMARY KEY (id)` |
+| `workflow_statuses_id_project_id_tenant_id_key` | 一意 | `UNIQUE (id, project_id, tenant_id)` |
+| `workflow_statuses_id_tenant_id_key` | 一意 | `UNIQUE (id, tenant_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `workflow_statuses_approved` |  |  | `btree (approved_status_id, project_id)` |
-| `workflow_statuses_declined` |  |  | `btree (declined_status_id, project_id)` |
-| `workflow_statuses_id_project_key` | 一意 | 制約 | `btree (id, project_id)` |
+| `workflow_statuses_approved_in_same_project_tenant_idx` |  |  | `btree (approved_status_id, project_id, tenant_id)` |
+| `workflow_statuses_declined_in_same_project_tenant_idx` |  |  | `btree (declined_status_id, project_id, tenant_id)` |
+| `workflow_statuses_id_project_id_tenant_id_key` | 一意 | 制約 | `btree (id, project_id, tenant_id)` |
+| `workflow_statuses_id_project_key` | 一意 |  | `btree (id, project_id)` |
+| `workflow_statuses_id_tenant_id_key` | 一意 | 制約 | `btree (id, tenant_id)` |
 | `workflow_statuses_initial_key` | 一意 |  | `btree (project_id) WHERE initial` |
 | `workflow_statuses_name_key` | 一意 |  | `btree (project_id, lower(name))` |
 | `workflow_statuses_pkey` | 一意 | 制約 | `btree (id)` |
+| `workflow_statuses_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
+| `workflow_statuses_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### workflow_transitions
 
@@ -525,24 +619,27 @@
 | 1 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK |
 | 2 | `from_status_id` | 遷移元 | `uuid` | NOT NULL |  | FK, PK |
 | 3 | `to_status_id` | 遷移先 | `uuid` | NOT NULL |  | FK, PK |
+| 4 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
 | `workflow_transitions_move_somewhere` | 検査 | `CHECK ((from_status_id <> to_status_id))` |
-| `workflow_transitions_from_status_id_project_id_fkey` | 外部キー | `FOREIGN KEY (from_status_id, project_id) REFERENCES workflow_statuses(id, project_id) ON DELETE CASCADE` |
-| `workflow_transitions_to_status_id_project_id_fkey` | 外部キー | `FOREIGN KEY (to_status_id, project_id) REFERENCES workflow_statuses(id, project_id) ON DELETE CASCADE` |
+| `workflow_transitions_from_status_id_project_id_fkey` | 外部キー | `FOREIGN KEY (from_status_id, project_id, tenant_id) REFERENCES workflow_statuses(id, project_id, tenant_id) ON DELETE CASCADE` |
+| `workflow_transitions_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `workflow_transitions_to_status_id_project_id_fkey` | 外部キー | `FOREIGN KEY (to_status_id, project_id, tenant_id) REFERENCES workflow_statuses(id, project_id, tenant_id) ON DELETE CASCADE` |
 | `workflow_transitions_pkey` | 主キー | `PRIMARY KEY (from_status_id, to_status_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `workflow_transitions_from` |  |  | `btree (from_status_id, project_id)` |
+| `workflow_transitions_from_status_id_project_id_tenant_idx` |  |  | `btree (from_status_id, project_id, tenant_id)` |
 | `workflow_transitions_pkey` | 一意 | 制約 | `btree (from_status_id, to_status_id)` |
 | `workflow_transitions_project` |  |  | `btree (project_id)` |
-| `workflow_transitions_to` |  |  | `btree (to_status_id, project_id)` |
+| `workflow_transitions_tenant_id_idx` |  |  | `btree (tenant_id)` |
+| `workflow_transitions_to_status_id_project_id_tenant_idx` |  |  | `btree (to_status_id, project_id, tenant_id)` |
 
 ### workflow_status_approvers
 
@@ -552,13 +649,15 @@
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `status_id` | ステータス | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `user_id` | 承認者 | `uuid` | NOT NULL |  | FK, PK |
+| 3 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `workflow_status_approvers_status_id_fkey` | 外部キー | `FOREIGN KEY (status_id) REFERENCES workflow_statuses(id) ON DELETE CASCADE` |
-| `workflow_status_approvers_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE` |
+| `workflow_status_approvers_status_id_fkey` | 外部キー | `FOREIGN KEY (status_id, tenant_id) REFERENCES workflow_statuses(id, tenant_id) ON DELETE CASCADE` |
+| `workflow_status_approvers_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `workflow_status_approvers_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id, tenant_id) REFERENCES users(id, tenant_id) ON DELETE CASCADE` |
 | `workflow_status_approvers_pkey` | 主キー | `PRIMARY KEY (status_id, user_id)` |
 
 索引
@@ -566,7 +665,9 @@
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `workflow_status_approvers_pkey` | 一意 | 制約 | `btree (status_id, user_id)` |
-| `workflow_status_approvers_user` |  |  | `btree (user_id)` |
+| `workflow_status_approvers_status_id_tenant_idx` |  |  | `btree (status_id, tenant_id)` |
+| `workflow_status_approvers_tenant_id_idx` |  |  | `btree (tenant_id)` |
+| `workflow_status_approvers_user_id_tenant_idx` |  |  | `btree (user_id, tenant_id)` |
 
 ### request_approvals
 
@@ -574,34 +675,40 @@
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | 承認 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 1 | `id` | 承認 ID | `uuid` | NOT NULL | `uuidv7()` | PK, UQ |
 | 2 | `request_id` | 依頼 | `uuid` | NOT NULL |  | FK |
 | 3 | `status_id` | 承認を待つステータス | `uuid` | NOT NULL |  | FK |
 | 4 | `approved_status_id` | 承認したときのステータス | `uuid` | NOT NULL |  | FK |
 | 5 | `declined_status_id` | 却下したときのステータス | `uuid` | NOT NULL |  | FK |
 | 6 | `created_at` | 作成日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
 | 7 | `approvals_needed` | 必要な承認の数 | `integer` | NOT NULL | `1` |  |
+| 8 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
 | `request_approvals_approvals_needed_in_range` | 検査 | `CHECK (((approvals_needed >= 1) AND (approvals_needed <= 10)))` |
-| `request_approvals_approved_status_id_fkey` | 外部キー | `FOREIGN KEY (approved_status_id) REFERENCES workflow_statuses(id) ON DELETE CASCADE` |
-| `request_approvals_declined_status_id_fkey` | 外部キー | `FOREIGN KEY (declined_status_id) REFERENCES workflow_statuses(id) ON DELETE CASCADE` |
-| `request_approvals_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
-| `request_approvals_status_id_fkey` | 外部キー | `FOREIGN KEY (status_id) REFERENCES workflow_statuses(id) ON DELETE CASCADE` |
+| `request_approvals_approved_status_id_fkey` | 外部キー | `FOREIGN KEY (approved_status_id, tenant_id) REFERENCES workflow_statuses(id, tenant_id) ON DELETE CASCADE` |
+| `request_approvals_declined_status_id_fkey` | 外部キー | `FOREIGN KEY (declined_status_id, tenant_id) REFERENCES workflow_statuses(id, tenant_id) ON DELETE CASCADE` |
+| `request_approvals_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id, tenant_id) REFERENCES service_requests(id, tenant_id) ON DELETE CASCADE` |
+| `request_approvals_status_id_fkey` | 外部キー | `FOREIGN KEY (status_id, tenant_id) REFERENCES workflow_statuses(id, tenant_id) ON DELETE CASCADE` |
+| `request_approvals_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `request_approvals_pkey` | 主キー | `PRIMARY KEY (id)` |
+| `request_approvals_id_tenant_id_key` | 一意 | `UNIQUE (id, tenant_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `request_approvals_approved` |  |  | `btree (approved_status_id)` |
-| `request_approvals_declined` |  |  | `btree (declined_status_id)` |
+| `request_approvals_approved_status_id_tenant_idx` |  |  | `btree (approved_status_id, tenant_id)` |
+| `request_approvals_declined_status_id_tenant_idx` |  |  | `btree (declined_status_id, tenant_id)` |
+| `request_approvals_id_tenant_id_key` | 一意 | 制約 | `btree (id, tenant_id)` |
 | `request_approvals_one_per_request` | 一意 |  | `btree (request_id)` |
 | `request_approvals_pkey` | 一意 | 制約 | `btree (id)` |
-| `request_approvals_status` |  |  | `btree (status_id)` |
+| `request_approvals_request_id_tenant_idx` |  |  | `btree (request_id, tenant_id)` |
+| `request_approvals_status_id_tenant_idx` |  |  | `btree (status_id, tenant_id)` |
+| `request_approvals_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### request_approval_approvers
 
@@ -612,21 +719,25 @@
 | 1 | `approval_id` | 承認 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `user_id` | 承認者 | `uuid` | NOT NULL |  | FK, PK |
 | 3 | `approved_at` | 承認日時 | `timestamp with time zone` | NULL |  |  |
+| 4 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `request_approval_approvers_approval_id_fkey` | 外部キー | `FOREIGN KEY (approval_id) REFERENCES request_approvals(id) ON DELETE CASCADE` |
-| `request_approval_approvers_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE` |
+| `request_approval_approvers_approval_id_fkey` | 外部キー | `FOREIGN KEY (approval_id, tenant_id) REFERENCES request_approvals(id, tenant_id) ON DELETE CASCADE` |
+| `request_approval_approvers_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `request_approval_approvers_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id, tenant_id) REFERENCES users(id, tenant_id) ON DELETE CASCADE` |
 | `request_approval_approvers_pkey` | 主キー | `PRIMARY KEY (approval_id, user_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `request_approval_approvers_approval_id_tenant_idx` |  |  | `btree (approval_id, tenant_id)` |
 | `request_approval_approvers_pkey` | 一意 | 制約 | `btree (approval_id, user_id)` |
-| `request_approval_approvers_user` |  |  | `btree (user_id)` |
+| `request_approval_approvers_tenant_id_idx` |  |  | `btree (tenant_id)` |
+| `request_approval_approvers_user_id_tenant_idx` |  |  | `btree (user_id, tenant_id)` |
 
 ## 依頼
 
@@ -636,7 +747,7 @@
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | 依頼 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 1 | `id` | 依頼 ID | `uuid` | NOT NULL | `uuidv7()` | PK, UQ |
 | 2 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK |
 | 3 | `number` | 番号 | `integer` | NOT NULL |  |  |
 | 4 | `request_type_id` | 依頼タイプ | `uuid` | NULL |  | FK |
@@ -657,6 +768,7 @@
 | 19 | `planned_start` | 変更の開始予定 | `timestamp with time zone` | NULL |  |  |
 | 20 | `planned_end` | 変更の終了予定 | `timestamp with time zone` | NULL |  |  |
 | 21 | `team_id` | 担当チーム | `uuid` | NULL |  | FK |
+| 22 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
 
 制約
 
@@ -671,30 +783,39 @@
 | `service_requests_only_incidents_have_a_problem` | 検査 | `CHECK (((problem_id IS NULL) OR ((work_category = 'INCIDENT'::text) AND (problem_id <> id))))` |
 | `service_requests_priority_is_known` | 検査 | `CHECK ((priority = ANY (ARRAY['HIGHEST'::text, 'HIGH'::text, 'MEDIUM'::text, 'LOW'::text, 'LOWEST'::text])))` |
 | `service_requests_work_category_is_known` | 検査 | `CHECK ((work_category = ANY (ARRAY['SERVICE_REQUEST'::text, 'INCIDENT'::text, 'PROBLEM'::text, 'CHANGE'::text])))` |
-| `service_requests_assignee_id_fkey` | 外部キー | `FOREIGN KEY (assignee_id) REFERENCES users(id)` |
-| `service_requests_problem_id_fkey` | 外部キー | `FOREIGN KEY (problem_id) REFERENCES service_requests(id) ON DELETE SET NULL` |
-| `service_requests_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES service_projects(id)` |
-| `service_requests_reporter_id_fkey` | 外部キー | `FOREIGN KEY (reporter_id) REFERENCES users(id)` |
-| `service_requests_request_type_in_same_project` | 外部キー | `FOREIGN KEY (request_type_id, project_id) REFERENCES request_types(id, project_id) ON DELETE SET NULL (request_type_id)` |
-| `service_requests_shared_with_fkey` | 外部キー | `FOREIGN KEY (shared_with) REFERENCES organizations(id) ON DELETE SET NULL` |
-| `service_requests_status_in_same_project` | 外部キー | `FOREIGN KEY (status_id, project_id) REFERENCES workflow_statuses(id, project_id)` |
-| `service_requests_team_id_fkey` | 外部キー | `FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE SET NULL` |
+| `service_requests_assignee_id_fkey` | 外部キー | `FOREIGN KEY (assignee_id, tenant_id) REFERENCES users(id, tenant_id)` |
+| `service_requests_problem_id_fkey` | 外部キー | `FOREIGN KEY (problem_id, tenant_id) REFERENCES service_requests(id, tenant_id) ON DELETE SET NULL (problem_id)` |
+| `service_requests_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES service_projects(id, tenant_id)` |
+| `service_requests_reporter_id_fkey` | 外部キー | `FOREIGN KEY (reporter_id, tenant_id) REFERENCES users(id, tenant_id)` |
+| `service_requests_request_type_in_same_project` | 外部キー | `FOREIGN KEY (request_type_id, project_id, tenant_id) REFERENCES request_types(id, project_id, tenant_id) ON DELETE SET NULL (request_type_id)` |
+| `service_requests_shared_with_fkey` | 外部キー | `FOREIGN KEY (shared_with, tenant_id) REFERENCES organizations(id, tenant_id) ON DELETE SET NULL (shared_with)` |
+| `service_requests_status_in_same_project` | 外部キー | `FOREIGN KEY (status_id, project_id, tenant_id) REFERENCES workflow_statuses(id, project_id, tenant_id)` |
+| `service_requests_team_id_fkey` | 外部キー | `FOREIGN KEY (team_id, tenant_id) REFERENCES teams(id, tenant_id) ON DELETE SET NULL (team_id)` |
+| `service_requests_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `service_requests_pkey` | 主キー | `PRIMARY KEY (id)` |
+| `service_requests_id_tenant_id_key` | 一意 | `UNIQUE (id, tenant_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `service_requests_assignee` |  |  | `btree (assignee_id, updated_at DESC)` |
+| `service_requests_assignee_id_tenant_idx` |  |  | `btree (assignee_id, tenant_id)` |
+| `service_requests_id_tenant_id_key` | 一意 | 制約 | `btree (id, tenant_id)` |
 | `service_requests_pkey` | 一意 | 制約 | `btree (id)` |
 | `service_requests_planned_start` |  |  | `btree (planned_start) WHERE (planned_start IS NOT NULL)` |
-| `service_requests_problem` |  |  | `btree (problem_id)` |
+| `service_requests_problem_id_tenant_idx` |  |  | `btree (problem_id, tenant_id)` |
+| `service_requests_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
 | `service_requests_project_number_key` | 一意 |  | `btree (project_id, number)` |
 | `service_requests_reporter` |  |  | `btree (reporter_id, created_at DESC)` |
-| `service_requests_request_type` |  |  | `btree (request_type_id, project_id)` |
+| `service_requests_reporter_id_tenant_idx` |  |  | `btree (reporter_id, tenant_id)` |
+| `service_requests_request_type_in_same_project_tenant_idx` |  |  | `btree (request_type_id, project_id, tenant_id)` |
 | `service_requests_shared_with` |  |  | `btree (shared_with, updated_at DESC)` |
+| `service_requests_shared_with_tenant_idx` |  |  | `btree (shared_with, tenant_id)` |
 | `service_requests_status` |  |  | `btree (status_id, project_id, updated_at DESC)` |
-| `service_requests_team_id_idx` |  |  | `btree (team_id)` |
+| `service_requests_status_in_same_project_tenant_idx` |  |  | `btree (status_id, project_id, tenant_id)` |
+| `service_requests_team_id_tenant_idx` |  |  | `btree (team_id, tenant_id)` |
+| `service_requests_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### request_activity
 
@@ -702,7 +823,7 @@
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | 履歴 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 1 | `id` | 履歴 ID | `uuid` | NOT NULL | `uuidv7()` | PK, UQ |
 | 2 | `request_id` | 依頼 | `uuid` | NOT NULL |  | FK |
 | 3 | `actor_id` | 操作した人 | `uuid` | NULL |  | FK |
 | 4 | `kind` | 種類 | `text` | NOT NULL |  |  |
@@ -718,6 +839,7 @@
 | 14 | `rule_name` | 自動化のルール名 | `text` | NULL |  |  |
 | 15 | `edited_at` | 編集日時 | `timestamp with time zone` | NULL |  |  |
 | 16 | `deleted` | 削除済み | `boolean` | NOT NULL | `false` |  |
+| 17 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
 
 制約
 
@@ -731,21 +853,26 @@
 | `request_activity_only_comments_are_internal` | 検査 | `CHECK (((kind = 'COMMENTED'::text) OR (NOT internal)))` |
 | `request_activity_only_comments_change` | 検査 | `CHECK (((kind = 'COMMENTED'::text) OR ((edited_at IS NULL) AND (NOT deleted))))` |
 | `request_activity_values_fit_the_kind` | 検査 | `CHECK ( CASE kind WHEN 'ASSIGNEE_CHANGED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_user_id IS DISTINCT FROM to_user_id)) WHEN 'COMMENTED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'APPROVAL_DECIDED'::text THEN ((from_value IS NULL) AND (to_value = ANY (ARRAY['APPROVED'::text, 'DECLINED'::text])) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'PROBLEM_LINKED'::text THEN ((from_value IS DISTINCT FROM to_value) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'CHANGE_PLANNED'::text THEN ((from_value IS NULL) AND (to_value = ANY (ARRAY['LOW'::text, 'MEDIUM'::text, 'HIGH'::text])) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'LABELS_CHANGED'::text THEN ((from_value IS NOT NULL) AND (to_value IS NOT NULL) AND (from_value <> to_value) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'TEAM_CHANGED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_name IS DISTINCT FROM to_name) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) ELSE ((from_value IS NOT NULL) AND (to_value IS NOT NULL) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) END)` |
-| `request_activity_actor_id_fkey` | 外部キー | `FOREIGN KEY (actor_id) REFERENCES users(id)` |
-| `request_activity_from_user_id_fkey` | 外部キー | `FOREIGN KEY (from_user_id) REFERENCES users(id)` |
-| `request_activity_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
-| `request_activity_to_user_id_fkey` | 外部キー | `FOREIGN KEY (to_user_id) REFERENCES users(id)` |
+| `request_activity_actor_id_fkey` | 外部キー | `FOREIGN KEY (actor_id, tenant_id) REFERENCES users(id, tenant_id)` |
+| `request_activity_from_user_id_fkey` | 外部キー | `FOREIGN KEY (from_user_id, tenant_id) REFERENCES users(id, tenant_id)` |
+| `request_activity_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id, tenant_id) REFERENCES service_requests(id, tenant_id) ON DELETE CASCADE` |
+| `request_activity_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `request_activity_to_user_id_fkey` | 外部キー | `FOREIGN KEY (to_user_id, tenant_id) REFERENCES users(id, tenant_id)` |
 | `request_activity_pkey` | 主キー | `PRIMARY KEY (id)` |
+| `request_activity_id_tenant_id_key` | 一意 | `UNIQUE (id, tenant_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `request_activity_actor` |  |  | `btree (actor_id)` |
-| `request_activity_from_user` |  |  | `btree (from_user_id)` |
+| `request_activity_actor_id_tenant_idx` |  |  | `btree (actor_id, tenant_id)` |
+| `request_activity_from_user_id_tenant_idx` |  |  | `btree (from_user_id, tenant_id)` |
+| `request_activity_id_tenant_id_key` | 一意 | 制約 | `btree (id, tenant_id)` |
 | `request_activity_pkey` | 一意 | 制約 | `btree (id)` |
 | `request_activity_request` |  |  | `btree (request_id, created_at, id)` |
-| `request_activity_to_user` |  |  | `btree (to_user_id)` |
+| `request_activity_request_id_tenant_idx` |  |  | `btree (request_id, tenant_id)` |
+| `request_activity_tenant_id_idx` |  |  | `btree (tenant_id)` |
+| `request_activity_to_user_id_tenant_idx` |  |  | `btree (to_user_id, tenant_id)` |
 
 ### activity_mentions
 
@@ -755,21 +882,25 @@
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `activity_id` | コメント | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `user_id` | 利用者 | `uuid` | NOT NULL |  | FK, PK |
+| 3 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `activity_mentions_activity_id_fkey` | 外部キー | `FOREIGN KEY (activity_id) REFERENCES request_activity(id) ON DELETE CASCADE` |
-| `activity_mentions_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id) REFERENCES users(id)` |
+| `activity_mentions_activity_id_fkey` | 外部キー | `FOREIGN KEY (activity_id, tenant_id) REFERENCES request_activity(id, tenant_id) ON DELETE CASCADE` |
+| `activity_mentions_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `activity_mentions_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id, tenant_id) REFERENCES users(id, tenant_id)` |
 | `activity_mentions_pkey` | 主キー | `PRIMARY KEY (activity_id, user_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `activity_mentions_activity_id_tenant_idx` |  |  | `btree (activity_id, tenant_id)` |
 | `activity_mentions_pkey` | 一意 | 制約 | `btree (activity_id, user_id)` |
-| `activity_mentions_user_id_idx` |  |  | `btree (user_id)` |
+| `activity_mentions_tenant_id_idx` |  |  | `btree (tenant_id)` |
+| `activity_mentions_user_id_tenant_idx` |  |  | `btree (user_id, tenant_id)` |
 
 ### attachments
 
@@ -786,6 +917,7 @@
 | 7 | `content` | 内容 | `bytea` | NOT NULL |  |  |
 | 8 | `uploaded_at` | アップロード日時 | `timestamp with time zone` | NOT NULL | `clock_timestamp()` |  |
 | 9 | `request_id` | 依頼 | `uuid` | NULL |  | FK |
+| 10 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
@@ -793,19 +925,21 @@
 | --- | --- | --- |
 | `attachments_on_a_request_or_a_comment` | 検査 | `CHECK (((request_id IS NULL) OR (activity_id IS NULL)))` |
 | `attachments_size_matches_content` | 検査 | `CHECK (((size_bytes > 0) AND (size_bytes = octet_length(content))))` |
-| `attachments_activity_id_fkey` | 外部キー | `FOREIGN KEY (activity_id) REFERENCES request_activity(id) ON DELETE CASCADE` |
-| `attachments_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
-| `attachments_uploader_id_fkey` | 外部キー | `FOREIGN KEY (uploader_id) REFERENCES users(id)` |
+| `attachments_activity_id_fkey` | 外部キー | `FOREIGN KEY (activity_id, tenant_id) REFERENCES request_activity(id, tenant_id) ON DELETE CASCADE` |
+| `attachments_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id, tenant_id) REFERENCES service_requests(id, tenant_id) ON DELETE CASCADE` |
+| `attachments_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `attachments_uploader_id_fkey` | 外部キー | `FOREIGN KEY (uploader_id, tenant_id) REFERENCES users(id, tenant_id)` |
 | `attachments_pkey` | 主キー | `PRIMARY KEY (id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `attachments_activity_id_idx` |  |  | `btree (activity_id)` |
+| `attachments_activity_id_tenant_idx` |  |  | `btree (activity_id, tenant_id)` |
 | `attachments_pkey` | 一意 | 制約 | `btree (id)` |
-| `attachments_request_id_idx` |  |  | `btree (request_id)` |
-| `attachments_uploader_id_idx` |  |  | `btree (uploader_id)` |
+| `attachments_request_id_tenant_idx` |  |  | `btree (request_id, tenant_id)` |
+| `attachments_tenant_id_idx` |  |  | `btree (tenant_id)` |
+| `attachments_uploader_id_tenant_idx` |  |  | `btree (uploader_id, tenant_id)` |
 
 ### request_participants
 
@@ -816,13 +950,15 @@
 | 1 | `request_id` | 依頼 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `user_id` | 関係者 | `uuid` | NOT NULL |  | FK, PK |
 | 3 | `added_at` | 追加日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
+| 4 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `request_participants_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
-| `request_participants_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id) REFERENCES users(id)` |
+| `request_participants_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id, tenant_id) REFERENCES service_requests(id, tenant_id) ON DELETE CASCADE` |
+| `request_participants_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `request_participants_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id, tenant_id) REFERENCES users(id, tenant_id)` |
 | `request_participants_pkey` | 主キー | `PRIMARY KEY (request_id, user_id)` |
 
 索引
@@ -830,7 +966,9 @@
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `request_participants_pkey` | 一意 | 制約 | `btree (request_id, user_id)` |
-| `request_participants_user` |  |  | `btree (user_id)` |
+| `request_participants_request_id_tenant_idx` |  |  | `btree (request_id, tenant_id)` |
+| `request_participants_tenant_id_idx` |  |  | `btree (tenant_id)` |
+| `request_participants_user_id_tenant_idx` |  |  | `btree (user_id, tenant_id)` |
 
 ### request_labels
 
@@ -840,13 +978,15 @@
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `request_id` | 依頼 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `label` | ラベル | `text` | NOT NULL |  | PK |
+| 3 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
 | `request_labels_label_check` | 検査 | `CHECK (((label <> ''::text) AND (length(label) <= 50) AND (label !~ '\s'::text)))` |
-| `request_labels_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
+| `request_labels_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id, tenant_id) REFERENCES service_requests(id, tenant_id) ON DELETE CASCADE` |
+| `request_labels_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `request_labels_pkey` | 主キー | `PRIMARY KEY (request_id, label)` |
 
 索引
@@ -855,6 +995,8 @@
 | --- | --- | --- | --- |
 | `request_labels_label_idx` |  |  | `btree (label)` |
 | `request_labels_pkey` | 一意 | 制約 | `btree (request_id, label)` |
+| `request_labels_request_id_tenant_idx` |  |  | `btree (request_id, tenant_id)` |
+| `request_labels_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### request_links
 
@@ -867,6 +1009,7 @@
 | 3 | `to_id` | 関連先の依頼 | `uuid` | NOT NULL |  | FK, UQ |
 | 4 | `kind` | 種類 | `text` | NOT NULL |  |  |
 | 5 | `created_at` | 作成日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
+| 6 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
@@ -874,8 +1017,9 @@
 | --- | --- | --- |
 | `request_links_kind_is_known` | 検査 | `CHECK ((kind = ANY (ARRAY['RELATES'::text, 'DUPLICATES'::text, 'BLOCKS'::text])))` |
 | `request_links_not_to_itself` | 検査 | `CHECK ((from_id <> to_id))` |
-| `request_links_from_id_fkey` | 外部キー | `FOREIGN KEY (from_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
-| `request_links_to_id_fkey` | 外部キー | `FOREIGN KEY (to_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
+| `request_links_from_id_fkey` | 外部キー | `FOREIGN KEY (from_id, tenant_id) REFERENCES service_requests(id, tenant_id) ON DELETE CASCADE` |
+| `request_links_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `request_links_to_id_fkey` | 外部キー | `FOREIGN KEY (to_id, tenant_id) REFERENCES service_requests(id, tenant_id) ON DELETE CASCADE` |
 | `request_links_pkey` | 主キー | `PRIMARY KEY (id)` |
 | `request_links_once` | 一意 | `UNIQUE (from_id, to_id)` |
 
@@ -883,9 +1027,11 @@
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `request_links_from_id_tenant_idx` |  |  | `btree (from_id, tenant_id)` |
 | `request_links_once` | 一意 | 制約 | `btree (from_id, to_id)` |
 | `request_links_pkey` | 一意 | 制約 | `btree (id)` |
-| `request_links_to` |  |  | `btree (to_id)` |
+| `request_links_tenant_id_idx` |  |  | `btree (tenant_id)` |
+| `request_links_to_id_tenant_idx` |  |  | `btree (to_id, tenant_id)` |
 
 ### staff_field_values
 
@@ -896,21 +1042,25 @@
 | 1 | `request_id` | 依頼 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `field_id` | フィールド | `uuid` | NOT NULL |  | FK, PK |
 | 3 | `value` | 値 | `text` | NOT NULL |  |  |
+| 4 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `staff_field_values_field_id_fkey` | 外部キー | `FOREIGN KEY (field_id) REFERENCES staff_fields(id) ON DELETE CASCADE` |
-| `staff_field_values_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
+| `staff_field_values_field_id_fkey` | 外部キー | `FOREIGN KEY (field_id, tenant_id) REFERENCES staff_fields(id, tenant_id) ON DELETE CASCADE` |
+| `staff_field_values_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id, tenant_id) REFERENCES service_requests(id, tenant_id) ON DELETE CASCADE` |
+| `staff_field_values_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `staff_field_values_pkey` | 主キー | `PRIMARY KEY (request_id, field_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `staff_field_values_field_id_idx` |  |  | `btree (field_id)` |
+| `staff_field_values_field_id_tenant_idx` |  |  | `btree (field_id, tenant_id)` |
 | `staff_field_values_pkey` | 一意 | 制約 | `btree (request_id, field_id)` |
+| `staff_field_values_request_id_tenant_idx` |  |  | `btree (request_id, tenant_id)` |
+| `staff_field_values_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### work_logs
 
@@ -924,23 +1074,26 @@
 | 4 | `minutes` | 分 | `integer` | NOT NULL |  |  |
 | 5 | `worked_on` | 作業日 | `date` | NOT NULL |  |  |
 | 6 | `note` | メモ | `text` | NOT NULL |  |  |
+| 7 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
 | `work_logs_minutes_fit_a_day` | 検査 | `CHECK (((minutes >= 1) AND (minutes <= 1440)))` |
-| `work_logs_author_id_fkey` | 外部キー | `FOREIGN KEY (author_id) REFERENCES users(id)` |
-| `work_logs_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
+| `work_logs_author_id_fkey` | 外部キー | `FOREIGN KEY (author_id, tenant_id) REFERENCES users(id, tenant_id)` |
+| `work_logs_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id, tenant_id) REFERENCES service_requests(id, tenant_id) ON DELETE CASCADE` |
+| `work_logs_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `work_logs_pkey` | 主キー | `PRIMARY KEY (id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `work_logs_author_id_idx` |  |  | `btree (author_id)` |
+| `work_logs_author_id_tenant_idx` |  |  | `btree (author_id, tenant_id)` |
 | `work_logs_pkey` | 一意 | 制約 | `btree (id)` |
-| `work_logs_request_id_idx` |  |  | `btree (request_id)` |
+| `work_logs_request_id_tenant_idx` |  |  | `btree (request_id, tenant_id)` |
+| `work_logs_tenant_id_idx` |  |  | `btree (tenant_id)` |
 | `work_logs_worked_on_idx` |  |  | `btree (worked_on)` |
 
 ### satisfaction_ratings
@@ -953,13 +1106,15 @@
 | 2 | `rating` | 評価 | `smallint` | NOT NULL |  |  |
 | 3 | `comment` | コメント | `text` | NOT NULL | `''::text` |  |
 | 4 | `rated_at` | 評価日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
+| 5 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
 | `satisfaction_ratings_rating_is_in_range` | 検査 | `CHECK (((rating >= 1) AND (rating <= 5)))` |
-| `satisfaction_ratings_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
+| `satisfaction_ratings_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id, tenant_id) REFERENCES service_requests(id, tenant_id) ON DELETE CASCADE` |
+| `satisfaction_ratings_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `satisfaction_ratings_pkey` | 主キー | `PRIMARY KEY (request_id)` |
 
 索引
@@ -967,6 +1122,8 @@
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `satisfaction_ratings_pkey` | 一意 | 制約 | `btree (request_id)` |
+| `satisfaction_ratings_request_id_tenant_idx` |  |  | `btree (request_id, tenant_id)` |
+| `satisfaction_ratings_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### major_incidents
 
@@ -981,24 +1138,28 @@
 | 5 | `actions` | 対策 | `text` | NULL |  |  |
 | 6 | `reviewed_by` | 振り返った人 | `uuid` | NULL |  | FK |
 | 7 | `reviewed_at` | 振り返り日時 | `timestamp with time zone` | NULL |  |  |
+| 8 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
 | `major_incidents_review_is_whole` | 検査 | `CHECK ((((cause IS NULL) AND (actions IS NULL) AND (reviewed_at IS NULL) AND (reviewed_by IS NULL)) OR ((cause IS NOT NULL) AND (actions IS NOT NULL) AND (reviewed_at IS NOT NULL) AND (reviewed_by IS NOT NULL))))` |
-| `major_incidents_declared_by_fkey` | 外部キー | `FOREIGN KEY (declared_by) REFERENCES users(id)` |
-| `major_incidents_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
-| `major_incidents_reviewed_by_fkey` | 外部キー | `FOREIGN KEY (reviewed_by) REFERENCES users(id)` |
+| `major_incidents_declared_by_fkey` | 外部キー | `FOREIGN KEY (declared_by, tenant_id) REFERENCES users(id, tenant_id)` |
+| `major_incidents_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id, tenant_id) REFERENCES service_requests(id, tenant_id) ON DELETE CASCADE` |
+| `major_incidents_reviewed_by_fkey` | 外部キー | `FOREIGN KEY (reviewed_by, tenant_id) REFERENCES users(id, tenant_id)` |
+| `major_incidents_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `major_incidents_pkey` | 主キー | `PRIMARY KEY (request_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `major_incidents_declared_by_idx` |  |  | `btree (declared_by)` |
+| `major_incidents_declared_by_tenant_idx` |  |  | `btree (declared_by, tenant_id)` |
 | `major_incidents_pkey` | 一意 | 制約 | `btree (request_id)` |
-| `major_incidents_reviewed_by_idx` |  |  | `btree (reviewed_by)` |
+| `major_incidents_request_id_tenant_idx` |  |  | `btree (request_id, tenant_id)` |
+| `major_incidents_reviewed_by_tenant_idx` |  |  | `btree (reviewed_by, tenant_id)` |
+| `major_incidents_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### problem_records
 
@@ -1011,23 +1172,27 @@
 | 3 | `workaround` | 回避策 | `text` | NOT NULL |  |  |
 | 4 | `known_error` | 既知のエラー | `boolean` | NOT NULL |  |  |
 | 5 | `fix_change_id` | 恒久対策の変更 | `uuid` | NULL |  | FK |
+| 6 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
 | `problem_records_known_error_has_workaround` | 検査 | `CHECK (((NOT known_error) OR (workaround <> ''::text)))` |
-| `problem_records_fix_change_id_fkey` | 外部キー | `FOREIGN KEY (fix_change_id) REFERENCES service_requests(id) ON DELETE SET NULL` |
-| `problem_records_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
+| `problem_records_fix_change_id_fkey` | 外部キー | `FOREIGN KEY (fix_change_id, tenant_id) REFERENCES service_requests(id, tenant_id) ON DELETE SET NULL (fix_change_id)` |
+| `problem_records_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id, tenant_id) REFERENCES service_requests(id, tenant_id) ON DELETE CASCADE` |
+| `problem_records_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `problem_records_pkey` | 主キー | `PRIMARY KEY (request_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `problem_records_fix_change_id_idx` |  |  | `btree (fix_change_id)` |
+| `problem_records_fix_change_id_tenant_idx` |  |  | `btree (fix_change_id, tenant_id)` |
 | `problem_records_known_error_idx` |  |  | `btree (request_id) WHERE known_error` |
 | `problem_records_pkey` | 一意 | 制約 | `btree (request_id)` |
+| `problem_records_request_id_tenant_idx` |  |  | `btree (request_id, tenant_id)` |
+| `problem_records_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### change_records
 
@@ -1040,6 +1205,7 @@
 | 3 | `rollback_plan` | 切り戻し計画 | `text` | NOT NULL |  |  |
 | 4 | `result` | 結果 | `text` | NULL |  |  |
 | 5 | `review_notes` | 振り返り | `text` | NOT NULL | `''::text` |  |
+| 6 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
@@ -1047,7 +1213,8 @@
 | --- | --- | --- |
 | `change_records_result_is_known` | 検査 | `CHECK ((result = ANY (ARRAY['SUCCESS'::text, 'PARTIAL'::text, 'FAILED'::text])))` |
 | `change_records_review_notes_need_a_result` | 検査 | `CHECK (((result IS NOT NULL) OR (review_notes = ''::text)))` |
-| `change_records_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
+| `change_records_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id, tenant_id) REFERENCES service_requests(id, tenant_id) ON DELETE CASCADE` |
+| `change_records_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `change_records_pkey` | 主キー | `PRIMARY KEY (request_id)` |
 
 索引
@@ -1055,6 +1222,8 @@
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `change_records_pkey` | 一意 | 制約 | `btree (request_id)` |
+| `change_records_request_id_tenant_idx` |  |  | `btree (request_id, tenant_id)` |
+| `change_records_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ## チーム
 
@@ -1064,29 +1233,35 @@
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | チーム ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 1 | `id` | チーム ID | `uuid` | NOT NULL | `uuidv7()` | PK, UQ |
 | 2 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, UQ |
 | 3 | `name` | 名前 | `text` | NOT NULL |  | UQ |
 | 4 | `assignment` | 割り当て方 | `text` | NOT NULL | `'MANUAL'::text` |  |
 | 5 | `last_assigned_id` | 最後に割り当てた人 | `uuid` | NULL |  | FK |
+| 6 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
 | `teams_assignment_is_known` | 検査 | `CHECK ((assignment = ANY (ARRAY['MANUAL'::text, 'ROUND_ROBIN'::text, 'FEWEST_OPEN'::text])))` |
-| `teams_last_assigned_id_fkey` | 外部キー | `FOREIGN KEY (last_assigned_id) REFERENCES users(id) ON DELETE SET NULL` |
-| `teams_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
+| `teams_last_assigned_id_fkey` | 外部キー | `FOREIGN KEY (last_assigned_id, tenant_id) REFERENCES users(id, tenant_id) ON DELETE SET NULL (last_assigned_id)` |
+| `teams_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES service_projects(id, tenant_id) ON DELETE CASCADE` |
+| `teams_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `teams_pkey` | 主キー | `PRIMARY KEY (id)` |
+| `teams_id_tenant_id_key` | 一意 | `UNIQUE (id, tenant_id)` |
 | `teams_project_id_name_key` | 一意 | `UNIQUE (project_id, name)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `teams_last_assigned_id_idx` |  |  | `btree (last_assigned_id)` |
+| `teams_id_tenant_id_key` | 一意 | 制約 | `btree (id, tenant_id)` |
+| `teams_last_assigned_id_tenant_idx` |  |  | `btree (last_assigned_id, tenant_id)` |
 | `teams_pkey` | 一意 | 制約 | `btree (id)` |
 | `teams_project_id_name_key` | 一意 | 制約 | `btree (project_id, name)` |
+| `teams_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
+| `teams_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### team_members
 
@@ -1096,13 +1271,15 @@
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `team_id` | チーム | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `user_id` | メンバー | `uuid` | NOT NULL |  | FK, PK |
+| 3 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `team_members_team_id_fkey` | 外部キー | `FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE` |
-| `team_members_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE` |
+| `team_members_team_id_fkey` | 外部キー | `FOREIGN KEY (team_id, tenant_id) REFERENCES teams(id, tenant_id) ON DELETE CASCADE` |
+| `team_members_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `team_members_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id, tenant_id) REFERENCES users(id, tenant_id) ON DELETE CASCADE` |
 | `team_members_pkey` | 主キー | `PRIMARY KEY (team_id, user_id)` |
 
 索引
@@ -1110,7 +1287,9 @@
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `team_members_pkey` | 一意 | 制約 | `btree (team_id, user_id)` |
-| `team_members_user_id_idx` |  |  | `btree (user_id)` |
+| `team_members_team_id_tenant_idx` |  |  | `btree (team_id, tenant_id)` |
+| `team_members_tenant_id_idx` |  |  | `btree (tenant_id)` |
+| `team_members_user_id_tenant_idx` |  |  | `btree (user_id, tenant_id)` |
 
 ### request_type_teams
 
@@ -1120,13 +1299,15 @@
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `request_type_id` | 依頼タイプ | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `team_id` | チーム | `uuid` | NOT NULL |  | FK |
+| 3 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `request_type_teams_request_type_id_fkey` | 外部キー | `FOREIGN KEY (request_type_id) REFERENCES request_types(id) ON DELETE CASCADE` |
-| `request_type_teams_team_id_fkey` | 外部キー | `FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE` |
+| `request_type_teams_request_type_id_fkey` | 外部キー | `FOREIGN KEY (request_type_id, tenant_id) REFERENCES request_types(id, tenant_id) ON DELETE CASCADE` |
+| `request_type_teams_team_id_fkey` | 外部キー | `FOREIGN KEY (team_id, tenant_id) REFERENCES teams(id, tenant_id) ON DELETE CASCADE` |
+| `request_type_teams_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `request_type_teams_pkey` | 主キー | `PRIMARY KEY (request_type_id)` |
 
 索引
@@ -1134,7 +1315,9 @@
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `request_type_teams_pkey` | 一意 | 制約 | `btree (request_type_id)` |
-| `request_type_teams_team_id_idx` |  |  | `btree (team_id)` |
+| `request_type_teams_request_type_id_tenant_idx` |  |  | `btree (request_type_id, tenant_id)` |
+| `request_type_teams_team_id_tenant_idx` |  |  | `btree (team_id, tenant_id)` |
+| `request_type_teams_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ## 営業時間と SLA
 
@@ -1144,21 +1327,26 @@
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, PK |
+| 1 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, PK, UQ |
 | 2 | `time_zone` | タイムゾーン | `text` | NOT NULL |  |  |
+| 3 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `project_calendars_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
+| `project_calendars_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES service_projects(id, tenant_id) ON DELETE CASCADE` |
+| `project_calendars_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `project_calendars_pkey` | 主キー | `PRIMARY KEY (project_id)` |
+| `project_calendars_project_id_tenant_id_key` | 一意 | `UNIQUE (project_id, tenant_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `project_calendars_pkey` | 一意 | 制約 | `btree (project_id)` |
+| `project_calendars_project_id_tenant_id_key` | 一意 | 制約 | `btree (project_id, tenant_id)` |
+| `project_calendars_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### project_working_hours
 
@@ -1170,6 +1358,7 @@
 | 2 | `day_of_week` | 曜日 | `text` | NOT NULL |  | PK |
 | 3 | `start_time` | 開始時刻 | `time without time zone` | NOT NULL |  |  |
 | 4 | `end_time` | 終了時刻 | `time without time zone` | NOT NULL |  |  |
+| 5 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
@@ -1177,7 +1366,8 @@
 | --- | --- | --- |
 | `project_working_hours_day_of_week_is_known` | 検査 | `CHECK ((day_of_week = ANY (ARRAY['MONDAY'::text, 'TUESDAY'::text, 'WEDNESDAY'::text, 'THURSDAY'::text, 'FRIDAY'::text, 'SATURDAY'::text, 'SUNDAY'::text])))` |
 | `project_working_hours_start_before_end` | 検査 | `CHECK ((start_time < end_time))` |
-| `project_working_hours_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES project_calendars(project_id) ON DELETE CASCADE` |
+| `project_working_hours_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES project_calendars(project_id, tenant_id) ON DELETE CASCADE` |
+| `project_working_hours_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `project_working_hours_pkey` | 主キー | `PRIMARY KEY (project_id, day_of_week)` |
 
 索引
@@ -1185,6 +1375,8 @@
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `project_working_hours_pkey` | 一意 | 制約 | `btree (project_id, day_of_week)` |
+| `project_working_hours_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
+| `project_working_hours_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### project_holidays
 
@@ -1195,12 +1387,14 @@
 | 1 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `date` | 日付 | `date` | NOT NULL |  | PK |
 | 3 | `name` | 名前 | `text` | NOT NULL |  |  |
+| 4 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `project_holidays_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES project_calendars(project_id) ON DELETE CASCADE` |
+| `project_holidays_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES project_calendars(project_id, tenant_id) ON DELETE CASCADE` |
+| `project_holidays_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `project_holidays_pkey` | 主キー | `PRIMARY KEY (project_id, date)` |
 
 索引
@@ -1208,6 +1402,8 @@
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `project_holidays_pkey` | 一意 | 制約 | `btree (project_id, date)` |
+| `project_holidays_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
+| `project_holidays_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### project_sla_goals
 
@@ -1219,6 +1415,7 @@
 | 2 | `metric` | 指標 | `text` | NOT NULL |  | PK |
 | 3 | `priority` | 優先度 | `text` | NOT NULL |  | PK |
 | 4 | `target_minutes` | 目標の分 | `integer` | NOT NULL |  |  |
+| 5 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
@@ -1227,7 +1424,8 @@
 | `project_sla_goals_metric_is_known` | 検査 | `CHECK ((metric = ANY (ARRAY['FIRST_RESPONSE'::text, 'RESOLUTION'::text])))` |
 | `project_sla_goals_priority_is_known` | 検査 | `CHECK ((priority = ANY (ARRAY['HIGHEST'::text, 'HIGH'::text, 'MEDIUM'::text, 'LOW'::text, 'LOWEST'::text])))` |
 | `project_sla_goals_target_fits` | 検査 | `CHECK (((target_minutes >= 1) AND (target_minutes <= 60000)))` |
-| `project_sla_goals_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
+| `project_sla_goals_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES service_projects(id, tenant_id) ON DELETE CASCADE` |
+| `project_sla_goals_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `project_sla_goals_pkey` | 主キー | `PRIMARY KEY (project_id, metric, priority)` |
 
 索引
@@ -1235,6 +1433,8 @@
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `project_sla_goals_pkey` | 一意 | 制約 | `btree (project_id, metric, priority)` |
+| `project_sla_goals_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
+| `project_sla_goals_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### request_type_sla_goals
 
@@ -1246,6 +1446,7 @@
 | 2 | `metric` | 指標 | `text` | NOT NULL |  | PK |
 | 3 | `priority` | 優先度 | `text` | NOT NULL |  | PK |
 | 4 | `target_minutes` | 目標の分 | `integer` | NOT NULL |  |  |
+| 5 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
@@ -1254,7 +1455,8 @@
 | `request_type_sla_goals_metric_is_known` | 検査 | `CHECK ((metric = ANY (ARRAY['FIRST_RESPONSE'::text, 'RESOLUTION'::text])))` |
 | `request_type_sla_goals_priority_is_known` | 検査 | `CHECK ((priority = ANY (ARRAY['HIGHEST'::text, 'HIGH'::text, 'MEDIUM'::text, 'LOW'::text, 'LOWEST'::text])))` |
 | `request_type_sla_goals_target_fits` | 検査 | `CHECK (((target_minutes >= 1) AND (target_minutes <= 60000)))` |
-| `request_type_sla_goals_request_type_id_fkey` | 外部キー | `FOREIGN KEY (request_type_id) REFERENCES request_types(id) ON DELETE CASCADE` |
+| `request_type_sla_goals_request_type_id_fkey` | 外部キー | `FOREIGN KEY (request_type_id, tenant_id) REFERENCES request_types(id, tenant_id) ON DELETE CASCADE` |
+| `request_type_sla_goals_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `request_type_sla_goals_pkey` | 主キー | `PRIMARY KEY (request_type_id, metric, priority)` |
 
 索引
@@ -1262,6 +1464,8 @@
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `request_type_sla_goals_pkey` | 一意 | 制約 | `btree (request_type_id, metric, priority)` |
+| `request_type_sla_goals_request_type_id_tenant_idx` |  |  | `btree (request_type_id, tenant_id)` |
+| `request_type_sla_goals_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### sla_metrics
 
@@ -1269,13 +1473,14 @@
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | 指標 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 1 | `id` | 指標 ID | `uuid` | NOT NULL | `uuidv7()` | PK, UQ |
 | 2 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, UQ |
 | 3 | `name` | 名前 | `text` | NOT NULL |  | UQ |
 | 4 | `starts_on` | 開始の条件 | `text` | NOT NULL |  |  |
 | 5 | `stops_on` | 停止の条件 | `text` | NOT NULL |  |  |
 | 6 | `paused_in` | 一時停止するステータス分類 | `text[]` | NOT NULL | `'{}'::text[]` |  |
 | 7 | `position` | 表示順 | `integer` | NOT NULL |  |  |
+| 8 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
 
 制約
 
@@ -1284,16 +1489,21 @@
 | `sla_metrics_paused_in_is_known` | 検査 | `CHECK ((paused_in <@ ARRAY['WAITING_FOR_SUPPORT'::text, 'IN_PROGRESS'::text, 'WAITING_FOR_CUSTOMER'::text, 'RESOLVED'::text, 'CLOSED'::text]))` |
 | `sla_metrics_starts_on_is_known` | 検査 | `CHECK ((starts_on = ANY (ARRAY['REQUEST_CREATED'::text, 'WORK_STARTED'::text])))` |
 | `sla_metrics_stops_on_is_known` | 検査 | `CHECK ((stops_on = ANY (ARRAY['FIRST_REPLY'::text, 'WORK_STARTED'::text, 'RESOLVED'::text])))` |
-| `sla_metrics_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
+| `sla_metrics_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES service_projects(id, tenant_id) ON DELETE CASCADE` |
+| `sla_metrics_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `sla_metrics_pkey` | 主キー | `PRIMARY KEY (id)` |
+| `sla_metrics_id_tenant_id_key` | 一意 | `UNIQUE (id, tenant_id)` |
 | `sla_metrics_project_id_name_key` | 一意 | `UNIQUE (project_id, name)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `sla_metrics_id_tenant_id_key` | 一意 | 制約 | `btree (id, tenant_id)` |
 | `sla_metrics_pkey` | 一意 | 制約 | `btree (id)` |
 | `sla_metrics_project_id_name_key` | 一意 | 制約 | `btree (project_id, name)` |
+| `sla_metrics_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
+| `sla_metrics_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### sla_metric_goals
 
@@ -1304,6 +1514,7 @@
 | 1 | `metric_id` | 指標 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `priority` | 優先度 | `text` | NOT NULL |  | PK |
 | 3 | `target_minutes` | 目標の分 | `integer` | NOT NULL |  |  |
+| 4 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
@@ -1311,14 +1522,17 @@
 | --- | --- | --- |
 | `sla_metric_goals_priority_is_known` | 検査 | `CHECK ((priority = ANY (ARRAY['HIGHEST'::text, 'HIGH'::text, 'MEDIUM'::text, 'LOW'::text, 'LOWEST'::text])))` |
 | `sla_metric_goals_target_fits` | 検査 | `CHECK (((target_minutes >= 1) AND (target_minutes <= 60000)))` |
-| `sla_metric_goals_metric_id_fkey` | 外部キー | `FOREIGN KEY (metric_id) REFERENCES sla_metrics(id) ON DELETE CASCADE` |
+| `sla_metric_goals_metric_id_fkey` | 外部キー | `FOREIGN KEY (metric_id, tenant_id) REFERENCES sla_metrics(id, tenant_id) ON DELETE CASCADE` |
+| `sla_metric_goals_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `sla_metric_goals_pkey` | 主キー | `PRIMARY KEY (metric_id, priority)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `sla_metric_goals_metric_id_tenant_idx` |  |  | `btree (metric_id, tenant_id)` |
 | `sla_metric_goals_pkey` | 一意 | 制約 | `btree (metric_id, priority)` |
+| `sla_metric_goals_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ## 受付チャネル
 
@@ -1331,14 +1545,16 @@
 | 1 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `address` | アドレス | `text` | NOT NULL |  |  |
 | 3 | `request_type_id` | 依頼タイプ | `uuid` | NOT NULL |  | FK |
+| 4 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
 | `project_email_channels_address_is_lowercase` | 検査 | `CHECK ((address = lower(address)))` |
-| `project_email_channels_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
-| `project_email_channels_request_type_in_same_project` | 外部キー | `FOREIGN KEY (request_type_id, project_id) REFERENCES request_types(id, project_id)` |
+| `project_email_channels_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES service_projects(id, tenant_id) ON DELETE CASCADE` |
+| `project_email_channels_request_type_in_same_project` | 外部キー | `FOREIGN KEY (request_type_id, project_id, tenant_id) REFERENCES request_types(id, project_id, tenant_id)` |
+| `project_email_channels_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `project_email_channels_pkey` | 主キー | `PRIMARY KEY (project_id)` |
 
 索引
@@ -1347,7 +1563,9 @@
 | --- | --- | --- | --- |
 | `project_email_channels_address_key` | 一意 |  | `btree (address)` |
 | `project_email_channels_pkey` | 一意 | 制約 | `btree (project_id)` |
-| `project_email_channels_request_type` |  |  | `btree (request_type_id, project_id)` |
+| `project_email_channels_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
+| `project_email_channels_request_type_in_same_project_tenant_idx` |  |  | `btree (request_type_id, project_id, tenant_id)` |
+| `project_email_channels_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### received_mails
 
@@ -1356,18 +1574,21 @@
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `message_id` | Message-ID | `text` | NOT NULL |  | PK |
+| 2 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, PK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `received_mails_pkey` | 主キー | `PRIMARY KEY (message_id)` |
+| `received_mails_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `received_mails_pkey` | 主キー | `PRIMARY KEY (tenant_id, message_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `received_mails_pkey` | 一意 | 制約 | `btree (message_id)` |
+| `received_mails_pkey` | 一意 | 制約 | `btree (tenant_id, message_id)` |
+| `received_mails_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### request_webhooks
 
@@ -1375,7 +1596,7 @@
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | Webhook ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 1 | `id` | Webhook ID | `uuid` | NOT NULL | `uuidv7()` | PK, UQ |
 | 2 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK |
 | 3 | `request_type_id` | 依頼タイプ | `uuid` | NOT NULL |  | FK |
 | 4 | `name` | 名前 | `text` | NOT NULL |  |  |
@@ -1383,25 +1604,30 @@
 | 6 | `reporter_id` | 報告者 | `uuid` | NOT NULL |  | FK |
 | 7 | `created_at` | 作成日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
 | 8 | `last_received_at` | 最後に受け付けた日時 | `timestamp with time zone` | NULL |  |  |
+| 9 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `request_webhooks_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
-| `request_webhooks_reporter_id_fkey` | 外部キー | `FOREIGN KEY (reporter_id) REFERENCES users(id)` |
-| `request_webhooks_request_type_in_same_project` | 外部キー | `FOREIGN KEY (request_type_id, project_id) REFERENCES request_types(id, project_id)` |
+| `request_webhooks_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES service_projects(id, tenant_id) ON DELETE CASCADE` |
+| `request_webhooks_reporter_id_fkey` | 外部キー | `FOREIGN KEY (reporter_id, tenant_id) REFERENCES users(id, tenant_id)` |
+| `request_webhooks_request_type_in_same_project` | 外部キー | `FOREIGN KEY (request_type_id, project_id, tenant_id) REFERENCES request_types(id, project_id, tenant_id)` |
+| `request_webhooks_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `request_webhooks_pkey` | 主キー | `PRIMARY KEY (id)` |
+| `request_webhooks_id_tenant_id_key` | 一意 | `UNIQUE (id, tenant_id)` |
 | `request_webhooks_token_hash_key` | 一意 | `UNIQUE (token_hash)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `request_webhooks_id_tenant_id_key` | 一意 | 制約 | `btree (id, tenant_id)` |
 | `request_webhooks_pkey` | 一意 | 制約 | `btree (id)` |
-| `request_webhooks_project_id_idx` |  |  | `btree (project_id)` |
-| `request_webhooks_reporter_id_idx` |  |  | `btree (reporter_id)` |
-| `request_webhooks_request_type` |  |  | `btree (request_type_id, project_id)` |
+| `request_webhooks_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
+| `request_webhooks_reporter_id_tenant_idx` |  |  | `btree (reporter_id, tenant_id)` |
+| `request_webhooks_request_type_in_same_project_tenant_idx` |  |  | `btree (request_type_id, project_id, tenant_id)` |
+| `request_webhooks_tenant_id_idx` |  |  | `btree (tenant_id)` |
 | `request_webhooks_token_hash_key` | 一意 | 制約 | `btree (token_hash)` |
 
 ### webhook_alerts
@@ -1413,13 +1639,15 @@
 | 1 | `webhook_id` | Webhook | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `alert_key` | アラートのキー | `text` | NOT NULL |  | PK |
 | 3 | `request_id` | 依頼 | `uuid` | NOT NULL |  | FK |
+| 4 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `webhook_alerts_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
-| `webhook_alerts_webhook_id_fkey` | 外部キー | `FOREIGN KEY (webhook_id) REFERENCES request_webhooks(id) ON DELETE CASCADE` |
+| `webhook_alerts_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id, tenant_id) REFERENCES service_requests(id, tenant_id) ON DELETE CASCADE` |
+| `webhook_alerts_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `webhook_alerts_webhook_id_fkey` | 外部キー | `FOREIGN KEY (webhook_id, tenant_id) REFERENCES request_webhooks(id, tenant_id) ON DELETE CASCADE` |
 | `webhook_alerts_pkey` | 主キー | `PRIMARY KEY (webhook_id, alert_key)` |
 
 索引
@@ -1427,7 +1655,9 @@
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `webhook_alerts_pkey` | 一意 | 制約 | `btree (webhook_id, alert_key)` |
-| `webhook_alerts_request_id_idx` |  |  | `btree (request_id)` |
+| `webhook_alerts_request_id_tenant_idx` |  |  | `btree (request_id, tenant_id)` |
+| `webhook_alerts_tenant_id_idx` |  |  | `btree (tenant_id)` |
+| `webhook_alerts_webhook_id_tenant_idx` |  |  | `btree (webhook_id, tenant_id)` |
 
 ## お客様への連絡と定型文
 
@@ -1442,13 +1672,15 @@
 | 3 | `enabled` | 送る | `boolean` | NOT NULL |  |  |
 | 4 | `subject` | 件名 | `text` | NOT NULL |  |  |
 | 5 | `body` | 本文 | `text` | NOT NULL |  |  |
+| 6 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
 | `customer_notice_templates_event_is_known` | 検査 | `CHECK ((event = ANY (ARRAY['SUBMITTED'::text, 'REPLIED'::text, 'STATUS_CHANGED'::text])))` |
-| `customer_notice_templates_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
+| `customer_notice_templates_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES service_projects(id, tenant_id) ON DELETE CASCADE` |
+| `customer_notice_templates_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `customer_notice_templates_pkey` | 主キー | `PRIMARY KEY (project_id, event)` |
 
 索引
@@ -1456,6 +1688,8 @@
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `customer_notice_templates_pkey` | 一意 | 制約 | `btree (project_id, event)` |
+| `customer_notice_templates_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
+| `customer_notice_templates_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### reply_templates
 
@@ -1467,12 +1701,14 @@
 | 2 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, UQ |
 | 3 | `name` | 名前 | `text` | NOT NULL |  | UQ |
 | 4 | `body` | 本文 | `text` | NOT NULL |  |  |
+| 5 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `reply_templates_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
+| `reply_templates_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES service_projects(id, tenant_id) ON DELETE CASCADE` |
+| `reply_templates_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `reply_templates_pkey` | 主キー | `PRIMARY KEY (id)` |
 | `reply_templates_project_id_name_key` | 一意 | `UNIQUE (project_id, name)` |
 
@@ -1482,6 +1718,8 @@
 | --- | --- | --- | --- |
 | `reply_templates_pkey` | 一意 | 制約 | `btree (id)` |
 | `reply_templates_project_id_name_key` | 一意 | 制約 | `btree (project_id, name)` |
+| `reply_templates_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
+| `reply_templates_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ## 自動化
 
@@ -1491,7 +1729,7 @@
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | ルール ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 1 | `id` | ルール ID | `uuid` | NOT NULL | `uuidv7()` | PK, UQ |
 | 2 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK |
 | 3 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 4 | `enabled` | 有効 | `boolean` | NOT NULL |  |  |
@@ -1500,6 +1738,7 @@
 | 7 | `actions` | 操作 | `jsonb` | NOT NULL |  |  |
 | 8 | `created_at` | 作成日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
 | 9 | `wait_minutes` | 待つ分 | `integer` | NULL |  |  |
+| 10 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
 
 制約
 
@@ -1508,15 +1747,20 @@
 | `automation_rules_fires_on_is_known` | 検査 | `CHECK ((fires_on = ANY (ARRAY['REQUEST_CREATED'::text, 'STATUS_CHANGED'::text, 'CUSTOMER_REPLIED'::text, 'COMMENT_ADDED'::text, 'PRIORITY_CHANGED'::text, 'ASSIGNEE_CHANGED'::text, 'REQUEST_IDLE'::text, 'SLA_NEARLY_BREACHED'::text])))` |
 | `automation_rules_timed_triggers_wait` | 検査 | `CHECK (((fires_on = ANY (ARRAY['REQUEST_IDLE'::text, 'SLA_NEARLY_BREACHED'::text])) = (wait_minutes IS NOT NULL)))` |
 | `automation_rules_wait_is_positive` | 検査 | `CHECK ((wait_minutes > 0))` |
-| `automation_rules_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
+| `automation_rules_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES service_projects(id, tenant_id) ON DELETE CASCADE` |
+| `automation_rules_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `automation_rules_pkey` | 主キー | `PRIMARY KEY (id)` |
+| `automation_rules_id_tenant_id_key` | 一意 | `UNIQUE (id, tenant_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `automation_rules_id_tenant_id_key` | 一意 | 制約 | `btree (id, tenant_id)` |
 | `automation_rules_pkey` | 一意 | 制約 | `btree (id)` |
 | `automation_rules_project` |  |  | `btree (project_id, created_at)` |
+| `automation_rules_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
+| `automation_rules_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### automation_runs
 
@@ -1530,14 +1774,16 @@
 | 4 | `outcome` | 結果 | `text` | NOT NULL |  |  |
 | 5 | `detail` | 詳細 | `text` | NOT NULL |  |  |
 | 6 | `created_at` | 実行日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
+| 7 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
 | `automation_runs_outcome_is_known` | 検査 | `CHECK ((outcome = ANY (ARRAY['SUCCEEDED'::text, 'FAILED'::text])))` |
-| `automation_runs_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
-| `automation_runs_rule_id_fkey` | 外部キー | `FOREIGN KEY (rule_id) REFERENCES automation_rules(id) ON DELETE CASCADE` |
+| `automation_runs_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id, tenant_id) REFERENCES service_requests(id, tenant_id) ON DELETE CASCADE` |
+| `automation_runs_rule_id_fkey` | 外部キー | `FOREIGN KEY (rule_id, tenant_id) REFERENCES automation_rules(id, tenant_id) ON DELETE CASCADE` |
+| `automation_runs_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `automation_runs_pkey` | 主キー | `PRIMARY KEY (id)` |
 
 索引
@@ -1545,9 +1791,11 @@
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `automation_runs_pkey` | 一意 | 制約 | `btree (id)` |
-| `automation_runs_request` |  |  | `btree (request_id)` |
+| `automation_runs_request_id_tenant_idx` |  |  | `btree (request_id, tenant_id)` |
 | `automation_runs_rule` |  |  | `btree (rule_id, created_at DESC)` |
+| `automation_runs_rule_id_tenant_idx` |  |  | `btree (rule_id, tenant_id)` |
 | `automation_runs_rule_request` |  |  | `btree (rule_id, request_id, created_at)` |
+| `automation_runs_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ## ナレッジベース
 
@@ -1557,26 +1805,32 @@
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | 記事 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 1 | `id` | 記事 ID | `uuid` | NOT NULL | `uuidv7()` | PK, UQ |
 | 2 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK |
 | 3 | `title` | 題名 | `text` | NOT NULL |  |  |
 | 4 | `body` | 本文 | `text` | NOT NULL |  |  |
 | 5 | `published` | 公開 | `boolean` | NOT NULL | `false` |  |
 | 6 | `updated_at` | 更新日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
+| 7 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `articles_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
+| `articles_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES service_projects(id, tenant_id) ON DELETE CASCADE` |
+| `articles_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `articles_pkey` | 主キー | `PRIMARY KEY (id)` |
+| `articles_id_tenant_id_key` | 一意 | `UNIQUE (id, tenant_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `articles_id_tenant_id_key` | 一意 | 制約 | `btree (id, tenant_id)` |
 | `articles_pkey` | 一意 | 制約 | `btree (id)` |
 | `articles_project` |  |  | `btree (project_id, updated_at DESC)` |
+| `articles_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
+| `articles_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### article_feedback
 
@@ -1588,21 +1842,25 @@
 | 2 | `user_id` | 利用者 | `uuid` | NOT NULL |  | FK, PK |
 | 3 | `helpful` | 役に立った | `boolean` | NOT NULL |  |  |
 | 4 | `updated_at` | 更新日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
+| 5 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `article_feedback_article_id_fkey` | 外部キー | `FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE` |
-| `article_feedback_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE` |
+| `article_feedback_article_id_fkey` | 外部キー | `FOREIGN KEY (article_id, tenant_id) REFERENCES articles(id, tenant_id) ON DELETE CASCADE` |
+| `article_feedback_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `article_feedback_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id, tenant_id) REFERENCES users(id, tenant_id) ON DELETE CASCADE` |
 | `article_feedback_pkey` | 主キー | `PRIMARY KEY (article_id, user_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `article_feedback_article_id_tenant_idx` |  |  | `btree (article_id, tenant_id)` |
 | `article_feedback_pkey` | 一意 | 制約 | `btree (article_id, user_id)` |
-| `article_feedback_user` |  |  | `btree (user_id)` |
+| `article_feedback_tenant_id_idx` |  |  | `btree (tenant_id)` |
+| `article_feedback_user_id_tenant_idx` |  |  | `btree (user_id, tenant_id)` |
 
 ### article_thumbnails
 
@@ -1613,19 +1871,23 @@
 | 1 | `article_id` | 記事 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `image` | 画像 | `bytea` | NOT NULL |  |  |
 | 3 | `updated_at` | 更新日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
+| 4 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `article_thumbnails_article_id_fkey` | 外部キー | `FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE` |
+| `article_thumbnails_article_id_fkey` | 外部キー | `FOREIGN KEY (article_id, tenant_id) REFERENCES articles(id, tenant_id) ON DELETE CASCADE` |
+| `article_thumbnails_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `article_thumbnails_pkey` | 主キー | `PRIMARY KEY (article_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `article_thumbnails_article_id_tenant_idx` |  |  | `btree (article_id, tenant_id)` |
 | `article_thumbnails_pkey` | 一意 | 制約 | `btree (article_id)` |
+| `article_thumbnails_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ## 資産とサービス
 
@@ -1635,24 +1897,29 @@
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | 種類 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 1 | `id` | 種類 ID | `uuid` | NOT NULL | `uuidv7()` | PK, UQ |
 | 2 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 3 | `attributes` | 属性名 | `text[]` | NOT NULL | `'{}'::text[]` |  |
 | 4 | `created_at` | 作成日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
+| 5 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
 | `asset_types_attributes_are_few` | 検査 | `CHECK ((cardinality(attributes) <= 20))` |
+| `asset_types_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `asset_types_pkey` | 主キー | `PRIMARY KEY (id)` |
+| `asset_types_id_tenant_id_key` | 一意 | `UNIQUE (id, tenant_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `asset_types_name_key` | 一意 |  | `btree (lower(name))` |
+| `asset_types_id_tenant_id_key` | 一意 | 制約 | `btree (id, tenant_id)` |
+| `asset_types_name_key` | 一意 |  | `btree (tenant_id, lower(name))` |
 | `asset_types_pkey` | 一意 | 制約 | `btree (id)` |
+| `asset_types_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### assets
 
@@ -1660,29 +1927,35 @@
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | 資産 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 1 | `id` | 資産 ID | `uuid` | NOT NULL | `uuidv7()` | PK, UQ |
 | 2 | `type_id` | 種類 | `uuid` | NOT NULL |  | FK |
 | 3 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 4 | `owner_id` | 持ち主 | `uuid` | NULL |  | FK |
 | 5 | `attributes` | 属性 | `jsonb` | NOT NULL | `'[]'::jsonb` |  |
 | 6 | `created_at` | 作成日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
 | 7 | `updated_at` | 更新日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
+| 8 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
 | `assets_attributes_is_array` | 検査 | `CHECK ((jsonb_typeof(attributes) = 'array'::text))` |
-| `assets_owner_id_fkey` | 外部キー | `FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE SET NULL` |
-| `assets_type_id_fkey` | 外部キー | `FOREIGN KEY (type_id) REFERENCES asset_types(id)` |
+| `assets_owner_id_fkey` | 外部キー | `FOREIGN KEY (owner_id, tenant_id) REFERENCES users(id, tenant_id) ON DELETE SET NULL (owner_id)` |
+| `assets_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `assets_type_id_fkey` | 外部キー | `FOREIGN KEY (type_id, tenant_id) REFERENCES asset_types(id, tenant_id)` |
 | `assets_pkey` | 主キー | `PRIMARY KEY (id)` |
+| `assets_id_tenant_id_key` | 一意 | `UNIQUE (id, tenant_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `assets_owner` |  |  | `btree (owner_id)` |
+| `assets_id_tenant_id_key` | 一意 | 制約 | `btree (id, tenant_id)` |
+| `assets_owner_id_tenant_idx` |  |  | `btree (owner_id, tenant_id)` |
 | `assets_pkey` | 一意 | 制約 | `btree (id)` |
+| `assets_tenant_id_idx` |  |  | `btree (tenant_id)` |
+| `assets_type_id_tenant_idx` |  |  | `btree (type_id, tenant_id)` |
 | `assets_type_name_key` | 一意 |  | `btree (type_id, lower(name))` |
 
 ### request_assets
@@ -1693,21 +1966,25 @@
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `request_id` | 依頼 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `asset_id` | 資産 | `uuid` | NOT NULL |  | FK, PK |
+| 3 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `request_assets_asset_id_fkey` | 外部キー | `FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE CASCADE` |
-| `request_assets_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
+| `request_assets_asset_id_fkey` | 外部キー | `FOREIGN KEY (asset_id, tenant_id) REFERENCES assets(id, tenant_id) ON DELETE CASCADE` |
+| `request_assets_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id, tenant_id) REFERENCES service_requests(id, tenant_id) ON DELETE CASCADE` |
+| `request_assets_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `request_assets_pkey` | 主キー | `PRIMARY KEY (request_id, asset_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `request_assets_asset` |  |  | `btree (asset_id)` |
+| `request_assets_asset_id_tenant_idx` |  |  | `btree (asset_id, tenant_id)` |
 | `request_assets_pkey` | 一意 | 制約 | `btree (request_id, asset_id)` |
+| `request_assets_request_id_tenant_idx` |  |  | `btree (request_id, tenant_id)` |
+| `request_assets_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### services
 
@@ -1715,24 +1992,29 @@
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | サービス ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 1 | `id` | サービス ID | `uuid` | NOT NULL | `uuidv7()` | PK, UQ |
 | 2 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 3 | `description` | 説明 | `text` | NOT NULL |  |  |
 | 4 | `tier` | 重要度 | `text` | NOT NULL |  |  |
+| 5 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
 | `services_tier_is_known` | 検査 | `CHECK ((tier = ANY (ARRAY['TIER_1'::text, 'TIER_2'::text, 'TIER_3'::text, 'TIER_4'::text])))` |
+| `services_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `services_pkey` | 主キー | `PRIMARY KEY (id)` |
+| `services_id_tenant_id_key` | 一意 | `UNIQUE (id, tenant_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `services_name_key` | 一意 |  | `btree (lower(name))` |
+| `services_id_tenant_id_key` | 一意 | 制約 | `btree (id, tenant_id)` |
+| `services_name_key` | 一意 |  | `btree (tenant_id, lower(name))` |
 | `services_pkey` | 一意 | 制約 | `btree (id)` |
+| `services_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### request_services
 
@@ -1742,13 +2024,15 @@
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `request_id` | 依頼 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `service_id` | サービス | `uuid` | NOT NULL |  | FK, PK |
+| 3 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `request_services_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
-| `request_services_service_id_fkey` | 外部キー | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
+| `request_services_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id, tenant_id) REFERENCES service_requests(id, tenant_id) ON DELETE CASCADE` |
+| `request_services_service_id_fkey` | 外部キー | `FOREIGN KEY (service_id, tenant_id) REFERENCES services(id, tenant_id) ON DELETE CASCADE` |
+| `request_services_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `request_services_pkey` | 主キー | `PRIMARY KEY (request_id, service_id)` |
 
 索引
@@ -1756,7 +2040,9 @@
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `request_services_pkey` | 一意 | 制約 | `btree (request_id, service_id)` |
-| `request_services_service_id_idx` |  |  | `btree (service_id)` |
+| `request_services_request_id_tenant_idx` |  |  | `btree (request_id, tenant_id)` |
+| `request_services_service_id_tenant_idx` |  |  | `btree (service_id, tenant_id)` |
+| `request_services_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ## アラートとオンコール
 
@@ -1766,27 +2052,32 @@
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | 連携 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 1 | `id` | 連携 ID | `uuid` | NOT NULL | `uuidv7()` | PK, UQ |
 | 2 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK |
 | 3 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 4 | `token_hash` | トークンのハッシュ | `text` | NOT NULL |  | UQ |
 | 5 | `created_at` | 作成日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
 | 6 | `last_received_at` | 最後に受け付けた日時 | `timestamp with time zone` | NULL |  |  |
+| 7 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `alert_integrations_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
+| `alert_integrations_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES service_projects(id, tenant_id) ON DELETE CASCADE` |
+| `alert_integrations_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `alert_integrations_pkey` | 主キー | `PRIMARY KEY (id)` |
+| `alert_integrations_id_tenant_id_key` | 一意 | `UNIQUE (id, tenant_id)` |
 | `alert_integrations_token_hash_key` | 一意 | `UNIQUE (token_hash)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `alert_integrations_id_tenant_id_key` | 一意 | 制約 | `btree (id, tenant_id)` |
 | `alert_integrations_pkey` | 一意 | 制約 | `btree (id)` |
-| `alert_integrations_project_id_idx` |  |  | `btree (project_id)` |
+| `alert_integrations_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
+| `alert_integrations_tenant_id_idx` |  |  | `btree (tenant_id)` |
 | `alert_integrations_token_hash_key` | 一意 | 制約 | `btree (token_hash)` |
 
 ### alerts
@@ -1795,7 +2086,7 @@
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | アラート ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 1 | `id` | アラート ID | `uuid` | NOT NULL | `uuidv7()` | PK, UQ |
 | 2 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK |
 | 3 | `integration_id` | 連携 | `uuid` | NULL |  | FK |
 | 4 | `alias` | 別名 | `text` | NULL |  |  |
@@ -1812,6 +2103,7 @@
 | 15 | `closed_by` | 閉じた人 | `uuid` | NULL |  | FK |
 | 16 | `closed_at` | 閉じた日時 | `timestamp with time zone` | NULL |  |  |
 | 17 | `request_id` | 依頼 | `uuid` | NULL |  | FK |
+| 18 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
 
 制約
 
@@ -1822,26 +2114,31 @@
 | `alerts_occurrences_check` | 検査 | `CHECK ((occurrences >= 1))` |
 | `alerts_priority_is_known` | 検査 | `CHECK ((priority = ANY (ARRAY['HIGHEST'::text, 'HIGH'::text, 'MEDIUM'::text, 'LOW'::text, 'LOWEST'::text])))` |
 | `alerts_status_is_known` | 検査 | `CHECK ((status = ANY (ARRAY['OPEN'::text, 'ACKNOWLEDGED'::text, 'CLOSED'::text])))` |
-| `alerts_acknowledged_by_fkey` | 外部キー | `FOREIGN KEY (acknowledged_by) REFERENCES users(id)` |
-| `alerts_closed_by_fkey` | 外部キー | `FOREIGN KEY (closed_by) REFERENCES users(id)` |
-| `alerts_integration_id_fkey` | 外部キー | `FOREIGN KEY (integration_id) REFERENCES alert_integrations(id) ON DELETE SET NULL` |
-| `alerts_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
-| `alerts_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE SET NULL` |
-| `alerts_responder_id_fkey` | 外部キー | `FOREIGN KEY (responder_id) REFERENCES users(id)` |
+| `alerts_acknowledged_by_fkey` | 外部キー | `FOREIGN KEY (acknowledged_by, tenant_id) REFERENCES users(id, tenant_id)` |
+| `alerts_closed_by_fkey` | 外部キー | `FOREIGN KEY (closed_by, tenant_id) REFERENCES users(id, tenant_id)` |
+| `alerts_integration_id_fkey` | 外部キー | `FOREIGN KEY (integration_id, tenant_id) REFERENCES alert_integrations(id, tenant_id) ON DELETE SET NULL (integration_id)` |
+| `alerts_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES service_projects(id, tenant_id) ON DELETE CASCADE` |
+| `alerts_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id, tenant_id) REFERENCES service_requests(id, tenant_id) ON DELETE SET NULL (request_id)` |
+| `alerts_responder_id_fkey` | 外部キー | `FOREIGN KEY (responder_id, tenant_id) REFERENCES users(id, tenant_id)` |
+| `alerts_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `alerts_pkey` | 主キー | `PRIMARY KEY (id)` |
+| `alerts_id_tenant_id_key` | 一意 | `UNIQUE (id, tenant_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `alerts_acknowledged_by_idx` |  |  | `btree (acknowledged_by)` |
-| `alerts_closed_by_idx` |  |  | `btree (closed_by)` |
-| `alerts_integration_id_idx` |  |  | `btree (integration_id)` |
+| `alerts_acknowledged_by_tenant_idx` |  |  | `btree (acknowledged_by, tenant_id)` |
+| `alerts_closed_by_tenant_idx` |  |  | `btree (closed_by, tenant_id)` |
+| `alerts_id_tenant_id_key` | 一意 | 制約 | `btree (id, tenant_id)` |
+| `alerts_integration_id_tenant_idx` |  |  | `btree (integration_id, tenant_id)` |
 | `alerts_open_alias_idx` | 一意 |  | `btree (integration_id, alias) WHERE (status <> 'CLOSED'::text)` |
 | `alerts_pkey` | 一意 | 制約 | `btree (id)` |
 | `alerts_project_id_status_idx` |  |  | `btree (project_id, status)` |
-| `alerts_request_id_idx` |  |  | `btree (request_id)` |
-| `alerts_responder_id_idx` |  |  | `btree (responder_id)` |
+| `alerts_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
+| `alerts_request_id_tenant_idx` |  |  | `btree (request_id, tenant_id)` |
+| `alerts_responder_id_tenant_idx` |  |  | `btree (responder_id, tenant_id)` |
+| `alerts_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### escalation_steps
 
@@ -1854,6 +2151,7 @@
 | 3 | `after_minutes` | 経過分 | `integer` | NOT NULL |  |  |
 | 4 | `target` | 知らせる相手 | `text` | NOT NULL |  |  |
 | 5 | `user_id` | 利用者 | `uuid` | NULL |  | FK |
+| 6 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
@@ -1863,8 +2161,9 @@
 | `escalation_steps_check` | 検査 | `CHECK (((target = 'USER'::text) = (user_id IS NOT NULL)))` |
 | `escalation_steps_position_check` | 検査 | `CHECK (("position" >= 0))` |
 | `escalation_steps_target_is_known` | 検査 | `CHECK ((target = ANY (ARRAY['NEXT_ON_CALL'::text, 'ADMINS'::text, 'USER'::text])))` |
-| `escalation_steps_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
-| `escalation_steps_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id) REFERENCES users(id)` |
+| `escalation_steps_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES service_projects(id, tenant_id) ON DELETE CASCADE` |
+| `escalation_steps_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `escalation_steps_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id, tenant_id) REFERENCES users(id, tenant_id)` |
 | `escalation_steps_pkey` | 主キー | `PRIMARY KEY (project_id, "position")` |
 
 索引
@@ -1872,7 +2171,9 @@
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `escalation_steps_pkey` | 一意 | 制約 | `btree (project_id, "position")` |
-| `escalation_steps_user_id_idx` |  |  | `btree (user_id)` |
+| `escalation_steps_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
+| `escalation_steps_tenant_id_idx` |  |  | `btree (tenant_id)` |
+| `escalation_steps_user_id_tenant_idx` |  |  | `btree (user_id, tenant_id)` |
 
 ### alert_escalations
 
@@ -1882,20 +2183,24 @@
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `alert_id` | アラート | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `position` | 手順の順番 | `integer` | NOT NULL |  | PK |
+| 3 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
 | `alert_escalations_position_check` | 検査 | `CHECK (("position" >= 0))` |
-| `alert_escalations_alert_id_fkey` | 外部キー | `FOREIGN KEY (alert_id) REFERENCES alerts(id) ON DELETE CASCADE` |
+| `alert_escalations_alert_id_fkey` | 外部キー | `FOREIGN KEY (alert_id, tenant_id) REFERENCES alerts(id, tenant_id) ON DELETE CASCADE` |
+| `alert_escalations_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `alert_escalations_pkey` | 主キー | `PRIMARY KEY (alert_id, "position")` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `alert_escalations_alert_id_tenant_idx` |  |  | `btree (alert_id, tenant_id)` |
 | `alert_escalations_pkey` | 一意 | 制約 | `btree (alert_id, "position")` |
+| `alert_escalations_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### on_call_rotations
 
@@ -1903,23 +2208,28 @@
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, PK |
+| 1 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, PK, UQ |
 | 2 | `first_handoff` | 最初の交代日時 | `timestamp without time zone` | NOT NULL |  |  |
 | 3 | `shift_days` | 交代の日数 | `integer` | NOT NULL |  |  |
+| 4 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
 | `on_call_rotations_shift_days_check` | 検査 | `CHECK (((shift_days >= 1) AND (shift_days <= 28)))` |
-| `on_call_rotations_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
+| `on_call_rotations_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES service_projects(id, tenant_id) ON DELETE CASCADE` |
+| `on_call_rotations_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `on_call_rotations_pkey` | 主キー | `PRIMARY KEY (project_id)` |
+| `on_call_rotations_project_id_tenant_id_key` | 一意 | `UNIQUE (project_id, tenant_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `on_call_rotations_pkey` | 一意 | 制約 | `btree (project_id)` |
+| `on_call_rotations_project_id_tenant_id_key` | 一意 | 制約 | `btree (project_id, tenant_id)` |
+| `on_call_rotations_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### on_call_members
 
@@ -1930,14 +2240,16 @@
 | 1 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, PK, UQ |
 | 2 | `position` | 順番 | `integer` | NOT NULL |  | PK |
 | 3 | `user_id` | メンバー | `uuid` | NOT NULL |  | FK, UQ |
+| 4 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
 | `on_call_members_position_check` | 検査 | `CHECK (("position" >= 0))` |
-| `on_call_members_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES on_call_rotations(project_id) ON DELETE CASCADE` |
-| `on_call_members_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id) REFERENCES users(id)` |
+| `on_call_members_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES on_call_rotations(project_id, tenant_id) ON DELETE CASCADE` |
+| `on_call_members_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `on_call_members_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id, tenant_id) REFERENCES users(id, tenant_id)` |
 | `on_call_members_pkey` | 主キー | `PRIMARY KEY (project_id, "position")` |
 | `on_call_members_project_id_user_id_key` | 一意 | `UNIQUE (project_id, user_id)` |
 
@@ -1946,8 +2258,10 @@
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `on_call_members_pkey` | 一意 | 制約 | `btree (project_id, "position")` |
+| `on_call_members_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
 | `on_call_members_project_id_user_id_key` | 一意 | 制約 | `btree (project_id, user_id)` |
-| `on_call_members_user_id_idx` |  |  | `btree (user_id)` |
+| `on_call_members_tenant_id_idx` |  |  | `btree (tenant_id)` |
+| `on_call_members_user_id_tenant_idx` |  |  | `btree (user_id, tenant_id)` |
 
 ### on_call_overrides
 
@@ -1960,14 +2274,16 @@
 | 3 | `user_id` | 代わりの当番 | `uuid` | NOT NULL |  | FK |
 | 4 | `starts_at` | 開始日時 | `timestamp with time zone` | NOT NULL |  |  |
 | 5 | `ends_at` | 終了日時 | `timestamp with time zone` | NOT NULL |  |  |
+| 6 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
 | `on_call_overrides_check` | 検査 | `CHECK ((ends_at > starts_at))` |
-| `on_call_overrides_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES on_call_rotations(project_id) ON DELETE CASCADE` |
-| `on_call_overrides_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id) REFERENCES users(id)` |
+| `on_call_overrides_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES on_call_rotations(project_id, tenant_id) ON DELETE CASCADE` |
+| `on_call_overrides_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `on_call_overrides_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id, tenant_id) REFERENCES users(id, tenant_id)` |
 | `on_call_overrides_pkey` | 主キー | `PRIMARY KEY (id)` |
 
 索引
@@ -1975,8 +2291,9 @@
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `on_call_overrides_pkey` | 一意 | 制約 | `btree (id)` |
-| `on_call_overrides_project_id_idx` |  |  | `btree (project_id)` |
-| `on_call_overrides_user_id_idx` |  |  | `btree (user_id)` |
+| `on_call_overrides_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
+| `on_call_overrides_tenant_id_idx` |  |  | `btree (tenant_id)` |
+| `on_call_overrides_user_id_tenant_idx` |  |  | `btree (user_id, tenant_id)` |
 
 ## キューの保存フィルター
 
@@ -2006,6 +2323,7 @@
 | 18 | `not_updated_for_days` | 更新のない日数 | `integer` | NULL |  |  |
 | 19 | `queue_order` | 並び順 | `text` | NOT NULL | `'RECENTLY_UPDATED'::text` |  |
 | 20 | `team_ids` | チーム | `uuid[]` | NOT NULL | `'{}'::uuid[]` |  |
+| 21 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
@@ -2018,15 +2336,18 @@
 | `saved_queue_filters_sla_is_known` | 検査 | `CHECK ((sla = ANY (ARRAY['ANY'::text, 'AT_RISK'::text, 'BREACHED'::text])))` |
 | `saved_queue_filters_statuses_is_known` | 検査 | `CHECK ((statuses <@ ARRAY['WAITING_FOR_SUPPORT'::text, 'IN_PROGRESS'::text, 'WAITING_FOR_CUSTOMER'::text, 'RESOLVED'::text, 'CLOSED'::text]))` |
 | `saved_queue_filters_work_categories_is_known` | 検査 | `CHECK ((work_categories <@ ARRAY['SERVICE_REQUEST'::text, 'INCIDENT'::text, 'PROBLEM'::text, 'CHANGE'::text]))` |
-| `saved_queue_filters_owner_id_fkey` | 外部キー | `FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE` |
+| `saved_queue_filters_owner_id_fkey` | 外部キー | `FOREIGN KEY (owner_id, tenant_id) REFERENCES users(id, tenant_id) ON DELETE CASCADE` |
+| `saved_queue_filters_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `saved_queue_filters_pkey` | 主キー | `PRIMARY KEY (id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `saved_queue_filters_owner_id_tenant_idx` |  |  | `btree (owner_id, tenant_id)` |
 | `saved_queue_filters_owner_name_key` | 一意 |  | `btree (owner_id, name)` |
 | `saved_queue_filters_pkey` | 一意 | 制約 | `btree (id)` |
+| `saved_queue_filters_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ## 監査ログ
 
@@ -2042,18 +2363,21 @@
 | 4 | `action` | 操作 | `text` | NOT NULL |  |  |
 | 5 | `subject` | 対象 | `text` | NOT NULL |  |  |
 | 6 | `changes` | 変更内容 | `jsonb` | NOT NULL |  |  |
+| 7 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
 | `audit_entries_action_is_known` | 検査 | `CHECK ((action = ANY (ARRAY['USER_INVITED'::text, 'ACCOUNT_CHANGED'::text, 'SIGN_UP_CHANGED'::text, 'ORGANIZATION_CREATED'::text, 'ORGANIZATION_RENAMED'::text, 'ORGANIZATION_DELETED'::text, 'ORGANIZATION_MEMBER_ADDED'::text, 'ORGANIZATION_MEMBER_REMOVED'::text, 'PROJECT_CREATED'::text, 'PROJECT_DETAILS_CHANGED'::text, 'PORTAL_CHANGED'::text, 'CALENDAR_CHANGED'::text, 'REQUEST_TYPE_CREATED'::text, 'REQUEST_TYPE_CHANGED'::text, 'REQUEST_TYPE_DELETED'::text, 'EMAIL_CHANNEL_CHANGED'::text, 'EMAIL_CHANNEL_DELETED'::text, 'WEBHOOK_CREATED'::text, 'WEBHOOK_DELETED'::text, 'ON_CALL_CHANGED'::text, 'ON_CALL_DELETED'::text, 'ALERT_INTEGRATION_CREATED'::text, 'ALERT_INTEGRATION_DELETED'::text, 'ESCALATION_CHANGED'::text, 'TEAM_CREATED'::text, 'TEAM_CHANGED'::text, 'TEAM_DELETED'::text, 'STAFF_FIELDS_CHANGED'::text, 'SLA_METRICS_CHANGED'::text, 'PORTAL_ACCESS_CHANGED'::text, 'PROJECT_AGENTS_CHANGED'::text, 'WORKFLOW_CHANGED'::text, 'SLA_GOALS_CHANGED'::text, 'CUSTOMER_NOTICE_CHANGED'::text, 'CUSTOMER_NOTICE_RESET'::text, 'AUTOMATION_RULE_CREATED'::text, 'AUTOMATION_RULE_CHANGED'::text, 'AUTOMATION_RULE_DELETED'::text, 'ASSET_TYPE_CREATED'::text, 'ASSET_TYPE_CHANGED'::text, 'ASSET_TYPE_DELETED'::text, 'ANNOUNCEMENT_CREATED'::text, 'ANNOUNCEMENT_CHANGED'::text, 'ANNOUNCEMENT_DELETED'::text, 'SERVICE_CREATED'::text, 'SERVICE_CHANGED'::text, 'SERVICE_DELETED'::text])))` |
-| `audit_entries_actor_id_fkey` | 外部キー | `FOREIGN KEY (actor_id) REFERENCES users(id)` |
+| `audit_entries_actor_id_fkey` | 外部キー | `FOREIGN KEY (actor_id, tenant_id) REFERENCES users(id, tenant_id)` |
+| `audit_entries_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `audit_entries_pkey` | 主キー | `PRIMARY KEY (id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `audit_entries_actor_id_idx` |  |  | `btree (actor_id)` |
+| `audit_entries_actor_id_tenant_idx` |  |  | `btree (actor_id, tenant_id)` |
 | `audit_entries_pkey` | 一意 | 制約 | `btree (id)` |
+| `audit_entries_tenant_id_idx` |  |  | `btree (tenant_id)` |

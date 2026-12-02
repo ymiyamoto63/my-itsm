@@ -42,3 +42,9 @@ test('rejects a new migration that is badly named, reuses a version or goes back
     /is taken by/,
   )
 })
+
+test('lets a repeatable migration be added and changed, since it reruns whenever it changes', () => {
+  const withRepeatable = [...applied, `${dir}R__roles.sql`]
+  assert.deepEqual(migrationProblems(applied, [{ status: 'A', path: `${dir}R__roles.sql` }]), [])
+  assert.deepEqual(migrationProblems(withRepeatable, [{ status: 'M', path: `${dir}R__roles.sql` }]), [])
+})

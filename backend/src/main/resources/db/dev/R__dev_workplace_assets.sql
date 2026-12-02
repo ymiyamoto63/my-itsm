@@ -1,8 +1,10 @@
+SELECT set_config('app.tenant_id', '00000000-0000-0000-0000-000000000001', true);
+
 INSERT INTO asset_types (name, attributes)
 VALUES
     ('ノート PC', '{シリアル番号,OS,購入日}'),
     ('ソフトウェアのライセンス', '{製品,有効期限}')
-ON CONFLICT (lower(name)) DO UPDATE SET attributes = EXCLUDED.attributes;
+ON CONFLICT (tenant_id, lower(name)) DO UPDATE SET attributes = EXCLUDED.attributes;
 
 INSERT INTO assets (type_id, name, owner_id, attributes)
 SELECT t.id, a.name, u.id, a.attributes::jsonb

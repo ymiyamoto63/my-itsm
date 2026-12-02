@@ -137,12 +137,13 @@ class DatabaseSchemaTest extends ApiTest {
                         SELECT c.table_name, c.column_name
                         FROM information_schema.columns c
                         WHERE c.table_schema = 'public' AND c.table_name NOT LIKE 'flyway%'
+                          AND c.column_name <> 'tenant_id'
                           AND NOT EXISTS (
                               SELECT 1
-                              FROM information_schema.key_column_usage k
-                              JOIN information_schema.table_constraints t USING (constraint_schema, constraint_name)
-                              WHERE t.constraint_type IN ('PRIMARY KEY', 'UNIQUE')
-                                AND k.table_name = c.table_name AND k.column_name = c.column_name)
+                              FROM pg_constraint k
+                              JOIN pg_attribute a ON a.attrelid = k.conrelid AND a.attnum = ANY(k.conkey)
+                              WHERE k.contype IN ('p', 'u')
+                                AND k.conrelid = ('public.' || c.table_name)::regclass AND a.attname = c.column_name)
                         ORDER BY 1, 2
                         """)
                 .query((rs, row) -> List.of(rs.getString(1), rs.getString(2)))

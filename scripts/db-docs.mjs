@@ -1,4 +1,4 @@
-import { relationshipsOf } from './db-design.mjs'
+import { isTenantOwnership, relationshipsOf, TENANT_COLUMN } from './db-design.mjs'
 
 export const LOGICAL_DESIGN = 'docs/db/logical-design.md'
 export const PHYSICAL_DESIGN = 'docs/db/physical-design.md'
@@ -9,6 +9,7 @@ const ENTITY_HEADING = /^### (.+) \(`([a-z0-9_]+)`\)$/
 const ATTRIBUTE_ROW = /^\| ([^|`]+?) \| `([a-z0-9_]+)` \|(.*)\|$/
 const MERMAID_FENCE = '```mermaid'
 const FENCE = '```'
+const COMMON_ATTRIBUTES = new Map([[TENANT_COLUMN, 'テナント']])
 
 const CONSTRAINT_KIND = { p: '主キー', u: '一意', f: '外部キー', c: '検査', x: '排他' }
 const PARENT_END = { one: '||', zeroOrOne: '|o' }
@@ -64,7 +65,7 @@ export function logicalDesignProblems(schema, logical) {
       problems.push(`${LOGICAL_DESIGN}: 表 ${table.name} の実体がない。### <論理名> (\`${table.name}\`) の節と属性の表を足す`)
       continue
     }
-    const columns = table.columns.map((column) => column.name)
+    const columns = table.columns.map((column) => column.name).filter((name) => !COMMON_ATTRIBUTES.has(name))
     const described = entity.attributes.map((attribute) => attribute.column)
     for (const column of columns.filter((name) => !described.includes(name))) {
       problems.push(`${LOGICAL_DESIGN}: 実体 ${entity.name} (${table.name}) に列 ${column} の属性がない`)
@@ -96,7 +97,9 @@ const quoted = (text) => `"${text.replaceAll('"', "'")}"`
 
 export function erDiagram(area, schema, logical) {
   const { tables, columns } = namesOf(logical)
-  const relationships = relationshipsOf(schema.tables).filter((relationship) => area.tables.includes(relationship.child))
+  const relationships = relationshipsOf(schema.tables).filter(
+    (relationship) => area.tables.includes(relationship.child) && !isTenantOwnership(relationship),
+  )
   const shown = [...new Set([...area.tables, ...relationships.map((relationship) => relationship.parent)])]
   const lines = ['erDiagram']
   for (const table of shown) lines.push(`    ${table}[${quoted(tables.get(table)?.name ?? table)}]`)
@@ -178,7 +181,7 @@ function renderTable(table, names) {
       row([
         String(position + 1),
         code(column.name),
-        cell(names.columns.get(`${table.name}.${column.name}`) ?? ''),
+        cell(names.columns.get(`${table.name}.${column.name}`) ?? COMMON_ATTRIBUTES.get(column.name) ?? ''),
         code(column.type),
         column.notNull ? 'NOT NULL' : 'NULL',
         code(column.default),

@@ -1,3 +1,5 @@
+SELECT set_config('app.tenant_id', '00000000-0000-0000-0000-000000000001', true);
+
 INSERT INTO staff_fields (project_id, label, kind, options, position)
 SELECT p.id, f.label, f.kind, f.options, f.position
 FROM service_projects p

@@ -56,7 +56,7 @@ public abstract class ApiTest {
         jdbc.sql("""
                         INSERT INTO users (email, display_name, password_hash, role)
                         VALUES (:email, :name, 'unused', :role)
-                        ON CONFLICT (email) DO NOTHING
+                        ON CONFLICT (tenant_id, email) DO NOTHING
                         """)
                 .param("email", email)
                 .param("name", displayName)

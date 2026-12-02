@@ -1,7 +1,6 @@
 package com.example.backend;
 
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.DynamicPropertyRegistrar;
 import org.testcontainers.containers.GenericContainer;
@@ -15,10 +14,23 @@ public class TestcontainersConfiguration {
     static final int SMTP_PORT = 1025;
     static final int MAILPIT_API_PORT = 8025;
 
+    static final String APP_DATABASE_USER = "app_user";
+    static final String APP_DATABASE_PASSWORD = "app_user";
+
     @Bean
-    @ServiceConnection
     PostgreSQLContainer postgresContainer() {
         return new PostgreSQLContainer(DockerImageName.parse("postgres:18.7-alpine"));
+    }
+
+    @Bean
+    DynamicPropertyRegistrar postgresProperties(PostgreSQLContainer postgresContainer) {
+        return registry -> {
+            registry.add("spring.datasource.url", postgresContainer::getJdbcUrl);
+            registry.add("spring.datasource.username", () -> APP_DATABASE_USER);
+            registry.add("spring.datasource.password", () -> APP_DATABASE_PASSWORD);
+            registry.add("spring.flyway.user", postgresContainer::getUsername);
+            registry.add("spring.flyway.password", postgresContainer::getPassword);
+        };
     }
 
     @Bean
