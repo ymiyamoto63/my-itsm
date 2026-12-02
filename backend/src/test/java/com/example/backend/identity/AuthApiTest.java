@@ -24,7 +24,7 @@ class AuthApiTest extends ApiTest {
         jdbc.sql("""
                         INSERT INTO users (email, display_name, password_hash, role)
                         VALUES (:email, 'テスト エージェント', :hash, 'AGENT')
-                        ON CONFLICT (email) DO NOTHING
+                        ON CONFLICT (tenant_id, email) DO NOTHING
                         """)
                 .param("email", EMAIL)
                 .param(

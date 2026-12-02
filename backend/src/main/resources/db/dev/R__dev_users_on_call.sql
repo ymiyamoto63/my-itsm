@@ -1,3 +1,5 @@
+SELECT set_config('app.tenant_id', '00000000-0000-0000-0000-000000000001', true);
+
 INSERT INTO on_call_rotations (project_id, first_handoff, shift_days)
 SELECT id, '2026-11-02 09:00', 7
 FROM service_projects

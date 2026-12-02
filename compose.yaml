@@ -28,8 +28,10 @@ services:
       SPRING_PROFILES_ACTIVE: dev
       SPRING_MAIL_HOST: mailpit
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-app}
-      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-app}
-      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-app}
+      SPRING_DATASOURCE_USERNAME: ${APP_DB_USER:-app_user}
+      SPRING_DATASOURCE_PASSWORD: ${APP_DB_PASSWORD:-app_user}
+      SPRING_FLYWAY_USER: ${POSTGRES_USER:-app}
+      SPRING_FLYWAY_PASSWORD: ${POSTGRES_PASSWORD:-app}
     depends_on:
       db:
         condition: service_healthy

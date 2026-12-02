@@ -15,11 +15,16 @@ export const h = (value) =>
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;')
 
-const sameColumns = (a, b) => a.length === b.length && a.every((column) => b.includes(column))
+export const TENANT_COLUMN = 'tenant_id'
+
+const within = (columns, others) => columns.length > 0 && columns.every((column) => others.includes(column))
 
 function isUniqueOn(table, columns) {
-  return table.indexes.some((index) => index.unique && !index.partial && !index.expression && sameColumns(index.columns, columns))
+  return table.indexes.some((index) => index.unique && !index.partial && !index.expression && within(index.columns, columns))
 }
+
+export const isTenantOwnership = (relationship) =>
+  relationship.columns.length === 1 && relationship.columns[0] === TENANT_COLUMN
 
 export function relationshipsOf(tables) {
   const byName = new Map(tables.map((table) => [table.name, table]))
@@ -94,7 +99,7 @@ export function erGraph(tables) {
       height: HEADER_HEIGHT + table.columns.length * ROW_HEIGHT + 8,
     })),
     edges: relationshipsOf(tables)
-      .filter((relationship) => relationship.known)
+      .filter((relationship) => relationship.known && !isTenantOwnership(relationship))
       .map((relationship) => ({ id: relationship.name, sources: [relationship.parent], targets: [relationship.child] })),
   }
 }

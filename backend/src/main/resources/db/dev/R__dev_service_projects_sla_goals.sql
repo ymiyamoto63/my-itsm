@@ -1,3 +1,5 @@
+SELECT set_config('app.tenant_id', '00000000-0000-0000-0000-000000000001', true);
+
 INSERT INTO request_type_sla_goals (request_type_id, metric, priority, target_minutes)
 SELECT t.id, g.metric, g.priority, g.target_minutes
 FROM service_projects p

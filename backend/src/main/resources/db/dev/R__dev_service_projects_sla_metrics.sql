@@ -1,3 +1,5 @@
+SELECT set_config('app.tenant_id', '00000000-0000-0000-0000-000000000001', true);
+
 INSERT INTO sla_metrics (project_id, name, starts_on, stops_on, paused_in, position)
 SELECT p.id, '着手まで', 'REQUEST_CREATED', 'WORK_STARTED', ARRAY['WAITING_FOR_CUSTOMER'], 0
 FROM service_projects p

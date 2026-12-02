@@ -1,3 +1,5 @@
+SELECT set_config('app.tenant_id', '00000000-0000-0000-0000-000000000001', true);
+
 INSERT INTO announcements (project_id, title, body, tone, starts_at)
 SELECT p.id, a.title, a.body, a.tone, a.starts_at
 FROM service_projects p

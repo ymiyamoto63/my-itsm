@@ -158,6 +158,8 @@ node floorplan/serve.mjs --no-open
 
 `backend/src/main/resources/db/migration/` に `V<番号>__<説明>.sql` を追加します。起動時に Flyway が適用します。適用済みのファイルは編集しないでください (`node scripts/check-migrations.mjs` と CI が検出します)。
 
+すべての表は `tenant_id` 列を持ち、RLS で接続中のテナント (`app.tenant_id` の設定) の行だけを読み書きできます。表を足すマイグレーションでは、`tenant_id uuid NOT NULL DEFAULT current_setting('app.tenant_id')::uuid` 列、テナントの表への外部キー、`ENABLE`/`FORCE ROW LEVEL SECURITY`、ポリシー `tenant_isolation` を付け、ほかの表への外部キーと一意制約に `tenant_id` を含めます (`TenantSchemaTest` が検査します)。
+
 開発用データは `backend/src/main/resources/db/dev/` の `R__dev_*.sql` (`dev` プロファイルだけ) で、内容が変わるたびに流し直されます。何度流しても同じ結果になるように書きます (`ON CONFLICT` など)。Flyway は繰り返し用のファイルを名前の順に流すので、ほかのファイルが行を足す表 (利用者の `R__dev_users.sql`、プロジェクトの `R__dev_service_projects.sql` など) を参照するファイルは、それより後になる名前にします (例: `R__dev_workplace_assets.sql`、`R__dev_service_projects_reply_templates.sql`)。`node scripts/check-dev-data-order.mjs` と CI が順序の誤りを検出します。名前を変えたファイルの古い記録は `dev` プロファイルでは無視します (`spring.flyway.ignore-migration-patterns`)。
 
 ## ローカル DB で backend だけ動かす
@@ -171,3 +173,5 @@ cd backend && ./mvnw spring-boot:test-run
 ## 接続情報の変更
 
 `.env.example` を `.env` にコピーして値を変更します。
+
+DB には 2 つの利用者で接続します。Flyway は表の持ち主 (`POSTGRES_USER`) でマイグレーションを適用し、アプリは表を持たず行レベルセキュリティ (RLS) を迂回できない利用者 (`APP_DB_USER`) で接続します。アプリの利用者は `R__app_database_user.sql` が作り、パスワードと権限をそろえます。2 つに同じ名前を設定すると、マイグレーションが失敗します。

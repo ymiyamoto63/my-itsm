@@ -1,3 +1,5 @@
+SELECT set_config('app.tenant_id', '00000000-0000-0000-0000-000000000001', true);
+
 INSERT INTO reply_templates (project_id, name, body)
 SELECT p.id, t.name, t.body
 FROM service_projects p
