@@ -6,6 +6,7 @@ const empty: ProjectReport = {
   days: [],
   sla: [],
   customSla: [],
+  speed: { responded: 0, meanMinutesToRespond: null, resolved: 0, meanMinutesToResolve: null },
   ratings: [0, 0, 0, 0, 0],
   byAssignee: [],
   byWorkCategory: [],

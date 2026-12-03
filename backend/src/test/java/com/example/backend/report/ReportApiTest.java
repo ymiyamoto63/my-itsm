@@ -76,6 +76,16 @@ class ReportApiTest extends ApiTest {
                         Map.of("metric", "FIRST_RESPONSE", "met", 2, "breached", 0),
                         Map.of("metric", "RESOLUTION", "met", 1, "breached", 0)));
         assertThat(report).bodyJson().extractingPath("$.ratings").isEqualTo(List.of(0, 0, 0, 1, 0));
+        assertThat(report).bodyJson().extractingPath("$.speed.responded").isEqualTo(2);
+        assertThat(report).bodyJson().extractingPath("$.speed.resolved").isEqualTo(1);
+        assertThat(report)
+                .bodyJson()
+                .extractingPath("$.speed.meanMinutesToRespond")
+                .isNotNull();
+        assertThat(report)
+                .bodyJson()
+                .extractingPath("$.speed.meanMinutesToResolve")
+                .isNotNull();
         assertThat(report)
                 .bodyJson()
                 .extractingPath("$.byAssignee")
@@ -150,6 +160,9 @@ class ReportApiTest extends ApiTest {
                         Map.of("metric", "FIRST_RESPONSE", "met", 0, "breached", 0),
                         Map.of("metric", "RESOLUTION", "met", 0, "breached", 0)));
         assertThat(readAll(report, "$.customSla")).isEmpty();
+        assertThat(report).bodyJson().isLenientlyEqualTo("""
+                        {"speed": {"responded": 0, "meanMinutesToRespond": null,
+                                   "resolved": 0, "meanMinutesToResolve": null}}""");
         assertThat(readAll(report, "$.byAssignee")).isEmpty();
         assertThat(readAll(report, "$.byWorkCategory")).isEmpty();
     }

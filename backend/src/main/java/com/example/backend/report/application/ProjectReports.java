@@ -2,6 +2,7 @@ package com.example.backend.report.application;
 
 import com.example.backend.project.application.BusinessCalendars;
 import com.example.backend.project.application.ServiceProjects;
+import com.example.backend.project.domain.BusinessCalendar;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.ServiceProject;
 import com.example.backend.report.domain.ProjectReport;
@@ -57,7 +58,8 @@ public class ProjectReports {
     public ProjectReport report(ProjectKey key, ReportRange range) {
         ServiceProject project =
                 projects.findByKey(key).orElseThrow(() -> new NotFoundException("no project " + key.value()));
-        ZoneId zone = calendars.find(project.id()).zone();
+        BusinessCalendar calendar = calendars.find(project.id());
+        ZoneId zone = calendar.zone();
         ReportPeriod period = switch (range) {
             case ReportRange.Recent recent -> ReportPeriod.lastDays(recent.days(), LocalDate.now(zone));
             case ReportRange.Between between -> between.period();
@@ -67,7 +69,7 @@ public class ProjectReports {
         Map<RequestId, List<Activity>> histories = activities.findByRequests(ids);
         return ProjectReport.of(
                 period,
-                zone,
+                calendar,
                 found,
                 histories,
                 meter.measure(found),

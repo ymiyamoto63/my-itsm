@@ -46,6 +46,17 @@ public class ReportExport {
                                         .map(result -> row("SLA の達成", result.metric(), result.met())),
                                 report.customSla().stream()
                                         .map(result -> row("SLA の違反", result.metric(), result.breached())),
+                                Stream.of(
+                                        row("対応の速さ", "初回応答した依頼", report.speed().responded()),
+                                        row(
+                                                "対応の速さ",
+                                                "初回応答までの平均 (分)",
+                                                report.speed().meanMinutesToRespond()),
+                                        row("対応の速さ", "解決した依頼", report.speed().resolved()),
+                                        row(
+                                                "対応の速さ",
+                                                "解決までの平均 (分)",
+                                                report.speed().meanMinutesToResolve())),
                                 IntStream.range(0, ratings.size())
                                         .mapToObj(index -> row("満足度", "★" + (index + 1), ratings.get(index))),
                                 report.byAssignee().stream()
@@ -63,6 +74,10 @@ public class ReportExport {
 
     private static List<String> row(String group, String item, int count) {
         return List.of(group, item, Integer.toString(count));
+    }
+
+    private static List<String> row(String group, String item, @Nullable Long minutes) {
+        return List.of(group, item, minutes == null ? "" : minutes.toString());
     }
 
     private static String metric(SlaMetric metric) {
