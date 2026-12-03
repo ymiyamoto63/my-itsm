@@ -17,7 +17,7 @@ export const reportMessages = {
     resolution: '解決の SLA 達成率',
     slaHint: '期間内に作成された依頼のうち、達成 {met} 件・超過 {breached} 件',
     noSla: '対象なし',
-    speed: '対応の速さ',
+    speed: 'ITSM の指標',
     meanToRespond: '初回応答までの平均時間 (MTTA)',
     meanToResolve: '解決までの平均時間 (MTTR)',
     respondedHint: '期間内に作成され、スタッフが公開の返信をした {count} 件の平均 (営業時間)',
@@ -25,6 +25,9 @@ export const reportMessages = {
     noSpeed: '対象なし',
     firstContact: '一次解決率',
     firstContactHint: '期間内に作成され、いま解決済みか完了の {resolved} 件のうち {count} 件',
+    changeSuccess: '変更の成功率',
+    changeHint:
+      '期間内の変更 {changes} 件のうち、レビュー済み {reviewed} 件: 成功 {succeeded}・一部成功 {partly}・失敗 {failed}',
     customSla: '独自の SLA の指標',
     customSlaRow: '{metric}: 達成率 {rate}、達成 {met} 件・超過 {breached} 件',
     satisfaction: '満足度の平均',

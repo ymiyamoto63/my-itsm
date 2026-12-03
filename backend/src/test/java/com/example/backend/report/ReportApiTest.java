@@ -150,6 +150,33 @@ class ReportApiTest extends ApiTest {
     }
 
     @Test
+    void theReportCountsChangesByTheResultOfTheirReview() {
+        String change = createType("サーバーの更新", "CHANGE");
+        String succeeded = submit(change);
+        String failed = submit(change);
+        submit(change);
+        String incident = submit(outage);
+        for (String key : List.of(succeeded, failed, incident)) {
+            assertThat(transition(key, "RESOLVED", agent)).hasStatusOk();
+        }
+        assertThat(put(
+                        "/api/requests/" + succeeded + "/change-record/review",
+                        Map.of("result", "SUCCESS", "notes", ""),
+                        agent))
+                .hasStatusOk();
+        assertThat(put(
+                        "/api/requests/" + failed + "/change-record/review",
+                        Map.of("result", "FAILED", "notes", "戻した"),
+                        agent))
+                .hasStatusOk();
+
+        assertThat(report(today, today))
+                .bodyJson()
+                .extractingPath("$.changes")
+                .isEqualTo(Map.of("changes", 3, "succeeded", 1, "partlySucceeded", 0, "failed", 1));
+    }
+
+    @Test
     void anEmptyPeriodHasZeroesForEveryDay() {
         MvcTestResult report = report(today.minusDays(2), today.minusDays(1));
 
@@ -167,7 +194,8 @@ class ReportApiTest extends ApiTest {
         assertThat(report).bodyJson().isLenientlyEqualTo("""
                         {"speed": {"responded": 0, "meanMinutesToRespond": null,
                                    "resolved": 0, "meanMinutesToResolve": null},
-                         "firstContact": {"resolved": 0, "resolvedAtFirstContact": 0}}""");
+                         "firstContact": {"resolved": 0, "resolvedAtFirstContact": 0},
+                         "changes": {"changes": 0, "succeeded": 0, "partlySucceeded": 0, "failed": 0}}""");
         assertThat(readAll(report, "$.byAssignee")).isEmpty();
         assertThat(readAll(report, "$.byWorkCategory")).isEmpty();
     }

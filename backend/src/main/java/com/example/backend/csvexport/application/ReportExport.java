@@ -64,7 +64,11 @@ public class ReportExport {
                                         row(
                                                 "一次解決",
                                                 "最初の対応で解決した依頼",
-                                                report.firstContact().resolvedAtFirstContact())),
+                                                report.firstContact().resolvedAtFirstContact()),
+                                        row("変更", "期間内の変更", report.changes().changes()),
+                                        row("変更", "成功", report.changes().succeeded()),
+                                        row("変更", "一部成功", report.changes().partlySucceeded()),
+                                        row("変更", "失敗", report.changes().failed())),
                                 IntStream.range(0, ratings.size())
                                         .mapToObj(index -> row("満足度", "★" + (index + 1), ratings.get(index))),
                                 report.byAssignee().stream()

@@ -22,6 +22,11 @@ export function firstContactRate(report: ProjectReport) {
   return achievement({ met: resolvedAtFirstContact, breached: resolved - resolvedAtFirstContact })
 }
 
+export function changeSuccessRate(report: ProjectReport) {
+  const { succeeded, partlySucceeded, failed } = report.changes
+  return achievement({ met: succeeded, breached: partlySucceeded + failed })
+}
+
 function rate(report: ProjectReport, metric: ProjectReport['sla'][number]['metric']) {
   return achievement(report.sla.find((entry) => entry.metric === metric))
 }

@@ -21,6 +21,12 @@ const reportSchema = z.object({
     meanMinutesToResolve: z.number().nullable(),
   }),
   firstContact: z.object({ resolved: z.number(), resolvedAtFirstContact: z.number() }),
+  changes: z.object({
+    changes: z.number(),
+    succeeded: z.number(),
+    partlySucceeded: z.number(),
+    failed: z.number(),
+  }),
   ratings: z.array(z.number()).length(5),
   byAssignee: z.array(
     z.object({
