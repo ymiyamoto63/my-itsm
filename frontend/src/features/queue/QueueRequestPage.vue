@@ -21,6 +21,7 @@ import { ProblemRecordCard } from '@/features/problem'
 import { ReplyTemplateFinder } from '@/features/reply-template'
 import { RequestServices } from '@/features/service-catalog'
 import { StaffFieldCard } from '@/features/staff-field'
+import { TasksCard } from '@/features/task'
 import { WorkLogCard } from '@/features/work-log'
 import QueryState from '@/shared/ui/QueryState.vue'
 import ChangePlanCard from './ChangePlanCard.vue'
@@ -67,6 +68,10 @@ const changeOptions = computed(() =>
       >
         <div class="space-y-6">
           <RequestDetails :request="request.data.value" show-reporter />
+          <TasksCard
+            :request-key="request.data.value.key"
+            :project-key="request.data.value.projectKey"
+          />
           <section>
             <h2 class="mb-3 text-sm font-semibold">{{ t('request.activity.title') }}</h2>
             <ActivityTimeline

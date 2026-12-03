@@ -140,6 +140,11 @@ class TenantLeakTest extends ApiTest {
                                 Map.of("title", MARK, "body", MARK, "published", true),
                                 admin)),
                         "$.id"));
+        ids.put(
+                "task",
+                read(
+                        created(post("/api/requests/" + ids.get("request") + "/tasks", Map.of("title", MARK), admin)),
+                        "$.id"));
         ids.put("attachment", attachment(admin));
         ok(post(
                 "/api/requests/" + ids.get("request") + "/comments",
@@ -170,6 +175,7 @@ class TenantLeakTest extends ApiTest {
     private String fingerprint(RequestPostProcessor admin) {
         return body(get("/api/requests/" + ids.get("request"), admin))
                 + body(get("/api/requests/" + ids.get("request") + "/activity", admin))
+                + body(get("/api/requests/" + ids.get("request") + "/tasks", admin))
                 + body(get("/api/projects/" + PROJECT, admin))
                 + body(get("/api/assets/" + ids.get("asset"), admin))
                 + body(get("/api/alerts/" + ids.get("alert"), admin));
@@ -194,6 +200,7 @@ class TenantLeakTest extends ApiTest {
             case "assets" -> ids.getOrDefault("asset", "");
             case "alerts" -> ids.getOrDefault("alert", "");
             case "attachments" -> ids.getOrDefault("attachment", "");
+            case "tasks" -> ids.getOrDefault("task", "");
             case "articles" -> ids.getOrDefault("article", "");
             case "organizations" -> ids.getOrDefault("organization", "");
             case "services" -> ids.getOrDefault("service", "");

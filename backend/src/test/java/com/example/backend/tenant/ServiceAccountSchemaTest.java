@@ -38,6 +38,7 @@ class ServiceAccountSchemaTest extends ApiTest {
             Map.entry("request_links", "(request_is_visible(from_id) AND request_is_visible(to_id))"),
             Map.entry("request_participants", OF_REQUEST),
             Map.entry("request_services", OF_REQUEST),
+            Map.entry("request_tasks", OF_REQUEST),
             Map.entry("satisfaction_ratings", OF_REQUEST),
             Map.entry("staff_field_values", OF_REQUEST),
             Map.entry("webhook_alerts", OF_REQUEST),

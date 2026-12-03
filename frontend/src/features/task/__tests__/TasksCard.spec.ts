@@ -1,0 +1,78 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
+import { createI18n } from 'vue-i18n'
+import { taskMessages } from '../messages'
+import TasksCard from '../TasksCard.vue'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
+const person = { id: '019a0000-0000-7000-8000-000000000001', displayName: '担当 花子' }
+const team = { id: '019a0000-0000-7000-8000-000000000002', name: 'ネットワーク' }
+
+function task(id: string, title: string, status: string) {
+  return {
+    id,
+    title,
+    team,
+    assignee: null,
+    status,
+    createdBy: person,
+    createdAt: '2026-12-03T00:00:00Z',
+    completedAt: status === 'DONE' ? '2026-12-03T01:00:00Z' : null,
+  }
+}
+
+const open = task('019a0000-0000-7000-8000-000000000003', '回線を開通する', 'TODO')
+const closed = task('019a0000-0000-7000-8000-000000000004', 'PC を用意する', 'DONE')
+
+function mountCard() {
+  const fetchMock = vi.fn<typeof fetch>().mockImplementation((input) => {
+    const url = input as string
+    if (url.endsWith('/teams')) return Promise.resolve(Response.json([]))
+    if (url.endsWith('api/staff')) return Promise.resolve(Response.json([person]))
+    if (url.endsWith('/tasks')) return Promise.resolve(Response.json([open, closed]))
+    return Promise.resolve(Response.json(open))
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const wrapper = mount(TasksCard, {
+    props: { requestKey: 'IT-1', projectKey: 'IT' },
+    global: {
+      plugins: [
+        [VueQueryPlugin, { queryClient }],
+        createI18n({ legacy: false, locale: 'ja', messages: { ja: taskMessages } }),
+      ],
+    },
+  })
+  return { wrapper, fetchMock }
+}
+
+describe('TasksCard', () => {
+  it('shows how many tasks are done', async () => {
+    const { wrapper } = mountCard()
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('1 / 2 完了')
+    expect(wrapper.text()).toContain('回線を開通する')
+  })
+
+  it('keeps the rest of a task when only its status changes', async () => {
+    const { wrapper, fetchMock } = mountCard()
+    await flushPromises()
+
+    await wrapper.get('select[aria-label="タスク「回線を開通する」の状態"]').setValue('DONE')
+    await flushPromises()
+
+    const [path, init] = fetchMock.mock.calls.find(([, sent]) => sent?.method === 'PUT') ?? []
+    expect(path).toBe(`api/requests/IT-1/tasks/${open.id}`)
+    expect(JSON.parse(init?.body as string)).toEqual({
+      title: '回線を開通する',
+      teamId: team.id,
+      assigneeId: null,
+      status: 'DONE',
+    })
+  })
+})
