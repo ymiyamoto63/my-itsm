@@ -73,6 +73,13 @@ class AffectedServiceController {
         this.affected = affected;
     }
 
+    @GetMapping("/api/requests/{key}/services/suggested")
+    List<LinkedService> suggested(@PathVariable String key) {
+        return affected.suggestedFor(RequestKey.parse(key)).stream()
+                .map(LinkedService::of)
+                .toList();
+    }
+
     @GetMapping("/api/requests/{key}/services")
     List<LinkedService> services(@PathVariable String key) {
         return affected.servicesOf(RequestKey.parse(key)).stream()

@@ -37,6 +37,8 @@ const relationSchema = z.object({
 
 export const RELATION_LIMIT = 50
 export const SERVICE_ASSET_LIMIT = 100
+export const IMPACT_DEPTH = 10
+export const IMPACT_LISTED = 200
 
 const supportedServiceSchema = z.object({
   id: z.uuid(),
@@ -99,6 +101,19 @@ function assetRelationsQuery(id: string) {
     queryKey: ['assets', id, 'relations'],
     queryFn: () => getJson(`${assetPath(id)}/relations`, z.array(relationSchema)),
   })
+}
+
+const impactSchema = z.object({
+  assets: z.array(linkedAssetSchema.extend({ distance: z.number().int() })),
+  truncated: z.boolean(),
+  services: z.array(supportedServiceSchema),
+})
+
+export function useAssetImpact(id: MaybeRefOrGetter<string>) {
+  return useQuery(() => ({
+    queryKey: ['assets', toValue(id), 'impact'],
+    queryFn: () => getJson(`${assetPath(toValue(id))}/impact`, impactSchema),
+  }))
 }
 
 function requestAssetsQuery(key: string) {

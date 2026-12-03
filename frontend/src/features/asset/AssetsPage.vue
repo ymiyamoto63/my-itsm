@@ -8,6 +8,7 @@ import { useDebounced } from '@/shared/ui/debounced'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { useAsset, useAssets, useAssetTypes } from './api'
 import AssetEditor from './AssetEditor.vue'
+import AssetImpact from './AssetImpact.vue'
 import AssetRelations from './AssetRelations.vue'
 import AssetRequests from './AssetRequests.vue'
 import AssetServices from './AssetServices.vue'
@@ -120,6 +121,7 @@ function startCreating() {
                 />
                 <AssetRelations :asset-id="current.id" class="mt-6" />
                 <AssetServices :asset-id="current.id" class="mt-6" />
+                <AssetImpact :asset-id="current.id" class="mt-6" />
                 <AssetRequests :asset-id="current.id" class="mt-6" />
               </template>
             </QueryState>

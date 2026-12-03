@@ -56,6 +56,16 @@ export const assetMessages = {
         PART_OF: '含む',
       },
     },
+    impact: {
+      title: '影響範囲',
+      lead: 'この資産が止まったときに影響を受けるサービスと資産です。依存元を {depth} 段までたどります。',
+      services: '影響を受けるサービス',
+      noServices: '影響を受けるサービスはありません。',
+      assets: '影響を受ける資産',
+      noAssets: '影響を受ける資産はありません。',
+      distance: '{count} 段先',
+      truncated: '多いので {count} 件まで出しています。',
+    },
     services: {
       title: '支えるサービス',
       empty: 'この資産が支えるサービスはありません。サービスの画面で結び付けます。',
