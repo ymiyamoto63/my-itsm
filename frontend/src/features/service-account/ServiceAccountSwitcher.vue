@@ -19,7 +19,7 @@ function change(event: Event) {
   <select
     v-if="choices.length > 1"
     :aria-label="t('serviceAccount.switcher')"
-    :class="[inlineInputClass, 'max-w-48 py-1.5']"
+    :class="[inlineInputClass, 'min-w-0 max-w-48 py-1.5']"
     :value="selection.data.value?.selected ?? ''"
     :disabled="choose.isPending.value"
     @change="change"

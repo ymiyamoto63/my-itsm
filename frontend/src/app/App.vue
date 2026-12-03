@@ -123,9 +123,11 @@ const iconButtonClass =
               </DialogContent>
             </DialogPortal>
           </DialogRoot>
-          <RouterLink to="/" class="text-sm font-semibold text-brand-600 lg:hidden">{{
-            t('app.name')
-          }}</RouterLink>
+          <RouterLink
+            to="/"
+            class="shrink-0 text-sm font-semibold whitespace-nowrap text-brand-600 lg:hidden"
+            >{{ t('app.name') }}</RouterLink
+          >
           <div class="flex-1" />
           <template v-if="user">
             <ServiceAccountSwitcher />
