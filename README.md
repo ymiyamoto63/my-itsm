@@ -98,7 +98,7 @@ cd backend && ./mvnw verify
 
 JDK 25 が必要です (`JAVA_HOME` を JDK 25 に向けてください)。Maven 本体は `./mvnw` が自動でダウンロードします。
 
-ミューテーションテスト (すべてのクラスで 30 分ほどかかります。範囲の絞り方は [docs/architecture.md](docs/architecture.md)):
+ミューテーションテスト (すべてのクラスで 30 分ほどかかります。CI はフェーズの区切りで手動で起動したときと、ラベル `mutation-testing` を付けた PR でだけ流します。範囲の絞り方は [docs/architecture.md](docs/architecture.md)):
 
 ```bash
 cd backend && ../scripts/fail-on-warnings.sh ./mvnw test-compile pitest:mutationCoverage

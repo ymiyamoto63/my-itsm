@@ -9,7 +9,7 @@ ITSM (IT サービスマネジメント) のサービスデスク。主要な IT
 ## コミット前に必ず通すこと
 
 - バックエンド: `cd backend && ./mvnw spotless:apply verify` (JDK 25 とテスト用の Docker が必要)
-- バックエンドのミューテーションテスト: `cd backend && ../scripts/fail-on-warnings.sh ./mvnw test-compile pitest:mutationCoverage`。生き残ったミュータントは 0 件でなければならない。時間切れ (`TIMED_OUT`) のミュータントも PIT が警告を出し、CI では失敗になる
+- バックエンドのミューテーションテストはコミットや PR ごとには流さない (重いため。ユーザーの指示、2026-12-03)。フェーズの完了時の点検 (フェーズ 26 は 26-3 の後と 26-6 の後) で、CI を手動で起動 (`gh api -X POST repos/<owner>/<repo>/actions/workflows/ci.yml/dispatches -f ref=<ブランチ>`) してすべてのクラスを解析し、生き残りと時間切れ (`TIMED_OUT`) を 0 にしてから次のフェーズに進む。途中で確かめたい PR は、ラベル `mutation-testing` を付けると、その PR で変わった機能だけを解析する。手元では `cd backend && ../scripts/fail-on-warnings.sh ./mvnw test-compile pitest:mutationCoverage`
 - フロントエンド: `cd frontend && npm run format && ../scripts/fail-on-warnings.sh npm run check` (ビルドまで含む。Node.js は `.node-version` のバージョン)
 - コメントの検査: `node scripts/check-no-comments.mjs`
 - マイグレーションの検査: `node scripts/check-migrations.mjs` (main で適用済みのファイルの変更・削除と、番号の重複・後戻りを検出する)

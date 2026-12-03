@@ -2,8 +2,10 @@ name: CI
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -48,7 +50,7 @@ jobs:
           fetch-depth: 2
       - id: scope
         env:
-          DIFF_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+          PULL_REQUEST_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
         run: node scripts/select-mutation-scope.mjs
 
   mutation:
