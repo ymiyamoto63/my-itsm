@@ -1,14 +1,11 @@
 package com.example.backend.slametric.application;
 
 import com.example.backend.identity.domain.User;
-import com.example.backend.project.application.BusinessCalendars;
 import com.example.backend.project.application.ServiceProjects;
-import com.example.backend.project.domain.BusinessCalendar;
 import com.example.backend.project.domain.ProjectId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.ProjectSetting;
 import com.example.backend.project.domain.ProjectSettingChanged;
-import com.example.backend.request.application.RequestActivities;
 import com.example.backend.request.application.RequestChanges;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.RequestId;
@@ -25,10 +22,8 @@ import com.example.backend.slametric.domain.CustomSlaReadings;
 import com.example.backend.slametric.domain.SlaStart;
 import com.example.backend.slametric.domain.SlaStop;
 import com.example.backend.workflow.domain.StatusCategory;
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -41,23 +36,20 @@ public class CustomSlaBook {
     public static final int MAX_METRICS = 5;
 
     private final ServiceProjects projects;
-    private final BusinessCalendars calendars;
     private final RequestChanges requests;
-    private final RequestActivities activities;
+    private final CustomSlaMeter meter;
     private final CustomSlaMetrics metrics;
     private final ApplicationEventPublisher events;
 
     public CustomSlaBook(
             ServiceProjects projects,
-            BusinessCalendars calendars,
             RequestChanges requests,
-            RequestActivities activities,
+            CustomSlaMeter meter,
             CustomSlaMetrics metrics,
             ApplicationEventPublisher events) {
         this.projects = projects;
-        this.calendars = calendars;
         this.requests = requests;
-        this.activities = activities;
+        this.meter = meter;
         this.metrics = metrics;
         this.events = events;
     }
@@ -92,36 +84,13 @@ public class CustomSlaBook {
     @Transactional(readOnly = true)
     public List<CustomSlaClock> measure(RequestKey key) {
         ServiceRequest request = requests.get(key);
-        ProjectId project = project(key.project());
-        List<Activity> history = activities.findByRequest(request.id());
-        BusinessCalendar calendar = calendars.find(project);
-        Instant now = Instant.now();
-        return metrics.findByProject(project).stream()
-                .map(metric -> metric.measure(request, history, calendar, now))
-                .flatMap(Optional::stream)
-                .toList();
+        return meter.measure(List.of(request)).getOrDefault(key, List.of());
     }
 
     @Transactional(readOnly = true)
     public CustomSlaReadings measureAll(
             ProjectKey key, List<ServiceRequest> found, Map<RequestId, List<Activity>> histories) {
-        ProjectId project = project(key);
-        List<CustomSlaMetric> defined = metrics.findByProject(project);
-        BusinessCalendar calendar = calendars.find(project);
-        Instant now = Instant.now();
-        return new CustomSlaReadings(
-                defined.stream().map(CustomSlaMetric::name).toList(),
-                found.stream()
-                        .collect(Collectors.toMap(
-                                ServiceRequest::key,
-                                request -> defined.stream()
-                                        .map(metric -> metric.measure(
-                                                request,
-                                                histories.getOrDefault(request.id(), List.of()),
-                                                calendar,
-                                                now))
-                                        .flatMap(Optional::stream)
-                                        .toList())));
+        return meter.readings(key, found, histories);
     }
 
     private static String describe(List<CustomSlaMetric> list) {

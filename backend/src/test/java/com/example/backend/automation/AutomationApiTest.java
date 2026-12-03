@@ -502,6 +502,41 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    void requestsAboutToMissAMetricOfTheProjectAreDueToo() {
+        assertThat(put(
+                        "/api/projects/" + projectKey + "/sla-metrics",
+                        Map.of(
+                                "metrics",
+                                List.of(Map.of(
+                                        "name",
+                                        "作業の時間",
+                                        "startsOn",
+                                        "WORK_STARTED",
+                                        "stopsOn",
+                                        "RESOLVED",
+                                        "pausedIn",
+                                        List.of(),
+                                        "goals",
+                                        List.of(Map.of("priority", "MEDIUM", "targetMinutes", 30))))),
+                        admin))
+                .hasStatusOk();
+        Map<String, Object> body =
+                rule("作業の期限が近い", "SLA_NEARLY_BREACHED", conditions(), assign("auto.agent@example.com"));
+        body.put("waitMinutes", 60);
+        String ruleId = read(post(rules, body, admin), "$.id");
+        String working = submit(typeId);
+        String waiting = submit(typeId);
+        assertThat(transition(working, "IN_PROGRESS", agent)).hasStatusOk();
+
+        clock.tick();
+
+        assertThat(readAll(get(rules + "/" + ruleId + "/runs", admin), "$[*].requestKey"))
+                .containsExactly(working);
+        assertThat(assigneeOf(working)).isNotEmpty();
+        assertThat(assigneeOf(waiting)).isEmpty();
+    }
+
+    @Test
     void rulesMailTheReporterTheAssigneeAndOtherAddresses() {
         String team = projectKey.toLowerCase(Locale.ROOT) + ".team@example.com";
         post(
