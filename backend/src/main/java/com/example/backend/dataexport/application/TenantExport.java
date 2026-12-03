@@ -28,18 +28,11 @@ public class TenantExport {
 
     public String fileName() {
         TenantId tenant = CurrentTenant.require();
-        return tenants.find(tenant)
-                        .orElseThrow(() -> new IllegalStateException("the current tenant does not exist"))
-                        .slug()
-                        .value()
-                + "-export.zip";
+        return tenants.find(tenant).orElseThrow().slug().value() + "-export.zip";
     }
 
     public void export(User actor, TableWriter writer) {
         events.publishEvent(new TenantExported(actor));
-        var _ = jobs.within(CurrentTenant.require(), () -> {
-            copy.copyTo(writer);
-            return writer;
-        });
+        jobs.run(CurrentTenant.require(), () -> copy.copyTo(writer));
     }
 }

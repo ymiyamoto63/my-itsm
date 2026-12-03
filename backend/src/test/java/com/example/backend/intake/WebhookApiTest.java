@@ -46,7 +46,7 @@ class WebhookApiTest extends ApiTest {
         MvcTestResult created = createWebhook(projectKey, "監視ツール", typeId);
         assertThat(created).hasStatus(HttpStatus.CREATED);
         String url = read(created, "$.url");
-        assertThat(url).startsWith(DEFAULT_TENANT_URL + "api/webhooks/");
+        assertThat(url).startsWith(HOME_TENANT_URL + "api/webhooks/");
         assertThat(read(created, "$.webhook.lastReceivedAt")).isNull();
 
         MvcTestResult received = send(url, alert("ディスクの空きが 5% 未満", "db-01 の /var", null));

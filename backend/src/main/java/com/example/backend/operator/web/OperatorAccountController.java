@@ -55,7 +55,6 @@ class OperatorAccountController {
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(
                 UsernamePasswordAuthenticationToken.authenticated(changed, null, changed.getAuthorities()));
-        SecurityContextHolder.setContext(context);
         sessionContexts.saveContext(context, request, response);
     }
 }

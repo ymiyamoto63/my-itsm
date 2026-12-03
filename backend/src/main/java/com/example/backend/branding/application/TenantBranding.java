@@ -74,8 +74,6 @@ public class TenantBranding {
     }
 
     private TenantName name() {
-        return tenants.find(CurrentTenant.require())
-                .orElseThrow(() -> new IllegalStateException("the current tenant does not exist"))
-                .name();
+        return tenants.find(CurrentTenant.require()).orElseThrow().name();
     }
 }

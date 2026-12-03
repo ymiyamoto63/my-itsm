@@ -34,7 +34,7 @@ test('an admin names their service desk and sets its logo without touching anoth
   await page.getByRole('link', { name: 'ZIP をダウンロード' }).click()
   expect((await download).suggestedFilename()).toBe('beta-export.zip')
 
-  await page.goto('../default/password-reset')
+  await page.goto('../sample/password-reset')
   await expect(page.getByText('サンプル商事')).toBeVisible()
   await expect(page.getByText(name)).toBeHidden()
 })

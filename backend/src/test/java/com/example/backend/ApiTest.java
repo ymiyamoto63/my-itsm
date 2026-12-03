@@ -54,10 +54,9 @@ public abstract class ApiTest {
     protected static final String INBOUND_MAIL_TOKEN = "test-inbound-mail-token";
     protected static final String TENANT_DOMAIN = "tenants.test";
     protected static final String MAIL_DOMAIN = "mail.test";
-    protected static final String DEFAULT_TENANT_SLUG = "default";
-    protected static final String DEFAULT_TENANT_URL = "http://default." + TENANT_DOMAIN + ":8080/";
-    protected static final TenantId DEFAULT_TENANT =
-            new TenantId(UUID.fromString("00000000-0000-0000-0000-000000000001"));
+    protected static final String HOME_TENANT_SLUG = "home";
+    protected static final String HOME_TENANT_URL = "http://home." + TENANT_DOMAIN + ":8080/";
+    protected static final TenantId HOME_TENANT = new TenantId(UUID.fromString("0193a0d0-7b1e-7000-8000-00000000a001"));
 
     @Autowired
     protected MockMvcTester mvc;
@@ -84,8 +83,16 @@ public abstract class ApiTest {
     private CurrentTenant.@Nullable Scope serviceAccountScope;
 
     @BeforeEach
-    final void workInTheDefaultTenant() {
-        tenantScope = CurrentTenant.enter(DEFAULT_TENANT);
+    final void workInTheHomeTenant() throws SQLException {
+        try (Connection owner = ownerConnection();
+                PreparedStatement insert = owner.prepareStatement(
+                        "INSERT INTO tenants (id, slug, name) VALUES (?, ?, ?) ON CONFLICT (id) DO NOTHING")) {
+            insert.setObject(1, HOME_TENANT.value());
+            insert.setString(2, HOME_TENANT_SLUG);
+            insert.setString(3, HOME_TENANT_SLUG);
+            insert.executeUpdate();
+        }
+        tenantScope = CurrentTenant.enter(HOME_TENANT);
         serviceAccountScope = CurrentServiceAccounts.enter(Visibility.everything(Optional.of(defaultServiceAccount())));
     }
 

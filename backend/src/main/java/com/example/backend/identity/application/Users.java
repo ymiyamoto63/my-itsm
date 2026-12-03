@@ -26,6 +26,8 @@ public interface Users {
 
     List<User> searchActive(String text, Role role, int limit);
 
+    boolean anyoneSignedUpAs(Role role);
+
     User insert(EmailAddress email, String displayName, Role role);
 
     void update(UserId id, String displayName, Role role);

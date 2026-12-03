@@ -60,7 +60,8 @@ export const operatorMessages = {
       invite: '管理者を招待する',
       inviteTitle: '「{slug}」に管理者を招待する',
       invited: '{email} に招待のメールを送りました。',
-      emailTaken: 'このメールアドレスの利用者はすでにいます。',
+      inviteRefused:
+        'サインインした管理者がすでにいるテナントや、すでにいるメールアドレスには招待できません。管理者を足すのは、テナントの管理者が「利用者」から行います。',
       delete: '削除する',
       deleteTitle: '「{slug}」を削除する',
       deleteWarning:

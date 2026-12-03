@@ -6,7 +6,7 @@
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V77__add_tenant_deletion_and_export.sql` |
+| 最新のマイグレーション | `V78__remove_the_unused_default_tenant.sql` |
 | 表の数 | 74 |
 | 列の数 | 454 |
 | 外部キーの数 | 193 |

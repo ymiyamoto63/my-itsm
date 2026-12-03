@@ -5,6 +5,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
+import com.example.backend.operator.application.SignedInOperator;
+import com.example.backend.tenant.application.CurrentTenant;
 import com.example.backend.tenant.domain.TenantId;
 import jakarta.servlet.http.HttpSession;
 import java.util.List;
@@ -17,7 +19,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
@@ -123,7 +127,7 @@ class OperatorApiTest extends ApiTest {
     }
 
     @Test
-    void operatorsInviteAnotherAdministratorToATenant() {
+    void operatorsInviteAnotherAdministratorOnlyToATenantWithoutOne() {
         RequestPostProcessor operator = signedInOperator(operator(), PASSWORD);
         String slug = "more" + run;
         String id = read(post("/api/operator/tenants", newTenant(slug, "a" + run + "@example.com"), operator), "$.id");
@@ -143,9 +147,22 @@ class OperatorApiTest extends ApiTest {
                         Map.of("email", second, "displayName", "二人目"),
                         operator))
                 .hasStatus(HttpStatus.CONFLICT);
+        try (var _ = CurrentTenant.enter(new TenantId(UUID.fromString(id)))) {
+            jdbc.sql("UPDATE users SET password_hash = :hash WHERE email = :email")
+                    .param("hash", encoder.encode(PASSWORD))
+                    .param("email", second)
+                    .update();
+        }
+        String third = "c" + run + "@example.com";
+        assertThat(post(
+                        "/api/operator/tenants/" + id + "/administrators",
+                        Map.of("email", third, "displayName", "三人目"),
+                        operator))
+                .hasStatus(HttpStatus.CONFLICT);
+        assertThat(mailpit.receivedBy(third)).isEmpty();
         assertThat(post(
                         "/api/operator/tenants/" + UUID.randomUUID() + "/administrators",
-                        Map.of("email", "c" + run + "@example.com", "displayName", "三人目"),
+                        Map.of("email", "d" + run + "@example.com", "displayName", "四人目"),
                         operator))
                 .hasStatus(HttpStatus.NOT_FOUND);
     }
@@ -185,7 +202,7 @@ class OperatorApiTest extends ApiTest {
                 .hasStatus(HttpStatus.CREATED);
         assertThat(put("/api/settings/branding", Map.of("name", "消える会社"), admin))
                 .hasStatusOk();
-        Map<String, Long> others = rowsByTable(DEFAULT_TENANT);
+        Map<String, Long> others = rowsByTable(HOME_TENANT);
         assertThat(rowsByTable(tenant).values().stream()
                         .mapToLong(Long::longValue)
                         .sum())
@@ -204,7 +221,7 @@ class OperatorApiTest extends ApiTest {
 
         assertThat(rowsByTable(tenant))
                 .allSatisfy((table, rows) -> assertThat(rows).as(table).isZero());
-        assertThat(rowsByTable(DEFAULT_TENANT)).isEqualTo(others);
+        assertThat(rowsByTable(HOME_TENANT)).isEqualTo(others);
         assertThat(get("/api/operator/tenants", operator))
                 .bodyJson()
                 .extractingPath("$[?(@.slug == '" + slug + "')]")
@@ -245,6 +262,12 @@ class OperatorApiTest extends ApiTest {
         assertThat(mvc.get().uri("/api/operator/tenants").session(other).with(atTheRoot()))
                 .hasStatus(HttpStatus.UNAUTHORIZED);
         assertThat(signInAtTheRoot(email, changed)).hasStatus(HttpStatus.NO_CONTENT);
+        SecurityContext kept = (SecurityContext) Objects.requireNonNull(
+                current.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY));
+        assertThat(Objects.requireNonNull(kept.getAuthentication()).getPrincipal())
+                .isInstanceOfSatisfying(
+                        SignedInOperator.class,
+                        operator -> assertThat(operator.getPassword()).isNull());
     }
 
     private String operator() {

@@ -11,6 +11,6 @@ class TenantRequests {
 
     @Bean
     MockMvcBuilderCustomizer requestsGoToTheDefaultTenant() {
-        return builder -> builder.defaultRequest(get("/").with(ApiTest.inTenant(ApiTest.DEFAULT_TENANT_SLUG)));
+        return builder -> builder.defaultRequest(get("/").with(ApiTest.inTenant(ApiTest.HOME_TENANT_SLUG)));
     }
 }

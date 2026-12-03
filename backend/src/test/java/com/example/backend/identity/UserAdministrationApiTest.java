@@ -44,7 +44,7 @@ class UserAdministrationApiTest extends ApiTest {
                         {"user": {"email": "%s", "displayName": "新人 三郎", "role": "AGENT", "status": "INVITED"}}
                         """.formatted(email));
         String link = read(invited, "$.link");
-        assertThat(link).startsWith(DEFAULT_TENANT_URL + "account-setup/");
+        assertThat(link).startsWith(HOME_TENANT_URL + "account-setup/");
 
         List<ReceivedMail> mails = mailpit.receivedBy(email);
         assertThat(mails).extracting(ReceivedMail::subject).containsExactly("サービスデスクへの招待");

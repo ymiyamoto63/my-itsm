@@ -102,7 +102,7 @@ class AuditLogApiTest extends ApiTest {
                 typeWith("お問い合わせ", List.of(fieldWithId(fieldId, "内容"), fieldWithId(addedId, "連絡先"))),
                 admin);
         String otherId = read(post(project + "/request-types", requestType("その他", List.of()), admin), "$.id");
-        String address = "audit" + run + "@default." + MAIL_DOMAIN;
+        String address = "audit" + run + "@home." + MAIL_DOMAIN;
         put(project + "/email-channel", Map.of("address", address, "requestTypeId", typeId), admin);
         put(project + "/email-channel", Map.of("address", address, "requestTypeId", typeId), admin);
         put(project + "/email-channel", Map.of("address", address, "requestTypeId", otherId), admin);

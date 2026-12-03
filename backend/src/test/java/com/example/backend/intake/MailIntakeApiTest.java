@@ -44,7 +44,7 @@ class MailIntakeApiTest extends ApiTest {
         signedIn(otherEmail, "ボブ", "CUSTOMER");
 
         projectKey = "M" + run + "M";
-        address = "help" + run + "@default." + MAIL_DOMAIN;
+        address = "help" + run + "@home." + MAIL_DOMAIN;
         assertThat(post("/api/projects", Map.of("key", projectKey, "name", "メール", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         typeId = createType(projectKey, "メールの相談");
@@ -507,6 +507,8 @@ class MailIntakeApiTest extends ApiTest {
         assertThat(get("/api/requests/" + read(there, "$.request"), otherAdmin)).hasStatusOk();
         assertThat(get("/api/requests/" + read(there, "$.request"), admin)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(read(nowhere, "$.outcome")).isEqualTo("NO_PROJECT");
+        assertThat(read(receiveWithoutATenant(mail(customerEmail, "help@a.io", "短い宛先", "")), "$.outcome"))
+                .isEqualTo("NO_PROJECT");
 
         assertThat(jdbc.sql("SELECT set_tenant_status(:id, 'SUSPENDED')")
                         .param("id", other.value())
