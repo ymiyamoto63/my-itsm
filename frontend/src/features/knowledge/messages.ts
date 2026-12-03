@@ -10,6 +10,14 @@ export const knowledgeMessages = {
     pick: '左の一覧から記事を選ぶか、新しい記事を書いてください。',
     published: '公開中',
     draft: '下書き',
+    capture: {
+      title: 'ナレッジにする',
+      lead: '解決した依頼の内容と最後の公開の返信から、記事の下書きを作ります。',
+      notResolved: '依頼を解決すると、この依頼から記事の下書きを作れます。',
+      make: 'この依頼から記事を作る',
+      full: '1 件の依頼から作れる記事は {count} 件までです。',
+      failed: '記事を作れませんでした。',
+    },
     articleTitle: 'タイトル',
     body: '本文',
     thumbnail: {

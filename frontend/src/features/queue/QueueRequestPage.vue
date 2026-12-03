@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RequestAssets } from '@/features/asset'
 import { useCurrentUser } from '@/features/auth'
-import { ArticleFinder } from '@/features/knowledge'
+import { ArticleFinder, CapturedArticles } from '@/features/knowledge'
 import {
   ActivityTimeline,
   CommentComposer,
@@ -156,6 +156,10 @@ const changeOptions = computed(() =>
           <ArticleFinder
             :project-key="request.data.value.projectKey"
             @pick="(reference) => composer?.insert(reference)"
+          />
+          <CapturedArticles
+            :key="`captured-${request.data.value.key}`"
+            :request="request.data.value"
           />
         </div>
       </div>

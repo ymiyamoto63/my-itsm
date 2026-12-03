@@ -148,3 +148,33 @@ export function useDeleteArticle(projectKey: MaybeRefOrGetter<string>) {
     },
   })
 }
+
+const capturedSchema = z.object({ id: z.uuid(), title: z.string(), published: z.boolean() })
+
+export const MAX_CAPTURED = 10
+
+function capturedPath(requestKey: string) {
+  return `api/requests/${encodeURIComponent(requestKey)}/articles`
+}
+
+export function useCapturedArticles(requestKey: MaybeRefOrGetter<string>) {
+  return useQuery(() => ({
+    queryKey: ['requests', toValue(requestKey), 'articles'],
+    queryFn: () => getJson(capturedPath(toValue(requestKey)), z.array(capturedSchema)),
+  }))
+}
+
+export function useCaptureArticle(
+  requestKey: MaybeRefOrGetter<string>,
+  projectKey: MaybeRefOrGetter<string>,
+) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: () => sendJson('POST', capturedPath(toValue(requestKey)), {}, capturedSchema),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['requests', toValue(requestKey), 'articles'] }),
+        queryClient.invalidateQueries({ queryKey: articlesKey(toValue(projectKey)) }),
+      ]),
+  })
+}
