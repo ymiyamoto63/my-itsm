@@ -31,12 +31,13 @@ test('finds the endpoints that take a file, raw bytes or a stream as their body'
   ])
 })
 
-test('reports an upload whose nginx location does not raise the body limit', () => {
+test('reports an upload whose nginx location under a tenant does not raise the body limit', () => {
   const locations = nginxLocations(`
-    location /api/ { proxy_pass http://backend:8080; }
-    location = /api/attachments { client_max_body_size 11m; }
-    location ~ ^/api/attachments/[^/]+$ { proxy_max_temp_file_size 0; }
-    location ~ ^/api/projects/[^/]+/thumbnail$ { client_max_body_size 3m; }`)
+    location ~ ^/t/[^/]+/api/attachments$ { client_max_body_size 11m; }
+    location ~ ^/t/[^/]+/api/attachments/[^/]+$ { proxy_max_temp_file_size 0; }
+    location ~ ^/t/[^/]+/api/projects/[^/]+/thumbnail$ { client_max_body_size 3m; }
+    location = /api/other { client_max_body_size 3m; }
+    location ~ ^/t/[^/]+/api/ { proxy_pass http://backend:8080; }`)
 
   assert.deepEqual(
     uploadProblems(

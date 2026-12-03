@@ -7,7 +7,7 @@ export function useRequestUpdates(viewerId: MaybeRefOrGetter<string | undefined>
     if (toValue(viewerId) === undefined) {
       return
     }
-    const source = new EventSource('/api/updates')
+    const source = new EventSource('api/updates')
     followRequestUpdates(source, queryClient)
     onCleanup(() => {
       source.close()

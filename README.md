@@ -4,7 +4,7 @@
 
 | サービス | 中身 | ポート |
 | --- | --- | --- |
-| `web` | Vue 3 + Vite でビルドした静的ファイルを nginx で配信。`/api/` と `/actuator/health` を `backend` へ転送 | `8080` |
+| `web` | Vue 3 + Vite でビルドした静的ファイルを nginx で配信。`/t/<スラッグ>/api/` と `/actuator/health` を `backend` へ転送 | `8080` |
 | `backend` | Spring Boot 4 (Java 25) + Flyway + JDBC | 外部公開なし |
 | `db` | PostgreSQL 18 | `127.0.0.1:5432` |
 | `mailpit` | 開発用の SMTP サーバー。backend が送った通知メールを http://localhost:8025 で読める (外には送らない) | `127.0.0.1:8025` |
@@ -31,7 +31,9 @@
 docker compose up --build
 ```
 
-http://localhost:8080 を開くとログイン画面が表示されます。
+http://localhost:8080/t/default/ を開くとログイン画面が表示されます。
+
+URL の `/t/<スラッグ>/` がテナント (サービスデスクを使う顧客) を選びます。本番では `app.tenant.domain` (環境変数 `APP_TENANT_DOMAIN`) にドメインを設定すると、`<スラッグ>.<ドメイン>` のサブドメインでテナントを選び、`/t/` は使いません。テナントの無い `/api/` と、知らないテナントは 404 になります。
 
 compose と `spring-boot:test-run` は `dev` プロファイルで起動し、開発用アカウントを投入します。パスワードはすべて `password` です。
 
@@ -42,18 +44,20 @@ compose と `spring-boot:test-run` は `dev` プロファイルで起動し、�
 | `customer@example.com` | 顧客 |
 | `customer2@example.com` | 顧客 (組織での共有を試すための 2 人目) |
 
-開発用データでは、IT ヘルプデスクがメールを `it@support.my-itsm.example` で受け付けます。本番ではメールの中継サービスから `POST /api/inbound-mail` に生のメールを転送し、`app.inbound-mail.token` (環境変数 `APP_INBOUND_MAIL_TOKEN`) と同じトークンを `Authorization: Bearer` で送らせます。`dev` プロファイルのトークンは `dev-inbound-mail-token` です。手で試す:
+テナントの分離を試すための 2 つ目のテナント `beta` (http://localhost:8080/t/beta/) もあります。`admin@example.com`・`agent@example.com`・`customer@example.com` (パスワードは `password`) が、`default` とは別のアカウントとして入っています。
+
+開発用データでは、IT ヘルプデスクがメールを `it@support.my-itsm.example` で受け付けます。本番ではメールの中継サービスから `POST /t/<スラッグ>/api/inbound-mail` に生のメールを転送し、`app.inbound-mail.token` (環境変数 `APP_INBOUND_MAIL_TOKEN`) と同じトークンを `Authorization: Bearer` で送らせます。`dev` プロファイルのトークンは `dev-inbound-mail-token` です。手で試す:
 
 ```bash
 printf 'Message-ID: <1@example>\r\nFrom: customer@example.com\r\nTo: it@support.my-itsm.example\r\nSubject: PC が動かない\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n電源が入りません\r\n' \
-  | curl -s -X POST http://localhost:8080/api/inbound-mail \
+  | curl -s -X POST http://localhost:8080/t/default/api/inbound-mail \
       -H 'Authorization: Bearer dev-inbound-mail-token' -H 'Content-Type: message/rfc822' --data-binary @-
 ```
 
 IT ヘルプデスクには、開発用の Webhook (`監視ツール (開発用)`) もあります。プロジェクトの設定の「Webhook」で作ると URL は一度だけ表示されますが、開発用のものは URL が決まっています。手で試す (`key` が同じ間は、依頼が解決されるまで同じ依頼にコメントが付きます):
 
 ```bash
-curl -s -X POST http://localhost:8080/api/webhooks/dev-monitoring-webhook \
+curl -s -X POST http://localhost:8080/t/default/api/webhooks/dev-monitoring-webhook \
   -H 'Content-Type: application/json' \
   -d '{"summary": "ディスクの空きが 5% 未満", "details": "db-01 の /var", "key": "disk-db-01"}'
 ```
@@ -61,7 +65,7 @@ curl -s -X POST http://localhost:8080/api/webhooks/dev-monitoring-webhook \
 IT ヘルプデスクには、開発用のアラートの受け口 (`監視ツールのアラート (開発用)`) もあります。届いたアラートは「アラート」の画面に出て、いまの当番にメールで知らせます。手で試す (`key` が同じ間は 1 つにまとめて回数を数え、`"resolved": true` でクローズします。確認されないままだと、エスカレーションの手順 (開発用データでは 15 分後に次の当番、30 分後に管理者全員) でほかの人にも知らせます):
 
 ```bash
-curl -s -X POST http://localhost:8080/api/alert-intake/dev-monitoring-alerts \
+curl -s -X POST http://localhost:8080/t/default/api/alert-intake/dev-monitoring-alerts \
   -H 'Content-Type: application/json' \
   -d '{"summary": "CPU 使用率が 95% を超えた", "key": "cpu-web-01", "priority": "P2"}'
 ```
@@ -82,7 +86,7 @@ docker compose watch
 cd frontend && npm install && npm run dev
 ```
 
-Vite の開発サーバーは `/api` と `/actuator` を `http://localhost:8080` に転送します。
+Vite の開発サーバーは `/t/<スラッグ>/api` と `/actuator` を `http://localhost:8080` に転送します。
 
 ## テスト
 
@@ -106,7 +110,7 @@ cd backend && ../scripts/fail-on-warnings.sh ./mvnw test-compile pitest:mutation
 cd frontend && npm test
 ```
 
-E2E (Playwright。compose で起動した http://localhost:8080 に対して実行します):
+E2E (Playwright。compose で起動した http://localhost:8080 の `default` テナント (`/t/default/`) に対して実行します):
 
 ```bash
 docker compose up --build --detach --wait

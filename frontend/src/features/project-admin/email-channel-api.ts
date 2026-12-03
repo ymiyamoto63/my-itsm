@@ -12,7 +12,7 @@ export type EmailChannel = z.infer<typeof emailChannelSchema>
 const emailChannelResponseSchema = z.object({ channel: emailChannelSchema.nullable() })
 
 function emailChannelPath(key: string) {
-  return `/api/projects/${encodeURIComponent(key)}/email-channel`
+  return `api/projects/${encodeURIComponent(key)}/email-channel`
 }
 
 function emailChannelQuery(key: string) {

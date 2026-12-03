@@ -14,7 +14,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -52,11 +51,9 @@ class WebhookController {
     record CreatedResponse(WebhookResponse webhook, URI url) {}
 
     private final WebhookAdministration administration;
-    private final URI baseUrl;
 
-    WebhookController(WebhookAdministration administration, @Value("${app.base-url}") URI baseUrl) {
+    WebhookController(WebhookAdministration administration) {
         this.administration = administration;
-        this.baseUrl = baseUrl;
     }
 
     @GetMapping
@@ -74,9 +71,7 @@ class WebhookController {
             @Valid @RequestBody WebhookBody body) {
         IssuedWebhook issued = administration.create(
                 new ProjectKey(key), body.name(), new RequestTypeId(body.requestTypeId()), signedIn.user());
-        return new CreatedResponse(
-                WebhookResponse.of(issued.webhook()),
-                baseUrl.resolve("/api/webhooks/" + issued.secret().value()));
+        return new CreatedResponse(WebhookResponse.of(issued.webhook()), issued.url());
     }
 
     @DeleteMapping("/{id}")

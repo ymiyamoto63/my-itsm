@@ -7,14 +7,14 @@ test('an agent marks the services a request affects and sees it from the service
   const stamp = String(Date.now())
   const service = `勤怠システム ${stamp}`
   const summary = `勤怠が打刻できない ${stamp}`
-  await signIn('admin', '/services')
+  await signIn('admin', 'services')
   await page.getByRole('button', { name: 'サービスを追加' }).click()
   await page.getByLabel('名前', { exact: true }).fill(service)
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('heading', { name: service })).toBeVisible()
   await signOut(page)
 
-  await signIn('customer', '/portal/IT')
+  await signIn('customer', 'portal/IT')
   await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
   await page.getByLabel('要約').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')
@@ -23,12 +23,12 @@ test('an agent marks the services a request affects and sees it from the service
   const key = page.url().split('/').at(-1) ?? ''
   await signOut(page)
 
-  await signIn('agent', `/queue/${key}`)
+  await signIn('agent', `queue/${key}`)
   const card = page.getByRole('region', { name: '影響するサービス' })
   await card.getByLabel('サービスを付ける').selectOption({ label: service })
   await expect(card.getByText(service)).toBeVisible()
 
-  await page.goto('/services')
+  await page.goto('services')
   await page.getByLabel('サービスを絞り込む').fill(stamp)
   await page.getByRole('button', { name: '未解決の依頼 1 件' }).click()
   const open = page.getByRole('region', { name: `${service} の未解決の依頼` })
@@ -43,7 +43,7 @@ test('an agent marks the services a request affects and sees it from the service
   )
   await signOut(page)
 
-  await signIn('admin', '/services')
+  await signIn('admin', 'services')
   page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: `${service} を削除` }).click()
   await expect(page.getByRole('heading', { name: service })).toHaveCount(0)

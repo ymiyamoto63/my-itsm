@@ -6,8 +6,7 @@ import com.example.backend.identity.application.Users;
 import com.example.backend.notification.domain.AlertNotices;
 import com.example.backend.notification.domain.Mail;
 import com.example.backend.notification.domain.Notice;
-import java.net.URI;
-import org.springframework.beans.factory.annotation.Value;
+import com.example.backend.tenant.application.TenantSite;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
@@ -16,22 +15,27 @@ class AlertNotifier {
 
     private final Users users;
     private final Outbox outbox;
-    private final AlertNotices notices;
+    private final TenantSite site;
 
-    AlertNotifier(Users users, Outbox outbox, @Value("${app.base-url}") URI baseUrl) {
+    AlertNotifier(Users users, Outbox outbox, TenantSite site) {
         this.users = users;
         this.outbox = outbox;
-        this.notices = new AlertNotices(baseUrl);
+        this.site = site;
+    }
+
+    private AlertNotices notices() {
+        return new AlertNotices(site.link(""));
     }
 
     @TransactionalEventListener
     void raised(AlertRaised event) {
-        event.recipients().forEach(recipient -> deliver(notices.forRaised(event.alert(), recipient)));
+        event.recipients().forEach(recipient -> deliver(notices().forRaised(event.alert(), recipient)));
     }
 
     @TransactionalEventListener
     void escalated(AlertEscalated event) {
-        event.recipients().forEach(recipient -> deliver(notices.forEscalated(event.alert(), event.step(), recipient)));
+        event.recipients()
+                .forEach(recipient -> deliver(notices().forEscalated(event.alert(), event.step(), recipient)));
     }
 
     private void deliver(Notice notice) {

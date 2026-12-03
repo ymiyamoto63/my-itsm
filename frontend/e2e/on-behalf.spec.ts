@@ -5,7 +5,7 @@ test('an agent raises a request for a customer who then sees it as their own', a
   signIn,
 }) => {
   const summary = `電話での受付 ${String(Date.now())}`
-  await signIn('agent', '/queue')
+  await signIn('agent', 'queue')
   await page.getByRole('link', { name: '代わりに依頼を出す' }).click()
   await page.getByLabel('プロジェクト').selectOption({ label: 'IT ヘルプデスク' })
   await page.getByLabel('リクエストタイプ').selectOption({ label: 'PC・ソフトウェアのトラブル' })
@@ -21,6 +21,6 @@ test('an agent raises a request for a customer who then sees it as their own', a
   await expect(page.getByRole('heading', { name: summary })).toBeVisible()
   await signOut(page)
 
-  await signIn('customer', '/requests')
+  await signIn('customer', 'requests')
   await expect(page.getByRole('link', { name: summary })).toBeVisible()
 })

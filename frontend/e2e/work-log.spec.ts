@@ -16,13 +16,13 @@ test('an agent logs time on a request, corrects it and sees it in the work repor
     '',
     '作業時間を試します',
   ].join('\r\n')
-  const mailed = await request.post('/api/inbound-mail', {
+  const mailed = await request.post('api/inbound-mail', {
     headers: { Authorization: 'Bearer dev-inbound-mail-token', 'Content-Type': 'message/rfc822' },
     data: raw,
   })
   expect(mailed.ok()).toBe(true)
 
-  await signIn('agent', '/queue?view=open')
+  await signIn('agent', 'queue?view=open')
   await page.getByRole('link', { name: summary }).click()
   const card = page.getByRole('region', { name: '作業時間' })
   await expect(card.getByText('合計 0分')).toBeVisible()

@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures'
 
 test('an admin decides who hears about alerts nobody acknowledges', async ({ page, signIn }) => {
-  await signIn('admin', '/alerts')
+  await signIn('admin', 'alerts')
   await page.getByLabel('プロジェクト').selectOption({ label: 'IT ヘルプデスク' })
   const editor = page.getByRole('region', { name: 'エスカレーション' })
   const steps = editor.getByRole('list', { name: 'エスカレーションの手順' })
@@ -30,12 +30,12 @@ test('an admin decides who hears about alerts nobody acknowledges', async ({ pag
   await expect(steps.getByLabel('何分後').nth(1)).toHaveValue('45')
   await expect(steps.getByLabel('知らせる人')).toHaveValue(/.+/)
 
-  await page.goto('/admin/audit-log')
+  await page.goto('admin/audit-log')
   await expect(page.getByText('エスカレーションを変更').first()).toBeVisible()
 })
 
 test('agents see the escalation steps without changing them', async ({ page, signIn }) => {
-  await signIn('agent', '/alerts')
+  await signIn('agent', 'alerts')
   await page.getByLabel('プロジェクト').selectOption({ label: 'IT ヘルプデスク' })
   const editor = page.getByRole('region', { name: 'エスカレーション' })
   await expect(editor.getByRole('list', { name: 'エスカレーションの手順' })).toContainText(

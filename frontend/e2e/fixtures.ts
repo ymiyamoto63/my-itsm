@@ -22,7 +22,7 @@ export const test = base.extend<{ signIn: (account: Account, path?: string) => P
     expect(problems, 'the browser reported errors or warnings').toEqual([])
   },
   signIn: async ({ page }, use) => {
-    await use(async (account, path = '/') => {
+    await use(async (account, path = '') => {
       await signIn(page, account, path)
     })
   },

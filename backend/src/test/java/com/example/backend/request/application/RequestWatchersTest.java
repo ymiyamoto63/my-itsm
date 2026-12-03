@@ -14,13 +14,19 @@ import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.RequestSubmitted;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.request.domain.TestRequests;
+import com.example.backend.tenant.application.CurrentTenant;
+import com.example.backend.tenant.domain.TenantId;
 import com.example.backend.workflow.domain.StatusCategory;
 import java.io.IOException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class RequestWatchersTest {
@@ -28,7 +34,22 @@ class RequestWatchersTest {
     private static final User AGENT =
             new User(new UserId(UUID.randomUUID()), new EmailAddress("agent@example.com"), "担当者", Role.AGENT);
 
+    private static final TenantId HERE = new TenantId(UUID.randomUUID());
+    private static final TenantId ELSEWHERE = new TenantId(UUID.randomUUID());
+
     private final RequestWatchers watchers = new RequestWatchers();
+
+    private CurrentTenant.@Nullable Scope tenant;
+
+    @BeforeEach
+    void workHere() {
+        tenant = CurrentTenant.enter(HERE);
+    }
+
+    @AfterEach
+    void leave() {
+        Objects.requireNonNull(tenant).close();
+    }
 
     @Test
     void stopsNotifyingClientsThatHaveGone() {
@@ -64,6 +85,22 @@ class RequestWatchersTest {
 
         assertThat(handling).containsExactly(key(4));
         assertThat(outside).isEmpty();
+    }
+
+    @Test
+    void nobodyHearsAboutRequestsOfAnotherTenant() {
+        List<RequestKey> heardHere = new ArrayList<>();
+        List<RequestKey> heardElsewhere = new ArrayList<>();
+        watchers.add(AGENT, List.of(), Set.of(), heardHere::add);
+        try (var _ = CurrentTenant.enter(ELSEWHERE)) {
+            watchers.add(AGENT, List.of(), Set.of(), heardElsewhere::add);
+        }
+
+        watchers.submitted(new RequestSubmitted(request(5)));
+        watchers.approvalRequested(new ApprovalRequested(request(6), List.of(Participant.of(AGENT))));
+
+        assertThat(heardHere).containsExactly(key(5), key(6));
+        assertThat(heardElsewhere).isEmpty();
     }
 
     @Test

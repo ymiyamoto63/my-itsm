@@ -9,6 +9,7 @@ import com.zaxxer.hikari.HikariDataSource;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,21 +42,21 @@ class TenantDataSourceTest extends ApiTest {
 
     @Test
     void aBorrowedConnectionWorksForTheCurrentTenant() throws SQLException {
-        try (Connection connection = new TenantDataSource(pool, () -> TENANT).getConnection()) {
+        try (Connection connection = new TenantDataSource(pool, () -> Optional.of(TENANT)).getConnection()) {
             assertThat(tenantOf(connection)).isEqualTo(TENANT.value().toString());
         }
     }
 
     @Test
     void aReturnedConnectionKeepsNoTenant() throws SQLException {
-        new TenantDataSource(pool, () -> TENANT).getConnection().close();
+        new TenantDataSource(pool, () -> Optional.of(TENANT)).getConnection().close();
 
         assertThat(tenantOfPooledConnection()).isEmpty();
     }
 
     @Test
     void aConnectionReturnedInsideAFailedTransactionGoesBackToThePoolWithoutATenant() throws SQLException {
-        Connection connection = new TenantDataSource(pool, () -> TENANT).getConnection();
+        Connection connection = new TenantDataSource(pool, () -> Optional.of(TENANT)).getConnection();
         connection.setAutoCommit(false);
         try (Statement statement = connection.createStatement()) {
             assertThatThrownBy(() -> statement.execute("SELECT 1 / 0")).isInstanceOf(SQLException.class);
@@ -67,7 +68,7 @@ class TenantDataSourceTest extends ApiTest {
 
     @Test
     void aConnectionReturnedInsideAnOpenTransactionGoesBackWithoutATenant() throws SQLException {
-        Connection connection = new TenantDataSource(pool, () -> TENANT).getConnection();
+        Connection connection = new TenantDataSource(pool, () -> Optional.of(TENANT)).getConnection();
         connection.setAutoCommit(false);
         tenantOf(connection);
         connection.close();
@@ -77,14 +78,14 @@ class TenantDataSourceTest extends ApiTest {
 
     @Test
     void closingTheDataSourceClosesItsPool() {
-        new TenantDataSource(pool, () -> TENANT).close();
+        new TenantDataSource(pool, () -> Optional.of(TENANT)).close();
 
         assertThat(pool.isClosed()).isTrue();
     }
 
     @Test
     void workLeftInAnOpenTransactionIsDiscardedWhenTheConnectionIsReturned() throws SQLException {
-        Connection connection = new TenantDataSource(pool, () -> TENANT).getConnection();
+        Connection connection = new TenantDataSource(pool, () -> Optional.of(TENANT)).getConnection();
         connection.setAutoCommit(false);
         try (Statement statement = connection.createStatement()) {
             statement.execute("SELECT set_config('app.unfinished', 'left', false)");
@@ -100,6 +101,13 @@ class TenantDataSourceTest extends ApiTest {
     }
 
     @Test
+    void aConnectionBorrowedWithoutATenantCanReadNoTenantsRows() throws SQLException {
+        try (Connection connection = new TenantDataSource(pool, Optional::empty).getConnection()) {
+            assertThat(tenantOf(connection)).isEmpty();
+        }
+    }
+
+    @Test
     void aConnectionIsGivenBackWhenTheTenantIsUnknown() throws SQLException {
         var unknown = new TenantDataSource(pool, () -> {
             throw new IllegalStateException("no tenant");
@@ -111,7 +119,7 @@ class TenantDataSourceTest extends ApiTest {
 
     @Test
     void closingTwiceIsHarmless() throws SQLException {
-        Connection connection = new TenantDataSource(pool, () -> TENANT).getConnection();
+        Connection connection = new TenantDataSource(pool, () -> Optional.of(TENANT)).getConnection();
         connection.close();
         connection.close();
 

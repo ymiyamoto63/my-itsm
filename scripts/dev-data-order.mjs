@@ -23,6 +23,10 @@ function tables(sql, pattern) {
   );
 }
 
+function tenantOf(sql) {
+  return /set_config\('app\.tenant_id',\s*'([^']*)'/.exec(sql)?.[1] ?? null;
+}
+
 export function orderProblems(files) {
   const ordered = [...files].sort((a, b) =>
     description(a.name) < description(b.name)
@@ -33,6 +37,7 @@ export function orderProblems(files) {
   );
   const filled = ordered.map((file) => ({
     name: file.name,
+    tenant: tenantOf(file.sql),
     inserts: tables(file.sql, /\bINSERT\s+INTO\s+(\w+)/gi),
     reads: tables(file.sql, /\b(?:FROM|JOIN|UPDATE)\s+(\w+)/gi),
   }));
@@ -40,7 +45,7 @@ export function orderProblems(files) {
   filled.forEach((file, position) => {
     for (const table of file.reads) {
       for (const later of filled.slice(position + 1)) {
-        if (later.inserts.has(table)) {
+        if (later.tenant === file.tenant && later.inserts.has(table)) {
           problems.push(
             `${file.name} uses ${table}, which ${later.name} fills only afterwards: rename ${file.name} so that it runs after ${later.name}`,
           );

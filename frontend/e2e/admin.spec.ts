@@ -17,7 +17,7 @@ test('an admin edits a request type and previews the portal form', async ({ page
 })
 
 test('an agent is kept out of the admin screens', async ({ page, signIn }) => {
-  await signIn('agent', '/admin/projects')
+  await signIn('agent', 'admin/projects')
 
   await expect(page).toHaveURL(/\/$/)
   await expect(page.getByRole('link', { name: 'プロジェクト', exact: true })).toHaveCount(0)
@@ -25,7 +25,7 @@ test('an agent is kept out of the admin screens', async ({ page, signIn }) => {
 
 test('an admin sets the business hours and holidays of a new project', async ({ page, signIn }) => {
   const key = `CAL${String(Date.now() % 1_000_000)}`
-  await signIn('admin', '/admin/projects')
+  await signIn('admin', 'admin/projects')
   await page.getByRole('button', { name: '新しいプロジェクト' }).click()
   await page.getByLabel('名前').fill('営業時間の確認')
   await page.getByLabel('キー').fill(key)
@@ -52,7 +52,7 @@ test('an admin sets the business hours and holidays of a new project', async ({ 
 
 test('an admin tightens an SLA goal of a new project', async ({ page, signIn }) => {
   const key = `SLA${String(Date.now() % 1_000_000)}`
-  await signIn('admin', '/admin/projects')
+  await signIn('admin', 'admin/projects')
   await page.getByRole('button', { name: '新しいプロジェクト' }).click()
   await page.getByLabel('名前').fill('SLA の確認')
   await page.getByLabel('キー').fill(key)
@@ -72,7 +72,7 @@ test('an admin tightens an SLA goal of a new project', async ({ page, signIn }) 
 
 test('an admin gives one request type its own SLA goal', async ({ page, signIn }) => {
   const key = `SLT${String(Date.now() % 1_000_000)}`
-  await signIn('admin', '/admin/projects')
+  await signIn('admin', 'admin/projects')
   await page.getByRole('button', { name: '新しいプロジェクト' }).click()
   await page.getByLabel('名前').fill('種類ごとの SLA')
   await page.getByLabel('キー').fill(key)

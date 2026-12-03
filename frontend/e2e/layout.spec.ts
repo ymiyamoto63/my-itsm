@@ -27,7 +27,7 @@ for (const width of [390, 768, 1024, 1280]) {
     signIn,
   }) => {
     await page.setViewportSize({ width, height: 800 })
-    await signIn('admin', '/admin/audit-log')
+    await signIn('admin', 'admin/audit-log')
     await expect(page.getByRole('heading', { name: '監査ログ' })).toBeVisible()
 
     expect(await pageOverflow(page)).toBe(0)
@@ -40,7 +40,7 @@ for (const width of [390, 768, 1024, 1280]) {
     signIn,
   }) => {
     await page.setViewportSize({ width, height: 800 })
-    await signIn('admin', '/admin/projects/IT?section=webhooks')
+    await signIn('admin', 'admin/projects/IT?section=webhooks')
     const tabs = page.getByRole('navigation', { name: 'プロジェクト設定' })
     await expect(tabs.getByRole('link', { name: 'Webhook' })).toBeVisible()
 
@@ -95,7 +95,7 @@ test('nothing sticks over the content that follows it on a wide screen', async (
   signIn,
 }) => {
   const stamp = String(Date.now())
-  const mailed = await request.post('/api/inbound-mail', {
+  const mailed = await request.post('api/inbound-mail', {
     headers: { Authorization: 'Bearer dev-inbound-mail-token', 'Content-Type': 'message/rfc822' },
     data: [
       `Message-ID: <${stamp}@layout.e2e.example>`,
@@ -108,18 +108,18 @@ test('nothing sticks over the content that follows it on a wide screen', async (
   })
   expect(mailed.ok()).toBe(true)
   await page.setViewportSize({ width: 1280, height: 720 })
-  await signIn('admin', '/')
-  const found = (await (await page.request.get(`/api/queue?text=${stamp}`)).json()) as {
+  await signIn('admin', '')
+  const found = (await (await page.request.get(`api/queue?text=${stamp}`)).json()) as {
     key: string
   }[]
-  const portalForm = await page.request.get('/api/projects/IT/request-types')
+  const portalForm = await page.request.get('api/projects/IT/request-types')
   const requestTypes = (await portalForm.json()) as { id: string }[]
   const covering: string[] = []
   const requestPages = found.map((each) => `/queue/${each.key}`)
   const formPages = requestTypes.slice(0, 1).map((type) => `/portal/IT/${type.id}`)
   expect(requestPages).toHaveLength(1)
   for (const path of [...pages, ...requestPages, ...formPages]) {
-    await page.goto(path)
+    await page.goto(path.slice(1))
     await page.waitForLoadState('networkidle')
     for (const element of await stickyWithContentBelow(page)) covering.push(`${path}: ${element}`)
   }
@@ -128,7 +128,7 @@ test('nothing sticks over the content that follows it on a wide screen', async (
 
 test('every page fits a 390px screen without scrolling sideways', async ({ page, signIn }) => {
   await page.setViewportSize({ width: 390, height: 800 })
-  await signIn('admin', '/admin/users')
+  await signIn('admin', 'admin/users')
   const stamp = String(Date.now())
   await page
     .getByLabel('メールアドレス', { exact: true })
@@ -138,7 +138,7 @@ test('every page fits a 390px screen without scrolling sideways', async ({ page,
   await expect(page.getByRole('status')).toContainText('招待のメールを送りました')
   const overflowing: string[] = []
   for (const path of pages) {
-    await page.goto(path)
+    await page.goto(path.slice(1))
     await page.waitForLoadState('networkidle')
     if ((await pageOverflow(page)) > 0) overflowing.push(path)
   }

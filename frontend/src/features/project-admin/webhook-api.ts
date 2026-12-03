@@ -17,7 +17,7 @@ export type Webhook = z.infer<typeof webhookSchema>
 const createdSchema = z.object({ webhook: webhookSchema, url: z.string() })
 
 function webhooksPath(key: string) {
-  return `/api/projects/${encodeURIComponent(key)}/webhooks`
+  return `api/projects/${encodeURIComponent(key)}/webhooks`
 }
 
 function webhooksQuery(key: string) {

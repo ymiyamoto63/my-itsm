@@ -81,7 +81,7 @@ test('the manual explains only the menu items the reader can use', async ({ page
 })
 
 test('staff read the manual for the admin pages too', async ({ page, signIn }) => {
-  await signIn('admin', '/manual')
+  await signIn('admin', 'manual')
 
   await expect(page.getByRole('heading', { name: 'キュー', level: 3 })).toBeVisible()
   await expect(page.getByRole('heading', { name: '監査ログ', level: 3 })).toBeVisible()

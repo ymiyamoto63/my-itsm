@@ -30,12 +30,12 @@ export interface ReviewBody {
 
 export const REVIEW_LIMIT = 5_000
 
-const incidentPath = (key: string) => `/api/requests/${encodeURIComponent(key)}/major-incident`
+const incidentPath = (key: string) => `api/requests/${encodeURIComponent(key)}/major-incident`
 
 export function useMajorIncidents() {
   return useQuery({
     queryKey: ['major-incidents'],
-    queryFn: () => getJson('/api/major-incidents', z.array(declaredSchema)),
+    queryFn: () => getJson('api/major-incidents', z.array(declaredSchema)),
     refetchInterval: 60_000,
   })
 }

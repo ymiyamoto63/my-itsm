@@ -5,14 +5,14 @@ async function openUnassignedQueue(page: Page) {
   const loaded = page.waitForResponse(
     (response) => response.url().includes('/api/queue?') && response.ok(),
   )
-  await page.goto('/queue?view=unassigned')
+  await page.goto('queue?view=unassigned')
   await loaded
 }
 
 test('an admin lets only the listed agents handle a project', async ({ page, signIn }) => {
   const key = `PAG${String(Date.now() % 1_000_000)}`
   const summary = `給与明細が届かない ${key}`
-  await signIn('admin', '/admin/projects')
+  await signIn('admin', 'admin/projects')
   await page.getByRole('button', { name: '新しいプロジェクト' }).click()
   await page.getByLabel('名前').fill(`人事 ${key}`)
   await page.getByLabel('キー').fill(key)
@@ -29,7 +29,7 @@ test('an admin lets only the listed agents handle a project', async ({ page, sig
   await expect(agents.getByRole('status')).toHaveText('保存しました')
   await signOut(page)
 
-  await signIn('customer', `/portal/${key}`)
+  await signIn('customer', `portal/${key}`)
   await page.getByRole('link', { name: /給与の相談/ }).click()
   await page.getByLabel('要約').fill(summary)
   await page.getByRole('button', { name: '送信' }).click()
@@ -41,7 +41,7 @@ test('an admin lets only the listed agents handle a project', async ({ page, sig
   await expect(page.getByRole('link', { name: summary })).toHaveCount(0)
   await signOut(page)
 
-  await signIn('admin', `/admin/projects/${key}?section=teams`)
+  await signIn('admin', `admin/projects/${key}?section=teams`)
   await agents.getByLabel('エージェント 花子').check()
   await agents.getByRole('button', { name: '保存' }).click()
   await expect(agents.getByRole('status')).toHaveText('保存しました')

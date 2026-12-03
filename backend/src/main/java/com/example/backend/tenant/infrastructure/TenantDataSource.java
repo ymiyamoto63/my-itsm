@@ -7,6 +7,7 @@ import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
+import java.util.Optional;
 import java.util.function.Supplier;
 import org.springframework.jdbc.datasource.DelegatingDataSource;
 
@@ -15,9 +16,9 @@ class TenantDataSource extends DelegatingDataSource implements AutoCloseable {
     private static final String SET_TENANT = "SELECT set_config('app.tenant_id', ?, false)";
 
     private final HikariDataSource pool;
-    private final Supplier<TenantId> currentTenant;
+    private final Supplier<Optional<TenantId>> currentTenant;
 
-    TenantDataSource(HikariDataSource pool, Supplier<TenantId> currentTenant) {
+    TenantDataSource(HikariDataSource pool, Supplier<Optional<TenantId>> currentTenant) {
         super(pool);
         this.pool = pool;
         this.currentTenant = currentTenant;
@@ -35,7 +36,9 @@ class TenantDataSource extends DelegatingDataSource implements AutoCloseable {
 
     private Connection forTenant(Connection connection) throws SQLException {
         try {
-            setTenant(connection, currentTenant.get().value().toString());
+            setTenant(
+                    connection,
+                    currentTenant.get().map(tenant -> tenant.value().toString()).orElse(""));
         } catch (SQLException | RuntimeException e) {
             connection.close();
             throw e;

@@ -3,7 +3,7 @@ import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { remove, sendJson } from '@/shared/api/http'
 
-const approversPath = (key: string) => `/api/requests/${encodeURIComponent(key)}/approval/approvers`
+const approversPath = (key: string) => `api/requests/${encodeURIComponent(key)}/approval/approvers`
 
 const participantSchema = z.object({ id: z.uuid(), displayName: z.string() })
 const approvalSchema = z.object({

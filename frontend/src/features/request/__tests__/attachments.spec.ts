@@ -31,11 +31,11 @@ describe('formatSize', () => {
 
 describe('attachmentUrl', () => {
   it('points at the download of the file', () => {
-    expect(attachmentUrl({ id: 'a/b' })).toBe('/api/attachments/a%2Fb')
+    expect(attachmentUrl({ id: 'a/b' })).toBe('api/attachments/a%2Fb')
   })
 
   it('shows images from their preview', () => {
-    expect(previewUrl({ id: 'a/b' })).toBe('/api/attachments/a%2Fb/preview')
+    expect(previewUrl({ id: 'a/b' })).toBe('api/attachments/a%2Fb/preview')
   })
 })
 

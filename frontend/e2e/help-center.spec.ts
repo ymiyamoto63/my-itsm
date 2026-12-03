@@ -4,7 +4,7 @@ test('a customer finds request types and articles of every project from the help
   page,
   signIn,
 }) => {
-  await signIn('customer', '/')
+  await signIn('customer', '')
   const search = page.getByRole('searchbox', { name: 'すべての窓口から探す' })
 
   await search.fill('パスワード')

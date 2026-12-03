@@ -16,19 +16,19 @@ test('customers read the articles agents publish', async ({ page, signIn }) => {
   await expect(listed).toContainText('下書き')
   await signOut(page)
 
-  await signIn('customer', '/portal/IT')
+  await signIn('customer', 'portal/IT')
   await expect(page.getByRole('link', { name: /VPN につながらないとき/ })).toBeVisible()
   await expect(page.getByRole('link', { name: new RegExp(title) })).toHaveCount(0)
   await signOut(page)
 
-  await signIn('agent', '/knowledge/IT')
+  await signIn('agent', 'knowledge/IT')
   await page.getByRole('button', { name: new RegExp(title) }).click()
   await page.getByRole('checkbox', { name: /ポータルに公開する/ }).check()
   await page.getByRole('button', { name: '保存' }).click()
   await expect(listed).toContainText('公開中')
   await signOut(page)
 
-  await signIn('customer', '/portal/IT')
+  await signIn('customer', 'portal/IT')
   await page.getByRole('link', { name: new RegExp(title) }).click()
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
   await expect(page.getByText('ルーターの近くに移動してください。')).toBeVisible()
@@ -36,7 +36,7 @@ test('customers read the articles agents publish', async ({ page, signIn }) => {
 
 test('customers search articles and agents paste one into a reply', async ({ page, signIn }) => {
   const summary = `VPN が切れる ${String(Date.now())}`
-  await signIn('customer', '/portal/IT')
+  await signIn('customer', 'portal/IT')
   await page.getByRole('searchbox', { name: '記事を検索' }).fill('ｖｐｎ')
   await expect(page.getByRole('link', { name: /VPN につながらないとき/ })).toBeVisible()
   await expect(page.getByRole('link', { name: /パスワードを忘れたとき/ })).toHaveCount(0)
@@ -51,7 +51,7 @@ test('customers search articles and agents paste one into a reply', async ({ pag
   const key = page.url().split('/').at(-1) ?? ''
   await signOut(page)
 
-  await signIn('agent', `/queue/${key}`)
+  await signIn('agent', `queue/${key}`)
   const finder = page.getByRole('region', { name: '記事を探す' })
   await finder.getByRole('searchbox', { name: '記事を検索' }).fill('VPN')
   await finder.getByRole('button', { name: '「VPN につながらないとき」を返信に貼る' }).click()
@@ -62,7 +62,7 @@ test('customers search articles and agents paste one into a reply', async ({ pag
   await expect(page.getByRole('textbox', { name: '返信', exact: true })).toHaveValue('')
   await signOut(page)
 
-  await signIn('customer', `/requests/${key}`)
+  await signIn('customer', `requests/${key}`)
   await page.getByRole('link', { name: /\/portal\/IT\/articles\// }).click()
   await expect(page.getByRole('heading', { name: 'VPN につながらないとき' })).toBeVisible()
 })
@@ -71,7 +71,7 @@ test('a customer solves their problem from a suggested article without sending',
   page,
   signIn,
 }) => {
-  await signIn('customer', '/portal/IT')
+  await signIn('customer', 'portal/IT')
   await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
   await page.getByLabel('要約').fill('VPNにつながらない')
   const suggestions = page.getByRole('complementary', { name: 'この記事で解決するかもしれません' })
@@ -86,7 +86,7 @@ test('a customer solves their problem from a suggested article without sending',
   await expect(page.getByRole('status')).toHaveText('ご意見ありがとうございます。')
   await signOut(page)
 
-  await signIn('agent', '/knowledge/IT')
+  await signIn('agent', 'knowledge/IT')
   await expect(page.getByRole('button', { name: /VPN につながらないとき/ })).toContainText(
     /役に立った [1-9]/,
   )
@@ -116,7 +116,7 @@ test('articles show their thumbnail, or the default image without one', async ({
   signIn,
 }) => {
   const title = `プリンターの紙詰まり ${String(Date.now())}`
-  await signIn('agent', '/knowledge/IT')
+  await signIn('agent', 'knowledge/IT')
   await page.getByRole('button', { name: /新しい記事/ }).click()
   await page.getByLabel('タイトル').fill(title)
   await page.getByLabel('本文').fill('トレイを開けて紙を取り除いてください。')
@@ -140,7 +140,7 @@ test('articles show their thumbnail, or the default image without one', async ({
   await expect(preview.locator('img')).toHaveAttribute('src', /\/thumbnail\?v=/)
   await signOut(page)
 
-  await signIn('customer', '/portal/IT')
+  await signIn('customer', 'portal/IT')
   const card = page.getByRole('link', { name: new RegExp(title) })
   await expect(card.locator('img')).toHaveJSProperty('naturalWidth', 32)
   await expect(
@@ -151,7 +151,7 @@ test('articles show their thumbnail, or the default image without one', async ({
   await expect(page.getByRole('article').locator('img')).toHaveJSProperty('naturalWidth', 32)
   await signOut(page)
 
-  await signIn('agent', '/knowledge/IT')
+  await signIn('agent', 'knowledge/IT')
   await page.getByRole('button', { name: new RegExp(title) }).click()
   await page.getByRole('button', { name: '標準の画像に戻す' }).click()
   await expect(preview.locator('[data-default-thumbnail]')).toBeVisible()

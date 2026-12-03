@@ -1,0 +1,28 @@
+package com.example.backend.tenant.application;
+
+import com.example.backend.tenant.domain.Tenant;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+@Component
+public class TenantJobs {
+
+    private static final Logger LOG = LoggerFactory.getLogger(TenantJobs.class);
+
+    private final Tenants tenants;
+
+    TenantJobs(Tenants tenants) {
+        this.tenants = tenants;
+    }
+
+    public void forEachTenant(Runnable job) {
+        for (Tenant tenant : tenants.all()) {
+            try (var _ = CurrentTenant.enter(tenant.id())) {
+                job.run();
+            } catch (RuntimeException e) {
+                LOG.error("a scheduled job failed for tenant {}", tenant.slug().value(), e);
+            }
+        }
+    }
+}

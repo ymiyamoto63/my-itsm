@@ -5,7 +5,7 @@ test('an admin adds staff fields, an agent fills them in and the customer never 
   signIn,
 }) => {
   const key = `SF${String(Date.now() % 1_000_000)}`
-  await signIn('admin', '/admin/projects')
+  await signIn('admin', 'admin/projects')
   await page.getByRole('button', { name: '新しいプロジェクト' }).click()
   await page.getByLabel('名前').fill('スタッフ用の項目の窓口')
   await page.getByLabel('キー').fill(key)
@@ -40,7 +40,7 @@ test('an admin adds staff fields, an agent fills them in and the customer never 
   await expect(page.getByRole('status')).toHaveText('保存しました。')
   await signOut(page)
 
-  await signIn('customer', `/portal/${key}`)
+  await signIn('customer', `portal/${key}`)
   await page.getByRole('link', { name: /契約の相談/ }).click()
   await page.getByLabel('要約').fill('契約を延長したい')
   await page.getByRole('button', { name: '送信' }).click()
@@ -48,7 +48,7 @@ test('an admin adds staff fields, an agent fills them in and the customer never 
   const requestKey = page.url().split('/').at(-1) ?? ''
   await signOut(page)
 
-  await signIn('agent', `/queue/${requestKey}`)
+  await signIn('agent', `queue/${requestKey}`)
   const card = page.getByRole('region', { name: 'スタッフ用の項目' })
   const answered = () =>
     page.waitForResponse(
@@ -86,7 +86,7 @@ test('an admin adds staff fields, an agent fills them in and the customer never 
   await expect(card.getByLabel('二次対応').locator('option:checked')).toHaveText('管理者 太郎')
   await signOut(page)
 
-  await signIn('customer', `/requests/${requestKey}`)
+  await signIn('customer', `requests/${requestKey}`)
   await expect(page.getByText('契約を延長したい')).toBeVisible()
   await expect(page.getByText('C-2026-001')).toHaveCount(0)
   await expect(page.getByText('スタッフ用の項目')).toHaveCount(0)

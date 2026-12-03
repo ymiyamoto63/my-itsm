@@ -6,7 +6,7 @@ test('an admin connects a monitoring tool and staff handle its alerts', async ({
   signIn,
 }) => {
   const stamp = String(Date.now())
-  await signIn('admin', '/')
+  await signIn('admin', '')
   await page
     .getByRole('navigation', { name: 'メインメニュー' })
     .getByRole('link', { name: 'アラート' })
@@ -63,7 +63,7 @@ test('an admin connects a monitoring tool and staff handle its alerts', async ({
   await requestLink.click()
   await expect(page.getByRole('heading', { name: `DB の接続数が上限 ${stamp}` })).toBeVisible()
 
-  await page.goto('/alerts')
+  await page.goto('alerts')
   await page.getByLabel('プロジェクト').selectOption({ label: 'IT ヘルプデスク' })
   page.once('dialog', (dialog) => dialog.accept())
   await integrations.getByRole('button', { name: `削除: Prometheus ${stamp}` }).click()
@@ -73,7 +73,7 @@ test('an admin connects a monitoring tool and staff handle its alerts', async ({
 })
 
 test('agents see alerts but cannot manage the integrations', async ({ page, signIn }) => {
-  await signIn('agent', '/alerts')
+  await signIn('agent', 'alerts')
   await page.getByLabel('プロジェクト').selectOption({ label: 'IT ヘルプデスク' })
   await page.getByRole('button', { name: '確認済み' }).click()
   await expect(

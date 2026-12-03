@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 
 async function submit(page: Page, summary: string): Promise<string> {
-  await page.goto('/portal/IT')
+  await page.goto('portal/IT')
   await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
   await page.getByLabel('要約').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')
@@ -17,13 +17,13 @@ test('an agent closes a duplicate and the customer is pointed to the original', 
   browser,
 }) => {
   const stamp = String(Date.now())
-  await signIn('customer', '/requests')
+  await signIn('customer', 'requests')
   const original = await submit(page, `共有フォルダが開けない ${stamp}`)
   const duplicate = await submit(page, `ファイルサーバーに入れない ${stamp}`)
 
   const agentContext = await browser.newContext()
   const agent = await agentContext.newPage()
-  await agent.goto(`/queue/${duplicate}`)
+  await agent.goto(`queue/${duplicate}`)
   await agent.getByLabel('メールアドレス').fill('agent@example.com')
   await agent.getByLabel('パスワード').fill('password')
   await agent.getByRole('button', { name: 'ログイン' }).click()
@@ -43,7 +43,7 @@ test('an agent closes a duplicate and the customer is pointed to the original', 
   ).toBeVisible()
   await agentContext.close()
 
-  await page.goto(`/requests/${duplicate}`)
+  await page.goto(`requests/${duplicate}`)
   await expect(
     page.getByText(`この依頼は ${original}「共有フォルダが開けない ${stamp}」`),
   ).toBeVisible()

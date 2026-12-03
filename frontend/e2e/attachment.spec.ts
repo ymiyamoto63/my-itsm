@@ -6,7 +6,7 @@ test('a customer sends a file with a reply and the agent keeps an internal one',
   browser,
 }) => {
   const summary = `画面が真っ白になる ${String(Date.now())}`
-  await signIn('customer', '/portal/IT')
+  await signIn('customer', 'portal/IT')
   await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
   await page.getByLabel('要約').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')
@@ -39,7 +39,7 @@ test('a customer sends a file with a reply and the agent keeps an internal one',
 
   const agentContext = await browser.newContext()
   const agent = await agentContext.newPage()
-  await agent.goto(`/queue/${key}`)
+  await agent.goto(`queue/${key}`)
   await agent.getByLabel('メールアドレス').fill('agent@example.com')
   await agent.getByLabel('パスワード').fill('password')
   await agent.getByRole('button', { name: 'ログイン' }).click()
@@ -74,7 +74,7 @@ const pixel =
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=='
 
 test('a screenshot pasted into a reply is shown in place', async ({ page, signIn }) => {
-  await signIn('customer', '/portal/IT')
+  await signIn('customer', 'portal/IT')
   await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
   await page.getByLabel('要約').fill(`エラーが出る ${String(Date.now())}`)
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 
 async function submit(page: Page, summary: string) {
-  await page.goto('/portal/IT')
+  await page.goto('portal/IT')
   await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
   await page.getByLabel('要約').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')
@@ -17,13 +17,13 @@ test('an agent changes several requests from the queue at once', async ({
   browser,
 }) => {
   const stamp = String(Date.now())
-  await signIn('customer', '/requests')
+  await signIn('customer', 'requests')
   const first = await submit(page, `一括で直す 1 ${stamp}`)
   const second = await submit(page, `一括で直す 2 ${stamp}`)
 
   const agentContext = await browser.newContext()
   const agent = await agentContext.newPage()
-  await agent.goto('/queue?view=open')
+  await agent.goto('queue?view=open')
   await agent.getByLabel('メールアドレス').fill('agent@example.com')
   await agent.getByLabel('パスワード').fill('password')
   await agent.getByRole('button', { name: 'ログイン' }).click()
@@ -48,6 +48,6 @@ test('an agent changes several requests from the queue at once', async ({
   await expect(rows).toHaveCount(0)
   await agentContext.close()
 
-  await page.goto(`/requests/${second}`)
+  await page.goto(`requests/${second}`)
   await expect(page.getByText('「サポート待ち」から「解決済み」に変更しました')).toBeVisible()
 })

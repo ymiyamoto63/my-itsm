@@ -24,8 +24,7 @@ export type SlaMetric = SlaMetrics['metrics'][number]
 function slaMetricsQuery(key: string) {
   return queryOptions({
     queryKey: ['projects', key, 'sla-metrics'],
-    queryFn: () =>
-      getJson(`/api/projects/${encodeURIComponent(key)}/sla-metrics`, slaMetricsSchema),
+    queryFn: () => getJson(`api/projects/${encodeURIComponent(key)}/sla-metrics`, slaMetricsSchema),
   })
 }
 
@@ -39,7 +38,7 @@ export function useSaveSlaMetrics(key: MaybeRefOrGetter<string>) {
     mutationFn: (input: SlaMetrics) =>
       sendJson(
         'PUT',
-        `/api/projects/${encodeURIComponent(toValue(key))}/sla-metrics`,
+        `api/projects/${encodeURIComponent(toValue(key))}/sla-metrics`,
         input,
         slaMetricsSchema,
       ),

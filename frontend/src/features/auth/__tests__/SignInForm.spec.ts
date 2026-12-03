@@ -48,7 +48,7 @@ describe('SignInForm', () => {
     await fillAndSubmit(wrapper)
 
     const [path, init] = fetchMock.mock.calls[0] ?? []
-    expect(path).toBe('/api/auth/login')
+    expect(path).toBe('api/auth/login')
     expect(init?.body).toEqual(
       new URLSearchParams({ email: 'agent@example.com', password: 'password' }),
     )

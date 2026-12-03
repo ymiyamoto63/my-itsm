@@ -27,7 +27,7 @@ export function useHelpCenterSearch(query: MaybeRefOrGetter<string>) {
     return {
       queryKey: ['help-center', 'search', q],
       queryFn: () =>
-        getJson(`/api/help-center/search?${new URLSearchParams({ q }).toString()}`, resultsSchema),
+        getJson(`api/help-center/search?${new URLSearchParams({ q }).toString()}`, resultsSchema),
       enabled: q !== '',
       placeholderData: keepPreviousData,
     }

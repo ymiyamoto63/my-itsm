@@ -56,7 +56,7 @@ class MentionApiTest extends ApiTest {
         assertThat(received)
                 .extracting(ReceivedMail::subject)
                 .containsExactly("[" + key + "] 担当 花子 さんがメンションしました: 困っています");
-        assertThat(received.getFirst().text()).contains("@管理 太郎 見てください").contains("http://localhost:8080/queue/" + key);
+        assertThat(received.getFirst().text()).contains("@管理 太郎 見てください").contains(DEFAULT_TENANT_URL + "queue/" + key);
         assertThat(mailpit.receivedBy(email("agent"))).isEmpty();
         assertThat(mailpit.receivedBy(email("alice")))
                 .extracting(ReceivedMail::subject)

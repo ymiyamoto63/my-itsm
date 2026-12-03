@@ -17,13 +17,13 @@ test('an admin forms a team, an agent hands a request to it and narrows the queu
     '',
     'チームに任せます',
   ].join('\r\n')
-  const mailed = await request.post('/api/inbound-mail', {
+  const mailed = await request.post('api/inbound-mail', {
     headers: { Authorization: 'Bearer dev-inbound-mail-token', 'Content-Type': 'message/rfc822' },
     data: raw,
   })
   expect(mailed.ok()).toBe(true)
 
-  await signIn('admin', '/admin/projects/IT?section=teams')
+  await signIn('admin', 'admin/projects/IT?section=teams')
   await page.getByRole('button', { name: 'チームを追加' }).click()
   await page.getByLabel('チームの名前').fill(team)
   await page.getByRole('checkbox', { name: 'エージェント 花子' }).check()
@@ -39,7 +39,7 @@ test('an admin forms a team, an agent hands a request to it and narrows the queu
   ).toBeVisible()
   await signOut(page)
 
-  await signIn('agent', '/queue?view=open')
+  await signIn('agent', 'queue?view=open')
   await page.getByRole('link', { name: summary }).click()
   await page.getByLabel('担当チーム').selectOption({ label: team })
   await expect(page.getByText(`担当チームを ${team} にしました`)).toBeVisible()
@@ -47,7 +47,7 @@ test('an admin forms a team, an agent hands a request to it and narrows the queu
     'エージェント 花子',
   )
 
-  await page.goto('/queue?view=open')
+  await page.goto('queue?view=open')
   const filters = page.getByRole('group', { name: '絞り込み' })
   await filters.getByRole('button', { name: /プロジェクト/ }).click()
   await page.getByRole('checkbox', { name: 'IT ヘルプデスク' }).check()
@@ -64,7 +64,7 @@ test('a request of a type a team handles arrives with that team and a member as 
   signIn,
 }) => {
   const key = `TR${String(Date.now() % 1_000_000)}`
-  await signIn('admin', '/admin/projects')
+  await signIn('admin', 'admin/projects')
   await page.getByRole('button', { name: '新しいプロジェクト' }).click()
   await page.getByLabel('名前').fill('振り分けの窓口')
   await page.getByLabel('キー').fill(key)
@@ -88,7 +88,7 @@ test('a request of a type a team handles arrives with that team and a member as 
   await expect(page.getByText('受け持ち: 回線の不調')).toBeVisible()
   await signOut(page)
 
-  await signIn('customer', `/portal/${key}`)
+  await signIn('customer', `portal/${key}`)
   await page.getByRole('link', { name: /回線の不調/ }).click()
   await page.getByLabel('要約').fill('社内の Wi-Fi がつながらない')
   await page.getByRole('button', { name: '送信' }).click()
@@ -96,7 +96,7 @@ test('a request of a type a team handles arrives with that team and a member as 
   const requestKey = page.url().split('/').at(-1) ?? ''
   await signOut(page)
 
-  await signIn('agent', `/queue/${requestKey}`)
+  await signIn('agent', `queue/${requestKey}`)
   await expect(page.getByLabel('担当チーム').locator('option:checked')).toHaveText('回線')
   await expect(page.getByLabel('担当者', { exact: true }).locator('option:checked')).toHaveText(
     'エージェント 花子',

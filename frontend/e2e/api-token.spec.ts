@@ -4,10 +4,11 @@ import { expect, openAccount, test } from './fixtures'
 test('a user issues an API token, calls the API with it, and revokes it', async ({
   page,
   browser,
+  baseURL,
   signIn,
 }) => {
   const stamp = String(Date.now())
-  await signIn('admin', '/admin/users')
+  await signIn('admin', 'admin/users')
   await page.getByLabel('メールアドレス', { exact: true }).fill(`token.${stamp}@example.com`)
   await page.getByLabel('表示名', { exact: true }).fill(`連携 ${stamp}`)
   await page.getByRole('button', { name: '招待する' }).click()
@@ -31,10 +32,10 @@ test('a user issues an API token, calls the API with it, and revokes it', async 
   await expect(panel.getByText('まだ使われていません')).toBeVisible()
 
   const api = await request.newContext({
-    baseURL: new URL(user.url()).origin,
+    baseURL,
     extraHTTPHeaders: { Authorization: `Bearer ${secret}` },
   })
-  expect((await api.get('/api/requests/mine')).status()).toBe(200)
+  expect((await api.get('api/requests/mine')).status()).toBe(200)
 
   await user.reload()
   await expect(panel.getByText(/最後に使った日時:/)).toBeVisible()
@@ -42,7 +43,7 @@ test('a user issues an API token, calls the API with it, and revokes it', async 
   user.once('dialog', (dialog) => dialog.accept())
   await panel.getByRole('button', { name: '取り消す: 監視ツール' }).click()
   await expect(panel.getByText('まだトークンはありません。')).toBeVisible()
-  expect((await api.get('/api/requests/mine')).status()).toBe(401)
+  expect((await api.get('api/requests/mine')).status()).toBe(401)
 
   await api.dispose()
   await context.close()
