@@ -23,6 +23,7 @@ import { problemMessages } from '@/features/problem'
 import { approverMessages } from '@/features/approver'
 import { changeMessages } from '@/features/change'
 import { taskMessages } from '@/features/task'
+import { triageMessages } from '@/features/triage'
 import { onBehalfMessages } from '@/features/on-behalf'
 import { auditLogMessages } from '@/features/audit-log'
 import { userAdminMessages } from '@/features/user-admin'
@@ -61,6 +62,7 @@ export const i18n = createI18n({
       ...approverMessages,
       ...changeMessages,
       ...taskMessages,
+      ...triageMessages,
       ...onBehalfMessages,
       ...onCallMessages,
       ...alertMessages,

@@ -30,6 +30,8 @@ import com.example.backend.slametric.domain.SlaStop;
 import com.example.backend.task.domain.TaskStatus;
 import com.example.backend.team.domain.AssignmentMethod;
 import com.example.backend.tenant.domain.TenantStatus;
+import com.example.backend.triage.domain.ImpactLevel;
+import com.example.backend.triage.domain.Urgency;
 import com.example.backend.workflow.domain.ApprovalScope;
 import com.example.backend.workflow.domain.StatusCategory;
 import java.io.IOException;
@@ -98,6 +100,8 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("announcements_tone_is_known", namesOf(Tone.values())),
             Map.entry("change_records_result_is_known", namesOf(ChangeResult.values())),
             Map.entry("request_tasks_status_is_known", namesOf(TaskStatus.values())),
+            Map.entry("request_assessments_impact_is_known", namesOf(ImpactLevel.values())),
+            Map.entry("request_assessments_urgency_is_known", namesOf(Urgency.values())),
             Map.entry("services_tier_is_known", namesOf(ServiceTier.values())));
 
     @Test

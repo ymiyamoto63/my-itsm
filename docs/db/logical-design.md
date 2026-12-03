@@ -476,6 +476,7 @@ erDiagram
     staff_field_values["エージェント用フィールドの値"]
     work_logs["作業時間"]
     request_tasks["依頼のタスク"]
+    request_assessments["依頼の影響度と緊急度"]
     satisfaction_ratings["満足度の評価"]
     major_incidents["重大インシデント"]
     problem_records["問題の記録"]
@@ -503,6 +504,7 @@ erDiagram
     users |o--o{ request_activity : "変更前の利用者"
     service_requests ||--o{ request_activity : "依頼"
     users |o--o{ request_activity : "変更後の利用者"
+    service_requests ||--o| request_assessments : "依頼"
     service_requests ||--o{ request_labels : "依頼"
     service_requests ||--o{ request_links : "関連元の依頼"
     service_requests ||--o{ request_links : "関連先の依頼"
@@ -672,6 +674,16 @@ erDiagram
 | 作った人 | `created_by` | タスクのひな形から作ったタスクは空 |
 | 作成日時 | `created_at` | |
 | 完了日時 | `completed_at` | 完了にした日時。完了でなければ空 |
+
+### 依頼の影響度と緊急度 (`request_assessments`)
+
+エージェントが依頼に付けた影響度と緊急度。依頼ごとに 1 件。組から依頼の優先度を決める。スタッフだけが見る。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 依頼 | `request_id` | |
+| 影響度 | `impact` | 高 (`HIGH`)・中 (`MEDIUM`)・低 (`LOW`) |
+| 緊急度 | `urgency` | 高 (`HIGH`)・中 (`MEDIUM`)・低 (`LOW`) |
 
 ### 満足度の評価 (`satisfaction_ratings`)
 
