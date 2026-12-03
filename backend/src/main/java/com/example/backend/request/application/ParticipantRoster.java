@@ -8,7 +8,6 @@ import com.example.backend.identity.domain.User;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
-import com.example.backend.serviceaccount.application.ServiceAccountSelection;
 import com.example.backend.shared.application.SignedIn;
 import com.example.backend.shared.domain.ForbiddenException;
 import com.example.backend.shared.domain.InvalidInputException;
@@ -26,17 +25,11 @@ public class ParticipantRoster {
     private final RequestPortal portal;
     private final RequestParticipants participants;
     private final Users users;
-    private final ServiceAccountSelection serviceAccounts;
 
-    public ParticipantRoster(
-            RequestPortal portal,
-            RequestParticipants participants,
-            Users users,
-            ServiceAccountSelection serviceAccounts) {
+    public ParticipantRoster(RequestPortal portal, RequestParticipants participants, Users users) {
         this.portal = portal;
         this.participants = participants;
         this.users = users;
-        this.serviceAccounts = serviceAccounts;
     }
 
     @Transactional
@@ -45,9 +38,7 @@ public class ParticipantRoster {
         User added = users.findAccountByEmail(email)
                 .map(UserAccount::user)
                 .orElseThrow(() -> new InvalidInputException("no user " + email.value()));
-        if (added.role().isStaff()
-                || request.isReportedBy(added)
-                || !serviceAccounts.canSee(added, request.serviceAccount())) {
+        if (added.role().isStaff() || request.isReportedBy(added)) {
             throw new InvalidInputException(email.value() + " cannot take part in " + key.value());
         }
         if (!request.participates(added) && request.participants().size() >= MAX_PARTICIPANTS) {

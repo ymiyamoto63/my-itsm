@@ -10,7 +10,7 @@ const setupSchema = z.object({ email: z.string(), displayName: z.string() })
 function setupQuery(token: string) {
   return queryOptions({
     queryKey: ['account-setup', token],
-    queryFn: () => getJson(`api/account-setup/${encodeURIComponent(token)}`, setupSchema),
+    queryFn: () => getJson(`/api/account-setup/${encodeURIComponent(token)}`, setupSchema),
     retry: false,
   })
 }
@@ -22,14 +22,14 @@ export function useAccountSetup(token: MaybeRefOrGetter<string>) {
 export function useSetPassword() {
   return useMutation({
     mutationFn: ({ token, password }: { token: string; password: string }) =>
-      postJson(`api/account-setup/${encodeURIComponent(token)}`, { password }),
+      postJson(`/api/account-setup/${encodeURIComponent(token)}`, { password }),
   })
 }
 
 export function useChangePassword() {
   return useMutation({
     mutationFn: (change: { currentPassword: string; password: string }) =>
-      putJson('api/account/password', change),
+      putJson('/api/account/password', change),
   })
 }
 
@@ -37,7 +37,7 @@ const signUpPolicySchema = z.object({ open: z.boolean() })
 
 export const signUpPolicyQuery = queryOptions({
   queryKey: ['sign-up'],
-  queryFn: () => getJson('api/sign-up', signUpPolicySchema),
+  queryFn: () => getJson('/api/sign-up', signUpPolicySchema),
 })
 
 export function useSignUpPolicy() {
@@ -47,13 +47,13 @@ export function useSignUpPolicy() {
 export function useSignUp() {
   return useMutation({
     mutationFn: (account: { email: string; displayName: string }) =>
-      postJson('api/sign-up', account),
+      postJson('/api/sign-up', account),
   })
 }
 
 export function useRequestReset() {
   return useMutation({
-    mutationFn: (email: string) => postJson('api/password-reset', { email }),
+    mutationFn: (email: string) => postJson('/api/password-reset', { email }),
   })
 }
 

@@ -5,7 +5,6 @@ import com.example.backend.asset.domain.AssetTypeChanged;
 import com.example.backend.audit.domain.AuditAction;
 import com.example.backend.automation.domain.AutomationRuleChanged;
 import com.example.backend.branding.domain.BrandingChanged;
-import com.example.backend.dataexport.domain.TenantExported;
 import com.example.backend.identity.domain.AccountChanged;
 import com.example.backend.identity.domain.InvitationIssued;
 import com.example.backend.identity.domain.SignUpPolicyChanged;
@@ -14,7 +13,6 @@ import com.example.backend.notification.domain.CustomerNoticeChanged;
 import com.example.backend.organization.domain.OrganizationChanged;
 import com.example.backend.project.domain.ProjectCreated;
 import com.example.backend.project.domain.ProjectSettingChanged;
-import com.example.backend.serviceaccount.domain.ServiceAccountChanged;
 import com.example.backend.servicecatalog.domain.ItServiceChanged;
 import com.example.backend.shared.domain.SettingChange;
 import com.example.backend.workflow.domain.ProjectProcessChanged;
@@ -62,17 +60,12 @@ class AuditTrail {
         log.record(
                 change.actor(),
                 switch (change.kind()) {
-                    case RENAMED -> AuditAction.TENANT_RENAMED;
-                    case LOGO_CHANGED -> AuditAction.TENANT_LOGO_CHANGED;
-                    case LOGO_REMOVED -> AuditAction.TENANT_LOGO_REMOVED;
+                    case RENAMED -> AuditAction.SERVICE_DESK_RENAMED;
+                    case LOGO_CHANGED -> AuditAction.LOGO_CHANGED;
+                    case LOGO_REMOVED -> AuditAction.LOGO_REMOVED;
                 },
                 "",
                 change.changes());
-    }
-
-    @EventListener
-    void exported(TenantExported export) {
-        log.record(export.actor(), AuditAction.TENANT_EXPORTED, "", List.of());
     }
 
     @EventListener
@@ -131,23 +124,6 @@ class AuditTrail {
                     case MEMBER_REMOVED -> AuditAction.ORGANIZATION_MEMBER_REMOVED;
                 },
                 change.organization(),
-                change.changes());
-    }
-
-    @EventListener
-    void serviceAccountChanged(ServiceAccountChanged change) {
-        log.record(
-                change.actor(),
-                switch (change.kind()) {
-                    case CREATED -> AuditAction.SERVICE_ACCOUNT_CREATED;
-                    case CHANGED -> AuditAction.SERVICE_ACCOUNT_CHANGED;
-                    case DELETED -> AuditAction.SERVICE_ACCOUNT_DELETED;
-                    case MEMBER_ADDED -> AuditAction.SERVICE_ACCOUNT_MEMBER_ADDED;
-                    case MEMBER_REMOVED -> AuditAction.SERVICE_ACCOUNT_MEMBER_REMOVED;
-                    case SITES_CHANGED -> AuditAction.SITES_CHANGED;
-                    case DEPARTMENTS_CHANGED -> AuditAction.DEPARTMENTS_CHANGED;
-                },
-                change.subject(),
                 change.changes());
     }
 

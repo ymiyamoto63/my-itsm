@@ -20,9 +20,6 @@ test('an admin connects a monitoring tool and staff handle its alerts', async ({
   )
   const url = await integrations.getByLabel('送り先の URL').inputValue()
   expect(url).toMatch(/\/api\/alert-intake\//)
-  await expect(
-    integrations.getByRole('listitem').filter({ hasText: `Prometheus ${stamp}` }),
-  ).toContainText('サービスアカウント: 既定')
 
   const tool = await request.newContext({ baseURL: new URL(page.url()).origin })
   const alert = {
@@ -72,42 +69,6 @@ test('an admin connects a monitoring tool and staff handle its alerts', async ({
   await integrations.getByRole('button', { name: `削除: Prometheus ${stamp}` }).click()
   await expect(
     integrations.getByRole('listitem').filter({ hasText: `Prometheus ${stamp}` }),
-  ).toHaveCount(0)
-})
-
-test('alerts go to the service account chosen for their integration', async ({ page, signIn }) => {
-  const stamp = String(Date.now())
-  await signIn('admin', 'alerts')
-  await page.getByLabel('プロジェクト').selectOption({ label: 'IT ヘルプデスク' })
-  const integrations = page.getByRole('region', { name: '受け口' })
-  await integrations.getByLabel('サービスアカウント', { exact: true }).selectOption('大阪')
-  await integrations.getByLabel('名前').fill(`大阪の監視 ${stamp}`)
-  await integrations.getByRole('button', { name: '受け口を作る' }).click()
-  const url = await integrations.getByLabel('送り先の URL').inputValue()
-  await expect(
-    integrations.getByRole('listitem').filter({ hasText: `大阪の監視 ${stamp}` }),
-  ).toContainText('サービスアカウント: 大阪')
-
-  const tool = await request.newContext({ baseURL: new URL(page.url()).origin })
-  const summary = `大阪のプリンターが止まった ${stamp}`
-  expect((await tool.post(new URL(url).pathname, { data: { summary } })).status()).toBe(201)
-  await tool.dispose()
-
-  const switcher = page.getByRole('combobox', { name: '表示するサービスアカウント' })
-  const alert = page.getByRole('list', { name: '未対応' }).getByText(summary)
-  await switcher.selectOption('既定')
-  await page.getByLabel('プロジェクト').selectOption({ label: 'IT ヘルプデスク' })
-  await expect(page.getByRole('list', { name: '未対応' })).toBeVisible()
-  await expect(alert).toHaveCount(0)
-  await switcher.selectOption('大阪')
-  await page.getByLabel('プロジェクト').selectOption({ label: 'IT ヘルプデスク' })
-  await expect(alert).toBeVisible()
-  await switcher.selectOption('所属するすべて')
-
-  page.once('dialog', (dialog) => dialog.accept())
-  await integrations.getByRole('button', { name: `削除: 大阪の監視 ${stamp}` }).click()
-  await expect(
-    integrations.getByRole('listitem').filter({ hasText: `大阪の監視 ${stamp}` }),
   ).toHaveCount(0)
 })
 

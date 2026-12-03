@@ -13,11 +13,11 @@ import com.example.backend.project.domain.ServiceProject;
 import com.example.backend.project.domain.WebhookRoute;
 import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.application.Anyone;
+import com.example.backend.shared.application.SiteLinks;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
 import com.example.backend.shared.domain.Text;
-import com.example.backend.tenant.application.TenantSite;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.context.ApplicationEventPublisher;
@@ -35,14 +35,14 @@ public class WebhookAdministration {
     private final RequestTypes requestTypes;
     private final RequestWebhooks webhooks;
     private final ApplicationEventPublisher events;
-    private final TenantSite site;
+    private final SiteLinks site;
 
     public WebhookAdministration(
             ServiceProjects projects,
             RequestTypes requestTypes,
             RequestWebhooks webhooks,
             ApplicationEventPublisher events,
-            TenantSite site) {
+            SiteLinks site) {
         this.projects = projects;
         this.requestTypes = requestTypes;
         this.webhooks = webhooks;

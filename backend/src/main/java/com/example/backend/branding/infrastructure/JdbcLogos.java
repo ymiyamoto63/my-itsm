@@ -19,14 +19,14 @@ class JdbcLogos implements Logos {
 
     @Override
     public Optional<Logo> find() {
-        return jdbc.sql("SELECT image FROM tenant_logos")
+        return jdbc.sql("SELECT image FROM logos")
                 .query((row, number) -> Logo.of(row.getBytes("image")))
                 .optional();
     }
 
     @Override
     public Optional<Instant> updatedAt() {
-        return jdbc.sql("SELECT updated_at FROM tenant_logos")
+        return jdbc.sql("SELECT updated_at FROM logos")
                 .query(OffsetDateTime.class)
                 .optional()
                 .map(OffsetDateTime::toInstant);
@@ -35,13 +35,13 @@ class JdbcLogos implements Logos {
     @Override
     public void save(Logo logo) {
         jdbc.sql("""
-                        INSERT INTO tenant_logos (image) VALUES (:image)
-                        ON CONFLICT (tenant_id) DO UPDATE SET image = EXCLUDED.image, updated_at = now()
+                        INSERT INTO logos (image) VALUES (:image)
+                        ON CONFLICT (id) DO UPDATE SET image = EXCLUDED.image, updated_at = now()
                         """).param("image", logo.image()).update();
     }
 
     @Override
     public boolean delete() {
-        return jdbc.sql("DELETE FROM tenant_logos").update() > 0;
+        return jdbc.sql("DELETE FROM logos").update() > 0;
     }
 }

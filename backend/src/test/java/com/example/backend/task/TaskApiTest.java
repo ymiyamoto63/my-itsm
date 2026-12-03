@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
 import com.example.backend.task.application.TaskBoard;
-import com.example.backend.tenant.domain.TenantId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -99,14 +98,9 @@ class TaskApiTest extends ApiTest {
         assertThat(add(key, "回線", null, idOf("task.outsider." + run + "@example.com"), agent))
                 .hasStatus(HttpStatus.BAD_REQUEST);
 
-        String branchAgent = "task.branch." + run + "@example.com";
-        signedIn(branchAgent, "支店の担当", "AGENT");
-        serviceAccountOnlyFor("タスクの拠点 " + run, List.of(branchAgent), admin);
-        assertThat(add(key, "回線", null, idOf(branchAgent), agent)).hasStatus(HttpStatus.BAD_REQUEST);
-
         String task = read(add(key, "回線", null, null, agent), "$.id");
         assertThat(change(key, task, "回線", otherTeam, null, "TODO", agent)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(change(key, task, "回線", null, idOf(branchAgent), "TODO", agent))
+        assertThat(change(key, task, "回線", null, idOf("task.outsider." + run + "@example.com"), "TODO", agent))
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(change(key, task, "回線", null, null, "FINISHED", agent)).hasStatus(HttpStatus.BAD_REQUEST);
     }
@@ -168,41 +162,6 @@ class TaskApiTest extends ApiTest {
     }
 
     @Test
-    void tasksOfAnotherServiceAccountStayHidden() {
-        String branchAgent = "task.sa." + run + "@example.com";
-        RequestPostProcessor branch = signedIn(branchAgent, "支店の担当", "AGENT");
-        serviceAccountOnlyFor("タスクの支店 " + run, List.of(branchAgent), admin);
-        String key = submit(projectKey, typeId, alice);
-        String task = read(add(key, "本社の作業", null, null, agent), "$.id");
-
-        assertThat(get(tasksPath(key), branch)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(change(key, task, "支店から", null, null, "DONE", branch)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(delete(taskPath(key, task), branch)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(read(get(tasksPath(key), agent), "$[0].title")).isEqualTo("本社の作業");
-    }
-
-    @Test
-    void tasksOfAnotherTenantStayHidden() {
-        String slug = "tasks" + run;
-        TenantId tenant = createTenant(slug);
-        RequestPostProcessor theirAdmin = signedInAt(tenant, slug, "task.admin@example.com", "よその管理者", "ADMIN");
-        String theirType = project(projectKey, theirAdmin);
-        String theirKey = submit(projectKey, theirType, theirAdmin);
-        String theirTask = read(add(theirKey, "よその作業", null, null, theirAdmin), "$.id");
-        String ourKey = submit(projectKey, typeId, alice);
-
-        assertThat(theirKey).isEqualTo(ourKey);
-        assertThat(get(tasksPath(ourKey), admin)).hasStatusOk().bodyJson().isEqualTo("[]");
-        assertThat(change(ourKey, theirTask, "書き換え", null, null, "DONE", admin)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(delete(taskPath(ourKey, theirTask), admin)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(add(ourKey, "回線", null, idOf("task.admin@example.com"), admin))
-                .hasStatus(HttpStatus.CREATED);
-        assertThat(get(tasksPath(theirKey), theirAdmin))
-                .bodyJson()
-                .isLenientlyEqualTo(json.writeValueAsString(List.of(Map.of("title", "よその作業", "status", "TODO"))));
-    }
-
-    @Test
     void staffSeeTheirOwnTasksAndTheirTeamsTasks() {
         String member = "task.member." + run + "@example.com";
         RequestPostProcessor teamMember = signedIn(member, "チームの " + run, "AGENT");
@@ -235,18 +194,6 @@ class TaskApiTest extends ApiTest {
         assertThat(get("/api/tasks?view=MINE", teamMember)).bodyJson().isEqualTo("[]");
         assertThat(get("/api/tasks?view=TEAMS", teamMember)).bodyJson().isEqualTo("[]");
         assertThat(get("/api/tasks?view=DONE", teamMember)).bodyJson().isEqualTo("[]");
-    }
-
-    @Test
-    void theListLeavesOutTasksOfAnotherServiceAccount() {
-        String branchAgent = "task.list." + run + "@example.com";
-        RequestPostProcessor branch = signedIn(branchAgent, "支店の担当", "AGENT");
-        String team = team(projectKey, "支店も入るチーム " + run, List.of(idOf(branchAgent)), admin);
-        serviceAccountOnlyFor("タスクの一覧の支店 " + run, List.of(branchAgent), admin);
-        String key = submit(projectKey, typeId, alice);
-        add(key, "本社の作業", team, null, agent);
-
-        assertThat(get("/api/tasks?view=TEAMS", branch)).bodyJson().isEqualTo("[]");
     }
 
     @Test

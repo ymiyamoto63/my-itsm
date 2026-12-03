@@ -43,23 +43,3 @@ test("accepts dev data that runs after the files it depends on, in whatever orde
     [],
   );
 });
-
-test("compares only files that fill the same tenant", () => {
-  const tenant = (id, sql) => `SELECT set_config('app.tenant_id', '${id}', true);\n${sql}`;
-  assert.deepEqual(
-    orderProblems([
-      { name: "R__dev_users.sql", sql: tenant("a", "INSERT INTO users (id) VALUES (1);") },
-      { name: "R__dev_users_teams.sql", sql: tenant("a", "INSERT INTO teams SELECT id FROM users;") },
-      { name: "R__dev_users_tenant_b.sql", sql: tenant("b", "INSERT INTO users (id) VALUES (2);") },
-    ]),
-    [],
-  );
-  assert.equal(
-    orderProblems([
-      { name: "R__dev_users.sql", sql: tenant("a", "INSERT INTO users (id) VALUES (1);") },
-      { name: "R__dev_users_teams.sql", sql: tenant("a", "INSERT INTO teams SELECT id FROM users;") },
-      { name: "R__dev_users_tenant_b.sql", sql: tenant("a", "INSERT INTO users (id) VALUES (2);") },
-    ]).length,
-    1,
-  );
-});

@@ -1,18 +1,15 @@
-SELECT set_config('app.tenant_id', '00000000-0000-0000-0000-000000000001', true);
-SELECT set_config('app.service_accounts', 'all', true);
 SET LOCAL ROLE "${appDatabaseUser}";
 
-INSERT INTO alert_integrations (id, project_id, name, target_service_account_id, token_hash)
+INSERT INTO alert_integrations (id, project_id, name, token_hash)
 SELECT '019acb00-0000-7000-8000-0000000a1e01', p.id, '監視ツールのアラート (開発用)',
-       (SELECT id FROM service_accounts WHERE is_default),
        encode(sha256(convert_to('dev-monitoring-alerts', 'UTF8')), 'hex')
 FROM service_projects p
 WHERE p.key = 'IT'
 ON CONFLICT DO NOTHING;
 
-INSERT INTO alerts (id, service_account_id, project_id, integration_id, alias, message, description, priority, status, occurrences,
+INSERT INTO alerts (id, project_id, integration_id, alias, message, description, priority, status, occurrences,
                     created_at, last_occurred_at, responder_id, acknowledged_by, acknowledged_at)
-SELECT a.id::uuid, (SELECT id FROM service_accounts WHERE is_default), p.id, '019acb00-0000-7000-8000-0000000a1e01', a.alias, a.message, a.description, a.priority,
+SELECT a.id::uuid, p.id, '019acb00-0000-7000-8000-0000000a1e01', a.alias, a.message, a.description, a.priority,
        a.status, a.occurrences, now() - a.age, now() - a.age / 4, u.id,
        CASE WHEN a.status = 'ACKNOWLEDGED' THEN u.id END,
        CASE WHEN a.status = 'ACKNOWLEDGED' THEN now() - a.age / 2 END

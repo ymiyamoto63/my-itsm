@@ -1,6 +1,6 @@
 package com.example.backend.intake.web;
 
-import com.example.backend.intake.application.MailRouting;
+import com.example.backend.intake.application.MailIntake;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -8,9 +8,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class InboundMailController {
 
-    private final MailRouting intake;
+    private final MailIntake intake;
 
-    InboundMailController(MailRouting intake) {
+    InboundMailController(MailIntake intake) {
         this.intake = intake;
     }
 

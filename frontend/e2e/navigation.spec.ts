@@ -16,12 +16,12 @@ test('staff move around with the grouped sidebar and can fold it down to icons',
   )
 
   await page.getByRole('button', { name: 'メニューを折りたたむ' }).click()
-  await expect(menu.getByText('サービスデスク')).toHaveCount(0)
+  await expect(menu.getByText('サービスデスク', { exact: true })).toHaveCount(0)
   await page.reload()
   await menu.getByRole('link', { name: '資産', exact: true }).click()
   await expect(page).toHaveURL(/\/assets$/)
   await page.getByRole('button', { name: 'メニューを広げる' }).click()
-  await expect(menu.getByText('サービスデスク')).toBeVisible()
+  await expect(menu.getByText('サービスデスク', { exact: true })).toBeVisible()
 })
 
 test('customers see a short menu', async ({ page, signIn }) => {

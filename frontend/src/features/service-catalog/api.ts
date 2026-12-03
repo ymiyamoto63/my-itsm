@@ -40,7 +40,7 @@ export const MAX_SERVICES = 200
 export function useServices() {
   return useQuery({
     queryKey: ['services'],
-    queryFn: () => getJson('api/services', z.array(serviceSchema)),
+    queryFn: () => getJson('/api/services', z.array(serviceSchema)),
   })
 }
 
@@ -55,13 +55,13 @@ function useServiceMutation<T>(mutationFn: (input: T) => Promise<unknown>) {
 export function useSaveService() {
   return useServiceMutation(({ id, body }: { id: string | null; body: ServiceBody }) =>
     id === null
-      ? sendJson('POST', 'api/services', body, serviceSchema)
-      : sendJson('PUT', `api/services/${id}`, body, serviceSchema),
+      ? sendJson('POST', '/api/services', body, serviceSchema)
+      : sendJson('PUT', `/api/services/${id}`, body, serviceSchema),
   )
 }
 
 export function useDeleteService() {
-  return useServiceMutation((id: string) => remove(`api/services/${id}`))
+  return useServiceMutation((id: string) => remove(`/api/services/${id}`))
 }
 
 const linkedServiceSchema = z.object({
@@ -81,7 +81,7 @@ const affectedRequestSchema = z.object({
 
 export const MAX_SERVICES_PER_REQUEST = 10
 
-const requestServicesPath = (key: string) => `api/requests/${encodeURIComponent(key)}/services`
+const requestServicesPath = (key: string) => `/api/requests/${encodeURIComponent(key)}/services`
 
 export function useRequestServices(key: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
@@ -112,7 +112,7 @@ export function useLinkServices(key: MaybeRefOrGetter<string>) {
 export function useOpenRequestCounts() {
   return useQuery({
     queryKey: ['services', 'open-request-counts'],
-    queryFn: () => getJson('api/services/open-request-counts', z.record(z.string(), z.number())),
+    queryFn: () => getJson('/api/services/open-request-counts', z.record(z.string(), z.number())),
   })
 }
 
@@ -121,7 +121,7 @@ export function useOpenRequests(id: MaybeRefOrGetter<string>) {
     queryKey: ['services', toValue(id), 'open-requests'],
     queryFn: () =>
       getJson(
-        `api/services/${encodeURIComponent(toValue(id))}/open-requests`,
+        `/api/services/${encodeURIComponent(toValue(id))}/open-requests`,
         z.array(affectedRequestSchema),
       ),
   }))

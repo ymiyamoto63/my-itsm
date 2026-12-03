@@ -147,16 +147,16 @@ export interface RequestInput {
   attachmentIds: string[]
 }
 
-const requestPath = (key: string) => `api/requests/${encodeURIComponent(key)}`
+const requestPath = (key: string) => `/api/requests/${encodeURIComponent(key)}`
 
 const myRequestsQuery = queryOptions({
   queryKey: ['requests', 'mine'],
-  queryFn: () => getJson('api/requests/mine', z.array(requestSchema)),
+  queryFn: () => getJson('/api/requests/mine', z.array(requestSchema)),
 })
 
 const approvalsQuery = queryOptions({
   queryKey: ['requests', 'approvals'],
-  queryFn: () => getJson('api/approvals', z.array(requestSchema)),
+  queryFn: () => getJson('/api/approvals', z.array(requestSchema)),
 })
 
 function requestQuery(key: string) {
@@ -191,7 +191,7 @@ function changeScheduleQuery(from: string, to: string) {
     queryKey: ['changes', from, to],
     queryFn: () =>
       getJson(
-        `api/changes?${new URLSearchParams({ from, to }).toString()}`,
+        `/api/changes?${new URLSearchParams({ from, to }).toString()}`,
         z.array(scheduledChangeSchema),
       ),
   })
@@ -212,7 +212,7 @@ function satisfactionQuery(key: string) {
 
 const staffQuery = queryOptions({
   queryKey: ['staff'],
-  queryFn: () => getJson('api/staff', z.array(participantSchema)),
+  queryFn: () => getJson('/api/staff', z.array(participantSchema)),
   staleTime: 5 * 60 * 1000,
 })
 
@@ -327,7 +327,7 @@ export function useSubmitRequest(projectKey: MaybeRefOrGetter<string>) {
     mutationFn: (input: RequestInput) =>
       sendJson(
         'POST',
-        `api/projects/${encodeURIComponent(toValue(projectKey))}/requests`,
+        `/api/projects/${encodeURIComponent(toValue(projectKey))}/requests`,
         input,
         requestSchema,
       ),

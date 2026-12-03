@@ -64,7 +64,7 @@ class NotificationApiTest extends ApiTest {
         assertThat(received).allSatisfy(mail -> assertThat(mail.replyTo()).isEmpty());
         assertThat(received.getLast().text())
                 .contains("再起動してください")
-                .contains(HOME_TENANT_URL + "requests/" + key)
+                .contains(SITE_URL + "requests/" + key)
                 .doesNotContain("社内だけ");
     }
 

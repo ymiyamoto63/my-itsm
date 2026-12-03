@@ -54,7 +54,7 @@ describe('ChangeRecordCard', () => {
     await flushPromises()
 
     const [path, init] = fetchMock.mock.calls.at(-1) ?? []
-    expect(path).toBe('api/requests/IT-1/change-record/review')
+    expect(path).toBe('/api/requests/IT-1/change-record/review')
     expect(JSON.parse(init?.body as string)).toEqual({ result: 'FAILED', notes: '戻した' })
   })
 })

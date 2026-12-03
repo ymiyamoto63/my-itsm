@@ -9,7 +9,6 @@ import org.jspecify.annotations.Nullable;
 
 record AssetResponse(
         UUID id,
-        UUID serviceAccountId,
         Type type,
         String name,
         @Nullable Owner owner,
@@ -24,7 +23,6 @@ record AssetResponse(
     static AssetResponse of(Asset asset) {
         return new AssetResponse(
                 asset.id().value(),
-                asset.serviceAccount().value(),
                 new Type(asset.typeId().value(), asset.typeName()),
                 asset.name(),
                 asset.owner() == null

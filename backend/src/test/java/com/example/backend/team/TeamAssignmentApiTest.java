@@ -137,17 +137,6 @@ class TeamAssignmentApiTest extends ApiTest {
                 .containsExactly(first, first);
     }
 
-    @Test
-    void onlyMembersOfTheRequestsServiceAccountTakeIt() {
-        String team = team("拠点違い", "ROUND_ROBIN");
-        serviceAccountOnlyFor("割り当ての拠点 " + projectKey, List.of(secondEmail), admin);
-
-        assertThat(List.of(handOver(submit("一"), team), handOver(submit("二"), team)))
-                .containsExactly(first, first);
-        assertThat(put("/api/requests/" + submit("三") + "/assignee", Map.of("assigneeId", second), agent))
-                .hasStatus(HttpStatus.BAD_REQUEST);
-    }
-
     private String staff(String email, String displayName) {
         signedIn(email, displayName, "AGENT");
         return idOf(email);

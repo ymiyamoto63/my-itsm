@@ -148,18 +148,3 @@ test('lists tables missing from the logical design in their own section', () => 
   const physical = renderPhysicalDesign(schema, parseLogicalDesign(''), 'postgres:18.7-alpine')
   assert.match(physical, /## 論理設計書にない表\n\n### groups\n\n論理名: \(論理設計書にない\)/)
 })
-
-test('treats the tenant column as a common attribute and leaves the tenant edges out of the ER diagrams', () => {
-  const withTenant = {
-    ...schema,
-    tables: schema.tables.map((table) => ({
-      ...table,
-      columns: [...table.columns, column('tenant_id')],
-      constraints: [...table.constraints, foreignKey(`${table.name}_tenant_id_fkey`, ['tenant_id'], 'tenants', 'c')],
-    })),
-  }
-  const logical = parseLogicalDesign(logicalText)
-  assert.deepEqual(logicalDesignProblems(withTenant, logical), [])
-  assert.doesNotMatch(erDiagram(logical.areas[1], withTenant, logical), /tenants/)
-  assert.match(renderPhysicalDesign(withTenant, logical, 'postgres:18'), /\| `tenant_id` \| テナント \|/)
-})

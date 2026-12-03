@@ -3,7 +3,6 @@ package com.example.backend.identity.web;
 import com.example.backend.identity.application.SignedInUser;
 import com.example.backend.identity.application.UserAccount;
 import com.example.backend.identity.application.Users;
-import com.example.backend.tenant.application.CurrentTenant;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -31,7 +30,6 @@ final class SignedInAccountRefresh extends OncePerRequestFilter {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && !(authentication instanceof AnonymousAuthenticationToken)) {
             Optional<UserAccount> account = authentication.getPrincipal() instanceof SignedInUser signedIn
-                            && CurrentTenant.get().isPresent()
                     ? users.findAccountById(signedIn.user().id()).filter(signedIn::isStillValidFor)
                     : Optional.empty();
             if (account.isPresent()) {

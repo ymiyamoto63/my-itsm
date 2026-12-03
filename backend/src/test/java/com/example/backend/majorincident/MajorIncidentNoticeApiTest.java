@@ -77,13 +77,11 @@ class MajorIncidentNoticeApiTest extends ApiTest {
     @Test
     void ownersWhoCannotSeeTheRequestAreNotTold() {
         signedIn(email("closed"), "扱わない人", "AGENT");
-        signedIn(email("elsewhere"), "別のサービスアカウントの人", "AGENT");
         String closed = service("勤怠 " + project, email("closed"));
-        String elsewhere = service("経費 " + project, email("elsewhere"));
+        String elsewhere = service("経費 " + project, email("closed"));
         signedIn(email("owner"), "見える責任者", "AGENT");
         String visible = service("交通費 " + project, email("owner"));
-        handOnlyTo(project, List.of(email("declarer"), email("elsewhere"), email("owner")), admin);
-        var _ = serviceAccountOnlyFor("別の拠点 " + project, List.of(email("elsewhere")), admin);
+        handOnlyTo(project, List.of(email("declarer"), email("owner")), admin);
         String key = submit("勤怠と経費が開けない");
         assertThat(put(
                         "/api/requests/" + key + "/services",
@@ -100,7 +98,6 @@ class MajorIncidentNoticeApiTest extends ApiTest {
                 .asString()
                 .contains("影響するサービス: 交通費 " + project + "、勤怠 " + project + "、経費 " + project);
         assertThat(notices(email("closed"))).isEmpty();
-        assertThat(notices(email("elsewhere"))).isEmpty();
     }
 
     @Test

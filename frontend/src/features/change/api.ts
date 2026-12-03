@@ -21,7 +21,7 @@ export type ChangeReview = z.infer<typeof reviewSchema>
 
 export const TEXT_LIMIT = 10_000
 
-const recordPath = (key: string) => `api/requests/${encodeURIComponent(key)}/change-record`
+const recordPath = (key: string) => `/api/requests/${encodeURIComponent(key)}/change-record`
 const recordKey = (key: string) => ['change-records', key]
 
 export function useChangeRecord(key: MaybeRefOrGetter<string>) {

@@ -38,7 +38,7 @@ export interface RotationBody {
 }
 
 function onCallPath(key: string) {
-  return `api/projects/${encodeURIComponent(key)}/on-call`
+  return `/api/projects/${encodeURIComponent(key)}/on-call`
 }
 
 function onCallQuery(key: string) {

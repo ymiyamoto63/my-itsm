@@ -26,7 +26,6 @@ import com.example.backend.shared.domain.ConflictException;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
-import com.example.backend.tenant.application.TenantMail;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
@@ -49,7 +48,6 @@ public class ProjectAdministration {
     private final PortalAudiences audiences;
     private final AgentScope scope;
     private final ApplicationEventPublisher events;
-    private final TenantMail tenantMail;
 
     public ProjectAdministration(
             ServiceProjects projects,
@@ -59,8 +57,7 @@ public class ProjectAdministration {
             RequestWebhooks webhooks,
             PortalAudiences audiences,
             AgentScope scope,
-            ApplicationEventPublisher events,
-            TenantMail tenantMail) {
+            ApplicationEventPublisher events) {
         this.projects = projects;
         this.requestTypes = requestTypes;
         this.calendars = calendars;
@@ -69,7 +66,6 @@ public class ProjectAdministration {
         this.audiences = audiences;
         this.scope = scope;
         this.events = events;
-        this.tenantMail = tenantMail;
     }
 
     @Transactional(readOnly = true)
@@ -288,10 +284,6 @@ public class ProjectAdministration {
         return emailChannels.find(getProject(key).key());
     }
 
-    public Optional<String> emailAddressDomain() {
-        return tenantMail.addressDomain();
-    }
-
     @AdminOnly
     @Transactional
     public EmailChannel updateEmailChannel(ProjectKey key, EmailChannel channel, User actor) {
@@ -300,12 +292,6 @@ public class ProjectAdministration {
                 .find(project.id(), channel.requestTypeId())
                 .orElseThrow(
                         () -> new InvalidInputException("the request type for email does not belong to this project"));
-        tenantMail
-                .addressDomain()
-                .filter(domain -> !channel.address().value().endsWith("@" + domain))
-                .ifPresent(domain -> {
-                    throw new InvalidInputException("the address must end with @" + domain);
-                });
         Optional<EmailChannel> current = emailChannels.find(key);
         emailChannels.save(project.id(), channel);
         if (!current.equals(Optional.of(channel))) {

@@ -20,7 +20,7 @@ const assessmentSchema = z.object({
 })
 
 function path(key: string) {
-  return `api/requests/${encodeURIComponent(key)}/assessment`
+  return `/api/requests/${encodeURIComponent(key)}/assessment`
 }
 
 export function useAssessment(key: MaybeRefOrGetter<string>) {

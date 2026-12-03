@@ -178,19 +178,6 @@ class AssetApiTest extends ApiTest {
         assertThat(link("IT-999999", List.of(asset), agent)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
-    @Test
-    void assetNamesAreTakenOnlyInsideAServiceAccount() {
-        assertThat(createAsset(laptops, "PC-0001", null, Map.of())).hasStatus(HttpStatus.CREATED);
-        String branchEmail = "asset" + run + ".branch@example.com";
-        RequestPostProcessor branchAgent = signedIn(branchEmail, "拠点の担当者", "AGENT");
-        serviceAccountOnlyFor("資産の拠点 " + run, List.of(branchEmail), admin);
-
-        assertThat(post("/api/assets", asset(laptops, "PC-0001", null, Map.of()), branchAgent))
-                .hasStatus(HttpStatus.CREATED);
-        assertThat(post("/api/assets", asset(laptops, "pc-0001", null, Map.of()), branchAgent))
-                .hasStatus(HttpStatus.CONFLICT);
-    }
-
     private String createType(String name, List<String> attributes) {
         MvcTestResult created = post("/api/asset-types", type(name, attributes), admin);
         assertThat(created).hasStatus(HttpStatus.CREATED);

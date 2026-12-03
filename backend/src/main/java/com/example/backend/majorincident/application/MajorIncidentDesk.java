@@ -16,7 +16,6 @@ import com.example.backend.request.application.RequestChanges;
 import com.example.backend.request.application.ServiceRequests;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
-import com.example.backend.serviceaccount.application.ServiceAccountSelection;
 import com.example.backend.servicecatalog.domain.ItService;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
@@ -45,7 +44,6 @@ public class MajorIncidentDesk {
     private final AgentScope scope;
     private final AffectedServices affectedServices;
     private final Users users;
-    private final ServiceAccountSelection serviceAccounts;
     private final ApplicationEventPublisher events;
 
     public MajorIncidentDesk(
@@ -55,7 +53,6 @@ public class MajorIncidentDesk {
             AgentScope scope,
             AffectedServices affectedServices,
             Users users,
-            ServiceAccountSelection serviceAccounts,
             ApplicationEventPublisher events) {
         this.changes = changes;
         this.requests = requests;
@@ -63,7 +60,6 @@ public class MajorIncidentDesk {
         this.scope = scope;
         this.affectedServices = affectedServices;
         this.users = users;
-        this.serviceAccounts = serviceAccounts;
         this.events = events;
     }
 
@@ -111,7 +107,6 @@ public class MajorIncidentDesk {
                         || (assignee != null && assignee.id().equals(user.id())))
                 .filter(user -> !user.id().equals(actor.id()))
                 .filter(user -> scope.handles(user, request.key().project()))
-                .filter(user -> serviceAccounts.canSee(user, request.serviceAccount()))
                 .map(User::id)
                 .collect(Collectors.toSet());
         events.publishEvent(new MajorIncidentDeclared(

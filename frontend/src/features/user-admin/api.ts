@@ -36,7 +36,7 @@ function accountsQuery(search: AccountSearch) {
   if (search.role !== '') params.set('role', search.role)
   return queryOptions({
     queryKey: ['users', search],
-    queryFn: () => getJson(`api/users?${params.toString()}`, z.array(accountSchema)),
+    queryFn: () => getJson(`/api/users?${params.toString()}`, z.array(accountSchema)),
     placeholderData: keepPreviousData,
   })
 }
@@ -57,7 +57,7 @@ export function useSetSignUp() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (open: boolean) =>
-      sendJson('PUT', 'api/settings/sign-up', { open }, z.object({ open: z.boolean() })),
+      sendJson('PUT', '/api/settings/sign-up', { open }, z.object({ open: z.boolean() })),
     onSuccess: (policy) => {
       queryClient.setQueryData(signUpPolicyQuery.queryKey, policy)
     },
@@ -72,13 +72,13 @@ export interface NewAccount {
 
 export function useInvite() {
   return useAccountMutation((account: NewAccount) =>
-    sendJson('POST', 'api/users', account, invitationSchema),
+    sendJson('POST', '/api/users', account, invitationSchema),
   )
 }
 
 export function useResendInvitation() {
   return useAccountMutation((id: string) =>
-    sendJson('POST', `api/users/${encodeURIComponent(id)}/invitation`, {}, invitationSchema),
+    sendJson('POST', `/api/users/${encodeURIComponent(id)}/invitation`, {}, invitationSchema),
   )
 }
 
@@ -91,6 +91,6 @@ export interface AccountChange {
 
 export function useUpdateAccount() {
   return useAccountMutation(({ id, ...change }: AccountChange) =>
-    sendJson('PUT', `api/users/${encodeURIComponent(id)}`, change, accountSchema),
+    sendJson('PUT', `/api/users/${encodeURIComponent(id)}`, change, accountSchema),
   )
 }

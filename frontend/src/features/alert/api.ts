@@ -39,7 +39,6 @@ const alertSchema = z.object({
 const integrationSchema = z.object({
   id: z.uuid(),
   name: z.string(),
-  serviceAccountId: z.uuid(),
   createdAt: z.string(),
   lastReceivedAt: z.string().nullable(),
 })
@@ -48,7 +47,7 @@ export type Integration = z.infer<typeof integrationSchema>
 const createdSchema = z.object({ integration: integrationSchema, url: z.string() })
 
 function projectPath(key: string) {
-  return `api/projects/${encodeURIComponent(key)}`
+  return `/api/projects/${encodeURIComponent(key)}`
 }
 
 function alertsQuery(key: string, status: AlertStatus) {
@@ -63,7 +62,7 @@ function alertsQuery(key: string, status: AlertStatus) {
 function alertQuery(id: string) {
   return queryOptions({
     queryKey: ['alerts', id],
-    queryFn: () => getJson(`api/alerts/${encodeURIComponent(id)}`, alertSchema),
+    queryFn: () => getJson(`/api/alerts/${encodeURIComponent(id)}`, alertSchema),
     refetchInterval: 30 * 1000,
   })
 }
@@ -85,7 +84,7 @@ export function useAlertAction(id: MaybeRefOrGetter<string>) {
     mutationFn: (action: AlertAction) =>
       sendJson(
         'POST',
-        `api/alerts/${encodeURIComponent(toValue(id))}/${action.kind}`,
+        `/api/alerts/${encodeURIComponent(toValue(id))}/${action.kind}`,
         action.kind === 'request' ? { requestTypeId: action.requestTypeId } : {},
         alertSchema,
       ),
@@ -110,7 +109,7 @@ export function useIntegrations(key: MaybeRefOrGetter<string>) {
 export function useCreateIntegration(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (body: { name: string; serviceAccountId: string }) =>
+    mutationFn: (body: { name: string }) =>
       sendJson('POST', `${projectPath(toValue(key))}/alert-integrations`, body, createdSchema),
     onSuccess: () => queryClient.invalidateQueries(integrationsQuery(toValue(key))),
   })

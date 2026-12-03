@@ -9,7 +9,6 @@ import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.request.domain.SlaClock;
 import com.example.backend.slametric.application.CustomSlaMeter;
 import com.example.backend.slametric.domain.CustomSlaClock;
-import com.example.backend.tenant.application.TenantJobs;
 import java.util.List;
 import java.util.Map;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -23,26 +22,19 @@ public class RuleClock {
     private final RequestChanges changes;
     private final SlaMeter sla;
     private final CustomSlaMeter customSla;
-    private final TenantJobs jobs;
 
     RuleClock(
-            AutomationRules rules,
-            RuleRunner runner,
-            RequestChanges changes,
-            SlaMeter sla,
-            CustomSlaMeter customSla,
-            TenantJobs jobs) {
+            AutomationRules rules, RuleRunner runner, RequestChanges changes, SlaMeter sla, CustomSlaMeter customSla) {
         this.rules = rules;
         this.runner = runner;
         this.changes = changes;
         this.sla = sla;
         this.customSla = customSla;
-        this.jobs = jobs;
     }
 
     @Scheduled(cron = "${app.automation.schedule}")
     public void tick() {
-        jobs.forEachTenant(this::runDueRules);
+        runDueRules();
     }
 
     private void runDueRules() {

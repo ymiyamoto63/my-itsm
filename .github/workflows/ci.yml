@@ -130,6 +130,7 @@ jobs:
       - run: node scripts/check-dev-data-order.mjs
       - run: node scripts/check-layout-pages.mjs
       - run: node scripts/check-invisible-characters.mjs
+      - run: node scripts/check-retired-words.mjs
       - run: node scripts/check-product-names.mjs
       - run: node scripts/check-manual.mjs
       - name: The DB design page can be generated from the migrations

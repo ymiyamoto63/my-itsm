@@ -1,6 +1,6 @@
 package com.example.backend.branding.web;
 
-import com.example.backend.branding.application.TenantBranding;
+import com.example.backend.branding.application.ServiceDeskBranding;
 import com.example.backend.branding.domain.Branding;
 import com.example.backend.branding.domain.Logo;
 import com.example.backend.identity.application.SignedInUser;
@@ -32,9 +32,9 @@ class BrandingController {
 
     record NameBody(@NotNull String name) {}
 
-    private final TenantBranding branding;
+    private final ServiceDeskBranding branding;
 
-    BrandingController(TenantBranding branding) {
+    BrandingController(ServiceDeskBranding branding) {
         this.branding = branding;
     }
 

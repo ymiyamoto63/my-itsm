@@ -22,7 +22,7 @@ function portalAccessQuery(key: string) {
   return queryOptions({
     queryKey: ['projects', key, 'portal-access'],
     queryFn: () =>
-      getJson(`api/projects/${encodeURIComponent(key)}/portal-access`, portalAccessSchema),
+      getJson(`/api/projects/${encodeURIComponent(key)}/portal-access`, portalAccessSchema),
   })
 }
 
@@ -36,7 +36,7 @@ export function useSavePortalAccess(key: MaybeRefOrGetter<string>) {
     mutationFn: (input: PortalAccessInput) =>
       sendJson(
         'PUT',
-        `api/projects/${encodeURIComponent(toValue(key))}/portal-access`,
+        `/api/projects/${encodeURIComponent(toValue(key))}/portal-access`,
         input,
         portalAccessSchema,
       ),

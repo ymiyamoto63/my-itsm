@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
 import com.example.backend.asset.application.ImpactAnalysis;
-import com.example.backend.tenant.domain.TenantId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -92,13 +91,12 @@ class ImpactApiTest extends ApiTest {
 
         String hub = asset("HUB-" + run, agent);
         jdbc.sql("""
-                        INSERT INTO assets (type_id, name, attributes, service_account_id)
-                        SELECT :type, 'LEAF-' || :run || '-' || n, '[]'::jsonb, :account
+                        INSERT INTO assets (type_id, name, attributes)
+                        SELECT :type, 'LEAF-' || :run || '-' || n, '[]'::jsonb
                         FROM generate_series(1, :count) AS n
                         """)
                 .param("type", UUID.fromString(servers))
                 .param("run", run)
-                .param("account", defaultServiceAccount().value())
                 .param("count", ImpactAnalysis.MAX_LISTED)
                 .update();
         jdbc.sql("""
@@ -139,44 +137,6 @@ class ImpactApiTest extends ApiTest {
         assertThat(get(suggestedFor("IMP-999999"), agent)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(get(impactOf(host), alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get(impactOf(MISSING), agent)).hasStatus(HttpStatus.NOT_FOUND);
-    }
-
-    @Test
-    void impactFollowsOnlyAssetsTheViewerSees() {
-        String branchEmail = "impact" + run + ".branch@example.com";
-        RequestPostProcessor branchAgent = signedIn(branchEmail, "拠点の担当者", "AGENT");
-        serviceAccountOnlyFor("影響の拠点 " + run, List.of(branchEmail), admin);
-        String host = asset("HOST-" + run, agent);
-        String branch = asset("BRANCH-" + run, branchAgent);
-        String app = asset("APP-" + run, agent);
-        assertThat(post("/api/assets/" + branch + "/relations", Map.of("targetId", host, "kind", "RUNS_ON"), admin))
-                .hasStatus(HttpStatus.CREATED);
-        relate(app, host, "RUNS_ON");
-        String branchService = service("拠点のサービス " + run, "TIER_2");
-        assertThat(put("/api/services/" + branchService + "/assets", Map.of("assetIds", List.of(branch)), branchAgent))
-                .hasStatusOk();
-
-        assertThat(readAll(get(impactOf(host), agent), "$.assets[*].name")).containsExactly("APP-" + run);
-        assertThat(get(impactOf(host), agent))
-                .bodyJson()
-                .extractingPath("$.services")
-                .isEqualTo(List.of());
-        assertThat(readAll(get(impactOf(host), admin), "$.assets[*].name"))
-                .containsExactly("APP-" + run, "BRANCH-" + run);
-        assertThat(get(impactOf(branch), agent)).hasStatus(HttpStatus.NOT_FOUND);
-    }
-
-    @Test
-    void theImpactOfAnotherTenantsAssetStaysHidden() {
-        String slug = "impacts" + run;
-        TenantId tenant = createTenant(slug);
-        RequestPostProcessor theirAdmin = signedInAt(tenant, slug, "impact.admin@example.com", "よその管理者", "ADMIN");
-        String theirType =
-                read(post("/api/asset-types", Map.of("name", "サーバー", "attributes", List.of()), theirAdmin), "$.id");
-        String theirAsset = assetOf(theirType, "HOST", theirAdmin);
-
-        assertThat(get(impactOf(theirAsset), admin)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(get(impactOf(theirAsset), theirAdmin)).hasStatusOk();
     }
 
     private String type(String name, RequestPostProcessor as) {

@@ -4,7 +4,7 @@ import com.example.backend.identity.application.Users;
 import com.example.backend.majorincident.domain.MajorIncidentDeclared;
 import com.example.backend.notification.domain.Mail;
 import com.example.backend.notification.domain.MajorIncidentNotices;
-import com.example.backend.tenant.application.TenantSite;
+import com.example.backend.shared.application.SiteLinks;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
@@ -13,9 +13,9 @@ class MajorIncidentNotifier {
 
     private final Users users;
     private final Outbox outbox;
-    private final TenantSite site;
+    private final SiteLinks site;
 
-    MajorIncidentNotifier(Users users, Outbox outbox, TenantSite site) {
+    MajorIncidentNotifier(Users users, Outbox outbox, SiteLinks site) {
         this.users = users;
         this.outbox = outbox;
         this.site = site;

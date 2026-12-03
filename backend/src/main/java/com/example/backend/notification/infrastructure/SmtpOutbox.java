@@ -1,10 +1,9 @@
 package com.example.backend.notification.infrastructure;
 
+import com.example.backend.branding.application.ServiceDeskBranding;
 import com.example.backend.identity.domain.EmailAddress;
 import com.example.backend.notification.application.Outbox;
 import com.example.backend.notification.domain.Mail;
-import com.example.backend.tenant.application.CurrentTenant;
-import com.example.backend.tenant.application.Tenants;
 import jakarta.mail.internet.AddressException;
 import jakarta.mail.internet.InternetAddress;
 import java.io.UnsupportedEncodingException;
@@ -18,12 +17,13 @@ import org.springframework.stereotype.Component;
 class SmtpOutbox implements Outbox {
 
     private final MailSender sender;
-    private final Tenants tenants;
+    private final ServiceDeskBranding branding;
     private final InternetAddress from;
 
-    SmtpOutbox(MailSender sender, Tenants tenants, @Value("${app.mail.from}") String from) throws AddressException {
+    SmtpOutbox(MailSender sender, ServiceDeskBranding branding, @Value("${app.mail.from}") String from)
+            throws AddressException {
         this.sender = sender;
-        this.tenants = tenants;
+        this.branding = branding;
         this.from = new InternetAddress(from, true);
     }
 
@@ -42,10 +42,7 @@ class SmtpOutbox implements Outbox {
     }
 
     private String sender() {
-        return CurrentTenant.get()
-                .flatMap(tenants::find)
-                .map(tenant -> named(tenant.name().value()))
-                .orElseGet(from::toString);
+        return named(branding.current().name().value());
     }
 
     private String named(String name) {

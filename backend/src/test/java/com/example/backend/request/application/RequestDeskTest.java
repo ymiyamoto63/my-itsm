@@ -44,7 +44,6 @@ class RequestDeskTest {
                     mock(),
                     mock(),
                     mock(),
-                    mock(),
                     List.of()),
             mock(),
             mock(),
@@ -59,7 +58,6 @@ class RequestDeskTest {
         ServiceRequest request = new ServiceRequest(
                 new RequestId(UUID.randomUUID()),
                 key,
-                TestRequests.SERVICE_ACCOUNT,
                 null,
                 "相談",
                 WorkCategory.SERVICE_REQUEST,

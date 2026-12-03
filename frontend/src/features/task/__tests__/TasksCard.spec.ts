@@ -36,7 +36,7 @@ function mountCard() {
   const fetchMock = vi.fn<typeof fetch>().mockImplementation((input) => {
     const url = input as string
     if (url.endsWith('/teams')) return Promise.resolve(Response.json([]))
-    if (url.endsWith('api/staff')) return Promise.resolve(Response.json([person]))
+    if (url.endsWith('/api/staff')) return Promise.resolve(Response.json([person]))
     if (url.endsWith('/tasks')) return Promise.resolve(Response.json([open, closed]))
     return Promise.resolve(Response.json(open))
   })
@@ -71,7 +71,7 @@ describe('TasksCard', () => {
     await flushPromises()
 
     const [path, init] = fetchMock.mock.calls.find(([, sent]) => sent?.method === 'PUT') ?? []
-    expect(path).toBe(`api/requests/IT-1/tasks/${open.id}`)
+    expect(path).toBe(`/api/requests/IT-1/tasks/${open.id}`)
     expect(JSON.parse(init?.body as string)).toEqual({
       title: '回線を開通する',
       teamId: team.id,

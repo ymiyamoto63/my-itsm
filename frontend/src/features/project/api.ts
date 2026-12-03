@@ -136,13 +136,13 @@ export interface ShownWhen {
 
 const projectsQuery = queryOptions({
   queryKey: ['projects'],
-  queryFn: () => getJson('api/projects', z.array(projectSchema)),
+  queryFn: () => getJson('/api/projects', z.array(projectSchema)),
 })
 
 function projectQuery(key: string) {
   return queryOptions({
     queryKey: ['projects', key],
-    queryFn: () => getJson(`api/projects/${encodeURIComponent(key)}`, projectSchema),
+    queryFn: () => getJson(`/api/projects/${encodeURIComponent(key)}`, projectSchema),
   })
 }
 
@@ -150,7 +150,7 @@ function requestTypesQuery(key: string) {
   return queryOptions({
     queryKey: ['projects', key, 'request-types'],
     queryFn: () =>
-      getJson(`api/projects/${encodeURIComponent(key)}/request-types`, z.array(requestTypeSchema)),
+      getJson(`/api/projects/${encodeURIComponent(key)}/request-types`, z.array(requestTypeSchema)),
     enabled: key !== '',
   })
 }
@@ -158,7 +158,7 @@ function requestTypesQuery(key: string) {
 function calendarQuery(key: string) {
   return queryOptions({
     queryKey: ['projects', key, 'calendar'],
-    queryFn: () => getJson(`api/projects/${encodeURIComponent(key)}/calendar`, calendarSchema),
+    queryFn: () => getJson(`/api/projects/${encodeURIComponent(key)}/calendar`, calendarSchema),
   })
 }
 
@@ -187,7 +187,7 @@ export function useRequestTypesOf(keys: MaybeRefOrGetter<string[]>) {
 export function useCreateProject() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: ProjectInput) => sendJson('POST', 'api/projects', input, projectSchema),
+    mutationFn: (input: ProjectInput) => sendJson('POST', '/api/projects', input, projectSchema),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: projectsQuery.queryKey }),
   })
 }
@@ -196,7 +196,7 @@ export function useUpdateProject(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: Omit<ProjectInput, 'key'>) =>
-      sendJson('PUT', `api/projects/${encodeURIComponent(toValue(key))}`, input, projectSchema),
+      sendJson('PUT', `/api/projects/${encodeURIComponent(toValue(key))}`, input, projectSchema),
     onSuccess: (project) => {
       queryClient.setQueryData(projectQuery(project.key).queryKey, project)
       return queryClient.invalidateQueries({ queryKey: projectsQuery.queryKey, exact: true })
@@ -210,7 +210,7 @@ export function useUpdatePortal(key: MaybeRefOrGetter<string>) {
     mutationFn: (input: Project['portal']) =>
       sendJson(
         'PUT',
-        `api/projects/${encodeURIComponent(toValue(key))}/portal`,
+        `/api/projects/${encodeURIComponent(toValue(key))}/portal`,
         input,
         projectSchema,
       ),
@@ -225,7 +225,7 @@ export function useSaveRequestType(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, input }: { id: string | null; input: RequestTypeInput }) => {
-      const base = `api/projects/${encodeURIComponent(toValue(key))}/request-types`
+      const base = `/api/projects/${encodeURIComponent(toValue(key))}/request-types`
       return id === null
         ? sendJson('POST', base, input, requestTypeSchema)
         : sendJson('PUT', `${base}/${id}`, input, requestTypeSchema)
@@ -239,7 +239,7 @@ export function useDeleteRequestType(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: string) =>
-      remove(`api/projects/${encodeURIComponent(toValue(key))}/request-types/${id}`),
+      remove(`/api/projects/${encodeURIComponent(toValue(key))}/request-types/${id}`),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: requestTypesQuery(toValue(key)).queryKey }),
   })
@@ -255,7 +255,7 @@ export function useSaveBusinessCalendar(key: MaybeRefOrGetter<string>) {
     mutationFn: (input: BusinessCalendar) =>
       sendJson(
         'PUT',
-        `api/projects/${encodeURIComponent(toValue(key))}/calendar`,
+        `/api/projects/${encodeURIComponent(toValue(key))}/calendar`,
         input,
         calendarSchema,
       ),

@@ -290,7 +290,7 @@ class AutomationRuleTest {
                 rule(true, ANY),
                 Trigger.STATUS_CHANGED,
                 request,
-                URI.create("https://desk.example.com/t/acme/"),
+                URI.create("https://desk.example.com/"),
                 Instant.EPOCH);
 
         assertThat(event.request()).isEqualTo("IT-7");
@@ -299,12 +299,12 @@ class AutomationRuleTest {
         assertThat(event.statusCategory()).isEqualTo(StatusCategory.IN_PROGRESS);
         assertThat(event.reporter()).isEqualTo("アリス");
         assertThat(event.assignee()).isEqualTo("担当者");
-        assertThat(event.link()).hasToString("https://desk.example.com/t/acme/queue/IT-7");
+        assertThat(event.link()).hasToString("https://desk.example.com/queue/IT-7");
         assertThat(WebhookEvent.of(
                                 rule(true, ANY),
                                 Trigger.STATUS_CHANGED,
                                 request(null, Priority.LOW),
-                                URI.create("https://desk.example.com/t/acme/"),
+                                URI.create("https://desk.example.com/"),
                                 Instant.EPOCH)
                         .assignee())
                 .isNull();
@@ -359,7 +359,6 @@ class AutomationRuleTest {
         return new ServiceRequest(
                 request.id(),
                 request.key(),
-                request.serviceAccount(),
                 type,
                 request.requestTypeName(),
                 request.workCategory(),

@@ -9,7 +9,6 @@ import com.example.backend.organization.domain.Organization;
 import com.example.backend.organization.domain.OrganizationId;
 import com.example.backend.organization.domain.OrganizationName;
 import com.example.backend.shared.domain.ConflictException;
-import com.example.backend.tenant.application.CurrentServiceAccounts;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
@@ -60,12 +59,8 @@ class JdbcOrganizations implements Organizations {
     @Override
     public Organization insert(OrganizationName name) {
         try {
-            return jdbc.sql(
-                            "INSERT INTO organizations (name, service_account_id) VALUES (:name, :serviceAccount) RETURNING id, name")
+            return jdbc.sql("INSERT INTO organizations (name) VALUES (:name) RETURNING id, name")
                     .param("name", name.value())
-                    .param(
-                            "serviceAccount",
-                            CurrentServiceAccounts.requireTarget().value())
                     .query(JdbcOrganizations::organization)
                     .single();
         } catch (DuplicateKeyException e) {
