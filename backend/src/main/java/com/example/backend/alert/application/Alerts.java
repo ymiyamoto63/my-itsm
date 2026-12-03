@@ -18,7 +18,7 @@ public interface Alerts {
 
     record Raised(Alert alert, boolean created) {}
 
-    Raised raise(ProjectId project, AlertIntegrationId integration, IncomingAlert incoming, @Nullable UserId responder);
+    Raised raise(AlertIntegrations.Target target, IncomingAlert incoming, @Nullable UserId responder);
 
     Optional<Alert> closeFromSource(AlertIntegrationId integration, String alias);
 

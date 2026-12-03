@@ -6,10 +6,10 @@
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V73__separate_asset_names_by_service_account.sql` |
+| 最新のマイグレーション | `V74__route_intake_by_tenant_and_service_account.sql` |
 | 表の数 | 72 |
-| 列の数 | 443 |
-| 外部キーの数 | 191 |
+| 列の数 | 444 |
+| 外部キーの数 | 192 |
 
 ## 表の一覧
 
@@ -1694,7 +1694,7 @@
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `project_email_channels_address_key` | 一意 |  | `btree (address)` |
+| `project_email_channels_address_key` | 一意 |  | `btree (tenant_id, address)` |
 | `project_email_channels_pkey` | 一意 | 制約 | `btree (project_id)` |
 | `project_email_channels_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
 | `project_email_channels_request_type_in_same_project_tenant_idx` |  |  | `btree (request_type_id, project_id, tenant_id)` |
@@ -2195,12 +2195,14 @@
 | 5 | `created_at` | 作成日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
 | 6 | `last_received_at` | 最後に受け付けた日時 | `timestamp with time zone` | NULL |  |  |
 | 7 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
+| 8 | `target_service_account_id` | 届け先のサービスアカウント | `uuid` | NOT NULL |  | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
 | `alert_integrations_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES service_projects(id, tenant_id) ON DELETE CASCADE` |
+| `alert_integrations_target_service_account_id_fkey` | 外部キー | `FOREIGN KEY (target_service_account_id, tenant_id) REFERENCES service_accounts(id, tenant_id)` |
 | `alert_integrations_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `alert_integrations_pkey` | 主キー | `PRIMARY KEY (id)` |
 | `alert_integrations_id_tenant_id_key` | 一意 | `UNIQUE (id, tenant_id)` |
@@ -2213,6 +2215,7 @@
 | `alert_integrations_id_tenant_id_key` | 一意 | 制約 | `btree (id, tenant_id)` |
 | `alert_integrations_pkey` | 一意 | 制約 | `btree (id)` |
 | `alert_integrations_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
+| `alert_integrations_target_service_account_id_idx` |  |  | `btree (target_service_account_id, tenant_id)` |
 | `alert_integrations_tenant_id_idx` |  |  | `btree (tenant_id)` |
 | `alert_integrations_token_hash_key` | 一意 | 制約 | `btree (token_hash)` |
 

@@ -73,6 +73,7 @@ export const auditLogMessages = {
     fields: {
       site: '拠点',
       department: '部門',
+      serviceAccount: 'サービスアカウント',
       displayName: '表示名',
       role: 'ロール',
       active: 'サインイン',

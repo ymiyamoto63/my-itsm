@@ -5,6 +5,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
+import com.example.backend.tenant.domain.TenantId;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Locale;
@@ -43,7 +44,7 @@ class MailIntakeApiTest extends ApiTest {
         signedIn(otherEmail, "ボブ", "CUSTOMER");
 
         projectKey = "M" + run + "M";
-        address = "help" + run + "@support.example";
+        address = "help" + run + "@default." + MAIL_DOMAIN;
         assertThat(post("/api/projects", Map.of("key", projectKey, "name", "メール", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         typeId = createType(projectKey, "メールの相談");
@@ -467,6 +468,58 @@ class MailIntakeApiTest extends ApiTest {
 
     private static String channelUri(String project) {
         return "/api/projects/" + project + "/email-channel";
+    }
+
+    @Test
+    void aMailSentToNoTenantGoesToTheTenantOfItsAddress() {
+        String slug = "mailer" + projectKey.toLowerCase(Locale.ROOT);
+        TenantId other = createTenant(slug);
+        RequestPostProcessor otherAdmin = signedInAt(other, slug, "intake.other.admin@example.com", "よその管理者", "ADMIN");
+        String otherAddress = "help@" + slug + "." + MAIL_DOMAIN;
+        signedInAt(other, slug, customerEmail, "よそのアリス", "CUSTOMER");
+        assertThat(post("/api/projects", Map.of("key", "OM", "name", "よそ", "description", ""), otherAdmin))
+                .hasStatus(HttpStatus.CREATED);
+        String otherType = read(
+                post(
+                        "/api/projects/OM/request-types",
+                        Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
+                        otherAdmin),
+                "$.id");
+        assertThat(get(channelUri("OM"), otherAdmin))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.domain")
+                .isEqualTo(slug + "." + MAIL_DOMAIN);
+        assertThat(put(channelUri("OM"), Map.of("address", address, "requestTypeId", otherType), otherAdmin))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson()
+                .extractingPath("$.detail")
+                .isEqualTo("the address must end with @" + slug + "." + MAIL_DOMAIN);
+        assertThat(put(channelUri("OM"), Map.of("address", otherAddress, "requestTypeId", otherType), otherAdmin))
+                .hasStatusOk();
+
+        MvcTestResult here = receiveWithoutATenant(mail(customerEmail, address, "こちらへ", ""));
+        MvcTestResult there = receiveWithoutATenant(mail(customerEmail, otherAddress, "よそへ", ""));
+        MvcTestResult nowhere = receiveWithoutATenant(mail(customerEmail, "help@nosuch." + MAIL_DOMAIN, "どこにも", ""));
+
+        assertThat(read(here, "$.request")).startsWith(projectKey + "-");
+        assertThat(read(there, "$.request")).startsWith("OM-");
+        assertThat(get("/api/requests/" + read(there, "$.request"), otherAdmin)).hasStatusOk();
+        assertThat(get("/api/requests/" + read(there, "$.request"), admin)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(read(nowhere, "$.outcome")).isEqualTo("NO_PROJECT");
+    }
+
+    private MvcTestResult receiveWithoutATenant(String raw) {
+        return mvc.post()
+                .uri("/api/inbound-mail")
+                .with(request -> {
+                    request.setServerName("localhost");
+                    return request;
+                })
+                .header("Authorization", "Bearer " + INBOUND_MAIL_TOKEN)
+                .contentType("message/rfc822")
+                .content(raw.getBytes(StandardCharsets.UTF_8))
+                .exchange();
     }
 
     private MvcTestResult receive(String raw) {

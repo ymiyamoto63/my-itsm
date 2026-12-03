@@ -146,7 +146,14 @@ class TenantLeakTest extends ApiTest {
                 Map.of("body", MARK, "internal", false, "attachmentIds", List.of(ids.get("attachment"))),
                 admin));
         String intake = read(
-                created(post("/api/projects/" + PROJECT + "/alert-integrations", Map.of("name", MARK + "監視"), admin)),
+                created(post(
+                        "/api/projects/" + PROJECT + "/alert-integrations",
+                        Map.of(
+                                "name",
+                                MARK + "監視",
+                                "serviceAccountId",
+                                read(get("/api/service-accounts/mine", admin), "$.choices[0].id")),
+                        admin)),
                 "$.url");
         ids.put(
                 "alert",

@@ -33,6 +33,7 @@ class TenantFilter extends OncePerRequestFilter {
 
     private static final Pattern TENANT_PATH = Pattern.compile("/t/([^/]+)(/.*)");
     private static final String TENANT_OF_THE_REQUEST = TenantFilter.class.getName() + ".tenant";
+    private static final String MAIL_GATEWAY_PATH = "/api/inbound-mail";
 
     private final ObjectProvider<Tenants> tenants;
     private final String domain;
@@ -75,7 +76,7 @@ class TenantFilter extends OncePerRequestFilter {
             serveWithin(find(host.substring(0, host.length() - domain.length() - 1)), request, response, chain);
             return;
         }
-        if (decoded.startsWith("/api/")) {
+        if (decoded.startsWith("/api/") && !decoded.equals(MAIL_GATEWAY_PATH)) {
             response.setStatus(HttpStatus.NOT_FOUND.value());
             return;
         }

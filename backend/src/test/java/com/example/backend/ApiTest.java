@@ -43,6 +43,7 @@ import tools.jackson.databind.json.JsonMapper;
 @SpringBootTest(
         properties = {
             "app.inbound-mail.token=" + ApiTest.INBOUND_MAIL_TOKEN,
+            "app.inbound-mail.domain=" + ApiTest.MAIL_DOMAIN,
             "app.automation.schedule=-",
             "app.alert.escalation-schedule=-",
             "app.tenant.domain=" + ApiTest.TENANT_DOMAIN
@@ -52,6 +53,7 @@ public abstract class ApiTest {
 
     protected static final String INBOUND_MAIL_TOKEN = "test-inbound-mail-token";
     protected static final String TENANT_DOMAIN = "tenants.test";
+    protected static final String MAIL_DOMAIN = "mail.test";
     protected static final String DEFAULT_TENANT_SLUG = "default";
     protected static final String DEFAULT_TENANT_URL = "http://default." + TENANT_DOMAIN + ":8080/";
     protected static final TenantId DEFAULT_TENANT =

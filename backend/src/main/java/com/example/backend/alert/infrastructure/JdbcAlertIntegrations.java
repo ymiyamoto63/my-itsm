@@ -6,6 +6,7 @@ import com.example.backend.alert.domain.AlertIntegrationId;
 import com.example.backend.identity.domain.SecretToken;
 import com.example.backend.project.domain.ProjectId;
 import com.example.backend.project.domain.ProjectKey;
+import com.example.backend.tenant.domain.ServiceAccountId;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
@@ -18,7 +19,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JdbcAlertIntegrations implements AlertIntegrations {
 
-    private static final String COLUMNS = "id, name, created_at, last_received_at";
+    private static final String COLUMNS = "id, name, target_service_account_id, created_at, last_received_at";
 
     private final JdbcClient jdbc;
 
@@ -35,13 +36,15 @@ class JdbcAlertIntegrations implements AlertIntegrations {
     }
 
     @Override
-    public AlertIntegration insert(ProjectId project, String name, SecretToken secret) {
+    public AlertIntegration insert(
+            ProjectId project, String name, ServiceAccountId serviceAccount, SecretToken secret) {
         return jdbc.sql("""
-                        INSERT INTO alert_integrations (project_id, name, token_hash)
-                        VALUES (:project, :name, :hash)
+                        INSERT INTO alert_integrations (project_id, name, target_service_account_id, token_hash)
+                        VALUES (:project, :name, :serviceAccount, :hash)
                         RETURNING\s""" + COLUMNS)
                 .param("project", project.value())
                 .param("name", name)
+                .param("serviceAccount", serviceAccount.value())
                 .param("hash", secret.hash())
                 .query(JdbcAlertIntegrations::integration)
                 .single();
@@ -62,13 +65,14 @@ class JdbcAlertIntegrations implements AlertIntegrations {
                         UPDATE alert_integrations i SET last_received_at = now()
                         FROM service_projects p
                         WHERE i.token_hash = :hash AND p.id = i.project_id
-                        RETURNING i.id, p.id AS project_id, p.key
+                        RETURNING i.id, p.id AS project_id, p.key, i.target_service_account_id
                         """)
                 .param("hash", presented.hash())
                 .query((rs, rowNum) -> new Target(
                         new AlertIntegrationId(rs.getObject("id", UUID.class)),
                         new ProjectId(rs.getObject("project_id", UUID.class)),
-                        new ProjectKey(rs.getString("key"))))
+                        new ProjectKey(rs.getString("key")),
+                        new ServiceAccountId(rs.getObject("target_service_account_id", UUID.class))))
                 .optional();
     }
 
@@ -77,6 +81,7 @@ class JdbcAlertIntegrations implements AlertIntegrations {
         return new AlertIntegration(
                 new AlertIntegrationId(rs.getObject("id", UUID.class)),
                 rs.getString("name"),
+                new ServiceAccountId(rs.getObject("target_service_account_id", UUID.class)),
                 rs.getObject("created_at", OffsetDateTime.class).toInstant(),
                 lastReceived == null ? null : lastReceived.toInstant());
     }
