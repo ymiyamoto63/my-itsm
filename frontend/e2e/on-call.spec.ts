@@ -5,7 +5,7 @@ test('an admin sets up the on-call rotation and agents see who is on call', asyn
   signIn,
   browser,
 }) => {
-  await signIn('admin', '/')
+  await signIn('admin', '')
   await page
     .getByRole('navigation', { name: 'メインメニュー' })
     .getByRole('link', { name: '当番' })
@@ -43,7 +43,7 @@ test('an admin sets up the on-call rotation and agents see who is on call', asyn
 
   const agentContext = await browser.newContext()
   const agent = await agentContext.newPage()
-  await agent.goto('/on-call')
+  await agent.goto('on-call')
   await agent.getByLabel('メールアドレス').fill('agent@example.com')
   await agent.getByLabel('パスワード').fill('password')
   await agent.getByRole('button', { name: 'ログイン' }).click()

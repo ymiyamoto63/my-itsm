@@ -11,7 +11,7 @@ export const QUEUE_LIMIT = 200
 function queueQuery(search: string) {
   return queryOptions({
     queryKey: ['queue', 'list', search],
-    queryFn: () => getJson(`/api/queue?${search}`, z.array(requestSchema)),
+    queryFn: () => getJson(`api/queue?${search}`, z.array(requestSchema)),
   })
 }
 
@@ -53,7 +53,7 @@ export type SavedFilterInput = Pick<SavedFilter, 'name' | 'shared' | 'filter'>
 
 const savedFiltersQuery = queryOptions({
   queryKey: ['saved-queue-filters'],
-  queryFn: () => getJson('/api/queue/filters', z.array(savedFilterSchema)),
+  queryFn: () => getJson('api/queue/filters', z.array(savedFilterSchema)),
 })
 
 export function useSavedFilters() {
@@ -65,8 +65,8 @@ export function useSaveFilter() {
   return useMutation({
     mutationFn: ({ id, input }: { id: string | null; input: SavedFilterInput }) =>
       id === null
-        ? sendJson('POST', '/api/queue/filters', input, savedFilterSchema)
-        : sendJson('PUT', `/api/queue/filters/${encodeURIComponent(id)}`, input, savedFilterSchema),
+        ? sendJson('POST', 'api/queue/filters', input, savedFilterSchema)
+        : sendJson('PUT', `api/queue/filters/${encodeURIComponent(id)}`, input, savedFilterSchema),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: savedFiltersQuery.queryKey }),
   })
 }
@@ -74,7 +74,7 @@ export function useSaveFilter() {
 export function useDeleteFilter() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (id: string) => remove(`/api/queue/filters/${encodeURIComponent(id)}`),
+    mutationFn: (id: string) => remove(`api/queue/filters/${encodeURIComponent(id)}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: savedFiltersQuery.queryKey }),
   })
 }
@@ -105,7 +105,7 @@ export function useSla(keys: MaybeRefOrGetter<string[]>) {
       queryKey: ['queue', 'sla', requests],
       queryFn: async () => {
         const measured = await getJson(
-          `/api/sla?requests=${requests.map(encodeURIComponent).join(',')}`,
+          `api/sla?requests=${requests.map(encodeURIComponent).join(',')}`,
           slaSchema,
         )
         return new Map(measured.map((entry) => [entry.request, entry.clocks]))
@@ -121,7 +121,7 @@ export function useCustomSla(requestKey: MaybeRefOrGetter<string>) {
     queryKey: ['queue', 'custom-sla', toValue(requestKey)],
     queryFn: () =>
       getJson(
-        `/api/requests/${encodeURIComponent(toValue(requestKey))}/custom-sla`,
+        `api/requests/${encodeURIComponent(toValue(requestKey))}/custom-sla`,
         z.array(customClockSchema),
       ),
     refetchInterval: SLA_REFRESH_MS,
@@ -141,7 +141,7 @@ const requestLinkSchema = z.object({
 })
 export type RequestLink = z.infer<typeof requestLinkSchema>
 
-const linksPath = (key: string) => `/api/requests/${encodeURIComponent(key)}/links`
+const linksPath = (key: string) => `api/requests/${encodeURIComponent(key)}/links`
 
 export function useRequestLinks(key: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
@@ -201,7 +201,7 @@ export function useLabelSuggestions(prefix: MaybeRefOrGetter<string>) {
     queryKey: ['labels', toValue(prefix)],
     queryFn: () =>
       getJson(
-        `/api/labels?${new URLSearchParams({ prefix: toValue(prefix) }).toString()}`,
+        `api/labels?${new URLSearchParams({ prefix: toValue(prefix) }).toString()}`,
         z.array(z.string()),
       ),
     staleTime: 30_000,
@@ -214,7 +214,7 @@ export function useBulkChange() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: { keys: string[]; change: BulkChange }) =>
-      sendJson('POST', '/api/queue/bulk', input, bulkOutcomeSchema),
+      sendJson('POST', 'api/queue/bulk', input, bulkOutcomeSchema),
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ['queue'] }),

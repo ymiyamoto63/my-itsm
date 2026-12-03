@@ -35,6 +35,6 @@ public record AlertNotices(URI baseUrl) {
     }
 
     private String link(Alert alert) {
-        return baseUrl.resolve("/alerts/" + alert.id().value()).toString();
+        return baseUrl.resolve("alerts/" + alert.id().value()).toString();
     }
 }

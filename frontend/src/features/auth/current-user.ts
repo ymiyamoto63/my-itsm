@@ -25,7 +25,7 @@ export function isStaff(role: Role): boolean {
 }
 
 function fetchCurrentUser(): Promise<CurrentUser | null> {
-  return getOptionalJson('/api/auth/me', currentUserSchema)
+  return getOptionalJson('api/auth/me', currentUserSchema)
 }
 
 export const currentUserQuery = queryOptions({
@@ -54,7 +54,7 @@ export function useSignIn() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (credentials: Credentials) => {
-      await postForm('/api/auth/login', { ...credentials })
+      await postForm('api/auth/login', { ...credentials })
       return fetchCurrentUser()
     },
     onSuccess: (user) => {
@@ -67,7 +67,7 @@ export function useRename() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (displayName: string) =>
-      sendJson('PUT', '/api/account', { displayName }, currentUserSchema),
+      sendJson('PUT', 'api/account', { displayName }, currentUserSchema),
     onSuccess: (user) => {
       queryClient.setQueryData(currentUserQuery.queryKey, user)
     },
@@ -77,7 +77,7 @@ export function useRename() {
 export function useSignOut() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: () => post('/api/auth/logout'),
+    mutationFn: () => post('api/auth/logout'),
     onSuccess: () => {
       switchUser(queryClient, null)
     },

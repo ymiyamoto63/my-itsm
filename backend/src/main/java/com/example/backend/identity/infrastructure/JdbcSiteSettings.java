@@ -17,13 +17,15 @@ class JdbcSiteSettings implements SiteSettings {
     public boolean customerSignUpOpen() {
         return jdbc.sql("SELECT customer_sign_up FROM site_settings")
                 .query(Boolean.class)
-                .single();
+                .optional()
+                .orElse(false);
     }
 
     @Override
     public void setCustomerSignUp(boolean open) {
-        jdbc.sql("UPDATE site_settings SET customer_sign_up = :open")
-                .param("open", open)
-                .update();
+        jdbc.sql("""
+                        INSERT INTO site_settings (customer_sign_up) VALUES (:open)
+                        ON CONFLICT (tenant_id) DO UPDATE SET customer_sign_up = EXCLUDED.customer_sign_up
+                        """).param("open", open).update();
     }
 }

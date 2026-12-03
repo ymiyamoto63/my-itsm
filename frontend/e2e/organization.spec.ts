@@ -4,7 +4,7 @@ test('a customer shares a request with their organization', async ({ page, signI
   const organization = `総務部 ${String(Date.now())}`
   const summary = `会議室のプロジェクターが映らない ${String(Date.now())}`
 
-  await signIn('admin', '/admin/organizations')
+  await signIn('admin', 'admin/organizations')
   await page.getByRole('textbox', { name: '組織名' }).fill(organization)
   await page.getByRole('button', { name: '組織を追加' }).click()
   await expect(page.getByRole('button', { name: organization })).toHaveAttribute(
@@ -20,7 +20,7 @@ test('a customer shares a request with their organization', async ({ page, signI
   await expect(page.getByText('顧客 二郎')).toBeVisible()
   await signOut(page)
 
-  await signIn('customer', '/portal/IT')
+  await signIn('customer', 'portal/IT')
   await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
   await page.getByLabel('要約').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('チーム全体')
@@ -30,7 +30,7 @@ test('a customer shares a request with their organization', async ({ page, signI
 
   const colleagueContext = await browser.newContext()
   const colleague = await colleagueContext.newPage()
-  await colleague.goto('/requests')
+  await colleague.goto('requests')
   await colleague.getByLabel('メールアドレス').fill('customer2@example.com')
   await colleague.getByLabel('パスワード').fill('password')
   await colleague.getByRole('button', { name: 'ログイン' }).click()
@@ -53,7 +53,7 @@ test('requests are shared with the organization by default and the reporter can 
 }) => {
   const summary = `複合機の紙詰まり ${String(Date.now())}`
 
-  await signIn('customer', '/portal/IT')
+  await signIn('customer', 'portal/IT')
   await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
   await page.getByLabel('要約').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('チーム全体')
@@ -63,7 +63,7 @@ test('requests are shared with the organization by default and the reporter can 
 
   const colleagueContext = await browser.newContext()
   const colleague = await colleagueContext.newPage()
-  await colleague.goto('/requests')
+  await colleague.goto('requests')
   await colleague.getByLabel('メールアドレス').fill('customer2@example.com')
   await colleague.getByLabel('パスワード').fill('password')
   await colleague.getByRole('button', { name: 'ログイン' }).click()

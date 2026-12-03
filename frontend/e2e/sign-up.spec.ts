@@ -7,7 +7,7 @@ test('customers create their own account while an admin allows it', async ({
 }) => {
   const stamp = String(Date.now())
   const email = `self.${stamp}@example.com`
-  await signIn('admin', '/admin/users')
+  await signIn('admin', 'admin/users')
   const allow = page.getByLabel('お客様が自分でアカウントを作れるようにする')
   await allow.check()
   await expect(allow).toBeChecked()
@@ -15,7 +15,7 @@ test('customers create their own account while an admin allows it', async ({
 
   const context = await browser.newContext()
   const visitor = await context.newPage()
-  await visitor.goto('/login')
+  await visitor.goto('login')
   await visitor.getByRole('link', { name: 'アカウントを作る' }).click()
   await visitor.getByLabel('メールアドレス').fill(email)
   await visitor.getByLabel('名前').fill(`自分 ${stamp}`)
@@ -29,7 +29,7 @@ test('customers create their own account while an admin allows it', async ({
   await allow.uncheck()
   await expect(allow).not.toBeChecked()
   await expect(allow).toBeEnabled()
-  await visitor.goto('/login')
+  await visitor.goto('login')
   await expect(visitor.getByRole('link', { name: 'パスワードを忘れたとき' })).toBeVisible()
   await expect(visitor.getByRole('link', { name: 'アカウントを作る' })).toHaveCount(0)
   await context.close()

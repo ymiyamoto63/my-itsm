@@ -15,14 +15,14 @@ test('an agent narrows the queue and keeps the conditions as a shared view', asy
     '',
     'プリンター',
   ].join('\r\n')
-  const mailed = await request.post('/api/inbound-mail', {
+  const mailed = await request.post('api/inbound-mail', {
     headers: { Authorization: 'Bearer dev-inbound-mail-token', 'Content-Type': 'message/rfc822' },
     data: raw,
   })
   expect(mailed.ok()).toBe(true)
   const viewName = `IT の最高優先度 ${String(Date.now())}`
 
-  await signIn('agent', '/queue?view=open')
+  await signIn('agent', 'queue?view=open')
   const row = page.getByRole('link', { name: summary })
   await expect(row).toBeVisible()
 
@@ -81,13 +81,13 @@ test('an agent finds a request by a word in its details and keeps the search as 
     '',
     `${word} のプリンターが動きません`,
   ].join('\r\n')
-  const mailed = await request.post('/api/inbound-mail', {
+  const mailed = await request.post('api/inbound-mail', {
     headers: { Authorization: 'Bearer dev-inbound-mail-token', 'Content-Type': 'message/rfc822' },
     data: raw,
   })
   expect(mailed.ok()).toBe(true)
 
-  await signIn('agent', '/queue?view=open')
+  await signIn('agent', 'queue?view=open')
   const rows = page.getByRole('table').locator('tbody tr')
   await expect(page.getByRole('link', { name: summary })).toBeVisible()
 
@@ -130,14 +130,14 @@ test('an agent narrows the queue to new requests from one customer and sorts the
       '',
       '並べ替えの確認',
     ].join('\r\n')
-    const mailed = await request.post('/api/inbound-mail', {
+    const mailed = await request.post('api/inbound-mail', {
       headers: { Authorization: 'Bearer dev-inbound-mail-token', 'Content-Type': 'message/rfc822' },
       data: raw,
     })
     expect(mailed.ok()).toBe(true)
   }
 
-  await signIn('agent', '/queue?view=open')
+  await signIn('agent', 'queue?view=open')
   const filters = page.getByRole('group', { name: '絞り込み' })
   await filters.getByRole('searchbox', { name: '報告者 (名前・メール・組織)' }).fill('二郎')
   await filters.getByRole('button', { name: /作成日/ }).click()

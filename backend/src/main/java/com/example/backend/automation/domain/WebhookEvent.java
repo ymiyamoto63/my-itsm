@@ -32,7 +32,7 @@ public record WebhookEvent(
                 request.priority(),
                 request.reporter().displayName(),
                 request.assignee() == null ? null : request.assignee().displayName(),
-                baseUrl.resolve("/queue/" + request.key().value()),
+                baseUrl.resolve("queue/" + request.key().value()),
                 at);
     }
 }

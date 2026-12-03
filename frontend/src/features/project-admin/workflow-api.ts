@@ -30,7 +30,7 @@ const workflowSchema = z.object({
 export type Workflow = z.infer<typeof workflowSchema>
 
 function workflowPath(key: string) {
-  return `/api/projects/${encodeURIComponent(key)}/workflow`
+  return `api/projects/${encodeURIComponent(key)}/workflow`
 }
 
 function workflowQuery(key: string) {

@@ -12,7 +12,7 @@ async function mail(request: APIRequestContext, summary: string) {
     '',
     'ラベルの確認',
   ].join('\r\n')
-  const mailed = await request.post('/api/inbound-mail', {
+  const mailed = await request.post('api/inbound-mail', {
     headers: { Authorization: 'Bearer dev-inbound-mail-token', 'Content-Type': 'message/rfc822' },
     data: raw,
   })
@@ -32,7 +32,7 @@ test('an agent labels requests and narrows the queue by a label', async ({
   await mail(request, first)
   await mail(request, second)
 
-  await signIn('agent', '/queue?view=open')
+  await signIn('agent', 'queue?view=open')
   await page.getByRole('link', { name: first }).click()
   const editor = page.getByLabel('ラベル', { exact: true })
   await editor.fill(`${label} two-words`)
@@ -43,7 +43,7 @@ test('an agent labels requests and narrows the queue by a label', async ({
   await expect(controls.getByRole('button', { name: 'ラベル「two-words」を外す' })).toHaveCount(0)
   await expect(page.getByText(`ラベルを「${label}」にしました`)).toBeVisible()
 
-  await page.goto('/queue?view=open')
+  await page.goto('queue?view=open')
   await expect(page.getByRole('row', { name: new RegExp(first) })).toContainText(label)
   const filters = page.getByRole('group', { name: '絞り込み' })
   await filters.getByRole('button', { name: /ラベル/ }).click()
@@ -52,7 +52,7 @@ test('an agent labels requests and narrows the queue by a label', async ({
   await expect(page.getByRole('link', { name: first })).toBeVisible()
   await expect(page.getByRole('link', { name: second })).toHaveCount(0)
 
-  await page.goto('/queue?view=open')
+  await page.goto('queue?view=open')
   for (const summary of [first, second]) {
     await page
       .getByRole('row', { name: new RegExp(summary) })

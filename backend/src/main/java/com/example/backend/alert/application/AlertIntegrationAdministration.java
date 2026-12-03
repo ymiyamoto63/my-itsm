@@ -14,6 +14,7 @@ import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
 import com.example.backend.shared.domain.Text;
+import com.example.backend.tenant.application.TenantSite;
 import java.util.List;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -29,12 +30,17 @@ public class AlertIntegrationAdministration {
     private final ServiceProjects projects;
     private final AlertIntegrations integrations;
     private final ApplicationEventPublisher events;
+    private final TenantSite site;
 
     public AlertIntegrationAdministration(
-            ServiceProjects projects, AlertIntegrations integrations, ApplicationEventPublisher events) {
+            ServiceProjects projects,
+            AlertIntegrations integrations,
+            ApplicationEventPublisher events,
+            TenantSite site) {
         this.projects = projects;
         this.integrations = integrations;
         this.events = events;
+        this.site = site;
     }
 
     @Transactional(readOnly = true)
@@ -57,7 +63,7 @@ public class AlertIntegrationAdministration {
                 ProjectSetting.ALERT_INTEGRATION_CREATED,
                 null,
                 List.of(new SettingChange("name", "", label))));
-        return new IssuedIntegration(integration, secret);
+        return new IssuedIntegration(integration, site.link("api/alert-intake/" + secret.value()));
     }
 
     @Transactional

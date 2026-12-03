@@ -19,7 +19,7 @@ export interface ProjectAgentsInput {
 function projectAgentsQuery(key: string) {
   return queryOptions({
     queryKey: ['projects', key, 'agents'],
-    queryFn: () => getJson(`/api/projects/${encodeURIComponent(key)}/agents`, projectAgentsSchema),
+    queryFn: () => getJson(`api/projects/${encodeURIComponent(key)}/agents`, projectAgentsSchema),
   })
 }
 
@@ -33,7 +33,7 @@ export function useSaveProjectAgents(key: MaybeRefOrGetter<string>) {
     mutationFn: (input: ProjectAgentsInput) =>
       sendJson(
         'PUT',
-        `/api/projects/${encodeURIComponent(toValue(key))}/agents`,
+        `api/projects/${encodeURIComponent(toValue(key))}/agents`,
         input,
         projectAgentsSchema,
       ),

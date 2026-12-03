@@ -207,11 +207,11 @@ public record RequestNotices(URI baseUrl) {
     }
 
     private String portalLink(ServiceRequest request) {
-        return baseUrl.resolve("/requests/" + request.key().value()).toString();
+        return baseUrl.resolve("requests/" + request.key().value()).toString();
     }
 
     private String queueLink(ServiceRequest request) {
-        return baseUrl.resolve("/queue/" + request.key().value()).toString();
+        return baseUrl.resolve("queue/" + request.key().value()).toString();
     }
 
     private static String textOf(ActivityChange.Commented comment) {

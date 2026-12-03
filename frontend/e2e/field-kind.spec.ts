@@ -5,7 +5,7 @@ test('a customer answers date, number and checkbox fields and sees them in the r
   signIn,
 }) => {
   const key = `FK${String(Date.now() % 1_000_000)}`
-  await signIn('admin', '/admin/projects')
+  await signIn('admin', 'admin/projects')
   await page.getByRole('button', { name: '新しいプロジェクト' }).click()
   await page.getByLabel('名前').fill('貸し出しの窓口')
   await page.getByLabel('キー').fill(key)
@@ -28,7 +28,7 @@ test('a customer answers date, number and checkbox fields and sees them in the r
   await expect(page.getByRole('button', { name: /PC の貸し出し/ })).toBeVisible()
   await signOut(page)
 
-  await signIn('customer', `/portal/${key}`)
+  await signIn('customer', `portal/${key}`)
   await page.getByRole('link', { name: /PC の貸し出し/ }).click()
   await page.getByLabel('要約').fill('出張用に借りたい')
   await page.getByLabel('返却日').fill('2026-12-24')
@@ -50,7 +50,7 @@ test('a customer picks several sites and answers the question one of them calls 
   signIn,
 }) => {
   const key = `MS${String(Date.now() % 1_000_000)}`
-  await signIn('admin', '/admin/projects')
+  await signIn('admin', 'admin/projects')
   await page.getByRole('button', { name: '新しいプロジェクト' }).click()
   await page.getByLabel('名前').fill('拠点の窓口')
   await page.getByLabel('キー').fill(key)
@@ -72,7 +72,7 @@ test('a customer picks several sites and answers the question one of them calls 
   await expect(page.getByRole('button', { name: /停電の報告/ })).toBeVisible()
   await signOut(page)
 
-  await signIn('customer', `/portal/${key}`)
+  await signIn('customer', `portal/${key}`)
   await page.getByRole('link', { name: /停電の報告/ }).click()
   await page.getByLabel('要約').fill('照明が消えた')
   const sites = page.getByRole('group', { name: '止まった拠点' })
@@ -92,7 +92,7 @@ test('a user field is offered for staff fields but not for the portal form', asy
   page,
   signIn,
 }) => {
-  await signIn('admin', '/admin/projects')
+  await signIn('admin', 'admin/projects')
   await page.getByRole('link', { name: /IT ヘルプデスク/ }).click()
   await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()
   await page.getByRole('button', { name: '項目を追加' }).click()

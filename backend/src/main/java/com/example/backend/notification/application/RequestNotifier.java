@@ -12,9 +12,8 @@ import com.example.backend.request.domain.ActivityRecorded;
 import com.example.backend.request.domain.ApprovalRequested;
 import com.example.backend.request.domain.RequestSubmitted;
 import com.example.backend.request.domain.ServiceRequest;
-import java.net.URI;
+import com.example.backend.tenant.application.TenantSite;
 import java.util.List;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionalEventListener;
 
@@ -25,34 +24,40 @@ class RequestNotifier {
     private final Outbox outbox;
     private final EmailChannels emailChannels;
     private final CustomerNoticeTemplates templates;
-    private final RequestNotices notices;
+    private final TenantSite site;
 
     RequestNotifier(
             Users users,
             Outbox outbox,
             EmailChannels emailChannels,
             CustomerNoticeTemplates templates,
-            @Value("${app.base-url}") URI baseUrl) {
+            TenantSite site) {
         this.users = users;
         this.outbox = outbox;
         this.emailChannels = emailChannels;
         this.templates = templates;
-        this.notices = new RequestNotices(baseUrl);
+        this.site = site;
+    }
+
+    private RequestNotices notices() {
+        return new RequestNotices(site.link(""));
     }
 
     @TransactionalEventListener
     void submitted(RequestSubmitted event) {
-        deliver(event.request(), notices.forSubmission(event.request(), templatesOf(event.request())));
+        deliver(event.request(), notices().forSubmission(event.request(), templatesOf(event.request())));
     }
 
     @TransactionalEventListener
     void recorded(ActivityRecorded event) {
-        deliver(event.request(), notices.forActivity(event.request(), event.activity(), templatesOf(event.request())));
+        deliver(
+                event.request(),
+                notices().forActivity(event.request(), event.activity(), templatesOf(event.request())));
     }
 
     @TransactionalEventListener
     void approvalRequested(ApprovalRequested event) {
-        deliver(event.request(), notices.forApproval(event.request(), event.approvers()));
+        deliver(event.request(), notices().forApproval(event.request(), event.approvers()));
     }
 
     private CustomerTemplates templatesOf(ServiceRequest request) {

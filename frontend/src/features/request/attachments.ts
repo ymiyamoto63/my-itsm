@@ -16,7 +16,7 @@ export const attachmentSchema = z.object({
 export type Attachment = z.infer<typeof attachmentSchema>
 
 export function attachmentUrl(attachment: Pick<Attachment, 'id'>): string {
-  return `/api/attachments/${encodeURIComponent(attachment.id)}`
+  return `api/attachments/${encodeURIComponent(attachment.id)}`
 }
 
 export function previewUrl(attachment: Pick<Attachment, 'id'>): string {
@@ -44,7 +44,7 @@ export interface AttachmentDraft {
 type Upload = (file: File) => Promise<Attachment>
 
 function uploadAttachment(file: File): Promise<Attachment> {
-  return sendFile('/api/attachments', 'file', file, attachmentSchema)
+  return sendFile('api/attachments', 'file', file, attachmentSchema)
 }
 
 function problemOf(file: File): DraftProblem | undefined {

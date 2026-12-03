@@ -13,7 +13,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -49,11 +48,9 @@ class AlertIntegrationController {
     record CreatedResponse(IntegrationResponse integration, URI url) {}
 
     private final AlertIntegrationAdministration administration;
-    private final URI baseUrl;
 
-    AlertIntegrationController(AlertIntegrationAdministration administration, @Value("${app.base-url}") URI baseUrl) {
+    AlertIntegrationController(AlertIntegrationAdministration administration) {
         this.administration = administration;
-        this.baseUrl = baseUrl;
     }
 
     @GetMapping
@@ -70,9 +67,7 @@ class AlertIntegrationController {
             @PathVariable String key,
             @Valid @RequestBody IntegrationBody body) {
         IssuedIntegration issued = administration.create(new ProjectKey(key), body.name(), signedIn.user());
-        return new CreatedResponse(
-                IntegrationResponse.of(issued.integration()),
-                baseUrl.resolve("/api/alert-intake/" + issued.secret().value()));
+        return new CreatedResponse(IntegrationResponse.of(issued.integration()), issued.url());
     }
 
     @DeleteMapping("/{id}")

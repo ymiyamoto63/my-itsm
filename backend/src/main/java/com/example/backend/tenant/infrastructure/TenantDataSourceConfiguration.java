@@ -1,6 +1,6 @@
 package com.example.backend.tenant.infrastructure;
 
-import com.example.backend.tenant.domain.TenantId;
+import com.example.backend.tenant.application.CurrentTenant;
 import com.zaxxer.hikari.HikariDataSource;
 import javax.sql.DataSource;
 import org.springframework.boot.jdbc.autoconfigure.DataSourceProperties;
@@ -17,6 +17,6 @@ class TenantDataSourceConfiguration {
                         .initializeDataSourceBuilder()
                         .type(HikariDataSource.class)
                         .build(),
-                () -> TenantId.DEFAULT);
+                CurrentTenant::get);
     }
 }

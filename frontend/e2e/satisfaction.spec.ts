@@ -6,7 +6,7 @@ test('a customer rates a resolved request and the agent sees the rating', async 
   browser,
 }) => {
   const summary = `プリンターが使えない ${String(Date.now())}`
-  await signIn('customer', '/portal/IT')
+  await signIn('customer', 'portal/IT')
   await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
   await page.getByLabel('要約').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')
@@ -37,7 +37,7 @@ test('a customer rates a resolved request and the agent sees the rating', async 
 
   const agentContext = await browser.newContext()
   const agent = await agentContext.newPage()
-  await agent.goto(`/queue/${key}`)
+  await agent.goto(`queue/${key}`)
   await agent.getByLabel('メールアドレス').fill('agent@example.com')
   await agent.getByLabel('パスワード').fill('password')
   await agent.getByRole('button', { name: 'ログイン' }).click()

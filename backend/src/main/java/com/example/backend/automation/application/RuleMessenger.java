@@ -12,10 +12,9 @@ import com.example.backend.identity.domain.User;
 import com.example.backend.notification.application.Outbox;
 import com.example.backend.notification.domain.Mail;
 import com.example.backend.request.domain.ServiceRequest;
-import java.net.URI;
+import com.example.backend.tenant.application.TenantSite;
 import java.time.Instant;
 import java.util.Optional;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -24,13 +23,13 @@ class RuleMessenger {
     private final Users users;
     private final Outbox outbox;
     private final Webhooks webhooks;
-    private final URI baseUrl;
+    private final TenantSite site;
 
-    RuleMessenger(Users users, Outbox outbox, Webhooks webhooks, @Value("${app.base-url}") URI baseUrl) {
+    RuleMessenger(Users users, Outbox outbox, Webhooks webhooks, TenantSite site) {
         this.users = users;
         this.outbox = outbox;
         this.webhooks = webhooks;
-        this.baseUrl = baseUrl;
+        this.site = site;
     }
 
     void notify(ServiceRequest request, RuleAction.Notify notify) {
@@ -41,12 +40,12 @@ class RuleMessenger {
                         "[" + request.key().value() + "] " + notify.subject(),
                         notify.body() + "\n\n" + request.key().value() + " "
                                 + request.content().summary() + "\n"
-                                + baseUrl.resolve(pathFor(notify.recipient())
+                                + site.link(pathFor(notify.recipient())
                                         + request.key().value()) + "\n")));
     }
 
     void call(AutomationRule rule, Trigger trigger, ServiceRequest request, RuleAction.CallWebhook webhook) {
-        webhooks.post(webhook.url(), WebhookEvent.of(rule, trigger, request, baseUrl, Instant.now()));
+        webhooks.post(webhook.url(), WebhookEvent.of(rule, trigger, request, site.link(""), Instant.now()));
     }
 
     void chat(AutomationRule rule, Trigger trigger, ServiceRequest request, RuleAction.PostToChat chat) {
@@ -55,7 +54,7 @@ class RuleMessenger {
                 ChatPayload.of(
                         chat.service(),
                         chat.message(),
-                        WebhookEvent.of(rule, trigger, request, baseUrl, Instant.now())));
+                        WebhookEvent.of(rule, trigger, request, site.link(""), Instant.now())));
     }
 
     private Optional<EmailAddress> recipientOf(ServiceRequest request, RuleAction.Notify notify) {
@@ -71,6 +70,6 @@ class RuleMessenger {
     }
 
     private static String pathFor(RuleAction.Recipient recipient) {
-        return recipient == RuleAction.Recipient.REPORTER ? "/requests/" : "/queue/";
+        return recipient == RuleAction.Recipient.REPORTER ? "requests/" : "queue/";
     }
 }

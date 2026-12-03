@@ -3,7 +3,7 @@ import { expect, signOut, test } from './fixtures'
 test('a request goes through once enough approvers approve it', async ({ page, signIn }) => {
   const key = `AP${String(Date.now() % 1_000_000)}`
   const summary = `ノート PC を買いたい ${String(Date.now())}`
-  await signIn('admin', '/admin/projects')
+  await signIn('admin', 'admin/projects')
   await page.getByRole('button', { name: '新しいプロジェクト' }).click()
   await page.getByLabel('名前').fill('購買')
   await page.getByLabel('キー').fill(key)
@@ -23,7 +23,7 @@ test('a request goes through once enough approvers approve it', async ({ page, s
   await expect(page.getByRole('status')).toHaveText('保存しました')
   await signOut(page)
 
-  await signIn('customer', `/portal/${key}`)
+  await signIn('customer', `portal/${key}`)
   await page.getByRole('link', { name: /購入の申請/ }).click()
   await page.getByLabel('要約').fill(summary)
   await page.getByRole('button', { name: '送信' }).click()
@@ -41,8 +41,8 @@ test('a request goes through once enough approvers approve it', async ({ page, s
   await expect(waiting.getByRole('button', { name: '承認する' })).toHaveCount(0)
   await signOut(page)
 
-  await signIn('agent', '/queue')
-  await page.goto(`/queue/${key}-1`)
+  await signIn('agent', 'queue')
+  await page.goto(`queue/${key}-1`)
   const approvers = page.getByRole('region', { name: '承認者', exact: true })
   await expect(approvers.getByText('承認済み')).toBeVisible()
   await approvers.getByLabel('足す承認者のメールアドレス').fill('customer2@example.com')

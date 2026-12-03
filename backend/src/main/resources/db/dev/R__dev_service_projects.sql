@@ -1,4 +1,5 @@
 SELECT set_config('app.tenant_id', '00000000-0000-0000-0000-000000000001', true);
+SET LOCAL ROLE "${appDatabaseUser}";
 
 INSERT INTO service_projects (key, name, description) VALUES
     ('IT', 'IT ヘルプデスク', 'PC、アカウント、ソフトウェアに関する依頼を受け付けます。'),

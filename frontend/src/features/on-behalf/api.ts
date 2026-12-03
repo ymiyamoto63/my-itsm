@@ -11,7 +11,7 @@ export function useCustomers(text: MaybeRefOrGetter<string>) {
     queryKey: ['customers', toValue(text)],
     queryFn: () =>
       getJson(
-        `/api/customers?${new URLSearchParams({ text: toValue(text) }).toString()}`,
+        `api/customers?${new URLSearchParams({ text: toValue(text) }).toString()}`,
         z.array(customerSchema),
       ),
     enabled: toValue(text).trim() !== '',
@@ -32,7 +32,7 @@ export function useRaiseOnBehalf(projectKey: MaybeRefOrGetter<string>) {
     mutationFn: (input: BehalfInput) =>
       sendJson(
         'POST',
-        `/api/projects/${encodeURIComponent(toValue(projectKey))}/requests/on-behalf`,
+        `api/projects/${encodeURIComponent(toValue(projectKey))}/requests/on-behalf`,
         input,
         z.object({ key: z.string() }),
       ),

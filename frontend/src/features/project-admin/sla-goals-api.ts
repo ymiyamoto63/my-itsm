@@ -17,7 +17,7 @@ const slaGoalsSchema = z.object({
 export type SlaGoals = z.infer<typeof slaGoalsSchema>
 
 function slaGoalsPath(key: string, requestTypeId: string | null) {
-  const project = `/api/projects/${encodeURIComponent(key)}`
+  const project = `api/projects/${encodeURIComponent(key)}`
   return requestTypeId === null
     ? `${project}/sla-goals`
     : `${project}/request-types/${encodeURIComponent(requestTypeId)}/sla-goals`

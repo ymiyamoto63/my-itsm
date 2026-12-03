@@ -5,7 +5,7 @@ test('an agent declares a major incident, resolves it and leaves a review', asyn
   signIn,
 }) => {
   const summary = `全社でメールが届かない ${String(Date.now())}`
-  await signIn('customer', '/portal/IT')
+  await signIn('customer', 'portal/IT')
   await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
   await page.getByLabel('要約').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('全社')
@@ -15,7 +15,7 @@ test('an agent declares a major incident, resolves it and leaves a review', asyn
   const key = page.url().split('/').at(-1) ?? ''
   await signOut(page)
 
-  await signIn('agent', `/queue/${key}`)
+  await signIn('agent', `queue/${key}`)
   const card = page.getByRole('region', { name: '重大インシデント', exact: true })
   page.once('dialog', (dialog) => dialog.accept())
   await card.getByRole('button', { name: '重大インシデントとして宣言' }).click()

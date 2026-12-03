@@ -4,16 +4,28 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 import com.example.backend.request.domain.RequestKey;
+import com.example.backend.tenant.application.CurrentTenant;
+import com.example.backend.tenant.domain.TenantId;
 import com.example.backend.workflow.application.ProjectWorkflows;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
+import org.springframework.core.env.Environment;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -22,17 +34,23 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import tools.jackson.databind.json.JsonMapper;
 
-@Import({TestcontainersConfiguration.class, Mailpit.class})
+@Import({TestcontainersConfiguration.class, Mailpit.class, TenantRequests.class})
 @SpringBootTest(
         properties = {
             "app.inbound-mail.token=" + ApiTest.INBOUND_MAIL_TOKEN,
             "app.automation.schedule=-",
-            "app.alert.escalation-schedule=-"
+            "app.alert.escalation-schedule=-",
+            "app.tenant.domain=" + ApiTest.TENANT_DOMAIN
         })
 @AutoConfigureMockMvc
 public abstract class ApiTest {
 
     protected static final String INBOUND_MAIL_TOKEN = "test-inbound-mail-token";
+    protected static final String TENANT_DOMAIN = "tenants.test";
+    protected static final String DEFAULT_TENANT_SLUG = "default";
+    protected static final String DEFAULT_TENANT_URL = "http://default." + TENANT_DOMAIN + ":8080/";
+    protected static final TenantId DEFAULT_TENANT =
+            new TenantId(UUID.fromString("00000000-0000-0000-0000-000000000001"));
 
     @Autowired
     protected MockMvcTester mvc;
@@ -52,6 +70,46 @@ public abstract class ApiTest {
     @Autowired
     private UserDetailsService accounts;
 
+    @Autowired
+    private Environment environment;
+
+    private CurrentTenant.@Nullable Scope tenantScope;
+
+    @BeforeEach
+    final void workInTheDefaultTenant() {
+        tenantScope = CurrentTenant.enter(DEFAULT_TENANT);
+    }
+
+    @AfterEach
+    final void leaveTheTenant() {
+        Objects.requireNonNull(tenantScope).close();
+    }
+
+    protected static RequestPostProcessor inTenant(String slug) {
+        return request -> {
+            request.setServerName(slug + "." + TENANT_DOMAIN);
+            return request;
+        };
+    }
+
+    protected TenantId createTenant(String slug) {
+        try (Connection owner = DriverManager.getConnection(
+                        environment.getRequiredProperty("spring.datasource.url"),
+                        environment.getRequiredProperty("spring.flyway.user"),
+                        environment.getRequiredProperty("spring.flyway.password"));
+                PreparedStatement insert = owner.prepareStatement(
+                        "INSERT INTO tenants (slug) VALUES (?) ON CONFLICT (slug) DO UPDATE SET slug = EXCLUDED.slug"
+                                + " RETURNING id")) {
+            insert.setString(1, slug);
+            try (ResultSet created = insert.executeQuery()) {
+                created.next();
+                return new TenantId(created.getObject(1, UUID.class));
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     protected RequestPostProcessor signedIn(String email, String displayName, String role) {
         jdbc.sql("""
                         INSERT INTO users (email, display_name, password_hash, role)
@@ -63,6 +121,14 @@ public abstract class ApiTest {
                 .param("role", role)
                 .update();
         return user(accounts.loadUserByUsername(email));
+    }
+
+    protected RequestPostProcessor signedInAt(TenantId tenant, String slug, String email, String name, String role) {
+        try (var _ = CurrentTenant.enter(tenant)) {
+            RequestPostProcessor user = signedIn(email, name, role);
+            RequestPostProcessor host = inTenant(slug);
+            return request -> host.postProcessRequest(user.postProcessRequest(request));
+        }
     }
 
     protected static RequestPostProcessor anonymous() {

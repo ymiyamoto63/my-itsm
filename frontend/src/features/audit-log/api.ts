@@ -76,7 +76,7 @@ export function useAuditLog(area: MaybeRefOrGetter<AuditArea | ''>) {
       const chosen = toValue(area)
       if (chosen !== '') params.set('area', chosen)
       if (pageParam !== null) params.set('before', pageParam)
-      return getJson(`/api/audit-log?${params.toString()}`, pageSchema)
+      return getJson(`api/audit-log?${params.toString()}`, pageSchema)
     },
     initialPageParam: null,
     getNextPageParam: (page: z.infer<typeof pageSchema>) => page.next,

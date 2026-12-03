@@ -17,6 +17,7 @@ import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
 import com.example.backend.shared.domain.Text;
+import com.example.backend.tenant.application.TenantSite;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.context.ApplicationEventPublisher;
@@ -34,16 +35,19 @@ public class WebhookAdministration {
     private final RequestTypes requestTypes;
     private final RequestWebhooks webhooks;
     private final ApplicationEventPublisher events;
+    private final TenantSite site;
 
     public WebhookAdministration(
             ServiceProjects projects,
             RequestTypes requestTypes,
             RequestWebhooks webhooks,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            TenantSite site) {
         this.projects = projects;
         this.requestTypes = requestTypes;
         this.webhooks = webhooks;
         this.events = events;
+        this.site = site;
     }
 
     @Transactional(readOnly = true)
@@ -70,7 +74,7 @@ public class WebhookAdministration {
                 ProjectSetting.WEBHOOK_CREATED,
                 null,
                 List.of(new SettingChange("name", "", label), new SettingChange("requestType", "", type.name()))));
-        return new IssuedWebhook(webhook, secret);
+        return new IssuedWebhook(webhook, site.link("api/webhooks/" + secret.value()));
     }
 
     @Transactional

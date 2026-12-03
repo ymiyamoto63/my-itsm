@@ -14,7 +14,7 @@ async function sendMail(request: APIRequestContext, subject: string, text: strin
     '',
     encode(text),
   ].join('\r\n')
-  const response = await request.post('/api/inbound-mail', {
+  const response = await request.post('api/inbound-mail', {
     headers: { Authorization: 'Bearer dev-inbound-mail-token', 'Content-Type': 'message/rfc822' },
     data: raw,
   })
@@ -31,7 +31,7 @@ test('a mail to the project address becomes a request and its reply a comment', 
   const created = await sendMail(request, summary, 'プリンターから印刷できません')
   expect(created.outcome).toBe('CREATED')
 
-  await signIn('customer', `/requests/${created.request}`)
+  await signIn('customer', `requests/${created.request}`)
   await expect(page.getByRole('heading', { name: summary })).toBeVisible()
   await expect(page.getByText('プリンターから印刷できません')).toBeVisible()
 
@@ -49,7 +49,7 @@ test('a mail to the project address becomes a request and its reply a comment', 
 
 test('an admin turns on email for a new project', async ({ page, signIn }) => {
   const key = `MAIL${String(Date.now() % 1_000_000)}`
-  await signIn('admin', '/admin/projects')
+  await signIn('admin', 'admin/projects')
   await page.getByRole('button', { name: '新しいプロジェクト' }).click()
   await page.getByLabel('名前').fill('メールの確認')
   await page.getByLabel('キー').fill(key)
@@ -78,7 +78,7 @@ test('an admin turns on email for a new project', async ({ page, signIn }) => {
 })
 
 test('the IT help desk receives mail at its seeded address', async ({ page, signIn }) => {
-  await signIn('admin', '/admin/projects/IT?section=email')
+  await signIn('admin', 'admin/projects/IT?section=email')
 
   await expect(page.getByLabel('メールで依頼を受け付ける')).toBeChecked()
   await expect(page.getByLabel('受付アドレス')).toHaveValue('it@support.my-itsm.example')

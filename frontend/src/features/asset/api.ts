@@ -41,12 +41,12 @@ export interface AssetSearch {
   typeId: string | null
 }
 
-const assetPath = (id: string) => `/api/assets/${encodeURIComponent(id)}`
-const requestAssetsPath = (key: string) => `/api/requests/${encodeURIComponent(key)}/assets`
+const assetPath = (id: string) => `api/assets/${encodeURIComponent(id)}`
+const requestAssetsPath = (key: string) => `api/requests/${encodeURIComponent(key)}/assets`
 
 const assetTypesQuery = queryOptions({
   queryKey: ['asset-types'],
-  queryFn: () => getJson('/api/asset-types', z.array(assetTypeSchema)),
+  queryFn: () => getJson('api/asset-types', z.array(assetTypeSchema)),
 })
 
 function assetsQuery(search: AssetSearch) {
@@ -54,7 +54,7 @@ function assetsQuery(search: AssetSearch) {
   if (search.typeId !== null) params.set('type', search.typeId)
   return queryOptions({
     queryKey: ['assets', 'search', search.query, search.typeId],
-    queryFn: () => getJson(`/api/assets?${params.toString()}`, z.array(assetSchema)),
+    queryFn: () => getJson(`api/assets?${params.toString()}`, z.array(assetSchema)),
   })
 }
 
@@ -114,7 +114,7 @@ export function useSaveAsset() {
   return useInvalidating(
     ({ id, input }: { id: string | null; input: AssetInput }) =>
       id === null
-        ? sendJson('POST', '/api/assets', input, assetSchema)
+        ? sendJson('POST', 'api/assets', input, assetSchema)
         : sendJson('PUT', assetPath(id), input, assetSchema),
     'assets',
   )
@@ -136,15 +136,15 @@ export function useSaveAssetType() {
   return useInvalidating(
     ({ id, input }: { id: string | null; input: AssetTypeInput }) =>
       id === null
-        ? sendJson('POST', '/api/asset-types', input, assetTypeSchema)
-        : sendJson('PUT', `/api/asset-types/${encodeURIComponent(id)}`, input, assetTypeSchema),
+        ? sendJson('POST', 'api/asset-types', input, assetTypeSchema)
+        : sendJson('PUT', `api/asset-types/${encodeURIComponent(id)}`, input, assetTypeSchema),
     'asset-types',
   )
 }
 
 export function useDeleteAssetType() {
   return useInvalidating(
-    (id: string) => remove(`/api/asset-types/${encodeURIComponent(id)}`),
+    (id: string) => remove(`api/asset-types/${encodeURIComponent(id)}`),
     'asset-types',
   )
 }

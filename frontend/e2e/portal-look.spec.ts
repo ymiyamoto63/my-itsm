@@ -4,7 +4,7 @@ test('a customer answers only the questions their earlier choice calls for', asy
   page,
   signIn,
 }) => {
-  await signIn('customer', '/portal/IT')
+  await signIn('customer', 'portal/IT')
   await expect(page.getByText('平日 9 時から 18 時まで受け付けています。')).toBeVisible()
   await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
 
@@ -25,7 +25,7 @@ test('a customer answers only the questions their earlier choice calls for', asy
 
 test('an admin sets the portal look and a field shown for one option', async ({ page, signIn }) => {
   const key = `PL${String(Date.now() % 1_000_000)}`
-  await signIn('admin', '/admin/projects')
+  await signIn('admin', 'admin/projects')
   await page.getByRole('button', { name: '新しいプロジェクト' }).click()
   await page.getByLabel('名前').fill('見た目の確認')
   await page.getByLabel('キー').fill(key)
@@ -55,7 +55,7 @@ test('an admin sets the portal look and a field shown for one option', async ({ 
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('button', { name: /PC の相談/ })).toBeVisible()
 
-  await page.goto(`/portal/${key}`)
+  await page.goto(`portal/${key}`)
   await expect(page.locator('[data-test="portal-banner"]')).toHaveAttribute('data-color', 'GREEN')
   await page.getByRole('link', { name: /PC の相談/ }).click()
   await expect(page.getByLabel('macOS のバージョン')).toHaveCount(0)

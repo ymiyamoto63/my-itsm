@@ -6,7 +6,7 @@ test('an agent works a request and the customer sees only the public reply', asy
   browser,
 }) => {
   const summary = `プリンターが動かない ${String(Date.now())}`
-  await signIn('customer', '/portal/IT')
+  await signIn('customer', 'portal/IT')
   await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
   await page.getByLabel('要約').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('チーム全体')
@@ -16,7 +16,7 @@ test('an agent works a request and the customer sees only the public reply', asy
 
   const agentContext = await browser.newContext()
   const agent = await agentContext.newPage()
-  await agent.goto('/queue?view=unassigned')
+  await agent.goto('queue?view=unassigned')
   await agent.getByLabel('メールアドレス').fill('agent@example.com')
   await agent.getByLabel('パスワード').fill('password')
   await agent.getByRole('button', { name: 'ログイン' }).click()

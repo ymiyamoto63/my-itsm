@@ -3,7 +3,7 @@ import { expect, test } from './fixtures'
 test('an admin sees who invited a user and with which role', async ({ page, signIn }) => {
   const stamp = String(Date.now())
   const name = `監査 ${stamp}`
-  await signIn('admin', '/admin/users')
+  await signIn('admin', 'admin/users')
   await page.getByLabel('メールアドレス', { exact: true }).fill(`audited.${stamp}@example.com`)
   await page.getByLabel('表示名', { exact: true }).fill(name)
   await page.getByLabel('ロール', { exact: true }).selectOption({ label: 'エージェント' })

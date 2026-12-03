@@ -32,7 +32,7 @@ export type ThumbnailChange =
   { kind: 'keep' } | { kind: 'replace'; file: File } | { kind: 'remove' }
 
 function articlesPath(projectKey: string) {
-  return `/api/projects/${encodeURIComponent(projectKey)}/articles`
+  return `api/projects/${encodeURIComponent(projectKey)}/articles`
 }
 
 function thumbnailPath(projectKey: string, id: string) {

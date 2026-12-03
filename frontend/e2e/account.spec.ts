@@ -23,7 +23,7 @@ test('a user renames themselves, changes the password, and can ask for a reset l
 }) => {
   const stamp = String(Date.now())
   const email = `account.${stamp}@example.com`
-  await signIn('admin', '/admin/users')
+  await signIn('admin', 'admin/users')
   const { context, invited } = await inviteCustomer(page, browser, email, `顧客 ${stamp}`)
 
   await openAccount(invited)

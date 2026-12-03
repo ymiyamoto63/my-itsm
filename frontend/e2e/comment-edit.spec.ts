@@ -5,7 +5,7 @@ test('an agent corrects a reply, deletes a note and the customer sees the correc
   signIn,
 }) => {
   const summary = `コメントの手直し ${String(Date.now())}`
-  await signIn('customer', '/portal/IT')
+  await signIn('customer', 'portal/IT')
   await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
   await page.getByLabel('要約').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')
@@ -15,7 +15,7 @@ test('an agent corrects a reply, deletes a note and the customer sees the correc
   const key = portalUrl.split('/').at(-1) ?? ''
   await signOut(page)
 
-  await signIn('agent', `/queue/${key}`)
+  await signIn('agent', `queue/${key}`)
   await page.getByRole('textbox', { name: '返信' }).fill('再起動をおためしください')
   await page.getByRole('button', { name: '返信する' }).click()
   const reply = page.getByRole('listitem').filter({ hasText: '再起動をおためしください' })
@@ -35,7 +35,7 @@ test('an agent corrects a reply, deletes a note and the customer sees the correc
   await expect(page.getByText('このコメントは削除されました。')).toBeVisible()
   await signOut(page)
 
-  await signIn('customer', `/requests/${key}`)
+  await signIn('customer', `requests/${key}`)
   await expect(page.getByText('再起動をお試しください')).toBeVisible()
   await expect(page.getByText('編集済み')).toBeVisible()
   await expect(page.getByText('このコメントは削除されました。')).toHaveCount(0)

@@ -5,7 +5,7 @@ test('an agent records an asset and ties it to a request about it', async ({ pag
   const assetName = `PC-${stamp}`
   const summary = `画面が映らない ${stamp}`
 
-  await signIn('agent', '/portal/IT')
+  await signIn('agent', 'portal/IT')
   await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
   await page.getByLabel('要約').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')
@@ -26,7 +26,7 @@ test('an agent records an asset and ties it to a request about it', async ({ pag
     assetName,
   )
 
-  await page.goto(`/queue/${key}`)
+  await page.goto(`queue/${key}`)
   const card = page.getByRole('region', { name: '関係する資産' })
   await card.getByLabel('資産を探して結び付ける').fill(`SN-${stamp}`)
   await card.getByRole('button', { name: new RegExp(`${assetName} を結び付ける`) }).click()

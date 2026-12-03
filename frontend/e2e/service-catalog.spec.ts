@@ -2,7 +2,7 @@ import { expect, signOut, test } from './fixtures'
 
 test('an admin lists a service by tier and agents find it there', async ({ page, signIn }) => {
   const name = `経費精算システム ${String(Date.now())}`
-  await signIn('admin', '/services')
+  await signIn('admin', 'services')
   await page.getByRole('button', { name: 'サービスを追加' }).click()
   await page.getByLabel('名前', { exact: true }).fill(name)
   await page
@@ -28,13 +28,13 @@ test('an admin lists a service by tier and agents find it there', async ({ page,
   await page.getByRole('button', { name: 'やめる' }).click()
   await signOut(page)
 
-  await signIn('agent', '/services')
+  await signIn('agent', 'services')
   await page.getByLabel('サービスを絞り込む').fill('経費精算')
   await expect(page.getByRole('heading', { name })).toBeVisible()
   await expect(page.getByRole('button', { name: `${name} を編集` })).toHaveCount(0)
   await signOut(page)
 
-  await signIn('admin', '/services')
+  await signIn('admin', 'services')
   page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: `${name} を削除` }).click()
   await expect(page.getByRole('heading', { name })).toHaveCount(0)

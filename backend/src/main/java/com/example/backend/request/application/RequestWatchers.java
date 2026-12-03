@@ -7,6 +7,8 @@ import com.example.backend.request.domain.ActivityRecorded;
 import com.example.backend.request.domain.ApprovalRequested;
 import com.example.backend.request.domain.RequestSubmitted;
 import com.example.backend.request.domain.ServiceRequest;
+import com.example.backend.tenant.application.CurrentTenant;
+import com.example.backend.tenant.domain.TenantId;
 import java.io.IOException;
 import java.util.List;
 import java.util.Set;
@@ -25,7 +27,7 @@ class RequestWatchers {
             List<OrganizationId> organizations,
             Set<ProjectKey> closedProjects,
             RequestChangeListener listener) {
-        watchers.add(new Watcher(viewer, organizations, closedProjects, listener));
+        watchers.add(new Watcher(CurrentTenant.require(), viewer, organizations, closedProjects, listener));
     }
 
     @TransactionalEventListener
@@ -40,7 +42,7 @@ class RequestWatchers {
 
     @TransactionalEventListener
     void approvalRequested(ApprovalRequested event) {
-        for (Watcher watcher : watchers) {
+        for (Watcher watcher : watchersInThisTenant()) {
             if (event.approvers().stream().anyMatch(approver -> approver.id().equals(watcher.viewer.id()))) {
                 deliver(watcher, event.request());
             }
@@ -48,13 +50,20 @@ class RequestWatchers {
     }
 
     private void notifyWatchers(ServiceRequest request, Predicate<User> seesChange) {
-        for (Watcher watcher : watchers) {
+        for (Watcher watcher : watchersInThisTenant()) {
             if (request.isVisibleTo(watcher.viewer, watcher.organizations)
                     && !watcher.closedProjects.contains(request.key().project())
                     && seesChange.test(watcher.viewer)) {
                 deliver(watcher, request);
             }
         }
+    }
+
+    private List<Watcher> watchersInThisTenant() {
+        TenantId tenant = CurrentTenant.require();
+        return watchers.stream()
+                .filter(watcher -> watcher.tenant.equals(tenant))
+                .toList();
     }
 
     private void deliver(Watcher watcher, ServiceRequest request) {
@@ -67,16 +76,19 @@ class RequestWatchers {
 
     private static final class Watcher {
 
+        private final TenantId tenant;
         private final User viewer;
         private final List<OrganizationId> organizations;
         private final Set<ProjectKey> closedProjects;
         private final RequestChangeListener listener;
 
         private Watcher(
+                TenantId tenant,
                 User viewer,
                 List<OrganizationId> organizations,
                 Set<ProjectKey> closedProjects,
                 RequestChangeListener listener) {
+            this.tenant = tenant;
             this.viewer = viewer;
             this.organizations = organizations;
             this.closedProjects = closedProjects;

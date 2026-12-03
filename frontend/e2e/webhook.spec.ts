@@ -3,7 +3,7 @@ import { expect, test } from './fixtures'
 
 test('an outside tool opens a request through a project webhook', async ({ page, signIn }) => {
   const stamp = String(Date.now())
-  await signIn('admin', '/admin/projects/IT?section=webhooks')
+  await signIn('admin', 'admin/projects/IT?section=webhooks')
 
   await page.getByLabel('Webhook の名前').fill(`監視 ${stamp}`)
   await page
@@ -28,11 +28,11 @@ test('an outside tool opens a request through a project webhook', async ({ page,
   await expect(row).toContainText('PC・ソフトウェアのトラブル')
   await expect(row).toContainText('最後に受け取った日時:')
 
-  await page.goto(`/queue/${key}`)
+  await page.goto(`queue/${key}`)
   await expect(page.getByRole('heading', { name: `ディスク逼迫 ${stamp}` })).toBeVisible()
   await expect(page.getByText('まだ 98%')).toBeVisible()
 
-  await page.goto('/admin/projects/IT?section=webhooks')
+  await page.goto('admin/projects/IT?section=webhooks')
   page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: `削除: 監視 ${stamp}` }).click()
   await expect(page.getByRole('listitem').filter({ hasText: `監視 ${stamp}` })).toHaveCount(0)

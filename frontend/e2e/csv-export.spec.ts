@@ -12,13 +12,13 @@ test('an agent downloads the narrowed queue as a CSV file', async ({ page, reque
     '',
     '書き出し',
   ].join('\r\n')
-  const mailed = await request.post('/api/inbound-mail', {
+  const mailed = await request.post('api/inbound-mail', {
     headers: { Authorization: 'Bearer dev-inbound-mail-token', 'Content-Type': 'message/rfc822' },
     data: raw,
   })
   expect(mailed.ok()).toBe(true)
 
-  await signIn('agent', '/queue?view=open')
+  await signIn('agent', 'queue?view=open')
   await expect(page.getByRole('link', { name: summary })).toBeVisible()
 
   const download = page.waitForEvent('download')
@@ -31,7 +31,7 @@ test('an agent downloads the narrowed queue as a CSV file', async ({ page, reque
 })
 
 test('an agent downloads the report of a project as a CSV file', async ({ page, signIn }) => {
-  await signIn('agent', '/')
+  await signIn('agent', '')
   await page.getByRole('link', { name: 'レポート' }).click()
   await page.getByLabel('プロジェクト').selectOption({ label: 'IT ヘルプデスク (IT)' })
   await page.getByRole('button', { name: '直近 7 日' }).click()

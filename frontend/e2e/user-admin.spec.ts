@@ -8,7 +8,7 @@ test('an invited agent sets a password, signs in, and is locked out once deactiv
   const stamp = String(Date.now())
   const email = `invited.${stamp}@example.com`
   const name = `新人 ${stamp}`
-  await signIn('admin', '/admin/users')
+  await signIn('admin', 'admin/users')
   await expect(page.getByRole('heading', { name: 'ユーザー', exact: true })).toBeVisible()
 
   await page.getByLabel('メールアドレス', { exact: true }).fill(email)

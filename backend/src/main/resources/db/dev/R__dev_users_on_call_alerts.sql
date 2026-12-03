@@ -1,4 +1,5 @@
 SELECT set_config('app.tenant_id', '00000000-0000-0000-0000-000000000001', true);
+SET LOCAL ROLE "${appDatabaseUser}";
 
 INSERT INTO alert_integrations (id, project_id, name, token_hash)
 SELECT '019acb00-0000-7000-8000-0000000a1e01', p.id, '監視ツールのアラート (開発用)',

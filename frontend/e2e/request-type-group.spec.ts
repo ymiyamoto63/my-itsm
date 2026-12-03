@@ -5,7 +5,7 @@ test('an admin groups request types and the customer picks one by its group', as
   signIn,
 }) => {
   const key = `RG${String(Date.now() % 1_000_000)}`
-  await signIn('admin', '/admin/projects')
+  await signIn('admin', 'admin/projects')
   await page.getByRole('button', { name: '新しいプロジェクト' }).click()
   await page.getByLabel('名前').fill('グループの窓口')
   await page.getByLabel('キー').fill(key)
@@ -24,7 +24,7 @@ test('an admin groups request types and the customer picks one by its group', as
   }
   await signOut(page)
 
-  await signIn('customer', `/portal/${key}`)
+  await signIn('customer', `portal/${key}`)
   await expect(page.getByRole('heading', { level: 3 })).toHaveText(['機器', 'アカウント', 'その他'])
   await expect(page.getByRole('region', { name: '機器' }).getByRole('link')).toHaveText([
     /ノート PC の故障/,
