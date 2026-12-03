@@ -39,6 +39,7 @@ const alertSchema = z.object({
 const integrationSchema = z.object({
   id: z.uuid(),
   name: z.string(),
+  serviceAccountId: z.uuid(),
   createdAt: z.string(),
   lastReceivedAt: z.string().nullable(),
 })
@@ -109,8 +110,8 @@ export function useIntegrations(key: MaybeRefOrGetter<string>) {
 export function useCreateIntegration(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (name: string) =>
-      sendJson('POST', `${projectPath(toValue(key))}/alert-integrations`, { name }, createdSchema),
+    mutationFn: (body: { name: string; serviceAccountId: string }) =>
+      sendJson('POST', `${projectPath(toValue(key))}/alert-integrations`, body, createdSchema),
     onSuccess: () => queryClient.invalidateQueries(integrationsQuery(toValue(key))),
   })
 }

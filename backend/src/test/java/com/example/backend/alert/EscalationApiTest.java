@@ -55,7 +55,16 @@ class EscalationApiTest extends ApiTest {
         projectKey = "ES" + run;
         assertThat(post("/api/projects", Map.of("key", projectKey, "name", "監視", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
-        url = read(post(projectUri("/alert-integrations"), Map.of("name", "監視"), admin), "$.url");
+        url = read(
+                post(
+                        projectUri("/alert-integrations"),
+                        Map.of(
+                                "name",
+                                "監視",
+                                "serviceAccountId",
+                                defaultServiceAccount().value().toString()),
+                        admin),
+                "$.url");
         assertThat(put(
                         projectUri("/on-call"),
                         Map.of(

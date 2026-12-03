@@ -1,5 +1,6 @@
 package com.example.backend.alert.infrastructure;
 
+import com.example.backend.alert.application.AlertIntegrations;
 import com.example.backend.alert.application.Alerts;
 import com.example.backend.alert.domain.Alert;
 import com.example.backend.alert.domain.AlertId;
@@ -15,7 +16,6 @@ import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
-import com.example.backend.tenant.application.CurrentServiceAccounts;
 import com.example.backend.tenant.domain.ServiceAccountId;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -49,8 +49,7 @@ class JdbcAlerts implements Alerts {
     }
 
     @Override
-    public Raised raise(
-            ProjectId project, AlertIntegrationId integration, IncomingAlert incoming, @Nullable UserId responder) {
+    public Raised raise(AlertIntegrations.Target target, IncomingAlert incoming, @Nullable UserId responder) {
         record Upserted(UUID id, boolean created) {}
         Upserted upserted = jdbc.sql("""
                         INSERT INTO alerts (project_id, integration_id, alias, message, description, priority, responder_id,
@@ -61,9 +60,9 @@ class JdbcAlerts implements Alerts {
                         DO UPDATE SET occurrences = alerts.occurrences + 1, last_occurred_at = now()
                         RETURNING id, xmax = 0 AS created
                         """)
-                .param("project", project.value())
-                .param("serviceAccount", CurrentServiceAccounts.requireTarget().value())
-                .param("integration", integration.value())
+                .param("project", target.project().value())
+                .param("serviceAccount", target.serviceAccount().value())
+                .param("integration", target.integration().value())
                 .param("alias", incoming.alias().orElse(null))
                 .param("message", incoming.message())
                 .param("description", incoming.description())

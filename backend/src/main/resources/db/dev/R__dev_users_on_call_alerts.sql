@@ -2,8 +2,9 @@ SELECT set_config('app.tenant_id', '00000000-0000-0000-0000-000000000001', true)
 SELECT set_config('app.service_accounts', 'all', true);
 SET LOCAL ROLE "${appDatabaseUser}";
 
-INSERT INTO alert_integrations (id, project_id, name, token_hash)
+INSERT INTO alert_integrations (id, project_id, name, target_service_account_id, token_hash)
 SELECT '019acb00-0000-7000-8000-0000000a1e01', p.id, '監視ツールのアラート (開発用)',
+       (SELECT id FROM service_accounts WHERE is_default),
        encode(sha256(convert_to('dev-monitoring-alerts', 'UTF8')), 'hex')
 FROM service_projects p
 WHERE p.key = 'IT'

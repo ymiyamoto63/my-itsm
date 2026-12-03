@@ -44,6 +44,7 @@ const valid = computed(
     (/^[^@\s]+@[^@\s]+$/.test(address.value.trim()) && requestTypeId.value !== ''),
 )
 const canSave = computed(() => dirty.value && valid.value && !save.isPending.value)
+const domain = computed(() => channel.data.value?.domain ?? null)
 const saveError = computed(() => {
   const error = save.error.value
   if (error === null) return null
@@ -73,9 +74,12 @@ const saveError = computed(() => {
                 v-model="address"
                 type="email"
                 autocomplete="off"
-                placeholder="it@support.example.com"
+                :placeholder="`it@${domain ?? 'support.example.com'}`"
                 :class="inputClass"
               />
+              <p v-if="domain" class="text-xs text-slate-500 dark:text-slate-400">
+                {{ t('projectAdmin.email.domain', { domain }) }}
+              </p>
             </div>
             <div class="space-y-1.5">
               <label for="email-request-type" class="block text-sm font-medium">

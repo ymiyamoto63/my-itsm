@@ -6,6 +6,7 @@ import com.example.backend.alert.domain.AlertIntegration;
 import com.example.backend.alert.domain.AlertIntegrationId;
 import com.example.backend.identity.application.SignedInUser;
 import com.example.backend.project.domain.ProjectKey;
+import com.example.backend.tenant.domain.ServiceAccountId;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.net.URI;
@@ -28,11 +29,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/projects/{key}/alert-integrations")
 class AlertIntegrationController {
 
-    record IntegrationBody(@NotNull String name) {}
+    record IntegrationBody(@NotNull String name, @NotNull UUID serviceAccountId) {}
 
     record IntegrationResponse(
             UUID id,
             String name,
+            UUID serviceAccountId,
             Instant createdAt,
             @Nullable Instant lastReceivedAt) {
 
@@ -40,6 +42,7 @@ class AlertIntegrationController {
             return new IntegrationResponse(
                     integration.id().value(),
                     integration.name(),
+                    integration.serviceAccount().value(),
                     integration.createdAt(),
                     integration.lastReceivedAt());
         }
@@ -66,7 +69,8 @@ class AlertIntegrationController {
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @Valid @RequestBody IntegrationBody body) {
-        IssuedIntegration issued = administration.create(new ProjectKey(key), body.name(), signedIn.user());
+        IssuedIntegration issued = administration.create(
+                new ProjectKey(key), body.name(), new ServiceAccountId(body.serviceAccountId()), signedIn.user());
         return new CreatedResponse(IntegrationResponse.of(issued.integration()), issued.url());
     }
 

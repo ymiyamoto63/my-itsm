@@ -44,7 +44,7 @@ class AlertApiTest extends ApiTest {
         projectKey = "AL" + run;
         assertThat(post("/api/projects", Map.of("key", projectKey, "name", "監視", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
-        MvcTestResult created = post(integrationsUri(), Map.of("name", "Prometheus"), admin);
+        MvcTestResult created = post(integrationsUri(), integration("Prometheus"), admin);
         assertThat(created).hasStatus(HttpStatus.CREATED);
         url = read(created, "$.url");
     }
@@ -191,7 +191,7 @@ class AlertApiTest extends ApiTest {
         assertThat(get("/api/alerts/" + id, customer)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get("/api/alerts/" + UUID.randomUUID(), agent)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(get(integrationsUri(), agent)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(post(integrationsUri(), Map.of("name", "x"), agent)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(post(integrationsUri(), integration("x"), agent)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(delete(integrationsUri() + "/" + integrationId, admin)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(delete(integrationsUri() + "/" + integrationId, admin)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(send(alert("届かない", null, null, null))).hasStatus(HttpStatus.NOT_FOUND);
@@ -234,12 +234,11 @@ class AlertApiTest extends ApiTest {
     @Test
     void aProjectHasAtMostTenIntegrations() {
         for (int i = 1; i < 10; i++) {
-            assertThat(post(integrationsUri(), Map.of("name", "監視 " + i), admin))
-                    .hasStatus(HttpStatus.CREATED);
+            assertThat(post(integrationsUri(), integration("監視 " + i), admin)).hasStatus(HttpStatus.CREATED);
         }
 
-        assertThat(post(integrationsUri(), Map.of("name", "多すぎる"), admin)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(post(integrationsUri(), Map.of("name", " "), admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post(integrationsUri(), integration("多すぎる"), admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post(integrationsUri(), integration(" "), admin)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(readAll(get(integrationsUri(), admin), "$[*].id")).hasSize(10);
     }
 
@@ -269,6 +268,27 @@ class AlertApiTest extends ApiTest {
         return body;
     }
 
+    @Test
+    void alertsGoToTheServiceAccountOfTheirIntegration() {
+        String branchEmail = "alert" + projectKey.toLowerCase(java.util.Locale.ROOT) + ".branch@example.com";
+        RequestPostProcessor branchAgent = signedIn(branchEmail, "拠点の当番", "AGENT");
+        String branch = serviceAccountOnlyFor("アラートの拠点 " + projectKey, List.of(branchEmail), admin);
+        putOnCall(agentId);
+        MvcTestResult created = post(integrationsUri(), Map.of("name", "拠点の監視", "serviceAccountId", branch), admin);
+        assertThat(read(created, "$.integration.serviceAccountId")).isEqualTo(branch);
+        url = read(created, "$.url");
+
+        MvcTestResult raised = send(alert("拠点のサーバーが止まった", "", "branch-01", "P2"));
+
+        assertThat(raised).hasStatus(HttpStatus.CREATED);
+        assertThat(readAll(get(alertsUri(), branchAgent), "$[*].summary")).containsExactly("拠点のサーバーが止まった");
+        assertThat(readAll(get(alertsUri(), agent), "$[*].summary")).isEmpty();
+        assertThat(read(get(alertsUri(), branchAgent), "$[0].responder")).isNull();
+        assertThat(mailpit.receivedBy(agentEmail)).isEmpty();
+        assertThat(post(integrationsUri(), Map.of("name", "どこにもない", "serviceAccountId", agentId), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
     private MvcTestResult send(Map<String, Object> body) {
         return mvc.post()
                 .uri(URI.create(url).getPath())
@@ -280,6 +300,14 @@ class AlertApiTest extends ApiTest {
 
     private String alertsUri() {
         return "/api/projects/" + projectKey + "/alerts";
+    }
+
+    private Map<String, String> integration(String name) {
+        return Map.of(
+                "name",
+                name,
+                "serviceAccountId",
+                defaultServiceAccount().value().toString());
     }
 
     private String integrationsUri() {

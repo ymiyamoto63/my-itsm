@@ -47,8 +47,10 @@ public class AlertIntake {
                     .map(closed -> new IntakeOutcome(IntakeOutcome.Kind.CLOSED, closed.id()))
                     .orElseGet(() -> new IntakeOutcome(IntakeOutcome.Kind.IGNORED, null));
         }
-        Optional<UserId> responder = recipients.active(onCall.onCallNow(target.key()));
-        Alerts.Raised raised = alerts.raise(target.project(), target.integration(), incoming, responder.orElse(null));
+        Optional<UserId> responder = recipients
+                .active(onCall.onCallNow(target.key()))
+                .filter(person -> recipients.canSee(person, target.serviceAccount()));
+        Alerts.Raised raised = alerts.raise(target, incoming, responder.orElse(null));
         if (!raised.created()) {
             return new IntakeOutcome(
                     IntakeOutcome.Kind.DEDUPLICATED, raised.alert().id());

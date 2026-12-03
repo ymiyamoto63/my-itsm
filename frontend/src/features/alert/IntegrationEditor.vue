@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { formatDateTime } from '@/features/request'
+import { ServiceAccountLabel, ServiceAccountPicker } from '@/features/service-account'
 import CopyField from '@/shared/ui/CopyField.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { cardClass, inputClass, primaryButtonClass, quietButtonClass } from '@/shared/ui/classes'
@@ -21,6 +22,7 @@ const create = useCreateIntegration(() => props.projectKey)
 const remove = useDeleteIntegration(() => props.projectKey)
 
 const name = ref('')
+const serviceAccountId = ref<string | null>(null)
 const created = ref<{ name: string; url: string } | null>(null)
 const full = computed(() => (integrations.data.value?.length ?? 0) >= maxIntegrations)
 const example = JSON.stringify(
@@ -35,13 +37,17 @@ const example = JSON.stringify(
 )
 
 function submit() {
+  if (serviceAccountId.value === null) return
   created.value = null
-  create.mutate(name.value.trim(), {
-    onSuccess: (result) => {
-      created.value = { name: result.integration.name, url: result.url }
-      name.value = ''
+  create.mutate(
+    { name: name.value.trim(), serviceAccountId: serviceAccountId.value },
+    {
+      onSuccess: (result) => {
+        created.value = { name: result.integration.name, url: result.url }
+        name.value = ''
+      },
     },
-  })
+  )
 }
 
 function deleteIntegration(integration: Integration) {
@@ -61,6 +67,13 @@ function deleteIntegration(integration: Integration) {
     <QueryState :queries="[integrations]">
       <div class="space-y-5">
         <form class="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end" @submit.prevent="submit">
+          <ServiceAccountPicker
+            id="alert-integration-service-account"
+            v-model="serviceAccountId"
+            class="sm:col-span-2"
+            :label="t('alert.integrations.serviceAccount')"
+            :hint="t('alert.integrations.serviceAccountHint')"
+          />
           <div class="space-y-1.5">
             <label for="alert-integration-name" class="block text-sm font-medium">
               {{ t('alert.integrations.name') }}
@@ -76,7 +89,9 @@ function deleteIntegration(integration: Integration) {
           <button
             type="submit"
             :class="primaryButtonClass"
-            :disabled="name.trim() === '' || full || create.isPending.value"
+            :disabled="
+              name.trim() === '' || serviceAccountId === null || full || create.isPending.value
+            "
           >
             {{ t('alert.integrations.create') }}
           </button>
@@ -110,6 +125,7 @@ function deleteIntegration(integration: Integration) {
           >
             <div class="min-w-0">
               <p class="truncate text-sm font-medium">{{ integration.name }}</p>
+              <ServiceAccountLabel :service-account-id="integration.serviceAccountId" />
               <p class="text-xs text-slate-500 dark:text-slate-400">
                 {{
                   integration.lastReceivedAt === null

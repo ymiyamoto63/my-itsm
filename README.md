@@ -49,7 +49,7 @@ compose と `spring-boot:test-run` は `dev` プロファイルで起動し、�
 
 テナントの分離を試すための 2 つ目のテナント `beta` (http://localhost:8080/t/beta/) もあります。`admin@example.com`・`agent@example.com`・`customer@example.com` (パスワードは `password`) が、`default` とは別のアカウントとして入っています。
 
-開発用データでは、IT ヘルプデスクがメールを `it@support.my-itsm.example` で受け付けます。本番ではメールの中継サービスから `POST /t/<スラッグ>/api/inbound-mail` に生のメールを転送し、`app.inbound-mail.token` (環境変数 `APP_INBOUND_MAIL_TOKEN`) と同じトークンを `Authorization: Bearer` で送らせます。`dev` プロファイルのトークンは `dev-inbound-mail-token` です。手で試す:
+開発用データでは、IT ヘルプデスクがメールを `it@support.my-itsm.example` で受け付けます。本番ではメールの中継サービスから `POST /t/<スラッグ>/api/inbound-mail` に生のメールを転送し、`app.inbound-mail.token` (環境変数 `APP_INBOUND_MAIL_TOKEN`) と同じトークンを `Authorization: Bearer` で送らせます。`app.inbound-mail.domain` (環境変数 `APP_INBOUND_MAIL_DOMAIN`) に受信のドメイン (例: `mail.my-itsm.example`) を設定すると、受付アドレスは各テナントの `@<スラッグ>.<受信のドメイン>` で終わるものに限られ、中継サービスはすべてのメールをテナントの無い `POST /api/inbound-mail` に転送できます (宛先のドメインでテナントを決め、どのテナントにも当たらないメールは無視します)。設定しないとき (開発用) は受付アドレスを自由に決められ、テナントの URL に転送します。`dev` プロファイルのトークンは `dev-inbound-mail-token` です。手で試す:
 
 ```bash
 printf 'Message-ID: <1@example>\r\nFrom: customer@example.com\r\nTo: it@support.my-itsm.example\r\nSubject: PC が動かない\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n電源が入りません\r\n' \
