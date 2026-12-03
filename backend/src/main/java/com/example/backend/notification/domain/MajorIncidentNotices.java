@@ -15,7 +15,7 @@ public record MajorIncidentNotices(URI baseUrl) {
                 %sさんが %s「%s」を重大インシデントと宣言しました。
                 %s
 
-                管理者、依頼の担当者、影響するサービスの責任者にお知らせしています。
+                依頼の担当者と、影響するサービスの責任者にお知らせしています。
 
                 %s
                 """.formatted(

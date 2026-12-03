@@ -107,8 +107,7 @@ public class MajorIncidentDesk {
                 .collect(Collectors.toSet());
         Participant assignee = request.assignee();
         Set<UserId> recipients = users.findByRoles(Role.staff()).stream()
-                .filter(user -> user.role() == Role.ADMIN
-                        || owners.contains(user.id())
+                .filter(user -> owners.contains(user.id())
                         || (assignee != null && assignee.id().equals(user.id())))
                 .filter(user -> !user.id().equals(actor.id()))
                 .filter(user -> scope.handles(user, request.key().project()))
