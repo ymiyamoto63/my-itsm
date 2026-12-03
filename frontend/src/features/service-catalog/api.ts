@@ -71,6 +71,14 @@ export function useRequestServices(key: MaybeRefOrGetter<string>) {
   }))
 }
 
+export function useSuggestedServices(key: MaybeRefOrGetter<string>) {
+  return useQuery(() => ({
+    queryKey: ['assets', 'suggested-services', toValue(key)],
+    queryFn: () =>
+      getJson(`${requestServicesPath(toValue(key))}/suggested`, z.array(linkedServiceSchema)),
+  }))
+}
+
 export function useLinkServices(key: MaybeRefOrGetter<string>) {
   return useServiceMutation((ids: string[]) =>
     sendJson(

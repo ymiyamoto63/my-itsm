@@ -1,8 +1,10 @@
 package com.example.backend.affectedservice.application;
 
+import com.example.backend.asset.application.ImpactAnalysis;
 import com.example.backend.identity.domain.User;
 import com.example.backend.project.application.AgentScope;
 import com.example.backend.project.domain.ProjectKey;
+import com.example.backend.request.application.RequestAssets;
 import com.example.backend.request.application.RequestChanges;
 import com.example.backend.request.application.ServiceRequests;
 import com.example.backend.request.domain.RequestKey;
@@ -33,23 +35,38 @@ public class AffectedServices {
     private final RequestServices links;
     private final ItServices services;
     private final AgentScope scope;
+    private final RequestAssets assets;
+    private final ImpactAnalysis impact;
 
     public AffectedServices(
             RequestChanges changes,
             ServiceRequests requests,
             RequestServices links,
             ItServices services,
-            AgentScope scope) {
+            AgentScope scope,
+            RequestAssets assets,
+            ImpactAnalysis impact) {
         this.changes = changes;
         this.requests = requests;
         this.links = links;
         this.services = services;
         this.scope = scope;
+        this.assets = assets;
+        this.impact = impact;
     }
 
     @Transactional(readOnly = true)
     public List<ItService> servicesOf(RequestKey key) {
         return services.findByIds(links.findServicesOf(changes.get(key).id()));
+    }
+
+    @Transactional(readOnly = true)
+    public List<ItService> suggestedFor(RequestKey key) {
+        ServiceRequest request = changes.get(key);
+        Set<ItServiceId> linked = links.findServicesOf(request.id());
+        return impact.servicesAffectedBy(Set.copyOf(assets.findAssetsOf(request.id()))).stream()
+                .filter(service -> !linked.contains(service.id()))
+                .toList();
     }
 
     @Transactional

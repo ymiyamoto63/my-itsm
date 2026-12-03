@@ -38,6 +38,8 @@ export const serviceCatalogMessages = {
       add: 'サービスを付ける',
       remove: '{name} を外す',
       failed: 'サービスを付けられませんでした。',
+      suggested: '結び付けた資産から影響を受けるサービス',
+      addSuggested: '{name} を付ける',
     },
   },
 }

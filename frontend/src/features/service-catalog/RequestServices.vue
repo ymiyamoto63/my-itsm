@@ -2,7 +2,13 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { cardClass, inputClass, quietButtonClass } from '@/shared/ui/classes'
-import { MAX_SERVICES_PER_REQUEST, useLinkServices, useRequestServices, useServices } from './api'
+import {
+  MAX_SERVICES_PER_REQUEST,
+  useLinkServices,
+  useRequestServices,
+  useServices,
+  useSuggestedServices,
+} from './api'
 
 const props = defineProps<{ requestKey: string }>()
 
@@ -10,10 +16,14 @@ const { t } = useI18n()
 const linked = useRequestServices(() => props.requestKey)
 const link = useLinkServices(() => props.requestKey)
 const services = useServices()
+const suggestions = useSuggestedServices(() => props.requestKey)
 
 const linkedIds = computed(() => (linked.data.value ?? []).map((service) => service.id))
 const candidates = computed(() =>
   (services.data.value ?? []).filter((service) => !linkedIds.value.includes(service.id)),
+)
+const suggested = computed(() =>
+  (suggestions.data.value ?? []).filter((service) => !linkedIds.value.includes(service.id)),
 )
 const full = computed(() => linkedIds.value.length >= MAX_SERVICES_PER_REQUEST)
 
@@ -54,6 +64,28 @@ function add(event: Event) {
     <p v-else-if="linked.data.value" class="text-sm text-slate-500 dark:text-slate-400">
       {{ t('serviceCatalog.ofRequest.none') }}
     </p>
+    <div
+      v-if="!full && suggested.length > 0"
+      role="group"
+      :aria-label="t('serviceCatalog.ofRequest.suggested')"
+      class="space-y-1"
+    >
+      <p class="text-xs text-slate-500 dark:text-slate-400">
+        {{ t('serviceCatalog.ofRequest.suggested') }}
+      </p>
+      <ul class="flex flex-wrap gap-1.5">
+        <li v-for="service in suggested" :key="service.id">
+          <button
+            type="button"
+            class="rounded-full border border-dashed border-slate-300 px-2.5 py-0.5 text-sm hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800"
+            :disabled="link.isPending.value"
+            @click="link.mutate([...linkedIds, service.id])"
+          >
+            + {{ t('serviceCatalog.ofRequest.addSuggested', { name: service.name }) }}
+          </button>
+        </li>
+      </ul>
+    </div>
     <select
       v-if="!full && candidates.length > 0"
       :aria-label="t('serviceCatalog.ofRequest.add')"
