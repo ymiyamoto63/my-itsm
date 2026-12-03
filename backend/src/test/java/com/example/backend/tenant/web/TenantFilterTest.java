@@ -158,8 +158,11 @@ class TenantFilterTest {
 
     @Test
     void workWithoutATenantRunsWithoutTheTenantOfTheThread() throws Exception {
-        try (var _ = CurrentTenant.enter(new TenantId(UUID.randomUUID()))) {
+        TenantId earlier = new TenantId(UUID.randomUUID());
+        try (var _ = CurrentTenant.enter(earlier)) {
             filter("", request("localhost", "/actuator/health"));
+
+            assertThat(CurrentTenant.get()).contains(earlier);
         }
 
         assertThat(tenantWhilePassing.get()).isEmpty();
