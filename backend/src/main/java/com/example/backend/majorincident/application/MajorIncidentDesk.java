@@ -1,8 +1,14 @@
 package com.example.backend.majorincident.application;
 
+import com.example.backend.affectedservice.application.AffectedServices;
+import com.example.backend.identity.application.Users;
+import com.example.backend.identity.domain.Participant;
+import com.example.backend.identity.domain.Role;
 import com.example.backend.identity.domain.User;
+import com.example.backend.identity.domain.UserId;
 import com.example.backend.majorincident.domain.DeclaredIncident;
 import com.example.backend.majorincident.domain.MajorIncident;
+import com.example.backend.majorincident.domain.MajorIncidentDeclared;
 import com.example.backend.majorincident.domain.ReviewDraft;
 import com.example.backend.project.application.AgentScope;
 import com.example.backend.project.domain.WorkCategory;
@@ -10,15 +16,20 @@ import com.example.backend.request.application.RequestChanges;
 import com.example.backend.request.application.ServiceRequests;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
+import com.example.backend.serviceaccount.application.ServiceAccountSelection;
+import com.example.backend.servicecatalog.domain.ItService;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,13 +43,28 @@ public class MajorIncidentDesk {
     private final ServiceRequests requests;
     private final MajorIncidents incidents;
     private final AgentScope scope;
+    private final AffectedServices affectedServices;
+    private final Users users;
+    private final ServiceAccountSelection serviceAccounts;
+    private final ApplicationEventPublisher events;
 
     public MajorIncidentDesk(
-            RequestChanges changes, ServiceRequests requests, MajorIncidents incidents, AgentScope scope) {
+            RequestChanges changes,
+            ServiceRequests requests,
+            MajorIncidents incidents,
+            AgentScope scope,
+            AffectedServices affectedServices,
+            Users users,
+            ServiceAccountSelection serviceAccounts,
+            ApplicationEventPublisher events) {
         this.changes = changes;
         this.requests = requests;
         this.incidents = incidents;
         this.scope = scope;
+        this.affectedServices = affectedServices;
+        this.users = users;
+        this.serviceAccounts = serviceAccounts;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -68,7 +94,33 @@ public class MajorIncidentDesk {
             throw new InvalidInputException("a resolved incident cannot be declared major");
         }
         incidents.declare(request.id(), actor.id(), Instant.now());
+        announce(request, actor);
         return incidents.find(request.id()).orElseThrow();
+    }
+
+    private void announce(ServiceRequest request, User actor) {
+        List<ItService> services = affectedServices.servicesOf(request.key());
+        Set<UserId> owners = services.stream()
+                .map(ItService::owner)
+                .filter(Objects::nonNull)
+                .map(Participant::id)
+                .collect(Collectors.toSet());
+        Participant assignee = request.assignee();
+        Set<UserId> recipients = users.findByRoles(Role.staff()).stream()
+                .filter(user -> user.role() == Role.ADMIN
+                        || owners.contains(user.id())
+                        || (assignee != null && assignee.id().equals(user.id())))
+                .filter(user -> !user.id().equals(actor.id()))
+                .filter(user -> scope.handles(user, request.key().project()))
+                .filter(user -> serviceAccounts.canSee(user, request.serviceAccount()))
+                .map(User::id)
+                .collect(Collectors.toSet());
+        events.publishEvent(new MajorIncidentDeclared(
+                request.key(),
+                request.content().summary(),
+                actor.displayName(),
+                services.stream().map(service -> service.draft().name()).toList(),
+                recipients));
     }
 
     @Transactional
