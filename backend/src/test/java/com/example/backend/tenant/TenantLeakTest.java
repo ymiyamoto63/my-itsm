@@ -142,6 +142,10 @@ class TenantLeakTest extends ApiTest {
                                 Map.of("targetId", dependency, "kind", "DEPENDS_ON"),
                                 admin)),
                         "$.id"));
+        ok(put(
+                "/api/services/" + ids.get("service") + "/assets",
+                Map.of("assetIds", List.of(ids.get("asset"))),
+                admin));
         ids.put(
                 "article",
                 read(
@@ -187,6 +191,7 @@ class TenantLeakTest extends ApiTest {
                 + body(get("/api/requests/" + ids.get("request") + "/activity", admin))
                 + body(get("/api/requests/" + ids.get("request") + "/tasks", admin))
                 + body(get("/api/assets/" + ids.get("asset") + "/relations", admin))
+                + body(get("/api/services/" + ids.get("service") + "/assets", admin))
                 + body(get("/api/projects/" + PROJECT, admin))
                 + body(get("/api/assets/" + ids.get("asset"), admin))
                 + body(get("/api/alerts/" + ids.get("alert"), admin));

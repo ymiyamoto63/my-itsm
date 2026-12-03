@@ -36,3 +36,13 @@ FROM (VALUES
 JOIN assets f ON f.name = r.from_name
 JOIN assets t ON t.name = r.to_name
 ON CONFLICT (from_id, to_id) DO NOTHING;
+
+INSERT INTO service_assets (service_id, asset_id)
+SELECT s.id, a.id
+FROM (VALUES
+    ('メール', 'MAIL-01'),
+    ('VPN', 'VPN-GW-01')
+) AS l (service_name, asset_name)
+JOIN services s ON s.name = l.service_name
+JOIN assets a ON a.name = l.asset_name
+ON CONFLICT DO NOTHING;

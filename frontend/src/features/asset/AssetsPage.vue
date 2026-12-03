@@ -10,6 +10,7 @@ import { useAsset, useAssets, useAssetTypes } from './api'
 import AssetEditor from './AssetEditor.vue'
 import AssetRelations from './AssetRelations.vue'
 import AssetRequests from './AssetRequests.vue'
+import AssetServices from './AssetServices.vue'
 import AssetTypesPanel from './AssetTypesPanel.vue'
 
 const props = defineProps<{ assetId?: string }>()
@@ -118,6 +119,7 @@ function startCreating() {
                   @deleted="router.push({ name: 'assets' })"
                 />
                 <AssetRelations :asset-id="current.id" class="mt-6" />
+                <AssetServices :asset-id="current.id" class="mt-6" />
                 <AssetRequests :asset-id="current.id" class="mt-6" />
               </template>
             </QueryState>

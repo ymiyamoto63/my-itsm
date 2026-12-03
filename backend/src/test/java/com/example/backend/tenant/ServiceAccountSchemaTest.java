@@ -41,6 +41,7 @@ class ServiceAccountSchemaTest extends ApiTest {
             Map.entry("request_services", OF_REQUEST),
             Map.entry("request_tasks", OF_REQUEST),
             Map.entry("satisfaction_ratings", OF_REQUEST),
+            Map.entry("service_assets", "asset_is_visible(asset_id)"),
             Map.entry("staff_field_values", OF_REQUEST),
             Map.entry("webhook_alerts", OF_REQUEST),
             Map.entry("work_logs", OF_REQUEST));

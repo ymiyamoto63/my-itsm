@@ -30,6 +30,7 @@ export const serviceCatalogMessages = {
     openRequests: '未解決の依頼 {count} 件',
     openRequestsOf: '{name} の未解決の依頼',
     unassigned: '担当者なし',
+    assets: '{name} を支える資産',
     ofRequest: {
       title: '影響するサービス',
       lead: 'この依頼で止まっている、または影響を受けているサービスです。',

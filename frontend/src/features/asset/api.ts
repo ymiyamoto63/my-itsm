@@ -36,6 +36,15 @@ const relationSchema = z.object({
 })
 
 export const RELATION_LIMIT = 50
+export const SERVICE_ASSET_LIMIT = 100
+
+const supportedServiceSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  tier: z.enum(['TIER_1', 'TIER_2', 'TIER_3', 'TIER_4']),
+})
+
+const serviceAssetsPath = (id: string) => `api/services/${encodeURIComponent(id)}/assets`
 
 export interface AssetInput {
   typeId: string
@@ -134,6 +143,33 @@ export function useUnrelateAsset(id: MaybeRefOrGetter<string>) {
   return useInvalidating(
     (relationId: string) =>
       remove(`${assetPath(toValue(id))}/relations/${encodeURIComponent(relationId)}`),
+    'assets',
+  )
+}
+
+export function useAssetServices(id: MaybeRefOrGetter<string>) {
+  return useQuery(() => ({
+    queryKey: ['assets', toValue(id), 'services'],
+    queryFn: () => getJson(`${assetPath(toValue(id))}/services`, z.array(supportedServiceSchema)),
+  }))
+}
+
+export function useServiceAssets(serviceId: MaybeRefOrGetter<string>) {
+  return useQuery(() => ({
+    queryKey: ['assets', 'of-service', toValue(serviceId)],
+    queryFn: () => getJson(serviceAssetsPath(toValue(serviceId)), z.array(linkedAssetSchema)),
+  }))
+}
+
+export function useLinkServiceAssets(serviceId: MaybeRefOrGetter<string>) {
+  return useInvalidating(
+    (assetIds: string[]) =>
+      sendJson(
+        'PUT',
+        serviceAssetsPath(toValue(serviceId)),
+        { assetIds },
+        z.array(linkedAssetSchema),
+      ),
     'assets',
   )
 }

@@ -32,6 +32,7 @@ class ServiceAccountLeakTest extends ApiTest {
 
     private final Map<String, String> ids = new HashMap<>();
     private String typeId = "";
+    private String service = "";
 
     @Test
     void nothingOfAnotherServiceAccountCanBeReadOrChanged() {
@@ -120,6 +121,10 @@ class ServiceAccountLeakTest extends ApiTest {
                                 Map.of("targetId", dependency, "kind", "DEPENDS_ON"),
                                 admin)),
                         "$.id"));
+        service = read(
+                created(post("/api/services", Map.of("name", "支店のメール", "description", "", "tier", "TIER_1"), admin)),
+                "$.id");
+        ok(put("/api/services/" + service + "/assets", Map.of("assetIds", List.of(ids.get("asset"))), admin));
         ok(put("/api/requests/" + incident + "/assets", Map.of("assetIds", List.of(ids.get("asset"))), admin));
         ids.put(
                 "task",
@@ -138,6 +143,7 @@ class ServiceAccountLeakTest extends ApiTest {
                 + body(get("/api/requests/" + ids.get("request") + "/activity", admin))
                 + body(get("/api/requests/" + ids.get("request") + "/tasks", admin))
                 + body(get("/api/assets/" + ids.get("asset") + "/relations", admin))
+                + body(get("/api/services/" + service + "/assets", admin))
                 + body(get("/api/assets/" + ids.get("asset"), admin))
                 + body(get("/api/organizations/" + ids.get("organization") + "/members", admin));
     }
@@ -155,6 +161,7 @@ class ServiceAccountLeakTest extends ApiTest {
         return switch (EndpointSweep.ownerOf(before)) {
             case "request-types" -> typeId;
             case "assets" -> ids.getOrDefault("asset", "");
+            case "services" -> service;
             case "attachments" -> ids.getOrDefault("attachment", "");
             case "tasks" -> ids.getOrDefault("task", "");
             case "relations" -> ids.getOrDefault("relation", "");

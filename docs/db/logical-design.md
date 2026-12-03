@@ -1070,6 +1070,7 @@ erDiagram
     asset_relations["資産の関係"]
     request_assets["依頼の資産"]
     services["サービス"]
+    service_assets["サービスを支える資産"]
     request_services["依頼の影響するサービス"]
     users["利用者"]
     service_accounts["サービスアカウント"]
@@ -1083,6 +1084,8 @@ erDiagram
     service_requests ||--o{ request_assets : "依頼"
     service_requests ||--o{ request_services : "依頼"
     services ||--o{ request_services : "サービス"
+    assets ||--o{ service_assets : "資産"
+    services ||--o{ service_assets : "サービス"
 ```
 
 ### 資産の種類 (`asset_types`)
@@ -1138,6 +1141,15 @@ erDiagram
 | 名前 | `name` | 大文字と小文字を区別せずに一意 |
 | 説明 | `description` | |
 | 重要度 | `tier` | `TIER_1` (最も重要) から `TIER_4` |
+
+### サービスを支える資産 (`service_assets`)
+
+サービスと、そのサービスが動くのに要る資産の多対多の関連。資産が止まると、サービスに影響が及ぶ。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| サービス | `service_id` | サービスを消すと関連も消える |
+| 資産 | `asset_id` | 資産を消すと関連も消える |
 
 ### 依頼の影響するサービス (`request_services`)
 

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { ServiceAssets } from '@/features/asset'
 import { useCurrentUser } from '@/features/auth'
 import { HttpError } from '@/shared/api/http'
 import QueryState from '@/shared/ui/QueryState.vue'
@@ -29,6 +30,7 @@ const { data: user } = useCurrentUser()
 const services = useServices()
 const counts = useOpenRequestCounts()
 const expanded = ref<string | null>(null)
+const showingAssets = ref<string | null>(null)
 const save = useSaveService()
 const deletion = useDeleteService()
 const editing = ref<string | null>(null)
@@ -188,6 +190,19 @@ function removeService(service: ItService) {
                   >
                     <ServiceOpenRequests :service-id="service.id" />
                   </div>
+                  <button
+                    type="button"
+                    :class="[quietButtonClass, 'mt-2 ml-0 px-0']"
+                    :aria-expanded="showingAssets === service.id"
+                    @click="showingAssets = showingAssets === service.id ? null : service.id"
+                  >
+                    {{ t('serviceCatalog.assets', { name: service.name }) }}
+                  </button>
+                  <ServiceAssets
+                    v-if="showingAssets === service.id"
+                    :service-id="service.id"
+                    class="mt-2"
+                  />
                 </div>
                 <template v-if="isAdmin">
                   <button
