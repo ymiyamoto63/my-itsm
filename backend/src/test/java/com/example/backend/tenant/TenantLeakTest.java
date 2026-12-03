@@ -132,6 +132,16 @@ class TenantLeakTest extends ApiTest {
         asset.put("owner", null);
         asset.put("attributes", Map.of());
         ids.put("asset", read(created(post("/api/assets", asset, admin)), "$.id"));
+        asset.put("name", MARK + "-002");
+        String dependency = read(created(post("/api/assets", asset, admin)), "$.id");
+        ids.put(
+                "relation",
+                read(
+                        created(post(
+                                "/api/assets/" + ids.get("asset") + "/relations",
+                                Map.of("targetId", dependency, "kind", "DEPENDS_ON"),
+                                admin)),
+                        "$.id"));
         ids.put(
                 "article",
                 read(
@@ -176,6 +186,7 @@ class TenantLeakTest extends ApiTest {
         return body(get("/api/requests/" + ids.get("request"), admin))
                 + body(get("/api/requests/" + ids.get("request") + "/activity", admin))
                 + body(get("/api/requests/" + ids.get("request") + "/tasks", admin))
+                + body(get("/api/assets/" + ids.get("asset") + "/relations", admin))
                 + body(get("/api/projects/" + PROJECT, admin))
                 + body(get("/api/assets/" + ids.get("asset"), admin))
                 + body(get("/api/alerts/" + ids.get("alert"), admin));
@@ -201,6 +212,7 @@ class TenantLeakTest extends ApiTest {
             case "alerts" -> ids.getOrDefault("alert", "");
             case "attachments" -> ids.getOrDefault("attachment", "");
             case "tasks" -> ids.getOrDefault("task", "");
+            case "relations" -> ids.getOrDefault("relation", "");
             case "articles" -> ids.getOrDefault("article", "");
             case "organizations" -> ids.getOrDefault("organization", "");
             case "services" -> ids.getOrDefault("service", "");

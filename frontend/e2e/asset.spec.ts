@@ -36,3 +36,34 @@ test('an agent records an asset and ties it to a request about it', async ({ pag
   await expect(requests.getByRole('link', { name: new RegExp(summary) })).toBeVisible()
   await expect(requests.getByText(key)).toBeVisible()
 })
+
+test('an agent records what a server runs on and sees it from both sides', async ({
+  page,
+  signIn,
+}) => {
+  const name = `APP-${String(Date.now())}`
+  await signIn('agent', 'assets')
+  await page.getByRole('button', { name: '+ 資産を追加' }).click()
+  const editor = page.getByRole('form', { name: '新しい資産' })
+  await editor.getByLabel('種類').selectOption({ label: 'サーバー' })
+  await editor.getByLabel('名前').fill(name)
+  await editor.getByRole('button', { name: '追加する' }).click()
+  await expect(page).toHaveURL(/\/assets\/[0-9a-f-]+$/)
+
+  const relations = page.getByRole('region', { name: '資産の関係' })
+  await expect(relations.getByText('依存先はありません。')).toBeVisible()
+  await relations.getByLabel('関係の種類').selectOption({ label: '上で動く' })
+  await relations.getByLabel('依存先の資産を探す').fill('VM-HOST-01')
+  await relations.getByRole('button', { name: /VM-HOST-01 を依存先にする/ }).click()
+  const uses = relations.getByRole('group', { name: '依存先' })
+  await expect(uses.getByText('上で動く')).toBeVisible()
+
+  await uses.getByRole('link', { name: 'VM-HOST-01' }).click()
+  const usedBy = page
+    .getByRole('region', { name: '資産の関係' })
+    .getByRole('group', { name: '依存元' })
+  await expect(usedBy.getByRole('link', { name: 'MAIL-01' })).toBeVisible()
+  await expect(usedBy.getByRole('link', { name })).toBeVisible()
+  await usedBy.getByRole('button', { name: `${name} との関係を外す` }).click()
+  await expect(usedBy.getByRole('link', { name })).toHaveCount(0)
+})

@@ -25,6 +25,18 @@ export type Asset = z.infer<typeof assetSchema>
 
 const linkedAssetSchema = z.object({ id: z.uuid(), name: z.string(), typeName: z.string() })
 
+export const assetRelationKinds = ['DEPENDS_ON', 'RUNS_ON', 'PART_OF'] as const
+export type AssetRelationKind = (typeof assetRelationKinds)[number]
+
+const relationSchema = z.object({
+  id: z.uuid(),
+  kind: z.enum(assetRelationKinds),
+  from: linkedAssetSchema,
+  to: linkedAssetSchema,
+})
+
+export const RELATION_LIMIT = 50
+
 export interface AssetInput {
   typeId: string
   name: string
@@ -73,6 +85,13 @@ function assetRequestsQuery(id: string) {
   })
 }
 
+function assetRelationsQuery(id: string) {
+  return queryOptions({
+    queryKey: ['assets', id, 'relations'],
+    queryFn: () => getJson(`${assetPath(id)}/relations`, z.array(relationSchema)),
+  })
+}
+
 function requestAssetsQuery(key: string) {
   return queryOptions({
     queryKey: ['assets', 'of-request', key],
@@ -97,6 +116,26 @@ export function useAsset(id: MaybeRefOrGetter<string | undefined>) {
 
 export function useAssetRequests(id: MaybeRefOrGetter<string>) {
   return useQuery(() => assetRequestsQuery(toValue(id)))
+}
+
+export function useAssetRelations(id: MaybeRefOrGetter<string>) {
+  return useQuery(() => assetRelationsQuery(toValue(id)))
+}
+
+export function useRelateAsset(id: MaybeRefOrGetter<string>) {
+  return useInvalidating(
+    (input: { targetId: string; kind: AssetRelationKind }) =>
+      sendJson('POST', `${assetPath(toValue(id))}/relations`, input, relationSchema),
+    'assets',
+  )
+}
+
+export function useUnrelateAsset(id: MaybeRefOrGetter<string>) {
+  return useInvalidating(
+    (relationId: string) =>
+      remove(`${assetPath(toValue(id))}/relations/${encodeURIComponent(relationId)}`),
+    'assets',
+  )
 }
 
 export function useRequestAssets(key: MaybeRefOrGetter<string>) {

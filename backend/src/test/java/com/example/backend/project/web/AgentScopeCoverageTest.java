@@ -28,6 +28,8 @@ class AgentScopeCoverageTest extends ApiTest {
             Map.entry("/api/asset-types/{id}", "管理者だけ"),
             Map.entry("/api/assets/{id}", "資産はプロジェクトに属さない"),
             Map.entry("/api/assets/{id}/requests", "AssetLinks が担当外のプロジェクトの依頼を除く"),
+            Map.entry("/api/assets/{id}/relations", "資産はプロジェクトに属さない"),
+            Map.entry("/api/assets/{id}/relations/{relationId}", "資産はプロジェクトに属さない"),
             Map.entry("/api/attachments/{id}", "RequestAttachments が依頼のプロジェクトを AgentScope で確かめる"),
             Map.entry("/api/attachments/{id}/preview", "RequestAttachments が依頼のプロジェクトを AgentScope で確かめる"),
             Map.entry("/api/organizations/{id}", "管理者だけ"),

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.example.backend.alert.domain.AlertStatus;
 import com.example.backend.alert.domain.EscalationTarget;
 import com.example.backend.announcement.domain.Tone;
+import com.example.backend.asset.domain.AssetRelationKind;
 import com.example.backend.audit.domain.AuditAction;
 import com.example.backend.automation.domain.RuleRun;
 import com.example.backend.automation.domain.Trigger;
@@ -85,6 +86,7 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("service_requests_change_risk_is_known", namesOf(ChangeRisk.values())),
             Map.entry("workflow_statuses_approval_scope_is_known", namesOf(ApprovalScope.values())),
             Map.entry("request_links_kind_is_known", namesOf(LinkKind.values())),
+            Map.entry("asset_relations_kind_is_known", namesOf(AssetRelationKind.values())),
             Map.entry("customer_notice_templates_event_is_known", namesOf(CustomerEvent.values())),
             Map.entry("service_projects_portal_color_is_known", namesOf(PortalColor.values())),
             Map.entry("alerts_priority_is_known", namesOf(Priority.values())),

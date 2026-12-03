@@ -1067,12 +1067,15 @@ erDiagram
 erDiagram
     asset_types["資産の種類"]
     assets["資産"]
+    asset_relations["資産の関係"]
     request_assets["依頼の資産"]
     services["サービス"]
     request_services["依頼の影響するサービス"]
     users["利用者"]
     service_accounts["サービスアカウント"]
     service_requests["依頼"]
+    assets ||--o{ asset_relations : "依存元の資産"
+    assets ||--o{ asset_relations : "依存先の資産"
     users |o--o{ assets : "持ち主"
     service_accounts ||--o{ assets : "サービスアカウント"
     asset_types ||--o{ assets : "種類"
@@ -1103,6 +1106,18 @@ erDiagram
 | 属性 | `attributes` | 種類の属性名ごとの値 (名前と値の組の配列) |
 | 作成日時 | `created_at` | |
 | 更新日時 | `updated_at` | |
+
+### 資産の関係 (`asset_relations`)
+
+資産どうしの依存。依存先が止まると依存元に影響が及ぶ。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 関係 ID | `id` | |
+| 依存元の資産 | `from_id` | 資産を消すと関係も消える |
+| 依存先の資産 | `to_id` | 依存元と異なる。同じ組は 1 度だけ (逆向きは別の関係)。資産を消すと関係も消える |
+| 種類 | `kind` | `DEPENDS_ON` (依存する)・`RUNS_ON` (上で動く)・`PART_OF` (一部である) |
+| 作成日時 | `created_at` | |
 
 ### 依頼の資産 (`request_assets`)
 

@@ -1,0 +1,66 @@
+package com.example.backend.asset.web;
+
+import com.example.backend.asset.application.AssetRelationBook;
+import com.example.backend.asset.domain.AssetId;
+import com.example.backend.asset.domain.AssetRef;
+import com.example.backend.asset.domain.AssetRelation;
+import com.example.backend.asset.domain.AssetRelationId;
+import com.example.backend.asset.domain.AssetRelationKind;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/assets/{id}/relations")
+class AssetRelationController {
+
+    record RelationBody(@NotNull UUID targetId, @NotNull AssetRelationKind kind) {}
+
+    record Target(UUID id, String name, String typeName) {
+
+        static Target of(AssetRef asset) {
+            return new Target(asset.id().value(), asset.name(), asset.typeName());
+        }
+    }
+
+    record RelationResponse(UUID id, AssetRelationKind kind, Target from, Target to) {
+
+        static RelationResponse of(AssetRelation relation) {
+            return new RelationResponse(
+                    relation.id().value(), relation.kind(), Target.of(relation.from()), Target.of(relation.to()));
+        }
+    }
+
+    private final AssetRelationBook book;
+
+    AssetRelationController(AssetRelationBook book) {
+        this.book = book;
+    }
+
+    @GetMapping
+    List<RelationResponse> list(@PathVariable UUID id) {
+        return book.around(new AssetId(id)).stream().map(RelationResponse::of).toList();
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    RelationResponse relate(@PathVariable UUID id, @Valid @RequestBody RelationBody body) {
+        return RelationResponse.of(book.relate(new AssetId(id), new AssetId(body.targetId()), body.kind()));
+    }
+
+    @DeleteMapping("/{relationId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void unrelate(@PathVariable UUID id, @PathVariable UUID relationId) {
+        book.unrelate(new AssetId(id), new AssetRelationId(relationId));
+    }
+}

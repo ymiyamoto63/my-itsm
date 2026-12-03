@@ -6,10 +6,10 @@
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V80__add_task_templates.sql` |
-| 表の数 | 76 |
-| 列の数 | 470 |
-| 外部キーの数 | 201 |
+| 最新のマイグレーション | `V81__create_asset_relations.sql` |
+| 表の数 | 77 |
+| 列の数 | 476 |
+| 外部キーの数 | 204 |
 
 ## 表の一覧
 
@@ -24,6 +24,7 @@
 | [`article_feedback`](#article_feedback) | 記事の評価 | ナレッジベース | `V15__create_article_feedback.sql` |
 | [`article_thumbnails`](#article_thumbnails) | 記事のサムネイル | ナレッジベース | `V21__create_article_thumbnails.sql` |
 | [`articles`](#articles) | 記事 | ナレッジベース | `V14__create_articles.sql` |
+| [`asset_relations`](#asset_relations) | 資産の関係 | 資産とサービス | `V81__create_asset_relations.sql` |
 | [`asset_types`](#asset_types) | 資産の種類 | 資産とサービス | `V20__create_assets.sql` |
 | [`assets`](#assets) | 資産 | 資産とサービス | `V20__create_assets.sql` |
 | [`attachments`](#attachments) | 添付ファイル | 依頼 | `V35__create_attachments.sql` |
@@ -2226,6 +2227,41 @@
 | `assets_tenant_id_idx` |  |  | `btree (tenant_id)` |
 | `assets_type_id_tenant_idx` |  |  | `btree (type_id, tenant_id)` |
 | `assets_type_name_key` | 一意 |  | `btree (type_id, service_account_id, lower(name))` |
+
+### asset_relations
+
+論理名: 資産の関係 / 主題領域: 資産とサービス / 作成したマイグレーション: `V81__create_asset_relations.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `id` | 関係 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 2 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
+| 3 | `from_id` | 依存元の資産 | `uuid` | NOT NULL |  | FK, UQ |
+| 4 | `to_id` | 依存先の資産 | `uuid` | NOT NULL |  | FK, UQ |
+| 5 | `kind` | 種類 | `text` | NOT NULL |  |  |
+| 6 | `created_at` | 作成日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
+
+制約
+
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `asset_relations_join_two_assets` | 検査 | `CHECK ((from_id <> to_id))` |
+| `asset_relations_kind_is_known` | 検査 | `CHECK ((kind = ANY (ARRAY['DEPENDS_ON'::text, 'RUNS_ON'::text, 'PART_OF'::text])))` |
+| `asset_relations_from_id_tenant_id_fkey` | 外部キー | `FOREIGN KEY (from_id, tenant_id) REFERENCES assets(id, tenant_id) ON DELETE CASCADE` |
+| `asset_relations_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `asset_relations_to_id_tenant_id_fkey` | 外部キー | `FOREIGN KEY (to_id, tenant_id) REFERENCES assets(id, tenant_id) ON DELETE CASCADE` |
+| `asset_relations_pkey` | 主キー | `PRIMARY KEY (id)` |
+| `asset_relations_once` | 一意 | `UNIQUE (from_id, to_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `asset_relations_from_id_tenant_idx` |  |  | `btree (from_id, tenant_id)` |
+| `asset_relations_once` | 一意 | 制約 | `btree (from_id, to_id)` |
+| `asset_relations_pkey` | 一意 | 制約 | `btree (id)` |
+| `asset_relations_tenant_id_idx` |  |  | `btree (tenant_id)` |
+| `asset_relations_to_id_tenant_idx` |  |  | `btree (to_id, tenant_id)` |
 
 ### request_assets
 
