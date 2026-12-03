@@ -18,6 +18,7 @@ class ServiceAccountSchemaTest extends ApiTest {
     private static final Map<String, String> FOLLOWERS = Map.ofEntries(
             Map.entry("activity_mentions", "activity_is_visible(activity_id)"),
             Map.entry("alert_escalations", "alert_is_visible(alert_id)"),
+            Map.entry("asset_relations", "(asset_is_visible(from_id) AND asset_is_visible(to_id))"),
             Map.entry(
                     "attachments",
                     "(((request_id IS NULL) OR request_is_visible(request_id))"
