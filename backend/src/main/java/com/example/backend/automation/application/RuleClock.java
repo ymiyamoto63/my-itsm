@@ -5,7 +5,10 @@ import com.example.backend.automation.domain.Trigger;
 import com.example.backend.request.application.RequestChanges;
 import com.example.backend.request.application.SlaMeter;
 import com.example.backend.request.domain.RequestKey;
+import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.request.domain.SlaClock;
+import com.example.backend.slametric.application.CustomSlaMeter;
+import com.example.backend.slametric.domain.CustomSlaClock;
 import com.example.backend.tenant.application.TenantJobs;
 import java.util.List;
 import java.util.Map;
@@ -19,13 +22,21 @@ public class RuleClock {
     private final RuleRunner runner;
     private final RequestChanges changes;
     private final SlaMeter sla;
+    private final CustomSlaMeter customSla;
     private final TenantJobs jobs;
 
-    RuleClock(AutomationRules rules, RuleRunner runner, RequestChanges changes, SlaMeter sla, TenantJobs jobs) {
+    RuleClock(
+            AutomationRules rules,
+            RuleRunner runner,
+            RequestChanges changes,
+            SlaMeter sla,
+            CustomSlaMeter customSla,
+            TenantJobs jobs) {
         this.rules = rules;
         this.runner = runner;
         this.changes = changes;
         this.sla = sla;
+        this.customSla = customSla;
         this.jobs = jobs;
     }
 
@@ -46,11 +57,16 @@ public class RuleClock {
         if (rule.trigger() == Trigger.REQUEST_IDLE) {
             return runner.read(() -> rules.idleRequests(rule));
         }
-        Map<RequestKey, List<SlaClock>> clocks = runner.read(() -> sla.measure(
-                rules.unhandledOpenRequests(rule).stream().map(changes::get).toList()));
-        return clocks.entrySet().stream()
-                .filter(entry -> rule.isDueFor(entry.getValue()))
-                .map(Map.Entry::getKey)
-                .toList();
+        return runner.read(() -> {
+            List<ServiceRequest> requests =
+                    rules.unhandledOpenRequests(rule).stream().map(changes::get).toList();
+            Map<RequestKey, List<SlaClock>> clocks = sla.measure(requests);
+            Map<RequestKey, List<CustomSlaClock>> customClocks = customSla.measure(requests);
+            return requests.stream()
+                    .map(ServiceRequest::key)
+                    .filter(key -> rule.isDueFor(
+                            clocks.getOrDefault(key, List.of()), customClocks.getOrDefault(key, List.of())))
+                    .toList();
+        });
     }
 }
