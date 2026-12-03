@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { existsSync } from 'node:fs'
-import { CLASS_THAT_ALWAYS_HAS_MUTANTS, MOST_CLASSES_IN_ONE_SHARD, mutationScope, mutationShards, targetClassesArgument } from './mutation-scope.mjs'
+import { CLASS_THAT_ALWAYS_HAS_MUTANTS, MOST_CLASSES_IN_ONE_SHARD, MUTATION_LABEL, mutationScope, mutationShards, requestedMutationScope, targetClassesArgument } from './mutation-scope.mjs'
 
 const MAIN = 'backend/src/main/java/com/example/backend/'
 const TEST = 'backend/src/test/java/com/example/backend/'
@@ -91,4 +91,14 @@ test('splits a feature with too many classes for one shard into one shard per la
   assert.deepEqual(mutationShards(scopeOf([`${MAIN}request/web/W.java`]), sources), expected)
   assert.deepEqual(mutationShards({ scope: 'full' }, sources), [{ name: 'identity', targetClasses: `${always},com.example.backend.identity.*` }, ...expected])
   assert.deepEqual(mutationShards({ scope: 'full' }, sources.slice(2)).map((shard) => shard.name), ['identity', 'request'])
+})
+
+test('mutates only when started by hand or asked for by a label on the pull request', () => {
+  const changed = ['backend/src/main/java/com/example/backend/foo/Foo.java']
+  const scopeOf = (event, labels) => requestedMutationScope({ event, labels, changedPaths: () => changed, exists: () => true }).scope
+  assert.equal(scopeOf('workflow_dispatch', []), 'full')
+  assert.equal(scopeOf('pull_request', [MUTATION_LABEL]), 'classes')
+  assert.equal(scopeOf('pull_request', []), 'skip')
+  assert.equal(scopeOf('pull_request', ['documentation']), 'skip')
+  assert.equal(scopeOf('push', []), 'skip')
 })

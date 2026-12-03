@@ -16,6 +16,14 @@ function testedMainSource(testPath) {
   return suffix === undefined ? null : `${MAIN_SOURCES}${withoutExtension.slice(0, -suffix.length)}.java`
 }
 
+export const MUTATION_LABEL = 'mutation-testing'
+
+export function requestedMutationScope({ event, labels, changedPaths, exists }) {
+  if (event === 'workflow_dispatch') return { scope: 'full', reason: 'started by hand at the end of a phase' }
+  if (event === 'pull_request' && labels.includes(MUTATION_LABEL)) return mutationScope(changedPaths(), exists)
+  return { scope: 'skip', reason: `runs only when started by hand or on a pull request labelled ${MUTATION_LABEL}` }
+}
+
 export function mutationScope(changedPaths, exists) {
   if (changedPaths.some((path) => BUILD_FILES.some((build) => path === build || (build.endsWith('/') && path.startsWith(build))))) {
     return { scope: 'full', reason: 'the backend build changed' }
