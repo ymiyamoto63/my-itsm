@@ -56,6 +56,21 @@ export const assetMessages = {
         PART_OF: '含む',
       },
     },
+    services: {
+      title: '支えるサービス',
+      empty: 'この資産が支えるサービスはありません。サービスの画面で結び付けます。',
+    },
+    ofService: {
+      title: '支える資産',
+      lead: 'このサービスが動くのに要る資産です。資産が止まると、このサービスに影響が及びます。',
+      none: '結び付いた資産はありません。',
+      find: '資産を探して結び付ける',
+      findPlaceholder: '資産の名前や利用者で検索',
+      add: '{name} を結び付ける',
+      remove: '{name} の結び付きを外す',
+      full: '1 つのサービスに結び付けられる資産は {count} 件までです。',
+      failed: '資産を結び付けられませんでした。',
+    },
     ofRequest: {
       title: '関係する資産',
       lead: '依頼の対象になっている PC やライセンスを結び付けます。',
@@ -64,6 +79,7 @@ export const assetMessages = {
       findPlaceholder: '資産の名前や利用者で検索',
       add: '{name} を結び付ける',
       remove: '{name} の結び付きを外す',
+      full: '結び付けられる資産は {count} 件までです。',
       failed: '資産を結び付けられませんでした。',
     },
     types: {

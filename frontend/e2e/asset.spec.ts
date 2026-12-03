@@ -67,3 +67,32 @@ test('an agent records what a server runs on and sees it from both sides', async
   await usedBy.getByRole('button', { name: `${name} との関係を外す` }).click()
   await expect(usedBy.getByRole('link', { name })).toHaveCount(0)
 })
+
+test('an agent records the servers a service rests on', async ({ page, signIn }) => {
+  const name = `PORTAL-${String(Date.now())}`
+  await signIn('agent', 'assets')
+  await page.getByRole('button', { name: '+ 資産を追加' }).click()
+  const editor = page.getByRole('form', { name: '新しい資産' })
+  await editor.getByLabel('種類').selectOption({ label: 'サーバー' })
+  await editor.getByLabel('名前').fill(name)
+  await editor.getByRole('button', { name: '追加する' }).click()
+  await expect(page).toHaveURL(/\/assets\/[0-9a-f-]+$/)
+  await expect(
+    page.getByRole('region', { name: '支えるサービス' }).getByText(/支えるサービスはありません/),
+  ).toBeVisible()
+
+  await page.goto('services')
+  await page.getByRole('button', { name: 'メール を支える資産' }).click()
+  const mail = page.getByRole('region', { name: '支える資産' })
+  await expect(mail.getByRole('link', { name: /MAIL-01/ })).toBeVisible()
+  await page.getByRole('button', { name: 'メール を支える資産' }).click()
+
+  await page.getByRole('button', { name: '社内ポータル を支える資産' }).click()
+  const portal = page.getByRole('region', { name: '支える資産' })
+  await portal.getByLabel('資産を探して結び付ける').fill(name)
+  await portal.getByRole('button', { name: new RegExp(`${name} を結び付ける`) }).click()
+  await portal.getByRole('link', { name: new RegExp(name) }).click()
+
+  const services = page.getByRole('region', { name: '支えるサービス' })
+  await expect(services.getByRole('link', { name: '社内ポータル' })).toBeVisible()
+})

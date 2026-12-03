@@ -6,10 +6,10 @@
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V81__create_asset_relations.sql` |
-| 表の数 | 77 |
-| 列の数 | 476 |
-| 外部キーの数 | 204 |
+| 最新のマイグレーション | `V82__create_service_assets.sql` |
+| 表の数 | 78 |
+| 列の数 | 479 |
+| 外部キーの数 | 207 |
 
 ## 表の一覧
 
@@ -73,6 +73,7 @@
 | [`saved_queue_filters`](#saved_queue_filters) | 保存フィルター | キューの保存フィルター | `V10__create_saved_queue_filters.sql` |
 | [`service_account_members`](#service_account_members) | サービスアカウントの所属 | サービスアカウント | `V72__add_service_accounts.sql` |
 | [`service_accounts`](#service_accounts) | サービスアカウント | サービスアカウント | `V72__add_service_accounts.sql` |
+| [`service_assets`](#service_assets) | サービスを支える資産 | 資産とサービス | `V82__create_service_assets.sql` |
 | [`service_projects`](#service_projects) | サービスプロジェクト | サービスプロジェクト | `V3__create_service_projects.sql` |
 | [`service_requests`](#service_requests) | 依頼 | 依頼 | `V4__create_service_requests.sql` |
 | [`services`](#services) | サービス | 資産とサービス | `V53__create_services.sql` |
@@ -2320,6 +2321,34 @@
 | `services_name_key` | 一意 |  | `btree (tenant_id, lower(name))` |
 | `services_pkey` | 一意 | 制約 | `btree (id)` |
 | `services_tenant_id_idx` |  |  | `btree (tenant_id)` |
+
+### service_assets
+
+論理名: サービスを支える資産 / 主題領域: 資産とサービス / 作成したマイグレーション: `V82__create_service_assets.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
+| 2 | `service_id` | サービス | `uuid` | NOT NULL |  | FK, PK |
+| 3 | `asset_id` | 資産 | `uuid` | NOT NULL |  | FK, PK |
+
+制約
+
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `service_assets_asset_id_tenant_id_fkey` | 外部キー | `FOREIGN KEY (asset_id, tenant_id) REFERENCES assets(id, tenant_id) ON DELETE CASCADE` |
+| `service_assets_service_id_tenant_id_fkey` | 外部キー | `FOREIGN KEY (service_id, tenant_id) REFERENCES services(id, tenant_id) ON DELETE CASCADE` |
+| `service_assets_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `service_assets_pkey` | 主キー | `PRIMARY KEY (service_id, asset_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `service_assets_asset_id_tenant_idx` |  |  | `btree (asset_id, tenant_id)` |
+| `service_assets_pkey` | 一意 | 制約 | `btree (service_id, asset_id)` |
+| `service_assets_service_id_tenant_idx` |  |  | `btree (service_id, tenant_id)` |
+| `service_assets_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### request_services
 
