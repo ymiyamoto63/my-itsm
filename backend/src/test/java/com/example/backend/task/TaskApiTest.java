@@ -106,7 +106,25 @@ class TaskApiTest extends ApiTest {
 
         String task = read(add(key, "回線", null, null, agent), "$.id");
         assertThat(change(key, task, "回線", otherTeam, null, "TODO", agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(change(key, task, "回線", null, idOf(branchAgent), "TODO", agent))
+                .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(change(key, task, "回線", null, null, "FINISHED", agent)).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void aTaskCanBeFinishedAfterItsAssigneeLeavesTheProject() {
+        String key = submit(projectKey, typeId, alice);
+        String taro = idOf("task.network@example.com");
+        String task = read(add(key, "回線", network, taro, agent), "$.id");
+        handOnlyTo(projectKey, List.of("task.agent@example.com"), admin);
+
+        assertThat(change(key, task, "回線", network, taro, "DONE", agent))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.assignee.displayName")
+                .isEqualTo("ネットワーク 太郎");
+        String other = read(add(key, "配線", null, null, agent), "$.id");
+        assertThat(change(key, other, "配線", null, taro, "TODO", agent)).hasStatus(HttpStatus.BAD_REQUEST);
     }
 
     @Test

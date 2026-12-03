@@ -80,10 +80,14 @@ public class RequestChanges {
                 .findFirst()
                 .orElseThrow(() -> new InvalidInputException(
                         "a request cannot move from " + request.status().name() + " to that status"));
-        if (!next.category().isOpen() && unfinished.stream().anyMatch(work -> work.remainsFor(request.id()))) {
+        if (heldOpen(request, next)) {
             throw new ConflictException(key.value() + " has unfinished tasks");
         }
         statusChanges.move(request, actor, next);
+    }
+
+    public boolean heldOpen(ServiceRequest request, WorkflowStatus next) {
+        return !next.category().isOpen() && unfinished.stream().anyMatch(work -> work.remainsFor(request.id()));
     }
 
     public void assign(RequestKey key, Actor actor, @Nullable UserId assigneeId) {

@@ -71,7 +71,7 @@ public class BulkEditor {
                 Optional<WorkflowStatus> next = request.nextStatuses().stream()
                         .filter(status -> status.name().equals(move.statusName()))
                         .findFirst();
-                if (next.isEmpty()) {
+                if (next.isEmpty() || changes.heldOpen(request, next.get())) {
                     return false;
                 }
                 changes.moveTo(request.key(), Actor.of(actor), next.get().id());

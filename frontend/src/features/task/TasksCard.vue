@@ -41,6 +41,14 @@ const failed = computed(
   () => adding.isError.value || changing.isError.value || removing.isError.value,
 )
 
+function assigneeChoices(task: RequestTask): { id: string; displayName: string }[] {
+  const people = staff.data.value ?? []
+  const current = task.assignee
+  return current === null || people.some((person) => person.id === current.id)
+    ? people
+    : [current, ...people]
+}
+
 function optional(value: string): string | null {
   return value === '' ? null : value
 }
@@ -140,7 +148,7 @@ function add() {
               @change="change(task, { assigneeId: optional(selected($event)) })"
             >
               <option value="">{{ t('task.card.noAssignee') }}</option>
-              <option v-for="person in staff.data.value ?? []" :key="person.id" :value="person.id">
+              <option v-for="person in assigneeChoices(task)" :key="person.id" :value="person.id">
                 {{ person.displayName }}
               </option>
             </select>

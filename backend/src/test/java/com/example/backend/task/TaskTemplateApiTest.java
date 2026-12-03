@@ -143,6 +143,24 @@ class TaskTemplateApiTest extends ApiTest {
     }
 
     @Test
+    void aBulkResolutionSkipsRequestsWithUnfinishedTasks() {
+        String held = submit(alice);
+        String free = submit(alice);
+        assertThat(post("/api/requests/" + held + "/tasks", Map.of("title", "アカウントを作る"), agent))
+                .hasStatus(HttpStatus.CREATED);
+
+        MvcTestResult outcome = post(
+                "/api/queue/bulk",
+                Map.of("keys", List.of(held, free), "change", Map.of("type", "STATUS", "status", "解決済み")),
+                agent);
+
+        assertThat(readAll(outcome, "$.updated")).containsExactly(free);
+        assertThat(readAll(outcome, "$.skipped")).containsExactly(held);
+        assertThat(read(get("/api/requests/" + held, agent), "$.status.category"))
+                .isNotEqualTo("RESOLVED");
+    }
+
+    @Test
     void theCustomerMayStillCallTheirRequestSolved() {
         String key = submit(alice);
         assertThat(post("/api/requests/" + key + "/tasks", Map.of("title", "アカウントを作る"), agent))
