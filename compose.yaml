@@ -19,6 +19,8 @@ services:
 
   mailpit:
     image: axllent/mailpit:v1.29.7
+    environment:
+      MP_SMTP_DISABLE_RDNS: "true"
     ports:
       - "127.0.0.1:8025:8025"
 

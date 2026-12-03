@@ -7,6 +7,7 @@ import { DESCRIPTION_LIMIT, NAME_LIMIT, tiers, type ServiceBody } from './api'
 
 const props = defineProps<{
   initial: ServiceBody
+  owner?: { id: string; displayName: string } | null
   takenNames: string[]
   saving: boolean
   error: string | null
@@ -19,6 +20,19 @@ const description = ref(props.initial.description)
 const tier = ref(props.initial.tier)
 const ownerId = ref(props.initial.ownerId)
 const staff = useStaff()
+const owners = computed(() => {
+  const people = staff.data.value ?? []
+  const current = props.owner
+  return current && !people.some((person) => person.id === current.id)
+    ? [
+        ...people,
+        {
+          id: current.id,
+          displayName: t('serviceCatalog.formerOwner', { name: current.displayName }),
+        },
+      ]
+    : people
+})
 const taken = computed(() => props.takenNames.includes(name.value.trim().toLowerCase()))
 const canSave = computed(() => name.value.trim() !== '' && !taken.value)
 
@@ -59,7 +73,7 @@ function submit() {
       </label>
       <select id="service-owner" v-model="ownerId" :class="inputClass">
         <option :value="null">{{ t('serviceCatalog.noOwner') }}</option>
-        <option v-for="person in staff.data.value" :key="person.id" :value="person.id">
+        <option v-for="person in owners" :key="person.id" :value="person.id">
           {{ person.displayName }}
         </option>
       </select>
