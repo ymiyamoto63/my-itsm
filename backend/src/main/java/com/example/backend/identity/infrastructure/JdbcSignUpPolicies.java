@@ -1,21 +1,21 @@
 package com.example.backend.identity.infrastructure;
 
-import com.example.backend.identity.application.SiteSettings;
+import com.example.backend.identity.application.SignUpPolicies;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 @Repository
-class JdbcSiteSettings implements SiteSettings {
+class JdbcSignUpPolicies implements SignUpPolicies {
 
     private final JdbcClient jdbc;
 
-    JdbcSiteSettings(JdbcClient jdbc) {
+    JdbcSignUpPolicies(JdbcClient jdbc) {
         this.jdbc = jdbc;
     }
 
     @Override
     public boolean customerSignUpOpen() {
-        return jdbc.sql("SELECT customer_sign_up FROM site_settings")
+        return jdbc.sql("SELECT customer_sign_up FROM sign_up_settings")
                 .query(Boolean.class)
                 .optional()
                 .orElse(false);
@@ -24,7 +24,7 @@ class JdbcSiteSettings implements SiteSettings {
     @Override
     public void setCustomerSignUp(boolean open) {
         jdbc.sql("""
-                        INSERT INTO site_settings (customer_sign_up) VALUES (:open)
+                        INSERT INTO sign_up_settings (customer_sign_up) VALUES (:open)
                         ON CONFLICT (tenant_id) DO UPDATE SET customer_sign_up = EXCLUDED.customer_sign_up
                         """).param("open", open).update();
     }

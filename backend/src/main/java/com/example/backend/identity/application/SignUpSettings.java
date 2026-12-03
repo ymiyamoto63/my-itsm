@@ -11,10 +11,10 @@ import org.springframework.transaction.annotation.Transactional;
 @AdminOnly
 public class SignUpSettings {
 
-    private final SiteSettings settings;
+    private final SignUpPolicies settings;
     private final ApplicationEventPublisher events;
 
-    public SignUpSettings(SiteSettings settings, ApplicationEventPublisher events) {
+    public SignUpSettings(SignUpPolicies settings, ApplicationEventPublisher events) {
         this.settings = settings;
         this.events = events;
     }

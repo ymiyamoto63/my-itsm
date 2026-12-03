@@ -1,5 +1,6 @@
 package com.example.backend.knowledge.domain;
 
+import com.example.backend.shared.domain.ImageFormat;
 import com.example.backend.shared.domain.InvalidInputException;
 
 public final class Thumbnail {

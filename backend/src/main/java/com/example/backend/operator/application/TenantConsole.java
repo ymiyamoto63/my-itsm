@@ -16,6 +16,7 @@ import com.example.backend.tenant.application.TenantJobs;
 import com.example.backend.tenant.application.Tenants;
 import com.example.backend.tenant.domain.Tenant;
 import com.example.backend.tenant.domain.TenantId;
+import com.example.backend.tenant.domain.TenantName;
 import com.example.backend.tenant.domain.TenantSlug;
 import com.example.backend.tenant.domain.TenantStatus;
 import java.util.List;
@@ -48,14 +49,16 @@ public class TenantConsole {
                 .toList();
     }
 
-    public TenantSummary create(String slug, FirstAdministrator administrator) {
+    public TenantSummary create(String slug, String name, FirstAdministrator administrator) {
         TenantSlug parsed = TenantSlug.parse(slug)
                 .orElseThrow(() ->
                         new InvalidInputException("a tenant slug is 1 to 32 lowercase letters, digits or hyphens"));
+        TenantName tenantName = TenantName.parse(name)
+                .orElseThrow(() -> new InvalidInputException("a tenant name is 1 to 100 characters"));
         EmailAddress email = emailOf(administrator);
         var _ = Text.required(administrator.displayName(), "displayName", UserAdministration.DISPLAY_NAME_LIMIT);
-        Tenant tenant =
-                tenants.create(parsed).orElseThrow(() -> new ConflictException("a tenant " + slug + " already exists"));
+        Tenant tenant = tenants.create(parsed, tenantName)
+                .orElseThrow(() -> new ConflictException("a tenant " + slug + " already exists"));
         return jobs.within(tenant.id(), () -> {
             var _ = users.inviteAdministrator(email, administrator.displayName());
             return new TenantSummary(tenant, usage());

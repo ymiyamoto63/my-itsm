@@ -18,14 +18,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class CustomerSignUp {
 
     private final Users users;
-    private final SiteSettings settings;
+    private final SignUpPolicies settings;
     private final CustomerAccounts customers;
     private final SetupLinks links;
     private final ApplicationEventPublisher events;
 
     public CustomerSignUp(
             Users users,
-            SiteSettings settings,
+            SignUpPolicies settings,
             CustomerAccounts customers,
             SetupLinks links,
             ApplicationEventPublisher events) {

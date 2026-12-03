@@ -14,11 +14,11 @@ import org.springframework.stereotype.Component;
 public class CustomerAccounts {
 
     private final Users users;
-    private final SiteSettings settings;
+    private final SignUpPolicies settings;
     private final SetupLinks links;
     private final ApplicationEventPublisher events;
 
-    CustomerAccounts(Users users, SiteSettings settings, SetupLinks links, ApplicationEventPublisher events) {
+    CustomerAccounts(Users users, SignUpPolicies settings, SetupLinks links, ApplicationEventPublisher events) {
         this.users = users;
         this.settings = settings;
         this.links = links;

@@ -76,6 +76,8 @@ class SecurityConfiguration {
                                 "/error",
                                 "/api/auth/me",
                                 "/api/context",
+                                "/api/branding",
+                                "/api/branding/logo",
                                 "/api/account-setup/*",
                                 "/api/password-reset",
                                 "/api/sign-up")

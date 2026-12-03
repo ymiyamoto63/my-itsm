@@ -92,11 +92,13 @@ class OperatorApiTest extends ApiTest {
 
         assertThat(created).hasStatus(HttpStatus.CREATED);
         assertThat(created).bodyJson().extractingPath("$.status").isEqualTo("ACTIVE");
+        assertThat(created).bodyJson().extractingPath("$.name").isEqualTo("株式会社 " + slug);
         assertThat(created).bodyJson().extractingPath("$.usage.administrators").isEqualTo(1);
         assertThat(created).bodyJson().extractingPath("$.usage.requests").isEqualTo(0);
         List<ReceivedMail> mails = mailpit.receivedBy(administrator);
         assertThat(mails).hasSize(1);
         assertThat(mails.getFirst().subject()).isEqualTo("サービスデスクの管理者への招待");
+        assertThat(mails.getFirst().fromName()).isEqualTo("株式会社 " + slug);
         assertThat(mails.getFirst().text()).contains("http://" + slug + "." + TENANT_DOMAIN + ":8080/account-setup/");
         assertThat(get("/api/auth/me", inTenant(slug))).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(get("/api/operator/tenants", operator))
@@ -109,6 +111,10 @@ class OperatorApiTest extends ApiTest {
         String invalid = "Bad_" + run;
         assertThat(post("/api/operator/tenants", newTenant(invalid, administrator), operator))
                 .hasStatus(HttpStatus.BAD_REQUEST);
+        String unnamed = "unnamed" + run;
+        assertThat(post("/api/operator/tenants", newTenant(unnamed, "  ", "u" + administrator), operator))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(get("/api/auth/me", inTenant(unnamed))).hasStatus(HttpStatus.NOT_FOUND);
         String withoutAnAdministrator = "nobody" + run;
         assertThat(post("/api/operator/tenants", newTenant(withoutAnAdministrator, "not an email"), operator))
                 .hasStatus(HttpStatus.BAD_REQUEST);
@@ -208,7 +214,12 @@ class OperatorApiTest extends ApiTest {
     }
 
     private static Map<String, Object> newTenant(String slug, String administrator) {
-        return Map.of("slug", slug, "administrator", Map.of("email", administrator, "displayName", "最初の管理者"));
+        return newTenant(slug, "株式会社 " + slug, administrator);
+    }
+
+    private static Map<String, Object> newTenant(String slug, String name, String administrator) {
+        return Map.of(
+                "slug", slug, "name", name, "administrator", Map.of("email", administrator, "displayName", "最初の管理者"));
     }
 
     private RequestPostProcessor signedInOperator(String email, String password) {

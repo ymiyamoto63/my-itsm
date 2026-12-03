@@ -25,6 +25,7 @@ import { changeMessages } from '@/features/change'
 import { onBehalfMessages } from '@/features/on-behalf'
 import { auditLogMessages } from '@/features/audit-log'
 import { userAdminMessages } from '@/features/user-admin'
+import { brandingMessages } from '@/features/branding'
 import { operatorMessages } from '@/features/operator'
 import { sharedMessages } from '@/shared/i18n/messages'
 import { glossaryMessages } from './glossary-messages'
@@ -62,6 +63,7 @@ export const i18n = createI18n({
       ...onCallMessages,
       ...alertMessages,
       ...userAdminMessages,
+      ...brandingMessages,
       ...auditLogMessages,
       ...manualMessages,
       ...glossaryMessages,

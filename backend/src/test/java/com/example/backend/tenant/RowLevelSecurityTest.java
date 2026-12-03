@@ -168,8 +168,10 @@ class RowLevelSecurityTest extends ApiTest {
     private UUID addTenant() throws SQLException {
         try (Connection owner = ownerConnection();
                 PreparedStatement statement =
-                        owner.prepareStatement("INSERT INTO tenants (slug) VALUES (?) RETURNING id")) {
-            statement.setString(1, "t" + UUID.randomUUID().toString().substring(0, 8));
+                        owner.prepareStatement("INSERT INTO tenants (slug, name) VALUES (?, ?) RETURNING id")) {
+            String slug = "t" + UUID.randomUUID().toString().substring(0, 8);
+            statement.setString(1, slug);
+            statement.setString(2, slug);
             try (ResultSet result = statement.executeQuery()) {
                 result.next();
                 return result.getObject(1, UUID.class);

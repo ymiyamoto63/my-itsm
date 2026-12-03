@@ -45,19 +45,30 @@ my-itsm が保存するデータを、実体 (エンティティ)・属性・関
 ```mermaid
 erDiagram
     tenants["テナント"]
+    tenant_logos["テナントのロゴ"]
     operators["運営者"]
 ```
 
 ### テナント (`tenants`)
 
-データを分ける単位。アプリの接続はテナントを読めるが、直接は足したり変えたりできず、作成と状態の変更は関数 (`create_tenant`、`set_tenant_status`) だけで行う。
+データを分ける単位。アプリの接続はテナントを読めるが、直接は足したり変えたりできず、作成・名前の変更・状態の変更は関数 (`create_tenant`、`rename_current_tenant`、`set_tenant_status`) だけで行う。名前の変更は、接続に設定したテナントだけを変える。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | テナント ID | `id` | |
 | スラッグ | `slug` | URL でテナントを表す英小文字・数字・ハイフンの名前。全体で一意 |
+| 名前 | `name` | サービスデスクの名前。画面とメールの差出人に表示する。空にはできない |
 | 状態 | `status` | 利用中 (`ACTIVE`) か停止中 (`SUSPENDED`)。停止中のテナントは URL・メール・定期処理から見えない |
 | 作成日時 | `created_at` | |
+
+### テナントのロゴ (`tenant_logos`)
+
+テナントの管理者が決めるロゴの画像。テナントごとに 0 か 1 件で、テナントが主キー。画像の形式は中身から判定する。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 画像 | `image` | PNG・JPEG・GIF・WebP |
+| 更新日時 | `updated_at` | 画面が画像を読み直すために使う |
 
 ### 運営者 (`operators`)
 
@@ -137,7 +148,7 @@ erDiagram
     api_tokens["API トークン"]
     organizations["組織"]
     organization_members["組織のメンバー"]
-    site_settings["サイトの設定"]
+    sign_up_settings["お客様の登録の設定"]
     service_accounts["サービスアカウント"]
     users ||--o{ api_tokens : "利用者"
     organizations ||--o{ organization_members : "組織"
@@ -203,9 +214,9 @@ erDiagram
 | 組織 | `organization_id` | |
 | 利用者 | `user_id` | |
 
-### サイトの設定 (`site_settings`)
+### お客様の登録の設定 (`sign_up_settings`)
 
-テナントごとに 1 件だけの設定。テナントが主キーなので、1 つのテナントに 2 件はできない。
+お客様が自分でアカウントを作れるかの、テナントごとの設定。テナントが主キーなので、1 つのテナントに 2 件はできない。行が無いテナントは受け付けない扱い。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |

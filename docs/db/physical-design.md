@@ -6,10 +6,10 @@
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V75__add_operators_and_tenant_status.sql` |
-| 表の数 | 73 |
-| 列の数 | 450 |
-| 外部キーの数 | 192 |
+| 最新のマイグレーション | `V76__add_tenant_name_and_logo.sql` |
+| 表の数 | 74 |
+| 列の数 | 454 |
+| 外部キーの数 | 193 |
 
 ## 表の一覧
 
@@ -73,7 +73,7 @@
 | [`service_projects`](#service_projects) | サービスプロジェクト | サービスプロジェクト | `V3__create_service_projects.sql` |
 | [`service_requests`](#service_requests) | 依頼 | 依頼 | `V4__create_service_requests.sql` |
 | [`services`](#services) | サービス | 資産とサービス | `V53__create_services.sql` |
-| [`site_settings`](#site_settings) | サイトの設定 | 利用者と組織 | `V30__create_site_settings.sql` |
+| [`sign_up_settings`](#sign_up_settings) | お客様の登録の設定 | 利用者と組織 | `V76__add_tenant_name_and_logo.sql` |
 | [`sites`](#sites) | 拠点 | サービスアカウント | `V72__add_service_accounts.sql` |
 | [`sla_metric_goals`](#sla_metric_goals) | SLA の指標の目標 | 営業時間と SLA | `V61__create_sla_metrics.sql` |
 | [`sla_metrics`](#sla_metrics) | SLA の指標 | 営業時間と SLA | `V61__create_sla_metrics.sql` |
@@ -81,6 +81,7 @@
 | [`staff_fields`](#staff_fields) | エージェント用フィールド | 依頼タイプとフィールド | `V50__create_staff_fields.sql` |
 | [`team_members`](#team_members) | チームのメンバー | チーム | `V47__create_teams.sql` |
 | [`teams`](#teams) | チーム | チーム | `V47__create_teams.sql` |
+| [`tenant_logos`](#tenant_logos) | テナントのロゴ | テナント | `V76__add_tenant_name_and_logo.sql` |
 | [`tenants`](#tenants) | テナント | テナント | `V71__add_tenants.sql` |
 | [`users`](#users) | 利用者 | 利用者と組織 | `V2__create_users.sql` |
 | [`webhook_alerts`](#webhook_alerts) | Webhook のアラート | 受付チャネル | `V34__create_request_webhooks.sql` |
@@ -101,11 +102,13 @@
 | 2 | `slug` | スラッグ | `text` | NOT NULL |  | UQ |
 | 3 | `status` | 状態 | `text` | NOT NULL | `'ACTIVE'::text` |  |
 | 4 | `created_at` | 作成日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
+| 5 | `name` | 名前 | `text` | NOT NULL |  |  |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
+| `tenants_name_is_not_blank` | 検査 | `CHECK ((btrim(name) <> ''::text))` |
 | `tenants_slug_is_valid` | 検査 | `CHECK ((slug ~ '^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$'::text))` |
 | `tenants_status_is_known` | 検査 | `CHECK ((status = ANY (ARRAY['ACTIVE'::text, 'SUSPENDED'::text])))` |
 | `tenants_pkey` | 主キー | `PRIMARY KEY (id)` |
@@ -117,6 +120,29 @@
 | --- | --- | --- | --- |
 | `tenants_pkey` | 一意 | 制約 | `btree (id)` |
 | `tenants_slug_key` | 一意 | 制約 | `btree (slug)` |
+
+### tenant_logos
+
+論理名: テナントのロゴ / 主題領域: テナント / 作成したマイグレーション: `V76__add_tenant_name_and_logo.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, PK |
+| 2 | `image` | 画像 | `bytea` | NOT NULL |  |  |
+| 3 | `updated_at` | 更新日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
+
+制約
+
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `tenant_logos_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `tenant_logos_pkey` | 主キー | `PRIMARY KEY (tenant_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `tenant_logos_pkey` | 一意 | 制約 | `btree (tenant_id)` |
 
 ### operators
 
@@ -420,9 +446,9 @@
 | `organization_members_tenant_id_idx` |  |  | `btree (tenant_id)` |
 | `organization_members_user_id_tenant_idx` |  |  | `btree (user_id, tenant_id)` |
 
-### site_settings
+### sign_up_settings
 
-論理名: サイトの設定 / 主題領域: 利用者と組織 / 作成したマイグレーション: `V30__create_site_settings.sql`
+論理名: お客様の登録の設定 / 主題領域: 利用者と組織 / 作成したマイグレーション: `V76__add_tenant_name_and_logo.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -433,15 +459,15 @@
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `site_settings_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
-| `site_settings_pkey` | 主キー | `PRIMARY KEY (tenant_id)` |
+| `sign_up_settings_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `sign_up_settings_pkey` | 主キー | `PRIMARY KEY (tenant_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `site_settings_pkey` | 一意 | 制約 | `btree (tenant_id)` |
-| `site_settings_tenant_id_idx` |  |  | `btree (tenant_id)` |
+| `sign_up_settings_pkey` | 一意 | 制約 | `btree (tenant_id)` |
+| `sign_up_settings_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ## サービスプロジェクト
 
@@ -2540,7 +2566,7 @@
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `audit_entries_action_is_known` | 検査 | `CHECK ((action = ANY (ARRAY['USER_INVITED'::text, 'ACCOUNT_CHANGED'::text, 'SIGN_UP_CHANGED'::text, 'ORGANIZATION_CREATED'::text, 'ORGANIZATION_RENAMED'::text, 'ORGANIZATION_DELETED'::text, 'ORGANIZATION_MEMBER_ADDED'::text, 'ORGANIZATION_MEMBER_REMOVED'::text, 'SERVICE_ACCOUNT_CREATED'::text, 'SERVICE_ACCOUNT_CHANGED'::text, 'SERVICE_ACCOUNT_DELETED'::text, 'SERVICE_ACCOUNT_MEMBER_ADDED'::text, 'SERVICE_ACCOUNT_MEMBER_REMOVED'::text, 'SITES_CHANGED'::text, 'DEPARTMENTS_CHANGED'::text, 'PROJECT_CREATED'::text, 'PROJECT_DETAILS_CHANGED'::text, 'PORTAL_CHANGED'::text, 'CALENDAR_CHANGED'::text, 'REQUEST_TYPE_CREATED'::text, 'REQUEST_TYPE_CHANGED'::text, 'REQUEST_TYPE_DELETED'::text, 'EMAIL_CHANNEL_CHANGED'::text, 'EMAIL_CHANNEL_DELETED'::text, 'WEBHOOK_CREATED'::text, 'WEBHOOK_DELETED'::text, 'ON_CALL_CHANGED'::text, 'ON_CALL_DELETED'::text, 'ALERT_INTEGRATION_CREATED'::text, 'ALERT_INTEGRATION_DELETED'::text, 'ESCALATION_CHANGED'::text, 'TEAM_CREATED'::text, 'TEAM_CHANGED'::text, 'TEAM_DELETED'::text, 'STAFF_FIELDS_CHANGED'::text, 'SLA_METRICS_CHANGED'::text, 'PORTAL_ACCESS_CHANGED'::text, 'PROJECT_AGENTS_CHANGED'::text, 'WORKFLOW_CHANGED'::text, 'SLA_GOALS_CHANGED'::text, 'CUSTOMER_NOTICE_CHANGED'::text, 'CUSTOMER_NOTICE_RESET'::text, 'AUTOMATION_RULE_CREATED'::text, 'AUTOMATION_RULE_CHANGED'::text, 'AUTOMATION_RULE_DELETED'::text, 'ASSET_TYPE_CREATED'::text, 'ASSET_TYPE_CHANGED'::text, 'ASSET_TYPE_DELETED'::text, 'ANNOUNCEMENT_CREATED'::text, 'ANNOUNCEMENT_CHANGED'::text, 'ANNOUNCEMENT_DELETED'::text, 'SERVICE_CREATED'::text, 'SERVICE_CHANGED'::text, 'SERVICE_DELETED'::text])))` |
+| `audit_entries_action_is_known` | 検査 | `CHECK ((action = ANY (ARRAY['USER_INVITED'::text, 'ACCOUNT_CHANGED'::text, 'SIGN_UP_CHANGED'::text, 'TENANT_RENAMED'::text, 'TENANT_LOGO_CHANGED'::text, 'TENANT_LOGO_REMOVED'::text, 'ORGANIZATION_CREATED'::text, 'ORGANIZATION_RENAMED'::text, 'ORGANIZATION_DELETED'::text, 'ORGANIZATION_MEMBER_ADDED'::text, 'ORGANIZATION_MEMBER_REMOVED'::text, 'SERVICE_ACCOUNT_CREATED'::text, 'SERVICE_ACCOUNT_CHANGED'::text, 'SERVICE_ACCOUNT_DELETED'::text, 'SERVICE_ACCOUNT_MEMBER_ADDED'::text, 'SERVICE_ACCOUNT_MEMBER_REMOVED'::text, 'SITES_CHANGED'::text, 'DEPARTMENTS_CHANGED'::text, 'PROJECT_CREATED'::text, 'PROJECT_DETAILS_CHANGED'::text, 'PORTAL_CHANGED'::text, 'CALENDAR_CHANGED'::text, 'REQUEST_TYPE_CREATED'::text, 'REQUEST_TYPE_CHANGED'::text, 'REQUEST_TYPE_DELETED'::text, 'EMAIL_CHANNEL_CHANGED'::text, 'EMAIL_CHANNEL_DELETED'::text, 'WEBHOOK_CREATED'::text, 'WEBHOOK_DELETED'::text, 'ON_CALL_CHANGED'::text, 'ON_CALL_DELETED'::text, 'ALERT_INTEGRATION_CREATED'::text, 'ALERT_INTEGRATION_DELETED'::text, 'ESCALATION_CHANGED'::text, 'TEAM_CREATED'::text, 'TEAM_CHANGED'::text, 'TEAM_DELETED'::text, 'STAFF_FIELDS_CHANGED'::text, 'SLA_METRICS_CHANGED'::text, 'PORTAL_ACCESS_CHANGED'::text, 'PROJECT_AGENTS_CHANGED'::text, 'WORKFLOW_CHANGED'::text, 'SLA_GOALS_CHANGED'::text, 'CUSTOMER_NOTICE_CHANGED'::text, 'CUSTOMER_NOTICE_RESET'::text, 'AUTOMATION_RULE_CREATED'::text, 'AUTOMATION_RULE_CHANGED'::text, 'AUTOMATION_RULE_DELETED'::text, 'ASSET_TYPE_CREATED'::text, 'ASSET_TYPE_CHANGED'::text, 'ASSET_TYPE_DELETED'::text, 'ANNOUNCEMENT_CREATED'::text, 'ANNOUNCEMENT_CHANGED'::text, 'ANNOUNCEMENT_DELETED'::text, 'SERVICE_CREATED'::text, 'SERVICE_CHANGED'::text, 'SERVICE_DELETED'::text])))` |
 | `audit_entries_actor_id_fkey` | 外部キー | `FOREIGN KEY (actor_id, tenant_id) REFERENCES users(id, tenant_id)` |
 | `audit_entries_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `audit_entries_pkey` | 主キー | `PRIMARY KEY (id)` |

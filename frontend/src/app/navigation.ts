@@ -21,6 +21,7 @@ export type NavRoute =
   | 'admin-organizations'
   | 'admin-service-accounts'
   | 'admin-users'
+  | 'admin-branding'
   | 'admin-announcements'
   | 'admin-audit-log'
   | 'manual'
@@ -117,6 +118,12 @@ const groupsOf = (t: Translate): { label: string; entries: NavEntry[] }[] => [
         audience: 'admin',
       },
       { route: 'admin-users', label: t('userAdmin.nav'), icon: 'users', audience: 'admin' },
+      {
+        route: 'admin-branding',
+        label: t('branding.nav'),
+        icon: 'image',
+        audience: 'admin',
+      },
       {
         route: 'admin-announcements',
         label: t('announcement.nav'),

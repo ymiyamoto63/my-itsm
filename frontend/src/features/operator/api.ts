@@ -10,6 +10,7 @@ export type TenantStatus = (typeof tenantStatuses)[number]
 const tenantSchema = z.object({
   id: z.guid(),
   slug: z.string(),
+  name: z.string(),
   status: z.enum(tenantStatuses),
   createdAt: z.string(),
   usage: z.object({
@@ -77,7 +78,7 @@ export interface Administrator {
 export function useCreateTenant() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (body: { slug: string; administrator: Administrator }) =>
+    mutationFn: (body: { name: string; slug: string; administrator: Administrator }) =>
       sendJson('POST', 'api/operator/tenants', body, tenantSchema),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: tenantsQuery.queryKey }),
   })

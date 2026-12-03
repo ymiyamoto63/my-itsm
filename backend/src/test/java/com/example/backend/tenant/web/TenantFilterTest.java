@@ -6,6 +6,7 @@ import com.example.backend.tenant.application.CurrentTenant;
 import com.example.backend.tenant.application.Tenants;
 import com.example.backend.tenant.domain.Tenant;
 import com.example.backend.tenant.domain.TenantId;
+import com.example.backend.tenant.domain.TenantName;
 import com.example.backend.tenant.domain.TenantSlug;
 import com.example.backend.tenant.domain.TenantStatus;
 import jakarta.servlet.DispatcherType;
@@ -27,10 +28,8 @@ import org.springframework.mock.web.MockHttpServletResponse;
 
 class TenantFilterTest {
 
-    private static final Tenant ACME =
-            new Tenant(new TenantId(UUID.randomUUID()), new TenantSlug("acme"), TenantStatus.ACTIVE, Instant.EPOCH);
-    private static final Tenant PAUSED = new Tenant(
-            new TenantId(UUID.randomUUID()), new TenantSlug("paused"), TenantStatus.SUSPENDED, Instant.EPOCH);
+    private static final Tenant ACME = tenant("acme", TenantStatus.ACTIVE);
+    private static final Tenant PAUSED = tenant("paused", TenantStatus.SUSPENDED);
     private static final List<Tenant> ALL = List.of(ACME, PAUSED);
 
     private final Tenants tenants = new Tenants() {
@@ -57,7 +56,12 @@ class TenantFilterTest {
         }
 
         @Override
-        public Optional<Tenant> create(TenantSlug slug) {
+        public Optional<Tenant> create(TenantSlug slug, TenantName name) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public void renameCurrent(TenantName name) {
             throw new UnsupportedOperationException();
         }
 
@@ -251,5 +255,10 @@ class TenantFilterTest {
         request.setServerName(host);
         request.setServerPort(8080);
         return request;
+    }
+
+    private static Tenant tenant(String slug, TenantStatus status) {
+        return new Tenant(
+                new TenantId(UUID.randomUUID()), new TenantSlug(slug), new TenantName(slug), status, Instant.EPOCH);
     }
 }

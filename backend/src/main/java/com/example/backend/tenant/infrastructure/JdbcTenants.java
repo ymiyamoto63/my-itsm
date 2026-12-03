@@ -3,6 +3,7 @@ package com.example.backend.tenant.infrastructure;
 import com.example.backend.tenant.application.Tenants;
 import com.example.backend.tenant.domain.Tenant;
 import com.example.backend.tenant.domain.TenantId;
+import com.example.backend.tenant.domain.TenantName;
 import com.example.backend.tenant.domain.TenantSlug;
 import com.example.backend.tenant.domain.TenantStatus;
 import java.sql.ResultSet;
@@ -17,7 +18,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JdbcTenants implements Tenants {
 
-    private static final String COLUMNS = "SELECT id, slug, status, created_at FROM tenants";
+    private static final String COLUMNS = "SELECT id, slug, name, status, created_at FROM tenants";
 
     private final JdbcClient jdbc;
 
@@ -54,12 +55,21 @@ class JdbcTenants implements Tenants {
     }
 
     @Override
-    public Optional<Tenant> create(TenantSlug slug) {
-        return jdbc.sql("SELECT create_tenant(:slug)")
+    public Optional<Tenant> create(TenantSlug slug, TenantName name) {
+        return jdbc.sql("SELECT create_tenant(:slug, :name)")
                 .param("slug", slug.value())
+                .param("name", name.value())
                 .query((row, number) -> Optional.ofNullable(row.getObject(1, UUID.class)))
                 .single()
                 .flatMap(id -> find(new TenantId(id)));
+    }
+
+    @Override
+    public void renameCurrent(TenantName name) {
+        jdbc.sql("SELECT rename_current_tenant(:name)")
+                .param("name", name.value())
+                .query()
+                .singleRow();
     }
 
     @Override
@@ -75,6 +85,7 @@ class JdbcTenants implements Tenants {
         return new Tenant(
                 new TenantId(row.getObject("id", UUID.class)),
                 new TenantSlug(row.getString("slug")),
+                new TenantName(row.getString("name")),
                 TenantStatus.valueOf(row.getString("status")),
                 row.getObject("created_at", OffsetDateTime.class).toInstant());
     }

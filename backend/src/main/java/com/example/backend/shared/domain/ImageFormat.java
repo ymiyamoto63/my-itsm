@@ -1,4 +1,4 @@
-package com.example.backend.knowledge.domain;
+package com.example.backend.shared.domain;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;

@@ -114,9 +114,10 @@ public abstract class ApiTest {
                         environment.getRequiredProperty("spring.flyway.user"),
                         environment.getRequiredProperty("spring.flyway.password"));
                 PreparedStatement insert = owner.prepareStatement(
-                        "INSERT INTO tenants (slug) VALUES (?) ON CONFLICT (slug) DO UPDATE SET slug = EXCLUDED.slug"
+                        "INSERT INTO tenants (slug, name) VALUES (?, ?) ON CONFLICT (slug) DO UPDATE SET slug = EXCLUDED.slug"
                                 + " RETURNING id")) {
             insert.setString(1, slug);
+            insert.setString(2, slug);
             try (ResultSet created = insert.executeQuery()) {
                 created.next();
                 return new TenantId(created.getObject(1, UUID.class));
