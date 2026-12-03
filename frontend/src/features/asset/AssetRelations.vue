@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { HttpError } from '@/shared/api/http'
 import { cardClass, inlineInputClass, inputClass, quietButtonClass } from '@/shared/ui/classes'
@@ -51,6 +51,16 @@ const failure = computed(() => {
     ? t('asset.relations.taken')
     : t('asset.relations.failed')
 })
+
+watch(
+  () => props.assetId,
+  () => {
+    typed.value = ''
+    kind.value = 'DEPENDS_ON'
+    relate.reset()
+    unrelate.reset()
+  },
+)
 
 function add(targetId: string) {
   relate.mutate(

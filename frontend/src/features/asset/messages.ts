@@ -23,7 +23,8 @@ export const assetMessages = {
     save: '保存する',
     saved: '保存しました',
     delete: '削除する',
-    deleteConfirm: '資産「{name}」を削除しますか? 依頼との結び付きも外れます。',
+    deleteConfirm:
+      '資産「{name}」を削除しますか? 依頼やサービスとの結び付きと、資産の関係も外れます。',
     nameTaken: '同じ種類に同じ名前の資産があります。',
     invalid: '入力を確かめてください。利用者は登録済みのメールアドレスで指定します。',
     failed: '保存できませんでした。',
