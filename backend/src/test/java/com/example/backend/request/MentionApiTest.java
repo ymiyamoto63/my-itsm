@@ -20,6 +20,7 @@ class MentionApiTest extends ApiTest {
 
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
+    private RequestPostProcessor admin;
     private String run = "";
     private String projectKey = "";
     private String typeId = "";
@@ -27,7 +28,7 @@ class MentionApiTest extends ApiTest {
     @BeforeEach
     void setUp() {
         run = RUNS.incrementAndGet() + "x" + System.nanoTime();
-        RequestPostProcessor admin = signedIn(email("admin"), "管理 太郎", "ADMIN");
+        admin = signedIn(email("admin"), "管理 太郎", "ADMIN");
         agent = signedIn(email("agent"), "担当 花子", "AGENT");
         alice = signedIn(email("alice"), "アリス", "CUSTOMER");
         projectKey = "MN" + RUNS.get();
@@ -78,6 +79,15 @@ class MentionApiTest extends ApiTest {
         assertThat(comment(key, "なし", true, Collections.emptyList())).hasStatus(HttpStatus.CREATED);
         assertThat(post("/api/requests/" + key + "/comments", Map.of("body", "省略", "internal", true), agent))
                 .hasStatus(HttpStatus.CREATED);
+    }
+
+    @Test
+    void onlyStaffOfTheRequestsServiceAccountCanBeMentioned() {
+        String key = submit();
+        serviceAccountOnlyFor("メンションの拠点 " + run, List.of(signedInEmail("elsewhere")), admin);
+
+        assertThat(comment(key, "@よそ", true, List.of(idOf(email("elsewhere"))))).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(mailpit.receivedBy(email("elsewhere"))).isEmpty();
     }
 
     private String signedInEmail(String name) {

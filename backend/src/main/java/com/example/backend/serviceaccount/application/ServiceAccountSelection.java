@@ -56,10 +56,22 @@ public class ServiceAccountSelection {
     @Anyone
     @Transactional(readOnly = true)
     public ServiceAccountId homeOf(UserId user) {
-        List<ServiceAccount> memberships = accounts.findByMember(user);
-        return memberships.size() == 1
-                ? memberships.getFirst().id()
-                : accounts.defaultAccount().id();
+        return accounts.findByMember(user).stream()
+                .findFirst()
+                .orElseGet(accounts::defaultAccount)
+                .id();
+    }
+
+    @Anyone
+    @Transactional(readOnly = true)
+    public List<ServiceAccountId> membershipsOf(UserId user) {
+        return accounts.findByMember(user).stream().map(ServiceAccount::id).toList();
+    }
+
+    @Anyone
+    @Transactional(readOnly = true)
+    public boolean canSee(User user, ServiceAccountId account) {
+        return user.role() == Role.ADMIN || membershipsOf(user.id()).contains(account);
     }
 
     @Anyone

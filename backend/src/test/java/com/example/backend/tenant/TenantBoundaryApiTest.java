@@ -129,7 +129,11 @@ class TenantBoundaryApiTest extends ApiTest {
         assertThat(get("/api/auth/me", host("localhost"))).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(get("/api/auth/me", host("deep.default." + TENANT_DOMAIN))).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(get("/api/auth/me", host("Default." + TENANT_DOMAIN))).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(get("/actuator/health", host("localhost"))).hasStatusOk();
+        assertThat(get("/actuator/health", host("localhost")))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.status")
+                .isEqualTo("UP");
     }
 
     private void addUser(TenantId tenant, String password) {

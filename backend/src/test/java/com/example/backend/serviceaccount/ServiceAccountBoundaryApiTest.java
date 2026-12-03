@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import com.example.backend.ApiTest;
+import com.jayway.jsonpath.JsonPath;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -180,6 +181,62 @@ class ServiceAccountBoundaryApiTest extends ApiTest {
     }
 
     @Test
+    void adminsChangeServiceAccountsAndEveryChangeIsRecorded() {
+        String kyoto = "京都 " + suffix;
+        String renamedSite = "京都府 " + suffix;
+        String affairs = "総務部 " + suffix;
+        String changed = "京都 総務 " + suffix;
+        String site = read(post("/api/sites", Map.of("name", kyoto), admin), "$.id");
+        String department = read(post("/api/departments", Map.of("name", affairs), admin), "$.id");
+        String id = read(post("/api/service-accounts", account(kyoto, site), admin), "$.id");
+
+        Map<String, @Nullable Object> placed = account(changed, site);
+        placed.put("departmentId", department);
+        MvcTestResult updated = put("/api/service-accounts/" + id, placed, admin);
+        assertThat(updated).hasStatusOk();
+        assertThat(read(updated, "$.name")).isEqualTo(changed);
+        assertThat(read(updated, "$.department.id")).isEqualTo(department);
+        assertThat(put("/api/service-accounts/" + id, placed, admin)).hasStatusOk();
+        assertThat(read(put("/api/sites/" + site, Map.of("name", renamedSite), admin), "$.name"))
+                .isEqualTo(renamedSite);
+        assertThat(put("/api/sites/" + site, Map.of("name", renamedSite), admin))
+                .hasStatusOk();
+        String agentEmail = "sa.agent" + suffix + "@example.com";
+        MvcTestResult added = post("/api/service-accounts/" + id + "/members", Map.of("email", agentEmail), admin);
+        assertThat(read(added, "$.email")).isEqualTo(agentEmail);
+        assertThat(readAll(get("/api/service-accounts/" + id + "/members", admin), "$[*].email"))
+                .containsExactly(agentEmail);
+        assertThat(post(
+                        "/api/service-accounts/" + id + "/members",
+                        Map.of("email", "nobody" + suffix + "@example.com"),
+                        admin))
+                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(post("/api/service-accounts/" + id + "/members", Map.of("email", "not-an-email"), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(delete("/api/service-accounts/" + id, admin)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(delete("/api/departments/" + department, admin)).hasStatus(HttpStatus.NO_CONTENT);
+
+        String log = body(get("/api/audit-log?area=USERS", admin));
+        assertThat(JsonPath.<List<String>>read(log, "$.entries[?(@.subject == '" + changed + "')].action"))
+                .containsExactly("SERVICE_ACCOUNT_DELETED", "SERVICE_ACCOUNT_MEMBER_ADDED", "SERVICE_ACCOUNT_CHANGED");
+        assertThat(JsonPath.<List<Map<String, String>>>read(
+                        log,
+                        "$.entries[?(@.subject == '" + changed
+                                + "' && @.action == 'SERVICE_ACCOUNT_CHANGED')].changes[*]"))
+                .containsExactly(
+                        Map.of("field", "name", "before", kyoto, "after", changed),
+                        Map.of("field", "department", "before", "", "after", affairs));
+        assertThat(JsonPath.<List<Map<String, String>>>read(
+                        log, "$.entries[?(@.subject == '" + affairs + "')].changes[*]"))
+                .containsExactly(
+                        Map.of("field", "name", "before", affairs, "after", ""),
+                        Map.of("field", "name", "before", "", "after", affairs));
+        assertThat(JsonPath.<List<Map<String, String>>>read(
+                        log, "$.entries[?(@.subject == '" + renamedSite + "')].changes[*]"))
+                .containsExactly(Map.of("field", "name", "before", kyoto, "after", renamedSite));
+    }
+
+    @Test
     void signedOutVisitorsHaveNoServiceAccounts() {
         assertThat(get("/api/service-accounts/mine", anonymous())).hasStatus(HttpStatus.UNAUTHORIZED);
         assertThat(put("/api/service-accounts/selection", Map.of(), anonymous()))
@@ -197,14 +254,6 @@ class ServiceAccountBoundaryApiTest extends ApiTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(body))
                 .exchange();
-    }
-
-    private String serviceAccountOf(String key) {
-        return jdbc.sql("""
-                                SELECT r.service_account_id::text FROM service_requests r
-                                JOIN service_projects p ON p.id = r.project_id
-                                WHERE p.key || '-' || r.number = :key
-                                """).param("key", key).query(String.class).single();
     }
 
     private void join(String serviceAccount, String email) {

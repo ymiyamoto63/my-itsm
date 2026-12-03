@@ -108,7 +108,8 @@ public class MailIntake {
 
     private boolean canAnswerByMail(ServiceRequest request, User sender) {
         return (sender.role().isStaff()
-                        && scope.handlesMailFrom(sender, request.key().project()))
+                        && scope.handlesMailFrom(sender, request.key().project())
+                        && serviceAccounts.canSee(sender, request.serviceAccount()))
                 || (request.isReportedBy(sender)
                         && request.status().category().reporterActions().contains(ReporterAction.REPLY));
     }

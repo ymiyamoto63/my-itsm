@@ -6,7 +6,7 @@
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V72__add_service_accounts.sql` |
+| 最新のマイグレーション | `V73__separate_asset_names_by_service_account.sql` |
 | 表の数 | 72 |
 | 列の数 | 443 |
 | 外部キーの数 | 191 |
@@ -2092,7 +2092,7 @@
 | `assets_service_account_id_idx` |  |  | `btree (service_account_id, tenant_id)` |
 | `assets_tenant_id_idx` |  |  | `btree (tenant_id)` |
 | `assets_type_id_tenant_idx` |  |  | `btree (type_id, tenant_id)` |
-| `assets_type_name_key` | 一意 |  | `btree (type_id, lower(name))` |
+| `assets_type_name_key` | 一意 |  | `btree (type_id, service_account_id, lower(name))` |
 
 ### request_assets
 

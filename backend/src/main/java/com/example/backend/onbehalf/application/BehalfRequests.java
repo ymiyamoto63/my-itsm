@@ -61,9 +61,19 @@ public class BehalfRequests {
 
     private ServiceAccountId serviceAccountFor(User customer) {
         Visibility visibility = CurrentServiceAccounts.get().orElseThrow();
-        return visibility
-                .target()
-                .or(() -> Optional.of(serviceAccounts.homeOf(customer.id())).filter(visibility::shows))
-                .orElseThrow(() -> new InvalidInputException("choose one service account for the new record"));
+        List<ServiceAccountId> candidates = serviceAccounts.membershipsOf(customer.id()).stream()
+                .filter(visibility::shows)
+                .toList();
+        if (candidates.isEmpty()) {
+            throw new InvalidInputException("the customer belongs to no service account you work in");
+        }
+        Optional<ServiceAccountId> chosen = visibility.target().filter(candidates::contains);
+        if (chosen.isPresent()) {
+            return chosen.get();
+        }
+        if (candidates.size() > 1) {
+            throw new InvalidInputException("choose one service account for the new record");
+        }
+        return candidates.getFirst();
     }
 }

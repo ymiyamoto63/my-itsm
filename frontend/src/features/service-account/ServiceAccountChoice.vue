@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watchEffect } from 'vue'
+import { computed, onUnmounted, watchEffect } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { inputClass } from '@/shared/ui/classes'
 import { newRecordTarget, useServiceAccountSelection } from './api'
@@ -18,6 +18,10 @@ watchEffect(() => {
   ) {
     newRecordTarget.value = first.id
   }
+})
+
+onUnmounted(() => {
+  newRecordTarget.value = null
 })
 </script>
 

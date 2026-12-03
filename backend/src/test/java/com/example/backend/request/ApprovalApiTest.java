@@ -270,6 +270,22 @@ class ApprovalApiTest extends ApiTest {
                 .hasSize(10);
     }
 
+    @Test
+    void approversOutsideTheRequestsServiceAccountAreNeitherAddedNorTold() {
+        serviceAccountOnlyFor("承認の拠点 " + projectKey, List.of(managerEmail), admin);
+        String outside = "approval" + RUNS.get() + ".outside@example.com";
+        signedIn(outside, "よその人", "CUSTOMER");
+        serviceAccountOnlyFor("承認の別の拠点 " + projectKey, List.of(outside), admin);
+
+        String key = read(submit(), "$.key");
+
+        assertThat(mailpit.receivedBy(managerEmail)).isEmpty();
+        assertThat(mailpit.receivedBy(agentEmail))
+                .extracting(ReceivedMail::subject)
+                .containsExactly("[" + key + "] 承認をお願いします: モニターを買いたい");
+        assertThat(addApprover(key, outside, agent)).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
     private MvcTestResult addApprover(String key, String email, RequestPostProcessor as) {
         return post("/api/requests/" + key + "/approval/approvers", Map.of("email", email), as);
     }

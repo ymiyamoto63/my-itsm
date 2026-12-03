@@ -149,6 +149,9 @@ public class RequestDesk {
                 key,
                 Actor.of(actor),
                 new ActivityChange.Commented(
-                        body, internal, attachments.claim(actor, attachmentIds), changes.mentionable(mentionIds)));
+                        body,
+                        internal,
+                        attachments.claim(actor, attachmentIds),
+                        changes.mentionable(changes.get(key), mentionIds)));
     }
 }

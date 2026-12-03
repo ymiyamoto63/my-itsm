@@ -16,6 +16,7 @@ import com.example.backend.request.domain.Labels;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
+import com.example.backend.serviceaccount.application.ServiceAccountSelection;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.team.application.TeamDirectory;
@@ -39,6 +40,7 @@ public class RequestChanges {
     private final Users users;
     private final TeamDirectory teams;
     private final ProjectAgentLists projectAgents;
+    private final ServiceAccountSelection serviceAccounts;
 
     RequestChanges(
             ServiceRequests requests,
@@ -46,13 +48,15 @@ public class RequestChanges {
             StatusChanges statusChanges,
             Users users,
             TeamDirectory teams,
-            ProjectAgentLists projectAgents) {
+            ProjectAgentLists projectAgents,
+            ServiceAccountSelection serviceAccounts) {
         this.requests = requests;
         this.history = history;
         this.statusChanges = statusChanges;
         this.users = users;
         this.teams = teams;
         this.projectAgents = projectAgents;
+        this.serviceAccounts = serviceAccounts;
     }
 
     public ServiceRequest get(RequestKey key) {
@@ -71,7 +75,7 @@ public class RequestChanges {
 
     public void assign(RequestKey key, Actor actor, @Nullable UserId assigneeId) {
         ServiceRequest request = get(key);
-        Participant assignee = assigneeId == null ? null : staffMember(assigneeId, key.project());
+        Participant assignee = assigneeId == null ? null : staffMember(assigneeId, request);
         if (Objects.equals(request.assignee(), assignee)) {
             return;
         }
@@ -98,10 +102,16 @@ public class RequestChanges {
                 new ActivityChange.TeamChanged(
                         request.team() == null ? null : request.team().name(), team == null ? null : team.name()));
         if (team != null && request.assignee() == null) {
-            teams.nextAssignee(team.id(), requests::openCountsByAssignee).ifPresent(assignee -> {
-                requests.assign(request.id(), assignee.id());
-                history.record(request, actor, new ActivityChange.AssigneeChanged(null, assignee));
-            });
+            teams.nextAssignee(
+                            team.id(),
+                            requests::openCountsByAssignee,
+                            candidate -> users.findById(candidate)
+                                    .filter(user -> serviceAccounts.canSee(user, request.serviceAccount()))
+                                    .isPresent())
+                    .ifPresent(assignee -> {
+                        requests.assign(request.id(), assignee.id());
+                        history.record(request, actor, new ActivityChange.AssigneeChanged(null, assignee));
+                    });
         }
     }
 
@@ -163,22 +173,29 @@ public class RequestChanges {
                 .orElseThrow(() -> new InvalidInputException(key.value() + " is not a problem of this project"));
     }
 
-    public List<Participant> mentionable(Collection<UserId> ids) {
+    public List<Participant> mentionable(ServiceRequest request, Collection<UserId> ids) {
         return ids.stream()
                 .distinct()
                 .map(id -> users.findById(id)
                         .filter(user -> user.role().isStaff())
+                        .filter(user -> serviceAccounts.canSee(user, request.serviceAccount()))
                         .map(Participant::of)
-                        .orElseThrow(() -> new InvalidInputException("only agents and admins can be mentioned")))
+                        .orElseThrow(() -> new InvalidInputException(
+                                "only agents and admins who work on the request can be mentioned")))
                 .toList();
     }
 
-    private Participant staffMember(UserId id, ProjectKey project) {
+    private Participant staffMember(UserId id, ServiceRequest request) {
+        ProjectKey project = request.key().project();
         User user = users.findById(id)
                 .filter(found -> found.role().isStaff())
                 .orElseThrow(() -> new InvalidInputException("only agents and admins can be assigned"));
         if (user.role() == Role.AGENT && projectAgents.closedTo(id).contains(project)) {
             throw new InvalidInputException(user.displayName() + " does not handle " + project.value());
+        }
+        if (!serviceAccounts.canSee(user, request.serviceAccount())) {
+            throw new InvalidInputException(user.displayName() + " does not work in the service account of "
+                    + request.key().value());
         }
         return Participant.of(user);
     }

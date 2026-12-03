@@ -1,6 +1,9 @@
 package com.example.backend.request.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import com.example.backend.identity.domain.EmailAddress;
 import com.example.backend.identity.domain.Participant;
@@ -14,6 +17,7 @@ import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.RequestSubmitted;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.request.domain.TestRequests;
+import com.example.backend.serviceaccount.application.ServiceAccountSelection;
 import com.example.backend.tenant.application.CurrentServiceAccounts;
 import com.example.backend.tenant.application.CurrentServiceAccounts.Visibility;
 import com.example.backend.tenant.application.CurrentTenant;
@@ -41,13 +45,15 @@ class RequestWatchersTest {
     private static final TenantId HERE = new TenantId(UUID.randomUUID());
     private static final TenantId ELSEWHERE = new TenantId(UUID.randomUUID());
 
-    private final RequestWatchers watchers = new RequestWatchers();
+    private final ServiceAccountSelection serviceAccounts = mock(ServiceAccountSelection.class);
+    private final RequestWatchers watchers = new RequestWatchers(serviceAccounts);
 
     private CurrentTenant.@Nullable Scope tenant;
     private CurrentTenant.@Nullable Scope visibility;
 
     @BeforeEach
     void workHere() {
+        when(serviceAccounts.canSee(any(), any())).thenReturn(true);
         tenant = CurrentTenant.enter(HERE);
         visibility =
                 CurrentServiceAccounts.enter(Visibility.of(Set.of(TestRequests.SERVICE_ACCOUNT), Optional.empty()));
@@ -131,6 +137,18 @@ class RequestWatchersTest {
         assertThat(heardInside).containsExactly(key(7), key(8));
         assertThat(heardEverywhere).containsExactly(key(7), key(8));
         assertThat(heardOutside).isEmpty();
+    }
+
+    @Test
+    void watchersWhoLeftTheServiceAccountHearNoMore() {
+        List<RequestKey> heard = new ArrayList<>();
+        watchers.add(AGENT, List.of(), Set.of(), heard::add);
+        when(serviceAccounts.canSee(AGENT, TestRequests.SERVICE_ACCOUNT)).thenReturn(false);
+
+        watchers.submitted(new RequestSubmitted(request(9)));
+        watchers.approvalRequested(new ApprovalRequested(request(10), List.of(Participant.of(AGENT))));
+
+        assertThat(heard).isEmpty();
     }
 
     @Test
