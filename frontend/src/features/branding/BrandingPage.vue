@@ -10,6 +10,7 @@ import {
 import QueryState from '@/shared/ui/QueryState.vue'
 import { logoUrl, useBranding, useRemoveLogo, useRename, useSetLogo } from './api'
 import { logoProblem, logoTypes, type LogoProblem } from './logo-file'
+import DataExportSection from './DataExportSection.vue'
 
 const nameLimit = 100
 
@@ -140,5 +141,6 @@ function pickLogo(event: Event) {
         </p>
       </section>
     </QueryState>
+    <DataExportSection />
   </section>
 </template>

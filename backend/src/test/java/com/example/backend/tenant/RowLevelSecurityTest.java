@@ -158,13 +158,6 @@ class RowLevelSecurityTest extends ApiTest {
                 environment.getRequiredProperty("spring.datasource.password"));
     }
 
-    private Connection ownerConnection() throws SQLException {
-        return DriverManager.getConnection(
-                environment.getRequiredProperty("spring.datasource.url"),
-                environment.getRequiredProperty("spring.flyway.user"),
-                environment.getRequiredProperty("spring.flyway.password"));
-    }
-
     private UUID addTenant() throws SQLException {
         try (Connection owner = ownerConnection();
                 PreparedStatement statement =

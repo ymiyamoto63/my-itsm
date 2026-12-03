@@ -5,6 +5,7 @@ import com.example.backend.asset.domain.AssetTypeChanged;
 import com.example.backend.audit.domain.AuditAction;
 import com.example.backend.automation.domain.AutomationRuleChanged;
 import com.example.backend.branding.domain.BrandingChanged;
+import com.example.backend.dataexport.domain.TenantExported;
 import com.example.backend.identity.domain.AccountChanged;
 import com.example.backend.identity.domain.InvitationIssued;
 import com.example.backend.identity.domain.SignUpPolicyChanged;
@@ -67,6 +68,11 @@ class AuditTrail {
                 },
                 "",
                 change.changes());
+    }
+
+    @EventListener
+    void exported(TenantExported export) {
+        log.record(export.actor(), AuditAction.TENANT_EXPORTED, "", List.of());
     }
 
     @EventListener

@@ -82,6 +82,19 @@ public class TenantConsole {
         return new TenantSummary(tenant, jobs.within(id, this::usage));
     }
 
+    public void delete(TenantId id, String confirmation) {
+        Tenant tenant = find(id);
+        if (tenant.isActive()) {
+            throw new ConflictException("suspend the tenant " + tenant.slug().value() + " before deleting it");
+        }
+        if (!tenant.slug().value().equals(confirmation)) {
+            throw new InvalidInputException("type the slug of the tenant to delete it");
+        }
+        if (!tenants.deleteSuspended(id)) {
+            throw new ConflictException("the tenant " + tenant.slug().value() + " is no longer suspended");
+        }
+    }
+
     private Tenant find(TenantId id) {
         return tenants.find(id).orElseThrow(() -> new NotFoundException("no tenant " + id.value()));
     }

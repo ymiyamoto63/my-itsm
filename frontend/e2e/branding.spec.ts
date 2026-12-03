@@ -30,6 +30,10 @@ test('an admin names their service desk and sets its logo without touching anoth
   await expect(page.getByText('ロゴはありません。')).toBeVisible()
   await expect(sidebar.getByTestId('service-desk-logo')).toBeHidden()
 
+  const download = page.waitForEvent('download')
+  await page.getByRole('link', { name: 'ZIP をダウンロード' }).click()
+  expect((await download).suggestedFilename()).toBe('beta-export.zip')
+
   await page.goto('../default/password-reset')
   await expect(page.getByText('サンプル商事')).toBeVisible()
   await expect(page.getByText(name)).toBeHidden()

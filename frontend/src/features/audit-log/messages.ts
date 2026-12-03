@@ -21,6 +21,7 @@ export const auditLogMessages = {
       TENANT_RENAMED: 'テナントの名前を変更',
       TENANT_LOGO_CHANGED: 'テナントのロゴを変更',
       TENANT_LOGO_REMOVED: 'テナントのロゴを削除',
+      TENANT_EXPORTED: 'テナントのデータを書き出し',
       ORGANIZATION_CREATED: '組織を追加',
       ORGANIZATION_RENAMED: '組織の名前を変更',
       ORGANIZATION_DELETED: '組織を削除',

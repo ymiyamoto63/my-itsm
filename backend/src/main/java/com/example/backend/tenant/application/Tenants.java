@@ -23,4 +23,6 @@ public interface Tenants {
     void renameCurrent(TenantName name);
 
     boolean setStatus(TenantId id, TenantStatus status);
+
+    boolean deleteSuspended(TenantId id);
 }

@@ -81,6 +81,14 @@ class JdbcTenants implements Tenants {
                 .single();
     }
 
+    @Override
+    public boolean deleteSuspended(TenantId id) {
+        return jdbc.sql("SELECT delete_tenant(:id)")
+                .param("id", id.value())
+                .query(Boolean.class)
+                .single();
+    }
+
     private static Tenant tenant(ResultSet row, int number) throws SQLException {
         return new Tenant(
                 new TenantId(row.getObject("id", UUID.class)),

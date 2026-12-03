@@ -108,11 +108,48 @@ public abstract class ApiTest {
         };
     }
 
+    protected Connection ownerConnection() throws SQLException {
+        return DriverManager.getConnection(
+                environment.getRequiredProperty("spring.datasource.url"),
+                environment.getRequiredProperty("spring.flyway.user"),
+                environment.getRequiredProperty("spring.flyway.password"));
+    }
+
+    protected Map<String, Long> rowsByTable(TenantId tenant) {
+        try (Connection owner = ownerConnection();
+                PreparedStatement tables = owner.prepareStatement("""
+                        SELECT c.table_name
+                        FROM information_schema.columns c
+                        JOIN information_schema.tables t
+                            ON t.table_schema = c.table_schema AND t.table_name = c.table_name
+                        WHERE c.table_schema = 'public' AND c.column_name = 'tenant_id' AND t.table_type = 'BASE TABLE'
+                        """);
+                PreparedStatement settings = owner.prepareStatement(
+                        "SELECT set_config('app.tenant_id', ?, false), set_config('app.service_accounts', 'all', false)")) {
+            settings.setString(1, tenant.value().toString());
+            settings.execute();
+            Map<String, Long> counts = new java.util.TreeMap<>();
+            try (ResultSet names = tables.executeQuery()) {
+                while (names.next()) {
+                    String table = names.getString(1);
+                    try (PreparedStatement count =
+                            owner.prepareStatement("SELECT count(*) FROM " + table + " WHERE tenant_id = ?")) {
+                        count.setObject(1, tenant.value());
+                        try (ResultSet result = count.executeQuery()) {
+                            result.next();
+                            counts.put(table, result.getLong(1));
+                        }
+                    }
+                }
+            }
+            return counts;
+        } catch (SQLException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     protected TenantId createTenant(String slug) {
-        try (Connection owner = DriverManager.getConnection(
-                        environment.getRequiredProperty("spring.datasource.url"),
-                        environment.getRequiredProperty("spring.flyway.user"),
-                        environment.getRequiredProperty("spring.flyway.password"));
+        try (Connection owner = ownerConnection();
                 PreparedStatement insert = owner.prepareStatement(
                         "INSERT INTO tenants (slug, name) VALUES (?, ?) ON CONFLICT (slug) DO UPDATE SET slug = EXCLUDED.slug"
                                 + " RETURNING id")) {

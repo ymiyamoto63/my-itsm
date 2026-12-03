@@ -61,6 +61,13 @@ export const operatorMessages = {
       inviteTitle: '「{slug}」に管理者を招待する',
       invited: '{email} に招待のメールを送りました。',
       emailTaken: 'このメールアドレスの利用者はすでにいます。',
+      delete: '削除する',
+      deleteTitle: '「{slug}」を削除する',
+      deleteWarning:
+        'テナントのすべてのデータ (利用者、依頼、添付ファイル、設定など) を消します。元に戻せません。先にテナントの管理者に「テナントの設定」からデータを書き出してもらってください。',
+      deleteConfirm: '確かめるため、スラッグを入れてください',
+      deleteNow: '完全に削除する',
+      deleted: 'テナント「{slug}」を削除しました。',
       cancel: 'やめる',
       send: '招待する',
     },

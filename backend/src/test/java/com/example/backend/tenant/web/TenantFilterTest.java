@@ -69,6 +69,11 @@ class TenantFilterTest {
         public boolean setStatus(TenantId id, TenantStatus status) {
             throw new UnsupportedOperationException();
         }
+
+        @Override
+        public boolean deleteSuspended(TenantId id) {
+            throw new UnsupportedOperationException();
+        }
     };
 
     private final AtomicReference<@Nullable HttpServletRequest> passed = new AtomicReference<>();

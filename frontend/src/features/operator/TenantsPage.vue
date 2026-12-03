@@ -14,6 +14,7 @@ import {
 import {
   useChangeTenantStatus,
   useCreateTenant,
+  useDeleteTenant,
   useInviteAdministrator,
   useTenants,
   type Tenant,
@@ -88,6 +89,33 @@ function sendInvite(tenant: Tenant) {
       onSuccess: () => {
         invited.value = administrator.email
         inviting.value = null
+      },
+    },
+  )
+}
+
+const deleteTenant = useDeleteTenant()
+const deleting = ref<string | null>(null)
+const deleteSlug = ref('')
+const deleted = ref<string | null>(null)
+const deleteError = computed(() =>
+  deleteTenant.error.value === null ? null : t('common.saveFailed'),
+)
+
+function startDelete(tenant: Tenant) {
+  deleting.value = tenant.id
+  deleteSlug.value = ''
+  deleted.value = null
+  deleteTenant.reset()
+}
+
+function confirmDelete(tenant: Tenant) {
+  deleteTenant.mutate(
+    { tenant: tenant.id, slug: deleteSlug.value },
+    {
+      onSuccess: () => {
+        deleted.value = tenant.slug
+        deleting.value = null
       },
     },
   )
@@ -202,6 +230,13 @@ function toggleStatus(tenant: Tenant) {
       >
         {{ t('operator.tenants.invited', { email: invited }) }}
       </p>
+      <p
+        v-if="deleted"
+        role="status"
+        class="rounded-lg bg-brand-50 p-3 text-sm dark:bg-brand-500/10"
+      >
+        {{ t('operator.tenants.deleted', { slug: deleted }) }}
+      </p>
       <ul class="space-y-3" :aria-label="t('operator.tenants.title')">
         <li
           v-for="tenant in tenants.data.value"
@@ -247,6 +282,15 @@ function toggleStatus(tenant: Tenant) {
                 @click="toggleStatus(tenant)"
               >
                 {{ statusAction(tenant) }}
+              </button>
+              <button
+                v-if="tenant.status === 'SUSPENDED'"
+                type="button"
+                :class="quietButtonClass"
+                :aria-label="`${t('operator.tenants.delete')}: ${tenant.slug}`"
+                @click="startDelete(tenant)"
+              >
+                {{ t('operator.tenants.delete') }}
               </button>
             </div>
           </div>
@@ -308,6 +352,42 @@ function toggleStatus(tenant: Tenant) {
               class="text-sm text-red-600 sm:col-span-3 dark:text-red-400"
             >
               {{ inviteError }}
+            </p>
+          </form>
+          <form
+            v-if="deleting === tenant.id"
+            class="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-800"
+            :aria-label="t('operator.tenants.deleteTitle', { slug: tenant.slug })"
+            @submit.prevent="confirmDelete(tenant)"
+          >
+            <p class="text-sm text-red-700 dark:text-red-300">
+              {{ t('operator.tenants.deleteWarning') }}
+            </p>
+            <div class="flex flex-wrap items-end gap-2">
+              <div class="min-w-0 flex-1 space-y-1.5">
+                <label :for="`delete-slug-${tenant.id}`" class="block text-sm font-medium">
+                  {{ t('operator.tenants.deleteConfirm') }}
+                </label>
+                <input
+                  :id="`delete-slug-${tenant.id}`"
+                  v-model="deleteSlug"
+                  autocomplete="off"
+                  :class="inputClass"
+                />
+              </div>
+              <button
+                type="submit"
+                class="inline-flex items-center justify-center rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                :disabled="deleteSlug !== tenant.slug || deleteTenant.isPending.value"
+              >
+                {{ t('operator.tenants.deleteNow') }}
+              </button>
+              <button type="button" :class="quietButtonClass" @click="deleting = null">
+                {{ t('operator.tenants.cancel') }}
+              </button>
+            </div>
+            <p v-if="deleteError" role="alert" class="text-sm text-red-600 dark:text-red-400">
+              {{ deleteError }}
             </p>
           </form>
         </li>
