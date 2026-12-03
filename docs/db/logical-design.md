@@ -1029,14 +1029,18 @@ erDiagram
 ```mermaid
 erDiagram
     articles["記事"]
+    request_articles["依頼から作った記事"]
     article_feedback["記事の評価"]
     article_thumbnails["記事のサムネイル"]
     users["利用者"]
     service_projects["サービスプロジェクト"]
+    service_requests["依頼"]
     articles ||--o{ article_feedback : "記事"
     users ||--o{ article_feedback : "利用者"
     articles ||--o| article_thumbnails : "記事"
     service_projects ||--o{ articles : "プロジェクト"
+    articles ||--o| request_articles : "記事"
+    service_requests ||--o{ request_articles : "依頼"
 ```
 
 ### 記事 (`articles`)
@@ -1049,6 +1053,15 @@ erDiagram
 | 本文 | `body` | |
 | 公開 | `published` | 偽なら下書きで、エージェントだけが見る |
 | 更新日時 | `updated_at` | |
+
+### 依頼から作った記事 (`request_articles`)
+
+解決した依頼から作った記事と、元の依頼の結び付き。記事ごとに 1 件。依頼のサービスアカウントで分ける。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 記事 | `article_id` | |
+| 依頼 | `request_id` | 1 件の依頼から 10 件まで |
 
 ### 記事の評価 (`article_feedback`)
 

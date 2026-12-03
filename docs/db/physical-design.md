@@ -6,10 +6,10 @@
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V84__add_service_owners.sql` |
-| 表の数 | 79 |
-| 列の数 | 484 |
-| 外部キーの数 | 210 |
+| 最新のマイグレーション | `V85__create_request_articles.sql` |
+| 表の数 | 80 |
+| 列の数 | 487 |
+| 外部キーの数 | 213 |
 
 ## 表の一覧
 
@@ -57,6 +57,7 @@
 | [`request_activity`](#request_activity) | 依頼の履歴 | 依頼 | `V5__add_request_handling.sql` |
 | [`request_approval_approvers`](#request_approval_approvers) | 依頼の承認者 | ワークフローと承認 | `V13__create_approvals.sql` |
 | [`request_approvals`](#request_approvals) | 依頼の承認 | ワークフローと承認 | `V13__create_approvals.sql` |
+| [`request_articles`](#request_articles) | 依頼から作った記事 | ナレッジベース | `V85__create_request_articles.sql` |
 | [`request_assessments`](#request_assessments) | 依頼の影響度と緊急度 | 依頼 | `V83__create_request_assessments.sql` |
 | [`request_assets`](#request_assets) | 依頼の資産 | 資産とサービス | `V20__create_assets.sql` |
 | [`request_labels`](#request_labels) | 依頼のラベル | 依頼 | `V41__create_request_labels.sql` |
@@ -2129,6 +2130,34 @@
 | `articles_project` |  |  | `btree (project_id, updated_at DESC)` |
 | `articles_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
 | `articles_tenant_id_idx` |  |  | `btree (tenant_id)` |
+
+### request_articles
+
+論理名: 依頼から作った記事 / 主題領域: ナレッジベース / 作成したマイグレーション: `V85__create_request_articles.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `article_id` | 記事 | `uuid` | NOT NULL |  | FK, PK |
+| 2 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
+| 3 | `request_id` | 依頼 | `uuid` | NOT NULL |  | FK |
+
+制約
+
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `request_articles_article_id_tenant_id_fkey` | 外部キー | `FOREIGN KEY (article_id, tenant_id) REFERENCES articles(id, tenant_id) ON DELETE CASCADE` |
+| `request_articles_request_id_tenant_id_fkey` | 外部キー | `FOREIGN KEY (request_id, tenant_id) REFERENCES service_requests(id, tenant_id) ON DELETE CASCADE` |
+| `request_articles_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `request_articles_pkey` | 主キー | `PRIMARY KEY (article_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `request_articles_article_id_tenant_idx` |  |  | `btree (article_id, tenant_id)` |
+| `request_articles_pkey` | 一意 | 制約 | `btree (article_id)` |
+| `request_articles_request_id_tenant_idx` |  |  | `btree (request_id, tenant_id)` |
+| `request_articles_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### article_feedback
 
