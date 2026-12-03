@@ -8,6 +8,8 @@ import com.example.backend.asset.domain.AssetOwner;
 import com.example.backend.asset.domain.AssetTypeId;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.shared.domain.ConflictException;
+import com.example.backend.tenant.application.CurrentServiceAccounts;
+import com.example.backend.tenant.domain.ServiceAccountId;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
@@ -28,7 +30,7 @@ class JdbcAssets implements Assets {
     private static final TypeReference<List<AssetAttribute>> ATTRIBUTES = new TypeReference<>() {};
 
     private static final String SELECT = """
-            SELECT a.id, a.type_id, t.name AS type_name, a.name, a.attributes, a.created_at, a.updated_at,
+            SELECT a.id, a.service_account_id, a.type_id, t.name AS type_name, a.name, a.attributes, a.created_at, a.updated_at,
                    a.owner_id, owner.display_name AS owner_name, owner.email AS owner_email
             FROM assets a
             JOIN asset_types t ON t.id = a.type_id
@@ -83,11 +85,14 @@ class JdbcAssets implements Assets {
     public AssetId insert(AssetTypeId type, String name, @Nullable UserId owner, List<AssetAttribute> attributes) {
         try {
             return new AssetId(jdbc.sql("""
-                            INSERT INTO assets (type_id, name, owner_id, attributes)
-                            VALUES (:type, :name, :owner, CAST(:attributes AS jsonb))
+                            INSERT INTO assets (type_id, name, owner_id, attributes, service_account_id)
+                            VALUES (:type, :name, :owner, CAST(:attributes AS jsonb), :serviceAccount)
                             RETURNING id
                             """)
                     .param("type", type.value())
+                    .param(
+                            "serviceAccount",
+                            CurrentServiceAccounts.requireTarget().value())
                     .param("name", name)
                     .param("owner", owner == null ? null : owner.value())
                     .param("attributes", json.writeValueAsString(attributes))
@@ -131,6 +136,7 @@ class JdbcAssets implements Assets {
         UUID owner = rs.getObject("owner_id", UUID.class);
         return new Asset(
                 new AssetId(rs.getObject("id", UUID.class)),
+                new ServiceAccountId(rs.getObject("service_account_id", UUID.class)),
                 new AssetTypeId(rs.getObject("type_id", UUID.class)),
                 rs.getString("type_name"),
                 rs.getString("name"),

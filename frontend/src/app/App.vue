@@ -15,6 +15,7 @@ import {
 import { AnnouncementBell } from '@/features/announcement'
 import { isStaff, useCurrentUser } from '@/features/auth'
 import { MajorIncidentBanner } from '@/features/major-incident'
+import { ServiceAccountSwitcher } from '@/features/service-account'
 import { useApprovals, useRequestUpdates } from '@/features/request'
 import AppIcon from '@/shared/ui/AppIcon.vue'
 import { readStored, writeStored } from '@/shared/ui/stored'
@@ -122,11 +123,14 @@ const iconButtonClass =
               </DialogContent>
             </DialogPortal>
           </DialogRoot>
-          <RouterLink to="/" class="text-sm font-semibold text-brand-600 lg:hidden">{{
-            t('app.name')
-          }}</RouterLink>
+          <RouterLink
+            to="/"
+            class="shrink-0 text-sm font-semibold whitespace-nowrap text-brand-600 lg:hidden"
+            >{{ t('app.name') }}</RouterLink
+          >
           <div class="flex-1" />
           <template v-if="user">
+            <ServiceAccountSwitcher />
             <AnnouncementBell />
             <UserMenu :user="user" />
           </template>

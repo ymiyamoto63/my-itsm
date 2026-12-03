@@ -16,6 +16,7 @@ import {
   useOrganizations,
   useRenameOrganization,
 } from './api'
+import { ServiceAccountChoice } from '@/features/service-account'
 import OrganizationMembers from './OrganizationMembers.vue'
 
 const { t } = useI18n()
@@ -88,6 +89,7 @@ function removeSelected() {
     <QueryState :queries="[organizations]">
       <div class="mt-8 grid gap-6 lg:grid-cols-[18rem_1fr]">
         <div class="space-y-4">
+          <ServiceAccountChoice />
           <form class="flex gap-2" @submit.prevent="add">
             <input
               v-model="newName"

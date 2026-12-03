@@ -7,6 +7,7 @@ my-itsm が保存するデータを、実体 (エンティティ)・属性・関
 ## 共通の方針
 
 - **テナント**: 1 つの DB に複数の組織 (テナント) のデータを持つ。テナント以外のすべての実体は属性「テナント」(`tenant_id`) を持ち、各実体の属性の表には書かない。接続ごとに設定するテナント (`app.tenant_id`) の行だけを読み書きでき (行レベルセキュリティ)、新しい行のテナントは設定から既定で入る。ほかの実体への参照は (ID, テナント) の組で、別のテナントのものを指せない。名前などの一意性もテナントの中で判定する。ただし、受信トークンとパスワード設定トークンのハッシュとメールの受付アドレスは、どのテナント宛てかを決めるために全体で一意にする。
+- **サービスアカウント**: テナントの中を、拠点や部門ごとのサービスアカウントで分ける。依頼・資産・組織・アラートは属性「サービスアカウント」(`service_account_id`) を持ち、依頼のコメントや組織のメンバーなど、それらに付く実体は親に従う。接続ごとに設定する見えるサービスアカウント (`app.service_accounts`、すべてなら `all`) のものだけを読み書きでき (行レベルセキュリティ)、設定がなければ何も見えない。新しい行のサービスアカウントは既定値を持たず、アプリが作成先を明示して入れる。プロジェクトや記事などの設定はサービスアカウントで分けず、テナントで共通にする。どの表がどちらかは `ServiceAccountSchemaTest` が検査する。
 - **識別子**: 実体の ID は UUID (v7) で、DB が `uuidv7()` で採番する。時刻順に並ぶので、作成順の並べ替えにも使える。依頼の番号 (`SD-12` の `12`) は利用者に見せる別の識別子で、プロジェクトごとの連番。
 - **時刻**: 時刻はタイムゾーン付き (`timestamptz`) で持つ。営業時間や祝日など、プロジェクトのタイムゾーンで解釈する値だけはタイムゾーンなしの時刻・日付で持つ。
 - **決まった値**: 状態や種類などの決まった値は、英大文字の文字列で持ち、名前が `_is_known` で終わる検査制約で値を限る。値の一覧はバックエンドの enum と一致する (`DatabaseSchemaTest` が検査する)。
@@ -20,6 +21,7 @@ my-itsm が保存するデータを、実体 (エンティティ)・属性・関
 | 主題領域 | 内容 |
 | --- | --- |
 | テナント | サービスデスクを使う組織の単位 |
+| サービスアカウント | テナントの中で見える範囲を分ける単位と、拠点・部門・所属 |
 | 利用者と組織 | 利用者、組織、サインインとトークン、サイト全体の設定 |
 | サービスプロジェクト | プロジェクト、ポータルとエージェントの利用範囲、お知らせ |
 | 依頼タイプとフィールド | 依頼の受付窓口の定義と、お客様・エージェントが入力する項目 |
@@ -54,6 +56,62 @@ erDiagram
 | テナント ID | `id` | |
 | スラッグ | `slug` | URL でテナントを表す英小文字・数字・ハイフンの名前。全体で一意 |
 
+## サービスアカウント
+
+テナントの中で、依頼・資産・組織・アラートを見られる範囲を分ける単位。利用者は所属したサービスアカウントのものだけを見られる。
+
+```mermaid
+erDiagram
+    sites["拠点"]
+    departments["部門"]
+    service_accounts["サービスアカウント"]
+    service_account_members["サービスアカウントの所属"]
+    users["利用者"]
+    service_accounts ||--o{ service_account_members : "サービスアカウント"
+    users ||--o{ service_account_members : "利用者"
+    departments |o--o{ service_accounts : "部門"
+    sites |o--o{ service_accounts : "拠点"
+```
+
+### 拠点 (`sites`)
+
+東京・大阪など、サービスアカウントを分ける場所。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 拠点 ID | `id` | |
+| 拠点名 | `name` | 大文字と小文字を区別せずに一意 |
+
+### 部門 (`departments`)
+
+情報システム部など、サービスアカウントを分ける組織の単位。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 部門 ID | `id` | |
+| 部門名 | `name` | 大文字と小文字を区別せずに一意 |
+
+### サービスアカウント (`service_accounts`)
+
+見える範囲の単位。拠点と部門の組み合わせ (どちらも空でもよい) ごとに 1 つまで。テナントには既定のサービスアカウントがちょうど 1 つあり、テナントを足すと作られる。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| サービスアカウント ID | `id` | |
+| 名前 | `name` | 大文字と小文字を区別せずに一意 |
+| 拠点 | `site_id` | 空でもよい。サービスアカウントのある拠点は消せない |
+| 部門 | `department_id` | 空でもよい。サービスアカウントのある部門は消せない |
+| 既定 | `is_default` | 新しい利用者が自動で所属する。消せない |
+
+### サービスアカウントの所属 (`service_account_members`)
+
+サービスアカウントと利用者の多対多の関連。利用者を足すと既定のサービスアカウントに所属する。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| サービスアカウント | `service_account_id` | サービスアカウントを消すと消える |
+| 利用者 | `user_id` | |
+
 ## 利用者と組織
 
 サインインする人と、お客様の所属する組織を表す。利用者の役割はお客様 (`CUSTOMER`)・エージェント (`AGENT`)・管理者 (`ADMIN`) の 3 つ。
@@ -66,9 +124,11 @@ erDiagram
     organizations["組織"]
     organization_members["組織のメンバー"]
     site_settings["サイトの設定"]
+    service_accounts["サービスアカウント"]
     users ||--o{ api_tokens : "利用者"
     organizations ||--o{ organization_members : "組織"
     users ||--o{ organization_members : "利用者"
+    service_accounts ||--o{ organizations : "サービスアカウント"
     users ||--o{ password_setup_tokens : "利用者"
 ```
 
@@ -116,7 +176,8 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | 組織 ID | `id` | |
-| 組織名 | `name` | 大文字と小文字を区別せずに一意 |
+| サービスアカウント | `service_account_id` | |
+| 組織名 | `name` | サービスアカウントの中で、大文字と小文字を区別せずに一意 |
 | 作成日時 | `created_at` | |
 
 ### 組織のメンバー (`organization_members`)
@@ -380,6 +441,7 @@ erDiagram
     users["利用者"]
     service_projects["サービスプロジェクト"]
     request_types["依頼タイプ"]
+    service_accounts["サービスアカウント"]
     organizations["組織"]
     workflow_statuses["ステータス"]
     teams["チーム"]
@@ -410,6 +472,7 @@ erDiagram
     service_projects ||--o{ service_requests : "プロジェクト"
     users ||--o{ service_requests : "報告者"
     request_types |o--o{ service_requests : "依頼タイプ"
+    service_accounts ||--o{ service_requests : "サービスアカウント"
     organizations |o--o{ service_requests : "共有先の組織"
     workflow_statuses ||--o{ service_requests : "ステータス"
     teams |o--o{ service_requests : "担当チーム"
@@ -424,6 +487,7 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | 依頼 ID | `id` | |
+| サービスアカウント | `service_account_id` | 依頼を作ったときの作成先。見える人を決める |
 | プロジェクト | `project_id` | |
 | 番号 | `number` | プロジェクトの中で一意の連番。キーと合わせて `SD-12` のように見せる |
 | 依頼タイプ | `request_type_id` | 依頼タイプを消すと空になる |
@@ -945,8 +1009,10 @@ erDiagram
     services["サービス"]
     request_services["依頼の影響するサービス"]
     users["利用者"]
+    service_accounts["サービスアカウント"]
     service_requests["依頼"]
     users |o--o{ assets : "持ち主"
+    service_accounts ||--o{ assets : "サービスアカウント"
     asset_types ||--o{ assets : "種類"
     assets ||--o{ request_assets : "資産"
     service_requests ||--o{ request_assets : "依頼"
@@ -968,6 +1034,7 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | 資産 ID | `id` | |
+| サービスアカウント | `service_account_id` | |
 | 種類 | `type_id` | 資産のある種類は消せない |
 | 名前 | `name` | 種類の中で大文字と小文字を区別せずに一意 |
 | 持ち主 | `owner_id` | 利用者を消すと空になる |
@@ -1020,6 +1087,7 @@ erDiagram
     service_projects["サービスプロジェクト"]
     users["利用者"]
     service_requests["依頼"]
+    service_accounts["サービスアカウント"]
     alerts ||--o{ alert_escalations : "アラート"
     service_projects ||--o{ alert_integrations : "プロジェクト"
     users |o--o{ alerts : "確認した人"
@@ -1028,6 +1096,7 @@ erDiagram
     service_projects ||--o{ alerts : "プロジェクト"
     service_requests |o--o{ alerts : "依頼"
     users |o--o{ alerts : "対応者"
+    service_accounts ||--o{ alerts : "サービスアカウント"
     service_projects ||--o{ escalation_steps : "プロジェクト"
     users |o--o{ escalation_steps : "利用者"
     on_call_rotations ||--o{ on_call_members : "プロジェクト"
@@ -1057,6 +1126,7 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | アラート ID | `id` | |
+| サービスアカウント | `service_account_id` | 受け付けたアラートは既定のサービスアカウントに入る |
 | プロジェクト | `project_id` | |
 | 連携 | `integration_id` | 連携を消すと空になる。手で作ったアラートも空 |
 | 別名 | `alias` | 同じ異常の知らせをまとめるための、送り元が付けた識別子 |

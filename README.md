@@ -43,6 +43,9 @@ compose と `spring-boot:test-run` は `dev` プロファイルで起動し、�
 | `agent@example.com` | エージェント |
 | `customer@example.com` | 顧客 |
 | `customer2@example.com` | 顧客 (組織での共有を試すための 2 人目) |
+| `customer3@example.com` | 顧客 (サービスアカウント「大阪」だけに所属) |
+
+サービスアカウントの分離を試すため、`default` には既定のサービスアカウントのほかに「大阪」があります。`agent@example.com` は両方に、`customer3@example.com` は「大阪」だけに所属します。
 
 テナントの分離を試すための 2 つ目のテナント `beta` (http://localhost:8080/t/beta/) もあります。`admin@example.com`・`agent@example.com`・`customer@example.com` (パスワードは `password`) が、`default` とは別のアカウントとして入っています。
 

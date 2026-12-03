@@ -24,6 +24,7 @@ const asset: Asset = {
     email: 'alice@example.com',
   },
   attributes: [{ name: 'OS', value: 'Windows' }],
+  serviceAccountId: '00000000-0000-0000-0000-0000000000aa',
   createdAt: '2030-04-01T00:00:00Z',
   updatedAt: '2030-04-01T00:00:00Z',
 }

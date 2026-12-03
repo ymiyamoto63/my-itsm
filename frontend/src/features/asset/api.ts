@@ -13,6 +13,7 @@ export type AssetType = z.infer<typeof assetTypeSchema>
 
 const assetSchema = z.object({
   id: z.uuid(),
+  serviceAccountId: z.uuid(),
   type: z.object({ id: z.uuid(), name: z.string() }),
   name: z.string(),
   owner: z.object({ id: z.uuid(), displayName: z.string(), email: z.string() }).nullable(),

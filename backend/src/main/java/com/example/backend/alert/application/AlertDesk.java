@@ -75,8 +75,14 @@ public class AlertDesk {
     @Transactional
     public AlertListing openRequest(AlertId id, RequestTypeId type, User actor) {
         Alert alert = find(id, actor);
-        ServiceRequest opened =
-                raising.raise(actor, alert.project(), type, alert.message(), alert.description(), alert.priority());
+        ServiceRequest opened = raising.raise(
+                actor,
+                alert.serviceAccount(),
+                alert.project(),
+                type,
+                alert.message(),
+                alert.description(),
+                alert.priority());
         if (!alerts.linkRequest(id, opened.id())) {
             throw new ConflictException("a request was already made from this alert");
         }

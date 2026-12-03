@@ -8,6 +8,7 @@ import {
   primaryButtonClass,
   secondaryButtonClass,
 } from '@/shared/ui/classes'
+import { ServiceAccountChoice, ServiceAccountLabel } from '@/features/service-account'
 import { useDeleteAsset, useSaveAsset, type Asset, type AssetType } from './api'
 import { assetDraftFrom, assetInputFrom, emptyAssetDraft } from './asset-draft'
 
@@ -67,6 +68,8 @@ function removeAsset() {
     @submit.prevent="submit"
   >
     <h2 class="text-base font-semibold">{{ asset === null ? t('asset.new') : asset.name }}</h2>
+    <ServiceAccountChoice v-if="asset === null" />
+    <ServiceAccountLabel v-else :service-account-id="asset.serviceAccountId" />
     <div class="grid gap-4 sm:grid-cols-2">
       <div class="space-y-1.5">
         <label for="asset-type" class="block text-sm font-medium">{{ t('asset.type') }}</label>

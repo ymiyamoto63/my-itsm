@@ -11,6 +11,7 @@ import com.example.backend.request.domain.RequestContent;
 import com.example.backend.request.domain.RequestSubmitted;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.shared.application.StaffOnly;
+import com.example.backend.tenant.domain.ServiceAccountId;
 import java.util.List;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -41,10 +42,21 @@ public class RequestRaising {
     @StaffOnly
     @Transactional
     public ServiceRequest raise(
-            User actor, ProjectKey project, RequestTypeId typeId, String summary, String details, Priority priority) {
+            User actor,
+            ServiceAccountId serviceAccount,
+            ProjectKey project,
+            RequestTypeId typeId,
+            String summary,
+            String details,
+            Priority priority) {
         RequestType type = projects.getRequestType(project, typeId);
         ServiceRequest opened = requests.open(
-                projects.getProject(project), type, new RequestContent(summary, details, List.of()), actor.id(), null);
+                projects.getProject(project),
+                type,
+                new RequestContent(summary, details, List.of()),
+                actor.id(),
+                null,
+                serviceAccount);
         events.publishEvent(new RequestSubmitted(opened));
         statusChanges.arrived(opened, Actor.of(actor));
         changes.changePriority(opened.key(), Actor.of(actor), priority);

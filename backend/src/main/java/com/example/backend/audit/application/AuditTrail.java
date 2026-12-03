@@ -12,6 +12,7 @@ import com.example.backend.notification.domain.CustomerNoticeChanged;
 import com.example.backend.organization.domain.OrganizationChanged;
 import com.example.backend.project.domain.ProjectCreated;
 import com.example.backend.project.domain.ProjectSettingChanged;
+import com.example.backend.serviceaccount.domain.ServiceAccountChanged;
 import com.example.backend.servicecatalog.domain.ItServiceChanged;
 import com.example.backend.shared.domain.SettingChange;
 import com.example.backend.workflow.domain.ProjectProcessChanged;
@@ -110,6 +111,23 @@ class AuditTrail {
                     case MEMBER_REMOVED -> AuditAction.ORGANIZATION_MEMBER_REMOVED;
                 },
                 change.organization(),
+                change.changes());
+    }
+
+    @EventListener
+    void serviceAccountChanged(ServiceAccountChanged change) {
+        log.record(
+                change.actor(),
+                switch (change.kind()) {
+                    case CREATED -> AuditAction.SERVICE_ACCOUNT_CREATED;
+                    case CHANGED -> AuditAction.SERVICE_ACCOUNT_CHANGED;
+                    case DELETED -> AuditAction.SERVICE_ACCOUNT_DELETED;
+                    case MEMBER_ADDED -> AuditAction.SERVICE_ACCOUNT_MEMBER_ADDED;
+                    case MEMBER_REMOVED -> AuditAction.SERVICE_ACCOUNT_MEMBER_REMOVED;
+                    case SITES_CHANGED -> AuditAction.SITES_CHANGED;
+                    case DEPARTMENTS_CHANGED -> AuditAction.DEPARTMENTS_CHANGED;
+                },
+                change.subject(),
                 change.changes());
     }
 

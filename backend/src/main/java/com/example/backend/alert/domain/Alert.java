@@ -4,11 +4,13 @@ import com.example.backend.identity.domain.UserId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestKey;
+import com.example.backend.tenant.domain.ServiceAccountId;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
 public record Alert(
         AlertId id,
+        ServiceAccountId serviceAccount,
         ProjectKey project,
         @Nullable String alias,
         String message,

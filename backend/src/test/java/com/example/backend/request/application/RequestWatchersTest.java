@@ -14,7 +14,10 @@ import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.RequestSubmitted;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.request.domain.TestRequests;
+import com.example.backend.tenant.application.CurrentServiceAccounts;
+import com.example.backend.tenant.application.CurrentServiceAccounts.Visibility;
 import com.example.backend.tenant.application.CurrentTenant;
+import com.example.backend.tenant.domain.ServiceAccountId;
 import com.example.backend.tenant.domain.TenantId;
 import com.example.backend.workflow.domain.StatusCategory;
 import java.io.IOException;
@@ -22,6 +25,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -40,14 +44,18 @@ class RequestWatchersTest {
     private final RequestWatchers watchers = new RequestWatchers();
 
     private CurrentTenant.@Nullable Scope tenant;
+    private CurrentTenant.@Nullable Scope visibility;
 
     @BeforeEach
     void workHere() {
         tenant = CurrentTenant.enter(HERE);
+        visibility =
+                CurrentServiceAccounts.enter(Visibility.of(Set.of(TestRequests.SERVICE_ACCOUNT), Optional.empty()));
     }
 
     @AfterEach
     void leave() {
+        Objects.requireNonNull(visibility).close();
         Objects.requireNonNull(tenant).close();
     }
 
@@ -101,6 +109,28 @@ class RequestWatchersTest {
 
         assertThat(heardHere).containsExactly(key(5), key(6));
         assertThat(heardElsewhere).isEmpty();
+    }
+
+    @Test
+    void nobodyHearsAboutRequestsOfAServiceAccountTheyDoNotSee() {
+        List<RequestKey> heardInside = new ArrayList<>();
+        List<RequestKey> heardOutside = new ArrayList<>();
+        List<RequestKey> heardEverywhere = new ArrayList<>();
+        watchers.add(AGENT, List.of(), Set.of(), heardInside::add);
+        try (var _ = CurrentServiceAccounts.enter(
+                Visibility.of(Set.of(new ServiceAccountId(UUID.randomUUID())), Optional.empty()))) {
+            watchers.add(AGENT, List.of(), Set.of(), heardOutside::add);
+        }
+        try (var _ = CurrentServiceAccounts.enter(Visibility.everything(Optional.empty()))) {
+            watchers.add(AGENT, List.of(), Set.of(), heardEverywhere::add);
+        }
+
+        watchers.submitted(new RequestSubmitted(request(7)));
+        watchers.approvalRequested(new ApprovalRequested(request(8), List.of(Participant.of(AGENT))));
+
+        assertThat(heardInside).containsExactly(key(7), key(8));
+        assertThat(heardEverywhere).containsExactly(key(7), key(8));
+        assertThat(heardOutside).isEmpty();
     }
 
     @Test

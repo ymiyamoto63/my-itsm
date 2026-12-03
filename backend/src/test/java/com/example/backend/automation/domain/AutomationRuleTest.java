@@ -322,6 +322,7 @@ class AutomationRuleTest {
         return new ServiceRequest(
                 request.id(),
                 request.key(),
+                request.serviceAccount(),
                 type,
                 request.requestTypeName(),
                 request.workCategory(),

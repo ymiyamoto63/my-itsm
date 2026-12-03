@@ -92,7 +92,7 @@ class RowLevelSecurityTest extends ApiTest {
             useTenant(connection, other.toString());
             List<String> leaking = new ArrayList<>();
             for (String table : tenantTables()) {
-                if (count(connection, table) > 0) {
+                if (countOfOtherTenants(connection, table) > 0) {
                     leaking.add(table);
                 }
             }
@@ -179,17 +179,30 @@ class RowLevelSecurityTest extends ApiTest {
 
     private void removeTenant(UUID tenant) throws SQLException {
         try (Connection owner = ownerConnection();
+                PreparedStatement accounts =
+                        owner.prepareStatement("DELETE FROM service_accounts WHERE tenant_id = ?");
                 PreparedStatement statement = owner.prepareStatement("DELETE FROM tenants WHERE id = ?")) {
+            accounts.setObject(1, tenant);
+            accounts.executeUpdate();
             statement.setObject(1, tenant);
             statement.executeUpdate();
         }
     }
 
     private static void useTenant(Connection connection, String tenant) throws SQLException {
-        try (PreparedStatement statement =
-                connection.prepareStatement("SELECT set_config('app.tenant_id', ?, false)")) {
+        try (PreparedStatement statement = connection.prepareStatement(
+                "SELECT set_config('app.tenant_id', ?, false), set_config('app.service_accounts', 'all', false)")) {
             statement.setString(1, tenant);
             statement.execute();
+        }
+    }
+
+    private static long countOfOtherTenants(Connection connection, String table) throws SQLException {
+        try (Statement statement = connection.createStatement();
+                ResultSet result = statement.executeQuery("SELECT count(*) FROM " + table
+                        + " WHERE tenant_id IS DISTINCT FROM current_setting('app.tenant_id')::uuid")) {
+            result.next();
+            return result.getLong(1);
         }
     }
 
@@ -203,7 +216,8 @@ class RowLevelSecurityTest extends ApiTest {
 
     private static UUID insertOrganization(Connection connection, String name) throws SQLException {
         try (PreparedStatement statement =
-                connection.prepareStatement("INSERT INTO organizations (name) VALUES (?) RETURNING id")) {
+                connection.prepareStatement("INSERT INTO organizations (name, service_account_id)"
+                        + " VALUES (?, (SELECT id FROM service_accounts WHERE is_default)) RETURNING id")) {
             statement.setString(1, name);
             try (ResultSet result = statement.executeQuery()) {
                 result.next();

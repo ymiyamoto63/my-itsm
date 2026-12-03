@@ -1,5 +1,6 @@
 package com.example.backend.tenant.infrastructure;
 
+import com.example.backend.tenant.application.CurrentServiceAccounts;
 import com.example.backend.tenant.application.CurrentTenant;
 import com.zaxxer.hikari.HikariDataSource;
 import javax.sql.DataSource;
@@ -17,6 +18,7 @@ class TenantDataSourceConfiguration {
                         .initializeDataSourceBuilder()
                         .type(HikariDataSource.class)
                         .build(),
-                CurrentTenant::get);
+                CurrentTenant::get,
+                CurrentServiceAccounts::get);
     }
 }
