@@ -49,11 +49,7 @@ class ReportApiTest extends ApiTest {
         String waiting = submit(question);
         submit(outage);
         String older = submit(question);
-        jdbc.sql("UPDATE service_requests SET created_at = created_at - interval '10 days' WHERE number = :number"
-                        + " AND project_id = (SELECT id FROM service_projects WHERE key = :project)")
-                .param("number", Integer.parseInt(older.substring(older.indexOf('-') + 1)))
-                .param("project", projectKey)
-                .update();
+        backdate(older, 10);
 
         assign(answered);
         assign(waiting);
@@ -109,6 +105,37 @@ class ReportApiTest extends ApiTest {
     }
 
     @Test
+    void theReportCountsTheCustomSlaMetricsOfTheProject() {
+        assertThat(put(
+                        "/api/projects/" + projectKey + "/sla-metrics",
+                        Map.of(
+                                "metrics",
+                                List.of(
+                                        customMetric("作業開始まで", "WORK_STARTED", "MEDIUM"),
+                                        customMetric("急ぎの解決", "RESOLVED", "HIGHEST"))),
+                        admin))
+                .hasStatusOk();
+        String started = submit(question);
+        submit(question);
+        String late = submit(outage);
+        backdate(late, 10);
+        assertThat(transition(started, "IN_PROGRESS", agent)).hasStatusOk();
+
+        MvcTestResult report = report(today.minusDays(10), today);
+
+        assertThat(report)
+                .bodyJson()
+                .extractingPath("$.customSla")
+                .isEqualTo(List.of(
+                        Map.of("metric", "作業開始まで", "met", 1, "breached", 1),
+                        Map.of("metric", "急ぎの解決", "met", 0, "breached", 0)));
+        assertThat(report(today.minusDays(9), today))
+                .bodyJson()
+                .extractingPath("$.customSla[0]")
+                .isEqualTo(Map.of("metric", "作業開始まで", "met", 1, "breached", 0));
+    }
+
+    @Test
     void anEmptyPeriodHasZeroesForEveryDay() {
         MvcTestResult report = report(today.minusDays(2), today.minusDays(1));
 
@@ -122,6 +149,7 @@ class ReportApiTest extends ApiTest {
                 .isEqualTo(List.of(
                         Map.of("metric", "FIRST_RESPONSE", "met", 0, "breached", 0),
                         Map.of("metric", "RESOLUTION", "met", 0, "breached", 0)));
+        assertThat(readAll(report, "$.customSla")).isEmpty();
         assertThat(readAll(report, "$.byAssignee")).isEmpty();
         assertThat(readAll(report, "$.byWorkCategory")).isEmpty();
     }
@@ -175,6 +203,30 @@ class ReportApiTest extends ApiTest {
         row.put("total", total);
         row.put("open", open);
         return row;
+    }
+
+    private static Map<String, Object> customMetric(String name, String stopsOn, String priority) {
+        return Map.of(
+                "name",
+                name,
+                "startsOn",
+                "REQUEST_CREATED",
+                "stopsOn",
+                stopsOn,
+                "pausedIn",
+                List.of(),
+                "goals",
+                List.of(Map.of("priority", priority, "targetMinutes", 60)));
+    }
+
+    private void backdate(String key, int days) {
+        jdbc.sql("UPDATE service_requests SET created_at = created_at - make_interval(days => :days)"
+                        + " WHERE number = :number"
+                        + " AND project_id = (SELECT id FROM service_projects WHERE key = :project)")
+                .param("days", days)
+                .param("number", Integer.parseInt(key.substring(key.indexOf('-') + 1)))
+                .param("project", projectKey)
+                .update();
     }
 
     private MvcTestResult report(LocalDate from, LocalDate to) {

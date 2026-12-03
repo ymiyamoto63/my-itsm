@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 record ReportResponse(
         List<ProjectReport.Day> days,
         List<ProjectReport.SlaResult> sla,
+        List<ProjectReport.CustomSlaResult> customSla,
         List<Integer> ratings,
         List<AssigneeItem> byAssignee,
         List<ProjectReport.CategoryCount> byWorkCategory,
@@ -21,6 +22,7 @@ record ReportResponse(
         return new ReportResponse(
                 report.days(),
                 report.sla(),
+                report.customSla(),
                 report.ratings(),
                 report.byAssignee().stream()
                         .map(count -> new AssigneeItem(

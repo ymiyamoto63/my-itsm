@@ -13,6 +13,7 @@ const reportSchema = z.object({
       breached: z.number(),
     }),
   ),
+  customSla: z.array(z.object({ metric: z.string(), met: z.number(), breached: z.number() })),
   ratings: z.array(z.number()).length(5),
   byAssignee: z.array(
     z.object({

@@ -42,6 +42,10 @@ public class ReportExport {
                                         .map(result -> row("SLA の達成", metric(result.metric()), result.met())),
                                 report.sla().stream()
                                         .map(result -> row("SLA の違反", metric(result.metric()), result.breached())),
+                                report.customSla().stream()
+                                        .map(result -> row("SLA の達成", result.metric(), result.met())),
+                                report.customSla().stream()
+                                        .map(result -> row("SLA の違反", result.metric(), result.breached())),
                                 IntStream.range(0, ratings.size())
                                         .mapToObj(index -> row("満足度", "★" + (index + 1), ratings.get(index))),
                                 report.byAssignee().stream()

@@ -10,12 +10,15 @@ export interface ReportSummary {
   averageRating: number | null
 }
 
-function rate(report: ProjectReport, metric: ProjectReport['sla'][number]['metric']) {
-  const result = report.sla.find((entry) => entry.metric === metric)
+export function achievement(result: { met: number; breached: number } | undefined) {
   if (result === undefined || result.met + result.breached === 0) {
     return null
   }
   return result.met / (result.met + result.breached)
+}
+
+function rate(report: ProjectReport, metric: ProjectReport['sla'][number]['metric']) {
+  return achievement(report.sla.find((entry) => entry.metric === metric))
 }
 
 export function summarize(report: ProjectReport): ReportSummary {

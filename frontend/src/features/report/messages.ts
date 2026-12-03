@@ -17,6 +17,8 @@ export const reportMessages = {
     resolution: '解決の SLA 達成率',
     slaHint: '期間内に作成された依頼のうち、達成 {met} 件・超過 {breached} 件',
     noSla: '対象なし',
+    customSla: '独自の SLA の指標',
+    customSlaRow: '{metric}: 達成率 {rate}、達成 {met} 件・超過 {breached} 件',
     satisfaction: '満足度の平均',
     satisfactionHint: '{count} 件の評価',
     noRatings: '評価なし',

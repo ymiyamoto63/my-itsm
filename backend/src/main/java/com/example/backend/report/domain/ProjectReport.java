@@ -10,6 +10,8 @@ import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.request.domain.SlaClock;
 import com.example.backend.request.domain.SlaMetric;
 import com.example.backend.satisfaction.domain.Satisfaction;
+import com.example.backend.slametric.domain.CustomSlaClock;
+import com.example.backend.slametric.domain.CustomSlaReadings;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -27,6 +29,7 @@ import org.jspecify.annotations.Nullable;
 public record ProjectReport(
         List<Day> days,
         List<SlaResult> sla,
+        List<CustomSlaResult> customSla,
         List<Integer> ratings,
         List<AssigneeCount> byAssignee,
         List<CategoryCount> byWorkCategory,
@@ -35,6 +38,8 @@ public record ProjectReport(
     public record Day(LocalDate date, int created, int resolved) {}
 
     public record SlaResult(SlaMetric metric, int met, int breached) {}
+
+    public record CustomSlaResult(String metric, int met, int breached) {}
 
     public record AssigneeCount(@Nullable Participant assignee, int total, int open) {}
 
@@ -45,6 +50,7 @@ public record ProjectReport(
     public ProjectReport {
         days = List.copyOf(days);
         sla = List.copyOf(sla);
+        customSla = List.copyOf(customSla);
         ratings = List.copyOf(ratings);
         byAssignee = List.copyOf(byAssignee);
         byWorkCategory = List.copyOf(byWorkCategory);
@@ -57,6 +63,7 @@ public record ProjectReport(
             List<ServiceRequest> requests,
             Map<RequestId, List<Activity>> histories,
             Map<RequestKey, List<SlaClock>> clocks,
+            CustomSlaReadings customClocks,
             Map<RequestId, Satisfaction> satisfactions) {
         Instant start = period.start(zone);
         Instant end = period.end(zone);
@@ -79,6 +86,7 @@ public record ProjectReport(
                                 resolvedOn.getOrDefault(date, 0L).intValue()))
                         .toList(),
                 slaOf(created, clocks),
+                customSlaOf(created, customClocks),
                 ratingsOf(created, satisfactions),
                 byAssignee(created),
                 byWorkCategory(created),
@@ -115,6 +123,27 @@ public record ProjectReport(
                             .filter(clock -> clock.phase() == SlaClock.Phase.STOPPED && !clock.isBreached())
                             .count();
                     return new SlaResult(metric, met, breached);
+                })
+                .toList();
+    }
+
+    private static List<CustomSlaResult> customSlaOf(List<ServiceRequest> created, CustomSlaReadings readings) {
+        List<CustomSlaClock> measured = created.stream()
+                .flatMap(request -> readings.of(request.key()).stream())
+                .toList();
+        return readings.metrics().stream()
+                .map(metric -> {
+                    List<CustomSlaClock> ofMetric = measured.stream()
+                            .filter(clock -> clock.metric().equals(metric))
+                            .toList();
+                    return new CustomSlaResult(
+                            metric,
+                            (int) ofMetric.stream()
+                                    .filter(CustomSlaClock::isMet)
+                                    .count(),
+                            (int) ofMetric.stream()
+                                    .filter(CustomSlaClock::isBreached)
+                                    .count());
                 })
                 .toList();
     }
