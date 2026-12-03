@@ -27,6 +27,7 @@ import com.example.backend.servicecatalog.domain.ServiceTier;
 import com.example.backend.slametric.domain.SlaStart;
 import com.example.backend.slametric.domain.SlaStop;
 import com.example.backend.team.domain.AssignmentMethod;
+import com.example.backend.tenant.domain.TenantStatus;
 import com.example.backend.workflow.domain.ApprovalScope;
 import com.example.backend.workflow.domain.StatusCategory;
 import java.io.IOException;
@@ -55,6 +56,7 @@ class DatabaseSchemaTest extends ApiTest {
 
     private static final Map<String, Set<String>> KNOWN_VALUES = Map.ofEntries(
             Map.entry("users_role_is_known", namesOf(Role.values())),
+            Map.entry("tenants_status_is_known", namesOf(TenantStatus.values())),
             Map.entry("request_type_fields_kind_is_known", namesOf(FieldKind.values())),
             Map.entry("workflow_statuses_category_is_known", namesOf(StatusCategory.values())),
             Map.entry("service_requests_priority_is_known", namesOf(Priority.values())),

@@ -18,6 +18,7 @@ import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.team.domain.TeamId;
 import com.example.backend.tenant.domain.ServiceAccountId;
 import com.example.backend.workflow.domain.StatusId;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -26,6 +27,8 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 public interface ServiceRequests {
+
+    record Counts(long total, long recent) {}
 
     ServiceRequest open(
             ServiceProject project,
@@ -36,6 +39,8 @@ public interface ServiceRequests {
             ServiceAccountId serviceAccount);
 
     Optional<ServiceRequest> findByKey(RequestKey key);
+
+    Counts count(Duration recent);
 
     List<ServiceRequest> findByKeys(List<RequestKey> keys);
 

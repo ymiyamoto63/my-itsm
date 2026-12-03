@@ -7,9 +7,11 @@ import com.example.backend.tenant.application.Tenants;
 import com.example.backend.tenant.domain.Tenant;
 import com.example.backend.tenant.domain.TenantId;
 import com.example.backend.tenant.domain.TenantSlug;
+import com.example.backend.tenant.domain.TenantStatus;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
+import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -25,22 +27,43 @@ import org.springframework.mock.web.MockHttpServletResponse;
 
 class TenantFilterTest {
 
-    private static final Tenant ACME = new Tenant(new TenantId(UUID.randomUUID()), new TenantSlug("acme"));
+    private static final Tenant ACME =
+            new Tenant(new TenantId(UUID.randomUUID()), new TenantSlug("acme"), TenantStatus.ACTIVE, Instant.EPOCH);
+    private static final Tenant PAUSED = new Tenant(
+            new TenantId(UUID.randomUUID()), new TenantSlug("paused"), TenantStatus.SUSPENDED, Instant.EPOCH);
+    private static final List<Tenant> ALL = List.of(ACME, PAUSED);
 
     private final Tenants tenants = new Tenants() {
         @Override
-        public Optional<Tenant> findBySlug(TenantSlug slug) {
-            return slug.equals(ACME.slug()) ? Optional.of(ACME) : Optional.empty();
+        public Optional<Tenant> findActiveBySlug(TenantSlug slug) {
+            return active().stream()
+                    .filter(tenant -> tenant.slug().equals(slug))
+                    .findFirst();
         }
 
         @Override
         public Optional<Tenant> find(TenantId id) {
-            return id.equals(ACME.id()) ? Optional.of(ACME) : Optional.empty();
+            return ALL.stream().filter(tenant -> tenant.id().equals(id)).findFirst();
+        }
+
+        @Override
+        public List<Tenant> active() {
+            return ALL.stream().filter(Tenant::isActive).toList();
         }
 
         @Override
         public List<Tenant> all() {
-            return List.of(ACME);
+            return ALL;
+        }
+
+        @Override
+        public Optional<Tenant> create(TenantSlug slug) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public boolean setStatus(TenantId id, TenantStatus status) {
+            throw new UnsupportedOperationException();
         }
     };
 
@@ -70,11 +93,42 @@ class TenantFilterTest {
     }
 
     @Test
+    void aSuspendedTenantFindsNothing() throws Exception {
+        assertThat(filter("", request("localhost", "/t/paused/api/requests")).getStatus())
+                .isEqualTo(404);
+        assertThat(filter("desk.example.com", request("paused.desk.example.com", "/api/requests"))
+                        .getStatus())
+                .isEqualTo(404);
+        assertThat(passed.get()).isNull();
+    }
+
+    @Test
+    void theOperatorApiIsServedOnlyWithoutATenant() throws Exception {
+        assertThat(filter("", request("localhost", "/api/operator/tenants")).getStatus())
+                .isEqualTo(200);
+        assertThat(tenantWhilePassing.get()).isEmpty();
+        assertThat(filter("desk.example.com", request("desk.example.com", "/api/operator/tenants"))
+                        .getStatus())
+                .isEqualTo(200);
+        assertThat(tenantWhilePassing.get()).isEmpty();
+
+        assertThat(filter("", request("localhost", "/t/acme/api/operator/tenants"))
+                        .getStatus())
+                .isEqualTo(404);
+        assertThat(filter("desk.example.com", request("acme.desk.example.com", "/api/operator/tenants"))
+                        .getStatus())
+                .isEqualTo(404);
+        assertThat(passed.get()).isNull();
+    }
+
+    @Test
     void theApiWithoutATenantFindsNothingButOtherPathsPass() throws Exception {
         assertThat(filter("", request("localhost", "/api/requests")).getStatus())
                 .isEqualTo(404);
         assertThat(passed.get()).isNull();
 
+        assertThat(filter("", request("localhost", "/api/context")).getStatus()).isEqualTo(200);
+        assertThat(tenantWhilePassing.get()).isEmpty();
         assertThat(filter("", request("localhost", "/actuator/health")).getStatus())
                 .isEqualTo(200);
         assertThat(passedRequest().getRequestURI()).isEqualTo("/actuator/health");

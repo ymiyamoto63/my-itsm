@@ -27,6 +27,7 @@ BEGIN
     EXECUTE format('GRANT USAGE ON SCHEMA public TO %I', '${appDatabaseUser}');
     EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO %I', '${appDatabaseUser}');
     EXECUTE format('REVOKE INSERT, UPDATE, DELETE ON tenants FROM %I', '${appDatabaseUser}');
+    EXECUTE format('GRANT EXECUTE ON FUNCTION create_tenant(text), set_tenant_status(uuid, text) TO %I', '${appDatabaseUser}');
     EXECUTE format('REVOKE ALL ON ${flyway:table} FROM %I', '${appDatabaseUser}');
     EXECUTE format('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO %I', '${appDatabaseUser}');
     EXECUTE format(

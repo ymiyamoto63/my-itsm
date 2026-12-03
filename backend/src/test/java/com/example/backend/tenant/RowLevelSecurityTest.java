@@ -144,7 +144,7 @@ class RowLevelSecurityTest extends ApiTest {
                         FROM pg_class c
                         JOIN pg_namespace n ON n.oid = c.relnamespace
                         WHERE n.nspname = 'public' AND c.relkind = 'r'
-                          AND c.relname NOT IN ('tenants', 'flyway_schema_history')
+                          AND c.relname NOT IN ('tenants', 'operators', 'flyway_schema_history')
                         ORDER BY 1
                         """).query(String.class).list().stream()
                 .map(Objects::requireNonNull)

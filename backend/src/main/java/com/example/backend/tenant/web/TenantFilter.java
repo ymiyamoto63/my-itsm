@@ -34,6 +34,8 @@ class TenantFilter extends OncePerRequestFilter {
     private static final Pattern TENANT_PATH = Pattern.compile("/t/([^/]+)(/.*)");
     private static final String TENANT_OF_THE_REQUEST = TenantFilter.class.getName() + ".tenant";
     private static final String MAIL_GATEWAY_PATH = "/api/inbound-mail";
+    private static final String OPERATOR_PATHS = "/api/operator/";
+    static final String CONTEXT_PATH = "/api/context";
 
     private final ObjectProvider<Tenants> tenants;
     private final String domain;
@@ -60,7 +62,7 @@ class TenantFilter extends OncePerRequestFilter {
             Matcher path = TENANT_PATH.matcher(decoded);
             if (path.matches()) {
                 Matcher raw = TENANT_PATH.matcher(request.getRequestURI());
-                if (raw.matches() && raw.group(1).equals(path.group(1))) {
+                if (raw.matches() && raw.group(1).equals(path.group(1)) && !isForOperators(path.group(2))) {
                     serveWithin(
                             find(raw.group(1)),
                             new WithinTenant(request, raw.group(2), path.group(2)),
@@ -72,19 +74,30 @@ class TenantFilter extends OncePerRequestFilter {
                 return;
             }
         } else if (request.getServerName().endsWith("." + domain)) {
+            if (isForOperators(decoded)) {
+                response.setStatus(HttpStatus.NOT_FOUND.value());
+                return;
+            }
             String host = request.getServerName();
             serveWithin(find(host.substring(0, host.length() - domain.length() - 1)), request, response, chain);
             return;
         }
-        if (decoded.startsWith("/api/") && !decoded.equals(MAIL_GATEWAY_PATH)) {
+        if (decoded.startsWith("/api/")
+                && !decoded.equals(MAIL_GATEWAY_PATH)
+                && !decoded.equals(CONTEXT_PATH)
+                && !isForOperators(decoded)) {
             response.setStatus(HttpStatus.NOT_FOUND.value());
             return;
         }
         serve(null, request, response, chain);
     }
 
+    private static boolean isForOperators(String path) {
+        return path.startsWith(OPERATOR_PATHS);
+    }
+
     private Optional<Tenant> find(String slug) {
-        return TenantSlug.parse(slug).flatMap(tenants.getObject()::findBySlug);
+        return TenantSlug.parse(slug).flatMap(tenants.getObject()::findActiveBySlug);
     }
 
     private static void serveWithin(

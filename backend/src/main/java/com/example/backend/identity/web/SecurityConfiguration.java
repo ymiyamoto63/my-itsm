@@ -75,6 +75,7 @@ class SecurityConfiguration {
                                 "/actuator/health/**",
                                 "/error",
                                 "/api/auth/me",
+                                "/api/context",
                                 "/api/account-setup/*",
                                 "/api/password-reset",
                                 "/api/sign-up")

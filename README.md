@@ -33,7 +33,9 @@ docker compose up --build
 
 http://localhost:8080/t/default/ を開くとログイン画面が表示されます。
 
-URL の `/t/<スラッグ>/` がテナント (サービスデスクを使う顧客) を選びます。本番では `app.tenant.domain` (環境変数 `APP_TENANT_DOMAIN`) にドメインを設定すると、`<スラッグ>.<ドメイン>` のサブドメインでテナントを選び、`/t/` は使いません。テナントの無い `/api/` と、知らないテナントは 404 になります。
+URL の `/t/<スラッグ>/` がテナント (サービスデスクを使う顧客) を選びます。本番では `app.tenant.domain` (環境変数 `APP_TENANT_DOMAIN`) にドメインを設定すると、`<スラッグ>.<ドメイン>` のサブドメインでテナントを選び、`/t/` は使いません。テナントの無い `/api/` (運営者の API と、画面がテナントの有無を確かめる `/api/context` を除く) と、知らないテナントや停止中のテナントは 404 になります。
+
+テナントの無い URL (開発では http://localhost:8080/、本番ではドメインそのもの) は、運営者の画面 (`/operator`) です。運営者はテナントを作って最初の管理者を招待し、テナントを停止・再開します。最初の運営者は、起動時に `app.operator.email` と `app.operator.password` (環境変数 `APP_OPERATOR_EMAIL`・`APP_OPERATOR_PASSWORD`、パスワードは 10 文字以上) を設定すると、そのメールアドレスの運営者がいなければ作られます。開発用データの運営者は `operator@example.com` (パスワードは `password`) です。
 
 compose と `spring-boot:test-run` は `dev` プロファイルで起動し、開発用アカウントを投入します。パスワードはすべて `password` です。
 

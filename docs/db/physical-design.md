@@ -6,9 +6,9 @@
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V74__route_intake_by_tenant_and_service_account.sql` |
-| 表の数 | 72 |
-| 列の数 | 444 |
+| 最新のマイグレーション | `V75__add_operators_and_tenant_status.sql` |
+| 表の数 | 73 |
+| 列の数 | 450 |
 | 外部キーの数 | 192 |
 
 ## 表の一覧
@@ -38,6 +38,7 @@
 | [`on_call_members`](#on_call_members) | オンコールのメンバー | アラートとオンコール | `V37__create_on_call_rotations.sql` |
 | [`on_call_overrides`](#on_call_overrides) | オンコールの代わり | アラートとオンコール | `V37__create_on_call_rotations.sql` |
 | [`on_call_rotations`](#on_call_rotations) | オンコールのローテーション | アラートとオンコール | `V37__create_on_call_rotations.sql` |
+| [`operators`](#operators) | 運営者 | テナント | `V75__add_operators_and_tenant_status.sql` |
 | [`organization_members`](#organization_members) | 組織のメンバー | 利用者と組織 | `V11__create_organizations.sql` |
 | [`organizations`](#organizations) | 組織 | 利用者と組織 | `V11__create_organizations.sql` |
 | [`password_setup_tokens`](#password_setup_tokens) | パスワード設定トークン | 利用者と組織 | `V29__add_account_management.sql` |
@@ -98,12 +99,15 @@
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | テナント ID | `uuid` | NOT NULL | `uuidv7()` | PK |
 | 2 | `slug` | スラッグ | `text` | NOT NULL |  | UQ |
+| 3 | `status` | 状態 | `text` | NOT NULL | `'ACTIVE'::text` |  |
+| 4 | `created_at` | 作成日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
 | `tenants_slug_is_valid` | 検査 | `CHECK ((slug ~ '^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$'::text))` |
+| `tenants_status_is_known` | 検査 | `CHECK ((status = ANY (ARRAY['ACTIVE'::text, 'SUSPENDED'::text])))` |
 | `tenants_pkey` | 主キー | `PRIMARY KEY (id)` |
 | `tenants_slug_key` | 一意 | `UNIQUE (slug)` |
 
@@ -113,6 +117,31 @@
 | --- | --- | --- | --- |
 | `tenants_pkey` | 一意 | 制約 | `btree (id)` |
 | `tenants_slug_key` | 一意 | 制約 | `btree (slug)` |
+
+### operators
+
+論理名: 運営者 / 主題領域: テナント / 作成したマイグレーション: `V75__add_operators_and_tenant_status.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `id` | 運営者 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 2 | `email` | メールアドレス | `text` | NOT NULL |  |  |
+| 3 | `display_name` | 表示名 | `text` | NOT NULL |  |  |
+| 4 | `password_hash` | パスワードのハッシュ | `text` | NOT NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `operators_email_is_lower_case` | 検査 | `CHECK ((email = lower(email)))` |
+| `operators_pkey` | 主キー | `PRIMARY KEY (id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `operators_email_key` | 一意 |  | `btree (email)` |
+| `operators_pkey` | 一意 | 制約 | `btree (id)` |
 
 ## サービスアカウント
 

@@ -9,7 +9,9 @@ import com.example.backend.identity.domain.UserId;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Collection;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -55,6 +57,16 @@ class JdbcUsers implements Users {
                 .param("roles", roles.stream().map(Role::name).toList())
                 .query((rs, rowNum) -> user(rs))
                 .list();
+    }
+
+    @Override
+    public Map<Role, Long> countActiveByRole() {
+        Map<Role, Long> counts = new EnumMap<>(Role.class);
+        jdbc.sql("SELECT role, count(*) AS users FROM users WHERE deactivated_at IS NULL GROUP BY role")
+                .query(rs -> {
+                    counts.put(Role.valueOf(rs.getString("role")), rs.getLong("users"));
+                });
+        return counts;
     }
 
     @Override

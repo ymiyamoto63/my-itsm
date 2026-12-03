@@ -9,13 +9,13 @@ import org.junit.jupiter.api.Test;
 
 class TenantSchemaTest extends ApiTest {
 
-    private static final List<String> SHARED_TABLES = List.of("tenants", "flyway_schema_history");
+    private static final List<String> SHARED_TABLES = List.of("tenants", "operators", "flyway_schema_history");
     private static final Set<String> GLOBALLY_UNIQUE = Set.of(
             "alert_integrations.token_hash",
             "api_tokens.token_hash",
+            "operators.email",
             "password_setup_tokens.token_hash",
             "request_webhooks.token_hash",
-            "project_email_channels.address",
             "tenants.slug");
     private static final String CURRENT_TENANT = "(current_setting('app.tenant_id'::text))::uuid";
     private static final String TENANT_CONDITION = "(tenant_id = " + CURRENT_TENANT + ")";

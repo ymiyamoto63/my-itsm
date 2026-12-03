@@ -38,7 +38,7 @@ public class TenantMail {
                         recipient.substring(recipient.lastIndexOf('@') + 1).toLowerCase(Locale.ROOT))
                 .filter(host -> host.endsWith(suffix))
                 .map(host -> host.substring(0, host.length() - suffix.length()))
-                .flatMap(slug -> TenantSlug.parse(slug).flatMap(tenants::findBySlug).stream())
+                .flatMap(slug -> TenantSlug.parse(slug).flatMap(tenants::findActiveBySlug).stream())
                 .map(Tenant::id)
                 .findFirst();
     }

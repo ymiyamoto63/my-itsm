@@ -26,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class UserAdministration {
 
     public static final int SEARCH_LIMIT = 200;
-    static final int DISPLAY_NAME_LIMIT = 100;
+    public static final int DISPLAY_NAME_LIMIT = 100;
 
     private final Users users;
     private final SetupLinks links;
