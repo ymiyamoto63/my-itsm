@@ -17,6 +17,11 @@ export function achievement(result: { met: number; breached: number } | undefine
   return result.met / (result.met + result.breached)
 }
 
+export function firstContactRate(report: ProjectReport) {
+  const { resolved, resolvedAtFirstContact } = report.firstContact
+  return achievement({ met: resolvedAtFirstContact, breached: resolved - resolvedAtFirstContact })
+}
+
 function rate(report: ProjectReport, metric: ProjectReport['sla'][number]['metric']) {
   return achievement(report.sla.find((entry) => entry.metric === metric))
 }
