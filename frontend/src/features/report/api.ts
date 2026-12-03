@@ -14,6 +14,13 @@ const reportSchema = z.object({
     }),
   ),
   customSla: z.array(z.object({ metric: z.string(), met: z.number(), breached: z.number() })),
+  speed: z.object({
+    responded: z.number(),
+    meanMinutesToRespond: z.number().nullable(),
+    resolved: z.number(),
+    meanMinutesToResolve: z.number().nullable(),
+  }),
+  firstContact: z.object({ resolved: z.number(), resolvedAtFirstContact: z.number() }),
   ratings: z.array(z.number()).length(5),
   byAssignee: z.array(
     z.object({

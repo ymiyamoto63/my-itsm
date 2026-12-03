@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useProjects } from '@/features/project'
+import { useDurationText } from '@/features/queue'
 import { WorkCategoryBadge } from '@/features/request'
 import {
   cardClass,
@@ -13,12 +14,13 @@ import {
 } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { reportExportUrl, useReport } from './api'
-import { achievement, summarize } from './report-summary'
+import { achievement, firstContactRate, summarize } from './report-summary'
 
 const MAX_DAYS = 92
 const DAY = 24 * 60 * 60 * 1000
 
 const { t } = useI18n()
+const durationText = useDurationText()
 const projects = useProjects()
 const projectKey = ref('')
 const recentDays = ref<number | null>(30)
@@ -102,9 +104,16 @@ function slaHint(metric: 'FIRST_RESPONSE' | 'RESOLUTION') {
   return t('report.slaHint', { met: result?.met ?? 0, breached: result?.breached ?? 0 })
 }
 
-function rateLabel(result: { met: number; breached: number }) {
-  const rate = achievement(result)
+function meanLabel(minutes: number | null) {
+  return minutes === null ? t('report.noSpeed') : durationText(minutes)
+}
+
+function percentLabel(rate: number | null) {
   return rate === null ? t('report.noSla') : percent.format(rate)
+}
+
+function rateLabel(result: { met: number; breached: number }) {
+  return percentLabel(achievement(result))
 }
 
 const tileClass = [cardClass, 'p-4']
@@ -211,6 +220,51 @@ const tileClass = [cardClass, 'p-4']
               </p>
             </div>
           </div>
+
+          <section
+            :class="[cardClass, 'mt-6 grid gap-4 p-5 sm:grid-cols-3']"
+            :aria-label="t('report.speed')"
+          >
+            <h2 class="text-sm font-semibold sm:col-span-3">{{ t('report.speed') }}</h2>
+            <div role="group" :aria-label="t('report.meanToRespond')">
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                {{ t('report.meanToRespond') }}
+              </p>
+              <p class="mt-1 text-2xl font-semibold">
+                {{ meanLabel(report.data.value.speed.meanMinutesToRespond) }}
+              </p>
+              <p class="mt-1 text-xs text-slate-500">
+                {{ t('report.respondedHint', { count: report.data.value.speed.responded }) }}
+              </p>
+            </div>
+            <div role="group" :aria-label="t('report.meanToResolve')">
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                {{ t('report.meanToResolve') }}
+              </p>
+              <p class="mt-1 text-2xl font-semibold">
+                {{ meanLabel(report.data.value.speed.meanMinutesToResolve) }}
+              </p>
+              <p class="mt-1 text-xs text-slate-500">
+                {{ t('report.resolvedSpeedHint', { count: report.data.value.speed.resolved }) }}
+              </p>
+            </div>
+            <div role="group" :aria-label="t('report.firstContact')">
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                {{ t('report.firstContact') }}
+              </p>
+              <p class="mt-1 text-2xl font-semibold">
+                {{ percentLabel(firstContactRate(report.data.value)) }}
+              </p>
+              <p class="mt-1 text-xs text-slate-500">
+                {{
+                  t('report.firstContactHint', {
+                    resolved: report.data.value.firstContact.resolved,
+                    count: report.data.value.firstContact.resolvedAtFirstContact,
+                  })
+                }}
+              </p>
+            </div>
+          </section>
 
           <section
             v-if="report.data.value.customSla.length > 0"
