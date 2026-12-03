@@ -32,7 +32,7 @@ export type ThumbnailChange =
   { kind: 'keep' } | { kind: 'replace'; file: File } | { kind: 'remove' }
 
 function articlesPath(projectKey: string) {
-  return `api/projects/${encodeURIComponent(projectKey)}/articles`
+  return `/api/projects/${encodeURIComponent(projectKey)}/articles`
 }
 
 function thumbnailPath(projectKey: string, id: string) {
@@ -154,7 +154,7 @@ const capturedSchema = z.object({ id: z.uuid(), title: z.string(), published: z.
 export const MAX_CAPTURED = 10
 
 function capturedPath(requestKey: string) {
-  return `api/requests/${encodeURIComponent(requestKey)}/articles`
+  return `/api/requests/${encodeURIComponent(requestKey)}/articles`
 }
 
 export function useCapturedArticles(requestKey: MaybeRefOrGetter<string>) {

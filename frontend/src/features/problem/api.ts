@@ -26,7 +26,7 @@ export type ProblemRecord = z.infer<typeof recordSchema>
 
 export const PROBLEM_RECORD_LIMIT = 10_000
 
-const recordPath = (key: string) => `api/requests/${encodeURIComponent(key)}/problem-record`
+const recordPath = (key: string) => `/api/requests/${encodeURIComponent(key)}/problem-record`
 const recordKey = (key: string) => ['problem-records', key]
 
 export function useProblemRecord(key: MaybeRefOrGetter<string>) {
@@ -53,7 +53,7 @@ export function useKnownErrors(search: MaybeRefOrGetter<string>) {
     queryKey: ['known-errors', toValue(search)],
     queryFn: () =>
       getJson(
-        `api/known-errors?${new URLSearchParams({ q: toValue(search) }).toString()}`,
+        `/api/known-errors?${new URLSearchParams({ q: toValue(search) }).toString()}`,
         z.array(knownErrorSchema),
       ),
   }))

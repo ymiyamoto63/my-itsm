@@ -74,7 +74,6 @@ const pages = [
   '/admin/users',
   '/admin/branding',
   '/admin/organizations',
-  '/admin/service-accounts',
   '/admin/audit-log',
   '/admin/announcements',
   '/manual',

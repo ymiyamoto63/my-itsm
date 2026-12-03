@@ -117,17 +117,6 @@ class ParticipantApiTest extends ApiTest {
                 .hasStatusOk();
     }
 
-    @Test
-    void onlyCustomersOfTheRequestsServiceAccountTakePart() {
-        String key = submit();
-        String outside = "participant." + projectKey.toLowerCase(java.util.Locale.ROOT) + ".outside@example.com";
-        RequestPostProcessor stranger = signedIn(outside, "よその人", "CUSTOMER");
-        serviceAccountOnlyFor("参加者の拠点 " + projectKey, List.of(outside), admin);
-
-        assertThat(add(key, outside, agent)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(get("/api/requests/" + key, stranger)).hasStatus(HttpStatus.NOT_FOUND);
-    }
-
     private MvcTestResult add(String key, String email, RequestPostProcessor as) {
         return post("/api/requests/" + key + "/participants", Map.of("email", email), as);
     }

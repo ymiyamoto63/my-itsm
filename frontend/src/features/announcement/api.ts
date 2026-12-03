@@ -31,8 +31,8 @@ export function useCurrentAnnouncements(projectKey: MaybeRefOrGetter<string | nu
       queryFn: () =>
         getJson(
           key === null
-            ? 'api/announcements/current'
-            : `api/announcements/current?${new URLSearchParams({ project: key }).toString()}`,
+            ? '/api/announcements/current'
+            : `/api/announcements/current?${new URLSearchParams({ project: key }).toString()}`,
           announcementsSchema,
         ),
     }
@@ -42,7 +42,7 @@ export function useCurrentAnnouncements(projectKey: MaybeRefOrGetter<string | nu
 export function useAnnouncements() {
   return useQuery({
     queryKey: ['announcements', 'all'],
-    queryFn: () => getJson('api/announcements', announcementsSchema),
+    queryFn: () => getJson('/api/announcements', announcementsSchema),
   })
 }
 
@@ -57,11 +57,11 @@ function useAnnouncementMutation<T>(mutationFn: (input: T) => Promise<unknown>) 
 export function useSaveAnnouncement() {
   return useAnnouncementMutation(({ id, body }: { id: string | null; body: AnnouncementBody }) =>
     id === null
-      ? sendJson('POST', 'api/announcements', body, announcementSchema)
-      : sendJson('PUT', `api/announcements/${id}`, body, announcementSchema),
+      ? sendJson('POST', '/api/announcements', body, announcementSchema)
+      : sendJson('PUT', `/api/announcements/${id}`, body, announcementSchema),
   )
 }
 
 export function useDeleteAnnouncement() {
-  return useAnnouncementMutation((id: string) => remove(`api/announcements/${id}`))
+  return useAnnouncementMutation((id: string) => remove(`/api/announcements/${id}`))
 }

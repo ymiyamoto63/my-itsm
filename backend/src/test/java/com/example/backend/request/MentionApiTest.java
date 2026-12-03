@@ -57,7 +57,7 @@ class MentionApiTest extends ApiTest {
         assertThat(received)
                 .extracting(ReceivedMail::subject)
                 .containsExactly("[" + key + "] 担当 花子 さんがメンションしました: 困っています");
-        assertThat(received.getFirst().text()).contains("@管理 太郎 見てください").contains(HOME_TENANT_URL + "queue/" + key);
+        assertThat(received.getFirst().text()).contains("@管理 太郎 見てください").contains(SITE_URL + "queue/" + key);
         assertThat(mailpit.receivedBy(email("agent"))).isEmpty();
         assertThat(mailpit.receivedBy(email("alice")))
                 .extracting(ReceivedMail::subject)
@@ -79,15 +79,6 @@ class MentionApiTest extends ApiTest {
         assertThat(comment(key, "なし", true, Collections.emptyList())).hasStatus(HttpStatus.CREATED);
         assertThat(post("/api/requests/" + key + "/comments", Map.of("body", "省略", "internal", true), agent))
                 .hasStatus(HttpStatus.CREATED);
-    }
-
-    @Test
-    void onlyStaffOfTheRequestsServiceAccountCanBeMentioned() {
-        String key = submit();
-        serviceAccountOnlyFor("メンションの拠点 " + run, List.of(signedInEmail("elsewhere")), admin);
-
-        assertThat(comment(key, "@よそ", true, List.of(idOf(email("elsewhere"))))).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(mailpit.receivedBy(email("elsewhere"))).isEmpty();
     }
 
     private String signedInEmail(String name) {

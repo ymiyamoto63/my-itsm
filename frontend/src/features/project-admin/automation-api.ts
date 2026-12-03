@@ -75,7 +75,7 @@ const runSchema = z.object({
 })
 
 function rulesPath(key: string) {
-  return `api/projects/${encodeURIComponent(key)}/automation/rules`
+  return `/api/projects/${encodeURIComponent(key)}/automation/rules`
 }
 
 function rulesQuery(key: string) {

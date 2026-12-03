@@ -9,11 +9,6 @@ import com.example.backend.request.domain.ActivityRecorded;
 import com.example.backend.request.domain.ApprovalRequested;
 import com.example.backend.request.domain.RequestSubmitted;
 import com.example.backend.request.domain.ServiceRequest;
-import com.example.backend.serviceaccount.application.ServiceAccountSelection;
-import com.example.backend.tenant.application.CurrentServiceAccounts;
-import com.example.backend.tenant.application.CurrentServiceAccounts.Visibility;
-import com.example.backend.tenant.application.CurrentTenant;
-import com.example.backend.tenant.domain.TenantId;
 import java.io.IOException;
 import java.util.List;
 import java.util.Set;
@@ -26,11 +21,9 @@ import org.springframework.transaction.event.TransactionalEventListener;
 class RequestWatchers {
 
     private final Set<Watcher> watchers = ConcurrentHashMap.newKeySet();
-    private final ServiceAccountSelection serviceAccounts;
     private final Users users;
 
-    RequestWatchers(ServiceAccountSelection serviceAccounts, Users users) {
-        this.serviceAccounts = serviceAccounts;
+    RequestWatchers(Users users) {
         this.users = users;
     }
 
@@ -39,13 +32,7 @@ class RequestWatchers {
             List<OrganizationId> organizations,
             Set<ProjectKey> closedProjects,
             RequestChangeListener listener) {
-        watchers.add(new Watcher(
-                CurrentTenant.require(),
-                CurrentServiceAccounts.get().orElseThrow(),
-                viewer,
-                organizations,
-                closedProjects,
-                listener));
+        watchers.add(new Watcher(viewer, organizations, closedProjects, listener));
     }
 
     @TransactionalEventListener
@@ -60,19 +47,16 @@ class RequestWatchers {
 
     @TransactionalEventListener
     void approvalRequested(ApprovalRequested event) {
-        for (Watcher watcher : watchersInThisTenant()) {
-            if (seesServiceAccountOf(watcher, event.request())
-                    && event.approvers().stream()
-                            .anyMatch(approver -> approver.id().equals(watcher.viewer.id()))) {
+        for (Watcher watcher : currentWatchers()) {
+            if (event.approvers().stream().anyMatch(approver -> approver.id().equals(watcher.viewer.id()))) {
                 deliver(watcher, event.request());
             }
         }
     }
 
     private void notifyWatchers(ServiceRequest request, Predicate<User> seesChange) {
-        for (Watcher watcher : watchersInThisTenant()) {
-            if (seesServiceAccountOf(watcher, request)
-                    && request.isVisibleTo(watcher.viewer, watcher.organizations)
+        for (Watcher watcher : currentWatchers()) {
+            if (request.isVisibleTo(watcher.viewer, watcher.organizations)
                     && !watcher.closedProjects.contains(request.key().project())
                     && seesChange.test(watcher.viewer)) {
                 deliver(watcher, request);
@@ -80,20 +64,12 @@ class RequestWatchers {
         }
     }
 
-    private boolean seesServiceAccountOf(Watcher watcher, ServiceRequest request) {
-        return watcher.visibility.shows(request.serviceAccount())
-                && serviceAccounts.canSee(watcher.viewer, request.serviceAccount());
-    }
-
-    private List<Watcher> watchersInThisTenant() {
-        TenantId tenant = CurrentTenant.require();
-        List<Watcher> here = watchers.stream()
-                .filter(watcher -> watcher.tenant.equals(tenant))
-                .toList();
+    private List<Watcher> currentWatchers() {
+        List<Watcher> all = List.copyOf(watchers);
         List<Watcher> stale =
-                here.stream().filter(watcher -> !isStillTheSame(watcher.viewer)).toList();
+                all.stream().filter(watcher -> !isStillTheSame(watcher.viewer)).toList();
         stale.forEach(watchers::remove);
-        return here.stream().filter(watcher -> !stale.contains(watcher)).toList();
+        return all.stream().filter(watcher -> !stale.contains(watcher)).toList();
     }
 
     private boolean isStillTheSame(User viewer) {
@@ -113,22 +89,16 @@ class RequestWatchers {
 
     private static final class Watcher {
 
-        private final TenantId tenant;
-        private final Visibility visibility;
         private final User viewer;
         private final List<OrganizationId> organizations;
         private final Set<ProjectKey> closedProjects;
         private final RequestChangeListener listener;
 
         private Watcher(
-                TenantId tenant,
-                Visibility visibility,
                 User viewer,
                 List<OrganizationId> organizations,
                 Set<ProjectKey> closedProjects,
                 RequestChangeListener listener) {
-            this.tenant = tenant;
-            this.visibility = visibility;
             this.viewer = viewer;
             this.organizations = organizations;
             this.closedProjects = closedProjects;

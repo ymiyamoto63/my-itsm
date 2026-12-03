@@ -87,8 +87,7 @@ class ProjectController {
 
     @GetMapping("/{key}/email-channel")
     EmailChannelResponse emailChannel(@PathVariable String key) {
-        return EmailChannelResponse.of(
-                administration.getEmailChannel(new ProjectKey(key)), administration.emailAddressDomain());
+        return EmailChannelResponse.of(administration.getEmailChannel(new ProjectKey(key)));
     }
 
     @PutMapping("/{key}/email-channel")
@@ -97,8 +96,7 @@ class ProjectController {
             @PathVariable String key,
             @Valid @RequestBody EmailChannelBody body) {
         return EmailChannelResponse.of(
-                Optional.of(administration.updateEmailChannel(new ProjectKey(key), body.toChannel(), signedIn.user())),
-                administration.emailAddressDomain());
+                Optional.of(administration.updateEmailChannel(new ProjectKey(key), body.toChannel(), signedIn.user())));
     }
 
     @DeleteMapping("/{key}/email-channel")

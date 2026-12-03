@@ -1,10 +1,9 @@
-SELECT set_config('app.tenant_id', '00000000-0000-0000-0000-000000000001', true);
 SET LOCAL ROLE "${appDatabaseUser}";
 
 INSERT INTO service_projects (key, name, description) VALUES
     ('IT', 'IT ヘルプデスク', 'PC、アカウント、ソフトウェアに関する依頼を受け付けます。'),
     ('GA', '総務', '備品や施設に関する依頼を受け付けます。')
-ON CONFLICT (tenant_id, key) DO NOTHING;
+ON CONFLICT (key) DO NOTHING;
 
 UPDATE service_projects
 SET portal_greeting = E'平日 9 時から 18 時まで受け付けています。\nメールやチャットがつながらないときは、内線 1234 にお電話ください。'

@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
 import com.example.backend.asset.application.AssetRelationBook;
-import com.example.backend.tenant.domain.TenantId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -97,42 +96,6 @@ class AssetRelationApiTest extends ApiTest {
         String extra = asset(servers, "EXTRA-" + run, agent);
         assertThat(relate(hub, extra, "DEPENDS_ON", agent)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(relate(extra, hub, "DEPENDS_ON", agent)).hasStatus(HttpStatus.BAD_REQUEST);
-    }
-
-    @Test
-    void relationsToAssetsOfAnotherServiceAccountStayHidden() {
-        String branchEmail = "relation" + run + ".branch@example.com";
-        RequestPostProcessor branchAgent = signedIn(branchEmail, "拠点の担当者", "AGENT");
-        serviceAccountOnlyFor("関係の拠点 " + run, List.of(branchEmail), admin);
-        String home = asset(servers, "HOME-" + run, agent);
-        String branch = asset(servers, "BRANCH-" + run, branchAgent);
-
-        assertThat(relate(home, branch, "DEPENDS_ON", agent)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(relate(branch, home, "DEPENDS_ON", agent)).hasStatus(HttpStatus.NOT_FOUND);
-        String relation = read(relate(home, branch, "DEPENDS_ON", admin), "$.id");
-
-        assertThat(get(relationsOf(home), agent)).bodyJson().isEqualTo("[]");
-        assertThat(delete(relationsOf(home) + "/" + relation, agent)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(get(relationsOf(branch), branchAgent)).bodyJson().isEqualTo("[]");
-        assertThat(readAll(get(relationsOf(home), admin), "$[*].id")).containsExactly(relation);
-    }
-
-    @Test
-    void relationsOfAnotherTenantStayHidden() {
-        String slug = "relations" + run;
-        TenantId tenant = createTenant(slug);
-        RequestPostProcessor theirAdmin = signedInAt(tenant, slug, "relation.agent@example.com", "よその担当", "ADMIN");
-        String theirType = type("サーバー", theirAdmin);
-        String theirApp = asset(theirType, "APP", theirAdmin);
-        String theirDb = asset(theirType, "DB", theirAdmin);
-        String theirRelation = read(relate(theirApp, theirDb, "DEPENDS_ON", theirAdmin), "$.id");
-        String mine = asset(servers, "MINE-" + run, agent);
-
-        assertThat(get(relationsOf(theirApp), admin)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(relate(mine, theirDb, "DEPENDS_ON", agent)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(delete(relationsOf(theirApp) + "/" + theirRelation, admin)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(delete(relationsOf(mine) + "/" + theirRelation, admin)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(readAll(get(relationsOf(theirApp), theirAdmin), "$[*].id")).containsExactly(theirRelation);
     }
 
     private String type(String name, RequestPostProcessor as) {

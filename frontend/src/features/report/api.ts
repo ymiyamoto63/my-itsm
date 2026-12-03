@@ -45,7 +45,7 @@ function periodParams(period: ReportPeriod): Record<string, string> {
 }
 
 function reportUrl({ projectKey, period }: ReportQuery, path: string): string {
-  return `api/projects/${encodeURIComponent(projectKey)}/${path}?${new URLSearchParams(periodParams(period)).toString()}`
+  return `/api/projects/${encodeURIComponent(projectKey)}/${path}?${new URLSearchParams(periodParams(period)).toString()}`
 }
 
 export function reportExportUrl(query: ReportQuery): string {

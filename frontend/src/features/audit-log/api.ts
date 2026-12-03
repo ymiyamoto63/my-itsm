@@ -17,22 +17,14 @@ const entrySchema = z.object({
     'USER_INVITED',
     'ACCOUNT_CHANGED',
     'SIGN_UP_CHANGED',
-    'TENANT_RENAMED',
-    'TENANT_LOGO_CHANGED',
-    'TENANT_LOGO_REMOVED',
-    'TENANT_EXPORTED',
+    'SERVICE_DESK_RENAMED',
+    'LOGO_CHANGED',
+    'LOGO_REMOVED',
     'ORGANIZATION_CREATED',
     'ORGANIZATION_RENAMED',
     'ORGANIZATION_DELETED',
     'ORGANIZATION_MEMBER_ADDED',
     'ORGANIZATION_MEMBER_REMOVED',
-    'SERVICE_ACCOUNT_CREATED',
-    'SERVICE_ACCOUNT_CHANGED',
-    'SERVICE_ACCOUNT_DELETED',
-    'SERVICE_ACCOUNT_MEMBER_ADDED',
-    'SERVICE_ACCOUNT_MEMBER_REMOVED',
-    'SITES_CHANGED',
-    'DEPARTMENTS_CHANGED',
     'PROJECT_CREATED',
     'PROJECT_DETAILS_CHANGED',
     'PORTAL_CHANGED',
@@ -87,7 +79,7 @@ export function useAuditLog(area: MaybeRefOrGetter<AuditArea | ''>) {
       const chosen = toValue(area)
       if (chosen !== '') params.set('area', chosen)
       if (pageParam !== null) params.set('before', pageParam)
-      return getJson(`api/audit-log?${params.toString()}`, pageSchema)
+      return getJson(`/api/audit-log?${params.toString()}`, pageSchema)
     },
     initialPageParam: null,
     getNextPageParam: (page: z.infer<typeof pageSchema>) => page.next,

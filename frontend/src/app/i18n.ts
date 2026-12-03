@@ -6,7 +6,6 @@ import { alertMessages } from '@/features/alert'
 import { onCallMessages } from '@/features/on-call'
 import { replyTemplateMessages } from '@/features/reply-template'
 import { organizationMessages } from '@/features/organization'
-import { serviceAccountMessages } from '@/features/service-account'
 import { portalMessages } from '@/features/portal'
 import { projectAdminMessages } from '@/features/project-admin'
 import { queueMessages } from '@/features/queue'
@@ -28,7 +27,6 @@ import { onBehalfMessages } from '@/features/on-behalf'
 import { auditLogMessages } from '@/features/audit-log'
 import { userAdminMessages } from '@/features/user-admin'
 import { brandingMessages } from '@/features/branding'
-import { operatorMessages } from '@/features/operator'
 import { sharedMessages } from '@/shared/i18n/messages'
 import { glossaryMessages } from './glossary-messages'
 import { manualMessages } from './manual-messages'
@@ -40,13 +38,11 @@ export const i18n = createI18n({
     ja: {
       ...sharedMessages,
       ...authMessages,
-      ...operatorMessages,
       ...portalMessages,
       ...requestMessages,
       ...queueMessages,
       ...projectAdminMessages,
       ...organizationMessages,
-      ...serviceAccountMessages,
       ...knowledgeMessages,
       ...replyTemplateMessages,
       ...assetMessages,

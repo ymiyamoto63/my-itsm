@@ -52,7 +52,7 @@ class AlertApiTest extends ApiTest {
     @Test
     void anAlertGoesToWhoIsOnCallAndRepeatsAreCounted() {
         putOnCall(agentId);
-        assertThat(url).startsWith(HOME_TENANT_URL + "api/alert-intake/");
+        assertThat(url).startsWith(SITE_URL + "api/alert-intake/");
 
         MvcTestResult first = send(alert("ディスクの空きが 5% 未満", "db-01 の /var", "disk-db-01", "P1"));
         MvcTestResult again = send(alert("ディスクの空きが 5% 未満", "", "disk-db-01", "P1"));
@@ -74,7 +74,7 @@ class AlertApiTest extends ApiTest {
         assertThat(received).hasSize(1);
         assertThat(received.getFirst().subject()).isEqualTo("[" + projectKey + "] アラート (優先度 最高): ディスクの空きが 5% 未満");
         assertThat(received.getFirst().text())
-                .contains("いまの当番はあなたです", "db-01 の /var", HOME_TENANT_URL + "alerts/" + read(first, "$.alert"));
+                .contains("いまの当番はあなたです", "db-01 の /var", SITE_URL + "alerts/" + read(first, "$.alert"));
         assertThat(readAll(get(integrationsUri(), admin), "$[*].lastReceivedAt"))
                 .doesNotContainNull();
     }
@@ -268,27 +268,6 @@ class AlertApiTest extends ApiTest {
         return body;
     }
 
-    @Test
-    void alertsGoToTheServiceAccountOfTheirIntegration() {
-        String branchEmail = "alert" + projectKey.toLowerCase(java.util.Locale.ROOT) + ".branch@example.com";
-        RequestPostProcessor branchAgent = signedIn(branchEmail, "拠点の当番", "AGENT");
-        String branch = serviceAccountOnlyFor("アラートの拠点 " + projectKey, List.of(branchEmail), admin);
-        putOnCall(agentId);
-        MvcTestResult created = post(integrationsUri(), Map.of("name", "拠点の監視", "serviceAccountId", branch), admin);
-        assertThat(read(created, "$.integration.serviceAccountId")).isEqualTo(branch);
-        url = read(created, "$.url");
-
-        MvcTestResult raised = send(alert("拠点のサーバーが止まった", "", "branch-01", "P2"));
-
-        assertThat(raised).hasStatus(HttpStatus.CREATED);
-        assertThat(readAll(get(alertsUri(), branchAgent), "$[*].summary")).containsExactly("拠点のサーバーが止まった");
-        assertThat(readAll(get(alertsUri(), agent), "$[*].summary")).isEmpty();
-        assertThat(read(get(alertsUri(), branchAgent), "$[0].responder")).isNull();
-        assertThat(mailpit.receivedBy(agentEmail)).isEmpty();
-        assertThat(post(integrationsUri(), Map.of("name", "どこにもない", "serviceAccountId", agentId), admin))
-                .hasStatus(HttpStatus.BAD_REQUEST);
-    }
-
     private MvcTestResult send(Map<String, Object> body) {
         return mvc.post()
                 .uri(URI.create(url).getPath())
@@ -303,11 +282,7 @@ class AlertApiTest extends ApiTest {
     }
 
     private Map<String, String> integration(String name) {
-        return Map.of(
-                "name",
-                name,
-                "serviceAccountId",
-                defaultServiceAccount().value().toString());
+        return Map.of("name", name);
     }
 
     private String integrationsUri() {

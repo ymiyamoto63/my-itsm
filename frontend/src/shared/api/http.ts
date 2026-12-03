@@ -28,18 +28,9 @@ async function problemDetail(response: Response): Promise<string | undefined> {
   return parsed.success ? parsed.data.detail : undefined
 }
 
-const headerProviders: (() => Record<string, string>)[] = []
-
-export function addRequestHeaders(provider: () => Record<string, string>): void {
-  headerProviders.push(provider)
-}
-
 async function send(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers)
   headers.set('Accept', 'application/json')
-  for (const provider of headerProviders) {
-    for (const [name, value] of Object.entries(provider())) headers.set(name, value)
-  }
   const method = init.method ?? 'GET'
   const token = readCsrfToken()
   if (method !== 'GET' && token !== undefined) {

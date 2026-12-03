@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
 import com.example.backend.task.application.TaskTemplateBook;
-import com.example.backend.tenant.domain.TenantId;
 import com.jayway.jsonpath.JsonPath;
 import java.util.HashMap;
 import java.util.List;
@@ -109,22 +108,6 @@ class TaskTemplateApiTest extends ApiTest {
         assertThat(get(templatesPath(projectKey, typeId), alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(save(projectKey, otherType, one, admin)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(get(templatesPath(projectKey, otherType), agent)).hasStatus(HttpStatus.NOT_FOUND);
-    }
-
-    @Test
-    void theTasksOfAnotherTenantsRequestTypeStayHidden() {
-        String slug = "templates" + run;
-        TenantId tenant = createTenant(slug);
-        RequestPostProcessor theirAdmin = signedInAt(tenant, slug, "template.admin@example.com", "よその管理者", "ADMIN");
-        String theirType = project(projectKey, theirAdmin);
-        assertThat(save(projectKey, theirType, List.of(template("よその作業", null)), theirAdmin))
-                .hasStatusOk();
-
-        assertThat(get(templatesPath(projectKey, theirType), admin)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(save(projectKey, theirType, List.of(), admin)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(get(templatesPath(projectKey, typeId), admin)).bodyJson().isEqualTo("[]");
-        assertThat(readAll(get(templatesPath(projectKey, theirType), theirAdmin), "$[*].title"))
-                .containsExactly("よその作業");
     }
 
     @Test

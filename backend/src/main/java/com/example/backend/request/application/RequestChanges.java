@@ -17,7 +17,6 @@ import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
-import com.example.backend.serviceaccount.application.ServiceAccountSelection;
 import com.example.backend.shared.domain.ConflictException;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
@@ -47,7 +46,6 @@ public class RequestChanges {
     private final Users users;
     private final TeamDirectory teams;
     private final ProjectAgentLists projectAgents;
-    private final ServiceAccountSelection serviceAccounts;
     private final List<UnfinishedWork> unfinished;
 
     RequestChanges(
@@ -57,7 +55,6 @@ public class RequestChanges {
             Users users,
             TeamDirectory teams,
             ProjectAgentLists projectAgents,
-            ServiceAccountSelection serviceAccounts,
             List<UnfinishedWork> unfinished) {
         this.requests = requests;
         this.history = history;
@@ -65,7 +62,6 @@ public class RequestChanges {
         this.users = users;
         this.teams = teams;
         this.projectAgents = projectAgents;
-        this.serviceAccounts = serviceAccounts;
         this.unfinished = List.copyOf(unfinished);
     }
 
@@ -122,9 +118,7 @@ public class RequestChanges {
             teams.nextAssignee(
                             team.id(),
                             requests::openCountsByAssignee,
-                            candidate -> users.findById(candidate)
-                                    .filter(user -> serviceAccounts.canSee(user, request.serviceAccount()))
-                                    .isPresent())
+                            candidate -> users.findById(candidate).isPresent())
                     .ifPresent(assignee -> {
                         requests.assign(request.id(), assignee.id());
                         history.record(request, actor, new ActivityChange.AssigneeChanged(null, assignee));
@@ -195,7 +189,6 @@ public class RequestChanges {
                 .distinct()
                 .map(id -> users.findById(id)
                         .filter(user -> user.role().isStaff())
-                        .filter(user -> serviceAccounts.canSee(user, request.serviceAccount()))
                         .map(Participant::of)
                         .orElseThrow(() -> new InvalidInputException(
                                 "only agents and admins who work on the request can be mentioned")))
@@ -209,10 +202,6 @@ public class RequestChanges {
                 .orElseThrow(() -> new InvalidInputException("only agents and admins can be assigned"));
         if (user.role() == Role.AGENT && projectAgents.closedTo(id).contains(project)) {
             throw new InvalidInputException(user.displayName() + " does not handle " + project.value());
-        }
-        if (!serviceAccounts.canSee(user, request.serviceAccount())) {
-            throw new InvalidInputException(user.displayName() + " does not work in the service account of "
-                    + request.key().value());
         }
         return Participant.of(user);
     }

@@ -75,7 +75,7 @@ const exportHref = computed(() => {
   if (filter.value === null) return null
   const zone = new URLSearchParams({ zone: Intl.DateTimeFormat().resolvedOptions().timeZone })
   const params = toSearchParams(filter.value)
-  return `api/queue/export?${params === '' ? '' : `${params}&`}${zone.toString()}`
+  return `/api/queue/export?${params === '' ? '' : `${params}&`}${zone.toString()}`
 })
 const sla = useSla(() => queue.data.value?.map((request) => request.key) ?? [])
 

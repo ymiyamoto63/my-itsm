@@ -70,30 +70,6 @@ export default defineConfigWithVueTs(
   },
 
   {
-    name: 'app/tenant-relative-api',
-    files: ['src/**/*.{ts,vue}'],
-    ignores: ['src/**/__tests__/**'],
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        staleQueryClient,
-        ...['Literal[value=/^\\/api\\//]', 'TemplateElement[value.raw=/^\\/api\\//]'].map(
-          (selector) => ({
-            selector,
-            message:
-              'An address that starts with /api/ reaches no tenant. Write api/... so that it starts at the tenant of the page (/t/<tenant>/).',
-          }),
-        ),
-        {
-          selector: 'MemberExpression[object.property.name="location"][property.name="origin"]',
-          message:
-            'The origin is outside the tenant of the page. Build the address with new URL(path, document.baseURI) so that it stays under /t/<tenant>/.',
-        },
-      ],
-    },
-  },
-
-  {
     name: 'app/e2e-rules',
     files: ['e2e/**/*.ts'],
     rules: {
@@ -120,13 +96,6 @@ export default defineConfigWithVueTs(
           message:
             'The URL right after a click may still be the old page. Wait for what the new page shows before reading the URL.',
         },
-        ...['goto', 'get', 'post', 'put', 'delete', 'fetch'].flatMap((method) =>
-          ['arguments.0.value', 'arguments.0.quasis.0.value.raw'].map((address) => ({
-            selector: `CallExpression[callee.property.name='${method}'][${address}=/^\\//]`,
-            message:
-              'An address that starts with / leaves the tenant of the test (/t/<tenant>/). Write it without the leading slash.',
-          })),
-        ),
         {
           selector:
             "CallExpression[callee.property.name='getByRole'][arguments.0.value='button']:has(Property[key.name='name'][value.value='ログアウト'])",

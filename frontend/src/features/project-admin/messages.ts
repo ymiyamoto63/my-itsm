@@ -121,8 +121,6 @@ export const projectAdminMessages = {
       address: '受付アドレス',
       requestType: 'メールから作る依頼のリクエストタイプ',
       pickRequestType: '選んでください',
-      domain:
-        "アドレスは {'@'}{domain} で終わるものにしてください。このテナントあてのメールだけを受け取ります。",
       rules: {
         newRequest:
           '件名が依頼の要約に、本文が詳細になります。フォームの追加の項目は空のままです。',

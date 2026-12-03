@@ -29,14 +29,12 @@ import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.team.domain.TeamId;
 import com.example.backend.team.domain.TeamRef;
-import com.example.backend.tenant.domain.ServiceAccountId;
 import com.example.backend.workflow.domain.StatusCategory;
 import com.example.backend.workflow.domain.StatusId;
 import com.example.backend.workflow.domain.WorkflowStatus;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
-import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -58,7 +56,7 @@ import tools.jackson.databind.json.JsonMapper;
 class JdbcServiceRequests implements ServiceRequests {
 
     private static final String SELECT = """
-            SELECT r.id, p.key AS project_key, r.number, r.service_account_id, r.request_type_id, r.request_type_name, r.work_category,
+            SELECT r.id, p.key AS project_key, r.number, r.request_type_id, r.request_type_name, r.work_category,
                    r.summary, r.details, r.answers, r.priority,
                    r.status_id, status.name AS status_name, status.category AS status_category,
                    (SELECT COALESCE(json_agg(json_build_object(
@@ -153,8 +151,7 @@ class JdbcServiceRequests implements ServiceRequests {
             RequestType type,
             RequestContent content,
             UserId reporter,
-            @Nullable OrganizationId sharedWith,
-            ServiceAccountId serviceAccount) {
+            @Nullable OrganizationId sharedWith) {
         UUID id = jdbc.sql("""
                         WITH allocated AS (
                             UPDATE service_projects SET request_counter = request_counter + 1
@@ -163,16 +160,14 @@ class JdbcServiceRequests implements ServiceRequests {
                         )
                         INSERT INTO service_requests
                             (project_id, number, request_type_id, request_type_name, work_category,
-                             summary, details, answers, status_id, reporter_id, shared_with, service_account_id)
+                             summary, details, answers, status_id, reporter_id, shared_with)
                         SELECT :project, request_counter, :type, :typeName, :category,
-                               :summary, :details, CAST(:answers AS jsonb), initial.id, :reporter, :sharedWith,
-                               :serviceAccount
+                               :summary, :details, CAST(:answers AS jsonb), initial.id, :reporter, :sharedWith
                         FROM allocated
                         JOIN workflow_statuses initial ON initial.project_id = :project AND initial.initial
                         RETURNING id
                         """)
                 .param("project", project.id().value())
-                .param("serviceAccount", serviceAccount.value())
                 .param("type", type.id().value())
                 .param("typeName", type.name())
                 .param("category", type.workCategory().name())
@@ -191,16 +186,6 @@ class JdbcServiceRequests implements ServiceRequests {
         return jdbc.sql(SELECT + "WHERE r.id = :id")
                 .param("id", id)
                 .query(this::map)
-                .single();
-    }
-
-    @Override
-    public ServiceRequests.Counts count(Duration recent) {
-        return jdbc.sql("SELECT count(*) AS total,"
-                        + " count(*) FILTER (WHERE created_at >= now() - make_interval(secs => :seconds)) AS recent"
-                        + " FROM service_requests")
-                .param("seconds", recent.toSeconds())
-                .query((rs, rowNum) -> new ServiceRequests.Counts(rs.getLong("total"), rs.getLong("recent")))
                 .single();
     }
 
@@ -522,7 +507,6 @@ class JdbcServiceRequests implements ServiceRequests {
         return new ServiceRequest(
                 new RequestId(rs.getObject("id", UUID.class)),
                 new RequestKey(new ProjectKey(rs.getString("project_key")), rs.getInt("number")),
-                new ServiceAccountId(rs.getObject("service_account_id", UUID.class)),
                 requestTypeId == null ? null : new RequestTypeId(requestTypeId),
                 rs.getString("request_type_name"),
                 WorkCategory.valueOf(rs.getString("work_category")),

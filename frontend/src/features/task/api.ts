@@ -42,7 +42,7 @@ export interface TaskChange extends TaskInput {
   status: TaskStatus
 }
 
-const tasksPath = (key: string) => `api/requests/${encodeURIComponent(key)}/tasks`
+const tasksPath = (key: string) => `/api/requests/${encodeURIComponent(key)}/tasks`
 const tasksKey = (key: string) => ['tasks', key]
 
 export function useRequestTasks(key: MaybeRefOrGetter<string>) {
@@ -55,7 +55,7 @@ export function useRequestTasks(key: MaybeRefOrGetter<string>) {
 export function useTaskList(view: MaybeRefOrGetter<TaskView>) {
   return useQuery(() => ({
     queryKey: ['tasks', 'list', toValue(view)],
-    queryFn: () => getJson(`api/tasks?view=${toValue(view)}`, z.array(entrySchema)),
+    queryFn: () => getJson(`/api/tasks?view=${toValue(view)}`, z.array(entrySchema)),
   }))
 }
 
@@ -66,7 +66,7 @@ export type TaskTemplate = z.infer<typeof templateSchema>
 export const TEMPLATE_LIMIT = 20
 
 const templatesPath = (projectKey: string, typeId: string) =>
-  `api/projects/${encodeURIComponent(projectKey)}/request-types/${typeId}/tasks`
+  `/api/projects/${encodeURIComponent(projectKey)}/request-types/${typeId}/tasks`
 
 export function useTaskTemplates(
   projectKey: MaybeRefOrGetter<string>,

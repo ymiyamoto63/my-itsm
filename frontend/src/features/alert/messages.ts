@@ -65,8 +65,6 @@ export const alertMessages = {
       lead: '監視ツールごとに受け口を作り、その URL にアラートを送ってもらいます。',
       name: '名前',
       namePlaceholder: '例: Prometheus',
-      serviceAccount: 'サービスアカウント',
-      serviceAccountHint: 'この受け口に届くアラートは、選んだサービスアカウントのものになります。',
       create: '受け口を作る',
       created: '「{name}」を作りました。URL は今しか表示されません。監視ツールに設定してください。',
       url: '送り先の URL',
