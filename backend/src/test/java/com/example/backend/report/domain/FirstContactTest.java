@@ -62,6 +62,24 @@ class FirstContactTest {
                 .isEqualTo(new FirstContact(4, 2));
     }
 
+    @Test
+    void movesBetweenOpenStatusesAreNotReopeningAndReopeningIsNotOutweighedByThem() {
+        ServiceRequest handedOver = request(1, StatusCategory.RESOLVED, at(1, 10, 0));
+        history(
+                handedOver,
+                move(StatusCategory.WAITING_FOR_SUPPORT, StatusCategory.IN_PROGRESS, at(1, 10, 10)),
+                move(StatusCategory.IN_PROGRESS, StatusCategory.RESOLVED, at(1, 10, 20)));
+        ServiceRequest reopened = request(2, StatusCategory.RESOLVED, at(1, 10, 0));
+        history(
+                reopened,
+                move(StatusCategory.WAITING_FOR_SUPPORT, StatusCategory.RESOLVED, at(1, 10, 20)),
+                move(StatusCategory.RESOLVED, StatusCategory.IN_PROGRESS, at(1, 10, 40)),
+                move(StatusCategory.IN_PROGRESS, StatusCategory.RESOLVED, at(1, 11, 0)));
+
+        assertThat(FirstContact.of(List.of(handedOver), histories)).isEqualTo(new FirstContact(1, 1));
+        assertThat(FirstContact.of(List.of(reopened), histories)).isEqualTo(new FirstContact(1, 0));
+    }
+
     private void history(ServiceRequest request, Activity... activities) {
         histories.put(request.id(), List.of(activities));
     }
