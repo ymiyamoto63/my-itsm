@@ -1,3 +1,7 @@
 package com.example.backend.servicecatalog.domain;
 
-public record ItService(ItServiceId id, ItServiceDraft draft) {}
+import com.example.backend.identity.domain.Participant;
+import org.jspecify.annotations.Nullable;
+
+public record ItService(
+        ItServiceId id, ItServiceDraft draft, @Nullable Participant owner) {}

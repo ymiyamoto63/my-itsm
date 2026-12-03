@@ -17,9 +17,9 @@ public interface ItServices {
 
     int count();
 
-    ItService insert(ItServiceDraft draft);
+    ItServiceId insert(ItServiceDraft draft);
 
-    ItService update(ItServiceId id, ItServiceDraft draft);
+    void update(ItServiceId id, ItServiceDraft draft);
 
     void delete(ItServiceId id);
 }

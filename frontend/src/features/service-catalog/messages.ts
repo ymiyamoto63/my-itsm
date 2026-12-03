@@ -10,7 +10,9 @@ export const serviceCatalogMessages = {
     filterPlaceholder: '名前や説明で絞り込む',
     add: 'サービスを追加',
     full: 'サービスは {count} 件までです。使わないものを削除してください。',
-    fields: { name: '名前', description: '説明', tier: 'ティア' },
+    fields: { name: '名前', description: '説明', tier: 'ティア', owner: '責任者' },
+    ownedBy: '責任者: {name}',
+    noOwner: '責任者なし',
     tiers: {
       TIER_1: 'ティア 1 (止まると業務全体が止まる)',
       TIER_2: 'ティア 2 (多くの人の業務に響く)',
@@ -40,6 +42,7 @@ export const serviceCatalogMessages = {
       failed: 'サービスを付けられませんでした。',
       suggested: '結び付けた資産から影響を受けるサービス',
       addSuggested: '{name} を付ける',
+      owner: '(責任者: {name})',
     },
   },
 }

@@ -1098,6 +1098,7 @@ erDiagram
     services ||--o{ request_services : "サービス"
     assets ||--o{ service_assets : "資産"
     services ||--o{ service_assets : "サービス"
+    users |o--o{ services : "責任者"
 ```
 
 ### 資産の種類 (`asset_types`)
@@ -1153,6 +1154,7 @@ erDiagram
 | 名前 | `name` | 大文字と小文字を区別せずに一意 |
 | 説明 | `description` | |
 | 重要度 | `tier` | `TIER_1` (最も重要) から `TIER_4` |
+| 責任者 | `owner_id` | エージェントか管理者。利用者を消すと空になる。空でもよい |
 
 ### サービスを支える資産 (`service_assets`)
 

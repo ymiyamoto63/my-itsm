@@ -1,6 +1,8 @@
 package com.example.backend.servicecatalog.web;
 
 import com.example.backend.identity.application.SignedInUser;
+import com.example.backend.identity.domain.Participant;
+import com.example.backend.identity.domain.UserId;
 import com.example.backend.servicecatalog.application.ServiceCatalog;
 import com.example.backend.servicecatalog.domain.ItService;
 import com.example.backend.servicecatalog.domain.ItServiceDraft;
@@ -10,6 +12,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -27,18 +30,32 @@ class ServiceCatalogController {
     record ServiceBody(
             @NotNull String name,
             @NotNull String description,
-            @NotNull ServiceTier tier) {
+            @NotNull ServiceTier tier,
+            @Nullable UUID ownerId) {
 
         ItServiceDraft toDraft() {
-            return new ItServiceDraft(name, description, tier);
+            return new ItServiceDraft(name, description, tier, ownerId == null ? null : new UserId(ownerId));
         }
     }
 
-    record ServiceResponse(UUID id, String name, String description, ServiceTier tier) {
+    record Person(UUID id, String displayName) {}
+
+    record ServiceResponse(
+            UUID id,
+            String name,
+            String description,
+            ServiceTier tier,
+            @Nullable Person owner) {
 
         static ServiceResponse of(ItService service) {
             ItServiceDraft draft = service.draft();
-            return new ServiceResponse(service.id().value(), draft.name(), draft.description(), draft.tier());
+            Participant owner = service.owner();
+            return new ServiceResponse(
+                    service.id().value(),
+                    draft.name(),
+                    draft.description(),
+                    draft.tier(),
+                    owner == null ? null : new Person(owner.id().value(), owner.displayName()));
         }
     }
 

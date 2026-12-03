@@ -10,8 +10,12 @@ test('an agent marks the services a request affects and sees it from the service
   await signIn('admin', 'services')
   await page.getByRole('button', { name: 'サービスを追加' }).click()
   await page.getByLabel('名前', { exact: true }).fill(service)
+  await page.getByLabel('責任者').selectOption({ label: 'エージェント 花子' })
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('heading', { name: service })).toBeVisible()
+  await expect(
+    page.getByRole('listitem').filter({ hasText: service }).getByText('責任者: エージェント 花子'),
+  ).toBeVisible()
   await signOut(page)
 
   await signIn('customer', 'portal/IT')
@@ -27,6 +31,7 @@ test('an agent marks the services a request affects and sees it from the service
   const card = page.getByRole('region', { name: '影響するサービス' })
   await card.getByLabel('サービスを付ける').selectOption({ label: service })
   await expect(card.getByText(service)).toBeVisible()
+  await expect(card.getByText('(責任者: エージェント 花子)')).toBeVisible()
 
   await page.goto('services')
   await page.getByLabel('サービスを絞り込む').fill(stamp)
