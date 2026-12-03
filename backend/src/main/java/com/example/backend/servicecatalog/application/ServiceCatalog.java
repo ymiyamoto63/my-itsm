@@ -1,6 +1,9 @@
 package com.example.backend.servicecatalog.application;
 
+import com.example.backend.identity.application.Users;
+import com.example.backend.identity.domain.Participant;
 import com.example.backend.identity.domain.User;
+import com.example.backend.identity.domain.UserId;
 import com.example.backend.servicecatalog.domain.ItService;
 import com.example.backend.servicecatalog.domain.ItServiceChanged;
 import com.example.backend.servicecatalog.domain.ItServiceDraft;
@@ -23,10 +26,12 @@ public class ServiceCatalog {
     public static final int MAX_SERVICES = 200;
 
     private final ItServices services;
+    private final Users users;
     private final ApplicationEventPublisher events;
 
-    public ServiceCatalog(ItServices services, ApplicationEventPublisher events) {
+    public ServiceCatalog(ItServices services, Users users, ApplicationEventPublisher events) {
         this.services = services;
+        this.users = users;
         this.events = events;
     }
 
@@ -41,16 +46,19 @@ public class ServiceCatalog {
         if (services.count() >= MAX_SERVICES) {
             throw new InvalidInputException("there are at most " + MAX_SERVICES + " services");
         }
-        ItService created = services.insert(draft);
-        publish(actor, created, ItServiceChanged.Kind.CREATED, changes(null, draft));
+        ownable(draft);
+        ItService created = existing(services.insert(draft));
+        publish(actor, created, ItServiceChanged.Kind.CREATED, changes(null, created));
         return created;
     }
 
     @Transactional
     public ItService change(ItServiceId id, ItServiceDraft draft, User actor) {
         ItService before = existing(id);
-        ItService after = services.update(id, draft);
-        List<SettingChange> changes = changes(before.draft(), draft);
+        ownable(draft);
+        services.update(id, draft);
+        ItService after = existing(id);
+        List<SettingChange> changes = changes(before, after);
         if (!changes.isEmpty()) {
             publish(actor, after, ItServiceChanged.Kind.CHANGED, changes);
         }
@@ -68,14 +76,34 @@ public class ServiceCatalog {
                 List.of(new SettingChange("name", service.draft().name(), "")));
     }
 
-    private static List<SettingChange> changes(@Nullable ItServiceDraft before, ItServiceDraft after) {
+    private void ownable(ItServiceDraft draft) {
+        UserId owner = draft.owner();
+        if (owner != null
+                && users.findById(owner).filter(user -> user.role().isStaff()).isEmpty()) {
+            throw new InvalidInputException("the owner of a service must be an agent or an admin");
+        }
+    }
+
+    private static List<SettingChange> changes(@Nullable ItService before, ItService after) {
         return SettingChange.differences(
-                new SettingChange("name", before == null ? "" : before.name(), after.name()),
-                new SettingChange("description", before == null ? "" : before.description(), after.description()),
+                new SettingChange(
+                        "name",
+                        before == null ? "" : before.draft().name(),
+                        after.draft().name()),
+                new SettingChange(
+                        "description",
+                        before == null ? "" : before.draft().description(),
+                        after.draft().description()),
                 new SettingChange(
                         "tier",
-                        before == null ? "" : before.tier().name(),
-                        after.tier().name()));
+                        before == null ? "" : before.draft().tier().name(),
+                        after.draft().tier().name()),
+                new SettingChange("owner", before == null ? "" : ownerName(before), ownerName(after)));
+    }
+
+    private static String ownerName(ItService service) {
+        Participant owner = service.owner();
+        return owner == null ? "" : owner.displayName();
     }
 
     private void publish(User actor, ItService service, ItServiceChanged.Kind kind, List<SettingChange> changes) {

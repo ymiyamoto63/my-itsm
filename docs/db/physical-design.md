@@ -6,10 +6,10 @@
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V83__create_request_assessments.sql` |
+| 最新のマイグレーション | `V84__add_service_owners.sql` |
 | 表の数 | 79 |
-| 列の数 | 483 |
-| 外部キーの数 | 209 |
+| 列の数 | 484 |
+| 外部キーの数 | 210 |
 
 ## 表の一覧
 
@@ -2333,12 +2333,14 @@
 | 3 | `description` | 説明 | `text` | NOT NULL |  |  |
 | 4 | `tier` | 重要度 | `text` | NOT NULL |  |  |
 | 5 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
+| 6 | `owner_id` | 責任者 | `uuid` | NULL |  | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
 | `services_tier_is_known` | 検査 | `CHECK ((tier = ANY (ARRAY['TIER_1'::text, 'TIER_2'::text, 'TIER_3'::text, 'TIER_4'::text])))` |
+| `services_owner_id_tenant_id_fkey` | 外部キー | `FOREIGN KEY (owner_id, tenant_id) REFERENCES users(id, tenant_id) ON DELETE SET NULL (owner_id)` |
 | `services_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `services_pkey` | 主キー | `PRIMARY KEY (id)` |
 | `services_id_tenant_id_key` | 一意 | `UNIQUE (id, tenant_id)` |
@@ -2349,6 +2351,7 @@
 | --- | --- | --- | --- |
 | `services_id_tenant_id_key` | 一意 | 制約 | `btree (id, tenant_id)` |
 | `services_name_key` | 一意 |  | `btree (tenant_id, lower(name))` |
+| `services_owner_id_tenant_idx` |  |  | `btree (owner_id, tenant_id)` |
 | `services_pkey` | 一意 | 制約 | `btree (id)` |
 | `services_tenant_id_idx` |  |  | `btree (tenant_id)` |
 

@@ -1,5 +1,7 @@
 package com.example.backend.servicecatalog.infrastructure;
 
+import com.example.backend.identity.domain.Participant;
+import com.example.backend.identity.domain.UserId;
 import com.example.backend.servicecatalog.application.ItServices;
 import com.example.backend.servicecatalog.domain.ItService;
 import com.example.backend.servicecatalog.domain.ItServiceDraft;
@@ -19,7 +21,10 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JdbcItServices implements ItServices {
 
-    private static final String SELECT = "SELECT id, name, description, tier FROM services";
+    private static final String SELECT = """
+            SELECT s.id, s.name, s.description, s.tier, s.owner_id, u.display_name AS owner_name
+            FROM services s LEFT JOIN users u ON u.id = s.owner_id
+            """;
 
     private final JdbcClient jdbc;
 
@@ -29,14 +34,14 @@ class JdbcItServices implements ItServices {
 
     @Override
     public List<ItService> findAll() {
-        return jdbc.sql(SELECT + " ORDER BY tier, lower(name)")
+        return jdbc.sql(SELECT + " ORDER BY s.tier, lower(s.name)")
                 .query(JdbcItServices::map)
                 .list();
     }
 
     @Override
     public Optional<ItService> find(ItServiceId id) {
-        return jdbc.sql(SELECT + " WHERE id = :id")
+        return jdbc.sql(SELECT + " WHERE s.id = :id")
                 .param("id", id.value())
                 .query(JdbcItServices::map)
                 .optional();
@@ -44,7 +49,7 @@ class JdbcItServices implements ItServices {
 
     @Override
     public List<ItService> findByIds(Set<ItServiceId> ids) {
-        return jdbc.sql(SELECT + " WHERE id = ANY(:ids) ORDER BY tier, lower(name)")
+        return jdbc.sql(SELECT + " WHERE s.id = ANY(:ids) ORDER BY s.tier, lower(s.name)")
                 .param("ids", ids.stream().map(ItServiceId::value).toArray(UUID[]::new))
                 .query(JdbcItServices::map)
                 .list();
@@ -56,29 +61,28 @@ class JdbcItServices implements ItServices {
     }
 
     @Override
-    public ItService insert(ItServiceDraft draft) {
+    public ItServiceId insert(ItServiceDraft draft) {
         try {
             UUID id = written(jdbc.sql("""
-                                    INSERT INTO services (name, description, tier)
-                                    VALUES (:name, :description, :tier)
+                                    INSERT INTO services (name, description, tier, owner_id)
+                                    VALUES (:name, :description, :tier, :owner)
                                     RETURNING id
                                     """), draft).query(UUID.class).single();
-            return new ItService(new ItServiceId(id), draft);
+            return new ItServiceId(id);
         } catch (DuplicateKeyException e) {
             throw nameTaken(draft);
         }
     }
 
     @Override
-    public ItService update(ItServiceId id, ItServiceDraft draft) {
+    public void update(ItServiceId id, ItServiceDraft draft) {
         try {
             written(
                             jdbc.sql(
-                                    "UPDATE services SET name = :name, description = :description, tier = :tier WHERE id = :id"),
+                                    "UPDATE services SET name = :name, description = :description, tier = :tier, owner_id = :owner WHERE id = :id"),
                             draft)
                     .param("id", id.value())
                     .update();
-            return new ItService(id, draft);
         } catch (DuplicateKeyException e) {
             throw nameTaken(draft);
         }
@@ -90,10 +94,12 @@ class JdbcItServices implements ItServices {
     }
 
     private static JdbcClient.StatementSpec written(JdbcClient.StatementSpec statement, ItServiceDraft draft) {
+        UserId owner = draft.owner();
         return statement
                 .param("name", draft.name())
                 .param("description", draft.description())
-                .param("tier", draft.tier().name());
+                .param("tier", draft.tier().name())
+                .param("owner", owner == null ? null : owner.value());
     }
 
     private static ConflictException nameTaken(ItServiceDraft draft) {
@@ -101,9 +107,14 @@ class JdbcItServices implements ItServices {
     }
 
     private static ItService map(ResultSet rs, int row) throws SQLException {
+        UUID owner = rs.getObject("owner_id", UUID.class);
         return new ItService(
                 new ItServiceId(rs.getObject("id", UUID.class)),
                 new ItServiceDraft(
-                        rs.getString("name"), rs.getString("description"), ServiceTier.valueOf(rs.getString("tier"))));
+                        rs.getString("name"),
+                        rs.getString("description"),
+                        ServiceTier.valueOf(rs.getString("tier")),
+                        owner == null ? null : new UserId(owner)),
+                owner == null ? null : new Participant(new UserId(owner), rs.getString("owner_name")));
     }
 }

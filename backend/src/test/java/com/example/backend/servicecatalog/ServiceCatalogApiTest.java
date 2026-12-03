@@ -6,8 +6,10 @@ import com.example.backend.ApiTest;
 import com.example.backend.servicecatalog.application.ServiceCatalog;
 import com.example.backend.servicecatalog.domain.ItServiceDraft;
 import com.jayway.jsonpath.JsonPath;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -71,6 +73,56 @@ class ServiceCatalogApiTest extends ApiTest {
                 .containsExactly(
                         Map.of("field", "description", "before", "", "after", "メールの送受信"),
                         Map.of("field", "tier", "before", "TIER_3", "after", "TIER_1"));
+    }
+
+    @Test
+    void aServiceIsOwnedByAStaffMemberAndTheChangeIsAudited() {
+        String agentId = idOf("catalog.agent@example.com");
+        String adminId = idOf("catalog.admin@example.com");
+        Map<String, Object> owned = new HashMap<>(body(stamp, "", "TIER_1"));
+        owned.put("ownerId", agentId);
+        String id = read(post("/api/services", owned, admin), "$.id");
+
+        assertThat(get("/api/services", agent))
+                .bodyJson()
+                .extractingPath("$[?(@.id == '" + id + "')].owner")
+                .isEqualTo(List.of(Map.of("id", agentId, "displayName", "担当者")));
+        owned.put("ownerId", adminId);
+        assertThat(put("/api/services/" + id, owned, admin))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.owner")
+                .isEqualTo(Map.of("id", adminId, "displayName", "管理者"));
+        owned.put("ownerId", idOf("catalog.alice@example.com"));
+        assertThat(put("/api/services/" + id, owned, admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        owned.put("ownerId", UUID.randomUUID().toString());
+        assertThat(put("/api/services/" + id, owned, admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post(
+                        "/api/services",
+                        Map.of(
+                                "name",
+                                stamp + " 別",
+                                "description",
+                                "",
+                                "tier",
+                                "TIER_1",
+                                "ownerId",
+                                owned.get("ownerId")),
+                        admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put("/api/services/" + id, body(stamp, "", "TIER_1"), admin))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.owner")
+                .isNull();
+
+        MvcTestResult log = get("/api/audit-log?area=SERVICES", admin);
+        String entries = "$.entries[?(@.subject == '" + stamp + "')]";
+        assertThat(JsonPath.<List<Map<String, String>>>read(body(log), entries + ".changes[?(@.field == 'owner')]"))
+                .containsExactly(
+                        Map.of("field", "owner", "before", "管理者", "after", ""),
+                        Map.of("field", "owner", "before", "担当者", "after", "管理者"),
+                        Map.of("field", "owner", "before", "", "after", "担当者"));
     }
 
     @Test

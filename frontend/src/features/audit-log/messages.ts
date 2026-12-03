@@ -120,6 +120,7 @@ export const auditLogMessages = {
       scope: '出す場所',
       period: '期間',
       tier: 'ティア',
+      owner: '責任者',
       trigger: 'きっかけ',
       attributes: '属性',
       sla: '{metric} ({priority})',

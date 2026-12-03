@@ -48,6 +48,19 @@ class AffectedServiceApiTest extends ApiTest {
     void agentsTieServicesToRequestsAndSeeTheOpenRequestsOfAService() {
         String mail = service("メール " + run, "TIER_1");
         String vpn = service("VPN " + run, "TIER_2");
+        assertThat(put(
+                        "/api/services/" + mail,
+                        Map.of(
+                                "name",
+                                "メール " + run,
+                                "description",
+                                "",
+                                "tier",
+                                "TIER_1",
+                                "ownerId",
+                                idOf("affected.agent@example.com")),
+                        admin))
+                .hasStatusOk();
         String first = submit("メールが届かない");
         String second = submit("メールが遅い");
 

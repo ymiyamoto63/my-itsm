@@ -3,7 +3,7 @@ import { type ItService } from '../api'
 import { groupByTier } from '../service-groups'
 
 function service(name: string, tier: ItService['tier'], description = ''): ItService {
-  return { id: crypto.randomUUID(), name, description, tier }
+  return { id: crypto.randomUUID(), name, description, tier, owner: null }
 }
 
 describe('groupByTier', () => {

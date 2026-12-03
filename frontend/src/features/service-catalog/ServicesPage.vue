@@ -19,6 +19,7 @@ import {
   useSaveService,
   useServices,
   type ItService,
+  bodyOf,
   type ServiceBody,
 } from './api'
 import { groupByTier } from './service-groups'
@@ -62,7 +63,7 @@ function toggle(service: ItService) {
 }
 
 function blank(): ServiceBody {
-  return { name: '', description: '', tier: 'TIER_3' }
+  return { name: '', description: '', tier: 'TIER_3', ownerId: null }
 }
 
 function startAdding() {
@@ -157,7 +158,7 @@ function removeService(service: ItService) {
             <li v-for="service in group.services" :key="service.id" :class="[cardClass, 'p-4']">
               <ServiceForm
                 v-if="editing === service.id"
-                :initial="service"
+                :initial="bodyOf(service)"
                 :taken-names="namesOtherThan(service.id)"
                 :saving="save.isPending.value"
                 :error="saveError"
@@ -167,6 +168,13 @@ function removeService(service: ItService) {
               <div v-else class="flex items-start gap-3">
                 <div class="min-w-0 flex-1">
                   <h3 class="font-semibold break-words">{{ service.name }}</h3>
+                  <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    {{
+                      service.owner
+                        ? t('serviceCatalog.ownedBy', { name: service.owner.displayName })
+                        : t('serviceCatalog.noOwner')
+                    }}
+                  </p>
                   <p
                     v-if="service.description"
                     class="mt-1 text-sm break-words whitespace-pre-line text-slate-600 dark:text-slate-300"

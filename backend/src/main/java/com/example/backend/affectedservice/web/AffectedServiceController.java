@@ -36,10 +36,12 @@ class AffectedServiceController {
         }
     }
 
-    record LinkedService(UUID id, String name) {
+    record LinkedService(UUID id, String name, @Nullable String owner) {
 
         static LinkedService of(ItService service) {
-            return new LinkedService(service.id().value(), service.draft().name());
+            Participant owner = service.owner();
+            return new LinkedService(
+                    service.id().value(), service.draft().name(), owner == null ? null : owner.displayName());
         }
     }
 

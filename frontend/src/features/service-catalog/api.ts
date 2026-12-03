@@ -13,10 +13,25 @@ const serviceSchema = z.object({
   name: z.string(),
   description: z.string(),
   tier: z.enum(tiers),
+  owner: z.object({ id: z.uuid(), displayName: z.string() }).nullable(),
 })
 
 export type ItService = z.infer<typeof serviceSchema>
-export type ServiceBody = Omit<ItService, 'id'>
+export interface ServiceBody {
+  name: string
+  description: string
+  tier: Tier
+  ownerId: string | null
+}
+
+export function bodyOf(service: ItService): ServiceBody {
+  return {
+    name: service.name,
+    description: service.description,
+    tier: service.tier,
+    ownerId: service.owner?.id ?? null,
+  }
+}
 
 export const NAME_LIMIT = 100
 export const DESCRIPTION_LIMIT = 2_000
@@ -49,7 +64,11 @@ export function useDeleteService() {
   return useServiceMutation((id: string) => remove(`api/services/${id}`))
 }
 
-const linkedServiceSchema = z.object({ id: z.uuid(), name: z.string() })
+const linkedServiceSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  owner: z.string().nullable(),
+})
 const affectedRequestSchema = z.object({
   key: z.string(),
   summary: z.string(),

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useStaff } from '@/features/request'
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
 import { DESCRIPTION_LIMIT, NAME_LIMIT, tiers, type ServiceBody } from './api'
 
@@ -16,12 +17,19 @@ const { t } = useI18n()
 const name = ref(props.initial.name)
 const description = ref(props.initial.description)
 const tier = ref(props.initial.tier)
+const ownerId = ref(props.initial.ownerId)
+const staff = useStaff()
 const taken = computed(() => props.takenNames.includes(name.value.trim().toLowerCase()))
 const canSave = computed(() => name.value.trim() !== '' && !taken.value)
 
 function submit() {
   if (!canSave.value) return
-  emit('save', { name: name.value.trim(), description: description.value.trim(), tier: tier.value })
+  emit('save', {
+    name: name.value.trim(),
+    description: description.value.trim(),
+    tier: tier.value,
+    ownerId: ownerId.value,
+  })
 }
 </script>
 
@@ -44,6 +52,17 @@ function submit() {
           </option>
         </select>
       </div>
+    </div>
+    <div class="space-y-1">
+      <label for="service-owner" class="block text-xs font-medium">
+        {{ t('serviceCatalog.fields.owner') }}
+      </label>
+      <select id="service-owner" v-model="ownerId" :class="inputClass">
+        <option :value="null">{{ t('serviceCatalog.noOwner') }}</option>
+        <option v-for="person in staff.data.value" :key="person.id" :value="person.id">
+          {{ person.displayName }}
+        </option>
+      </select>
     </div>
     <div class="space-y-1">
       <label for="service-description" class="block text-xs font-medium">
