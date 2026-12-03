@@ -121,10 +121,8 @@ public record CustomSlaMetric(
         return activity.change() instanceof ActivityChange.Commented comment
                 && !comment.internal()
                 && !comment.deleted()
-                && activity.actor()
-                        .person()
-                        .filter(person -> !person.equals(request.reporter()))
-                        .isPresent();
+                && activity.actor().isStaff()
+                && !activity.actor().is(request.reporter());
     }
 
     private static List<Period> periods(ServiceRequest request, List<Activity> history, Instant now) {

@@ -68,10 +68,8 @@ public record SlaClock(SlaMetric metric, Phase phase, Duration goal, Duration el
     private static boolean isResponse(ServiceRequest request, Activity activity) {
         return activity.change() instanceof ActivityChange.Commented comment
                 && !comment.internal()
-                && activity.actor()
-                        .person()
-                        .filter(person -> !person.equals(request.reporter()))
-                        .isPresent();
+                && activity.actor().isStaff()
+                && !activity.actor().is(request.reporter());
     }
 
     private static SlaClock resolution(

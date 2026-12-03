@@ -9,10 +9,17 @@ public sealed interface Actor {
 
     Optional<Participant> person();
 
-    record Person(Participant participant) implements Actor {
+    boolean isStaff();
+
+    record Person(Participant participant, boolean staff) implements Actor {
         @Override
         public Optional<Participant> person() {
             return Optional.of(participant);
+        }
+
+        @Override
+        public boolean isStaff() {
+            return staff;
         }
     }
 
@@ -26,10 +33,15 @@ public sealed interface Actor {
         public Optional<Participant> person() {
             return Optional.empty();
         }
+
+        @Override
+        public boolean isStaff() {
+            return false;
+        }
     }
 
     static Actor of(User user) {
-        return new Person(Participant.of(user));
+        return new Person(Participant.of(user), user.role().isStaff());
     }
 
     default boolean is(Participant participant) {

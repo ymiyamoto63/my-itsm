@@ -324,7 +324,8 @@ class AutomationRuleTest {
     }
 
     private static Activity activity(Participant actor, ActivityChange change) {
-        return new Activity(new ActivityId(UUID.randomUUID()), new Actor.Person(actor), change, Instant.EPOCH);
+        return new Activity(
+                new ActivityId(UUID.randomUUID()), new Actor.Person(actor, actor.equals(AGENT)), change, Instant.EPOCH);
     }
 
     private static ActivityChange statusChange() {
