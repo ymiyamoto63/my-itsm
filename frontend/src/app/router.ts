@@ -20,6 +20,7 @@ import { problemRoutes } from '@/features/problem'
 import { onBehalfRoutes } from '@/features/on-behalf'
 import { auditLogRoutes } from '@/features/audit-log'
 import { userAdminRoutes } from '@/features/user-admin'
+import { brandingRoutes } from '@/features/branding'
 import GlossaryPage from './GlossaryPage.vue'
 import ManualPage from './ManualPage.vue'
 
@@ -51,6 +52,7 @@ export function createAppRouter(
       ...organizationRoutes,
       ...serviceAccountRoutes,
       ...userAdminRoutes,
+      ...brandingRoutes,
       ...auditLogRoutes,
       ...announcementRoutes,
       ...serviceCatalogRoutes,

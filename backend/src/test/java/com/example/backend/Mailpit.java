@@ -9,9 +9,9 @@ import org.springframework.web.client.RestClient;
 @TestComponent
 public class Mailpit {
 
-    public record ReceivedMail(String from, List<String> replyTo, String subject, String text) {}
+    public record ReceivedMail(String from, List<String> replyTo, String subject, String text, String fromName) {}
 
-    private record Address(String Address) {}
+    private record Address(String Name, String Address) {}
 
     private record Summary(String ID, String Subject) {}
 
@@ -41,7 +41,8 @@ public class Mailpit {
                         message.From().Address(),
                         message.ReplyTo().stream().map(Address::Address).toList(),
                         message.Subject(),
-                        message.Text()))
+                        message.Text(),
+                        message.From().Name()))
                 .toList();
     }
 }

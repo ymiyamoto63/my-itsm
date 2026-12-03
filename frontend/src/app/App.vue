@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { BrandMark, ServiceDeskName } from '@/features/branding'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -66,12 +67,8 @@ const iconButtonClass =
         to="/"
         class="flex h-14 shrink-0 items-center gap-2 px-5 text-sm font-semibold text-brand-600"
       >
-        <span
-          aria-hidden="true"
-          class="flex size-6 items-center justify-center rounded-md bg-brand-600 text-xs text-white"
-          >m</span
-        >
-        <span :class="collapsed ? 'sr-only' : ''">{{ t('app.name') }}</span>
+        <BrandMark />
+        <span :class="['truncate', collapsed ? 'sr-only' : '']"><ServiceDeskName /></span>
       </RouterLink>
       <div class="min-h-0 flex-1 overflow-y-auto px-2 py-2">
         <MainNav :groups="groups" :collapsed="collapsed" />
@@ -104,9 +101,10 @@ const iconButtonClass =
                 class="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-white shadow-xl dark:bg-slate-900"
               >
                 <div class="flex h-14 shrink-0 items-center justify-between px-4">
-                  <DialogTitle class="text-sm font-semibold text-brand-600">{{
-                    t('app.name')
-                  }}</DialogTitle>
+                  <DialogTitle
+                    class="flex min-w-0 items-center gap-2 text-sm font-semibold text-brand-600"
+                    ><BrandMark /><span class="truncate"><ServiceDeskName /></span
+                  ></DialogTitle>
                   <button
                     type="button"
                     :class="iconButtonClass"
@@ -125,9 +123,9 @@ const iconButtonClass =
           </DialogRoot>
           <RouterLink
             to="/"
-            class="shrink-0 text-sm font-semibold whitespace-nowrap text-brand-600 lg:hidden"
-            >{{ t('app.name') }}</RouterLink
-          >
+            class="min-w-0 truncate text-sm font-semibold whitespace-nowrap text-brand-600 lg:hidden"
+            ><ServiceDeskName
+          /></RouterLink>
           <div class="flex-1" />
           <template v-if="user">
             <ServiceAccountSwitcher />

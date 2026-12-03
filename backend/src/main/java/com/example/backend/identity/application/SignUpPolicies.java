@@ -1,6 +1,6 @@
 package com.example.backend.identity.application;
 
-public interface SiteSettings {
+public interface SignUpPolicies {
 
     boolean customerSignUpOpen();
 

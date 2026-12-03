@@ -29,7 +29,10 @@ class OperatorTenantController {
         }
     }
 
-    record TenantBody(@NotNull String slug, @NotNull @Valid AdministratorBody administrator) {}
+    record TenantBody(
+            @NotNull String slug,
+            @NotNull String name,
+            @NotNull @Valid AdministratorBody administrator) {}
 
     record StatusBody(@NotNull TenantStatus status) {}
 
@@ -48,7 +51,7 @@ class OperatorTenantController {
     @ResponseStatus(HttpStatus.CREATED)
     TenantResponse create(@Valid @RequestBody TenantBody body) {
         return TenantResponse.of(
-                console.create(body.slug(), body.administrator().toAdministrator()));
+                console.create(body.slug(), body.name(), body.administrator().toAdministrator()));
     }
 
     @PostMapping("/{id}/administrators")

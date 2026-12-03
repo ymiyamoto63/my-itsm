@@ -4,6 +4,7 @@ import com.example.backend.announcement.domain.AnnouncementChanged;
 import com.example.backend.asset.domain.AssetTypeChanged;
 import com.example.backend.audit.domain.AuditAction;
 import com.example.backend.automation.domain.AutomationRuleChanged;
+import com.example.backend.branding.domain.BrandingChanged;
 import com.example.backend.identity.domain.AccountChanged;
 import com.example.backend.identity.domain.InvitationIssued;
 import com.example.backend.identity.domain.SignUpPolicyChanged;
@@ -53,6 +54,19 @@ class AuditTrail {
                 "",
                 List.of(new SettingChange(
                         "customerSignUp", String.valueOf(!change.open()), String.valueOf(change.open()))));
+    }
+
+    @EventListener
+    void brandingChanged(BrandingChanged change) {
+        log.record(
+                change.actor(),
+                switch (change.kind()) {
+                    case RENAMED -> AuditAction.TENANT_RENAMED;
+                    case LOGO_CHANGED -> AuditAction.TENANT_LOGO_CHANGED;
+                    case LOGO_REMOVED -> AuditAction.TENANT_LOGO_REMOVED;
+                },
+                "",
+                change.changes());
     }
 
     @EventListener

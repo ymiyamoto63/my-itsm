@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ServiceDeskName } from '@/features/branding'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useSignUpPolicy } from './account-setup'
@@ -24,7 +25,7 @@ async function goToRequestedPage() {
   <main class="flex min-h-dvh items-center justify-center px-4 py-12">
     <div class="w-full max-w-sm">
       <div class="mb-8 text-center">
-        <p class="text-sm font-semibold tracking-wide text-brand-600">{{ t('app.name') }}</p>
+        <p class="text-sm font-semibold tracking-wide text-brand-600"><ServiceDeskName /></p>
         <h1 class="mt-2 text-2xl font-bold">{{ t('auth.title') }}</h1>
         <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('auth.subtitle') }}</p>
       </div>

@@ -104,6 +104,19 @@ export async function sendFile<T>(
   return schema.parse(await response.json())
 }
 
+export async function sendBlob<T>(
+  method: 'PUT' | 'DELETE',
+  path: string,
+  body: Blob | null,
+  schema: z.ZodType<T>,
+): Promise<T> {
+  const response = await send(
+    path,
+    body === null ? { method } : { method, headers: { 'Content-Type': body.type }, body },
+  )
+  return schema.parse(await response.json())
+}
+
 export async function putBlob(path: string, body: Blob): Promise<void> {
   await send(path, { method: 'PUT', headers: { 'Content-Type': body.type }, body })
 }

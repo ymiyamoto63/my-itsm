@@ -14,6 +14,7 @@ test('an operator opens a service desk for a new company and pauses it', async (
   await expect(page.getByRole('heading', { name: 'テナント', exact: true })).toBeVisible()
 
   const form = page.getByRole('region', { name: 'テナントを作る' })
+  await form.getByLabel('テナントの名前').fill(`株式会社 ${slug}`)
   await form.getByLabel('スラッグ').fill(slug)
   await form.getByLabel('最初の管理者のメールアドレス').fill(`admin@${slug}.example.com`)
   await form.getByLabel('最初の管理者の名前').fill('最初の 管理者')
@@ -25,6 +26,7 @@ test('an operator opens a service desk for a new company and pauses it', async (
     .getByRole('listitem')
     .filter({ hasText: slug })
   await expect(tenant).toContainText('利用中')
+  await expect(tenant).toContainText(`株式会社 ${slug}`)
   await expect(tenant.getByRole('definition').first()).toHaveText('1')
 
   page.once('dialog', (dialog) => dialog.accept())

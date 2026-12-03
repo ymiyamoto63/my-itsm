@@ -3,6 +3,7 @@ package com.example.backend.knowledge.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.shared.domain.ImageFormat;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;

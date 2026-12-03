@@ -25,6 +25,7 @@ const create = useCreateTenant()
 const invite = useInviteAdministrator()
 const changeStatus = useChangeTenantStatus()
 
+const tenantName = ref('')
 const slug = ref('')
 const email = ref('')
 const name = ref('')
@@ -34,6 +35,7 @@ const usageKeys = ['administrators', 'agents', 'customers', 'requests', 'recentR
 const createError = computed(() => problemOf(create.error.value, t('operator.tenants.slugTaken')))
 const canCreate = computed(
   () =>
+    tenantName.value.trim() !== '' &&
     /^[a-z0-9]([a-z0-9-]{0,30}[a-z0-9])?$/.test(slug.value) &&
     email.value.trim() !== '' &&
     name.value.trim() !== '' &&
@@ -51,10 +53,11 @@ function submit() {
   created.value = null
   const administrator = { email: email.value.trim(), displayName: name.value.trim() }
   create.mutate(
-    { slug: slug.value, administrator },
+    { name: tenantName.value.trim(), slug: slug.value, administrator },
     {
       onSuccess: (tenant) => {
         created.value = { slug: tenant.slug, email: administrator.email }
+        tenantName.value = ''
         slug.value = ''
         email.value = ''
         name.value = ''
@@ -115,7 +118,22 @@ function toggleStatus(tenant: Tenant) {
 
     <section :class="[cardClass, 'space-y-4 p-5']" :aria-label="t('operator.tenants.createTitle')">
       <h2 class="text-base font-semibold">{{ t('operator.tenants.createTitle') }}</h2>
-      <form class="grid gap-4 md:grid-cols-3" @submit.prevent="submit">
+      <form class="grid gap-4 md:grid-cols-2" @submit.prevent="submit">
+        <div class="space-y-1.5">
+          <label for="tenant-name" class="block text-sm font-medium">
+            {{ t('operator.tenants.name') }}
+          </label>
+          <input
+            id="tenant-name"
+            v-model="tenantName"
+            maxlength="100"
+            autocomplete="off"
+            :class="inputClass"
+          />
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            {{ t('operator.tenants.nameHint') }}
+          </p>
+        </div>
         <div class="space-y-1.5">
           <label for="tenant-slug" class="block text-sm font-medium">
             {{ t('operator.tenants.slug') }}
@@ -155,7 +173,7 @@ function toggleStatus(tenant: Tenant) {
             :class="inputClass"
           />
         </div>
-        <div class="md:col-span-3">
+        <div class="md:col-span-2">
           <button type="submit" :class="primaryButtonClass" :disabled="!canCreate">
             {{ t('operator.tenants.create') }}
           </button>
@@ -193,7 +211,10 @@ function toggleStatus(tenant: Tenant) {
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div class="min-w-0">
               <p class="flex flex-wrap items-center gap-2">
-                <span class="truncate font-mono text-base font-semibold">{{ tenant.slug }}</span>
+                <span class="truncate text-base font-semibold">{{ tenant.name }}</span>
+                <span class="truncate font-mono text-sm text-slate-500 dark:text-slate-400">{{
+                  tenant.slug
+                }}</span>
                 <span
                   class="rounded-full px-2 py-0.5 text-xs font-medium"
                   :class="
