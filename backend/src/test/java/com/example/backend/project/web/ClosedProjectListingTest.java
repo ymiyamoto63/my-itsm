@@ -6,6 +6,7 @@ import com.example.backend.ApiTest;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -31,7 +32,9 @@ class ClosedProjectListingTest extends ApiTest {
             "/api/changes",
             "?from=" + NOW.minus(1, ChronoUnit.DAYS) + "&to=" + NOW.plus(3, ChronoUnit.DAYS),
             "/api/sla",
-            "?requests=" + PROJECT + "-1," + PROJECT + "-2," + PROJECT + "-3," + PROJECT + "-4");
+            "?requests=" + PROJECT + "-1," + PROJECT + "-2," + PROJECT + "-3," + PROJECT + "-4",
+            "/api/tasks",
+            "?view=MINE");
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
@@ -69,6 +72,11 @@ class ClosedProjectListingTest extends ApiTest {
                                 NOW.plus(2, ChronoUnit.HOURS).toString()),
                         member))
                 .hasStatusOk();
+        Map<String, Object> task = new HashMap<>();
+        task.put("title", "見えないタスク");
+        task.put("assigneeId", idOf("closedlisting.outsider@example.com"));
+        assertThat(post("/api/requests/" + request + "/tasks", task, member)).hasStatus(HttpStatus.CREATED);
+        assertThat(body(get("/api/tasks?view=MINE", outsider))).contains(PROJECT);
         handOnlyTo(PROJECT, List.of("closedlisting.member@example.com"), admin);
 
         List<String> paths = lists().map(this::callable).toList();

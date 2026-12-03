@@ -2,12 +2,16 @@ package com.example.backend.task.infrastructure;
 
 import com.example.backend.identity.domain.Participant;
 import com.example.backend.identity.domain.UserId;
+import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.request.domain.RequestId;
+import com.example.backend.request.domain.RequestKey;
 import com.example.backend.task.application.RequestTasks;
 import com.example.backend.task.domain.RequestTask;
 import com.example.backend.task.domain.TaskDraft;
+import com.example.backend.task.domain.TaskEntry;
 import com.example.backend.task.domain.TaskId;
 import com.example.backend.task.domain.TaskStatus;
+import com.example.backend.task.domain.TaskView;
 import com.example.backend.team.domain.TeamId;
 import com.example.backend.team.domain.TeamRef;
 import java.sql.ResultSet;
@@ -15,6 +19,7 @@ import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -23,16 +28,24 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JdbcRequestTasks implements RequestTasks {
 
-    private static final String SELECT = """
+    private static final String COLUMNS = """
             SELECT t.id, t.title, t.status, t.created_at, t.completed_at,
                    t.team_id, team.name AS team_name,
                    t.assignee_id, assignee.display_name AS assignee_name,
                    t.created_by, creator.display_name AS creator_name
-            FROM request_tasks t
+            """;
+    private static final String PEOPLE_AND_TEAM = """
             JOIN users creator ON creator.id = t.created_by
             LEFT JOIN users assignee ON assignee.id = t.assignee_id
             LEFT JOIN teams team ON team.id = t.team_id
             """;
+    private static final String SELECT = COLUMNS + "FROM request_tasks t\n" + PEOPLE_AND_TEAM;
+    private static final String LISTED = COLUMNS + """
+            , p.key AS project_key, r.number, r.summary
+            FROM request_tasks t
+            JOIN service_requests r ON r.id = t.request_id
+            JOIN service_projects p ON p.id = r.project_id
+            """ + PEOPLE_AND_TEAM;
 
     private final JdbcClient jdbc;
 
@@ -45,6 +58,29 @@ class JdbcRequestTasks implements RequestTasks {
         return jdbc.sql(SELECT + " WHERE t.request_id = :request ORDER BY t.created_at, t.id")
                 .param("request", request.value())
                 .query(JdbcRequestTasks::map)
+                .list();
+    }
+
+    @Override
+    public List<TaskEntry> findFor(UserId user, TaskView view, Set<ProjectKey> closed, int limit) {
+        String condition = switch (view) {
+            case MINE -> "t.assignee_id = :user AND t.status <> 'DONE'";
+            case TEAMS ->
+                "t.team_id IN (SELECT team_id FROM team_members WHERE user_id = :user) AND t.status <> 'DONE'";
+            case DONE ->
+                "(t.assignee_id = :user OR t.team_id IN (SELECT team_id FROM team_members WHERE user_id = :user))"
+                        + " AND t.status = 'DONE'";
+        };
+        String order = view == TaskView.DONE ? "t.completed_at DESC, t.id DESC" : "t.created_at, t.id";
+        return jdbc.sql(LISTED + " WHERE " + condition + " AND p.key <> ALL(:closed) ORDER BY " + order
+                        + " LIMIT :limit")
+                .param("user", user.value())
+                .param("closed", closed.stream().map(ProjectKey::value).toArray(String[]::new))
+                .param("limit", limit)
+                .query((rs, row) -> new TaskEntry(
+                        map(rs, row),
+                        new RequestKey(new ProjectKey(rs.getString("project_key")), rs.getInt("number")),
+                        rs.getString("summary")))
                 .list();
     }
 

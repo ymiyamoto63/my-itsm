@@ -13,6 +13,7 @@ import com.example.backend.request.domain.ApprovalRequested;
 import com.example.backend.request.domain.RequestSubmitted;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.serviceaccount.application.ServiceAccountSelection;
+import com.example.backend.task.domain.TaskAssigned;
 import com.example.backend.tenant.application.TenantSite;
 import java.util.List;
 import org.springframework.stereotype.Component;
@@ -62,6 +63,11 @@ class RequestNotifier {
     @TransactionalEventListener
     void approvalRequested(ApprovalRequested event) {
         deliver(event.request(), notices().forApproval(event.request(), event.approvers()));
+    }
+
+    @TransactionalEventListener
+    void taskAssigned(TaskAssigned event) {
+        deliver(event.request(), List.of(notices().forTask(event.request(), event.task(), event.assignee())));
     }
 
     private CustomerTemplates templatesOf(ServiceRequest request) {

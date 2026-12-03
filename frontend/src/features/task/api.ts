@@ -22,6 +22,15 @@ const taskSchema = z.object({
 
 export type RequestTask = z.infer<typeof taskSchema>
 
+export const taskViews = ['MINE', 'TEAMS', 'DONE'] as const
+export type TaskView = (typeof taskViews)[number]
+
+const entrySchema = z.object({
+  task: taskSchema,
+  requestKey: z.string(),
+  requestSummary: z.string(),
+})
+
 export interface TaskInput {
   title: string
   teamId: string | null
@@ -40,6 +49,13 @@ export function useRequestTasks(key: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: tasksKey(toValue(key)),
     queryFn: () => getJson(tasksPath(toValue(key)), z.array(taskSchema)),
+  }))
+}
+
+export function useTaskList(view: MaybeRefOrGetter<TaskView>) {
+  return useQuery(() => ({
+    queryKey: ['tasks', 'list', toValue(view)],
+    queryFn: () => getJson(`api/tasks?view=${toValue(view)}`, z.array(entrySchema)),
   }))
 }
 

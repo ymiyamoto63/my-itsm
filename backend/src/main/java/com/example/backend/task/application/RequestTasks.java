@@ -1,17 +1,23 @@
 package com.example.backend.task.application;
 
 import com.example.backend.identity.domain.UserId;
+import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.task.domain.RequestTask;
 import com.example.backend.task.domain.TaskDraft;
+import com.example.backend.task.domain.TaskEntry;
 import com.example.backend.task.domain.TaskId;
 import com.example.backend.task.domain.TaskStatus;
+import com.example.backend.task.domain.TaskView;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface RequestTasks {
 
     List<RequestTask> findFor(RequestId request);
+
+    List<TaskEntry> findFor(UserId user, TaskView view, Set<ProjectKey> closed, int limit);
 
     int countFor(RequestId request);
 
