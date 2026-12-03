@@ -31,7 +31,7 @@
 docker compose up --build
 ```
 
-http://localhost:8080/t/default/ を開くとログイン画面が表示されます。
+http://localhost:8080/t/sample/ を開くとログイン画面が表示されます。
 
 URL の `/t/<スラッグ>/` がテナント (サービスデスクを使う顧客) を選びます。本番では `app.tenant.domain` (環境変数 `APP_TENANT_DOMAIN`) にドメインを設定すると、`<スラッグ>.<ドメイン>` のサブドメインでテナントを選び、`/t/` は使いません。テナントの無い `/api/` (運営者の API と、画面がテナントの有無を確かめる `/api/context` を除く) と、知らないテナントや停止中のテナントは 404 になります。
 
@@ -47,22 +47,22 @@ compose と `spring-boot:test-run` は `dev` プロファイルで起動し、�
 | `customer2@example.com` | 顧客 (組織での共有を試すための 2 人目) |
 | `customer3@example.com` | 顧客 (サービスアカウント「大阪」だけに所属) |
 
-サービスアカウントの分離を試すため、`default` には既定のサービスアカウントのほかに「大阪」があります。`agent@example.com` は両方に、`customer3@example.com` は「大阪」だけに所属します。
+サービスアカウントの分離を試すため、`sample` (サンプル商事) には既定のサービスアカウントのほかに「大阪」があります。`agent@example.com` は両方に、`customer3@example.com` は「大阪」だけに所属します。
 
-テナントの分離を試すための 2 つ目のテナント `beta` (http://localhost:8080/t/beta/) もあります。`admin@example.com`・`agent@example.com`・`customer@example.com` (パスワードは `password`) が、`default` とは別のアカウントとして入っています。
+テナントの分離を試すための 2 つ目のテナント `beta` (http://localhost:8080/t/beta/) もあります。`admin@example.com`・`agent@example.com`・`customer@example.com` (パスワードは `password`) が、`sample` とは別のアカウントとして入っています。
 
 開発用データでは、IT ヘルプデスクがメールを `it@support.my-itsm.example` で受け付けます。本番ではメールの中継サービスから `POST /t/<スラッグ>/api/inbound-mail` に生のメールを転送し、`app.inbound-mail.token` (環境変数 `APP_INBOUND_MAIL_TOKEN`) と同じトークンを `Authorization: Bearer` で送らせます。`app.inbound-mail.domain` (環境変数 `APP_INBOUND_MAIL_DOMAIN`) に受信のドメイン (例: `mail.my-itsm.example`) を設定すると、受付アドレスは各テナントの `@<スラッグ>.<受信のドメイン>` で終わるものに限られ、中継サービスはすべてのメールをテナントの無い `POST /api/inbound-mail` に転送できます (宛先のドメインでテナントを決め、どのテナントにも当たらないメールは無視します)。設定しないとき (開発用) は受付アドレスを自由に決められ、テナントの URL に転送します。`dev` プロファイルのトークンは `dev-inbound-mail-token` です。手で試す:
 
 ```bash
 printf 'Message-ID: <1@example>\r\nFrom: customer@example.com\r\nTo: it@support.my-itsm.example\r\nSubject: PC が動かない\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n電源が入りません\r\n' \
-  | curl -s -X POST http://localhost:8080/t/default/api/inbound-mail \
+  | curl -s -X POST http://localhost:8080/t/sample/api/inbound-mail \
       -H 'Authorization: Bearer dev-inbound-mail-token' -H 'Content-Type: message/rfc822' --data-binary @-
 ```
 
 IT ヘルプデスクには、開発用の Webhook (`監視ツール (開発用)`) もあります。プロジェクトの設定の「Webhook」で作ると URL は一度だけ表示されますが、開発用のものは URL が決まっています。手で試す (`key` が同じ間は、依頼が解決されるまで同じ依頼にコメントが付きます):
 
 ```bash
-curl -s -X POST http://localhost:8080/t/default/api/webhooks/dev-monitoring-webhook \
+curl -s -X POST http://localhost:8080/t/sample/api/webhooks/dev-monitoring-webhook \
   -H 'Content-Type: application/json' \
   -d '{"summary": "ディスクの空きが 5% 未満", "details": "db-01 の /var", "key": "disk-db-01"}'
 ```
@@ -70,7 +70,7 @@ curl -s -X POST http://localhost:8080/t/default/api/webhooks/dev-monitoring-webh
 IT ヘルプデスクには、開発用のアラートの受け口 (`監視ツールのアラート (開発用)`) もあります。届いたアラートは「アラート」の画面に出て、いまの当番にメールで知らせます。手で試す (`key` が同じ間は 1 つにまとめて回数を数え、`"resolved": true` でクローズします。確認されないままだと、エスカレーションの手順 (開発用データでは 15 分後に次の当番、30 分後に管理者全員) でほかの人にも知らせます):
 
 ```bash
-curl -s -X POST http://localhost:8080/t/default/api/alert-intake/dev-monitoring-alerts \
+curl -s -X POST http://localhost:8080/t/sample/api/alert-intake/dev-monitoring-alerts \
   -H 'Content-Type: application/json' \
   -d '{"summary": "CPU 使用率が 95% を超えた", "key": "cpu-web-01", "priority": "P2"}'
 ```
@@ -115,7 +115,7 @@ cd backend && ../scripts/fail-on-warnings.sh ./mvnw test-compile pitest:mutation
 cd frontend && npm test
 ```
 
-E2E (Playwright。compose で起動した http://localhost:8080 の `default` テナント (`/t/default/`) に対して実行します):
+E2E (Playwright。compose で起動した http://localhost:8080 の `sample` テナント (`/t/sample/`) に対して実行します):
 
 ```bash
 docker compose up --build --detach --wait

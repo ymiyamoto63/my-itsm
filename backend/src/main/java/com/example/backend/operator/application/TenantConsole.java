@@ -60,7 +60,7 @@ public class TenantConsole {
         Tenant tenant = tenants.create(parsed, tenantName)
                 .orElseThrow(() -> new ConflictException("a tenant " + slug + " already exists"));
         return jobs.within(tenant.id(), () -> {
-            var _ = users.inviteAdministrator(email, administrator.displayName());
+            users.inviteAdministrator(email, administrator.displayName());
             return new TenantSummary(tenant, usage());
         });
     }
@@ -69,29 +69,24 @@ public class TenantConsole {
         Tenant tenant = find(id);
         EmailAddress email = emailOf(administrator);
         return jobs.within(tenant.id(), () -> {
-            var _ = users.inviteAdministrator(email, administrator.displayName());
+            users.inviteAdministrator(email, administrator.displayName());
             return new TenantSummary(tenant, usage());
         });
     }
 
     public TenantSummary changeStatus(TenantId id, TenantStatus status) {
-        if (!tenants.setStatus(id, status)) {
-            throw new NotFoundException("no tenant " + id.value());
-        }
+        tenants.setStatus(id, status);
         Tenant tenant = find(id);
         return new TenantSummary(tenant, jobs.within(id, this::usage));
     }
 
     public void delete(TenantId id, String confirmation) {
         Tenant tenant = find(id);
-        if (tenant.isActive()) {
-            throw new ConflictException("suspend the tenant " + tenant.slug().value() + " before deleting it");
-        }
         if (!tenant.slug().value().equals(confirmation)) {
             throw new InvalidInputException("type the slug of the tenant to delete it");
         }
         if (!tenants.deleteSuspended(id)) {
-            throw new ConflictException("the tenant " + tenant.slug().value() + " is no longer suspended");
+            throw new ConflictException("suspend the tenant " + tenant.slug().value() + " before deleting it");
         }
     }
 

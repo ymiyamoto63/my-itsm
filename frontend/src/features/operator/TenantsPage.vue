@@ -71,7 +71,9 @@ const inviting = ref<string | null>(null)
 const inviteEmail = ref('')
 const inviteName = ref('')
 const invited = ref<string | null>(null)
-const inviteError = computed(() => problemOf(invite.error.value, t('operator.tenants.emailTaken')))
+const inviteError = computed(() =>
+  problemOf(invite.error.value, t('operator.tenants.inviteRefused')),
+)
 
 function startInvite(tenant: Tenant) {
   inviting.value = tenant.id

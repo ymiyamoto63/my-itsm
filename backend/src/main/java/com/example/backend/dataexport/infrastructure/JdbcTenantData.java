@@ -3,8 +3,6 @@ package com.example.backend.dataexport.infrastructure;
 import com.example.backend.dataexport.application.TableWriter;
 import com.example.backend.dataexport.application.TenantData;
 import java.util.List;
-import java.util.Objects;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowCallbackHandler;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -15,22 +13,19 @@ class JdbcTenantData implements TenantData {
     private static final int FETCH_SIZE = 500;
 
     private final JdbcClient jdbc;
-    private final JdbcTemplate rows;
 
-    JdbcTenantData(JdbcClient jdbc, JdbcTemplate template) {
+    JdbcTenantData(JdbcClient jdbc) {
         this.jdbc = jdbc;
-        this.rows = new JdbcTemplate(Objects.requireNonNull(template.getDataSource()));
-        this.rows.setFetchSize(FETCH_SIZE);
     }
 
     @Override
     public void copyTo(TableWriter writer) {
         for (String table : tenantTables()) {
             writer.table(table);
-            rows.query(
-                    "SELECT (to_jsonb(t) - ?::text[])::text FROM " + quoted(table) + " t",
-                    (RowCallbackHandler) row -> writer.row(row.getString(1)),
-                    new Object[] {hashedColumns(table)});
+            jdbc.sql("SELECT (to_jsonb(t) - ?::text[])::text FROM " + quoted(table) + " t")
+                    .withFetchSize(FETCH_SIZE)
+                    .param(hashedColumns(table))
+                    .query((RowCallbackHandler) row -> writer.row(row.getString(1)));
         }
     }
 

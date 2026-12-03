@@ -38,21 +38,29 @@ class TenantBoundaryApiTest extends ApiTest {
     }
 
     @Test
+    void aNewInstallationStartsWithoutAnyTenantOfItsOwn() {
+        assertThat(jdbc.sql("SELECT count(*) FROM tenants WHERE slug = 'default'")
+                        .query(Long.class)
+                        .single())
+                .isZero();
+    }
+
+    @Test
     void theSameAddressIsASeparateAccountInEachTenant() {
-        addUser(DEFAULT_TENANT, "default-password");
+        addUser(HOME_TENANT, "home-password");
         addUser(other, "other-password");
 
-        assertThat(signIn(DEFAULT_TENANT_SLUG, "other-password")).hasStatus(HttpStatus.UNAUTHORIZED);
-        assertThat(signIn(OTHER, "default-password")).hasStatus(HttpStatus.UNAUTHORIZED);
-        assertThat(signIn(DEFAULT_TENANT_SLUG, "default-password")).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(signIn(HOME_TENANT_SLUG, "other-password")).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(signIn(OTHER, "home-password")).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(signIn(HOME_TENANT_SLUG, "home-password")).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(signIn(OTHER, "other-password")).hasStatus(HttpStatus.NO_CONTENT);
     }
 
     @Test
     void aSessionOfOneTenantIsSignedOutAtAnother() {
-        addUser(DEFAULT_TENANT, "default-password");
+        addUser(HOME_TENANT, "home-password");
         MockHttpSession session = (MockHttpSession)
-                signIn(DEFAULT_TENANT_SLUG, "default-password").getRequest().getSession();
+                signIn(HOME_TENANT_SLUG, "home-password").getRequest().getSession();
 
         assertThat(mvc.get().uri("/api/requests/mine").session(session)).hasStatusOk();
         assertThat(mvc.get().uri("/api/requests/mine").session(session).with(inTenant(OTHER)))
@@ -63,9 +71,9 @@ class TenantBoundaryApiTest extends ApiTest {
 
     @Test
     void aSessionOutsideAnyTenantIsSignedOut() {
-        addUser(DEFAULT_TENANT, "default-password");
+        addUser(HOME_TENANT, "home-password");
         MockHttpSession session = (MockHttpSession)
-                signIn(DEFAULT_TENANT_SLUG, "default-password").getRequest().getSession();
+                signIn(HOME_TENANT_SLUG, "home-password").getRequest().getSession();
 
         assertThat(mvc.get().uri("/actuator/health").session(session).with(host("localhost")))
                 .hasStatusOk();
@@ -84,8 +92,14 @@ class TenantBoundaryApiTest extends ApiTest {
         RequestPostProcessor agent = signedIn(email, "担当者", "AGENT");
         String secret = read(post("/api/account/tokens", Map.of("name", "監視"), agent), "$.secret");
 
-        assertThat(withToken(secret, inTenant(DEFAULT_TENANT_SLUG))).hasStatusOk();
+        assertThat(withToken(secret, inTenant(HOME_TENANT_SLUG))).hasStatusOk();
         assertThat(withToken(secret, inTenant(OTHER))).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(mvc.get()
+                        .uri("/api/context")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + secret)
+                        .with(host("localhost"))
+                        .exchange())
+                .hasStatusOk();
     }
 
     @Test
@@ -127,8 +141,8 @@ class TenantBoundaryApiTest extends ApiTest {
     void anUnknownTenantAndAHostWithoutATenantFindNothing() {
         assertThat(get("/api/auth/me", inTenant("nosuch"))).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(get("/api/auth/me", host("localhost"))).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(get("/api/auth/me", host("deep.default." + TENANT_DOMAIN))).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(get("/api/auth/me", host("Default." + TENANT_DOMAIN))).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/auth/me", host("deep.home." + TENANT_DOMAIN))).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/auth/me", host("Home." + TENANT_DOMAIN))).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(get("/actuator/health", host("localhost")))
                 .hasStatusOk()
                 .bodyJson()

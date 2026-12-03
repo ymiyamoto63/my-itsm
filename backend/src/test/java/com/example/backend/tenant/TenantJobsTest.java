@@ -32,6 +32,6 @@ class TenantJobsTest extends ApiTest {
 
         jobs.forEachTenant(() -> visited.add(CurrentTenant.get().orElseThrow()));
 
-        assertThat(visited).contains(DEFAULT_TENANT, running).doesNotContain(suspended);
+        assertThat(visited).contains(HOME_TENANT, running).doesNotContain(suspended);
     }
 }

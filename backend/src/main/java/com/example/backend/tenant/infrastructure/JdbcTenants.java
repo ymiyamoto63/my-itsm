@@ -73,12 +73,12 @@ class JdbcTenants implements Tenants {
     }
 
     @Override
-    public boolean setStatus(TenantId id, TenantStatus status) {
-        return jdbc.sql("SELECT set_tenant_status(:id, :status)")
+    public void setStatus(TenantId id, TenantStatus status) {
+        jdbc.sql("SELECT set_tenant_status(:id, :status)")
                 .param("id", id.value())
                 .param("status", status.name())
-                .query(Boolean.class)
-                .single();
+                .query()
+                .singleRow();
     }
 
     @Override

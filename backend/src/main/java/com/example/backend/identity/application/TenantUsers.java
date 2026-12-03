@@ -28,14 +28,15 @@ public class TenantUsers {
     }
 
     @Transactional
-    public User inviteAdministrator(EmailAddress email, String displayName) {
+    public void inviteAdministrator(EmailAddress email, String displayName) {
         String name = Text.required(displayName, "displayName", UserAdministration.DISPLAY_NAME_LIMIT);
-        if (users.findAccountByEmail(email).isPresent()) {
-            throw new ConflictException("a user with " + email.value() + " already exists");
+        if (users.anyoneSignedUpAs(Role.ADMIN)
+                || users.findAccountByEmail(email).isPresent()) {
+            throw new ConflictException(
+                    "an operator invites an administrator only to a tenant without one, with a new address");
         }
         User invited = users.insert(email, name, Role.ADMIN);
         events.publishEvent(new AdministratorInvited(invited, links.issue(invited.id(), SetupPurpose.INVITATION)));
-        return invited;
     }
 
     @Transactional(readOnly = true)

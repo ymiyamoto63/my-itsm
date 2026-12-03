@@ -25,7 +25,6 @@ import org.springframework.http.HttpStatus;
 class RowLevelSecurityTest extends ApiTest {
 
     private static final AtomicInteger PROJECTS = new AtomicInteger();
-    private static final String DEFAULT_TENANT = "00000000-0000-0000-0000-000000000001";
 
     @Autowired
     private Environment environment;
@@ -114,7 +113,7 @@ class RowLevelSecurityTest extends ApiTest {
 
             assertThatThrownBy(() -> execute(
                             connection,
-                            "INSERT INTO organizations (tenant_id, name) VALUES ('" + DEFAULT_TENANT + "', 'x')"))
+                            "INSERT INTO organizations (tenant_id, name) VALUES ('" + HOME_TENANT.value() + "', 'x')"))
                     .hasMessageContaining("row-level security");
             connection.rollback();
 
@@ -127,7 +126,7 @@ class RowLevelSecurityTest extends ApiTest {
                     .hasMessageContaining("foreign key");
             connection.rollback();
 
-            useTenant(connection, DEFAULT_TENANT);
+            useTenant(connection, HOME_TENANT.value().toString());
             assertThatThrownBy(() -> execute(
                             connection, "UPDATE users SET tenant_id = '" + other + "' WHERE id = '" + user + "'"))
                     .hasMessageContaining("row-level security");

@@ -66,7 +66,7 @@ class TenantFilterTest {
         }
 
         @Override
-        public boolean setStatus(TenantId id, TenantStatus status) {
+        public void setStatus(TenantId id, TenantStatus status) {
             throw new UnsupportedOperationException();
         }
 

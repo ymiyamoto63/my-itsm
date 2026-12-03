@@ -23,13 +23,17 @@ public class TenantJobs {
     public void forEachTenant(Runnable job) {
         for (Tenant tenant : tenants.active()) {
             try {
-                var _ = within(tenant.id(), () -> {
-                    job.run();
-                    return tenant;
-                });
+                run(tenant.id(), job);
             } catch (RuntimeException e) {
                 LOG.error("a scheduled job failed for tenant {}", tenant.slug().value(), e);
             }
+        }
+    }
+
+    public void run(TenantId tenant, Runnable work) {
+        try (var _ = CurrentTenant.enter(tenant);
+                var _ = CurrentServiceAccounts.enter(Visibility.everything(Optional.empty()))) {
+            work.run();
         }
     }
 

@@ -1,6 +1,7 @@
 package com.example.backend.identity.web;
 
 import com.example.backend.identity.application.ApiTokenSignIn;
+import com.example.backend.tenant.application.CurrentTenant;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -15,10 +16,10 @@ import org.springframework.web.filter.OncePerRequestFilter;
 final class ApiTokenAuthentication extends OncePerRequestFilter {
 
     static final String SCHEME = "Bearer ";
-    static final RequestMatcher BEARER_REQUESTS =
-            request -> request.getRequestURI().startsWith("/api/")
-                    && request.getHeader(HttpHeaders.AUTHORIZATION) != null
-                    && request.getHeader(HttpHeaders.AUTHORIZATION).startsWith(SCHEME);
+    static final RequestMatcher BEARER_REQUESTS = request -> CurrentTenant.get().isPresent()
+            && request.getRequestURI().startsWith("/api/")
+            && request.getHeader(HttpHeaders.AUTHORIZATION) != null
+            && request.getHeader(HttpHeaders.AUTHORIZATION).startsWith(SCHEME);
 
     private final ApiTokenSignIn signIn;
 

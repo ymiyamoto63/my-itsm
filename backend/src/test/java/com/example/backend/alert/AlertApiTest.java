@@ -52,7 +52,7 @@ class AlertApiTest extends ApiTest {
     @Test
     void anAlertGoesToWhoIsOnCallAndRepeatsAreCounted() {
         putOnCall(agentId);
-        assertThat(url).startsWith(DEFAULT_TENANT_URL + "api/alert-intake/");
+        assertThat(url).startsWith(HOME_TENANT_URL + "api/alert-intake/");
 
         MvcTestResult first = send(alert("ディスクの空きが 5% 未満", "db-01 の /var", "disk-db-01", "P1"));
         MvcTestResult again = send(alert("ディスクの空きが 5% 未満", "", "disk-db-01", "P1"));
@@ -74,7 +74,7 @@ class AlertApiTest extends ApiTest {
         assertThat(received).hasSize(1);
         assertThat(received.getFirst().subject()).isEqualTo("[" + projectKey + "] アラート (優先度 最高): ディスクの空きが 5% 未満");
         assertThat(received.getFirst().text())
-                .contains("いまの当番はあなたです", "db-01 の /var", DEFAULT_TENANT_URL + "alerts/" + read(first, "$.alert"));
+                .contains("いまの当番はあなたです", "db-01 の /var", HOME_TENANT_URL + "alerts/" + read(first, "$.alert"));
         assertThat(readAll(get(integrationsUri(), admin), "$[*].lastReceivedAt"))
                 .doesNotContainNull();
     }

@@ -1,5 +1,7 @@
 package com.example.backend.request.application;
 
+import com.example.backend.identity.application.Users;
+import com.example.backend.identity.domain.AccountStatus;
 import com.example.backend.identity.domain.User;
 import com.example.backend.organization.domain.OrganizationId;
 import com.example.backend.project.domain.ProjectKey;
@@ -25,9 +27,11 @@ class RequestWatchers {
 
     private final Set<Watcher> watchers = ConcurrentHashMap.newKeySet();
     private final ServiceAccountSelection serviceAccounts;
+    private final Users users;
 
-    RequestWatchers(ServiceAccountSelection serviceAccounts) {
+    RequestWatchers(ServiceAccountSelection serviceAccounts, Users users) {
         this.serviceAccounts = serviceAccounts;
+        this.users = users;
     }
 
     void add(
@@ -83,9 +87,20 @@ class RequestWatchers {
 
     private List<Watcher> watchersInThisTenant() {
         TenantId tenant = CurrentTenant.require();
-        return watchers.stream()
+        List<Watcher> here = watchers.stream()
                 .filter(watcher -> watcher.tenant.equals(tenant))
                 .toList();
+        List<Watcher> stale =
+                here.stream().filter(watcher -> !isStillTheSame(watcher.viewer)).toList();
+        stale.forEach(watchers::remove);
+        return here.stream().filter(watcher -> !stale.contains(watcher)).toList();
+    }
+
+    private boolean isStillTheSame(User viewer) {
+        return users.findAccountById(viewer.id())
+                .filter(account -> account.status() == AccountStatus.ACTIVE)
+                .filter(account -> account.user().role() == viewer.role())
+                .isPresent();
     }
 
     private void deliver(Watcher watcher, ServiceRequest request) {
