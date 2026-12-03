@@ -1,6 +1,6 @@
 import { expect, test as base, type Page } from '@playwright/test'
 
-type Account = 'admin' | 'agent' | 'customer'
+type Account = 'admin' | 'agent' | 'customer' | 'customer3'
 
 export const test = base.extend<{ signIn: (account: Account, path?: string) => Promise<void> }>({
   page: async ({ page }, use) => {

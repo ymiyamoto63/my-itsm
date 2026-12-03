@@ -21,6 +21,8 @@ import com.example.backend.shared.application.SignedIn;
 import com.example.backend.shared.domain.ForbiddenException;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
+import com.example.backend.tenant.application.CurrentServiceAccounts;
+import com.example.backend.tenant.domain.ServiceAccountId;
 import com.example.backend.workflow.application.ProjectWorkflows;
 import com.example.backend.workflow.domain.ReporterAction;
 import java.util.List;
@@ -76,12 +78,35 @@ public class RequestPortal {
             Map<FieldId, String> values,
             @Nullable OrganizationId sharedWith,
             List<AttachmentId> attachmentIds) {
+        return submit(
+                reporter,
+                projectKey,
+                typeId,
+                summary,
+                details,
+                values,
+                sharedWith,
+                attachmentIds,
+                CurrentServiceAccounts.requireTarget());
+    }
+
+    @Transactional
+    public ServiceRequest submit(
+            User reporter,
+            ProjectKey projectKey,
+            RequestTypeId typeId,
+            String summary,
+            String details,
+            Map<FieldId, String> values,
+            @Nullable OrganizationId sharedWith,
+            List<AttachmentId> attachmentIds,
+            ServiceAccountId serviceAccount) {
         RequestType type = projects.getRequestTypeFor(reporter, projectKey, typeId);
         List<Attachment> files = attachments.claim(reporter, attachmentIds);
         RequestContent content = RequestContent.fill(type, summary, details, values);
         requireOwnOrganization(reporter, sharedWith);
-        ServiceRequest submitted =
-                requests.open(projects.getProject(projectKey), type, content, reporter.id(), sharedWith);
+        ServiceRequest submitted = requests.open(
+                projects.getProject(projectKey), type, content, reporter.id(), sharedWith, serviceAccount);
         attachments.attachToRequest(submitted.id(), files);
         events.publishEvent(new RequestSubmitted(submitted));
         statusChanges.arrived(submitted, Actor.of(reporter));

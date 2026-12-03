@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import com.example.backend.ApiTest;
+import com.example.backend.tenant.EndpointSweep.Endpoint;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -12,10 +13,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -24,10 +22,7 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
-import org.springframework.web.bind.annotation.RequestMethod;
-import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
-import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 class TenantLeakTest extends ApiTest {
 
@@ -35,8 +30,6 @@ class TenantLeakTest extends ApiTest {
     private static final String MARK = "leakmark";
     private static final String PROJECT = "LEAKY";
     private static final Instant NOW = Instant.parse("2099-06-01T00:00:00Z");
-    private static final Pattern VARIABLE = Pattern.compile("\\{([A-Za-z]+)}");
-    private static final Set<String> PUBLIC_WITHOUT_TENANT_DATA = Set.of("/actuator/health");
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
@@ -59,7 +52,7 @@ class TenantLeakTest extends ApiTest {
         List<String> leaks = new ArrayList<>();
         for (Endpoint endpoint : endpoints()) {
             for (RequestPostProcessor as : List.of(admin, agent, customer)) {
-                MvcTestResult result = call(endpoint, as);
+                MvcTestResult result = EndpointSweep.call(mvc, endpoint, as);
                 if (result.getUnresolvedException() != null) {
                     continue;
                 }
@@ -71,7 +64,7 @@ class TenantLeakTest extends ApiTest {
                                 || ids.values().stream().anyMatch(body::contains))) {
                     leaks.add(endpoint + " showed " + body);
                 }
-                if (endpoint.reachesTheirData() && result.getResponse().getStatus() / 100 == 2) {
+                if (endpoint.pattern().contains("{") && result.getResponse().getStatus() / 100 == 2) {
                     leaks.add(endpoint + " answered " + result.getResponse().getStatus());
                 }
             }
@@ -176,36 +169,7 @@ class TenantLeakTest extends ApiTest {
     }
 
     private List<Endpoint> endpoints() {
-        List<Endpoint> endpoints = new ArrayList<>();
-        mappings.getHandlerMethods().forEach((info, method) -> {
-            if (method.getReturnType().getParameterType().equals(SseEmitter.class)) {
-                return;
-            }
-            for (RequestMethod verb : verbsOf(info)) {
-                for (String pattern : info.getPatternValues()) {
-                    if (!PUBLIC_WITHOUT_TENANT_DATA.contains(pattern)) {
-                        endpoints.add(new Endpoint(verb, pattern, fill(pattern)));
-                    }
-                }
-            }
-        });
-        return endpoints;
-    }
-
-    private static Set<RequestMethod> verbsOf(RequestMappingInfo info) {
-        Set<RequestMethod> verbs = info.getMethodsCondition().getMethods();
-        return verbs.isEmpty() ? Set.of(RequestMethod.GET) : verbs;
-    }
-
-    private String fill(String pattern) {
-        StringBuilder path = new StringBuilder();
-        Matcher variable = VARIABLE.matcher(pattern);
-        while (variable.find()) {
-            String before = pattern.substring(0, variable.start());
-            variable.appendReplacement(path, Matcher.quoteReplacement(valueFor(variable.group(1), before)));
-        }
-        variable.appendTail(path);
-        return path.toString();
+        return EndpointSweep.endpoints(mappings, this::valueFor);
     }
 
     private String valueFor(String name, String before) {
@@ -218,8 +182,7 @@ class TenantLeakTest extends ApiTest {
         if (name.equals("token") || name.equals("secret")) {
             return "not-a-secret-of-this-tenant";
         }
-        String owner = before.substring(before.lastIndexOf('/', before.length() - 2) + 1, before.length() - 1);
-        return switch (owner) {
+        return switch (EndpointSweep.ownerOf(before)) {
             case "request-types" -> ids.getOrDefault("type", "");
             case "assets" -> ids.getOrDefault("asset", "");
             case "alerts" -> ids.getOrDefault("alert", "");
@@ -229,22 +192,6 @@ class TenantLeakTest extends ApiTest {
             case "services" -> ids.getOrDefault("service", "");
             default -> UUID.randomUUID().toString();
         };
-    }
-
-    private MvcTestResult call(Endpoint endpoint, RequestPostProcessor as) {
-        var request = switch (endpoint.verb()) {
-            case POST -> mvc.post();
-            case PUT -> mvc.put();
-            case PATCH -> mvc.patch();
-            case DELETE -> mvc.delete();
-            default -> mvc.get();
-        };
-        return request.uri(endpoint.path())
-                .with(as)
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{}")
-                .exchange();
     }
 
     private String type(String name, String category, RequestPostProcessor admin) {
@@ -285,17 +232,5 @@ class TenantLeakTest extends ApiTest {
 
     private static void ok(MvcTestResult result) {
         assertThat(result.getResponse().getStatus() / 100).as(body(result)).isEqualTo(2);
-    }
-
-    private record Endpoint(RequestMethod verb, String pattern, String path) {
-
-        boolean reachesTheirData() {
-            return pattern.contains("{");
-        }
-
-        @Override
-        public String toString() {
-            return verb + " " + path;
-        }
     }
 }

@@ -6,10 +6,10 @@
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V71__add_tenants.sql` |
-| 表の数 | 68 |
-| 列の数 | 424 |
-| 外部キーの数 | 179 |
+| 最新のマイグレーション | `V72__add_service_accounts.sql` |
+| 表の数 | 72 |
+| 列の数 | 443 |
+| 外部キーの数 | 191 |
 
 ## 表の一覧
 
@@ -32,6 +32,7 @@
 | [`automation_runs`](#automation_runs) | 自動化の実行記録 | 自動化 | `V16__create_automation_rules.sql` |
 | [`change_records`](#change_records) | 変更の記録 | 依頼 | `V69__add_change_records.sql` |
 | [`customer_notice_templates`](#customer_notice_templates) | お客様への通知のひな形 | お客様への連絡と定型文 | `V26__create_customer_notice_templates.sql` |
+| [`departments`](#departments) | 部門 | サービスアカウント | `V72__add_service_accounts.sql` |
 | [`escalation_steps`](#escalation_steps) | エスカレーションの手順 | アラートとオンコール | `V39__create_escalation_steps.sql` |
 | [`major_incidents`](#major_incidents) | 重大インシデント | 依頼 | `V55__create_major_incidents.sql` |
 | [`on_call_members`](#on_call_members) | オンコールのメンバー | アラートとオンコール | `V37__create_on_call_rotations.sql` |
@@ -66,10 +67,13 @@
 | [`request_webhooks`](#request_webhooks) | 依頼の Webhook | 受付チャネル | `V34__create_request_webhooks.sql` |
 | [`satisfaction_ratings`](#satisfaction_ratings) | 満足度の評価 | 依頼 | `V22__create_satisfaction_ratings.sql` |
 | [`saved_queue_filters`](#saved_queue_filters) | 保存フィルター | キューの保存フィルター | `V10__create_saved_queue_filters.sql` |
+| [`service_account_members`](#service_account_members) | サービスアカウントの所属 | サービスアカウント | `V72__add_service_accounts.sql` |
+| [`service_accounts`](#service_accounts) | サービスアカウント | サービスアカウント | `V72__add_service_accounts.sql` |
 | [`service_projects`](#service_projects) | サービスプロジェクト | サービスプロジェクト | `V3__create_service_projects.sql` |
 | [`service_requests`](#service_requests) | 依頼 | 依頼 | `V4__create_service_requests.sql` |
 | [`services`](#services) | サービス | 資産とサービス | `V53__create_services.sql` |
 | [`site_settings`](#site_settings) | サイトの設定 | 利用者と組織 | `V30__create_site_settings.sql` |
+| [`sites`](#sites) | 拠点 | サービスアカウント | `V72__add_service_accounts.sql` |
 | [`sla_metric_goals`](#sla_metric_goals) | SLA の指標の目標 | 営業時間と SLA | `V61__create_sla_metrics.sql` |
 | [`sla_metrics`](#sla_metrics) | SLA の指標 | 営業時間と SLA | `V61__create_sla_metrics.sql` |
 | [`staff_field_values`](#staff_field_values) | エージェント用フィールドの値 | 依頼 | `V50__create_staff_fields.sql` |
@@ -109,6 +113,129 @@
 | --- | --- | --- | --- |
 | `tenants_pkey` | 一意 | 制約 | `btree (id)` |
 | `tenants_slug_key` | 一意 | 制約 | `btree (slug)` |
+
+## サービスアカウント
+
+### sites
+
+論理名: 拠点 / 主題領域: サービスアカウント / 作成したマイグレーション: `V72__add_service_accounts.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `id` | 拠点 ID | `uuid` | NOT NULL | `uuidv7()` | PK, UQ |
+| 2 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
+| 3 | `name` | 拠点名 | `text` | NOT NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `sites_name_is_not_blank` | 検査 | `CHECK ((btrim(name) <> ''::text))` |
+| `sites_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `sites_pkey` | 主キー | `PRIMARY KEY (id)` |
+| `sites_id_tenant_id_key` | 一意 | `UNIQUE (id, tenant_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `sites_id_tenant_id_key` | 一意 | 制約 | `btree (id, tenant_id)` |
+| `sites_name_key` | 一意 |  | `btree (tenant_id, lower(name))` |
+| `sites_pkey` | 一意 | 制約 | `btree (id)` |
+| `sites_tenant_id_idx` |  |  | `btree (tenant_id)` |
+
+### departments
+
+論理名: 部門 / 主題領域: サービスアカウント / 作成したマイグレーション: `V72__add_service_accounts.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `id` | 部門 ID | `uuid` | NOT NULL | `uuidv7()` | PK, UQ |
+| 2 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
+| 3 | `name` | 部門名 | `text` | NOT NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `departments_name_is_not_blank` | 検査 | `CHECK ((btrim(name) <> ''::text))` |
+| `departments_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `departments_pkey` | 主キー | `PRIMARY KEY (id)` |
+| `departments_id_tenant_id_key` | 一意 | `UNIQUE (id, tenant_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `departments_id_tenant_id_key` | 一意 | 制約 | `btree (id, tenant_id)` |
+| `departments_name_key` | 一意 |  | `btree (tenant_id, lower(name))` |
+| `departments_pkey` | 一意 | 制約 | `btree (id)` |
+| `departments_tenant_id_idx` |  |  | `btree (tenant_id)` |
+
+### service_accounts
+
+論理名: サービスアカウント / 主題領域: サービスアカウント / 作成したマイグレーション: `V72__add_service_accounts.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `id` | サービスアカウント ID | `uuid` | NOT NULL | `uuidv7()` | PK, UQ |
+| 2 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
+| 3 | `name` | 名前 | `text` | NOT NULL |  |  |
+| 4 | `site_id` | 拠点 | `uuid` | NULL |  | FK |
+| 5 | `department_id` | 部門 | `uuid` | NULL |  | FK |
+| 6 | `is_default` | 既定 | `boolean` | NOT NULL | `false` |  |
+
+制約
+
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `service_accounts_name_is_not_blank` | 検査 | `CHECK ((btrim(name) <> ''::text))` |
+| `service_accounts_department_id_tenant_id_fkey` | 外部キー | `FOREIGN KEY (department_id, tenant_id) REFERENCES departments(id, tenant_id)` |
+| `service_accounts_site_id_tenant_id_fkey` | 外部キー | `FOREIGN KEY (site_id, tenant_id) REFERENCES sites(id, tenant_id)` |
+| `service_accounts_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `service_accounts_pkey` | 主キー | `PRIMARY KEY (id)` |
+| `service_accounts_id_tenant_id_key` | 一意 | `UNIQUE (id, tenant_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `service_accounts_department_id_idx` |  |  | `btree (department_id, tenant_id)` |
+| `service_accounts_id_tenant_id_key` | 一意 | 制約 | `btree (id, tenant_id)` |
+| `service_accounts_name_key` | 一意 |  | `btree (tenant_id, lower(name))` |
+| `service_accounts_one_default_key` | 一意 |  | `btree (tenant_id) WHERE is_default` |
+| `service_accounts_pkey` | 一意 | 制約 | `btree (id)` |
+| `service_accounts_place_key` | 一意 |  | `btree (tenant_id, site_id, department_id) NULLS NOT DISTINCT` |
+| `service_accounts_site_id_idx` |  |  | `btree (site_id, tenant_id)` |
+| `service_accounts_tenant_id_idx` |  |  | `btree (tenant_id)` |
+
+### service_account_members
+
+論理名: サービスアカウントの所属 / 主題領域: サービスアカウント / 作成したマイグレーション: `V72__add_service_accounts.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `service_account_id` | サービスアカウント | `uuid` | NOT NULL |  | FK, PK |
+| 2 | `user_id` | 利用者 | `uuid` | NOT NULL |  | FK, PK |
+| 3 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
+
+制約
+
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `service_account_members_service_account_id_tenant_id_fkey` | 外部キー | `FOREIGN KEY (service_account_id, tenant_id) REFERENCES service_accounts(id, tenant_id) ON DELETE CASCADE` |
+| `service_account_members_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `service_account_members_user_id_tenant_id_fkey` | 外部キー | `FOREIGN KEY (user_id, tenant_id) REFERENCES users(id, tenant_id) ON DELETE CASCADE` |
+| `service_account_members_pkey` | 主キー | `PRIMARY KEY (service_account_id, user_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `service_account_members_pkey` | 一意 | 制約 | `btree (service_account_id, user_id)` |
+| `service_account_members_service_account_id_idx` |  |  | `btree (service_account_id, tenant_id)` |
+| `service_account_members_tenant_id_idx` |  |  | `btree (tenant_id)` |
+| `service_account_members_user_id_idx` |  |  | `btree (user_id, tenant_id)` |
 
 ## 利用者と組織
 
@@ -215,11 +342,13 @@
 | 2 | `name` | 組織名 | `text` | NOT NULL |  |  |
 | 3 | `created_at` | 作成日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
 | 4 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
+| 5 | `service_account_id` | サービスアカウント | `uuid` | NOT NULL |  | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
+| `organizations_service_account_id_fkey` | 外部キー | `FOREIGN KEY (service_account_id, tenant_id) REFERENCES service_accounts(id, tenant_id)` |
 | `organizations_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `organizations_pkey` | 主キー | `PRIMARY KEY (id)` |
 | `organizations_id_tenant_id_key` | 一意 | `UNIQUE (id, tenant_id)` |
@@ -229,8 +358,9 @@
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `organizations_id_tenant_id_key` | 一意 | 制約 | `btree (id, tenant_id)` |
-| `organizations_name_key` | 一意 |  | `btree (tenant_id, lower(name))` |
+| `organizations_name_key` | 一意 |  | `btree (tenant_id, service_account_id, lower(name))` |
 | `organizations_pkey` | 一意 | 制約 | `btree (id)` |
+| `organizations_service_account_id_idx` |  |  | `btree (service_account_id, tenant_id)` |
 | `organizations_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### organization_members
@@ -769,6 +899,7 @@
 | 20 | `planned_end` | 変更の終了予定 | `timestamp with time zone` | NULL |  |  |
 | 21 | `team_id` | 担当チーム | `uuid` | NULL |  | FK |
 | 22 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
+| 23 | `service_account_id` | サービスアカウント | `uuid` | NOT NULL |  | FK |
 
 制約
 
@@ -788,6 +919,7 @@
 | `service_requests_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES service_projects(id, tenant_id)` |
 | `service_requests_reporter_id_fkey` | 外部キー | `FOREIGN KEY (reporter_id, tenant_id) REFERENCES users(id, tenant_id)` |
 | `service_requests_request_type_in_same_project` | 外部キー | `FOREIGN KEY (request_type_id, project_id, tenant_id) REFERENCES request_types(id, project_id, tenant_id) ON DELETE SET NULL (request_type_id)` |
+| `service_requests_service_account_id_fkey` | 外部キー | `FOREIGN KEY (service_account_id, tenant_id) REFERENCES service_accounts(id, tenant_id)` |
 | `service_requests_shared_with_fkey` | 外部キー | `FOREIGN KEY (shared_with, tenant_id) REFERENCES organizations(id, tenant_id) ON DELETE SET NULL (shared_with)` |
 | `service_requests_status_in_same_project` | 外部キー | `FOREIGN KEY (status_id, project_id, tenant_id) REFERENCES workflow_statuses(id, project_id, tenant_id)` |
 | `service_requests_team_id_fkey` | 外部キー | `FOREIGN KEY (team_id, tenant_id) REFERENCES teams(id, tenant_id) ON DELETE SET NULL (team_id)` |
@@ -810,6 +942,7 @@
 | `service_requests_reporter` |  |  | `btree (reporter_id, created_at DESC)` |
 | `service_requests_reporter_id_tenant_idx` |  |  | `btree (reporter_id, tenant_id)` |
 | `service_requests_request_type_in_same_project_tenant_idx` |  |  | `btree (request_type_id, project_id, tenant_id)` |
+| `service_requests_service_account_id_idx` |  |  | `btree (service_account_id, tenant_id)` |
 | `service_requests_shared_with` |  |  | `btree (shared_with, updated_at DESC)` |
 | `service_requests_shared_with_tenant_idx` |  |  | `btree (shared_with, tenant_id)` |
 | `service_requests_status` |  |  | `btree (status_id, project_id, updated_at DESC)` |
@@ -1935,6 +2068,7 @@
 | 6 | `created_at` | 作成日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
 | 7 | `updated_at` | 更新日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
 | 8 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
+| 9 | `service_account_id` | サービスアカウント | `uuid` | NOT NULL |  | FK |
 
 制約
 
@@ -1942,6 +2076,7 @@
 | --- | --- | --- |
 | `assets_attributes_is_array` | 検査 | `CHECK ((jsonb_typeof(attributes) = 'array'::text))` |
 | `assets_owner_id_fkey` | 外部キー | `FOREIGN KEY (owner_id, tenant_id) REFERENCES users(id, tenant_id) ON DELETE SET NULL (owner_id)` |
+| `assets_service_account_id_fkey` | 外部キー | `FOREIGN KEY (service_account_id, tenant_id) REFERENCES service_accounts(id, tenant_id)` |
 | `assets_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `assets_type_id_fkey` | 外部キー | `FOREIGN KEY (type_id, tenant_id) REFERENCES asset_types(id, tenant_id)` |
 | `assets_pkey` | 主キー | `PRIMARY KEY (id)` |
@@ -1954,6 +2089,7 @@
 | `assets_id_tenant_id_key` | 一意 | 制約 | `btree (id, tenant_id)` |
 | `assets_owner_id_tenant_idx` |  |  | `btree (owner_id, tenant_id)` |
 | `assets_pkey` | 一意 | 制約 | `btree (id)` |
+| `assets_service_account_id_idx` |  |  | `btree (service_account_id, tenant_id)` |
 | `assets_tenant_id_idx` |  |  | `btree (tenant_id)` |
 | `assets_type_id_tenant_idx` |  |  | `btree (type_id, tenant_id)` |
 | `assets_type_name_key` | 一意 |  | `btree (type_id, lower(name))` |
@@ -2104,6 +2240,7 @@
 | 16 | `closed_at` | 閉じた日時 | `timestamp with time zone` | NULL |  |  |
 | 17 | `request_id` | 依頼 | `uuid` | NULL |  | FK |
 | 18 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK, UQ |
+| 19 | `service_account_id` | サービスアカウント | `uuid` | NOT NULL |  | FK |
 
 制約
 
@@ -2120,6 +2257,7 @@
 | `alerts_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id, tenant_id) REFERENCES service_projects(id, tenant_id) ON DELETE CASCADE` |
 | `alerts_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id, tenant_id) REFERENCES service_requests(id, tenant_id) ON DELETE SET NULL (request_id)` |
 | `alerts_responder_id_fkey` | 外部キー | `FOREIGN KEY (responder_id, tenant_id) REFERENCES users(id, tenant_id)` |
+| `alerts_service_account_id_fkey` | 外部キー | `FOREIGN KEY (service_account_id, tenant_id) REFERENCES service_accounts(id, tenant_id)` |
 | `alerts_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `alerts_pkey` | 主キー | `PRIMARY KEY (id)` |
 | `alerts_id_tenant_id_key` | 一意 | `UNIQUE (id, tenant_id)` |
@@ -2138,6 +2276,7 @@
 | `alerts_project_id_tenant_idx` |  |  | `btree (project_id, tenant_id)` |
 | `alerts_request_id_tenant_idx` |  |  | `btree (request_id, tenant_id)` |
 | `alerts_responder_id_tenant_idx` |  |  | `btree (responder_id, tenant_id)` |
+| `alerts_service_account_id_idx` |  |  | `btree (service_account_id, tenant_id)` |
 | `alerts_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### escalation_steps
@@ -2369,7 +2508,7 @@
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `audit_entries_action_is_known` | 検査 | `CHECK ((action = ANY (ARRAY['USER_INVITED'::text, 'ACCOUNT_CHANGED'::text, 'SIGN_UP_CHANGED'::text, 'ORGANIZATION_CREATED'::text, 'ORGANIZATION_RENAMED'::text, 'ORGANIZATION_DELETED'::text, 'ORGANIZATION_MEMBER_ADDED'::text, 'ORGANIZATION_MEMBER_REMOVED'::text, 'PROJECT_CREATED'::text, 'PROJECT_DETAILS_CHANGED'::text, 'PORTAL_CHANGED'::text, 'CALENDAR_CHANGED'::text, 'REQUEST_TYPE_CREATED'::text, 'REQUEST_TYPE_CHANGED'::text, 'REQUEST_TYPE_DELETED'::text, 'EMAIL_CHANNEL_CHANGED'::text, 'EMAIL_CHANNEL_DELETED'::text, 'WEBHOOK_CREATED'::text, 'WEBHOOK_DELETED'::text, 'ON_CALL_CHANGED'::text, 'ON_CALL_DELETED'::text, 'ALERT_INTEGRATION_CREATED'::text, 'ALERT_INTEGRATION_DELETED'::text, 'ESCALATION_CHANGED'::text, 'TEAM_CREATED'::text, 'TEAM_CHANGED'::text, 'TEAM_DELETED'::text, 'STAFF_FIELDS_CHANGED'::text, 'SLA_METRICS_CHANGED'::text, 'PORTAL_ACCESS_CHANGED'::text, 'PROJECT_AGENTS_CHANGED'::text, 'WORKFLOW_CHANGED'::text, 'SLA_GOALS_CHANGED'::text, 'CUSTOMER_NOTICE_CHANGED'::text, 'CUSTOMER_NOTICE_RESET'::text, 'AUTOMATION_RULE_CREATED'::text, 'AUTOMATION_RULE_CHANGED'::text, 'AUTOMATION_RULE_DELETED'::text, 'ASSET_TYPE_CREATED'::text, 'ASSET_TYPE_CHANGED'::text, 'ASSET_TYPE_DELETED'::text, 'ANNOUNCEMENT_CREATED'::text, 'ANNOUNCEMENT_CHANGED'::text, 'ANNOUNCEMENT_DELETED'::text, 'SERVICE_CREATED'::text, 'SERVICE_CHANGED'::text, 'SERVICE_DELETED'::text])))` |
+| `audit_entries_action_is_known` | 検査 | `CHECK ((action = ANY (ARRAY['USER_INVITED'::text, 'ACCOUNT_CHANGED'::text, 'SIGN_UP_CHANGED'::text, 'ORGANIZATION_CREATED'::text, 'ORGANIZATION_RENAMED'::text, 'ORGANIZATION_DELETED'::text, 'ORGANIZATION_MEMBER_ADDED'::text, 'ORGANIZATION_MEMBER_REMOVED'::text, 'SERVICE_ACCOUNT_CREATED'::text, 'SERVICE_ACCOUNT_CHANGED'::text, 'SERVICE_ACCOUNT_DELETED'::text, 'SERVICE_ACCOUNT_MEMBER_ADDED'::text, 'SERVICE_ACCOUNT_MEMBER_REMOVED'::text, 'SITES_CHANGED'::text, 'DEPARTMENTS_CHANGED'::text, 'PROJECT_CREATED'::text, 'PROJECT_DETAILS_CHANGED'::text, 'PORTAL_CHANGED'::text, 'CALENDAR_CHANGED'::text, 'REQUEST_TYPE_CREATED'::text, 'REQUEST_TYPE_CHANGED'::text, 'REQUEST_TYPE_DELETED'::text, 'EMAIL_CHANNEL_CHANGED'::text, 'EMAIL_CHANNEL_DELETED'::text, 'WEBHOOK_CREATED'::text, 'WEBHOOK_DELETED'::text, 'ON_CALL_CHANGED'::text, 'ON_CALL_DELETED'::text, 'ALERT_INTEGRATION_CREATED'::text, 'ALERT_INTEGRATION_DELETED'::text, 'ESCALATION_CHANGED'::text, 'TEAM_CREATED'::text, 'TEAM_CHANGED'::text, 'TEAM_DELETED'::text, 'STAFF_FIELDS_CHANGED'::text, 'SLA_METRICS_CHANGED'::text, 'PORTAL_ACCESS_CHANGED'::text, 'PROJECT_AGENTS_CHANGED'::text, 'WORKFLOW_CHANGED'::text, 'SLA_GOALS_CHANGED'::text, 'CUSTOMER_NOTICE_CHANGED'::text, 'CUSTOMER_NOTICE_RESET'::text, 'AUTOMATION_RULE_CREATED'::text, 'AUTOMATION_RULE_CHANGED'::text, 'AUTOMATION_RULE_DELETED'::text, 'ASSET_TYPE_CREATED'::text, 'ASSET_TYPE_CHANGED'::text, 'ASSET_TYPE_DELETED'::text, 'ANNOUNCEMENT_CREATED'::text, 'ANNOUNCEMENT_CHANGED'::text, 'ANNOUNCEMENT_DELETED'::text, 'SERVICE_CREATED'::text, 'SERVICE_CHANGED'::text, 'SERVICE_DELETED'::text])))` |
 | `audit_entries_actor_id_fkey` | 外部キー | `FOREIGN KEY (actor_id, tenant_id) REFERENCES users(id, tenant_id)` |
 | `audit_entries_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
 | `audit_entries_pkey` | 主キー | `PRIMARY KEY (id)` |

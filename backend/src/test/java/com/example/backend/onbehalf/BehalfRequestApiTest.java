@@ -3,10 +3,12 @@ package com.example.backend.onbehalf;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -72,6 +74,43 @@ class BehalfRequestApiTest extends ApiTest {
         MvcTestResult mine = get("/api/requests/mine", alice);
         assertThat(mine).bodyJson().extractingPath("$[0].key").isEqualTo(key);
         assertThat(mine).bodyJson().extractingPath("$[0].reporter.displayName").isEqualTo("代理 アリス");
+    }
+
+    @Test
+    void aRequestRaisedByAnAgentOfSeveralServiceAccountsGoesToTheCustomersOwn() {
+        String site = read(post("/api/sites", Map.of("name", "代理の拠点 " + project), admin), "$.id");
+        Map<String, @Nullable Object> account = new HashMap<>();
+        account.put("name", "代理の拠点 " + project);
+        account.put("siteId", site);
+        account.put("departmentId", null);
+        String branch = read(post("/api/service-accounts", account, admin), "$.id");
+        for (String email : List.of("behalf.agent@example.com", "behalf.alice@example.com")) {
+            assertThat(post("/api/service-accounts/" + branch + "/members", Map.of("email", email), admin))
+                    .hasStatus(HttpStatus.CREATED);
+        }
+        assertThat(delete(
+                        "/api/service-accounts/" + defaultServiceAccount().value() + "/members/"
+                                + idOf("behalf.alice@example.com"),
+                        admin))
+                .hasStatus(HttpStatus.NO_CONTENT);
+
+        MvcTestResult created = post(
+                "/api/projects/" + project + "/requests/on-behalf",
+                Map.of(
+                        "customerId",
+                        idOf("behalf.alice@example.com"),
+                        "requestTypeId",
+                        typeId,
+                        "summary",
+                        "拠点のお客様の依頼",
+                        "details",
+                        "",
+                        "answers",
+                        Map.of(fieldId, "1234")),
+                agent);
+
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        assertThat(get("/api/requests/" + read(created, "$.key"), alice)).hasStatusOk();
     }
 
     @Test

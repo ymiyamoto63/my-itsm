@@ -17,6 +17,7 @@ import QueryState from '@/shared/ui/QueryState.vue'
 import { readStored, writeStored } from '@/shared/ui/stored'
 import { defaultSharing } from './my-requests'
 import RequestForm from './RequestForm.vue'
+import { ServiceAccountChoice } from '@/features/service-account'
 import SharingChoice from './SharingChoice.vue'
 import { emptyValues, fieldsOf, missingOf, toAnswers } from './request-form'
 
@@ -146,6 +147,7 @@ function send() {
             </div>
             <AttachmentDraftList :attachments="attachments" class="mt-2" />
           </div>
+          <ServiceAccountChoice class="mt-5" />
           <fieldset v-if="organizations.data.value?.length" class="mt-5 space-y-2">
             <legend class="text-sm font-medium">{{ t('portal.shareWith') }}</legend>
             <SharingChoice

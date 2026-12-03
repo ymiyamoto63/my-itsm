@@ -1,5 +1,6 @@
 package com.example.backend.tenant.infrastructure;
 
+import com.example.backend.tenant.application.CurrentServiceAccounts.Visibility;
 import com.example.backend.tenant.domain.TenantId;
 import com.zaxxer.hikari.HikariDataSource;
 import java.lang.reflect.InvocationTargetException;
@@ -13,15 +14,21 @@ import org.springframework.jdbc.datasource.DelegatingDataSource;
 
 class TenantDataSource extends DelegatingDataSource implements AutoCloseable {
 
-    private static final String SET_TENANT = "SELECT set_config('app.tenant_id', ?, false)";
+    private static final String SET_SCOPE =
+            "SELECT set_config('app.tenant_id', ?, false), set_config('app.service_accounts', ?, false)";
 
     private final HikariDataSource pool;
     private final Supplier<Optional<TenantId>> currentTenant;
+    private final Supplier<Optional<Visibility>> currentVisibility;
 
-    TenantDataSource(HikariDataSource pool, Supplier<Optional<TenantId>> currentTenant) {
+    TenantDataSource(
+            HikariDataSource pool,
+            Supplier<Optional<TenantId>> currentTenant,
+            Supplier<Optional<Visibility>> currentVisibility) {
         super(pool);
         this.pool = pool;
         this.currentTenant = currentTenant;
+        this.currentVisibility = currentVisibility;
     }
 
     @Override
@@ -36,9 +43,10 @@ class TenantDataSource extends DelegatingDataSource implements AutoCloseable {
 
     private Connection forTenant(Connection connection) throws SQLException {
         try {
-            setTenant(
+            setScope(
                     connection,
-                    currentTenant.get().map(tenant -> tenant.value().toString()).orElse(""));
+                    currentTenant.get().map(tenant -> tenant.value().toString()).orElse(""),
+                    currentVisibility.get().map(Visibility::setting).orElse(""));
         } catch (SQLException | RuntimeException e) {
             connection.close();
             throw e;
@@ -64,14 +72,15 @@ class TenantDataSource extends DelegatingDataSource implements AutoCloseable {
                     connection.rollback();
                     connection.setAutoCommit(true);
                 }
-                setTenant(connection, "");
+                setScope(connection, "", "");
             }
         }
     }
 
-    private static void setTenant(Connection connection, String tenant) throws SQLException {
-        try (PreparedStatement statement = connection.prepareStatement(SET_TENANT)) {
+    private static void setScope(Connection connection, String tenant, String serviceAccounts) throws SQLException {
+        try (PreparedStatement statement = connection.prepareStatement(SET_SCOPE)) {
             statement.setString(1, tenant);
+            statement.setString(2, serviceAccounts);
             statement.execute();
         }
     }

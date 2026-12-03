@@ -1,5 +1,6 @@
 package com.example.backend.tenant.web;
 
+import com.example.backend.tenant.application.CurrentServiceAccounts;
 import com.example.backend.tenant.application.CurrentTenant;
 import com.example.backend.tenant.application.Tenants;
 import com.example.backend.tenant.domain.Tenant;
@@ -99,7 +100,8 @@ class TenantFilter extends OncePerRequestFilter {
     private static void serve(
             @Nullable TenantId tenant, HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        try (var _ = tenant == null ? CurrentTenant.leave() : CurrentTenant.enter(tenant)) {
+        try (var _ = tenant == null ? CurrentTenant.leave() : CurrentTenant.enter(tenant);
+                var _ = CurrentServiceAccounts.leave()) {
             chain.doFilter(request, response);
         }
     }

@@ -7,6 +7,8 @@ import com.example.backend.request.domain.ActivityRecorded;
 import com.example.backend.request.domain.ApprovalRequested;
 import com.example.backend.request.domain.RequestSubmitted;
 import com.example.backend.request.domain.ServiceRequest;
+import com.example.backend.tenant.application.CurrentServiceAccounts;
+import com.example.backend.tenant.application.CurrentServiceAccounts.Visibility;
 import com.example.backend.tenant.application.CurrentTenant;
 import com.example.backend.tenant.domain.TenantId;
 import java.io.IOException;
@@ -27,7 +29,13 @@ class RequestWatchers {
             List<OrganizationId> organizations,
             Set<ProjectKey> closedProjects,
             RequestChangeListener listener) {
-        watchers.add(new Watcher(CurrentTenant.require(), viewer, organizations, closedProjects, listener));
+        watchers.add(new Watcher(
+                CurrentTenant.require(),
+                CurrentServiceAccounts.get().orElseThrow(),
+                viewer,
+                organizations,
+                closedProjects,
+                listener));
     }
 
     @TransactionalEventListener
@@ -43,7 +51,9 @@ class RequestWatchers {
     @TransactionalEventListener
     void approvalRequested(ApprovalRequested event) {
         for (Watcher watcher : watchersInThisTenant()) {
-            if (event.approvers().stream().anyMatch(approver -> approver.id().equals(watcher.viewer.id()))) {
+            if (watcher.visibility.shows(event.request().serviceAccount())
+                    && event.approvers().stream()
+                            .anyMatch(approver -> approver.id().equals(watcher.viewer.id()))) {
                 deliver(watcher, event.request());
             }
         }
@@ -51,7 +61,8 @@ class RequestWatchers {
 
     private void notifyWatchers(ServiceRequest request, Predicate<User> seesChange) {
         for (Watcher watcher : watchersInThisTenant()) {
-            if (request.isVisibleTo(watcher.viewer, watcher.organizations)
+            if (watcher.visibility.shows(request.serviceAccount())
+                    && request.isVisibleTo(watcher.viewer, watcher.organizations)
                     && !watcher.closedProjects.contains(request.key().project())
                     && seesChange.test(watcher.viewer)) {
                 deliver(watcher, request);
@@ -77,6 +88,7 @@ class RequestWatchers {
     private static final class Watcher {
 
         private final TenantId tenant;
+        private final Visibility visibility;
         private final User viewer;
         private final List<OrganizationId> organizations;
         private final Set<ProjectKey> closedProjects;
@@ -84,11 +96,13 @@ class RequestWatchers {
 
         private Watcher(
                 TenantId tenant,
+                Visibility visibility,
                 User viewer,
                 List<OrganizationId> organizations,
                 Set<ProjectKey> closedProjects,
                 RequestChangeListener listener) {
             this.tenant = tenant;
+            this.visibility = visibility;
             this.viewer = viewer;
             this.organizations = organizations;
             this.closedProjects = closedProjects;

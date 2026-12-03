@@ -53,7 +53,7 @@ class TenantSchemaTest extends ApiTest {
                         WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')
                           AND c.relname <> ALL(:shared)
                           AND NOT (c.relrowsecurity AND c.relforcerowsecurity
-                                   AND (SELECT count(*) FROM pg_policy p WHERE p.polrelid = c.oid) = 1
+                                   AND (SELECT count(*) FROM pg_policy p WHERE p.polrelid = c.oid AND p.polpermissive) = 1
                                    AND EXISTS (
                                        SELECT 1 FROM pg_policy p
                                        WHERE p.polrelid = c.oid AND p.polcmd = '*' AND p.polpermissive

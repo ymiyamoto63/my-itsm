@@ -4,7 +4,10 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 import com.example.backend.request.domain.RequestKey;
+import com.example.backend.tenant.application.CurrentServiceAccounts;
+import com.example.backend.tenant.application.CurrentServiceAccounts.Visibility;
 import com.example.backend.tenant.application.CurrentTenant;
+import com.example.backend.tenant.domain.ServiceAccountId;
 import com.example.backend.tenant.domain.TenantId;
 import com.example.backend.workflow.application.ProjectWorkflows;
 import com.jayway.jsonpath.JsonPath;
@@ -17,6 +20,7 @@ import java.sql.SQLException;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
@@ -74,15 +78,24 @@ public abstract class ApiTest {
     private Environment environment;
 
     private CurrentTenant.@Nullable Scope tenantScope;
+    private CurrentTenant.@Nullable Scope serviceAccountScope;
 
     @BeforeEach
     final void workInTheDefaultTenant() {
         tenantScope = CurrentTenant.enter(DEFAULT_TENANT);
+        serviceAccountScope = CurrentServiceAccounts.enter(Visibility.everything(Optional.of(defaultServiceAccount())));
     }
 
     @AfterEach
     final void leaveTheTenant() {
+        Objects.requireNonNull(serviceAccountScope).close();
         Objects.requireNonNull(tenantScope).close();
+    }
+
+    protected ServiceAccountId defaultServiceAccount() {
+        return new ServiceAccountId(jdbc.sql("SELECT id FROM service_accounts WHERE is_default")
+                .query(UUID.class)
+                .single());
     }
 
     protected static RequestPostProcessor inTenant(String slug) {

@@ -1,4 +1,5 @@
 SELECT set_config('app.tenant_id', '00000000-0000-0000-0000-000000000001', true);
+SELECT set_config('app.service_accounts', 'all', true);
 SET LOCAL ROLE "${appDatabaseUser}";
 
 INSERT INTO asset_types (name, attributes)
@@ -7,8 +8,8 @@ VALUES
     ('ソフトウェアのライセンス', '{製品,有効期限}')
 ON CONFLICT (tenant_id, lower(name)) DO UPDATE SET attributes = EXCLUDED.attributes;
 
-INSERT INTO assets (type_id, name, owner_id, attributes)
-SELECT t.id, a.name, u.id, a.attributes::jsonb
+INSERT INTO assets (type_id, name, owner_id, attributes, service_account_id)
+SELECT t.id, a.name, u.id, a.attributes::jsonb, (SELECT id FROM service_accounts WHERE is_default)
 FROM (VALUES
     ('ノート PC', 'PC-0001', 'customer@example.com',
      '[{"name": "シリアル番号", "value": "SN-48213"}, {"name": "OS", "value": "Windows 11"}]'),

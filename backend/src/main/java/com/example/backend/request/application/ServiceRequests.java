@@ -16,6 +16,7 @@ import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.team.domain.TeamId;
+import com.example.backend.tenant.domain.ServiceAccountId;
 import com.example.backend.workflow.domain.StatusId;
 import java.time.Instant;
 import java.util.List;
@@ -31,7 +32,8 @@ public interface ServiceRequests {
             RequestType type,
             RequestContent content,
             UserId reporter,
-            @Nullable OrganizationId sharedWith);
+            @Nullable OrganizationId sharedWith,
+            ServiceAccountId serviceAccount);
 
     Optional<ServiceRequest> findByKey(RequestKey key);
 

@@ -15,6 +15,7 @@ import {
 import { AnnouncementBell } from '@/features/announcement'
 import { isStaff, useCurrentUser } from '@/features/auth'
 import { MajorIncidentBanner } from '@/features/major-incident'
+import { ServiceAccountSwitcher } from '@/features/service-account'
 import { useApprovals, useRequestUpdates } from '@/features/request'
 import AppIcon from '@/shared/ui/AppIcon.vue'
 import { readStored, writeStored } from '@/shared/ui/stored'
@@ -127,6 +128,7 @@ const iconButtonClass =
           }}</RouterLink>
           <div class="flex-1" />
           <template v-if="user">
+            <ServiceAccountSwitcher />
             <AnnouncementBell />
             <UserMenu :user="user" />
           </template>

@@ -7,6 +7,7 @@ import com.example.backend.organization.domain.OrganizationId;
 import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.team.domain.TeamRef;
+import com.example.backend.tenant.domain.ServiceAccountId;
 import com.example.backend.workflow.domain.ApprovalScope;
 import com.example.backend.workflow.domain.ReporterAction;
 import com.example.backend.workflow.domain.WorkflowStatus;
@@ -20,6 +21,7 @@ import org.jspecify.annotations.Nullable;
 public record ServiceRequest(
         RequestId id,
         RequestKey key,
+        ServiceAccountId serviceAccount,
         @Nullable RequestTypeId requestTypeId,
         String requestTypeName,
         WorkCategory workCategory,

@@ -15,6 +15,7 @@ import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.RequestSubmitted;
 import com.example.backend.request.domain.ServiceRequest;
+import com.example.backend.serviceaccount.application.ServiceAccountSelection;
 import com.example.backend.shared.application.Anyone;
 import com.example.backend.shared.domain.NotFoundException;
 import java.util.Optional;
@@ -33,6 +34,7 @@ public class WebhookIntake {
     private final RequestHistory history;
     private final ApplicationEventPublisher events;
     private final StatusChanges statusChanges;
+    private final ServiceAccountSelection serviceAccounts;
 
     public WebhookIntake(
             WebhookAdministration webhooks,
@@ -41,7 +43,8 @@ public class WebhookIntake {
             WebhookAlerts alerts,
             RequestHistory history,
             ApplicationEventPublisher events,
-            StatusChanges statusChanges) {
+            StatusChanges statusChanges,
+            ServiceAccountSelection serviceAccounts) {
         this.webhooks = webhooks;
         this.users = users;
         this.requests = requests;
@@ -49,6 +52,7 @@ public class WebhookIntake {
         this.history = history;
         this.events = events;
         this.statusChanges = statusChanges;
+        this.serviceAccounts = serviceAccounts;
     }
 
     @Transactional
@@ -66,8 +70,13 @@ public class WebhookIntake {
             return new WebhookOutcome(
                     WebhookOutcome.Kind.COMMENTED, ongoing.get().key());
         }
-        ServiceRequest opened =
-                requests.open(route.project(), route.requestType(), alert.content(), reporter.id(), null);
+        ServiceRequest opened = requests.open(
+                route.project(),
+                route.requestType(),
+                alert.content(),
+                reporter.id(),
+                null,
+                serviceAccounts.homeOf(reporter.id()));
         events.publishEvent(new RequestSubmitted(opened));
         statusChanges.arrived(opened, Actor.of(reporter));
         alert.key().ifPresent(key -> alerts.link(route.webhook(), key, opened.id()));

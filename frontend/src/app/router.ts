@@ -6,6 +6,7 @@ import { knowledgeRoutes } from '@/features/knowledge'
 import { alertRoutes } from '@/features/alert'
 import { onCallRoutes } from '@/features/on-call'
 import { organizationRoutes } from '@/features/organization'
+import { serviceAccountRoutes } from '@/features/service-account'
 import { portalRoutes } from '@/features/portal'
 import { projectAdminRoutes } from '@/features/project-admin'
 import { queueRoutes } from '@/features/queue'
@@ -48,6 +49,7 @@ export function createAppRouter(
       ...alertRoutes,
       ...projectAdminRoutes,
       ...organizationRoutes,
+      ...serviceAccountRoutes,
       ...userAdminRoutes,
       ...auditLogRoutes,
       ...announcementRoutes,

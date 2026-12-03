@@ -1,6 +1,8 @@
 package com.example.backend.tenant.application;
 
+import com.example.backend.tenant.application.CurrentServiceAccounts.Visibility;
 import com.example.backend.tenant.domain.Tenant;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -18,7 +20,8 @@ public class TenantJobs {
 
     public void forEachTenant(Runnable job) {
         for (Tenant tenant : tenants.all()) {
-            try (var _ = CurrentTenant.enter(tenant.id())) {
+            try (var _ = CurrentTenant.enter(tenant.id());
+                    var _ = CurrentServiceAccounts.enter(Visibility.everything(Optional.empty()))) {
                 job.run();
             } catch (RuntimeException e) {
                 LOG.error("a scheduled job failed for tenant {}", tenant.slug().value(), e);
