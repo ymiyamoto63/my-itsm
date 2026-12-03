@@ -80,6 +80,10 @@ class ReportApiTest extends ApiTest {
         assertThat(report).bodyJson().extractingPath("$.speed.resolved").isEqualTo(1);
         assertThat(report)
                 .bodyJson()
+                .extractingPath("$.firstContact")
+                .isEqualTo(Map.of("resolved", 1, "resolvedAtFirstContact", 1));
+        assertThat(report)
+                .bodyJson()
                 .extractingPath("$.speed.meanMinutesToRespond")
                 .isNotNull();
         assertThat(report)
@@ -162,7 +166,8 @@ class ReportApiTest extends ApiTest {
         assertThat(readAll(report, "$.customSla")).isEmpty();
         assertThat(report).bodyJson().isLenientlyEqualTo("""
                         {"speed": {"responded": 0, "meanMinutesToRespond": null,
-                                   "resolved": 0, "meanMinutesToResolve": null}}""");
+                                   "resolved": 0, "meanMinutesToResolve": null},
+                         "firstContact": {"resolved": 0, "resolvedAtFirstContact": 0}}""");
         assertThat(readAll(report, "$.byAssignee")).isEmpty();
         assertThat(readAll(report, "$.byWorkCategory")).isEmpty();
     }

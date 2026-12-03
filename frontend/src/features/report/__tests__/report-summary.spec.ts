@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { ProjectReport } from '../api'
-import { achievement, summarize } from '../report-summary'
+import { achievement, firstContactRate, summarize } from '../report-summary'
 
 const empty: ProjectReport = {
   days: [],
   sla: [],
   customSla: [],
+  firstContact: { resolved: 0, resolvedAtFirstContact: 0 },
   speed: { responded: 0, meanMinutesToRespond: null, resolved: 0, meanMinutesToResolve: null },
   ratings: [0, 0, 0, 0, 0],
   byAssignee: [],
@@ -61,5 +62,14 @@ describe('achievement', () => {
     expect(achievement({ met: 0, breached: 2 })).toBe(0)
     expect(achievement({ met: 0, breached: 0 })).toBeNull()
     expect(achievement(undefined)).toBeNull()
+  })
+})
+
+describe('firstContactRate', () => {
+  it('is the share of resolved requests settled at the first contact', () => {
+    expect(
+      firstContactRate({ ...empty, firstContact: { resolved: 4, resolvedAtFirstContact: 3 } }),
+    ).toBe(0.75)
+    expect(firstContactRate(empty)).toBeNull()
   })
 })

@@ -56,7 +56,15 @@ public class ReportExport {
                                         row(
                                                 "対応の速さ",
                                                 "解決までの平均 (分)",
-                                                report.speed().meanMinutesToResolve())),
+                                                report.speed().meanMinutesToResolve()),
+                                        row(
+                                                "一次解決",
+                                                "解決した依頼",
+                                                report.firstContact().resolved()),
+                                        row(
+                                                "一次解決",
+                                                "最初の対応で解決した依頼",
+                                                report.firstContact().resolvedAtFirstContact())),
                                 IntStream.range(0, ratings.size())
                                         .mapToObj(index -> row("満足度", "★" + (index + 1), ratings.get(index))),
                                 report.byAssignee().stream()

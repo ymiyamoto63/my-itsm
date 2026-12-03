@@ -1,5 +1,6 @@
 package com.example.backend.report.web;
 
+import com.example.backend.report.domain.FirstContact;
 import com.example.backend.report.domain.ProjectReport;
 import com.example.backend.report.domain.ResponseSpeed;
 import java.util.List;
@@ -11,6 +12,7 @@ record ReportResponse(
         List<ProjectReport.SlaResult> sla,
         List<ProjectReport.CustomSlaResult> customSla,
         ResponseSpeed speed,
+        FirstContact firstContact,
         List<Integer> ratings,
         List<AssigneeItem> byAssignee,
         List<ProjectReport.CategoryCount> byWorkCategory,
@@ -26,6 +28,7 @@ record ReportResponse(
                 report.sla(),
                 report.customSla(),
                 report.speed(),
+                report.firstContact(),
                 report.ratings(),
                 report.byAssignee().stream()
                         .map(count -> new AssigneeItem(
