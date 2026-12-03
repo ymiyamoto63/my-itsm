@@ -11,6 +11,6 @@ public record RequestTask(
         @Nullable TeamRef team,
         @Nullable Participant assignee,
         TaskStatus status,
-        Participant createdBy,
+        @Nullable Participant createdBy,
         Instant createdAt,
         @Nullable Instant completedAt) {}

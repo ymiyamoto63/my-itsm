@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, signOut, test } from './fixtures'
 
 test('an agent splits a request into tasks for teams and completes them', async ({
   page,
@@ -97,4 +97,50 @@ test('an agent finds the tasks given to them and to their team', async ({
     .first()
     .click()
   await expect(page.getByRole('region', { name: 'タスク' })).toBeVisible()
+})
+
+test('a request type starts each request with its tasks, and they hold off the resolution', async ({
+  page,
+  signIn,
+}) => {
+  const key = `TK${String(Date.now() % 1_000_000)}`
+  const summary = `新しいメンバー ${String(Date.now())}`
+  await signIn('admin', 'admin/projects')
+  await page.getByRole('button', { name: '新しいプロジェクト' }).click()
+  await page.getByLabel('名前').fill('入社の窓口')
+  await page.getByLabel('キー').fill(key)
+  await page.getByRole('button', { name: '作成' }).click()
+  await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()
+  await page.getByLabel('リクエストタイプ名').fill('入社の準備')
+  await page.getByRole('button', { name: '保存', exact: true }).click()
+  await expect(page.getByRole('button', { name: /入社の準備/ })).toBeVisible()
+
+  const templates = page.getByRole('region', { name: 'タスクのひな形' })
+  await expect(templates.getByText('ひな形はありません。')).toBeVisible()
+  await templates.getByRole('button', { name: 'タスクを足す' }).click()
+  await templates.getByLabel('1 番目のタスク', { exact: true }).fill('アカウントを作る')
+  await templates.getByRole('button', { name: 'ひな形を保存' }).click()
+  await expect(templates.getByRole('status')).toHaveText('保存しました。')
+  await signOut(page)
+
+  await signIn('customer', `portal/${key}`)
+  await page.getByRole('link', { name: /入社の準備/ }).click()
+  await page.getByLabel('要約').fill(summary)
+  await page.getByRole('button', { name: '送信' }).click()
+  await expect(page.getByText(summary).first()).toBeVisible()
+  await signOut(page)
+
+  await signIn('agent', 'queue')
+  await page.goto(`queue/${key}-1`)
+  const card = page.getByRole('region', { name: 'タスク' })
+  await expect(card.getByText('0 / 1 完了')).toBeVisible()
+  await expect(page.getByRole('button', { name: '解決済み' })).toBeDisabled()
+  await expect(
+    page.getByText('完了していないタスクがあるため、解決やクローズにはできません。'),
+  ).toBeVisible()
+
+  await card.getByLabel('タスク「アカウントを作る」の状態').selectOption({ label: '完了' })
+  await expect(card.getByText('1 / 1 完了')).toBeVisible()
+  await page.getByRole('button', { name: '解決済み' }).click()
+  await expect(page.getByRole('button', { name: '解決済み' })).toHaveCount(0)
 })

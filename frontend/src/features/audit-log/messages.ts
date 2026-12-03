@@ -92,6 +92,7 @@ export const auditLogMessages = {
       fields: '項目',
       address: '受付アドレス',
       requestType: 'リクエストタイプ',
+      tasks: 'タスクのひな形',
       member: 'メンバー',
       members: '当番のメンバー',
       teamMembers: 'チームのメンバー',

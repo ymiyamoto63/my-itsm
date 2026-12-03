@@ -308,9 +308,13 @@ erDiagram
 erDiagram
     request_types["依頼タイプ"]
     request_type_fields["依頼タイプのフィールド"]
+    request_type_tasks["依頼タイプのタスクのひな形"]
     staff_fields["エージェント用フィールド"]
+    teams["チーム"]
     service_projects["サービスプロジェクト"]
     request_types ||--o{ request_type_fields : "依頼タイプ"
+    request_types ||--o{ request_type_tasks : "依頼タイプ"
+    teams |o--o{ request_type_tasks : "チーム"
     service_projects ||--o{ request_types : "プロジェクト"
     service_projects ||--o{ staff_fields : "プロジェクト"
 ```
@@ -343,6 +347,18 @@ erDiagram
 | 表示順 | `position` | |
 | 表示条件のフィールド | `shown_when_position` | このフィールドを出す条件にする、前にあるフィールドの表示順。空なら常に出す |
 | 表示条件の選択肢 | `shown_when_option` | 条件のフィールドでこの選択肢が選ばれたときだけ出す |
+
+### 依頼タイプのタスクのひな形 (`request_type_tasks`)
+
+依頼タイプの依頼が作られたときに、自動で作る依頼のタスク。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| ひな形 ID | `id` | |
+| 依頼タイプ | `request_type_id` | 依頼タイプを消すと一緒に消える |
+| 表示順 | `position` | 依頼タイプの中で一意。この順にタスクを作る |
+| タイトル | `title` | 200 文字まで |
+| チーム | `team_id` | 依頼タイプと同じプロジェクトのチーム。チームを消すと空になる |
 
 ### エージェント用フィールド (`staff_fields`)
 
@@ -493,7 +509,7 @@ erDiagram
     service_requests ||--o{ request_participants : "依頼"
     users ||--o{ request_participants : "関係者"
     users |o--o{ request_tasks : "担当者"
-    users ||--o{ request_tasks : "作った人"
+    users |o--o{ request_tasks : "作った人"
     service_requests ||--o{ request_tasks : "依頼"
     teams |o--o{ request_tasks : "チーム"
     service_requests ||--o| satisfaction_ratings : "依頼"
@@ -653,7 +669,7 @@ erDiagram
 | チーム | `team_id` | 依頼と同じプロジェクトのチーム。チームを消すと空になる |
 | 担当者 | `assignee_id` | 依頼を扱えるエージェントか管理者 |
 | 状態 | `status` | 未着手 (`TODO`)・作業中 (`IN_PROGRESS`)・完了 (`DONE`) |
-| 作った人 | `created_by` | |
+| 作った人 | `created_by` | タスクのひな形から作ったタスクは空 |
 | 作成日時 | `created_at` | |
 | 完了日時 | `completed_at` | 完了にした日時。完了でなければ空 |
 

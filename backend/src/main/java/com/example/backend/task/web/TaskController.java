@@ -79,7 +79,7 @@ class TaskController {
             @Nullable Team team,
             @Nullable Person assignee,
             TaskStatus status,
-            Person createdBy,
+            @Nullable Person createdBy,
             Instant createdAt,
             @Nullable Instant completedAt) {
 
@@ -90,7 +90,7 @@ class TaskController {
                     Team.of(task.team()),
                     Person.ofOptional(task.assignee()),
                     task.status(),
-                    Person.of(task.createdBy()),
+                    Person.ofOptional(task.createdBy()),
                     task.createdAt(),
                     task.completedAt());
         }

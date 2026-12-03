@@ -1,18 +1,16 @@
 import type { RouteRecordRaw } from 'vue-router'
-import ProjectDetailPage from './ProjectDetailPage.vue'
-import ProjectListPage from './ProjectListPage.vue'
 
 export const projectAdminRoutes: RouteRecordRaw[] = [
   {
     path: '/admin/projects',
     name: 'admin-projects',
-    component: ProjectListPage,
+    component: () => import('./ProjectListPage.vue'),
     meta: { roles: ['ADMIN'] },
   },
   {
     path: '/admin/projects/:projectKey',
     name: 'admin-project',
-    component: ProjectDetailPage,
+    component: () => import('./ProjectDetailPage.vue'),
     props: true,
     meta: { roles: ['ADMIN'] },
   },

@@ -14,9 +14,11 @@ import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.ChangePlan;
 import com.example.backend.request.domain.Labels;
 import com.example.backend.request.domain.Priority;
+import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.serviceaccount.application.ServiceAccountSelection;
+import com.example.backend.shared.domain.ConflictException;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.team.application.TeamDirectory;
@@ -34,6 +36,11 @@ import org.springframework.stereotype.Component;
 @Component
 public class RequestChanges {
 
+    public interface UnfinishedWork {
+
+        boolean remainsFor(RequestId request);
+    }
+
     private final ServiceRequests requests;
     private final RequestHistory history;
     private final StatusChanges statusChanges;
@@ -41,6 +48,7 @@ public class RequestChanges {
     private final TeamDirectory teams;
     private final ProjectAgentLists projectAgents;
     private final ServiceAccountSelection serviceAccounts;
+    private final List<UnfinishedWork> unfinished;
 
     RequestChanges(
             ServiceRequests requests,
@@ -49,7 +57,8 @@ public class RequestChanges {
             Users users,
             TeamDirectory teams,
             ProjectAgentLists projectAgents,
-            ServiceAccountSelection serviceAccounts) {
+            ServiceAccountSelection serviceAccounts,
+            List<UnfinishedWork> unfinished) {
         this.requests = requests;
         this.history = history;
         this.statusChanges = statusChanges;
@@ -57,6 +66,7 @@ public class RequestChanges {
         this.teams = teams;
         this.projectAgents = projectAgents;
         this.serviceAccounts = serviceAccounts;
+        this.unfinished = List.copyOf(unfinished);
     }
 
     public ServiceRequest get(RequestKey key) {
@@ -70,6 +80,9 @@ public class RequestChanges {
                 .findFirst()
                 .orElseThrow(() -> new InvalidInputException(
                         "a request cannot move from " + request.status().name() + " to that status"));
+        if (!next.category().isOpen() && unfinished.stream().anyMatch(work -> work.remainsFor(request.id()))) {
+            throw new ConflictException(key.value() + " has unfinished tasks");
+        }
         statusChanges.move(request, actor, next);
     }
 

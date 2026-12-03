@@ -35,7 +35,7 @@ class JdbcRequestTasks implements RequestTasks {
                    t.created_by, creator.display_name AS creator_name
             """;
     private static final String PEOPLE_AND_TEAM = """
-            JOIN users creator ON creator.id = t.created_by
+            LEFT JOIN users creator ON creator.id = t.created_by
             LEFT JOIN users assignee ON assignee.id = t.assignee_id
             LEFT JOIN teams team ON team.id = t.team_id
             """;
@@ -85,6 +85,14 @@ class JdbcRequestTasks implements RequestTasks {
     }
 
     @Override
+    public boolean hasOpen(RequestId request) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM request_tasks WHERE request_id = :request AND status <> 'DONE')")
+                .param("request", request.value())
+                .query(Boolean.class)
+                .single();
+    }
+
+    @Override
     public int countFor(RequestId request) {
         return jdbc.sql("SELECT count(*) FROM request_tasks WHERE request_id = :request")
                 .param("request", request.value())
@@ -102,7 +110,7 @@ class JdbcRequestTasks implements RequestTasks {
     }
 
     @Override
-    public TaskId insert(RequestId request, UserId creator, TaskDraft draft) {
+    public TaskId insert(RequestId request, @Nullable UserId creator, TaskDraft draft) {
         return new TaskId(jdbc.sql("""
                         INSERT INTO request_tasks (request_id, title, team_id, assignee_id, status, created_by)
                         VALUES (:request, :title, :team, :assignee, 'TODO', :creator)
@@ -112,7 +120,7 @@ class JdbcRequestTasks implements RequestTasks {
                 .param("title", draft.title())
                 .param("team", teamOf(draft))
                 .param("assignee", assigneeOf(draft))
-                .param("creator", creator.value())
+                .param("creator", creator == null ? null : creator.value())
                 .query(UUID.class)
                 .single());
     }
@@ -146,6 +154,7 @@ class JdbcRequestTasks implements RequestTasks {
     private static RequestTask map(ResultSet rs, int row) throws SQLException {
         UUID team = rs.getObject("team_id", UUID.class);
         UUID assignee = rs.getObject("assignee_id", UUID.class);
+        UUID creator = rs.getObject("created_by", UUID.class);
         OffsetDateTime completedAt = rs.getObject("completed_at", OffsetDateTime.class);
         return new RequestTask(
                 new TaskId(rs.getObject("id", UUID.class)),
@@ -153,7 +162,7 @@ class JdbcRequestTasks implements RequestTasks {
                 team == null ? null : new TeamRef(new TeamId(team), rs.getString("team_name")),
                 assignee == null ? null : new Participant(new UserId(assignee), rs.getString("assignee_name")),
                 TaskStatus.valueOf(rs.getString("status")),
-                new Participant(new UserId(rs.getObject("created_by", UUID.class)), rs.getString("creator_name")),
+                creator == null ? null : new Participant(new UserId(creator), rs.getString("creator_name")),
                 rs.getObject("created_at", OffsetDateTime.class).toInstant(),
                 completedAt == null ? null : completedAt.toInstant());
     }
