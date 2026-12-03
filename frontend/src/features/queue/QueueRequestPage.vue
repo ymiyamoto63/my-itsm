@@ -69,6 +69,7 @@ const changeOptions = computed(() =>
         <div class="space-y-6">
           <RequestDetails :request="request.data.value" show-reporter />
           <TasksCard
+            :key="`tasks-${request.data.value.key}`"
             :request-key="request.data.value.key"
             :project-key="request.data.value.projectKey"
           />
@@ -133,8 +134,14 @@ const changeOptions = computed(() =>
             :can-rate="false"
           />
           <StaffFieldCard :request-key="request.data.value.key" />
-          <RequestAssets :request-key="request.data.value.key" />
-          <RequestServices :request-key="request.data.value.key" />
+          <RequestAssets
+            :key="`assets-${request.data.value.key}`"
+            :request-key="request.data.value.key"
+          />
+          <RequestServices
+            :key="`services-${request.data.value.key}`"
+            :request-key="request.data.value.key"
+          />
           <WorkLogCard
             :request-key="request.data.value.key"
             :project-key="request.data.value.projectKey"
