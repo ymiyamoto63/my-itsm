@@ -34,6 +34,7 @@ class ServiceAccountSchemaTest extends ApiTest {
             Map.entry("request_activity", OF_REQUEST),
             Map.entry("request_approval_approvers", "approval_is_visible(approval_id)"),
             Map.entry("request_approvals", OF_REQUEST),
+            Map.entry("request_assessments", OF_REQUEST),
             Map.entry("request_assets", "(request_is_visible(request_id) AND asset_is_visible(asset_id))"),
             Map.entry("request_labels", OF_REQUEST),
             Map.entry("request_links", "(request_is_visible(from_id) AND request_is_visible(to_id))"),

@@ -6,10 +6,10 @@
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V82__create_service_assets.sql` |
-| 表の数 | 78 |
-| 列の数 | 479 |
-| 外部キーの数 | 207 |
+| 最新のマイグレーション | `V83__create_request_assessments.sql` |
+| 表の数 | 79 |
+| 列の数 | 483 |
+| 外部キーの数 | 209 |
 
 ## 表の一覧
 
@@ -57,6 +57,7 @@
 | [`request_activity`](#request_activity) | 依頼の履歴 | 依頼 | `V5__add_request_handling.sql` |
 | [`request_approval_approvers`](#request_approval_approvers) | 依頼の承認者 | ワークフローと承認 | `V13__create_approvals.sql` |
 | [`request_approvals`](#request_approvals) | 依頼の承認 | ワークフローと承認 | `V13__create_approvals.sql` |
+| [`request_assessments`](#request_assessments) | 依頼の影響度と緊急度 | 依頼 | `V83__create_request_assessments.sql` |
 | [`request_assets`](#request_assets) | 依頼の資産 | 資産とサービス | `V20__create_assets.sql` |
 | [`request_labels`](#request_labels) | 依頼のラベル | 依頼 | `V41__create_request_labels.sql` |
 | [`request_links`](#request_links) | 依頼の関連 | 依頼 | `V25__create_request_links.sql` |
@@ -1363,6 +1364,35 @@
 | `request_tasks_request_id_tenant_idx` |  |  | `btree (request_id, tenant_id)` |
 | `request_tasks_team_id_tenant_idx` |  |  | `btree (team_id, tenant_id)` |
 | `request_tasks_tenant_id_idx` |  |  | `btree (tenant_id)` |
+
+### request_assessments
+
+論理名: 依頼の影響度と緊急度 / 主題領域: 依頼 / 作成したマイグレーション: `V83__create_request_assessments.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `request_id` | 依頼 | `uuid` | NOT NULL |  | FK, PK |
+| 2 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
+| 3 | `impact` | 影響度 | `text` | NOT NULL |  |  |
+| 4 | `urgency` | 緊急度 | `text` | NOT NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `request_assessments_impact_is_known` | 検査 | `CHECK ((impact = ANY (ARRAY['HIGH'::text, 'MEDIUM'::text, 'LOW'::text])))` |
+| `request_assessments_urgency_is_known` | 検査 | `CHECK ((urgency = ANY (ARRAY['HIGH'::text, 'MEDIUM'::text, 'LOW'::text])))` |
+| `request_assessments_request_id_tenant_id_fkey` | 外部キー | `FOREIGN KEY (request_id, tenant_id) REFERENCES service_requests(id, tenant_id) ON DELETE CASCADE` |
+| `request_assessments_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `request_assessments_pkey` | 主キー | `PRIMARY KEY (request_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `request_assessments_pkey` | 一意 | 制約 | `btree (request_id)` |
+| `request_assessments_request_id_tenant_idx` |  |  | `btree (request_id, tenant_id)` |
+| `request_assessments_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### satisfaction_ratings
 
