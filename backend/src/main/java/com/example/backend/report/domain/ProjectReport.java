@@ -1,6 +1,7 @@
 package com.example.backend.report.domain;
 
 import com.example.backend.identity.domain.Participant;
+import com.example.backend.project.domain.BusinessCalendar;
 import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
@@ -30,6 +31,7 @@ public record ProjectReport(
         List<Day> days,
         List<SlaResult> sla,
         List<CustomSlaResult> customSla,
+        ResponseSpeed speed,
         List<Integer> ratings,
         List<AssigneeCount> byAssignee,
         List<CategoryCount> byWorkCategory,
@@ -59,12 +61,13 @@ public record ProjectReport(
 
     public static ProjectReport of(
             ReportPeriod period,
-            ZoneId zone,
+            BusinessCalendar calendar,
             List<ServiceRequest> requests,
             Map<RequestId, List<Activity>> histories,
             Map<RequestKey, List<SlaClock>> clocks,
             CustomSlaReadings customClocks,
             Map<RequestId, Satisfaction> satisfactions) {
+        ZoneId zone = calendar.zone();
         Instant start = period.start(zone);
         Instant end = period.end(zone);
         List<ServiceRequest> created = requests.stream()
@@ -87,6 +90,7 @@ public record ProjectReport(
                         .toList(),
                 slaOf(created, clocks),
                 customSlaOf(created, customClocks),
+                ResponseSpeed.of(created, histories, calendar),
                 ratingsOf(created, satisfactions),
                 byAssignee(created),
                 byWorkCategory(created),
