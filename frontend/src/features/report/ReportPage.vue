@@ -13,7 +13,7 @@ import {
 } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { reportExportUrl, useReport } from './api'
-import { summarize } from './report-summary'
+import { achievement, summarize } from './report-summary'
 
 const MAX_DAYS = 92
 const DAY = 24 * 60 * 60 * 1000
@@ -100,6 +100,11 @@ function height(count: number) {
 function slaHint(metric: 'FIRST_RESPONSE' | 'RESOLUTION') {
   const result = report.data.value?.sla.find((entry) => entry.metric === metric)
   return t('report.slaHint', { met: result?.met ?? 0, breached: result?.breached ?? 0 })
+}
+
+function rateLabel(result: { met: number; breached: number }) {
+  const rate = achievement(result)
+  return rate === null ? t('report.noSla') : percent.format(rate)
 }
 
 const tileClass = [cardClass, 'p-4']
@@ -206,6 +211,37 @@ const tileClass = [cardClass, 'p-4']
               </p>
             </div>
           </div>
+
+          <section
+            v-if="report.data.value.customSla.length > 0"
+            :class="[cardClass, 'mt-6 p-5']"
+            :aria-label="t('report.customSla')"
+          >
+            <h2 class="text-sm font-semibold">{{ t('report.customSla') }}</h2>
+            <ul class="mt-3 space-y-2 text-sm">
+              <li
+                v-for="row in report.data.value.customSla"
+                :key="row.metric"
+                class="flex items-center justify-between gap-3"
+                :aria-label="
+                  t('report.customSlaRow', {
+                    metric: row.metric,
+                    rate: rateLabel(row),
+                    met: row.met,
+                    breached: row.breached,
+                  })
+                "
+              >
+                <span class="truncate">{{ row.metric }}</span>
+                <span class="flex items-baseline gap-3">
+                  <span class="text-lg font-semibold tabular-nums">{{ rateLabel(row) }}</span>
+                  <span class="text-xs text-slate-500">{{
+                    t('report.slaHint', { met: row.met, breached: row.breached })
+                  }}</span>
+                </span>
+              </li>
+            </ul>
+          </section>
 
           <section :class="[cardClass, 'mt-6 p-5']" :aria-label="t('report.daily')">
             <div class="flex items-center justify-between">

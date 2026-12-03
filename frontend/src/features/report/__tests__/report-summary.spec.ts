@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import type { ProjectReport } from '../api'
-import { summarize } from '../report-summary'
+import { achievement, summarize } from '../report-summary'
 
 const empty: ProjectReport = {
   days: [],
   sla: [],
+  customSla: [],
   ratings: [0, 0, 0, 0, 0],
   byAssignee: [],
   byWorkCategory: [],
@@ -50,5 +51,14 @@ describe('summarize', () => {
       busiestDay: 0,
       firstResponseRate: null,
     })
+  })
+})
+
+describe('achievement', () => {
+  it('is the share of met clocks, or null when nothing was measured', () => {
+    expect(achievement({ met: 3, breached: 1 })).toBe(0.75)
+    expect(achievement({ met: 0, breached: 2 })).toBe(0)
+    expect(achievement({ met: 0, breached: 0 })).toBeNull()
+    expect(achievement(undefined)).toBeNull()
   })
 })

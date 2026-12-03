@@ -10,14 +10,17 @@ import com.example.backend.report.domain.ReportRange;
 import com.example.backend.request.application.RequestActivities;
 import com.example.backend.request.application.ServiceRequests;
 import com.example.backend.request.application.SlaMeter;
+import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.satisfaction.application.Satisfactions;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.NotFoundException;
+import com.example.backend.slametric.application.CustomSlaBook;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,6 +34,7 @@ public class ProjectReports {
     private final RequestActivities activities;
     private final SlaMeter meter;
     private final Satisfactions satisfactions;
+    private final CustomSlaBook customSla;
 
     public ProjectReports(
             ServiceProjects projects,
@@ -38,13 +42,15 @@ public class ProjectReports {
             ServiceRequests requests,
             RequestActivities activities,
             SlaMeter meter,
-            Satisfactions satisfactions) {
+            Satisfactions satisfactions,
+            CustomSlaBook customSla) {
         this.projects = projects;
         this.calendars = calendars;
         this.requests = requests;
         this.activities = activities;
         this.meter = meter;
         this.satisfactions = satisfactions;
+        this.customSla = customSla;
     }
 
     @Transactional(readOnly = true)
@@ -58,12 +64,14 @@ public class ProjectReports {
         };
         List<ServiceRequest> found = requests.findActiveInProjectBetween(key, period.start(zone), period.end(zone));
         List<RequestId> ids = found.stream().map(ServiceRequest::id).toList();
+        Map<RequestId, List<Activity>> histories = activities.findByRequests(ids);
         return ProjectReport.of(
                 period,
                 zone,
                 found,
-                activities.findByRequests(ids),
+                histories,
                 meter.measure(found),
+                customSla.measureAll(key, found, histories),
                 satisfactions.findByRequests(ids));
     }
 }

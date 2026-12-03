@@ -11,6 +11,7 @@ import com.example.backend.project.domain.ProjectSettingChanged;
 import com.example.backend.request.application.RequestActivities;
 import com.example.backend.request.application.RequestChanges;
 import com.example.backend.request.domain.Activity;
+import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.shared.application.AdminOnly;
@@ -20,11 +21,13 @@ import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
 import com.example.backend.slametric.domain.CustomSlaClock;
 import com.example.backend.slametric.domain.CustomSlaMetric;
+import com.example.backend.slametric.domain.CustomSlaReadings;
 import com.example.backend.slametric.domain.SlaStart;
 import com.example.backend.slametric.domain.SlaStop;
 import com.example.backend.workflow.domain.StatusCategory;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 import org.springframework.context.ApplicationEventPublisher;
@@ -97,6 +100,28 @@ public class CustomSlaBook {
                 .map(metric -> metric.measure(request, history, calendar, now))
                 .flatMap(Optional::stream)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public CustomSlaReadings measureAll(
+            ProjectKey key, List<ServiceRequest> found, Map<RequestId, List<Activity>> histories) {
+        ProjectId project = project(key);
+        List<CustomSlaMetric> defined = metrics.findByProject(project);
+        BusinessCalendar calendar = calendars.find(project);
+        Instant now = Instant.now();
+        return new CustomSlaReadings(
+                defined.stream().map(CustomSlaMetric::name).toList(),
+                found.stream()
+                        .collect(Collectors.toMap(
+                                ServiceRequest::key,
+                                request -> defined.stream()
+                                        .map(metric -> metric.measure(
+                                                request,
+                                                histories.getOrDefault(request.id(), List.of()),
+                                                calendar,
+                                                now))
+                                        .flatMap(Optional::stream)
+                                        .toList())));
     }
 
     private static String describe(List<CustomSlaMetric> list) {

@@ -37,6 +37,23 @@ class ReportExportApiTest extends ApiTest {
 
     @Test
     void staffDownloadTheReportOfAPeriodAsRowsOfCounts() {
+        assertThat(put(
+                        "/api/projects/" + project + "/sla-metrics",
+                        Map.of(
+                                "metrics",
+                                List.of(Map.of(
+                                        "name",
+                                        "解決まで",
+                                        "startsOn",
+                                        "REQUEST_CREATED",
+                                        "stopsOn",
+                                        "RESOLVED",
+                                        "pausedIn",
+                                        List.of(),
+                                        "goals",
+                                        List.of(Map.of("priority", "MEDIUM", "targetMinutes", 600))))),
+                        admin))
+                .hasStatusOk();
         String outage = submit(type("故障", "INCIDENT"));
         submit(type("相談", "SERVICE_REQUEST"));
         assertThat(put(
@@ -69,10 +86,12 @@ class ReportExportApiTest extends ApiTest {
                         "\"作業の種類\",\"サービスリクエスト\",\"1\"",
                         "\"作業の種類\",\"インシデント\",\"1\"",
                         "\"リクエストタイプ\",\"故障\",\"1\"",
-                        "\"リクエストタイプ\",\"相談\",\"1\"")
+                        "\"リクエストタイプ\",\"相談\",\"1\"",
+                        "\"SLA の達成\",\"解決まで\",\"1\"",
+                        "\"SLA の違反\",\"解決まで\",\"0\"")
                 .anyMatch(line -> line.startsWith("\"SLA の達成\",\"初回応答\","))
                 .anyMatch(line -> line.startsWith("\"SLA の違反\",\"解決\","))
-                .hasSize(20);
+                .hasSize(22);
 
         assertThat(lines(get("/api/projects/" + project + "/report/export?days=7", agent)))
                 .filteredOn(line -> line.startsWith("\"作成\""))
