@@ -15,7 +15,7 @@ test('the app runs only its own scripts, cannot be framed by another site and it
   )
   expect(policy['script-src']).toEqual(["'self'"])
   expect(policy['object-src']).toEqual(["'none'"])
-  expect(policy['base-uri']).toEqual(["'self'"])
+  expect(policy['base-uri']).toEqual(["'none'"])
   expect(policy['frame-ancestors']).toEqual(["'none'"])
   expect(headers['x-content-type-options']).toBe('nosniff')
   expect(headers['referrer-policy']).toBe('same-origin')

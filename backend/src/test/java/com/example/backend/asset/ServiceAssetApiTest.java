@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
 import com.example.backend.asset.application.SupportingAssets;
-import com.example.backend.tenant.domain.TenantId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -100,44 +99,6 @@ class ServiceAssetApiTest extends ApiTest {
 
         assertThat(link(mail, many, agent)).hasStatusOk();
         assertThat(readAll(get(assetsOf(mail), agent), "$[*].id")).hasSize(SupportingAssets.MAX_PER_SERVICE);
-    }
-
-    @Test
-    void assetsOfAnotherServiceAccountStayHiddenAndKept() {
-        String mail = service("支えるメール " + run, "TIER_1", admin);
-        String branchEmail = "support" + run + ".branch@example.com";
-        RequestPostProcessor branchAgent = signedIn(branchEmail, "拠点の担当者", "AGENT");
-        serviceAccountOnlyFor("支える拠点 " + run, List.of(branchEmail), admin);
-        String home = asset("HOME-" + run, agent);
-        String branch = asset("BRANCH-" + run, branchAgent);
-
-        assertThat(link(mail, List.of(branch), agent)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(link(mail, List.of(branch), branchAgent)).hasStatusOk();
-        assertThat(link(mail, List.of(home), agent)).hasStatusOk();
-
-        assertThat(readAll(get(assetsOf(mail), agent), "$[*].name")).containsExactly("HOME-" + run);
-        assertThat(readAll(get(assetsOf(mail), branchAgent), "$[*].name")).containsExactly("BRANCH-" + run);
-        assertThat(readAll(get(assetsOf(mail), admin), "$[*].name")).containsExactly("BRANCH-" + run, "HOME-" + run);
-        assertThat(get(servicesOf(branch), agent)).hasStatus(HttpStatus.NOT_FOUND);
-    }
-
-    @Test
-    void servicesOfAnotherTenantStayHidden() {
-        String slug = "supporting" + run;
-        TenantId tenant = createTenant(slug);
-        RequestPostProcessor theirAdmin = signedInAt(tenant, slug, "support.admin@example.com", "よその管理者", "ADMIN");
-        String theirService = service("メール", "TIER_1", theirAdmin);
-        String theirType = type("サーバー", theirAdmin);
-        String theirAsset = assetOf(theirType, "MX", theirAdmin);
-        assertThat(link(theirService, List.of(theirAsset), theirAdmin)).hasStatusOk();
-        String mine = service("支えるメール " + run, "TIER_1", admin);
-
-        assertThat(get(assetsOf(theirService), admin)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(link(theirService, List.of(), admin)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(link(mine, List.of(theirAsset), admin)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(get(servicesOf(theirAsset), admin)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(readAll(get(assetsOf(theirService), theirAdmin), "$[*].name"))
-                .containsExactly("MX");
     }
 
     private String type(String name, RequestPostProcessor as) {

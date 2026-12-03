@@ -63,23 +63,6 @@ test('a partial unique index does not make the child at most one', () => {
   assert.equal(relationshipsOf([partial, users]).find((r) => r.name === 'groups_profile_id_fkey').childEnd, 'zeroOrMany')
 })
 
-test('a foreign key that also holds the tenant is at most one child when its own column is unique', () => {
-  const scoped = {
-    ...groups,
-    columns: [...groups.columns, column('tenant_id')],
-    constraints: [foreignKey('groups_profile_id_fkey', ['profile_id', 'tenant_id'], 'users', 'c')],
-  }
-
-  assert.equal(relationshipsOf([scoped, users]).find((r) => r.name === 'groups_profile_id_fkey').childEnd, 'zeroOrOne')
-})
-
-test('the layout input leaves out the edge from each table to its tenant', () => {
-  const owned = { ...members, columns: [...members.columns, column('tenant_id')], constraints: [foreignKey('members_tenant_id_fkey', ['tenant_id'], 'tenants', 'c')] }
-  const tenants = { name: 'tenants', createdBy: 'V71__add_tenants.sql', columns: [column('id')], constraints: [primaryKey('tenants', ['id'])], indexes: [] }
-
-  assert.deepEqual(erGraph([owned, tenants]).edges, [])
-})
-
 test('a table whose primary key is made of its foreign keys is an association', () => {
   assert.deepEqual(tables.map(isAssociation), [false, true, false])
 })

@@ -19,7 +19,7 @@ function projectTemplatesQuery(projectKey: string) {
   return queryOptions({
     queryKey: ['reply-templates', projectKey],
     queryFn: () =>
-      getJson(`api/projects/${encodeURIComponent(projectKey)}/reply-templates`, templatesSchema),
+      getJson(`/api/projects/${encodeURIComponent(projectKey)}/reply-templates`, templatesSchema),
     enabled: projectKey !== '',
   })
 }
@@ -33,7 +33,7 @@ export function useRequestTemplates(requestKey: MaybeRefOrGetter<string>) {
     queryKey: ['reply-templates', 'for', toValue(requestKey)],
     queryFn: () =>
       getJson(
-        `api/requests/${encodeURIComponent(toValue(requestKey))}/reply-templates`,
+        `/api/requests/${encodeURIComponent(toValue(requestKey))}/reply-templates`,
         templatesSchema,
       ),
   }))
@@ -51,7 +51,7 @@ export function useCreateTemplate(projectKey: MaybeRefOrGetter<string>) {
   return useTemplateMutation((body: TemplateBody) =>
     sendJson(
       'POST',
-      `api/projects/${encodeURIComponent(toValue(projectKey))}/reply-templates`,
+      `/api/projects/${encodeURIComponent(toValue(projectKey))}/reply-templates`,
       body,
       templateSchema,
     ),
@@ -59,7 +59,7 @@ export function useCreateTemplate(projectKey: MaybeRefOrGetter<string>) {
 }
 
 function templatePath(projectKey: MaybeRefOrGetter<string>, id: string) {
-  return `api/projects/${encodeURIComponent(toValue(projectKey))}/reply-templates/${id}`
+  return `/api/projects/${encodeURIComponent(toValue(projectKey))}/reply-templates/${id}`
 }
 
 export function useChangeTemplate(projectKey: MaybeRefOrGetter<string>) {

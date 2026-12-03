@@ -22,7 +22,6 @@ import com.example.backend.request.domain.FileUpload;
 import com.example.backend.request.domain.RequestContent;
 import com.example.backend.request.domain.RequestSubmitted;
 import com.example.backend.request.domain.ServiceRequest;
-import com.example.backend.serviceaccount.application.ServiceAccountSelection;
 import com.example.backend.shared.application.MailGatewayOnly;
 import com.example.backend.workflow.domain.ReporterAction;
 import java.util.List;
@@ -47,7 +46,6 @@ public class MailIntake {
     private final AttachmentStore store;
     private final Attachments attachments;
     private final AgentScope scope;
-    private final ServiceAccountSelection serviceAccounts;
 
     public MailIntake(
             ProjectAdministration projects,
@@ -61,8 +59,7 @@ public class MailIntake {
             CustomerAccounts customers,
             AttachmentStore store,
             Attachments attachments,
-            AgentScope scope,
-            ServiceAccountSelection serviceAccounts) {
+            AgentScope scope) {
         this.projects = projects;
         this.users = users;
         this.receivedMails = receivedMails;
@@ -75,7 +72,6 @@ public class MailIntake {
         this.store = store;
         this.attachments = attachments;
         this.scope = scope;
-        this.serviceAccounts = serviceAccounts;
     }
 
     @Transactional
@@ -108,8 +104,7 @@ public class MailIntake {
 
     private boolean canAnswerByMail(ServiceRequest request, User sender) {
         return (sender.role().isStaff()
-                        && scope.handlesMailFrom(sender, request.key().project())
-                        && serviceAccounts.canSee(sender, request.serviceAccount()))
+                        && scope.handlesMailFrom(sender, request.key().project()))
                 || (request.isReportedBy(sender)
                         && request.status().category().reporterActions().contains(ReporterAction.REPLY));
     }
@@ -139,13 +134,7 @@ public class MailIntake {
 
     private MailOutcome open(MailRoute route, User reporter, InboundMail mail) {
         RequestContent content = new RequestContent(mail.summary(), mail.details(), List.of());
-        ServiceRequest opened = requests.open(
-                route.project(),
-                route.requestType(),
-                content,
-                reporter.id(),
-                null,
-                serviceAccounts.homeOf(reporter.id()));
+        ServiceRequest opened = requests.open(route.project(), route.requestType(), content, reporter.id(), null);
         attachments.attachToRequest(opened.id(), save(reporter, mail));
         events.publishEvent(new RequestSubmitted(opened));
         statusChanges.arrived(opened, Actor.of(reporter));

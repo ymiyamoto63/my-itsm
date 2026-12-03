@@ -9,19 +9,19 @@ type Organization = z.infer<typeof organizationSchema>
 const memberSchema = z.object({ id: z.uuid(), email: z.string(), displayName: z.string() })
 const organizationsQuery = queryOptions({
   queryKey: ['organizations'],
-  queryFn: () => getJson('api/organizations', z.array(organizationSchema)),
+  queryFn: () => getJson('/api/organizations', z.array(organizationSchema)),
 })
 
 const myOrganizationsQuery = queryOptions({
   queryKey: ['organizations', 'mine'],
-  queryFn: () => getJson('api/organizations/mine', z.array(organizationSchema)),
+  queryFn: () => getJson('/api/organizations/mine', z.array(organizationSchema)),
 })
 
 function membersQuery(id: string) {
   return queryOptions({
     queryKey: ['organizations', id, 'members'],
     queryFn: () =>
-      getJson(`api/organizations/${encodeURIComponent(id)}/members`, z.array(memberSchema)),
+      getJson(`/api/organizations/${encodeURIComponent(id)}/members`, z.array(memberSchema)),
   })
 }
 
@@ -47,19 +47,19 @@ function useOrganizationMutation<T, R>(mutationFn: (input: T) => Promise<R>) {
 
 export function useCreateOrganization() {
   return useOrganizationMutation((name: string) =>
-    sendJson('POST', 'api/organizations', { name }, organizationSchema),
+    sendJson('POST', '/api/organizations', { name }, organizationSchema),
   )
 }
 
 export function useRenameOrganization() {
   return useOrganizationMutation(({ id, name }: Organization) =>
-    sendJson('PUT', `api/organizations/${encodeURIComponent(id)}`, { name }, organizationSchema),
+    sendJson('PUT', `/api/organizations/${encodeURIComponent(id)}`, { name }, organizationSchema),
   )
 }
 
 export function useDeleteOrganization() {
   return useOrganizationMutation((id: string) =>
-    remove(`api/organizations/${encodeURIComponent(id)}`),
+    remove(`/api/organizations/${encodeURIComponent(id)}`),
   )
 }
 
@@ -67,7 +67,7 @@ export function useAddMember(id: MaybeRefOrGetter<string>) {
   return useOrganizationMutation((email: string) =>
     sendJson(
       'POST',
-      `api/organizations/${encodeURIComponent(toValue(id))}/members`,
+      `/api/organizations/${encodeURIComponent(toValue(id))}/members`,
       { email },
       memberSchema,
     ),
@@ -77,7 +77,7 @@ export function useAddMember(id: MaybeRefOrGetter<string>) {
 export function useRemoveMember(id: MaybeRefOrGetter<string>) {
   return useOrganizationMutation((userId: string) =>
     remove(
-      `api/organizations/${encodeURIComponent(toValue(id))}/members/${encodeURIComponent(userId)}`,
+      `/api/organizations/${encodeURIComponent(toValue(id))}/members/${encodeURIComponent(userId)}`,
     ),
   )
 }

@@ -12,7 +12,7 @@ import com.example.backend.identity.domain.User;
 import com.example.backend.notification.application.Outbox;
 import com.example.backend.notification.domain.Mail;
 import com.example.backend.request.domain.ServiceRequest;
-import com.example.backend.tenant.application.TenantSite;
+import com.example.backend.shared.application.SiteLinks;
 import java.time.Instant;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
@@ -23,9 +23,9 @@ class RuleMessenger {
     private final Users users;
     private final Outbox outbox;
     private final Webhooks webhooks;
-    private final TenantSite site;
+    private final SiteLinks site;
 
-    RuleMessenger(Users users, Outbox outbox, Webhooks webhooks, TenantSite site) {
+    RuleMessenger(Users users, Outbox outbox, Webhooks webhooks, SiteLinks site) {
         this.users = users;
         this.outbox = outbox;
         this.webhooks = webhooks;

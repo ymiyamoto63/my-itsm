@@ -7,7 +7,6 @@ import com.example.backend.alert.domain.EscalationStep;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.oncall.application.OnCallSchedules;
 import com.example.backend.project.domain.ProjectKey;
-import com.example.backend.tenant.application.TenantJobs;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -23,7 +22,6 @@ public class EscalationClock {
     private final OnCallSchedules onCall;
     private final Recipients recipients;
     private final ApplicationEventPublisher events;
-    private final TenantJobs jobs;
     private final TransactionTemplate transactions;
 
     EscalationClock(
@@ -31,19 +29,17 @@ public class EscalationClock {
             OnCallSchedules onCall,
             Recipients recipients,
             ApplicationEventPublisher events,
-            TenantJobs jobs,
             TransactionTemplate transactions) {
         this.alerts = alerts;
         this.onCall = onCall;
         this.recipients = recipients;
         this.events = events;
-        this.jobs = jobs;
         this.transactions = transactions;
     }
 
     @Scheduled(cron = "${app.alert.escalation-schedule}")
     public void tick() {
-        jobs.forEachTenant(() -> transactions.executeWithoutResult(status -> escalateDue()));
+        transactions.executeWithoutResult(status -> escalateDue());
     }
 
     private void escalateDue() {

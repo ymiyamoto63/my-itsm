@@ -26,11 +26,11 @@ export const SHORT_TEXT_LIMIT = 255
 export const LONG_TEXT_LIMIT = 10_000
 
 function projectPath(projectKey: string) {
-  return `api/projects/${encodeURIComponent(projectKey)}/staff-fields`
+  return `/api/projects/${encodeURIComponent(projectKey)}/staff-fields`
 }
 
 function requestPath(requestKey: string) {
-  return `api/requests/${encodeURIComponent(requestKey)}/staff-fields`
+  return `/api/requests/${encodeURIComponent(requestKey)}/staff-fields`
 }
 
 export function useStaffFields(projectKey: MaybeRefOrGetter<string>) {

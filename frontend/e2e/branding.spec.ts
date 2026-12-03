@@ -1,16 +1,13 @@
-import { expect, test } from './fixtures'
+import { expect, signOut, test } from './fixtures'
 
 const png = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
   'base64',
 )
 
-test('an admin names their service desk and sets its logo without touching another desk', async ({
-  page,
-  signIn,
-}) => {
-  await signIn('admin', '../beta/admin/branding')
-  const name = `ベータ工業 ${String(Date.now())}`
+test('an admin names the service desk and sets its logo', async ({ page, signIn }) => {
+  await signIn('admin', 'admin/branding')
+  const name = `サンプル IT サービス ${String(Date.now())}`
   const sidebar = page.getByRole('complementary')
 
   await page.getByLabel('サービスデスクの名前').fill(name)
@@ -30,11 +27,6 @@ test('an admin names their service desk and sets its logo without touching anoth
   await expect(page.getByText('ロゴはありません。')).toBeVisible()
   await expect(sidebar.getByTestId('service-desk-logo')).toBeHidden()
 
-  const download = page.waitForEvent('download')
-  await page.getByRole('link', { name: 'ZIP をダウンロード' }).click()
-  expect((await download).suggestedFilename()).toBe('beta-export.zip')
-
-  await page.goto('../sample/password-reset')
-  await expect(page.getByText('サンプル商事')).toBeVisible()
-  await expect(page.getByText(name)).toBeHidden()
+  await signOut(page)
+  await expect(page.getByText(name)).toBeVisible()
 })

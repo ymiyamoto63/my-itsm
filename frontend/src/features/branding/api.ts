@@ -10,7 +10,7 @@ export type Branding = z.infer<typeof brandingSchema>
 
 const brandingQuery = queryOptions({
   queryKey: ['branding'],
-  queryFn: () => getJson('api/branding', brandingSchema),
+  queryFn: () => getJson('/api/branding', brandingSchema),
   staleTime: Infinity,
 })
 
@@ -21,7 +21,7 @@ export function useBranding() {
 export function logoUrl(branding: Branding): string | null {
   return branding.logoUpdatedAt === null
     ? null
-    : `api/branding/logo?${new URLSearchParams({ v: branding.logoUpdatedAt }).toString()}`
+    : `/api/branding/logo?${new URLSearchParams({ v: branding.logoUpdatedAt }).toString()}`
 }
 
 function useBrandingChange<T>(change: (input: T) => Promise<Branding>) {
@@ -36,18 +36,18 @@ function useBrandingChange<T>(change: (input: T) => Promise<Branding>) {
 
 export function useRename() {
   return useBrandingChange((name: string) =>
-    sendJson('PUT', 'api/settings/branding', { name }, brandingSchema),
+    sendJson('PUT', '/api/settings/branding', { name }, brandingSchema),
   )
 }
 
 export function useSetLogo() {
   return useBrandingChange((logo: File) =>
-    sendBlob('PUT', 'api/settings/branding/logo', logo, brandingSchema),
+    sendBlob('PUT', '/api/settings/branding/logo', logo, brandingSchema),
   )
 }
 
 export function useRemoveLogo() {
   return useBrandingChange(() =>
-    sendBlob('DELETE', 'api/settings/branding/logo', null, brandingSchema),
+    sendBlob('DELETE', '/api/settings/branding/logo', null, brandingSchema),
   )
 }

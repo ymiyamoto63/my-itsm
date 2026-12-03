@@ -13,7 +13,6 @@ import com.example.backend.request.domain.ApprovalRequested;
 import com.example.backend.request.domain.PendingApproval;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
-import com.example.backend.serviceaccount.application.ServiceAccountSelection;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.ConflictException;
 import com.example.backend.shared.domain.InvalidInputException;
@@ -34,21 +33,18 @@ public class ApproverRoster {
     private final Users users;
     private final AgentScope scope;
     private final ApplicationEventPublisher events;
-    private final ServiceAccountSelection serviceAccounts;
 
     public ApproverRoster(
             RequestChanges changes,
             RequestApprovals approvals,
             Users users,
             AgentScope scope,
-            ApplicationEventPublisher events,
-            ServiceAccountSelection serviceAccounts) {
+            ApplicationEventPublisher events) {
         this.changes = changes;
         this.approvals = approvals;
         this.users = users;
         this.scope = scope;
         this.events = events;
-        this.serviceAccounts = serviceAccounts;
     }
 
     @Transactional
@@ -65,9 +61,6 @@ public class ApproverRoster {
         if (!scope.handles(added, key.project())) {
             throw new InvalidInputException(
                     email.value() + " does not handle " + key.project().value());
-        }
-        if (!serviceAccounts.canSee(added, request.serviceAccount())) {
-            throw new InvalidInputException(email.value() + " does not work in the service account of " + key.value());
         }
         if (approval.approvers().size() >= MAX_APPROVERS) {
             throw new InvalidInputException("an approval has at most " + MAX_APPROVERS + " approvers");

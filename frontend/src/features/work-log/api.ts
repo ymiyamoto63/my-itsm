@@ -33,7 +33,7 @@ export function useRequestWorkLogs(requestKey: MaybeRefOrGetter<string>) {
     queryKey: ['work-logs', toValue(requestKey)],
     queryFn: () =>
       getJson(
-        `api/requests/${encodeURIComponent(toValue(requestKey))}/work-logs`,
+        `/api/requests/${encodeURIComponent(toValue(requestKey))}/work-logs`,
         requestLogsSchema,
       ),
   }))
@@ -52,7 +52,7 @@ export function useWorkReport(query: MaybeRefOrGetter<WorkReportQuery | null>) {
       queryKey: ['work-logs', 'report', current],
       queryFn: () =>
         getJson(
-          `api/projects/${encodeURIComponent(current?.projectKey ?? '')}/work-report?${new URLSearchParams({ from: current?.from ?? '', to: current?.to ?? '' }).toString()}`,
+          `/api/projects/${encodeURIComponent(current?.projectKey ?? '')}/work-report?${new URLSearchParams({ from: current?.from ?? '', to: current?.to ?? '' }).toString()}`,
           reportSchema,
         ),
       enabled: current !== null,
@@ -72,7 +72,7 @@ export function useLogWork(requestKey: MaybeRefOrGetter<string>) {
   return useWorkLogMutation((body: WorkLogBody) =>
     sendJson(
       'POST',
-      `api/requests/${encodeURIComponent(toValue(requestKey))}/work-logs`,
+      `/api/requests/${encodeURIComponent(toValue(requestKey))}/work-logs`,
       body,
       logSchema,
     ),
@@ -81,10 +81,10 @@ export function useLogWork(requestKey: MaybeRefOrGetter<string>) {
 
 export function useChangeWorkLog() {
   return useWorkLogMutation(({ id, ...body }: WorkLogBody & { id: string }) =>
-    sendJson('PUT', `api/work-logs/${id}`, body, logSchema),
+    sendJson('PUT', `/api/work-logs/${id}`, body, logSchema),
   )
 }
 
 export function useDeleteWorkLog() {
-  return useWorkLogMutation((id: string) => remove(`api/work-logs/${id}`))
+  return useWorkLogMutation((id: string) => remove(`/api/work-logs/${id}`))
 }

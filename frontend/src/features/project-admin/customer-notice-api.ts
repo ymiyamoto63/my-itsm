@@ -19,7 +19,7 @@ export type CustomerNotice = z.infer<typeof customerNoticeSchema>
 const noticesSchema = z.array(customerNoticeSchema)
 
 function noticesPath(key: string) {
-  return `api/projects/${encodeURIComponent(key)}/customer-notices`
+  return `/api/projects/${encodeURIComponent(key)}/customer-notices`
 }
 
 function noticesQuery(key: string) {

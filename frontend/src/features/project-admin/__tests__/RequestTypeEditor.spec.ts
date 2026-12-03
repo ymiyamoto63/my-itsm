@@ -72,7 +72,7 @@ describe('RequestTypeEditor', () => {
     await flushPromises()
 
     const [path, init] = fetchMock.mock.calls[0] ?? []
-    expect(path).toBe('api/projects/GA/request-types')
+    expect(path).toBe('/api/projects/GA/request-types')
     expect(init?.method).toBe('POST')
     expect(JSON.parse(init?.body as string)).toEqual({
       name: '備品の購入',

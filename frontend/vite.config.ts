@@ -25,7 +25,6 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      '^/t/[^/]+/api/': 'http://localhost:8080',
       '^/api/': 'http://localhost:8080',
       '/actuator': 'http://localhost:8080',
     },

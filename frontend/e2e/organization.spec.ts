@@ -57,9 +57,9 @@ test('requests are shared with the organization by default and the reporter can 
   await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
   await page.getByLabel('要約').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('チーム全体')
-  await expect(page.getByRole('radio', { name: /^営業部 に共有/ })).toBeChecked()
+  await expect(page.getByRole('radio', { name: /^サンプル商事 に共有/ })).toBeChecked()
   await page.getByRole('button', { name: '送信' }).click()
-  await expect(page.getByText('営業部 に共有').first()).toBeVisible()
+  await expect(page.getByText('サンプル商事 に共有').first()).toBeVisible()
 
   const colleagueContext = await browser.newContext()
   const colleague = await colleagueContext.newPage()

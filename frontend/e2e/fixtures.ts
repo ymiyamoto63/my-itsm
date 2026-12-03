@@ -52,7 +52,3 @@ export async function signOut(page: Page) {
 }
 
 export { expect }
-
-export function outsideTenants(path: string) {
-  return new URL(path, `${process.env.E2E_BASE_URL ?? 'http://localhost:8080'}/`).href
-}

@@ -20,7 +20,7 @@ export function nginxLocations(config) {
 
 export function uploadProblems(paths, locations) {
   return paths.flatMap((path) => {
-    const sample = `/t/tenant${path.replace(/\{[^}]+\}/g, 'x')}`
+    const sample = path.replace(/\{[^}]+\}/g, 'x')
     const location =
       locations.find((candidate) => candidate.exact && candidate.pattern === sample) ??
       locations.find((candidate) => !candidate.exact && new RegExp(candidate.pattern).test(sample))

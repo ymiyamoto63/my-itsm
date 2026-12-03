@@ -25,7 +25,7 @@ class JdbcSignUpPolicies implements SignUpPolicies {
     public void setCustomerSignUp(boolean open) {
         jdbc.sql("""
                         INSERT INTO sign_up_settings (customer_sign_up) VALUES (:open)
-                        ON CONFLICT (tenant_id) DO UPDATE SET customer_sign_up = EXCLUDED.customer_sign_up
+                        ON CONFLICT (id) DO UPDATE SET customer_sign_up = EXCLUDED.customer_sign_up
                         """).param("open", open).update();
     }
 }

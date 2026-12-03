@@ -55,16 +55,7 @@ class EscalationApiTest extends ApiTest {
         projectKey = "ES" + run;
         assertThat(post("/api/projects", Map.of("key", projectKey, "name", "監視", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
-        url = read(
-                post(
-                        projectUri("/alert-integrations"),
-                        Map.of(
-                                "name",
-                                "監視",
-                                "serviceAccountId",
-                                defaultServiceAccount().value().toString()),
-                        admin),
-                "$.url");
+        url = read(post(projectUri("/alert-integrations"), Map.of("name", "監視"), admin), "$.url");
         assertThat(put(
                         projectUri("/on-call"),
                         Map.of(
@@ -102,7 +93,7 @@ class EscalationApiTest extends ApiTest {
         assertThat(subjectsTo(nextEmail)).containsOnlyOnce("[" + projectKey + "] 確認されていないアラート: ディスクがいっぱい");
         List<ReceivedMail> backup = mailpit.receivedBy(backupEmail);
         assertThat(backup).hasSize(1);
-        assertThat(backup.getFirst().text()).contains("10 分", HOME_TENANT_URL + "alerts/" + id);
+        assertThat(backup.getFirst().text()).contains("10 分", SITE_URL + "alerts/" + id);
         assertThat(subjectsTo(adminEmail)).noneMatch(subject -> subject.contains("確認されていない"));
 
         age(id, 31);

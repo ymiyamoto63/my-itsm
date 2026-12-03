@@ -3,7 +3,7 @@ package com.example.backend.identity.application;
 import com.example.backend.identity.domain.SecretToken;
 import com.example.backend.identity.domain.SetupPurpose;
 import com.example.backend.identity.domain.UserId;
-import com.example.backend.tenant.application.TenantSite;
+import com.example.backend.shared.application.SiteLinks;
 import java.net.URI;
 import org.springframework.stereotype.Component;
 
@@ -11,9 +11,9 @@ import org.springframework.stereotype.Component;
 class SetupLinks {
 
     private final PasswordSetups setups;
-    private final TenantSite site;
+    private final SiteLinks site;
 
-    SetupLinks(PasswordSetups setups, TenantSite site) {
+    SetupLinks(PasswordSetups setups, SiteLinks site) {
         this.setups = setups;
         this.site = site;
     }

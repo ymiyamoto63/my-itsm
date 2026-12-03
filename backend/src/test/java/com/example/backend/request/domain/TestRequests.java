@@ -2,7 +2,6 @@ package com.example.backend.request.domain;
 
 import com.example.backend.identity.domain.Participant;
 import com.example.backend.project.domain.WorkCategory;
-import com.example.backend.tenant.domain.ServiceAccountId;
 import com.example.backend.workflow.domain.StatusCategory;
 import com.example.backend.workflow.domain.StatusId;
 import com.example.backend.workflow.domain.StatusLabel;
@@ -13,8 +12,6 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 public final class TestRequests {
-
-    public static final ServiceAccountId SERVICE_ACCOUNT = new ServiceAccountId(UUID.randomUUID());
 
     private TestRequests() {}
 
@@ -36,7 +33,6 @@ public final class TestRequests {
         return new ServiceRequest(
                 new RequestId(UUID.randomUUID()),
                 key,
-                SERVICE_ACCOUNT,
                 null,
                 "相談",
                 WorkCategory.SERVICE_REQUEST,
@@ -61,7 +57,6 @@ public final class TestRequests {
         return new ServiceRequest(
                 request.id(),
                 request.key(),
-                request.serviceAccount(),
                 request.requestTypeId(),
                 request.requestTypeName(),
                 request.workCategory(),
@@ -91,7 +86,6 @@ public final class TestRequests {
         return new ServiceRequest(
                 request.id(),
                 request.key(),
-                request.serviceAccount(),
                 request.requestTypeId(),
                 request.requestTypeName(),
                 WorkCategory.CHANGE,
@@ -116,7 +110,6 @@ public final class TestRequests {
         return new ServiceRequest(
                 request.id(),
                 request.key(),
-                request.serviceAccount(),
                 request.requestTypeId(),
                 request.requestTypeName(),
                 request.workCategory(),

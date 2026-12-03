@@ -1,19 +1,15 @@
 package com.example.backend.onbehalf;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import com.example.backend.ApiTest;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
@@ -76,56 +72,6 @@ class BehalfRequestApiTest extends ApiTest {
         MvcTestResult mine = get("/api/requests/mine", alice);
         assertThat(mine).bodyJson().extractingPath("$[0].key").isEqualTo(key);
         assertThat(mine).bodyJson().extractingPath("$[0].reporter.displayName").isEqualTo("代理 アリス");
-    }
-
-    @Test
-    void aRequestRaisedOnBehalfGoesToAServiceAccountOfTheCustomer() {
-        String branchEmail = "behalf.branch." + project.toLowerCase(Locale.ROOT) + "@example.com";
-        RequestPostProcessor branchCustomer = signedIn(branchEmail, "拠点のお客様", "CUSTOMER");
-        String branch = serviceAccountOnlyFor("代理の拠点 " + project, List.of(branchEmail), admin);
-
-        assertThat(onBehalfOf(branchEmail, Optional.empty())).hasStatus(HttpStatus.BAD_REQUEST);
-
-        joinServiceAccount(branch, "behalf.agent@example.com", admin);
-        MvcTestResult created = onBehalfOf(
-                branchEmail, Optional.of(defaultServiceAccount().value().toString()));
-
-        assertThat(created).hasStatus(HttpStatus.CREATED);
-        assertThat(serviceAccountOf(read(created, "$.key"))).isEqualTo(branch);
-        assertThat(get("/api/requests/" + read(created, "$.key"), branchCustomer))
-                .hasStatusOk();
-
-        joinServiceAccount(defaultServiceAccount().value().toString(), branchEmail, admin);
-        assertThat(onBehalfOf(branchEmail, Optional.empty()))
-                .hasStatus(HttpStatus.BAD_REQUEST)
-                .bodyJson()
-                .extractingPath("$.detail")
-                .isEqualTo("choose one service account for the new record");
-        MvcTestResult chosen = onBehalfOf(branchEmail, Optional.of(branch));
-        assertThat(chosen).hasStatus(HttpStatus.CREATED);
-        assertThat(serviceAccountOf(read(chosen, "$.key"))).isEqualTo(branch);
-    }
-
-    private MvcTestResult onBehalfOf(String email, Optional<String> target) {
-        var request = mvc.post()
-                .uri("/api/projects/" + project + "/requests/on-behalf")
-                .with(agent)
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(Map.of(
-                        "customerId",
-                        idOf(email),
-                        "requestTypeId",
-                        typeId,
-                        "summary",
-                        "拠点のお客様の依頼",
-                        "details",
-                        "",
-                        "answers",
-                        Map.of(fieldId, "1234"))));
-        return target.map(id -> request.header("X-Service-Account", id))
-                .orElse(request)
-                .exchange();
     }
 
     @Test

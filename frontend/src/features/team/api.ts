@@ -35,7 +35,7 @@ export const MAX_TEAMS = 50
 function teamsQuery(projectKey: string) {
   return queryOptions({
     queryKey: ['teams', projectKey],
-    queryFn: () => getJson(`api/projects/${encodeURIComponent(projectKey)}/teams`, teamsSchema),
+    queryFn: () => getJson(`/api/projects/${encodeURIComponent(projectKey)}/teams`, teamsSchema),
   })
 }
 
@@ -69,7 +69,7 @@ export function useCreateTeam(projectKey: MaybeRefOrGetter<string>) {
   return useTeamMutation((body: TeamBody) =>
     sendJson(
       'POST',
-      `api/projects/${encodeURIComponent(toValue(projectKey))}/teams`,
+      `/api/projects/${encodeURIComponent(toValue(projectKey))}/teams`,
       body,
       teamSchema,
     ),
@@ -78,10 +78,10 @@ export function useCreateTeam(projectKey: MaybeRefOrGetter<string>) {
 
 export function useChangeTeam() {
   return useTeamMutation(({ id, ...body }: TeamBody & { id: string }) =>
-    sendJson('PUT', `api/teams/${id}`, body, teamSchema),
+    sendJson('PUT', `/api/teams/${id}`, body, teamSchema),
   )
 }
 
 export function useDeleteTeam() {
-  return useTeamMutation((id: string) => remove(`api/teams/${id}`))
+  return useTeamMutation((id: string) => remove(`/api/teams/${id}`))
 }

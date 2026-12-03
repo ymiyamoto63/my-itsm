@@ -19,12 +19,6 @@ import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.RequestSubmitted;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.request.domain.TestRequests;
-import com.example.backend.serviceaccount.application.ServiceAccountSelection;
-import com.example.backend.tenant.application.CurrentServiceAccounts;
-import com.example.backend.tenant.application.CurrentServiceAccounts.Visibility;
-import com.example.backend.tenant.application.CurrentTenant;
-import com.example.backend.tenant.domain.ServiceAccountId;
-import com.example.backend.tenant.domain.TenantId;
 import com.example.backend.workflow.domain.StatusCategory;
 import java.io.IOException;
 import java.time.Instant;
@@ -32,12 +26,9 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import org.jspecify.annotations.Nullable;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -46,32 +37,15 @@ class RequestWatchersTest {
     private static final User AGENT =
             new User(new UserId(UUID.randomUUID()), new EmailAddress("agent@example.com"), "担当者", Role.AGENT);
 
-    private static final TenantId HERE = new TenantId(UUID.randomUUID());
-    private static final TenantId ELSEWHERE = new TenantId(UUID.randomUUID());
-
-    private final ServiceAccountSelection serviceAccounts = mock(ServiceAccountSelection.class);
     private final Map<UserId, UserAccount> accounts = new HashMap<>();
     private final Users users = mock(Users.class);
-    private final RequestWatchers watchers = new RequestWatchers(serviceAccounts, users);
-
-    private CurrentTenant.@Nullable Scope tenant;
-    private CurrentTenant.@Nullable Scope visibility;
+    private final RequestWatchers watchers = new RequestWatchers(users);
 
     @BeforeEach
     void workHere() {
-        when(serviceAccounts.canSee(any(), any())).thenReturn(true);
         when(users.findAccountById(any()))
                 .thenAnswer(call -> Optional.ofNullable(accounts.get(call.<UserId>getArgument(0))));
         signUp(AGENT);
-        tenant = CurrentTenant.enter(HERE);
-        visibility =
-                CurrentServiceAccounts.enter(Visibility.of(Set.of(TestRequests.SERVICE_ACCOUNT), Optional.empty()));
-    }
-
-    @AfterEach
-    void leave() {
-        Objects.requireNonNull(visibility).close();
-        Objects.requireNonNull(tenant).close();
     }
 
     @Test
@@ -108,56 +82,6 @@ class RequestWatchersTest {
 
         assertThat(handling).containsExactly(key(4));
         assertThat(outside).isEmpty();
-    }
-
-    @Test
-    void nobodyHearsAboutRequestsOfAnotherTenant() {
-        List<RequestKey> heardHere = new ArrayList<>();
-        List<RequestKey> heardElsewhere = new ArrayList<>();
-        watchers.add(AGENT, List.of(), Set.of(), heardHere::add);
-        try (var _ = CurrentTenant.enter(ELSEWHERE)) {
-            watchers.add(AGENT, List.of(), Set.of(), heardElsewhere::add);
-        }
-
-        watchers.submitted(new RequestSubmitted(request(5)));
-        watchers.approvalRequested(new ApprovalRequested(request(6), List.of(Participant.of(AGENT))));
-
-        assertThat(heardHere).containsExactly(key(5), key(6));
-        assertThat(heardElsewhere).isEmpty();
-    }
-
-    @Test
-    void nobodyHearsAboutRequestsOfAServiceAccountTheyDoNotSee() {
-        List<RequestKey> heardInside = new ArrayList<>();
-        List<RequestKey> heardOutside = new ArrayList<>();
-        List<RequestKey> heardEverywhere = new ArrayList<>();
-        watchers.add(AGENT, List.of(), Set.of(), heardInside::add);
-        try (var _ = CurrentServiceAccounts.enter(
-                Visibility.of(Set.of(new ServiceAccountId(UUID.randomUUID())), Optional.empty()))) {
-            watchers.add(AGENT, List.of(), Set.of(), heardOutside::add);
-        }
-        try (var _ = CurrentServiceAccounts.enter(Visibility.everything(Optional.empty()))) {
-            watchers.add(AGENT, List.of(), Set.of(), heardEverywhere::add);
-        }
-
-        watchers.submitted(new RequestSubmitted(request(7)));
-        watchers.approvalRequested(new ApprovalRequested(request(8), List.of(Participant.of(AGENT))));
-
-        assertThat(heardInside).containsExactly(key(7), key(8));
-        assertThat(heardEverywhere).containsExactly(key(7), key(8));
-        assertThat(heardOutside).isEmpty();
-    }
-
-    @Test
-    void watchersWhoLeftTheServiceAccountHearNoMore() {
-        List<RequestKey> heard = new ArrayList<>();
-        watchers.add(AGENT, List.of(), Set.of(), heard::add);
-        when(serviceAccounts.canSee(AGENT, TestRequests.SERVICE_ACCOUNT)).thenReturn(false);
-
-        watchers.submitted(new RequestSubmitted(request(9)));
-        watchers.approvalRequested(new ApprovalRequested(request(10), List.of(Participant.of(AGENT))));
-
-        assertThat(heard).isEmpty();
     }
 
     @Test

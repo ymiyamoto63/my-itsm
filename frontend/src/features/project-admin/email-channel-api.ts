@@ -9,13 +9,10 @@ const emailChannelSchema = z.object({
 })
 export type EmailChannel = z.infer<typeof emailChannelSchema>
 
-const emailChannelResponseSchema = z.object({
-  channel: emailChannelSchema.nullable(),
-  domain: z.string().nullable(),
-})
+const emailChannelResponseSchema = z.object({ channel: emailChannelSchema.nullable() })
 
 function emailChannelPath(key: string) {
-  return `api/projects/${encodeURIComponent(key)}/email-channel`
+  return `/api/projects/${encodeURIComponent(key)}/email-channel`
 }
 
 function emailChannelQuery(key: string) {
@@ -34,13 +31,7 @@ export function useSaveEmailChannel(key: MaybeRefOrGetter<string>) {
   return useMutation({
     mutationFn: (channel: EmailChannel | null) =>
       channel === null
-        ? remove(emailChannelPath(toValue(key))).then(() =>
-            emailChannelResponseSchema.parse({
-              channel: null,
-              domain:
-                queryClient.getQueryData(emailChannelQuery(toValue(key)).queryKey)?.domain ?? null,
-            }),
-          )
+        ? remove(emailChannelPath(toValue(key))).then(() => ({ channel: null }))
         : sendJson('PUT', emailChannelPath(toValue(key)), channel, emailChannelResponseSchema),
     onSuccess: (saved) => {
       queryClient.setQueryData(emailChannelQuery(toValue(key)).queryKey, saved)

@@ -17,8 +17,8 @@ const published = computed(
 )
 
 function referenceTo(article: Article) {
-  const path = `portal/${encodeURIComponent(props.projectKey)}/articles/${article.id}`
-  return `${article.title}\n${new URL(path, document.baseURI).href}`
+  const path = `/portal/${encodeURIComponent(props.projectKey)}/articles/${article.id}`
+  return `${article.title}\n${window.location.origin}${path}`
 }
 </script>
 

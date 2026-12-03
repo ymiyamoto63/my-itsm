@@ -11,7 +11,7 @@ export default defineConfig({
   workers: 1,
   reporter: process.env.CI === undefined ? 'list' : [['list'], ['github']],
   use: {
-    baseURL: new URL('t/sample/', `${process.env.E2E_BASE_URL ?? 'http://localhost:8080'}/`).href,
+    baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:8080',
     trace: 'off',
     timezoneId: 'Pacific/Pago_Pago',
   },

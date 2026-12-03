@@ -16,7 +16,6 @@ import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.request.domain.Priority;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
-import com.example.backend.tenant.domain.ServiceAccountId;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -33,7 +32,7 @@ import org.springframework.stereotype.Repository;
 class JdbcAlerts implements Alerts {
 
     private static final String SELECT = """
-            SELECT a.id, a.service_account_id, p.key AS project_key, a.alias, a.message, a.description, a.priority, a.status,
+            SELECT a.id, p.key AS project_key, a.alias, a.message, a.description, a.priority, a.status,
                    a.occurrences, a.created_at, a.last_occurred_at, a.responder_id, a.acknowledged_by,
                    a.acknowledged_at, a.closed_by, a.closed_at, r.number AS request_number,
                    (SELECT count(*) FROM alert_escalations e WHERE e.alert_id = a.id) AS escalations
@@ -52,16 +51,13 @@ class JdbcAlerts implements Alerts {
     public Raised raise(AlertIntegrations.Target target, IncomingAlert incoming, @Nullable UserId responder) {
         record Upserted(UUID id, boolean created) {}
         Upserted upserted = jdbc.sql("""
-                        INSERT INTO alerts (project_id, integration_id, alias, message, description, priority, responder_id,
-                                            service_account_id)
-                        VALUES (:project, :integration, :alias, :message, :description, :priority, :responder,
-                                :serviceAccount)
+                        INSERT INTO alerts (project_id, integration_id, alias, message, description, priority, responder_id)
+                        VALUES (:project, :integration, :alias, :message, :description, :priority, :responder)
                         ON CONFLICT (integration_id, alias) WHERE status <> 'CLOSED'
                         DO UPDATE SET occurrences = alerts.occurrences + 1, last_occurred_at = now()
                         RETURNING id, xmax = 0 AS created
                         """)
                 .param("project", target.project().value())
-                .param("serviceAccount", target.serviceAccount().value())
                 .param("integration", target.integration().value())
                 .param("alias", incoming.alias().orElse(null))
                 .param("message", incoming.message())
@@ -171,7 +167,6 @@ class JdbcAlerts implements Alerts {
         Integer requestNumber = rs.getObject("request_number", Integer.class);
         return new Alert(
                 new AlertId(rs.getObject("id", UUID.class)),
-                new ServiceAccountId(rs.getObject("service_account_id", UUID.class)),
                 project,
                 rs.getString("alias"),
                 rs.getString("message"),

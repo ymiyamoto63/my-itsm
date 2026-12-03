@@ -35,7 +35,7 @@ class RequestNoticesTest {
 
     private static final CustomerTemplates STANDARD = new CustomerTemplates(Map.of());
 
-    private final RequestNotices notices = new RequestNotices(URI.create("https://desk.example.com/t/acme/"));
+    private final RequestNotices notices = new RequestNotices(URI.create("https://desk.example.com/"));
 
     @Test
     void reporterHearsTheRequestWasReceived() {
@@ -47,7 +47,7 @@ class RequestNoticesTest {
                     assertThat(notice.body())
                             .startsWith("アリス さん\n")
                             .contains("IT-7 PC が動かない\n")
-                            .endsWith("https://desk.example.com/t/acme/requests/IT-7\n");
+                            .endsWith("https://desk.example.com/requests/IT-7\n");
                 });
     }
 
@@ -61,7 +61,7 @@ class RequestNoticesTest {
                     assertThat(notice.body())
                             .startsWith("アリス さん\n")
                             .contains("\n本文\n")
-                            .endsWith("https://desk.example.com/t/acme/requests/IT-7\n");
+                            .endsWith("https://desk.example.com/requests/IT-7\n");
                 });
         assertThat(notices.forActivity(request(AGENT), comment(AGENT, true), STANDARD))
                 .isEmpty();
@@ -119,7 +119,7 @@ class RequestNoticesTest {
                     assertThat(notice.body())
                             .startsWith("担当者 さん\n")
                             .contains("\n本文\n")
-                            .endsWith("https://desk.example.com/t/acme/queue/IT-7\n");
+                            .endsWith("https://desk.example.com/queue/IT-7\n");
                 });
         assertThat(notices.forActivity(request(null), comment(ALICE, false), STANDARD))
                 .isEmpty();
@@ -138,7 +138,7 @@ class RequestNoticesTest {
                             .startsWith("アリス さん\n")
                             .contains("依頼「PC が動かない」のステータスが「解決済み」になりました。")
                             .contains("5 段階で評価をお願いします。")
-                            .endsWith("https://desk.example.com/t/acme/requests/IT-7\n");
+                            .endsWith("https://desk.example.com/requests/IT-7\n");
                 });
         assertThat(notices.forActivity(
                         request(AGENT), statusChange(AGENT, "対応中", StatusCategory.IN_PROGRESS), STANDARD))
@@ -192,7 +192,7 @@ class RequestNoticesTest {
                     assertThat(notice.body())
                             .startsWith("担当者 さん\n")
                             .contains("依頼「PC が動かない」の担当者になりました。")
-                            .endsWith("https://desk.example.com/t/acme/queue/IT-7\n");
+                            .endsWith("https://desk.example.com/queue/IT-7\n");
                 });
         assertThat(notices.forActivity(request(null), assign(AGENT, AGENT), STANDARD))
                 .isEmpty();
@@ -221,7 +221,7 @@ class RequestNoticesTest {
                             assertThat(notice.body())
                                     .startsWith("担当者 さん\n")
                                     .contains("アリス さんの依頼「PC が動かない」の承認をお願いします。")
-                                    .endsWith("https://desk.example.com/t/acme/requests/IT-7\n");
+                                    .endsWith("https://desk.example.com/requests/IT-7\n");
                         },
                         notice -> assertThat(notice.recipient()).isEqualTo(ADMIN.id()));
     }
@@ -249,7 +249,7 @@ class RequestNoticesTest {
                 .singleElement()
                 .satisfies(notice -> {
                     assertThat(notice.subject()).isEqualTo("[IT-7] 受付 PC が動かない");
-                    assertThat(notice.body()).isEqualTo("アリス 様 IT-7 https://desk.example.com/t/acme/requests/IT-7");
+                    assertThat(notice.body()).isEqualTo("アリス 様 IT-7 https://desk.example.com/requests/IT-7");
                 });
         assertThat(notices.forActivity(request(AGENT), statusChange(AGENT, "解決済み"), templates))
                 .isEmpty();
