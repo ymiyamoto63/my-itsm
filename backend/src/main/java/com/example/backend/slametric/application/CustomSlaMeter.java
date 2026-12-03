@@ -10,7 +10,6 @@ import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
-import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.slametric.domain.CustomSlaClock;
 import com.example.backend.slametric.domain.CustomSlaMetric;
 import com.example.backend.slametric.domain.CustomSlaReadings;
@@ -81,9 +80,7 @@ public class CustomSlaMeter {
     }
 
     private Settings settingsOf(ProjectKey key) {
-        ProjectId project = projects.findByKey(key)
-                .orElseThrow(() -> new NotFoundException("no project " + key.value()))
-                .id();
+        ProjectId project = projects.findByKey(key).orElseThrow().id();
         return new Settings(metrics.findByProject(project), calendars.find(project));
     }
 }
