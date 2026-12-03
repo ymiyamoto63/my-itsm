@@ -17,6 +17,7 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -235,6 +236,45 @@ public abstract class ApiTest {
                 "transitions",
                 JsonPath.read(body(workflow), "$.transitions"));
         return put(uri, updated, admin).getResponse().getStatus();
+    }
+
+    protected String serviceAccountOnlyFor(String name, List<String> emails, RequestPostProcessor admin) {
+        Map<String, @Nullable Object> account = new HashMap<>();
+        account.put("name", name);
+        account.put("siteId", read(post("/api/sites", Map.of("name", name), admin), "$.id"));
+        account.put("departmentId", null);
+        String id = read(post("/api/service-accounts", account, admin), "$.id");
+        for (String email : emails) {
+            joinServiceAccount(id, email, admin);
+            expect(
+                    delete(
+                            "/api/service-accounts/" + defaultServiceAccount().value() + "/members/" + idOf(email),
+                            admin),
+                    204,
+                    "could not take " + email + " out of the default service account");
+        }
+        return id;
+    }
+
+    protected void joinServiceAccount(String serviceAccount, String email, RequestPostProcessor admin) {
+        expect(
+                post("/api/service-accounts/" + serviceAccount + "/members", Map.of("email", email), admin),
+                201,
+                "could not add " + email + " to " + serviceAccount);
+    }
+
+    protected String serviceAccountOf(String key) {
+        return jdbc.sql("""
+                        SELECT r.service_account_id::text FROM service_requests r
+                        JOIN service_projects p ON p.id = r.project_id
+                        WHERE p.key || '-' || r.number = :key
+                        """).param("key", key).query(String.class).single();
+    }
+
+    private static void expect(MvcTestResult result, int status, String failure) {
+        if (result.getResponse().getStatus() != status) {
+            throw new IllegalStateException(failure);
+        }
     }
 
     protected void handOnlyTo(String projectKey, List<String> agentEmails, RequestPostProcessor admin) {

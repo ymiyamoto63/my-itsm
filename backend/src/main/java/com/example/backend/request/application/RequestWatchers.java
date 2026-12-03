@@ -7,6 +7,7 @@ import com.example.backend.request.domain.ActivityRecorded;
 import com.example.backend.request.domain.ApprovalRequested;
 import com.example.backend.request.domain.RequestSubmitted;
 import com.example.backend.request.domain.ServiceRequest;
+import com.example.backend.serviceaccount.application.ServiceAccountSelection;
 import com.example.backend.tenant.application.CurrentServiceAccounts;
 import com.example.backend.tenant.application.CurrentServiceAccounts.Visibility;
 import com.example.backend.tenant.application.CurrentTenant;
@@ -23,6 +24,11 @@ import org.springframework.transaction.event.TransactionalEventListener;
 class RequestWatchers {
 
     private final Set<Watcher> watchers = ConcurrentHashMap.newKeySet();
+    private final ServiceAccountSelection serviceAccounts;
+
+    RequestWatchers(ServiceAccountSelection serviceAccounts) {
+        this.serviceAccounts = serviceAccounts;
+    }
 
     void add(
             User viewer,
@@ -51,7 +57,7 @@ class RequestWatchers {
     @TransactionalEventListener
     void approvalRequested(ApprovalRequested event) {
         for (Watcher watcher : watchersInThisTenant()) {
-            if (watcher.visibility.shows(event.request().serviceAccount())
+            if (seesServiceAccountOf(watcher, event.request())
                     && event.approvers().stream()
                             .anyMatch(approver -> approver.id().equals(watcher.viewer.id()))) {
                 deliver(watcher, event.request());
@@ -61,13 +67,18 @@ class RequestWatchers {
 
     private void notifyWatchers(ServiceRequest request, Predicate<User> seesChange) {
         for (Watcher watcher : watchersInThisTenant()) {
-            if (watcher.visibility.shows(request.serviceAccount())
+            if (seesServiceAccountOf(watcher, request)
                     && request.isVisibleTo(watcher.viewer, watcher.organizations)
                     && !watcher.closedProjects.contains(request.key().project())
                     && seesChange.test(watcher.viewer)) {
                 deliver(watcher, request);
             }
         }
+    }
+
+    private boolean seesServiceAccountOf(Watcher watcher, ServiceRequest request) {
+        return watcher.visibility.shows(request.serviceAccount())
+                && serviceAccounts.canSee(watcher.viewer, request.serviceAccount());
     }
 
     private List<Watcher> watchersInThisTenant() {

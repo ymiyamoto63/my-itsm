@@ -6,12 +6,10 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -79,17 +77,7 @@ class MailIntakeApiTest extends ApiTest {
 
     @Test
     void aMailedRequestGoesToTheOnlyServiceAccountOfTheSender() {
-        Map<String, @Nullable Object> account = new HashMap<>();
-        account.put("name", "メールの拠点 " + projectKey);
-        account.put("siteId", read(post("/api/sites", Map.of("name", "メールの拠点 " + projectKey), admin), "$.id"));
-        account.put("departmentId", null);
-        String branch = read(post("/api/service-accounts", account, admin), "$.id");
-        assertThat(post("/api/service-accounts/" + branch + "/members", Map.of("email", customerEmail), admin))
-                .hasStatus(HttpStatus.CREATED);
-        assertThat(delete(
-                        "/api/service-accounts/" + defaultServiceAccount().value() + "/members/" + idOf(customerEmail),
-                        admin))
-                .hasStatus(HttpStatus.NO_CONTENT);
+        String branch = serviceAccountOnlyFor("メールの拠点 " + projectKey, List.of(customerEmail), admin);
 
         String fromBranch = read(receive(mail(customerEmail, address, "拠点から", "")), "$.request");
         String fromDefault = read(receive(mail(otherEmail, address, "既定から", "")), "$.request");
@@ -98,14 +86,6 @@ class MailIntakeApiTest extends ApiTest {
         assertThat(serviceAccountOf(fromBranch)).isEqualTo(branch);
         assertThat(serviceAccountOf(fromDefault))
                 .isEqualTo(defaultServiceAccount().value().toString());
-    }
-
-    private String serviceAccountOf(String key) {
-        return jdbc.sql("""
-                        SELECT r.service_account_id::text FROM service_requests r
-                        JOIN service_projects p ON p.id = r.project_id
-                        WHERE p.key || '-' || r.number = :key
-                        """).param("key", key).query(String.class).single();
     }
 
     @Test
@@ -179,6 +159,20 @@ class MailIntakeApiTest extends ApiTest {
         assertThat(mailpit.receivedBy(customerEmail))
                 .extracting(ReceivedMail::subject)
                 .contains("[" + key + "] 担当者 さんから返信がありました");
+    }
+
+    @Test
+    void anAgentOutsideTheServiceAccountCannotCommentByMail() {
+        serviceAccountOnlyFor("メールの外 " + projectKey, List.of(agentEmail), admin);
+        String key = read(receive(mail(customerEmail, address, "既定の相談", "")), "$.request");
+
+        MvcTestResult replied = receive(mail(agentEmail, address, "Re: [" + key + "] 既定の相談", "外から書きます"));
+
+        assertThat(read(replied, "$.request")).isNotEqualTo(key);
+        assertThat(readAll(
+                        get("/api/requests/" + key + "/activity", customer),
+                        "$[?(@.change.type == 'COMMENTED')].change.body"))
+                .isEmpty();
     }
 
     @Test

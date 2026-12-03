@@ -12,6 +12,7 @@ import com.example.backend.request.domain.ActivityRecorded;
 import com.example.backend.request.domain.ApprovalRequested;
 import com.example.backend.request.domain.RequestSubmitted;
 import com.example.backend.request.domain.ServiceRequest;
+import com.example.backend.serviceaccount.application.ServiceAccountSelection;
 import com.example.backend.tenant.application.TenantSite;
 import java.util.List;
 import org.springframework.stereotype.Component;
@@ -25,18 +26,21 @@ class RequestNotifier {
     private final EmailChannels emailChannels;
     private final CustomerNoticeTemplates templates;
     private final TenantSite site;
+    private final ServiceAccountSelection serviceAccounts;
 
     RequestNotifier(
             Users users,
             Outbox outbox,
             EmailChannels emailChannels,
             CustomerNoticeTemplates templates,
-            TenantSite site) {
+            TenantSite site,
+            ServiceAccountSelection serviceAccounts) {
         this.users = users;
         this.outbox = outbox;
         this.emailChannels = emailChannels;
         this.templates = templates;
         this.site = site;
+        this.serviceAccounts = serviceAccounts;
     }
 
     private RequestNotices notices() {
@@ -71,6 +75,7 @@ class RequestNotifier {
                 .orElse(null);
         for (Notice notice : pending) {
             users.findById(notice.recipient())
+                    .filter(user -> serviceAccounts.canSee(user, request.serviceAccount()))
                     .ifPresent(user -> outbox.send(new Mail(user.email(), replyTo, notice.subject(), notice.body())));
         }
     }

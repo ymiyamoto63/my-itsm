@@ -20,4 +20,4 @@ FROM (VALUES
 ) AS a (type_name, name, owner_email, attributes)
 JOIN asset_types t ON t.name = a.type_name
 LEFT JOIN users u ON u.email = a.owner_email
-ON CONFLICT (type_id, lower(name)) DO NOTHING;
+ON CONFLICT (type_id, service_account_id, lower(name)) DO NOTHING;

@@ -1,17 +1,19 @@
 package com.example.backend.onbehalf;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import com.example.backend.ApiTest;
-import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
@@ -77,28 +79,42 @@ class BehalfRequestApiTest extends ApiTest {
     }
 
     @Test
-    void aRequestRaisedByAnAgentOfSeveralServiceAccountsGoesToTheCustomersOwn() {
-        String site = read(post("/api/sites", Map.of("name", "代理の拠点 " + project), admin), "$.id");
-        Map<String, @Nullable Object> account = new HashMap<>();
-        account.put("name", "代理の拠点 " + project);
-        account.put("siteId", site);
-        account.put("departmentId", null);
-        String branch = read(post("/api/service-accounts", account, admin), "$.id");
-        for (String email : List.of("behalf.agent@example.com", "behalf.alice@example.com")) {
-            assertThat(post("/api/service-accounts/" + branch + "/members", Map.of("email", email), admin))
-                    .hasStatus(HttpStatus.CREATED);
-        }
-        assertThat(delete(
-                        "/api/service-accounts/" + defaultServiceAccount().value() + "/members/"
-                                + idOf("behalf.alice@example.com"),
-                        admin))
-                .hasStatus(HttpStatus.NO_CONTENT);
+    void aRequestRaisedOnBehalfGoesToAServiceAccountOfTheCustomer() {
+        String branchEmail = "behalf.branch." + project.toLowerCase(Locale.ROOT) + "@example.com";
+        RequestPostProcessor branchCustomer = signedIn(branchEmail, "拠点のお客様", "CUSTOMER");
+        String branch = serviceAccountOnlyFor("代理の拠点 " + project, List.of(branchEmail), admin);
 
-        MvcTestResult created = post(
-                "/api/projects/" + project + "/requests/on-behalf",
-                Map.of(
+        assertThat(onBehalfOf(branchEmail, Optional.empty())).hasStatus(HttpStatus.BAD_REQUEST);
+
+        joinServiceAccount(branch, "behalf.agent@example.com", admin);
+        MvcTestResult created = onBehalfOf(
+                branchEmail, Optional.of(defaultServiceAccount().value().toString()));
+
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        assertThat(serviceAccountOf(read(created, "$.key"))).isEqualTo(branch);
+        assertThat(get("/api/requests/" + read(created, "$.key"), branchCustomer))
+                .hasStatusOk();
+
+        joinServiceAccount(defaultServiceAccount().value().toString(), branchEmail, admin);
+        assertThat(onBehalfOf(branchEmail, Optional.empty()))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson()
+                .extractingPath("$.detail")
+                .isEqualTo("choose one service account for the new record");
+        MvcTestResult chosen = onBehalfOf(branchEmail, Optional.of(branch));
+        assertThat(chosen).hasStatus(HttpStatus.CREATED);
+        assertThat(serviceAccountOf(read(chosen, "$.key"))).isEqualTo(branch);
+    }
+
+    private MvcTestResult onBehalfOf(String email, Optional<String> target) {
+        var request = mvc.post()
+                .uri("/api/projects/" + project + "/requests/on-behalf")
+                .with(agent)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of(
                         "customerId",
-                        idOf("behalf.alice@example.com"),
+                        idOf(email),
                         "requestTypeId",
                         typeId,
                         "summary",
@@ -106,11 +122,10 @@ class BehalfRequestApiTest extends ApiTest {
                         "details",
                         "",
                         "answers",
-                        Map.of(fieldId, "1234")),
-                agent);
-
-        assertThat(created).hasStatus(HttpStatus.CREATED);
-        assertThat(get("/api/requests/" + read(created, "$.key"), alice)).hasStatusOk();
+                        Map.of(fieldId, "1234"))));
+        return target.map(id -> request.header("X-Service-Account", id))
+                .orElse(request)
+                .exchange();
     }
 
     @Test
@@ -162,7 +177,10 @@ class BehalfRequestApiTest extends ApiTest {
                 "answers",
                 Map.of(fieldId, "1"));
         assertThat(post("/api/projects/" + project + "/requests/on-behalf", forAgent, agent))
-                .hasStatus(HttpStatus.BAD_REQUEST);
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson()
+                .extractingPath("$.detail")
+                .isEqualTo("a request can be raised only for an active customer");
         Map<String, Object> forNobody = Map.of(
                 "customerId",
                 UUID.randomUUID().toString(),

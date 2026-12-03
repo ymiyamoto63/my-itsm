@@ -80,6 +80,26 @@ class ServiceAccountSchemaTest extends ApiTest {
     }
 
     @Test
+    void namesAreUniqueOnlyInsideAServiceAccount() {
+        var acrossServiceAccounts = jdbc.sql("""
+                        SELECT i.indexrelid::regclass::text FROM pg_index i
+                        WHERE i.indisunique AND NOT i.indisprimary
+                          AND i.indrelid::regclass::text = ANY(:owners)
+                          AND pg_get_indexdef(i.indexrelid) NOT LIKE '%service_account_id%'
+                          AND NOT EXISTS (
+                              SELECT 1 FROM pg_attribute a
+                              WHERE a.attrelid = i.indrelid AND a.attnum = ANY(i.indkey) AND a.attname = 'id')
+                        """)
+                .param("owners", OWNERS.toArray(String[]::new))
+                .query((rs, row) -> rs.getString(1))
+                .list();
+
+        assertThat(acrossServiceAccounts)
+                .as("unique keys that reveal or block rows of other service accounts")
+                .containsExactlyInAnyOrder("service_requests_project_number_key", "alerts_open_alias_idx");
+    }
+
+    @Test
     void aTablePointingAtSeparatedRowsFollowsThemThroughEveryPointer() {
         Set<String> separated =
                 Stream.concat(OWNERS.stream(), FOLLOWERS.keySet().stream()).collect(Collectors.toSet());
