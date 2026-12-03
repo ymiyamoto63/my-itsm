@@ -1,6 +1,14 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { z } from 'zod'
-import { getJson, getOptionalJson, post, postForm, sendJson, putJson } from '@/shared/api/http'
+import {
+  getJson,
+  getOptionalJson,
+  post,
+  postForm,
+  postJson,
+  sendJson,
+  putJson,
+} from '@/shared/api/http'
 
 const operatorSchema = z.object({ id: z.uuid(), email: z.string(), displayName: z.string() })
 
@@ -108,6 +116,15 @@ export function useChangeTenantStatus() {
         { status },
         tenantSchema,
       ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: tenantsQuery.queryKey }),
+  })
+}
+
+export function useDeleteTenant() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ tenant, slug }: { tenant: string; slug: string }) =>
+      postJson(`api/operator/tenants/${encodeURIComponent(tenant)}/deletion`, { slug }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: tenantsQuery.queryKey }),
   })
 }

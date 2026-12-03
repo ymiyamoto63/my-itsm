@@ -38,6 +38,16 @@ test('an operator opens a service desk for a new company and pauses it', async (
   await expect(tenant).toContainText('利用中')
   expect((await page.request.get(outsideTenants(`t/${slug}/api/context`))).status()).toBe(200)
 
+  page.once('dialog', (dialog) => dialog.accept())
+  await tenant.getByRole('button', { name: `停止する: ${slug}` }).click()
+  await tenant.getByRole('button', { name: `削除する: ${slug}` }).click()
+  const deletion = tenant.getByRole('form', { name: `「${slug}」を削除する` })
+  await expect(deletion.getByRole('button', { name: '完全に削除する' })).toBeDisabled()
+  await deletion.getByLabel('確かめるため、スラッグを入れてください').fill(slug)
+  await deletion.getByRole('button', { name: '完全に削除する' }).click()
+  await expect(page.getByText(`テナント「${slug}」を削除しました。`)).toBeVisible()
+  await expect(tenant).toBeHidden()
+
   await page.getByRole('button', { name: 'サインアウト' }).click()
   await expect(page.getByRole('heading', { name: '運営者のサインイン' })).toBeVisible()
 })

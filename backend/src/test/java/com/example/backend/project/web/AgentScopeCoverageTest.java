@@ -41,6 +41,7 @@ class AgentScopeCoverageTest extends ApiTest {
             Map.entry("/api/sites/{id}", "管理者だけ"),
             Map.entry("/api/departments/{id}", "管理者だけ"),
             Map.entry("/api/operator/tenants/{id}/status", "運営者だけ (テナントの中では 404)"),
+            Map.entry("/api/operator/tenants/{id}/deletion", "運営者だけ (テナントの中では 404)"),
             Map.entry("/api/operator/tenants/{id}/administrators", "運営者だけ (テナントの中では 404)"),
             Map.entry("/api/services/{id}/open-requests", "AffectedServices が担当外のプロジェクトの依頼を除く"),
             Map.entry("/api/teams/{id}", "管理者だけ"),

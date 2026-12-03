@@ -36,6 +36,8 @@ class OperatorTenantController {
 
     record StatusBody(@NotNull TenantStatus status) {}
 
+    record DeletionBody(@NotNull String slug) {}
+
     private final TenantConsole console;
 
     OperatorTenantController(TenantConsole console) {
@@ -63,5 +65,11 @@ class OperatorTenantController {
     @PutMapping("/{id}/status")
     TenantResponse changeStatus(@PathVariable UUID id, @Valid @RequestBody StatusBody body) {
         return TenantResponse.of(console.changeStatus(new TenantId(id), body.status()));
+    }
+
+    @PostMapping("/{id}/deletion")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@PathVariable UUID id, @Valid @RequestBody DeletionBody body) {
+        console.delete(new TenantId(id), body.slug());
     }
 }

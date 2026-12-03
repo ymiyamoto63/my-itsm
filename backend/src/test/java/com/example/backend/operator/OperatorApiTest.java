@@ -5,6 +5,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
+import com.example.backend.tenant.domain.TenantId;
 import jakarta.servlet.http.HttpSession;
 import java.util.List;
 import java.util.Map;
@@ -171,6 +172,48 @@ class OperatorApiTest extends ApiTest {
                         Map.of("status", "SUSPENDED"),
                         operator))
                 .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void operatorsDeleteASuspendedTenantWithAllItsData() {
+        RequestPostProcessor operator = signedInOperator(operator(), PASSWORD);
+        String slug = "gone" + run;
+        String id = read(post("/api/operator/tenants", newTenant(slug, "g" + run + "@example.com"), operator), "$.id");
+        TenantId tenant = new TenantId(UUID.fromString(id));
+        RequestPostProcessor admin = signedInAt(tenant, slug, "gone.admin" + run + "@example.com", "管理者", "ADMIN");
+        assertThat(post("/api/projects", Map.of("key", "GONE", "name", "消える", "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(put("/api/settings/branding", Map.of("name", "消える会社"), admin))
+                .hasStatusOk();
+        Map<String, Long> others = rowsByTable(DEFAULT_TENANT);
+        assertThat(rowsByTable(tenant).values().stream()
+                        .mapToLong(Long::longValue)
+                        .sum())
+                .isGreaterThan(5);
+
+        assertThat(post("/api/operator/tenants/" + id + "/deletion", Map.of("slug", slug), operator))
+                .hasStatus(HttpStatus.CONFLICT);
+        put("/api/operator/tenants/" + id + "/status", Map.of("status", "SUSPENDED"), operator);
+        assertThat(post("/api/operator/tenants/" + id + "/deletion", Map.of("slug", "other"), operator))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post("/api/operator/tenants/" + id + "/deletion", Map.of("slug", slug), admin))
+                .hasStatus(HttpStatus.NOT_FOUND);
+
+        assertThat(post("/api/operator/tenants/" + id + "/deletion", Map.of("slug", slug), operator))
+                .hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(rowsByTable(tenant))
+                .allSatisfy((table, rows) -> assertThat(rows).as(table).isZero());
+        assertThat(rowsByTable(DEFAULT_TENANT)).isEqualTo(others);
+        assertThat(get("/api/operator/tenants", operator))
+                .bodyJson()
+                .extractingPath("$[?(@.slug == '" + slug + "')]")
+                .asArray()
+                .isEmpty();
+        assertThat(post("/api/operator/tenants/" + id + "/deletion", Map.of("slug", slug), operator))
+                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(post("/api/operator/tenants", newTenant(slug, "again" + run + "@example.com"), operator))
+                .hasStatus(HttpStatus.CREATED);
     }
 
     @Test
