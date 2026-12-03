@@ -1,3 +1,10 @@
 package com.example.backend.tenant.domain;
 
-public record Tenant(TenantId id, TenantSlug slug) {}
+import java.time.Instant;
+
+public record Tenant(TenantId id, TenantSlug slug, TenantStatus status, Instant createdAt) {
+
+    public boolean isActive() {
+        return status == TenantStatus.ACTIVE;
+    }
+}

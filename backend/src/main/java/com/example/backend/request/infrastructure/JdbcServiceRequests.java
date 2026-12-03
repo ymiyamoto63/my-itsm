@@ -36,6 +36,7 @@ import com.example.backend.workflow.domain.WorkflowStatus;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -190,6 +191,16 @@ class JdbcServiceRequests implements ServiceRequests {
         return jdbc.sql(SELECT + "WHERE r.id = :id")
                 .param("id", id)
                 .query(this::map)
+                .single();
+    }
+
+    @Override
+    public ServiceRequests.Counts count(Duration recent) {
+        return jdbc.sql("SELECT count(*) AS total,"
+                        + " count(*) FILTER (WHERE created_at >= now() - make_interval(secs => :seconds)) AS recent"
+                        + " FROM service_requests")
+                .param("seconds", recent.toSeconds())
+                .query((rs, rowNum) -> new ServiceRequests.Counts(rs.getLong("total"), rs.getLong("recent")))
                 .single();
     }
 

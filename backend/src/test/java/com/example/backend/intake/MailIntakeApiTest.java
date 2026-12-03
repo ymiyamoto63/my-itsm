@@ -507,6 +507,19 @@ class MailIntakeApiTest extends ApiTest {
         assertThat(get("/api/requests/" + read(there, "$.request"), otherAdmin)).hasStatusOk();
         assertThat(get("/api/requests/" + read(there, "$.request"), admin)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(read(nowhere, "$.outcome")).isEqualTo("NO_PROJECT");
+
+        assertThat(jdbc.sql("SELECT set_tenant_status(:id, 'SUSPENDED')")
+                        .param("id", other.value())
+                        .query(Boolean.class)
+                        .single())
+                .isTrue();
+        MvcTestResult paused = receiveWithoutATenant(mail(customerEmail, otherAddress, "停止中へ", ""));
+        assertThat(read(paused, "$.outcome")).isEqualTo("NO_PROJECT");
+        assertThat(jdbc.sql("SELECT set_tenant_status(:id, 'ACTIVE')")
+                        .param("id", other.value())
+                        .query(Boolean.class)
+                        .single())
+                .isTrue();
     }
 
     private MvcTestResult receiveWithoutATenant(String raw) {
