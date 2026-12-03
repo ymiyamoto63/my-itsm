@@ -1,18 +1,22 @@
 package com.example.backend.change.application;
 
 import com.example.backend.change.domain.ChangeRecord;
+import com.example.backend.change.domain.ChangeResult;
 import com.example.backend.change.domain.ChangeReview;
 import com.example.backend.change.domain.ChangeType;
 import com.example.backend.project.application.RequestTypes;
 import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.project.domain.WorkCategory;
 import com.example.backend.request.application.RequestChanges;
+import com.example.backend.request.domain.RequestId;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.ConflictException;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
+import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +32,11 @@ public class ChangeDesk {
         this.changes = changes;
         this.requestTypes = requestTypes;
         this.records = records;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<RequestId, ChangeResult> resultsOf(List<RequestId> changes) {
+        return records.findResults(changes);
     }
 
     @Transactional(readOnly = true)

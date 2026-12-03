@@ -8,7 +8,11 @@ import com.example.backend.change.domain.ChangeType;
 import com.example.backend.request.domain.RequestId;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -30,6 +34,25 @@ class JdbcChangeRecords implements ChangeRecords {
                 .param("change", change.value())
                 .query(JdbcChangeRecords::record)
                 .optional();
+    }
+
+    @Override
+    public Map<RequestId, ChangeResult> findResults(List<RequestId> changes) {
+        if (changes.isEmpty()) {
+            return Map.of();
+        }
+        return jdbc
+                .sql("""
+                        SELECT request_id, result FROM change_records
+                        WHERE request_id IN (:changes) AND result IS NOT NULL
+                        """)
+                .param("changes", changes.stream().map(RequestId::value).toList())
+                .query((rs, row) -> Map.entry(
+                        new RequestId(rs.getObject("request_id", UUID.class)),
+                        ChangeResult.valueOf(rs.getString("result"))))
+                .list()
+                .stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     @Override

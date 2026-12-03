@@ -93,11 +93,13 @@ class ReportExportApiTest extends ApiTest {
                         "\"対応の速さ\",\"初回応答までの平均 (分)\",\"\"",
                         "\"対応の速さ\",\"解決した依頼\",\"1\"",
                         "\"一次解決\",\"解決した依頼\",\"1\"",
-                        "\"一次解決\",\"最初の対応で解決した依頼\",\"1\"")
+                        "\"一次解決\",\"最初の対応で解決した依頼\",\"1\"",
+                        "\"変更\",\"期間内の変更\",\"0\"",
+                        "\"変更\",\"失敗\",\"0\"")
                 .anyMatch(line -> line.matches("\"対応の速さ\",\"解決までの平均 \\(分\\)\",\"\\d+\""))
                 .anyMatch(line -> line.startsWith("\"SLA の達成\",\"初回応答\","))
                 .anyMatch(line -> line.startsWith("\"SLA の違反\",\"解決\","))
-                .hasSize(28);
+                .hasSize(32);
 
         assertThat(lines(get("/api/projects/" + project + "/report/export?days=7", agent)))
                 .filteredOn(line -> line.startsWith("\"作成\""))

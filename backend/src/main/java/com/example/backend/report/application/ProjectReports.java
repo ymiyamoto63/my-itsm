@@ -1,5 +1,6 @@
 package com.example.backend.report.application;
 
+import com.example.backend.change.application.ChangeDesk;
 import com.example.backend.project.application.BusinessCalendars;
 import com.example.backend.project.application.ServiceProjects;
 import com.example.backend.project.domain.BusinessCalendar;
@@ -36,6 +37,7 @@ public class ProjectReports {
     private final SlaMeter meter;
     private final Satisfactions satisfactions;
     private final CustomSlaBook customSla;
+    private final ChangeDesk changeDesk;
 
     public ProjectReports(
             ServiceProjects projects,
@@ -44,7 +46,8 @@ public class ProjectReports {
             RequestActivities activities,
             SlaMeter meter,
             Satisfactions satisfactions,
-            CustomSlaBook customSla) {
+            CustomSlaBook customSla,
+            ChangeDesk changeDesk) {
         this.projects = projects;
         this.calendars = calendars;
         this.requests = requests;
@@ -52,6 +55,7 @@ public class ProjectReports {
         this.meter = meter;
         this.satisfactions = satisfactions;
         this.customSla = customSla;
+        this.changeDesk = changeDesk;
     }
 
     @Transactional(readOnly = true)
@@ -74,6 +78,7 @@ public class ProjectReports {
                 histories,
                 meter.measure(found),
                 customSla.measureAll(key, found, histories),
+                changeDesk.resultsOf(ids),
                 satisfactions.findByRequests(ids));
     }
 }

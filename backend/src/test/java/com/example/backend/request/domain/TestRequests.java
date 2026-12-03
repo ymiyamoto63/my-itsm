@@ -30,12 +30,23 @@ public final class TestRequests {
             Participant reporter,
             @Nullable Participant assignee,
             Instant createdAt) {
+        return request(key, status, priority, reporter, assignee, createdAt, WorkCategory.SERVICE_REQUEST);
+    }
+
+    public static ServiceRequest request(
+            RequestKey key,
+            WorkflowStatus status,
+            Priority priority,
+            Participant reporter,
+            @Nullable Participant assignee,
+            Instant createdAt,
+            WorkCategory category) {
         return new ServiceRequest(
                 new RequestId(UUID.randomUUID()),
                 key,
                 null,
                 "相談",
-                WorkCategory.SERVICE_REQUEST,
+                category,
                 new RequestContent("PC が動かない", "", List.of()),
                 status,
                 List.of(),

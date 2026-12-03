@@ -14,7 +14,7 @@ import {
 } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { reportExportUrl, useReport } from './api'
-import { achievement, firstContactRate, summarize } from './report-summary'
+import { achievement, changeSuccessRate, firstContactRate, summarize } from './report-summary'
 
 const MAX_DAYS = 92
 const DAY = 24 * 60 * 60 * 1000
@@ -222,10 +222,12 @@ const tileClass = [cardClass, 'p-4']
           </div>
 
           <section
-            :class="[cardClass, 'mt-6 grid gap-4 p-5 sm:grid-cols-3']"
+            :class="[cardClass, 'mt-6 grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4']"
             :aria-label="t('report.speed')"
           >
-            <h2 class="text-sm font-semibold sm:col-span-3">{{ t('report.speed') }}</h2>
+            <h2 class="text-sm font-semibold sm:col-span-2 lg:col-span-4">
+              {{ t('report.speed') }}
+            </h2>
             <div role="group" :aria-label="t('report.meanToRespond')">
               <p class="text-xs text-slate-500 dark:text-slate-400">
                 {{ t('report.meanToRespond') }}
@@ -260,6 +262,28 @@ const tileClass = [cardClass, 'p-4']
                   t('report.firstContactHint', {
                     resolved: report.data.value.firstContact.resolved,
                     count: report.data.value.firstContact.resolvedAtFirstContact,
+                  })
+                }}
+              </p>
+            </div>
+            <div role="group" :aria-label="t('report.changeSuccess')">
+              <p class="text-xs text-slate-500 dark:text-slate-400">
+                {{ t('report.changeSuccess') }}
+              </p>
+              <p class="mt-1 text-2xl font-semibold">
+                {{ percentLabel(changeSuccessRate(report.data.value)) }}
+              </p>
+              <p class="mt-1 text-xs text-slate-500">
+                {{
+                  t('report.changeHint', {
+                    changes: report.data.value.changes.changes,
+                    reviewed:
+                      report.data.value.changes.succeeded +
+                      report.data.value.changes.partlySucceeded +
+                      report.data.value.changes.failed,
+                    succeeded: report.data.value.changes.succeeded,
+                    partly: report.data.value.changes.partlySucceeded,
+                    failed: report.data.value.changes.failed,
                   })
                 }}
               </p>
