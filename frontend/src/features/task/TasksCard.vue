@@ -64,6 +64,8 @@ function add() {
     {
       onSuccess: () => {
         title.value = ''
+        teamId.value = ''
+        assigneeId.value = ''
       },
     },
   )

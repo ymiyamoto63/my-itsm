@@ -1,7 +1,9 @@
 package com.example.backend.task.application;
 
+import com.example.backend.identity.domain.Participant;
 import com.example.backend.identity.domain.User;
 import com.example.backend.identity.domain.UserId;
+import com.example.backend.project.application.AgentScope;
 import com.example.backend.request.application.RequestChanges;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
@@ -9,12 +11,18 @@ import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.task.domain.RequestTask;
+import com.example.backend.task.domain.TaskAssigned;
 import com.example.backend.task.domain.TaskDraft;
+import com.example.backend.task.domain.TaskEntry;
 import com.example.backend.task.domain.TaskId;
 import com.example.backend.task.domain.TaskStatus;
+import com.example.backend.task.domain.TaskView;
 import com.example.backend.team.application.TeamDirectory;
 import com.example.backend.team.domain.TeamId;
 import java.util.List;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,20 +31,35 @@ import org.springframework.transaction.annotation.Transactional;
 public class TaskBoard {
 
     public static final int MAX_PER_REQUEST = 50;
+    public static final int MAX_LISTED = 200;
 
     private final RequestChanges requests;
     private final TeamDirectory teams;
     private final RequestTasks tasks;
+    private final AgentScope scope;
+    private final ApplicationEventPublisher events;
 
-    public TaskBoard(RequestChanges requests, TeamDirectory teams, RequestTasks tasks) {
+    public TaskBoard(
+            RequestChanges requests,
+            TeamDirectory teams,
+            RequestTasks tasks,
+            AgentScope scope,
+            ApplicationEventPublisher events) {
         this.requests = requests;
         this.teams = teams;
         this.tasks = tasks;
+        this.scope = scope;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
     public List<RequestTask> tasksOf(RequestKey key) {
         return tasks.findFor(requests.get(key).id());
+    }
+
+    @Transactional(readOnly = true)
+    public List<TaskEntry> listFor(User viewer, TaskView view) {
+        return tasks.findFor(viewer.id(), view, scope.closedTo(viewer), MAX_LISTED);
     }
 
     @Transactional
@@ -46,22 +69,32 @@ public class TaskBoard {
             throw new InvalidInputException("a request has at most " + MAX_PER_REQUEST + " tasks");
         }
         TaskId id = tasks.insert(request.id(), creator.id(), checked(request, draft));
-        return tasks.find(request.id(), id).orElseThrow();
+        RequestTask added = tasks.find(request.id(), id).orElseThrow();
+        announce(creator, request, null, added);
+        return added;
     }
 
     @Transactional
-    public RequestTask change(RequestKey key, TaskId id, TaskDraft draft, TaskStatus status) {
+    public RequestTask change(User actor, RequestKey key, TaskId id, TaskDraft draft, TaskStatus status) {
         ServiceRequest request = requests.get(key);
-        existing(request, id);
+        RequestTask before = existing(request, id);
         tasks.update(id, checked(request, draft), status);
-        return tasks.find(request.id(), id).orElseThrow();
+        RequestTask after = tasks.find(request.id(), id).orElseThrow();
+        announce(actor, request, before.assignee(), after);
+        return after;
     }
 
     @Transactional
     public void remove(RequestKey key, TaskId id) {
         ServiceRequest request = requests.get(key);
-        existing(request, id);
-        tasks.delete(id);
+        tasks.delete(existing(request, id).id());
+    }
+
+    private void announce(User actor, ServiceRequest request, @Nullable Participant before, RequestTask task) {
+        Participant assignee = task.assignee();
+        if (assignee != null && !assignee.id().equals(actor.id()) && !Objects.equals(before, assignee)) {
+            events.publishEvent(new TaskAssigned(request, task.title(), assignee));
+        }
     }
 
     private TaskDraft checked(ServiceRequest request, TaskDraft draft) {
@@ -74,10 +107,9 @@ public class TaskBoard {
         return new TaskDraft(draft.title(), team, assignee);
     }
 
-    private void existing(ServiceRequest request, TaskId id) {
-        if (tasks.find(request.id(), id).isEmpty()) {
-            throw new NotFoundException(
-                    "no task " + id.value() + " on " + request.key().value());
-        }
+    private RequestTask existing(ServiceRequest request, TaskId id) {
+        return tasks.find(request.id(), id)
+                .orElseThrow(() -> new NotFoundException(
+                        "no task " + id.value() + " on " + request.key().value()));
     }
 }

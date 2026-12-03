@@ -13,6 +13,7 @@ import { queueRoutes } from '@/features/queue'
 import { replyTemplateRoutes } from '@/features/reply-template'
 import { reportRoutes } from '@/features/report'
 import { workLogRoutes } from '@/features/work-log'
+import { taskRoutes } from '@/features/task'
 import { announcementRoutes } from '@/features/announcement'
 import { serviceCatalogRoutes } from '@/features/service-catalog'
 import { majorIncidentRoutes } from '@/features/major-incident'
@@ -46,6 +47,7 @@ export function createAppRouter(
       ...assetRoutes,
       ...reportRoutes,
       ...workLogRoutes,
+      ...taskRoutes,
       ...onCallRoutes,
       ...alertRoutes,
       ...projectAdminRoutes,

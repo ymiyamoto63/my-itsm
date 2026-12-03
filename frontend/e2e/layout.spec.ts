@@ -56,6 +56,7 @@ const pages = [
   '/approvals',
   '/account',
   '/queue',
+  '/tasks',
   '/changes',
   '/reports',
   '/work-report',

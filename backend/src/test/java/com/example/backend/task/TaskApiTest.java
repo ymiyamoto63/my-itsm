@@ -184,6 +184,76 @@ class TaskApiTest extends ApiTest {
                 .isLenientlyEqualTo(json.writeValueAsString(List.of(Map.of("title", "よその作業", "status", "TODO"))));
     }
 
+    @Test
+    void staffSeeTheirOwnTasksAndTheirTeamsTasks() {
+        String member = "task.member." + run + "@example.com";
+        RequestPostProcessor teamMember = signedIn(member, "チームの " + run, "AGENT");
+        String team = team(projectKey, "回線 " + run, List.of(idOf(member)), admin);
+        String key = submit(projectKey, typeId, alice);
+        String mine = read(add(key, "自分の作業", null, idOf(member), agent), "$.id");
+        add(key, "チームの作業", team, null, agent);
+        add(key, "よそのチームの作業", network, null, agent);
+        String finished = read(add(key, "終わった作業", team, null, agent), "$.id");
+        change(key, finished, "終わった作業", team, null, "DONE", agent);
+
+        assertThat(get("/api/tasks?view=MINE", teamMember))
+                .hasStatusOk()
+                .bodyJson()
+                .isLenientlyEqualTo(json.writeValueAsString(List.of(Map.of(
+                        "task",
+                        Map.of("id", mine, "title", "自分の作業", "status", "TODO"),
+                        "requestKey",
+                        key,
+                        "requestSummary",
+                        "新入社員の準備"))));
+        assertThat(readAll(get("/api/tasks?view=TEAMS", teamMember), "$[*].task.title"))
+                .containsExactly("チームの作業");
+        assertThat(readAll(get("/api/tasks?view=DONE", teamMember), "$[*].task.title"))
+                .containsExactly("終わった作業");
+        assertThat(get("/api/tasks?view=ALL", teamMember)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(get("/api/tasks?view=MINE", alice)).hasStatus(HttpStatus.FORBIDDEN);
+
+        handOnlyTo(projectKey, List.of("task.agent@example.com"), admin);
+        assertThat(get("/api/tasks?view=MINE", teamMember)).bodyJson().isEqualTo("[]");
+        assertThat(get("/api/tasks?view=TEAMS", teamMember)).bodyJson().isEqualTo("[]");
+        assertThat(get("/api/tasks?view=DONE", teamMember)).bodyJson().isEqualTo("[]");
+    }
+
+    @Test
+    void theListLeavesOutTasksOfAnotherServiceAccount() {
+        String branchAgent = "task.list." + run + "@example.com";
+        RequestPostProcessor branch = signedIn(branchAgent, "支店の担当", "AGENT");
+        String team = team(projectKey, "支店も入るチーム " + run, List.of(idOf(branchAgent)), admin);
+        serviceAccountOnlyFor("タスクの一覧の支店 " + run, List.of(branchAgent), admin);
+        String key = submit(projectKey, typeId, alice);
+        add(key, "本社の作業", team, null, agent);
+
+        assertThat(get("/api/tasks?view=TEAMS", branch)).bodyJson().isEqualTo("[]");
+    }
+
+    @Test
+    void theAssigneeHearsOfANewTaskUnlessTheyTookItThemselves() {
+        String assignee = "task.mail." + run + "@example.com";
+        RequestPostProcessor them = signedIn(assignee, "通知の " + run, "AGENT");
+        String key = submit(projectKey, typeId, alice);
+
+        String task = read(add(key, "回線を開通する", null, idOf(assignee), agent), "$.id");
+        assertThat(mailpit.receivedBy(assignee)).singleElement().satisfies(mail -> {
+            assertThat(mail.subject()).isEqualTo("[" + key + "] タスクの担当者になりました: 回線を開通する");
+            assertThat(mail.text()).contains("新入社員の準備").contains("/queue/" + key);
+        });
+
+        change(key, task, "回線を開通する", null, idOf(assignee), "IN_PROGRESS", agent);
+        change(key, task, "回線を開通する", null, null, "IN_PROGRESS", agent);
+        change(key, task, "回線を開通する", null, idOf(assignee), "IN_PROGRESS", them);
+        add(key, "自分で取る", null, idOf(assignee), them);
+        assertThat(mailpit.receivedBy(assignee)).hasSize(1);
+
+        change(key, task, "回線を開通する", null, null, "IN_PROGRESS", agent);
+        change(key, task, "回線を開通する", null, idOf(assignee), "IN_PROGRESS", agent);
+        assertThat(mailpit.receivedBy(assignee)).hasSize(2);
+    }
+
     private String project(String key, RequestPostProcessor as) {
         assertThat(post("/api/projects", Map.of("key", key, "name", "タスク", "description", ""), as))
                 .hasStatus(HttpStatus.CREATED);

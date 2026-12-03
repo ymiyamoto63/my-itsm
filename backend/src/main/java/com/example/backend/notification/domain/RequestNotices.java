@@ -74,6 +74,17 @@ public record RequestNotices(URI baseUrl) {
                 .toList();
     }
 
+    public Notice forTask(ServiceRequest request, String task, Participant assignee) {
+        return new Notice(assignee.id(), subject(request, "タスクの担当者になりました: " + task), """
+                %s さん
+
+                依頼「%s」のタスク「%s」の担当者になりました。
+
+                %s
+                """.formatted(
+                        assignee.displayName(), request.content().summary(), task, queueLink(request)));
+    }
+
     private interface Message {
         Notice to(Participant recipient);
     }

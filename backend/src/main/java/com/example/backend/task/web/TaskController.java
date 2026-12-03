@@ -7,8 +7,10 @@ import com.example.backend.request.domain.RequestKey;
 import com.example.backend.task.application.TaskBoard;
 import com.example.backend.task.domain.RequestTask;
 import com.example.backend.task.domain.TaskDraft;
+import com.example.backend.task.domain.TaskEntry;
 import com.example.backend.task.domain.TaskId;
 import com.example.backend.task.domain.TaskStatus;
+import com.example.backend.task.domain.TaskView;
 import com.example.backend.team.domain.TeamId;
 import com.example.backend.team.domain.TeamRef;
 import jakarta.validation.Valid;
@@ -25,6 +27,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -93,6 +96,14 @@ class TaskController {
         }
     }
 
+    record EntryResponse(TaskResponse task, String requestKey, String requestSummary) {
+
+        static EntryResponse of(TaskEntry entry) {
+            return new EntryResponse(
+                    TaskResponse.of(entry.task()), entry.request().value(), entry.summary());
+        }
+    }
+
     private final TaskBoard board;
 
     TaskController(TaskBoard board) {
@@ -106,6 +117,13 @@ class TaskController {
                 .toList();
     }
 
+    @GetMapping("/api/tasks")
+    List<EntryResponse> listed(@AuthenticationPrincipal SignedInUser signedIn, @RequestParam TaskView view) {
+        return board.listFor(signedIn.user(), view).stream()
+                .map(EntryResponse::of)
+                .toList();
+    }
+
     @PostMapping("/api/requests/{key}/tasks")
     @ResponseStatus(HttpStatus.CREATED)
     TaskResponse add(
@@ -116,8 +134,13 @@ class TaskController {
     }
 
     @PutMapping("/api/requests/{key}/tasks/{id}")
-    TaskResponse change(@PathVariable String key, @PathVariable UUID id, @Valid @RequestBody TaskBody body) {
-        return TaskResponse.of(board.change(RequestKey.parse(key), new TaskId(id), body.toDraft(), body.status()));
+    TaskResponse change(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable String key,
+            @PathVariable UUID id,
+            @Valid @RequestBody TaskBody body) {
+        return TaskResponse.of(
+                board.change(signedIn.user(), RequestKey.parse(key), new TaskId(id), body.toDraft(), body.status()));
     }
 
     @DeleteMapping("/api/requests/{key}/tasks/{id}")
