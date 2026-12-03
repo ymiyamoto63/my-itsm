@@ -6,10 +6,10 @@
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V79__create_request_tasks.sql` |
-| 表の数 | 75 |
-| 列の数 | 464 |
-| 外部キーの数 | 198 |
+| 最新のマイグレーション | `V80__add_task_templates.sql` |
+| 表の数 | 76 |
+| 列の数 | 470 |
+| 外部キーの数 | 201 |
 
 ## 表の一覧
 
@@ -64,6 +64,7 @@
 | [`request_tasks`](#request_tasks) | 依頼のタスク | 依頼 | `V79__create_request_tasks.sql` |
 | [`request_type_fields`](#request_type_fields) | 依頼タイプのフィールド | 依頼タイプとフィールド | `V3__create_service_projects.sql` |
 | [`request_type_sla_goals`](#request_type_sla_goals) | 依頼タイプの SLA 目標 | 営業時間と SLA | `V60__create_request_type_sla_goals.sql` |
+| [`request_type_tasks`](#request_type_tasks) | 依頼タイプのタスクのひな形 | 依頼タイプとフィールド | `V80__add_task_templates.sql` |
 | [`request_type_teams`](#request_type_teams) | 依頼タイプの担当チーム | チーム | `V49__create_request_type_teams.sql` |
 | [`request_types`](#request_types) | 依頼タイプ | 依頼タイプとフィールド | `V3__create_service_projects.sql` |
 | [`request_webhooks`](#request_webhooks) | 依頼の Webhook | 受付チャネル | `V34__create_request_webhooks.sql` |
@@ -708,6 +709,40 @@
 | `request_type_fields_request_type_id_tenant_idx` |  |  | `btree (request_type_id, tenant_id)` |
 | `request_type_fields_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
+### request_type_tasks
+
+論理名: 依頼タイプのタスクのひな形 / 主題領域: 依頼タイプとフィールド / 作成したマイグレーション: `V80__add_task_templates.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `id` | ひな形 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 2 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
+| 3 | `request_type_id` | 依頼タイプ | `uuid` | NOT NULL |  | FK, UQ |
+| 4 | `position` | 表示順 | `integer` | NOT NULL |  | UQ |
+| 5 | `title` | タイトル | `text` | NOT NULL |  |  |
+| 6 | `team_id` | チーム | `uuid` | NULL |  | FK |
+
+制約
+
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `request_type_tasks_title_is_not_blank` | 検査 | `CHECK ((btrim(title) <> ''::text))` |
+| `request_type_tasks_request_type_id_tenant_id_fkey` | 外部キー | `FOREIGN KEY (request_type_id, tenant_id) REFERENCES request_types(id, tenant_id) ON DELETE CASCADE` |
+| `request_type_tasks_team_id_tenant_id_fkey` | 外部キー | `FOREIGN KEY (team_id, tenant_id) REFERENCES teams(id, tenant_id) ON DELETE SET NULL (team_id)` |
+| `request_type_tasks_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `request_type_tasks_pkey` | 主キー | `PRIMARY KEY (id)` |
+| `request_type_tasks_request_type_id_position_key` | 一意 | `UNIQUE (request_type_id, "position")` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `request_type_tasks_pkey` | 一意 | 制約 | `btree (id)` |
+| `request_type_tasks_request_type_id_position_key` | 一意 | 制約 | `btree (request_type_id, "position")` |
+| `request_type_tasks_request_type_id_tenant_idx` |  |  | `btree (request_type_id, tenant_id)` |
+| `request_type_tasks_team_id_tenant_idx` |  |  | `btree (team_id, tenant_id)` |
+| `request_type_tasks_tenant_id_idx` |  |  | `btree (tenant_id)` |
+
 ### staff_fields
 
 論理名: エージェント用フィールド / 主題領域: 依頼タイプとフィールド / 作成したマイグレーション: `V50__create_staff_fields.sql`
@@ -1298,7 +1333,7 @@
 | 5 | `team_id` | チーム | `uuid` | NULL |  | FK |
 | 6 | `assignee_id` | 担当者 | `uuid` | NULL |  | FK |
 | 7 | `status` | 状態 | `text` | NOT NULL |  |  |
-| 8 | `created_by` | 作った人 | `uuid` | NOT NULL |  | FK |
+| 8 | `created_by` | 作った人 | `uuid` | NULL |  | FK |
 | 9 | `created_at` | 作成日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
 | 10 | `completed_at` | 完了日時 | `timestamp with time zone` | NULL |  |  |
 

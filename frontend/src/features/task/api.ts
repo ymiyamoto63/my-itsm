@@ -15,7 +15,7 @@ const taskSchema = z.object({
   team: z.object({ id: z.uuid(), name: z.string() }).nullable(),
   assignee: personSchema.nullable(),
   status: z.enum(taskStatuses),
-  createdBy: personSchema,
+  createdBy: personSchema.nullable(),
   createdAt: z.iso.datetime({ offset: true }),
   completedAt: z.iso.datetime({ offset: true }).nullable(),
 })
@@ -57,6 +57,45 @@ export function useTaskList(view: MaybeRefOrGetter<TaskView>) {
     queryKey: ['tasks', 'list', toValue(view)],
     queryFn: () => getJson(`api/tasks?view=${toValue(view)}`, z.array(entrySchema)),
   }))
+}
+
+const templateSchema = z.object({ title: z.string(), teamId: z.uuid().nullable() })
+
+export type TaskTemplate = z.infer<typeof templateSchema>
+
+export const TEMPLATE_LIMIT = 20
+
+const templatesPath = (projectKey: string, typeId: string) =>
+  `api/projects/${encodeURIComponent(projectKey)}/request-types/${typeId}/tasks`
+
+export function useTaskTemplates(
+  projectKey: MaybeRefOrGetter<string>,
+  typeId: MaybeRefOrGetter<string>,
+) {
+  return useQuery(() => ({
+    queryKey: ['task-templates', toValue(projectKey), toValue(typeId)],
+    queryFn: () =>
+      getJson(templatesPath(toValue(projectKey), toValue(typeId)), z.array(templateSchema)),
+  }))
+}
+
+export function useSaveTaskTemplates(
+  projectKey: MaybeRefOrGetter<string>,
+  typeId: MaybeRefOrGetter<string>,
+) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (tasks: TaskTemplate[]) =>
+      sendJson(
+        'PUT',
+        templatesPath(toValue(projectKey), toValue(typeId)),
+        { tasks },
+        z.array(templateSchema),
+      ),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(['task-templates', toValue(projectKey), toValue(typeId)], saved)
+    },
+  })
 }
 
 function useTaskMutation<T>(mutationFn: (input: T) => Promise<unknown>) {

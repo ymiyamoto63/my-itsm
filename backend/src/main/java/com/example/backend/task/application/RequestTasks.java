@@ -12,6 +12,7 @@ import com.example.backend.task.domain.TaskView;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
 public interface RequestTasks {
 
@@ -21,9 +22,11 @@ public interface RequestTasks {
 
     int countFor(RequestId request);
 
+    boolean hasOpen(RequestId request);
+
     Optional<RequestTask> find(RequestId request, TaskId id);
 
-    TaskId insert(RequestId request, UserId creator, TaskDraft draft);
+    TaskId insert(RequestId request, @Nullable UserId creator, TaskDraft draft);
 
     void update(TaskId id, TaskDraft draft, TaskStatus status);
 

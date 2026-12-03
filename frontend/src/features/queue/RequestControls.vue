@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCurrentUser } from '@/features/auth'
 import {
+  isOpen,
   priorities,
   StatusBadge,
   useChangeRequest,
@@ -10,6 +11,7 @@ import {
   type Priority,
   type ServiceRequest,
 } from '@/features/request'
+import { useRequestTasks } from '@/features/task'
 import { useTeams } from '@/features/team'
 import { HttpError } from '@/shared/api/http'
 import { cardClass, inputClass, secondaryButtonClass } from '@/shared/ui/classes'
@@ -23,6 +25,8 @@ const { data: me } = useCurrentUser()
 const staff = useStaff()
 const teams = useTeams(() => props.request.projectKey)
 const change = useChangeRequest(() => props.request.key)
+const tasks = useRequestTasks(() => props.request.key)
+const unfinished = computed(() => (tasks.data.value ?? []).some((task) => task.status !== 'DONE'))
 
 const changeError = computed(() => {
   const error = change.error.value
@@ -74,12 +78,18 @@ function onPriorityChange(event: Event) {
             :key="next.id"
             type="button"
             :class="secondaryButtonClass"
-            :disabled="change.isPending.value"
+            :disabled="change.isPending.value || (unfinished && !isOpen(next.category))"
             @click="change.mutate({ kind: 'status', statusId: next.id })"
           >
             {{ next.name }}
           </button>
         </div>
+        <p
+          v-if="unfinished && request.nextStatuses.some((next) => !isOpen(next.category))"
+          class="mt-2 text-xs text-slate-500 dark:text-slate-400"
+        >
+          {{ t('task.unfinished') }}
+        </p>
       </div>
     </div>
 

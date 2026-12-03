@@ -21,6 +21,7 @@ import PortalAccessEditor from './PortalAccessEditor.vue'
 import ProjectAgentsEditor from './ProjectAgentsEditor.vue'
 import PortalLookEditor from './PortalLookEditor.vue'
 import RequestTypeEditor from './RequestTypeEditor.vue'
+import { TaskTemplatesEditor } from '@/features/task'
 import SlaGoalsEditor from './SlaGoalsEditor.vue'
 import SlaMetricsEditor from './SlaMetricsEditor.vue'
 import SlaScopePicker from './SlaScopePicker.vue'
@@ -273,15 +274,22 @@ function saveSettings() {
             </button>
           </nav>
 
-          <RequestTypeEditor
-            v-if="selected !== undefined"
-            :key="selectedId"
-            :project-key="project.data.value.key"
-            :request-type="selected"
-            :groups="groups"
-            @saved="(saved) => select(saved.id)"
-            @deleted="select(undefined)"
-          />
+          <div v-if="selected !== undefined" class="min-w-0 space-y-6">
+            <RequestTypeEditor
+              :key="selectedId"
+              :project-key="project.data.value.key"
+              :request-type="selected"
+              :groups="groups"
+              @saved="(saved) => select(saved.id)"
+              @deleted="select(undefined)"
+            />
+            <TaskTemplatesEditor
+              v-if="selected !== null"
+              :key="`tasks-${selected.id}`"
+              :project-key="project.data.value.key"
+              :request-type-id="selected.id"
+            />
+          </div>
           <p v-else :class="[emptyStateClass, 'mt-0']">
             {{ t('projectAdmin.pickRequestType') }}
           </p>

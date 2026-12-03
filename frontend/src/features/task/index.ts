@@ -1,3 +1,5 @@
 export { taskMessages } from './messages'
 export { taskRoutes } from './routes'
 export { default as TasksCard } from './TasksCard.vue'
+export { default as TaskTemplatesEditor } from './TaskTemplatesEditor.vue'
+export { useRequestTasks } from './api'
