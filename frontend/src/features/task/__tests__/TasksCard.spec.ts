@@ -26,7 +26,11 @@ function task(id: string, title: string, status: string) {
 }
 
 const open = task('019a0000-0000-7000-8000-000000000003', '回線を開通する', 'TODO')
-const closed = task('019a0000-0000-7000-8000-000000000004', 'PC を用意する', 'DONE')
+const former = { id: '019a0000-0000-7000-8000-000000000005', displayName: '異動した 太郎' }
+const closed = {
+  ...task('019a0000-0000-7000-8000-000000000004', 'PC を用意する', 'DONE'),
+  assignee: former,
+}
 
 function mountCard() {
   const fetchMock = vi.fn<typeof fetch>().mockImplementation((input) => {
@@ -74,5 +78,16 @@ describe('TasksCard', () => {
       assigneeId: null,
       status: 'DONE',
     })
+  })
+
+  it('still shows an assignee who is no longer among the staff', async () => {
+    const { wrapper } = mountCard()
+    await flushPromises()
+
+    const select = wrapper.get<HTMLSelectElement>(
+      'select[aria-label="タスク「PC を用意する」の担当者"]',
+    )
+    expect(select.element.value).toBe(former.id)
+    expect(select.text()).toContain('異動した 太郎')
   })
 })

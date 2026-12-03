@@ -68,7 +68,7 @@ public class TaskBoard {
         if (tasks.countFor(request.id()) >= MAX_PER_REQUEST) {
             throw new InvalidInputException("a request has at most " + MAX_PER_REQUEST + " tasks");
         }
-        TaskId id = tasks.insert(request.id(), creator.id(), checked(request, draft));
+        TaskId id = tasks.insert(request.id(), creator.id(), checked(request, draft, null));
         RequestTask added = tasks.find(request.id(), id).orElseThrow();
         announce(creator, request, null, added);
         return added;
@@ -78,7 +78,7 @@ public class TaskBoard {
     public RequestTask change(User actor, RequestKey key, TaskId id, TaskDraft draft, TaskStatus status) {
         ServiceRequest request = requests.get(key);
         RequestTask before = existing(request, id);
-        tasks.update(id, checked(request, draft), status);
+        tasks.update(id, checked(request, draft, before.assignee()), status);
         RequestTask after = tasks.find(request.id(), id).orElseThrow();
         announce(actor, request, before.assignee(), after);
         return after;
@@ -97,13 +97,14 @@ public class TaskBoard {
         }
     }
 
-    private TaskDraft checked(ServiceRequest request, TaskDraft draft) {
+    private TaskDraft checked(ServiceRequest request, TaskDraft draft, @Nullable Participant current) {
         TeamId team = draft.team() == null
                 ? null
                 : teams.inProject(request.key().project(), draft.team()).id();
-        UserId assignee = draft.assignee() == null
-                ? null
-                : requests.assignable(request, draft.assignee()).id();
+        UserId assignee = draft.assignee();
+        if (assignee != null && (current == null || !current.id().equals(assignee))) {
+            var _ = requests.assignable(request, assignee);
+        }
         return new TaskDraft(draft.title(), team, assignee);
     }
 
