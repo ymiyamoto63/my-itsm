@@ -75,7 +75,7 @@ public class RequestChanges {
 
     public void assign(RequestKey key, Actor actor, @Nullable UserId assigneeId) {
         ServiceRequest request = get(key);
-        Participant assignee = assigneeId == null ? null : staffMember(assigneeId, request);
+        Participant assignee = assigneeId == null ? null : assignable(request, assigneeId);
         if (Objects.equals(request.assignee(), assignee)) {
             return;
         }
@@ -185,7 +185,7 @@ public class RequestChanges {
                 .toList();
     }
 
-    private Participant staffMember(UserId id, ServiceRequest request) {
+    public Participant assignable(ServiceRequest request, UserId id) {
         ProjectKey project = request.key().project();
         User user = users.findById(id)
                 .filter(found -> found.role().isStaff())

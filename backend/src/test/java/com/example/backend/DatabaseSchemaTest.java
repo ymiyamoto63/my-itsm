@@ -26,6 +26,7 @@ import com.example.backend.request.domain.SlaMetric;
 import com.example.backend.servicecatalog.domain.ServiceTier;
 import com.example.backend.slametric.domain.SlaStart;
 import com.example.backend.slametric.domain.SlaStop;
+import com.example.backend.task.domain.TaskStatus;
 import com.example.backend.team.domain.AssignmentMethod;
 import com.example.backend.tenant.domain.TenantStatus;
 import com.example.backend.workflow.domain.ApprovalScope;
@@ -94,6 +95,7 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("staff_fields_kind_is_known", namesOf(FieldKind.values())),
             Map.entry("announcements_tone_is_known", namesOf(Tone.values())),
             Map.entry("change_records_result_is_known", namesOf(ChangeResult.values())),
+            Map.entry("request_tasks_status_is_known", namesOf(TaskStatus.values())),
             Map.entry("services_tier_is_known", namesOf(ServiceTier.values())));
 
     @Test

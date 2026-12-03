@@ -6,10 +6,10 @@
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V78__remove_the_unused_default_tenant.sql` |
-| 表の数 | 74 |
-| 列の数 | 454 |
-| 外部キーの数 | 193 |
+| 最新のマイグレーション | `V79__create_request_tasks.sql` |
+| 表の数 | 75 |
+| 列の数 | 464 |
+| 外部キーの数 | 198 |
 
 ## 表の一覧
 
@@ -61,6 +61,7 @@
 | [`request_links`](#request_links) | 依頼の関連 | 依頼 | `V25__create_request_links.sql` |
 | [`request_participants`](#request_participants) | 依頼の関係者 | 依頼 | `V24__create_request_participants.sql` |
 | [`request_services`](#request_services) | 依頼の影響するサービス | 資産とサービス | `V54__create_request_services.sql` |
+| [`request_tasks`](#request_tasks) | 依頼のタスク | 依頼 | `V79__create_request_tasks.sql` |
 | [`request_type_fields`](#request_type_fields) | 依頼タイプのフィールド | 依頼タイプとフィールド | `V3__create_service_projects.sql` |
 | [`request_type_sla_goals`](#request_type_sla_goals) | 依頼タイプの SLA 目標 | 営業時間と SLA | `V60__create_request_type_sla_goals.sql` |
 | [`request_type_teams`](#request_type_teams) | 依頼タイプの担当チーム | チーム | `V49__create_request_type_teams.sql` |
@@ -1283,6 +1284,48 @@
 | `work_logs_request_id_tenant_idx` |  |  | `btree (request_id, tenant_id)` |
 | `work_logs_tenant_id_idx` |  |  | `btree (tenant_id)` |
 | `work_logs_worked_on_idx` |  |  | `btree (worked_on)` |
+
+### request_tasks
+
+論理名: 依頼のタスク / 主題領域: 依頼 / 作成したマイグレーション: `V79__create_request_tasks.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `id` | タスク ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 2 | `tenant_id` | テナント | `uuid` | NOT NULL | `(current_setting('app.tenant_id'::text))::uuid` | FK |
+| 3 | `request_id` | 依頼 | `uuid` | NOT NULL |  | FK |
+| 4 | `title` | タイトル | `text` | NOT NULL |  |  |
+| 5 | `team_id` | チーム | `uuid` | NULL |  | FK |
+| 6 | `assignee_id` | 担当者 | `uuid` | NULL |  | FK |
+| 7 | `status` | 状態 | `text` | NOT NULL |  |  |
+| 8 | `created_by` | 作った人 | `uuid` | NOT NULL |  | FK |
+| 9 | `created_at` | 作成日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
+| 10 | `completed_at` | 完了日時 | `timestamp with time zone` | NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `request_tasks_are_completed_when_done` | 検査 | `CHECK (((status = 'DONE'::text) = (completed_at IS NOT NULL)))` |
+| `request_tasks_status_is_known` | 検査 | `CHECK ((status = ANY (ARRAY['TODO'::text, 'IN_PROGRESS'::text, 'DONE'::text])))` |
+| `request_tasks_title_is_not_blank` | 検査 | `CHECK ((btrim(title) <> ''::text))` |
+| `request_tasks_assignee_id_tenant_id_fkey` | 外部キー | `FOREIGN KEY (assignee_id, tenant_id) REFERENCES users(id, tenant_id)` |
+| `request_tasks_created_by_tenant_id_fkey` | 外部キー | `FOREIGN KEY (created_by, tenant_id) REFERENCES users(id, tenant_id)` |
+| `request_tasks_request_id_tenant_id_fkey` | 外部キー | `FOREIGN KEY (request_id, tenant_id) REFERENCES service_requests(id, tenant_id) ON DELETE CASCADE` |
+| `request_tasks_team_id_tenant_id_fkey` | 外部キー | `FOREIGN KEY (team_id, tenant_id) REFERENCES teams(id, tenant_id) ON DELETE SET NULL (team_id)` |
+| `request_tasks_tenant_id_fkey` | 外部キー | `FOREIGN KEY (tenant_id) REFERENCES tenants(id)` |
+| `request_tasks_pkey` | 主キー | `PRIMARY KEY (id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `request_tasks_assignee_id_tenant_idx` |  |  | `btree (assignee_id, tenant_id)` |
+| `request_tasks_created_by_tenant_idx` |  |  | `btree (created_by, tenant_id)` |
+| `request_tasks_pkey` | 一意 | 制約 | `btree (id)` |
+| `request_tasks_request_id_tenant_idx` |  |  | `btree (request_id, tenant_id)` |
+| `request_tasks_team_id_tenant_idx` |  |  | `btree (team_id, tenant_id)` |
+| `request_tasks_tenant_id_idx` |  |  | `btree (tenant_id)` |
 
 ### satisfaction_ratings
 

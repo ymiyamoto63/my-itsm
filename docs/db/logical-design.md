@@ -459,17 +459,18 @@ erDiagram
     request_links["依頼の関連"]
     staff_field_values["エージェント用フィールドの値"]
     work_logs["作業時間"]
+    request_tasks["依頼のタスク"]
     satisfaction_ratings["満足度の評価"]
     major_incidents["重大インシデント"]
     problem_records["問題の記録"]
     change_records["変更の記録"]
     users["利用者"]
+    teams["チーム"]
     service_projects["サービスプロジェクト"]
     request_types["依頼タイプ"]
     service_accounts["サービスアカウント"]
     organizations["組織"]
     workflow_statuses["ステータス"]
-    teams["チーム"]
     staff_fields["エージェント用フィールド"]
     request_activity ||--o{ activity_mentions : "コメント"
     users ||--o{ activity_mentions : "利用者"
@@ -491,6 +492,10 @@ erDiagram
     service_requests ||--o{ request_links : "関連先の依頼"
     service_requests ||--o{ request_participants : "依頼"
     users ||--o{ request_participants : "関係者"
+    users |o--o{ request_tasks : "担当者"
+    users ||--o{ request_tasks : "作った人"
+    service_requests ||--o{ request_tasks : "依頼"
+    teams |o--o{ request_tasks : "チーム"
     service_requests ||--o| satisfaction_ratings : "依頼"
     users |o--o{ service_requests : "担当者"
     service_requests |o--o{ service_requests : "原因の問題"
@@ -635,6 +640,22 @@ erDiagram
 | 分 | `minutes` | 1 日 (1440 分) まで |
 | 作業日 | `worked_on` | |
 | メモ | `note` | |
+
+### 依頼のタスク (`request_tasks`)
+
+1 件の依頼の作業を分けたもの (サブタスク)。チームと担当者に任せ、状態を進める。スタッフだけが見る。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| タスク ID | `id` | |
+| 依頼 | `request_id` | |
+| タイトル | `title` | 200 文字まで |
+| チーム | `team_id` | 依頼と同じプロジェクトのチーム。チームを消すと空になる |
+| 担当者 | `assignee_id` | 依頼を扱えるエージェントか管理者 |
+| 状態 | `status` | 未着手 (`TODO`)・作業中 (`IN_PROGRESS`)・完了 (`DONE`) |
+| 作った人 | `created_by` | |
+| 作成日時 | `created_at` | |
+| 完了日時 | `completed_at` | 完了にした日時。完了でなければ空 |
 
 ### 満足度の評価 (`satisfaction_ratings`)
 
