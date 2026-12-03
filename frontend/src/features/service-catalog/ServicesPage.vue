@@ -159,6 +159,7 @@ function removeService(service: ItService) {
               <ServiceForm
                 v-if="editing === service.id"
                 :initial="bodyOf(service)"
+                :owner="service.owner"
                 :taken-names="namesOtherThan(service.id)"
                 :saving="save.isPending.value"
                 :error="saveError"

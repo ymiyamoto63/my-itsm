@@ -126,6 +126,31 @@ class ServiceCatalogApiTest extends ApiTest {
     }
 
     @Test
+    void aServiceKeepsAnOwnerWhoIsNoLongerStaffUntilTheAdminChangesIt() {
+        String email = "catalog.leaving" + System.nanoTime() + "@example.com";
+        signedIn(email, "異動した人", "AGENT");
+        String leaving = idOf(email);
+        Map<String, Object> owned = new HashMap<>(body(stamp, "", "TIER_1"));
+        owned.put("ownerId", leaving);
+        String id = read(post("/api/services", owned, admin), "$.id");
+        jdbc.sql("UPDATE users SET role = 'CUSTOMER' WHERE id = :id")
+                .param("id", UUID.fromString(leaving))
+                .update();
+
+        owned.put("description", "説明を直した");
+        assertThat(put("/api/services/" + id, owned, admin))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.owner.displayName")
+                .isEqualTo("異動した人");
+        Map<String, Object> other = new HashMap<>(body(stamp + " 別", "", "TIER_2"));
+        other.put("ownerId", leaving);
+        assertThat(post("/api/services", other, admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        String otherId = read(post("/api/services", body(stamp + " 別", "", "TIER_2"), admin), "$.id");
+        assertThat(put("/api/services/" + otherId, other, admin)).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void servicesAreChecked() {
         assertThat(post("/api/services", body("", "", "TIER_1"), admin)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(post("/api/services", body("あ".repeat(ItServiceDraft.NAME_LIMIT + 1), "", "TIER_1"), admin))

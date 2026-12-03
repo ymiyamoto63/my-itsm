@@ -37,6 +37,7 @@ public class TestcontainersConfiguration {
     GenericContainer<?> mailpitContainer() {
         return new GenericContainer<>(DockerImageName.parse("axllent/mailpit:v1.29.7"))
                 .withExposedPorts(SMTP_PORT, MAILPIT_API_PORT)
+                .withEnv("MP_SMTP_DISABLE_RDNS", "true")
                 .waitingFor(Wait.forHttp("/livez").forPort(MAILPIT_API_PORT));
     }
 

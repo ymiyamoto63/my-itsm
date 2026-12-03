@@ -14,6 +14,7 @@ import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
 import java.util.List;
+import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -55,7 +56,9 @@ public class ServiceCatalog {
     @Transactional
     public ItService change(ItServiceId id, ItServiceDraft draft, User actor) {
         ItService before = existing(id);
-        ownable(draft);
+        if (!Objects.equals(ownerOf(before), draft.owner())) {
+            ownable(draft);
+        }
         services.update(id, draft);
         ItService after = existing(id);
         List<SettingChange> changes = changes(before, after);
@@ -74,6 +77,11 @@ public class ServiceCatalog {
                 service,
                 ItServiceChanged.Kind.DELETED,
                 List.of(new SettingChange("name", service.draft().name(), "")));
+    }
+
+    private static @Nullable UserId ownerOf(ItService service) {
+        Participant owner = service.owner();
+        return owner == null ? null : owner.id();
     }
 
     private void ownable(ItServiceDraft draft) {

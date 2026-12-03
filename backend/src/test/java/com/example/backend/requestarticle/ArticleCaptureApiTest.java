@@ -79,6 +79,22 @@ class ArticleCaptureApiTest extends ApiTest {
     }
 
     @Test
+    void theLongestRequestAndReplyStillMakeAnArticle() {
+        String key = submit("要".repeat(255), "詳".repeat(10_000));
+        assertThat(comment(key, "返".repeat(10_000), false)).hasStatus(HttpStatus.CREATED);
+        assertThat(transition(key, "RESOLVED", agent)).hasStatusOk();
+
+        MvcTestResult created = post(path(key), Map.of(), agent);
+
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        String article = "/api/projects/" + project + "/articles/" + read(created, "$.id");
+        assertThat(read(get(article, agent), "$.title")).isEqualTo("要".repeat(119) + "…");
+        assertThat(read(get(article, agent), "$.body"))
+                .contains("## 症状\n" + "詳".repeat(8_999) + "…\n")
+                .contains("## 対応\n" + "返".repeat(8_999) + "…");
+    }
+
+    @Test
     void withoutDetailsOrAReplyTheOutlineLeavesPlaceholders() {
         String key = submit("プリンターが詰まる", "");
         assertThat(transition(key, "RESOLVED", agent)).hasStatusOk();
