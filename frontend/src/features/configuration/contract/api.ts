@@ -77,3 +77,82 @@ export function useChangeContract() {
 export function useDeleteContract() {
   return useContractMutation((id: string) => remove(`/api/contracts/${encodeURIComponent(id)}`))
 }
+
+const typeServiceSchema = z.object({
+  service: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+})
+
+function typeServicePath(projectKey: string, typeId: string) {
+  return `/api/projects/${encodeURIComponent(projectKey)}/request-types/${encodeURIComponent(typeId)}/service`
+}
+
+export function useRequestTypeService(
+  projectKey: MaybeRefOrGetter<string>,
+  typeId: MaybeRefOrGetter<string>,
+) {
+  return useQuery(() => ({
+    queryKey: ['request-type-service', toValue(projectKey), toValue(typeId)],
+    queryFn: () =>
+      getJson(typeServicePath(toValue(projectKey), toValue(typeId)), typeServiceSchema),
+  }))
+}
+
+export function useAssignRequestTypeService(
+  projectKey: MaybeRefOrGetter<string>,
+  typeId: MaybeRefOrGetter<string>,
+) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (serviceId: string | null) =>
+      sendJson(
+        'PUT',
+        typeServicePath(toValue(projectKey), toValue(typeId)),
+        { serviceId },
+        typeServiceSchema,
+      ),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(
+        ['request-type-service', toValue(projectKey), toValue(typeId)],
+        saved,
+      )
+    },
+  })
+}
+
+export function useHelpDeskServices(projectKey: MaybeRefOrGetter<string>) {
+  return useQuery(() => ({
+    queryKey: ['contracts', 'services', 'help-desk'],
+    queryFn: () =>
+      getJson(
+        '/api/services',
+        z.array(
+          z.object({
+            id: z.uuid(),
+            name: z.string(),
+            helpDesk: z.object({ key: z.string(), name: z.string() }).nullable(),
+          }),
+        ),
+      ),
+    select: (services: { id: string; name: string; helpDesk: { key: string } | null }[]) =>
+      services.filter((service) => service.helpDesk?.key === toValue(projectKey)),
+  }))
+}
+
+const intakeSchema = z.object({
+  service: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+  contracts: z.array(
+    z.object({
+      party: z.object({ kind: z.enum(partyKinds), name: z.string() }),
+      startsOn: z.iso.date(),
+      endsOn: z.iso.date().nullable(),
+    }),
+  ),
+})
+
+export function useRequestIntake(requestKey: MaybeRefOrGetter<string>) {
+  return useQuery(() => ({
+    queryKey: ['requests', toValue(requestKey), 'intake'],
+    queryFn: () =>
+      getJson(`/api/requests/${encodeURIComponent(toValue(requestKey))}/intake`, intakeSchema),
+  }))
+}

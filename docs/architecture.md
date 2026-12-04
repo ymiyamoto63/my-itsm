@@ -24,9 +24,9 @@ com.example.backend
 | `integration` | 自動化と連携 | automation, notification, intake | (画面はプロジェクトの設定にある) |
 | `alerting` | 当番とアラート | oncall, alert | on-call, alert |
 | `itsm` | 変更・問題・重大インシデント | change, problem, majorincident, affectedservice | change, problem, major-incident |
-| `servicedesk` / `service-desk` | 依頼の受付と対応 | request, approver, commentedit, onbehalf, replytemplate, stafffield, task, triage, routing, bulk, link, savedfilter, requestarticle, satisfaction, slametric | request, queue, portal, approver, on-behalf, reply-template, staff-field, task, triage |
+| `servicedesk` / `service-desk` | 依頼の受付と対応 | request, approver, commentedit, onbehalf, replytemplate, stafffield, task, triage, routing, bulk, link, savedfilter, requestarticle, satisfaction, slametric, intakeservice | request, queue, portal, approver, on-behalf, reply-template, staff-field, task, triage |
 | `selfservice` / `self-service` | ナレッジ、ヘルプセンター、お知らせ | knowledge, helpcenter, announcement | knowledge, help-center, announcement |
-| `configuration` | サービスと資産 | servicecatalog, asset | service-catalog, asset |
+| `configuration` | サービス、契約、資産 | servicecatalog, contract, asset | service-catalog, contract, asset |
 | `platform` | 利用者、組織、プロジェクト、チーム、ワークフロー、ブランド | identity, organization, project, team, workflow, branding | auth, user-admin, organization, project, project-admin, team, branding |
 
 機能を足すときは、内容の合うグループに置きます。合うグループがなければグループを足し、この表に書きます。

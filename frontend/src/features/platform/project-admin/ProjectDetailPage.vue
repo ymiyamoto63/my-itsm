@@ -26,6 +26,7 @@ import PortalAccessEditor from './PortalAccessEditor.vue'
 import ProjectAgentsEditor from './ProjectAgentsEditor.vue'
 import PortalLookEditor from './PortalLookEditor.vue'
 import RequestTypeEditor from './RequestTypeEditor.vue'
+import { RequestTypeService } from '@/features/configuration/contract'
 import { TaskTemplatesEditor } from '@/features/service-desk/task'
 import SlaGoalsEditor from './SlaGoalsEditor.vue'
 import SlaMetricsEditor from './SlaMetricsEditor.vue'
@@ -287,6 +288,12 @@ function saveSettings() {
               :groups="groups"
               @saved="(saved) => select(saved.id)"
               @deleted="select(undefined)"
+            />
+            <RequestTypeService
+              v-if="selected !== null"
+              :key="`service-${selected.id}`"
+              :project-key="project.data.value.key"
+              :request-type-id="selected.id"
             />
             <TaskTemplatesEditor
               v-if="selected !== null"

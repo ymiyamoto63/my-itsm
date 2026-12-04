@@ -6,6 +6,7 @@ import com.example.backend.configuration.contract.domain.ContractId;
 import com.example.backend.configuration.contract.domain.ContractParty;
 import com.example.backend.configuration.contract.domain.ContractPeriod;
 import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
+import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import java.sql.Date;
 import java.sql.ResultSet;
@@ -52,6 +53,21 @@ class JdbcContracts implements Contracts {
     public List<Contract> findByService(ItServiceId service) {
         return jdbc.sql(SELECT + " WHERE c.service_id = :service" + ORDER)
                 .param("service", service.value())
+                .query(JdbcContracts::contract)
+                .list();
+    }
+
+    @Override
+    public List<Contract> findApplyingTo(UserId customer, ItServiceId service) {
+        return jdbc.sql(SELECT + """
+                         WHERE c.service_id = :service AND EXISTS (
+                            SELECT 1 FROM organization_members m
+                            JOIN organizations o ON o.id = m.organization_id
+                            WHERE m.user_id = :customer
+                              AND (o.id = c.organization_id OR o.company_id = c.company_id)
+                        )""" + ORDER)
+                .param("service", service.value())
+                .param("customer", customer.value())
                 .query(JdbcContracts::contract)
                 .list();
     }

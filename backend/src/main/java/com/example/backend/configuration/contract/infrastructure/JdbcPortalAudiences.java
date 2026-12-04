@@ -6,6 +6,7 @@ import com.example.backend.platform.project.application.PortalAudiences;
 import com.example.backend.platform.project.domain.CustomerReach;
 import com.example.backend.platform.project.domain.PortalAccess;
 import com.example.backend.platform.project.domain.ProjectId;
+import com.example.backend.platform.project.domain.RequestTypeId;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -114,5 +115,30 @@ class JdbcPortalAudiences implements PortalAudiences {
                 .query((rs, rowNum) -> new UserId(rs.getObject("user_id", UUID.class)))
                 .list();
         return new CustomerReach(false, new HashSet<>(customers), new HashSet<>(organizations));
+    }
+
+    @Override
+    public Set<RequestTypeId> withheldFrom(UserId customer, ProjectId project) {
+        return Set.copyOf(jdbc.sql("""
+                        SELECT ts.request_type_id
+                        FROM request_type_services ts
+                        JOIN request_types t ON t.id = ts.request_type_id
+                        JOIN service_projects p ON p.id = t.project_id AND p.portal_access = 'CONTRACTED'
+                        LEFT JOIN project_calendars cal ON cal.project_id = p.id
+                        WHERE p.id = :project
+                          AND NOT EXISTS (
+                              SELECT 1 FROM contracts c
+                              JOIN organizations o ON o.id = c.organization_id OR o.company_id = c.company_id
+                              JOIN organization_members m ON m.organization_id = o.id AND m.user_id = :customer
+                              WHERE c.service_id = ts.service_id
+                                AND c.starts_on <= (now() AT TIME ZONE coalesce(cal.time_zone, 'Asia/Tokyo'))::date
+                                AND (c.ends_on IS NULL
+                                     OR c.ends_on >= (now() AT TIME ZONE coalesce(cal.time_zone, 'Asia/Tokyo'))::date)
+                          )
+                        """)
+                .param("customer", customer.value())
+                .param("project", project.value())
+                .query((rs, rowNum) -> new RequestTypeId(rs.getObject("request_type_id", UUID.class)))
+                .list());
     }
 }

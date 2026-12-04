@@ -23,6 +23,7 @@ import { RequestServices } from '@/features/configuration/service-catalog'
 import { StaffFieldCard } from '@/features/service-desk/staff-field'
 import { TasksCard } from '@/features/service-desk/task'
 import { AssessmentCard } from '@/features/service-desk/triage'
+import { RequestIntakeCard } from '@/features/configuration/contract'
 import { WorkLogCard } from '@/features/analytics/work-log'
 import QueryState from '@/shared/ui/QueryState.vue'
 import ChangePlanCard from './ChangePlanCard.vue'
@@ -96,6 +97,7 @@ const changeOptions = computed(() =>
         <div class="space-y-6">
           <RequestControls :request="request.data.value" />
           <AssessmentCard :key="`assessment-${requestKey}`" :request="request.data.value" />
+          <RequestIntakeCard :request-key="requestKey" />
           <ApproverCard :request="request.data.value" />
           <MajorIncidentCard
             v-if="request.data.value.workCategory === 'INCIDENT'"

@@ -999,10 +999,13 @@ erDiagram
     contracts["契約"]
     service_assets["サービスを支える資産"]
     request_services["依頼の影響するサービス"]
+    request_type_services["依頼タイプの受け付けるサービス"]
+    request_intake_services["依頼の受け付けたサービス"]
     users["利用者"]
     customer_companies["顧客企業"]
     organizations["組織"]
     service_requests["依頼"]
+    request_types["依頼タイプ"]
     service_projects["サービスプロジェクト"]
     assets ||--o{ asset_relations : "依存元の資産"
     assets ||--o{ asset_relations : "依存先の資産"
@@ -1013,8 +1016,12 @@ erDiagram
     services ||--o{ contracts : "サービス"
     assets ||--o{ request_assets : "資産"
     service_requests ||--o{ request_assets : "依頼"
+    service_requests ||--o| request_intake_services : "依頼"
+    services ||--o{ request_intake_services : "サービス"
     service_requests ||--o{ request_services : "依頼"
     services ||--o{ request_services : "サービス"
+    request_types ||--o| request_type_services : "依頼タイプ"
+    services ||--o{ request_type_services : "サービス"
     assets ||--o{ service_assets : "資産"
     services ||--o{ service_assets : "サービス"
     service_projects |o--o{ services : "受け付けるヘルプデスク"
@@ -1106,6 +1113,24 @@ erDiagram
 | --- | --- | --- |
 | 依頼 | `request_id` | |
 | サービス | `service_id` | |
+
+### 依頼タイプの受け付けるサービス (`request_type_services`)
+
+依頼タイプで受け付けるサービス。依頼タイプごとに多くとも 1 つ。ポータルが `CONTRACTED` のプロジェクトでは、このサービスの契約が有効なお客様にだけ依頼タイプを出す。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 依頼タイプ | `request_type_id` | 依頼タイプを消すと消える |
+| サービス | `service_id` | サービスを消すと消える |
+
+### 依頼の受け付けたサービス (`request_intake_services`)
+
+依頼を作ったときに、依頼タイプの受け付けるサービスだったもの。あとで依頼タイプのサービスを変えても変わらない。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 依頼 | `request_id` | 依頼を消すと消える |
+| サービス | `service_id` | サービスを消すと消える |
 
 ## アラートとオンコール
 

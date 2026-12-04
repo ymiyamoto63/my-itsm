@@ -8,6 +8,7 @@ import com.example.backend.platform.organization.domain.OrganizationId;
 import com.example.backend.platform.project.domain.CustomerReach;
 import com.example.backend.platform.project.domain.PortalAccess;
 import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.project.domain.RequestTypeId;
 import com.example.backend.platform.project.domain.ServiceProject;
 import com.example.backend.shared.application.MailGatewayOnly;
 import com.example.backend.shared.application.SignedIn;
@@ -77,13 +78,14 @@ public class ProjectReach {
 
     @MailGatewayOnly
     @Transactional(readOnly = true)
-    public boolean admitsMailFrom(@Nullable User sender, ServiceProject project) {
+    public boolean admitsMailFrom(@Nullable User sender, ServiceProject project, RequestTypeId type) {
         if (sender == null) {
             return audiences.find(project.id()) == PortalAccess.EVERYONE;
         }
         return sender.role().isStaff()
                 ? scope.handlesMailFrom(sender, project.key())
-                : admitsCustomer(sender, project.key());
+                : admitsCustomer(sender, project.key())
+                        && !audiences.withheldFrom(sender.id(), project.id()).contains(type);
     }
 
     private boolean admitsCustomer(User customer, ProjectKey key) {
