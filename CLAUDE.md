@@ -41,27 +41,27 @@ ITSM (IT サービスマネジメント) のサービスデスク。主要な IT
 
 - 作業中にエラーが出たとき、チェックが落ちたとき、点検やレビューで問題を見つけたときは、直すたびに「同じ種類の誤りを、もっと早く、機械的に見つけられないか」を考える。
 - 見つけられるなら、直すのと同じ PR でチェック (lint・ArchUnit・テスト・CI のスクリプト) を足し、そのチェックが元の誤りで落ちることを確かめる。
-- 機械的に見つけられないものは、phase-review スキルの点検項目に足す。
+- 機械的に見つけられないものは、[docs/phase-review.md](docs/phase-review.md) の点検項目に足す。
 - 足したチェックと、足さなかった理由は docs/roadmap.md の該当するフェーズの記録に残す。
 - 手元の環境だけの問題 (Docker が止まるなど) は対象にしない。
 
 ## フェーズの完了時の点検
 
-各フェーズを終えたら、次のフェーズに進む前に phase-review スキルで全体を点検する。
+各フェーズを終えたら、次のフェーズに進む前に [docs/phase-review.md](docs/phase-review.md) の項目で全体を点検する。
 
 ## マニュアル
 
 - アプリの「マニュアル」(`/manual`) は、メニューの項目ごとに機能と使い方を説明する。本文は `frontend/src/app/manual-messages.ts` にあり、利用者のロールで開けるメニューの項目だけを表示する。
 - 要件・設計・コードの変更で、機能や使い方 (画面、操作、できること、権限) が変わるときは、同じ PR でマニュアルも直す。設計の節には、マニュアルのどこをどう変えるかも書く。
-- メニューの項目を足したら節を足す (`Record<NavRoute, …>` の型とテストが、節の漏れと余りを検出する)。画面やメニューを変えた PR と小フェーズを完了にする PR は、マニュアルを変えていないと `scripts/check-manual.mjs` が CI を落とす。文章が実際の動きと合っているかは機械では確かめられないので、phase-review スキルで点検する。
+- メニューの項目を足したら節を足す (`Record<NavRoute, …>` の型とテストが、節の漏れと余りを検出する)。画面やメニューを変えた PR と小フェーズを完了にする PR は、マニュアルを変えていないと `scripts/check-manual.mjs` が CI を落とす。文章が実際の動きと合っているかは機械では確かめられないので、docs/phase-review.md の項目で点検する。
 - 「用語集」(`/glossary`) は、画面で使う言葉を業務の領域 (サービスデスクの基本、依頼の対応、SLA、ITSM、当番とアラート、ナレッジ、資産、分析、自動化と連携、管理) ごとに説明する。本文は `frontend/src/app/glossary-messages.ts`。
-- 新しい言葉 (機能、画面の項目、状態や種類の名前) を画面に出す変更は、同じ PR で用語集にも足す。ロール、ステータスの分類、作業の種類、プロジェクトの設定のタブ、メニューの項目の名前は、用語集に無いと `src/app/__tests__/glossary.spec.ts` が落ちる。それ以外の言葉の漏れと説明の正しさは phase-review スキルで点検する。
+- 新しい言葉 (機能、画面の項目、状態や種類の名前) を画面に出す変更は、同じ PR で用語集にも足す。ロール、ステータスの分類、作業の種類、プロジェクトの設定のタブ、メニューの項目の名前は、用語集に無いと `src/app/__tests__/glossary.spec.ts` が落ちる。それ以外の言葉の漏れと説明の正しさは docs/phase-review.md の項目で点検する。
 
 ## アーキテクチャ図 (floorplan)
 
 - `floorplan/` に [floorplan](https://github.com/haydenschmitty/floorplan) で作ったアーキテクチャ図を置く。リポジトリに入れるのは手で書く元データ (`floorplan/architecture.json` と `floorplan/descriptions/*.json`) だけで、生成物 (`index.html`、`graph.json` など) は入れない。floorplan は自分のフォルダを丸ごと無視するので、元データは `git add -f` で追加する。
 - 図はユーザーが明示的に頼んだときだけ作り直す。アーキテクチャが変わっても、頼まれていなければ図は更新しないし、図が古いことを理由に作業を止めない。CI も図の鮮度を検査しない。
-- 作り直すときは floorplan スキルに「floorplan を更新して」と頼み、最後に `node scripts/check-floorplan.mjs` で、すべてのファイルとエンドポイントが部品に入り説明があることを確かめる。
+- floorplan のプラグインは常には入れない。作り直すときだけ `claude plugin marketplace add haydenschmitty/floorplan && claude plugin install floorplan@floorplan` で入れて「floorplan を更新して」と頼み、最後に `node scripts/check-floorplan.mjs` で、すべてのファイルとエンドポイントが部品に入り説明があることを確かめる。
 
 ## コメント
 

@@ -52,7 +52,7 @@ for (const problem of problems) console.error(problem)
 if (problems.length > 0) {
   console.error(
     '\nThe architecture map in floorplan/ no longer matches the code. ' +
-      'Update it with the floorplan skill ("update the floorplan") and commit floorplan/architecture.json and floorplan/descriptions/.',
+      'Install the floorplan plugin (see CLAUDE.md), ask it to "update the floorplan", and commit floorplan/architecture.json and floorplan/descriptions/.',
   )
   process.exit(1)
 }
