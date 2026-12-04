@@ -115,14 +115,10 @@ public class RequestChanges {
                 new ActivityChange.TeamChanged(
                         request.team() == null ? null : request.team().name(), team == null ? null : team.name()));
         if (team != null && request.assignee() == null) {
-            teams.nextAssignee(
-                            team.id(),
-                            requests::openCountsByAssignee,
-                            candidate -> users.findById(candidate).isPresent())
-                    .ifPresent(assignee -> {
-                        requests.assign(request.id(), assignee.id());
-                        history.record(request, actor, new ActivityChange.AssigneeChanged(null, assignee));
-                    });
+            teams.nextAssignee(team.id(), requests::openCountsByAssignee).ifPresent(assignee -> {
+                requests.assign(request.id(), assignee.id());
+                history.record(request, actor, new ActivityChange.AssigneeChanged(null, assignee));
+            });
         }
     }
 

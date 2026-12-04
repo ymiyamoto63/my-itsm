@@ -79,6 +79,16 @@ test('requests are shared with the organization by default and the reporter can 
     '顧客 一郎',
   )
 
+  const otherCompanyContext = await browser.newContext()
+  const otherCompany = await otherCompanyContext.newPage()
+  await otherCompany.goto(new URL(page.url()).pathname)
+  await otherCompany.getByLabel('メールアドレス').fill('customer3@example.com')
+  await otherCompany.getByLabel('パスワード').fill('password')
+  await otherCompany.getByRole('button', { name: 'ログイン' }).click()
+  await expect(otherCompany.getByText('この依頼は見つかりませんでした。')).toBeVisible()
+  await expect(otherCompany.getByText(summary)).toHaveCount(0)
+  await otherCompanyContext.close()
+
   await page
     .getByRole('region', { name: '共有先' })
     .getByRole('radio', { name: /^自分だけ/ })

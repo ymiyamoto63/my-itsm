@@ -4,7 +4,6 @@ import com.example.backend.identity.domain.Participant;
 import com.example.backend.identity.domain.UserId;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 
 public record Rotation(
@@ -16,12 +15,7 @@ public record Rotation(
         candidates = List.copyOf(candidates);
     }
 
-    public Optional<Participant> next(Workload workload, Predicate<UserId> eligible) {
-        return method.pick(
-                candidates.stream()
-                        .filter(candidate -> eligible.test(candidate.id()))
-                        .toList(),
-                lastAssigned,
-                workload);
+    public Optional<Participant> next(Workload workload) {
+        return method.pick(candidates, lastAssigned, workload);
     }
 }

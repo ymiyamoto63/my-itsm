@@ -120,6 +120,7 @@ class BrandingApiTest extends ApiTest {
                 .extractingPath("$.logoUpdatedAt")
                 .isNull();
         assertThat(delete("/api/settings/branding/logo", admin)).hasStatusOk();
+        assertThat(delete("/api/settings/branding/logo", admin)).hasStatusOk();
 
         assertThat(get("/api/branding/logo", anonymous())).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(actionsOf(adminEmail)).containsExactly("LOGO_REMOVED", "LOGO_CHANGED");
