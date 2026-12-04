@@ -24,15 +24,18 @@ class AssetLinkController {
     }
 
     @GetMapping("/api/requests/{key}/assets")
-    List<LinkedAssetResponse> assets(@PathVariable String key) {
-        return links.assetsOf(RequestKey.parse(key)).stream()
+    List<LinkedAssetResponse> assets(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key) {
+        return links.assetsOf(signedIn.user(), RequestKey.parse(key)).stream()
                 .map(LinkedAssetResponse::of)
                 .toList();
     }
 
     @PutMapping("/api/requests/{key}/assets")
-    List<LinkedAssetResponse> link(@PathVariable String key, @Valid @RequestBody AssetLinksRequest request) {
-        return links.link(RequestKey.parse(key), request.ids()).stream()
+    List<LinkedAssetResponse> link(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable String key,
+            @Valid @RequestBody AssetLinksRequest request) {
+        return links.link(signedIn.user(), RequestKey.parse(key), request.ids()).stream()
                 .map(LinkedAssetResponse::of)
                 .toList();
     }

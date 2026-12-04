@@ -8,6 +8,7 @@ import com.example.backend.intake.domain.InboundMail;
 import com.example.backend.intake.domain.MailOutcome;
 import com.example.backend.project.application.AgentScope;
 import com.example.backend.project.application.ProjectAdministration;
+import com.example.backend.project.application.ProjectReach;
 import com.example.backend.project.domain.MailRoute;
 import com.example.backend.request.application.AttachmentStore;
 import com.example.backend.request.application.Attachments;
@@ -46,6 +47,7 @@ public class MailIntake {
     private final AttachmentStore store;
     private final Attachments attachments;
     private final AgentScope scope;
+    private final ProjectReach reach;
 
     public MailIntake(
             ProjectAdministration projects,
@@ -59,7 +61,8 @@ public class MailIntake {
             CustomerAccounts customers,
             AttachmentStore store,
             Attachments attachments,
-            AgentScope scope) {
+            AgentScope scope,
+            ProjectReach reach) {
         this.projects = projects;
         this.users = users;
         this.receivedMails = receivedMails;
@@ -72,6 +75,7 @@ public class MailIntake {
         this.store = store;
         this.attachments = attachments;
         this.scope = scope;
+        this.reach = reach;
     }
 
     @Transactional
@@ -86,9 +90,11 @@ public class MailIntake {
         if (route.isEmpty()) {
             return MailOutcome.ignored(MailOutcome.Kind.NO_PROJECT);
         }
-        Optional<User> sender = users.findAccountByEmail(mail.from())
-                .map(UserAccount::user)
-                .or(() -> customers.registerIfOpen(mail.from(), mail.senderDisplayName()));
+        Optional<User> known = users.findAccountByEmail(mail.from()).map(UserAccount::user);
+        if (known.isEmpty() && !reach.admitsMailFrom(null, route.get().project())) {
+            return MailOutcome.ignored(MailOutcome.Kind.NOT_ADMITTED);
+        }
+        Optional<User> sender = known.or(() -> customers.registerIfOpen(mail.from(), mail.senderDisplayName()));
         if (sender.isEmpty()) {
             return MailOutcome.ignored(MailOutcome.Kind.UNKNOWN_SENDER);
         }
@@ -98,6 +104,9 @@ public class MailIntake {
                 .filter(request -> canAnswerByMail(request, sender.get()));
         if (thread.isPresent()) {
             return comment(thread.get(), sender.get(), mail);
+        }
+        if (!reach.admitsMailFrom(sender.get(), route.get().project())) {
+            return MailOutcome.ignored(MailOutcome.Kind.NOT_ADMITTED);
         }
         return open(route.get(), sender.get(), mail);
     }

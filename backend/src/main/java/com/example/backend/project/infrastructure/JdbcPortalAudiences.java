@@ -3,6 +3,7 @@ package com.example.backend.project.infrastructure;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.organization.domain.OrganizationId;
 import com.example.backend.project.application.PortalAudiences;
+import com.example.backend.project.domain.CustomerReach;
 import com.example.backend.project.domain.PortalAccess;
 import com.example.backend.project.domain.PortalAudience;
 import com.example.backend.project.domain.ProjectId;
@@ -15,6 +16,14 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 class JdbcPortalAudiences implements PortalAudiences {
+
+    private static final String HANDLED = """
+            WITH handled AS (
+                SELECT p.id, p.portal_access FROM service_projects p
+                WHERE p.agent_access = 'ALL_AGENTS'
+                   OR EXISTS (SELECT 1 FROM project_agents a WHERE a.project_id = p.id AND a.user_id = :agent)
+            )
+            """;
 
     private final JdbcClient jdbc;
 
@@ -83,5 +92,34 @@ class JdbcPortalAudiences implements PortalAudiences {
                 .param("customer", customer.value())
                 .query((rs, rowNum) -> new ProjectId(rs.getObject("id", UUID.class)))
                 .list());
+    }
+
+    @Override
+    public CustomerReach reachOf(UserId agent) {
+        boolean everyone = jdbc.sql(HANDLED + "SELECT EXISTS (SELECT 1 FROM handled WHERE portal_access = 'EVERYONE')")
+                .param("agent", agent.value())
+                .query(Boolean.class)
+                .single();
+        if (everyone) {
+            return CustomerReach.EVERYONE;
+        }
+        List<UserId> customers = jdbc.sql(HANDLED + """
+                        SELECT c.user_id FROM project_portal_customers c JOIN handled h ON h.id = c.project_id
+                        UNION
+                        SELECT m.user_id FROM project_portal_organizations o
+                        JOIN handled h ON h.id = o.project_id
+                        JOIN organization_members m ON m.organization_id = o.organization_id
+                        """)
+                .param("agent", agent.value())
+                .query((rs, rowNum) -> new UserId(rs.getObject("user_id", UUID.class)))
+                .list();
+        List<OrganizationId> organizations = jdbc.sql(HANDLED + """
+                        SELECT o.organization_id FROM project_portal_organizations o
+                        JOIN handled h ON h.id = o.project_id
+                        """)
+                .param("agent", agent.value())
+                .query((rs, rowNum) -> new OrganizationId(rs.getObject("organization_id", UUID.class)))
+                .list();
+        return new CustomerReach(false, new HashSet<>(customers), new HashSet<>(organizations));
     }
 }

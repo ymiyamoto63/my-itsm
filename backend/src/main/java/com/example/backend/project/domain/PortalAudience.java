@@ -12,4 +12,8 @@ public record PortalAudience(PortalAccess access, Set<UserId> customers, Set<Org
         customers = Set.copyOf(customers);
         organizations = Set.copyOf(organizations);
     }
+
+    public boolean admitsOrganization(OrganizationId organization) {
+        return access == PortalAccess.EVERYONE || organizations.contains(organization);
+    }
 }

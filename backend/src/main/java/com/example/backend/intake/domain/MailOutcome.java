@@ -12,6 +12,7 @@ public record MailOutcome(Kind kind, @Nullable RequestKey request) {
         AUTOMATED,
         NO_PROJECT,
         UNKNOWN_SENDER,
+        NOT_ADMITTED,
         EMPTY_REPLY
     }
 

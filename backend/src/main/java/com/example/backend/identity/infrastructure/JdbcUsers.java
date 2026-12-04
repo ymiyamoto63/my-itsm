@@ -11,6 +11,7 @@ import java.sql.SQLException;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -81,6 +82,22 @@ class JdbcUsers implements Users {
                         LIMIT :limit
                         """)
                 .param("role", role.name())
+                .param("text", text)
+                .param("limit", limit)
+                .query((rs, rowNum) -> account(rs).user())
+                .list();
+    }
+
+    @Override
+    public List<User> searchActiveAmong(String text, Role role, Set<UserId> among, int limit) {
+        return jdbc.sql(SELECT + """
+                        WHERE role = :role AND deactivated_at IS NULL AND id = ANY(:among)
+                          AND (strpos(lower(display_name), lower(:text)) > 0 OR strpos(email, lower(:text)) > 0)
+                        ORDER BY display_name, email
+                        LIMIT :limit
+                        """)
+                .param("role", role.name())
+                .param("among", among.stream().map(UserId::value).toArray(UUID[]::new))
                 .param("text", text)
                 .param("limit", limit)
                 .query((rs, rowNum) -> account(rs).user())

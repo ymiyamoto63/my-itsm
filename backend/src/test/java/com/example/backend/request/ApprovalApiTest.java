@@ -270,6 +270,19 @@ class ApprovalApiTest extends ApiTest {
                 .hasSize(10);
     }
 
+    @Test
+    void approversAreCustomersTheHelpDeskServes() {
+        openPortalOnlyTo(projectKey, List.of("approval.reporter@example.com", managerEmail), List.of(), admin);
+        String key = read(submit(), "$.key");
+
+        assertThat(addApprover(key, "approval.stranger@example.com", agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(askForApprovalOnArrival(
+                        projectKey, List.of("approval.stranger@example.com"), "EVERY_REQUEST", 1, admin))
+                .isEqualTo(400);
+        assertThat(askForApprovalOnArrival(projectKey, List.of(managerEmail), "EVERY_REQUEST", 1, admin))
+                .isEqualTo(200);
+    }
+
     private MvcTestResult addApprover(String key, String email, RequestPostProcessor as) {
         return post("/api/requests/" + key + "/approval/approvers", Map.of("email", email), as);
     }

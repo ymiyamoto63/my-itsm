@@ -5,6 +5,8 @@ import com.example.backend.identity.application.Users;
 import com.example.backend.identity.domain.Role;
 import com.example.backend.identity.domain.User;
 import com.example.backend.identity.domain.UserId;
+import com.example.backend.project.application.ProjectReach;
+import com.example.backend.project.domain.CustomerReach;
 import com.example.backend.project.domain.FieldId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestTypeId;
@@ -25,15 +27,20 @@ public class BehalfRequests {
 
     private final Users users;
     private final RequestPortal portal;
+    private final ProjectReach reach;
 
-    public BehalfRequests(Users users, RequestPortal portal) {
+    public BehalfRequests(Users users, RequestPortal portal, ProjectReach reach) {
         this.users = users;
         this.portal = portal;
+        this.reach = reach;
     }
 
     @Transactional(readOnly = true)
-    public List<User> findCustomers(String text) {
-        return users.searchActive(text.strip(), Role.CUSTOMER, CUSTOMER_LIMIT);
+    public List<User> findCustomers(User viewer, String text) {
+        CustomerReach customers = reach.customersOf(viewer);
+        return customers.everyone()
+                ? users.searchActive(text.strip(), Role.CUSTOMER, CUSTOMER_LIMIT)
+                : users.searchActiveAmong(text.strip(), Role.CUSTOMER, customers.customers(), CUSTOMER_LIMIT);
     }
 
     @Transactional

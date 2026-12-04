@@ -1,5 +1,6 @@
 package com.example.backend.onbehalf.web;
 
+import com.example.backend.identity.application.SignedInUser;
 import com.example.backend.identity.domain.User;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.onbehalf.application.BehalfRequests;
@@ -14,6 +15,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -54,8 +56,11 @@ class BehalfRequestController {
     }
 
     @GetMapping("/api/customers")
-    List<CustomerResponse> customers(@RequestParam(defaultValue = "") String text) {
-        return requests.findCustomers(text).stream().map(CustomerResponse::of).toList();
+    List<CustomerResponse> customers(
+            @AuthenticationPrincipal SignedInUser signedIn, @RequestParam(defaultValue = "") String text) {
+        return requests.findCustomers(signedIn.user(), text).stream()
+                .map(CustomerResponse::of)
+                .toList();
     }
 
     @PostMapping("/api/projects/{projectKey}/requests/on-behalf")

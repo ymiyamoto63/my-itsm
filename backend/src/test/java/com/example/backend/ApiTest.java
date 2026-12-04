@@ -117,6 +117,23 @@ public abstract class ApiTest {
         return post("/api/requests/" + key + "/transitions", Map.of("statusId", statusId), as);
     }
 
+    protected void openPortalOnlyTo(
+            String projectKey, List<String> customerEmails, List<String> organizationIds, RequestPostProcessor admin) {
+        MvcTestResult saved = put(
+                "/api/projects/" + projectKey + "/portal-access",
+                Map.of(
+                        "access",
+                        "INVITED",
+                        "customerIds",
+                        customerEmails.stream().map(this::idOf).toList(),
+                        "organizationIds",
+                        organizationIds),
+                admin);
+        if (saved.getResponse().getStatus() != 200) {
+            throw new IllegalStateException("could not invite customers to " + projectKey);
+        }
+    }
+
     protected void askForApprovalOnArrival(String projectKey, List<String> approvers, RequestPostProcessor admin) {
         askForApprovalOnArrival(projectKey, approvers, "EVERY_REQUEST", admin);
     }

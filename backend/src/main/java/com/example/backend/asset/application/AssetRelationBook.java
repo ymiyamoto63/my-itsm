@@ -4,10 +4,13 @@ import com.example.backend.asset.domain.AssetId;
 import com.example.backend.asset.domain.AssetRelation;
 import com.example.backend.asset.domain.AssetRelationId;
 import com.example.backend.asset.domain.AssetRelationKind;
+import com.example.backend.identity.domain.User;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,24 +22,37 @@ public class AssetRelationBook {
 
     private final Assets assets;
     private final AssetRelations relations;
+    private final VisibleAssets visible;
 
-    public AssetRelationBook(Assets assets, AssetRelations relations) {
+    public AssetRelationBook(Assets assets, AssetRelations relations, VisibleAssets visible) {
         this.assets = assets;
         this.relations = relations;
+        this.visible = visible;
     }
 
     @Transactional(readOnly = true)
-    public List<AssetRelation> around(AssetId asset) {
-        return relations.findAround(existing(asset));
+    public List<AssetRelation> around(User viewer, AssetId asset) {
+        List<AssetRelation> found =
+                relations.findAround(visible.get(viewer, asset).id());
+        Set<AssetId> hidden = visible.hidden(
+                viewer,
+                found.stream()
+                        .flatMap(relation ->
+                                Stream.of(relation.from().id(), relation.to().id()))
+                        .toList());
+        return found.stream()
+                .filter(relation -> !hidden.contains(relation.from().id())
+                        && !hidden.contains(relation.to().id()))
+                .toList();
     }
 
     @Transactional
-    public AssetRelation relate(AssetId from, AssetId to, AssetRelationKind kind) {
-        var _ = existing(from);
+    public AssetRelation relate(User viewer, AssetId from, AssetId to, AssetRelationKind kind) {
+        var _ = visible.get(viewer, from);
         if (from.equals(to)) {
             throw new InvalidInputException("an asset cannot relate to itself");
         }
-        if (assets.findById(to).isEmpty()) {
+        if (assets.findById(to).isEmpty() || !visible.hidden(viewer, Set.of(to)).isEmpty()) {
             throw new InvalidInputException("no asset " + to.value());
         }
         if (relations.countAround(from) >= MAX_PER_ASSET || relations.countAround(to) >= MAX_PER_ASSET) {
@@ -50,15 +66,10 @@ public class AssetRelationBook {
     }
 
     @Transactional
-    public void unrelate(AssetId asset, AssetRelationId id) {
-        if (!relations.delete(existing(asset), id)) {
+    public void unrelate(User viewer, AssetId asset, AssetRelationId id) {
+        if (around(viewer, asset).stream().noneMatch(relation -> relation.id().equals(id))) {
             throw new NotFoundException("no relation " + id.value() + " of asset " + asset.value());
         }
-    }
-
-    private AssetId existing(AssetId asset) {
-        return assets.findById(asset)
-                .orElseThrow(() -> new NotFoundException("no asset " + asset.value()))
-                .id();
+        relations.delete(id);
     }
 }

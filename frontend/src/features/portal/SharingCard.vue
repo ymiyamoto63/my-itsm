@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useMyOrganizations } from '@/features/organization'
+import { useSharingOrganizations } from '@/features/project'
 import { useShareRequest, type ServiceRequest } from '@/features/request'
 import { cardClass } from '@/shared/ui/classes'
 import SharingChoice from './SharingChoice.vue'
@@ -9,7 +9,7 @@ import SharingChoice from './SharingChoice.vue'
 const props = defineProps<{ request: ServiceRequest }>()
 
 const { t } = useI18n()
-const organizations = useMyOrganizations()
+const organizations = useSharingOrganizations(() => props.request.projectKey)
 const share = useShareRequest(() => props.request.key)
 
 const choices = computed(() => {

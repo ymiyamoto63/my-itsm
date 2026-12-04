@@ -3,6 +3,7 @@ package com.example.backend.asset.web;
 import com.example.backend.asset.application.SupportingAssets;
 import com.example.backend.asset.domain.AssetId;
 import com.example.backend.asset.domain.AssetRef;
+import com.example.backend.identity.application.SignedInUser;
 import com.example.backend.servicecatalog.domain.ItService;
 import com.example.backend.servicecatalog.domain.ItServiceId;
 import com.example.backend.servicecatalog.domain.ServiceTier;
@@ -12,6 +13,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -47,23 +49,26 @@ class ServiceAssetController {
     }
 
     @GetMapping("/api/services/{id}/assets")
-    List<SupportingAsset> assetsOf(@PathVariable UUID id) {
-        return supporting.assetsOf(new ItServiceId(id)).stream()
+    List<SupportingAsset> assetsOf(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable UUID id) {
+        return supporting.assetsOf(signedIn.user(), new ItServiceId(id)).stream()
                 .map(SupportingAsset::of)
                 .toList();
     }
 
     @PutMapping("/api/services/{id}/assets")
-    List<SupportingAsset> link(@PathVariable UUID id, @Valid @RequestBody AssetsBody body) {
+    List<SupportingAsset> link(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable UUID id,
+            @Valid @RequestBody AssetsBody body) {
         Set<AssetId> ids = body.assetIds().stream().map(AssetId::new).collect(Collectors.toSet());
-        return supporting.link(new ItServiceId(id), ids).stream()
+        return supporting.link(signedIn.user(), new ItServiceId(id), ids).stream()
                 .map(SupportingAsset::of)
                 .toList();
     }
 
     @GetMapping("/api/assets/{id}/services")
-    List<SupportedService> servicesOf(@PathVariable UUID id) {
-        return supporting.servicesOf(new AssetId(id)).stream()
+    List<SupportedService> servicesOf(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable UUID id) {
+        return supporting.servicesOf(signedIn.user(), new AssetId(id)).stream()
                 .map(SupportedService::of)
                 .toList();
     }

@@ -3,8 +3,8 @@ package com.example.backend.workflow.application;
 import com.example.backend.identity.application.UserAccount;
 import com.example.backend.identity.application.Users;
 import com.example.backend.identity.domain.User;
-import com.example.backend.project.application.AgentScope;
 import com.example.backend.project.application.ProjectAdministration;
+import com.example.backend.project.application.ProjectReach;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.domain.InvalidInputException;
@@ -27,19 +27,19 @@ public class Workflows {
     private final ProjectAdministration projects;
     private final ProjectWorkflows workflows;
     private final Users users;
-    private final AgentScope scope;
+    private final ProjectReach reach;
     private final ApplicationEventPublisher events;
 
     public Workflows(
             ProjectAdministration projects,
             ProjectWorkflows workflows,
             Users users,
-            AgentScope scope,
+            ProjectReach reach,
             ApplicationEventPublisher events) {
         this.projects = projects;
         this.workflows = workflows;
         this.users = users;
-        this.scope = scope;
+        this.reach = reach;
         this.events = events;
     }
 
@@ -73,7 +73,7 @@ public class Workflows {
                 .map(users::findAccountByEmail)
                 .flatMap(Optional::stream)
                 .map(UserAccount::user)
-                .filter(approver -> !scope.handles(approver, key))
+                .filter(approver -> !reach.admits(approver, key))
                 .findFirst()
                 .ifPresent(approver -> {
                     throw new InvalidInputException(approver.displayName() + " does not handle " + key.value());
