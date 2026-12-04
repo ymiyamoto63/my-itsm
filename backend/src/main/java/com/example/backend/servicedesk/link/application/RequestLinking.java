@@ -1,0 +1,108 @@
+package com.example.backend.servicedesk.link.application;
+
+import com.example.backend.platform.identity.domain.User;
+import com.example.backend.platform.project.application.AgentScope;
+import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.workflow.application.ProjectWorkflows;
+import com.example.backend.servicedesk.link.domain.LinkKind;
+import com.example.backend.servicedesk.link.domain.RequestLink;
+import com.example.backend.servicedesk.link.domain.RequestLinkId;
+import com.example.backend.servicedesk.request.application.RequestChanges;
+import com.example.backend.servicedesk.request.application.StatusChanges;
+import com.example.backend.servicedesk.request.domain.ActivityChange;
+import com.example.backend.servicedesk.request.domain.Actor;
+import com.example.backend.servicedesk.request.domain.RequestKey;
+import com.example.backend.servicedesk.request.domain.ServiceRequest;
+import com.example.backend.shared.application.StaffOnly;
+import com.example.backend.shared.domain.ConflictException;
+import com.example.backend.shared.domain.InvalidInputException;
+import com.example.backend.shared.domain.NotFoundException;
+import java.util.List;
+import java.util.Set;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@StaffOnly
+public class RequestLinking {
+
+    private final RequestChanges changes;
+    private final RequestLinks links;
+    private final StatusChanges statusChanges;
+    private final ProjectWorkflows workflows;
+    private final AgentScope scope;
+
+    public RequestLinking(
+            RequestChanges changes,
+            RequestLinks links,
+            StatusChanges statusChanges,
+            ProjectWorkflows workflows,
+            AgentScope scope) {
+        this.changes = changes;
+        this.links = links;
+        this.statusChanges = statusChanges;
+        this.workflows = workflows;
+        this.scope = scope;
+    }
+
+    @Transactional(readOnly = true)
+    public List<RequestLink> linksOf(User viewer, RequestKey key) {
+        return linksSeenBy(viewer, changes.get(key));
+    }
+
+    @Transactional
+    public List<RequestLink> link(
+            User actor, RequestKey key, LinkKind kind, RequestKey otherKey, boolean closeAsDuplicate) {
+        ServiceRequest request = changes.get(key);
+        if (!scope.handles(actor, otherKey.project())) {
+            throw new NotFoundException("no request " + otherKey.value());
+        }
+        ServiceRequest other = changes.get(otherKey);
+        if (request.id().equals(other.id())) {
+            throw new InvalidInputException("a request cannot be linked to itself");
+        }
+        if (closeAsDuplicate && kind != LinkKind.DUPLICATES) {
+            throw new InvalidInputException("only a duplicate is closed by a link");
+        }
+        if (links.linked(request.id(), other.id())) {
+            throw new ConflictException(key.value() + " is already linked to " + otherKey.value());
+        }
+        links.add(request.id(), other.id(), kind);
+        if (closeAsDuplicate) {
+            closeInFavourOf(actor, request, other);
+        }
+        return linksSeenBy(actor, request);
+    }
+
+    @Transactional
+    public List<RequestLink> unlink(User actor, RequestKey key, RequestLinkId link) {
+        ServiceRequest request = changes.get(key);
+        if (!links.remove(request.id(), link)) {
+            throw new NotFoundException("no link " + link.value() + " on " + key.value());
+        }
+        return linksSeenBy(actor, request);
+    }
+
+    private List<RequestLink> linksSeenBy(User viewer, ServiceRequest request) {
+        Set<ProjectKey> closed = scope.closedTo(viewer);
+        return links.findFor(request.id()).stream()
+                .filter(link -> !closed.contains(link.other().key().project()))
+                .toList();
+    }
+
+    private void closeInFavourOf(User actor, ServiceRequest duplicate, ServiceRequest original) {
+        changes.comment(
+                duplicate.key(),
+                Actor.of(actor),
+                new ActivityChange.Commented(
+                        "この依頼は " + original.key().value() + "「"
+                                + original.content().summary() + "」と同じ内容のため、そちらで対応します。",
+                        false));
+        if (duplicate.status().category().isOpen()) {
+            statusChanges.move(
+                    changes.get(duplicate.key()),
+                    Actor.of(actor),
+                    workflows.find(duplicate.key().project()).resolution());
+        }
+    }
+}

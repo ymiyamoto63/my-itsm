@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { QueryClient } from '@tanstack/vue-query'
 import { createMemoryHistory } from 'vue-router'
-import { currentUserQuery, type CurrentUser } from '@/features/auth'
+import { currentUserQuery, type CurrentUser } from '@/features/platform/auth'
 import { createAppRouter } from '../router'
 
 const agent: CurrentUser = {

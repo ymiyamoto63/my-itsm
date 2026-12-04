@@ -1,30 +1,30 @@
 {
   "files": {
-    "frontend/src/features/request/ActivityTimeline.vue": {
+    "frontend/src/features/service-desk/request/ActivityTimeline.vue": {
       "name": "履歴タイムライン",
       "description": "状態・担当者・優先度の変更を文章で、コメントを吹き出しで時系列に表示する。社内メモは色を変えて区別する。"
     },
-    "frontend/src/features/request/api.ts": {
+    "frontend/src/features/service-desk/request/api.ts": {
       "name": "依頼 API フック",
       "description": "依頼・履歴・キュー・担当者候補の取得と、依頼の送信・変更・コメントを TanStack Query のフックにし、zod スキーマと状態・優先度の定数を定義する。"
     },
-    "frontend/src/features/request/format.ts": {
+    "frontend/src/features/service-desk/request/format.ts": {
       "name": "日時整形",
       "description": "ISO 日時を ja-JP の中程度の日付と短い時刻の文字列にする。"
     },
-    "frontend/src/features/request/index.ts": {
+    "frontend/src/features/service-desk/request/index.ts": {
       "name": "依頼の公開窓口",
       "description": "依頼の部品、フック、型、文言、日時整形を再公開する。"
     },
-    "frontend/src/features/request/messages.ts": {
+    "frontend/src/features/service-desk/request/messages.ts": {
       "name": "依頼の文言",
       "description": "状態・優先度・履歴の日本語文言を定義する。"
     },
-    "frontend/src/features/request/PriorityLabel.vue": {
+    "frontend/src/features/service-desk/request/PriorityLabel.vue": {
       "name": "優先度ラベル",
       "description": "優先度を記号と文言で、優先度ごとの色で表示する。"
     },
-    "frontend/src/features/request/StatusBadge.vue": {
+    "frontend/src/features/service-desk/request/StatusBadge.vue": {
       "name": "状態バッジ",
       "description": "依頼の状態を状態ごとの色の丸いバッジで表示する。"
     }

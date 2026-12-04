@@ -8,23 +8,23 @@
       "name": "ルーターガードテスト",
       "description": "未ログインのログイン誘導、ログイン済みの通過、ログイン画面からの退避、顧客のキュー拒否、エージェントのキュー許可を検査する。"
     },
-    "frontend/src/features/auth/__tests__/SignInForm.spec.ts": {
+    "frontend/src/features/platform/auth/__tests__/SignInForm.spec.ts": {
       "name": "ログインフォームテスト",
       "description": "成功時のユーザー保存、資格情報エラー、サーバー障害時の汎用メッセージを検査する。"
     },
-    "frontend/src/features/portal/__tests__/request-form.spec.ts": {
+    "frontend/src/features/service-desk/portal/__tests__/request-form.spec.ts": {
       "name": "依頼フォームロジックテスト",
       "description": "missingOf の必須判定と、toAnswers の整形 (トリム、空欄と対象外項目の除外) を検査する。"
     },
-    "frontend/src/features/project-admin/__tests__/request-type-draft.spec.ts": {
+    "frontend/src/features/platform/project-admin/__tests__/request-type-draft.spec.ts": {
       "name": "下書きロジックテスト",
       "description": "項目 ID の往復、選択肢の整形、新規項目の ID 省略、項目の移動、保存を妨げる問題の判定を検査する。"
     },
-    "frontend/src/features/project-admin/__tests__/RequestTypeEditor.spec.ts": {
+    "frontend/src/features/platform/project-admin/__tests__/RequestTypeEditor.spec.ts": {
       "name": "リクエストタイプ編集テスト",
       "description": "新規作成からプレビュー・保存までの流れと、選択肢が空の間は保存できないことを検査する。"
     },
-    "frontend/src/features/queue/__tests__/queue-view.spec.ts": {
+    "frontend/src/features/service-desk/queue/__tests__/queue-view.spec.ts": {
       "name": "キュー表示判定テスト",
       "description": "view を大文字小文字を問わず読み取り、不正値や未指定は MINE に戻ることを検査する。"
     },

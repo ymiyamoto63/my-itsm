@@ -22,6 +22,8 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import com.tngtech.archunit.library.dependencies.SliceAssignment;
+import com.tngtech.archunit.library.dependencies.SliceIdentifier;
 import java.lang.annotation.Annotation;
 import java.util.Collection;
 import java.util.HashMap;
@@ -35,6 +37,7 @@ import org.springframework.stereotype.Service;
 class ArchitectureTest {
 
     static final String ROOT = "com.example.backend";
+    private static final String SHARED = "shared";
 
     private static final String WEB = "..web..";
     private static final String APPLICATION = "..application..";
@@ -175,8 +178,36 @@ class ArchitectureTest {
             .allowEmptyShould(true);
 
     @ArchTest
-    static final ArchRule featuresAreFreeOfCycles =
+    static final ArchRule featuresLiveInAGroup = classes()
+            .that()
+            .resideOutsideOfPackages(ROOT, ROOT + ".shared..")
+            .should()
+            .resideInAnyPackage(
+                    ROOT + ".*.*.web..",
+                    ROOT + ".*.*.application..",
+                    ROOT + ".*.*.domain..",
+                    ROOT + ".*.*.infrastructure..")
+            .because("a feature belongs to a group of related features and splits its code into layers");
+
+    @ArchTest
+    static final ArchRule groupsAreFreeOfCycles =
             slices().matching(ROOT + ".(*)..").should().beFreeOfCycles().allowEmptyShould(true);
+
+    @ArchTest
+    static final ArchRule featuresAreFreeOfCycles = slices().assignedFrom(new SliceAssignment() {
+                @Override
+                public SliceIdentifier getIdentifierOf(JavaClass javaClass) {
+                    return featureOf(javaClass).map(SliceIdentifier::of).orElseGet(SliceIdentifier::ignore);
+                }
+
+                @Override
+                public String getDescription() {
+                    return "features";
+                }
+            })
+            .should()
+            .beFreeOfCycles()
+            .allowEmptyShould(true);
 
     @ArchTest
     static final ArchRule featuresTalkThroughApplicationOrDomain = classes()
@@ -237,9 +268,11 @@ class ArchitectureTest {
         if (!pkg.startsWith(ROOT + ".")) {
             return Optional.empty();
         }
-        String rest = pkg.substring(ROOT.length() + 1);
-        int dot = rest.indexOf('.');
-        return Optional.of(dot < 0 ? rest : rest.substring(0, dot));
+        String[] segments = pkg.substring(ROOT.length() + 1).split("\\.", -1);
+        if (segments[0].equals(SHARED) || segments.length < 2) {
+            return Optional.of(segments[0]);
+        }
+        return Optional.of(segments[0] + "." + segments[1]);
     }
 
     private static ArchCondition<JavaClass> onlyBeAccessedFromTheirOwnFeature() {
@@ -287,7 +320,7 @@ class ArchitectureTest {
             public void check(JavaClass origin, ConditionEvents events) {
                 origin.getDirectDependenciesFromSelf().forEach(dependency -> {
                     Optional<String> feature = featureOf(dependency.getTargetClass());
-                    if (feature.isPresent() && !feature.get().equals("shared")) {
+                    if (feature.isPresent() && !feature.get().equals(SHARED)) {
                         events.add(SimpleConditionEvent.satisfied(dependency, dependency.getDescription()));
                     }
                 });

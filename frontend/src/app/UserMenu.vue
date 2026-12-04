@@ -11,7 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from 'reka-ui'
-import { useSignOut, type CurrentUser } from '@/features/auth'
+import { useSignOut, type CurrentUser } from '@/features/platform/auth'
 import AppIcon from '@/shared/ui/AppIcon.vue'
 import { cardClass } from '@/shared/ui/classes'
 

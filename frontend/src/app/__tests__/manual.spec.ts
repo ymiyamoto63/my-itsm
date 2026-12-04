@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { Role } from '@/features/auth'
+import type { Role } from '@/features/platform/auth'
 import { i18n } from '../i18n'
 import { manualFor } from '../manual'
 import { manualMessages } from '../manual-messages'

@@ -8,39 +8,39 @@
       "name": "起動テスト",
       "description": "Testcontainers の PostgreSQL を使って SpringBootTest のコンテキストが読み込めることを確かめる。"
     },
-    "backend/src/test/java/com/example/backend/identity/application/SignedInUserTest.java": {
+    "backend/src/test/java/com/example/backend/platform/identity/application/SignedInUserTest.java": {
       "name": "ログイン中ユーザーのテスト",
       "description": "メールアドレスをユーザー名にしてロールを権限に持つこと、サインイン後にパスワードハッシュを忘れることを確かめる。"
     },
-    "backend/src/test/java/com/example/backend/identity/AuthApiTest.java": {
+    "backend/src/test/java/com/example/backend/platform/identity/AuthApiTest.java": {
       "name": "認証 API テスト",
       "description": "ログイン、現在のユーザー取得、誤ったパスワードや未知のメールの拒否、CSRF トークンなしの拒否、ログアウト、未定義パスの拒否を確かめる。"
     },
-    "backend/src/test/java/com/example/backend/project/domain/RequestTypeDraftTest.java": {
+    "backend/src/test/java/com/example/backend/platform/project/domain/RequestTypeDraftTest.java": {
       "name": "リクエストタイプ下書きテスト",
       "description": "項目が 30 件まで許されることと、同じ既存項目を 2 度含められないことを確かめる。"
     },
-    "backend/src/test/java/com/example/backend/project/ProjectApiTest.java": {
+    "backend/src/test/java/com/example/backend/platform/project/ProjectApiTest.java": {
       "name": "プロジェクト API テスト",
       "description": "管理者によるプロジェクトとリクエストタイプの作成・更新、キー検証、項目の追加・並べ替え・削除、名前重複の競合、ADMIN 以外の拒否を確かめる。"
     },
-    "backend/src/test/java/com/example/backend/request/application/RequestDeskTest.java": {
+    "backend/src/test/java/com/example/backend/servicedesk/request/application/RequestDeskTest.java": {
       "name": "依頼対応のテスト",
       "description": "別の人が先にステータスを変えていた場合に競合になることを RequestDesk 単体で確かめる。"
     },
-    "backend/src/test/java/com/example/backend/request/domain/RequestContentTest.java": {
+    "backend/src/test/java/com/example/backend/servicedesk/request/domain/RequestContentTest.java": {
       "name": "依頼内容のテスト",
       "description": "RequestContent.fill がフォーム項目に合わせて回答を検証し組み立てることを確かめる。"
     },
-    "backend/src/test/java/com/example/backend/request/domain/RequestKeyTest.java": {
+    "backend/src/test/java/com/example/backend/servicedesk/request/domain/RequestKeyTest.java": {
       "name": "依頼キーのテスト",
       "description": "依頼キーの文字列解析、不正な形式の拒否、番号が 1 以上であることを確かめる。"
     },
-    "backend/src/test/java/com/example/backend/request/QueueApiTest.java": {
+    "backend/src/test/java/com/example/backend/servicedesk/request/QueueApiTest.java": {
       "name": "キュー API テスト",
       "description": "キュー表示、ワークフロー遷移、担当者・優先度変更、コメントと内部メモの可視性、競合、スタッフ一覧を確かめる。"
     },
-    "backend/src/test/java/com/example/backend/request/RequestApiTest.java": {
+    "backend/src/test/java/com/example/backend/servicedesk/request/RequestApiTest.java": {
       "name": "依頼 API テスト",
       "description": "依頼の起票と採番、回答の検証、自分の依頼と他人の依頼の見え方、リクエストタイプ削除後の内容保持、不正なキーの拒否を確かめる。"
     },

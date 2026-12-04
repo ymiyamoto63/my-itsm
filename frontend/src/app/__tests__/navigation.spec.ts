@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { QueryClient } from '@tanstack/vue-query'
 import { createMemoryHistory } from 'vue-router'
-import type { Role } from '@/features/auth'
+import type { Role } from '@/features/platform/auth'
 import { i18n } from '../i18n'
 import { navigationFor } from '../navigation'
 import { createAppRouter } from '../router'

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useCurrentUser } from '@/features/auth'
+import { useCurrentUser } from '@/features/platform/auth'
 import AppIcon from '@/shared/ui/AppIcon.vue'
 import { cardClass, inputClass } from '@/shared/ui/classes'
 import { manualFor } from './manual'

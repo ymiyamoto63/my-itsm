@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BrandMark, ServiceDeskName } from '@/features/branding'
+import { BrandMark, ServiceDeskName } from '@/features/platform/branding'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -13,10 +13,10 @@ import {
   DialogTitle,
   DialogTrigger,
 } from 'reka-ui'
-import { AnnouncementBell } from '@/features/announcement'
-import { isStaff, useCurrentUser } from '@/features/auth'
-import { MajorIncidentBanner } from '@/features/major-incident'
-import { useApprovals, useRequestUpdates } from '@/features/request'
+import { AnnouncementBell } from '@/features/self-service/announcement'
+import { isStaff, useCurrentUser } from '@/features/platform/auth'
+import { MajorIncidentBanner } from '@/features/itsm/major-incident'
+import { useApprovals, useRequestUpdates } from '@/features/service-desk/request'
 import AppIcon from '@/shared/ui/AppIcon.vue'
 import { readStored, writeStored } from '@/shared/ui/stored'
 import MainNav from './MainNav.vue'

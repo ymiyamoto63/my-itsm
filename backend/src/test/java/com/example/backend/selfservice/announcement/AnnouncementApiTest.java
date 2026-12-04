@@ -1,0 +1,179 @@
+package com.example.backend.selfservice.announcement;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.example.backend.ApiTest;
+import com.example.backend.selfservice.announcement.application.AnnouncementBoard;
+import com.example.backend.selfservice.announcement.domain.AnnouncementDraft;
+import com.jayway.jsonpath.JsonPath;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+class AnnouncementApiTest extends ApiTest {
+
+    private static final AtomicInteger RUNS = new AtomicInteger();
+
+    private RequestPostProcessor admin;
+    private RequestPostProcessor agent;
+    private RequestPostProcessor alice;
+    private String projectKey = "";
+    private String otherKey = "";
+    private String stamp = "";
+    private final Instant now = Instant.now();
+
+    @BeforeEach
+    void setUp() {
+        admin = signedIn("news.admin@example.com", "管理者", "ADMIN");
+        agent = signedIn("news.agent@example.com", "担当者", "AGENT");
+        alice = signedIn("news.alice@example.com", "アリス", "CUSTOMER");
+        int run = RUNS.incrementAndGet();
+        stamp = "お知らせ" + run;
+        projectKey = "AN" + run;
+        otherKey = "AO" + run;
+        for (String key : List.of(projectKey, otherKey)) {
+            assertThat(post("/api/projects", Map.of("key", key, "name", "窓口", "description", ""), admin))
+                    .hasStatus(HttpStatus.CREATED);
+        }
+    }
+
+    @Test
+    void customersSeeTheAnnouncementsShownNowForTheHelpCenterAndTheirProject() {
+        create(body(null, stamp + " 全体", "OUTAGE", now.minus(1, ChronoUnit.HOURS), null));
+        create(body(
+                projectKey,
+                stamp + " この窓口",
+                "MAINTENANCE",
+                now.minus(1, ChronoUnit.MINUTES),
+                now.plus(1, ChronoUnit.HOURS)));
+        create(body(otherKey, stamp + " 別の窓口", "INFO", now.minus(1, ChronoUnit.MINUTES), null));
+        create(body(projectKey, stamp + " まだ", "INFO", now.plus(1, ChronoUnit.HOURS), null));
+        create(body(
+                projectKey, stamp + " 終わった", "INFO", now.minus(2, ChronoUnit.HOURS), now.minus(1, ChronoUnit.MINUTES)));
+
+        assertThat(mine(get("/api/announcements/current?project=" + projectKey, alice)))
+                .containsExactly(stamp + " この窓口", stamp + " 全体");
+        assertThat(mine(get("/api/announcements/current", alice))).containsExactly(stamp + " 全体");
+        assertThat(get("/api/announcements/current?project=NONE", alice)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/announcements/current", anonymous())).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(mine(get("/api/announcements", admin))).hasSize(5);
+        assertThat(get("/api/announcements", agent)).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void adminsChangeAndDeleteAnnouncementsAndTheChangesAreAudited() {
+        Instant start = Instant.parse("2026-12-01T00:00:00Z");
+        String id = read(create(body(null, stamp, "MAINTENANCE", start, null)), "$.id");
+
+        assertThat(put(
+                        "/api/announcements/" + id,
+                        body(projectKey, stamp, "OUTAGE", start, start.plus(2, ChronoUnit.HOURS)),
+                        admin))
+                .hasStatusOk()
+                .bodyJson()
+                .isLenientlyEqualTo(json.writeValueAsString(Map.of(
+                        "projectKey", projectKey,
+                        "tone", "OUTAGE",
+                        "startsAt", "2026-12-01T00:00:00Z",
+                        "endsAt", "2026-12-01T02:00:00Z")));
+        assertThat(put(
+                        "/api/announcements/" + id,
+                        body(projectKey, stamp, "OUTAGE", start, start.plus(2, ChronoUnit.HOURS)),
+                        admin))
+                .hasStatusOk();
+        assertThat(delete("/api/announcements/" + id, admin)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(delete("/api/announcements/" + id, admin)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(put("/api/announcements/" + id, body(null, stamp, "INFO", start, null), admin))
+                .hasStatus(HttpStatus.NOT_FOUND);
+
+        MvcTestResult log = get("/api/audit-log?area=HELP_CENTER", admin);
+        String entries = "$.entries[?(@.subject == '" + stamp + "')]";
+        assertThat(JsonPath.<List<String>>read(body(log), entries + ".action"))
+                .containsExactly("ANNOUNCEMENT_DELETED", "ANNOUNCEMENT_CHANGED", "ANNOUNCEMENT_CREATED");
+        assertThat(JsonPath.<List<Map<String, String>>>read(
+                        body(log),
+                        "$.entries[?(@.subject == '" + stamp + "' && @.action == 'ANNOUNCEMENT_CHANGED')].changes[*]"))
+                .containsExactly(
+                        Map.of("field", "tone", "before", "MAINTENANCE", "after", "OUTAGE"),
+                        Map.of("field", "scope", "before", "ヘルプセンター全体", "after", projectKey),
+                        Map.of(
+                                "field",
+                                "period",
+                                "before",
+                                "2026-12-01T00:00:00Z 〜 ",
+                                "after",
+                                "2026-12-01T00:00:00Z 〜 2026-12-01T02:00:00Z"));
+    }
+
+    @Test
+    void announcementsAreChecked() {
+        assertThat(create(body(null, "", "INFO", now, null))).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(create(body(null, "あ".repeat(AnnouncementDraft.TITLE_LIMIT + 1), "INFO", now, null)))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(create(body(null, "あ".repeat(AnnouncementDraft.TITLE_LIMIT), "INFO", now, null)))
+                .hasStatus(HttpStatus.CREATED);
+        Map<String, Object> longBody = body(null, stamp, "INFO", now, null);
+        longBody.put("body", "あ".repeat(AnnouncementDraft.BODY_LIMIT + 1));
+        assertThat(create(longBody)).hasStatus(HttpStatus.BAD_REQUEST);
+        longBody.put("body", "あ".repeat(AnnouncementDraft.BODY_LIMIT));
+        assertThat(create(longBody)).hasStatus(HttpStatus.CREATED);
+        assertThat(create(body(null, stamp, "INFO", now, now))).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(create(body("NONE", stamp, "INFO", now, null))).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(post("/api/announcements", body(null, stamp, "INFO", now, null), agent))
+                .hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void thereAreAtMostTwoHundredAnnouncements() {
+        int existing = jdbc.sql("SELECT count(*) FROM announcements")
+                .query(Integer.class)
+                .single();
+        jdbc.sql("""
+                        INSERT INTO announcements (title, body, tone, starts_at)
+                        SELECT :stamp, '', 'INFO', now() FROM generate_series(1, :rows)
+                        """)
+                .param("stamp", stamp)
+                .param("rows", AnnouncementBoard.MAX_ANNOUNCEMENTS - existing - 1)
+                .update();
+        try {
+            assertThat(create(body(null, stamp, "INFO", now, null))).hasStatus(HttpStatus.CREATED);
+            assertThat(create(body(null, stamp, "INFO", now, null))).hasStatus(HttpStatus.BAD_REQUEST);
+        } finally {
+            jdbc.sql("DELETE FROM announcements WHERE title = :stamp")
+                    .param("stamp", stamp)
+                    .update();
+        }
+    }
+
+    private MvcTestResult create(Map<String, Object> body) {
+        return post("/api/announcements", body, admin);
+    }
+
+    private List<String> mine(MvcTestResult result) {
+        assertThat(result).hasStatusOk();
+        return readAll(result, "$[*].title").stream()
+                .filter(title -> title.startsWith(stamp))
+                .toList();
+    }
+
+    private static Map<String, Object> body(
+            @Nullable String projectKey, String title, String tone, Instant startsAt, @Nullable Instant endsAt) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("projectKey", projectKey);
+        body.put("title", title);
+        body.put("body", "本文");
+        body.put("tone", tone);
+        body.put("startsAt", startsAt.toString());
+        body.put("endsAt", endsAt == null ? null : endsAt.toString());
+        return body;
+    }
+}

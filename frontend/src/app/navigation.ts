@@ -1,4 +1,4 @@
-import type { Role } from '@/features/auth'
+import type { Role } from '@/features/platform/auth'
 import type { IconName } from '@/shared/ui/icons'
 
 export type NavRoute =

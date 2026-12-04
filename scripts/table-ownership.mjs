@@ -1,5 +1,5 @@
-const FEATURE_SOURCE = /^backend\/src\/main\/java\/com\/example\/backend\/([a-z]+)\//
-const FEATURE_IMPORT = /^import (?:static )?com\.example\.backend\.([a-z]+)\./gm
+const FEATURE_SOURCE = /^backend\/src\/main\/java\/com\/example\/backend\/(shared|[a-z]+\/[a-z]+)\/(?:web|application|domain|infrastructure)\//
+const FEATURE_IMPORT = /^import (?:static )?com\.example\.backend\.(shared|[a-z]+\.[a-z]+)\./gm
 const TABLE_REFERENCE = /\b(INSERT\s+INTO|FROM|JOIN|UPDATE)\s+([a-z_][a-z0-9_]*)/gi
 const CREATED_TABLE = /\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([a-z_][a-z0-9_]*)/gi
 
@@ -8,15 +8,19 @@ export function createdTables(migrations) {
 }
 
 function featureOf(path) {
-  return FEATURE_SOURCE.exec(path)?.[1] ?? null
+  return FEATURE_SOURCE.exec(path)?.[1].replace('/', '.') ?? null
 }
 
 export function tableOwnershipProblems(sources, tables) {
   const imports = new Map()
   const inserts = new Map()
   const references = []
+  const problems = []
   for (const { path, text } of sources) {
     const feature = featureOf(path)
+    if (feature === null && [...text.matchAll(TABLE_REFERENCE)].some((match) => tables.has(match[2].toLowerCase()))) {
+      problems.push(`${path} が表を使うが、機能 (<グループ>/<機能>/) の中にない。持ち主の機能を決められない`)
+    }
     if (feature === null || feature === 'shared') continue
     const imported = imports.get(feature) ?? new Set()
     for (const match of text.matchAll(FEATURE_IMPORT)) imported.add(match[1])
@@ -28,7 +32,6 @@ export function tableOwnershipProblems(sources, tables) {
       if (/^insert/i.test(match[1])) inserts.set(table, new Set([...(inserts.get(table) ?? []), feature]))
     }
   }
-  const problems = []
   for (const [table, owners] of [...inserts].sort(([a], [b]) => a.localeCompare(b))) {
     if (owners.size > 1) problems.push(`表 ${table} に複数の機能 (${[...owners].sort().join(', ')}) が行を足している。持ち主の機能を 1 つにする`)
   }

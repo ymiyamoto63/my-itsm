@@ -1,5 +1,0 @@
-package com.example.backend.project.domain;
-
-import java.util.UUID;
-
-public record RequestTypeId(UUID value) {}

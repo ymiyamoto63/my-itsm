@@ -6,7 +6,7 @@ export function routeSources(frontend) {
   return [
     join(frontend, "src/app/router.ts"),
     ...readdirSync(features)
-      .map((feature) => join(features, feature, "routes.ts"))
+      .flatMap((group) => readdirSync(join(features, group)).map((feature) => join(features, group, feature, "routes.ts")))
       .filter((file) => existsSync(file)),
   ].map((file) => readFileSync(file, "utf8"));
 }

@@ -1,66 +1,66 @@
 {
   "files": {
-    "backend/src/main/java/com/example/backend/identity/application/SignedInUser.java": {
+    "backend/src/main/java/com/example/backend/platform/identity/application/SignedInUser.java": {
       "name": "ログイン中ユーザー",
       "description": "Spring Security の UserDetails 実装で、User を包み、ロールを ROLE_ 付きの権限として返し、認証後にパスワードハッシュを消す。"
     },
-    "backend/src/main/java/com/example/backend/identity/application/SignInService.java": {
+    "backend/src/main/java/com/example/backend/platform/identity/application/SignInService.java": {
       "name": "ログイン用ユーザー検索",
       "description": "メールアドレスを正規化して UserAccounts から探し、見つからなければ UsernameNotFoundException を投げる UserDetailsService。"
     },
-    "backend/src/main/java/com/example/backend/identity/application/StaffDirectory.java": {
+    "backend/src/main/java/com/example/backend/platform/identity/application/StaffDirectory.java": {
       "name": "スタッフ名簿",
       "description": "AGENT と ADMIN のユーザーを一覧・個別取得する。一覧は AGENT か ADMIN のみ @PreAuthorize で許可する。"
     },
-    "backend/src/main/java/com/example/backend/identity/application/UserAccount.java": {
+    "backend/src/main/java/com/example/backend/platform/identity/application/UserAccount.java": {
       "name": "ユーザーアカウント",
       "description": "User とパスワードハッシュを組にしたレコード。"
     },
-    "backend/src/main/java/com/example/backend/identity/application/UserAccounts.java": {
+    "backend/src/main/java/com/example/backend/platform/identity/application/UserAccounts.java": {
       "name": "アカウント検索ポート",
       "description": "メールアドレスから UserAccount を探すインターフェース。"
     },
-    "backend/src/main/java/com/example/backend/identity/application/UserDirectory.java": {
+    "backend/src/main/java/com/example/backend/platform/identity/application/UserDirectory.java": {
       "name": "ユーザー検索ポート",
       "description": "ロールの集合または ID でユーザーを探すインターフェース。"
     },
-    "backend/src/main/java/com/example/backend/identity/domain/EmailAddress.java": {
+    "backend/src/main/java/com/example/backend/platform/identity/domain/EmailAddress.java": {
       "name": "メールアドレス値",
       "description": "小文字で空白なしの形式だけを受け付けるレコード。parse で前後の空白除去と小文字化を行う。"
     },
-    "backend/src/main/java/com/example/backend/identity/domain/Role.java": {
+    "backend/src/main/java/com/example/backend/platform/identity/domain/Role.java": {
       "name": "ユーザーロール",
       "description": "CUSTOMER、AGENT、ADMIN の 3 種のロール。"
     },
-    "backend/src/main/java/com/example/backend/identity/domain/User.java": {
+    "backend/src/main/java/com/example/backend/platform/identity/domain/User.java": {
       "name": "ユーザー",
       "description": "ID、メールアドレス、表示名、ロールを持つレコード。"
     },
-    "backend/src/main/java/com/example/backend/identity/domain/UserId.java": {
+    "backend/src/main/java/com/example/backend/platform/identity/domain/UserId.java": {
       "name": "ユーザー ID",
       "description": "UUID を包んだユーザーの識別子。"
     },
-    "backend/src/main/java/com/example/backend/identity/infrastructure/JdbcUserAccounts.java": {
+    "backend/src/main/java/com/example/backend/platform/identity/infrastructure/JdbcUserAccounts.java": {
       "name": "アカウント検索の JDBC 実装",
       "description": "JdbcClient で users テーブルをメールアドレス検索し、パスワードハッシュ付きで返す。"
     },
-    "backend/src/main/java/com/example/backend/identity/infrastructure/JdbcUserDirectory.java": {
+    "backend/src/main/java/com/example/backend/platform/identity/infrastructure/JdbcUserDirectory.java": {
       "name": "ユーザー検索の JDBC 実装",
       "description": "JdbcClient で users テーブルをロール集合または ID で検索し、一覧は表示名とメール順に返す。"
     },
-    "backend/src/main/java/com/example/backend/identity/web/CurrentUserController.java": {
+    "backend/src/main/java/com/example/backend/platform/identity/web/CurrentUserController.java": {
       "name": "現在のユーザー API",
       "description": "ログイン中ならそのユーザーを返し、未ログインなら 204 を返す。"
     },
-    "backend/src/main/java/com/example/backend/identity/web/SecurityConfiguration.java": {
+    "backend/src/main/java/com/example/backend/platform/identity/web/SecurityConfiguration.java": {
       "name": "セキュリティ設定",
       "description": "フォームログイン (/api/auth/login)、ログアウト、SPA 向け CSRF、/api/** の認証必須と未認証時 401、メソッドセキュリティを設定する。"
     },
-    "backend/src/main/java/com/example/backend/identity/web/StaffController.java": {
+    "backend/src/main/java/com/example/backend/platform/identity/web/StaffController.java": {
       "name": "スタッフ一覧 API",
       "description": "StaffDirectory のスタッフ一覧をレスポンスに変換して返す。"
     },
-    "backend/src/main/java/com/example/backend/identity/web/UserResponse.java": {
+    "backend/src/main/java/com/example/backend/platform/identity/web/UserResponse.java": {
       "name": "ユーザーレスポンス",
       "description": "User から id、メール、表示名、ロールだけを取り出す API 用レコード。"
     }

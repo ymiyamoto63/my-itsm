@@ -1,42 +1,42 @@
 {
   "files": {
-    "backend/src/main/java/com/example/backend/request/web/ActivityResponse.java": {
+    "backend/src/main/java/com/example/backend/servicedesk/request/web/ActivityResponse.java": {
       "name": "アクティビティレスポンス",
       "description": "実行者と日時に加え、変更種別ごとの内容 (ステータス、担当者、優先度、コメント) を API 用に変換するレコード。"
     },
-    "backend/src/main/java/com/example/backend/request/web/AssignRequest.java": {
+    "backend/src/main/java/com/example/backend/servicedesk/request/web/AssignRequest.java": {
       "name": "担当者変更リクエスト",
       "description": "担当者の UUID を受け取り、null なら担当解除として UserId に変換する入力レコード。"
     },
-    "backend/src/main/java/com/example/backend/request/web/CommentRequest.java": {
+    "backend/src/main/java/com/example/backend/servicedesk/request/web/CommentRequest.java": {
       "name": "コメント追加リクエスト",
       "description": "コメント本文と内部コメントかどうかを受け取る入力レコード。"
     },
-    "backend/src/main/java/com/example/backend/request/web/ParticipantResponse.java": {
+    "backend/src/main/java/com/example/backend/servicedesk/request/web/ParticipantResponse.java": {
       "name": "関係者レスポンス",
       "description": "起票者や担当者の ID と表示名を返す API 用レコード。null を許す変換も持つ。"
     },
-    "backend/src/main/java/com/example/backend/request/web/PriorityRequest.java": {
+    "backend/src/main/java/com/example/backend/servicedesk/request/web/PriorityRequest.java": {
       "name": "優先度変更リクエスト",
       "description": "新しい優先度を受け取る入力レコード。"
     },
-    "backend/src/main/java/com/example/backend/request/web/QueueController.java": {
+    "backend/src/main/java/com/example/backend/servicedesk/request/web/QueueController.java": {
       "name": "スタッフ向け依頼 API",
       "description": "キュー取得とステータス遷移、担当者・優先度変更、コメント追加の入口で、RequestDesk に処理を委ねる。"
     },
-    "backend/src/main/java/com/example/backend/request/web/RequestController.java": {
+    "backend/src/main/java/com/example/backend/servicedesk/request/web/RequestController.java": {
       "name": "依頼 API",
       "description": "依頼の起票、自分の依頼一覧、依頼詳細、履歴取得の入口で、RequestPortal に処理を委ねる。"
     },
-    "backend/src/main/java/com/example/backend/request/web/RequestResponse.java": {
+    "backend/src/main/java/com/example/backend/servicedesk/request/web/RequestResponse.java": {
       "name": "依頼レスポンス",
       "description": "ServiceRequest を回答付きの API 用レコードに変換する。"
     },
-    "backend/src/main/java/com/example/backend/request/web/SubmitRequestRequest.java": {
+    "backend/src/main/java/com/example/backend/servicedesk/request/web/SubmitRequestRequest.java": {
       "name": "依頼起票リクエスト",
       "description": "リクエストタイプ ID、概要、詳細、項目ごとの入力値を受け取る入力レコード。"
     },
-    "backend/src/main/java/com/example/backend/request/web/TransitionRequest.java": {
+    "backend/src/main/java/com/example/backend/servicedesk/request/web/TransitionRequest.java": {
       "name": "ステータス遷移リクエスト",
       "description": "遷移先のステータスを受け取る入力レコード。"
     }
