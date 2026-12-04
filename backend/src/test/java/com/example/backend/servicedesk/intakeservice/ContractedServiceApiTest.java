@@ -76,6 +76,19 @@ class ContractedServiceApiTest extends ApiTest {
         assertThat(get("/api/projects/" + desk + "/request-types/00000000-0000-0000-0000-000000000000/service", admin))
                 .hasStatus(HttpStatus.NOT_FOUND);
 
+        assertThat(assign(generalType, vpn, admin))
+                .bodyJson()
+                .extractingPath("$.service.name")
+                .isEqualTo(name("VPN"));
+        assertThat(get(servicePath(generalType), agent))
+                .bodyJson()
+                .extractingPath("$.service.id")
+                .isEqualTo(vpn);
+        assertThat(readAll(
+                        get("/api/audit-log?area=PROJECTS", admin),
+                        "$.entries[*].changes[?(@.field == 'service')].after"))
+                .contains(name("VPN"));
+
         assertThat(assign(vpnType, null, admin))
                 .bodyJson()
                 .extractingPath("$.service")
