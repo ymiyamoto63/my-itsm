@@ -187,9 +187,15 @@ public class ProjectAdministration {
 
     @Transactional(readOnly = true)
     public List<RequestType> listRequestTypesFor(User viewer, ProjectKey key) {
-        return requestTypes.findByProject(getProjectFor(viewer, key).id()).stream()
-                .filter(type -> type.isOfferedTo(viewer))
+        ServiceProject project = getProjectFor(viewer, key);
+        Set<RequestTypeId> withheld = withheldFrom(viewer, project);
+        return requestTypes.findByProject(project.id()).stream()
+                .filter(type -> type.isOfferedTo(viewer) && !withheld.contains(type.id()))
                 .toList();
+    }
+
+    private Set<RequestTypeId> withheldFrom(User viewer, ServiceProject project) {
+        return viewer.role().isStaff() ? Set.of() : audiences.withheldFrom(viewer.id(), project.id());
     }
 
     @Transactional(readOnly = true)
@@ -199,9 +205,9 @@ public class ProjectAdministration {
 
     @Transactional(readOnly = true)
     public RequestType getRequestTypeFor(User viewer, ProjectKey key, RequestTypeId id) {
-        var _ = getProjectFor(viewer, key);
+        ServiceProject project = getProjectFor(viewer, key);
         RequestType type = getRequestType(key, id);
-        if (!type.isOfferedTo(viewer)) {
+        if (!type.isOfferedTo(viewer) || withheldFrom(viewer, project).contains(id)) {
             throw noRequestType(id);
         }
         return type;

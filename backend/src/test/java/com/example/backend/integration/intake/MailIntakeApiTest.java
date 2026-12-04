@@ -6,6 +6,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
 import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -233,6 +234,34 @@ class MailIntakeApiTest extends ApiTest {
         assertThat(read(receive(mail(agentEmail, address, "担当外の相談", "")), "$.outcome"))
                 .isEqualTo("NOT_ADMITTED");
         assertThat(read(receive(mail(customerEmail, address, "契約した人の相談", "")), "$.outcome"))
+                .isEqualTo("CREATED");
+    }
+
+    @Test
+    void aMailIsTakenOnlyWhenTheSenderContractsTheServiceOfTheChannelRequestType() {
+        openPortalOnlyTo(projectKey, List.of(customerEmail), List.of(), admin);
+        String uncontracted = read(
+                post(
+                        "/api/services",
+                        Map.of(
+                                "name",
+                                "未契約 " + projectKey,
+                                "description",
+                                "",
+                                "tier",
+                                "TIER_3",
+                                "helpDesk",
+                                projectKey),
+                        admin),
+                "$.id");
+        String typeService = "/api/projects/" + projectKey + "/request-types/" + typeId + "/service";
+        assertThat(put(typeService, Map.of("serviceId", uncontracted), admin)).hasStatusOk();
+
+        assertThat(read(receive(mail(customerEmail, address, "未契約の相談", "")), "$.outcome"))
+                .isEqualTo("NOT_ADMITTED");
+
+        assertThat(put(typeService, new HashMap<String, Object>(), admin)).hasStatusOk();
+        assertThat(read(receive(mail(customerEmail, address, "契約の相談", "")), "$.outcome"))
                 .isEqualTo("CREATED");
     }
 

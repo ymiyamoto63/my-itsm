@@ -1,3 +1,5 @@
 export { contractMessages } from './messages'
 export { default as CompanyContracts } from './CompanyContracts.vue'
 export { default as ServiceContracts } from './ServiceContracts.vue'
+export { default as RequestIntakeCard } from './RequestIntakeCard.vue'
+export { default as RequestTypeService } from './RequestTypeService.vue'

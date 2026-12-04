@@ -89,6 +89,7 @@ export const auditLogMessages = {
       address: '受付アドレス',
       requestType: 'リクエストタイプ',
       tasks: 'タスクのひな形',
+      service: '受け付けるサービス',
       member: 'メンバー',
       company: '顧客企業',
       helpDesk: '受け付けるヘルプデスク',

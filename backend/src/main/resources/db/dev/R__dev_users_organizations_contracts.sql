@@ -35,3 +35,13 @@ JOIN organizations o ON o.name = x.organization_name
 WHERE NOT EXISTS (
     SELECT 1 FROM contracts existing WHERE existing.service_id = s.id AND existing.organization_id = o.id
 );
+
+INSERT INTO request_type_services (request_type_id, service_id)
+SELECT t.id, s.id
+FROM (VALUES
+    ('IT', 'アカウントの申請', '社内ポータル')
+) AS x (project_key, type_name, service_name)
+JOIN service_projects p ON p.key = x.project_key
+JOIN request_types t ON t.project_id = p.id AND t.name = x.type_name
+JOIN services s ON s.name = x.service_name
+ON CONFLICT (request_type_id) DO NOTHING;

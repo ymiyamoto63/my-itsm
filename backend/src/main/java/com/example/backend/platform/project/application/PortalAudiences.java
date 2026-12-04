@@ -5,6 +5,7 @@ import com.example.backend.platform.organization.domain.OrganizationId;
 import com.example.backend.platform.project.domain.CustomerReach;
 import com.example.backend.platform.project.domain.PortalAccess;
 import com.example.backend.platform.project.domain.ProjectId;
+import com.example.backend.platform.project.domain.RequestTypeId;
 import java.util.Set;
 
 public interface PortalAudiences {
@@ -18,4 +19,6 @@ public interface PortalAudiences {
     boolean admitsOrganization(ProjectId project, OrganizationId organization);
 
     CustomerReach reachOf(UserId agent);
+
+    Set<RequestTypeId> withheldFrom(UserId customer, ProjectId project);
 }

@@ -6,10 +6,10 @@
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V90__admit_customers_by_contract.sql` |
-| 表の数 | 75 |
-| 列の数 | 395 |
-| 外部キーの数 | 127 |
+| 最新のマイグレーション | `V91__tie_request_types_to_services.sql` |
+| 表の数 | 77 |
+| 列の数 | 399 |
+| 外部キーの数 | 131 |
 
 ## 表の一覧
 
@@ -60,12 +60,14 @@
 | [`request_articles`](#request_articles) | 依頼から作った記事 | ナレッジベース | `V85__create_request_articles.sql` |
 | [`request_assessments`](#request_assessments) | 依頼の影響度と緊急度 | 依頼 | `V83__create_request_assessments.sql` |
 | [`request_assets`](#request_assets) | 依頼の資産 | 資産とサービス | `V20__create_assets.sql` |
+| [`request_intake_services`](#request_intake_services) | 依頼の受け付けたサービス | 資産とサービス | `V91__tie_request_types_to_services.sql` |
 | [`request_labels`](#request_labels) | 依頼のラベル | 依頼 | `V41__create_request_labels.sql` |
 | [`request_links`](#request_links) | 依頼の関連 | 依頼 | `V25__create_request_links.sql` |
 | [`request_participants`](#request_participants) | 依頼の関係者 | 依頼 | `V24__create_request_participants.sql` |
 | [`request_services`](#request_services) | 依頼の影響するサービス | 資産とサービス | `V54__create_request_services.sql` |
 | [`request_tasks`](#request_tasks) | 依頼のタスク | 依頼 | `V79__create_request_tasks.sql` |
 | [`request_type_fields`](#request_type_fields) | 依頼タイプのフィールド | 依頼タイプとフィールド | `V3__create_service_projects.sql` |
+| [`request_type_services`](#request_type_services) | 依頼タイプの受け付けるサービス | 資産とサービス | `V91__tie_request_types_to_services.sql` |
 | [`request_type_sla_goals`](#request_type_sla_goals) | 依頼タイプの SLA 目標 | 営業時間と SLA | `V60__create_request_type_sla_goals.sql` |
 | [`request_type_tasks`](#request_type_tasks) | 依頼タイプのタスクのひな形 | 依頼タイプとフィールド | `V80__add_task_templates.sql` |
 | [`request_type_teams`](#request_type_teams) | 依頼タイプの担当チーム | チーム | `V49__create_request_type_teams.sql` |
@@ -2000,6 +2002,54 @@
 | --- | --- | --- | --- |
 | `request_services_pkey` | 一意 | 制約 | `btree (request_id, service_id)` |
 | `request_services_service_id_idx` |  |  | `btree (service_id)` |
+
+### request_type_services
+
+論理名: 依頼タイプの受け付けるサービス / 主題領域: 資産とサービス / 作成したマイグレーション: `V91__tie_request_types_to_services.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `request_type_id` | 依頼タイプ | `uuid` | NOT NULL |  | FK, PK |
+| 2 | `service_id` | サービス | `uuid` | NOT NULL |  | FK |
+
+制約
+
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `request_type_services_request_type_id_fkey` | 外部キー | `FOREIGN KEY (request_type_id) REFERENCES request_types(id) ON DELETE CASCADE` |
+| `request_type_services_service_id_fkey` | 外部キー | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
+| `request_type_services_pkey` | 主キー | `PRIMARY KEY (request_type_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `request_type_services_pkey` | 一意 | 制約 | `btree (request_type_id)` |
+| `request_type_services_service` |  |  | `btree (service_id)` |
+
+### request_intake_services
+
+論理名: 依頼の受け付けたサービス / 主題領域: 資産とサービス / 作成したマイグレーション: `V91__tie_request_types_to_services.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `request_id` | 依頼 | `uuid` | NOT NULL |  | FK, PK |
+| 2 | `service_id` | サービス | `uuid` | NOT NULL |  | FK |
+
+制約
+
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `request_intake_services_request_id_fkey` | 外部キー | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
+| `request_intake_services_service_id_fkey` | 外部キー | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
+| `request_intake_services_pkey` | 主キー | `PRIMARY KEY (request_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `request_intake_services_pkey` | 一意 | 制約 | `btree (request_id)` |
+| `request_intake_services_service` |  |  | `btree (service_id)` |
 
 ## アラートとオンコール
 

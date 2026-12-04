@@ -91,7 +91,9 @@ public class MailIntake {
             return MailOutcome.ignored(MailOutcome.Kind.NO_PROJECT);
         }
         Optional<User> known = users.findAccountByEmail(mail.from()).map(UserAccount::user);
-        if (known.isEmpty() && !reach.admitsMailFrom(null, route.get().project())) {
+        if (known.isEmpty()
+                && !reach.admitsMailFrom(
+                        null, route.get().project(), route.get().requestType().id())) {
             return MailOutcome.ignored(MailOutcome.Kind.NOT_ADMITTED);
         }
         Optional<User> sender = known.or(() -> customers.registerIfOpen(mail.from(), mail.senderDisplayName()));
@@ -105,7 +107,8 @@ public class MailIntake {
         if (thread.isPresent()) {
             return comment(thread.get(), sender.get(), mail);
         }
-        if (!reach.admitsMailFrom(sender.get(), route.get().project())) {
+        if (!reach.admitsMailFrom(
+                sender.get(), route.get().project(), route.get().requestType().id())) {
             return MailOutcome.ignored(MailOutcome.Kind.NOT_ADMITTED);
         }
         return open(route.get(), sender.get(), mail);
