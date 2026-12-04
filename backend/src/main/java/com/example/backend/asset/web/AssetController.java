@@ -3,11 +3,13 @@ package com.example.backend.asset.web;
 import com.example.backend.asset.application.AssetCatalog;
 import com.example.backend.asset.domain.AssetId;
 import com.example.backend.asset.domain.AssetTypeId;
+import com.example.backend.identity.application.SignedInUser;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,31 +33,36 @@ class AssetController {
 
     @GetMapping
     List<AssetResponse> search(
-            @RequestParam(defaultValue = "") String q, @RequestParam(required = false) @Nullable UUID type) {
-        return catalog.search(q, type == null ? null : new AssetTypeId(type)).stream()
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @RequestParam(defaultValue = "") String q,
+            @RequestParam(required = false) @Nullable UUID type) {
+        return catalog.search(signedIn.user(), q, type == null ? null : new AssetTypeId(type)).stream()
                 .map(AssetResponse::of)
                 .toList();
     }
 
     @GetMapping("/{id}")
-    AssetResponse get(@PathVariable UUID id) {
-        return AssetResponse.of(catalog.get(new AssetId(id)));
+    AssetResponse get(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable UUID id) {
+        return AssetResponse.of(catalog.get(signedIn.user(), new AssetId(id)));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    AssetResponse create(@Valid @RequestBody AssetRequest request) {
-        return AssetResponse.of(catalog.create(request.toDraft()));
+    AssetResponse create(@AuthenticationPrincipal SignedInUser signedIn, @Valid @RequestBody AssetRequest request) {
+        return AssetResponse.of(catalog.create(signedIn.user(), request.toDraft()));
     }
 
     @PutMapping("/{id}")
-    AssetResponse update(@PathVariable UUID id, @Valid @RequestBody AssetRequest request) {
-        return AssetResponse.of(catalog.update(new AssetId(id), request.toDraft()));
+    AssetResponse update(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable UUID id,
+            @Valid @RequestBody AssetRequest request) {
+        return AssetResponse.of(catalog.update(signedIn.user(), new AssetId(id), request.toDraft()));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void delete(@PathVariable UUID id) {
-        catalog.delete(new AssetId(id));
+    void delete(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable UUID id) {
+        catalog.delete(signedIn.user(), new AssetId(id));
     }
 }

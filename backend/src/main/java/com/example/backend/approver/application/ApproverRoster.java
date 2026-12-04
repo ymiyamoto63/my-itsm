@@ -6,7 +6,7 @@ import com.example.backend.identity.domain.EmailAddress;
 import com.example.backend.identity.domain.Participant;
 import com.example.backend.identity.domain.User;
 import com.example.backend.identity.domain.UserId;
-import com.example.backend.project.application.AgentScope;
+import com.example.backend.project.application.ProjectReach;
 import com.example.backend.request.application.RequestApprovals;
 import com.example.backend.request.application.RequestChanges;
 import com.example.backend.request.domain.ApprovalRequested;
@@ -31,19 +31,19 @@ public class ApproverRoster {
     private final RequestChanges changes;
     private final RequestApprovals approvals;
     private final Users users;
-    private final AgentScope scope;
+    private final ProjectReach reach;
     private final ApplicationEventPublisher events;
 
     public ApproverRoster(
             RequestChanges changes,
             RequestApprovals approvals,
             Users users,
-            AgentScope scope,
+            ProjectReach reach,
             ApplicationEventPublisher events) {
         this.changes = changes;
         this.approvals = approvals;
         this.users = users;
-        this.scope = scope;
+        this.reach = reach;
         this.events = events;
     }
 
@@ -58,7 +58,7 @@ public class ApproverRoster {
         if (approval.involves(added)) {
             throw new InvalidInputException(email.value() + " already approves " + key.value());
         }
-        if (!scope.handles(added, key.project())) {
+        if (!reach.admits(added, key.project())) {
             throw new InvalidInputException(
                     email.value() + " does not handle " + key.project().value());
         }

@@ -14,5 +14,5 @@ public interface AssetRelations {
 
     AssetRelationId insert(AssetId from, AssetId to, AssetRelationKind kind);
 
-    boolean delete(AssetId asset, AssetRelationId id);
+    void delete(AssetRelationId id);
 }

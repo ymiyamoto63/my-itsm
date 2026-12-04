@@ -6,11 +6,13 @@ import com.example.backend.asset.domain.AssetRef;
 import com.example.backend.asset.domain.AssetRelation;
 import com.example.backend.asset.domain.AssetRelationId;
 import com.example.backend.asset.domain.AssetRelationKind;
+import com.example.backend.identity.application.SignedInUser;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -48,19 +50,26 @@ class AssetRelationController {
     }
 
     @GetMapping
-    List<RelationResponse> list(@PathVariable UUID id) {
-        return book.around(new AssetId(id)).stream().map(RelationResponse::of).toList();
+    List<RelationResponse> list(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable UUID id) {
+        return book.around(signedIn.user(), new AssetId(id)).stream()
+                .map(RelationResponse::of)
+                .toList();
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    RelationResponse relate(@PathVariable UUID id, @Valid @RequestBody RelationBody body) {
-        return RelationResponse.of(book.relate(new AssetId(id), new AssetId(body.targetId()), body.kind()));
+    RelationResponse relate(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable UUID id,
+            @Valid @RequestBody RelationBody body) {
+        return RelationResponse.of(
+                book.relate(signedIn.user(), new AssetId(id), new AssetId(body.targetId()), body.kind()));
     }
 
     @DeleteMapping("/{relationId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void unrelate(@PathVariable UUID id, @PathVariable UUID relationId) {
-        book.unrelate(new AssetId(id), new AssetRelationId(relationId));
+    void unrelate(
+            @AuthenticationPrincipal SignedInUser signedIn, @PathVariable UUID id, @PathVariable UUID relationId) {
+        book.unrelate(signedIn.user(), new AssetId(id), new AssetRelationId(relationId));
     }
 }

@@ -9,10 +9,11 @@ import com.example.backend.asset.domain.AssetTypeId;
 import com.example.backend.identity.application.UserAccount;
 import com.example.backend.identity.application.Users;
 import com.example.backend.identity.domain.EmailAddress;
+import com.example.backend.identity.domain.User;
 import com.example.backend.identity.domain.UserId;
+import com.example.backend.project.domain.CustomerReach;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
-import com.example.backend.shared.domain.NotFoundException;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -27,11 +28,13 @@ public class AssetCatalog {
     private final Assets assets;
     private final AssetTypes types;
     private final Users users;
+    private final VisibleAssets visible;
 
-    public AssetCatalog(Assets assets, AssetTypes types, Users users) {
+    public AssetCatalog(Assets assets, AssetTypes types, Users users, VisibleAssets visible) {
         this.assets = assets;
         this.types = types;
         this.users = users;
+        this.visible = visible;
     }
 
     @Transactional(readOnly = true)
@@ -40,34 +43,33 @@ public class AssetCatalog {
     }
 
     @Transactional(readOnly = true)
-    public List<Asset> search(String query, @Nullable AssetTypeId type) {
-        return assets.search(query.strip(), type, SEARCH_LIMIT);
+    public List<Asset> search(User viewer, String query, @Nullable AssetTypeId type) {
+        return assets.search(query.strip(), type, visible.reachOf(viewer), SEARCH_LIMIT);
     }
 
     @Transactional(readOnly = true)
-    public Asset get(AssetId id) {
-        return assets.findById(id).orElseThrow(() -> notFound(id));
+    public Asset get(User viewer, AssetId id) {
+        return visible.get(viewer, id);
     }
 
     @Transactional
-    public Asset create(AssetDraft draft) {
+    public Asset create(User viewer, AssetDraft draft) {
         AssetType type = typeOf(draft);
-        return get(assets.insert(type.id(), draft.name(), ownerOf(draft), draft.attributesOf(type)));
+        return get(viewer, assets.insert(type.id(), draft.name(), ownerOf(viewer, draft), draft.attributesOf(type)));
     }
 
     @Transactional
-    public Asset update(AssetId id, AssetDraft draft) {
+    public Asset update(User viewer, AssetId id, AssetDraft draft) {
+        var _ = visible.get(viewer, id);
         AssetType type = typeOf(draft);
         List<AssetAttribute> attributes = draft.attributesOf(type);
-        assets.update(id, type.id(), draft.name(), ownerOf(draft), attributes);
-        return get(id);
+        assets.update(id, type.id(), draft.name(), ownerOf(viewer, draft), attributes);
+        return get(viewer, id);
     }
 
     @Transactional
-    public void delete(AssetId id) {
-        if (!assets.delete(id)) {
-            throw notFound(id);
-        }
+    public void delete(User viewer, AssetId id) {
+        assets.delete(visible.get(viewer, id).id());
     }
 
     private AssetType typeOf(AssetDraft draft) {
@@ -76,18 +78,16 @@ public class AssetCatalog {
                         "no asset type " + draft.typeId().value()));
     }
 
-    private @Nullable UserId ownerOf(AssetDraft draft) {
+    private @Nullable UserId ownerOf(User viewer, AssetDraft draft) {
         EmailAddress owner = draft.owner();
         if (owner == null) {
             return null;
         }
+        CustomerReach reach = visible.reachOf(viewer);
         return users.findAccountByEmail(owner)
                 .map(UserAccount::user)
+                .filter(user -> user.role().isStaff() || reach.reaches(user.id()))
                 .orElseThrow(() -> new InvalidInputException("no user " + owner.value()))
                 .id();
-    }
-
-    private static NotFoundException notFound(AssetId id) {
-        return new NotFoundException("no asset " + id.value());
     }
 }

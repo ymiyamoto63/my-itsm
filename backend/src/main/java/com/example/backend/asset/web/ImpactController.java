@@ -4,10 +4,12 @@ import com.example.backend.asset.application.ImpactAnalysis;
 import com.example.backend.asset.domain.AssetId;
 import com.example.backend.asset.domain.Impact;
 import com.example.backend.asset.domain.ImpactedAsset;
+import com.example.backend.identity.application.SignedInUser;
 import com.example.backend.servicecatalog.domain.ItService;
 import com.example.backend.servicecatalog.domain.ServiceTier;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
@@ -53,7 +55,7 @@ class ImpactController {
     }
 
     @GetMapping("/api/assets/{id}/impact")
-    ImpactResponse impact(@PathVariable UUID id) {
-        return ImpactResponse.of(analysis.impactOf(new AssetId(id)));
+    ImpactResponse impact(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable UUID id) {
+        return ImpactResponse.of(analysis.impactOf(signedIn.user(), new AssetId(id)));
     }
 }

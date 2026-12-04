@@ -16,6 +16,7 @@ export {
   useProjects,
   useRequestTypes,
   useRequestTypesOf,
+  useSharingOrganizations,
   useSaveRequestType,
   useUpdatePortal,
   useUpdateProject,

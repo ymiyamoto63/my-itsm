@@ -7,6 +7,7 @@ import com.example.backend.asset.domain.AssetId;
 import com.example.backend.asset.domain.AssetOwner;
 import com.example.backend.asset.domain.AssetTypeId;
 import com.example.backend.identity.domain.UserId;
+import com.example.backend.project.domain.CustomerReach;
 import com.example.backend.shared.domain.ConflictException;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -14,6 +15,7 @@ import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DuplicateKeyException;
@@ -44,9 +46,10 @@ class JdbcAssets implements Assets {
     }
 
     @Override
-    public List<Asset> search(String query, @Nullable AssetTypeId type, int limit) {
+    public List<Asset> search(String query, @Nullable AssetTypeId type, CustomerReach reach, int limit) {
         return jdbc.sql(SELECT + """
                         WHERE (CAST(:type AS uuid) IS NULL OR a.type_id = :type)
+                          AND (:everyone OR owner.role IS DISTINCT FROM 'CUSTOMER' OR a.owner_id = ANY(:served))
                           AND (:query = ''
                                OR strpos(lower(a.name), lower(:query)) > 0
                                OR strpos(lower(COALESCE(owner.display_name, '')), lower(:query)) > 0
@@ -57,6 +60,8 @@ class JdbcAssets implements Assets {
                         LIMIT :limit
                         """)
                 .param("type", type == null ? null : type.value())
+                .param("everyone", reach.everyone())
+                .param("served", served(reach))
                 .param("query", query)
                 .param("limit", limit)
                 .query(this::asset)
@@ -120,11 +125,28 @@ class JdbcAssets implements Assets {
     }
 
     @Override
-    public boolean delete(AssetId id) {
-        return jdbc.sql("DELETE FROM assets WHERE id = :id")
-                        .param("id", id.value())
-                        .update()
-                > 0;
+    public void delete(AssetId id) {
+        jdbc.sql("DELETE FROM assets WHERE id = :id").param("id", id.value()).update();
+    }
+
+    @Override
+    public Set<AssetId> hiddenAmong(Collection<AssetId> ids, CustomerReach reach) {
+        if (reach.everyone() || ids.isEmpty()) {
+            return Set.of();
+        }
+        return Set.copyOf(jdbc.sql("""
+                        SELECT a.id FROM assets a
+                        JOIN users owner ON owner.id = a.owner_id
+                        WHERE a.id = ANY(:ids) AND owner.role = 'CUSTOMER' AND NOT owner.id = ANY(:served)
+                        """)
+                .param("ids", ids.stream().map(AssetId::value).toArray(UUID[]::new))
+                .param("served", served(reach))
+                .query((rs, rowNum) -> new AssetId(rs.getObject("id", UUID.class)))
+                .list());
+    }
+
+    private static UUID[] served(CustomerReach reach) {
+        return reach.customers().stream().map(UserId::value).toArray(UUID[]::new);
     }
 
     private Asset asset(ResultSet rs, int rowNum) throws SQLException {

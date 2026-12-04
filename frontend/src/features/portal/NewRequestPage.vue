@@ -4,8 +4,7 @@ import { z } from 'zod'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { SuggestedArticles } from '@/features/knowledge'
-import { useMyOrganizations } from '@/features/organization'
-import { useProject, useRequestTypes } from '@/features/project'
+import { useProject, useRequestTypes, useSharingOrganizations } from '@/features/project'
 import {
   AttachButton,
   AttachmentDraftList,
@@ -27,7 +26,7 @@ const router = useRouter()
 const project = useProject(() => props.projectKey)
 const requestTypes = useRequestTypes(() => props.projectKey)
 const submit = useSubmitRequest(() => props.projectKey)
-const organizations = useMyOrganizations()
+const organizations = useSharingOrganizations(() => props.projectKey)
 const lastSharedWithKey = 'portal.lastSharedWith'
 const sharedWith = ref<string | null>(null)
 let sharingDefaulted = false

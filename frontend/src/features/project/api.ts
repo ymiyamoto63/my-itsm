@@ -170,6 +170,21 @@ export function useProject(key: MaybeRefOrGetter<string>) {
   return useQuery(() => projectQuery(toValue(key)))
 }
 
+const sharingOrganizationSchema = z.object({ id: z.uuid(), name: z.string() })
+
+export function useSharingOrganizations(key: MaybeRefOrGetter<string>) {
+  return useQuery(() =>
+    queryOptions({
+      queryKey: ['projects', toValue(key), 'sharing-organizations'],
+      queryFn: () =>
+        getJson(
+          `/api/projects/${encodeURIComponent(toValue(key))}/sharing-organizations`,
+          z.array(sharingOrganizationSchema),
+        ),
+    }),
+  )
+}
+
 export function useRequestTypes(key: MaybeRefOrGetter<string>) {
   return useQuery(() => requestTypesQuery(toValue(key)))
 }

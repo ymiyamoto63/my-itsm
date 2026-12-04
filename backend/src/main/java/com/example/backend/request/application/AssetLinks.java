@@ -1,6 +1,7 @@
 package com.example.backend.request.application;
 
 import com.example.backend.asset.application.Assets;
+import com.example.backend.asset.application.VisibleAssets;
 import com.example.backend.asset.domain.Asset;
 import com.example.backend.asset.domain.AssetId;
 import com.example.backend.identity.domain.User;
@@ -10,10 +11,11 @@ import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
-import com.example.backend.shared.domain.NotFoundException;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,42 +28,51 @@ public class AssetLinks {
     private final RequestChanges changes;
     private final RequestAssets links;
     private final Assets assets;
+    private final VisibleAssets visible;
     private final ServiceRequests requests;
     private final AgentScope scope;
 
     public AssetLinks(
-            RequestChanges changes, RequestAssets links, Assets assets, ServiceRequests requests, AgentScope scope) {
+            RequestChanges changes,
+            RequestAssets links,
+            Assets assets,
+            VisibleAssets visible,
+            ServiceRequests requests,
+            AgentScope scope) {
         this.changes = changes;
         this.links = links;
         this.assets = assets;
+        this.visible = visible;
         this.requests = requests;
         this.scope = scope;
     }
 
     @Transactional(readOnly = true)
-    public List<Asset> assetsOf(RequestKey key) {
-        return assets.findByIds(links.findAssetsOf(changes.get(key).id()));
+    public List<Asset> assetsOf(User viewer, RequestKey key) {
+        List<Asset> found = assets.findByIds(links.findAssetsOf(changes.get(key).id()));
+        Set<AssetId> hidden =
+                visible.hidden(viewer, found.stream().map(Asset::id).toList());
+        return found.stream().filter(asset -> !hidden.contains(asset.id())).toList();
     }
 
     @Transactional
-    public List<Asset> link(RequestKey key, Set<AssetId> ids) {
+    public List<Asset> link(User viewer, RequestKey key, Set<AssetId> ids) {
         ServiceRequest request = changes.get(key);
         if (ids.size() > MAX_ASSETS) {
             throw new InvalidInputException("a request uses at most " + MAX_ASSETS + " assets");
         }
         List<Asset> found = assets.findByIds(ids);
-        if (found.size() != ids.size()) {
+        if (found.size() != ids.size() || !visible.hidden(viewer, ids).isEmpty()) {
             throw new InvalidInputException("some of the assets do not exist");
         }
-        links.replace(request.id(), ids);
+        Set<AssetId> kept = visible.hidden(viewer, links.findAssetsOf(request.id()));
+        links.replace(request.id(), Stream.concat(ids.stream(), kept.stream()).collect(Collectors.toSet()));
         return found;
     }
 
     @Transactional(readOnly = true)
     public List<ServiceRequest> requestsUsing(User viewer, AssetId asset) {
-        if (assets.findById(asset).isEmpty()) {
-            throw new NotFoundException("no asset " + asset.value());
-        }
+        var _ = visible.get(viewer, asset);
         Set<ProjectKey> closed = scope.closedTo(viewer);
         return requests.findByKeys(links.findRequestsUsing(asset)).stream()
                 .filter(request -> !closed.contains(request.key().project()))

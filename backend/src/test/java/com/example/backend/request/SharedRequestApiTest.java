@@ -187,6 +187,27 @@ class SharedRequestApiTest extends ApiTest {
                 .hasStatus(HttpStatus.CREATED);
     }
 
+    @Test
+    void aRequestIsSharedOnlyWithAnOrganizationTheHelpDeskServes() {
+        String other = read(post("/api/organizations", Map.of("name", "経理部 " + projectKey), admin), "$.id");
+        assertThat(post("/api/organizations/" + other + "/members", Map.of("email", "shared.alice@example.com"), admin))
+                .hasStatus(HttpStatus.CREATED);
+        String sharable = "/api/projects/" + projectKey + "/sharing-organizations";
+        assertThat(readAll(get(sharable, alice), "$[*].id")).contains(organizationId, other);
+        openPortalOnlyTo(projectKey, List.of("shared.alice@example.com"), List.of(organizationId), admin);
+
+        assertThat(readAll(get(sharable, alice), "$[*].name")).containsExactly(organizationName);
+        assertThat(get(sharable, carol)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(submit(other)).hasStatus(HttpStatus.BAD_REQUEST);
+        String key = read(submit(organizationId), "$.key");
+        assertThat(share(key, other, alice)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(get("/api/requests/" + key, alice))
+                .bodyJson()
+                .extractingPath("$.sharedWith.id")
+                .isEqualTo(organizationId);
+        assertThat(share(key, null, alice)).hasStatusOk();
+    }
+
     private MvcTestResult submit(@Nullable String sharedWith) {
         Map<String, @Nullable Object> body = new HashMap<>();
         body.put("requestTypeId", typeId);

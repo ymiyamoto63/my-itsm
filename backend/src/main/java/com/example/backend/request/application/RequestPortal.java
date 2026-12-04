@@ -5,6 +5,7 @@ import com.example.backend.organization.application.Organizations;
 import com.example.backend.organization.domain.Organization;
 import com.example.backend.organization.domain.OrganizationId;
 import com.example.backend.project.application.ProjectAdministration;
+import com.example.backend.project.application.ProjectReach;
 import com.example.backend.project.domain.FieldId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestType;
@@ -44,6 +45,7 @@ public class RequestPortal {
     private final Organizations organizations;
     private final ProjectWorkflows workflows;
     private final PendingAttachments attachments;
+    private final ProjectReach reach;
 
     public RequestPortal(
             ProjectAdministration projects,
@@ -54,7 +56,8 @@ public class RequestPortal {
             ApplicationEventPublisher events,
             Organizations organizations,
             ProjectWorkflows workflows,
-            PendingAttachments attachments) {
+            PendingAttachments attachments,
+            ProjectReach reach) {
         this.projects = projects;
         this.requests = requests;
         this.activities = activities;
@@ -64,6 +67,7 @@ public class RequestPortal {
         this.organizations = organizations;
         this.workflows = workflows;
         this.attachments = attachments;
+        this.reach = reach;
     }
 
     @Transactional
@@ -79,7 +83,7 @@ public class RequestPortal {
         RequestType type = projects.getRequestTypeFor(reporter, projectKey, typeId);
         List<Attachment> files = attachments.claim(reporter, attachmentIds);
         RequestContent content = RequestContent.fill(type, summary, details, values);
-        requireOwnOrganization(reporter, sharedWith);
+        requireSharable(reporter, projectKey, sharedWith);
         ServiceRequest submitted =
                 requests.open(projects.getProject(projectKey), type, content, reporter.id(), sharedWith);
         attachments.attachToRequest(submitted.id(), files);
@@ -94,14 +98,20 @@ public class RequestPortal {
         if (!request.isReportedBy(reporter)) {
             throw new ForbiddenException("only the reporter can change who sees " + key.value());
         }
-        requireOwnOrganization(reporter, sharedWith);
+        requireSharable(reporter, key.project(), sharedWith);
         requests.share(request.id(), sharedWith);
         return get(reporter, key);
     }
 
-    private void requireOwnOrganization(User reporter, @Nullable OrganizationId sharedWith) {
-        if (sharedWith != null && !organizationIdsOf(reporter).contains(sharedWith)) {
+    private void requireSharable(User reporter, ProjectKey project, @Nullable OrganizationId sharedWith) {
+        if (sharedWith == null) {
+            return;
+        }
+        if (!organizationIdsOf(reporter).contains(sharedWith)) {
             throw new InvalidInputException("a request can be shared only with an organization of the reporter");
+        }
+        if (!reach.admitsOrganization(sharedWith, project)) {
+            throw new InvalidInputException("a request can be shared only with an organization the project serves");
         }
     }
 

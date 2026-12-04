@@ -117,6 +117,18 @@ class ParticipantApiTest extends ApiTest {
                 .hasStatusOk();
     }
 
+    @Test
+    void onlyCustomersTheHelpDeskServesTakePart() {
+        openPortalOnlyTo(
+                projectKey, List.of("participant.alice@example.com", "participant.bob@example.com"), List.of(), admin);
+        String key = submit();
+
+        assertThat(add(key, "participant.dave@example.com", agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(add(key, "participant.dave@example.com", alice)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(readAll(add(key, "participant.bob@example.com", agent), "$[*].displayName"))
+                .containsExactly("ボブ");
+    }
+
     private MvcTestResult add(String key, String email, RequestPostProcessor as) {
         return post("/api/requests/" + key + "/participants", Map.of("email", email), as);
     }

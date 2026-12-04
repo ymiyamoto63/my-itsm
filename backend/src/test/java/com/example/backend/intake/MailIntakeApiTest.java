@@ -157,8 +157,7 @@ class MailIntakeApiTest extends ApiTest {
 
         MvcTestResult replied = receive(mail(agentEmail, address, "Re: [" + key + "] 人事の相談", "外から書きます"));
 
-        assertThat(read(replied, "$.outcome")).isEqualTo("CREATED");
-        assertThat(read(replied, "$.request")).isNotEqualTo(key);
+        assertThat(read(replied, "$.outcome")).isEqualTo("NOT_ADMITTED");
         assertThat(readAll(
                         get("/api/requests/" + key + "/activity", customer),
                         "$[?(@.change.type == 'COMMENTED')].change.body"))
@@ -217,6 +216,50 @@ class MailIntakeApiTest extends ApiTest {
         } finally {
             put("/api/settings/sign-up", Map.of("open", false), admin);
         }
+    }
+
+    @Test
+    void onlyThoseTheHelpDeskServesOpenRequestsByMail() {
+        openPortalOnlyTo(projectKey, List.of(customerEmail), List.of(), admin);
+        assertThat(put(
+                        "/api/projects/" + projectKey + "/agents",
+                        Map.of("access", "LISTED", "agentIds", List.of()),
+                        admin))
+                .hasStatusOk();
+
+        MvcTestResult outsider = receive(mail(otherEmail, address, "部外の相談", ""));
+        assertThat(read(outsider, "$.outcome")).isEqualTo("NOT_ADMITTED");
+        assertThat(outsider).bodyJson().extractingPath("$.request").isNull();
+        assertThat(read(receive(mail(agentEmail, address, "担当外の相談", "")), "$.outcome"))
+                .isEqualTo("NOT_ADMITTED");
+        assertThat(read(receive(mail(customerEmail, address, "招待された人の相談", "")), "$.outcome"))
+                .isEqualTo("CREATED");
+    }
+
+    @Test
+    void anUnknownSenderIsNotSignedUpForAnInvitedHelpDesk() {
+        String stranger = "invited-only" + RUNS.get() + "@example.com";
+        openPortalOnlyTo(projectKey, List.of(customerEmail), List.of(), admin);
+        assertThat(put("/api/settings/sign-up", Map.of("open", true), admin)).hasStatusOk();
+        try {
+            assertThat(read(receive(mail(stranger, address, "初めての相談", "")), "$.outcome"))
+                    .isEqualTo("NOT_ADMITTED");
+            assertThat(readAll(get("/api/users?q=" + stranger, admin), "$[*].email"))
+                    .isEmpty();
+        } finally {
+            put("/api/settings/sign-up", Map.of("open", false), admin);
+        }
+    }
+
+    @Test
+    void aReporterStillAnswersByMailAfterLeavingTheHelpDesk() {
+        String key = read(receive(mail(customerEmail, address, "プリンター", "")), "$.request");
+        assertThat(transition(key, "WAITING_FOR_CUSTOMER", agent)).hasStatusOk();
+        openPortalOnlyTo(projectKey, List.of(), List.of(), admin);
+
+        MvcTestResult replied = receive(mail(customerEmail, address, "Re: [" + key + "] プリンター", "まだ直りません"));
+
+        assertThat(read(replied, "$.outcome")).isEqualTo("COMMENTED");
     }
 
     @Test

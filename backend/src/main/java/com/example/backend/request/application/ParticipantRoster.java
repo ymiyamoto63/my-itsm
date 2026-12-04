@@ -6,6 +6,7 @@ import com.example.backend.identity.domain.EmailAddress;
 import com.example.backend.identity.domain.Participant;
 import com.example.backend.identity.domain.User;
 import com.example.backend.identity.domain.UserId;
+import com.example.backend.project.application.ProjectReach;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.request.domain.ServiceRequest;
 import com.example.backend.shared.application.SignedIn;
@@ -25,11 +26,13 @@ public class ParticipantRoster {
     private final RequestPortal portal;
     private final RequestParticipants participants;
     private final Users users;
+    private final ProjectReach reach;
 
-    public ParticipantRoster(RequestPortal portal, RequestParticipants participants, Users users) {
+    public ParticipantRoster(RequestPortal portal, RequestParticipants participants, Users users, ProjectReach reach) {
         this.portal = portal;
         this.participants = participants;
         this.users = users;
+        this.reach = reach;
     }
 
     @Transactional
@@ -38,7 +41,7 @@ public class ParticipantRoster {
         User added = users.findAccountByEmail(email)
                 .map(UserAccount::user)
                 .orElseThrow(() -> new InvalidInputException("no user " + email.value()));
-        if (added.role().isStaff() || request.isReportedBy(added)) {
+        if (added.role().isStaff() || request.isReportedBy(added) || !reach.admits(added, key.project())) {
             throw new InvalidInputException(email.value() + " cannot take part in " + key.value());
         }
         if (!request.participates(added) && request.participants().size() >= MAX_PARTICIPANTS) {

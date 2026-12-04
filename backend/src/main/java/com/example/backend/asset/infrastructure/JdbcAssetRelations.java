@@ -70,12 +70,10 @@ class JdbcAssetRelations implements AssetRelations {
     }
 
     @Override
-    public boolean delete(AssetId asset, AssetRelationId id) {
-        return jdbc.sql("DELETE FROM asset_relations WHERE id = :id AND (from_id = :asset OR to_id = :asset)")
-                        .param("id", id.value())
-                        .param("asset", asset.value())
-                        .update()
-                == 1;
+    public void delete(AssetRelationId id) {
+        jdbc.sql("DELETE FROM asset_relations WHERE id = :id")
+                .param("id", id.value())
+                .update();
     }
 
     private static AssetRelation relation(ResultSet rs, int row) throws SQLException {
