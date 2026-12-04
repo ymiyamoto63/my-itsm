@@ -271,6 +271,19 @@ class SharedRequestApiTest extends ApiTest {
         assertThat(submit(company)).hasStatus(HttpStatus.CREATED);
     }
 
+    @Test
+    void aCompanyWithOneOrganizationIsSharedThroughThatOrganization() {
+        String company = read(post("/api/customer-companies", Map.of("name", "単独商事 " + projectKey), admin), "$.id");
+        String only = companyOrganization("単独本社 " + projectKey, company, "shared.alice@example.com");
+        String sharable = "/api/projects/" + projectKey + "/sharing-targets";
+
+        MvcTestResult targets = get(sharable, alice);
+        assertThat(readAll(targets, "$[?(@.kind == 'ORGANIZATION')].id")).contains(only);
+        assertThat(readAll(targets, "$[?(@.kind == 'COMPANY')].id")).doesNotContain(company);
+        assertThat(submit(company)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(submit(only)).hasStatus(HttpStatus.CREATED);
+    }
+
     private String companyOrganization(String name, String company, String member) {
         String id = read(post("/api/organizations", Map.of("name", name, "companyId", company), admin), "$.id");
         assertThat(post("/api/organizations/" + id + "/members", Map.of("email", member), admin))

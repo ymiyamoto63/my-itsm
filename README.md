@@ -153,6 +153,7 @@ node scripts/check-invisible-characters.mjs
 node scripts/check-retired-words.mjs
 node scripts/check-product-names.mjs
 node scripts/check-manual.mjs
+node scripts/check-manual-labels.mjs
 node scripts/check-db-docs.mjs
 ```
 
