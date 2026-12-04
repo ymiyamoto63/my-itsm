@@ -3,6 +3,8 @@ package com.example.backend.platform.project;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -92,10 +94,7 @@ class HelpDeskSeparationApiTest extends ApiTest {
 
     @Test
     void anAgentServingAnOpenHelpDeskSeesEveryOrganization() {
-        assertThat(put(
-                        "/api/projects/" + deskA + "/portal-access",
-                        Map.of("access", "EVERYONE", "customerIds", List.of(), "organizationIds", List.of()),
-                        admin))
+        assertThat(put("/api/projects/" + deskA + "/portal-access", Map.of("access", "EVERYONE"), admin))
                 .hasStatusOk();
 
         assertThat(readAll(get("/api/organizations", agentA), "$[*].id"))
@@ -111,24 +110,58 @@ class HelpDeskSeparationApiTest extends ApiTest {
     }
 
     @Test
-    void anIndividuallyInvitedCustomerIsServedWithoutTheirOrganization() {
-        String loner = "separation" + run + ".loner@example.com";
-        signedIn(loner, "個人の顧客", "CUSTOMER");
-        organization("個人の会社 " + run, loner);
-        assertThat(put(
-                        "/api/projects/" + deskA + "/portal-access",
-                        Map.of(
-                                "access",
-                                "INVITED",
-                                "customerIds",
-                                List.of(idOf(loner)),
-                                "organizationIds",
-                                List.of(organizationA)),
-                        admin))
-                .hasStatusOk();
+    void aCompanyContractServesEveryOrganizationOfTheCompany() {
+        String company = read(post("/api/customer-companies", Map.of("name", "顧客企業 " + run), admin), "$.id");
+        RequestPostProcessor headCustomer = signedIn(customer("head"), "本社の人", "CUSTOMER");
+        RequestPostProcessor branchCustomer = signedIn(customer("branch"), "支店の人", "CUSTOMER");
+        String head = organization("本社 " + run, company, customer("head"));
+        String branch = organization("支店 " + run, company, customer("branch"));
+        assertThat(projects(branchCustomer)).doesNotContain(deskA);
 
-        assertThat(customers(agentA)).containsExactlyInAnyOrder(customer("a"), loner);
-        assertThat(readAll(get("/api/organizations", agentA), "$[*].id")).containsExactly(organizationA);
+        contract(service(deskA), Map.of("companyId", company), "2000-01-01", null);
+
+        assertThat(projects(headCustomer)).contains(deskA);
+        assertThat(projects(branchCustomer)).contains(deskA);
+        submit(deskA, branchCustomer);
+        assertThat(customers(agentA)).contains(customer("head"), customer("branch"));
+        assertThat(readAll(get("/api/organizations", agentA), "$[*].id")).contains(head, branch);
+        assertThat(customers(agentB)).doesNotContain(customer("head"), customer("branch"));
+    }
+
+    @Test
+    void onlyAContractInItsPeriodServesTheCustomer() {
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Tokyo"));
+        String service = service(deskA);
+        RequestPostProcessor endedCustomer = signedIn(customer("ended"), "終了した人", "CUSTOMER");
+        RequestPostProcessor futureCustomer = signedIn(customer("future"), "開始前の人", "CUSTOMER");
+        String ended = organization("終了 " + run, customer("ended"));
+        String future = organization("開始前 " + run, customer("future"));
+        contract(
+                service,
+                Map.of("organizationId", ended),
+                "2000-01-01",
+                today.minusDays(1).toString());
+        contract(service, Map.of("organizationId", future), today.plusDays(1).toString(), null);
+
+        assertThat(projects(endedCustomer)).doesNotContain(deskA);
+        assertThat(projects(futureCustomer)).doesNotContain(deskA);
+        assertThat(customers(agentA)).doesNotContain(customer("ended"), customer("future"));
+
+        contract(service, Map.of("organizationId", ended), "2000-01-01", today.toString());
+        assertThat(projects(endedCustomer)).contains(deskA);
+    }
+
+    @Test
+    void aContractForAServiceOfAnotherHelpDeskDoesNotServe() {
+        RequestPostProcessor elsewhereCustomer = signedIn(customer("elsewhere"), "別の窓口の人", "CUSTOMER");
+        String elsewhere = organization("別の窓口 " + run, customer("elsewhere"));
+        String unhandled = read(
+                post("/api/services", Map.of("name", "未担当 " + run, "description", "", "tier", "TIER_3"), admin),
+                "$.id");
+        contract(unhandled, Map.of("organizationId", elsewhere), "2000-01-01", null);
+        contract(service(deskB), Map.of("organizationId", elsewhere), "2000-01-01", null);
+
+        assertThat(projects(elsewhereCustomer)).contains(deskB).doesNotContain(deskA);
     }
 
     @Test
@@ -254,7 +287,15 @@ class HelpDeskSeparationApiTest extends ApiTest {
     }
 
     private String organization(String name, String member) {
-        String id = read(post("/api/organizations", Map.of("name", name), admin), "$.id");
+        return join(read(post("/api/organizations", Map.of("name", name), admin), "$.id"), member);
+    }
+
+    private String organization(String name, String company, String member) {
+        return join(
+                read(post("/api/organizations", Map.of("name", name, "companyId", company), admin), "$.id"), member);
+    }
+
+    private String join(String id, String member) {
         assertThat(post("/api/organizations/" + id + "/members", Map.of("email", member), admin))
                 .hasStatus(HttpStatus.CREATED);
         return id;
@@ -275,6 +316,31 @@ class HelpDeskSeparationApiTest extends ApiTest {
                         admin))
                 .hasStatusOk();
         return key;
+    }
+
+    private String service(String desk) {
+        return read(
+                post(
+                        "/api/services",
+                        Map.of(
+                                "name",
+                                "窓口 " + desk + " " + System.nanoTime(),
+                                "description",
+                                "",
+                                "tier",
+                                "TIER_3",
+                                "helpDesk",
+                                desk),
+                        admin),
+                "$.id");
+    }
+
+    private void contract(String service, Map<String, String> party, String startsOn, @Nullable String endsOn) {
+        Map<String, @Nullable Object> body = new HashMap<>(party);
+        body.put("serviceId", service);
+        body.put("startsOn", startsOn);
+        body.put("endsOn", endsOn);
+        assertThat(post("/api/contracts", body, admin)).hasStatus(HttpStatus.CREATED);
     }
 
     private List<String> projects(RequestPostProcessor as) {

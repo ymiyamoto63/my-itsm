@@ -7,7 +7,6 @@ import com.example.backend.platform.organization.domain.Organization;
 import com.example.backend.platform.organization.domain.OrganizationId;
 import com.example.backend.platform.project.domain.CustomerReach;
 import com.example.backend.platform.project.domain.PortalAccess;
-import com.example.backend.platform.project.domain.PortalAudience;
 import com.example.backend.platform.project.domain.ProjectKey;
 import com.example.backend.platform.project.domain.ServiceProject;
 import com.example.backend.shared.application.MailGatewayOnly;
@@ -43,10 +42,9 @@ public class ProjectReach {
 
     @Transactional(readOnly = true)
     public List<Organization> sharableBy(User viewer, ProjectKey key) {
-        PortalAudience audience =
-                audiences.find(administration.getProjectFor(viewer, key).id());
+        ServiceProject project = administration.getProjectFor(viewer, key);
         return organizations.findByMember(viewer.id()).stream()
-                .filter(organization -> audience.admitsOrganization(organization.id()))
+                .filter(organization -> audiences.admitsOrganization(project.id(), organization.id()))
                 .toList();
     }
 
@@ -73,7 +71,7 @@ public class ProjectReach {
     @Transactional(readOnly = true)
     public boolean admitsOrganization(OrganizationId organization, ProjectKey key) {
         return projects.findByKey(key)
-                .map(project -> audiences.find(project.id()).admitsOrganization(organization))
+                .map(project -> audiences.admitsOrganization(project.id(), organization))
                 .orElse(false);
     }
 
@@ -81,7 +79,7 @@ public class ProjectReach {
     @Transactional(readOnly = true)
     public boolean admitsMailFrom(@Nullable User sender, ServiceProject project) {
         if (sender == null) {
-            return audiences.find(project.id()).access() == PortalAccess.EVERYONE;
+            return audiences.find(project.id()) == PortalAccess.EVERYONE;
         }
         return sender.role().isStaff()
                 ? scope.handlesMailFrom(sender, project.key())

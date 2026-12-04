@@ -1,18 +1,21 @@
 package com.example.backend.platform.project.application;
 
 import com.example.backend.platform.identity.domain.UserId;
+import com.example.backend.platform.organization.domain.OrganizationId;
 import com.example.backend.platform.project.domain.CustomerReach;
-import com.example.backend.platform.project.domain.PortalAudience;
+import com.example.backend.platform.project.domain.PortalAccess;
 import com.example.backend.platform.project.domain.ProjectId;
 import java.util.Set;
 
 public interface PortalAudiences {
 
-    PortalAudience find(ProjectId project);
+    PortalAccess find(ProjectId project);
 
-    void save(ProjectId project, PortalAudience audience);
+    void save(ProjectId project, PortalAccess access);
 
     Set<ProjectId> admitting(UserId customer);
+
+    boolean admitsOrganization(ProjectId project, OrganizationId organization);
 
     CustomerReach reachOf(UserId agent);
 }

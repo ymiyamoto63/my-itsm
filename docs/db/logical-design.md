@@ -159,18 +159,11 @@ erDiagram
 erDiagram
     service_projects["サービスプロジェクト"]
     project_agents["プロジェクトのエージェント"]
-    project_portal_customers["ポータルに招待したお客様"]
-    project_portal_organizations["ポータルに招待した組織"]
     announcements["お知らせ"]
     users["利用者"]
-    organizations["組織"]
     service_projects |o--o{ announcements : "プロジェクト"
     service_projects ||--o{ project_agents : "プロジェクト"
     users ||--o{ project_agents : "エージェント"
-    service_projects ||--o{ project_portal_customers : "プロジェクト"
-    users ||--o{ project_portal_customers : "お客様"
-    organizations ||--o{ project_portal_organizations : "組織"
-    service_projects ||--o{ project_portal_organizations : "プロジェクト"
 ```
 
 ### サービスプロジェクト (`service_projects`)
@@ -185,7 +178,7 @@ erDiagram
 | 依頼の採番カウンター | `request_counter` | 最後に採番した依頼の番号 |
 | ポータルの挨拶文 | `portal_greeting` | お客様のポータルの先頭に出す文 |
 | ポータルの色 | `portal_color` | ポータルのテーマ色 |
-| ポータルの利用範囲 | `portal_access` | `EVERYONE` (すべてのお客様) か `INVITED` (招待したお客様と組織だけ) |
+| ポータルの利用範囲 | `portal_access` | `EVERYONE` (すべてのお客様) か `CONTRACTED` (扱うサービスの契約が有効なお客様だけ) |
 | エージェントの利用範囲 | `agent_access` | `ALL_AGENTS` (すべてのエージェント) か `LISTED` (指定したエージェントだけ) |
 
 ### プロジェクトのエージェント (`project_agents`)
@@ -196,24 +189,6 @@ erDiagram
 | --- | --- | --- |
 | プロジェクト | `project_id` | |
 | エージェント | `user_id` | |
-
-### ポータルに招待したお客様 (`project_portal_customers`)
-
-ポータルの利用範囲が `INVITED` のプロジェクトで、ポータルを使えるお客様。
-
-| 属性 | 列 | 説明 |
-| --- | --- | --- |
-| プロジェクト | `project_id` | |
-| お客様 | `user_id` | |
-
-### ポータルに招待した組織 (`project_portal_organizations`)
-
-ポータルの利用範囲が `INVITED` のプロジェクトで、メンバー全員がポータルを使える組織。
-
-| 属性 | 列 | 説明 |
-| --- | --- | --- |
-| プロジェクト | `project_id` | |
-| 組織 | `organization_id` | |
 
 ### お知らせ (`announcements`)
 

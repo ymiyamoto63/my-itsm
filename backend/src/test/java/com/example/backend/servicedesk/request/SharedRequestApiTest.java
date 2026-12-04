@@ -194,7 +194,7 @@ class SharedRequestApiTest extends ApiTest {
                 .hasStatus(HttpStatus.CREATED);
         String sharable = "/api/projects/" + projectKey + "/sharing-organizations";
         assertThat(readAll(get(sharable, alice), "$[*].id")).contains(organizationId, other);
-        openPortalOnlyTo(projectKey, List.of("shared.alice@example.com"), List.of(organizationId), admin);
+        openPortalOnlyTo(projectKey, List.of(), List.of(organizationId), admin);
 
         assertThat(readAll(get(sharable, alice), "$[*].name")).containsExactly(organizationName);
         assertThat(get(sharable, carol)).hasStatus(HttpStatus.NOT_FOUND);

@@ -7,6 +7,7 @@ import com.example.backend.platform.workflow.application.ProjectWorkflows;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -119,19 +120,37 @@ public abstract class ApiTest {
 
     protected void openPortalOnlyTo(
             String projectKey, List<String> customerEmails, List<String> organizationIds, RequestPostProcessor admin) {
-        MvcTestResult saved = put(
-                "/api/projects/" + projectKey + "/portal-access",
-                Map.of(
-                        "access",
-                        "INVITED",
-                        "customerIds",
-                        customerEmails.stream().map(this::idOf).toList(),
-                        "organizationIds",
-                        organizationIds),
-                admin);
-        if (saved.getResponse().getStatus() != 200) {
-            throw new IllegalStateException("could not invite customers to " + projectKey);
+        expect(put("/api/projects/" + projectKey + "/portal-access", Map.of("access", "CONTRACTED"), admin));
+        String stamp = projectKey + " " + System.nanoTime();
+        String service = read(
+                expect(post(
+                        "/api/services",
+                        Map.of("name", "窓口 " + stamp, "description", "", "tier", "TIER_3", "helpDesk", projectKey),
+                        admin)),
+                "$.id");
+        List<String> contracted = new ArrayList<>(organizationIds);
+        if (!customerEmails.isEmpty()) {
+            String organization =
+                    read(expect(post("/api/organizations", Map.of("name", "契約 " + stamp), admin)), "$.id");
+            for (String email : customerEmails) {
+                expect(post("/api/organizations/" + organization + "/members", Map.of("email", email), admin));
+            }
+            contracted.add(organization);
         }
+        for (String organization : contracted) {
+            expect(post(
+                    "/api/contracts",
+                    Map.of("serviceId", service, "organizationId", organization, "startsOn", "2000-01-01"),
+                    admin));
+        }
+    }
+
+    private static MvcTestResult expect(MvcTestResult result) {
+        int status = result.getResponse().getStatus();
+        if (status < 200 || status >= 300) {
+            throw new IllegalStateException("could not set up the contracts: " + status);
+        }
+        return result;
     }
 
     protected void askForApprovalOnArrival(String projectKey, List<String> approvers, RequestPostProcessor admin) {

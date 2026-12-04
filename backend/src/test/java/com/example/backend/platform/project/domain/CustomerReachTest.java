@@ -31,14 +31,4 @@ class CustomerReachTest {
         assertThat(CustomerReach.EVERYONE.reachesOrganization(OTHER_ORGANIZATION))
                 .isTrue();
     }
-
-    @Test
-    void anOpenPortalAdmitsEveryOrganizationAndAnInvitedOneOnlyItsOwn() {
-        PortalAudience invited = new PortalAudience(PortalAccess.INVITED, Set.of(), Set.of(SERVED_ORGANIZATION));
-
-        assertThat(invited.admitsOrganization(SERVED_ORGANIZATION)).isTrue();
-        assertThat(invited.admitsOrganization(OTHER_ORGANIZATION)).isFalse();
-        assertThat(PortalAudience.EVERYONE.admitsOrganization(OTHER_ORGANIZATION))
-                .isTrue();
-    }
 }
