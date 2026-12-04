@@ -232,12 +232,12 @@ class MailIntakeApiTest extends ApiTest {
         assertThat(outsider).bodyJson().extractingPath("$.request").isNull();
         assertThat(read(receive(mail(agentEmail, address, "担当外の相談", "")), "$.outcome"))
                 .isEqualTo("NOT_ADMITTED");
-        assertThat(read(receive(mail(customerEmail, address, "招待された人の相談", "")), "$.outcome"))
+        assertThat(read(receive(mail(customerEmail, address, "契約した人の相談", "")), "$.outcome"))
                 .isEqualTo("CREATED");
     }
 
     @Test
-    void anUnknownSenderIsNotSignedUpForAnInvitedHelpDesk() {
+    void anUnknownSenderIsNotSignedUpForAContractedHelpDesk() {
         String stranger = "invited-only" + RUNS.get() + "@example.com";
         openPortalOnlyTo(projectKey, List.of(customerEmail), List.of(), admin);
         assertThat(put("/api/settings/sign-up", Map.of("open", true), admin)).hasStatusOk();

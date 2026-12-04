@@ -6,10 +6,10 @@
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V89__add_contracts.sql` |
-| 表の数 | 77 |
-| 列の数 | 399 |
-| 外部キーの数 | 131 |
+| 最新のマイグレーション | `V90__admit_customers_by_contract.sql` |
+| 表の数 | 75 |
+| 列の数 | 395 |
+| 外部キーの数 | 127 |
 
 ## 表の一覧
 
@@ -50,8 +50,6 @@
 | [`project_calendars`](#project_calendars) | 営業カレンダー | 営業時間と SLA | `V7__create_business_calendars.sql` |
 | [`project_email_channels`](#project_email_channels) | メールの受付窓口 | 受付チャネル | `V9__create_email_channels.sql` |
 | [`project_holidays`](#project_holidays) | 祝日 | 営業時間と SLA | `V7__create_business_calendars.sql` |
-| [`project_portal_customers`](#project_portal_customers) | ポータルに招待したお客様 | サービスプロジェクト | `V62__add_portal_access.sql` |
-| [`project_portal_organizations`](#project_portal_organizations) | ポータルに招待した組織 | サービスプロジェクト | `V62__add_portal_access.sql` |
 | [`project_sla_goals`](#project_sla_goals) | プロジェクトの SLA 目標 | 営業時間と SLA | `V8__create_sla_goals.sql` |
 | [`project_working_hours`](#project_working_hours) | 営業時間 | 営業時間と SLA | `V7__create_business_calendars.sql` |
 | [`received_mails`](#received_mails) | 受信済みのメール | 受付チャネル | `V9__create_email_channels.sql` |
@@ -342,7 +340,7 @@
 | --- | --- | --- |
 | `service_projects_agent_access_is_known` | 検査 | `CHECK ((agent_access = ANY (ARRAY['ALL_AGENTS'::text, 'LISTED'::text])))` |
 | `service_projects_key_shape` | 検査 | `CHECK ((key ~ '^[A-Z][A-Z0-9]{1,9}$'::text))` |
-| `service_projects_portal_access_is_known` | 検査 | `CHECK ((portal_access = ANY (ARRAY['EVERYONE'::text, 'INVITED'::text])))` |
+| `service_projects_portal_access_is_known` | 検査 | `CHECK ((portal_access = ANY (ARRAY['EVERYONE'::text, 'CONTRACTED'::text])))` |
 | `service_projects_portal_color_is_known` | 検査 | `CHECK ((portal_color = ANY (ARRAY['BLUE'::text, 'TEAL'::text, 'GREEN'::text, 'VIOLET'::text, 'ROSE'::text, 'AMBER'::text])))` |
 | `service_projects_pkey` | 主キー | `PRIMARY KEY (id)` |
 
@@ -376,54 +374,6 @@
 | --- | --- | --- | --- |
 | `project_agents_pkey` | 一意 | 制約 | `btree (project_id, user_id)` |
 | `project_agents_user_id_idx` |  |  | `btree (user_id)` |
-
-### project_portal_customers
-
-論理名: ポータルに招待したお客様 / 主題領域: サービスプロジェクト / 作成したマイグレーション: `V62__add_portal_access.sql`
-
-| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
-| ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, PK |
-| 2 | `user_id` | お客様 | `uuid` | NOT NULL |  | FK, PK |
-
-制約
-
-| 名前 | 種類 | 定義 |
-| --- | --- | --- |
-| `project_portal_customers_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
-| `project_portal_customers_user_id_fkey` | 外部キー | `FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE` |
-| `project_portal_customers_pkey` | 主キー | `PRIMARY KEY (project_id, user_id)` |
-
-索引
-
-| 名前 | 一意 | 制約の索引 | 定義 |
-| --- | --- | --- | --- |
-| `project_portal_customers_pkey` | 一意 | 制約 | `btree (project_id, user_id)` |
-| `project_portal_customers_user_id_idx` |  |  | `btree (user_id)` |
-
-### project_portal_organizations
-
-論理名: ポータルに招待した組織 / 主題領域: サービスプロジェクト / 作成したマイグレーション: `V62__add_portal_access.sql`
-
-| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
-| ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, PK |
-| 2 | `organization_id` | 組織 | `uuid` | NOT NULL |  | FK, PK |
-
-制約
-
-| 名前 | 種類 | 定義 |
-| --- | --- | --- |
-| `project_portal_organizations_organization_id_fkey` | 外部キー | `FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE` |
-| `project_portal_organizations_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
-| `project_portal_organizations_pkey` | 主キー | `PRIMARY KEY (project_id, organization_id)` |
-
-索引
-
-| 名前 | 一意 | 制約の索引 | 定義 |
-| --- | --- | --- | --- |
-| `project_portal_organizations_organization_id_idx` |  |  | `btree (organization_id)` |
-| `project_portal_organizations_pkey` | 一意 | 制約 | `btree (project_id, organization_id)` |
 
 ### announcements
 

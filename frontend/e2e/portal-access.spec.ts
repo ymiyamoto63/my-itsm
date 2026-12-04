@@ -1,8 +1,9 @@
 import { expect, signOut, test } from './fixtures'
 
-test('an admin limits a portal to invited customers', async ({ page, signIn }) => {
+test('an admin limits a portal to contracted customers', async ({ page, signIn }) => {
   const key = `PAC${String(Date.now() % 1_000_000)}`
   const name = `人事の窓口 ${key}`
+  const service = `人事の相談 ${key}`
   await signIn('admin', 'admin/projects')
   await page.getByRole('button', { name: '新しいプロジェクト' }).click()
   await page.getByLabel('名前').fill(name)
@@ -11,7 +12,7 @@ test('an admin limits a portal to invited customers', async ({ page, signIn }) =
   await page.getByRole('link', { name: 'ポータル' }).click()
 
   const access = page.getByRole('form', { name: 'ポータルを使えるお客様' })
-  await access.getByLabel('招待したお客様と組織だけ').check()
+  await access.getByLabel('契約したお客様だけ').check()
   await access.getByRole('button', { name: '保存' }).click()
   await expect(access.getByRole('status')).toHaveText('保存しました')
   await signOut(page)
@@ -21,18 +22,22 @@ test('an admin limits a portal to invited customers', async ({ page, signIn }) =
   await expect(page.getByRole('link', { name: new RegExp(name) })).toHaveCount(0)
   await signOut(page)
 
-  await signIn('admin', `admin/projects/${key}?section=portal`)
-  await access.getByLabel('お客様を名前かメールで探す').fill('顧客 一郎')
-  await access.getByRole('button', { name: '顧客 一郎 を招待' }).click()
-  await expect(
-    access.getByRole('list', { name: '招待したお客様' }).getByRole('listitem'),
-  ).toContainText('顧客 一郎')
-  await access.getByRole('button', { name: '保存' }).click()
-  await expect(access.getByRole('status')).toHaveText('保存しました')
-  await page.reload()
-  await expect(
-    access.getByRole('list', { name: '招待したお客様' }).getByRole('listitem'),
-  ).toContainText('顧客 一郎')
+  await signIn('admin', 'services')
+  await page.getByRole('button', { name: 'サービスを追加' }).click()
+  await page.getByLabel('名前', { exact: true }).fill(service)
+  await page.getByLabel('受け付けるヘルプデスク').selectOption({ label: name })
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByRole('heading', { name: service })).toBeVisible()
+
+  await page.goto('admin/organizations')
+  await page.getByRole('button', { name: '顧客企業 サンプル商事', exact: true }).click()
+  const contracts = page.getByRole('region', { name: '契約' })
+  await contracts.getByRole('combobox', { name: 'サービス' }).selectOption(service)
+  await contracts.getByLabel('開始日').fill('2026-01-01')
+  await contracts.getByRole('button', { name: '契約を追加' }).click()
+  await expect(contracts.getByRole('listitem').filter({ hasText: service })).toContainText(
+    '2026-01-01 〜 期限なし',
+  )
   await signOut(page)
 
   await signIn('customer', '')

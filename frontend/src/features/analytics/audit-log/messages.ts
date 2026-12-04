@@ -98,8 +98,6 @@ export const auditLogMessages = {
       staffFields: 'スタッフ用の項目',
       slaMetrics: 'SLA の独自の指標',
       portalAccess: 'ポータルを使えるお客様',
-      portalCustomers: '招待したお客様',
-      portalOrganizations: '招待した組織',
       agentAccess: 'プロジェクトを扱うエージェント',
       projectAgents: '扱うエージェント',
       group: 'グループ',

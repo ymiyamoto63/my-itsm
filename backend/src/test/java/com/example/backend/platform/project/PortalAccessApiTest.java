@@ -18,7 +18,6 @@ class PortalAccessApiTest extends ApiTest {
 
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
-    private RequestPostProcessor invited;
     private RequestPostProcessor member;
     private RequestPostProcessor outsider;
     private String projectKey = "";
@@ -29,7 +28,6 @@ class PortalAccessApiTest extends ApiTest {
     void setUp() {
         admin = signedIn("portalaccess.admin@example.com", "管理者", "ADMIN");
         agent = signedIn("portalaccess.agent@example.com", "担当者", "AGENT");
-        invited = signedIn("portalaccess.invited@example.com", "招待 一郎", "CUSTOMER");
         member = signedIn("portalaccess.member@example.com", "組織 花子", "CUSTOMER");
         outsider = signedIn("portalaccess.outsider@example.com", "部外 次郎", "CUSTOMER");
         projectKey = "PA" + RUNS.incrementAndGet();
@@ -58,37 +56,34 @@ class PortalAccessApiTest extends ApiTest {
     }
 
     @Test
-    void everyCustomerUsesAPortalUntilAnAdminInvitesSome() {
+    void everyCustomerUsesAPortalUntilAnAdminLimitsItToContracts() {
         assertThat(get(accessPath(), admin)).bodyJson().isStrictlyEqualTo("""
-                {"access": "EVERYONE", "customers": [], "organizations": []}""");
+                {"access": "EVERYONE"}""");
         assertThat(get("/api/projects/" + projectKey, outsider)).hasStatusOk();
 
-        String invitedId = idOf("portalaccess.invited@example.com");
-        MvcTestResult saved = put(
-                accessPath(),
-                Map.of(
-                        "access",
-                        "INVITED",
-                        "customerIds",
-                        List.of(invitedId),
-                        "organizationIds",
-                        List.of(organizationId)),
-                admin);
+        MvcTestResult saved = put(accessPath(), Map.of("access", "CONTRACTED"), admin);
+        String service = read(
+                post(
+                        "/api/services",
+                        Map.of("name", "人事 " + projectKey, "description", "", "tier", "TIER_3", "helpDesk", projectKey),
+                        admin),
+                "$.id");
+        assertThat(post(
+                        "/api/contracts",
+                        Map.of("serviceId", service, "organizationId", organizationId, "startsOn", "2000-01-01"),
+                        admin))
+                .hasStatus(HttpStatus.CREATED);
 
         assertThat(saved).hasStatusOk().bodyJson().isStrictlyEqualTo("""
-                {"access": "INVITED",
-                 "customers": [{"id": "%s", "displayName": "招待 一郎", "email": "portalaccess.invited@example.com"}],
-                 "organizations": [{"id": "%s", "name": "人事部 %s"}]}""".formatted(
-                        invitedId, organizationId, projectKey));
+                {"access": "CONTRACTED"}""");
         assertThat(get(accessPath(), admin)).bodyJson().isStrictlyEqualTo(body(saved));
 
-        for (RequestPostProcessor allowed : List.of(invited, member, agent)) {
+        for (RequestPostProcessor allowed : List.of(member, agent)) {
             assertThat(readAll(get("/api/projects", allowed), "$[*].key")).contains(projectKey);
             assertThat(get("/api/projects/" + projectKey, allowed)).hasStatusOk();
             assertThat(get("/api/projects/" + projectKey + "/request-types", allowed))
                     .hasStatusOk();
         }
-        assertThat(submit(invited)).hasStatus(HttpStatus.CREATED);
         assertThat(submit(member)).hasStatus(HttpStatus.CREATED);
 
         assertThat(readAll(get("/api/projects", outsider), "$[*].key")).doesNotContain(projectKey);
@@ -110,67 +105,39 @@ class PortalAccessApiTest extends ApiTest {
                         log,
                         "$.entries[?(@.action == 'PORTAL_ACCESS_CHANGED' && @.subject == '%s')].changes[*].field"
                                 .formatted(projectKey)))
-                .containsExactly("portalAccess", "portalCustomers", "portalOrganizations");
+                .containsExactly("portalAccess");
         assertThat(readAll(
                         log,
                         "$.entries[?(@.action == 'PORTAL_ACCESS_CHANGED' && @.subject == '%s')].changes[*].after"
                                 .formatted(projectKey)))
-                .containsExactly("INVITED", "招待 一郎", "人事部 " + projectKey);
+                .containsExactly("CONTRACTED");
     }
 
     @Test
     void reopeningAPortalLetsEveryoneBackIn() {
-        assertThat(put(
-                        accessPath(),
-                        Map.of("access", "INVITED", "customerIds", List.of(), "organizationIds", List.of()),
-                        admin))
-                .hasStatusOk();
+        assertThat(put(accessPath(), Map.of("access", "CONTRACTED"), admin)).hasStatusOk();
         assertThat(get("/api/projects/" + projectKey, outsider)).hasStatus(HttpStatus.NOT_FOUND);
 
-        assertThat(put(
-                        accessPath(),
-                        Map.of("access", "EVERYONE", "customerIds", List.of(), "organizationIds", List.of()),
-                        admin))
-                .hasStatusOk();
+        assertThat(put(accessPath(), Map.of("access", "EVERYONE"), admin)).hasStatusOk();
 
         assertThat(get("/api/projects/" + projectKey, outsider)).hasStatusOk();
         assertThat(submit(outsider)).hasStatus(HttpStatus.CREATED);
     }
 
     @Test
-    void onlyCustomersAndExistingOrganizationsCanBeInvited() {
-        assertThat(put(
-                        accessPath(),
-                        Map.of(
-                                "access",
-                                "INVITED",
-                                "customerIds",
-                                List.of(idOf("portalaccess.agent@example.com")),
-                                "organizationIds",
-                                List.of()),
-                        admin))
-                .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(put(
-                        accessPath(),
-                        Map.of(
-                                "access",
-                                "INVITED",
-                                "customerIds",
-                                List.of(),
-                                "organizationIds",
-                                List.of("00000000-0000-0000-0000-000000000000")),
-                        admin))
-                .hasStatus(HttpStatus.BAD_REQUEST);
+    void anUnknownAccessIsRejected() {
+        assertThat(put(accessPath(), Map.of("access", "INVITED"), admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put(accessPath(), Map.of(), admin)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(get(accessPath(), admin)).bodyJson().isStrictlyEqualTo("""
-                {"access": "EVERYONE", "customers": [], "organizations": []}""");
+                {"access": "EVERYONE"}""");
     }
 
     @Test
     void onlyAdminsSeeOrChangeWhoMayUseAPortal() {
-        Map<String, Object> open = Map.of("access", "EVERYONE", "customerIds", List.of(), "organizationIds", List.of());
+        Map<String, Object> open = Map.of("access", "EVERYONE");
         assertThat(get(accessPath(), agent)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(put(accessPath(), open, agent)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(get(accessPath(), invited)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get(accessPath(), member)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get("/api/projects/NOPE/portal-access", admin)).hasStatus(HttpStatus.NOT_FOUND);
     }
 

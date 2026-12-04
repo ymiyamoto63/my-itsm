@@ -24,7 +24,7 @@ class PortalAccessController {
 
     @GetMapping
     PortalAccessResponse get(@PathVariable String key) {
-        return PortalAccessResponse.of(administration.get(new ProjectKey(key)));
+        return new PortalAccessResponse(administration.get(new ProjectKey(key)));
     }
 
     @PutMapping
@@ -32,6 +32,6 @@ class PortalAccessController {
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @Valid @RequestBody PortalAccessBody body) {
-        return PortalAccessResponse.of(administration.update(new ProjectKey(key), body.toAudience(), signedIn.user()));
+        return new PortalAccessResponse(administration.update(new ProjectKey(key), body.access(), signedIn.user()));
     }
 }

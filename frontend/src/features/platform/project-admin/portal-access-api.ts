@@ -3,20 +3,10 @@ import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { getJson, sendJson } from '@/shared/api/http'
 
-export const portalAccesses = ['EVERYONE', 'INVITED'] as const
+export const portalAccesses = ['EVERYONE', 'CONTRACTED'] as const
 export type PortalAccess = (typeof portalAccesses)[number]
 
-const portalAccessSchema = z.object({
-  access: z.enum(portalAccesses),
-  customers: z.array(z.object({ id: z.uuid(), displayName: z.string(), email: z.string() })),
-  organizations: z.array(z.object({ id: z.uuid(), name: z.string() })),
-})
-
-export interface PortalAccessInput {
-  access: PortalAccess
-  customerIds: string[]
-  organizationIds: string[]
-}
+const portalAccessSchema = z.object({ access: z.enum(portalAccesses) })
 
 function portalAccessQuery(key: string) {
   return queryOptions({
@@ -33,11 +23,11 @@ export function usePortalAccess(key: MaybeRefOrGetter<string>) {
 export function useSavePortalAccess(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: PortalAccessInput) =>
+    mutationFn: (access: PortalAccess) =>
       sendJson(
         'PUT',
         `/api/projects/${encodeURIComponent(toValue(key))}/portal-access`,
-        input,
+        { access },
         portalAccessSchema,
       ),
     onSuccess: (saved) => {
