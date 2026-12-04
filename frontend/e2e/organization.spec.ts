@@ -136,6 +136,7 @@ test('an admin groups organizations under customer companies', async ({ page, si
 
   await page.getByRole('button', { name: `顧客企業 ${company}`, exact: true }).click()
   await expect(page.getByText('この企業にはまだ組織がありません。')).toBeVisible()
+<<<<<<< HEAD
   const contracts = page.getByRole('region', { name: '契約' })
   await contracts.getByRole('combobox', { name: 'サービス' }).selectOption('メール')
   await contracts.getByLabel('開始日').fill('2026-04-01')
@@ -147,6 +148,8 @@ test('an admin groups organizations under customer companies', async ({ page, si
   await contracts.getByRole('button', { name: '保存' }).click()
   await expect(contracts.getByText('2026-04-01 〜 2026-04-30')).toBeVisible()
   await expect(contracts.getByText('終了', { exact: true })).toBeVisible()
+=======
+>>>>>>> origin/main
   page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: '企業を削除' }).click()
   await expect(page.getByRole('button', { name: `顧客企業 ${company}`, exact: true })).toHaveCount(
