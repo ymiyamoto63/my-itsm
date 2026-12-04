@@ -115,10 +115,16 @@ public class RequestChanges {
                 new ActivityChange.TeamChanged(
                         request.team() == null ? null : request.team().name(), team == null ? null : team.name()));
         if (team != null && request.assignee() == null) {
-            teams.nextAssignee(team.id(), requests::openCountsByAssignee).ifPresent(assignee -> {
-                requests.assign(request.id(), assignee.id());
-                history.record(request, actor, new ActivityChange.AssigneeChanged(null, assignee));
-            });
+            teams.nextAssignee(
+                            team.id(),
+                            requests::openCountsByAssignee,
+                            candidate -> users.findById(candidate)
+                                    .filter(user -> handles(user, request.key().project()))
+                                    .isPresent())
+                    .ifPresent(assignee -> {
+                        requests.assign(request.id(), assignee.id());
+                        history.record(request, actor, new ActivityChange.AssigneeChanged(null, assignee));
+                    });
         }
     }
 
@@ -191,12 +197,16 @@ public class RequestChanges {
                 .toList();
     }
 
+    private boolean handles(User user, ProjectKey project) {
+        return user.role() != Role.AGENT || !projectAgents.closedTo(user.id()).contains(project);
+    }
+
     public Participant assignable(ServiceRequest request, UserId id) {
         ProjectKey project = request.key().project();
         User user = users.findById(id)
                 .filter(found -> found.role().isStaff())
                 .orElseThrow(() -> new InvalidInputException("only agents and admins can be assigned"));
-        if (user.role() == Role.AGENT && projectAgents.closedTo(id).contains(project)) {
+        if (!handles(user, project)) {
             throw new InvalidInputException(user.displayName() + " does not handle " + project.value());
         }
         return Participant.of(user);
