@@ -66,6 +66,7 @@ class RequestDeskTest {
                 List.of(inProgress),
                 Priority.MEDIUM,
                 new Participant(new UserId(UUID.randomUUID()), "アリス"),
+                List.of(),
                 null,
                 null,
                 null,

@@ -1,6 +1,7 @@
 package com.example.backend.savedfilter.web;
 
 import com.example.backend.identity.domain.UserId;
+import com.example.backend.organization.domain.OrganizationId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.project.domain.WorkCategory;
@@ -30,6 +31,7 @@ record QueueFilterBody(
         @NotNull List<@NotNull Priority> priorities,
         @NotNull @Valid Assignees assignees,
         @NotNull List<@NotNull UUID> teams,
+        @NotNull List<@NotNull UUID> organizations,
         @NotNull SlaCondition sla,
         @NotNull List<@NotNull String> labels,
         @NotNull String text,
@@ -59,6 +61,10 @@ record QueueFilterBody(
                                 .sorted()
                                 .toList()),
                 filter.teams().stream().map(TeamId::value).sorted().toList(),
+                filter.organizations().stream()
+                        .map(OrganizationId::value)
+                        .sorted()
+                        .toList(),
                 filter.sla(),
                 filter.labels().stream().map(Label::value).sorted().toList(),
                 filter.text().query(),
@@ -80,6 +86,7 @@ record QueueFilterBody(
                         assignees.unassigned(),
                         assignees.users().stream().map(UserId::new).collect(Collectors.toSet())),
                 teams.stream().map(TeamId::new).collect(Collectors.toSet()),
+                organizations.stream().map(OrganizationId::new).collect(Collectors.toSet()),
                 sla,
                 labels.stream().map(Label::new).collect(Collectors.toSet()),
                 new SearchTerms(text),

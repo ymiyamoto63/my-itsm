@@ -6,9 +6,9 @@
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V86__serve_every_customer_from_one_service_desk.sql` |
+| 最新のマイグレーション | `V87__filter_queue_by_reporter_organization.sql` |
 | 表の数 | 75 |
-| 列の数 | 388 |
+| 列の数 | 389 |
 | 外部キーの数 | 126 |
 
 ## 表の一覧
@@ -2235,6 +2235,7 @@
 | 18 | `not_updated_for_days` | 更新のない日数 | `integer` | NULL |  |  |
 | 19 | `queue_order` | 並び順 | `text` | NOT NULL | `'RECENTLY_UPDATED'::text` |  |
 | 20 | `team_ids` | チーム | `uuid[]` | NOT NULL | `'{}'::uuid[]` |  |
+| 21 | `organization_ids` | 報告者の組織 | `uuid[]` | NOT NULL | `'{}'::uuid[]` |  |
 
 制約
 
@@ -2243,7 +2244,7 @@
 | `saved_queue_filters_created_within_days_check` | 検査 | `CHECK (((created_within_days >= 1) AND (created_within_days <= 365)))` |
 | `saved_queue_filters_not_updated_for_days_check` | 検査 | `CHECK (((not_updated_for_days >= 1) AND (not_updated_for_days <= 365)))` |
 | `saved_queue_filters_priorities_is_known` | 検査 | `CHECK ((priorities <@ ARRAY['HIGHEST'::text, 'HIGH'::text, 'MEDIUM'::text, 'LOW'::text, 'LOWEST'::text]))` |
-| `saved_queue_filters_queue_order_is_known` | 検査 | `CHECK ((queue_order = ANY (ARRAY['RECENTLY_UPDATED'::text, 'LEAST_RECENTLY_UPDATED'::text, 'NEWEST'::text, 'OLDEST'::text, 'PRIORITY'::text])))` |
+| `saved_queue_filters_queue_order_is_known` | 検査 | `CHECK ((queue_order = ANY (ARRAY['RECENTLY_UPDATED'::text, 'LEAST_RECENTLY_UPDATED'::text, 'NEWEST'::text, 'OLDEST'::text, 'PRIORITY'::text, 'ORGANIZATION'::text])))` |
 | `saved_queue_filters_sla_is_known` | 検査 | `CHECK ((sla = ANY (ARRAY['ANY'::text, 'AT_RISK'::text, 'BREACHED'::text])))` |
 | `saved_queue_filters_statuses_is_known` | 検査 | `CHECK ((statuses <@ ARRAY['WAITING_FOR_SUPPORT'::text, 'IN_PROGRESS'::text, 'WAITING_FOR_CUSTOMER'::text, 'RESOLVED'::text, 'CLOSED'::text]))` |
 | `saved_queue_filters_work_categories_is_known` | 検査 | `CHECK ((work_categories <@ ARRAY['SERVICE_REQUEST'::text, 'INCIDENT'::text, 'PROBLEM'::text, 'CHANGE'::text]))` |

@@ -33,11 +33,6 @@ public class OrganizationAdministration {
         this.events = events;
     }
 
-    @Transactional(readOnly = true)
-    public List<Organization> list() {
-        return organizations.findAll();
-    }
-
     @Transactional
     public Organization create(OrganizationName name, User actor) {
         Organization created = organizations.insert(name);

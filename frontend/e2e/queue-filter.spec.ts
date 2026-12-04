@@ -162,3 +162,45 @@ test('an agent narrows the queue to new requests from one customer and sorts the
   )
   await expect(filters.getByRole('button', { name: /作成日: 過去 1 日に作成/ })).toBeVisible()
 })
+
+test('an agent sees which customer company a request came from and narrows the queue to it', async ({
+  page,
+  request,
+  signIn,
+}) => {
+  const stamp = String(Date.now())
+  const summary = `会社の確認 ${stamp}`
+  const raw = [
+    `Message-ID: <${stamp}@company.e2e.example>`,
+    'From: customer3@example.com',
+    'To: it@support.my-itsm.example',
+    `Subject: =?UTF-8?B?${Buffer.from(summary).toString('base64')}?=`,
+    'Content-Type: text/plain; charset=UTF-8',
+    '',
+    '会社の確認',
+  ].join('\r\n')
+  const mailed = await request.post('api/inbound-mail', {
+    headers: { Authorization: 'Bearer dev-inbound-mail-token', 'Content-Type': 'message/rfc822' },
+    data: raw,
+  })
+  expect(mailed.ok()).toBe(true)
+
+  await signIn('agent', 'queue?view=open')
+  const filters = page.getByRole('group', { name: '絞り込み' })
+  await filters.getByRole('button', { name: /報告者の組織/ }).click()
+  await page.getByRole('checkbox', { name: 'サンプル工業' }).check()
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(/organization=/)
+  const rows = page.getByRole('table').locator('tbody tr')
+  const row = rows.filter({ hasText: summary })
+  await expect(row.locator('[data-test="reporter-organizations"]')).toHaveText('サンプル工業')
+  await expect(rows.filter({ hasNotText: 'サンプル工業' })).toHaveCount(0)
+
+  await page.getByRole('combobox', { name: '並べ替え' }).selectOption('報告者の組織の名前順')
+  await expect(page).toHaveURL(/order=ORGANIZATION/)
+
+  await page.getByRole('link', { name: summary }).click()
+  await expect(page.locator('[data-test="reporter-organizations"]')).toHaveText(
+    '報告者の組織: サンプル工業',
+  )
+})

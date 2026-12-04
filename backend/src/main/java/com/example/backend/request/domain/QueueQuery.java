@@ -1,6 +1,7 @@
 package com.example.backend.request.domain;
 
 import com.example.backend.identity.domain.UserId;
+import com.example.backend.organization.domain.OrganizationId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.project.domain.WorkCategory;
@@ -23,6 +24,7 @@ public record QueueQuery(
         @Nullable List<Priority> priority,
         @Nullable List<String> assignee,
         @Nullable List<UUID> team,
+        @Nullable List<UUID> organization,
         @Nullable SlaCondition sla,
         @Nullable List<String> label,
         @Nullable String text,
@@ -53,6 +55,9 @@ public record QueueQuery(
                 new AssigneeFilter(assignees.contains(ME), assignees.contains(NOBODY), users),
                 Objects.requireNonNullElse(team, List.<UUID>of()).stream()
                         .map(TeamId::new)
+                        .collect(Collectors.toSet()),
+                Objects.requireNonNullElse(organization, List.<UUID>of()).stream()
+                        .map(OrganizationId::new)
                         .collect(Collectors.toSet()),
                 Objects.requireNonNullElse(sla, SlaCondition.ANY),
                 Objects.requireNonNullElse(label, List.<String>of()).stream()

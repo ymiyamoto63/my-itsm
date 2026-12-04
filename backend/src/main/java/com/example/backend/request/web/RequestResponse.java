@@ -25,9 +25,10 @@ record RequestResponse(
         List<ReporterAction> reporterActions,
         Priority priority,
         ParticipantResponse reporter,
+        List<OrganizationRef> reporterOrganizations,
         @Nullable ParticipantResponse assignee,
         @Nullable Team team,
-        @Nullable SharedWith sharedWith,
+        @Nullable OrganizationRef sharedWith,
         List<ParticipantResponse> participants,
         @Nullable Approval approval,
         @Nullable String problem,
@@ -38,7 +39,7 @@ record RequestResponse(
 
     record Answer(UUID fieldId, String label, FieldKind kind, String value) {}
 
-    record SharedWith(UUID id, String name) {}
+    record OrganizationRef(UUID id, String name) {}
 
     record Team(UUID id, String name) {}
 
@@ -64,13 +65,19 @@ record RequestResponse(
                 request.reporterActionsFor(viewer).stream().sorted().toList(),
                 request.priority(),
                 ParticipantResponse.of(request.reporter()),
+                viewer.role().isStaff()
+                        ? request.reporterOrganizations().stream()
+                                .map(organization ->
+                                        new OrganizationRef(organization.id().value(), organization.name()))
+                                .toList()
+                        : List.of(),
                 ParticipantResponse.ofNullable(request.assignee()),
                 request.team() == null || !viewer.role().isStaff()
                         ? null
                         : new Team(request.team().id().value(), request.team().name()),
                 request.sharedWith() == null
                         ? null
-                        : new SharedWith(
+                        : new OrganizationRef(
                                 request.sharedWith().id().value(),
                                 request.sharedWith().name()),
                 request.participants().stream().map(ParticipantResponse::of).toList(),

@@ -2,6 +2,7 @@ package com.example.backend.csvexport.application;
 
 import com.example.backend.identity.domain.Participant;
 import com.example.backend.identity.domain.User;
+import com.example.backend.organization.domain.Organization;
 import com.example.backend.request.application.RequestDesk;
 import com.example.backend.request.domain.Label;
 import com.example.backend.request.domain.QueueFilter;
@@ -22,8 +23,8 @@ import org.springframework.transaction.annotation.Transactional;
 @StaffOnly
 public class QueueExport {
 
-    static final List<String> HEADER =
-            List.of("キー", "要約", "リクエストタイプ", "作業の種類", "ステータス", "優先度", "報告者", "担当者", "チーム", "ラベル", "作成日時", "更新日時");
+    static final List<String> HEADER = List.of(
+            "キー", "要約", "リクエストタイプ", "作業の種類", "ステータス", "優先度", "報告者", "報告者の組織", "担当者", "チーム", "ラベル", "作成日時", "更新日時");
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 
@@ -52,6 +53,7 @@ public class QueueExport {
                 request.status().name(),
                 request.priority().label(),
                 request.reporter().displayName(),
+                request.reporterOrganizations().stream().map(Organization::name).collect(Collectors.joining("、")),
                 name(request.assignee()),
                 team == null ? "" : team.name(),
                 request.labels().values().stream().map(Label::value).collect(Collectors.joining(" ")),

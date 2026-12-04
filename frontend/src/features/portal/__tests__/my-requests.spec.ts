@@ -38,6 +38,7 @@ function request(
     reporterActions: [],
     priority: 'MEDIUM',
     reporter: person(options.reporter ?? me),
+    reporterOrganizations: [],
     assignee: null,
     team: null,
     sharedWith: options.sharedWith ?? null,

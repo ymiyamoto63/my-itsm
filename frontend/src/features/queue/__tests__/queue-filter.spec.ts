@@ -18,13 +18,14 @@ describe('queue filter', () => {
       priorities: ['LOW' as const, 'HIGH' as const],
       assignees: { me: true, unassigned: true, users: ['u2', 'u1'] },
       teams: ['t2', 't1'],
+      organizations: ['o2', 'o1'],
       sla: 'BREACHED' as const,
       labels: ['vpn', 'network'],
       text: ' VPN 障害 ',
       reporter: ' 経理部 ',
       createdWithinDays: 7,
       notUpdatedForDays: 3,
-      order: 'PRIORITY' as const,
+      order: 'ORGANIZATION' as const,
     }
 
     const query = filterToQuery(filter) as Record<string, string[]>
@@ -37,13 +38,14 @@ describe('queue filter', () => {
       priority: ['HIGH', 'LOW'],
       assignee: ['me', 'none', 'u1', 'u2'],
       team: ['t1', 't2'],
+      organization: ['o1', 'o2'],
       sla: ['BREACHED'],
       label: ['network', 'vpn'],
       text: ['VPN 障害'],
       reporter: ['経理部'],
       createdWithinDays: ['7'],
       notUpdatedForDays: ['3'],
-      order: ['PRIORITY'],
+      order: ['ORGANIZATION'],
     })
     expect(sameFilter(filterFromQuery(query), filter)).toBe(true)
   })

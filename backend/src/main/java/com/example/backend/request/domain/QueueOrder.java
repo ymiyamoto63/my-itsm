@@ -5,5 +5,6 @@ public enum QueueOrder {
     LEAST_RECENTLY_UPDATED,
     NEWEST,
     OLDEST,
-    PRIORITY
+    PRIORITY,
+    ORGANIZATION
 }

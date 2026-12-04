@@ -1251,11 +1251,12 @@ erDiagram
 | 作業の分類 | `work_categories` | |
 | 検索文字列 | `search_text` | 要約や詳細に含む文字列 |
 | ラベル | `labels` | |
-| 報告者の文字列 | `reporter_text` | 報告者の名前やメールアドレスに含む文字列 |
+| 報告者の文字列 | `reporter_text` | 報告者の名前・メールアドレス・組織の名前に含む文字列 |
 | 作成からの日数 | `created_within_days` | この日数の間に作った依頼 (1 から 365) |
 | 更新のない日数 | `not_updated_for_days` | この日数より長く更新のない依頼 (1 から 365) |
-| 並び順 | `queue_order` | `RECENTLY_UPDATED`・`LEAST_RECENTLY_UPDATED`・`NEWEST`・`OLDEST`・`PRIORITY` |
+| 並び順 | `queue_order` | `RECENTLY_UPDATED`・`LEAST_RECENTLY_UPDATED`・`NEWEST`・`OLDEST`・`PRIORITY`・`ORGANIZATION` (報告者の組織の名前順) |
 | チーム | `team_ids` | |
+| 報告者の組織 | `organization_ids` | 報告者がどれかに入っている組織 |
 
 ## 監査ログ
 
