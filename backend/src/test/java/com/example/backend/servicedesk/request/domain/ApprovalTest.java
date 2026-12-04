@@ -7,6 +7,7 @@ import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
+import com.example.backend.platform.organization.domain.Memberships;
 import com.example.backend.platform.project.domain.ProjectKey;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.platform.workflow.domain.WorkflowStatus;
@@ -48,9 +49,9 @@ class ApprovalTest {
                 Instant.EPOCH);
         ServiceRequest awaiting = TestRequests.awaitingApprovalBy(request, Participant.of(manager));
 
-        assertThat(awaiting.isVisibleTo(manager, List.of())).isTrue();
-        assertThat(awaiting.isVisibleTo(stranger, List.of())).isFalse();
-        assertThat(request.isVisibleTo(manager, List.of())).isFalse();
+        assertThat(awaiting.isVisibleTo(manager, Memberships.NONE)).isTrue();
+        assertThat(awaiting.isVisibleTo(stranger, Memberships.NONE)).isFalse();
+        assertThat(request.isVisibleTo(manager, Memberships.NONE)).isFalse();
     }
 
     @Test

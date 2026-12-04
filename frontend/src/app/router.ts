@@ -15,6 +15,7 @@ import { workLogRoutes } from '@/features/analytics/work-log'
 import { taskRoutes } from '@/features/service-desk/task'
 import { announcementRoutes } from '@/features/self-service/announcement'
 import { serviceCatalogRoutes } from '@/features/configuration/service-catalog'
+import { contractRoutes } from '@/features/configuration/contract'
 import { majorIncidentRoutes } from '@/features/itsm/major-incident'
 import { problemRoutes } from '@/features/itsm/problem'
 import { onBehalfRoutes } from '@/features/service-desk/on-behalf'
@@ -56,6 +57,7 @@ export function createAppRouter(
       ...auditLogRoutes,
       ...announcementRoutes,
       ...serviceCatalogRoutes,
+      ...contractRoutes,
       ...majorIncidentRoutes,
       ...problemRoutes,
       ...onBehalfRoutes,

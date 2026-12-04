@@ -2,8 +2,7 @@ package com.example.backend.servicedesk.request.application;
 
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.organization.application.Organizations;
-import com.example.backend.platform.organization.domain.Organization;
-import com.example.backend.platform.organization.domain.OrganizationId;
+import com.example.backend.platform.organization.domain.SharingTarget;
 import com.example.backend.platform.project.application.ProjectAdministration;
 import com.example.backend.platform.project.application.ProjectReach;
 import com.example.backend.platform.project.domain.FieldId;
@@ -27,6 +26,7 @@ import com.example.backend.shared.domain.NotFoundException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -78,14 +78,13 @@ public class RequestPortal {
             String summary,
             String details,
             Map<FieldId, String> values,
-            @Nullable OrganizationId sharedWith,
+            @Nullable UUID sharedWith,
             List<AttachmentId> attachmentIds) {
         RequestType type = projects.getRequestTypeFor(reporter, projectKey, typeId);
         List<Attachment> files = attachments.claim(reporter, attachmentIds);
         RequestContent content = RequestContent.fill(type, summary, details, values);
-        requireSharable(reporter, projectKey, sharedWith);
-        ServiceRequest submitted =
-                requests.open(projects.getProject(projectKey), type, content, reporter.id(), sharedWith);
+        SharingTarget target = sharingTarget(reporter, projectKey, sharedWith);
+        ServiceRequest submitted = requests.open(projects.getProject(projectKey), type, content, reporter.id(), target);
         attachments.attachToRequest(submitted.id(), files);
         events.publishEvent(new RequestSubmitted(submitted));
         statusChanges.arrived(submitted, Actor.of(reporter));
@@ -93,26 +92,23 @@ public class RequestPortal {
     }
 
     @Transactional
-    public ServiceRequest share(User reporter, RequestKey key, @Nullable OrganizationId sharedWith) {
+    public ServiceRequest share(User reporter, RequestKey key, @Nullable UUID sharedWith) {
         ServiceRequest request = get(reporter, key);
         if (!request.isReportedBy(reporter)) {
             throw new ForbiddenException("only the reporter can change who sees " + key.value());
         }
-        requireSharable(reporter, key.project(), sharedWith);
-        requests.share(request.id(), sharedWith);
+        requests.share(request.id(), sharingTarget(reporter, key.project(), sharedWith));
         return get(reporter, key);
     }
 
-    private void requireSharable(User reporter, ProjectKey project, @Nullable OrganizationId sharedWith) {
+    private @Nullable SharingTarget sharingTarget(User reporter, ProjectKey project, @Nullable UUID sharedWith) {
         if (sharedWith == null) {
-            return;
+            return null;
         }
-        if (!organizationIdsOf(reporter).contains(sharedWith)) {
-            throw new InvalidInputException("a request can be shared only with an organization of the reporter");
-        }
-        if (!reach.admitsOrganization(sharedWith, project)) {
-            throw new InvalidInputException("a request can be shared only with an organization the project serves");
-        }
+        return reach.sharable(reporter, project, sharedWith)
+                .orElseThrow(() -> new InvalidInputException(
+                        "a request can be shared only with an organization or a company of the reporter that the"
+                                + " project serves"));
     }
 
     @Transactional(readOnly = true)
@@ -131,7 +127,8 @@ public class RequestPortal {
     }
 
     private Optional<ServiceRequest> visible(User viewer, RequestKey key) {
-        return requests.findByKey(key).filter(request -> request.isVisibleTo(viewer, organizationIdsOf(viewer)));
+        return requests.findByKey(key)
+                .filter(request -> request.isVisibleTo(viewer, organizations.membershipsOf(viewer.id())));
     }
 
     @Transactional(readOnly = true)
@@ -172,11 +169,5 @@ public class RequestPortal {
             throw new InvalidInputException("a " + request.status().name() + " request does not allow " + action);
         }
         return request;
-    }
-
-    private List<OrganizationId> organizationIdsOf(User viewer) {
-        return organizations.findByMember(viewer.id()).stream()
-                .map(Organization::id)
-                .toList();
     }
 }

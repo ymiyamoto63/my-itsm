@@ -3,7 +3,7 @@ package com.example.backend.servicedesk.request.application;
 import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.AccountStatus;
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.organization.domain.OrganizationId;
+import com.example.backend.platform.organization.domain.Memberships;
 import com.example.backend.platform.project.domain.ProjectKey;
 import com.example.backend.servicedesk.request.domain.ActivityRecorded;
 import com.example.backend.servicedesk.request.domain.ApprovalRequested;
@@ -27,12 +27,8 @@ class RequestWatchers {
         this.users = users;
     }
 
-    void add(
-            User viewer,
-            List<OrganizationId> organizations,
-            Set<ProjectKey> closedProjects,
-            RequestChangeListener listener) {
-        watchers.add(new Watcher(viewer, organizations, closedProjects, listener));
+    void add(User viewer, Memberships memberships, Set<ProjectKey> closedProjects, RequestChangeListener listener) {
+        watchers.add(new Watcher(viewer, memberships, closedProjects, listener));
     }
 
     @TransactionalEventListener
@@ -56,7 +52,7 @@ class RequestWatchers {
 
     private void notifyWatchers(ServiceRequest request, Predicate<User> seesChange) {
         for (Watcher watcher : currentWatchers()) {
-            if (request.isVisibleTo(watcher.viewer, watcher.organizations)
+            if (request.isVisibleTo(watcher.viewer, watcher.memberships)
                     && !watcher.closedProjects.contains(request.key().project())
                     && seesChange.test(watcher.viewer)) {
                 deliver(watcher, request);
@@ -90,17 +86,14 @@ class RequestWatchers {
     private static final class Watcher {
 
         private final User viewer;
-        private final List<OrganizationId> organizations;
+        private final Memberships memberships;
         private final Set<ProjectKey> closedProjects;
         private final RequestChangeListener listener;
 
         private Watcher(
-                User viewer,
-                List<OrganizationId> organizations,
-                Set<ProjectKey> closedProjects,
-                RequestChangeListener listener) {
+                User viewer, Memberships memberships, Set<ProjectKey> closedProjects, RequestChangeListener listener) {
             this.viewer = viewer;
-            this.organizations = organizations;
+            this.memberships = memberships;
             this.closedProjects = closedProjects;
             this.listener = listener;
         }

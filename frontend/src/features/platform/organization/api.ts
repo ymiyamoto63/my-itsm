@@ -49,6 +49,15 @@ export function useMyOrganizations() {
   return useQuery(myOrganizationsQuery)
 }
 
+const myCompaniesQuery = queryOptions({
+  queryKey: ['organizations', 'companies', 'mine'],
+  queryFn: () => getJson('/api/customer-companies/mine', z.array(organizationSchema)),
+})
+
+export function useMyCompanies() {
+  return useQuery(myCompaniesQuery)
+}
+
 export function useMembers(id: MaybeRefOrGetter<string>) {
   return useQuery(() => membersQuery(toValue(id)))
 }

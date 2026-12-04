@@ -2,8 +2,9 @@ package com.example.backend.servicedesk.request.domain;
 
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.User;
+import com.example.backend.platform.organization.domain.Memberships;
 import com.example.backend.platform.organization.domain.Organization;
-import com.example.backend.platform.organization.domain.OrganizationId;
+import com.example.backend.platform.organization.domain.SharingTarget;
 import com.example.backend.platform.project.domain.RequestTypeId;
 import com.example.backend.platform.project.domain.WorkCategory;
 import com.example.backend.platform.team.domain.TeamRef;
@@ -11,7 +12,6 @@ import com.example.backend.platform.workflow.domain.ApprovalScope;
 import com.example.backend.platform.workflow.domain.ReporterAction;
 import com.example.backend.platform.workflow.domain.WorkflowStatus;
 import java.time.Instant;
-import java.util.Collection;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -31,7 +31,7 @@ public record ServiceRequest(
         List<Organization> reporterOrganizations,
         @Nullable Participant assignee,
         @Nullable TeamRef team,
-        @Nullable Organization sharedWith,
+        @Nullable SharingTarget sharedWith,
         List<Participant> participants,
         @Nullable PendingApproval approval,
         @Nullable RequestKey problem,
@@ -53,11 +53,11 @@ public record ServiceRequest(
         };
     }
 
-    public boolean isVisibleTo(User viewer, Collection<OrganizationId> viewerOrganizations) {
+    public boolean isVisibleTo(User viewer, Memberships memberships) {
         return viewer.role().isStaff()
                 || isReportedBy(viewer)
                 || participates(viewer)
-                || (sharedWith != null && viewerOrganizations.contains(sharedWith.id()))
+                || (sharedWith != null && memberships.include(sharedWith))
                 || (approval != null && approval.involves(viewer));
     }
 

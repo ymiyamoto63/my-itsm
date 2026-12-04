@@ -13,6 +13,7 @@ export { default as StatusBadge } from './StatusBadge.vue'
 export { default as WorkCategoryBadge } from './WorkCategoryBadge.vue'
 export { formatDateTime } from './format'
 export { useRequestUpdates } from './live-updates'
+export { useSharingName } from './sharing-name'
 export {
   changeRisks,
   isOpen,

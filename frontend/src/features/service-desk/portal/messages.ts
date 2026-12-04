@@ -44,6 +44,7 @@ export const portalMessages = {
     shareWith: '共有先',
     shareWithOrganization: '{name} に共有',
     shareWithOrganizationHint: '{name} のメンバーも見て返信できます。',
+    shareWithCompanyHint: '{name} のすべての組織のメンバーも見て返信できます。',
     shareWithNobody: '自分だけ',
     shareWithNobodyHint: 'あなたと参加者、サポート担当だけが見られます。',
     shareWithLater: '送ったあとも、依頼の画面から変えられます。',

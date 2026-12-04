@@ -389,6 +389,7 @@ erDiagram
     teams["チーム"]
     service_projects["サービスプロジェクト"]
     request_types["依頼タイプ"]
+    customer_companies["顧客企業"]
     organizations["組織"]
     workflow_statuses["ステータス"]
     staff_fields["エージェント用フィールド"]
@@ -423,6 +424,7 @@ erDiagram
     service_projects ||--o{ service_requests : "プロジェクト"
     users ||--o{ service_requests : "報告者"
     request_types |o--o{ service_requests : "依頼タイプ"
+    customer_companies |o--o{ service_requests : "共有先の顧客企業"
     organizations |o--o{ service_requests : "共有先の組織"
     workflow_statuses ||--o{ service_requests : "ステータス"
     teams |o--o{ service_requests : "担当チーム"
@@ -450,6 +452,7 @@ erDiagram
 | 担当者 | `assignee_id` | 空なら未割り当て |
 | 更新日時 | `updated_at` | |
 | 共有先の組織 | `shared_with` | この組織のメンバーにも依頼を見せる。組織を消すと空になる |
+| 共有先の顧客企業 | `shared_with_company` | この顧客企業のすべての組織のメンバーにも依頼を見せる。共有先の組織とどちらか一方だけ。企業を消すと空になる |
 | ステータス | `status_id` | 同じプロジェクトのステータス |
 | 作業の分類 | `work_category` | 依頼を作ったときの依頼タイプの分類 |
 | 原因の問題 | `problem_id` | インシデントだけが持つ、原因として結び付けた問題の依頼 |

@@ -1,6 +1,7 @@
 package com.example.backend.platform.project.application;
 
 import com.example.backend.platform.identity.domain.UserId;
+import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.platform.organization.domain.OrganizationId;
 import com.example.backend.platform.project.domain.CustomerReach;
 import com.example.backend.platform.project.domain.PortalAccess;
@@ -17,6 +18,8 @@ public interface PortalAudiences {
     Set<ProjectId> admitting(UserId customer);
 
     boolean admitsOrganization(ProjectId project, OrganizationId organization);
+
+    boolean admitsCompany(ProjectId project, CustomerCompanyId company);
 
     CustomerReach reachOf(UserId agent);
 

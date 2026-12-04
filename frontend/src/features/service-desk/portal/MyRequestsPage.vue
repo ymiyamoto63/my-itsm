@@ -3,8 +3,8 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useCurrentUser } from '@/features/platform/auth'
-import { useMyOrganizations } from '@/features/platform/organization'
-import { useMyRequests } from '@/features/service-desk/request'
+import { useMyCompanies, useMyOrganizations } from '@/features/platform/organization'
+import { useMyRequests, useSharingName } from '@/features/service-desk/request'
 import AppIcon from '@/shared/ui/AppIcon.vue'
 import { cardClass, emptyStateClass, inlineInputClass, quietButtonClass } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
@@ -27,6 +27,8 @@ const route = useRoute()
 const router = useRouter()
 const requests = useMyRequests()
 const organizations = useMyOrganizations()
+const companies = useMyCompanies()
+const sharingName = useSharingName()
 const { data: user } = useCurrentUser()
 const text = ref('')
 
@@ -35,9 +37,22 @@ const viewer = computed<Viewer | undefined>(() =>
     ? undefined
     : {
         id: user.value.id,
-        organizationIds: (organizations.data.value ?? []).map((organization) => organization.id),
+        groupIds: [
+          ...(organizations.data.value ?? []).map((organization) => organization.id),
+          ...(companies.data.value ?? []).map((company) => company.id),
+        ],
       },
 )
+const all = computed(() => requests.data.value ?? [])
+const groups = computed(() => [
+  ...(organizations.data.value ?? []).map((organization) => ({
+    kind: 'ORGANIZATION' as const,
+    ...organization,
+  })),
+  ...(companies.data.value ?? [])
+    .filter((company) => all.value.some((request) => request.sharedWith?.id === company.id))
+    .map((company) => ({ kind: 'COMPANY' as const, ...company })),
+])
 const hasOrganizations = computed(() => (organizations.data.value?.length ?? 0) > 0)
 
 function queryValue<T extends string>(name: string, allowed: readonly T[], fallback: T): T {
@@ -51,9 +66,7 @@ const view = computed<RequestView>(() =>
 const progress = computed<ProgressFilter>(() => queryValue('progress', progressFilters, 'all'))
 const organizationId = computed(() => {
   const value = route.query.org
-  return (
-    (organizations.data.value ?? []).find((organization) => organization.id === value)?.id ?? null
-  )
+  return groups.value.find((group) => group.id === value)?.id ?? null
 })
 
 function choose(change: { view?: RequestView; progress?: ProgressFilter; org?: string | null }) {
@@ -75,8 +88,6 @@ function clearFilters() {
   text.value = ''
   choose({ progress: 'all', org: null })
 }
-
-const all = computed(() => requests.data.value ?? [])
 
 function countView(option: RequestView) {
   const current = viewer.value
@@ -143,7 +154,7 @@ const countClass = 'rounded-full bg-slate-200/70 px-1.5 text-xs tabular-nums dar
   <section class="mx-auto max-w-5xl px-4 py-10 sm:px-6">
     <h1 class="text-2xl font-bold">{{ t('portal.myRequests') }}</h1>
 
-    <QueryState :queries="[requests, organizations]">
+    <QueryState :queries="[requests, organizations, companies]">
       <div
         v-if="hasOrganizations"
         role="tablist"
@@ -223,7 +234,7 @@ const countClass = 'rounded-full bg-slate-200/70 px-1.5 text-xs tabular-nums dar
           </div>
 
           <div
-            v-if="view === 'organization' && (organizations.data.value?.length ?? 0) > 1"
+            v-if="view === 'organization' && groups.length > 1"
             role="radiogroup"
             :aria-label="t('portal.organizationFilter')"
             class="mt-3 flex flex-wrap gap-2"
@@ -239,16 +250,16 @@ const countClass = 'rounded-full bg-slate-200/70 px-1.5 text-xs tabular-nums dar
               <span :class="countClass">{{ countOrganization(null) }}</span>
             </button>
             <button
-              v-for="organization in organizations.data.value"
-              :key="organization.id"
+              v-for="group in groups"
+              :key="group.id"
               type="button"
               role="radio"
-              :aria-checked="organizationId === organization.id"
-              :class="chipClass(organizationId === organization.id)"
-              @click="choose({ org: organization.id })"
+              :aria-checked="organizationId === group.id"
+              :class="chipClass(organizationId === group.id)"
+              @click="choose({ org: group.id })"
             >
-              {{ organization.name }}
-              <span :class="countClass">{{ countOrganization(organization.id) }}</span>
+              {{ sharingName(group) }}
+              <span :class="countClass">{{ countOrganization(group.id) }}</span>
             </button>
           </div>
 

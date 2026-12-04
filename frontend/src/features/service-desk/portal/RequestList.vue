@@ -1,11 +1,17 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { formatDateTime, StatusBadge, type ServiceRequest } from '@/features/service-desk/request'
+import {
+  formatDateTime,
+  StatusBadge,
+  useSharingName,
+  type ServiceRequest,
+} from '@/features/service-desk/request'
 import AppIcon from '@/shared/ui/AppIcon.vue'
 
 defineProps<{ requests: ServiceRequest[]; viewerId?: string }>()
 
 const { t } = useI18n()
+const sharingName = useSharingName()
 </script>
 
 <template>
@@ -35,7 +41,7 @@ const { t } = useI18n()
               class="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-sky-800 dark:bg-sky-500/15 dark:text-sky-100 [&_svg]:size-3.5"
             >
               <AppIcon name="building" />
-              {{ t('portal.sharedBadge', { name: request.sharedWith.name }) }}
+              {{ t('portal.sharedBadge', { name: sharingName(request.sharedWith) }) }}
             </span>
             <span
               v-else-if="request.reporter.id === viewerId"

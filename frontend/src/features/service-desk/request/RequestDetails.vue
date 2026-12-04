@@ -4,6 +4,7 @@ import { cardClass } from '@/shared/ui/classes'
 import { useRequestAttachments, type ServiceRequest } from './api'
 import AttachmentLinks from './AttachmentLinks.vue'
 import { formatAnswer, formatDateTime } from './format'
+import { useSharingName } from './sharing-name'
 import ApprovalPanel from './ApprovalPanel.vue'
 import StatusBadge from './StatusBadge.vue'
 import WorkCategoryBadge from './WorkCategoryBadge.vue'
@@ -11,6 +12,7 @@ import WorkCategoryBadge from './WorkCategoryBadge.vue'
 const props = defineProps<{ request: ServiceRequest; showReporter?: boolean }>()
 
 const { t } = useI18n()
+const sharingName = useSharingName()
 const attachments = useRequestAttachments(() => props.request.key)
 </script>
 
@@ -50,7 +52,7 @@ const attachments = useRequestAttachments(() => props.request.key)
           <span
             class="rounded-full bg-sky-50 px-2 py-0.5 text-xs text-sky-800 dark:bg-sky-500/15 dark:text-sky-100"
           >
-            {{ t('request.sharedWith', { name: request.sharedWith.name }) }}
+            {{ t('request.sharedWith', { name: sharingName(request.sharedWith) }) }}
           </span>
         </p>
       </div>

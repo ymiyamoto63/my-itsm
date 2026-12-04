@@ -1,6 +1,7 @@
 package com.example.backend.configuration.contract.infrastructure;
 
 import com.example.backend.platform.identity.domain.UserId;
+import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.platform.organization.domain.OrganizationId;
 import com.example.backend.platform.project.application.PortalAudiences;
 import com.example.backend.platform.project.domain.CustomerReach;
@@ -86,6 +87,27 @@ class JdbcPortalAudiences implements PortalAudiences {
                         """)
                 .param("project", project.value())
                 .param("organization", organization.value())
+                .query(Boolean.class)
+                .single();
+    }
+
+    @Override
+    public boolean admitsCompany(ProjectId project, CustomerCompanyId company) {
+        return jdbc.sql("""
+                        SELECT p.portal_access = 'EVERYONE' OR EXISTS (
+                            SELECT 1 FROM contracts c
+                            JOIN services s ON s.id = c.service_id AND s.help_desk_id = p.id
+                            WHERE c.company_id = :company
+                              AND c.starts_on <= (now() AT TIME ZONE coalesce(cal.time_zone, 'Asia/Tokyo'))::date
+                              AND (c.ends_on IS NULL
+                                   OR c.ends_on >= (now() AT TIME ZONE coalesce(cal.time_zone, 'Asia/Tokyo'))::date)
+                        )
+                        FROM service_projects p
+                        LEFT JOIN project_calendars cal ON cal.project_id = p.id
+                        WHERE p.id = :project
+                        """)
+                .param("project", project.value())
+                .param("company", company.value())
                 .query(Boolean.class)
                 .single();
     }

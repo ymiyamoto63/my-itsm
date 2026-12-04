@@ -1,7 +1,7 @@
 package com.example.backend.servicedesk.request.application;
 
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.organization.domain.OrganizationId;
+import com.example.backend.platform.organization.domain.SharingTarget;
 import com.example.backend.platform.project.domain.ProjectKey;
 import com.example.backend.platform.project.domain.RequestType;
 import com.example.backend.platform.project.domain.ServiceProject;
@@ -31,7 +31,7 @@ public interface ServiceRequests {
             RequestType type,
             RequestContent content,
             UserId reporter,
-            @Nullable OrganizationId sharedWith);
+            @Nullable SharingTarget sharedWith);
 
     Optional<ServiceRequest> findByKey(RequestKey key);
 
@@ -49,7 +49,7 @@ public interface ServiceRequests {
 
     void assignTeam(RequestId id, @Nullable TeamId team);
 
-    void share(RequestId id, @Nullable OrganizationId organization);
+    void share(RequestId id, @Nullable SharingTarget target);
 
     Map<UserId, Integer> openCountsByAssignee(Set<UserId> people);
 

@@ -6,10 +6,10 @@
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V91__tie_request_types_to_services.sql` |
+| 最新のマイグレーション | `V92__share_requests_with_companies.sql` |
 | 表の数 | 77 |
-| 列の数 | 399 |
-| 外部キーの数 | 131 |
+| 列の数 | 400 |
+| 外部キーの数 | 132 |
 
 ## 表の一覧
 
@@ -720,6 +720,7 @@
 | 19 | `planned_start` | 変更の開始予定 | `timestamp with time zone` | NULL |  |  |
 | 20 | `planned_end` | 変更の終了予定 | `timestamp with time zone` | NULL |  |  |
 | 21 | `team_id` | 担当チーム | `uuid` | NULL |  | FK |
+| 22 | `shared_with_company` | 共有先の顧客企業 | `uuid` | NULL |  | FK |
 
 制約
 
@@ -733,12 +734,14 @@
 | `service_requests_only_changes_are_planned` | 検査 | `CHECK (((change_risk IS NULL) OR (work_category = 'CHANGE'::text)))` |
 | `service_requests_only_incidents_have_a_problem` | 検査 | `CHECK (((problem_id IS NULL) OR ((work_category = 'INCIDENT'::text) AND (problem_id <> id))))` |
 | `service_requests_priority_is_known` | 検査 | `CHECK ((priority = ANY (ARRAY['HIGHEST'::text, 'HIGH'::text, 'MEDIUM'::text, 'LOW'::text, 'LOWEST'::text])))` |
+| `service_requests_shared_with_one` | 検査 | `CHECK ((num_nonnulls(shared_with, shared_with_company) <= 1))` |
 | `service_requests_work_category_is_known` | 検査 | `CHECK ((work_category = ANY (ARRAY['SERVICE_REQUEST'::text, 'INCIDENT'::text, 'PROBLEM'::text, 'CHANGE'::text])))` |
 | `service_requests_assignee_id_fkey` | 外部キー | `FOREIGN KEY (assignee_id) REFERENCES users(id)` |
 | `service_requests_problem_id_fkey` | 外部キー | `FOREIGN KEY (problem_id) REFERENCES service_requests(id) ON DELETE SET NULL (problem_id)` |
 | `service_requests_project_id_fkey` | 外部キー | `FOREIGN KEY (project_id) REFERENCES service_projects(id)` |
 | `service_requests_reporter_id_fkey` | 外部キー | `FOREIGN KEY (reporter_id) REFERENCES users(id)` |
 | `service_requests_request_type_in_same_project` | 外部キー | `FOREIGN KEY (request_type_id, project_id) REFERENCES request_types(id, project_id) ON DELETE SET NULL (request_type_id)` |
+| `service_requests_shared_with_company_fkey` | 外部キー | `FOREIGN KEY (shared_with_company) REFERENCES customer_companies(id) ON DELETE SET NULL` |
 | `service_requests_shared_with_fkey` | 外部キー | `FOREIGN KEY (shared_with) REFERENCES organizations(id) ON DELETE SET NULL (shared_with)` |
 | `service_requests_status_in_same_project` | 外部キー | `FOREIGN KEY (status_id, project_id) REFERENCES workflow_statuses(id, project_id)` |
 | `service_requests_team_id_fkey` | 外部キー | `FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE SET NULL (team_id)` |
@@ -756,6 +759,7 @@
 | `service_requests_reporter` |  |  | `btree (reporter_id, created_at DESC)` |
 | `service_requests_request_type_in_same_project_idx` |  |  | `btree (request_type_id, project_id)` |
 | `service_requests_shared_with` |  |  | `btree (shared_with, updated_at DESC)` |
+| `service_requests_shared_with_company` |  |  | `btree (shared_with_company)` |
 | `service_requests_status` |  |  | `btree (status_id, project_id, updated_at DESC)` |
 | `service_requests_team_id_idx` |  |  | `btree (team_id)` |
 

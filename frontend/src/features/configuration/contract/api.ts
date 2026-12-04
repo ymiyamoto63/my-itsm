@@ -156,3 +156,10 @@ export function useRequestIntake(requestKey: MaybeRefOrGetter<string>) {
       getJson(`/api/requests/${encodeURIComponent(toValue(requestKey))}/intake`, intakeSchema),
   }))
 }
+
+export function useMyContracts() {
+  return useQuery({
+    queryKey: ['contracts', 'mine'],
+    queryFn: () => getJson('/api/contracts/mine', z.array(contractSchema)),
+  })
+}

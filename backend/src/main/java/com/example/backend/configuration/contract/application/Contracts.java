@@ -19,6 +19,8 @@ public interface Contracts {
 
     List<Contract> findApplyingTo(UserId customer, ItServiceId service);
 
+    List<Contract> findApplyingTo(UserId customer);
+
     Optional<Contract> find(ContractId id);
 
     ContractId insert(ItServiceId service, ContractParty.Kind party, UUID partyId, ContractPeriod period);

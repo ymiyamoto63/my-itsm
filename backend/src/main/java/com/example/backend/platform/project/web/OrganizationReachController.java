@@ -2,6 +2,7 @@ package com.example.backend.platform.project.web;
 
 import com.example.backend.platform.identity.application.SignedInUser;
 import com.example.backend.platform.organization.domain.Organization;
+import com.example.backend.platform.organization.domain.SharingTarget;
 import com.example.backend.platform.project.application.ProjectReach;
 import com.example.backend.platform.project.domain.ProjectKey;
 import java.util.List;
@@ -34,10 +35,8 @@ class OrganizationReachController {
                 .toList();
     }
 
-    @GetMapping("/api/projects/{key}/sharing-organizations")
-    List<OrganizationRef> sharable(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key) {
-        return reach.sharableBy(signedIn.user(), new ProjectKey(key)).stream()
-                .map(OrganizationRef::of)
-                .toList();
+    @GetMapping("/api/projects/{key}/sharing-targets")
+    List<SharingTarget> sharable(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key) {
+        return reach.sharableBy(signedIn.user(), new ProjectKey(key));
     }
 }

@@ -1,6 +1,7 @@
 package com.example.backend.configuration.contract.web;
 
 import com.example.backend.configuration.contract.application.ContractBook;
+import com.example.backend.configuration.contract.application.MyContracts;
 import com.example.backend.configuration.contract.domain.Contract;
 import com.example.backend.configuration.contract.domain.ContractId;
 import com.example.backend.configuration.contract.domain.ContractParty;
@@ -68,9 +69,18 @@ class ContractController {
     }
 
     private final ContractBook book;
+    private final MyContracts myContracts;
 
-    ContractController(ContractBook book) {
+    ContractController(ContractBook book, MyContracts myContracts) {
         this.book = book;
+        this.myContracts = myContracts;
+    }
+
+    @GetMapping("/api/contracts/mine")
+    List<ContractResponse> mine(@AuthenticationPrincipal SignedInUser signedIn) {
+        return myContracts.of(signedIn.user()).stream()
+                .map(ContractResponse::of)
+                .toList();
     }
 
     @GetMapping("/api/customer-companies/{id}/contracts")

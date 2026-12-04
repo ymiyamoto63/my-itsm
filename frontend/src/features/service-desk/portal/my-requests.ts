@@ -8,7 +8,7 @@ export type ProgressFilter = (typeof progressFilters)[number]
 
 export interface Viewer {
   id: string
-  organizationIds: readonly string[]
+  groupIds: readonly string[]
 }
 
 export interface RequestFilter {
@@ -26,7 +26,7 @@ export function involves(request: ServiceRequest, viewerId: string): boolean {
 }
 
 function sharedWithViewer(request: ServiceRequest, viewer: Viewer): boolean {
-  return request.sharedWith !== null && viewer.organizationIds.includes(request.sharedWith.id)
+  return request.sharedWith !== null && viewer.groupIds.includes(request.sharedWith.id)
 }
 
 export function inView(request: ServiceRequest, view: RequestView, viewer: Viewer): boolean {
