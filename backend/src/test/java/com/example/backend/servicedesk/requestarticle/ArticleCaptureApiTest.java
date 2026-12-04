@@ -1,0 +1,145 @@
+package com.example.backend.servicedesk.requestarticle;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.example.backend.ApiTest;
+import com.example.backend.servicedesk.requestarticle.application.ArticleCapture;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+class ArticleCaptureApiTest extends ApiTest {
+
+    private static final AtomicInteger RUNS = new AtomicInteger();
+
+    private RequestPostProcessor admin;
+    private RequestPostProcessor agent;
+    private RequestPostProcessor alice;
+    private String project = "";
+    private String typeId = "";
+
+    @BeforeEach
+    void setUp() {
+        admin = signedIn("capture.admin@example.com", "管理者", "ADMIN");
+        agent = signedIn("capture.agent@example.com", "担当 花子", "AGENT");
+        alice = signedIn("capture.alice@example.com", "アリス", "CUSTOMER");
+        project = "KC" + RUNS.incrementAndGet();
+        assertThat(post("/api/projects", Map.of("key", project, "name", "記事 " + project, "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+        typeId = read(
+                post(
+                        "/api/projects/" + project + "/request-types",
+                        Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
+                        admin),
+                "$.id");
+    }
+
+    @Test
+    void aResolvedRequestBecomesAnUnpublishedArticleWithItsSymptomAndTheLastPublicReply() {
+        String key = submit("VPN に繋がらない", "在宅で VPN のアプリがタイムアウトする");
+        assertThat(comment(key, "最初の案内です", false)).hasStatus(HttpStatus.CREATED);
+        assertThat(comment(key, "証明書を入れ直すと繋がります", false)).hasStatus(HttpStatus.CREATED);
+        assertThat(comment(key, "社内のメモ", true)).hasStatus(HttpStatus.CREATED);
+        assertThat(post("/api/requests/" + key + "/replies", Map.of("body", "ありがとうございました"), alice))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(transition(key, "RESOLVED", agent)).hasStatusOk();
+
+        MvcTestResult created = post(path(key), Map.of(), agent);
+        assertThat(created)
+                .hasStatus(HttpStatus.CREATED)
+                .bodyJson()
+                .isLenientlyEqualTo("{\"title\": \"VPN に繋がらない\", \"published\": false}");
+        String id = read(created, "$.id");
+        String body = read(get("/api/projects/" + project + "/articles/" + id, agent), "$.body");
+        assertThat(body)
+                .startsWith("依頼 " + key + " から作った下書きです。")
+                .contains("## 症状\n在宅で VPN のアプリがタイムアウトする")
+                .contains("## 対応\n証明書を入れ直すと繋がります")
+                .doesNotContain("社内のメモ")
+                .doesNotContain("ありがとうございました");
+        assertThat(get("/api/projects/" + project + "/articles/" + id, alice)).hasStatus(HttpStatus.NOT_FOUND);
+
+        assertThat(readAll(get(path(key), agent), "$[*].id")).containsExactly(id);
+        assertThat(put(
+                        "/api/projects/" + project + "/articles/" + id,
+                        Map.of("title", "VPN の証明書", "body", "入れ直す", "published", true),
+                        agent))
+                .hasStatusOk();
+        assertThat(get(path(key), agent))
+                .bodyJson()
+                .isLenientlyEqualTo("[{\"title\": \"VPN の証明書\", \"published\": true}]");
+        assertThat(delete("/api/projects/" + project + "/articles/" + id, agent))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(readAll(get(path(key), agent), "$[*].id")).isEmpty();
+    }
+
+    @Test
+    void theLongestRequestAndReplyStillMakeAnArticle() {
+        String key = submit("要".repeat(255), "詳".repeat(10_000));
+        assertThat(comment(key, "返".repeat(10_000), false)).hasStatus(HttpStatus.CREATED);
+        assertThat(transition(key, "RESOLVED", agent)).hasStatusOk();
+
+        MvcTestResult created = post(path(key), Map.of(), agent);
+
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        String article = "/api/projects/" + project + "/articles/" + read(created, "$.id");
+        assertThat(read(get(article, agent), "$.title")).isEqualTo("要".repeat(119) + "…");
+        assertThat(read(get(article, agent), "$.body"))
+                .contains("## 症状\n" + "詳".repeat(8_999) + "…\n")
+                .contains("## 対応\n" + "返".repeat(8_999) + "…");
+    }
+
+    @Test
+    void withoutDetailsOrAReplyTheOutlineLeavesPlaceholders() {
+        String key = submit("プリンターが詰まる", "");
+        assertThat(transition(key, "RESOLVED", agent)).hasStatusOk();
+
+        String id = read(post(path(key), Map.of(), agent), "$.id");
+
+        assertThat(read(get("/api/projects/" + project + "/articles/" + id, agent), "$.body"))
+                .contains("## 症状\nプリンターが詰まる")
+                .contains("## 対応\nここに対応の手順を書いてください。");
+    }
+
+    @Test
+    void onlyStaffMakeArticlesFromResolvedRequestsTheySee() {
+        String key = submit("メールが遅い", "");
+        assertThat(post(path(key), Map.of(), agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(transition(key, "RESOLVED", agent)).hasStatusOk();
+        assertThat(post(path(key), Map.of(), alice)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get(path(key), alice)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(post(path(project + "-999"), Map.of(), agent)).hasStatus(HttpStatus.NOT_FOUND);
+        handOnlyTo(project, List.of("capture.agent@example.com"), admin);
+        RequestPostProcessor outsider = signedIn("capture.outsider@example.com", "別の担当", "AGENT");
+        assertThat(post(path(key), Map.of(), outsider)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get(path(key), outsider)).hasStatus(HttpStatus.NOT_FOUND);
+
+        for (int i = 0; i < ArticleCapture.MAX_PER_REQUEST; i++) {
+            assertThat(post(path(key), Map.of(), agent)).hasStatus(HttpStatus.CREATED);
+        }
+        assertThat(post(path(key), Map.of(), agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(readAll(get(path(key), admin), "$[*].id")).hasSize(ArticleCapture.MAX_PER_REQUEST);
+    }
+
+    private String path(String key) {
+        return "/api/requests/" + key + "/articles";
+    }
+
+    private MvcTestResult comment(String key, String body, boolean internal) {
+        return post("/api/requests/" + key + "/comments", Map.of("body", body, "internal", internal), agent);
+    }
+
+    private String submit(String summary, String details) {
+        MvcTestResult created = post(
+                "/api/projects/" + project + "/requests",
+                Map.of("requestTypeId", typeId, "summary", summary, "details", details, "answers", Map.of()),
+                alice);
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        return read(created, "$.key");
+    }
+}

@@ -1,0 +1,232 @@
+package com.example.backend.configuration.asset;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.example.backend.ApiTest;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.IntStream;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+class AssetApiTest extends ApiTest {
+
+    private static final AtomicInteger RUNS = new AtomicInteger();
+    private static final String MISSING = "00000000-0000-0000-0000-000000000000";
+
+    private RequestPostProcessor admin;
+    private RequestPostProcessor agent;
+    private RequestPostProcessor alice;
+    private String aliceEmail = "";
+    private String run = "";
+    private String laptops = "";
+
+    @BeforeEach
+    void setUp() {
+        run = String.valueOf(RUNS.incrementAndGet());
+        aliceEmail = "asset" + run + ".alice@example.com";
+        admin = signedIn("asset.admin@example.com", "管理者", "ADMIN");
+        agent = signedIn("asset.agent@example.com", "担当者", "AGENT");
+        alice = signedIn(aliceEmail, "アリス", "CUSTOMER");
+        laptops = createType("ノート PC " + run, List.of("シリアル番号", "OS"));
+    }
+
+    @Test
+    void adminsDefineAssetTypesThatStaffCanRead() {
+        String uri = "/api/asset-types/" + laptops;
+
+        assertThat(readAll(get("/api/asset-types", agent), "$[*].name")).contains("ノート PC " + run);
+        assertThat(get("/api/asset-types", alice)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(post("/api/asset-types", type("サーバー", List.of()), agent)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(put(uri, type("ノート PC " + run, List.of("シリアル番号", "OS", "購入日")), admin))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.attributes")
+                .isEqualTo(List.of("シリアル番号", "OS", "購入日"));
+        assertThat(post("/api/asset-types", type("ノート pc " + run, List.of()), admin))
+                .hasStatus(HttpStatus.CONFLICT);
+        assertThat(post("/api/asset-types", type("サーバー " + run, List.of("OS", "os")), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put("/api/asset-types/00000000-0000-0000-0000-000000000000", type("無い", List.of()), admin))
+                .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void agentsRecordAssetsWithTheirUserAndAttributes() {
+        MvcTestResult created = createAsset(laptops, "PC-001", aliceEmail, Map.of("シリアル番号", "SN-1", "OS", ""));
+
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        assertThat(created).bodyJson().extractingPath("$.owner.displayName").isEqualTo("アリス");
+        assertThat(created).bodyJson().extractingPath("$.type.name").isEqualTo("ノート PC " + run);
+        assertThat(created)
+                .bodyJson()
+                .extractingPath("$.attributes")
+                .isEqualTo(List.of(Map.of("name", "シリアル番号", "value", "SN-1")));
+        String id = read(created, "$.id");
+
+        MvcTestResult updated =
+                put("/api/assets/" + id, asset(laptops, "PC-001", null, Map.of("OS", "Windows 11")), agent);
+        assertThat(updated).hasStatusOk();
+        assertThat(updated).bodyJson().extractingPath("$.owner").isNull();
+        assertThat(readAll(updated, "$.attributes[*].value")).containsExactly("Windows 11");
+
+        assertThat(createAsset(laptops, "pc-001", null, Map.of())).hasStatus(HttpStatus.CONFLICT);
+        assertThat(createAsset(laptops, "PC-002", "nobody@example.com", Map.of()))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(createAsset(laptops, "PC-002", "not an address", Map.of())).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(createAsset(laptops, "PC-002", null, Map.of("色", "黒"))).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post("/api/assets", asset(laptops, "PC-003", null, Map.of()), alice))
+                .hasStatus(HttpStatus.FORBIDDEN);
+
+        assertThat(get("/api/assets/" + id, agent))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.name")
+                .isEqualTo("PC-001");
+        assertThat(createAsset(MISSING, "PC-004", null, Map.of())).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(delete("/api/assets/" + id, agent)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(get("/api/assets/" + id, agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(put("/api/assets/" + id, asset(laptops, "PC-001", null, Map.of()), agent))
+                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(delete("/api/assets/" + id, agent)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void agentsFindAssetsByNameUserOrAttribute() {
+        String phones = createType("スマートフォン " + run, List.of("電話番号"));
+        String laptop = read(createAsset(laptops, "検索用 PC " + run, aliceEmail, Map.of()), "$.id");
+        String phone = read(createAsset(phones, "検索用 電話 " + run, null, Map.of("電話番号", "090-" + run)), "$.id");
+
+        assertThat(search("q=" + "検索用&type=" + phones)).containsExactly(phone);
+        assertThat(search("q=" + "asset" + run + ".alice")).containsExactly(laptop);
+        assertThat(search("q=090-" + run)).containsExactly(phone);
+        assertThat(search("type=" + laptops)).containsExactly(laptop);
+        assertThat(get("/api/assets", alice)).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void aTypeWithAssetsCannotBeDeleted() {
+        String id = read(createAsset(laptops, "PC-100", null, Map.of()), "$.id");
+
+        assertThat(delete("/api/asset-types/" + laptops, admin)).hasStatus(HttpStatus.CONFLICT);
+        assertThat(delete("/api/assets/" + id, agent)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(delete("/api/asset-types/" + laptops, admin)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(delete("/api/asset-types/" + laptops, admin)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void agentsTieAssetsToRequestsAndSeeTheRequestsOfAnAsset() {
+        String first = read(createAsset(laptops, "PC-200", aliceEmail, Map.of()), "$.id");
+        String second = read(createAsset(laptops, "PC-201", null, Map.of()), "$.id");
+        String request = submitRequest();
+
+        assertThat(readAll(link(request, List.of(first, second), agent), "$[*].name"))
+                .containsExactlyInAnyOrder("PC-200", "PC-201");
+        assertThat(readAll(get("/api/requests/" + request + "/assets", agent), "$[*].name"))
+                .containsExactly("PC-200", "PC-201");
+        assertThat(readAll(get("/api/assets/" + first + "/requests", agent), "$[*].key"))
+                .containsExactly(request);
+        handOnlyTo(request.substring(0, request.indexOf('-')), List.of("asset.agent@example.com"), admin);
+        RequestPostProcessor outsider = signedIn("asset.outsider@example.com", "別の担当者", "AGENT");
+        assertThat(readAll(get("/api/assets/" + first + "/requests", outsider), "$[*].key"))
+                .isEmpty();
+        assertThat(readAll(get("/api/assets/" + first + "/requests", agent), "$[*].key"))
+                .containsExactly(request);
+
+        assertThat(readAll(link(request, List.of(second), agent), "$[*].name")).containsExactly("PC-201");
+        assertThat(readAll(get("/api/assets/" + first + "/requests", agent), "$[*].key"))
+                .isEmpty();
+        assertThat(link(request, List.of("00000000-0000-0000-0000-000000000000"), agent))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(readAll(get("/api/requests/" + request + "/assets", agent), "$[*].name"))
+                .containsExactly("PC-201");
+
+        assertThat(delete("/api/assets/" + second, agent)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(readAll(get("/api/requests/" + request + "/assets", agent), "$[*].name"))
+                .isEmpty();
+        assertThat(get("/api/assets/" + second + "/requests", agent)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void aRequestUsesAtMostTwentyAssets() {
+        List<String> twenty = IntStream.range(0, 20)
+                .mapToObj(index -> read(createAsset(laptops, "台数 " + index, null, Map.of()), "$.id"))
+                .toList();
+        String request = submitRequest();
+
+        assertThat(readAll(link(request, twenty, agent), "$[*].id")).hasSize(20);
+        List<String> twentyOne = new ArrayList<>(twenty);
+        twentyOne.add(read(createAsset(laptops, "台数 20", null, Map.of()), "$.id"));
+        assertThat(link(request, twentyOne, agent)).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void customersCannotSeeOrChangeTheAssetsOfARequest() {
+        String asset = read(createAsset(laptops, "PC-300", aliceEmail, Map.of()), "$.id");
+        String request = submitRequest();
+
+        assertThat(get("/api/requests/" + request + "/assets", alice)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(link(request, List.of(asset), alice)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get("/api/assets/" + asset + "/requests", alice)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(link("IT-999999", List.of(asset), agent)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    private String createType(String name, List<String> attributes) {
+        MvcTestResult created = post("/api/asset-types", type(name, attributes), admin);
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        return read(created, "$.id");
+    }
+
+    private static Map<String, Object> type(String name, List<String> attributes) {
+        return Map.of("name", name, "attributes", attributes);
+    }
+
+    private MvcTestResult createAsset(String type, String name, @Nullable String owner, Map<String, String> values) {
+        return post("/api/assets", asset(type, name, owner, values), agent);
+    }
+
+    private static Map<String, @Nullable Object> asset(
+            String type, String name, @Nullable String owner, Map<String, String> values) {
+        Map<String, @Nullable Object> body = new HashMap<>();
+        body.put("typeId", type);
+        body.put("name", name);
+        body.put("owner", owner);
+        body.put("attributes", values);
+        return body;
+    }
+
+    private List<String> search(String query) {
+        MvcTestResult result = get("/api/assets?" + query, agent);
+        assertThat(result).hasStatusOk();
+        return readAll(result, "$[*].id");
+    }
+
+    private MvcTestResult link(String request, List<String> assets, RequestPostProcessor as) {
+        return put("/api/requests/" + request + "/assets", Map.of("assetIds", assets), as);
+    }
+
+    private String submitRequest() {
+        String project = "AS" + run;
+        assertThat(post("/api/projects", Map.of("key", project, "name", "資産 " + run, "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+        String typeId = read(
+                post(
+                        "/api/projects/" + project + "/request-types",
+                        Map.of("name", "故障", "description", "", "workCategory", "INCIDENT", "fields", List.of()),
+                        admin),
+                "$.id");
+        MvcTestResult created = post(
+                "/api/projects/" + project + "/requests",
+                Map.of("requestTypeId", typeId, "summary", "PC が起動しない", "details", "", "answers", Map.of()),
+                alice);
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        return read(created, "$.key");
+    }
+}

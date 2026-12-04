@@ -59,17 +59,24 @@ export default {
       name: 'other-features-only-through-index',
       severity: 'error',
       comment: 'Import another feature only from its index.ts, the API it chooses to expose.',
-      from: { path: '^src/features/([^/]+)/' },
+      from: { path: '^src/features/([^/]+/[^/]+)/' },
       to: {
         path: '^src/features/',
-        pathNot: ['^src/features/$1/', '^src/features/[^/]+/index\\.ts$'],
+        pathNot: ['^src/features/$1/', '^src/features/[^/]+/[^/]+/index\\.ts$'],
       },
+    },
+    {
+      name: 'features-live-in-a-group',
+      severity: 'error',
+      comment: 'Place a feature in a group of related features: src/features/<group>/<feature>/.',
+      from: { path: '^src/features/', pathNot: '^src/features/[^/]+/[^/]+/' },
+      to: {},
     },
     {
       name: 'app-uses-features-through-index',
       severity: 'error',
       from: { path: '^src/app/' },
-      to: { path: '^src/features/', pathNot: '^src/features/[^/]+/index\\.ts$' },
+      to: { path: '^src/features/', pathNot: '^src/features/[^/]+/[^/]+/index\\.ts$' },
     },
   ],
   options: {

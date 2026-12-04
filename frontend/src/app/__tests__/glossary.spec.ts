@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { authMessages } from '@/features/auth'
-import { projectAdminMessages } from '@/features/project-admin'
-import { requestMessages } from '@/features/request'
+import { authMessages } from '@/features/platform/auth'
+import { projectAdminMessages } from '@/features/platform/project-admin'
+import { requestMessages } from '@/features/service-desk/request'
 import { glossaryFor } from '../glossary'
 import { glossaryCategoryIds } from '../glossary-messages'
 

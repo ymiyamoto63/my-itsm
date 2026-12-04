@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checkedPages, missingPages, signedInPages } from "./layout-pages.mjs";
+import { readdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { checkedPages, missingPages, routeSources, signedInPages } from "./layout-pages.mjs";
 
 test("lists the signed-in pages that open without a required parameter", () => {
   assert.deepEqual(
@@ -25,4 +27,13 @@ test("finds a page that the layout checks do not open", () => {
   assert.deepEqual(missingPages(["/", "/queue", "/admin/announcements"], checked), [
     "/admin/announcements is not in the pages of frontend/e2e/layout.spec.ts: add it so that the layout checks open it",
   ]);
+});
+
+test("reads the routes of every feature in the frontend", () => {
+  const frontend = fileURLToPath(new URL("../frontend", import.meta.url));
+  const featureRoutes = readdirSync(`${frontend}/src/features`, { recursive: true }).filter((file) =>
+    file.endsWith("routes.ts"),
+  );
+  assert.ok(featureRoutes.length > 0);
+  assert.equal(routeSources(frontend).length, featureRoutes.length + 1);
 });

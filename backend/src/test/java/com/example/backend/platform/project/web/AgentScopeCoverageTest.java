@@ -1,0 +1,80 @@
+package com.example.backend.platform.project.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.example.backend.ApiTest;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+
+class AgentScopeCoverageTest extends ApiTest {
+
+    private static final Map<String, String> REVIEWED_ID_PATHS = Map.ofEntries(
+            Map.entry("/api/account-setup/{token}", "サインインの前に使うリンク。プロジェクトに属さない"),
+            Map.entry("/api/account/tokens/{id}", "自分の API トークンだけを消せる"),
+            Map.entry("/api/alert-intake/{secret}", "監視ツールからの受け口。秘密の URL で連携を特定する"),
+            Map.entry("/api/webhooks/{secret}", "外部からの受け口。秘密の URL で Webhook を特定する"),
+            Map.entry("/api/alerts/{id}", "AlertDesk がアラートのプロジェクトを AgentScope で確かめる"),
+            Map.entry("/api/alerts/{id}/acknowledge", "AlertDesk がアラートのプロジェクトを AgentScope で確かめる"),
+            Map.entry("/api/alerts/{id}/close", "AlertDesk がアラートのプロジェクトを AgentScope で確かめる"),
+            Map.entry("/api/alerts/{id}/request", "AlertDesk がアラートのプロジェクトを AgentScope で確かめる"),
+            Map.entry("/api/announcements/{id}", "管理者だけ"),
+            Map.entry("/api/asset-types/{id}", "管理者だけ"),
+            Map.entry("/api/assets/{id}", "資産はプロジェクトに属さない"),
+            Map.entry("/api/assets/{id}/requests", "AssetLinks が担当外のプロジェクトの依頼を除く"),
+            Map.entry("/api/assets/{id}/relations", "資産はプロジェクトに属さない"),
+            Map.entry("/api/assets/{id}/services", "資産とサービスはプロジェクトに属さない"),
+            Map.entry("/api/assets/{id}/impact", "資産とサービスはプロジェクトに属さない"),
+            Map.entry("/api/services/{id}/assets", "資産とサービスはプロジェクトに属さない"),
+            Map.entry("/api/assets/{id}/relations/{relationId}", "資産はプロジェクトに属さない"),
+            Map.entry("/api/attachments/{id}", "RequestAttachments が依頼のプロジェクトを AgentScope で確かめる"),
+            Map.entry("/api/attachments/{id}/preview", "RequestAttachments が依頼のプロジェクトを AgentScope で確かめる"),
+            Map.entry("/api/organizations/{id}", "管理者だけ"),
+            Map.entry("/api/organizations/{id}/members", "管理者だけ"),
+            Map.entry("/api/organizations/{id}/members/{userId}", "管理者だけ"),
+            Map.entry("/api/queue/filters/{id}", "保存した人だけが変えられる。結果はキューが担当外を除く"),
+            Map.entry("/api/services/{id}", "管理者だけ"),
+            Map.entry("/api/services/{id}/open-requests", "AffectedServices が担当外のプロジェクトの依頼を除く"),
+            Map.entry("/api/teams/{id}", "管理者だけ"),
+            Map.entry("/api/users/{id}", "管理者だけ"),
+            Map.entry("/api/users/{id}/invitation", "管理者だけ"),
+            Map.entry("/api/work-logs/{id}", "記録した人と管理者だけが変えられる"));
+
+    private static final Pattern KEY_VARIABLE = Pattern.compile("\\{(key|projectKey|requestKey)}");
+
+    @Autowired
+    @Qualifier("requestMappingHandlerMapping")
+    private RequestMappingHandlerMapping mappings;
+
+    @Test
+    void everyEndpointNamedByAProjectOrRequestKeyIsCheckedForTheAgentsProjects() {
+        List<String> unchecked = mappings.getHandlerMethods().keySet().stream()
+                .flatMap(info -> info.getPatternValues().stream())
+                .filter(path -> KEY_VARIABLE.matcher(path).find())
+                .filter(path -> AgentScopeInterceptor.projectOf(KEY_VARIABLE
+                                .matcher(path)
+                                .replaceAll(path.startsWith("/api/requests/") ? "AB-1" : "AB"))
+                        .isEmpty())
+                .sorted()
+                .toList();
+
+        assertThat(unchecked).isEmpty();
+    }
+
+    @Test
+    void everyEndpointNamedByAnotherIdIsReviewedForTheAgentsProjects() {
+        Set<String> named = mappings.getHandlerMethods().keySet().stream()
+                .flatMap(info -> info.getPatternValues().stream())
+                .filter(path ->
+                        path.contains("{") && !KEY_VARIABLE.matcher(path).find())
+                .collect(Collectors.toSet());
+
+        assertThat(named).containsExactlyInAnyOrderElementsOf(REVIEWED_ID_PATHS.keySet());
+    }
+}

@@ -1,10 +1,10 @@
 {
   "files": {
-    "frontend/src/features/project/api.ts": {
+    "frontend/src/features/platform/project/api.ts": {
       "name": "プロジェクト API フック",
       "description": "プロジェクトとリクエストタイプの取得・作成・更新・保存・削除を TanStack Query のフックにし、レスポンスを zod で検証する。"
     },
-    "frontend/src/features/project/index.ts": {
+    "frontend/src/features/platform/project/index.ts": {
       "name": "プロジェクト API の公開窓口",
       "description": "api.ts のフックと型、項目種別の定数を再公開する。"
     }

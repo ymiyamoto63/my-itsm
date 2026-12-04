@@ -1,0 +1,40 @@
+package com.example.backend.servicedesk.request.domain;
+
+import com.example.backend.platform.organization.domain.OrganizationId;
+import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.project.domain.RequestTypeId;
+import com.example.backend.platform.project.domain.WorkCategory;
+import com.example.backend.platform.team.domain.TeamId;
+import com.example.backend.platform.workflow.domain.StatusCategory;
+import com.example.backend.shared.domain.SearchTerms;
+import java.util.Set;
+import org.jspecify.annotations.Nullable;
+
+public record QueueFilter(
+        Set<ProjectKey> projects,
+        Set<RequestTypeId> requestTypes,
+        Set<WorkCategory> workCategories,
+        Set<StatusCategory> statuses,
+        Set<Priority> priorities,
+        AssigneeFilter assignees,
+        Set<TeamId> teams,
+        Set<OrganizationId> organizations,
+        SlaCondition sla,
+        Set<Label> labels,
+        SearchTerms text,
+        SearchTerms reporter,
+        @Nullable DayCount createdWithin,
+        @Nullable DayCount notUpdatedFor,
+        QueueOrder order) {
+
+    public QueueFilter {
+        projects = Set.copyOf(projects);
+        requestTypes = Set.copyOf(requestTypes);
+        workCategories = Set.copyOf(workCategories);
+        statuses = Set.copyOf(statuses);
+        priorities = Set.copyOf(priorities);
+        teams = Set.copyOf(teams);
+        organizations = Set.copyOf(organizations);
+        labels = Set.copyOf(labels);
+    }
+}

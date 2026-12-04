@@ -1,46 +1,46 @@
 {
   "files": {
-    "backend/src/main/java/com/example/backend/request/domain/Activity.java": {
+    "backend/src/main/java/com/example/backend/servicedesk/request/domain/Activity.java": {
       "name": "アクティビティ",
       "description": "実行者、変更内容、日時を持つ履歴 1 件のレコード。"
     },
-    "backend/src/main/java/com/example/backend/request/domain/ActivityChange.java": {
+    "backend/src/main/java/com/example/backend/servicedesk/request/domain/ActivityChange.java": {
       "name": "アクティビティ変更種別",
       "description": "ステータス、担当者、優先度、コメントの 4 種の変更を表す sealed interface。顧客に見えるのはステータス変更と公開コメントだけ。"
     },
-    "backend/src/main/java/com/example/backend/request/domain/Answer.java": {
+    "backend/src/main/java/com/example/backend/servicedesk/request/domain/Answer.java": {
       "name": "フォーム回答",
       "description": "項目 ID、ラベル、入力値を持つ回答 1 件のレコード。"
     },
-    "backend/src/main/java/com/example/backend/request/domain/Participant.java": {
+    "backend/src/main/java/com/example/backend/servicedesk/request/domain/Participant.java": {
       "name": "関係者",
       "description": "ユーザー ID と表示名を持つ、起票者や担当者を表すレコード。"
     },
-    "backend/src/main/java/com/example/backend/request/domain/Priority.java": {
+    "backend/src/main/java/com/example/backend/servicedesk/request/domain/Priority.java": {
       "name": "優先度",
       "description": "HIGHEST から LOWEST までの 5 段階の優先度。"
     },
-    "backend/src/main/java/com/example/backend/request/domain/QueueView.java": {
+    "backend/src/main/java/com/example/backend/servicedesk/request/domain/QueueView.java": {
       "name": "キュー表示種別",
       "description": "MINE、UNASSIGNED、OPEN、DONE の 4 種のキュー絞り込み。"
     },
-    "backend/src/main/java/com/example/backend/request/domain/RequestContent.java": {
+    "backend/src/main/java/com/example/backend/servicedesk/request/domain/RequestContent.java": {
       "name": "依頼内容",
       "description": "概要と詳細を検証し、フォーム項目ごとの必須・選択肢・文字数を確認して回答を組み立てる。"
     },
-    "backend/src/main/java/com/example/backend/request/domain/RequestId.java": {
+    "backend/src/main/java/com/example/backend/servicedesk/request/domain/RequestId.java": {
       "name": "依頼 ID",
       "description": "UUID を包んだ依頼の識別子。"
     },
-    "backend/src/main/java/com/example/backend/request/domain/RequestKey.java": {
+    "backend/src/main/java/com/example/backend/servicedesk/request/domain/RequestKey.java": {
       "name": "依頼キー",
       "description": "IT-12 のような「プロジェクトキー-番号」形式の依頼キー。parse で文字列から作る。"
     },
-    "backend/src/main/java/com/example/backend/request/domain/RequestStatus.java": {
+    "backend/src/main/java/com/example/backend/servicedesk/request/domain/RequestStatus.java": {
       "name": "依頼ステータス",
       "description": "5 つの状態と、遷移先 (next) および未解決かどうかの判定を持つ enum。CLOSED からは遷移できない。"
     },
-    "backend/src/main/java/com/example/backend/request/domain/ServiceRequest.java": {
+    "backend/src/main/java/com/example/backend/servicedesk/request/domain/ServiceRequest.java": {
       "name": "サービス依頼",
       "description": "キー、リクエストタイプ、内容、ステータス、優先度、起票者、担当者、作成・更新日時を持つレコード。"
     }

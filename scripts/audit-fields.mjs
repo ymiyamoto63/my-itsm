@@ -16,7 +16,7 @@ export function auditFieldProblems(recorded, labelled) {
     .filter((field) => !known.has(field))
     .map(
       (field) =>
-        `the audit log records the field "${field}" but frontend/src/features/audit-log/messages.ts has no auditLog.fields.${field}`,
+        `the audit log records the field "${field}" but frontend/src/features/analytics/audit-log/messages.ts has no auditLog.fields.${field}`,
     )
 }
 

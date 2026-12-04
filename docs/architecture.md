@@ -8,12 +8,28 @@
 com.example.backend
 ├── BackendApplication.java        起動クラスと全体設定
 ├── shared/                        全機能で共有する部品 (どの機能にも依存しない)。権限のアノテーションは shared/application
-└── <feature>/                     機能ごとのパッケージ (例: identity, project, request)
-    ├── web/                       HTTP: Controller、リクエスト / レスポンスの型
-    ├── application/               ユースケース、トランザクション境界
-    ├── domain/                    業務モデル (Spring・DB・HTTP に依存しない Java)
-    └── infrastructure/            JDBC など外部とのやり取り
+└── <group>/                       関係の深い機能をまとめたグループ (下の表)
+    └── <feature>/                 機能ごとのパッケージ (例: platform/identity, servicedesk/request)
+        ├── web/                   HTTP: Controller、リクエスト / レスポンスの型
+        ├── application/           ユースケース、トランザクション境界
+        ├── domain/                業務モデル (Spring・DB・HTTP に依存しない Java)
+        └── infrastructure/        JDBC など外部とのやり取り
 ```
+
+機能は次のグループに分けます。グループの間の依存も一方向で、表の上のグループは下のグループに依存しません (`platform` がいちばん下)。フロントエンドも同じグループ名 (ケバブケース) で `src/features/<group>/<feature>/` に置きます。
+
+| グループ | 内容 | バックエンドの機能 | フロントエンドの機能 |
+| --- | --- | --- | --- |
+| `analytics` | 分析と監査 | report, csvexport, worklog, audit | report, work-log, audit-log |
+| `integration` | 自動化と連携 | automation, notification, intake | (画面はプロジェクトの設定にある) |
+| `alerting` | 当番とアラート | oncall, alert | on-call, alert |
+| `itsm` | 変更・問題・重大インシデント | change, problem, majorincident, affectedservice | change, problem, major-incident |
+| `servicedesk` / `service-desk` | 依頼の受付と対応 | request, approver, commentedit, onbehalf, replytemplate, stafffield, task, triage, routing, bulk, link, savedfilter, requestarticle, satisfaction, slametric | request, queue, portal, approver, on-behalf, reply-template, staff-field, task, triage |
+| `selfservice` / `self-service` | ナレッジ、ヘルプセンター、お知らせ | knowledge, helpcenter, announcement | knowledge, help-center, announcement |
+| `configuration` | サービスと資産 | servicecatalog, asset | service-catalog, asset |
+| `platform` | 利用者、組織、プロジェクト、チーム、ワークフロー、ブランド | identity, organization, project, team, workflow, branding | auth, user-admin, organization, project, project-admin, team, branding |
+
+機能を足すときは、内容の合うグループに置きます。合うグループがなければグループを足し、この表に書きます。
 
 依存の向きは `web → application → domain ← infrastructure` です。`infrastructure` は `application` が定義するインターフェースを実装してもかまいません。
 
@@ -30,7 +46,8 @@ com.example.backend
 | web から application へ | `web` が使える `application` の Bean は `@Service` だけ。`@Component` には権限のアノテーションが無いので、コントローラから呼ぶと権限の確認を飛ばしてしまう |
 | サービスの呼び出し | `@Service` の public でないメソッドは、そのクラスの中からだけ呼ぶ。ほかの Bean が持つのは Spring のプロキシで、public でない呼び出しは本体に届かない。共有する処理は `@Component` に移す |
 | 配置 | `@RestController` は `web` に置き、名前は `...Controller`。`@Repository` は `infrastructure` に置く |
-| 機能間 | 機能パッケージ同士に循環依存がない。他の機能の `web` と `infrastructure` は参照しない |
+| グループと機能 | 機能のクラスは `<group>.<feature>.<layer>` (`web`・`application`・`domain`・`infrastructure`) に置く (`shared` と起動クラスを除く) |
+| 機能間 | 機能パッケージ同士とグループ同士に循環依存がない。他の機能の `web` と `infrastructure` は参照しない |
 | 機能の大きさ | 1 つの機能のクラス (入れ子のクラスと `package-info` を除く) は 100 個まで。超える前に機能を分ける |
 | shared | `shared` はどの機能にも依存しない |
 | 戻り値 | `application` のパッケージには `package-info.java` で `@CheckReturnValue` (Error Prone) を付ける。ユースケースやポートの戻り値を捨てるとコンパイルが失敗する。捨ててよい戻り値のメソッドには `@CanIgnoreReturnValue` を付け、呼び出し側が使わない戻り値はメソッドを `void` にする |
@@ -46,8 +63,8 @@ com.example.backend
 - **DB スキーマのテスト** (`DatabaseSchemaTest`): マイグレーションを適用した DB を調べ、すべての外部キーにその列で始まる索引があること、名前が `_is_known` で終わる CHECK 制約の値が対応する Java の enum (履歴の種類は `ActivityChange` の実装) と一致することを検査する。`_is_known` の制約を増やしたらテストの対応表に足す。
 - **ミューテーションテスト** (PIT): `./mvnw test-compile pitest:mutationCoverage`。コードを少しずつ書き換えた版 (ミュータント) を作り、テストが失敗するかを確かめる。生き残ったミュータントが 1 つでもあれば失敗する (`maxSurviving` 0。`mutationThreshold` 100 だけでは割合が丸められ、ミュータントが 200 を超えると 1 つの生き残りを見逃すため併用する)。レポートは `target/pit-reports/index.html`。
   - 所要時間の大半は、クラスごとに起動するテスト用の JVM (minion) で Spring のコンテキストとコンテナを立ち上げる時間 (手元で 1 クラスあたり約 10 秒)。すべてを解析すると CI でおよそ 30 分かかるので、ジョブの制限時間は 60 分にしている。
-  - CI では、重いので、ふだんの pull request と main への push では解析しない (ユーザーの指示、2026-12-03)。CI を手動で起動 (`workflow_dispatch`) したときはすべてのクラスを、ラベル `mutation-testing` を付けた pull request では変更内容から決めた範囲を解析する (`scripts/mutation-scope.mjs`、判断の結果はジョブの Summary に出る)。フェーズの完了時の点検で手動で起動する。ラベルを付けた pull request では、変わった本番コードのクラスと、テストが変わったクラス (`FooTest` なら `Foo`) を含む機能 (`com.example.backend.<機能>` のパッケージ) のクラスをすべて解析する。呼び出し側だけを変えて、変えていない同じ機能のクラスのミュータントが生き残るようになることがあるため (8-5 で、戻り値を使わなくなった `JdbcAutomationRules.delete` を PR の解析が見逃した)。どちらも無ければ (フロントエンドやドキュメント、`src/main/resources` だけの変更など) 解析しない。`pom.xml` や Maven Wrapper が変わったとき、テストを消したときはすべてを解析する。範囲を絞った解析で PIT が「ミュータントが無い」と警告しないよう、ミュータントを必ず持つ `shared.domain.Text` を常に対象に含める。範囲外のクラスで生き残るミュータント (共有のテスト部品の変更で検出が弱まったなど) は、フェーズの区切りのすべてのクラスの解析で見つかる。解析は機能ごとのジョブに分けて並列に動かす (すべてのときは機能の数だけ、pull request では変わった機能の数だけ)。1 つのジョブですべてを解析すると 60 分の制限を超え、main の解析が取り消され続けていたため (8-4 から 9-3 まで)。クラスが 60 (`MOST_CLASSES_IN_ONE_SHARD`) を超える機能 (いまは `request`) は、レイヤー (`request.domain` など) ごとのジョブに分ける。`request` の 161 クラスを 1 つのジョブで解析すると 30 分を超え、`request` に触れるすべての pull request の待ち時間を決めていたため。解析のジョブは `backend` のジョブの後に動く。`backend` が Maven のキャッシュに PIT のプラグインまで入れて保存し、解析のジョブはそれを戻すだけにする。依存が変わってキャッシュが空のとき、10 を超える解析のジョブが同時に Maven Central から取りに行き、429 (Too Many Requests) で落ちていたため (7・9・11 の点検で記録)。
-  - 手元で範囲を絞るには `-DtargetClasses=com.example.backend.foo.Foo,'com.example.backend.foo.Foo$*'` を付ける (既定の対象 `com.example.backend.*` は `pom.xml` のプロパティ `targetClasses`)。
+  - CI では、重いので、ふだんの pull request と main への push では解析しない (ユーザーの指示、2026-12-03)。CI を手動で起動 (`workflow_dispatch`) したときはすべてのクラスを、ラベル `mutation-testing` を付けた pull request では変更内容から決めた範囲を解析する (`scripts/mutation-scope.mjs`、判断の結果はジョブの Summary に出る)。フェーズの完了時の点検で手動で起動する。ラベルを付けた pull request では、変わった本番コードのクラスと、テストが変わったクラス (`FooTest` なら `Foo`) を含む機能 (`com.example.backend.<グループ>.<機能>` のパッケージ。`shared` は 1 つの機能とみなす) のクラスをすべて解析する。呼び出し側だけを変えて、変えていない同じ機能のクラスのミュータントが生き残るようになることがあるため (8-5 で、戻り値を使わなくなった `JdbcAutomationRules.delete` を PR の解析が見逃した)。どちらも無ければ (フロントエンドやドキュメント、`src/main/resources` だけの変更など) 解析しない。`pom.xml` や Maven Wrapper が変わったとき、テストを消したときはすべてを解析する。範囲を絞った解析で PIT が「ミュータントが無い」と警告しないよう、ミュータントを必ず持つ `shared.domain.Text` を常に対象に含める。範囲外のクラスで生き残るミュータント (共有のテスト部品の変更で検出が弱まったなど) は、フェーズの区切りのすべてのクラスの解析で見つかる。解析は機能ごとのジョブに分けて並列に動かす (すべてのときは機能の数だけ、pull request では変わった機能の数だけ)。1 つのジョブですべてを解析すると 60 分の制限を超え、main の解析が取り消され続けていたため (8-4 から 9-3 まで)。クラスが 60 (`MOST_CLASSES_IN_ONE_SHARD`) を超える機能 (いまは `servicedesk.request`) は、レイヤー (`servicedesk.request.domain` など) ごとのジョブに分ける。`request` の 161 クラスを 1 つのジョブで解析すると 30 分を超え、`request` に触れるすべての pull request の待ち時間を決めていたため。解析のジョブは `backend` のジョブの後に動く。`backend` が Maven のキャッシュに PIT のプラグインまで入れて保存し、解析のジョブはそれを戻すだけにする。依存が変わってキャッシュが空のとき、10 を超える解析のジョブが同時に Maven Central から取りに行き、429 (Too Many Requests) で落ちていたため (7・9・11 の点検で記録)。
+  - 手元で範囲を絞るには `-DtargetClasses=com.example.backend.foo.bar.Baz,'com.example.backend.foo.bar.Baz$*'` を付ける (既定の対象 `com.example.backend.*` は `pom.xml` のプロパティ `targetClasses`)。
   - 対象は `BackendApplication` と `*Configuration` 以外のすべてのクラス。Spring のコンテキストは JVM の中で 1 度しか起動しないため、起動時にだけ動く設定クラスは最初のテストでしか検証されず、正しく測れないので外している。解析の範囲を決める `scripts/mutation-scope.mjs` は、外すクラスを `pom.xml` の `excludedClasses` から読み、外したクラスだけのジョブを作らない。
   - 時間切れ (`TIMED_OUT`) のミュータントも CI では失敗になる (PIT が警告を出すため)。条件を反転すると終わらなくなるループ (`for (d = start; !d.isAfter(end); d = d.plusDays(1))` など) は、範囲のストリーム (`datesUntil` など) で書く。
   - 時間切れの判定には `timeoutConstant` 20 秒を足している。minion は最初のテストで Spring のコンテキストを起動するので、負荷の高い CI では既定の 4 秒では終わるテストまで時間切れになった (5-2 の CI で `RequestNotifier` のミュータントが時間切れになった。手元では 1 秒以内に倒れる)。
@@ -59,7 +76,7 @@ com.example.backend
 src/
 ├── main.ts              エントリポイント
 ├── app/                 アプリ全体: ルート部品、ルーター、メニュー、マニュアル、用語集、i18n、Query の設定
-├── features/<name>/     機能ごと。画面、部品、API 呼び出し、文言、ルートをすべてこの中に置く
+├── features/<group>/<name>/  グループ (バックエンドと同じ分け方) の中の機能ごと。画面、部品、API 呼び出し、文言、ルートをすべてこの中に置く
 │   └── index.ts         他の機能と app に公開するもの (ルート、文言、フックなど)
 └── shared/              UI 部品 (読み込み中・エラー表示の QueryState など)、API クライアント、共通の文言
 ```
@@ -70,6 +87,7 @@ src/
 - `package.json` にないパッケージ、アプリのコードからの devDependencies やテストコードの import
 - `shared` から `features` / `app` への import、`features` から `app` への import
 - 他の feature と `app` からは、feature の `index.ts` だけを import できる (中のファイルを直接 import しない)
+- feature はグループの中 (`src/features/<group>/<feature>/`) に置く。`src/features/` やグループの直下にファイルを置かない
 
 ## フロントエンドのその他のチェック
 
@@ -90,17 +108,17 @@ src/
 - **適用済みのマイグレーションの保護** (`scripts/check-migrations.mjs`): main (main の上では 1 つ前のコミット) との差分で、適用済みの `V*.sql` の変更・削除と、新しいマイグレーションの名前の誤り・番号の重複・適用済みの最大より小さい番号を検出して失敗する。CI のテスト用 DB は毎回空から作るので、Flyway のチェックサム検査ではこれらを見つけられない。判定の処理は `scripts/migrations.mjs` にあり、`node --test scripts/migrations.test.mjs` で検査する (CI の Repository rules で実行)。
 - **列挙の食い違いの検出** (`scripts/check-enum-sync.mjs`): フロントエンドの一覧 (`z.enum([...])` と `[...] as const`) のうち、バックエンドの enum の定数と半分以上が重なるものを、その enum を写したものとみなし、enum の定数が欠けていれば失敗する。バックエンドに値を足してフロントエンドに足し忘れると、zod の検査で画面が読み込めなくなるため。画面だけの値 (逆向きのリンクなど) を足すのはかまわない。判定の処理は `scripts/enum-sync.mjs` にあり、`node --test scripts/enum-sync.test.mjs` で検査する (CI の Repository rules で実行)。
 - **アップロードの上限の検出** (`scripts/check-upload-limits.mjs`): コントローラのうち、本文に `MultipartFile`・`@RequestBody byte[]`・`InputStream` を受け取る `POST`・`PUT`・`PATCH` のパスを集め、`frontend/nginx.conf` でそのパスに当たる `location` (完全一致を先に、次に正規表現) に `client_max_body_size` がなければ失敗する。nginx の既定の上限は 1 MB で、手元の開発 (Vite) では通るのに Docker の構成だけで 413 になるため。判定の処理は `scripts/upload-limits.mjs` にあり、`node --test scripts/upload-limits.test.mjs` で検査する (CI の Repository rules で実行)。
-- **監査ログの項目名の検出** (`scripts/check-audit-fields.mjs`): バックエンドの `new SettingChange("<項目>"` の項目名を集め、`frontend/src/features/audit-log/messages.ts` の `auditLog.fields` に表示名がなければ失敗する。表示名がないと監査ログの画面が vue-i18n の警告を出し、項目名がそのまま出るため。判定の処理は `scripts/audit-fields.mjs` にあり、`node --test scripts/audit-fields.test.mjs` で検査する (CI の Repository rules で実行)。
-- **表の持ち主の検査** (`scripts/check-table-ownership.mjs`): `INSERT INTO` で行を足す機能をその表の持ち主とし、1 つの表に持ち主が複数あれば失敗する。ほかの機能の SQL がその表を使う (`FROM`・`JOIN`・`UPDATE`) なら、その機能は持ち主の機能を Java で import していなければならない。SQL で他の機能の表を直接読むと、ArchUnit の循環の検査から見えない依存ができるため。依頼の番号の採番 (`request` が `project` の `service_projects` の連番を進める) のように、依存の向きに沿った利用は許す。判定の処理は `scripts/table-ownership.mjs` にあり、`scripts/table-ownership.test.mjs` で検査する (CI の Repository rules で実行)。
+- **監査ログの項目名の検出** (`scripts/check-audit-fields.mjs`): バックエンドの `new SettingChange("<項目>"` の項目名を集め、`frontend/src/features/analytics/audit-log/messages.ts` の `auditLog.fields` に表示名がなければ失敗する。表示名がないと監査ログの画面が vue-i18n の警告を出し、項目名がそのまま出るため。判定の処理は `scripts/audit-fields.mjs` にあり、`node --test scripts/audit-fields.test.mjs` で検査する (CI の Repository rules で実行)。
+- **表の持ち主の検査** (`scripts/check-table-ownership.mjs`): `INSERT INTO` で行を足す機能をその表の持ち主とし、1 つの表に持ち主が複数あれば失敗する。ほかの機能の SQL がその表を使う (`FROM`・`JOIN`・`UPDATE`) なら、その機能は持ち主の機能を Java で import していなければならない。SQL で他の機能の表を直接読むと、ArchUnit の循環の検査から見えない依存ができるため。依頼の番号の採番 (`request` が `project` の `service_projects` の連番を進める) のように、依存の向きに沿った利用は許す。機能 (`<グループ>/<機能>/<レイヤー>/`) の外のファイルが表を使っても失敗する (持ち主を決められず、検査が素通りになるため)。判定の処理は `scripts/table-ownership.mjs` にあり、`scripts/table-ownership.test.mjs` で検査する (CI の Repository rules で実行)。
 - **DB の設計書の検査** (`scripts/check-db-docs.mjs`): `docs/db/logical-design.md` (論理設計書) と `docs/db/physical-design.md` (物理設計書) がマイグレーションと合っているかを検査する。マイグレーションを使い捨ての PostgreSQL に適用したカタログ (`scripts/db-schema.mjs`、Docker が必要) と比べ、論理設計書に実体のない表・属性のない列や、DB にない実体・属性があれば失敗する。物理設計書と、論理設計書の主題領域ごとの ER 図 (mermaid) はカタログと論理設計書の論理名から生成するので、内容が生成結果と違えば失敗する。`--write` を付けると生成する部分を書き直す。論理設計書の文章 (実体と属性の説明) は手で書く。判定と生成の処理は `scripts/db-docs.mjs` にあり、`scripts/db-docs.test.mjs` で検査する (CI の Repository rules で実行)。
 - **CI の構成の検査** (`scripts/check-ci-workflow.mjs`): `.github/workflows/ci.yml` で、`CI passed` の `needs` にほかのすべてのジョブがあること (ないジョブは落ちてもマージを止めない)、`scripts/check-*.mjs` (頼まれたときだけ使う `check-floorplan.mjs` を除く) を CI が実行し、CLAUDE.md と README.md のコミット前のチェックに書いてあること、Maven のキャッシュを使うジョブが `backend` の後に動くことを検査する。検査スクリプトのテストは `node --test scripts/*.test.mjs` で、足したものも自動で実行される。判定の処理は `scripts/ci-workflow.mjs` にあり、`scripts/ci-workflow.test.mjs` で検査する (CI の Repository rules で実行)。
 - **ロードマップの検査** (`scripts/check-roadmap.mjs`): フェーズの表の状態と、「進行中・予定の作業」の小フェーズのチェックが食い違っていれば失敗する。判定の処理は `scripts/roadmap.mjs`。
 - **開発用データの順序の検査** (`scripts/check-dev-data-order.mjs`): 開発用データの `R__dev_*.sql` が、名前の順で後に流れるファイルが行を足す表を使っていれば失敗する。判定の処理は `scripts/dev-data-order.mjs`。
-- **画面の幅の検査の対象** (`scripts/check-layout-pages.mjs`): サインインして引数なしで開ける画面が、すべて `frontend/e2e/layout.spec.ts` で開かれていなければ失敗する。判定の処理は `scripts/layout-pages.mjs`。
+- **画面の幅の検査の対象** (`scripts/check-layout-pages.mjs`): サインインして引数なしで開ける画面が、すべて `frontend/e2e/layout.spec.ts` で開かれていなければ失敗する。画面は `frontend/src/app/router.ts` と各機能の `routes.ts` から読む。判定の処理は `scripts/layout-pages.mjs` にあり、テストはすべての `routes.ts` を読めているかも確かめる (ディレクトリの構成を変えたときに検査が素通りにならないように)。
 - **見えない文字の検査** (`scripts/check-invisible-characters.mjs`): BOM やゼロ幅の文字がソースにそのまま入っていれば失敗する。判定の処理は `scripts/invisible-characters.mjs`。
 - **廃止した仕組みの語の検査** (`scripts/check-retired-words.mjs`): フェーズ 31 で外した、顧客企業ごとにサービスデスクを分ける仕組みの語 (`scripts/retired-words.mjs`) が残っていれば失敗する。適用済みのマイグレーションとロードマップの記録は対象外。
 - **製品名の検査** (`scripts/check-product-names.mjs`): ほかの製品やその会社の名前 (スクリプトに base64 で持つ) がリポジトリにあれば失敗する。lock ファイルは対象外。
-- **マニュアルの更新の検査** (`scripts/check-manual.mjs`): main との差分で、画面やメニューを変えたり、ロードマップの小フェーズを完了にしたりしたのに、マニュアル (`frontend/src/app/manual-messages.ts`) を変えていなければ失敗する。判定の処理は `scripts/manual.mjs`。
+- **マニュアルの更新の検査** (`scripts/check-manual.mjs`): main との差分で、画面やメニューを変えたり、ロードマップの小フェーズを完了にしたりしたのに、マニュアル (`frontend/src/app/manual-messages.ts`) を変えていなければ失敗する。ファイルの移動と import の書き換えだけの変更は、画面の変更とみなさない。判定の処理は `scripts/manual.mjs`。
 - **警告の禁止** (`scripts/fail-on-warnings.sh <コマンド>`): コマンドが成功しても、出力に警告やエラーがあれば失敗する。CI のビルド、テスト、E2E 後のサーバーログに使う。
 
 ## アーキテクチャ図

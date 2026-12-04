@@ -4,7 +4,7 @@ export const MAIN_SOURCES = 'backend/src/main/java/'
 const TEST_SOURCES = 'backend/src/test/java/'
 const BUILD_FILES = ['backend/pom.xml', 'backend/mvnw', 'backend/.mvn/']
 const TEST_SUFFIXES = ['Tests', 'Test']
-const FEATURE_DEPTH = 3
+const SHARED = 'shared'
 export const CLASS_THAT_ALWAYS_HAS_MUTANTS = 'com.example.backend.shared.domain.Text'
 export const MOST_CLASSES_IN_ONE_SHARD = 60
 
@@ -55,8 +55,9 @@ export function mutationScope(changedPaths, exists) {
   return { scope: 'classes', reason: `${String(changed.length)} changed classes in ${String(classes.length)} features`, classes }
 }
 
-function featureOf(className, depth = FEATURE_DEPTH) {
+function featureOf(className, levelsBelowFeature = 0) {
   const parts = className.split('.')
+  const depth = (parts[3] === SHARED ? 3 : 4) + levelsBelowFeature
   return parts.length > depth + 1 ? `${parts.slice(0, depth + 1).join('.')}.*` : className
 }
 
@@ -71,7 +72,7 @@ function splitByLayer(group, mainClasses) {
   const prefix = group.slice(0, -'*'.length)
   const members = mainClasses.filter((name) => name.startsWith(prefix))
   if (members.length <= MOST_CLASSES_IN_ONE_SHARD) return [group]
-  return [...new Set(members.map((name) => featureOf(name, FEATURE_DEPTH + 1)))].sort()
+  return [...new Set(members.map((name) => featureOf(name, 1)))].sort()
 }
 
 export function mutationShards(result, mainClassPaths) {

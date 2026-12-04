@@ -44,7 +44,7 @@
       "kind": "feature",
       "summary": "ログイン画面、現在のユーザーの取得とログアウト。",
       "paths": [
-        "frontend/src/features/auth/**"
+        "frontend/src/features/platform/auth/**"
       ]
     },
     {
@@ -54,7 +54,7 @@
       "kind": "feature",
       "summary": "窓口とリクエストタイプを選んで依頼を送る画面、マイリクエスト、依頼の詳細とやり取り。",
       "paths": [
-        "frontend/src/features/portal/**"
+        "frontend/src/features/service-desk/portal/**"
       ]
     },
     {
@@ -64,7 +64,7 @@
       "kind": "feature",
       "summary": "担当・未割り当て・未解決・解決済みのキュー一覧と、状態・担当者・優先度の変更、返信と社内メモを行う対応画面。",
       "paths": [
-        "frontend/src/features/queue/**"
+        "frontend/src/features/service-desk/queue/**"
       ]
     },
     {
@@ -74,7 +74,7 @@
       "kind": "library",
       "summary": "ポータルとキューが共有する依頼の API フック、zod スキーマ、状態バッジ・優先度・履歴タイムライン。",
       "paths": [
-        "frontend/src/features/request/**"
+        "frontend/src/features/service-desk/request/**"
       ]
     },
     {
@@ -84,7 +84,7 @@
       "kind": "library",
       "summary": "サービスプロジェクトとリクエストタイプの取得・保存フック。ポータルと管理画面が共有する。",
       "paths": [
-        "frontend/src/features/project/**"
+        "frontend/src/features/platform/project/**"
       ]
     },
     {
@@ -94,7 +94,7 @@
       "kind": "feature",
       "summary": "管理者がサービスプロジェクトを作り、リクエストタイプとフォーム項目を編集・プレビューする画面。",
       "paths": [
-        "frontend/src/features/project-admin/**"
+        "frontend/src/features/platform/project-admin/**"
       ]
     },
     {
@@ -123,7 +123,7 @@
       "kind": "feature",
       "summary": "セッション Cookie と CSRF の Spring Security 設定、ログイン、現在のユーザー、スタッフ (エージェントと管理者) の一覧。",
       "paths": [
-        "backend/src/main/java/com/example/backend/identity/**"
+        "backend/src/main/java/com/example/backend/platform/identity/**"
       ]
     },
     {
@@ -133,7 +133,7 @@
       "kind": "feature",
       "summary": "窓口 (サービスプロジェクト) とリクエストタイプ、フォーム項目の定義と検証。変更は管理者だけ。",
       "paths": [
-        "backend/src/main/java/com/example/backend/project/**"
+        "backend/src/main/java/com/example/backend/platform/project/**"
       ]
     },
     {
@@ -143,7 +143,7 @@
       "kind": "feature",
       "summary": "依頼の送信と採番 (IT-1)、顧客の閲覧範囲、エージェントのキュー、状態遷移・担当者・優先度・コメントと履歴。",
       "paths": [
-        "backend/src/main/java/com/example/backend/request/**"
+        "backend/src/main/java/com/example/backend/servicedesk/request/**"
       ]
     },
     {
@@ -153,7 +153,7 @@
       "kind": "feature",
       "summary": "依頼の送信・閲覧・キュー・更新・コメント・履歴の Controller と、リクエスト / レスポンスの型。",
       "paths": [
-        "backend/src/main/java/com/example/backend/request/web/**"
+        "backend/src/main/java/com/example/backend/servicedesk/request/web/**"
       ]
     },
     {
@@ -163,7 +163,7 @@
       "kind": "feature",
       "summary": "顧客向けの RequestPortal とエージェント向けの RequestDesk、永続化のポート。",
       "paths": [
-        "backend/src/main/java/com/example/backend/request/application/**"
+        "backend/src/main/java/com/example/backend/servicedesk/request/application/**"
       ]
     },
     {
@@ -173,7 +173,7 @@
       "kind": "library",
       "summary": "依頼キー、内容の検証、状態遷移、優先度、履歴の変更の種類。",
       "paths": [
-        "backend/src/main/java/com/example/backend/request/domain/**"
+        "backend/src/main/java/com/example/backend/servicedesk/request/domain/**"
       ]
     },
     {
@@ -183,7 +183,7 @@
       "kind": "data",
       "summary": "依頼と履歴を JDBC で読み書きする。",
       "paths": [
-        "backend/src/main/java/com/example/backend/request/infrastructure/**"
+        "backend/src/main/java/com/example/backend/servicedesk/request/infrastructure/**"
       ]
     },
     {
@@ -285,23 +285,23 @@
       "title": "顧客が依頼を送る",
       "steps": [
         {
-          "node": "frontend/src/features/portal/NewRequestPage.vue",
+          "node": "frontend/src/features/service-desk/portal/NewRequestPage.vue",
           "note": "顧客がリクエストタイプのフォームに入力して送信する"
         },
         {
-          "node": "frontend/src/features/request/api.ts",
+          "node": "frontend/src/features/service-desk/request/api.ts",
           "note": "useSubmitRequest が POST /api/projects/{key}/requests を送る"
         },
         {
-          "node": "backend/src/main/java/com/example/backend/request/web/RequestController.java",
+          "node": "backend/src/main/java/com/example/backend/servicedesk/request/web/RequestController.java",
           "note": "Controller が入力を受け取り RequestPortal に渡す"
         },
         {
-          "node": "backend/src/main/java/com/example/backend/request/application/RequestPortal.java",
+          "node": "backend/src/main/java/com/example/backend/servicedesk/request/application/RequestPortal.java",
           "note": "リクエストタイプのフォームで回答を検証する (RequestContent.fill)"
         },
         {
-          "node": "backend/src/main/java/com/example/backend/request/infrastructure/JdbcServiceRequests.java",
+          "node": "backend/src/main/java/com/example/backend/servicedesk/request/infrastructure/JdbcServiceRequests.java",
           "note": "プロジェクトの連番を 1 つ進めて IT-12 形式のキーで保存する"
         },
         {
@@ -315,23 +315,23 @@
       "title": "エージェントが依頼に対応する",
       "steps": [
         {
-          "node": "frontend/src/features/queue/QueuePage.vue",
+          "node": "frontend/src/features/service-desk/queue/QueuePage.vue",
           "note": "エージェントがキューから依頼を開く"
         },
         {
-          "node": "frontend/src/features/queue/QueueRequestPage.vue",
+          "node": "frontend/src/features/service-desk/queue/QueueRequestPage.vue",
           "note": "状態の変更、担当者・優先度の変更、返信や社内メモを送る"
         },
         {
-          "node": "backend/src/main/java/com/example/backend/request/web/QueueController.java",
+          "node": "backend/src/main/java/com/example/backend/servicedesk/request/web/QueueController.java",
           "note": "transitions / assignee / priority / comments の API"
         },
         {
-          "node": "backend/src/main/java/com/example/backend/request/application/RequestDesk.java",
+          "node": "backend/src/main/java/com/example/backend/servicedesk/request/application/RequestDesk.java",
           "note": "遷移の妥当性を確かめ、変更前の状態を条件に更新し (競合は 409)、履歴を残す"
         },
         {
-          "node": "backend/src/main/java/com/example/backend/request/infrastructure/JdbcRequestActivities.java",
+          "node": "backend/src/main/java/com/example/backend/servicedesk/request/infrastructure/JdbcRequestActivities.java",
           "note": "request_activity に変更とコメントを記録する"
         },
         {
@@ -373,7 +373,7 @@
       "note": "すべてのデータは PostgreSQL に入る。スキーマは Flyway のマイグレーションで管理する。"
     },
     {
-      "node": "frontend/src/features/queue/QueueRequestPage.vue",
+      "node": "frontend/src/features/service-desk/queue/QueueRequestPage.vue",
       "title": "対応画面",
       "note": "エージェントが一番長く使う画面。"
     }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { MANUAL, completedSubphases, manualProblems } from './manual.mjs'
+import { MANUAL, completedSubphases, manualProblems, onlyImportsDiffer } from './manual.mjs'
 
 const roadmap = (state) => `| 単位 | 内容 | 状態 |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ test('asks for the manual when a subphase is completed', () => {
 
 test('asks for the manual when the pages or the menu change', () => {
   const files = [
-    'frontend/src/features/asset/routes.ts',
+    'frontend/src/features/configuration/asset/routes.ts',
     'frontend/src/app/router.ts',
     'frontend/src/app/navigation.ts',
   ]
@@ -34,6 +34,12 @@ test('accepts the change when the manual is updated with it', () => {
 })
 
 test('leaves other changes alone', () => {
-  const files = ['frontend/src/features/asset/AssetsPage.vue', 'backend/pom.xml']
+  const files = ['frontend/src/features/configuration/asset/AssetsPage.vue', 'backend/pom.xml']
   assert.deepEqual(manualProblems(files, roadmap('完了'), roadmap('完了')), [])
+})
+
+test('treats a change of the import paths alone as no change of the pages', () => {
+  const routes = (from) => `import { staffRoles } from '${from}'\nimport {\n  AssetsPage,\n  type Asset,\n} from './AssetsPage.vue'\n\nexport const routes = [{ path: '/assets' }]\n`
+  assert.equal(onlyImportsDiffer(routes('@/features/auth'), routes('@/features/platform/auth')), true)
+  assert.equal(onlyImportsDiffer(routes('@/features/auth'), routes('@/features/auth').replace('/assets', '/items')), false)
 })

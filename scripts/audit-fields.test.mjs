@@ -25,6 +25,6 @@ test('reads the labels of the audit log fields only', () => {
 
 test('reports a recorded field without a label once', () => {
   assert.deepEqual(auditFieldProblems(['name', 'shiftDays', 'shiftDays'], ['name']), [
-    'the audit log records the field "shiftDays" but frontend/src/features/audit-log/messages.ts has no auditLog.fields.shiftDays',
+    'the audit log records the field "shiftDays" but frontend/src/features/analytics/audit-log/messages.ts has no auditLog.fields.shiftDays',
   ])
 })
