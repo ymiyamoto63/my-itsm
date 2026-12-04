@@ -37,13 +37,14 @@ my-itsm が保存するデータを、実体 (エンティティ)・属性・関
 
 ## 利用者と組織
 
-サインインする人と、お客様の所属する組織を表す。利用者の役割はお客様 (`CUSTOMER`)・エージェント (`AGENT`)・管理者 (`ADMIN`) の 3 つ。
+サインインする人と、お客様の所属する顧客企業と組織を表す。利用者の役割はお客様 (`CUSTOMER`)・エージェント (`AGENT`)・管理者 (`ADMIN`) の 3 つ。
 
 ```mermaid
 erDiagram
     users["利用者"]
     password_setup_tokens["パスワード設定トークン"]
     api_tokens["API トークン"]
+    customer_companies["顧客企業"]
     organizations["組織"]
     organization_members["組織のメンバー"]
     sign_up_settings["お客様の登録の設定"]
@@ -52,6 +53,7 @@ erDiagram
     users ||--o{ api_tokens : "利用者"
     organizations ||--o{ organization_members : "組織"
     users ||--o{ organization_members : "利用者"
+    customer_companies ||--o{ organizations : "顧客企業"
     users ||--o{ password_setup_tokens : "利用者"
 ```
 
@@ -92,14 +94,24 @@ erDiagram
 | 作成日時 | `created_at` | |
 | 最後に使った日時 | `last_used_at` | 一度も使っていなければ空 |
 
+### 顧客企業 (`customer_companies`)
+
+サービスを提供する相手の会社。組織 (拠点や部署) をまとめる。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 顧客企業 ID | `id` | |
+| 企業名 | `name` | 大文字と小文字を区別せずに一意 |
+
 ### 組織 (`organizations`)
 
-お客様の所属する顧客企業や部署。組織のメンバーは、組織に共有された依頼を見られる。ほかの組織の依頼は見られない。
+顧客企業の拠点や部署。お客様が所属する。組織のメンバーは、組織に共有された依頼を見られる。ほかの組織の依頼は見られない。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | 組織 ID | `id` | |
-| 組織名 | `name` | 大文字と小文字を区別せずに一意 |
+| 組織名 | `name` | 大文字と小文字を区別せずに一意 (ほかの顧客企業の組織とも重ならない) |
+| 顧客企業 | `company_id` | 組織はちょうど 1 つの顧客企業に属する。組織のある顧客企業は消せない |
 | 作成日時 | `created_at` | |
 
 ### 組織のメンバー (`organization_members`)

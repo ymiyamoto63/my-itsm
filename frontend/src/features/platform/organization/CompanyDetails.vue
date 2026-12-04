@@ -1,0 +1,81 @@
+<script setup lang="ts">
+import { ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { cardClass, inputClass, secondaryButtonClass } from '@/shared/ui/classes'
+import { type CustomerCompany, useDeleteCompany, useRenameCompany } from './api'
+
+const props = defineProps<{ company: CustomerCompany }>()
+const emit = defineEmits<{ deleted: []; failed: [error: Error] }>()
+
+const { t } = useI18n()
+const rename = useRenameCompany()
+const deleteCompany = useDeleteCompany()
+const editedName = ref('')
+
+watch(
+  () => props.company.name,
+  (name) => {
+    editedName.value = name
+  },
+  { immediate: true },
+)
+
+function save() {
+  rename.mutate(
+    { id: props.company.id, name: editedName.value.trim() },
+    {
+      onError: (error) => {
+        emit('failed', error)
+      },
+    },
+  )
+}
+
+function remove() {
+  if (!window.confirm(t('organization.company.deleteConfirm', { name: props.company.name }))) return
+  deleteCompany.mutate(props.company.id, {
+    onSuccess: () => {
+      emit('deleted')
+    },
+    onError: (error) => {
+      emit('failed', error)
+    },
+  })
+}
+</script>
+
+<template>
+  <div :class="[cardClass, 'space-y-6 p-5']">
+    <form class="flex flex-wrap items-end gap-2" @submit.prevent="save">
+      <div class="min-w-64 flex-1 space-y-1.5">
+        <label for="company-name" class="block text-sm font-medium">
+          {{ t('organization.company.name') }}
+        </label>
+        <input id="company-name" v-model="editedName" :class="inputClass" />
+      </div>
+      <button
+        type="submit"
+        :class="secondaryButtonClass"
+        :disabled="
+          editedName.trim() === '' || editedName.trim() === company.name || rename.isPending.value
+        "
+      >
+        {{ t('organization.rename') }}
+      </button>
+      <button
+        type="button"
+        :class="[secondaryButtonClass, 'text-red-700 dark:text-red-400']"
+        :disabled="company.organizations.length > 0 || deleteCompany.isPending.value"
+        @click="remove"
+      >
+        {{ t('organization.company.delete') }}
+      </button>
+    </form>
+    <p v-if="company.organizations.length > 0" class="text-sm text-slate-500 dark:text-slate-400">
+      {{ t('organization.company.notEmpty', { count: company.organizations.length }) }}
+    </p>
+    <p v-else class="text-sm text-slate-500 dark:text-slate-400">
+      {{ t('organization.company.empty') }}
+    </p>
+  </div>
+</template>

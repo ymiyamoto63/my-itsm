@@ -6,6 +6,9 @@ import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
+import com.example.backend.platform.organization.domain.CustomerCompany;
+import com.example.backend.platform.organization.domain.CustomerCompanyId;
+import com.example.backend.platform.organization.domain.CustomerCompanyName;
 import com.example.backend.platform.organization.domain.Organization;
 import com.example.backend.platform.organization.domain.OrganizationChanged;
 import com.example.backend.platform.organization.domain.OrganizationId;
@@ -15,6 +18,7 @@ import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,18 +28,30 @@ import org.springframework.transaction.annotation.Transactional;
 public class OrganizationAdministration {
 
     private final Organizations organizations;
+    private final CustomerCompanies companies;
+    private final CustomerCompanyAdministration companyAdministration;
     private final Users users;
     private final ApplicationEventPublisher events;
 
-    public OrganizationAdministration(Organizations organizations, Users users, ApplicationEventPublisher events) {
+    public OrganizationAdministration(
+            Organizations organizations,
+            CustomerCompanies companies,
+            CustomerCompanyAdministration companyAdministration,
+            Users users,
+            ApplicationEventPublisher events) {
         this.organizations = organizations;
+        this.companies = companies;
+        this.companyAdministration = companyAdministration;
         this.users = users;
         this.events = events;
     }
 
     @Transactional
-    public Organization create(OrganizationName name, User actor) {
-        Organization created = organizations.insert(name);
+    public Organization create(OrganizationName name, @Nullable CustomerCompanyId company, User actor) {
+        CustomerCompany owner = company == null
+                ? companyAdministration.create(new CustomerCompanyName(name.value()), actor)
+                : chosen(company);
+        Organization created = organizations.insert(name, owner.id());
         publish(actor, created, OrganizationChanged.Kind.CREATED, List.of());
         return created;
     }
@@ -53,6 +69,22 @@ public class OrganizationAdministration {
                     List.of(new SettingChange("name", before.name(), renamed.name())));
         }
         return renamed;
+    }
+
+    @Transactional
+    public Organization move(OrganizationId id, CustomerCompanyId company, User actor) {
+        Organization organization = get(id);
+        CustomerCompany before = companies.findByOrganization(id);
+        CustomerCompany after = chosen(company);
+        if (!before.id().equals(after.id())) {
+            organizations.moveTo(id, after.id());
+            publish(
+                    actor,
+                    organization,
+                    OrganizationChanged.Kind.MOVED,
+                    List.of(new SettingChange("company", before.name(), after.name())));
+        }
+        return organization;
     }
 
     @Transactional
@@ -106,6 +138,12 @@ public class OrganizationAdministration {
     private void publish(
             User actor, Organization organization, OrganizationChanged.Kind kind, List<SettingChange> changes) {
         events.publishEvent(new OrganizationChanged(actor, organization.name(), kind, changes));
+    }
+
+    private CustomerCompany chosen(CustomerCompanyId company) {
+        return companies
+                .findById(company)
+                .orElseThrow(() -> new InvalidInputException("no customer company " + company.value()));
     }
 
     private Organization get(OrganizationId id) {

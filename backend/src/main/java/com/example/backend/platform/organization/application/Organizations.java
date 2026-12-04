@@ -2,6 +2,7 @@ package com.example.backend.platform.organization.application;
 
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
+import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.platform.organization.domain.Organization;
 import com.example.backend.platform.organization.domain.OrganizationId;
 import com.example.backend.platform.organization.domain.OrganizationName;
@@ -16,7 +17,9 @@ public interface Organizations {
 
     List<Organization> findByMember(UserId member);
 
-    Organization insert(OrganizationName name);
+    Organization insert(OrganizationName name, CustomerCompanyId company);
+
+    void moveTo(OrganizationId id, CustomerCompanyId company);
 
     void rename(OrganizationId id, OrganizationName name);
 

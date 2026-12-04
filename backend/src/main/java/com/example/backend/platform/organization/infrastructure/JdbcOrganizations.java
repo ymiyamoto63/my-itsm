@@ -5,6 +5,7 @@ import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.organization.application.Organizations;
+import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.platform.organization.domain.Organization;
 import com.example.backend.platform.organization.domain.OrganizationId;
 import com.example.backend.platform.organization.domain.OrganizationName;
@@ -57,10 +58,15 @@ class JdbcOrganizations implements Organizations {
     }
 
     @Override
-    public Organization insert(OrganizationName name) {
+    public Organization insert(OrganizationName name, CustomerCompanyId company) {
         try {
-            return jdbc.sql("INSERT INTO organizations (name) VALUES (:name) RETURNING id, name")
+            return jdbc.sql("""
+                            INSERT INTO organizations (name, company_id)
+                            VALUES (:name, :company)
+                            RETURNING id, name
+                            """)
                     .param("name", name.value())
+                    .param("company", company.value())
                     .query(JdbcOrganizations::organization)
                     .single();
         } catch (DuplicateKeyException e) {
@@ -78,6 +84,14 @@ class JdbcOrganizations implements Organizations {
         } catch (DuplicateKeyException e) {
             throw nameTaken(name);
         }
+    }
+
+    @Override
+    public void moveTo(OrganizationId id, CustomerCompanyId company) {
+        jdbc.sql("UPDATE organizations SET company_id = :company WHERE id = :id")
+                .param("id", id.value())
+                .param("company", company.value())
+                .update();
     }
 
     @Override

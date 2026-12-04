@@ -2,11 +2,11 @@ export const organizationMessages = {
   organization: {
     nav: '組織',
     title: '組織',
-    lead: 'お客様を組織にまとめると、依頼を同じ組織の人に共有できます。共有された依頼は、組織の人がポータルで見て返信できます。',
+    lead: 'お客様を組織 (拠点や部署) にまとめ、組織を顧客企業ごとに分けます。依頼は同じ組織の人に共有でき、共有された依頼は組織の人がポータルで見て返信できます。',
     name: '組織名',
     create: '組織を追加',
     none: 'まだ組織がありません。',
-    pick: '左の一覧から組織を選んでください。',
+    pick: '左の一覧から顧客企業か組織を選んでください。',
     rename: '名前を変更',
     delete: '組織を削除',
     deleteConfirm:
@@ -17,5 +17,20 @@ export const organizationMessages = {
     addMember: 'メンバーを追加',
     removeMember: '{name} を外す',
     failed: '保存できませんでした。',
+    company: {
+      label: '顧客企業',
+      of: '組織を入れる顧客企業',
+      name: '企業名',
+      entry: '顧客企業 {name}',
+      create: '企業を追加',
+      sameName: '同じ名前の顧客企業を作る',
+      move: '顧客企業を移す',
+      delete: '企業を削除',
+      deleteConfirm: '顧客企業「{name}」を削除しますか?',
+      notEmpty:
+        'この企業には {count} 個の組織があります。組織を別の企業に移すか削除すると、企業を削除できます。',
+      empty: 'この企業にはまだ組織がありません。',
+      noOrganizations: '組織なし',
+    },
   },
 }

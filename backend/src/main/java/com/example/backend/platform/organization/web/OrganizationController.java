@@ -5,6 +5,7 @@ import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.organization.application.CustomerOrganizations;
 import com.example.backend.platform.organization.application.OrganizationAdministration;
+import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.platform.organization.domain.OrganizationId;
 import com.example.backend.platform.organization.domain.OrganizationName;
 import com.example.backend.shared.domain.InvalidInputException;
@@ -46,9 +47,12 @@ class OrganizationController {
 
     @PostMapping
     ResponseEntity<OrganizationResponse> create(
-            @AuthenticationPrincipal SignedInUser signedIn, @Valid @RequestBody OrganizationRequest request) {
-        OrganizationResponse created =
-                OrganizationResponse.of(administration.create(new OrganizationName(request.name()), signedIn.user()));
+            @AuthenticationPrincipal SignedInUser signedIn, @Valid @RequestBody NewOrganizationRequest request) {
+        UUID company = request.companyId();
+        OrganizationResponse created = OrganizationResponse.of(administration.create(
+                new OrganizationName(request.name()),
+                company == null ? null : new CustomerCompanyId(company),
+                signedIn.user()));
         return ResponseEntity.created(URI.create("/api/organizations/" + created.id()))
                 .body(created);
     }
@@ -60,6 +64,15 @@ class OrganizationController {
             @Valid @RequestBody OrganizationRequest request) {
         return OrganizationResponse.of(
                 administration.rename(new OrganizationId(id), new OrganizationName(request.name()), signedIn.user()));
+    }
+
+    @PutMapping("/{id}/company")
+    OrganizationResponse move(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable UUID id,
+            @Valid @RequestBody MoveRequest request) {
+        return OrganizationResponse.of(administration.move(
+                new OrganizationId(id), new CustomerCompanyId(request.companyId()), signedIn.user()));
     }
 
     @DeleteMapping("/{id}")
