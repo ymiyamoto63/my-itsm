@@ -6,10 +6,10 @@
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V88__add_customer_companies.sql` |
-| 表の数 | 76 |
-| 列の数 | 392 |
-| 外部キーの数 | 127 |
+| 最新のマイグレーション | `V89__add_contracts.sql` |
+| 表の数 | 77 |
+| 列の数 | 399 |
+| 外部キーの数 | 131 |
 
 ## 表の一覧
 
@@ -33,6 +33,7 @@
 | [`automation_runs`](#automation_runs) | 自動化の実行記録 | 自動化 | `V16__create_automation_rules.sql` |
 | [`branding`](#branding) | サービスデスクの設定 | 利用者と組織 | `V86__serve_every_customer_from_one_service_desk.sql` |
 | [`change_records`](#change_records) | 変更の記録 | 依頼 | `V69__add_change_records.sql` |
+| [`contracts`](#contracts) | 契約 | 資産とサービス | `V89__add_contracts.sql` |
 | [`customer_companies`](#customer_companies) | 顧客企業 | 利用者と組織 | `V88__add_customer_companies.sql` |
 | [`customer_notice_templates`](#customer_notice_templates) | お客様への通知のひな形 | お客様への連絡と定型文 | `V26__create_customer_notice_templates.sql` |
 | [`escalation_steps`](#escalation_steps) | エスカレーションの手順 | アラートとオンコール | `V39__create_escalation_steps.sql` |
@@ -1949,12 +1950,14 @@
 | 3 | `description` | 説明 | `text` | NOT NULL |  |  |
 | 4 | `tier` | 重要度 | `text` | NOT NULL |  |  |
 | 5 | `owner_id` | 責任者 | `uuid` | NULL |  | FK |
+| 6 | `help_desk_id` | 受け付けるヘルプデスク | `uuid` | NULL |  | FK |
 
 制約
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
 | `services_tier_is_known` | 検査 | `CHECK ((tier = ANY (ARRAY['TIER_1'::text, 'TIER_2'::text, 'TIER_3'::text, 'TIER_4'::text])))` |
+| `services_help_desk_id_fkey` | 外部キー | `FOREIGN KEY (help_desk_id) REFERENCES service_projects(id) ON DELETE SET NULL` |
 | `services_owner_id_fkey` | 外部キー | `FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE SET NULL (owner_id)` |
 | `services_pkey` | 主キー | `PRIMARY KEY (id)` |
 
@@ -1962,9 +1965,43 @@
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `services_help_desk` |  |  | `btree (help_desk_id)` |
 | `services_name_key` | 一意 |  | `btree (lower(name))` |
 | `services_owner_id_idx` |  |  | `btree (owner_id)` |
 | `services_pkey` | 一意 | 制約 | `btree (id)` |
+
+### contracts
+
+論理名: 契約 / 主題領域: 資産とサービス / 作成したマイグレーション: `V89__add_contracts.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `id` | 契約 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 2 | `service_id` | サービス | `uuid` | NOT NULL |  | FK |
+| 3 | `company_id` | 顧客企業 | `uuid` | NULL |  | FK |
+| 4 | `organization_id` | 組織 | `uuid` | NULL |  | FK |
+| 5 | `starts_on` | 開始日 | `date` | NOT NULL |  |  |
+| 6 | `ends_on` | 終了日 | `date` | NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 定義 |
+| --- | --- | --- |
+| `contracts_party_is_one` | 検査 | `CHECK ((num_nonnulls(company_id, organization_id) = 1))` |
+| `contracts_period_is_ordered` | 検査 | `CHECK (((ends_on IS NULL) OR (ends_on >= starts_on)))` |
+| `contracts_company_id_fkey` | 外部キー | `FOREIGN KEY (company_id) REFERENCES customer_companies(id) ON DELETE CASCADE` |
+| `contracts_organization_id_fkey` | 外部キー | `FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE` |
+| `contracts_service_id_fkey` | 外部キー | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
+| `contracts_pkey` | 主キー | `PRIMARY KEY (id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `contracts_company` |  |  | `btree (company_id)` |
+| `contracts_organization` |  |  | `btree (organization_id)` |
+| `contracts_pkey` | 一意 | 制約 | `btree (id)` |
+| `contracts_service` |  |  | `btree (service_id)` |
 
 ### service_assets
 
@@ -2303,7 +2340,7 @@
 
 | 名前 | 種類 | 定義 |
 | --- | --- | --- |
-| `audit_entries_action_is_known` | 検査 | `CHECK ((action = ANY (ARRAY['USER_INVITED'::text, 'ACCOUNT_CHANGED'::text, 'SIGN_UP_CHANGED'::text, 'SERVICE_DESK_RENAMED'::text, 'LOGO_CHANGED'::text, 'LOGO_REMOVED'::text, 'CUSTOMER_COMPANY_CREATED'::text, 'CUSTOMER_COMPANY_RENAMED'::text, 'CUSTOMER_COMPANY_DELETED'::text, 'ORGANIZATION_CREATED'::text, 'ORGANIZATION_RENAMED'::text, 'ORGANIZATION_DELETED'::text, 'ORGANIZATION_MOVED'::text, 'ORGANIZATION_MEMBER_ADDED'::text, 'ORGANIZATION_MEMBER_REMOVED'::text, 'PROJECT_CREATED'::text, 'PROJECT_DETAILS_CHANGED'::text, 'PORTAL_CHANGED'::text, 'CALENDAR_CHANGED'::text, 'REQUEST_TYPE_CREATED'::text, 'REQUEST_TYPE_CHANGED'::text, 'REQUEST_TYPE_DELETED'::text, 'EMAIL_CHANNEL_CHANGED'::text, 'EMAIL_CHANNEL_DELETED'::text, 'WEBHOOK_CREATED'::text, 'WEBHOOK_DELETED'::text, 'ON_CALL_CHANGED'::text, 'ON_CALL_DELETED'::text, 'ALERT_INTEGRATION_CREATED'::text, 'ALERT_INTEGRATION_DELETED'::text, 'ESCALATION_CHANGED'::text, 'TEAM_CREATED'::text, 'TEAM_CHANGED'::text, 'TEAM_DELETED'::text, 'STAFF_FIELDS_CHANGED'::text, 'SLA_METRICS_CHANGED'::text, 'PORTAL_ACCESS_CHANGED'::text, 'PROJECT_AGENTS_CHANGED'::text, 'WORKFLOW_CHANGED'::text, 'SLA_GOALS_CHANGED'::text, 'CUSTOMER_NOTICE_CHANGED'::text, 'CUSTOMER_NOTICE_RESET'::text, 'AUTOMATION_RULE_CREATED'::text, 'AUTOMATION_RULE_CHANGED'::text, 'AUTOMATION_RULE_DELETED'::text, 'ASSET_TYPE_CREATED'::text, 'ASSET_TYPE_CHANGED'::text, 'ASSET_TYPE_DELETED'::text, 'ANNOUNCEMENT_CREATED'::text, 'ANNOUNCEMENT_CHANGED'::text, 'ANNOUNCEMENT_DELETED'::text, 'SERVICE_CREATED'::text, 'SERVICE_CHANGED'::text, 'SERVICE_DELETED'::text])))` |
+| `audit_entries_action_is_known` | 検査 | `CHECK ((action = ANY (ARRAY['USER_INVITED'::text, 'ACCOUNT_CHANGED'::text, 'SIGN_UP_CHANGED'::text, 'SERVICE_DESK_RENAMED'::text, 'LOGO_CHANGED'::text, 'LOGO_REMOVED'::text, 'CUSTOMER_COMPANY_CREATED'::text, 'CUSTOMER_COMPANY_RENAMED'::text, 'CUSTOMER_COMPANY_DELETED'::text, 'ORGANIZATION_CREATED'::text, 'ORGANIZATION_RENAMED'::text, 'ORGANIZATION_DELETED'::text, 'ORGANIZATION_MOVED'::text, 'ORGANIZATION_MEMBER_ADDED'::text, 'ORGANIZATION_MEMBER_REMOVED'::text, 'PROJECT_CREATED'::text, 'PROJECT_DETAILS_CHANGED'::text, 'PORTAL_CHANGED'::text, 'CALENDAR_CHANGED'::text, 'REQUEST_TYPE_CREATED'::text, 'REQUEST_TYPE_CHANGED'::text, 'REQUEST_TYPE_DELETED'::text, 'EMAIL_CHANNEL_CHANGED'::text, 'EMAIL_CHANNEL_DELETED'::text, 'WEBHOOK_CREATED'::text, 'WEBHOOK_DELETED'::text, 'ON_CALL_CHANGED'::text, 'ON_CALL_DELETED'::text, 'ALERT_INTEGRATION_CREATED'::text, 'ALERT_INTEGRATION_DELETED'::text, 'ESCALATION_CHANGED'::text, 'TEAM_CREATED'::text, 'TEAM_CHANGED'::text, 'TEAM_DELETED'::text, 'STAFF_FIELDS_CHANGED'::text, 'SLA_METRICS_CHANGED'::text, 'PORTAL_ACCESS_CHANGED'::text, 'PROJECT_AGENTS_CHANGED'::text, 'WORKFLOW_CHANGED'::text, 'SLA_GOALS_CHANGED'::text, 'CUSTOMER_NOTICE_CHANGED'::text, 'CUSTOMER_NOTICE_RESET'::text, 'AUTOMATION_RULE_CREATED'::text, 'AUTOMATION_RULE_CHANGED'::text, 'AUTOMATION_RULE_DELETED'::text, 'ASSET_TYPE_CREATED'::text, 'ASSET_TYPE_CHANGED'::text, 'ASSET_TYPE_DELETED'::text, 'ANNOUNCEMENT_CREATED'::text, 'ANNOUNCEMENT_CHANGED'::text, 'ANNOUNCEMENT_DELETED'::text, 'SERVICE_CREATED'::text, 'SERVICE_CHANGED'::text, 'SERVICE_DELETED'::text, 'CONTRACT_CREATED'::text, 'CONTRACT_CHANGED'::text, 'CONTRACT_DELETED'::text])))` |
 | `audit_entries_actor_id_fkey` | 外部キー | `FOREIGN KEY (actor_id) REFERENCES users(id)` |
 | `audit_entries_pkey` | 主キー | `PRIMARY KEY (id)` |
 

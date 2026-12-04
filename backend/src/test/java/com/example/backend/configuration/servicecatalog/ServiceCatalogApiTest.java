@@ -206,6 +206,36 @@ class ServiceCatalogApiTest extends ApiTest {
         }
     }
 
+    @Test
+    void aServiceIsHandledByOneHelpDesk() {
+        String key = "SVH" + RUNS.incrementAndGet();
+        assertThat(post("/api/projects", Map.of("key", key, "name", stamp + " 窓口", "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+        Map<String, Object> handled = new HashMap<>(body(stamp, "", "TIER_2"));
+        handled.put("helpDesk", key);
+
+        MvcTestResult created = post("/api/services", handled, admin);
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        assertThat(created).bodyJson().extractingPath("$.helpDesk.key").isEqualTo(key);
+        assertThat(created).bodyJson().extractingPath("$.helpDesk.name").isEqualTo(stamp + " 窓口");
+        String id = read(created, "$.id");
+
+        handled.put("helpDesk", "NOPE" + RUNS.incrementAndGet());
+        assertThat(put("/api/services/" + id, handled, admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put("/api/services/" + id, body(stamp, "", "TIER_2"), admin))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.helpDesk")
+                .isNull();
+        List<Map<String, Object>> changes = JsonPath.read(
+                body(get("/api/audit-log?area=SERVICES", admin)),
+                "$.entries[?(@.subject == '" + stamp + "')].changes[?(@.field == 'helpDesk')]");
+        assertThat(changes)
+                .containsExactly(
+                        Map.of("field", "helpDesk", "before", stamp + " 窓口", "after", ""),
+                        Map.of("field", "helpDesk", "before", "", "after", stamp + " 窓口"));
+    }
+
     private MvcTestResult create(String name, String tier) {
         MvcTestResult result = post("/api/services", body(name, "", tier), admin);
         assertThat(result).hasStatus(HttpStatus.CREATED);

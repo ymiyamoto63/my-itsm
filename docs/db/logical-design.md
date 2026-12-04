@@ -1012,7 +1012,7 @@ erDiagram
 
 ## 資産とサービス
 
-依頼に結び付ける、組織の資産 (PC やライセンスなど) と、提供しているサービス。
+依頼に結び付ける、組織の資産 (PC やライセンスなど) と、提供しているサービスと、その契約。
 
 ```mermaid
 erDiagram
@@ -1021,20 +1021,28 @@ erDiagram
     asset_relations["資産の関係"]
     request_assets["依頼の資産"]
     services["サービス"]
+    contracts["契約"]
     service_assets["サービスを支える資産"]
     request_services["依頼の影響するサービス"]
     users["利用者"]
+    customer_companies["顧客企業"]
+    organizations["組織"]
     service_requests["依頼"]
+    service_projects["サービスプロジェクト"]
     assets ||--o{ asset_relations : "依存元の資産"
     assets ||--o{ asset_relations : "依存先の資産"
     users |o--o{ assets : "持ち主"
     asset_types ||--o{ assets : "種類"
+    customer_companies |o--o{ contracts : "顧客企業"
+    organizations |o--o{ contracts : "組織"
+    services ||--o{ contracts : "サービス"
     assets ||--o{ request_assets : "資産"
     service_requests ||--o{ request_assets : "依頼"
     service_requests ||--o{ request_services : "依頼"
     services ||--o{ request_services : "サービス"
     assets ||--o{ service_assets : "資産"
     services ||--o{ service_assets : "サービス"
+    service_projects |o--o{ services : "受け付けるヘルプデスク"
     users |o--o{ services : "責任者"
 ```
 
@@ -1091,6 +1099,20 @@ erDiagram
 | 説明 | `description` | |
 | 重要度 | `tier` | `TIER_1` (最も重要) から `TIER_4` |
 | 責任者 | `owner_id` | 選ぶときはエージェントか管理者。後でロールが変わっても、管理者が変えるまで残る。利用者を消すと空になる。空でもよい |
+| 受け付けるヘルプデスク | `help_desk_id` | このサービスの依頼を受け付けるプロジェクト。1 つのサービスは多くとも 1 つのヘルプデスクが受け付ける。プロジェクトを消すと空になる。空でもよい (契約はできるが依頼は受け付けない) |
+
+### 契約 (`contracts`)
+
+顧客企業か組織が、サービスを受ける期間。企業の契約はその企業のすべての組織に効き、組織の契約はそのメンバーに効く。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 契約 ID | `id` | |
+| サービス | `service_id` | サービスを消すと契約も消える |
+| 顧客企業 | `company_id` | 契約先が顧客企業のとき。顧客企業と組織のどちらか 1 つだけを持つ。顧客企業を消すと契約も消える |
+| 組織 | `organization_id` | 契約先が組織のとき。組織を消すと契約も消える |
+| 開始日 | `starts_on` | |
+| 終了日 | `ends_on` | 開始日より前にはできない。空なら無期限 |
 
 ### サービスを支える資産 (`service_assets`)
 

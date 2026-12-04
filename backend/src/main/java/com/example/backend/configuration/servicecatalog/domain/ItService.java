@@ -4,4 +4,7 @@ import com.example.backend.platform.identity.domain.Participant;
 import org.jspecify.annotations.Nullable;
 
 public record ItService(
-        ItServiceId id, ItServiceDraft draft, @Nullable Participant owner) {}
+        ItServiceId id,
+        ItServiceDraft draft,
+        @Nullable Participant owner,
+        @Nullable HelpDesk helpDesk) {}

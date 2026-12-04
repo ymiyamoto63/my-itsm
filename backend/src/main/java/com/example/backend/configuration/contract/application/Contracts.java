@@ -1,0 +1,26 @@
+package com.example.backend.configuration.contract.application;
+
+import com.example.backend.configuration.contract.domain.Contract;
+import com.example.backend.configuration.contract.domain.ContractId;
+import com.example.backend.configuration.contract.domain.ContractParty;
+import com.example.backend.configuration.contract.domain.ContractPeriod;
+import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
+import com.example.backend.platform.organization.domain.CustomerCompanyId;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+public interface Contracts {
+
+    List<Contract> findByCompany(CustomerCompanyId company);
+
+    List<Contract> findByService(ItServiceId service);
+
+    Optional<Contract> find(ContractId id);
+
+    ContractId insert(ItServiceId service, ContractParty.Kind party, UUID partyId, ContractPeriod period);
+
+    void changePeriod(ContractId id, ContractPeriod period);
+
+    void delete(ContractId id);
+}
