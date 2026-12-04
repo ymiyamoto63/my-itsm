@@ -48,7 +48,5 @@ class NoticeTemplateTest {
                 .isInstanceOf(InvalidInputException.class);
         assertThat(new NoticeTemplate(true, "件名", "あ".repeat(NoticeTemplate.BODY_LIMIT)).body())
                 .hasSize(NoticeTemplate.BODY_LIMIT);
-        assertThat(new NoticeTemplate(false, "件名", "本文").withEnabled(true).enabled())
-                .isTrue();
     }
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { existsSync } from 'node:fs'
-import { CLASS_THAT_ALWAYS_HAS_MUTANTS, MOST_CLASSES_IN_ONE_SHARD, MUTATION_LABEL, mutationScope, mutationShards, requestedMutationScope, targetClassesArgument } from './mutation-scope.mjs'
+import { CLASS_THAT_ALWAYS_HAS_MUTANTS, MOST_CLASSES_IN_ONE_SHARD, MUTATION_LABEL, excludedClassPatterns, isMutated, mutationScope, mutationShards, requestedMutationScope, targetClassesArgument } from './mutation-scope.mjs'
 
 const MAIN = 'backend/src/main/java/com/example/backend/'
 const TEST = 'backend/src/test/java/com/example/backend/'
@@ -24,7 +24,25 @@ test('mutates every class of the features whose production classes changed', () 
     ]).classes,
     ['com.example.backend.identity.*', 'com.example.backend.request.*'],
   )
-  assert.deepEqual(scopeOf([`${MAIN}BackendApplication.java`]).classes, ['com.example.backend.BackendApplication'])
+})
+
+test('skips the classes that the mutation testing excludes', () => {
+  assert.equal(scopeOf([`${MAIN}BackendApplication.java`]).scope, 'skip')
+  assert.equal(scopeOf([`${MAIN}identity/web/SecurityConfiguration.java`]).scope, 'skip')
+  assert.deepEqual(scopeOf([`${MAIN}identity/web/SecurityConfiguration.java`, `${MAIN}identity/domain/User.java`]).classes, [
+    'com.example.backend.identity.*',
+  ])
+})
+
+test('reads the excluded classes from the build', () => {
+  const patterns = excludedClassPatterns('<excludedClasses><param>a.B</param><param>a.*Config</param></excludedClasses>')
+  assert.deepEqual(
+    ['a.B', 'a.BC', 'a.x.MyConfig', 'a.Configs'].map((name) => patterns.some((pattern) => pattern.test(name))),
+    [true, false, true, false],
+  )
+  assert.equal(isMutated('com.example.backend.BackendApplication'), false)
+  assert.equal(isMutated('com.example.backend.identity.web.SecurityConfiguration'), false)
+  assert.equal(isMutated('com.example.backend.identity.domain.User'), true)
 })
 
 test('ignores deleted production classes', () => {
@@ -66,10 +84,6 @@ test('runs one shard per feature, for every feature on main and for the changed 
   const always = `${CLASS_THAT_ALWAYS_HAS_MUTANTS},${CLASS_THAT_ALWAYS_HAS_MUTANTS}$*`
   const sources = [`${MAIN}BackendApplication.java`, `${MAIN}request/domain/A.java`, `${MAIN}request/web/B.java`, `${MAIN}shared/domain/Text.java`]
   assert.deepEqual(mutationShards({ scope: 'full' }, sources), [
-    {
-      name: 'BackendApplication',
-      targetClasses: `${always},com.example.backend.BackendApplication,com.example.backend.BackendApplication$*`,
-    },
     { name: 'request', targetClasses: `${always},com.example.backend.request.*` },
     { name: 'shared', targetClasses: `${always},com.example.backend.shared.*` },
   ])

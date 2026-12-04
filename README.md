@@ -1,5 +1,17 @@
 # my-itsm
 
+IT サービスマネジメント (ITSM) のサービスデスクです。提供する会社 (自社) 1 社が、多数の顧客企業に提供します。エージェントと管理者は自社のスタッフで、担当するプロジェクトのすべての顧客の依頼を扱います。顧客企業 (とその部署) は「組織」で表し、お客様は自分の依頼、参加している依頼、自分の組織に共有された依頼だけを見られます。
+
+| ドキュメント | 内容 |
+| --- | --- |
+| [docs/architecture.md](docs/architecture.md) | コードの構成と、CI が強制する品質チェック |
+| [docs/roadmap.md](docs/roadmap.md) | フェーズの計画と進捗、各フェーズの設計 |
+| [docs/db/logical-design.md](docs/db/logical-design.md)、[docs/db/physical-design.md](docs/db/physical-design.md) | DB の論理設計と物理設計 |
+| [docs/demo.md](docs/demo.md) | インターネットに公開してデモをする手順 |
+| [CLAUDE.md](CLAUDE.md) | 開発のルールと、コミット前に通すチェック |
+
+機能と使い方は、アプリの「マニュアル」(`/manual`) と「用語集」(`/glossary`) で説明しています。
+
 ## 構成
 
 | サービス | 中身 | ポート |
@@ -33,7 +45,23 @@ docker compose up --build
 
 http://localhost:8080 を開くとログイン画面が表示されます。
 
-このサービスデスクは、提供する会社 (自社) 1 社が、多数の顧客企業に提供します。エージェントと管理者は自社のスタッフで、担当するプロジェクトのすべての顧客の依頼を扱います。顧客企業 (とその部署) は「組織」で表し、お客様は自分の依頼、参加している依頼、自分の組織に共有された依頼だけを見られます。
+ソースの変更で自動的に再ビルドする:
+
+```bash
+docker compose watch
+```
+
+フロントエンドを HMR 付きで開発する (compose を起動した状態で):
+
+```bash
+cd frontend && npm install && npm run dev
+```
+
+Vite の開発サーバーは `/api` と `/actuator` を `http://localhost:8080` に転送します。
+
+インターネットに公開してデモをする手順 (GitHub Codespaces、または手元の PC と Cloudflare のトンネル) は [docs/demo.md](docs/demo.md) にあります。
+
+### 開発用データ
 
 compose と `spring-boot:test-run` は `dev` プロファイルで起動し、開発用アカウントを投入します。パスワードはすべて `password` です。
 
@@ -73,22 +101,6 @@ curl -s -X POST http://localhost:8080/api/alert-intake/dev-monitoring-alerts \
 
 API はほかに、アカウントの画面で作る API トークンを `Authorization: Bearer` に付けても呼べます。
 
-インターネットに公開してデモをする手順 (GitHub Codespaces、または手元の PC と Cloudflare のトンネル) は [docs/demo.md](docs/demo.md) にあります。
-
-ソースの変更で自動的に再ビルドする:
-
-```bash
-docker compose watch
-```
-
-フロントエンドを HMR 付きで開発する (compose を起動した状態で):
-
-```bash
-cd frontend && npm install && npm run dev
-```
-
-Vite の開発サーバーは `/api` と `/actuator` を `http://localhost:8080` に転送します。
-
 ## テスト
 
 バックエンド (Docker が必要。Testcontainers が PostgreSQL を起動します):
@@ -99,7 +111,7 @@ cd backend && ./mvnw verify
 
 JDK 25 が必要です (`JAVA_HOME` を JDK 25 に向けてください)。Maven 本体は `./mvnw` が自動でダウンロードします。
 
-ミューテーションテスト (すべてのクラスで 30 分ほどかかります。CI はフェーズの区切りで手動で起動したときと、ラベル `mutation-testing` を付けた PR でだけ流します。範囲の絞り方は [docs/architecture.md](docs/architecture.md)):
+ミューテーションテスト (すべてのクラスで 30 分ほどかかります。コミットごとには流しません。CI はフェーズの区切りで手動で起動したときと、ラベル `mutation-testing` を付けた PR でだけ流します。範囲の絞り方は [docs/architecture.md](docs/architecture.md)):
 
 ```bash
 cd backend && ../scripts/fail-on-warnings.sh ./mvnw test-compile pitest:mutationCoverage
@@ -122,11 +134,10 @@ E2E は、ブラウザのコンソールにエラーや警告が出たり、API 
 
 ## 品質チェック
 
-フォーマット、静的解析、アーキテクチャのルールは CI で強制します。内容は [docs/architecture.md](docs/architecture.md) を参照してください。
+フォーマット、静的解析、アーキテクチャのルールは CI で強制します。内容は [docs/architecture.md](docs/architecture.md) を参照してください。コミットの前に次を通します (`check-db-docs.mjs` は Docker が必要です)。
 
 ```bash
 cd backend && ./mvnw spotless:apply verify
-cd backend && ../scripts/fail-on-warnings.sh ./mvnw test-compile pitest:mutationCoverage
 cd frontend && npm run format && ../scripts/fail-on-warnings.sh npm run check
 node scripts/check-no-comments.mjs
 node scripts/check-migrations.mjs
@@ -145,7 +156,7 @@ node scripts/check-manual.mjs
 node scripts/check-db-docs.mjs
 ```
 
-CI では、これらのコマンドを `scripts/fail-on-warnings.sh` 経由で実行します。成功しても、出力に警告 (`WARN`、`WARNING`、`npm warn`、`[Vue warn]` など) やエラーがあれば失敗します。
+CI は、バックエンドとフロントエンドのコマンドと、E2E の後のサーバーのログを `scripts/fail-on-warnings.sh` 経由で確かめます。成功しても、出力に警告 (`WARN`、`WARNING`、`npm warn`、`[Vue warn]` など) やエラーがあれば失敗します。
 
 ## アーキテクチャ図
 
