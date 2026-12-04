@@ -277,7 +277,43 @@ class AuditLogApiTest extends ApiTest {
                                 name + " 本社",
                                 "changes",
                                 List.of(change("name", name, name + " 本社"))),
-                        Map.of("action", "ORGANIZATION_CREATED", "subject", name, "changes", List.of()));
+                        Map.of("action", "ORGANIZATION_CREATED", "subject", name, "changes", List.of()),
+                        Map.of("action", "CUSTOMER_COMPANY_CREATED", "subject", name, "changes", List.of()));
+    }
+
+    @Test
+    void customerCompaniesAreRecordedWithTheMovesOfTheirOrganizations() {
+        String name = "監査の企業 " + run;
+        String company = read(post("/api/customer-companies", Map.of("name", name), admin), "$.id");
+        String other = read(post("/api/customer-companies", Map.of("name", name + " 別"), admin), "$.id");
+        String organization =
+                read(post("/api/organizations", Map.of("name", name + " 支店", "companyId", company), admin), "$.id");
+        put("/api/customer-companies/" + company, Map.of("name", name + " 本社"), admin);
+        put("/api/customer-companies/" + company, Map.of("name", name + " 本社"), admin);
+        put("/api/organizations/" + organization + "/company", Map.of("companyId", other), admin);
+        put("/api/organizations/" + organization + "/company", Map.of("companyId", other), admin);
+        delete("/api/customer-companies/" + company, admin);
+
+        assertThat(entries("USERS"))
+                .containsExactly(
+                        Map.of("action", "CUSTOMER_COMPANY_DELETED", "subject", name + " 本社", "changes", List.of()),
+                        Map.of(
+                                "action",
+                                "ORGANIZATION_MOVED",
+                                "subject",
+                                name + " 支店",
+                                "changes",
+                                List.of(change("company", name + " 本社", name + " 別"))),
+                        Map.of(
+                                "action",
+                                "CUSTOMER_COMPANY_RENAMED",
+                                "subject",
+                                name + " 本社",
+                                "changes",
+                                List.of(change("name", name, name + " 本社"))),
+                        Map.of("action", "ORGANIZATION_CREATED", "subject", name + " 支店", "changes", List.of()),
+                        Map.of("action", "CUSTOMER_COMPANY_CREATED", "subject", name + " 別", "changes", List.of()),
+                        Map.of("action", "CUSTOMER_COMPANY_CREATED", "subject", name, "changes", List.of()));
     }
 
     @Test

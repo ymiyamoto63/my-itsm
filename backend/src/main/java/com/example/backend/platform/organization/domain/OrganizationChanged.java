@@ -10,6 +10,7 @@ public record OrganizationChanged(User actor, String organization, Kind kind, Li
         CREATED,
         RENAMED,
         DELETED,
+        MOVED,
         MEMBER_ADDED,
         MEMBER_REMOVED
     }

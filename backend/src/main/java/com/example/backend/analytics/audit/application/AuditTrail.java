@@ -10,6 +10,7 @@ import com.example.backend.platform.identity.domain.AccountChanged;
 import com.example.backend.platform.identity.domain.InvitationIssued;
 import com.example.backend.platform.identity.domain.SignUpPolicyChanged;
 import com.example.backend.platform.identity.domain.User;
+import com.example.backend.platform.organization.domain.CustomerCompanyChanged;
 import com.example.backend.platform.organization.domain.OrganizationChanged;
 import com.example.backend.platform.project.domain.ProjectCreated;
 import com.example.backend.platform.project.domain.ProjectSettingChanged;
@@ -113,6 +114,19 @@ class AuditTrail {
     }
 
     @EventListener
+    void customerCompanyChanged(CustomerCompanyChanged change) {
+        log.record(
+                change.actor(),
+                switch (change.kind()) {
+                    case CREATED -> AuditAction.CUSTOMER_COMPANY_CREATED;
+                    case RENAMED -> AuditAction.CUSTOMER_COMPANY_RENAMED;
+                    case DELETED -> AuditAction.CUSTOMER_COMPANY_DELETED;
+                },
+                change.company(),
+                change.changes());
+    }
+
+    @EventListener
     void organizationChanged(OrganizationChanged change) {
         log.record(
                 change.actor(),
@@ -120,6 +134,7 @@ class AuditTrail {
                     case CREATED -> AuditAction.ORGANIZATION_CREATED;
                     case RENAMED -> AuditAction.ORGANIZATION_RENAMED;
                     case DELETED -> AuditAction.ORGANIZATION_DELETED;
+                    case MOVED -> AuditAction.ORGANIZATION_MOVED;
                     case MEMBER_ADDED -> AuditAction.ORGANIZATION_MEMBER_ADDED;
                     case MEMBER_REMOVED -> AuditAction.ORGANIZATION_MEMBER_REMOVED;
                 },

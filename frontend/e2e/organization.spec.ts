@@ -7,7 +7,7 @@ test('a customer shares a request with their organization', async ({ page, signI
   await signIn('admin', 'admin/organizations')
   await page.getByRole('textbox', { name: '組織名' }).fill(organization)
   await page.getByRole('button', { name: '組織を追加' }).click()
-  await expect(page.getByRole('button', { name: organization })).toHaveAttribute(
+  await expect(page.getByRole('button', { name: organization, exact: true })).toHaveAttribute(
     'aria-current',
     'true',
   )
@@ -108,4 +108,37 @@ test('requests are shared with the organization by default and the reporter can 
 
   await page.getByRole('link', { name: 'マイリクエスト' }).first().click()
   await expect(page.getByRole('link', { name: new RegExp(summary) })).toContainText('自分だけ')
+})
+
+test('an admin groups organizations under customer companies', async ({ page, signIn }) => {
+  const company = `東西物産 ${String(Date.now())}`
+  const branch = `${company} 名古屋支店`
+
+  await signIn('admin', 'admin/organizations')
+  await page.getByRole('textbox', { name: '企業名' }).fill(company)
+  await page.getByRole('button', { name: '企業を追加' }).click()
+  await expect(
+    page.getByRole('button', { name: `顧客企業 ${company}`, exact: true }),
+  ).toHaveAttribute('aria-current', 'true')
+
+  await page.getByRole('textbox', { name: '組織名' }).fill(branch)
+  await page.getByRole('combobox', { name: '組織を入れる顧客企業' }).selectOption(company)
+  await page.getByRole('button', { name: '組織を追加' }).click()
+  await expect(page.getByRole('button', { name: branch, exact: true })).toHaveAttribute(
+    'aria-current',
+    'true',
+  )
+  await expect(page.getByRole('combobox', { name: '顧客企業', exact: true })).toHaveValue(/.+/)
+
+  await page.getByRole('combobox', { name: '顧客企業', exact: true }).selectOption('サンプル工業')
+  await page.getByRole('button', { name: '顧客企業を移す' }).click()
+  await expect(page.getByRole('button', { name: '顧客企業を移す' })).toBeDisabled()
+
+  await page.getByRole('button', { name: `顧客企業 ${company}`, exact: true }).click()
+  await expect(page.getByText('この企業にはまだ組織がありません。')).toBeVisible()
+  page.once('dialog', (dialog) => dialog.accept())
+  await page.getByRole('button', { name: '企業を削除' }).click()
+  await expect(page.getByRole('button', { name: `顧客企業 ${company}`, exact: true })).toHaveCount(
+    0,
+  )
 })

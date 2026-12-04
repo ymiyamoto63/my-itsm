@@ -1,77 +1,93 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { HttpError } from '@/shared/api/http'
 import {
-  cardClass,
   emptyStateClass,
   inputClass,
   primaryButtonClass,
   secondaryButtonClass,
 } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
-import {
-  useCreateOrganization,
-  useDeleteOrganization,
-  useOrganizations,
-  useRenameOrganization,
-} from './api'
-import OrganizationMembers from './OrganizationMembers.vue'
+import { useCreateCompany, useCreateOrganization, useCustomerCompanies } from './api'
+import CompanyDetails from './CompanyDetails.vue'
+import OrganizationDetails from './OrganizationDetails.vue'
+
+interface Selection {
+  kind: 'company' | 'organization'
+  id: string
+}
 
 const { t } = useI18n()
-const organizations = useOrganizations()
-const create = useCreateOrganization()
-const rename = useRenameOrganization()
-const deleteOrganization = useDeleteOrganization()
+const companies = useCustomerCompanies()
+const createCompany = useCreateCompany()
+const createOrganization = useCreateOrganization()
 
-const selectedId = ref<string>()
-const selected = computed(() =>
-  organizations.data.value?.find((organization) => organization.id === selectedId.value),
-)
-const newName = ref('')
-const editedName = ref('')
+const selection = ref<Selection>()
+const newCompanyName = ref('')
+const newOrganizationName = ref('')
+const newOrganizationCompany = ref('')
+const failure = ref<Error | null>(null)
 
-watch(selected, (organization) => {
-  editedName.value = organization?.name ?? ''
+const selectedCompany = computed(() => {
+  const current = selection.value
+  if (current?.kind !== 'company') return undefined
+  return companies.data.value?.find((company) => company.id === current.id)
 })
 
-function messageOf(error: Error | null) {
-  if (error === null) return null
-  return error instanceof HttpError && error.detail !== undefined
-    ? error.detail
-    : t('organization.failed')
-}
-const error = computed(() =>
-  messageOf(create.error.value ?? rename.error.value ?? deleteOrganization.error.value),
-)
-
-function add() {
-  create.mutate(newName.value.trim(), {
-    onSuccess: (organization) => {
-      newName.value = ''
-      selectedId.value = organization.id
-    },
-  })
-}
-
-function save() {
-  if (selected.value === undefined) return
-  rename.mutate({ id: selected.value.id, name: editedName.value.trim() })
-}
-
-function removeSelected() {
-  const organization = selected.value
-  if (
-    organization === undefined ||
-    !window.confirm(t('organization.deleteConfirm', { name: organization.name }))
-  ) {
-    return
+const selectedOrganization = computed(() => {
+  const current = selection.value
+  if (current?.kind !== 'organization') return undefined
+  for (const company of companies.data.value ?? []) {
+    const organization = company.organizations.find((candidate) => candidate.id === current.id)
+    if (organization !== undefined) return { organization, company }
   }
-  deleteOrganization.mutate(organization.id, {
-    onSuccess: () => {
-      selectedId.value = undefined
+  return undefined
+})
+
+const error = computed(() => {
+  const latest = createCompany.error.value ?? createOrganization.error.value ?? failure.value
+  if (latest === null) return null
+  return latest instanceof HttpError && latest.detail !== undefined
+    ? latest.detail
+    : t('organization.failed')
+})
+
+function isSelected(kind: Selection['kind'], id: string) {
+  return selection.value?.kind === kind && selection.value.id === id
+}
+
+function select(kind: Selection['kind'], id: string) {
+  failure.value = null
+  selection.value = { kind, id }
+}
+
+function addCompany() {
+  createCompany.mutate(newCompanyName.value.trim(), {
+    onSuccess: (company) => {
+      newCompanyName.value = ''
+      select('company', company.id)
     },
   })
+}
+
+function addOrganization() {
+  createOrganization.mutate(
+    {
+      name: newOrganizationName.value.trim(),
+      companyId: newOrganizationCompany.value === '' ? undefined : newOrganizationCompany.value,
+    },
+    {
+      onSuccess: (organization) => {
+        newOrganizationName.value = ''
+        select('organization', organization.id)
+      },
+    },
+  )
+}
+
+function deselect() {
+  selection.value = undefined
 }
 </script>
 
@@ -85,76 +101,118 @@ function removeSelected() {
       {{ error }}
     </p>
 
-    <QueryState :queries="[organizations]">
-      <div class="mt-8 grid gap-6 lg:grid-cols-[18rem_1fr]">
+    <QueryState :queries="[companies]">
+      <div class="mt-8 grid gap-6 lg:grid-cols-[20rem_1fr]">
         <div class="space-y-4">
-          <form class="flex gap-2" @submit.prevent="add">
+          <form class="space-y-2" @submit.prevent="addOrganization">
             <input
-              v-model="newName"
+              v-model="newOrganizationName"
               :aria-label="t('organization.name')"
               :placeholder="t('organization.name')"
               :class="inputClass"
             />
+            <div class="flex gap-2">
+              <select
+                v-model="newOrganizationCompany"
+                :aria-label="t('organization.company.of')"
+                :class="inputClass"
+              >
+                <option value="">{{ t('organization.company.sameName') }}</option>
+                <option
+                  v-for="company in companies.data.value"
+                  :key="company.id"
+                  :value="company.id"
+                >
+                  {{ company.name }}
+                </option>
+              </select>
+              <button
+                type="submit"
+                :class="[primaryButtonClass, 'shrink-0']"
+                :disabled="newOrganizationName.trim() === '' || createOrganization.isPending.value"
+              >
+                {{ t('organization.create') }}
+              </button>
+            </div>
+          </form>
+          <form class="flex gap-2" @submit.prevent="addCompany">
+            <input
+              v-model="newCompanyName"
+              :aria-label="t('organization.company.name')"
+              :placeholder="t('organization.company.name')"
+              :class="inputClass"
+            />
             <button
               type="submit"
-              :class="[primaryButtonClass, 'shrink-0']"
-              :disabled="newName.trim() === '' || create.isPending.value"
+              :class="[secondaryButtonClass, 'shrink-0']"
+              :disabled="newCompanyName.trim() === '' || createCompany.isPending.value"
             >
-              {{ t('organization.create') }}
+              {{ t('organization.company.create') }}
             </button>
           </form>
-          <p v-if="organizations.data.value?.length === 0" :class="emptyStateClass">
+          <p v-if="companies.data.value?.length === 0" :class="emptyStateClass">
             {{ t('organization.none') }}
           </p>
           <nav v-else :aria-label="t('organization.title')">
-            <ul class="space-y-1 text-sm">
-              <li v-for="organization in organizations.data.value" :key="organization.id">
+            <ul class="space-y-3 text-sm">
+              <li v-for="company in companies.data.value" :key="company.id">
                 <button
                   type="button"
-                  class="w-full rounded-md px-3 py-2 text-left transition hover:bg-slate-100 dark:hover:bg-slate-800"
-                  :class="{
-                    'bg-slate-100 font-semibold dark:bg-slate-800': organization.id === selectedId,
-                  }"
-                  :aria-current="organization.id === selectedId ? 'true' : undefined"
-                  @click="selectedId = organization.id"
+                  class="w-full rounded-md px-3 py-1.5 text-left text-xs font-semibold tracking-wide text-slate-500 uppercase transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+                  :class="{ 'bg-slate-100 dark:bg-slate-800': isSelected('company', company.id) }"
+                  :aria-label="t('organization.company.entry', { name: company.name })"
+                  :aria-current="isSelected('company', company.id) ? 'true' : undefined"
+                  @click="select('company', company.id)"
                 >
-                  {{ organization.name }}
+                  {{ company.name }}
                 </button>
+                <ul class="mt-1 space-y-1 border-l border-slate-200 pl-2 dark:border-slate-700">
+                  <li v-for="organization in company.organizations" :key="organization.id">
+                    <button
+                      type="button"
+                      class="w-full rounded-md px-3 py-2 text-left transition hover:bg-slate-100 dark:hover:bg-slate-800"
+                      :class="{
+                        'bg-slate-100 font-semibold dark:bg-slate-800': isSelected(
+                          'organization',
+                          organization.id,
+                        ),
+                      }"
+                      :aria-current="
+                        isSelected('organization', organization.id) ? 'true' : undefined
+                      "
+                      @click="select('organization', organization.id)"
+                    >
+                      {{ organization.name }}
+                    </button>
+                  </li>
+                  <li
+                    v-if="company.organizations.length === 0"
+                    class="px-3 py-1 text-xs text-slate-400 dark:text-slate-500"
+                  >
+                    {{ t('organization.company.noOrganizations') }}
+                  </li>
+                </ul>
               </li>
             </ul>
           </nav>
         </div>
 
-        <div v-if="selected" :class="[cardClass, 'space-y-6 p-5']">
-          <form class="flex flex-wrap items-end gap-2" @submit.prevent="save">
-            <div class="min-w-64 flex-1 space-y-1.5">
-              <label for="organization-name" class="block text-sm font-medium">
-                {{ t('organization.name') }}
-              </label>
-              <input id="organization-name" v-model="editedName" :class="inputClass" />
-            </div>
-            <button
-              type="submit"
-              :class="secondaryButtonClass"
-              :disabled="
-                editedName.trim() === '' ||
-                editedName.trim() === selected.name ||
-                rename.isPending.value
-              "
-            >
-              {{ t('organization.rename') }}
-            </button>
-            <button
-              type="button"
-              :class="[secondaryButtonClass, 'text-red-700 dark:text-red-400']"
-              :disabled="deleteOrganization.isPending.value"
-              @click="removeSelected"
-            >
-              {{ t('organization.delete') }}
-            </button>
-          </form>
-          <OrganizationMembers :organization-id="selected.id" />
-        </div>
+        <OrganizationDetails
+          v-if="selectedOrganization"
+          :key="selectedOrganization.organization.id"
+          :organization="selectedOrganization.organization"
+          :company="selectedOrganization.company"
+          :companies="companies.data.value ?? []"
+          @deleted="deselect"
+          @failed="failure = $event"
+        />
+        <CompanyDetails
+          v-else-if="selectedCompany"
+          :key="selectedCompany.id"
+          :company="selectedCompany"
+          @deleted="deselect"
+          @failed="failure = $event"
+        />
         <p v-else :class="[emptyStateClass, 'mt-0']">{{ t('organization.pick') }}</p>
       </div>
     </QueryState>
