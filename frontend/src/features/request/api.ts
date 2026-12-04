@@ -60,6 +60,7 @@ export const requestSchema = z.object({
   reporterActions: z.array(z.enum(reporterActions)),
   priority: z.enum(priorities),
   reporter: participantSchema,
+  reporterOrganizations: z.array(z.object({ id: z.uuid(), name: z.string() })),
   assignee: participantSchema.nullable(),
   team: z.object({ id: z.uuid(), name: z.string() }).nullable(),
   sharedWith: z.object({ id: z.uuid(), name: z.string() }).nullable(),

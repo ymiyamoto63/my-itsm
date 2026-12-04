@@ -1,5 +1,6 @@
 package com.example.backend.request.domain;
 
+import com.example.backend.organization.domain.OrganizationId;
 import com.example.backend.project.domain.ProjectKey;
 import com.example.backend.project.domain.RequestTypeId;
 import com.example.backend.project.domain.WorkCategory;
@@ -17,6 +18,7 @@ public record QueueFilter(
         Set<Priority> priorities,
         AssigneeFilter assignees,
         Set<TeamId> teams,
+        Set<OrganizationId> organizations,
         SlaCondition sla,
         Set<Label> labels,
         SearchTerms text,
@@ -32,6 +34,7 @@ public record QueueFilter(
         statuses = Set.copyOf(statuses);
         priorities = Set.copyOf(priorities);
         teams = Set.copyOf(teams);
+        organizations = Set.copyOf(organizations);
         labels = Set.copyOf(labels);
     }
 }

@@ -368,6 +368,7 @@ class AutomationRuleTest {
                 request.nextStatuses(),
                 request.priority(),
                 request.reporter(),
+                request.reporterOrganizations(),
                 assignee,
                 request.team(),
                 request.sharedWith(),

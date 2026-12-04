@@ -5,6 +5,7 @@ import com.example.backend.identity.domain.EmailAddress;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.organization.application.CustomerOrganizations;
 import com.example.backend.organization.application.OrganizationAdministration;
+import com.example.backend.organization.application.OrganizationDirectory;
 import com.example.backend.organization.domain.OrganizationId;
 import com.example.backend.organization.domain.OrganizationName;
 import com.example.backend.shared.domain.InvalidInputException;
@@ -30,16 +31,21 @@ import org.springframework.web.bind.annotation.RestController;
 class OrganizationController {
 
     private final OrganizationAdministration administration;
+    private final OrganizationDirectory directory;
     private final CustomerOrganizations customerOrganizations;
 
-    OrganizationController(OrganizationAdministration administration, CustomerOrganizations customerOrganizations) {
+    OrganizationController(
+            OrganizationAdministration administration,
+            OrganizationDirectory directory,
+            CustomerOrganizations customerOrganizations) {
         this.administration = administration;
+        this.directory = directory;
         this.customerOrganizations = customerOrganizations;
     }
 
     @GetMapping
     List<OrganizationResponse> list() {
-        return administration.list().stream().map(OrganizationResponse::of).toList();
+        return directory.list().stream().map(OrganizationResponse::of).toList();
     }
 
     @GetMapping("/mine")

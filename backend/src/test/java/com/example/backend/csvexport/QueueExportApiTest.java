@@ -42,6 +42,13 @@ class QueueExportApiTest extends ApiTest {
 
     @Test
     void agentsDownloadTheFilteredQueueAsCsvInTheirTimeZone() {
+        String company = "書き出し商事 " + project;
+        String organization = read(post("/api/organizations", Map.of("name", company), admin), "$.id");
+        assertThat(post(
+                        "/api/organizations/" + organization + "/members",
+                        Map.of("email", "export.alice@example.com"),
+                        admin))
+                .hasStatus(HttpStatus.CREATED);
         String first = submit("=画面が映らない");
         String second = submit("キーボードが壊れた");
         assertThat(put("/api/requests/" + second + "/labels", Map.of("labels", List.of("ハード", "至急")), agent))
@@ -62,13 +69,15 @@ class QueueExportApiTest extends ApiTest {
         List<String> lines = lines(result);
         assertThat(lines.get(0))
                 .isEqualTo(CsvTable.BYTE_ORDER_MARK
-                        + "\"キー\",\"要約\",\"リクエストタイプ\",\"作業の種類\",\"ステータス\",\"優先度\",\"報告者\",\"担当者\","
+                        + "\"キー\",\"要約\",\"リクエストタイプ\",\"作業の種類\",\"ステータス\",\"優先度\",\"報告者\",\"報告者の組織\",\"担当者\","
                         + "\"チーム\",\"ラベル\",\"作成日時\",\"更新日時\"");
         assertThat(lines).hasSize(3);
         assertThat(lines.get(1))
-                .startsWith("\"" + second + "\",\"キーボードが壊れた\",\"故障\",\"インシデント\",\"サポート待ち\",\"高\",\"アリス\",\"担当者\",\"\","
-                        + "\"ハード 至急\",\"20");
-        assertThat(lines.get(2)).startsWith("\"" + first + "\",\"'=画面が映らない\",").contains("\"アリス\",\"\",\"\",\"\",");
+                .startsWith("\"" + second + "\",\"キーボードが壊れた\",\"故障\",\"インシデント\",\"サポート待ち\",\"高\",\"アリス\",\"" + company
+                        + "\",\"担当者\",\"\"," + "\"ハード 至急\",\"20");
+        assertThat(lines.get(2))
+                .startsWith("\"" + first + "\",\"'=画面が映らない\",")
+                .contains("\"アリス\",\"" + company + "\",\"\",\"\",\"\",");
         String created =
                 jdbc.sql("""
                         SELECT to_char(r.created_at AT TIME ZONE 'Asia/Tokyo', 'YYYY-MM-DD HH24:MI')

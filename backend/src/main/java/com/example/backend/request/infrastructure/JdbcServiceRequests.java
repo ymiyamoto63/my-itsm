@@ -66,6 +66,11 @@ class JdbcServiceRequests implements ServiceRequests {
                     JOIN workflow_statuses next ON next.id = t.to_status_id
                     WHERE t.from_status_id = r.status_id) AS next_statuses,
                    r.reporter_id, reporter.display_name AS reporter_name,
+                   (SELECT COALESCE(json_agg(json_build_object('id', o.id, 'name', o.name)
+                               ORDER BY lower(o.name), o.id), '[]')
+                    FROM organization_members m
+                    JOIN organizations o ON o.id = m.organization_id
+                    WHERE m.user_id = r.reporter_id) AS reporter_organizations,
                    r.assignee_id, assignee.display_name AS assignee_name,
                    r.team_id, team.name AS team_name,
                    r.shared_with, shared.name AS shared_with_name,
@@ -117,11 +122,18 @@ class JdbcServiceRequests implements ServiceRequests {
             .map(Enum::name)
             .collect(Collectors.joining("', '", "array_position(ARRAY['", "'], r.priority)"));
 
+    private static final String FIRST_REPORTER_ORGANIZATION = """
+            (SELECT min(lower(o.name)) FROM organization_members m
+             JOIN organizations o ON o.id = m.organization_id
+             WHERE m.user_id = r.reporter_id)""";
+
     private static final TypeReference<List<AnswerRow>> ANSWER_ROWS = new TypeReference<>() {};
 
     private static final TypeReference<List<StatusRow>> STATUS_ROWS = new TypeReference<>() {};
 
     private static final TypeReference<List<ApproverRow>> PARTICIPANT_ROWS = new TypeReference<>() {};
+
+    private static final TypeReference<List<OrganizationRow>> ORGANIZATION_ROWS = new TypeReference<>() {};
 
     private final JdbcClient jdbc;
     private final JsonMapper json;
@@ -137,6 +149,8 @@ class JdbcServiceRequests implements ServiceRequests {
     private record StatusRow(UUID id, String name, StatusCategory category) {}
 
     private record ApproverRow(UUID id, String displayName) {}
+
+    private record OrganizationRow(UUID id, String name) {}
 
     private record ApprovalRow(
             List<ApproverRow> approvers,
@@ -255,6 +269,9 @@ class JdbcServiceRequests implements ServiceRequests {
                                OR (:unassigned AND r.assignee_id IS NULL)
                                OR r.assignee_id = ANY(:assignees))
                           AND (cardinality(:teams) = 0 OR r.team_id = ANY(:teams))
+                          AND (cardinality(:organizations) = 0
+                               OR EXISTS (SELECT 1 FROM organization_members om
+                                          WHERE om.user_id = r.reporter_id AND om.organization_id = ANY(:organizations)))
                           AND (cardinality(:labels) = 0
                                OR EXISTS (SELECT 1 FROM request_labels l WHERE l.request_id = r.id AND l.label = ANY(:labels)))
                           AND (CAST(:createdWithin AS int) IS NULL
@@ -284,6 +301,11 @@ class JdbcServiceRequests implements ServiceRequests {
                         "assignees",
                         filter.assignees().users().stream().map(UserId::value).toArray(UUID[]::new))
                 .param("teams", filter.teams().stream().map(TeamId::value).toArray(UUID[]::new))
+                .param(
+                        "organizations",
+                        filter.organizations().stream()
+                                .map(OrganizationId::value)
+                                .toArray(UUID[]::new))
                 .param("labels", filter.labels().stream().map(Label::value).toArray(String[]::new))
                 .param("createdWithin", days(filter.createdWithin()), Types.INTEGER)
                 .param("notUpdatedFor", days(filter.notUpdatedFor()), Types.INTEGER)
@@ -333,6 +355,8 @@ class JdbcServiceRequests implements ServiceRequests {
             case NEWEST -> " ORDER BY r.created_at DESC, r.id DESC";
             case OLDEST -> " ORDER BY r.created_at, r.id";
             case PRIORITY -> " ORDER BY " + PRIORITY_RANK + ", r.updated_at DESC, r.id DESC";
+            case ORGANIZATION ->
+                " ORDER BY " + FIRST_REPORTER_ORGANIZATION + " NULLS LAST, r.updated_at DESC, r.id DESC";
         };
     }
 
@@ -520,6 +544,9 @@ class JdbcServiceRequests implements ServiceRequests {
                         .toList(),
                 Priority.valueOf(rs.getString("priority")),
                 new Participant(new UserId(rs.getObject("reporter_id", UUID.class)), rs.getString("reporter_name")),
+                json.readValue(rs.getString("reporter_organizations"), ORGANIZATION_ROWS).stream()
+                        .map(row -> new Organization(new OrganizationId(row.id()), row.name()))
+                        .toList(),
                 assigneeId == null ? null : new Participant(new UserId(assigneeId), rs.getString("assignee_name")),
                 teamId == null ? null : new TeamRef(new TeamId(teamId), rs.getString("team_name")),
                 sharedWith == null

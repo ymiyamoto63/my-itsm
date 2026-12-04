@@ -8,7 +8,9 @@ import java.time.DayOfWeek;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
@@ -110,8 +112,7 @@ class QueueFilterApiTest extends ApiTest {
         assertThat(queue(scope + "vpn", agent)).containsExactlyInAnyOrder(vpn, commented);
         assertThat(queue(scope + "vpn 自宅", agent)).containsExactly(vpn);
         assertThat(queue(scope + "  証明書  ", agent)).containsExactly(commented);
-        assertThat(queue(scope + printer.toLowerCase(java.util.Locale.ROOT), agent))
-                .containsExactly(printer);
+        assertThat(queue(scope + printer.toLowerCase(Locale.ROOT), agent)).containsExactly(printer);
         assertThat(queue(scope + "100%", agent)).containsExactly(vpn);
         assertThat(queue(scope + "%", agent)).containsExactly(vpn);
         assertThat(queue(scope + "_", agent)).containsExactly(printer);
@@ -142,6 +143,44 @@ class QueueFilterApiTest extends ApiTest {
         assertThat(queue(scope + "経理部 " + project, agent)).containsExactly(bobs);
         assertThat(queue(scope + "example.com", agent)).containsExactlyInAnyOrder(alices, bobs);
         assertThat(queue(scope + "アリス 経理部", agent)).isEmpty();
+    }
+
+    @Test
+    void showsNarrowsAndSortsTheQueueByTheReporterOrganization() {
+        String suffix = project.toLowerCase(Locale.ROOT);
+        RequestPostProcessor bob = signedIn("bob." + suffix + "@example.com", "ボブ", "CUSTOMER");
+        RequestPostProcessor carol = signedIn("carol." + suffix + "@example.com", "キャロル", "CUSTOMER");
+        String industries = organization("A 工業 " + project);
+        String trading = organization("B 商事 " + project);
+        join(trading, "bob." + suffix + "@example.com");
+        join(trading, "carol." + suffix + "@example.com");
+        join(industries, "carol." + suffix + "@example.com");
+        String alices = submit(project, typeA);
+        String bobs = submitAs(project, typeA, bob);
+        String carols = submitAs(project, typeA, carol);
+        String scope = "project=" + project;
+
+        assertThat(get("/api/requests/" + carols, agent))
+                .bodyJson()
+                .extractingPath("$.reporterOrganizations")
+                .isEqualTo(List.of(
+                        Map.of("id", industries, "name", "A 工業 " + project),
+                        Map.of("id", trading, "name", "B 商事 " + project)));
+        assertThat(get("/api/requests/" + alices, agent))
+                .bodyJson()
+                .extractingPath("$.reporterOrganizations")
+                .isEqualTo(List.of());
+        assertThat(get("/api/requests/" + carols, carol))
+                .bodyJson()
+                .extractingPath("$.reporterOrganizations")
+                .isEqualTo(List.of());
+        assertThat(queue(scope + "&organization=" + trading, agent)).containsExactlyInAnyOrder(bobs, carols);
+        assertThat(queue(scope + "&organization=" + industries, agent)).containsExactly(carols);
+        assertThat(queue(scope + "&organization=" + industries + "&organization=" + trading, agent))
+                .containsExactlyInAnyOrder(bobs, carols);
+        assertThat(queue(scope + "&organization=" + UUID.randomUUID(), agent)).isEmpty();
+        assertThat(queue(scope + "&order=ORGANIZATION", agent)).containsExactly(carols, bobs, alices);
+        assertThat(mvc.get().uri("/api/queue?organization=x").with(agent)).hasStatus(HttpStatus.BAD_REQUEST);
     }
 
     @Test
@@ -277,6 +316,15 @@ class QueueFilterApiTest extends ApiTest {
                 .hasStatusOk();
     }
 
+    private String organization(String name) {
+        return read(post("/api/organizations", Map.of("name", name), admin), "$.id");
+    }
+
+    private void join(String organization, String email) {
+        assertThat(post("/api/organizations/" + organization + "/members", Map.of("email", email), admin))
+                .hasStatus(HttpStatus.CREATED);
+    }
+
     private void createProject(String key) {
         assertThat(post("/api/projects", Map.of("key", key, "name", "絞り込み " + key, "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
@@ -365,13 +413,15 @@ class QueueFilterApiTest extends ApiTest {
                 Map.entry("priorities", List.of("HIGHEST")),
                 Map.entry("assignees", Map.of("me", true, "unassigned", true, "users", List.of(agentId))),
                 Map.entry("teams", List.of("019a0000-0000-7000-8000-000000000001")),
+                Map.entry(
+                        "organizations", text.isEmpty() ? List.of() : List.of("019a0000-0000-7000-8000-000000000002")),
                 Map.entry("sla", sla),
                 Map.entry("labels", List.of("network")),
                 Map.entry("text", text),
                 Map.entry("reporter", text.isEmpty() ? "" : "アリス"),
                 Map.entry("createdWithinDays", 30),
                 Map.entry("notUpdatedForDays", text.length() + 1),
-                Map.entry("order", text.isEmpty() ? "RECENTLY_UPDATED" : "PRIORITY"));
+                Map.entry("order", text.isEmpty() ? "RECENTLY_UPDATED" : "ORGANIZATION"));
     }
 
     private static Map<String, Object> saved(String name, boolean shared, Map<String, Object> filter) {

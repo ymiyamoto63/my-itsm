@@ -316,7 +316,25 @@ const emptyMessage = computed(() =>
                       </li>
                     </ul>
                   </td>
-                  <td class="px-4 py-3 whitespace-nowrap">{{ request.reporter.displayName }}</td>
+                  <td class="px-4 py-3 whitespace-nowrap">
+                    {{ request.reporter.displayName }}
+                    <span
+                      v-if="request.reporterOrganizations.length > 0"
+                      class="block max-w-48 truncate text-xs text-slate-500 dark:text-slate-400"
+                      data-test="reporter-organizations"
+                      :title="
+                        request.reporterOrganizations
+                          .map((organization) => organization.name)
+                          .join('、')
+                      "
+                    >
+                      {{
+                        request.reporterOrganizations
+                          .map((organization) => organization.name)
+                          .join('、')
+                      }}
+                    </span>
+                  </td>
                   <td class="px-4 py-3 whitespace-nowrap">
                     <PriorityLabel :priority="request.priority" />
                   </td>

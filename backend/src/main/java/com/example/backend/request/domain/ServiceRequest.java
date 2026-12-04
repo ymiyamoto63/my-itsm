@@ -28,6 +28,7 @@ public record ServiceRequest(
         List<WorkflowStatus> nextStatuses,
         Priority priority,
         Participant reporter,
+        List<Organization> reporterOrganizations,
         @Nullable Participant assignee,
         @Nullable TeamRef team,
         @Nullable Organization sharedWith,
@@ -41,6 +42,7 @@ public record ServiceRequest(
 
     public ServiceRequest {
         nextStatuses = List.copyOf(nextStatuses);
+        reporterOrganizations = List.copyOf(reporterOrganizations);
         participants = List.copyOf(participants);
     }
 
