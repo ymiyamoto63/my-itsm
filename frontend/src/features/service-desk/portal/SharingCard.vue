@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useSharingOrganizations } from '@/features/platform/project'
+import { useSharingTargets } from '@/features/platform/project'
 import { useShareRequest, type ServiceRequest } from '@/features/service-desk/request'
 import { cardClass } from '@/shared/ui/classes'
 import SharingChoice from './SharingChoice.vue'
@@ -9,11 +9,11 @@ import SharingChoice from './SharingChoice.vue'
 const props = defineProps<{ request: ServiceRequest }>()
 
 const { t } = useI18n()
-const organizations = useSharingOrganizations(() => props.request.projectKey)
+const targets = useSharingTargets(() => props.request.projectKey)
 const share = useShareRequest(() => props.request.key)
 
 const choices = computed(() => {
-  const mine = organizations.data.value ?? []
+  const mine = targets.data.value ?? []
   const current = props.request.sharedWith
   return current === null || mine.some((organization) => organization.id === current.id)
     ? mine
@@ -40,7 +40,7 @@ const sharedWith = computed({
     <SharingChoice
       v-model="sharedWith"
       name="request-sharing"
-      :organizations="choices"
+      :targets="choices"
       :disabled="share.isPending.value"
     />
     <p v-if="share.isError.value" role="alert" class="text-sm text-red-600">

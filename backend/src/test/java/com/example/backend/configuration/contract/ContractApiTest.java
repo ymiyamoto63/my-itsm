@@ -70,6 +70,26 @@ class ContractApiTest extends ApiTest {
     }
 
     @Test
+    void customersSeeOnlyTheContractsThatApplyToThem() {
+        String tokyo =
+                read(post("/api/organizations", Map.of("name", stamp + " 東京支店", "companyId", company), admin), "$.id");
+        assertThat(post(
+                        "/api/organizations/" + branch + "/members",
+                        Map.of("email", "contract.alice@example.com"),
+                        admin))
+                .hasStatus(HttpStatus.CREATED);
+        String whole = read(create(contract("companyId", company, "2026-04-01", null)), "$.id");
+        String own = read(create(contract("organizationId", branch, "2025-04-01", "2026-03-31")), "$.id");
+        var _ = read(create(contract("organizationId", tokyo, "2026-04-01", null)), "$.id");
+
+        MvcTestResult mine = get("/api/contracts/mine", alice);
+
+        assertThat(readAll(mine, "$[?(@.service.id == '%s')].id".formatted(service)))
+                .containsExactlyInAnyOrder(whole, own);
+        assertThat(readAll(get("/api/contracts/mine", agent), "$[*].id")).isEmpty();
+    }
+
+    @Test
     void theContractPeriodChangesAndContractsCanBeDeleted() {
         String id = read(create(contract("companyId", company, "2026-04-01", null)), "$.id");
 

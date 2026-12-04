@@ -5,16 +5,33 @@ import { defaultSharing, filterRequests, involves, type RequestFilter } from '..
 const me = 'aaaaaaaa-0000-4000-8000-000000000001'
 const colleague = 'aaaaaaaa-0000-4000-8000-000000000002'
 const stranger = 'aaaaaaaa-0000-4000-8000-000000000003'
-const sales = { id: 'bbbbbbbb-0000-4000-8000-000000000001', name: '営業部' }
-const support = { id: 'bbbbbbbb-0000-4000-8000-000000000002', name: '総務部' }
-const elsewhere = { id: 'bbbbbbbb-0000-4000-8000-000000000003', name: '経理部' }
-const viewer = { id: me, organizationIds: [sales.id, support.id] }
+const sales = {
+  kind: 'ORGANIZATION' as const,
+  id: 'bbbbbbbb-0000-4000-8000-000000000001',
+  name: '営業部',
+}
+const support = {
+  kind: 'ORGANIZATION' as const,
+  id: 'bbbbbbbb-0000-4000-8000-000000000002',
+  name: '総務部',
+}
+const elsewhere = {
+  kind: 'ORGANIZATION' as const,
+  id: 'bbbbbbbb-0000-4000-8000-000000000003',
+  name: '経理部',
+}
+const company = {
+  kind: 'COMPANY' as const,
+  id: 'bbbbbbbb-0000-4000-8000-000000000004',
+  name: 'サンプル商事',
+}
+const viewer = { id: me, groupIds: [sales.id, support.id, company.id] }
 
 function request(
   key: string,
   options: {
     reporter?: string
-    sharedWith?: { id: string; name: string } | null
+    sharedWith?: ServiceRequest['sharedWith']
     participants?: string[]
     category?: StatusCategory
     summary?: string
@@ -85,6 +102,20 @@ describe('filterRequests', () => {
   it('shows requests shared with the viewer organizations as the organization requests', () => {
     expect(keys({ view: 'organization' })).toEqual(['IT-2', 'IT-3', 'IT-4'])
     expect(keys({ view: 'organization', organizationId: support.id })).toEqual(['IT-4'])
+  })
+
+  it('shows requests shared with the whole company of the viewer', () => {
+    const shared = [request('IT-7', { reporter: colleague, sharedWith: company })]
+    const filter: RequestFilter = {
+      view: 'organization',
+      organizationId: company.id,
+      progress: 'all',
+      text: '',
+    }
+    expect(filterRequests(shared, filter, viewer).map((shown) => shown.key)).toEqual(['IT-7'])
+    expect(
+      filterRequests(shared, filter, { id: me, groupIds: [sales.id] }).map((shown) => shown.key),
+    ).toEqual([])
   })
 
   it('ignores the organization outside the organization requests', () => {

@@ -57,16 +57,26 @@ class JdbcContracts implements Contracts {
                 .list();
     }
 
+    private static final String APPLYING = """
+             EXISTS (
+                SELECT 1 FROM organization_members m
+                JOIN organizations o ON o.id = m.organization_id
+                WHERE m.user_id = :customer
+                  AND (o.id = c.organization_id OR o.company_id = c.company_id)
+            )""";
+
     @Override
     public List<Contract> findApplyingTo(UserId customer, ItServiceId service) {
-        return jdbc.sql(SELECT + """
-                         WHERE c.service_id = :service AND EXISTS (
-                            SELECT 1 FROM organization_members m
-                            JOIN organizations o ON o.id = m.organization_id
-                            WHERE m.user_id = :customer
-                              AND (o.id = c.organization_id OR o.company_id = c.company_id)
-                        )""" + ORDER)
+        return jdbc.sql(SELECT + " WHERE c.service_id = :service AND" + APPLYING + ORDER)
                 .param("service", service.value())
+                .param("customer", customer.value())
+                .query(JdbcContracts::contract)
+                .list();
+    }
+
+    @Override
+    public List<Contract> findApplyingTo(UserId customer) {
+        return jdbc.sql(SELECT + " WHERE" + APPLYING + " ORDER BY lower(s.name), c.starts_on DESC")
                 .param("customer", customer.value())
                 .query(JdbcContracts::contract)
                 .list();

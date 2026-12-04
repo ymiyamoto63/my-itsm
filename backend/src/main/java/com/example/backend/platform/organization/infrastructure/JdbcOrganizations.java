@@ -6,14 +6,17 @@ import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.organization.application.Organizations;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
+import com.example.backend.platform.organization.domain.Memberships;
 import com.example.backend.platform.organization.domain.Organization;
 import com.example.backend.platform.organization.domain.OrganizationId;
 import com.example.backend.platform.organization.domain.OrganizationName;
 import com.example.backend.shared.domain.ConflictException;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -55,6 +58,22 @@ class JdbcOrganizations implements Organizations {
                 .param("member", member.value())
                 .query(JdbcOrganizations::organization)
                 .list();
+    }
+
+    @Override
+    public Memberships membershipsOf(UserId member) {
+        Set<OrganizationId> organizations = new HashSet<>();
+        Set<CustomerCompanyId> companies = new HashSet<>();
+        jdbc.sql("""
+                        SELECT o.id, o.company_id
+                        FROM organizations o
+                        JOIN organization_members m ON m.organization_id = o.id
+                        WHERE m.user_id = :member
+                        """).param("member", member.value()).query(rs -> {
+            organizations.add(new OrganizationId(rs.getObject("id", UUID.class)));
+            companies.add(new CustomerCompanyId(rs.getObject("company_id", UUID.class)));
+        });
+        return new Memberships(organizations, companies);
     }
 
     @Override

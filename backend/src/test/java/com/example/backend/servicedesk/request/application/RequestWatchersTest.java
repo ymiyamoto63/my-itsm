@@ -12,6 +12,7 @@ import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
+import com.example.backend.platform.organization.domain.Memberships;
 import com.example.backend.platform.project.domain.ProjectKey;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.servicedesk.request.domain.ApprovalRequested;
@@ -53,12 +54,12 @@ class RequestWatchersTest {
         List<RequestKey> heard = new ArrayList<>();
         List<RequestKey> attemptsToGone = new ArrayList<>();
         List<RequestKey> attemptsToClosed = new ArrayList<>();
-        watchers.add(AGENT, List.of(), Set.of(), heard::add);
-        watchers.add(AGENT, List.of(), Set.of(), key -> {
+        watchers.add(AGENT, Memberships.NONE, Set.of(), heard::add);
+        watchers.add(AGENT, Memberships.NONE, Set.of(), key -> {
             attemptsToGone.add(key);
             throw new IOException("client went away");
         });
-        watchers.add(AGENT, List.of(), Set.of(), key -> {
+        watchers.add(AGENT, Memberships.NONE, Set.of(), key -> {
             attemptsToClosed.add(key);
             throw new IllegalStateException("stream already closed");
         });
@@ -75,8 +76,8 @@ class RequestWatchersTest {
     void agentsDoNotHearAboutProjectsTheyDoNotHandle() {
         List<RequestKey> handling = new ArrayList<>();
         List<RequestKey> outside = new ArrayList<>();
-        watchers.add(AGENT, List.of(), Set.of(), handling::add);
-        watchers.add(AGENT, List.of(), Set.of(new ProjectKey("IT")), outside::add);
+        watchers.add(AGENT, Memberships.NONE, Set.of(), handling::add);
+        watchers.add(AGENT, Memberships.NONE, Set.of(new ProjectKey("IT")), outside::add);
 
         watchers.submitted(new RequestSubmitted(request(4)));
 
@@ -91,8 +92,8 @@ class RequestWatchersTest {
         List<RequestKey> managerHeard = new ArrayList<>();
         List<RequestKey> agentHeard = new ArrayList<>();
         signUp(manager);
-        watchers.add(manager, List.of(), Set.of(), managerHeard::add);
-        watchers.add(AGENT, List.of(), Set.of(), agentHeard::add);
+        watchers.add(manager, Memberships.NONE, Set.of(), managerHeard::add);
+        watchers.add(AGENT, Memberships.NONE, Set.of(), agentHeard::add);
 
         watchers.approvalRequested(new ApprovalRequested(request(3), List.of(Participant.of(manager))));
 
@@ -107,8 +108,8 @@ class RequestWatchersTest {
         signUp(other);
         List<RequestKey> agentHeard = new ArrayList<>();
         List<RequestKey> otherHeard = new ArrayList<>();
-        watchers.add(AGENT, List.of(), Set.of(), agentHeard::add);
-        watchers.add(other, List.of(), Set.of(), otherHeard::add);
+        watchers.add(AGENT, Memberships.NONE, Set.of(), agentHeard::add);
+        watchers.add(other, Memberships.NONE, Set.of(), otherHeard::add);
         accounts.put(AGENT.id(), new UserAccount(AGENT, "{noop}secret", true));
         accounts.put(
                 other.id(),

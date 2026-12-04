@@ -1,7 +1,6 @@
 package com.example.backend.servicedesk.request.web;
 
 import com.example.backend.platform.identity.application.SignedInUser;
-import com.example.backend.platform.organization.domain.OrganizationId;
 import com.example.backend.platform.project.domain.ProjectKey;
 import com.example.backend.platform.project.domain.RequestTypeId;
 import com.example.backend.servicedesk.request.application.RequestPortal;
@@ -27,13 +26,7 @@ class RequestController {
 
     private final RequestPortal portal;
 
-    record SharingBody(@Nullable UUID organizationId) {
-
-        @Nullable
-        OrganizationId organization() {
-            return organizationId == null ? null : new OrganizationId(organizationId);
-        }
-    }
+    record SharingBody(@Nullable UUID sharedWith) {}
 
     RequestController(RequestPortal portal) {
         this.portal = portal;
@@ -52,7 +45,7 @@ class RequestController {
                         request.summary(),
                         request.details(),
                         request.values(),
-                        request.organization(),
+                        request.sharedWith(),
                         AttachmentResponse.idsOf(request.attachmentIds())),
                 signedIn.user());
         return ResponseEntity.created(URI.create("/api/requests/" + created.key()))
@@ -97,7 +90,7 @@ class RequestController {
             @PathVariable String key,
             @RequestBody SharingBody request) {
         return RequestResponse.of(
-                portal.share(signedIn.user(), RequestKey.parse(key), request.organization()), signedIn.user());
+                portal.share(signedIn.user(), RequestKey.parse(key), request.sharedWith()), signedIn.user());
     }
 
     @PostMapping("/api/requests/{key}/resolve")

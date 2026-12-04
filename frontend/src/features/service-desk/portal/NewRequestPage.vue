@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { SuggestedArticles } from '@/features/self-service/knowledge'
-import { useProject, useRequestTypes, useSharingOrganizations } from '@/features/platform/project'
+import { useProject, useRequestTypes, useSharingTargets } from '@/features/platform/project'
 import {
   AttachButton,
   AttachmentDraftList,
@@ -26,12 +26,12 @@ const router = useRouter()
 const project = useProject(() => props.projectKey)
 const requestTypes = useRequestTypes(() => props.projectKey)
 const submit = useSubmitRequest(() => props.projectKey)
-const organizations = useSharingOrganizations(() => props.projectKey)
+const targets = useSharingTargets(() => props.projectKey)
 const lastSharedWithKey = 'portal.lastSharedWith'
 const sharedWith = ref<string | null>(null)
 let sharingDefaulted = false
 watch(
-  () => organizations.data.value,
+  () => targets.data.value,
   (mine) => {
     if (mine === undefined || sharingDefaulted) return
     sharingDefaulted = true
@@ -63,7 +63,7 @@ const missing = computed(() =>
 
 function send() {
   attempted.value = true
-  if (missing.value.size > 0 || !attachments.ready.value || organizations.isPending.value) return
+  if (missing.value.size > 0 || !attachments.ready.value || targets.isPending.value) return
   submit.mutate(
     {
       requestTypeId: props.requestTypeId,
@@ -145,13 +145,9 @@ function send() {
             </div>
             <AttachmentDraftList :attachments="attachments" class="mt-2" />
           </div>
-          <fieldset v-if="organizations.data.value?.length" class="mt-5 space-y-2">
+          <fieldset v-if="targets.data.value?.length" class="mt-5 space-y-2">
             <legend class="text-sm font-medium">{{ t('portal.shareWith') }}</legend>
-            <SharingChoice
-              v-model="sharedWith"
-              name="share-with"
-              :organizations="organizations.data.value"
-            />
+            <SharingChoice v-model="sharedWith" name="share-with" :targets="targets.data.value" />
             <p class="text-xs text-slate-500 dark:text-slate-400">
               {{ t('portal.shareWithLater') }}
             </p>
@@ -170,7 +166,7 @@ function send() {
               type="submit"
               :class="primaryButtonClass"
               :disabled="
-                submit.isPending.value || !attachments.ready.value || organizations.isPending.value
+                submit.isPending.value || !attachments.ready.value || targets.isPending.value
               "
             >
               {{ submit.isPending.value ? t('portal.submitting') : t('portal.submit') }}

@@ -4,6 +4,7 @@ import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.organization.domain.Organization;
 import com.example.backend.platform.organization.domain.OrganizationId;
+import com.example.backend.platform.organization.domain.SharingTarget;
 import com.example.backend.platform.project.domain.FieldId;
 import com.example.backend.platform.project.domain.FieldKind;
 import com.example.backend.platform.project.domain.ProjectKey;
@@ -74,6 +75,7 @@ class JdbcServiceRequests implements ServiceRequests {
                    r.assignee_id, assignee.display_name AS assignee_name,
                    r.team_id, team.name AS team_name,
                    r.shared_with, shared.name AS shared_with_name,
+                   r.shared_with_company, shared_company.name AS shared_with_company_name,
                    (SELECT COALESCE(json_agg(json_build_object('id', pu.id, 'displayName', pu.display_name)
                                ORDER BY rp.added_at, pu.id), '[]')
                     FROM request_participants rp
@@ -113,6 +115,7 @@ class JdbcServiceRequests implements ServiceRequests {
             LEFT JOIN users assignee ON assignee.id = r.assignee_id
             LEFT JOIN teams team ON team.id = r.team_id
             LEFT JOIN organizations shared ON shared.id = r.shared_with
+            LEFT JOIN customer_companies shared_company ON shared_company.id = r.shared_with_company
             LEFT JOIN service_requests problem ON problem.id = r.problem_id
             LEFT JOIN service_projects problem_project ON problem_project.id = problem.project_id
             """;
@@ -165,7 +168,7 @@ class JdbcServiceRequests implements ServiceRequests {
             RequestType type,
             RequestContent content,
             UserId reporter,
-            @Nullable OrganizationId sharedWith) {
+            @Nullable SharingTarget sharedWith) {
         UUID id = jdbc.sql("""
                         WITH allocated AS (
                             UPDATE service_projects SET request_counter = request_counter + 1
@@ -174,9 +177,11 @@ class JdbcServiceRequests implements ServiceRequests {
                         )
                         INSERT INTO service_requests
                             (project_id, number, request_type_id, request_type_name, work_category,
-                             summary, details, answers, status_id, reporter_id, shared_with)
+                             summary, details, answers, status_id, reporter_id, shared_with,
+                             shared_with_company)
                         SELECT :project, request_counter, :type, :typeName, :category,
-                               :summary, :details, CAST(:answers AS jsonb), initial.id, :reporter, :sharedWith
+                               :summary, :details, CAST(:answers AS jsonb), initial.id, :reporter, :sharedWith,
+                               :sharedWithCompany
                         FROM allocated
                         JOIN workflow_statuses initial ON initial.project_id = :project AND initial.initial
                         RETURNING id
@@ -194,7 +199,8 @@ class JdbcServiceRequests implements ServiceRequests {
                                         answer.fieldId().value(), answer.label(), answer.kind(), answer.value()))
                                 .toList()))
                 .param("reporter", reporter.value())
-                .param("sharedWith", sharedWith == null ? null : sharedWith.value(), Types.OTHER)
+                .param("sharedWith", idOf(sharedWith, SharingTarget.Kind.ORGANIZATION), Types.OTHER)
+                .param("sharedWithCompany", idOf(sharedWith, SharingTarget.Kind.COMPANY), Types.OTHER)
                 .query(UUID.class)
                 .single();
         return jdbc.sql(SELECT + "WHERE r.id = :id")
@@ -226,6 +232,11 @@ class JdbcServiceRequests implements ServiceRequests {
                         WHERE r.reporter_id = :customer
                            OR r.id IN (SELECT request_id FROM request_participants WHERE user_id = :customer)
                            OR r.shared_with IN (SELECT organization_id FROM organization_members WHERE user_id = :customer)
+                           OR r.shared_with_company IN (
+                               SELECT o.company_id FROM organizations o
+                               JOIN organization_members m ON m.organization_id = o.id
+                               WHERE m.user_id = :customer
+                           )
                         """ + NEWEST_FIRST)
                 .param("customer", customer.value())
                 .query(this::map)
@@ -392,11 +403,20 @@ class JdbcServiceRequests implements ServiceRequests {
     }
 
     @Override
-    public void share(RequestId id, @Nullable OrganizationId organization) {
-        jdbc.sql("UPDATE service_requests SET shared_with = :organization, updated_at = now() WHERE id = :id")
+    public void share(RequestId id, @Nullable SharingTarget target) {
+        jdbc.sql("""
+                        UPDATE service_requests
+                        SET shared_with = :organization, shared_with_company = :company, updated_at = now()
+                        WHERE id = :id
+                        """)
                 .param("id", id.value())
-                .param("organization", organization == null ? null : organization.value(), Types.OTHER)
+                .param("organization", idOf(target, SharingTarget.Kind.ORGANIZATION), Types.OTHER)
+                .param("company", idOf(target, SharingTarget.Kind.COMPANY), Types.OTHER)
                 .update();
+    }
+
+    private static @Nullable UUID idOf(@Nullable SharingTarget target, SharingTarget.Kind kind) {
+        return target != null && target.kind() == kind ? target.id() : null;
     }
 
     @Override
@@ -519,6 +539,7 @@ class JdbcServiceRequests implements ServiceRequests {
         UUID assigneeId = rs.getObject("assignee_id", UUID.class);
         UUID teamId = rs.getObject("team_id", UUID.class);
         UUID sharedWith = rs.getObject("shared_with", UUID.class);
+        UUID sharedWithCompany = rs.getObject("shared_with_company", UUID.class);
         String approval = rs.getString("approval");
         List<Answer> answers = json.readValue(rs.getString("answers"), ANSWER_ROWS).stream()
                 .map(row -> new Answer(
@@ -549,9 +570,15 @@ class JdbcServiceRequests implements ServiceRequests {
                         .toList(),
                 assigneeId == null ? null : new Participant(new UserId(assigneeId), rs.getString("assignee_name")),
                 teamId == null ? null : new TeamRef(new TeamId(teamId), rs.getString("team_name")),
-                sharedWith == null
-                        ? null
-                        : new Organization(new OrganizationId(sharedWith), rs.getString("shared_with_name")),
+                sharedWith != null
+                        ? new SharingTarget(
+                                SharingTarget.Kind.ORGANIZATION, sharedWith, rs.getString("shared_with_name"))
+                        : sharedWithCompany != null
+                                ? new SharingTarget(
+                                        SharingTarget.Kind.COMPANY,
+                                        sharedWithCompany,
+                                        rs.getString("shared_with_company_name"))
+                                : null,
                 json.readValue(rs.getString("participants"), PARTICIPANT_ROWS).stream()
                         .map(row -> new Participant(new UserId(row.id()), row.displayName()))
                         .toList(),

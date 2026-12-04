@@ -170,16 +170,23 @@ export function useProject(key: MaybeRefOrGetter<string>) {
   return useQuery(() => projectQuery(toValue(key)))
 }
 
-const sharingOrganizationSchema = z.object({ id: z.uuid(), name: z.string() })
+export const sharingKinds = ['ORGANIZATION', 'COMPANY'] as const
 
-export function useSharingOrganizations(key: MaybeRefOrGetter<string>) {
+const sharingTargetSchema = z.object({
+  kind: z.enum(sharingKinds),
+  id: z.uuid(),
+  name: z.string(),
+})
+export type SharingTarget = z.infer<typeof sharingTargetSchema>
+
+export function useSharingTargets(key: MaybeRefOrGetter<string>) {
   return useQuery(() =>
     queryOptions({
-      queryKey: ['projects', toValue(key), 'sharing-organizations'],
+      queryKey: ['projects', toValue(key), 'sharing-targets'],
       queryFn: () =>
         getJson(
-          `/api/projects/${encodeURIComponent(toValue(key))}/sharing-organizations`,
-          z.array(sharingOrganizationSchema),
+          `/api/projects/${encodeURIComponent(toValue(key))}/sharing-targets`,
+          z.array(sharingTargetSchema),
         ),
     }),
   )

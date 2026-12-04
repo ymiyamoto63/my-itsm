@@ -31,6 +31,7 @@ test('customers see a short menu', async ({ page, signIn }) => {
   await expect(menu.getByRole('link')).toHaveText([
     'ヘルプセンター',
     'マイリクエスト',
+    '契約',
     'マニュアル',
     '用語集',
   ])

@@ -2,6 +2,7 @@ package com.example.backend.platform.organization.web;
 
 import com.example.backend.platform.identity.application.SignedInUser;
 import com.example.backend.platform.organization.application.CustomerCompanyAdministration;
+import com.example.backend.platform.organization.application.CustomerOrganizations;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.platform.organization.domain.CustomerCompanyName;
 import jakarta.validation.Valid;
@@ -25,10 +26,22 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/customer-companies")
 class CustomerCompanyController {
 
-    private final CustomerCompanyAdministration administration;
+    record MyCompanyResponse(UUID id, String name) {}
 
-    CustomerCompanyController(CustomerCompanyAdministration administration) {
+    private final CustomerCompanyAdministration administration;
+    private final CustomerOrganizations customerOrganizations;
+
+    CustomerCompanyController(
+            CustomerCompanyAdministration administration, CustomerOrganizations customerOrganizations) {
         this.administration = administration;
+        this.customerOrganizations = customerOrganizations;
+    }
+
+    @GetMapping("/mine")
+    List<MyCompanyResponse> mine(@AuthenticationPrincipal SignedInUser signedIn) {
+        return customerOrganizations.myCompanies(signedIn.user()).stream()
+                .map(company -> new MyCompanyResponse(company.id().value(), company.name()))
+                .toList();
     }
 
     @GetMapping

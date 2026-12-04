@@ -5,6 +5,7 @@ export type NavRoute =
   | 'home'
   | 'my-requests'
   | 'approvals'
+  | 'my-contracts'
   | 'queue'
   | 'tasks'
   | 'major-incidents'
@@ -39,7 +40,7 @@ export interface NavGroup {
   items: NavItem[]
 }
 
-type Audience = 'everyone' | 'staff' | 'admin'
+type Audience = 'everyone' | 'customer' | 'staff' | 'admin'
 
 type NavEntry = Omit<NavItem, 'badge'> & { audience: Audience }
 
@@ -52,6 +53,12 @@ const groupsOf = (t: Translate): { label: string; entries: NavEntry[] }[] => [
       { route: 'home', label: t('nav.helpCenter'), icon: 'home', audience: 'everyone' },
       { route: 'my-requests', label: t('portal.myRequests'), icon: 'inbox', audience: 'everyone' },
       { route: 'approvals', label: t('portal.approvals.nav'), icon: 'check', audience: 'everyone' },
+      {
+        route: 'my-contracts',
+        label: t('contract.mine.nav'),
+        icon: 'scroll',
+        audience: 'customer',
+      },
     ],
   },
   {
@@ -138,7 +145,7 @@ const groupsOf = (t: Translate): { label: string; entries: NavEntry[] }[] => [
 ]
 
 const audiences: Record<Role, Audience[]> = {
-  CUSTOMER: ['everyone'],
+  CUSTOMER: ['everyone', 'customer'],
   AGENT: ['everyone', 'staff'],
   ADMIN: ['everyone', 'staff', 'admin'],
 }

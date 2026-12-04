@@ -1,5 +1,6 @@
 package com.example.backend.platform.organization.infrastructure;
 
+import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.organization.application.CustomerCompanies;
 import com.example.backend.platform.organization.domain.CustomerCompany;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
@@ -41,6 +42,20 @@ class JdbcCustomerCompanies implements CustomerCompanies {
     @Override
     public List<CustomerCompany> findAll() {
         return companies(jdbc.sql(SELECT_WITH_ORGANIZATIONS + " ORDER BY lower(c.name), lower(o.name)")
+                .query(JdbcCustomerCompanies::row)
+                .list());
+    }
+
+    @Override
+    public List<CustomerCompany> findByMember(UserId member) {
+        return companies(jdbc.sql(SELECT_WITH_ORGANIZATIONS + """
+                         WHERE c.id IN (
+                            SELECT mo.company_id FROM organizations mo
+                            JOIN organization_members m ON m.organization_id = mo.id
+                            WHERE m.user_id = :member
+                        )
+                        ORDER BY lower(c.name), lower(o.name)""")
+                .param("member", member.value())
                 .query(JdbcCustomerCompanies::row)
                 .list());
     }

@@ -1,6 +1,5 @@
 package com.example.backend.servicedesk.request.web;
 
-import com.example.backend.platform.organization.domain.OrganizationId;
 import com.example.backend.platform.project.domain.FieldId;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
@@ -16,11 +15,6 @@ record SubmitRequestRequest(
         @NotNull Map<UUID, @NotNull String> answers,
         @Nullable UUID sharedWith,
         @Nullable List<UUID> attachmentIds) {
-
-    @Nullable
-    OrganizationId organization() {
-        return sharedWith == null ? null : new OrganizationId(sharedWith);
-    }
 
     Map<FieldId, String> values() {
         return answers.entrySet().stream()

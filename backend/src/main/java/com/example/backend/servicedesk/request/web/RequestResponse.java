@@ -1,6 +1,7 @@
 package com.example.backend.servicedesk.request.web;
 
 import com.example.backend.platform.identity.domain.User;
+import com.example.backend.platform.organization.domain.SharingTarget;
 import com.example.backend.platform.project.domain.FieldKind;
 import com.example.backend.platform.project.domain.WorkCategory;
 import com.example.backend.platform.workflow.domain.ReporterAction;
@@ -28,7 +29,7 @@ record RequestResponse(
         List<OrganizationRef> reporterOrganizations,
         @Nullable ParticipantResponse assignee,
         @Nullable Team team,
-        @Nullable OrganizationRef sharedWith,
+        @Nullable SharingTarget sharedWith,
         List<ParticipantResponse> participants,
         @Nullable Approval approval,
         @Nullable String problem,
@@ -75,11 +76,7 @@ record RequestResponse(
                 request.team() == null || !viewer.role().isStaff()
                         ? null
                         : new Team(request.team().id().value(), request.team().name()),
-                request.sharedWith() == null
-                        ? null
-                        : new OrganizationRef(
-                                request.sharedWith().id().value(),
-                                request.sharedWith().name()),
+                request.sharedWith(),
                 request.participants().stream().map(ParticipantResponse::of).toList(),
                 request.approval() == null
                         ? null

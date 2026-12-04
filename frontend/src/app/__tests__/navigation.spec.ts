@@ -30,7 +30,7 @@ describe('navigation', () => {
   })
 
   it('lists every page that opens without parameters', () => {
-    const listed: string[] = routeNames('ADMIN')
+    const listed: string[] = roles.flatMap((role) => routeNames(role))
     const missing = routes
       .filter((route) => route.meta.public !== true && !/:\w+(?![\w?])/.test(route.path))
       .map((route) => String(route.name))
@@ -40,7 +40,13 @@ describe('navigation', () => {
   })
 
   it('keeps the customer menu short', () => {
-    expect(routeNames('CUSTOMER')).toEqual(['home', 'my-requests', 'manual', 'glossary'])
+    expect(routeNames('CUSTOMER')).toEqual([
+      'home',
+      'my-requests',
+      'my-contracts',
+      'manual',
+      'glossary',
+    ])
   })
 
   it('shows a customer the approvals only while some wait for them', () => {

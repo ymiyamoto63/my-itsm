@@ -1,5 +1,6 @@
 package com.example.backend.platform.organization.application;
 
+import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.organization.domain.CustomerCompany;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.platform.organization.domain.CustomerCompanyName;
@@ -10,6 +11,8 @@ import java.util.Optional;
 public interface CustomerCompanies {
 
     List<CustomerCompany> findAll();
+
+    List<CustomerCompany> findByMember(UserId member);
 
     Optional<CustomerCompany> findById(CustomerCompanyId id);
 

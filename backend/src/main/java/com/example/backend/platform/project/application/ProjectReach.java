@@ -2,9 +2,10 @@ package com.example.backend.platform.project.application;
 
 import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
+import com.example.backend.platform.organization.application.CustomerCompanies;
 import com.example.backend.platform.organization.application.Organizations;
 import com.example.backend.platform.organization.domain.Organization;
-import com.example.backend.platform.organization.domain.OrganizationId;
+import com.example.backend.platform.organization.domain.SharingTarget;
 import com.example.backend.platform.project.domain.CustomerReach;
 import com.example.backend.platform.project.domain.PortalAccess;
 import com.example.backend.platform.project.domain.ProjectKey;
@@ -13,7 +14,10 @@ import com.example.backend.platform.project.domain.ServiceProject;
 import com.example.backend.shared.application.MailGatewayOnly;
 import com.example.backend.shared.application.SignedIn;
 import com.example.backend.shared.application.StaffOnly;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +30,7 @@ public class ProjectReach {
     private final PortalAudiences audiences;
     private final AgentScope scope;
     private final Organizations organizations;
+    private final CustomerCompanies companies;
     private final ProjectAdministration administration;
 
     public ProjectReach(
@@ -33,20 +38,37 @@ public class ProjectReach {
             PortalAudiences audiences,
             AgentScope scope,
             Organizations organizations,
+            CustomerCompanies companies,
             ProjectAdministration administration) {
         this.projects = projects;
         this.audiences = audiences;
         this.scope = scope;
         this.organizations = organizations;
+        this.companies = companies;
         this.administration = administration;
     }
 
     @Transactional(readOnly = true)
-    public List<Organization> sharableBy(User viewer, ProjectKey key) {
+    public List<SharingTarget> sharableBy(User viewer, ProjectKey key) {
         ServiceProject project = administration.getProjectFor(viewer, key);
-        return organizations.findByMember(viewer.id()).stream()
+        List<SharingTarget> targets = new ArrayList<>();
+        organizations.findByMember(viewer.id()).stream()
                 .filter(organization -> audiences.admitsOrganization(project.id(), organization.id()))
-                .toList();
+                .map(SharingTarget::of)
+                .forEach(targets::add);
+        companies.findByMember(viewer.id()).stream()
+                .filter(company -> company.organizations().size() > 1)
+                .filter(company -> audiences.admitsCompany(project.id(), company.id()))
+                .map(SharingTarget::of)
+                .forEach(targets::add);
+        return targets;
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<SharingTarget> sharable(User viewer, ProjectKey key, UUID target) {
+        return sharableBy(viewer, key).stream()
+                .filter(candidate -> candidate.id().equals(target))
+                .findFirst();
     }
 
     @StaffOnly
@@ -67,13 +89,6 @@ public class ProjectReach {
     @Transactional(readOnly = true)
     public boolean admits(User user, ProjectKey key) {
         return user.role().isStaff() ? scope.handles(user, key) : admitsCustomer(user, key);
-    }
-
-    @Transactional(readOnly = true)
-    public boolean admitsOrganization(OrganizationId organization, ProjectKey key) {
-        return projects.findByKey(key)
-                .map(project -> audiences.admitsOrganization(project.id(), organization))
-                .orElse(false);
     }
 
     @MailGatewayOnly

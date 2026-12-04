@@ -54,6 +54,7 @@ const pages = [
   '/portal/IT',
   '/requests',
   '/approvals',
+  '/contracts',
   '/account',
   '/queue',
   '/tasks',

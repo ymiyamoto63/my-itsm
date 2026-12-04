@@ -20,11 +20,15 @@ describe('manual', () => {
   })
 
   it('has a section for every menu item and none for anything else', () => {
-    expect(Object.keys(manualMessages.manual.sections).sort()).toEqual(manualRoutes('ADMIN').sort())
+    const routes = new Set(
+      (['CUSTOMER', 'AGENT', 'ADMIN'] as const).flatMap((role) => manualRoutes(role)),
+    )
+    expect(Object.keys(manualMessages.manual.sections).sort()).toEqual([...routes].sort())
   })
 
   it('explains every menu item with a summary and steps', () => {
-    const empty = manualFor('ADMIN', '')
+    const empty = (['CUSTOMER', 'ADMIN'] as const)
+      .flatMap((role) => manualFor(role, ''))
       .flatMap((group) => group.items)
       .filter((item) => item.summary === '' || item.steps.length === 0 || item.steps.includes(''))
       .map((item) => item.route)
@@ -37,6 +41,7 @@ describe('manual', () => {
       'home',
       'my-requests',
       'approvals',
+      'my-contracts',
       'manual',
       'glossary',
     ])

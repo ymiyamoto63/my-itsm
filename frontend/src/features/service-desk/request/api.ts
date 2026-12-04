@@ -1,7 +1,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
-import { fieldKinds, workCategories } from '@/features/platform/project'
+import { fieldKinds, sharingKinds, workCategories } from '@/features/platform/project'
 import { getJson, getOptionalJson, putJson, remove, sendJson } from '@/shared/api/http'
 import { attachmentSchema } from './attachments'
 
@@ -63,7 +63,7 @@ export const requestSchema = z.object({
   reporterOrganizations: z.array(z.object({ id: z.uuid(), name: z.string() })),
   assignee: participantSchema.nullable(),
   team: z.object({ id: z.uuid(), name: z.string() }).nullable(),
-  sharedWith: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+  sharedWith: z.object({ kind: z.enum(sharingKinds), id: z.uuid(), name: z.string() }).nullable(),
   participants: z.array(participantSchema),
   approval: z
     .object({
@@ -345,8 +345,8 @@ export function useSubmitRequest(projectKey: MaybeRefOrGetter<string>) {
 export function useShareRequest(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (organizationId: string | null) =>
-      sendJson('PUT', `${requestPath(toValue(key))}/sharing`, { organizationId }, requestSchema),
+    mutationFn: (sharedWith: string | null) =>
+      sendJson('PUT', `${requestPath(toValue(key))}/sharing`, { sharedWith }, requestSchema),
     onSuccess: (request) => {
       queryClient.setQueryData(requestQuery(request.key).queryKey, request)
       return queryClient.invalidateQueries({ queryKey: myRequestsQuery.queryKey })

@@ -24,6 +24,7 @@ class SharedRequestApiTest extends ApiTest {
     private RequestPostProcessor alice;
     private RequestPostProcessor bob;
     private RequestPostProcessor carol;
+    private RequestPostProcessor dave;
     private String projectKey = "";
     private String typeId = "";
     private String organizationId = "";
@@ -36,6 +37,7 @@ class SharedRequestApiTest extends ApiTest {
         alice = signedIn("shared.alice@example.com", "アリス", "CUSTOMER");
         bob = signedIn("shared.bob@example.com", "ボブ", "CUSTOMER");
         carol = signedIn("shared.carol@example.com", "キャロル", "CUSTOMER");
+        dave = signedIn("shared.dave@example.com", "デイブ", "CUSTOMER");
 
         int n = KEYS.incrementAndGet();
         projectKey = "SH" + n;
@@ -192,7 +194,7 @@ class SharedRequestApiTest extends ApiTest {
         String other = read(post("/api/organizations", Map.of("name", "経理部 " + projectKey), admin), "$.id");
         assertThat(post("/api/organizations/" + other + "/members", Map.of("email", "shared.alice@example.com"), admin))
                 .hasStatus(HttpStatus.CREATED);
-        String sharable = "/api/projects/" + projectKey + "/sharing-organizations";
+        String sharable = "/api/projects/" + projectKey + "/sharing-targets";
         assertThat(readAll(get(sharable, alice), "$[*].id")).contains(organizationId, other);
         openPortalOnlyTo(projectKey, List.of(), List.of(organizationId), admin);
 
@@ -208,6 +210,74 @@ class SharedRequestApiTest extends ApiTest {
         assertThat(share(key, null, alice)).hasStatusOk();
     }
 
+    @Test
+    void aRequestSharedWithTheWholeCompanyReachesEveryOrganizationOfIt() {
+        String company = read(post("/api/customer-companies", Map.of("name", "東西商事 " + projectKey), admin), "$.id");
+        String head = companyOrganization("本社 " + projectKey, company, "shared.alice@example.com");
+        String branch = companyOrganization("支店 " + projectKey, company, "shared.dave@example.com");
+        String sharable = "/api/projects/" + projectKey + "/sharing-targets";
+        MvcTestResult targets = get(sharable, alice);
+        assertThat(readAll(targets, "$[?(@.kind == 'ORGANIZATION')].id")).contains(organizationId, head);
+        assertThat(readAll(targets, "$[?(@.kind == 'COMPANY')].name")).contains("東西商事 " + projectKey);
+        assertThat(readAll(targets, "$[?(@.kind == 'COMPANY')].name")).doesNotContain(organizationName);
+
+        MvcTestResult created = submit(company);
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        assertThat(created)
+                .bodyJson()
+                .extractingPath("$.sharedWith")
+                .isEqualTo(Map.of("kind", "COMPANY", "id", company, "name", "東西商事 " + projectKey));
+        String key = read(created, "$.key");
+
+        assertThat(mine(dave)).contains(key);
+        assertThat(readAll(get("/api/customer-companies/mine", dave), "$[*].name"))
+                .contains("東西商事 " + projectKey);
+        assertThat(readAll(get("/api/customer-companies/mine", carol), "$[*].id"))
+                .doesNotContain(company);
+        assertThat(get("/api/requests/" + key, dave)).hasStatusOk();
+        assertThat(get("/api/requests/" + key, carol)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/requests/" + key, bob)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(branch).isNotBlank();
+
+        assertThat(share(key, organizationId, alice)).hasStatusOk();
+        assertThat(get("/api/requests/" + key, dave)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(share(key, company, carol)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void aCompanyIsSharableOnlyWhenTheHelpDeskServesTheWholeCompany() {
+        String company = read(post("/api/customer-companies", Map.of("name", "南北工業 " + projectKey), admin), "$.id");
+        String head = companyOrganization("南北本社 " + projectKey, company, "shared.alice@example.com");
+        companyOrganization("南北支店 " + projectKey, company, "shared.dave@example.com");
+        openPortalOnlyTo(projectKey, List.of(), List.of(head), admin);
+        String sharable = "/api/projects/" + projectKey + "/sharing-targets";
+
+        assertThat(readAll(get(sharable, alice), "$[*].id")).containsExactly(head);
+        assertThat(submit(company)).hasStatus(HttpStatus.BAD_REQUEST);
+
+        String service = read(
+                post(
+                        "/api/services",
+                        Map.of("name", "南北 " + projectKey, "description", "", "tier", "TIER_3", "helpDesk", projectKey),
+                        admin),
+                "$.id");
+        assertThat(post(
+                        "/api/contracts",
+                        Map.of("serviceId", service, "companyId", company, "startsOn", "2000-01-01"),
+                        admin))
+                .hasStatus(HttpStatus.CREATED);
+
+        assertThat(readAll(get(sharable, alice), "$[*].kind")).contains("COMPANY");
+        assertThat(submit(company)).hasStatus(HttpStatus.CREATED);
+    }
+
+    private String companyOrganization(String name, String company, String member) {
+        String id = read(post("/api/organizations", Map.of("name", name, "companyId", company), admin), "$.id");
+        assertThat(post("/api/organizations/" + id + "/members", Map.of("email", member), admin))
+                .hasStatus(HttpStatus.CREATED);
+        return id;
+    }
+
     private MvcTestResult submit(@Nullable String sharedWith) {
         Map<String, @Nullable Object> body = new HashMap<>();
         body.put("requestTypeId", typeId);
@@ -218,9 +288,9 @@ class SharedRequestApiTest extends ApiTest {
         return post("/api/projects/" + projectKey + "/requests", body, alice);
     }
 
-    private MvcTestResult share(String key, @Nullable String organization, RequestPostProcessor as) {
+    private MvcTestResult share(String key, @Nullable String target, RequestPostProcessor as) {
         Map<String, @Nullable Object> body = new HashMap<>();
-        body.put("organizationId", organization);
+        body.put("sharedWith", target);
         return put("/api/requests/" + key + "/sharing", body, as);
     }
 
