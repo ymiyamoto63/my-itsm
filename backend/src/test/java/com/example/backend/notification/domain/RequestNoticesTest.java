@@ -72,12 +72,12 @@ class RequestNoticesTest {
         List<Attachment> files = List.of(file("画面.png"), file("ログ.txt"));
         Activity withText = new Activity(
                 new ActivityId(UUID.randomUUID()),
-                new Actor.Person(AGENT),
+                new Actor.Person(AGENT, true),
                 new ActivityChange.Commented("見てください", false, files),
                 Instant.EPOCH);
         Activity filesOnly = new Activity(
                 new ActivityId(UUID.randomUUID()),
-                new Actor.Person(ALICE),
+                new Actor.Person(ALICE, false),
                 new ActivityChange.Commented("", false, files),
                 Instant.EPOCH);
 
@@ -204,7 +204,7 @@ class RequestNoticesTest {
     void priorityChangesAreNotMailed() {
         Activity change = new Activity(
                 new ActivityId(UUID.randomUUID()),
-                new Actor.Person(AGENT),
+                new Actor.Person(AGENT, true),
                 new ActivityChange.PriorityChanged(Priority.MEDIUM, Priority.HIGH),
                 Instant.EPOCH);
 
@@ -230,7 +230,7 @@ class RequestNoticesTest {
     void decisionsAreNotMailedOnTheirOwn() {
         Activity decision = new Activity(
                 new ActivityId(UUID.randomUUID()),
-                new Actor.Person(AGENT),
+                new Actor.Person(AGENT, true),
                 new ActivityChange.ApprovalDecided(ApprovalDecision.APPROVED),
                 Instant.EPOCH);
 
@@ -283,7 +283,7 @@ class RequestNoticesTest {
     private static Activity comment(Participant actor, boolean internal) {
         return new Activity(
                 new ActivityId(UUID.randomUUID()),
-                new Actor.Person(actor),
+                new Actor.Person(actor, actor.equals(AGENT) || actor.equals(ADMIN)),
                 new ActivityChange.Commented("本文", internal),
                 Instant.EPOCH);
     }
@@ -295,7 +295,7 @@ class RequestNoticesTest {
     private static Activity statusChange(Participant actor, String to, StatusCategory category) {
         return new Activity(
                 new ActivityId(UUID.randomUUID()),
-                new Actor.Person(actor),
+                new Actor.Person(actor, actor.equals(AGENT) || actor.equals(ADMIN)),
                 new ActivityChange.StatusChanged(
                         TestRequests.label(StatusCategory.IN_PROGRESS), new StatusLabel(to, category)),
                 Instant.EPOCH);
@@ -304,7 +304,7 @@ class RequestNoticesTest {
     private static Activity assign(Participant actor, @Nullable Participant to) {
         return new Activity(
                 new ActivityId(UUID.randomUUID()),
-                new Actor.Person(actor),
+                new Actor.Person(actor, actor.equals(AGENT) || actor.equals(ADMIN)),
                 new ActivityChange.AssigneeChanged(null, to),
                 Instant.EPOCH);
     }

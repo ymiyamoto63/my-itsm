@@ -25,10 +25,8 @@ public record FirstContact(int resolved, int resolvedAtFirstContact) {
         long replies = history.stream()
                 .filter(activity -> activity.change() instanceof ActivityChange.Commented comment
                         && !comment.internal()
-                        && activity.actor()
-                                .person()
-                                .filter(person -> !person.equals(request.reporter()))
-                                .isPresent())
+                        && activity.actor().isStaff()
+                        && !activity.actor().is(request.reporter()))
                 .count();
         boolean reopened = history.stream()
                 .anyMatch(activity -> activity.change() instanceof ActivityChange.StatusChanged change

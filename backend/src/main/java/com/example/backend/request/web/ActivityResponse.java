@@ -1,6 +1,5 @@
 package com.example.backend.request.web;
 
-import com.example.backend.identity.domain.Participant;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.Actor;
@@ -80,7 +79,9 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
 
     private static ActorResponse actorOf(Actor actor) {
         return switch (actor) {
-            case Actor.Person(Participant person) -> new Person(person.id().value(), person.displayName());
+            case Actor.Person person ->
+                new Person(
+                        person.participant().id().value(), person.participant().displayName());
             case Actor.Rule(String name) -> new Rule(name);
         };
     }

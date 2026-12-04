@@ -7,7 +7,6 @@ import com.example.backend.request.application.RequestChanges;
 import com.example.backend.request.domain.Activity;
 import com.example.backend.request.domain.ActivityChange;
 import com.example.backend.request.domain.ActivityId;
-import com.example.backend.request.domain.Actor;
 import com.example.backend.request.domain.RequestKey;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.ForbiddenException;
@@ -58,7 +57,9 @@ public class CommentEditing {
     }
 
     private static boolean isAuthor(User user, Activity activity) {
-        return activity.actor() instanceof Actor.Person(var person)
-                && person.id().equals(user.id());
+        return activity.actor()
+                .person()
+                .filter(person -> person.id().equals(user.id()))
+                .isPresent();
     }
 }

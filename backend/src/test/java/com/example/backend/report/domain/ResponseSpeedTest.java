@@ -30,6 +30,7 @@ class ResponseSpeedTest {
     private static final ZoneId TOKYO = ZoneId.of("Asia/Tokyo");
     private static final Participant REPORTER = new Participant(new UserId(UUID.randomUUID()), "アリス");
     private static final Participant AGENT = new Participant(new UserId(UUID.randomUUID()), "担当者");
+    private static final Participant PARTICIPANT = new Participant(new UserId(UUID.randomUUID()), "参加者のお客様");
 
     private final Map<RequestId, List<Activity>> histories = new HashMap<>();
 
@@ -39,6 +40,7 @@ class ResponseSpeedTest {
         history(
                 quick,
                 comment(REPORTER, false, at(1, 10, 5)),
+                comment(PARTICIPANT, false, at(1, 10, 8)),
                 comment(AGENT, true, at(1, 10, 10)),
                 comment(AGENT, false, at(1, 10, 30)),
                 comment(AGENT, false, at(1, 11, 0)),
@@ -81,7 +83,7 @@ class ResponseSpeedTest {
     private static Activity comment(Participant actor, boolean internal, Instant when) {
         return new Activity(
                 new ActivityId(UUID.randomUUID()),
-                new Actor.Person(actor),
+                new Actor.Person(actor, actor.equals(AGENT)),
                 new ActivityChange.Commented("返信", internal),
                 when);
     }
@@ -89,7 +91,7 @@ class ResponseSpeedTest {
     private static Activity move(StatusCategory from, StatusCategory to, Instant when) {
         return new Activity(
                 new ActivityId(UUID.randomUUID()),
-                new Actor.Person(AGENT),
+                new Actor.Person(AGENT, true),
                 new ActivityChange.StatusChanged(TestRequests.label(from), TestRequests.label(to)),
                 when);
     }

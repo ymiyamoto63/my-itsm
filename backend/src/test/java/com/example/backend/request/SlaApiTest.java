@@ -121,6 +121,20 @@ class SlaApiTest extends ApiTest {
     }
 
     @Test
+    void aReplyOfAParticipatingCustomerIsNotAFirstResponse() {
+        RequestPostProcessor bob = signedIn("sla.bob@example.com", "ボブ", "CUSTOMER");
+        String key = submit();
+        assertThat(post("/api/requests/" + key + "/participants", Map.of("email", "sla.bob@example.com"), alice))
+                .hasStatusOk();
+        assertThat(post("/api/requests/" + key + "/replies", Map.of("body", "私も困っています"), bob))
+                .hasStatus(HttpStatus.CREATED);
+
+        assertThat(sla(agent, key)).bodyJson().isLenientlyEqualTo("""
+                        [{"clocks": [{"metric": "FIRST_RESPONSE", "phase": "RUNNING"}, {"metric": "RESOLUTION"}]}]
+                        """);
+    }
+
+    @Test
     void clocksAreForStaffOnly() {
         String key = submit();
 

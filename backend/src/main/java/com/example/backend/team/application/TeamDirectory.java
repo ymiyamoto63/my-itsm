@@ -24,6 +24,7 @@ import com.example.backend.team.domain.TeamRef;
 import com.example.backend.team.domain.Workload;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
@@ -108,8 +109,8 @@ public class TeamDirectory {
 
     @Anyone
     @Transactional
-    public Optional<Participant> nextAssignee(TeamId id, Workload workload) {
-        Optional<Participant> next = teams.lockRotation(id).flatMap(rotation -> rotation.next(workload));
+    public Optional<Participant> nextAssignee(TeamId id, Workload workload, Predicate<UserId> eligible) {
+        Optional<Participant> next = teams.lockRotation(id).flatMap(rotation -> rotation.next(workload, eligible));
         next.ifPresent(person -> teams.recordAssignment(id, person.id()));
         return next;
     }

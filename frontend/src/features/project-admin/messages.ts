@@ -379,7 +379,7 @@ export const projectAdminMessages = {
         WORK_STARTED: '対応を始めたとき',
       },
       stops: {
-        FIRST_REPLY: '最初に返信したとき',
+        FIRST_REPLY: 'スタッフが最初に返信したとき',
         WORK_STARTED: '対応を始めたとき',
         RESOLVED: '解決したとき',
       },

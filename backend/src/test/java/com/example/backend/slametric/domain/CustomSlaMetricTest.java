@@ -36,15 +36,17 @@ class CustomSlaMetricTest {
     private static final BusinessCalendar CALENDAR = BusinessCalendar.standard();
     private static final Participant REPORTER = new Participant(new UserId(UUID.randomUUID()), "アリス");
     private static final Participant AGENT = new Participant(new UserId(UUID.randomUUID()), "担当者");
+    private static final Participant PARTICIPANT = new Participant(new UserId(UUID.randomUUID()), "参加者のお客様");
     private static final Duration GOAL = Duration.ofHours(2);
 
     private final List<Activity> history = new ArrayList<>();
     private StatusCategory status = StatusCategory.WAITING_FOR_SUPPORT;
 
     @Test
-    void aClockFromSubmissionStopsAtTheFirstReplyOfSomeoneElse() {
+    void aClockFromSubmissionStopsAtTheFirstReplyOfStaff() {
         CustomSlaMetric metric = metric(SlaStart.REQUEST_CREATED, SlaStop.FIRST_REPLY, Set.of());
         comment(REPORTER, false, at(10, 10));
+        comment(PARTICIPANT, false, at(10, 15));
         comment(AGENT, true, at(10, 20));
         comment(AGENT, false, at(10, 40));
         comment(AGENT, false, at(11, 0));
@@ -131,7 +133,7 @@ class CustomSlaMetricTest {
     private void comment(Participant actor, boolean internal, Instant when) {
         history.add(new Activity(
                 new ActivityId(UUID.randomUUID()),
-                new Actor.Person(actor),
+                new Actor.Person(actor, actor.equals(AGENT)),
                 new ActivityChange.Commented("返信", internal),
                 when));
     }
@@ -139,7 +141,7 @@ class CustomSlaMetricTest {
     private void move(StatusCategory to, Instant when) {
         history.add(new Activity(
                 new ActivityId(UUID.randomUUID()),
-                new Actor.Person(AGENT),
+                new Actor.Person(AGENT, true),
                 new ActivityChange.StatusChanged(TestRequests.label(status), TestRequests.label(to)),
                 when));
         status = to;

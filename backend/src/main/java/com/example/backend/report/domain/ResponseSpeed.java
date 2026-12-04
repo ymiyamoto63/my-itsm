@@ -39,10 +39,8 @@ public record ResponseSpeed(
         return history.stream()
                 .filter(activity -> activity.change() instanceof ActivityChange.Commented comment
                         && !comment.internal()
-                        && activity.actor()
-                                .person()
-                                .filter(person -> !person.equals(request.reporter()))
-                                .isPresent())
+                        && activity.actor().isStaff()
+                        && !activity.actor().is(request.reporter()))
                 .map(Activity::at)
                 .findFirst();
     }

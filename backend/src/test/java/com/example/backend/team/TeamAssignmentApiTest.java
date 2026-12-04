@@ -25,6 +25,7 @@ class TeamAssignmentApiTest extends ApiTest {
     private String second = "";
     private String away = "";
     private String secondEmail = "";
+    private String firstEmail = "";
 
     @BeforeEach
     void setUp() {
@@ -32,7 +33,8 @@ class TeamAssignmentApiTest extends ApiTest {
         admin = signedIn("assign.admin@example.com", "管理者", "ADMIN");
         agent = signedIn("assign.agent@example.com", "受付 担当", "AGENT");
         alice = signedIn("assign.alice@example.com", "アリス", "CUSTOMER");
-        first = staff(run + ".first@example.com", "割当 一郎");
+        firstEmail = run + ".first@example.com";
+        first = staff(firstEmail, "割当 一郎");
         secondEmail = run + ".second@example.com";
         second = staff(secondEmail, "割当 二郎");
         away = staff(run + ".away@example.com", "割当 不在");
@@ -133,6 +135,15 @@ class TeamAssignmentApiTest extends ApiTest {
                                 List.of()),
                         admin))
                 .hasStatusOk();
+        assertThat(List.of(handOver(submit("一"), team), handOver(submit("二"), team)))
+                .containsExactly(first, first);
+    }
+
+    @Test
+    void aMemberWhoNoLongerHandlesTheProjectIsSkipped() {
+        String team = team("担当外", "ROUND_ROBIN");
+        handOnlyTo(projectKey, List.of("assign.agent@example.com", firstEmail), admin);
+
         assertThat(List.of(handOver(submit("一"), team), handOver(submit("二"), team)))
                 .containsExactly(first, first);
     }

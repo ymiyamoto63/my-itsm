@@ -1,6 +1,7 @@
 package com.example.backend.request.infrastructure;
 
 import com.example.backend.identity.domain.Participant;
+import com.example.backend.identity.domain.Role;
 import com.example.backend.identity.domain.UserId;
 import com.example.backend.request.application.RequestActivities;
 import com.example.backend.request.domain.Activity;
@@ -164,7 +165,7 @@ class JdbcRequestActivities implements RequestActivities {
         return jdbc
                 .sql("""
                         SELECT a.id, a.request_id, a.kind, a.from_value, a.to_value, a.from_name AS from_status, a.to_name AS to_status, a.body, a.internal, a.edited_at, a.deleted, a.created_at,
-                               a.actor_id, actor.display_name AS actor_name, a.rule_name,
+                               a.actor_id, actor.display_name AS actor_name, actor.role AS actor_role, a.rule_name,
                                a.from_user_id, from_user.display_name AS from_name,
                                a.to_user_id, to_user.display_name AS to_name
                         FROM request_activity a
@@ -293,8 +294,10 @@ class JdbcRequestActivities implements RequestActivities {
         };
         String rule = rs.getString("rule_name");
         Actor actor = rule == null
-                ? new Actor.Person(new Participant(
-                        new UserId(rs.getObject("actor_id", UUID.class)), required(rs.getString("actor_name"))))
+                ? new Actor.Person(
+                        new Participant(
+                                new UserId(rs.getObject("actor_id", UUID.class)), required(rs.getString("actor_name"))),
+                        Role.valueOf(required(rs.getString("actor_role"))).isStaff())
                 : new Actor.Rule(rule);
         return new Activity(
                 new ActivityId(rs.getObject("id", UUID.class)),
