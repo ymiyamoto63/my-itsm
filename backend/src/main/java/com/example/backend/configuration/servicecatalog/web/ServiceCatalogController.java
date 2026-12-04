@@ -1,6 +1,7 @@
 package com.example.backend.configuration.servicecatalog.web;
 
 import com.example.backend.configuration.servicecatalog.application.ServiceCatalog;
+import com.example.backend.configuration.servicecatalog.domain.HelpDesk;
 import com.example.backend.configuration.servicecatalog.domain.ItService;
 import com.example.backend.configuration.servicecatalog.domain.ItServiceDraft;
 import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
@@ -8,6 +9,7 @@ import com.example.backend.configuration.servicecatalog.domain.ServiceTier;
 import com.example.backend.platform.identity.application.SignedInUser;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
+import com.example.backend.platform.project.domain.ProjectKey;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
@@ -31,31 +33,44 @@ class ServiceCatalogController {
             @NotNull String name,
             @NotNull String description,
             @NotNull ServiceTier tier,
-            @Nullable UUID ownerId) {
+            @Nullable UUID ownerId,
+            @Nullable String helpDesk) {
 
         ItServiceDraft toDraft() {
-            return new ItServiceDraft(name, description, tier, ownerId == null ? null : new UserId(ownerId));
+            return new ItServiceDraft(
+                    name,
+                    description,
+                    tier,
+                    ownerId == null ? null : new UserId(ownerId),
+                    helpDesk == null ? null : new ProjectKey(helpDesk));
         }
     }
 
     record Person(UUID id, String displayName) {}
+
+    record HelpDeskResponse(String key, String name) {}
 
     record ServiceResponse(
             UUID id,
             String name,
             String description,
             ServiceTier tier,
-            @Nullable Person owner) {
+            @Nullable Person owner,
+            @Nullable HelpDeskResponse helpDesk) {
 
         static ServiceResponse of(ItService service) {
             ItServiceDraft draft = service.draft();
             Participant owner = service.owner();
+            HelpDesk helpDesk = service.helpDesk();
             return new ServiceResponse(
                     service.id().value(),
                     draft.name(),
                     draft.description(),
                     draft.tier(),
-                    owner == null ? null : new Person(owner.id().value(), owner.displayName()));
+                    owner == null ? null : new Person(owner.id().value(), owner.displayName()),
+                    helpDesk == null
+                            ? null
+                            : new HelpDeskResponse(helpDesk.key().value(), helpDesk.name()));
         }
     }
 

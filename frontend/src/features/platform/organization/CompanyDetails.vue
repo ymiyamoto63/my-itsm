@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { CompanyContracts } from '@/features/configuration/contract'
 import { cardClass, inputClass, secondaryButtonClass } from '@/shared/ui/classes'
 import { type CustomerCompany, useDeleteCompany, useRenameCompany } from './api'
 
@@ -77,5 +78,10 @@ function remove() {
     <p v-else class="text-sm text-slate-500 dark:text-slate-400">
       {{ t('organization.company.empty') }}
     </p>
+    <CompanyContracts
+      :company-id="company.id"
+      :company-name="company.name"
+      :organizations="company.organizations"
+    />
   </div>
 </template>

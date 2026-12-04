@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ServiceAssets } from '@/features/configuration/asset'
+import { ServiceContracts } from '@/features/configuration/contract'
 import { useCurrentUser } from '@/features/platform/auth'
 import { HttpError } from '@/shared/api/http'
 import QueryState from '@/shared/ui/QueryState.vue'
@@ -32,6 +33,7 @@ const services = useServices()
 const counts = useOpenRequestCounts()
 const expanded = ref<string | null>(null)
 const showingAssets = ref<string | null>(null)
+const showingContracts = ref<string | null>(null)
 const save = useSaveService()
 const deletion = useDeleteService()
 const editing = ref<string | null>(null)
@@ -63,7 +65,7 @@ function toggle(service: ItService) {
 }
 
 function blank(): ServiceBody {
-  return { name: '', description: '', tier: 'TIER_3', ownerId: null }
+  return { name: '', description: '', tier: 'TIER_3', ownerId: null, helpDesk: null }
 }
 
 function startAdding() {
@@ -175,6 +177,12 @@ function removeService(service: ItService) {
                         ? t('serviceCatalog.ownedBy', { name: service.owner.displayName })
                         : t('serviceCatalog.noOwner')
                     }}
+                    ・
+                    {{
+                      service.helpDesk
+                        ? t('serviceCatalog.handledBy', { name: service.helpDesk.name })
+                        : t('serviceCatalog.noHelpDesk')
+                    }}
                   </p>
                   <p
                     v-if="service.description"
@@ -212,6 +220,23 @@ function removeService(service: ItService) {
                     :service-id="service.id"
                     class="mt-2"
                   />
+                  <template v-if="isAdmin">
+                    <button
+                      type="button"
+                      :class="[quietButtonClass, 'mt-2 ml-0 block px-0']"
+                      :aria-expanded="showingContracts === service.id"
+                      @click="
+                        showingContracts = showingContracts === service.id ? null : service.id
+                      "
+                    >
+                      {{ t('serviceCatalog.contracts', { name: service.name }) }}
+                    </button>
+                    <ServiceContracts
+                      v-if="showingContracts === service.id"
+                      :service-id="service.id"
+                      class="mt-2"
+                    />
+                  </template>
                 </div>
                 <template v-if="isAdmin">
                   <button

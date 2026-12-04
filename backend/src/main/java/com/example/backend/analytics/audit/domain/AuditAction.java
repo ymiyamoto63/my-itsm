@@ -57,7 +57,10 @@ public enum AuditAction {
     ANNOUNCEMENT_DELETED(AuditArea.HELP_CENTER),
     SERVICE_CREATED(AuditArea.SERVICES),
     SERVICE_CHANGED(AuditArea.SERVICES),
-    SERVICE_DELETED(AuditArea.SERVICES);
+    SERVICE_DELETED(AuditArea.SERVICES),
+    CONTRACT_CREATED(AuditArea.SERVICES),
+    CONTRACT_CHANGED(AuditArea.SERVICES),
+    CONTRACT_DELETED(AuditArea.SERVICES);
 
     private final AuditArea area;
 

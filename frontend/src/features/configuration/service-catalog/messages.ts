@@ -10,9 +10,20 @@ export const serviceCatalogMessages = {
     filterPlaceholder: '名前や説明で絞り込む',
     add: 'サービスを追加',
     full: 'サービスは {count} 件までです。使わないものを削除してください。',
-    fields: { name: '名前', description: '説明', tier: 'ティア', owner: '責任者' },
+    fields: {
+      name: '名前',
+      description: '説明',
+      tier: 'ティア',
+      owner: '責任者',
+      helpDesk: '受け付けるヘルプデスク',
+    },
     ownedBy: '責任者: {name}',
     noOwner: '責任者なし',
+    handledBy: '受付: {name}',
+    noHelpDesk: '受け付けるヘルプデスクなし',
+    helpDeskHint:
+      'このサービスの依頼を受け付けるプロジェクトです。決めないと、契約はできますが依頼は受け付けません。',
+    contracts: '{name} の契約',
     formerOwner: '{name} (スタッフではありません)',
     tiers: {
       TIER_1: 'ティア 1 (止まると業務全体が止まる)',

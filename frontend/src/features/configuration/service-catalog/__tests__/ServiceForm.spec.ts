@@ -15,12 +15,28 @@ const former = { id: '019a0000-0000-7000-8000-000000000002', displayName: '異�
 function mountForm(owner: { id: string; displayName: string } | null) {
   vi.stubGlobal(
     'fetch',
-    vi.fn<typeof fetch>().mockImplementation(() => Promise.resolve(Response.json([agent]))),
+    vi
+      .fn<typeof fetch>()
+      .mockImplementation((input) =>
+        Promise.resolve(
+          Response.json(
+            (input instanceof Request ? input.url : input.toString()).includes('/api/projects')
+              ? []
+              : [agent],
+          ),
+        ),
+      ),
   )
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return mount(ServiceForm, {
     props: {
-      initial: { name: 'メール', description: '', tier: 'TIER_1', ownerId: owner?.id ?? null },
+      initial: {
+        name: 'メール',
+        description: '',
+        tier: 'TIER_1',
+        ownerId: owner?.id ?? null,
+        helpDesk: null,
+      },
       owner,
       takenNames: [],
       saving: false,

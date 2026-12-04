@@ -2,6 +2,7 @@ package com.example.backend.analytics.audit.application;
 
 import com.example.backend.analytics.audit.domain.AuditAction;
 import com.example.backend.configuration.asset.domain.AssetTypeChanged;
+import com.example.backend.configuration.contract.domain.ContractChanged;
 import com.example.backend.configuration.servicecatalog.domain.ItServiceChanged;
 import com.example.backend.integration.automation.domain.AutomationRuleChanged;
 import com.example.backend.integration.notification.domain.CustomerNoticeChanged;
@@ -204,6 +205,19 @@ class AuditTrail {
                     case DELETED -> AuditAction.ANNOUNCEMENT_DELETED;
                 },
                 change.title(),
+                change.changes());
+    }
+
+    @EventListener
+    void contractChanged(ContractChanged change) {
+        log.record(
+                change.actor(),
+                switch (change.kind()) {
+                    case CREATED -> AuditAction.CONTRACT_CREATED;
+                    case CHANGED -> AuditAction.CONTRACT_CHANGED;
+                    case DELETED -> AuditAction.CONTRACT_DELETED;
+                },
+                change.contract(),
                 change.changes());
     }
 

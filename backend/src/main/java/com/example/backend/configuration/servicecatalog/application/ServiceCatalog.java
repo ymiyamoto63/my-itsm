@@ -1,5 +1,6 @@
 package com.example.backend.configuration.servicecatalog.application;
 
+import com.example.backend.configuration.servicecatalog.domain.HelpDesk;
 import com.example.backend.configuration.servicecatalog.domain.ItService;
 import com.example.backend.configuration.servicecatalog.domain.ItServiceChanged;
 import com.example.backend.configuration.servicecatalog.domain.ItServiceDraft;
@@ -8,6 +9,8 @@ import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
+import com.example.backend.platform.project.application.ServiceProjects;
+import com.example.backend.platform.project.domain.ProjectKey;
 import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
@@ -28,11 +31,14 @@ public class ServiceCatalog {
 
     private final ItServices services;
     private final Users users;
+    private final ServiceProjects projects;
     private final ApplicationEventPublisher events;
 
-    public ServiceCatalog(ItServices services, Users users, ApplicationEventPublisher events) {
+    public ServiceCatalog(
+            ItServices services, Users users, ServiceProjects projects, ApplicationEventPublisher events) {
         this.services = services;
         this.users = users;
+        this.projects = projects;
         this.events = events;
     }
 
@@ -48,6 +54,7 @@ public class ServiceCatalog {
             throw new InvalidInputException("there are at most " + MAX_SERVICES + " services");
         }
         ownable(draft);
+        handledBy(draft);
         ItService created = existing(services.insert(draft));
         publish(actor, created, ItServiceChanged.Kind.CREATED, changes(null, created));
         return created;
@@ -59,6 +66,7 @@ public class ServiceCatalog {
         if (!Objects.equals(ownerOf(before), draft.owner())) {
             ownable(draft);
         }
+        handledBy(draft);
         services.update(id, draft);
         ItService after = existing(id);
         List<SettingChange> changes = changes(before, after);
@@ -92,6 +100,13 @@ public class ServiceCatalog {
         }
     }
 
+    private void handledBy(ItServiceDraft draft) {
+        ProjectKey helpDesk = draft.helpDesk();
+        if (helpDesk != null && projects.findByKey(helpDesk).isEmpty()) {
+            throw new InvalidInputException("no project " + helpDesk.value());
+        }
+    }
+
     private static List<SettingChange> changes(@Nullable ItService before, ItService after) {
         return SettingChange.differences(
                 new SettingChange(
@@ -106,12 +121,18 @@ public class ServiceCatalog {
                         "tier",
                         before == null ? "" : before.draft().tier().name(),
                         after.draft().tier().name()),
-                new SettingChange("owner", before == null ? "" : ownerName(before), ownerName(after)));
+                new SettingChange("owner", before == null ? "" : ownerName(before), ownerName(after)),
+                new SettingChange("helpDesk", before == null ? "" : helpDeskName(before), helpDeskName(after)));
     }
 
     private static String ownerName(ItService service) {
         Participant owner = service.owner();
         return owner == null ? "" : owner.displayName();
+    }
+
+    private static String helpDeskName(ItService service) {
+        HelpDesk helpDesk = service.helpDesk();
+        return helpDesk == null ? "" : helpDesk.name();
     }
 
     private void publish(User actor, ItService service, ItServiceChanged.Kind kind, List<SettingChange> changes) {
