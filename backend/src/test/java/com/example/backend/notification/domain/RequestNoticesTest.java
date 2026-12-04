@@ -260,8 +260,9 @@ class RequestNoticesTest {
 
     @Test
     void turningCustomerRepliesOffStillTellsTheAssignee() {
+        NoticeTemplate standard = CustomerEvent.REPLIED.standard();
         CustomerTemplates templates = new CustomerTemplates(
-                Map.of(CustomerEvent.REPLIED, CustomerEvent.REPLIED.standard().withEnabled(false)));
+                Map.of(CustomerEvent.REPLIED, new NoticeTemplate(false, standard.subject(), standard.body())));
 
         assertThat(notices.forActivity(request(AGENT), comment(ALICE, false), templates))
                 .singleElement()

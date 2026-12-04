@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+
 export const MAIN_SOURCES = 'backend/src/main/java/'
 const TEST_SOURCES = 'backend/src/test/java/'
 const BUILD_FILES = ['backend/pom.xml', 'backend/mvnw', 'backend/.mvn/']
@@ -5,6 +7,17 @@ const TEST_SUFFIXES = ['Tests', 'Test']
 const FEATURE_DEPTH = 3
 export const CLASS_THAT_ALWAYS_HAS_MUTANTS = 'com.example.backend.shared.domain.Text'
 export const MOST_CLASSES_IN_ONE_SHARD = 60
+
+export function excludedClassPatterns(pom) {
+  const block = /<excludedClasses>([\s\S]*?)<\/excludedClasses>/.exec(pom)?.[1] ?? ''
+  return [...block.matchAll(/<param>([^<]+)<\/param>/g)].map(
+    (match) => new RegExp(`^${match[1].trim().replaceAll('.', '\\.').replaceAll('*', '.*')}$`),
+  )
+}
+
+const EXCLUDED = excludedClassPatterns(readFileSync(new URL('../backend/pom.xml', import.meta.url), 'utf8'))
+
+export const isMutated = (className) => !EXCLUDED.some((pattern) => pattern.test(className))
 
 function classOf(sourcePath, root) {
   return sourcePath.slice(root.length, -'.java'.length).replaceAll('/', '.')
@@ -36,8 +49,8 @@ export function mutationScope(changedPaths, exists) {
     const mainSource = testedMainSource(testPath)
     if (mainSource !== null && exists(mainSource)) mainSources.add(mainSource)
   }
-  if (mainSources.size === 0) return { scope: 'skip', reason: 'no backend production code or its tests changed' }
-  const changed = [...mainSources].map((path) => classOf(path, MAIN_SOURCES))
+  const changed = [...mainSources].map((path) => classOf(path, MAIN_SOURCES)).filter(isMutated)
+  if (changed.length === 0) return { scope: 'skip', reason: 'no mutated backend production code or its tests changed' }
   const classes = [...new Set(changed.map((name) => featureOf(name)))].sort()
   return { scope: 'classes', reason: `${String(changed.length)} changed classes in ${String(classes.length)} features`, classes }
 }
@@ -63,7 +76,7 @@ function splitByLayer(group, mainClasses) {
 
 export function mutationShards(result, mainClassPaths) {
   if (result.scope === 'skip') return []
-  const mainClasses = mainClassPaths.map((path) => classOf(path, MAIN_SOURCES))
+  const mainClasses = mainClassPaths.map((path) => classOf(path, MAIN_SOURCES)).filter(isMutated)
   const groups = result.scope === 'full' ? [...new Set(mainClasses.map((name) => featureOf(name)))].sort() : result.classes
   return groups
     .flatMap((group) => splitByLayer(group, mainClasses))

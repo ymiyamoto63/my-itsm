@@ -23,10 +23,6 @@ public record NoticeTemplate(boolean enabled, String subject, String body) {
         }
     }
 
-    public NoticeTemplate withEnabled(boolean on) {
-        return new NoticeTemplate(on, subject, body);
-    }
-
     public NoticeTemplate checkedFor(CustomerEvent event) {
         Set<String> unknown = Stream.of(subject, body)
                 .flatMap(text -> PLACEHOLDER.matcher(text).results().map(match -> match.group(1)))

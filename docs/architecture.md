@@ -48,7 +48,7 @@ com.example.backend
   - 所要時間の大半は、クラスごとに起動するテスト用の JVM (minion) で Spring のコンテキストとコンテナを立ち上げる時間 (手元で 1 クラスあたり約 10 秒)。すべてを解析すると CI でおよそ 30 分かかるので、ジョブの制限時間は 60 分にしている。
   - CI では、重いので、ふだんの pull request と main への push では解析しない (ユーザーの指示、2026-12-03)。CI を手動で起動 (`workflow_dispatch`) したときはすべてのクラスを、ラベル `mutation-testing` を付けた pull request では変更内容から決めた範囲を解析する (`scripts/mutation-scope.mjs`、判断の結果はジョブの Summary に出る)。フェーズの完了時の点検で手動で起動する。ラベルを付けた pull request では、変わった本番コードのクラスと、テストが変わったクラス (`FooTest` なら `Foo`) を含む機能 (`com.example.backend.<機能>` のパッケージ) のクラスをすべて解析する。呼び出し側だけを変えて、変えていない同じ機能のクラスのミュータントが生き残るようになることがあるため (8-5 で、戻り値を使わなくなった `JdbcAutomationRules.delete` を PR の解析が見逃した)。どちらも無ければ (フロントエンドやドキュメント、`src/main/resources` だけの変更など) 解析しない。`pom.xml` や Maven Wrapper が変わったとき、テストを消したときはすべてを解析する。範囲を絞った解析で PIT が「ミュータントが無い」と警告しないよう、ミュータントを必ず持つ `shared.domain.Text` を常に対象に含める。範囲外のクラスで生き残るミュータント (共有のテスト部品の変更で検出が弱まったなど) は、フェーズの区切りのすべてのクラスの解析で見つかる。解析は機能ごとのジョブに分けて並列に動かす (すべてのときは機能の数だけ、pull request では変わった機能の数だけ)。1 つのジョブですべてを解析すると 60 分の制限を超え、main の解析が取り消され続けていたため (8-4 から 9-3 まで)。クラスが 60 (`MOST_CLASSES_IN_ONE_SHARD`) を超える機能 (いまは `request`) は、レイヤー (`request.domain` など) ごとのジョブに分ける。`request` の 161 クラスを 1 つのジョブで解析すると 30 分を超え、`request` に触れるすべての pull request の待ち時間を決めていたため。解析のジョブは `backend` のジョブの後に動く。`backend` が Maven のキャッシュに PIT のプラグインまで入れて保存し、解析のジョブはそれを戻すだけにする。依存が変わってキャッシュが空のとき、10 を超える解析のジョブが同時に Maven Central から取りに行き、429 (Too Many Requests) で落ちていたため (7・9・11 の点検で記録)。
   - 手元で範囲を絞るには `-DtargetClasses=com.example.backend.foo.Foo,'com.example.backend.foo.Foo$*'` を付ける (既定の対象 `com.example.backend.*` は `pom.xml` のプロパティ `targetClasses`)。
-  - 対象は `BackendApplication` と `*Configuration` 以外のすべてのクラス。Spring のコンテキストは JVM の中で 1 度しか起動しないため、起動時にだけ動く設定クラスは最初のテストでしか検証されず、正しく測れないので外している。
+  - 対象は `BackendApplication` と `*Configuration` 以外のすべてのクラス。Spring のコンテキストは JVM の中で 1 度しか起動しないため、起動時にだけ動く設定クラスは最初のテストでしか検証されず、正しく測れないので外している。解析の範囲を決める `scripts/mutation-scope.mjs` は、外すクラスを `pom.xml` の `excludedClasses` から読み、外したクラスだけのジョブを作らない。
   - 時間切れ (`TIMED_OUT`) のミュータントも CI では失敗になる (PIT が警告を出すため)。条件を反転すると終わらなくなるループ (`for (d = start; !d.isAfter(end); d = d.plusDays(1))` など) は、範囲のストリーム (`datesUntil` など) で書く。
   - 時間切れの判定には `timeoutConstant` 20 秒を足している。minion は最初のテストで Spring のコンテキストを起動するので、負荷の高い CI では既定の 4 秒では終わるテストまで時間切れになった (5-2 の CI で `RequestNotifier` のミュータントが時間切れになった。手元では 1 秒以内に倒れる)。
   - ミュータントが生き残ったら、まずテストの穴を埋める。書き換えても振る舞いが変わらない (等価な) ミュータントは、多くの場合そのコードが不要なことを示すので、コードを消すか単純にする。それでも残る場合は除外を足さずにユーザーに相談する。
@@ -94,6 +94,13 @@ src/
 - **表の持ち主の検査** (`scripts/check-table-ownership.mjs`): `INSERT INTO` で行を足す機能をその表の持ち主とし、1 つの表に持ち主が複数あれば失敗する。ほかの機能の SQL がその表を使う (`FROM`・`JOIN`・`UPDATE`) なら、その機能は持ち主の機能を Java で import していなければならない。SQL で他の機能の表を直接読むと、ArchUnit の循環の検査から見えない依存ができるため。依頼の番号の採番 (`request` が `project` の `service_projects` の連番を進める) のように、依存の向きに沿った利用は許す。判定の処理は `scripts/table-ownership.mjs` にあり、`scripts/table-ownership.test.mjs` で検査する (CI の Repository rules で実行)。
 - **DB の設計書の検査** (`scripts/check-db-docs.mjs`): `docs/db/logical-design.md` (論理設計書) と `docs/db/physical-design.md` (物理設計書) がマイグレーションと合っているかを検査する。マイグレーションを使い捨ての PostgreSQL に適用したカタログ (`scripts/db-schema.mjs`、Docker が必要) と比べ、論理設計書に実体のない表・属性のない列や、DB にない実体・属性があれば失敗する。物理設計書と、論理設計書の主題領域ごとの ER 図 (mermaid) はカタログと論理設計書の論理名から生成するので、内容が生成結果と違えば失敗する。`--write` を付けると生成する部分を書き直す。論理設計書の文章 (実体と属性の説明) は手で書く。判定と生成の処理は `scripts/db-docs.mjs` にあり、`scripts/db-docs.test.mjs` で検査する (CI の Repository rules で実行)。
 - **CI の構成の検査** (`scripts/check-ci-workflow.mjs`): `.github/workflows/ci.yml` で、`CI passed` の `needs` にほかのすべてのジョブがあること (ないジョブは落ちてもマージを止めない)、`scripts/check-*.mjs` (頼まれたときだけ使う `check-floorplan.mjs` を除く) を CI が実行し、CLAUDE.md と README.md のコミット前のチェックに書いてあること、Maven のキャッシュを使うジョブが `backend` の後に動くことを検査する。検査スクリプトのテストは `node --test scripts/*.test.mjs` で、足したものも自動で実行される。判定の処理は `scripts/ci-workflow.mjs` にあり、`scripts/ci-workflow.test.mjs` で検査する (CI の Repository rules で実行)。
+- **ロードマップの検査** (`scripts/check-roadmap.mjs`): フェーズの表の状態と、「進行中・予定の作業」の小フェーズのチェックが食い違っていれば失敗する。判定の処理は `scripts/roadmap.mjs`。
+- **開発用データの順序の検査** (`scripts/check-dev-data-order.mjs`): 開発用データの `R__dev_*.sql` が、名前の順で後に流れるファイルが行を足す表を使っていれば失敗する。判定の処理は `scripts/dev-data-order.mjs`。
+- **画面の幅の検査の対象** (`scripts/check-layout-pages.mjs`): サインインして引数なしで開ける画面が、すべて `frontend/e2e/layout.spec.ts` で開かれていなければ失敗する。判定の処理は `scripts/layout-pages.mjs`。
+- **見えない文字の検査** (`scripts/check-invisible-characters.mjs`): BOM やゼロ幅の文字がソースにそのまま入っていれば失敗する。判定の処理は `scripts/invisible-characters.mjs`。
+- **廃止した仕組みの語の検査** (`scripts/check-retired-words.mjs`): フェーズ 31 で外した、顧客企業ごとにサービスデスクを分ける仕組みの語 (`scripts/retired-words.mjs`) が残っていれば失敗する。適用済みのマイグレーションとロードマップの記録は対象外。
+- **製品名の検査** (`scripts/check-product-names.mjs`): ほかの製品やその会社の名前 (スクリプトに base64 で持つ) がリポジトリにあれば失敗する。lock ファイルは対象外。
+- **マニュアルの更新の検査** (`scripts/check-manual.mjs`): main との差分で、画面やメニューを変えたり、ロードマップの小フェーズを完了にしたりしたのに、マニュアル (`frontend/src/app/manual-messages.ts`) を変えていなければ失敗する。判定の処理は `scripts/manual.mjs`。
 - **警告の禁止** (`scripts/fail-on-warnings.sh <コマンド>`): コマンドが成功しても、出力に警告やエラーがあれば失敗する。CI のビルド、テスト、E2E 後のサーバーログに使う。
 
 ## アーキテクチャ図
@@ -102,17 +109,17 @@ src/
 
 ## CI
 
-`.github/workflows/ci.yml` が pull request と main への push で動きます。
+`.github/workflows/ci.yml` が pull request と main への push で動きます。ミューテーションテストを含めてすべてを解析するときは、手動で起動します (`workflow_dispatch`)。
 
 | ジョブ | 内容 |
 | --- | --- |
-| Repository rules | コメントの禁止、適用済みのマイグレーションの保護、ロードマップの検査、列挙の食い違いの検出、アップロードの上限の検出、監査ログの項目名の検出、CI の構成の検査、表の持ち主の検査と、それらの検査スクリプトのテスト。DB 設計のページが生成できること |
+| Repository rules | `scripts/check-*.mjs` (頼まれたときだけ使う `check-floorplan.mjs` を除く) と、それらの検査スクリプトのテスト。DB 設計のページが生成できること |
 | Backend | `./mvnw verify` (Spotless、Error Prone、NullAway、ArchUnit、Testcontainers を使うテスト) |
-| Backend mutation testing | `backend` の後に、`./mvnw test-compile pitest:mutationCoverage` を機能ごと (大きな機能はレイヤーごと) のジョブで並列に実行する。main ではすべての機能、pull request では変わったクラスを含む機能だけを解析し、対象が無ければ解析しない。失敗したときは生き残ったミュータントの場所を注釈で表示 |
+| Choose what to mutate / Backend mutation testing | `backend` の後に、`./mvnw test-compile pitest:mutationCoverage` を機能ごと (大きな機能はレイヤーごと) のジョブで並列に実行する。手動で起動したときはすべての機能、ラベル `mutation-testing` を付けた pull request では変わったクラスを含む機能だけを解析し、それ以外 (ふだんの pull request と main への push) では解析しない。失敗したときは生き残ったミュータントの場所を注釈で表示 |
 | Frontend | `npm ci`、`npm audit`、`npm run check` (format、lint、型チェック、import ルール、未使用コード、テスト、ビルド) |
 | End-to-end | `docker compose up --build` で全体を起動し、Playwright の E2E を実行。最後にバックエンドと nginx のログに警告やエラーがないことを確認 |
 | CI passed | 上のジョブがすべて成功したときだけ成功。ブランチ保護の必須チェックにはこれを1つ指定する |
 
-Repository rules 以外のジョブは、コマンドを `scripts/fail-on-warnings.sh` 経由で実行し、出力に警告があれば失敗します。
+Backend、Backend mutation testing、Frontend のジョブは、コマンドを `scripts/fail-on-warnings.sh` 経由で実行し、出力に警告があれば失敗します。End-to-end は、ブラウザのコンソールの警告を `e2e/fixtures.ts` で、サーバーのログの警告を `scripts/fail-on-warnings.sh` で検出します。
 
 依存パッケージ、GitHub Actions、Docker イメージの更新は Dependabot が毎週 PR を作ります。
