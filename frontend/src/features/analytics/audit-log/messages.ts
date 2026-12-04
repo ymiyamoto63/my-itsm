@@ -91,11 +91,8 @@ export const auditLogMessages = {
       tasks: 'タスクのひな形',
       member: 'メンバー',
       company: '顧客企業',
-<<<<<<< HEAD
       helpDesk: '受け付けるヘルプデスク',
       contractPeriod: '契約の期間',
-=======
->>>>>>> origin/main
       members: '当番のメンバー',
       teamMembers: 'チームのメンバー',
       staffFields: 'スタッフ用の項目',

@@ -36,12 +36,9 @@ class AgentScopeCoverageTest extends ApiTest {
             Map.entry("/api/attachments/{id}", "RequestAttachments が依頼のプロジェクトを AgentScope で確かめる"),
             Map.entry("/api/attachments/{id}/preview", "RequestAttachments が依頼のプロジェクトを AgentScope で確かめる"),
             Map.entry("/api/customer-companies/{id}", "管理者だけ"),
-<<<<<<< HEAD
             Map.entry("/api/customer-companies/{id}/contracts", "管理者だけ"),
             Map.entry("/api/contracts/{id}", "管理者だけ"),
             Map.entry("/api/services/{id}/contracts", "管理者だけ"),
-=======
->>>>>>> origin/main
             Map.entry("/api/organizations/{id}", "管理者だけ"),
             Map.entry("/api/organizations/{id}/company", "管理者だけ"),
             Map.entry("/api/organizations/{id}/members", "管理者だけ"),
