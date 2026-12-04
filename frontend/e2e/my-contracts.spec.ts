@@ -8,7 +8,7 @@ test('a customer sees the contracts of their company and shares a request with a
   await signIn('customer', 'contracts')
   const contracts = page.getByRole('list', { name: '契約' })
   const mail = contracts.getByRole('listitem').filter({ hasText: 'メール' })
-  await expect(mail).toContainText('サンプル商事 全体')
+  await expect(mail).toContainText('サンプル商事 (企業全体)')
   await expect(mail).toContainText('契約中')
   await expect(contracts.getByRole('listitem').filter({ hasText: 'VPN' })).toHaveCount(0)
 
