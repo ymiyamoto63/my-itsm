@@ -6,16 +6,11 @@
 
 ## 受付チャネル
 
-メールと Webhook で受け付けた記録。受け口の設定は [基盤](platform.md) にある。
+受け付けたメールの記録。受け口の設定は [基盤](platform.md) にある。
 
 ```mermaid
 erDiagram
     received_mails["受信済みのメール"]
-    webhook_alerts["Webhook のアラート"]
-    service_requests["依頼 [servicedesk]"]
-    request_webhooks["依頼の Webhook [platform]"]
-    service_requests ||--o{ webhook_alerts : "依頼"
-    request_webhooks ||--o{ webhook_alerts : "Webhook"
 ```
 
 ### 受信済みのメール (`received_mails`)
@@ -25,16 +20,6 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | Message-ID | `message_id` | |
-
-### Webhook のアラート (`webhook_alerts`)
-
-Webhook が送ってきたアラートのキーと、作った依頼の組。同じキーの通知は同じ依頼にまとめる。
-
-| 属性 | 列 | 説明 |
-| --- | --- | --- |
-| Webhook | `webhook_id` | |
-| アラートのキー | `alert_key` | 送り元が付けた識別子 |
-| 依頼 | `request_id` | |
 
 ## お客様への通知
 
@@ -110,7 +95,6 @@ erDiagram
 | 表 | 論理名 | 主題領域 | 作成したマイグレーション |
 | --- | --- | --- | --- |
 | [`received_mails`](#received_mails) | 受信済みのメール | 受付チャネル | `V9__create_email_channels.sql` |
-| [`webhook_alerts`](#webhook_alerts) | Webhook のアラート | 受付チャネル | `V34__create_request_webhooks.sql` |
 | [`customer_notice_templates`](#customer_notice_templates) | お客様への通知のひな形 | お客様への通知 | `V26__create_customer_notice_templates.sql` |
 | [`automation_rules`](#automation_rules) | 自動化のルール | 自動化 | `V16__create_automation_rules.sql` |
 | [`automation_runs`](#automation_runs) | 自動化の実行記録 | 自動化 | `V16__create_automation_rules.sql` |
@@ -136,31 +120,6 @@ erDiagram
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `received_mails_pkey` | 一意 | 制約 | `btree (message_id)` |
-
-#### webhook_alerts
-
-論理名: Webhook のアラート / 主題領域: 受付チャネル / 作成したマイグレーション: `V34__create_request_webhooks.sql`
-
-| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
-| ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `webhook_id` | Webhook | `uuid` | NOT NULL |  | FK, PK |
-| 2 | `alert_key` | アラートのキー | `text` | NOT NULL |  | PK |
-| 3 | `request_id` | 依頼 | `uuid` | NOT NULL |  | FK |
-
-制約
-
-| 名前 | 種類 | 参照先 | 定義 |
-| --- | --- | --- | --- |
-| `webhook_alerts_request_id_fkey` | 外部キー | [`service_requests`](servicedesk.md#service_requests) [servicedesk] | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
-| `webhook_alerts_webhook_id_fkey` | 外部キー | [`request_webhooks`](platform.md#request_webhooks) [platform] | `FOREIGN KEY (webhook_id) REFERENCES request_webhooks(id) ON DELETE CASCADE` |
-| `webhook_alerts_pkey` | 主キー |  | `PRIMARY KEY (webhook_id, alert_key)` |
-
-索引
-
-| 名前 | 一意 | 制約の索引 | 定義 |
-| --- | --- | --- | --- |
-| `webhook_alerts_pkey` | 一意 | 制約 | `btree (webhook_id, alert_key)` |
-| `webhook_alerts_request_id_idx` |  |  | `btree (request_id)` |
 
 ### お客様への通知 の表
 

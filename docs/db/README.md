@@ -30,7 +30,7 @@ my-itsm が保存するデータの設計書。表をドメインに分け、ド
 | サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、slametric など) が持つ。 | 27 | [servicedesk.md](servicedesk.md) |
 | ITSM (`itsm`) | 重大インシデント・問題・変更として扱う依頼に付ける記録と、依頼の影響するサービス。バックエンドの `itsm` グループの機能 (majorincident、problem、change、affectedservice) が持つ。 | 4 | [itsm.md](itsm.md) |
 | 当番とアラート (`alerting`) | 監視ツールからのアラートを受け、オンコールの当番に知らせ、応答がなければエスカレーションする。バックエンドの `alerting` グループの機能 (alert、oncall) が持つ。 | 7 | [alerting.md](alerting.md) |
-| 自動化と連携 (`integration`) | メールや Webhook による依頼の受付、お客様への通知、自動化のルール。バックエンドの `integration` グループの機能 (intake、notification、automation) が持つ。 | 5 | [integration.md](integration.md) |
+| 自動化と連携 (`integration`) | メールや Webhook による依頼の受付、お客様への通知、自動化のルール。バックエンドの `integration` グループの機能 (intake、notification、automation) が持つ。 | 4 | [integration.md](integration.md) |
 | 分析と監査 (`analytics`) | 作業時間の記録と、管理者の設定変更の監査ログ。バックエンドの `analytics` グループの機能 (worklog、audit) が持つ。 | 2 | [analytics.md](analytics.md) |
 
 ## ドメインの間の参照
@@ -56,8 +56,8 @@ flowchart LR
     itsm -->|5| servicedesk
     alerting -->|10| platform
     alerting -->|1| servicedesk
-    integration -->|3| platform
-    integration -->|2| servicedesk
+    integration -->|2| platform
+    integration -->|1| servicedesk
     analytics -->|2| platform
     analytics -->|1| servicedesk
 ```
@@ -68,10 +68,10 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V109__create_request_key_aliases.sql` |
-| 表の数 | 84 |
-| 列の数 | 426 |
-| 外部キーの数 | 143 |
+| 最新のマイグレーション | `V110__drop_webhook_alerts.sql` |
+| 表の数 | 83 |
+| 列の数 | 423 |
+| 外部キーの数 | 141 |
 
 ## 表の一覧
 
@@ -156,7 +156,6 @@ flowchart LR
 | [`team_members`](platform.md#team_members) | チームのメンバー | `platform` | チーム | `V47__create_teams.sql` |
 | [`teams`](platform.md#teams) | チーム | `platform` | チーム | `V47__create_teams.sql` |
 | [`users`](platform.md#users) | 利用者 | `platform` | 利用者と組織 | `V2__create_users.sql` |
-| [`webhook_alerts`](integration.md#webhook_alerts) | Webhook のアラート | `integration` | 受付チャネル | `V34__create_request_webhooks.sql` |
 | [`work_logs`](analytics.md#work_logs) | 作業時間 | `analytics` | 作業時間 | `V45__create_work_logs.sql` |
 | [`workflow_status_approvers`](platform.md#workflow_status_approvers) | ステータスの承認者 | `platform` | ワークフロー | `V13__create_approvals.sql` |
 | [`workflow_statuses`](platform.md#workflow_statuses) | ステータス | `platform` | ワークフロー | `V12__create_workflows.sql` |

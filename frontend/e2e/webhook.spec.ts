@@ -13,12 +13,11 @@ test('an outside tool opens a request through a service webhook', async ({ page,
   expect(url).toMatch(/\/api\/webhooks\//)
 
   const tool = await request.newContext({ baseURL: new URL(page.url()).origin })
-  const alert = { summary: `ディスク逼迫 ${stamp}`, details: 'db-01 の /var', key: `disk-${stamp}` }
-  const created = await tool.post(new URL(url).pathname, { data: alert })
+  const created = await tool.post(new URL(url).pathname, {
+    data: { summary: `ディスク逼迫 ${stamp}`, details: 'db-01 の /var が 98%' },
+  })
   expect(created.status()).toBe(201)
   const { request: key } = (await created.json()) as { request: string }
-  const again = await tool.post(new URL(url).pathname, { data: { ...alert, details: 'まだ 98%' } })
-  expect(again.status()).toBe(200)
   await tool.dispose()
 
   await page.reload()
@@ -28,7 +27,7 @@ test('an outside tool opens a request through a service webhook', async ({ page,
 
   await page.goto(`queue/${key}`)
   await expect(page.getByRole('heading', { name: `ディスク逼迫 ${stamp}` })).toBeVisible()
-  await expect(page.getByText('まだ 98%')).toBeVisible()
+  await expect(page.getByText('db-01 の /var が 98%')).toBeVisible()
 
   await page.goto('admin/services/NET?section=webhooks')
   page.once('dialog', (dialog) => dialog.accept())

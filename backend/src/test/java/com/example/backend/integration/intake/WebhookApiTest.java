@@ -10,7 +10,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -49,10 +48,9 @@ class WebhookApiTest extends ApiTest {
         assertThat(url).startsWith(SITE_URL + "api/webhooks/");
         assertThat(read(created, "$.webhook.lastReceivedAt")).isNull();
 
-        MvcTestResult received = send(url, alert("ディスクの空きが 5% 未満", "db-01 の /var", null));
+        MvcTestResult received = send(url, submission("ディスクの空きが 5% 未満", "db-01 の /var"));
 
         assertThat(received).hasStatus(HttpStatus.CREATED);
-        assertThat(read(received, "$.outcome")).isEqualTo("CREATED");
         String key = read(received, "$.request");
         assertThat(key).startsWith(itServiceKey + "-");
         MvcTestResult request = get("/api/requests/" + key, agent);
@@ -65,30 +63,15 @@ class WebhookApiTest extends ApiTest {
     }
 
     @Test
-    void theSameAlertIsAddedToItsOpenRequestUntilTheRequestIsResolved() {
+    void everySubmissionOpensANewRequest() {
         String url = read(createWebhook(itServiceKey, "監視ツール", typeId), "$.url");
-        String key = read(send(url, alert("CPU 高負荷", "", "cpu-web-01")), "$.request");
 
-        MvcTestResult again = send(url, alert("CPU 高負荷", "まだ 95%", "cpu-web-01"));
-        MvcTestResult other = send(url, alert("CPU 高負荷", "", "cpu-web-02"));
+        MvcTestResult first = send(url, submission("CPU 高負荷", ""));
+        MvcTestResult second = send(url, submission("CPU 高負荷", ""));
 
-        assertThat(again).hasStatusOk();
-        assertThat(read(again, "$.outcome")).isEqualTo("COMMENTED");
-        assertThat(read(again, "$.request")).isEqualTo(key);
-        assertThat(read(other, "$.outcome")).isEqualTo("CREATED");
-        assertThat(read(other, "$.request")).isNotEqualTo(key);
-        assertThat(readAll(
-                        get("/api/requests/" + key + "/activity", agent),
-                        "$[?(@.change.type == 'COMMENTED')].change.body"))
-                .containsExactly("CPU 高負荷\n\nまだ 95%");
-
-        assertThat(transition(key, "RESOLVED", agent)).hasStatusOk();
-        MvcTestResult afterResolved = send(url, alert("CPU 高負荷", "", "cpu-web-01"));
-        String reopenedKey = read(afterResolved, "$.request");
-        assertThat(read(afterResolved, "$.outcome")).isEqualTo("CREATED");
-        assertThat(reopenedKey).isNotEqualTo(key);
-        assertThat(read(send(url, alert("CPU 高負荷", "", "cpu-web-01")), "$.request"))
-                .isEqualTo(reopenedKey);
+        assertThat(first).hasStatus(HttpStatus.CREATED);
+        assertThat(second).hasStatus(HttpStatus.CREATED);
+        assertThat(read(second, "$.request")).isNotEqualTo(read(first, "$.request"));
     }
 
     @Test
@@ -96,7 +79,7 @@ class WebhookApiTest extends ApiTest {
         askForApprovalOnArrival(itServiceKey, List.of(agentEmail), admin);
         String url = read(createWebhook(itServiceKey, "監視ツール", typeId), "$.url");
 
-        String key = read(send(url, alert("承認の要る通知", "", null)), "$.request");
+        String key = read(send(url, submission("承認の要る通知", "")), "$.request");
 
         assertThat(readAll(get("/api/approvals", agent), "$[*].key")).containsExactly(key);
         assertThat(mailpit.receivedBy(ADMIN_EMAIL))
@@ -105,52 +88,17 @@ class WebhookApiTest extends ApiTest {
     }
 
     @Test
-    void aRepeatedAlertMovesItsRequestUpTheQueue() {
-        String url = read(createWebhook(itServiceKey, "監視ツール", typeId), "$.url");
-        String key = read(send(url, alert("繰り返す通知", "", "repeat")), "$.request");
-        String updatedBefore = read(get("/api/requests/" + key, agent), "$.updatedAt");
-
-        send(url, alert("繰り返す通知", "", "repeat"));
-
-        assertThat(read(get("/api/requests/" + key, agent), "$.updatedAt")).isNotEqualTo(updatedBefore);
-    }
-
-    @Test
-    void alertsWithoutAKeyAlwaysOpenANewRequest() {
-        String url = read(createWebhook(itServiceKey, "監視ツール", typeId), "$.url");
-
-        String first = read(send(url, alert("通知", "", null)), "$.request");
-        String blank = read(send(url, alert("通知", "", " ")), "$.request");
-        String second = read(send(url, alert("通知", "", " ")), "$.request");
-
-        assertThat(List.of(first, blank, second)).doesNotHaveDuplicates();
-    }
-
-    @Test
-    void keysAreKeptApartBetweenWebhooks() {
-        String first = read(createWebhook(itServiceKey, "監視 A", typeId), "$.url");
-        String second = read(createWebhook(itServiceKey, "監視 B", typeId), "$.url");
-
-        String fromFirst = read(send(first, alert("停止", "", "same")), "$.request");
-        MvcTestResult fromSecond = send(second, alert("停止", "", "same"));
-
-        assertThat(read(fromSecond, "$.outcome")).isEqualTo("CREATED");
-        assertThat(read(fromSecond, "$.request")).isNotEqualTo(fromFirst);
-    }
-
-    @Test
     void anUnknownOrDeletedWebhookIsNotFoundAndAnAlertMustBeValid() {
         MvcTestResult created = createWebhook(itServiceKey, "監視ツール", typeId);
         String url = read(created, "$.url");
         String id = read(created, "$.webhook.id");
 
-        assertThat(send(url, alert("", "", null))).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(send(url, alert("x".repeat(256), "", null))).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(send(url, alert("長いキー", "", "k".repeat(256)))).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(send(url + "x", alert("知らない", "", null))).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(send(url, submission("", ""))).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(send(url, submission("x".repeat(256), ""))).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(send(url + "x", submission("知らない", ""))).hasStatus(HttpStatus.NOT_FOUND);
 
         assertThat(delete(webhooksUri(itServiceKey) + "/" + id, admin)).hasStatus(HttpStatus.NO_CONTENT);
-        assertThat(send(url, alert("消した後", "", null))).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(send(url, submission("消した後", ""))).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(delete(webhooksUri(itServiceKey) + "/" + id, admin)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(readAll(get(webhooksUri(itServiceKey), admin), "$[*].id")).isEmpty();
     }
@@ -209,11 +157,10 @@ class WebhookApiTest extends ApiTest {
         return post(webhooksUri(itService), Map.of("name", name, "requestTypeId", requestType), admin);
     }
 
-    private static Map<String, Object> alert(String summary, String details, @Nullable String key) {
+    private static Map<String, Object> submission(String summary, String details) {
         Map<String, Object> body = new HashMap<>();
         body.put("summary", summary);
         body.put("details", details);
-        body.put("key", key);
         return body;
     }
 

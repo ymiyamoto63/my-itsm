@@ -85,12 +85,12 @@ printf 'Message-ID: <1@example>\r\nFrom: customer@example.com\r\nTo: net@support
       -H 'Authorization: Bearer dev-inbound-mail-token' -H 'Content-Type: message/rfc822' --data-binary @-
 ```
 
-ネットワーク サービスには、開発用の Webhook (`監視ツール (開発用)`) もあります。サービスの設定の「Webhook」で作ると URL は一度だけ表示されますが、開発用のものは URL が決まっています。手で試す (`key` が同じ間は、依頼が解決されるまで同じ依頼にコメントが付きます):
+ネットワーク サービスには、開発用の Webhook (`監視ツール (開発用)`) もあります。サービスの設定の「Webhook」で作ると URL は一度だけ表示されますが、開発用のものは URL が決まっています。手で試す (送るたびに依頼が 1 件できます。同じ異常の知らせをまとめるには、アラートの受け口を使います):
 
 ```bash
 curl -s -X POST http://localhost:8080/api/webhooks/dev-monitoring-webhook \
   -H 'Content-Type: application/json' \
-  -d '{"summary": "ディスクの空きが 5% 未満", "details": "db-01 の /var", "key": "disk-db-01"}'
+  -d '{"summary": "ディスクの空きが 5% 未満", "details": "db-01 の /var"}'
 ```
 
 ネットワーク サービスには、開発用のアラートの受け口 (`監視ツールのアラート (開発用)`) もあります。届いたアラートは「アラート」の画面に出て、いまの当番にメールで知らせます。手で試す (`key` が同じ間は 1 つにまとめて回数を数え、`"resolved": true` でクローズします。確認されないままだと、エスカレーションの手順 (開発用データでは 15 分後に次の当番、30 分後に管理者全員) でほかの人にも知らせます):
