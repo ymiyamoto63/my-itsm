@@ -45,7 +45,7 @@ test('only members of the owning department handle a support desk', async ({ pag
 
   await signIn('admin', 'departments')
   await page.getByRole('button', { name: `${department} を編集` }).click()
-  await page.getByLabel('エージェント 花子').selectOption('正社員')
+  await page.getByLabel('エージェント 花子').selectOption('社員')
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: department })).toContainText(
     'エージェント 花子',
