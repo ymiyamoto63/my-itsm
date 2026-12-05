@@ -14,6 +14,7 @@ test('reports the retired concepts wherever the code or the docs still name them
       { path: 'frontend/src/d.ts', text: "title: 'サポート窓口'\nuseSupportDesks()\nsupport_desk_id\n/api/support-desks\nplatform.supportdesk\nservice: 'サービス'" },
       { path: 'docs/db/platform.md', text: '### 依頼タイプ (`request_types`)\n報告者' },
       { path: 'frontend/src/e.ts', text: "placeholder: '依頼者への返信'\ntitle: 'エージェント用フィールド'" },
+      { path: 'frontend/src/f.ts', text: "term: '公開返信'\nsummary: '開き直した依頼'\ntitle: 'ナレッジベース'\nmine: '自分の問い合わせ'\norganization: '組織の問い合わせ'\nlabel: 'このシステムへの問い合わせ'\nsubmit: 'サインイン'\ntitle: 'タスクのひな形'\nterm: 'SLA 違反'\nnav: 'マイリクエスト'" },
     ]),
     [
       'backend/src/main/java/A.java:2: 廃止した テナント (フェーズ 31 で廃止。顧客企業は組織で表す) の語が残っている',
@@ -34,6 +35,15 @@ test('reports the retired concepts wherever the code or the docs still name them
       'docs/db/platform.md:1: 廃止した リクエストタイプの別の呼び名 (2026-12-05 に「リクエストタイプ」に統一) の語が残っている',
       'frontend/src/e.ts:1: 廃止した 報告者の別の呼び名 (2026-12-05 に「報告者」に統一) の語が残っている',
       'frontend/src/e.ts:2: 廃止した スタッフ用の項目の別の呼び名 (2026-12-05 に「スタッフ用の項目」に統一) の語が残っている',
+      'frontend/src/f.ts:1: 廃止した 公開の返信の別の呼び名 (2026-12-05 に「公開の返信」に統一) の語が残っている',
+      'frontend/src/f.ts:2: 廃止した 再オープンの別の呼び名 (2026-12-05 に画面と同じ「再オープン」に統一) の語が残っている',
+      'frontend/src/f.ts:3: 廃止した ナレッジの別の呼び名 (2026-12-05 にメニューと同じ「ナレッジ」に統一) の語が残っている',
+      'frontend/src/f.ts:4: 廃止した 依頼の別の呼び名 (2026-12-05 にポータルのタブを「自分の依頼」「組織の依頼」に統一) の語が残っている',
+      'frontend/src/f.ts:5: 廃止した 依頼の別の呼び名 (2026-12-05 にポータルのタブを「自分の依頼」「組織の依頼」に統一) の語が残っている',
+      'frontend/src/f.ts:7: 廃止した ログインの別の呼び名 (2026-12-05 にログインの画面と同じ「ログイン」に統一) の語が残っている',
+      'frontend/src/f.ts:8: 廃止した テンプレートの別の呼び名 (2026-12-05 に返信のテンプレートと同じ「テンプレート」に統一) の語が残っている',
+      'frontend/src/f.ts:9: 廃止した SLA の超過の別の呼び名 (2026-12-05 に画面と同じ「超過」に統一) の語が残っている',
+      'frontend/src/f.ts:10: 廃止した 依頼の状況の古い呼び名 (2026-12-05 にお客様のメニューを「依頼の状況」に統一) の語が残っている',
     ],
   )
 })

@@ -116,11 +116,11 @@ test('a request type starts each request with its tasks, and they hold off the r
   await page.getByRole('button', { name: '保存', exact: true }).click()
   await expect(page.getByRole('button', { name: /入社の準備/ })).toBeVisible()
 
-  const templates = page.getByRole('region', { name: 'タスクのひな形' })
-  await expect(templates.getByText('ひな形はありません。')).toBeVisible()
+  const templates = page.getByRole('region', { name: 'タスクのテンプレート' })
+  await expect(templates.getByText('テンプレートはありません。')).toBeVisible()
   await templates.getByRole('button', { name: 'タスクを足す' }).click()
   await templates.getByLabel('1 番目のタスク', { exact: true }).fill('アカウントを作る')
-  await templates.getByRole('button', { name: 'ひな形を保存' }).click()
+  await templates.getByRole('button', { name: 'テンプレートを保存' }).click()
   await expect(templates.getByRole('status')).toHaveText('保存しました。')
   await signOut(page)
 

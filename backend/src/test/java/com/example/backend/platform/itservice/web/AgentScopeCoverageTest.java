@@ -16,7 +16,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 class AgentScopeCoverageTest extends ApiTest {
 
     private static final Map<String, String> REVIEWED_ID_PATHS = Map.ofEntries(
-            Map.entry("/api/account-setup/{token}", "サインインの前に使うリンク。サービスに属さない"),
+            Map.entry("/api/account-setup/{token}", "ログインの前に使うリンク。サービスに属さない"),
             Map.entry("/api/account/tokens/{id}", "自分の API トークンだけを消せる"),
             Map.entry("/api/alert-intake/{secret}", "監視ツールからの受け口。秘密の URL で連携を特定する"),
             Map.entry("/api/webhooks/{secret}", "外部からの受け口。秘密の URL で Webhook を特定する"),

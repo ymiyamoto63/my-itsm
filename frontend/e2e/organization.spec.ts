@@ -33,7 +33,7 @@ test('a customer shares a request with their organization', async ({ page, signI
   await colleague.getByLabel('メールアドレス').fill('customer2@example.com')
   await colleague.getByLabel('パスワード').fill('password')
   await colleague.getByRole('button', { name: 'ログイン' }).click()
-  await colleague.getByRole('tab', { name: /組織の問い合わせ/ }).click()
+  await colleague.getByRole('tab', { name: /組織の依頼/ }).click()
   await colleague.getByRole('radio', { name: new RegExp(`^${organization}`) }).click()
   await colleague.getByRole('link', { name: new RegExp(summary) }).click()
   await colleague.getByRole('textbox', { name: '返信' }).fill('別の会議室でも映りません')
@@ -66,12 +66,12 @@ test('requests are shared with the organization by default and the reporter can 
   await colleague.getByLabel('メールアドレス').fill('customer2@example.com')
   await colleague.getByLabel('パスワード').fill('password')
   await colleague.getByRole('button', { name: 'ログイン' }).click()
-  await expect(colleague.getByRole('tab', { name: /自分の問い合わせ/ })).toHaveAttribute(
+  await expect(colleague.getByRole('tab', { name: /自分の依頼/ })).toHaveAttribute(
     'aria-selected',
     'true',
   )
   await expect(colleague.getByRole('link', { name: new RegExp(summary) })).toHaveCount(0)
-  await colleague.getByRole('tab', { name: /組織の問い合わせ/ }).click()
+  await colleague.getByRole('tab', { name: /組織の依頼/ }).click()
   await expect(colleague).toHaveURL(/view=organization/)
   await colleague.getByRole('searchbox', { name: '依頼を探す' }).fill(summary)
   await expect(colleague.getByRole('link', { name: new RegExp(summary) })).toContainText(
@@ -98,14 +98,14 @@ test('requests are shared with the organization by default and the reporter can 
   await expect(page.locator('[data-test="shared-with"]')).toHaveCount(0)
 
   await colleague.reload()
-  await expect(colleague.getByRole('tab', { name: /組織の問い合わせ/ })).toHaveAttribute(
+  await expect(colleague.getByRole('tab', { name: /組織の依頼/ })).toHaveAttribute(
     'aria-selected',
     'true',
   )
   await expect(colleague.getByRole('link', { name: new RegExp(summary) })).toHaveCount(0)
   await colleagueContext.close()
 
-  await page.getByRole('link', { name: 'マイリクエスト' }).first().click()
+  await page.getByRole('link', { name: '依頼の状況' }).first().click()
   await expect(page.getByRole('link', { name: new RegExp(summary) })).toContainText('自分だけ')
 })
 

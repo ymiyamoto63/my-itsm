@@ -5,7 +5,7 @@ export const portalMessages = {
     noItServices: 'まだ依頼を受け付けているサービスがありません。',
     recentRequests: '最近の依頼',
     allRequests: 'すべて見る',
-    myRequests: 'マイリクエスト',
+    myRequests: '依頼の状況',
     approvals: {
       nav: '承認',
       title: '承認待ちの依頼',
@@ -14,8 +14,8 @@ export const portalMessages = {
     },
     views: {
       label: '表示する依頼',
-      mine: '自分の問い合わせ',
-      organization: '組織の問い合わせ',
+      mine: '自分の依頼',
+      organization: '組織の依頼',
     },
     viewLead: {
       mine: 'あなたが送った依頼と、参加者に加えられた依頼です。',

@@ -23,7 +23,7 @@ ITSM (IT サービスマネジメント) のサービスデスク。主要な IT
 - チェックを通すためにルールを無効化したり、`@SuppressWarnings`・`eslint-disable`・ArchUnit や PIT の除外を足したりしない。必要なら理由を書いてユーザーに確認する。
 - 新しいコードは docs/architecture.md のパッケージ / ディレクトリ構成に置く。バックエンドもフロントエンドも機能 (feature) ごとに分け、機能は関係の深いもの同士をグループ (`servicedesk`、`platform` など。一覧は docs/architecture.md) にまとめる (ArchUnit と dependency-cruiser が、グループの外に置いた機能とグループ間の循環を検出する)。
 - コードの健全性は、レビューや文章のルールより、lint・ArchUnit・テスト・CI などの決定論的なチェックで守る。問題を見つけたら、まずそれを検出するチェックを足して再発を防ぐ。決定論的に検出できないものだけを CLAUDE.md などの文章で補う。
-- 権限の確認は application 層で、`@AdminOnly`・`@StaffOnly`・`@SignedIn` (メールの受信は `@MailGatewayOnly`、サインインしていない人も使うものは `@Anyone`) で宣言する (ArchUnit が付け忘れと `@PreAuthorize` の直書きを検出する)。他人の依頼など、見せてはいけないものは 403 ではなく 404 を返す。
+- 権限の確認は application 層で、`@AdminOnly`・`@StaffOnly`・`@SignedIn` (メールの受信は `@MailGatewayOnly`、ログインしていない人も使うものは `@Anyone`) で宣言する (ArchUnit が付け忘れと `@PreAuthorize` の直書きを検出する)。他人の依頼など、見せてはいけないものは 403 ではなく 404 を返す。
 - ドメインモデルや DB のモデルを足す・変える・消す PR では、変えた所だけでなくモデル全体を見直し、重なった概念、要らない実体、過剰な複雑さ、呼び名の揺れを同じ PR で整理する。手順は model-review スキル。結果は `docs/model-review.md` に記録する (マイグレーションを足すか、`domain` の型を足す・消す・形を変えたのに新しい記録が無いと、`scripts/check-model-review.mjs` が CI を落とす)。利用者の目的を変える整理は、推奨を添えてユーザーに確かめる。
 - DB の変更は Flyway のマイグレーションを新規追加する。適用済みのファイルは編集しない。外部キーには索引を付け、値の決まった列は名前が `_is_known` で終わる CHECK 制約にする (`DatabaseSchemaTest` が検査する)。
 

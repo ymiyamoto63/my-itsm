@@ -29,7 +29,7 @@ export const assetMessages = {
     invalid: '入力を確かめてください。利用者は登録済みのメールアドレスで指定します。',
     failed: '保存できませんでした。',
     requests: {
-      title: '関係する依頼',
+      title: '結び付いた依頼',
       empty: 'この資産に結び付いた依頼はまだありません。',
     },
     relations: {
@@ -83,7 +83,7 @@ export const assetMessages = {
       failed: '資産を結び付けられませんでした。',
     },
     ofRequest: {
-      title: '関係する資産',
+      title: '結び付いた資産',
       lead: '依頼の対象になっている PC やライセンスを結び付けます。',
       none: '結び付いた資産はありません。',
       find: '資産を探して結び付ける',

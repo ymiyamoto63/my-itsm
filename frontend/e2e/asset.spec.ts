@@ -27,12 +27,12 @@ test('an agent records an asset and ties it to a request about it', async ({ pag
   )
 
   await page.goto(`queue/${key}`)
-  const card = page.getByRole('region', { name: '関係する資産' })
+  const card = page.getByRole('region', { name: '結び付いた資産' })
   await card.getByLabel('資産を探して結び付ける').fill(`SN-${stamp}`)
   await card.getByRole('button', { name: new RegExp(`${assetName} を結び付ける`) }).click()
   await card.getByRole('link', { name: new RegExp(assetName) }).click()
 
-  const requests = page.getByRole('region', { name: '関係する依頼' })
+  const requests = page.getByRole('region', { name: '結び付いた依頼' })
   await expect(requests.getByRole('link', { name: new RegExp(summary) })).toBeVisible()
   await expect(requests.getByText(key)).toBeVisible()
 })
@@ -135,7 +135,7 @@ test('a failing server shows its impact and suggests the services a request affe
 
   await page.goto('queue?view=open')
   await page.getByRole('link', { name: summary }).click()
-  const assets = page.getByRole('region', { name: '関係する資産' })
+  const assets = page.getByRole('region', { name: '結び付いた資産' })
   await assets.getByLabel('資産を探して結び付ける').fill('VM-HOST-01')
   await assets.getByRole('button', { name: /VM-HOST-01 を結び付ける/ }).click()
   const affected = page.getByRole('region', { name: '影響するサービス' })
