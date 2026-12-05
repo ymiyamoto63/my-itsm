@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -244,16 +245,22 @@ public abstract class ApiTest {
     }
 
     protected String calendarOf(String itServiceKey) {
+        return "/api/departments/" + ownDepartmentOf(itServiceKey) + "/calendar";
+    }
+
+    protected String teamsOf(String itServiceKey) {
+        return "/api/departments/" + ownDepartmentOf(itServiceKey) + "/teams";
+    }
+
+    private UUID ownDepartmentOf(String itServiceKey) {
         if (isOpen(itServiceKey)) {
             requireContracts(itServiceKey);
             contractEveryCustomer(itServiceKey);
         }
-        return "/api/departments/"
-                + jdbc.sql("SELECT department_id FROM services WHERE key = :key")
-                        .param("key", itServiceKey)
-                        .query(UUID.class)
-                        .single()
-                + "/calendar";
+        return jdbc.sql("SELECT department_id FROM services WHERE key = :key")
+                .param("key", itServiceKey)
+                .query(UUID.class)
+                .single();
     }
 
     protected void openToEveryone(String itServiceKey) {
@@ -348,13 +355,21 @@ public abstract class ApiTest {
 
     protected void handOnlyTo(String itServiceKey, List<String> agentEmails, RequestPostProcessor admin) {
         boolean open = isOpen(itServiceKey);
-        UUID department = insertDepartment("限られた主管部 " + UUID.randomUUID());
+        UUID department =
+                soleDepartmentOf(itServiceKey).orElseGet(() -> insertDepartment("限られた主管部 " + UUID.randomUUID()));
+        jdbc.sql("""
+                        DELETE FROM department_members m USING users u
+                        WHERE m.department_id = :department AND u.id = m.user_id AND u.email <> ALL(:emails)
+                        """)
+                .param("department", department)
+                .param("emails", agentEmails.toArray(String[]::new))
+                .update();
         for (String email : agentEmails) {
-            jdbc.sql(
-                            "INSERT INTO department_members (department_id, user_id, role) SELECT :department, id, 'REGULAR' FROM users WHERE email = :email")
-                    .param("department", department)
-                    .param("email", email)
-                    .update();
+            jdbc.sql("""
+                            INSERT INTO department_members (department_id, user_id, role)
+                            SELECT :department, id, 'REGULAR' FROM users WHERE email = :email
+                            ON CONFLICT (department_id, user_id) DO NOTHING
+                            """).param("department", department).param("email", email).update();
         }
         jdbc.sql("UPDATE services SET department_id = :department WHERE key = :key")
                 .param("department", department)
@@ -363,6 +378,14 @@ public abstract class ApiTest {
         if (open) {
             contractEveryCustomer(itServiceKey);
         }
+    }
+
+    private Optional<UUID> soleDepartmentOf(String itServiceKey) {
+        return jdbc.sql("""
+                        SELECT d.id FROM services s JOIN departments d ON d.id = s.department_id
+                        WHERE s.key = :key AND NOT d.administers_system
+                          AND (SELECT count(*) FROM services other WHERE other.department_id = d.id) = 1
+                        """).param("key", itServiceKey).query(UUID.class).optional();
     }
 
     protected void setDepartmentRole(String itServiceKey, String email, String role) {

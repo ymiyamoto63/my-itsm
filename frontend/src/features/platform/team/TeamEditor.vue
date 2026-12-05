@@ -13,17 +13,20 @@ import {
   useChangeTeam,
   useCreateTeam,
   useDeleteTeam,
-  useTeams,
+  useDepartmentTeams,
   type Team,
   type TeamBody,
 } from './api'
 import TeamForm from './TeamForm.vue'
 
-const props = defineProps<{ itServiceKey: string }>()
+const props = defineProps<{
+  departmentId: string
+  members: readonly { id: string; displayName: string }[]
+}>()
 
 const { t } = useI18n()
-const teams = useTeams(() => props.itServiceKey)
-const create = useCreateTeam(() => props.itServiceKey)
+const teams = useDepartmentTeams(() => props.departmentId)
+const create = useCreateTeam(() => props.departmentId)
 const change = useChangeTeam()
 const deletion = useDeleteTeam()
 const adding = ref(false)
@@ -74,7 +77,8 @@ function removeTeam(team: Team) {
       <template v-if="teams.data.value">
         <div v-if="adding" :class="[cardClass, 'p-5']">
           <TeamForm
-            :it-service-key="itServiceKey"
+            :department-id="departmentId"
+            :members="members"
             :initial="{ name: '', memberIds: [], assignment: 'MANUAL', requestTypeIds: [] }"
             :saving="create.isPending.value"
             :error="create.error.value"
@@ -103,7 +107,8 @@ function removeTeam(team: Team) {
                 assignment: team.assignment,
                 requestTypeIds: team.requestTypes.map((type) => type.id),
               }"
-              :it-service-key="itServiceKey"
+              :department-id="departmentId"
+              :members="members"
               :saving="change.isPending.value"
               :error="change.error.value"
               @save="(body) => save(team.id, body)"
@@ -128,7 +133,11 @@ function removeTeam(team: Team) {
                 >
                   {{
                     t('team.handles', {
-                      types: team.requestTypes.map((type) => type.name).join('、'),
+                      types: team.requestTypes
+                        .map((type) =>
+                          t('team.requestTypeOf', { service: type.itServiceName, type: type.name }),
+                        )
+                        .join('、'),
                     })
                   }}
                 </p>

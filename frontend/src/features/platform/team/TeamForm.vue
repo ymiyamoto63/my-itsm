@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { membersOf, useDepartments } from '@/features/platform/department'
-import { useRequestTypes, useItService } from '@/features/platform/it-service'
+import { useItServices, useRequestTypesOf } from '@/features/platform/it-service'
 import { HttpError } from '@/shared/api/http'
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
 import { assignmentMethods, TEAM_NAME_LIMIT, type TeamBody } from './api'
 
 const props = defineProps<{
-  itServiceKey: string
+  departmentId: string
+  members: readonly { id: string; displayName: string }[]
   initial: TeamBody
   saving: boolean
   error: Error | null
@@ -17,16 +17,20 @@ const emit = defineEmits<{ save: [body: TeamBody]; cancel: [] }>()
 
 const { t } = useI18n()
 const id = useId()
-const itService = useItService(() => props.itServiceKey)
-const departments = useDepartments()
-const members = computed(() =>
-  membersOf(departments.data.value ?? [], itService.data.value?.departmentId),
+const itServices = useItServices()
+const servicesOfDepartment = computed(() =>
+  (itServices.data.value ?? []).filter((service) => service.departmentId === props.departmentId),
 )
 const name = ref(props.initial.name)
 const memberIds = ref<string[]>([...props.initial.memberIds])
 const assignment = ref(props.initial.assignment)
 const requestTypeIds = ref<string[]>([...props.initial.requestTypeIds])
-const requestTypes = useRequestTypes(() => props.itServiceKey)
+const requestTypes = useRequestTypesOf(() =>
+  servicesOfDepartment.value.map((service) => service.key),
+)
+const serviceNames = computed(
+  () => new Map(servicesOfDepartment.value.map((service) => [service.key, service.name])),
+)
 
 function save() {
   if (name.value.trim() === '') return
@@ -77,12 +81,12 @@ function save() {
       <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('team.requestTypesHint') }}</p>
       <div class="grid gap-1 sm:grid-cols-2">
         <label
-          v-for="type in requestTypes.data.value"
+          v-for="{ itService, type } in requestTypes"
           :key="type.id"
           class="flex items-center gap-2 text-sm"
         >
           <input v-model="requestTypeIds" type="checkbox" :value="type.id" />
-          {{ type.name }}
+          {{ t('team.requestTypeOf', { service: serviceNames.get(itService), type: type.name }) }}
         </label>
       </div>
     </fieldset>

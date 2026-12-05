@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCurrentUser } from '@/features/platform/auth'
+import { TeamEditor } from '@/features/platform/team'
 import { HttpError } from '@/shared/api/http'
 import QueryState from '@/shared/ui/QueryState.vue'
 import {
@@ -13,6 +14,7 @@ import {
 import {
   bodyOf,
   departmentRoles,
+  membersOf,
   useChangeDepartment,
   useCreateDepartment,
   useDeleteDepartment,
@@ -31,10 +33,15 @@ const deletion = useDeleteDepartment()
 const currentUser = useCurrentUser()
 const isAdmin = computed(() => currentUser.data.value?.role === 'ADMIN')
 const adding = ref(false)
-const showingCalendar = ref<string | null>(null)
+type Panel = 'calendar' | 'teams'
+const showing = ref<{ department: string; panel: Panel } | null>(null)
 
-function toggleCalendar(department: Department) {
-  showingCalendar.value = showingCalendar.value === department.id ? null : department.id
+function isShowing(department: Department, panel: Panel) {
+  return showing.value?.department === department.id && showing.value.panel === panel
+}
+
+function toggle(department: Department, panel: Panel) {
+  showing.value = isShowing(department, panel) ? null : { department: department.id, panel }
 }
 
 function canEdit(department: Department) {
@@ -183,16 +190,37 @@ function removeDepartment(department: Department) {
               </button>
             </div>
             <template v-if="isAdmin && editing !== department.id">
-              <button
-                type="button"
-                :class="[quietButtonClass, 'mt-2 ml-0 px-0']"
-                :aria-expanded="showingCalendar === department.id"
-                @click="toggleCalendar(department)"
-              >
-                {{ t('department.calendar.title') }}
-              </button>
+              <div class="mt-2 flex gap-3">
+                <button
+                  type="button"
+                  :class="[quietButtonClass, 'px-0']"
+                  :aria-expanded="isShowing(department, 'teams')"
+                  @click="toggle(department, 'teams')"
+                >
+                  {{ t('team.title') }}
+                </button>
+                <button
+                  type="button"
+                  :class="[quietButtonClass, 'px-0']"
+                  :aria-expanded="isShowing(department, 'calendar')"
+                  @click="toggle(department, 'calendar')"
+                >
+                  {{ t('department.calendar.title') }}
+                </button>
+              </div>
               <div
-                v-if="showingCalendar === department.id"
+                v-if="isShowing(department, 'teams')"
+                class="mt-3"
+                role="region"
+                :aria-label="t('team.titleOf', { name: department.name })"
+              >
+                <TeamEditor
+                  :department-id="department.id"
+                  :members="membersOf(departments.data.value ?? [], department.id)"
+                />
+              </div>
+              <div
+                v-if="isShowing(department, 'calendar')"
                 class="mt-3"
                 role="region"
                 :aria-label="t('department.calendar.titleOf', { name: department.name })"

@@ -93,7 +93,7 @@ class TeamAssignmentApiTest extends ApiTest {
         String manual = team("手作業", "MANUAL");
         String empty = read(
                 post(
-                        "/api/services/" + itServiceKey + "/teams",
+                        teamsOf(itServiceKey),
                         Map.of(
                                 "name",
                                 "不在",
@@ -108,7 +108,7 @@ class TeamAssignmentApiTest extends ApiTest {
 
         assertThat(handOver(submit("一"), manual)).isNull();
         assertThat(handOver(submit("二"), empty)).isNull();
-        assertThat(post("/api/services/" + itServiceKey + "/teams", Map.of("name", "a", "memberIds", List.of()), admin))
+        assertThat(post(teamsOf(itServiceKey), Map.of("name", "a", "memberIds", List.of()), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
     }
 
@@ -156,7 +156,7 @@ class TeamAssignmentApiTest extends ApiTest {
     private String team(String name, String assignment) {
         return read(
                 post(
-                        "/api/services/" + itServiceKey + "/teams",
+                        teamsOf(itServiceKey),
                         Map.of(
                                 "name",
                                 name,

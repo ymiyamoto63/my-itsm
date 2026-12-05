@@ -50,15 +50,6 @@ class JdbcItServiceHandlers implements ItServiceHandlers {
     }
 
     @Override
-    public boolean belongsToDepartmentOf(UserId staff, ItServiceKey itService) {
-        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM services d WHERE d.key = :key AND " + HANDLED + ")")
-                .param("agent", staff.value())
-                .param("key", itService.value())
-                .query(Boolean.class)
-                .single();
-    }
-
-    @Override
     public boolean leadsDepartmentOf(UserId staff, ItServiceKey itService) {
         return jdbc.sql("SELECT EXISTS (SELECT 1 FROM services d WHERE d.key = :key AND " + LED + ")")
                 .param("agent", staff.value())

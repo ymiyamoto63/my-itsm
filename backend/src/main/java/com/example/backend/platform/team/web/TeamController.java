@@ -1,5 +1,6 @@
 package com.example.backend.platform.team.web;
 
+import com.example.backend.platform.department.domain.DepartmentId;
 import com.example.backend.platform.identity.application.SignedInUser;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
@@ -46,7 +47,7 @@ class TeamController {
 
     record Person(UUID id, String displayName) {}
 
-    record RequestTypeResponse(UUID id, String name) {}
+    record RequestTypeResponse(UUID id, String name, String itServiceName) {}
 
     record TeamResponse(
             UUID id,
@@ -64,7 +65,7 @@ class TeamController {
                             .toList(),
                     team.assignment(),
                     team.requestTypes().stream()
-                            .map(type -> new RequestTypeResponse(type.id().value(), type.name()))
+                            .map(type -> new RequestTypeResponse(type.id().value(), type.name(), type.itServiceName()))
                             .toList());
         }
     }
@@ -82,13 +83,18 @@ class TeamController {
                 .toList();
     }
 
-    @PostMapping("/api/services/{key}/teams")
+    @GetMapping("/api/departments/{id}/teams")
+    List<TeamResponse> listOf(@PathVariable UUID id) {
+        return directory.listOf(new DepartmentId(id)).stream()
+                .map(TeamResponse::of)
+                .toList();
+    }
+
+    @PostMapping("/api/departments/{id}/teams")
     @ResponseStatus(HttpStatus.CREATED)
     TeamResponse create(
-            @AuthenticationPrincipal SignedInUser signedIn,
-            @PathVariable String key,
-            @Valid @RequestBody TeamBody body) {
-        return TeamResponse.of(directory.create(new ItServiceKey(key), body.toDraft(), signedIn.user()));
+            @AuthenticationPrincipal SignedInUser signedIn, @PathVariable UUID id, @Valid @RequestBody TeamBody body) {
+        return TeamResponse.of(directory.create(new DepartmentId(id), body.toDraft(), signedIn.user()));
     }
 
     @PutMapping("/api/teams/{id}")

@@ -68,7 +68,7 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V106__move_business_calendars_to_departments.sql` |
+| 最新のマイグレーション | `V107__move_teams_to_departments.sql` |
 | 表の数 | 83 |
 | 列の数 | 423 |
 | 外部キーの数 | 141 |

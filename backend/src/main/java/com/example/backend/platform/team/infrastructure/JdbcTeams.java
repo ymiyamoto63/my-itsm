@@ -1,9 +1,8 @@
 package com.example.backend.platform.team.infrastructure;
 
+import com.example.backend.platform.department.domain.DepartmentId;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.itservice.domain.ItServiceId;
-import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.platform.team.application.Teams;
 import com.example.backend.platform.team.domain.AssignmentMethod;
@@ -30,7 +29,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JdbcTeams implements Teams {
 
-    private record Row(TeamId id, ItServiceKey itService, String name, AssignmentMethod assignment) {}
+    private record Row(TeamId id, DepartmentId department, String name, AssignmentMethod assignment) {}
 
     private record Lock(
             AssignmentMethod assignment, @Nullable UserId lastAssigned) {}
@@ -42,12 +41,12 @@ class JdbcTeams implements Teams {
     }
 
     @Override
-    public List<Team> findByItService(ItServiceId itService) {
+    public List<Team> findByDepartment(DepartmentId department) {
         return withMembers(jdbc.sql("""
-                        SELECT t.id, p.key, t.name, t.assignment FROM teams t JOIN services p ON p.id = t.service_id
-                        WHERE t.service_id = :itService ORDER BY t.name, t.id
+                        SELECT t.id, t.department_id, t.name, t.assignment FROM teams t
+                        WHERE t.department_id = :department ORDER BY t.name, t.id
                         """)
-                .param("itService", itService.value())
+                .param("department", department.value())
                 .query(JdbcTeams::row)
                 .list());
     }
@@ -55,7 +54,7 @@ class JdbcTeams implements Teams {
     @Override
     public Optional<Team> findById(TeamId id) {
         return withMembers(jdbc.sql("""
-                                SELECT t.id, p.key, t.name, t.assignment FROM teams t JOIN services p ON p.id = t.service_id
+                                SELECT t.id, t.department_id, t.name, t.assignment FROM teams t
                                 WHERE t.id = :id
                                 """)
                         .param("id", id.value())
@@ -66,20 +65,20 @@ class JdbcTeams implements Teams {
     }
 
     @Override
-    public int countByItService(ItServiceId itService) {
-        return jdbc.sql("SELECT count(*) FROM teams WHERE service_id = :itService")
-                .param("itService", itService.value())
+    public int countByDepartment(DepartmentId department) {
+        return jdbc.sql("SELECT count(*) FROM teams WHERE department_id = :department")
+                .param("department", department.value())
                 .query(Integer.class)
                 .single();
     }
 
     @Override
-    public Team insert(ItServiceId itService, TeamDraft draft) {
+    public Team insert(DepartmentId department, TeamDraft draft) {
         UUID id;
         try {
             id = jdbc.sql(
-                            "INSERT INTO teams (service_id, name, assignment) VALUES (:itService, :name, :assignment) RETURNING id")
-                    .param("itService", itService.value())
+                            "INSERT INTO teams (department_id, name, assignment) VALUES (:department, :name, :assignment) RETURNING id")
+                    .param("department", department.value())
                     .param("name", draft.name())
                     .param("assignment", draft.assignment().name())
                     .query(UUID.class)
@@ -166,11 +165,21 @@ class JdbcTeams implements Teams {
     public void removeMembersOutsideDepartments() {
         jdbc.sql("""
                         DELETE FROM team_members m
-                        USING teams t, services d
-                        WHERE t.id = m.team_id AND d.id = t.service_id
+                        USING teams t
+                        WHERE t.id = m.team_id
                           AND NOT EXISTS (
                               SELECT 1 FROM department_members dm
-                              WHERE dm.department_id = d.department_id AND dm.user_id = m.user_id)
+                              WHERE dm.department_id = t.department_id AND dm.user_id = m.user_id)
+                        """).update();
+    }
+
+    @Override
+    public void releaseRequestTypesOfOtherDepartments() {
+        jdbc.sql("""
+                        DELETE FROM request_type_teams rt
+                        USING teams t, request_types type, services s
+                        WHERE t.id = rt.team_id AND type.id = rt.request_type_id AND s.id = type.service_id
+                          AND s.department_id <> t.department_id
                         """).update();
     }
 
@@ -202,11 +211,13 @@ class JdbcTeams implements Teams {
                 jdbc.sql("""
                         INSERT INTO request_type_teams (request_type_id, team_id)
                         SELECT type.id, team.id
-                        FROM request_types type JOIN teams team ON team.service_id = type.service_id
+                        FROM request_types type
+                        JOIN services s ON s.id = type.service_id
+                        JOIN teams team ON team.department_id = s.department_id
                         WHERE team.id = :team AND type.id = ANY(:types)
                         """).param("team", id.value()).param("types", types).update();
         if (handled != types.length) {
-            throw new InvalidInputException("a team handles only request types of its own itService");
+            throw new InvalidInputException("a team handles only request types of its department's services");
         }
     }
 
@@ -214,16 +225,20 @@ class JdbcTeams implements Teams {
         UUID[] ids = rows.stream().map(row -> row.id().value()).toArray(UUID[]::new);
         Map<UUID, List<HandledRequestType>> handled = jdbc
                 .sql("""
-                        SELECT rt.team_id, type.id, type.name
-                        FROM request_type_teams rt JOIN request_types type ON type.id = rt.request_type_id
+                        SELECT rt.team_id, type.id, type.name, s.name AS service_name
+                        FROM request_type_teams rt
+                        JOIN request_types type ON type.id = rt.request_type_id
+                        JOIN services s ON s.id = type.service_id
                         WHERE rt.team_id = ANY(:teams)
-                        ORDER BY type.name, type.id
+                        ORDER BY s.name, type.name, type.id
                         """)
                 .param("teams", ids)
                 .query((rs, row) -> Map.entry(
                         rs.getObject("team_id", UUID.class),
                         new HandledRequestType(
-                                new RequestTypeId(rs.getObject("id", UUID.class)), rs.getString("name"))))
+                                new RequestTypeId(rs.getObject("id", UUID.class)),
+                                rs.getString("name"),
+                                rs.getString("service_name"))))
                 .list()
                 .stream()
                 .collect(Collectors.groupingBy(
@@ -232,7 +247,7 @@ class JdbcTeams implements Teams {
         return rows.stream()
                 .map(row -> new Team(
                         row.id(),
-                        row.itService(),
+                        row.department(),
                         row.name(),
                         members.getOrDefault(row.id().value(), List.of()),
                         row.assignment(),
@@ -243,7 +258,7 @@ class JdbcTeams implements Teams {
     private static Row row(ResultSet rs, int rowNum) throws SQLException {
         return new Row(
                 new TeamId(rs.getObject("id", UUID.class)),
-                new ItServiceKey(rs.getString("key")),
+                new DepartmentId(rs.getObject("department_id", UUID.class)),
                 rs.getString("name"),
                 AssignmentMethod.valueOf(rs.getString("assignment")));
     }

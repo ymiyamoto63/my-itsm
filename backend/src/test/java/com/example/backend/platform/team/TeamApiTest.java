@@ -124,13 +124,18 @@ class TeamApiTest extends ApiTest {
                         admin))
                 .hasStatus(HttpStatus.NOT_FOUND);
 
-        MvcTestResult log = get("/api/audit-log?area=SERVICES", admin);
-        String mine = "$.entries[?(@.subject == '" + itServiceKey + "')]";
+        MvcTestResult log = get("/api/audit-log?area=USERS", admin);
+        String department = jdbc.sql(
+                        "SELECT d.name FROM services s JOIN departments d ON d.id = s.department_id WHERE s.key = :key")
+                .param("key", itServiceKey)
+                .query(String.class)
+                .single();
+        String mine = "$.entries[?(@.subject == '" + department + "')]";
         assertThat(JsonPath.<List<String>>read(body(log), mine + ".action"))
-                .containsExactly("TEAM_DELETED", "TEAM_CHANGED", "TEAM_CREATED", "TEAM_CREATED", "SERVICE_CREATED");
+                .containsExactly("TEAM_DELETED", "TEAM_CHANGED", "TEAM_CREATED", "TEAM_CREATED");
         assertThat(JsonPath.<List<Map<String, String>>>read(
                         body(log),
-                        "$.entries[?(@.subject == '" + itServiceKey + "' && @.action == 'TEAM_CHANGED')].changes[*]"))
+                        "$.entries[?(@.subject == '" + department + "' && @.action == 'TEAM_CHANGED')].changes[*]"))
                 .containsExactly(
                         Map.of("field", "name", "before", "ネットワーク", "after", "回線"),
                         Map.of("field", "teamMembers", "before", "別の 次郎、担当 花子", "after", "担当 花子"));
@@ -179,7 +184,7 @@ class TeamApiTest extends ApiTest {
         assertThat(create("あ".repeat(51), List.of())).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(create("あ".repeat(50), List.of())).hasStatus(HttpStatus.CREATED);
         assertThat(post(
-                        teamsPath(),
+                        teamsOf(itServiceKey),
                         Map.of(
                                 "name",
                                 "a",
@@ -195,7 +200,8 @@ class TeamApiTest extends ApiTest {
         assertThat(get("/api/services/NOPE/teams", agent)).hasStatus(HttpStatus.NOT_FOUND);
 
         for (int i = 2; i < TeamDirectory.MAX_TEAMS; i++) {
-            jdbc.sql("INSERT INTO teams (service_id, name) SELECT id, :name FROM services WHERE key = :key")
+            jdbc.sql(
+                            "INSERT INTO teams (department_id, name) SELECT department_id, :name FROM services WHERE key = :key")
                     .param("name", "t" + i)
                     .param("key", itServiceKey)
                     .update();
@@ -250,7 +256,7 @@ class TeamApiTest extends ApiTest {
                 .hasStatus(HttpStatus.CREATED);
         String foreign = read(
                 post(
-                        "/api/services/" + elsewhere + "/teams",
+                        teamsOf(elsewhere),
                         Map.of(
                                 "name",
                                 "別",
@@ -278,6 +284,65 @@ class TeamApiTest extends ApiTest {
                 .isNull();
     }
 
+    @Test
+    void aTeamHandlesTheRequestTypesOfEveryServiceOfItsDepartment() {
+        String teams = teamsOf(itServiceKey);
+        String department = teams.substring("/api/departments/".length(), teams.length() - "/teams".length());
+        String sibling = "TS" + RUNS.incrementAndGet();
+        assertThat(post(
+                        "/api/services",
+                        Map.of("key", sibling, "name", "隣", "description", "", "departmentId", department),
+                        admin))
+                .hasStatus(HttpStatus.CREATED);
+        String siblingType = read(
+                post(
+                        "/api/services/" + sibling + "/request-types",
+                        Map.of(
+                                "name",
+                                "隣の相談",
+                                "description",
+                                "",
+                                "workCategory",
+                                "SERVICE_REQUEST",
+                                "fields",
+                                List.of()),
+                        admin),
+                "$.id");
+        String shared = read(
+                post(
+                        teams,
+                        Map.of(
+                                "name",
+                                "共通",
+                                "memberIds",
+                                List.of(),
+                                "assignment",
+                                "MANUAL",
+                                "requestTypeIds",
+                                List.of(typeId, siblingType)),
+                        admin),
+                "$.id");
+
+        assertThat(readAll(get("/api/services/" + sibling + "/teams", agent), "$[*].id"))
+                .containsExactly(shared);
+        assertThat(readAll(get(teams, agent), "$[0].requestTypes[*].itServiceName"))
+                .containsExactly("チーム", "隣");
+
+        String other =
+                read(post("/api/departments", Map.of("name", "隣の移る先 " + sibling, "members", List.of()), admin), "$.id");
+        assertThat(put(
+                        "/api/services/" + sibling,
+                        Map.of("name", "隣", "description", "", "departmentId", other),
+                        admin))
+                .hasStatusOk();
+
+        assertThat(readAll(get(teams, agent), "$[0].requestTypes[*].id")).containsExactly(typeId);
+        assertThat(readAll(get("/api/services/" + sibling + "/teams", agent), "$[*].id"))
+                .isEmpty();
+        assertThat(get("/api/departments/" + UUID.randomUUID() + "/teams", agent))
+                .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
     private static Map<String, @Nullable Object> teamChanged(@Nullable String from, @Nullable String to) {
         Map<String, @Nullable Object> change = new HashMap<>();
         change.put("type", "TEAM_CHANGED");
@@ -292,7 +357,7 @@ class TeamApiTest extends ApiTest {
 
     private MvcTestResult create(String name, List<String> members) {
         return post(
-                teamsPath(),
+                teamsOf(itServiceKey),
                 Map.of("name", name, "memberIds", members, "assignment", "MANUAL", "requestTypeIds", List.of()),
                 admin);
     }

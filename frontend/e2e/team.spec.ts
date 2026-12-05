@@ -1,4 +1,15 @@
+import type { Page } from '@playwright/test'
 import { expect, signOut, test } from './fixtures'
+
+async function openTeams(page: Page, department: string) {
+  await page.goto('departments')
+  await page
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('heading', { name: department, exact: true }) })
+    .getByRole('button', { name: 'チーム', exact: true })
+    .click()
+  return page.getByRole('region', { name: `${department} のチーム` })
+}
 
 test('an admin forms a team, an agent hands a request to it and narrows the queue by it', async ({
   page,
@@ -23,19 +34,16 @@ test('an admin forms a team, an agent hands a request to it and narrows the queu
   })
   expect(mailed.ok()).toBe(true)
 
-  await signIn('admin', 'admin/services/NET?section=teams')
-  await page.getByRole('button', { name: 'チームを追加' }).click()
-  await page.getByLabel('チームの名前').fill(team)
-  await page.getByRole('checkbox', { name: 'エージェント 花子' }).check()
-  await page.getByLabel('担当者の割り当て').selectOption({ label: 'メンバーに順番に割り当てる' })
-  await page
-    .locator('form')
-    .filter({ has: page.getByLabel('チームの名前') })
-    .getByRole('button', { name: '保存' })
-    .click()
-  await expect(page.getByRole('heading', { name: team })).toBeVisible()
+  await signIn('admin')
+  const teams = await openTeams(page, 'ネットワーク部')
+  await teams.getByRole('button', { name: 'チームを追加' }).click()
+  await teams.getByLabel('チームの名前').fill(team)
+  await teams.getByRole('checkbox', { name: 'エージェント 花子' }).check()
+  await teams.getByLabel('担当者の割り当て').selectOption({ label: 'メンバーに順番に割り当てる' })
+  await teams.getByRole('button', { name: '保存' }).click()
+  await expect(teams.getByRole('heading', { name: team })).toBeVisible()
   await expect(
-    page.getByRole('listitem').filter({ hasText: team }).getByText('メンバーに順番に割り当てる'),
+    teams.getByRole('listitem').filter({ hasText: team }).getByText('メンバーに順番に割り当てる'),
   ).toBeVisible()
   await signOut(page)
 
@@ -64,9 +72,10 @@ test('a request of a type a team handles arrives with that team and a member as 
   signIn,
 }) => {
   const key = `TR${String(Date.now() % 1_000_000)}`
+  const team = `回線 ${key}`
   await signIn('admin', 'admin/services')
   await page.getByRole('button', { name: '新しいサービス' }).click()
-  await page.getByLabel('名前').fill('振り分けのサービス')
+  await page.getByLabel('名前').fill(`振り分け ${key}`)
   await page.getByLabel('キー').fill(key)
   await page.getByLabel('主管部').selectOption('システム管理部')
   await page.getByRole('button', { name: '作成' }).click()
@@ -75,18 +84,14 @@ test('a request of a type a team handles arrives with that team and a member as 
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('button', { name: /回線の不調/ })).toBeVisible()
 
-  await page.getByRole('link', { name: 'チーム' }).click()
-  await page.getByRole('button', { name: 'チームを追加' }).click()
-  await page.getByLabel('チームの名前').fill('回線')
-  await page.getByRole('checkbox', { name: 'エージェント 花子' }).check()
-  await page.getByLabel('担当者の割り当て').selectOption({ label: 'メンバーに順番に割り当てる' })
-  await page.getByRole('checkbox', { name: '回線の不調' }).check()
-  await page
-    .locator('form')
-    .filter({ has: page.getByLabel('チームの名前') })
-    .getByRole('button', { name: '保存' })
-    .click()
-  await expect(page.getByText('受け持ち: 回線の不調')).toBeVisible()
+  const teams = await openTeams(page, 'システム管理部')
+  await teams.getByRole('button', { name: 'チームを追加' }).click()
+  await teams.getByLabel('チームの名前').fill(team)
+  await teams.getByRole('checkbox', { name: 'エージェント 花子' }).check()
+  await teams.getByLabel('担当者の割り当て').selectOption({ label: 'メンバーに順番に割り当てる' })
+  await teams.getByRole('checkbox', { name: `振り分け ${key}: 回線の不調` }).check()
+  await teams.getByRole('button', { name: '保存' }).click()
+  await expect(teams.getByText(`受け持ち: 振り分け ${key}: 回線の不調`)).toBeVisible()
   await signOut(page)
 
   await signIn('customer', `portal/${key}`)
@@ -98,7 +103,7 @@ test('a request of a type a team handles arrives with that team and a member as 
   await signOut(page)
 
   await signIn('agent', `queue/${requestKey}`)
-  await expect(page.getByLabel('担当チーム').locator('option:checked')).toHaveText('回線')
+  await expect(page.getByLabel('担当チーム').locator('option:checked')).toHaveText(team)
   await expect(page.getByLabel('担当者', { exact: true }).locator('option:checked')).toHaveText(
     'エージェント 花子',
   )

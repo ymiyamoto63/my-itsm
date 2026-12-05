@@ -259,7 +259,7 @@ class AutomationApiTest extends ApiTest {
     void rulesLabelRequestsAndHandThemToATeam() {
         String team = read(
                 post(
-                        "/api/services/" + itServiceKey + "/teams",
+                        teamsOf(itServiceKey),
                         Map.of(
                                 "name",
                                 "一次対応",
