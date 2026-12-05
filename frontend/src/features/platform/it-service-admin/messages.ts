@@ -135,7 +135,7 @@ export const itServiceAdminMessages = {
       saved: 'メールの受付を保存しました',
     },
     webhooks: {
-      lead: '監視ツールなどのほかのサービスから、Webhook で依頼を作ります。Webhook ごとに専用の URL を発行するので、送り元のサービスに登録してください。',
+      lead: 'ほかのシステムから、Webhook で依頼を作ります。送るたびに依頼が 1 件できます。Webhook ごとに専用の URL を発行するので、送り元のシステムに登録してください。監視ツールの異常の知らせは、同じものをまとめられるアラートの受け口に送ります。',
       name: 'Webhook の名前',
       namePlaceholder: '例: 監視ツール',
       requestType: '作る依頼のリクエストタイプ',
