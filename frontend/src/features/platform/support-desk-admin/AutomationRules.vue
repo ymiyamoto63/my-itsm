@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRequestTypes } from '@/features/platform/support-desk'
+import { handlersOf, useDepartments } from '@/features/platform/department'
+import { useRequestTypes, useSupportDesk } from '@/features/platform/support-desk'
 import { useStaff } from '@/features/service-desk/request'
 import { useTeams } from '@/features/platform/team'
 import {
@@ -29,6 +30,11 @@ const rules = useAutomationRules(() => props.supportDeskKey)
 const requestTypes = useRequestTypes(() => props.supportDeskKey)
 const workflow = useWorkflow(() => props.supportDeskKey)
 const staff = useStaff()
+const departments = useDepartments()
+const supportDesk = useSupportDesk(() => props.supportDeskKey)
+const handlers = computed(() =>
+  handlersOf(departments.data.value ?? [], supportDesk.data.value?.departmentId),
+)
 const teams = useTeams(() => props.supportDeskKey)
 const deleteRule = useDeleteAutomationRule(() => props.supportDeskKey)
 
@@ -158,7 +164,7 @@ function conditionsOf(rule: AutomationRule): string[] {
         :initial="newRule()"
         :request-types="requestTypes.data.value ?? []"
         :statuses="statuses"
-        :staff="staff.data.value ?? []"
+        :staff="handlers"
         :teams="teams.data.value ?? []"
         @done="editing = null"
       />
@@ -176,7 +182,7 @@ function conditionsOf(rule: AutomationRule): string[] {
             :initial="rule"
             :request-types="requestTypes.data.value ?? []"
             :statuses="statuses"
-            :staff="staff.data.value ?? []"
+            :staff="handlers"
             :teams="teams.data.value ?? []"
             @done="editing = null"
           />

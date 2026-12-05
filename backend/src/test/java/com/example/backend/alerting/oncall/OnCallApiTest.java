@@ -100,6 +100,13 @@ class OnCallApiTest extends ApiTest {
     }
 
     @Test
+    void onlyStaffWhoHandleTheSupportDeskCanBeOnCall() {
+        handOnlyTo(supportDeskKey, List.of("oncall.admin@example.com"), admin);
+        assertThat(put(path, rotation(List.of(agentId), 1), admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put(path, rotation(List.of(adminId), 1), admin)).hasStatusOk();
+    }
+
+    @Test
     void onlyStaffCanBeOnCall() {
         assertThat(put(path, rotation(List.of(agentId, customerId), 1), admin)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(put(path, rotation(List.of(UUID.randomUUID().toString()), 1), admin))

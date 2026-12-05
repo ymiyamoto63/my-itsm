@@ -422,7 +422,7 @@ erDiagram
 | [`sign_up_settings`](#sign_up_settings) | お客様の登録の設定 | 利用者と組織 | `V76__add_tenant_name_and_logo.sql` |
 | [`branding`](#branding) | サービスデスクの設定 | 利用者と組織 | `V86__serve_every_customer_from_one_service_desk.sql` |
 | [`logos`](#logos) | ロゴ | 利用者と組織 | `V86__serve_every_customer_from_one_service_desk.sql` |
-| [`departments`](#departments) | 主管部 | 主管部 | `V72__add_service_accounts.sql` |
+| [`departments`](#departments) | 主管部 | 主管部 | `V99__add_departments.sql` |
 | [`department_members`](#department_members) | 主管部の所属者 | 主管部 | `V99__add_departments.sql` |
 | [`support_desks`](#support_desks) | サポート窓口 | サポート窓口 | `V98__rename_projects_to_support_desks.sql` |
 | [`request_types`](#request_types) | 依頼タイプ | 依頼タイプとフィールド | `V3__create_service_projects.sql` |
@@ -667,7 +667,7 @@ erDiagram
 
 #### departments
 
-論理名: 主管部 / 主題領域: 主管部 / 作成したマイグレーション: `V72__add_service_accounts.sql`
+論理名: 主管部 / 主題領域: 主管部 / 作成したマイグレーション: `V99__add_departments.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |

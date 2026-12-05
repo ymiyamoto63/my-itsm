@@ -35,6 +35,44 @@ export function rolesOf(department: { administersSystem: boolean }): readonly De
   return department.administersSystem ? ['LEAD', 'REGULAR'] : departmentRoles
 }
 
+export interface DepartmentStaff {
+  id: string
+  displayName: string
+}
+
+export function membersOf(
+  departments: readonly Department[],
+  departmentId: string | null | undefined,
+): DepartmentStaff[] {
+  return staffWhere(departments, (department) => department.id === departmentId)
+}
+
+export function handlersOf(
+  departments: readonly Department[],
+  departmentId: string | null | undefined,
+): DepartmentStaff[] {
+  return staffWhere(
+    departments,
+    (department, member) =>
+      department.id === departmentId || (department.administersSystem && member.role === 'LEAD'),
+  )
+}
+
+function staffWhere(
+  departments: readonly Department[],
+  included: (department: Department, member: Department['members'][number]) => boolean,
+): DepartmentStaff[] {
+  const staff = new Map<string, DepartmentStaff>()
+  for (const department of departments) {
+    for (const member of department.members) {
+      if (included(department, member)) {
+        staff.set(member.id, { id: member.id, displayName: member.displayName })
+      }
+    }
+  }
+  return [...staff.values()].sort((a, b) => a.displayName.localeCompare(b.displayName, 'ja'))
+}
+
 export const DEPARTMENT_NAME_LIMIT = 100
 
 const departmentsQuery = queryOptions({

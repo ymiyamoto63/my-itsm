@@ -101,7 +101,7 @@ flowchart LR
 | [`customer_companies`](platform.md#customer_companies) | 顧客企業 | `platform` | 利用者と組織 | `V88__add_customer_companies.sql` |
 | [`customer_notice_templates`](integration.md#customer_notice_templates) | お客様への通知のひな形 | `integration` | お客様への通知 | `V26__create_customer_notice_templates.sql` |
 | [`department_members`](platform.md#department_members) | 主管部の所属者 | `platform` | 主管部 | `V99__add_departments.sql` |
-| [`departments`](platform.md#departments) | 主管部 | `platform` | 主管部 | `V72__add_service_accounts.sql` |
+| [`departments`](platform.md#departments) | 主管部 | `platform` | 主管部 | `V99__add_departments.sql` |
 | [`escalation_steps`](alerting.md#escalation_steps) | エスカレーションの手順 | `alerting` | アラート | `V39__create_escalation_steps.sql` |
 | [`logos`](platform.md#logos) | ロゴ | `platform` | 利用者と組織 | `V86__serve_every_customer_from_one_service_desk.sql` |
 | [`major_incidents`](itsm.md#major_incidents) | 重大インシデント | `itsm` | 重大インシデント・問題・変更 | `V55__create_major_incidents.sql` |

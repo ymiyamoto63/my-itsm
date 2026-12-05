@@ -3,6 +3,7 @@ package com.example.backend.platform.department;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.jayway.jsonpath.JsonPath;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -59,6 +60,71 @@ class DepartmentApiTest extends ApiTest {
                 .contains("DEPARTMENT_CREATED", "DEPARTMENT_CHANGED");
         assertThat(delete("/api/departments/" + id, admin)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(get("/api/departments/" + id, admin)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void changesToDepartmentsAreRecordedWithTheMembersOfEachRole() {
+        String agentId = idOf("department.agent@example.com");
+        String leadId = idOf("department.lead@example.com");
+        String name = "監査の部 " + run;
+        String id = read(save(null, name, List.of(member(agentId, "CONTRACT")), admin), "$.id");
+        assertThat(save(id, name, List.of(member(agentId, "LEAD"), member(leadId, "REGULAR")), admin))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.members[*].role")
+                .asArray()
+                .containsExactlyInAnyOrder("LEAD", "REGULAR");
+        assertThat(save(id, name, List.of(member(agentId, "LEAD"), member(leadId, "REGULAR")), admin))
+                .hasStatusOk();
+        assertThat(delete("/api/departments/" + id, admin)).hasStatus(HttpStatus.NO_CONTENT);
+
+        List<Map<String, Object>> entries = JsonPath.read(
+                body(get("/api/audit-log?area=USERS", admin)),
+                "$.entries[?(@.subject == '" + name + "')]['action','changes']");
+        assertThat(entries)
+                .containsExactly(
+                        Map.of("action", "DEPARTMENT_DELETED", "changes", List.of()),
+                        Map.of(
+                                "action",
+                                "DEPARTMENT_CHANGED",
+                                "changes",
+                                List.of(
+                                        change("departmentLeads", "", "所属 花子"),
+                                        change("departmentRegulars", "", "責任 太郎"),
+                                        change("departmentContractors", "所属 花子", ""))),
+                        Map.of(
+                                "action",
+                                "DEPARTMENT_CREATED",
+                                "changes",
+                                List.of(change("name", "", name), change("departmentContractors", "", "所属 花子"))));
+    }
+
+    @Test
+    void customersCannotJoinADepartmentLater() {
+        String id = read(save(null, "あとから " + run, List.of(), admin), "$.id");
+        assertThat(save(id, "あとから " + run, List.of(member(idOf("department.customer@example.com"), "REGULAR")), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void supportDesksNeedADepartmentThatExists() {
+        assertThat(post(
+                        "/api/support-desks",
+                        Map.of(
+                                "key",
+                                "DN" + run,
+                                "name",
+                                "部の無い窓口",
+                                "description",
+                                "",
+                                "departmentId",
+                                UUID.randomUUID().toString()),
+                        admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    private static Map<String, String> change(String field, String before, String after) {
+        return Map.of("field", field, "before", before, "after", after);
     }
 
     @Test

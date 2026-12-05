@@ -115,6 +115,15 @@ function waitUntilReady(container) {
   throw new Error('PostgreSQL did not start within 60 seconds')
 }
 
+export function recordCreations(createdBy, presentTables, migration) {
+  for (const table of Object.keys(createdBy)) {
+    if (!presentTables.includes(table)) delete createdBy[table]
+  }
+  for (const table of presentTables) {
+    createdBy[table] ??= migration
+  }
+}
+
 export function readSchema(root = process.cwd()) {
   const migrations = migrationFiles(root)
   let container
@@ -132,9 +141,7 @@ export function readSchema(root = process.cwd()) {
       } catch (error) {
         throw new Error(`${migration.name} failed to apply: ${error.stderr || error.message}`)
       }
-      for (const table of JSON.parse(psql(container, ['-At', '-c', TABLE_NAMES_QUERY]))) {
-        createdBy[table] ??= migration.name
-      }
+      recordCreations(createdBy, JSON.parse(psql(container, ['-At', '-c', TABLE_NAMES_QUERY])), migration.name)
     }
     const tables = JSON.parse(psql(container, ['-At', '-c', CATALOG_QUERY]))
     return {

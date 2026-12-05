@@ -54,6 +54,7 @@ class MajorIncidentNoticeApiTest extends ApiTest {
         handOnlyTo(
                 supportDesk, List.of(email("declarer"), email("owner"), email("assignee"), email("bystander")), admin);
         setDepartmentRole(supportDesk, email("owner"), "LEAD");
+        setDepartmentRole(supportDesk, email("declarer"), "LEAD");
         String mail = service("メール " + supportDesk, supportDesk);
         String vpn = service("VPN " + supportDesk, supportDesk);
         String key = submit("全社でメールが止まった");
