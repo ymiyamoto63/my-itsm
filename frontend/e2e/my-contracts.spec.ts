@@ -24,8 +24,8 @@ test('a customer sees the contracts of their company and shares a request with a
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page.getByText('サンプル商事 全体 に共有').first()).toBeVisible()
 
-  await page.getByRole('link', { name: 'マイリクエスト' }).first().click()
-  await page.getByRole('tab', { name: /組織の問い合わせ/ }).click()
+  await page.getByRole('link', { name: '依頼の状況' }).first().click()
+  await page.getByRole('tab', { name: /組織の依頼/ }).click()
   await page.getByRole('radio', { name: /^サンプル商事 全体/ }).click()
   await expect(page.getByRole('link', { name: new RegExp(summary) })).toBeVisible()
 })

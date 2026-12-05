@@ -38,7 +38,7 @@ public class ReportExport {
                                 report.days().stream()
                                         .map(day -> row("解決", day.date().toString(), day.resolved())),
                                 report.sla().stream().map(result -> row("SLA の達成", result.metric(), result.met())),
-                                report.sla().stream().map(result -> row("SLA の違反", result.metric(), result.breached())),
+                                report.sla().stream().map(result -> row("SLA の超過", result.metric(), result.breached())),
                                 Stream.of(
                                         row("対応の速さ", "初回応答した依頼", report.speed().responded()),
                                         row(

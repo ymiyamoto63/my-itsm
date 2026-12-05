@@ -74,7 +74,7 @@ export const auditLogMessages = {
     fields: {
       displayName: '表示名',
       role: 'ロール',
-      active: 'サインイン',
+      active: 'ログイン',
       customerSignUp: 'お客様の登録',
       name: '名前',
       description: '説明',
@@ -86,7 +86,7 @@ export const auditLogMessages = {
       fields: '項目',
       address: '受付アドレス',
       requestType: 'リクエストタイプ',
-      tasks: 'タスクのひな形',
+      tasks: 'タスクのテンプレート',
       member: 'メンバー',
       company: '顧客企業',
       contractPeriod: '契約の期間',

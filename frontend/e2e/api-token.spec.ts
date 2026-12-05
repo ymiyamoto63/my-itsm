@@ -19,7 +19,7 @@ test('a user issues an API token, calls the API with it, and revokes it', async 
   await user.goto(new URL(link).pathname)
   await user.getByLabel('新しいパスワード').fill('token password')
   await user.getByLabel('もう一度入力').fill('token password')
-  await user.getByRole('button', { name: 'パスワードを決めてサインイン' }).click()
+  await user.getByRole('button', { name: 'パスワードを決めてログイン' }).click()
   await openAccount(user)
 
   const panel = user.getByRole('region', { name: 'API トークン' })

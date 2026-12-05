@@ -4,7 +4,7 @@
 
 前半の主題領域の節が論理設計 (実体・属性・関連) で、後半の「物理設計」の節が表・列・制約・索引。サービスデスク全体の方針とドメインの一覧は [DB の設計書](README.md) にある。
 
-## ナレッジベース
+## ナレッジ
 
 お客様が自分で解決するための記事と、その評価・サムネイル。
 
@@ -86,16 +86,16 @@ erDiagram
 
 | 表 | 論理名 | 主題領域 | 作成したマイグレーション |
 | --- | --- | --- | --- |
-| [`articles`](#articles) | 記事 | ナレッジベース | `V14__create_articles.sql` |
-| [`article_feedback`](#article_feedback) | 記事の評価 | ナレッジベース | `V15__create_article_feedback.sql` |
-| [`article_thumbnails`](#article_thumbnails) | 記事のサムネイル | ナレッジベース | `V21__create_article_thumbnails.sql` |
+| [`articles`](#articles) | 記事 | ナレッジ | `V14__create_articles.sql` |
+| [`article_feedback`](#article_feedback) | 記事の評価 | ナレッジ | `V15__create_article_feedback.sql` |
+| [`article_thumbnails`](#article_thumbnails) | 記事のサムネイル | ナレッジ | `V21__create_article_thumbnails.sql` |
 | [`announcements`](#announcements) | お知らせ | お知らせ | `V52__create_announcements.sql` |
 
-### ナレッジベース の表
+### ナレッジ の表
 
 #### articles
 
-論理名: 記事 / 主題領域: ナレッジベース / 作成したマイグレーション: `V14__create_articles.sql`
+論理名: 記事 / 主題領域: ナレッジ / 作成したマイグレーション: `V14__create_articles.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -122,7 +122,7 @@ erDiagram
 
 #### article_feedback
 
-論理名: 記事の評価 / 主題領域: ナレッジベース / 作成したマイグレーション: `V15__create_article_feedback.sql`
+論理名: 記事の評価 / 主題領域: ナレッジ / 作成したマイグレーション: `V15__create_article_feedback.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -148,7 +148,7 @@ erDiagram
 
 #### article_thumbnails
 
-論理名: 記事のサムネイル / 主題領域: ナレッジベース / 作成したマイグレーション: `V21__create_article_thumbnails.sql`
+論理名: 記事のサムネイル / 主題領域: ナレッジ / 作成したマイグレーション: `V21__create_article_thumbnails.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |

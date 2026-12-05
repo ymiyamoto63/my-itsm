@@ -83,9 +83,9 @@ flowchart LR
 | [`alerts`](alerting.md#alerts) | アラート | `alerting` | アラート | `V38__create_alerts.sql` |
 | [`announcements`](selfservice.md#announcements) | お知らせ | `selfservice` | お知らせ | `V52__create_announcements.sql` |
 | [`api_tokens`](platform.md#api_tokens) | API トークン | `platform` | 利用者と組織 | `V33__create_api_tokens.sql` |
-| [`article_feedback`](selfservice.md#article_feedback) | 記事の評価 | `selfservice` | ナレッジベース | `V15__create_article_feedback.sql` |
-| [`article_thumbnails`](selfservice.md#article_thumbnails) | 記事のサムネイル | `selfservice` | ナレッジベース | `V21__create_article_thumbnails.sql` |
-| [`articles`](selfservice.md#articles) | 記事 | `selfservice` | ナレッジベース | `V14__create_articles.sql` |
+| [`article_feedback`](selfservice.md#article_feedback) | 記事の評価 | `selfservice` | ナレッジ | `V15__create_article_feedback.sql` |
+| [`article_thumbnails`](selfservice.md#article_thumbnails) | 記事のサムネイル | `selfservice` | ナレッジ | `V21__create_article_thumbnails.sql` |
+| [`articles`](selfservice.md#articles) | 記事 | `selfservice` | ナレッジ | `V14__create_articles.sql` |
 | [`asset_relations`](configuration.md#asset_relations) | 資産の関係 | `configuration` | 資産 | `V81__create_asset_relations.sql` |
 | [`asset_types`](configuration.md#asset_types) | 資産の種類 | `configuration` | 資産 | `V20__create_assets.sql` |
 | [`assets`](configuration.md#assets) | 資産 | `configuration` | 資産 | `V20__create_assets.sql` |
@@ -98,7 +98,7 @@ flowchart LR
 | [`contract_options`](configuration.md#contract_options) | 契約で足したオプション | `configuration` | サービスと契約 | `V94__choose_plans_in_contracts.sql` |
 | [`contracts`](configuration.md#contracts) | 契約 | `configuration` | サービスと契約 | `V89__add_contracts.sql` |
 | [`customer_companies`](platform.md#customer_companies) | 顧客企業 | `platform` | 利用者と組織 | `V88__add_customer_companies.sql` |
-| [`customer_notice_templates`](integration.md#customer_notice_templates) | お客様への通知のひな形 | `integration` | お客様への通知 | `V26__create_customer_notice_templates.sql` |
+| [`customer_notice_templates`](integration.md#customer_notice_templates) | お客様への通知のテンプレート | `integration` | お客様への通知 | `V26__create_customer_notice_templates.sql` |
 | [`department_calendars`](platform.md#department_calendars) | 営業カレンダー | `platform` | 営業時間 | `V106__move_business_calendars_to_departments.sql` |
 | [`department_holidays`](platform.md#department_holidays) | 休日 | `platform` | 営業時間 | `V106__move_business_calendars_to_departments.sql` |
 | [`department_members`](platform.md#department_members) | 主管部の所属者 | `platform` | 主管部 | `V99__add_departments.sql` |
@@ -133,7 +133,7 @@ flowchart LR
 | [`request_type_fields`](platform.md#request_type_fields) | リクエストタイプのフィールド | `platform` | リクエストタイプとフィールド | `V3__create_service_projects.sql` |
 | [`request_type_options`](configuration.md#request_type_options) | リクエストタイプの必要なオプション | `configuration` | サービスと契約 | `V104__merge_services_into_support_desks.sql` |
 | [`request_type_sla_goals`](servicedesk.md#request_type_sla_goals) | リクエストタイプの SLA 目標 | `servicedesk` | SLA | `V60__create_request_type_sla_goals.sql` |
-| [`request_type_tasks`](servicedesk.md#request_type_tasks) | リクエストタイプのタスクのひな形 | `servicedesk` | スタッフ用の項目とタスク | `V80__add_task_templates.sql` |
+| [`request_type_tasks`](servicedesk.md#request_type_tasks) | リクエストタイプのタスクのテンプレート | `servicedesk` | スタッフ用の項目とタスク | `V80__add_task_templates.sql` |
 | [`request_type_teams`](platform.md#request_type_teams) | リクエストタイプの担当チーム | `platform` | チーム | `V49__create_request_type_teams.sql` |
 | [`request_types`](platform.md#request_types) | リクエストタイプ | `platform` | リクエストタイプとフィールド | `V3__create_service_projects.sql` |
 | [`request_webhooks`](platform.md#request_webhooks) | 依頼の Webhook | `platform` | 受付チャネルの設定 | `V34__create_request_webhooks.sql` |

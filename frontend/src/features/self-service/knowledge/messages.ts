@@ -1,7 +1,7 @@
 export const knowledgeMessages = {
   knowledge: {
     nav: 'ナレッジ',
-    title: 'ナレッジベース',
+    title: 'ナレッジ',
     lead: 'よくある質問の答えを記事にまとめます。公開した記事は、お客様がポータルで読めます。',
     itServices: 'サービス',
     articles: '記事',

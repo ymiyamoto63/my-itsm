@@ -30,7 +30,7 @@ test('customers see a short menu', async ({ page, signIn }) => {
 
   await expect(menu.getByRole('link')).toHaveText([
     'ヘルプセンター',
-    'マイリクエスト',
+    '依頼の状況',
     '契約',
     'マニュアル',
     '用語集',
@@ -69,13 +69,13 @@ test('the manual explains only the menu items the reader can use', async ({ page
     .click()
 
   await expect(page.getByRole('heading', { name: 'マニュアル', level: 1 })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'マイリクエスト', level: 3 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '依頼の状況', level: 3 })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'キュー', level: 3 })).toHaveCount(0)
 
   await page.getByRole('searchbox', { name: 'マニュアルを検索' }).fill('満足度')
-  await expect(page.getByRole('heading', { level: 3 })).toHaveText(['マイリクエスト'])
+  await expect(page.getByRole('heading', { level: 3 })).toHaveText(['依頼の状況'])
   await page
-    .getByRole('article', { name: 'マイリクエスト' })
+    .getByRole('article', { name: '依頼の状況' })
     .getByRole('link', { name: /この画面を開く/ })
     .click()
   await expect(page).toHaveURL(/\/requests$/)
