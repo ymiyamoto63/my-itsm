@@ -25,6 +25,7 @@ import {
 } from './api'
 import { groupByTier } from './service-groups'
 import ServiceForm from './ServiceForm.vue'
+import ServiceOfferingPanel from './ServiceOfferingPanel.vue'
 import ServiceOpenRequests from './ServiceOpenRequests.vue'
 
 const { t } = useI18n()
@@ -34,6 +35,7 @@ const counts = useOpenRequestCounts()
 const expanded = ref<string | null>(null)
 const showingAssets = ref<string | null>(null)
 const showingContracts = ref<string | null>(null)
+const showingOffering = ref<string | null>(null)
 const save = useSaveService()
 const deletion = useDeleteService()
 const editing = ref<string | null>(null)
@@ -218,6 +220,21 @@ function removeService(service: ItService) {
                   <ServiceAssets
                     v-if="showingAssets === service.id"
                     :service-id="service.id"
+                    class="mt-2"
+                  />
+                  <button
+                    type="button"
+                    :class="[quietButtonClass, 'mt-2 ml-0 block px-0']"
+                    :aria-expanded="showingOffering === service.id"
+                    @click="showingOffering = showingOffering === service.id ? null : service.id"
+                  >
+                    {{ t('serviceCatalog.offeringOf', { name: service.name }) }}
+                  </button>
+                  <ServiceOfferingPanel
+                    v-if="showingOffering === service.id"
+                    :service-id="service.id"
+                    :service-name="service.name"
+                    :editable="isAdmin"
                     class="mt-2"
                   />
                   <template v-if="isAdmin">
