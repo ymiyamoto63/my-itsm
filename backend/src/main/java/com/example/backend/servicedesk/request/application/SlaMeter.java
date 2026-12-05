@@ -7,6 +7,7 @@ import com.example.backend.platform.project.domain.ProjectId;
 import com.example.backend.platform.project.domain.ProjectKey;
 import com.example.backend.platform.project.domain.RequestTypeId;
 import com.example.backend.servicedesk.request.domain.Activity;
+import com.example.backend.servicedesk.request.domain.PlanSla;
 import com.example.backend.servicedesk.request.domain.RequestId;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
@@ -26,16 +27,19 @@ public class SlaMeter {
     private final BusinessCalendars calendars;
     private final ProjectSlaGoals goals;
     private final RequestActivities activities;
+    private final PlanSlas plans;
 
     SlaMeter(
             ServiceProjects projects,
             BusinessCalendars calendars,
             ProjectSlaGoals goals,
-            RequestActivities activities) {
+            RequestActivities activities,
+            PlanSlas plans) {
         this.projects = projects;
         this.calendars = calendars;
         this.goals = goals;
         this.activities = activities;
+        this.plans = plans;
     }
 
     private record ProjectSettings(BusinessCalendar calendar, SlaGoals goals, Map<RequestTypeId, SlaGoals> typeGoals) {
@@ -48,19 +52,21 @@ public class SlaMeter {
 
     public Map<RequestKey, List<SlaClock>> measure(List<ServiceRequest> requests) {
         Instant now = Instant.now();
-        Map<RequestId, List<Activity>> histories = activities.findByRequests(
-                requests.stream().map(ServiceRequest::id).toList());
+        List<RequestId> ids = requests.stream().map(ServiceRequest::id).toList();
+        Map<RequestId, List<Activity>> histories = activities.findByRequests(ids);
+        Map<RequestId, PlanSla> planSlas = plans.findFor(ids);
         Map<ProjectKey, ProjectSettings> settings = new HashMap<>();
         Map<RequestKey, List<SlaClock>> measured = new LinkedHashMap<>();
         for (ServiceRequest request : requests) {
             ProjectSettings project = settings.computeIfAbsent(request.key().project(), this::settingsOf);
+            PlanSla plan = planSlas.getOrDefault(request.id(), PlanSla.NONE);
             measured.put(
                     request.key(),
                     SlaClock.measure(
                             request,
                             histories.getOrDefault(request.id(), List.of()),
-                            project.goalsFor(request),
-                            project.calendar(),
+                            project.goalsFor(request).overriddenBy(plan.goals()),
+                            plan.calendarOver(project.calendar()),
                             now));
         }
         return measured;

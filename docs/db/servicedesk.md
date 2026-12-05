@@ -18,6 +18,7 @@ erDiagram
     request_labels["依頼のラベル"]
     request_links["依頼の関連"]
     users["利用者 [platform]"]
+    service_plans["プラン [configuration]"]
     service_projects["サポート窓口 [platform]"]
     request_types["依頼タイプ [platform]"]
     customer_companies["顧客企業 [platform]"]
@@ -39,6 +40,7 @@ erDiagram
     service_requests ||--o{ request_participants : "依頼"
     users ||--o{ request_participants : "関係者"
     users |o--o{ service_requests : "担当者"
+    service_plans |o--o{ service_requests : "SLA のプラン"
     service_requests |o--o{ service_requests : "原因の問題"
     service_projects ||--o{ service_requests : "サポート窓口"
     users ||--o{ service_requests : "報告者"
@@ -75,6 +77,7 @@ erDiagram
 | 変更の開始予定 | `planned_start` | リスクと開始・終了予定は組で持つ |
 | 変更の終了予定 | `planned_end` | 開始予定より後 |
 | 担当チーム | `team_id` | チームを消すと空になる |
+| SLA のプラン | `plan_id` | 依頼を作ったときに、報告者に効いていた契約のうち、いちばん上位のプラン。あとで契約を変えても変わらない。プランを消すと空になる |
 
 ### 依頼の履歴 (`request_activity`)
 
@@ -289,16 +292,23 @@ erDiagram
 
 ## SLA
 
-SLA の目標は、サポート窓口の既定・依頼タイプごと・独自の指標の 3 つで持つ。時間は [基盤](platform.md) の営業時間だけを数える。
+SLA の目標は、サポート窓口の既定・依頼タイプごと・サービスのプランごと・独自の指標で持つ。依頼にはプラン > 依頼タイプ > サポート窓口の順に、指標と優先度の組ごとに効く。時間は [基盤](platform.md) の営業時間だけを数える。ただし、24 時間 365 日で測るプランの依頼は、すべての時間を数える。
 
 ```mermaid
 erDiagram
     project_sla_goals["サポート窓口の SLA 目標"]
     request_type_sla_goals["依頼タイプの SLA 目標"]
+    plan_sla_calendars["プランの SLA を測る時間"]
+    plan_sla_goals["プランの SLA 目標"]
+    plan_sla_metric_goals["プランの独自の指標の目標"]
     sla_metrics["SLA の指標"]
     sla_metric_goals["SLA の指標の目標"]
+    service_plans["プラン [configuration]"]
     service_projects["サポート窓口 [platform]"]
     request_types["依頼タイプ [platform]"]
+    service_plans ||--o| plan_sla_calendars : "プラン"
+    service_plans ||--o{ plan_sla_goals : "プラン"
+    service_plans ||--o{ plan_sla_metric_goals : "プラン"
     service_projects ||--o{ project_sla_goals : "サポート窓口"
     request_types ||--o{ request_type_sla_goals : "依頼タイプ"
     sla_metrics ||--o{ sla_metric_goals : "指標"
@@ -326,6 +336,37 @@ erDiagram
 | 指標 | `metric` | |
 | 優先度 | `priority` | |
 | 目標の分 | `target_minutes` | |
+
+### プランの SLA を測る時間 (`plan_sla_calendars`)
+
+サービスのプランの依頼を、どの時間で測るか。行が無いプランは、サポート窓口の営業時間で測る。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| プラン | `plan_id` | プランを消すと消える |
+| 24 時間 365 日 | `around_the_clock` | 真なら、営業時間と休日を無視してすべての時間を数える |
+
+### プランの SLA 目標 (`plan_sla_goals`)
+
+サービスのプランごとに、依頼タイプとサポート窓口の目標を上書きする目標。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| プラン | `plan_id` | プランを消すと消える |
+| 指標 | `metric` | `FIRST_RESPONSE` か `RESOLUTION` |
+| 優先度 | `priority` | |
+| 目標の分 | `target_minutes` | 1 から 60000 |
+
+### プランの独自の指標の目標 (`plan_sla_metric_goals`)
+
+サービスのプランごとに、独自の SLA の指標の目標を上書きする。指標は名前で指す (指標を保存し直すと ID が変わるため)。名前の指標がサポート窓口に無ければ効かない。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| プラン | `plan_id` | プランを消すと消える |
+| 指標の名前 | `metric_name` | |
+| 優先度 | `priority` | |
+| 目標の分 | `target_minutes` | 1 から 60000 |
 
 ### SLA の指標 (`sla_metrics`)
 
@@ -363,11 +404,13 @@ erDiagram
     articles["記事 [selfservice]"]
     service_requests["依頼"]
     assets["資産 [configuration]"]
+    contracts["契約 [configuration]"]
     services["サービス [configuration]"]
     articles ||--o| request_articles : "記事"
     service_requests ||--o{ request_articles : "依頼"
     assets ||--o{ request_assets : "資産"
     service_requests ||--o{ request_assets : "依頼"
+    contracts |o--o{ request_intake_services : "適用した契約"
     service_requests ||--o| request_intake_services : "依頼"
     services ||--o{ request_intake_services : "サービス"
 ```
@@ -398,6 +441,7 @@ erDiagram
 | --- | --- | --- |
 | 依頼 | `request_id` | 依頼を消すと消える |
 | サービス | `service_id` | サービスを消すと消える |
+| 適用した契約 | `contract_id` | 依頼を作ったときに、報告者に効いていた契約のうち、いちばん上位のプランの契約。無ければ空。契約を消すと空になる |
 
 ## 対応の支援
 
@@ -490,6 +534,9 @@ erDiagram
 | [`request_assessments`](#request_assessments) | 依頼の影響度と緊急度 | エージェント用フィールドとタスク | `V83__create_request_assessments.sql` |
 | [`project_sla_goals`](#project_sla_goals) | サポート窓口の SLA 目標 | SLA | `V8__create_sla_goals.sql` |
 | [`request_type_sla_goals`](#request_type_sla_goals) | 依頼タイプの SLA 目標 | SLA | `V60__create_request_type_sla_goals.sql` |
+| [`plan_sla_calendars`](#plan_sla_calendars) | プランの SLA を測る時間 | SLA | `V96__apply_plan_service_levels.sql` |
+| [`plan_sla_goals`](#plan_sla_goals) | プランの SLA 目標 | SLA | `V96__apply_plan_service_levels.sql` |
+| [`plan_sla_metric_goals`](#plan_sla_metric_goals) | プランの独自の指標の目標 | SLA | `V96__apply_plan_service_levels.sql` |
 | [`sla_metrics`](#sla_metrics) | SLA の指標 | SLA | `V61__create_sla_metrics.sql` |
 | [`sla_metric_goals`](#sla_metric_goals) | SLA の指標の目標 | SLA | `V61__create_sla_metrics.sql` |
 | [`request_assets`](#request_assets) | 依頼の資産 | 依頼とほかの情報の結び付き | `V20__create_assets.sql` |
@@ -529,6 +576,7 @@ erDiagram
 | 20 | `planned_end` | 変更の終了予定 | `timestamp with time zone` | NULL |  |  |
 | 21 | `team_id` | 担当チーム | `uuid` | NULL |  | FK |
 | 22 | `shared_with_company` | 共有先の顧客企業 | `uuid` | NULL |  | FK |
+| 23 | `plan_id` | SLA のプラン | `uuid` | NULL |  | FK |
 
 制約
 
@@ -545,6 +593,7 @@ erDiagram
 | `service_requests_shared_with_one` | 検査 |  | `CHECK ((num_nonnulls(shared_with, shared_with_company) <= 1))` |
 | `service_requests_work_category_is_known` | 検査 |  | `CHECK ((work_category = ANY (ARRAY['SERVICE_REQUEST'::text, 'INCIDENT'::text, 'PROBLEM'::text, 'CHANGE'::text])))` |
 | `service_requests_assignee_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (assignee_id) REFERENCES users(id)` |
+| `service_requests_plan_id_fkey` | 外部キー | [`service_plans`](configuration.md#service_plans) [configuration] | `FOREIGN KEY (plan_id) REFERENCES service_plans(id) ON DELETE SET NULL` |
 | `service_requests_problem_id_fkey` | 外部キー | [`service_requests`](#service_requests) | `FOREIGN KEY (problem_id) REFERENCES service_requests(id) ON DELETE SET NULL (problem_id)` |
 | `service_requests_project_id_fkey` | 外部キー | [`service_projects`](platform.md#service_projects) [platform] | `FOREIGN KEY (project_id) REFERENCES service_projects(id)` |
 | `service_requests_reporter_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (reporter_id) REFERENCES users(id)` |
@@ -561,6 +610,7 @@ erDiagram
 | --- | --- | --- | --- |
 | `service_requests_assignee` |  |  | `btree (assignee_id, updated_at DESC)` |
 | `service_requests_pkey` | 一意 | 制約 | `btree (id)` |
+| `service_requests_plan` |  |  | `btree (plan_id)` |
 | `service_requests_planned_start` |  |  | `btree (planned_start) WHERE (planned_start IS NOT NULL)` |
 | `service_requests_problem_id_idx` |  |  | `btree (problem_id)` |
 | `service_requests_project_number_key` | 一意 |  | `btree (project_id, number)` |
@@ -1030,6 +1080,81 @@ erDiagram
 | --- | --- | --- | --- |
 | `request_type_sla_goals_pkey` | 一意 | 制約 | `btree (request_type_id, metric, priority)` |
 
+#### plan_sla_calendars
+
+論理名: プランの SLA を測る時間 / 主題領域: SLA / 作成したマイグレーション: `V96__apply_plan_service_levels.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `plan_id` | プラン | `uuid` | NOT NULL |  | FK, PK |
+| 2 | `around_the_clock` | 24 時間 365 日 | `boolean` | NOT NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `plan_sla_calendars_plan_id_fkey` | 外部キー | [`service_plans`](configuration.md#service_plans) [configuration] | `FOREIGN KEY (plan_id) REFERENCES service_plans(id) ON DELETE CASCADE` |
+| `plan_sla_calendars_pkey` | 主キー |  | `PRIMARY KEY (plan_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `plan_sla_calendars_pkey` | 一意 | 制約 | `btree (plan_id)` |
+
+#### plan_sla_goals
+
+論理名: プランの SLA 目標 / 主題領域: SLA / 作成したマイグレーション: `V96__apply_plan_service_levels.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `plan_id` | プラン | `uuid` | NOT NULL |  | FK, PK |
+| 2 | `metric` | 指標 | `text` | NOT NULL |  | PK |
+| 3 | `priority` | 優先度 | `text` | NOT NULL |  | PK |
+| 4 | `target_minutes` | 目標の分 | `integer` | NOT NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `plan_sla_goals_metric_is_known` | 検査 |  | `CHECK ((metric = ANY (ARRAY['FIRST_RESPONSE'::text, 'RESOLUTION'::text])))` |
+| `plan_sla_goals_priority_is_known` | 検査 |  | `CHECK ((priority = ANY (ARRAY['HIGHEST'::text, 'HIGH'::text, 'MEDIUM'::text, 'LOW'::text, 'LOWEST'::text])))` |
+| `plan_sla_goals_target_fits` | 検査 |  | `CHECK (((target_minutes >= 1) AND (target_minutes <= 60000)))` |
+| `plan_sla_goals_plan_id_fkey` | 外部キー | [`service_plans`](configuration.md#service_plans) [configuration] | `FOREIGN KEY (plan_id) REFERENCES service_plans(id) ON DELETE CASCADE` |
+| `plan_sla_goals_pkey` | 主キー |  | `PRIMARY KEY (plan_id, metric, priority)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `plan_sla_goals_pkey` | 一意 | 制約 | `btree (plan_id, metric, priority)` |
+
+#### plan_sla_metric_goals
+
+論理名: プランの独自の指標の目標 / 主題領域: SLA / 作成したマイグレーション: `V96__apply_plan_service_levels.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `plan_id` | プラン | `uuid` | NOT NULL |  | FK, PK |
+| 2 | `metric_name` | 指標の名前 | `text` | NOT NULL |  | PK |
+| 3 | `priority` | 優先度 | `text` | NOT NULL |  | PK |
+| 4 | `target_minutes` | 目標の分 | `integer` | NOT NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `plan_sla_metric_goals_priority_is_known` | 検査 |  | `CHECK ((priority = ANY (ARRAY['HIGHEST'::text, 'HIGH'::text, 'MEDIUM'::text, 'LOW'::text, 'LOWEST'::text])))` |
+| `plan_sla_metric_goals_target_fits` | 検査 |  | `CHECK (((target_minutes >= 1) AND (target_minutes <= 60000)))` |
+| `plan_sla_metric_goals_plan_id_fkey` | 外部キー | [`service_plans`](configuration.md#service_plans) [configuration] | `FOREIGN KEY (plan_id) REFERENCES service_plans(id) ON DELETE CASCADE` |
+| `plan_sla_metric_goals_pkey` | 主キー |  | `PRIMARY KEY (plan_id, metric_name, priority)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `plan_sla_metric_goals_pkey` | 一意 | 制約 | `btree (plan_id, metric_name, priority)` |
+
 #### sla_metrics
 
 論理名: SLA の指標 / 主題領域: SLA / 作成したマイグレーション: `V61__create_sla_metrics.sql`
@@ -1145,11 +1270,13 @@ erDiagram
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `request_id` | 依頼 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `service_id` | サービス | `uuid` | NOT NULL |  | FK |
+| 3 | `contract_id` | 適用した契約 | `uuid` | NULL |  | FK |
 
 制約
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
+| `request_intake_services_contract_id_fkey` | 外部キー | [`contracts`](configuration.md#contracts) [configuration] | `FOREIGN KEY (contract_id) REFERENCES contracts(id) ON DELETE SET NULL` |
 | `request_intake_services_request_id_fkey` | 外部キー | [`service_requests`](#service_requests) | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
 | `request_intake_services_service_id_fkey` | 外部キー | [`services`](configuration.md#services) [configuration] | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
 | `request_intake_services_pkey` | 主キー |  | `PRIMARY KEY (request_id)` |
@@ -1158,6 +1285,7 @@ erDiagram
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `request_intake_services_contract` |  |  | `btree (contract_id)` |
 | `request_intake_services_pkey` | 一意 | 制約 | `btree (request_id)` |
 | `request_intake_services_service` |  |  | `btree (service_id)` |
 

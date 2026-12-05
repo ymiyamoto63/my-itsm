@@ -129,11 +129,12 @@ class ContractedServiceApiTest extends ApiTest {
                 {"service": {"id": "%s", "name": "%s"},
                  "contracts": [{"party": {"kind": "ORGANIZATION", "name": "契約先 %s"},
                                 "startsOn": "2000-01-01", "endsOn": null,
-                                "plan": "標準", "options": []}]}""".formatted(mail, name("メール"), desk));
+                                "plan": "標準", "options": [], "applied": true}],
+                 "appliedPlan": "標準"}""".formatted(mail, name("メール"), desk));
         assertThat(get("/api/requests/" + general + "/intake", agent))
                 .bodyJson()
                 .isStrictlyEqualTo("""
-                {"service": null, "contracts": []}""");
+                {"service": null, "contracts": [], "appliedPlan": null}""");
         assertThat(get("/api/requests/" + viaMail + "/intake", customer)).hasStatus(HttpStatus.FORBIDDEN);
 
         jdbc.sql("UPDATE service_projects SET agent_access = 'LISTED' WHERE key = :key")

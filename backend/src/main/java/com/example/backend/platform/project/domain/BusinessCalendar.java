@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.function.Function;
@@ -26,6 +27,15 @@ public record BusinessCalendar(ZoneId zone, List<WorkingDay> workingDays, List<H
                                 DayOfWeek.THURSDAY,
                                 DayOfWeek.FRIDAY)
                         .map(day -> new WorkingDay(day, LocalTime.of(9, 0), LocalTime.of(18, 0)))
+                        .toList(),
+                List.of());
+    }
+
+    public static BusinessCalendar aroundTheClock(ZoneId zone) {
+        return new BusinessCalendar(
+                zone,
+                Arrays.stream(DayOfWeek.values())
+                        .map(day -> new WorkingDay(day, LocalTime.MIN, LocalTime.MAX))
                         .toList(),
                 List.of());
     }
@@ -66,11 +76,8 @@ public record BusinessCalendar(ZoneId zone, List<WorkingDay> workingDays, List<H
         return workingDays.stream()
                 .filter(day -> day.day() == date.getDayOfWeek())
                 .findFirst()
-                .map(day -> overlap(
-                        date.atTime(day.start()).atZone(zone).toInstant(),
-                        date.atTime(day.end()).atZone(zone).toInstant(),
-                        from,
-                        to))
+                .map(day ->
+                        overlap(date.atTime(day.start()).atZone(zone).toInstant(), day.closesAt(date, zone), from, to))
                 .orElse(Duration.ZERO);
     }
 

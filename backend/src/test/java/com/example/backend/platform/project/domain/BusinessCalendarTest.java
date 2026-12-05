@@ -136,6 +136,17 @@ class BusinessCalendarTest {
                 .isEqualTo(Duration.ofHours(1));
     }
 
+    @Test
+    void aroundTheClockCountsEveryMinuteOfEveryDay() {
+        BusinessCalendar always = BusinessCalendar.aroundTheClock(TOKYO);
+
+        assertThat(always.zone()).isEqualTo(TOKYO);
+        assertThat(always.workingTimeBetween(tokyo(2026, 12, 5, 22, 30), tokyo(2026, 12, 7, 1, 15)))
+                .isEqualTo(Duration.ofHours(26).plusMinutes(45));
+        assertThat(always.workingTimeBetween(tokyo(2026, 12, 5, 0, 0), tokyo(2026, 12, 6, 0, 0)))
+                .isEqualTo(Duration.ofHours(24));
+    }
+
     private static Instant tokyo(int year, int month, int day, int hour, int minute) {
         return LocalDateTime.of(year, month, day, hour, minute).atZone(TOKYO).toInstant();
     }

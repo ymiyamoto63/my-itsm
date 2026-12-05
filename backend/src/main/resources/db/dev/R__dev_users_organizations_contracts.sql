@@ -57,3 +57,22 @@ JOIN request_types t ON t.project_id = p.id AND t.name = x.type_name
 JOIN services s ON s.name = x.service_name
 LEFT JOIN service_options o ON o.service_id = s.id AND o.name = x.option_name
 ON CONFLICT (request_type_id) DO NOTHING;
+
+INSERT INTO plan_sla_calendars (plan_id, around_the_clock)
+SELECT p.id, true
+FROM service_plans p
+JOIN services s ON s.id = p.service_id AND s.name = 'クラウド基盤'
+WHERE p.name = 'プレミアム'
+ON CONFLICT (plan_id) DO NOTHING;
+
+INSERT INTO plan_sla_goals (plan_id, metric, priority, target_minutes)
+SELECT p.id, x.metric, x.priority, x.target_minutes
+FROM (VALUES
+    ('FIRST_RESPONSE', 'HIGHEST', 15),
+    ('FIRST_RESPONSE', 'HIGH', 30),
+    ('RESOLUTION', 'HIGHEST', 120),
+    ('RESOLUTION', 'HIGH', 240)
+) AS x (metric, priority, target_minutes)
+JOIN services s ON s.name = 'クラウド基盤'
+JOIN service_plans p ON p.service_id = s.id AND p.name = 'プレミアム'
+ON CONFLICT DO NOTHING;

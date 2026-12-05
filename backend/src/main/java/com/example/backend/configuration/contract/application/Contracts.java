@@ -22,6 +22,8 @@ public interface Contracts {
 
     List<Contract> findApplyingTo(UserId customer);
 
+    Optional<ContractId> findGoverning(UserId customer, ItServiceId service);
+
     Optional<Contract> find(ContractId id);
 
     ContractId insert(
