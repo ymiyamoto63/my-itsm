@@ -1,6 +1,6 @@
 # 基盤 (`platform`)
 
-ほかのすべてのドメインが使う、利用者、顧客企業と組織、主管部、サービス、リクエストタイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、department、itService、team、workflow、branding) が持つ。
+ほかのすべてのドメインが使う、利用者、顧客企業と組織、主管部、サービス、リクエストタイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、department、itservice、team、workflow、branding) が持つ。
 
 前半の主題領域の節が論理設計 (実体・属性・関連) で、後半の「物理設計」の節が表・列・制約・索引。サービスデスク全体の方針とドメインの一覧は [DB の設計書](README.md) にある。
 
