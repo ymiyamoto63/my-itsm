@@ -6,7 +6,7 @@
 
 ## サービスと契約
 
-サービス (サービス、`services`) ごとのプランとオプション、顧客企業ごとの契約。依頼タイプが必要とするオプションもここで決める。
+サービス (サービス、`services`) ごとのプランとオプション、顧客企業ごとの契約。リクエストタイプが必要とするオプションもここで決める。
 
 ```mermaid
 erDiagram
@@ -15,11 +15,11 @@ erDiagram
     service_plan_options["プランが含むオプション"]
     contracts["契約"]
     contract_options["契約で足したオプション"]
-    request_type_options["依頼タイプの必要なオプション"]
+    request_type_options["リクエストタイプの必要なオプション"]
     customer_companies["顧客企業 [platform]"]
     organizations["組織 [platform]"]
     services["サービス [platform]"]
-    request_types["依頼タイプ [platform]"]
+    request_types["リクエストタイプ [platform]"]
     contracts ||--o{ contract_options : "契約"
     service_options ||--o{ contract_options : "オプション"
     customer_companies |o--o{ contracts : "顧客企業"
@@ -27,7 +27,7 @@ erDiagram
     service_plans ||--o{ contracts : "プラン"
     services ||--o{ contracts : "サービス"
     service_options ||--o{ request_type_options : "必要なオプション"
-    request_types ||--o| request_type_options : "依頼タイプ"
+    request_types ||--o| request_type_options : "リクエストタイプ"
     services ||--o{ service_options : "サービス"
     service_options ||--o{ service_plan_options : "オプション"
     service_plans ||--o{ service_plan_options : "プラン"
@@ -89,14 +89,14 @@ erDiagram
 | 契約 | `contract_id` | 契約を消すと消える |
 | オプション | `option_id` | 契約で足されているオプションは消せない |
 
-### 依頼タイプの必要なオプション (`request_type_options`)
+### リクエストタイプの必要なオプション (`request_type_options`)
 
-依頼タイプを出すのに要る、そのサービスのオプション。依頼タイプごとに多くとも 1 つ。契約でこのオプションが効くお客様 (プランが含むか、契約で足した) にだけ依頼タイプを出す。このアプリのサービスでは、すべてのお客様に出す。
+リクエストタイプを出すのに要る、そのサービスのオプション。リクエストタイプごとに多くとも 1 つ。契約でこのオプションが効くお客様 (プランが含むか、契約で足した) にだけリクエストタイプを出す。このアプリのサービスでは、すべてのお客様に出す。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| 依頼タイプ | `request_type_id` | 依頼タイプを消すと消える |
-| 必要なオプション | `option_id` | 依頼タイプのサービスのオプション。依頼タイプが必要としているオプションは消せない |
+| リクエストタイプ | `request_type_id` | リクエストタイプを消すと消える |
+| 必要なオプション | `option_id` | リクエストタイプのサービスのオプション。リクエストタイプが必要としているオプションは消せない |
 
 ## 資産
 
@@ -173,7 +173,7 @@ erDiagram
 | [`service_plan_options`](#service_plan_options) | プランが含むオプション | サービスと契約 | `V93__offer_plans_and_options.sql` |
 | [`contracts`](#contracts) | 契約 | サービスと契約 | `V89__add_contracts.sql` |
 | [`contract_options`](#contract_options) | 契約で足したオプション | サービスと契約 | `V94__choose_plans_in_contracts.sql` |
-| [`request_type_options`](#request_type_options) | 依頼タイプの必要なオプション | サービスと契約 | `V104__merge_services_into_support_desks.sql` |
+| [`request_type_options`](#request_type_options) | リクエストタイプの必要なオプション | サービスと契約 | `V104__merge_services_into_support_desks.sql` |
 | [`asset_types`](#asset_types) | 資産の種類 | 資産 | `V20__create_assets.sql` |
 | [`assets`](#assets) | 資産 | 資産 | `V20__create_assets.sql` |
 | [`asset_relations`](#asset_relations) | 資産の関係 | 資産 | `V81__create_asset_relations.sql` |
@@ -318,11 +318,11 @@ erDiagram
 
 #### request_type_options
 
-論理名: 依頼タイプの必要なオプション / 主題領域: サービスと契約 / 作成したマイグレーション: `V104__merge_services_into_support_desks.sql`
+論理名: リクエストタイプの必要なオプション / 主題領域: サービスと契約 / 作成したマイグレーション: `V104__merge_services_into_support_desks.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `request_type_id` | 依頼タイプ | `uuid` | NOT NULL |  | FK, PK |
+| 1 | `request_type_id` | リクエストタイプ | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `option_id` | 必要なオプション | `uuid` | NOT NULL |  | FK |
 
 制約

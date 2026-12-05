@@ -21,6 +21,9 @@ export const RETIRED = [
     pattern: /support[\s_-]?desks?|supportdesk/i,
     concept: 'サービスの古い識別子 (フェーズ 35 で service に改名)',
   },
+  { pattern: /依頼タイプ/, concept: 'リクエストタイプの別の呼び名 (2026-12-05 に「リクエストタイプ」に統一)' },
+  { pattern: /依頼者/, concept: '報告者の別の呼び名 (2026-12-05 に「報告者」に統一)' },
+  { pattern: /エージェント用フィールド/, concept: 'スタッフ用の項目の別の呼び名 (2026-12-05 に「スタッフ用の項目」に統一)' },
 ]
 
 const HISTORY = [/^backend\/src\/main\/resources\/db\/migration\/V\d+__/, /^docs\/roadmap\.md$/, /^scripts\/retired-words(\.test)?\.mjs$/]

@@ -82,7 +82,7 @@ export const authMessages = {
     },
   },
   role: {
-    CUSTOMER: '顧客',
+    CUSTOMER: 'お客様',
     AGENT: 'エージェント',
     ADMIN: '管理者',
   },

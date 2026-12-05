@@ -12,6 +12,8 @@ test('reports the retired concepts wherever the code or the docs still name them
       { path: 'backend/src/main/java/D.java', text: 'ProjectKey key;\nget("/api/projects/IT")\nservice_projects\nhelpDesk' },
       { path: 'frontend/src/c.ts', text: "nav: 'プロジェクト'\nlabel: '受け付けるヘルプデスク'\nsummary: '会議室のプロジェクター'" },
       { path: 'frontend/src/d.ts', text: "title: 'サポート窓口'\nuseSupportDesks()\nsupport_desk_id\n/api/support-desks\nplatform.supportdesk\nservice: 'サービス'" },
+      { path: 'docs/db/platform.md', text: '### 依頼タイプ (`request_types`)\n報告者' },
+      { path: 'frontend/src/e.ts', text: "placeholder: '依頼者への返信'\ntitle: 'エージェント用フィールド'" },
     ]),
     [
       'backend/src/main/java/A.java:2: 廃止した テナント (フェーズ 31 で廃止。顧客企業は組織で表す) の語が残っている',
@@ -29,6 +31,9 @@ test('reports the retired concepts wherever the code or the docs still name them
       'frontend/src/d.ts:3: 廃止した サービスの古い識別子 (フェーズ 35 で service に改名) の語が残っている',
       'frontend/src/d.ts:4: 廃止した サービスの古い識別子 (フェーズ 35 で service に改名) の語が残っている',
       'frontend/src/d.ts:5: 廃止した サービスの古い識別子 (フェーズ 35 で service に改名) の語が残っている',
+      'docs/db/platform.md:1: 廃止した リクエストタイプの別の呼び名 (2026-12-05 に「リクエストタイプ」に統一) の語が残っている',
+      'frontend/src/e.ts:1: 廃止した 報告者の別の呼び名 (2026-12-05 に「報告者」に統一) の語が残っている',
+      'frontend/src/e.ts:2: 廃止した スタッフ用の項目の別の呼び名 (2026-12-05 に「スタッフ用の項目」に統一) の語が残っている',
     ],
   )
 })
