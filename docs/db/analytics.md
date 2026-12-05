@@ -1,17 +1,73 @@
-# 物理設計書: 分析と監査
+# 分析と監査 (`analytics`)
 
-この文書は `node scripts/check-db-docs.mjs --write` が、Flyway のマイグレーションを使い捨ての PostgreSQL に適用し、そのカタログから生成する。手で編集しない。表と列の論理名は [論理設計書](../logical/analytics.md) から取る。CI はマイグレーションとこの文書が食い違うと失敗する。ほかのドメインの表への参照には `[ドメイン]` を付ける。DBMS とすべての表の一覧は [DB の設計書](../README.md) にある。
+作業時間の記録と、管理者の設定変更の監査ログ。バックエンドの `analytics` グループの機能 (worklog、audit) が持つ。
 
-## 表の一覧
+前半の主題領域の節が論理設計 (実体・属性・関連) で、後半の「物理設計」の節が表・列・制約・索引。サービスデスク全体の方針とドメインの一覧は [DB の設計書](README.md) にある。
+
+## 作業時間
+
+エージェントが依頼に使った時間。
+
+```mermaid
+erDiagram
+    work_logs["作業時間"]
+    users["利用者 [platform]"]
+    service_requests["依頼 [servicedesk]"]
+    users ||--o{ work_logs : "記録した人"
+    service_requests ||--o{ work_logs : "依頼"
+```
+
+### 作業時間 (`work_logs`)
+
+エージェントが依頼に使った時間の記録。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 作業時間 ID | `id` | |
+| 依頼 | `request_id` | |
+| 記録した人 | `author_id` | |
+| 分 | `minutes` | 1 日 (1440 分) まで |
+| 作業日 | `worked_on` | |
+| メモ | `note` | |
+
+## 監査ログ
+
+管理者の設定変更の記録。
+
+```mermaid
+erDiagram
+    audit_entries["監査ログ"]
+    users["利用者 [platform]"]
+    users ||--o{ audit_entries : "操作した人"
+```
+
+### 監査ログ (`audit_entries`)
+
+管理者が行った設定の変更 (利用者の招待、プロジェクトやワークフローの変更など) の記録。消さない。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 記録 ID | `id` | |
+| 日時 | `occurred_at` | |
+| 操作した人 | `actor_id` | |
+| 操作 | `action` | `USER_INVITED`・`PROJECT_CREATED`・`WORKFLOW_CHANGED` など。一覧はバックエンドの `AuditAction` と同じ |
+| 対象 | `subject` | 変更した対象の名前 (プロジェクトのキーなど) |
+| 変更内容 | `changes` | 項目ごとの変更前と変更後の値 |
+
+## 物理設計
+
+この節は `node scripts/check-db-docs.mjs --write` が、Flyway のマイグレーションを使い捨ての PostgreSQL に適用し、そのカタログから生成する。手で編集しない。表と列の論理名は前半の論理設計から取る。CI はマイグレーションとこの節が食い違うと失敗する。ほかのドメインの表への参照には `[ドメイン]` を付ける。DBMS とすべての表の一覧は [DB の設計書](README.md) にある。
+
+### 表の一覧
 
 | 表 | 論理名 | 主題領域 | 作成したマイグレーション |
 | --- | --- | --- | --- |
 | [`work_logs`](#work_logs) | 作業時間 | 作業時間 | `V45__create_work_logs.sql` |
 | [`audit_entries`](#audit_entries) | 監査ログ | 監査ログ | `V31__create_audit_entries.sql` |
 
-## 作業時間
+### 作業時間 の表
 
-### work_logs
+#### work_logs
 
 論理名: 作業時間 / 主題領域: 作業時間 / 作成したマイグレーション: `V45__create_work_logs.sql`
 
@@ -42,9 +98,9 @@
 | `work_logs_request_id_idx` |  |  | `btree (request_id)` |
 | `work_logs_worked_on_idx` |  |  | `btree (worked_on)` |
 
-## 監査ログ
+### 監査ログ の表
 
-### audit_entries
+#### audit_entries
 
 論理名: 監査ログ / 主題領域: 監査ログ / 作成したマイグレーション: `V31__create_audit_entries.sql`
 

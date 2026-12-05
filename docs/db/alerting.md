@@ -1,8 +1,147 @@
-# 物理設計書: 当番とアラート
+# 当番とアラート (`alerting`)
 
-この文書は `node scripts/check-db-docs.mjs --write` が、Flyway のマイグレーションを使い捨ての PostgreSQL に適用し、そのカタログから生成する。手で編集しない。表と列の論理名は [論理設計書](../logical/alerting.md) から取る。CI はマイグレーションとこの文書が食い違うと失敗する。ほかのドメインの表への参照には `[ドメイン]` を付ける。DBMS とすべての表の一覧は [DB の設計書](../README.md) にある。
+監視ツールからのアラートを受け、オンコールの当番に知らせ、応答がなければエスカレーションする。バックエンドの `alerting` グループの機能 (alert、oncall) が持つ。
 
-## 表の一覧
+前半の主題領域の節が論理設計 (実体・属性・関連) で、後半の「物理設計」の節が表・列・制約・索引。サービスデスク全体の方針とドメインの一覧は [DB の設計書](README.md) にある。
+
+## アラート
+
+監視の連携、アラート、エスカレーションの手順と進み具合。
+
+```mermaid
+erDiagram
+    alert_integrations["アラートの連携"]
+    alerts["アラート"]
+    escalation_steps["エスカレーションの手順"]
+    alert_escalations["アラートのエスカレーション"]
+    service_projects["サービスプロジェクト [platform]"]
+    users["利用者 [platform]"]
+    service_requests["依頼 [servicedesk]"]
+    alerts ||--o{ alert_escalations : "アラート"
+    service_projects ||--o{ alert_integrations : "プロジェクト"
+    users |o--o{ alerts : "確認した人"
+    users |o--o{ alerts : "閉じた人"
+    alert_integrations |o--o{ alerts : "連携"
+    service_projects ||--o{ alerts : "プロジェクト"
+    service_requests |o--o{ alerts : "依頼"
+    users |o--o{ alerts : "対応者"
+    service_projects ||--o{ escalation_steps : "プロジェクト"
+    users |o--o{ escalation_steps : "利用者"
+```
+
+### アラートの連携 (`alert_integrations`)
+
+監視ツールがアラートを送る窓口。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 連携 ID | `id` | |
+| プロジェクト | `project_id` | |
+| 名前 | `name` | |
+| トークンのハッシュ | `token_hash` | 一意 |
+| 作成日時 | `created_at` | |
+| 最後に受け付けた日時 | `last_received_at` | |
+
+### アラート (`alerts`)
+
+監視ツールなどから届いた異常の知らせ。閉じていない同じ連携・同じ別名のアラートは 1 つにまとめ、発生回数を数える。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| アラート ID | `id` | |
+| プロジェクト | `project_id` | |
+| 連携 | `integration_id` | 連携を消すと空になる。手で作ったアラートも空 |
+| 別名 | `alias` | 同じ異常の知らせをまとめるための、送り元が付けた識別子 |
+| メッセージ | `message` | |
+| 説明 | `description` | |
+| 優先度 | `priority` | |
+| 状態 | `status` | `OPEN`・`ACKNOWLEDGED` (確認済み)・`CLOSED` |
+| 発生回数 | `occurrences` | 1 以上 |
+| 作成日時 | `created_at` | |
+| 最後の発生日時 | `last_occurred_at` | |
+| 対応者 | `responder_id` | 知らせたオンコールの当番など |
+| 確認した人 | `acknowledged_by` | 確認日時と組で持つ |
+| 確認日時 | `acknowledged_at` | |
+| 閉じた人 | `closed_by` | |
+| 閉じた日時 | `closed_at` | 状態が `CLOSED` のときだけ持つ |
+| 依頼 | `request_id` | アラートから作ったインシデントの依頼 |
+
+### エスカレーションの手順 (`escalation_steps`)
+
+確認されないアラートを、時間が経つごとに誰に知らせるかの手順。プロジェクトごとに順番を持つ。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| プロジェクト | `project_id` | |
+| 順番 | `position` | 0 から |
+| 経過分 | `after_minutes` | アラートの作成からこの分が経っても確認されなければ知らせる (1 から 1440) |
+| 知らせる相手 | `target` | `NEXT_ON_CALL` (次の当番)・`ADMINS` (管理者)・`USER` (指定した利用者) |
+| 利用者 | `user_id` | 相手が `USER` のときだけ持つ |
+
+### アラートのエスカレーション (`alert_escalations`)
+
+アラートについて実行済みのエスカレーションの手順。同じ手順を 2 度実行しないために覚える。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| アラート | `alert_id` | |
+| 手順の順番 | `position` | |
+
+## オンコール
+
+当番のローテーション、メンバー、代わり。
+
+```mermaid
+erDiagram
+    on_call_rotations["オンコールのローテーション"]
+    on_call_members["オンコールのメンバー"]
+    on_call_overrides["オンコールの代わり"]
+    users["利用者 [platform]"]
+    service_projects["サービスプロジェクト [platform]"]
+    on_call_rotations ||--o{ on_call_members : "プロジェクト"
+    users ||--o{ on_call_members : "メンバー"
+    on_call_rotations ||--o{ on_call_overrides : "プロジェクト"
+    users ||--o{ on_call_overrides : "代わりの当番"
+    service_projects ||--o| on_call_rotations : "プロジェクト"
+```
+
+### オンコールのローテーション (`on_call_rotations`)
+
+プロジェクトごとに 1 つ。メンバーが決まった日数ずつ順番に当番を務める。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| プロジェクト | `project_id` | |
+| 最初の交代日時 | `first_handoff` | プロジェクトのタイムゾーンでの日時 |
+| 交代の日数 | `shift_days` | 1 から 28 |
+
+### オンコールのメンバー (`on_call_members`)
+
+ローテーションの当番の順番。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| プロジェクト | `project_id` | |
+| 順番 | `position` | 0 から |
+| メンバー | `user_id` | ローテーションの中で一意 |
+
+### オンコールの代わり (`on_call_overrides`)
+
+決まった期間だけ当番を別の人に代える。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 代わり ID | `id` | |
+| プロジェクト | `project_id` | |
+| 代わりの当番 | `user_id` | |
+| 開始日時 | `starts_at` | |
+| 終了日時 | `ends_at` | 開始より後 |
+
+## 物理設計
+
+この節は `node scripts/check-db-docs.mjs --write` が、Flyway のマイグレーションを使い捨ての PostgreSQL に適用し、そのカタログから生成する。手で編集しない。表と列の論理名は前半の論理設計から取る。CI はマイグレーションとこの節が食い違うと失敗する。ほかのドメインの表への参照には `[ドメイン]` を付ける。DBMS とすべての表の一覧は [DB の設計書](README.md) にある。
+
+### 表の一覧
 
 | 表 | 論理名 | 主題領域 | 作成したマイグレーション |
 | --- | --- | --- | --- |
@@ -14,9 +153,9 @@
 | [`on_call_members`](#on_call_members) | オンコールのメンバー | オンコール | `V37__create_on_call_rotations.sql` |
 | [`on_call_overrides`](#on_call_overrides) | オンコールの代わり | オンコール | `V37__create_on_call_rotations.sql` |
 
-## アラート
+### アラート の表
 
-### alert_integrations
+#### alert_integrations
 
 論理名: アラートの連携 / 主題領域: アラート / 作成したマイグレーション: `V38__create_alerts.sql`
 
@@ -45,7 +184,7 @@
 | `alert_integrations_project_id_idx` |  |  | `btree (project_id)` |
 | `alert_integrations_token_hash_key` | 一意 | 制約 | `btree (token_hash)` |
 
-### alerts
+#### alerts
 
 論理名: アラート / 主題領域: アラート / 作成したマイグレーション: `V38__create_alerts.sql`
 
@@ -98,7 +237,7 @@
 | `alerts_request_id_idx` |  |  | `btree (request_id)` |
 | `alerts_responder_id_idx` |  |  | `btree (responder_id)` |
 
-### escalation_steps
+#### escalation_steps
 
 論理名: エスカレーションの手順 / 主題領域: アラート / 作成したマイグレーション: `V39__create_escalation_steps.sql`
 
@@ -129,7 +268,7 @@
 | `escalation_steps_pkey` | 一意 | 制約 | `btree (project_id, "position")` |
 | `escalation_steps_user_id_idx` |  |  | `btree (user_id)` |
 
-### alert_escalations
+#### alert_escalations
 
 論理名: アラートのエスカレーション / 主題領域: アラート / 作成したマイグレーション: `V39__create_escalation_steps.sql`
 
@@ -152,9 +291,9 @@
 | --- | --- | --- | --- |
 | `alert_escalations_pkey` | 一意 | 制約 | `btree (alert_id, "position")` |
 
-## オンコール
+### オンコール の表
 
-### on_call_rotations
+#### on_call_rotations
 
 論理名: オンコールのローテーション / 主題領域: オンコール / 作成したマイグレーション: `V37__create_on_call_rotations.sql`
 
@@ -178,7 +317,7 @@
 | --- | --- | --- | --- |
 | `on_call_rotations_pkey` | 一意 | 制約 | `btree (project_id)` |
 
-### on_call_members
+#### on_call_members
 
 論理名: オンコールのメンバー / 主題領域: オンコール / 作成したマイグレーション: `V37__create_on_call_rotations.sql`
 
@@ -206,7 +345,7 @@
 | `on_call_members_project_id_user_id_key` | 一意 | 制約 | `btree (project_id, user_id)` |
 | `on_call_members_user_id_idx` |  |  | `btree (user_id)` |
 
-### on_call_overrides
+#### on_call_overrides
 
 論理名: オンコールの代わり / 主題領域: オンコール / 作成したマイグレーション: `V37__create_on_call_rotations.sql`
 
