@@ -1,6 +1,7 @@
 import type { Role } from '@/features/platform/auth'
 import type { IconName } from '@/shared/ui/icons'
 import { i18n } from './i18n'
+import type { EverywhereFeature } from './manual-messages'
 import { navigationFor, type NavRoute } from './navigation'
 
 interface ManualEntry {
@@ -18,8 +19,20 @@ interface ManualGroup {
 
 const everyApprovalShown = 1
 
-function stepsOf(route: NavRoute) {
-  const steps: unknown = i18n.global.tm(`manual.sections.${route}.steps`)
+interface EverywhereEntry {
+  feature: EverywhereFeature
+  label: string
+  icon: IconName
+  summary: string
+  steps: string[]
+}
+
+const everywhereFeatures: { feature: EverywhereFeature; labelKey: string; icon: IconName }[] = [
+  { feature: 'assistant', labelKey: 'assistant.title', icon: 'sparkles' },
+]
+
+function stepsAt(key: string) {
+  const steps: unknown = i18n.global.tm(key)
   return Array.isArray(steps)
     ? steps.map((step: Parameters<typeof i18n.global.rt>[0]) => i18n.global.rt(step))
     : []
@@ -27,7 +40,7 @@ function stepsOf(route: NavRoute) {
 
 export function manualFor(role: Role, query: string): ManualGroup[] {
   const { t } = i18n.global
-  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const words = wordsOf(query)
   return navigationFor(t, role, everyApprovalShown)
     .map((group) => ({
       label: group.label,
@@ -37,14 +50,34 @@ export function manualFor(role: Role, query: string): ManualGroup[] {
           label,
           icon,
           summary: t(`manual.sections.${route}.summary`),
-          steps: stepsOf(route),
+          steps: stepsAt(`manual.sections.${route}.steps`),
         }))
-        .filter((entry) => {
-          const text = [group.label, entry.label, entry.summary, ...entry.steps]
-            .join('\n')
-            .toLowerCase()
-          return words.every((word) => text.includes(word))
-        }),
+        .filter((entry) =>
+          matches(words, [group.label, entry.label, entry.summary, ...entry.steps]),
+        ),
     }))
     .filter((group) => group.items.length > 0)
+}
+
+function wordsOf(query: string) {
+  return query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+}
+
+function matches(words: string[], texts: string[]) {
+  const text = texts.join('\n').toLowerCase()
+  return words.every((word) => text.includes(word))
+}
+
+export function everywhereManual(query: string): EverywhereEntry[] {
+  const { t } = i18n.global
+  const group = t('manual.everywhereLabel')
+  return everywhereFeatures
+    .map(({ feature, labelKey, icon }) => ({
+      feature,
+      label: t(labelKey),
+      icon,
+      summary: t(`manual.everywhere.${feature}.summary`),
+      steps: stepsAt(`manual.everywhere.${feature}.steps`),
+    }))
+    .filter((entry) => matches(wordsOf(query), [group, entry.label, entry.summary, ...entry.steps]))
 }

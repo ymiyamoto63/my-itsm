@@ -1,6 +1,7 @@
 import { createI18n } from 'vue-i18n'
 import { assetMessages } from '@/features/configuration/asset'
 import { authMessages } from '@/features/platform/auth'
+import { assistantMessages } from '@/features/platform/assistant'
 import { knowledgeMessages } from '@/features/self-service/knowledge'
 import { alertMessages } from '@/features/alerting/alert'
 import { onCallMessages } from '@/features/alerting/on-call'
@@ -40,6 +41,7 @@ export const i18n = createI18n({
     ja: {
       ...sharedMessages,
       ...authMessages,
+      ...assistantMessages,
       ...portalMessages,
       ...requestMessages,
       ...queueMessages,

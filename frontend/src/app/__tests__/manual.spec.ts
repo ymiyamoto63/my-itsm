@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Role } from '@/features/platform/auth'
 import { i18n } from '../i18n'
-import { manualFor } from '../manual'
+import { everywhereManual, manualFor } from '../manual'
 import { manualMessages } from '../manual-messages'
 import { navigationFor } from '../navigation'
 
@@ -56,5 +56,14 @@ describe('manual', () => {
     expect(manualRoutes('ADMIN', 'エスカレーション  当番')).toEqual(['alerts'])
     expect(manualRoutes('ADMIN', 'CSV')).toEqual(['queue', 'reports'])
     expect(manualRoutes('ADMIN', 'まったく無関係な語')).toEqual([])
+  })
+
+  it('explains the features usable on every screen, found by search too', () => {
+    expect(everywhereManual('').map((entry) => entry.feature)).toEqual(['assistant'])
+    expect(
+      everywhereManual('').every((entry) => entry.summary !== '' && entry.steps.length > 0),
+    ).toBe(true)
+    expect(everywhereManual('Ctrl+J').map((entry) => entry.label)).toEqual(['AI アシスタント'])
+    expect(everywhereManual('エスカレーション')).toEqual([])
   })
 })

@@ -14,6 +14,12 @@ import {
   DialogTrigger,
 } from 'reka-ui'
 import { AnnouncementBell } from '@/features/self-service/announcement'
+import {
+  AssistantButton,
+  AssistantPanel,
+  forgetConversationWhenUserChanges,
+  useAssistantPanel,
+} from '@/features/platform/assistant'
 import { isStaff, useCurrentUser } from '@/features/platform/auth'
 import { MajorIncidentBanner } from '@/features/itsm/major-incident'
 import { useApprovals, useRequestUpdates } from '@/features/service-desk/request'
@@ -30,6 +36,8 @@ const signedIn = computed(
   () => !route.meta.public && user.value !== null && user.value !== undefined,
 )
 useRequestUpdates(() => user.value?.id)
+forgetConversationWhenUserChanges(() => user.value?.id)
+const { open: assistantOpen } = useAssistantPanel()
 const approvals = useApprovals(signedIn)
 const groups = computed(() =>
   user.value ? navigationFor(t, user.value.role, approvals.data.value?.length ?? 0) : [],
@@ -127,6 +135,7 @@ const iconButtonClass =
           /></RouterLink>
           <div class="flex-1" />
           <template v-if="user">
+            <AssistantButton />
             <AnnouncementBell />
             <UserMenu :user="user" />
           </template>
@@ -137,5 +146,6 @@ const iconButtonClass =
         <RouterView />
       </main>
     </div>
+    <AssistantPanel v-if="user && assistantOpen" :role="user.role" />
   </div>
 </template>
