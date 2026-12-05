@@ -104,7 +104,6 @@ class JdbcServiceRequests implements ServiceRequests {
                     JOIN workflow_statuses approved ON approved.id = a.approved_status_id
                     JOIN workflow_statuses declined ON declined.id = a.declined_status_id
                     WHERE a.request_id = r.id AND a.status_id = r.status_id) AS approval,
-                   problem_service.key AS problem_service_key, problem.number AS problem_number,
                    r.change_risk, r.planned_start, r.planned_end,
                    (SELECT COALESCE(string_agg(rl.label, ' '), '')
                     FROM request_labels rl WHERE rl.request_id = r.id) AS labels,
@@ -117,8 +116,6 @@ class JdbcServiceRequests implements ServiceRequests {
             LEFT JOIN teams team ON team.id = r.team_id
             LEFT JOIN organizations shared ON shared.id = r.shared_with
             LEFT JOIN customer_companies shared_company ON shared_company.id = r.shared_with_company
-            LEFT JOIN service_requests problem ON problem.id = r.problem_id
-            LEFT JOIN services problem_service ON problem_service.id = problem.service_id
             """;
 
     private static final String NEWEST_FIRST = " ORDER BY r.updated_at DESC, r.id DESC";
@@ -242,11 +239,6 @@ class JdbcServiceRequests implements ServiceRequests {
                         SELECT service_id, number, id FROM service_requests WHERE id = :id
                         """).param("id", id.value()).update();
         String category = type.workCategory().name();
-        if (!category.equals("PROBLEM")) {
-            jdbc.sql("UPDATE service_requests SET problem_id = NULL WHERE problem_id = :id")
-                    .param("id", id.value())
-                    .update();
-        }
         jdbc.sql("""
                         WITH allocated AS (
                             UPDATE services SET request_counter = request_counter + 1
@@ -257,7 +249,6 @@ class JdbcServiceRequests implements ServiceRequests {
                         SET service_id = :to, number = allocated.request_counter,
                             request_type_id = :type, request_type_name = :typeName, work_category = :category,
                             status_id = initial.id, assignee_id = NULL, team_id = NULL,
-                            problem_id = CASE WHEN :category = 'INCIDENT' THEN r.problem_id END,
                             change_risk = CASE WHEN :category = 'CHANGE' THEN r.change_risk END,
                             planned_start = CASE WHEN :category = 'CHANGE' THEN r.planned_start END,
                             planned_end = CASE WHEN :category = 'CHANGE' THEN r.planned_end END,
@@ -548,14 +539,6 @@ class JdbcServiceRequests implements ServiceRequests {
     }
 
     @Override
-    public void linkProblem(RequestId incident, @Nullable RequestId problem) {
-        jdbc.sql("UPDATE service_requests SET problem_id = :problem, updated_at = now() WHERE id = :id")
-                .param("id", incident.value())
-                .param("problem", problem == null ? null : problem.value(), Types.OTHER)
-                .update();
-    }
-
-    @Override
     public void planChange(RequestId change, ChangePlan plan) {
         jdbc.sql("""
                         UPDATE service_requests
@@ -590,14 +573,6 @@ class JdbcServiceRequests implements ServiceRequests {
                 .param("itService", itService.value())
                 .param("from", OffsetDateTime.ofInstant(from, ZoneOffset.UTC))
                 .param("to", OffsetDateTime.ofInstant(to, ZoneOffset.UTC))
-                .query(this::map)
-                .list();
-    }
-
-    @Override
-    public List<ServiceRequest> findIncidentsOf(RequestId problem) {
-        return jdbc.sql(SELECT + "WHERE r.problem_id = :problem" + NEWEST_FIRST)
-                .param("problem", problem.value())
                 .query(this::map)
                 .list();
     }
@@ -650,7 +625,6 @@ class JdbcServiceRequests implements ServiceRequests {
                         .map(row -> new Participant(new UserId(row.id()), row.displayName()))
                         .toList(),
                 approval == null ? null : pendingApproval(json.readValue(approval, ApprovalRow.class)),
-                problemKey(rs),
                 changePlan(rs),
                 Labels.parse(rs.getString("labels")),
                 rs.getObject("created_at", OffsetDateTime.class).toInstant(),
@@ -665,11 +639,6 @@ class JdbcServiceRequests implements ServiceRequests {
                         ChangeRisk.valueOf(risk),
                         rs.getObject("planned_start", OffsetDateTime.class).toInstant(),
                         rs.getObject("planned_end", OffsetDateTime.class).toInstant());
-    }
-
-    private static @Nullable RequestKey problemKey(ResultSet rs) throws SQLException {
-        String itService = rs.getString("problem_service_key");
-        return itService == null ? null : new RequestKey(new ItServiceKey(itService), rs.getInt("problem_number"));
     }
 
     private static PendingApproval pendingApproval(ApprovalRow row) {

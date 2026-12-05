@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { ProblemWorkaround } from '@/features/itsm/problem'
 import { isOpen, StatusBadge, type ServiceRequest } from '@/features/service-desk/request'
 import { cardClass, inputClass, quietButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
 import {
@@ -13,8 +14,14 @@ import {
 
 const props = defineProps<{ request: ServiceRequest }>()
 
-const relations = ['RELATES', 'DUPLICATES', 'BLOCKS', 'BLOCKED_BY'] as const
-type Relation = (typeof relations)[number]
+const relationsOf = {
+  INCIDENT: ['RELATES', 'DUPLICATES', 'BLOCKS', 'BLOCKED_BY', 'CAUSED_BY'],
+  PROBLEM: ['RELATES', 'DUPLICATES', 'BLOCKS', 'BLOCKED_BY', 'CAUSES', 'FIXED_BY'],
+  CHANGE: ['RELATES', 'DUPLICATES', 'BLOCKS', 'BLOCKED_BY', 'FIXES'],
+  SERVICE_REQUEST: ['RELATES', 'DUPLICATES', 'BLOCKS', 'BLOCKED_BY'],
+} as const
+type Relation = (typeof relationsOf)[keyof typeof relationsOf][number]
+const inverses = { BLOCKED_BY: 'BLOCKS', CAUSES: 'CAUSED_BY', FIXES: 'FIXED_BY' } as const
 
 const { t } = useI18n()
 const links = useRequestLinks(() => props.request.key)
@@ -23,6 +30,8 @@ const unlinking = useUnlinkRequests(() => props.request.key)
 const relation = ref<Relation>('RELATES')
 const target = ref('')
 const closeAsDuplicate = ref(true)
+
+const relations = computed<readonly Relation[]>(() => relationsOf[props.request.workCategory])
 
 const canClose = computed(
   () => relation.value === 'DUPLICATES' && isOpen(props.request.status.category),
@@ -34,12 +43,13 @@ function labelOf(link: RequestLink): string {
 
 function newLink(other: string): NewLink {
   const current = props.request.key
-  if (relation.value === 'BLOCKED_BY') {
-    return { from: other, kind: 'BLOCKS', to: current, closeAsDuplicate: false }
+  const chosen = relation.value
+  if (chosen === 'BLOCKED_BY' || chosen === 'CAUSES' || chosen === 'FIXES') {
+    return { from: other, kind: inverses[chosen], to: current, closeAsDuplicate: false }
   }
   return {
     from: current,
-    kind: relation.value,
+    kind: chosen,
     to: other,
     closeAsDuplicate: canClose.value && closeAsDuplicate.value,
   }
@@ -71,6 +81,10 @@ function submit() {
             {{ link.key }} {{ link.summary }}
           </RouterLink>
           <StatusBadge :status="link.status" class="mt-1" />
+          <ProblemWorkaround
+            v-if="link.kind === 'CAUSED_BY' && link.direction === 'OUTWARD'"
+            :problem-key="link.key"
+          />
         </div>
         <button
           type="button"

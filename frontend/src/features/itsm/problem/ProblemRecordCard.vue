@@ -4,10 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { cardClass, inputClass, primaryButtonClass } from '@/shared/ui/classes'
 import { PROBLEM_RECORD_LIMIT, useProblemRecord, useSaveProblemRecord } from './api'
 
-const props = defineProps<{
-  problemKey: string
-  changes: { key: string; label: string }[]
-}>()
+const props = defineProps<{ problemKey: string }>()
 
 const { t } = useI18n()
 const record = useProblemRecord(() => props.problemKey)
@@ -15,7 +12,6 @@ const save = useSaveProblemRecord(() => props.problemKey)
 const rootCause = ref('')
 const workaround = ref('')
 const knownError = ref(false)
-const fixChange = ref('')
 
 watch(
   () => record.data.value,
@@ -23,17 +19,9 @@ watch(
     rootCause.value = saved?.rootCause ?? ''
     workaround.value = saved?.workaround ?? ''
     knownError.value = saved?.knownError ?? false
-    fixChange.value = saved?.fixChange ?? ''
   },
   { immediate: true },
 )
-
-const changeOptions = computed(() => {
-  const current = record.data.value?.fixChange ?? null
-  return current === null || props.changes.some((change) => change.key === current)
-    ? props.changes
-    : [{ key: current, label: current }, ...props.changes]
-})
 
 const missingWorkaround = computed(() => knownError.value && workaround.value.trim() === '')
 const canSave = computed(() => !missingWorkaround.value && !save.isPending.value)
@@ -44,7 +32,6 @@ function submit() {
     rootCause: rootCause.value.trim(),
     workaround: workaround.value.trim(),
     knownError: knownError.value,
-    fixChange: fixChange.value === '' ? null : fixChange.value,
   })
 }
 </script>
@@ -88,24 +75,6 @@ function submit() {
         <input v-model="knownError" type="checkbox" class="mt-1" />
         <span>{{ t('problem.record.knownError') }}</span>
       </label>
-      <div class="space-y-1">
-        <label for="problem-fix-change" class="block text-xs font-medium">
-          {{ t('problem.record.fixChange') }}
-        </label>
-        <select id="problem-fix-change" v-model="fixChange" :class="inputClass">
-          <option value="">{{ t('problem.record.noFixChange') }}</option>
-          <option v-for="change in changeOptions" :key="change.key" :value="change.key">
-            {{ change.label }}
-          </option>
-        </select>
-        <RouterLink
-          v-if="record.data.value?.fixChange"
-          :to="`/queue/${record.data.value.fixChange}`"
-          class="inline-block text-sm font-medium text-brand-600 hover:underline"
-        >
-          {{ t('problem.record.openFixChange', { key: record.data.value.fixChange }) }}
-        </RouterLink>
-      </div>
       <p v-if="missingWorkaround" class="text-xs text-amber-700 dark:text-amber-300">
         {{ t('problem.record.knownErrorNeedsWorkaround') }}
       </p>

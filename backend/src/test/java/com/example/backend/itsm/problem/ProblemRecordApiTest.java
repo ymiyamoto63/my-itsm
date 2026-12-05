@@ -3,11 +3,9 @@ package com.example.backend.itsm.problem;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -40,7 +38,7 @@ class ProblemRecordApiTest extends ApiTest {
     @Test
     void agentsRecordTheRootCauseAndAWorkaround() {
         assertThat(get(recordOf(problem), agent)).bodyJson().isStrictlyEqualTo("""
-                {"rootCause": "", "workaround": "", "knownError": false, "fixChange": null}""");
+                {"rootCause": "", "workaround": "", "knownError": false}""");
 
         MvcTestResult saved = put(
                 recordOf(problem),
@@ -48,13 +46,13 @@ class ProblemRecordApiTest extends ApiTest {
                 agent);
 
         assertThat(saved).hasStatusOk().bodyJson().isStrictlyEqualTo("""
-                {"rootCause": "証明書の期限切れ", "workaround": "VPN を使わずに接続する", "knownError": true, "fixChange": null}""");
+                {"rootCause": "証明書の期限切れ", "workaround": "VPN を使わずに接続する", "knownError": true}""");
         assertThat(get(recordOf(problem), admin)).bodyJson().isStrictlyEqualTo(body(saved));
 
         assertThat(put(recordOf(problem), Map.of("rootCause", "", "workaround", "", "knownError", false), agent))
                 .hasStatusOk();
         assertThat(get(recordOf(problem), agent)).bodyJson().isStrictlyEqualTo("""
-                {"rootCause": "", "workaround": "", "knownError": false, "fixChange": null}""");
+                {"rootCause": "", "workaround": "", "knownError": false}""");
     }
 
     @Test
@@ -83,46 +81,18 @@ class ProblemRecordApiTest extends ApiTest {
     }
 
     @Test
-    void aProblemPointsAtTheChangeThatFixesIt() {
-        String change = submit(type("変更", "CHANGE"), agent);
-        assertThat(put(recordOf(problem), record("", "", false, change), agent))
-                .hasStatusOk()
-                .bodyJson()
-                .extractingPath("$.fixChange")
-                .isEqualTo(change);
-        assertThat(get(recordOf(problem), agent))
-                .bodyJson()
-                .extractingPath("$.fixChange")
-                .isEqualTo(change);
-
-        String otherItService = itServiceKey + "X";
-        assertThat(post("/api/services", Map.of("key", otherItService, "name", "別", "description", ""), admin))
-                .hasStatus(HttpStatus.CREATED);
-        String elsewhere = submitIn(otherItService, typeIn(otherItService, "変更", "CHANGE"), agent);
-        for (String notAChangeHere : List.of(incident, elsewhere, itServiceKey + "-999")) {
-            assertThat(put(recordOf(problem), record("", "", false, notAChangeHere), agent))
-                    .hasStatus(HttpStatus.BAD_REQUEST);
-        }
-        assertThat(get(recordOf(problem), agent))
-                .bodyJson()
-                .extractingPath("$.fixChange")
-                .isEqualTo(change);
-
-        assertThat(put(recordOf(problem), record("", "", false, null), agent)).hasStatusOk();
-        assertThat(get(recordOf(problem), agent))
-                .bodyJson()
-                .extractingPath("$.fixChange")
-                .isNull();
-    }
-
-    @Test
     void agentsFindKnownErrorsByTheirWords() {
         String change = submit(type("変更", "CHANGE"), agent);
         String unknown = submit(type("問題 2", "PROBLEM"), agent);
         String word = "固有語" + itServiceKey;
-        assertThat(put(recordOf(problem), record("証明書の期限切れ", word + " の回避策", true, change), agent))
+        assertThat(put(recordOf(problem), record("証明書の期限切れ", word + " の回避策", true), agent))
                 .hasStatusOk();
-        assertThat(put(recordOf(unknown), record(word, "", false, null), agent)).hasStatusOk();
+        assertThat(post(
+                        "/api/requests/" + problem + "/links",
+                        Map.of("kind", "FIXED_BY", "target", change, "closeAsDuplicate", false),
+                        agent))
+                .hasStatusOk();
+        assertThat(put(recordOf(unknown), record(word, "", false), agent)).hasStatusOk();
 
         assertThat(get("/api/known-errors?q=" + word, agent))
                 .hasStatusOk()
@@ -155,12 +125,8 @@ class ProblemRecordApiTest extends ApiTest {
                 .containsExactly(problem);
     }
 
-    private static Map<String, Object> record(
-            String rootCause, String workaround, boolean knownError, @Nullable String fixChange) {
-        Map<String, Object> record =
-                new HashMap<>(Map.of("rootCause", rootCause, "workaround", workaround, "knownError", knownError));
-        record.put("fixChange", fixChange);
-        return record;
+    private static Map<String, Object> record(String rootCause, String workaround, boolean knownError) {
+        return Map.of("rootCause", rootCause, "workaround", workaround, "knownError", knownError);
     }
 
     private static String recordOf(String key) {

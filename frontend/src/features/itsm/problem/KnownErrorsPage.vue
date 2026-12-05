@@ -62,7 +62,7 @@ const knownErrors = useKnownErrors(() => debounced.value.trim())
           </dl>
           <p class="flex flex-wrap items-center gap-2 text-sm">
             <span class="text-xs font-medium text-slate-500">
-              {{ t('problem.record.fixChange') }}
+              {{ t('problem.knownErrors.fixChange') }}
             </span>
             <template v-if="knownError.fixChange">
               <RouterLink
@@ -73,7 +73,7 @@ const knownErrors = useKnownErrors(() => debounced.value.trim())
               </RouterLink>
               <StatusBadge :status="knownError.fixChange.status" />
             </template>
-            <span v-else class="text-slate-500">{{ t('problem.record.noFixChange') }}</span>
+            <span v-else class="text-slate-500">{{ t('problem.knownErrors.noFixChange') }}</span>
           </p>
         </li>
       </ul>

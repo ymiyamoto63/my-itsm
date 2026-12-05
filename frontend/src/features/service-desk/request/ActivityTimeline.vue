@@ -99,10 +99,6 @@ function describe(activity: Activity): string {
       return t(`request.activity.${change.decision === 'APPROVED' ? 'approved' : 'declined'}`, {
         actor,
       })
-    case 'PROBLEM_LINKED':
-      return change.to === null
-        ? t('request.activity.problemUnlinked', { actor, from: change.from ?? '' })
-        : t('request.activity.problemLinked', { actor, to: change.to })
     case 'CHANGE_PLANNED':
       return t('request.activity.changePlanned', {
         actor,

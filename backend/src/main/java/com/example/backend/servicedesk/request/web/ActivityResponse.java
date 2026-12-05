@@ -38,7 +38,6 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
         @JsonSubTypes.Type(value = LabelsChanged.class, name = "LABELS_CHANGED"),
         @JsonSubTypes.Type(value = Commented.class, name = "COMMENTED"),
         @JsonSubTypes.Type(value = ApprovalDecided.class, name = "APPROVAL_DECIDED"),
-        @JsonSubTypes.Type(value = ProblemLinked.class, name = "PROBLEM_LINKED"),
         @JsonSubTypes.Type(value = ChangePlanned.class, name = "CHANGE_PLANNED"),
         @JsonSubTypes.Type(value = TeamChanged.class, name = "TEAM_CHANGED"),
         @JsonSubTypes.Type(value = Moved.class, name = "MOVED")
@@ -67,8 +66,6 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
             implements Change {}
 
     record ApprovalDecided(ApprovalDecision decision) implements Change {}
-
-    record ProblemLinked(@Nullable String from, @Nullable String to) implements Change {}
 
     record ChangePlanned(ChangeRisk risk) implements Change {}
 
@@ -113,8 +110,6 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
                         comment.editedAt(),
                         comment.deleted());
             case ActivityChange.ApprovalDecided(ApprovalDecision decision) -> new ApprovalDecided(decision);
-            case ActivityChange.ProblemLinked(RequestKey from, RequestKey to) ->
-                new ProblemLinked(from == null ? null : from.value(), to == null ? null : to.value());
             case ActivityChange.ChangePlanned(ChangeRisk risk) -> new ChangePlanned(risk);
             case ActivityChange.TeamChanged(String from, String to) -> new TeamChanged(from, to);
             case ActivityChange.Moved(RequestKey from, RequestKey to, String fromItService, String toItService) ->

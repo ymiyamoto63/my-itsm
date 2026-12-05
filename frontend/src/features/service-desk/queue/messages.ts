@@ -34,12 +34,6 @@ export const queueMessages = {
       failed: '移せませんでした。',
       moving: '依頼を移しています…',
     },
-    problem: {
-      title: '原因の問題',
-      lead: '同じ原因の障害をまとめて調べられるよう、問題の依頼に結び付けます。',
-      none: '結び付けない',
-      open: '{key} を開く',
-    },
     labels: {
       title: 'ラベル',
       placeholder: 'ラベルを入力して Enter',
@@ -66,7 +60,7 @@ export const queueMessages = {
     },
     links: {
       title: '関連する依頼',
-      lead: 'ほかの依頼との関係を記録します。重複なら、お客様を元の依頼に案内できます。',
+      lead: 'ほかの依頼との関係を記録します。重複なら、お客様を元の依頼に案内できます。インシデントには原因の問題を、問題には恒久対策の変更を結び付けます。',
       none: '関連する依頼はありません。',
       relation: '関係',
       relations: {
@@ -74,18 +68,25 @@ export const queueMessages = {
         DUPLICATES: '重複している (元の依頼を指定)',
         BLOCKS: 'ブロックしている',
         BLOCKED_BY: 'ブロックされている',
+        CAUSED_BY: '原因の問題 (問題を指定)',
+        CAUSES: 'この問題が原因のインシデント (インシデントを指定)',
+        FIXED_BY: '恒久対策の変更 (変更を指定)',
+        FIXES: 'この変更で恒久対策する問題 (問題を指定)',
       },
       label: {
         RELATES: { OUTWARD: '関連', INWARD: '関連' },
         DUPLICATES: { OUTWARD: 'この依頼の元の依頼', INWARD: 'この依頼と重複している依頼' },
         BLOCKS: { OUTWARD: 'この依頼がブロックしている', INWARD: 'この依頼をブロックしている' },
+        CAUSED_BY: { OUTWARD: '原因の問題', INWARD: 'この問題が原因のインシデント' },
+        FIXED_BY: { OUTWARD: '恒久対策の変更', INWARD: 'この変更で恒久対策する問題' },
       },
       target: '依頼のキー',
       targetPlaceholder: '例: IT-12',
       closeAsDuplicate: 'この依頼を解決にして、お客様に元の依頼を案内する',
       add: '関連付ける',
       remove: '{key} との関連を外す',
-      failed: '関連付けられませんでした。キーと、すでに関連付けていないかを確かめてください。',
+      failed:
+        '関連付けられませんでした。キー、関係に合う作業の種類か、すでに関連付けていないかを確かめてください。',
     },
     changePlan: {
       title: '変更の予定',
@@ -113,10 +114,6 @@ export const queueMessages = {
       empty: 'この期間に予定された変更はありません。',
       overlaps: '{keys} と重なっています',
       day: '{date} の変更',
-    },
-    incidents: {
-      title: '結び付いたインシデント',
-      empty: '結び付いたインシデントはまだありません。',
     },
     filter: {
       title: '絞り込み',

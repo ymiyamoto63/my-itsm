@@ -53,7 +53,7 @@ flowchart LR
     servicedesk -->|6| configuration
     servicedesk -->|1| selfservice
     itsm -->|3| platform
-    itsm -->|5| servicedesk
+    itsm -->|4| servicedesk
     alerting -->|10| platform
     alerting -->|1| servicedesk
     integration -->|2| platform
@@ -68,10 +68,10 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V110__drop_webhook_alerts.sql` |
+| 最新のマイグレーション | `V111__merge_problem_links_into_request_links.sql` |
 | 表の数 | 83 |
-| 列の数 | 423 |
-| 外部キーの数 | 141 |
+| 列の数 | 421 |
+| 外部キーの数 | 139 |
 
 ## 表の一覧
 

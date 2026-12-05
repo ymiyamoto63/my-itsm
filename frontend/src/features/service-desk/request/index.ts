@@ -25,7 +25,6 @@ export {
   useChangeSchedule,
   useApprovals,
   useChangeRequest,
-  useIncidents,
   useMoveDestinations,
   useMoveRequest,
   useMyRequests,

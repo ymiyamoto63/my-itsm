@@ -73,7 +73,6 @@ export const requestSchema = z.object({
       awaitsYou: z.boolean(),
     })
     .nullable(),
-  problem: z.string().nullable(),
   changePlan: changePlanSchema.nullable(),
   labels: z.array(z.string()),
   createdAt: z.iso.datetime(),
@@ -113,11 +112,6 @@ const changeSchema = z.discriminatedUnion('type', [
     deleted: z.boolean(),
   }),
   z.object({ type: z.literal('APPROVAL_DECIDED'), decision: z.enum(approvalDecisions) }),
-  z.object({
-    type: z.literal('PROBLEM_LINKED'),
-    from: z.string().nullable(),
-    to: z.string().nullable(),
-  }),
   z.object({ type: z.literal('CHANGE_PLANNED'), risk: z.enum(changeRisks) }),
   z.object({
     type: z.literal('TEAM_CHANGED'),
@@ -178,13 +172,6 @@ function activityQuery(key: string) {
   return queryOptions({
     queryKey: ['requests', key, 'activity'],
     queryFn: () => getJson(`${requestPath(key)}/activity`, z.array(activitySchema)),
-  })
-}
-
-function incidentsQuery(key: string) {
-  return queryOptions({
-    queryKey: ['requests', key, 'incidents'],
-    queryFn: () => getJson(`${requestPath(key)}/incidents`, z.array(requestSchema)),
   })
 }
 
@@ -258,10 +245,6 @@ export function useRequestAttachments(key: MaybeRefOrGetter<string>) {
 
 export function useActivity(key: MaybeRefOrGetter<string>) {
   return useQuery(() => activityQuery(toValue(key)))
-}
-
-export function useIncidents(problemKey: MaybeRefOrGetter<string>) {
-  return useQuery(() => incidentsQuery(toValue(problemKey)))
 }
 
 interface ScheduleWindow {
@@ -366,7 +349,6 @@ export type RequestChange =
   | { kind: 'assignee'; assigneeId: string | null }
   | { kind: 'team'; teamId: string | null }
   | { kind: 'priority'; priority: Priority }
-  | { kind: 'problem'; problem: string | null }
   | { kind: 'changePlan'; plan: ChangePlan }
   | { kind: 'labels'; labels: string[] }
 
@@ -395,13 +377,6 @@ function sendChange(key: string, change: RequestChange) {
         { priority: change.priority },
         requestSchema,
       )
-    case 'problem':
-      return sendJson(
-        'PUT',
-        `${requestPath(key)}/problem`,
-        { problem: change.problem },
-        requestSchema,
-      )
     case 'changePlan':
       return sendJson('PUT', `${requestPath(key)}/change-plan`, change.plan, requestSchema)
     case 'labels':
@@ -426,8 +401,6 @@ export function useChangeRequest(key: MaybeRefOrGetter<string>) {
     mutationFn: (change: RequestChange) => sendChange(toValue(key), change),
     onSettled: (_request, _error, change) => {
       switch (change.kind) {
-        case 'problem':
-          return queryClient.invalidateQueries({ queryKey: ['requests'] })
         case 'changePlan':
           return Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: ['changes'] })])
         case 'labels':

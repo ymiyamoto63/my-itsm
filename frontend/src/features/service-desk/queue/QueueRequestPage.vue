@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { RequestAssets } from '@/features/configuration/asset'
@@ -29,13 +29,9 @@ import { RequestIntakeCard } from '@/features/configuration/contract'
 import { WorkLogCard } from '@/features/analytics/work-log'
 import QueryState from '@/shared/ui/QueryState.vue'
 import ChangePlanCard from './ChangePlanCard.vue'
-import IncidentList from './IncidentList.vue'
 import LinksCard from './LinksCard.vue'
-import ProblemPicker from './ProblemPicker.vue'
 import MoveRequestCard from './MoveRequestCard.vue'
 import RequestControls from './RequestControls.vue'
-import { useQueue } from './api'
-import { emptyFilter } from './queue-filter'
 
 const props = defineProps<{ requestKey: string }>()
 
@@ -55,21 +51,6 @@ watch(
   },
 )
 const composer = ref<InstanceType<typeof CommentComposer>>()
-const changes = useQueue(() =>
-  request.data.value?.workCategory === 'PROBLEM'
-    ? {
-        ...emptyFilter(),
-        itServices: [request.data.value.itServiceKey],
-        workCategories: ['CHANGE'],
-      }
-    : null,
-)
-const changeOptions = computed(() =>
-  (changes.data.value ?? []).map((change) => ({
-    key: change.key,
-    label: `${change.key} ${change.summary}`,
-  })),
-)
 </script>
 
 <template>
@@ -128,10 +109,6 @@ const changeOptions = computed(() =>
             v-if="request.data.value.workCategory === 'INCIDENT'"
             :request="request.data.value"
           />
-          <ProblemPicker
-            v-if="request.data.value.workCategory === 'INCIDENT'"
-            :request="request.data.value"
-          />
           <ChangePlanCard
             v-if="request.data.value.workCategory === 'CHANGE'"
             :request="request.data.value"
@@ -142,11 +119,6 @@ const changeOptions = computed(() =>
             :resolved="!isOpen(request.data.value.status.category)"
           />
           <ProblemRecordCard
-            v-if="request.data.value.workCategory === 'PROBLEM'"
-            :problem-key="request.data.value.key"
-            :changes="changeOptions"
-          />
-          <IncidentList
             v-if="request.data.value.workCategory === 'PROBLEM'"
             :problem-key="request.data.value.key"
           />

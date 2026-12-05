@@ -5,18 +5,17 @@ import com.example.backend.itsm.problem.domain.ProblemRecord;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.itservice.application.AgentScope;
 import com.example.backend.platform.itservice.domain.WorkCategory;
+import com.example.backend.servicedesk.link.application.RequestLinks;
+import com.example.backend.servicedesk.link.domain.LinkKind;
 import com.example.backend.servicedesk.request.application.RequestChanges;
 import com.example.backend.servicedesk.request.application.ServiceRequests;
-import com.example.backend.servicedesk.request.domain.RequestId;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import com.example.backend.shared.application.StaffOnly;
-import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SearchTerms;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -33,12 +32,19 @@ public class ProblemDesk {
     private final RequestChanges changes;
     private final ServiceRequests requests;
     private final ProblemRecords records;
+    private final RequestLinks links;
     private final AgentScope scope;
 
-    public ProblemDesk(RequestChanges changes, ServiceRequests requests, ProblemRecords records, AgentScope scope) {
+    public ProblemDesk(
+            RequestChanges changes,
+            ServiceRequests requests,
+            ProblemRecords records,
+            RequestLinks links,
+            AgentScope scope) {
         this.changes = changes;
         this.requests = requests;
         this.records = records;
+        this.links = links;
         this.scope = scope;
     }
 
@@ -49,8 +55,7 @@ public class ProblemDesk {
 
     @Transactional
     public ProblemRecord record(RequestKey key, ProblemRecord record) {
-        ServiceRequest problem = problem(key);
-        records.save(problem.id(), record, fixChangeOf(problem, record.fixChange()));
+        records.save(problem(key).id(), record);
         return record;
     }
 
@@ -58,35 +63,25 @@ public class ProblemDesk {
     public List<KnownError> knownErrors(User viewer, SearchTerms search) {
         Map<RequestKey, ProblemRecord> found =
                 records.findKnownErrors(scope.closedTo(viewer), search, KNOWN_ERROR_LIMIT);
-        List<RequestKey> keys = Stream.concat(
-                        found.keySet().stream(),
-                        found.values().stream().map(ProblemRecord::fixChange).filter(Objects::nonNull))
-                .distinct()
-                .toList();
-        Map<RequestKey, ServiceRequest> byKey =
-                requests.findByKeys(keys).stream().collect(Collectors.toMap(ServiceRequest::key, Function.identity()));
+        Map<RequestKey, ServiceRequest> problems = byKey(List.copyOf(found.keySet()));
+        Map<RequestKey, RequestKey> fixes = links.targetsOf(
+                problems.values().stream().map(ServiceRequest::id).toList(), LinkKind.FIXED_BY);
+        Map<RequestKey, ServiceRequest> fixChanges = byKey(List.copyOf(fixes.values()));
         return found.entrySet().stream()
-                .flatMap(entry -> Stream.ofNullable(byKey.get(entry.getKey()))
-                        .map(problem -> new KnownError(problem, entry.getValue(), fixChange(byKey, entry.getValue()))))
+                .flatMap(entry -> Stream.ofNullable(problems.get(entry.getKey()))
+                        .map(problem ->
+                                new KnownError(problem, entry.getValue(), fixChangeOf(problem, fixes, fixChanges))))
                 .toList();
     }
 
-    private static @Nullable ServiceRequest fixChange(Map<RequestKey, ServiceRequest> byKey, ProblemRecord record) {
-        RequestKey change = record.fixChange();
-        return change == null ? null : byKey.get(change);
+    private static @Nullable ServiceRequest fixChangeOf(
+            ServiceRequest problem, Map<RequestKey, RequestKey> fixes, Map<RequestKey, ServiceRequest> changes) {
+        RequestKey fix = fixes.get(problem.key());
+        return fix == null ? null : changes.get(fix);
     }
 
-    private @Nullable RequestId fixChangeOf(ServiceRequest problem, @Nullable RequestKey key) {
-        if (key == null) {
-            return null;
-        }
-        ServiceRequest change = requests.findByKeys(List.of(key)).stream()
-                .filter(found -> found.workCategory() == WorkCategory.CHANGE)
-                .filter(found -> found.key().itService().equals(problem.key().itService()))
-                .findFirst()
-                .orElseThrow(() -> new InvalidInputException(key.value() + " is not a change in "
-                        + problem.key().itService().value()));
-        return change.id();
+    private Map<RequestKey, ServiceRequest> byKey(List<RequestKey> keys) {
+        return requests.findByKeys(keys).stream().collect(Collectors.toMap(ServiceRequest::key, Function.identity()));
     }
 
     private ServiceRequest problem(RequestKey key) {

@@ -110,12 +110,6 @@ public class RequestDesk {
     }
 
     @Transactional
-    public ServiceRequest linkProblem(User actor, RequestKey key, @Nullable RequestKey problem) {
-        changes.linkProblem(key, Actor.of(actor), problem);
-        return changes.get(key);
-    }
-
-    @Transactional
     public ServiceRequest planChange(User actor, RequestKey key, ChangePlan plan) {
         changes.planChange(key, Actor.of(actor), plan);
         return changes.get(key);
@@ -130,11 +124,6 @@ public class RequestDesk {
         return ScheduledChange.of(requests.findChangesPlannedBetween(from, to).stream()
                 .filter(request -> !closed.contains(request.key().itService()))
                 .toList());
-    }
-
-    @Transactional(readOnly = true)
-    public List<ServiceRequest> incidents(RequestKey problem) {
-        return requests.findIncidentsOf(changes.get(problem).id());
     }
 
     @Transactional

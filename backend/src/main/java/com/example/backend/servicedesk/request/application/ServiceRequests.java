@@ -65,10 +65,6 @@ public interface ServiceRequests {
 
     void touch(RequestId id);
 
-    void linkProblem(RequestId incident, @Nullable RequestId problem);
-
-    List<ServiceRequest> findIncidentsOf(RequestId problem);
-
     void planChange(RequestId change, ChangePlan plan);
 
     List<ServiceRequest> findChangesPlannedBetween(Instant from, Instant to);

@@ -3,11 +3,10 @@ package com.example.backend.servicedesk.request;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
-import org.jspecify.annotations.Nullable;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -87,62 +86,42 @@ class WorkCategoryApiTest extends ApiTest {
     }
 
     @Test
-    void agentsLinkIncidentsToAProblem() {
+    void anIncidentHasOneCauseAndAProblemOneFix() {
         String problem = key(submit(problemType, agent));
+        String otherProblem = key(submit(problemType, agent));
         String first = key(submit(incidentType, alice));
         String second = key(submit(incidentType, alice));
+        String change = key(submit(createType(itServiceKey, "変更", "CHANGE"), agent));
 
-        assertThat(link(first, problem, agent))
-                .hasStatusOk()
-                .bodyJson()
-                .extractingPath("$.problem")
-                .isEqualTo(problem);
-        assertThat(link(first, problem, agent)).hasStatusOk();
-        assertThat(link(second, problem, agent)).hasStatusOk();
+        assertThat(link(first, "CAUSED_BY", problem, agent)).hasStatusOk();
+        assertThat(link(second, "CAUSED_BY", problem, agent)).hasStatusOk();
+        assertThat(link(problem, "FIXED_BY", change, agent)).hasStatusOk();
+        assertThat(links(problem))
+                .containsExactlyInAnyOrder(
+                        "CAUSED_BY INWARD " + first, "CAUSED_BY INWARD " + second, "FIXED_BY OUTWARD " + change);
 
-        assertThat(readAll(get("/api/requests/" + problem + "/incidents", agent), "$[*].key"))
-                .containsExactly(second, first);
-        assertThat(get("/api/requests/" + first, alice))
-                .bodyJson()
-                .extractingPath("$.problem")
-                .isNull();
-        assertThat(readAll(get("/api/requests/" + first + "/activity", agent), "$[*].change.type"))
-                .containsExactly("PROBLEM_LINKED");
-        assertThat(readAll(get("/api/requests/" + first + "/activity", alice), "$[*].change.type"))
-                .isEmpty();
+        assertThat(link(first, "CAUSED_BY", otherProblem, agent)).hasStatusOk();
 
-        assertThat(link(first, null, agent))
-                .hasStatusOk()
-                .bodyJson()
-                .extractingPath("$.problem")
-                .isNull();
-        assertThat(readAll(get("/api/requests/" + problem + "/incidents", agent), "$[*].key"))
-                .containsExactly(second);
-        MvcTestResult history = get("/api/requests/" + first + "/activity", agent);
-        assertThat(history).bodyJson().extractingPath("$[0].change.from").isNull();
-        assertThat(history).bodyJson().extractingPath("$[0].change.to").isEqualTo(problem);
-        assertThat(history).bodyJson().extractingPath("$[1].change.from").isEqualTo(problem);
-        assertThat(history).bodyJson().extractingPath("$[1].change.to").isNull();
+        assertThat(links(first)).containsExactly("CAUSED_BY OUTWARD " + otherProblem);
+        assertThat(links(problem))
+                .containsExactlyInAnyOrder("CAUSED_BY INWARD " + second, "FIXED_BY OUTWARD " + change);
     }
 
     @Test
-    void onlyIncidentsLinkAndOnlyToProblemsOfTheirItService() {
+    void onlyAnIncidentIsCausedByAProblemAndOnlyAProblemIsFixedByAChange() {
         String problem = key(submit(problemType, agent));
         String incident = key(submit(incidentType, alice));
         String question = key(submit(serviceType, alice));
         String otherItService = createItService();
         String foreignProblem = key(submit(otherItService, createType(otherItService, "問題", "PROBLEM"), agent));
 
-        assertThat(link(question, problem, agent)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(link(incident, question, agent)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(link(incident, foreignProblem, agent)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(link(incident, itServiceKey + "-999", agent)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(link(incident, problem, alice)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(get("/api/requests/" + problem + "/incidents", alice)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(get("/api/requests/" + incident, agent))
-                .bodyJson()
-                .extractingPath("$.problem")
-                .isNull();
+        assertThat(link(question, "CAUSED_BY", problem, agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(link(incident, "CAUSED_BY", question, agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(link(problem, "FIXED_BY", incident, agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(link(incident, "FIXED_BY", problem, agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(link(incident, "CAUSED_BY", problem, alice)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(link(incident, "CAUSED_BY", foreignProblem, agent)).hasStatusOk();
+        assertThat(links(incident)).containsExactly("CAUSED_BY OUTWARD " + foreignProblem);
     }
 
     private String createItService() {
@@ -179,10 +158,19 @@ class WorkCategoryApiTest extends ApiTest {
         return read(result, "$.key");
     }
 
-    private MvcTestResult link(String incident, @Nullable String problem, RequestPostProcessor as) {
-        Map<String, @Nullable Object> body = new HashMap<>();
-        body.put("problem", problem);
-        return put("/api/requests/" + incident + "/problem", body, as);
+    private MvcTestResult link(String from, String kind, String to, RequestPostProcessor as) {
+        return post(
+                "/api/requests/" + from + "/links", Map.of("kind", kind, "target", to, "closeAsDuplicate", false), as);
+    }
+
+    private List<String> links(String request) {
+        MvcTestResult result = get("/api/requests/" + request + "/links", agent);
+        List<String> kinds = readAll(result, "$[*].kind");
+        List<String> directions = readAll(result, "$[*].direction");
+        List<String> keys = readAll(result, "$[*].key");
+        return IntStream.range(0, keys.size())
+                .mapToObj(i -> kinds.get(i) + " " + directions.get(i) + " " + keys.get(i))
+                .toList();
     }
 
     private List<String> queue(String query) {

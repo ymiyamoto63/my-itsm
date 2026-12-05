@@ -10,8 +10,11 @@ import com.example.backend.servicedesk.link.domain.RequestLink;
 import com.example.backend.servicedesk.link.domain.RequestLinkId;
 import com.example.backend.servicedesk.request.domain.RequestId;
 import com.example.backend.servicedesk.request.domain.RequestKey;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -55,6 +58,29 @@ class JdbcRequestLinks implements RequestLinks {
     }
 
     @Override
+    public Map<RequestKey, RequestKey> targetsOf(Collection<RequestId> from, LinkKind kind) {
+        return jdbc
+                .sql("""
+                        SELECT fs.key AS from_service, f.number AS from_number,
+                               ts.key AS to_service, t.number AS to_number
+                        FROM request_links l
+                        JOIN service_requests f ON f.id = l.from_id
+                        JOIN services fs ON fs.id = f.service_id
+                        JOIN service_requests t ON t.id = l.to_id
+                        JOIN services ts ON ts.id = t.service_id
+                        WHERE l.kind = :kind AND l.from_id = ANY (:from)
+                        """)
+                .param("kind", kind.name())
+                .param("from", from.stream().map(RequestId::value).toArray(UUID[]::new))
+                .query((rs, row) -> Map.entry(
+                        new RequestKey(new ItServiceKey(rs.getString("from_service")), rs.getInt("from_number")),
+                        new RequestKey(new ItServiceKey(rs.getString("to_service")), rs.getInt("to_number"))))
+                .list()
+                .stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+    }
+
+    @Override
     public boolean linked(RequestId from, RequestId to) {
         return jdbc.sql("""
                         SELECT EXISTS (SELECT 1 FROM request_links
@@ -73,6 +99,28 @@ class JdbcRequestLinks implements RequestLinks {
                 .param("to", to.value())
                 .param("kind", kind.name())
                 .update();
+    }
+
+    @Override
+    public void removeFrom(RequestId from, LinkKind kind) {
+        jdbc.sql("DELETE FROM request_links WHERE from_id = :from AND kind = :kind")
+                .param("from", from.value())
+                .param("kind", kind.name())
+                .update();
+    }
+
+    @Override
+    public void removeUnfitting(RequestId request) {
+        jdbc.sql("""
+                        DELETE FROM request_links l
+                        USING service_requests f, service_requests t
+                        WHERE f.id = l.from_id AND t.id = l.to_id
+                          AND (l.from_id = :request OR l.to_id = :request)
+                          AND ((l.kind = 'CAUSED_BY'
+                                AND NOT (f.work_category = 'INCIDENT' AND t.work_category = 'PROBLEM'))
+                            OR (l.kind = 'FIXED_BY'
+                                AND NOT (f.work_category = 'PROBLEM' AND t.work_category = 'CHANGE')))
+                        """).param("request", request.value()).update();
     }
 
     @Override
