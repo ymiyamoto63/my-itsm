@@ -24,7 +24,7 @@ test('leaves the applied migrations, their names and the roadmap history alone',
     retiredWordProblems([
       { path: 'backend/src/main/resources/db/migration/V71__add_tenants.sql', text: 'CREATE TABLE tenants ();' },
       { path: 'docs/roadmap.md', text: 'フェーズ 26: テナント' },
-      { path: 'docs/db/physical/platform.md', text: '作成したマイグレーション: `V76__add_tenant_name_and_logo.sql`' },
+      { path: 'docs/db/platform.md', text: '作成したマイグレーション: `V76__add_tenant_name_and_logo.sql`' },
       { path: 'backend/src/main/resources/db/dev/R__dev_tenants.sql', text: 'INSERT INTO tenants;' },
     ]),
     ['backend/src/main/resources/db/dev/R__dev_tenants.sql:1: 廃止した テナント (フェーズ 31 で廃止。顧客企業は組織で表す) の語が残っている'],
