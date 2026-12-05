@@ -2,12 +2,15 @@
 import { useI18n } from 'vue-i18n'
 import { useRequestTypes } from '@/features/platform/project'
 import { inputClass } from '@/shared/ui/classes'
+import { usePlanSlas } from './plan-sla-api'
+import { planScope, typeScope, type SlaScope } from './sla-scope'
 
 const props = defineProps<{ projectKey: string }>()
-const scope = defineModel<string | null>({ required: true })
+const scope = defineModel<SlaScope>({ required: true })
 
 const { t } = useI18n()
 const requestTypes = useRequestTypes(() => props.projectKey)
+const plans = usePlanSlas(() => props.projectKey)
 </script>
 
 <template>
@@ -16,10 +19,23 @@ const requestTypes = useRequestTypes(() => props.projectKey)
       t('projectAdmin.sla.scope')
     }}</label>
     <select id="sla-scope" v-model="scope" :class="inputClass">
-      <option :value="null">{{ t('projectAdmin.sla.projectScope') }}</option>
-      <option v-for="type in requestTypes.data.value" :key="type.id" :value="type.id">
-        {{ type.name }}
-      </option>
+      <option value="">{{ t('projectAdmin.sla.projectScope') }}</option>
+      <optgroup
+        v-if="(requestTypes.data.value ?? []).length > 0"
+        :label="t('projectAdmin.sla.typeScopes')"
+      >
+        <option v-for="type in requestTypes.data.value" :key="type.id" :value="typeScope(type.id)">
+          {{ type.name }}
+        </option>
+      </optgroup>
+      <optgroup
+        v-if="(plans.data.value ?? []).length > 0"
+        :label="t('projectAdmin.sla.planScopes')"
+      >
+        <option v-for="plan in plans.data.value" :key="plan.planId" :value="planScope(plan.planId)">
+          {{ t('projectAdmin.sla.planOption', { service: plan.serviceName, plan: plan.planName }) }}
+        </option>
+      </optgroup>
     </select>
   </div>
 </template>

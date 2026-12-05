@@ -184,8 +184,10 @@ const intakeSchema = z.object({
       endsOn: z.iso.date().nullable(),
       plan: z.string(),
       options: z.array(z.string()),
+      applied: z.boolean(),
     }),
   ),
+  appliedPlan: z.string().nullable(),
 })
 
 export function useRequestIntake(requestKey: MaybeRefOrGetter<string>) {

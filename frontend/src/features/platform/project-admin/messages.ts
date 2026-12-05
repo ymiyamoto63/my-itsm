@@ -347,6 +347,9 @@ export const projectAdminMessages = {
         'このリクエストタイプだけの目標です。空欄の組み合わせは、プロジェクトの目標 (薄い字) に従います。',
       scope: '目標を決める対象',
       projectScope: 'プロジェクト全体',
+      typeScopes: '依頼タイプ',
+      planScopes: 'サービスのプラン',
+      planOption: '{service} の {plan}',
       priority: '優先度',
       hours: '時間',
       goalLabel: '{priority} の{metric}の目標 (時間)',
@@ -357,6 +360,17 @@ export const projectAdminMessages = {
         FIRST_RESPONSE: '初回応答まで',
         RESOLUTION: '解決まで',
       },
+    },
+    planSla: {
+      lead: 'このプランを契約したお客様の依頼だけに効く目標です。空欄の組み合わせは、依頼タイプとサポート窓口の目標 (薄い字) に従います。プランは依頼を受け付けたときに決まり、後で契約を変えても変わりません。',
+      calendar: 'SLA を測る時間',
+      calendars: {
+        PROJECT: 'サポート窓口の営業時間',
+        ALWAYS: '24 時間 365 日',
+      },
+      goals: '優先度ごとの目標 (時間)',
+      metricGoalLabel: '{priority} の{metric}の目標 (時間)',
+      hint: '1.5 のように小数でも入れられます。最大 {longest} 時間。独自の指標の列は、このサポート窓口の独自の指標です。',
     },
     slaMetrics: {
       title: '独自の指標',

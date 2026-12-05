@@ -18,7 +18,7 @@ export function draftFrom(goals: SlaGoals): SlaGoalsDraft {
   return { FIRST_RESPONSE: rowOf('FIRST_RESPONSE'), RESOLUTION: rowOf('RESOLUTION') }
 }
 
-function minutesOf(hours: string): number | null {
+export function minutesOf(hours: string): number | null {
   const value = Number(hours)
   if (hours.trim() === '' || !Number.isFinite(value)) return null
   return Math.round(value * 60)

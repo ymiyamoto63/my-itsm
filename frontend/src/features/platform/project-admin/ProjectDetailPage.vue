@@ -28,7 +28,10 @@ import PortalLookEditor from './PortalLookEditor.vue'
 import RequestTypeEditor from './RequestTypeEditor.vue'
 import { RequestTypeService } from '@/features/configuration/contract'
 import { TaskTemplatesEditor } from '@/features/service-desk/task'
+import PlanSlaEditor from './PlanSlaEditor.vue'
+import { usePlanSlas } from './plan-sla-api'
 import SlaGoalsEditor from './SlaGoalsEditor.vue'
+import { planOf, requestTypeOf, type SlaScope } from './sla-scope'
 import SlaMetricsEditor from './SlaMetricsEditor.vue'
 import SlaScopePicker from './SlaScopePicker.vue'
 import WebhookEditor from './WebhookEditor.vue'
@@ -47,12 +50,16 @@ const groups = computed(() => [
   ),
 ])
 const updateProject = useUpdateProject(() => props.projectKey)
-const slaScope = ref<string | null>(null)
+const slaScope = ref<SlaScope>('')
 watch(
   () => props.projectKey,
   () => {
-    slaScope.value = null
+    slaScope.value = ''
   },
+)
+const planSlas = usePlanSlas(() => props.projectKey)
+const scopedPlan = computed(() =>
+  (planSlas.data.value ?? []).find((plan) => plan.planId === planOf(slaScope.value)),
 )
 
 const sections = [
@@ -205,14 +212,22 @@ function saveSettings() {
 
         <div v-else-if="section === 'sla'" class="mt-6">
           <SlaScopePicker v-model="slaScope" :project-key="project.data.value.key" />
-          <SlaGoalsEditor
-            :key="slaScope ?? ''"
+          <PlanSlaEditor
+            v-if="scopedPlan"
+            :key="slaScope"
             class="mt-4"
             :project-key="project.data.value.key"
-            :request-type-id="slaScope"
+            :plan="scopedPlan"
+          />
+          <SlaGoalsEditor
+            v-else
+            :key="slaScope"
+            class="mt-4"
+            :project-key="project.data.value.key"
+            :request-type-id="requestTypeOf(slaScope)"
           />
           <SlaMetricsEditor
-            v-if="slaScope === null"
+            v-if="slaScope === ''"
             class="mt-10"
             :project-key="project.data.value.key"
           />
