@@ -288,6 +288,29 @@ class ApprovalApiTest extends ApiTest {
                 .isEqualTo(200);
     }
 
+    @Test
+    void onlyLeadsAndRegularMembersOfTheDepartmentApproveForTheStaff() {
+        String contractorEmail = "approval" + RUNS.get() + ".contractor@example.com";
+        signedIn(contractorEmail, "委託先", "AGENT");
+        handOnlyTo(supportDeskKey, List.of(agentEmail, contractorEmail), admin);
+        setDepartmentRole(supportDeskKey, contractorEmail, "CONTRACT");
+        assertThat(askForApprovalOnArrival(supportDeskKey, List.of(contractorEmail), "EVERY_REQUEST", 1, admin))
+                .isEqualTo(400);
+        assertThat(askForApprovalOnArrival(
+                        supportDeskKey, List.of("approval.admin@example.com"), "EVERY_REQUEST", 1, admin))
+                .isEqualTo(400);
+
+        String key = read(submit(), "$.key");
+        assertThat(addApprover(key, contractorEmail, agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(addApprover(key, "approval.admin@example.com", agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        setDepartmentRole(supportDeskKey, contractorEmail, "LEAD");
+        assertThat(addApprover(key, contractorEmail, agent)).hasStatusOk();
+
+        setDepartmentRole(supportDeskKey, agentEmail, "CONTRACT");
+        assertThat(decide(key, "APPROVED", agent)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(decide(key, "APPROVED", manager)).hasStatusOk();
+    }
+
     private MvcTestResult addApprover(String key, String email, RequestPostProcessor as) {
         return post("/api/requests/" + key + "/approval/approvers", Map.of("email", email), as);
     }

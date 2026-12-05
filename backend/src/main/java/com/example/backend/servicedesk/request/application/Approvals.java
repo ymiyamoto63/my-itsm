@@ -1,6 +1,7 @@
 package com.example.backend.servicedesk.request.application;
 
 import com.example.backend.platform.identity.domain.User;
+import com.example.backend.platform.supportdesk.application.SupportDeskReach;
 import com.example.backend.platform.workflow.domain.WorkflowStatus;
 import com.example.backend.servicedesk.request.domain.ActivityChange;
 import com.example.backend.servicedesk.request.domain.Actor;
@@ -26,18 +27,21 @@ public class Approvals {
     private final RequestHistory history;
     private final StatusChanges statusChanges;
     private final RequestApprovals approvals;
+    private final SupportDeskReach reach;
 
     public Approvals(
             ServiceRequests requests,
             RequestPortal portal,
             RequestHistory history,
             StatusChanges statusChanges,
-            RequestApprovals approvals) {
+            RequestApprovals approvals,
+            SupportDeskReach reach) {
         this.requests = requests;
         this.portal = portal;
         this.history = history;
         this.statusChanges = statusChanges;
         this.approvals = approvals;
+        this.reach = reach;
     }
 
     @Transactional(readOnly = true)
@@ -54,6 +58,9 @@ public class Approvals {
         }
         if (!approval.awaits(approver)) {
             throw new ForbiddenException("only its approvers can decide on " + key.value());
+        }
+        if (!reach.mayApprove(approver, key.supportDesk())) {
+            throw new ForbiddenException(approver.displayName() + " can no longer approve in " + key.value());
         }
         Actor actor = Actor.of(approver);
         history.record(request, actor, new ActivityChange.ApprovalDecided(decision));

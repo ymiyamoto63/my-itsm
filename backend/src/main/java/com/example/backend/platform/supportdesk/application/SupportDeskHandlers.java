@@ -14,4 +14,6 @@ public interface SupportDeskHandlers {
     boolean belongsToDepartmentOf(UserId staff, SupportDeskKey supportDesk);
 
     boolean leadsDepartmentOf(UserId staff, SupportDeskKey supportDesk);
+
+    boolean approvesFor(UserId staff, SupportDeskKey supportDesk);
 }

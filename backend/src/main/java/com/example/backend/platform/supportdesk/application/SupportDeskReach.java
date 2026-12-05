@@ -94,6 +94,11 @@ public class SupportDeskReach {
         return user.role().isStaff() ? scope.handles(user, key) : admitsCustomer(user, key);
     }
 
+    @Transactional(readOnly = true)
+    public boolean mayApprove(User user, SupportDeskKey key) {
+        return user.role().isStaff() ? handlers.approvesFor(user.id(), key) : admitsCustomer(user, key);
+    }
+
     @MailGatewayOnly
     @Transactional(readOnly = true)
     public boolean admitsMailFrom(@Nullable User sender, SupportDesk supportDesk, RequestTypeId type) {

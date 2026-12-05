@@ -58,9 +58,9 @@ public class ApproverRoster {
         if (approval.involves(added)) {
             throw new InvalidInputException(email.value() + " already approves " + key.value());
         }
-        if (!reach.admits(added, key.supportDesk())) {
+        if (!reach.mayApprove(added, key.supportDesk())) {
             throw new InvalidInputException(
-                    email.value() + " does not handle " + key.supportDesk().value());
+                    email.value() + " cannot approve in " + key.supportDesk().value());
         }
         if (approval.approvers().size() >= MAX_APPROVERS) {
             throw new InvalidInputException("an approval has at most " + MAX_APPROVERS + " approvers");

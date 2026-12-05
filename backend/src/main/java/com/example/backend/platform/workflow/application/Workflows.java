@@ -73,10 +73,10 @@ public class Workflows {
                 .map(users::findAccountByEmail)
                 .flatMap(Optional::stream)
                 .map(UserAccount::user)
-                .filter(approver -> !reach.admits(approver, key))
+                .filter(approver -> !reach.mayApprove(approver, key))
                 .findFirst()
                 .ifPresent(approver -> {
-                    throw new InvalidInputException(approver.displayName() + " does not handle " + key.value());
+                    throw new InvalidInputException(approver.displayName() + " cannot approve in " + key.value());
                 });
     }
 
