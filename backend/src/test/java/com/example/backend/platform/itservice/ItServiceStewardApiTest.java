@@ -139,6 +139,11 @@ class ItServiceStewardApiTest extends ApiTest {
         assertThat(delete(service + "/email-channel", member)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(delete(service + "/webhooks" + missing, member)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(delete(service + "/alert-integrations" + missing, member)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(put(
+                        service + "/customer-notices/SUBMITTED",
+                        Map.of("enabled", false, "subject", "件名", "body", "本文"),
+                        member))
+                .hasStatus(HttpStatus.FORBIDDEN);
         assertThat(delete(service + "/customer-notices/SUBMITTED", member)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(put(service + "/automation/rules" + missing, rule, member)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(delete(service + "/automation/rules" + missing, member)).hasStatus(HttpStatus.FORBIDDEN);

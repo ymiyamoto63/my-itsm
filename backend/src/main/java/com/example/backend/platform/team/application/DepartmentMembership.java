@@ -23,7 +23,6 @@ class DepartmentMembership {
     @EventListener
     void itServiceChanged(ItServiceSettingChanged change) {
         if (change.setting() == ItServiceSetting.DETAILS) {
-            teams.removeMembersOutsideDepartments();
             teams.releaseRequestTypesOfOtherDepartments();
         }
     }

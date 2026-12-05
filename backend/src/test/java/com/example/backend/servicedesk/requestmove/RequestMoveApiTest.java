@@ -170,9 +170,18 @@ class RequestMoveApiTest extends ApiTest {
         assertThat(put("/api/requests/" + incident + "/problem", Map.of("problem", problem), agent))
                 .hasStatusOk();
 
-        String moved = read(move(problem, to, type(to, "原因の調査", "PROBLEM"), agent), "$.key");
+        assertThat(put("/api/requests/" + incident + "/major-incident", Map.of(), agent))
+                .hasStatusOk();
 
-        assertThat(read(get("/api/requests/" + incident, agent), "$.problem")).isEqualTo(moved);
+        String moved = read(move(problem, to, type(to, "原因の調査", "PROBLEM"), agent), "$.key");
+        String incidentThere = read(move(incident, to, toType, agent), "$.key");
+
+        assertThat(read(get("/api/requests/" + incidentThere, agent), "$.problem"))
+                .isEqualTo(moved);
+        assertThat(get("/api/requests/" + incidentThere + "/major-incident", agent))
+                .bodyJson()
+                .extractingPath("$.incident")
+                .isNotNull();
     }
 
     @Test
@@ -229,6 +238,8 @@ class RequestMoveApiTest extends ApiTest {
                 .bodyJson()
                 .extractingPath("$.sharedWith")
                 .isNull();
+        assertThat(readAll(get("/api/requests/" + moved + "/intake", agent), "$.contracts[?(@.applied == true)]"))
+                .hasSize(1);
     }
 
     @Test

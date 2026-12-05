@@ -173,23 +173,6 @@ class TeamApiTest extends ApiTest {
     }
 
     @Test
-    void teamMembersLeaveWhenTheItServiceMovesToAnotherDepartment() {
-        handOnlyTo(itServiceKey, List.of("team.agent@example.com"), admin);
-        assertThat(create("部内", List.of(idOf("team.agent@example.com")))).hasStatus(HttpStatus.CREATED);
-        String other = read(
-                post("/api/departments", Map.of("name", "移る先の部 " + itServiceKey, "members", List.of()), admin), "$.id");
-
-        assertThat(put(
-                        "/api/services/" + itServiceKey,
-                        Map.of("name", "チーム", "description", "", "departmentId", other),
-                        admin))
-                .hasStatusOk();
-
-        assertThat(readAll(get(teamsPath(), admin), "$[?(@.name == '部内')].members[*]"))
-                .isEmpty();
-    }
-
-    @Test
     void teamsHaveLimitsAndOnlyAdminsChangeThem() {
         assertThat(create("", List.of())).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(create("あ".repeat(51), List.of())).hasStatus(HttpStatus.BAD_REQUEST);
