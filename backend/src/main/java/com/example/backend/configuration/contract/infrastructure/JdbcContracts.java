@@ -85,6 +85,25 @@ class JdbcContracts implements Contracts {
     }
 
     @Override
+    public Optional<ContractId> findGoverning(UserId customer, ItServiceId service) {
+        return jdbc.sql("""
+                        SELECT c.id
+                        FROM contracts c
+                        JOIN service_plans p ON p.id = c.plan_id
+                        JOIN services s ON s.id = c.service_id
+                        LEFT JOIN project_calendars cal ON cal.project_id = s.help_desk_id
+                        WHERE c.service_id = :service
+                          AND c.starts_on <= (now() AT TIME ZONE coalesce(cal.time_zone, 'Asia/Tokyo'))::date
+                          AND (c.ends_on IS NULL
+                               OR c.ends_on >= (now() AT TIME ZONE coalesce(cal.time_zone, 'Asia/Tokyo'))::date)
+                          AND""" + APPLYING + " ORDER BY p.position DESC, c.starts_on DESC, c.id LIMIT 1")
+                .param("service", service.value())
+                .param("customer", customer.value())
+                .query((rs, rowNum) -> new ContractId(rs.getObject("id", UUID.class)))
+                .optional();
+    }
+
+    @Override
     public List<Contract> findApplyingTo(UserId customer) {
         return withOptions(jdbc.sql(SELECT + " WHERE" + APPLYING + " ORDER BY lower(s.name), c.starts_on DESC")
                 .param("customer", customer.value())

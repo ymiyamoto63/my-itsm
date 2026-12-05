@@ -104,6 +104,8 @@ export const auditLogMessages = {
       teamMembers: 'チームのメンバー',
       staffFields: 'スタッフ用の項目',
       slaMetrics: 'SLA の独自の指標',
+      slaCalendar: 'SLA を測る時間',
+      slaMetricGoals: '独自の指標の目標',
       portalAccess: 'ポータルを使えるお客様',
       agentAccess: 'プロジェクトを扱うエージェント',
       projectAgents: '扱うエージェント',

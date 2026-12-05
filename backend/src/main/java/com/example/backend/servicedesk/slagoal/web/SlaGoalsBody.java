@@ -1,4 +1,4 @@
-package com.example.backend.servicedesk.request.web;
+package com.example.backend.servicedesk.slagoal.web;
 
 import com.example.backend.servicedesk.request.domain.Priority;
 import com.example.backend.servicedesk.request.domain.SlaGoal;
