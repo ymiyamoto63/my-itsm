@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, signOut, test } from './fixtures'
 
 test('an agent narrows the queue and keeps the conditions as a shared view', async ({
   page,
@@ -203,4 +203,31 @@ test('an agent sees which customer company a request came from and narrows the q
   await expect(page.locator('[data-test="reporter-organizations"]')).toHaveText(
     '報告者の組織: サンプル工業',
   )
+})
+
+test('an agent narrows the queue by the plan that applied to the requests', async ({
+  page,
+  signIn,
+}) => {
+  const summary = `プランの確認 ${String(Date.now())}`
+  await signIn('customer', 'portal/IT')
+  await page.getByRole('link', { name: /メールの復元/ }).click()
+  await page.getByLabel('要約').fill(summary)
+  await page.getByRole('button', { name: '送信' }).click()
+  await expect(page).toHaveURL(/\/requests\/IT-\d+$/)
+  await signOut(page)
+
+  await signIn('agent', 'queue?view=open')
+  const filters = page.getByRole('group', { name: '絞り込み' })
+  const row = page.getByRole('link', { name: summary })
+  await filters.getByRole('button', { name: /SLA のプラン/ }).click()
+  await page.getByRole('checkbox', { name: 'メール の 標準' }).check()
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(/plan=/)
+  await expect(row).toHaveCount(0)
+
+  await filters.getByRole('button', { name: /SLA のプラン/ }).click()
+  await page.getByRole('checkbox', { name: 'メール の プレミアム' }).check()
+  await page.keyboard.press('Escape')
+  await expect(row).toBeVisible()
 })

@@ -94,3 +94,14 @@ export function moved(ids: string[], index: number, step: -1 | 1): string[] {
   next.splice(target, 0, ...next.splice(index, 1))
   return next
 }
+
+const catalogPlansSchema = z.array(
+  z.object({ id: z.uuid(), name: z.string(), serviceName: z.string() }),
+)
+
+export function useCatalogPlans() {
+  return useQuery(() => ({
+    queryKey: ['service-plans'],
+    queryFn: () => getJson('/api/service-plans', catalogPlansSchema),
+  }))
+}
