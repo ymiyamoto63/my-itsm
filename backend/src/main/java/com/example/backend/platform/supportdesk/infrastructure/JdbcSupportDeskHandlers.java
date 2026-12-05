@@ -22,6 +22,11 @@ class JdbcSupportDeskHandlers implements SupportDeskHandlers {
                     WHERE m.department_id = d.department_id AND m.user_id = :agent AND m.role = :lead)
             """;
 
+    private static final String APPROVES = """
+            EXISTS (SELECT 1 FROM department_members m
+                    WHERE m.department_id = d.department_id AND m.user_id = :agent AND m.role = ANY(:roles))
+            """;
+
     private final JdbcClient jdbc;
 
     JdbcSupportDeskHandlers(JdbcClient jdbc) {
@@ -59,6 +64,16 @@ class JdbcSupportDeskHandlers implements SupportDeskHandlers {
                 .param("agent", staff.value())
                 .param("key", supportDesk.value())
                 .param("lead", DepartmentRole.LEAD.name())
+                .query(Boolean.class)
+                .single();
+    }
+
+    @Override
+    public boolean approvesFor(UserId staff, SupportDeskKey supportDesk) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM support_desks d WHERE d.key = :key AND " + APPROVES + ")")
+                .param("agent", staff.value())
+                .param("key", supportDesk.value())
+                .param("roles", new String[] {DepartmentRole.LEAD.name(), DepartmentRole.REGULAR.name()})
                 .query(Boolean.class)
                 .single();
     }
