@@ -37,4 +37,13 @@ class JdbcSupportDeskHandlers implements SupportDeskHandlers {
                 .query((rs, rowNum) -> new SupportDeskId(rs.getObject("id", UUID.class)))
                 .list());
     }
+
+    @Override
+    public boolean belongsToDepartmentOf(UserId staff, SupportDeskKey supportDesk) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM support_desks d WHERE d.key = :key AND " + HANDLED + ")")
+                .param("agent", staff.value())
+                .param("key", supportDesk.value())
+                .query(Boolean.class)
+                .single();
+    }
 }

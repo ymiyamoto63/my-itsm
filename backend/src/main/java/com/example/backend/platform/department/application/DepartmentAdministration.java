@@ -4,12 +4,14 @@ import com.example.backend.platform.department.domain.Department;
 import com.example.backend.platform.department.domain.DepartmentChanged;
 import com.example.backend.platform.department.domain.DepartmentDraft;
 import com.example.backend.platform.department.domain.DepartmentId;
+import com.example.backend.platform.department.domain.DepartmentRole;
 import com.example.backend.platform.identity.application.Users;
-import com.example.backend.platform.identity.domain.Participant;
+import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.application.StaffOnly;
+import com.example.backend.shared.domain.ForbiddenException;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
@@ -54,9 +56,18 @@ public class DepartmentAdministration {
         return created;
     }
 
+    @StaffOnly
     @Transactional
     public Department change(DepartmentId id, DepartmentDraft draft, User actor) {
         Department before = get(id);
+        if (actor.role() != Role.ADMIN) {
+            if (!before.isLedBy(actor.id())) {
+                throw new ForbiddenException("only admins and leads of " + before.name() + " can change it");
+            }
+            if (!before.name().equals(draft.name())) {
+                throw new ForbiddenException("only admins can rename a department");
+            }
+        }
         staffOnly(draft);
         Department after = departments.update(id, draft);
         List<SettingChange> changes = changes(before, after);
@@ -74,7 +85,7 @@ public class DepartmentAdministration {
     }
 
     private void staffOnly(DepartmentDraft draft) {
-        for (UserId member : draft.members()) {
+        for (UserId member : draft.members().keySet()) {
             if (users.findById(member).filter(user -> user.role().isStaff()).isEmpty()) {
                 throw new InvalidInputException("only agents and admins can belong to a department");
             }
@@ -84,17 +95,21 @@ public class DepartmentAdministration {
     private static List<SettingChange> changes(@Nullable Department before, Department after) {
         return SettingChange.differences(
                 new SettingChange("name", before == null ? "" : before.name(), after.name()),
-                new SettingChange("departmentHead", before == null ? "" : head(before), head(after)),
-                new SettingChange("departmentMembers", before == null ? "" : names(before), names(after)));
+                members("departmentLeads", DepartmentRole.LEAD, before, after),
+                members("departmentRegulars", DepartmentRole.REGULAR, before, after),
+                members("departmentContractors", DepartmentRole.CONTRACT, before, after));
     }
 
-    private static String head(Department department) {
-        Participant head = department.head();
-        return head == null ? "" : head.displayName();
+    private static SettingChange members(
+            String field, DepartmentRole role, @Nullable Department before, Department after) {
+        return new SettingChange(field, before == null ? "" : names(before, role), names(after, role));
     }
 
-    private static String names(Department department) {
-        return department.members().stream().map(Participant::displayName).collect(Collectors.joining("、"));
+    private static String names(Department department, DepartmentRole role) {
+        return department.members().stream()
+                .filter(member -> member.role() == role)
+                .map(member -> member.person().displayName())
+                .collect(Collectors.joining("、"));
     }
 
     private void publish(User actor, String department, DepartmentChanged.Kind kind, List<SettingChange> changes) {

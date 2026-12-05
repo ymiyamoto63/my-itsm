@@ -4,17 +4,18 @@ import com.example.backend.platform.department.application.DepartmentAdministrat
 import com.example.backend.platform.department.domain.Department;
 import com.example.backend.platform.department.domain.DepartmentDraft;
 import com.example.backend.platform.department.domain.DepartmentId;
+import com.example.backend.platform.department.domain.DepartmentMember;
+import com.example.backend.platform.department.domain.DepartmentRole;
 import com.example.backend.platform.identity.application.SignedInUser;
-import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
+import com.example.backend.shared.domain.InvalidInputException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.net.URI;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Collectors;
-import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -32,37 +33,36 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/departments")
 class DepartmentController {
 
-    record DepartmentBody(
-            @NotNull String name,
-            @Nullable UUID headId,
-            @NotNull Set<UUID> memberIds) {
+    record MemberBody(@NotNull UUID userId, @NotNull DepartmentRole role) {}
+
+    record DepartmentBody(@NotNull String name, @NotNull List<@Valid MemberBody> members) {
 
         DepartmentDraft toDraft() {
-            return new DepartmentDraft(
-                    name,
-                    headId == null ? null : new UserId(headId),
-                    memberIds.stream().map(UserId::new).collect(Collectors.toSet()));
+            Map<UserId, DepartmentRole> roles = new HashMap<>();
+            for (MemberBody member : members) {
+                if (roles.put(new UserId(member.userId()), member.role()) != null) {
+                    throw new InvalidInputException("member " + member.userId() + " is listed twice");
+                }
+            }
+            return new DepartmentDraft(name, roles);
         }
     }
 
-    record Person(UUID id, String displayName) {
+    record MemberResponse(UUID id, String displayName, DepartmentRole role) {
 
-        static @Nullable Person of(@Nullable Participant participant) {
-            return participant == null ? null : new Person(participant.id().value(), participant.displayName());
+        static MemberResponse of(DepartmentMember member) {
+            return new MemberResponse(
+                    member.person().id().value(), member.person().displayName(), member.role());
         }
     }
 
-    record DepartmentResponse(
-            UUID id, String name, @Nullable Person head, List<Person> members) {
+    record DepartmentResponse(UUID id, String name, List<MemberResponse> members) {
 
         static DepartmentResponse of(Department department) {
             return new DepartmentResponse(
                     department.id().value(),
                     department.name(),
-                    Person.of(department.head()),
-                    department.members().stream()
-                            .map(member -> new Person(member.id().value(), member.displayName()))
-                            .toList());
+                    department.members().stream().map(MemberResponse::of).toList());
         }
     }
 

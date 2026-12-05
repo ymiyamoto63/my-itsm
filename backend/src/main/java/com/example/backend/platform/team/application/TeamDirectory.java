@@ -1,9 +1,9 @@
 package com.example.backend.platform.team.application;
 
-import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
+import com.example.backend.platform.supportdesk.application.SupportDeskHandlers;
 import com.example.backend.platform.supportdesk.application.SupportDesks;
 import com.example.backend.platform.supportdesk.domain.RequestTypeId;
 import com.example.backend.platform.supportdesk.domain.SupportDeskId;
@@ -39,13 +39,14 @@ public class TeamDirectory {
 
     private final SupportDesks supportDesks;
     private final Teams teams;
-    private final Users users;
+    private final SupportDeskHandlers handlers;
     private final ApplicationEventPublisher events;
 
-    public TeamDirectory(SupportDesks supportDesks, Teams teams, Users users, ApplicationEventPublisher events) {
+    public TeamDirectory(
+            SupportDesks supportDesks, Teams teams, SupportDeskHandlers handlers, ApplicationEventPublisher events) {
         this.supportDesks = supportDesks;
         this.teams = teams;
-        this.users = users;
+        this.handlers = handlers;
         this.events = events;
     }
 
@@ -70,7 +71,7 @@ public class TeamDirectory {
         if (teams.countBySupportDesk(supportDesk) >= MAX_TEAMS) {
             throw new InvalidInputException("a supportDesk has at most " + MAX_TEAMS + " teams");
         }
-        staffOnly(draft);
+        inDepartment(key, draft);
         Team created = teams.insert(supportDesk, draft);
         publish(actor, key, SupportDeskSetting.TEAM_CREATED, changes(null, created));
         return created;
@@ -80,7 +81,7 @@ public class TeamDirectory {
     @Transactional
     public Team change(TeamId id, TeamDraft draft, User actor) {
         Team before = existing(id);
-        staffOnly(draft);
+        inDepartment(before.supportDesk(), draft);
         Team after = teams.update(id, draft);
         List<SettingChange> changes = changes(before, after);
         if (!changes.isEmpty()) {
@@ -115,10 +116,10 @@ public class TeamDirectory {
         return next;
     }
 
-    private void staffOnly(TeamDraft draft) {
+    private void inDepartment(SupportDeskKey key, TeamDraft draft) {
         for (UserId member : draft.members()) {
-            if (users.findById(member).filter(user -> user.role().isStaff()).isEmpty()) {
-                throw new InvalidInputException("only agents and admins can be team members");
+            if (!handlers.belongsToDepartmentOf(member, key)) {
+                throw new InvalidInputException("team members must belong to the department of " + key.value());
             }
         }
     }

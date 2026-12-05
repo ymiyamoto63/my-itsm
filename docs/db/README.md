@@ -69,10 +69,10 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V99__add_departments.sql` |
+| 最新のマイグレーション | `V100__add_department_member_roles.sql` |
 | 表の数 | 85 |
 | 列の数 | 431 |
-| 外部キーの数 | 147 |
+| 外部キーの数 | 146 |
 
 ## 表の一覧
 

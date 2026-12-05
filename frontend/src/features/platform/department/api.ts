@@ -2,20 +2,32 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/v
 import { z } from 'zod'
 import { getJson, remove, sendJson } from '@/shared/api/http'
 
-const personSchema = z.object({ id: z.uuid(), displayName: z.string() })
+export const departmentRoles = ['LEAD', 'REGULAR', 'CONTRACT'] as const
+export type DepartmentRole = (typeof departmentRoles)[number]
+
+const memberSchema = z.object({
+  id: z.uuid(),
+  displayName: z.string(),
+  role: z.enum(departmentRoles),
+})
 
 const departmentSchema = z.object({
   id: z.uuid(),
   name: z.string(),
-  head: personSchema.nullable(),
-  members: z.array(personSchema),
+  members: z.array(memberSchema),
 })
 
 export type Department = z.infer<typeof departmentSchema>
 export interface DepartmentBody {
   name: string
-  headId: string | null
-  memberIds: string[]
+  members: { userId: string; role: DepartmentRole }[]
+}
+
+export function bodyOf(department: Department): DepartmentBody {
+  return {
+    name: department.name,
+    members: department.members.map((member) => ({ userId: member.id, role: member.role })),
+  }
 }
 
 export const DEPARTMENT_NAME_LIMIT = 100

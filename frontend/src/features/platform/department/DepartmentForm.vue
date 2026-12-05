@@ -1,13 +1,19 @@
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue'
+import { ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStaff } from '@/features/service-desk/request'
 import { HttpError } from '@/shared/api/http'
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
-import { DEPARTMENT_NAME_LIMIT, type DepartmentBody } from './api'
+import {
+  DEPARTMENT_NAME_LIMIT,
+  departmentRoles,
+  type DepartmentBody,
+  type DepartmentRole,
+} from './api'
 
 const props = defineProps<{
   initial: DepartmentBody
+  renamable: boolean
   saving: boolean
   error: Error | null
 }>()
@@ -17,16 +23,16 @@ const { t } = useI18n()
 const id = useId()
 const staff = useStaff()
 const name = ref(props.initial.name)
-const memberIds = ref<string[]>([...props.initial.memberIds])
-const headId = ref(props.initial.headId ?? '')
-const members = computed(() =>
-  (staff.data.value ?? []).filter((person) => memberIds.value.includes(person.id)),
+const roles = ref<Record<string, DepartmentRole | ''>>(
+  Object.fromEntries(props.initial.members.map((member) => [member.userId, member.role])),
 )
 
 function save() {
   if (name.value.trim() === '') return
-  const head = memberIds.value.includes(headId.value) ? headId.value : null
-  emit('save', { name: name.value, headId: head, memberIds: memberIds.value })
+  const members = Object.entries(roles.value).flatMap(([userId, role]) =>
+    role === '' ? [] : [{ userId, role }],
+  )
+  emit('save', { name: name.value, members })
 }
 </script>
 
@@ -40,35 +46,44 @@ function save() {
         :id="`${id}-name`"
         v-model="name"
         required
+        :disabled="!renamable"
         :maxlength="DEPARTMENT_NAME_LIMIT"
         :class="inputClass"
       />
+      <p v-if="!renamable" class="text-xs text-slate-500 dark:text-slate-400">
+        {{ t('department.nameByAdmin') }}
+      </p>
     </div>
     <fieldset class="space-y-1.5">
       <legend class="text-sm font-medium">{{ t('department.members') }}</legend>
       <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('department.membersHint') }}</p>
-      <div class="grid gap-1 sm:grid-cols-2">
-        <label
+      <div class="grid gap-2 sm:grid-cols-2">
+        <div
           v-for="person in staff.data.value"
           :key="person.id"
-          class="flex items-center gap-2 text-sm"
+          class="flex items-center justify-between gap-2 text-sm"
         >
-          <input v-model="memberIds" type="checkbox" :value="person.id" />
-          {{ person.displayName }}
-        </label>
+          <label :for="`${id}-${person.id}`" class="min-w-0 truncate">
+            {{ person.displayName }}
+          </label>
+          <div class="w-40 shrink-0">
+            <select
+              :id="`${id}-${person.id}`"
+              :value="roles[person.id] ?? ''"
+              :class="inputClass"
+              @change="
+                roles[person.id] = ($event.target as HTMLSelectElement).value as DepartmentRole | ''
+              "
+            >
+              <option value="">{{ t('department.notMember') }}</option>
+              <option v-for="role in departmentRoles" :key="role" :value="role">
+                {{ t(`department.roles.${role}`) }}
+              </option>
+            </select>
+          </div>
+        </div>
       </div>
     </fieldset>
-    <div class="space-y-1.5">
-      <label :for="`${id}-head`" class="block text-sm font-medium">
-        {{ t('department.head') }}
-      </label>
-      <select :id="`${id}-head`" v-model="headId" :class="inputClass">
-        <option value="">{{ t('department.noHead') }}</option>
-        <option v-for="person in members" :key="person.id" :value="person.id">
-          {{ person.displayName }}
-        </option>
-      </select>
-    </div>
     <p v-if="error" role="alert" class="text-sm text-red-600">
       {{
         error instanceof HttpError && error.status === 409

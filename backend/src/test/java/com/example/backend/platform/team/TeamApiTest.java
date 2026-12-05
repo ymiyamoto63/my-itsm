@@ -8,6 +8,7 @@ import com.jayway.jsonpath.JsonPath;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
@@ -134,6 +135,26 @@ class TeamApiTest extends ApiTest {
                 .containsExactly(
                         Map.of("field", "name", "before", "ネットワーク", "after", "回線"),
                         Map.of("field", "teamMembers", "before", "別の 次郎、担当 花子", "after", "担当 花子"));
+    }
+
+    @Test
+    void teamMembersBelongToTheDepartmentOfTheSupportDesk() {
+        handOnlyTo(supportDeskKey, List.of("team.agent@example.com"), admin);
+        assertThat(create("部外", List.of(idOf("team.other@example.com")))).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(create("部内", List.of(idOf("team.agent@example.com")))).hasStatus(HttpStatus.CREATED);
+
+        String department = jdbc.sql("SELECT department_id FROM support_desks WHERE key = :key")
+                .param("key", supportDeskKey)
+                .query(UUID.class)
+                .single()
+                .toString();
+        assertThat(put(
+                        "/api/departments/" + department,
+                        Map.of("name", "空の部 " + supportDeskKey, "members", List.of()),
+                        admin))
+                .hasStatusOk();
+        assertThat(readAll(get(teamsPath(), admin), "$[?(@.name == '部内')].members[*]"))
+                .isEmpty();
     }
 
     @Test

@@ -15,12 +15,12 @@ export type NavRoute =
   | 'change-schedule'
   | 'assets'
   | 'services'
+  | 'departments'
   | 'knowledge'
   | 'reply-templates'
   | 'reports'
   | 'work-report'
   | 'admin-support-desks'
-  | 'admin-departments'
   | 'admin-organizations'
   | 'admin-users'
   | 'admin-branding'
@@ -89,6 +89,7 @@ const groupsOf = (t: Translate): { label: string; entries: NavEntry[] }[] => [
       },
       { route: 'assets', label: t('asset.nav'), icon: 'box', audience: 'staff' },
       { route: 'services', label: t('serviceCatalog.nav'), icon: 'layers', audience: 'staff' },
+      { route: 'departments', label: t('department.nav'), icon: 'network', audience: 'staff' },
     ],
   },
   {
@@ -117,12 +118,6 @@ const groupsOf = (t: Translate): { label: string; entries: NavEntry[] }[] => [
         route: 'admin-support-desks',
         label: t('supportDeskAdmin.nav'),
         icon: 'folder',
-        audience: 'admin',
-      },
-      {
-        route: 'admin-departments',
-        label: t('department.nav'),
-        icon: 'network',
         audience: 'admin',
       },
       {

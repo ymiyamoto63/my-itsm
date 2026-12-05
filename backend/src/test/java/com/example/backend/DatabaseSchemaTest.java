@@ -11,6 +11,7 @@ import com.example.backend.integration.automation.domain.RuleRun;
 import com.example.backend.integration.automation.domain.Trigger;
 import com.example.backend.integration.notification.domain.CustomerEvent;
 import com.example.backend.itsm.change.domain.ChangeResult;
+import com.example.backend.platform.department.domain.DepartmentRole;
 import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.supportdesk.domain.FieldKind;
 import com.example.backend.platform.supportdesk.domain.PortalAccess;
@@ -101,7 +102,8 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("request_tasks_status_is_known", namesOf(TaskStatus.values())),
             Map.entry("request_assessments_impact_is_known", namesOf(ImpactLevel.values())),
             Map.entry("request_assessments_urgency_is_known", namesOf(Urgency.values())),
-            Map.entry("services_tier_is_known", namesOf(ServiceTier.values())));
+            Map.entry("services_tier_is_known", namesOf(ServiceTier.values())),
+            Map.entry("department_members_role_is_known", namesOf(DepartmentRole.values())));
 
     @Test
     void everyForeignKeyIsBackedByAnIndex() {

@@ -6,6 +6,8 @@ export const teamMessages = {
     full: 'チームは 1 つのサポート窓口に {count} 個までです。',
     name: 'チームの名前',
     members: 'メンバー',
+    membersHint:
+      'サポート窓口の主管部に所属する人から選べます。主管部から外れた人は、チームからも外れます。',
     noMembers: 'メンバーはいません',
     assignment: '担当者の割り当て',
     assignmentHint:

@@ -67,8 +67,8 @@ public abstract class ApiTest {
                 .update();
         if (!role.equals("CUSTOMER")) {
             jdbc.sql("""
-                            INSERT INTO department_members (department_id, user_id)
-                            SELECT :department, id FROM users WHERE email = :email
+                            INSERT INTO department_members (department_id, user_id, role)
+                            SELECT :department, id, 'REGULAR' FROM users WHERE email = :email
                             ON CONFLICT DO NOTHING
                             """)
                     .param("department", UUID.fromString(testDepartment()))
@@ -256,7 +256,7 @@ public abstract class ApiTest {
                 .single();
         for (String email : agentEmails) {
             jdbc.sql(
-                            "INSERT INTO department_members (department_id, user_id) SELECT :department, id FROM users WHERE email = :email")
+                            "INSERT INTO department_members (department_id, user_id, role) SELECT :department, id, 'REGULAR' FROM users WHERE email = :email")
                     .param("department", department)
                     .param("email", email)
                     .update();

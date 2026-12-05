@@ -3,9 +3,9 @@ import DepartmentsPage from './DepartmentsPage.vue'
 
 export const departmentRoutes: RouteRecordRaw[] = [
   {
-    path: '/admin/departments',
-    name: 'admin-departments',
+    path: '/departments',
+    name: 'departments',
     component: DepartmentsPage,
-    meta: { roles: ['ADMIN'] },
+    meta: { roles: ['AGENT', 'ADMIN'] },
   },
 ]
