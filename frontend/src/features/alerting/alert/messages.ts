@@ -37,6 +37,7 @@ export const alertMessages = {
     escalation: {
       title: 'エスカレーション',
       lead: '未対応のアラートが決めた時間のうちに確認されないとき、ほかの人にもメールで知らせます。時間はアラートが最初に届いたときから数えます。',
+      shared: '手順は主管部 ({department}) のすべてのサービスで共通です。',
       none: 'エスカレーションの手順はありません。',
       steps: 'エスカレーションの手順',
       afterMinutes: '何分後',

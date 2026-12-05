@@ -2,14 +2,13 @@ package com.example.backend.alerting.alert.application;
 
 import com.example.backend.alerting.alert.domain.EscalationPolicy;
 import com.example.backend.alerting.alert.domain.EscalationStep;
+import com.example.backend.platform.department.application.Departments;
+import com.example.backend.platform.department.domain.Department;
+import com.example.backend.platform.department.domain.DepartmentChanged;
+import com.example.backend.platform.department.domain.DepartmentId;
 import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.itservice.application.ItServices;
-import com.example.backend.platform.itservice.domain.ItService;
-import com.example.backend.platform.itservice.domain.ItServiceKey;
-import com.example.backend.platform.itservice.domain.ItServiceSetting;
-import com.example.backend.platform.itservice.domain.ItServiceSettingChanged;
 import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
@@ -30,44 +29,45 @@ public class EscalationSettings {
 
     public record Escalation(EscalationPolicy policy, Map<UserId, User> people) {}
 
-    private final ItServices itServices;
+    private final Departments departments;
     private final EscalationPolicies policies;
     private final Users users;
     private final ApplicationEventPublisher events;
 
     public EscalationSettings(
-            ItServices itServices, EscalationPolicies policies, Users users, ApplicationEventPublisher events) {
-        this.itServices = itServices;
+            Departments departments, EscalationPolicies policies, Users users, ApplicationEventPublisher events) {
+        this.departments = departments;
         this.policies = policies;
         this.users = users;
         this.events = events;
     }
 
     @Transactional(readOnly = true)
-    public Escalation escalation(ItServiceKey key) {
-        EscalationPolicy policy = policies.find(itService(key).id());
+    public Escalation escalation(DepartmentId id) {
+        EscalationPolicy policy = policies.find(department(id).id());
         return new Escalation(policy, peopleOf(policy));
     }
 
     @AdminOnly
     @Transactional
-    public Escalation save(ItServiceKey key, EscalationPolicy policy, User actor) {
-        ItService itService = itService(key);
+    public Escalation save(DepartmentId id, EscalationPolicy policy, User actor) {
+        Department department = department(id);
         Map<UserId, User> people = peopleOf(policy);
         boolean everyoneIsStaff = policy.steps().stream()
                 .map(EscalationStep::user)
                 .filter(Objects::nonNull)
-                .allMatch(id -> people.containsKey(id)
-                        && Objects.requireNonNull(people.get(id)).role().isStaff());
+                .allMatch(user -> people.containsKey(user)
+                        && Objects.requireNonNull(people.get(user)).role().isStaff());
         if (!everyoneIsStaff) {
             throw new InvalidInputException("only agents and admins can be escalated to");
         }
-        EscalationPolicy before = policies.find(itService.id());
-        policies.save(itService.id(), policy);
+        EscalationPolicy before = policies.find(id);
+        policies.save(id, policy);
         List<SettingChange> changes = SettingChange.differences(
                 new SettingChange("steps", describe(before, peopleOf(before)), describe(policy, people)));
         if (!changes.isEmpty()) {
-            events.publishEvent(new ItServiceSettingChanged(actor, key, ItServiceSetting.ESCALATION, null, changes));
+            events.publishEvent(new DepartmentChanged(
+                    actor, department.name(), DepartmentChanged.Kind.ESCALATION_CHANGED, changes));
         }
         return new Escalation(policy, people);
     }
@@ -93,7 +93,7 @@ public class EscalationSettings {
                 .collect(Collectors.joining("、"));
     }
 
-    private ItService itService(ItServiceKey key) {
-        return itServices.findByKey(key).orElseThrow(() -> new NotFoundException("no itService " + key.value()));
+    private Department department(DepartmentId id) {
+        return departments.findById(id).orElseThrow(() -> new NotFoundException("no department " + id.value()));
     }
 }

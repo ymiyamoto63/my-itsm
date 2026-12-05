@@ -17,6 +17,7 @@ erDiagram
     services["サービス [platform]"]
     users["利用者 [platform]"]
     service_requests["依頼 [servicedesk]"]
+    departments["主管部 [platform]"]
     alerts ||--o{ alert_escalations : "アラート"
     services ||--o{ alert_integrations : "サービス"
     users |o--o{ alerts : "確認した人"
@@ -25,7 +26,7 @@ erDiagram
     service_requests |o--o{ alerts : "依頼"
     users |o--o{ alerts : "対応者"
     services ||--o{ alerts : "サービス"
-    services ||--o{ escalation_steps : "サービス"
+    departments ||--o{ escalation_steps : "主管部"
     users |o--o{ escalation_steps : "利用者"
 ```
 
@@ -68,11 +69,11 @@ erDiagram
 
 ### エスカレーションの手順 (`escalation_steps`)
 
-確認されないアラートを、時間が経つごとに誰に知らせるかの手順。サービスごとに順番を持つ。
+確認されないアラートを、時間が経つごとに誰に知らせるかの手順。主管部ごとに順番を持ち、主管部のすべてのサービスのアラートに効く。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| サービス | `service_id` | |
+| 主管部 | `department_id` | |
 | 順番 | `position` | 0 から |
 | 経過分 | `after_minutes` | アラートの作成からこの分が経っても確認されなければ知らせる (1 から 1440) |
 | 知らせる相手 | `target` | `NEXT_ON_CALL` (次の当番)・`ADMINS` (管理者)・`USER` (指定した利用者) |
@@ -97,22 +98,22 @@ erDiagram
     on_call_members["オンコールのメンバー"]
     on_call_overrides["オンコールの代わり"]
     users["利用者 [platform]"]
-    services["サービス [platform]"]
-    on_call_rotations ||--o{ on_call_members : "サービス"
+    departments["主管部 [platform]"]
+    on_call_rotations ||--o{ on_call_members : "主管部"
     users ||--o{ on_call_members : "メンバー"
-    on_call_rotations ||--o{ on_call_overrides : "サービス"
+    on_call_rotations ||--o{ on_call_overrides : "主管部"
     users ||--o{ on_call_overrides : "代わりの当番"
-    services ||--o| on_call_rotations : "サービス"
+    departments ||--o| on_call_rotations : "主管部"
 ```
 
 ### オンコールのローテーション (`on_call_rotations`)
 
-サービスごとに 1 つ。メンバーが決まった日数ずつ順番に当番を務める。
+主管部ごとに 1 つ。メンバーが決まった日数ずつ順番に当番を務め、主管部のすべてのサービスのアラートを受ける。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| サービス | `service_id` | |
-| 最初の交代日時 | `first_handoff` | サービスのタイムゾーンでの日時 |
+| 主管部 | `department_id` | |
+| 最初の交代日時 | `first_handoff` | 主管部のタイムゾーンでの日時 |
 | 交代の日数 | `shift_days` | 1 から 28 |
 
 ### オンコールのメンバー (`on_call_members`)
@@ -121,7 +122,7 @@ erDiagram
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| サービス | `service_id` | |
+| 主管部 | `department_id` | |
 | 順番 | `position` | 0 から |
 | メンバー | `user_id` | ローテーションの中で一意 |
 
@@ -132,7 +133,7 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | 代わり ID | `id` | |
-| サービス | `service_id` | |
+| 主管部 | `department_id` | |
 | 代わりの当番 | `user_id` | |
 | 開始日時 | `starts_at` | |
 | 終了日時 | `ends_at` | 開始より後 |
@@ -243,7 +244,7 @@ erDiagram
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `service_id` | サービス | `uuid` | NOT NULL |  | FK, PK |
+| 1 | `department_id` | 主管部 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `position` | 順番 | `integer` | NOT NULL |  | PK |
 | 3 | `after_minutes` | 経過分 | `integer` | NOT NULL |  |  |
 | 4 | `target` | 知らせる相手 | `text` | NOT NULL |  |  |
@@ -257,15 +258,15 @@ erDiagram
 | `escalation_steps_check` | 検査 |  | `CHECK (((target = 'USER'::text) = (user_id IS NOT NULL)))` |
 | `escalation_steps_position_check` | 検査 |  | `CHECK (("position" >= 0))` |
 | `escalation_steps_target_is_known` | 検査 |  | `CHECK ((target = ANY (ARRAY['NEXT_ON_CALL'::text, 'ADMINS'::text, 'USER'::text])))` |
-| `escalation_steps_service_id_fkey` | 外部キー | [`services`](platform.md#services) [platform] | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
+| `escalation_steps_department_id_fkey` | 外部キー | [`departments`](platform.md#departments) [platform] | `FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE CASCADE` |
 | `escalation_steps_user_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (user_id) REFERENCES users(id)` |
-| `escalation_steps_pkey` | 主キー |  | `PRIMARY KEY (service_id, "position")` |
+| `escalation_steps_pkey` | 主キー |  | `PRIMARY KEY (department_id, "position")` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `escalation_steps_pkey` | 一意 | 制約 | `btree (service_id, "position")` |
+| `escalation_steps_pkey` | 一意 | 制約 | `btree (department_id, "position")` |
 | `escalation_steps_user_id_idx` |  |  | `btree (user_id)` |
 
 #### alert_escalations
@@ -299,7 +300,7 @@ erDiagram
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `service_id` | サービス | `uuid` | NOT NULL |  | FK, PK |
+| 1 | `department_id` | 主管部 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `first_handoff` | 最初の交代日時 | `timestamp without time zone` | NOT NULL |  |  |
 | 3 | `shift_days` | 交代の日数 | `integer` | NOT NULL |  |  |
 
@@ -308,14 +309,14 @@ erDiagram
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
 | `on_call_rotations_shift_days_check` | 検査 |  | `CHECK (((shift_days >= 1) AND (shift_days <= 28)))` |
-| `on_call_rotations_service_id_fkey` | 外部キー | [`services`](platform.md#services) [platform] | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
-| `on_call_rotations_pkey` | 主キー |  | `PRIMARY KEY (service_id)` |
+| `on_call_rotations_department_id_fkey` | 外部キー | [`departments`](platform.md#departments) [platform] | `FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE CASCADE` |
+| `on_call_rotations_pkey` | 主キー |  | `PRIMARY KEY (department_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `on_call_rotations_pkey` | 一意 | 制約 | `btree (service_id)` |
+| `on_call_rotations_pkey` | 一意 | 制約 | `btree (department_id)` |
 
 #### on_call_members
 
@@ -323,7 +324,7 @@ erDiagram
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `service_id` | サービス | `uuid` | NOT NULL |  | FK, PK, UQ |
+| 1 | `department_id` | 主管部 | `uuid` | NOT NULL |  | FK, PK, UQ |
 | 2 | `position` | 順番 | `integer` | NOT NULL |  | PK |
 | 3 | `user_id` | メンバー | `uuid` | NOT NULL |  | FK, UQ |
 
@@ -332,17 +333,17 @@ erDiagram
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
 | `on_call_members_position_check` | 検査 |  | `CHECK (("position" >= 0))` |
-| `on_call_members_service_id_fkey` | 外部キー | [`on_call_rotations`](#on_call_rotations) | `FOREIGN KEY (service_id) REFERENCES on_call_rotations(service_id) ON DELETE CASCADE` |
+| `on_call_members_department_id_fkey` | 外部キー | [`on_call_rotations`](#on_call_rotations) | `FOREIGN KEY (department_id) REFERENCES on_call_rotations(department_id) ON DELETE CASCADE` |
 | `on_call_members_user_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (user_id) REFERENCES users(id)` |
-| `on_call_members_pkey` | 主キー |  | `PRIMARY KEY (service_id, "position")` |
-| `on_call_members_service_id_user_id_key` | 一意 |  | `UNIQUE (service_id, user_id)` |
+| `on_call_members_pkey` | 主キー |  | `PRIMARY KEY (department_id, "position")` |
+| `on_call_members_department_id_user_id_key` | 一意 |  | `UNIQUE (department_id, user_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `on_call_members_pkey` | 一意 | 制約 | `btree (service_id, "position")` |
-| `on_call_members_service_id_user_id_key` | 一意 | 制約 | `btree (service_id, user_id)` |
+| `on_call_members_department_id_user_id_key` | 一意 | 制約 | `btree (department_id, user_id)` |
+| `on_call_members_pkey` | 一意 | 制約 | `btree (department_id, "position")` |
 | `on_call_members_user_id_idx` |  |  | `btree (user_id)` |
 
 #### on_call_overrides
@@ -352,7 +353,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | 代わり ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `service_id` | サービス | `uuid` | NOT NULL |  | FK |
+| 2 | `department_id` | 主管部 | `uuid` | NOT NULL |  | FK |
 | 3 | `user_id` | 代わりの当番 | `uuid` | NOT NULL |  | FK |
 | 4 | `starts_at` | 開始日時 | `timestamp with time zone` | NOT NULL |  |  |
 | 5 | `ends_at` | 終了日時 | `timestamp with time zone` | NOT NULL |  |  |
@@ -362,7 +363,7 @@ erDiagram
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
 | `on_call_overrides_check` | 検査 |  | `CHECK ((ends_at > starts_at))` |
-| `on_call_overrides_service_id_fkey` | 外部キー | [`on_call_rotations`](#on_call_rotations) | `FOREIGN KEY (service_id) REFERENCES on_call_rotations(service_id) ON DELETE CASCADE` |
+| `on_call_overrides_department_id_fkey` | 外部キー | [`on_call_rotations`](#on_call_rotations) | `FOREIGN KEY (department_id) REFERENCES on_call_rotations(department_id) ON DELETE CASCADE` |
 | `on_call_overrides_user_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (user_id) REFERENCES users(id)` |
 | `on_call_overrides_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
@@ -370,6 +371,6 @@ erDiagram
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `on_call_overrides_department_id_idx` |  |  | `btree (department_id)` |
 | `on_call_overrides_pkey` | 一意 | 制約 | `btree (id)` |
-| `on_call_overrides_service_id_idx` |  |  | `btree (service_id)` |
 | `on_call_overrides_user_id_idx` |  |  | `btree (user_id)` |

@@ -10,7 +10,7 @@ test('an admin sets up the on-call rotation and agents see who is on call', asyn
     .getByRole('navigation', { name: 'メインメニュー' })
     .getByRole('link', { name: '当番' })
     .click()
-  await page.getByRole('combobox', { name: /^サービス/ }).selectOption({ label: 'ネットワーク' })
+  await page.getByRole('combobox', { name: '主管部' }).selectOption({ label: 'ネットワーク部' })
   const editor = page.getByRole('form', { name: '当番表' })
   await expect(editor.getByRole('list', { name: 'メンバー (この順番で回ります)' })).toBeVisible()
 
@@ -47,7 +47,7 @@ test('an admin sets up the on-call rotation and agents see who is on call', asyn
   await agent.getByLabel('メールアドレス').fill('agent@example.com')
   await agent.getByLabel('パスワード').fill('password')
   await agent.getByRole('button', { name: 'ログイン' }).click()
-  await agent.getByRole('combobox', { name: /^サービス/ }).selectOption({ label: 'ネットワーク' })
+  await agent.getByRole('combobox', { name: '主管部' }).selectOption({ label: 'ネットワーク部' })
   await expect(agent.getByRole('region', { name: 'いまの当番' })).toContainText('エージェント 花子')
   await expect(agent.getByRole('form', { name: '当番表' })).toHaveCount(0)
   await agentContext.close()

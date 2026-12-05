@@ -41,6 +41,8 @@ class AgentScopeCoverageTest extends ApiTest {
             Map.entry("/api/departments/{id}", "主管部はサービスに属さない。変えるのは管理者だけ"),
             Map.entry("/api/departments/{id}/calendar", "主管部はサービスに属さない。見るのも変えるのも管理者だけ"),
             Map.entry("/api/departments/{id}/teams", "主管部はサービスに属さない。チームの名前と所属者はスタッフに見せてよい"),
+            Map.entry("/api/departments/{id}/on-call", "主管部はサービスに属さない。当番はスタッフに見せてよい"),
+            Map.entry("/api/departments/{id}/escalation", "主管部はサービスに属さない。エスカレーションの手順はスタッフに見せてよい"),
             Map.entry("/api/contracts/{id}/terms", "管理者だけ"),
             Map.entry("/api/service-catalog/{id}/contracts", "管理者だけ"),
             Map.entry("/api/organizations/{id}", "管理者だけ"),

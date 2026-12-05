@@ -24,9 +24,9 @@ JOIN (VALUES
 WHERE p.key = 'NET'
 ON CONFLICT DO NOTHING;
 
-INSERT INTO escalation_steps (service_id, position, after_minutes, target)
-SELECT p.id, s.position, s.after_minutes, s.target
-FROM services p
+INSERT INTO escalation_steps (department_id, position, after_minutes, target)
+SELECT d.id, s.position, s.after_minutes, s.target
+FROM departments d
 JOIN (VALUES (0, 15, 'NEXT_ON_CALL'), (1, 30, 'ADMINS')) AS s (position, after_minutes, target) ON true
-WHERE p.key = 'NET'
+WHERE d.name = 'ネットワーク部'
 ON CONFLICT DO NOTHING;

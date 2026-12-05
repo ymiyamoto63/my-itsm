@@ -21,12 +21,12 @@ import {
 } from './api'
 import { draftOf, nextStep, problemsOf } from './escalation-draft'
 
-const props = defineProps<{ itServiceKey: string; editable: boolean }>()
+const props = defineProps<{ departmentId: string; departmentName: string; editable: boolean }>()
 
 const { t } = useI18n()
-const escalation = useEscalation(() => props.itServiceKey)
+const escalation = useEscalation(() => props.departmentId)
 const staff = useStaff()
-const save = useSaveEscalation(() => props.itServiceKey)
+const save = useSaveEscalation(() => props.departmentId)
 const steps = ref<EscalationStepBody[]>([])
 const saved = ref(false)
 
@@ -71,6 +71,9 @@ function personName(id: string | null) {
       <h2 class="text-base font-semibold">{{ t('alert.escalation.title') }}</h2>
       <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
         {{ t('alert.escalation.lead') }}
+      </p>
+      <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        {{ t('alert.escalation.shared', { department: departmentName }) }}
       </p>
     </div>
     <QueryState :queries="[escalation, staff]">

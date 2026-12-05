@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCurrentUser } from '@/features/platform/auth'
-import { useItServices } from '@/features/platform/it-service'
+import { useDepartments } from '@/features/platform/department'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { cardClass, emptyStateClass, inputClass } from '@/shared/ui/classes'
 import { useOnCall } from './api'
@@ -10,20 +10,23 @@ import RotationEditor from './RotationEditor.vue'
 
 const { t } = useI18n()
 const { data: user } = useCurrentUser()
-const itServices = useItServices()
-const itServiceKey = ref('')
+const departments = useDepartments()
+const departmentId = ref('')
 
 watch(
-  () => itServices.data.value,
-  (loaded) => {
-    if (itServiceKey.value === '' && loaded && loaded.length > 0) {
-      itServiceKey.value = loaded[0]?.key ?? ''
+  [() => departments.data.value, () => user.value?.id],
+  ([loaded, me]) => {
+    if (departmentId.value === '' && loaded && loaded.length > 0) {
+      const mine = loaded.find((department) =>
+        department.members.some((member) => member.id === me),
+      )
+      departmentId.value = (mine ?? loaded[0])?.id ?? ''
     }
   },
   { immediate: true },
 )
 
-const schedule = useOnCall(itServiceKey)
+const schedule = useOnCall(departmentId)
 const zone = computed(() => schedule.data.value?.zone ?? 'UTC')
 const timeFormat = computed(
   () =>
@@ -49,18 +52,18 @@ function time(instant: string) {
     <h1 class="text-xl font-semibold">{{ t('onCall.title') }}</h1>
     <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('onCall.lead') }}</p>
 
-    <QueryState :queries="[itServices]">
+    <QueryState :queries="[departments]">
       <div class="mt-6 max-w-xs space-y-1.5">
-        <label for="on-call-it-service" class="block text-sm font-medium">
-          {{ t('onCall.itService') }}
+        <label for="on-call-department" class="block text-sm font-medium">
+          {{ t('onCall.department') }}
         </label>
-        <select id="on-call-it-service" v-model="itServiceKey" :class="inputClass">
+        <select id="on-call-department" v-model="departmentId" :class="inputClass">
           <option
-            v-for="itService in itServices.data.value"
-            :key="itService.key"
-            :value="itService.key"
+            v-for="department in departments.data.value"
+            :key="department.id"
+            :value="department.id"
           >
-            {{ itService.name }}
+            {{ department.name }}
           </option>
         </select>
       </div>
@@ -123,8 +126,8 @@ function time(instant: string) {
 
           <RotationEditor
             v-if="user?.role === 'ADMIN'"
-            :key="itServiceKey"
-            :it-service-key="itServiceKey"
+            :key="departmentId"
+            :department-id="departmentId"
             :rotation="schedule.data.value.rotation"
           />
         </div>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCurrentUser } from '@/features/platform/auth'
+import { useDepartments } from '@/features/platform/department'
 import { useItServices } from '@/features/platform/it-service'
 import { PriorityLabel, formatDateTime } from '@/features/service-desk/request'
 import QueryState from '@/shared/ui/QueryState.vue'
@@ -27,6 +28,13 @@ watch(
 )
 
 const alerts = useAlerts(itServiceKey, status)
+const departments = useDepartments()
+const department = computed(() => {
+  const departmentId = itServices.data.value?.find(
+    (itService) => itService.key === itServiceKey.value,
+  )?.departmentId
+  return departments.data.value?.find((candidate) => candidate.id === departmentId)
+})
 </script>
 
 <template>
@@ -113,9 +121,10 @@ const alerts = useAlerts(itServiceKey, status)
       </QueryState>
 
       <EscalationEditor
-        v-if="itServiceKey !== ''"
-        :key="`escalation-${itServiceKey}`"
-        :it-service-key="itServiceKey"
+        v-if="department"
+        :key="`escalation-${department.id}`"
+        :department-id="department.id"
+        :department-name="department.name"
         :editable="user?.role === 'ADMIN'"
       />
 

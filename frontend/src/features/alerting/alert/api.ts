@@ -143,25 +143,29 @@ export interface EscalationStepBody {
   userId: string | null
 }
 
-function escalationQuery(key: string) {
+function escalationPath(departmentId: string) {
+  return `/api/departments/${departmentId}/escalation`
+}
+
+function escalationQuery(departmentId: string) {
   return queryOptions({
-    queryKey: ['itServices', key, 'escalation'],
-    queryFn: () => getJson(`${itServicePath(key)}/escalation`, escalationSchema),
-    enabled: key !== '',
+    queryKey: ['departments', departmentId, 'escalation'],
+    queryFn: () => getJson(escalationPath(departmentId), escalationSchema),
+    enabled: departmentId !== '',
   })
 }
 
-export function useEscalation(key: MaybeRefOrGetter<string>) {
-  return useQuery(() => escalationQuery(toValue(key)))
+export function useEscalation(departmentId: MaybeRefOrGetter<string>) {
+  return useQuery(() => escalationQuery(toValue(departmentId)))
 }
 
-export function useSaveEscalation(key: MaybeRefOrGetter<string>) {
+export function useSaveEscalation(departmentId: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (steps: EscalationStepBody[]) =>
-      sendJson('PUT', `${itServicePath(toValue(key))}/escalation`, { steps }, escalationSchema),
+      sendJson('PUT', escalationPath(toValue(departmentId)), { steps }, escalationSchema),
     onSuccess: (saved) => {
-      queryClient.setQueryData(escalationQuery(toValue(key)).queryKey, saved)
+      queryClient.setQueryData(escalationQuery(toValue(departmentId)).queryKey, saved)
     },
   })
 }

@@ -97,11 +97,8 @@ class AuditTrail {
                     case EMAIL_CHANNEL_DELETED -> AuditAction.EMAIL_CHANNEL_DELETED;
                     case WEBHOOK_CREATED -> AuditAction.WEBHOOK_CREATED;
                     case WEBHOOK_DELETED -> AuditAction.WEBHOOK_DELETED;
-                    case ON_CALL -> AuditAction.ON_CALL_CHANGED;
-                    case ON_CALL_DELETED -> AuditAction.ON_CALL_DELETED;
                     case ALERT_INTEGRATION_CREATED -> AuditAction.ALERT_INTEGRATION_CREATED;
                     case ALERT_INTEGRATION_DELETED -> AuditAction.ALERT_INTEGRATION_DELETED;
-                    case ESCALATION -> AuditAction.ESCALATION_CHANGED;
                     case STAFF_FIELDS_CHANGED -> AuditAction.STAFF_FIELDS_CHANGED;
                     case SLA_METRICS_CHANGED -> AuditAction.SLA_METRICS_CHANGED;
                 },
@@ -134,6 +131,9 @@ class AuditTrail {
                     case TEAM_CREATED -> AuditAction.TEAM_CREATED;
                     case TEAM_CHANGED -> AuditAction.TEAM_CHANGED;
                     case TEAM_DELETED -> AuditAction.TEAM_DELETED;
+                    case ON_CALL_CHANGED -> AuditAction.ON_CALL_CHANGED;
+                    case ON_CALL_DELETED -> AuditAction.ON_CALL_DELETED;
+                    case ESCALATION_CHANGED -> AuditAction.ESCALATION_CHANGED;
                 },
                 change.department(),
                 change.changes());

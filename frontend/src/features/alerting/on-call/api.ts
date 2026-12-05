@@ -37,38 +37,38 @@ export interface RotationBody {
   overrides: { userId: string; startsAt: string; endsAt: string }[]
 }
 
-function onCallPath(key: string) {
-  return `/api/services/${encodeURIComponent(key)}/on-call`
+function onCallPath(departmentId: string) {
+  return `/api/departments/${departmentId}/on-call`
 }
 
-function onCallQuery(key: string) {
+function onCallQuery(departmentId: string) {
   return queryOptions({
-    queryKey: ['itServices', key, 'on-call'],
-    queryFn: () => getJson(onCallPath(key), scheduleSchema),
-    enabled: key !== '',
+    queryKey: ['departments', departmentId, 'on-call'],
+    queryFn: () => getJson(onCallPath(departmentId), scheduleSchema),
+    enabled: departmentId !== '',
     refetchInterval: 60 * 1000,
   })
 }
 
-export function useOnCall(key: MaybeRefOrGetter<string>) {
-  return useQuery(() => onCallQuery(toValue(key)))
+export function useOnCall(departmentId: MaybeRefOrGetter<string>) {
+  return useQuery(() => onCallQuery(toValue(departmentId)))
 }
 
-export function useSaveOnCall(key: MaybeRefOrGetter<string>) {
+export function useSaveOnCall(departmentId: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (body: RotationBody) =>
-      sendJson('PUT', onCallPath(toValue(key)), body, scheduleSchema),
+      sendJson('PUT', onCallPath(toValue(departmentId)), body, scheduleSchema),
     onSuccess: (saved) => {
-      queryClient.setQueryData(onCallQuery(toValue(key)).queryKey, saved)
+      queryClient.setQueryData(onCallQuery(toValue(departmentId)).queryKey, saved)
     },
   })
 }
 
-export function useDeleteOnCall(key: MaybeRefOrGetter<string>) {
+export function useDeleteOnCall(departmentId: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: () => remove(onCallPath(toValue(key))),
-    onSuccess: () => queryClient.invalidateQueries(onCallQuery(toValue(key))),
+    mutationFn: () => remove(onCallPath(toValue(departmentId))),
+    onSuccess: () => queryClient.invalidateQueries(onCallQuery(toValue(departmentId))),
   })
 }

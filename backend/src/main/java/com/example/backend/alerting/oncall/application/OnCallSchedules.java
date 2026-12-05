@@ -4,16 +4,17 @@ import com.example.backend.alerting.oncall.domain.OnCallOverride;
 import com.example.backend.alerting.oncall.domain.OnCallPlan;
 import com.example.backend.alerting.oncall.domain.OnCallRotation;
 import com.example.backend.alerting.oncall.domain.OnCallShift;
+import com.example.backend.platform.department.application.DepartmentCalendars;
+import com.example.backend.platform.department.application.Departments;
+import com.example.backend.platform.department.domain.Department;
+import com.example.backend.platform.department.domain.DepartmentChanged;
+import com.example.backend.platform.department.domain.DepartmentId;
 import com.example.backend.platform.identity.application.Users;
+import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.itservice.application.AgentScope;
-import com.example.backend.platform.itservice.application.BusinessCalendars;
 import com.example.backend.platform.itservice.application.ItServices;
-import com.example.backend.platform.itservice.domain.ItService;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
-import com.example.backend.platform.itservice.domain.ItServiceSetting;
-import com.example.backend.platform.itservice.domain.ItServiceSettingChanged;
 import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.application.Anyone;
 import com.example.backend.shared.application.StaffOnly;
@@ -42,33 +43,33 @@ public class OnCallSchedules {
     static final int SHOWN_SHIFTS = 6;
 
     private final ItServices itServices;
-    private final BusinessCalendars calendars;
+    private final Departments departments;
+    private final DepartmentCalendars calendars;
     private final OnCallRotations rotations;
     private final Users users;
-    private final AgentScope scope;
     private final ApplicationEventPublisher events;
 
     public OnCallSchedules(
             ItServices itServices,
-            BusinessCalendars calendars,
+            Departments departments,
+            DepartmentCalendars calendars,
             OnCallRotations rotations,
             Users users,
-            AgentScope scope,
             ApplicationEventPublisher events) {
         this.itServices = itServices;
+        this.departments = departments;
         this.calendars = calendars;
         this.rotations = rotations;
         this.users = users;
-        this.scope = scope;
         this.events = events;
     }
 
     @Transactional(readOnly = true)
-    public OnCallSchedule schedule(ItServiceKey key) {
-        ItService itService = itService(key);
+    public OnCallSchedule schedule(DepartmentId id) {
+        Department department = department(id);
         return scheduleOf(
-                rotations.find(itService.id()).orElse(null),
-                calendars.find(itService.id()).zone());
+                rotations.find(department.id()).orElse(null),
+                calendars.find(department.id()).zone());
     }
 
     @Anyone
@@ -88,20 +89,20 @@ public class OnCallSchedules {
 
     @AdminOnly
     @Transactional
-    public OnCallSchedule save(ItServiceKey key, OnCallPlan plan, User actor) {
-        ItService itService = itService(key);
-        ZoneId zone = calendars.find(itService.id()).zone();
+    public OnCallSchedule save(DepartmentId id, OnCallPlan plan, User actor) {
+        Department department = department(id);
+        ZoneId zone = calendars.find(id).zone();
         OnCallRotation rotation = plan.in(zone);
         Map<UserId, User> people = peopleOf(rotation);
         if (!people.values().stream().allMatch(person -> person.role().isStaff())
                 || people.size() != peopleIn(rotation).count()) {
             throw new InvalidInputException("only agents and admins can be on call");
         }
-        if (!people.values().stream().allMatch(person -> scope.handles(person, key))) {
-            throw new InvalidInputException("only staff who handle " + key.value() + " can be on call");
+        if (!people.values().stream().allMatch(person -> person.role() == Role.ADMIN || belongs(department, person))) {
+            throw new InvalidInputException("only staff of " + department.name() + " can be on call");
         }
-        Optional<OnCallRotation> current = rotations.find(itService.id());
-        rotations.save(itService.id(), rotation);
+        Optional<OnCallRotation> current = rotations.find(id);
+        rotations.save(id, rotation);
         List<SettingChange> changes = SettingChange.differences(
                 new SettingChange(
                         "members",
@@ -123,18 +124,26 @@ public class OnCallSchedules {
                                 .orElse(""),
                         String.valueOf(rotation.overrides().size())));
         if (!changes.isEmpty()) {
-            events.publishEvent(new ItServiceSettingChanged(actor, key, ItServiceSetting.ON_CALL, null, changes));
+            events.publishEvent(
+                    new DepartmentChanged(actor, department.name(), DepartmentChanged.Kind.ON_CALL_CHANGED, changes));
         }
         return scheduleOf(rotation, zone);
     }
 
     @AdminOnly
     @Transactional
-    public void delete(ItServiceKey key, User actor) {
-        if (!rotations.delete(itService(key).id())) {
-            throw new NotFoundException("no on-call rotation in " + key.value());
+    public void delete(DepartmentId id, User actor) {
+        Department department = department(id);
+        if (!rotations.delete(id)) {
+            throw new NotFoundException("no on-call rotation in " + department.name());
         }
-        events.publishEvent(new ItServiceSettingChanged(actor, key, ItServiceSetting.ON_CALL_DELETED, null, List.of()));
+        events.publishEvent(
+                new DepartmentChanged(actor, department.name(), DepartmentChanged.Kind.ON_CALL_DELETED, List.of()));
+    }
+
+    private static boolean belongs(Department department, User person) {
+        return department.members().stream()
+                .anyMatch(member -> member.person().id().equals(person.id()));
     }
 
     private OnCallSchedule scheduleOf(@Nullable OnCallRotation rotation, ZoneId zone) {
@@ -165,12 +174,16 @@ public class OnCallSchedules {
     }
 
     private Optional<UserId> inRotation(ItServiceKey key, BiFunction<OnCallRotation, ZoneId, Optional<UserId>> read) {
-        ItService itService = itService(key);
-        ZoneId zone = calendars.find(itService.id()).zone();
-        return rotations.find(itService.id()).flatMap(rotation -> read.apply(rotation, zone));
+        DepartmentId department = itServices
+                .findByKey(key)
+                .orElseThrow(() -> new NotFoundException("no itService " + key.value()))
+                .details()
+                .department();
+        ZoneId zone = calendars.find(department).zone();
+        return rotations.find(department).flatMap(rotation -> read.apply(rotation, zone));
     }
 
-    private ItService itService(ItServiceKey key) {
-        return itServices.findByKey(key).orElseThrow(() -> new NotFoundException("no itService " + key.value()));
+    private Department department(DepartmentId id) {
+        return departments.findById(id).orElseThrow(() -> new NotFoundException("no department " + id.value()));
     }
 }
