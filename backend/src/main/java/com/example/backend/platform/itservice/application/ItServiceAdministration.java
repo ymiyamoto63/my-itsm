@@ -5,7 +5,6 @@ import com.example.backend.platform.department.domain.Department;
 import com.example.backend.platform.department.domain.DepartmentId;
 import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.itservice.domain.BusinessCalendar;
 import com.example.backend.platform.itservice.domain.EmailChannel;
 import com.example.backend.platform.itservice.domain.FieldDraft;
 import com.example.backend.platform.itservice.domain.FieldId;
@@ -45,7 +44,6 @@ public class ItServiceAdministration {
 
     private final ItServices itServices;
     private final RequestTypes requestTypes;
-    private final BusinessCalendars calendars;
     private final EmailChannels emailChannels;
     private final RequestWebhooks webhooks;
     private final PortalAudiences audiences;
@@ -56,7 +54,6 @@ public class ItServiceAdministration {
     public ItServiceAdministration(
             ItServices itServices,
             RequestTypes requestTypes,
-            BusinessCalendars calendars,
             EmailChannels emailChannels,
             RequestWebhooks webhooks,
             PortalAudiences audiences,
@@ -65,7 +62,6 @@ public class ItServiceAdministration {
             ApplicationEventPublisher events) {
         this.itServices = itServices;
         this.requestTypes = requestTypes;
-        this.calendars = calendars;
         this.emailChannels = emailChannels;
         this.webhooks = webhooks;
         this.audiences = audiences;
@@ -112,7 +108,6 @@ public class ItServiceAdministration {
     public ItService createItService(ItServiceKey key, ItServiceDetails details, User actor) {
         var _ = department(details.department());
         ItService created = itServices.insert(key, details);
-        calendars.save(created.id(), BusinessCalendar.standard());
         events.publishEvent(new ItServiceCreated(created, actor));
         return created;
     }
@@ -166,37 +161,6 @@ public class ItServiceAdministration {
         if (!changes.isEmpty()) {
             events.publishEvent(new ItServiceSettingChanged(actor, key, setting, null, changes));
         }
-    }
-
-    @AdminOnly
-    @Transactional(readOnly = true)
-    public BusinessCalendar getCalendar(ItServiceKey key) {
-        return calendars.find(getItService(key).id());
-    }
-
-    @AdminOnly
-    @Transactional
-    public BusinessCalendar updateCalendar(ItServiceKey key, BusinessCalendar calendar, User actor) {
-        ItServiceId itService = getItService(key).id();
-        BusinessCalendar current = calendars.find(itService);
-        calendars.save(itService, calendar);
-        if (!current.equals(calendar)) {
-            events.publishEvent(new ItServiceSettingChanged(
-                    actor,
-                    key,
-                    ItServiceSetting.CALENDAR,
-                    null,
-                    SettingChange.differences(
-                            new SettingChange(
-                                    "zone",
-                                    current.zone().getId(),
-                                    calendar.zone().getId()),
-                            new SettingChange(
-                                    "holidays",
-                                    String.valueOf(current.holidays().size()),
-                                    String.valueOf(calendar.holidays().size())))));
-        }
-        return calendar;
     }
 
     @Transactional(readOnly = true)

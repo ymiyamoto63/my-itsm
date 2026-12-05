@@ -83,6 +83,20 @@ class DepartmentController {
         return DepartmentResponse.of(administration.get(new DepartmentId(id)));
     }
 
+    @GetMapping("/{id}/calendar")
+    CalendarResponse calendar(@PathVariable UUID id) {
+        return CalendarResponse.of(administration.getCalendar(new DepartmentId(id)));
+    }
+
+    @PutMapping("/{id}/calendar")
+    CalendarResponse updateCalendar(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @PathVariable UUID id,
+            @Valid @RequestBody CalendarRequest request) {
+        return CalendarResponse.of(
+                administration.updateCalendar(new DepartmentId(id), request.toCalendar(), signedIn.user()));
+    }
+
     @PostMapping
     ResponseEntity<DepartmentResponse> create(
             @AuthenticationPrincipal SignedInUser signedIn, @Valid @RequestBody DepartmentBody body) {

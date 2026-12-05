@@ -85,27 +85,7 @@ const requestTypeSchema = z.object({
   ),
 })
 
-export const daysOfWeek = [
-  'MONDAY',
-  'TUESDAY',
-  'WEDNESDAY',
-  'THURSDAY',
-  'FRIDAY',
-  'SATURDAY',
-  'SUNDAY',
-] as const
-export type DayOfWeek = (typeof daysOfWeek)[number]
-
-const calendarSchema = z.object({
-  timeZone: z.string(),
-  workingHours: z.array(
-    z.object({ day: z.enum(daysOfWeek), start: z.iso.time(), end: z.iso.time() }),
-  ),
-  holidays: z.array(z.object({ date: z.iso.date(), name: z.string() })),
-})
-
 export type ItService = z.infer<typeof itServiceSchema>
-export type BusinessCalendar = z.infer<typeof calendarSchema>
 export type RequestType = z.infer<typeof requestTypeSchema>
 
 export interface ItServiceInput {
@@ -154,13 +134,6 @@ function requestTypesQuery(key: string) {
     queryFn: () =>
       getJson(`/api/services/${encodeURIComponent(key)}/request-types`, z.array(requestTypeSchema)),
     enabled: key !== '',
-  })
-}
-
-function calendarQuery(key: string) {
-  return queryOptions({
-    queryKey: ['itServices', key, 'calendar'],
-    queryFn: () => getJson(`/api/services/${encodeURIComponent(key)}/calendar`, calendarSchema),
   })
 }
 
@@ -267,25 +240,5 @@ export function useDeleteRequestType(key: MaybeRefOrGetter<string>) {
       remove(`/api/services/${encodeURIComponent(toValue(key))}/request-types/${id}`),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: requestTypesQuery(toValue(key)).queryKey }),
-  })
-}
-
-export function useBusinessCalendar(key: MaybeRefOrGetter<string>) {
-  return useQuery(() => calendarQuery(toValue(key)))
-}
-
-export function useSaveBusinessCalendar(key: MaybeRefOrGetter<string>) {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (input: BusinessCalendar) =>
-      sendJson(
-        'PUT',
-        `/api/services/${encodeURIComponent(toValue(key))}/calendar`,
-        input,
-        calendarSchema,
-      ),
-    onSuccess: (calendar) => {
-      queryClient.setQueryData(calendarQuery(toValue(key)).queryKey, calendar)
-    },
   })
 }

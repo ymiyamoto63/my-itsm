@@ -1,5 +1,6 @@
 package com.example.backend.configuration.contract.infrastructure;
 
+import com.example.backend.platform.department.domain.BusinessCalendar;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.application.ItServices;
 import com.example.backend.platform.itservice.application.PortalAudiences;
@@ -18,16 +19,18 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JdbcPortalAudiences implements PortalAudiences {
 
-    private static final String EFFECTIVE = """
-            c.starts_on <= (now() AT TIME ZONE coalesce(cal.time_zone, 'Asia/Tokyo'))::date
-            AND (c.ends_on IS NULL OR c.ends_on >= (now() AT TIME ZONE coalesce(cal.time_zone, 'Asia/Tokyo'))::date)
-            """;
+    private static final String EFFECTIVE =
+            """
+            c.starts_on <= (now() AT TIME ZONE coalesce(cal.time_zone, '{standardZone}'))::date
+            AND (c.ends_on IS NULL OR c.ends_on >= (now() AT TIME ZONE coalesce(cal.time_zone, '{standardZone}'))::date)
+            """.replace("{standardZone}", BusinessCalendar.standard().zone().getId());
 
     private static final String CONTRACTED = """
             WITH contracted AS (
                 SELECT c.service_id AS service_id, o.id AS organization_id
                 FROM contracts c
-                LEFT JOIN service_calendars cal ON cal.service_id = c.service_id
+                LEFT JOIN services zoned ON zoned.id = c.service_id
+                LEFT JOIN department_calendars cal ON cal.department_id = zoned.department_id
                 JOIN organizations o ON o.id = c.organization_id OR o.company_id = c.company_id
                 WHERE
 """ + EFFECTIVE + """
@@ -83,7 +86,8 @@ class JdbcPortalAudiences implements PortalAudiences {
                 || jdbc.sql("""
                                 SELECT EXISTS (
                                     SELECT 1 FROM contracts c
-                                    LEFT JOIN service_calendars cal ON cal.service_id = c.service_id
+                                    LEFT JOIN services zoned ON zoned.id = c.service_id
+                                    LEFT JOIN department_calendars cal ON cal.department_id = zoned.department_id
                                     WHERE c.service_id = :itService AND c.company_id = :company AND
 """ + EFFECTIVE + """
                                 )
@@ -125,7 +129,8 @@ class JdbcPortalAudiences implements PortalAudiences {
                         SELECT ro.request_type_id
                         FROM request_type_options ro
                         JOIN request_types t ON t.id = ro.request_type_id
-                        LEFT JOIN service_calendars cal ON cal.service_id = t.service_id
+                        LEFT JOIN services zoned ON zoned.id = t.service_id
+                        LEFT JOIN department_calendars cal ON cal.department_id = zoned.department_id
                         WHERE t.service_id = :itService
                           AND NOT EXISTS (
                               SELECT 1 FROM contracts c

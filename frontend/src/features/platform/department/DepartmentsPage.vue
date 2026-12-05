@@ -20,6 +20,7 @@ import {
   type Department,
   type DepartmentBody,
 } from './api'
+import BusinessCalendarEditor from './BusinessCalendarEditor.vue'
 import DepartmentForm from './DepartmentForm.vue'
 
 const { t } = useI18n()
@@ -30,6 +31,11 @@ const deletion = useDeleteDepartment()
 const currentUser = useCurrentUser()
 const isAdmin = computed(() => currentUser.data.value?.role === 'ADMIN')
 const adding = ref(false)
+const showingCalendar = ref<string | null>(null)
+
+function toggleCalendar(department: Department) {
+  showingCalendar.value = showingCalendar.value === department.id ? null : department.id
+}
 
 function canEdit(department: Department) {
   const me = currentUser.data.value?.id
@@ -176,6 +182,24 @@ function removeDepartment(department: Department) {
                 {{ t('department.delete') }}
               </button>
             </div>
+            <template v-if="isAdmin && editing !== department.id">
+              <button
+                type="button"
+                :class="[quietButtonClass, 'mt-2 ml-0 px-0']"
+                :aria-expanded="showingCalendar === department.id"
+                @click="toggleCalendar(department)"
+              >
+                {{ t('department.calendar.title') }}
+              </button>
+              <div
+                v-if="showingCalendar === department.id"
+                class="mt-3"
+                role="region"
+                :aria-label="t('department.calendar.titleOf', { name: department.name })"
+              >
+                <BusinessCalendarEditor :department-id="department.id" />
+              </div>
+            </template>
           </li>
         </ul>
       </template>

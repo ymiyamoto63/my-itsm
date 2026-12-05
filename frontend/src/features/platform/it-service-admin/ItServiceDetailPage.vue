@@ -20,7 +20,6 @@ import { StaffFieldEditor } from '@/features/service-desk/staff-field'
 import { TeamEditor } from '@/features/platform/team'
 import DepartmentSelect from './DepartmentSelect.vue'
 import AutomationRules from './AutomationRules.vue'
-import BusinessCalendarEditor from './BusinessCalendarEditor.vue'
 import CustomerNoticesEditor from './CustomerNoticesEditor.vue'
 import EmailChannelEditor from './EmailChannelEditor.vue'
 import PortalLookEditor from './PortalLookEditor.vue'
@@ -66,7 +65,6 @@ const sections = [
   'workflow',
   'teams',
   'staffFields',
-  'calendar',
   'sla',
   'portal',
   'email',
@@ -209,10 +207,6 @@ function saveSettings() {
 
         <div v-else-if="section === 'staffFields'" class="mt-6">
           <StaffFieldEditor :it-service-key="itService.data.value.key" />
-        </div>
-
-        <div v-else-if="section === 'calendar'" class="mt-6">
-          <BusinessCalendarEditor :it-service-key="itService.data.value.key" />
         </div>
 
         <div v-else-if="section === 'sla'" class="mt-6">

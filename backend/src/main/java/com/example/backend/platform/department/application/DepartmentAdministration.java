@@ -1,5 +1,6 @@
 package com.example.backend.platform.department.application;
 
+import com.example.backend.platform.department.domain.BusinessCalendar;
 import com.example.backend.platform.department.domain.Department;
 import com.example.backend.platform.department.domain.DepartmentChanged;
 import com.example.backend.platform.department.domain.DepartmentDraft;
@@ -28,11 +29,14 @@ import org.springframework.transaction.annotation.Transactional;
 public class DepartmentAdministration {
 
     private final Departments departments;
+    private final DepartmentCalendars calendars;
     private final Users users;
     private final ApplicationEventPublisher events;
 
-    public DepartmentAdministration(Departments departments, Users users, ApplicationEventPublisher events) {
+    public DepartmentAdministration(
+            Departments departments, DepartmentCalendars calendars, Users users, ApplicationEventPublisher events) {
         this.departments = departments;
+        this.calendars = calendars;
         this.users = users;
         this.events = events;
     }
@@ -53,6 +57,7 @@ public class DepartmentAdministration {
     public Department create(DepartmentDraft draft, User actor) {
         staffOnly(draft);
         Department created = departments.insert(draft);
+        calendars.save(created.id(), BusinessCalendar.standard());
         publish(actor, created.name(), DepartmentChanged.Kind.CREATED, changes(null, created));
         return created;
     }
@@ -89,6 +94,34 @@ public class DepartmentAdministration {
         }
         departments.delete(id);
         publish(actor, department.name(), DepartmentChanged.Kind.DELETED, List.of());
+    }
+
+    @Transactional(readOnly = true)
+    public BusinessCalendar getCalendar(DepartmentId id) {
+        return calendars.find(get(id).id());
+    }
+
+    @Transactional
+    public BusinessCalendar updateCalendar(DepartmentId id, BusinessCalendar calendar, User actor) {
+        Department department = get(id);
+        BusinessCalendar current = calendars.find(id);
+        calendars.save(id, calendar);
+        if (!current.equals(calendar)) {
+            publish(
+                    actor,
+                    department.name(),
+                    DepartmentChanged.Kind.CALENDAR_CHANGED,
+                    SettingChange.differences(
+                            new SettingChange(
+                                    "zone",
+                                    current.zone().getId(),
+                                    calendar.zone().getId()),
+                            new SettingChange(
+                                    "holidays",
+                                    String.valueOf(current.holidays().size()),
+                                    String.valueOf(calendar.holidays().size()))));
+        }
+        return calendar;
     }
 
     private static void administrable(DepartmentDraft draft) {

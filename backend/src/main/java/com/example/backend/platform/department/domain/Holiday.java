@@ -1,4 +1,4 @@
-package com.example.backend.platform.itservice.domain;
+package com.example.backend.platform.department.domain;
 
 import com.example.backend.shared.domain.Text;
 import java.time.LocalDate;

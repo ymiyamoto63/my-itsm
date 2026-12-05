@@ -90,7 +90,6 @@ class AuditTrail {
                 switch (change.setting()) {
                     case DETAILS -> AuditAction.SERVICE_DETAILS_CHANGED;
                     case PORTAL -> AuditAction.PORTAL_CHANGED;
-                    case CALENDAR -> AuditAction.CALENDAR_CHANGED;
                     case REQUEST_TYPE_CREATED -> AuditAction.REQUEST_TYPE_CREATED;
                     case REQUEST_TYPE_CHANGED -> AuditAction.REQUEST_TYPE_CHANGED;
                     case REQUEST_TYPE_DELETED -> AuditAction.REQUEST_TYPE_DELETED;
@@ -134,6 +133,7 @@ class AuditTrail {
                     case CREATED -> AuditAction.DEPARTMENT_CREATED;
                     case CHANGED -> AuditAction.DEPARTMENT_CHANGED;
                     case DELETED -> AuditAction.DEPARTMENT_DELETED;
+                    case CALENDAR_CHANGED -> AuditAction.CALENDAR_CHANGED;
                 },
                 change.department(),
                 change.changes());
