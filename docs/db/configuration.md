@@ -6,48 +6,33 @@
 
 ## サービスと契約
 
-提供しているサービスと、そのプランとオプション、顧客企業ごとの契約。依頼タイプがどのサービスの依頼を受け付けるかもここで決める。
+サービス (サポート窓口、`support_desks`) ごとのプランとオプション、顧客企業ごとの契約。依頼タイプが必要とするオプションもここで決める。
 
 ```mermaid
 erDiagram
-    services["サービス"]
     service_plans["プラン"]
     service_options["オプション"]
     service_plan_options["プランが含むオプション"]
     contracts["契約"]
     contract_options["契約で足したオプション"]
-    request_type_services["依頼タイプの受け付けるサービス"]
+    request_type_options["依頼タイプの必要なオプション"]
     customer_companies["顧客企業 [platform]"]
     organizations["組織 [platform]"]
-    request_types["依頼タイプ [platform]"]
     support_desks["サポート窓口 [platform]"]
+    request_types["依頼タイプ [platform]"]
     contracts ||--o{ contract_options : "契約"
     service_options ||--o{ contract_options : "オプション"
     customer_companies |o--o{ contracts : "顧客企業"
     organizations |o--o{ contracts : "組織"
     service_plans ||--o{ contracts : "プラン"
-    services ||--o{ contracts : "サービス"
-    service_options |o--o{ request_type_services : "必要なオプション"
-    request_types ||--o| request_type_services : "依頼タイプ"
-    services ||--o{ request_type_services : "サービス"
-    services ||--o{ service_options : "サービス"
+    support_desks ||--o{ contracts : "サービス"
+    service_options ||--o{ request_type_options : "必要なオプション"
+    request_types ||--o| request_type_options : "依頼タイプ"
+    support_desks ||--o{ service_options : "サービス"
     service_options ||--o{ service_plan_options : "オプション"
     service_plans ||--o{ service_plan_options : "プラン"
-    services ||--o{ service_plans : "サービス"
-    support_desks |o--o{ services : "受け付けるサポート窓口"
+    support_desks ||--o{ service_plans : "サービス"
 ```
-
-### サービス (`services`)
-
-サービスカタログに載せる、組織が提供するサービス。
-
-| 属性 | 列 | 説明 |
-| --- | --- | --- |
-| サービス ID | `id` | |
-| 名前 | `name` | 大文字と小文字を区別せずに一意 |
-| 説明 | `description` | |
-| 重要度 | `tier` | `TIER_1` (最も重要) から `TIER_4` |
-| 受け付けるサポート窓口 | `support_desk_id` | このサービスの依頼を受け付けるサポート窓口。1 つのサービスは多くとも 1 つのサポート窓口が受け付ける。サポート窓口を消すと空になる。空でもよい (契約はできるが依頼は受け付けない)。サービスの責任者は列に持たず、このサポート窓口の主管部の責任者 (`department_members.role` が `LEAD`) とする |
 
 ### プラン (`service_plans`)
 
@@ -56,7 +41,7 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | プラン ID | `id` | |
-| サービス | `service_id` | サービスを消すとプランも消える |
+| サービス | `service_id` | サービス (サポート窓口)。サービスを作ると「標準」のプランが 1 つできる。サービスを消すとプランも消える |
 | 名前 | `name` | サービスの中で、大文字と小文字を区別せずに一意 |
 | 説明 | `description` | |
 | 順位 | `position` | サービスの中の並び。0 が最下位で、大きいほど上位 |
@@ -68,7 +53,7 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | オプション ID | `id` | |
-| サービス | `service_id` | サービスを消すとオプションも消える |
+| サービス | `service_id` | サービス (サポート窓口)。サービスを消すとオプションも消える |
 | 名前 | `name` | サービスの中で、大文字と小文字を区別せずに一意 |
 | 説明 | `description` | |
 
@@ -88,7 +73,7 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | 契約 ID | `id` | |
-| サービス | `service_id` | サービスを消すと契約も消える |
+| サービス | `service_id` | 契約するサービス (サポート窓口)。このアプリのサービス (システム管理部が主管部のサービス) のほかは、契約が有効なお客様だけが使える。サービスを消すと契約も消える |
 | 顧客企業 | `company_id` | 契約先が顧客企業のとき。顧客企業と組織のどちらか 1 つだけを持つ。顧客企業を消すと契約も消える |
 | 組織 | `organization_id` | 契約先が組織のとき。組織を消すと契約も消える |
 | 開始日 | `starts_on` | |
@@ -104,15 +89,14 @@ erDiagram
 | 契約 | `contract_id` | 契約を消すと消える |
 | オプション | `option_id` | 契約で足されているオプションは消せない |
 
-### 依頼タイプの受け付けるサービス (`request_type_services`)
+### 依頼タイプの必要なオプション (`request_type_options`)
 
-依頼タイプで受け付けるサービス。依頼タイプごとに多くとも 1 つ。ポータルが `CONTRACTED` のサポート窓口では、このサービスの契約が有効なお客様にだけ依頼タイプを出す。
+依頼タイプを出すのに要る、そのサービスのオプション。依頼タイプごとに多くとも 1 つ。契約でこのオプションが効くお客様 (プランが含むか、契約で足した) にだけ依頼タイプを出す。このアプリのサービスでは、すべてのお客様に出す。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | 依頼タイプ | `request_type_id` | 依頼タイプを消すと消える |
-| サービス | `service_id` | サービスを消すと消える |
-| 必要なオプション | `option_id` | このサービスのオプション。空でなければ、契約でこのオプションが効くお客様 (プランが含むか、契約で足した) にだけ依頼タイプを出す。依頼タイプが必要としているオプションは消せない |
+| 必要なオプション | `option_id` | 依頼タイプのサービスのオプション。依頼タイプが必要としているオプションは消せない |
 
 ## 資産
 
@@ -125,13 +109,13 @@ erDiagram
     asset_relations["資産の関係"]
     service_assets["サービスを支える資産"]
     users["利用者 [platform]"]
-    services["サービス"]
+    support_desks["サポート窓口 [platform]"]
     assets ||--o{ asset_relations : "依存元の資産"
     assets ||--o{ asset_relations : "依存先の資産"
     users |o--o{ assets : "持ち主"
     asset_types ||--o{ assets : "種類"
     assets ||--o{ service_assets : "資産"
-    services ||--o{ service_assets : "サービス"
+    support_desks ||--o{ service_assets : "サービス"
 ```
 
 ### 資産の種類 (`asset_types`)
@@ -173,7 +157,7 @@ erDiagram
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| サービス | `service_id` | サービスを消すと関連も消える |
+| サービス | `service_id` | サービス (サポート窓口)。サービスを消すと関連も消える |
 | 資産 | `asset_id` | 資産を消すと関連も消える |
 
 ## 物理設計
@@ -184,47 +168,18 @@ erDiagram
 
 | 表 | 論理名 | 主題領域 | 作成したマイグレーション |
 | --- | --- | --- | --- |
-| [`services`](#services) | サービス | サービスと契約 | `V53__create_services.sql` |
 | [`service_plans`](#service_plans) | プラン | サービスと契約 | `V93__offer_plans_and_options.sql` |
 | [`service_options`](#service_options) | オプション | サービスと契約 | `V93__offer_plans_and_options.sql` |
 | [`service_plan_options`](#service_plan_options) | プランが含むオプション | サービスと契約 | `V93__offer_plans_and_options.sql` |
 | [`contracts`](#contracts) | 契約 | サービスと契約 | `V89__add_contracts.sql` |
 | [`contract_options`](#contract_options) | 契約で足したオプション | サービスと契約 | `V94__choose_plans_in_contracts.sql` |
-| [`request_type_services`](#request_type_services) | 依頼タイプの受け付けるサービス | サービスと契約 | `V91__tie_request_types_to_services.sql` |
+| [`request_type_options`](#request_type_options) | 依頼タイプの必要なオプション | サービスと契約 | `V104__merge_services_into_support_desks.sql` |
 | [`asset_types`](#asset_types) | 資産の種類 | 資産 | `V20__create_assets.sql` |
 | [`assets`](#assets) | 資産 | 資産 | `V20__create_assets.sql` |
 | [`asset_relations`](#asset_relations) | 資産の関係 | 資産 | `V81__create_asset_relations.sql` |
 | [`service_assets`](#service_assets) | サービスを支える資産 | 資産 | `V82__create_service_assets.sql` |
 
 ### サービスと契約 の表
-
-#### services
-
-論理名: サービス / 主題領域: サービスと契約 / 作成したマイグレーション: `V53__create_services.sql`
-
-| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
-| ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | サービス ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `name` | 名前 | `text` | NOT NULL |  |  |
-| 3 | `description` | 説明 | `text` | NOT NULL |  |  |
-| 4 | `tier` | 重要度 | `text` | NOT NULL |  |  |
-| 5 | `support_desk_id` | 受け付けるサポート窓口 | `uuid` | NULL |  | FK |
-
-制約
-
-| 名前 | 種類 | 参照先 | 定義 |
-| --- | --- | --- | --- |
-| `services_tier_is_known` | 検査 |  | `CHECK ((tier = ANY (ARRAY['TIER_1'::text, 'TIER_2'::text, 'TIER_3'::text, 'TIER_4'::text])))` |
-| `services_support_desk_id_fkey` | 外部キー | [`support_desks`](platform.md#support_desks) [platform] | `FOREIGN KEY (support_desk_id) REFERENCES support_desks(id) ON DELETE SET NULL` |
-| `services_pkey` | 主キー |  | `PRIMARY KEY (id)` |
-
-索引
-
-| 名前 | 一意 | 制約の索引 | 定義 |
-| --- | --- | --- | --- |
-| `services_name_key` | 一意 |  | `btree (lower(name))` |
-| `services_pkey` | 一意 | 制約 | `btree (id)` |
-| `services_support_desk` |  |  | `btree (support_desk_id)` |
 
 #### service_plans
 
@@ -242,7 +197,7 @@ erDiagram
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
-| `service_plans_service_id_fkey` | 外部キー | [`services`](#services) | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
+| `service_plans_service_id_fkey` | 外部キー | [`support_desks`](platform.md#support_desks) [platform] | `FOREIGN KEY (service_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
 | `service_plans_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
 索引
@@ -267,7 +222,7 @@ erDiagram
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
-| `service_options_service_id_fkey` | 外部キー | [`services`](#services) | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
+| `service_options_service_id_fkey` | 外部キー | [`support_desks`](platform.md#support_desks) [platform] | `FOREIGN KEY (service_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
 | `service_options_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
 索引
@@ -324,7 +279,7 @@ erDiagram
 | `contracts_company_id_fkey` | 外部キー | [`customer_companies`](platform.md#customer_companies) [platform] | `FOREIGN KEY (company_id) REFERENCES customer_companies(id) ON DELETE CASCADE` |
 | `contracts_organization_id_fkey` | 外部キー | [`organizations`](platform.md#organizations) [platform] | `FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE` |
 | `contracts_plan_id_fkey` | 外部キー | [`service_plans`](#service_plans) | `FOREIGN KEY (plan_id) REFERENCES service_plans(id)` |
-| `contracts_service_id_fkey` | 外部キー | [`services`](#services) | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
+| `contracts_service_id_fkey` | 外部キー | [`support_desks`](platform.md#support_desks) [platform] | `FOREIGN KEY (service_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
 | `contracts_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
 索引
@@ -361,15 +316,14 @@ erDiagram
 | `contract_options_option` |  |  | `btree (option_id)` |
 | `contract_options_pkey` | 一意 | 制約 | `btree (contract_id, option_id)` |
 
-#### request_type_services
+#### request_type_options
 
-論理名: 依頼タイプの受け付けるサービス / 主題領域: サービスと契約 / 作成したマイグレーション: `V91__tie_request_types_to_services.sql`
+論理名: 依頼タイプの必要なオプション / 主題領域: サービスと契約 / 作成したマイグレーション: `V104__merge_services_into_support_desks.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `request_type_id` | 依頼タイプ | `uuid` | NOT NULL |  | FK, PK |
-| 2 | `service_id` | サービス | `uuid` | NOT NULL |  | FK |
-| 3 | `option_id` | 必要なオプション | `uuid` | NULL |  | FK |
+| 2 | `option_id` | 必要なオプション | `uuid` | NOT NULL |  | FK |
 
 制約
 
@@ -377,16 +331,14 @@ erDiagram
 | --- | --- | --- | --- |
 | `request_type_services_option_id_fkey` | 外部キー | [`service_options`](#service_options) | `FOREIGN KEY (option_id) REFERENCES service_options(id)` |
 | `request_type_services_request_type_id_fkey` | 外部キー | [`request_types`](platform.md#request_types) [platform] | `FOREIGN KEY (request_type_id) REFERENCES request_types(id) ON DELETE CASCADE` |
-| `request_type_services_service_id_fkey` | 外部キー | [`services`](#services) | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
-| `request_type_services_pkey` | 主キー |  | `PRIMARY KEY (request_type_id)` |
+| `request_type_options_pkey` | 主キー |  | `PRIMARY KEY (request_type_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `request_type_services_option` |  |  | `btree (option_id)` |
-| `request_type_services_pkey` | 一意 | 制約 | `btree (request_type_id)` |
-| `request_type_services_service` |  |  | `btree (service_id)` |
+| `request_type_options_option` |  |  | `btree (option_id)` |
+| `request_type_options_pkey` | 一意 | 制約 | `btree (request_type_id)` |
 
 ### 資産 の表
 
@@ -491,7 +443,7 @@ erDiagram
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
 | `service_assets_asset_id_fkey` | 外部キー | [`assets`](#assets) | `FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE CASCADE` |
-| `service_assets_service_id_fkey` | 外部キー | [`services`](#services) | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
+| `service_assets_service_id_fkey` | 外部キー | [`support_desks`](platform.md#support_desks) [platform] | `FOREIGN KEY (service_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
 | `service_assets_pkey` | 主キー |  | `PRIMARY KEY (service_id, asset_id)` |
 
 索引

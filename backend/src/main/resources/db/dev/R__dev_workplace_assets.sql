@@ -38,9 +38,9 @@ ON CONFLICT (from_id, to_id) DO NOTHING;
 INSERT INTO service_assets (service_id, asset_id)
 SELECT s.id, a.id
 FROM (VALUES
-    ('クラウド基盤', 'STORAGE-01'),
-    ('VPN', 'VPN-GW-01')
-) AS l (service_name, asset_name)
-JOIN services s ON s.name = l.service_name
+    ('CLD', 'STORAGE-01'),
+    ('NET', 'VPN-GW-01')
+) AS l (support_desk_key, asset_name)
+JOIN support_desks s ON s.key = l.support_desk_key
 JOIN assets a ON a.name = l.asset_name
 ON CONFLICT DO NOTHING;

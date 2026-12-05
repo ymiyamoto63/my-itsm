@@ -166,9 +166,7 @@ class ImpactApiTest extends ApiTest {
     }
 
     private String service(String name, String tier) {
-        MvcTestResult created = post("/api/services", Map.of("name", name, "description", "", "tier", tier), admin);
-        assertThat(created).hasStatus(HttpStatus.CREATED);
-        return read(created, "$.id");
+        return createService(name, tier, admin);
     }
 
     private void support(String service, List<String> assets) {

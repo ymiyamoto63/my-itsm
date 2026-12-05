@@ -255,20 +255,7 @@ class SharedRequestApiTest extends ApiTest {
         assertThat(readAll(get(sharable, alice), "$[*].id")).containsExactly(head);
         assertThat(submit(company)).hasStatus(HttpStatus.BAD_REQUEST);
 
-        String service = read(
-                post(
-                        "/api/services",
-                        Map.of(
-                                "name",
-                                "南北 " + supportDeskKey,
-                                "description",
-                                "",
-                                "tier",
-                                "TIER_3",
-                                "supportDesk",
-                                supportDeskKey),
-                        admin),
-                "$.id");
+        String service = serviceIdOf(supportDeskKey);
         assertThat(post(
                         "/api/contracts",
                         Map.of("serviceId", service, "companyId", company, "startsOn", "2000-01-01"),

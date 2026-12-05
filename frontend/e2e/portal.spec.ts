@@ -4,7 +4,7 @@ test('a customer submits a request and finds it in their requests', async ({ pag
   const summary = `ログ検索のアカウント ${String(Date.now())}`
   await signIn('customer')
 
-  await page.getByRole('link', { name: /ネットワーク サポート窓口/ }).click()
+  await page.getByRole('link', { name: /ネットワーク/ }).click()
   await page.getByRole('link', { name: /アカウントの申請/ }).click()
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page.getByText('入力してください。')).toHaveCount(3)

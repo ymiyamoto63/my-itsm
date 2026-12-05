@@ -63,8 +63,6 @@ class ServiceAssetApiTest extends ApiTest {
         assertThat(readAll(get(servicesOf(store), agent), "$[*].name")).containsExactly("支えるポータル " + run);
         assertThat(delete("/api/assets/" + mx, agent)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(get(assetsOf(mail), agent)).bodyJson().isEqualTo("[]");
-        assertThat(delete("/api/services/" + portal, admin)).hasStatus(HttpStatus.NO_CONTENT);
-        assertThat(get(servicesOf(store), agent)).bodyJson().isEqualTo("[]");
     }
 
     @Test
@@ -108,9 +106,7 @@ class ServiceAssetApiTest extends ApiTest {
     }
 
     private String service(String name, String tier, RequestPostProcessor as) {
-        MvcTestResult created = post("/api/services", Map.of("name", name, "description", "", "tier", tier), as);
-        assertThat(created).hasStatus(HttpStatus.CREATED);
-        return read(created, "$.id");
+        return createService(name, tier, as);
     }
 
     private String asset(String name, RequestPostProcessor as) {

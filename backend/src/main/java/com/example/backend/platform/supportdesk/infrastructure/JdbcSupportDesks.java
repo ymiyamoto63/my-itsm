@@ -13,6 +13,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -77,6 +78,17 @@ class JdbcSupportDesks implements SupportDesks {
                 .param("color", supportDesk.portal().color().name())
                 .param("id", supportDesk.id().value())
                 .update();
+    }
+
+    @Override
+    public Set<SupportDeskId> openToEveryone() {
+        return Set.copyOf(jdbc.sql("""
+                        SELECT s.id FROM support_desks s
+                        JOIN departments d ON d.id = s.department_id
+                        WHERE d.administers_system
+                        """)
+                .query((rs, rowNum) -> new SupportDeskId(rs.getObject("id", UUID.class)))
+                .list());
     }
 
     private static SupportDesk map(ResultSet rs, int rowNum) throws SQLException {

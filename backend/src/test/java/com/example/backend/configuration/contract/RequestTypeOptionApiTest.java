@@ -41,20 +41,14 @@ class RequestTypeOptionApiTest extends ApiTest {
         desk = "TO" + run;
         assertThat(post("/api/support-desks", Map.of("key", desk, "name", "窓口 " + desk, "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
-        service = read(
-                post(
-                        "/api/services",
-                        Map.of("name", "メール " + desk, "description", "", "tier", "TIER_2", "supportDesk", desk),
-                        admin),
-                "$.id");
+        service = serviceIdOf(desk);
         standard = read(get("/api/services/" + service + "/offering", admin), "$.plans[0].id");
         archive = read(
                 post("/api/services/" + service + "/options", Map.of("name", "アーカイブ復元", "description", ""), admin),
                 "$.options[0].id");
         restoreType = type("メールの復元");
         plainType = type("メールの相談");
-        assertThat(assign(restoreType, service, archive, admin)).hasStatusOk();
-        assertThat(assign(plainType, service, null, admin)).hasStatusOk();
+        assertThat(assign(restoreType, archive, admin)).hasStatusOk();
         String organization = read(post("/api/organizations", Map.of("name", "契約先 " + desk), admin), "$.id");
         assertThat(post("/api/organizations/" + organization + "/members", Map.of("email", customerEmail()), admin))
                 .hasStatus(HttpStatus.CREATED);
@@ -68,49 +62,38 @@ class RequestTypeOptionApiTest extends ApiTest {
 
     @Test
     void anAdminMakesARequestTypeNeedAnOptionOfItsService() {
-        assertThat(get(servicePath(restoreType), agent))
+        assertThat(get(optionPath(restoreType), agent))
                 .bodyJson()
-                .isStrictlyEqualTo(json.writeValueAsString(Map.of(
-                        "service",
-                        Map.of("id", service, "name", "メール " + desk),
-                        "option",
-                        Map.of("id", archive, "name", "アーカイブ復元"))));
-        assertThat(get(servicePath(plainType), agent))
+                .isStrictlyEqualTo(json.writeValueAsString(Map.of("option", Map.of("id", archive, "name", "アーカイブ復元"))));
+        assertThat(get(optionPath(plainType), agent))
                 .bodyJson()
                 .extractingPath("$.option")
                 .isNull();
 
-        String other = read(
-                post("/api/services", Map.of("name", "別 " + desk, "description", "", "tier", "TIER_2"), admin), "$.id");
+        String other = createService("別 " + desk, "TIER_2", admin);
         String foreign = read(
                 post("/api/services/" + other + "/options", Map.of("name", "別のオプション", "description", ""), admin),
                 "$.options[0].id");
-        assertThat(assign(plainType, service, foreign, admin)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(assign(plainType, service, UUID.randomUUID().toString(), admin))
-                .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(assign(plainType, null, archive, admin)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(assign(plainType, service, archive, agent)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(assign(plainType, foreign, admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(assign(plainType, UUID.randomUUID().toString(), admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(assign(plainType, archive, agent)).hasStatus(HttpStatus.FORBIDDEN);
 
-        assertThat(assign(restoreType, service, null, admin))
+        assertThat(assign(restoreType, null, admin))
                 .bodyJson()
                 .extractingPath("$.option")
-                .isNull();
-        assertThat(assign(restoreType, null, null, admin))
-                .bodyJson()
-                .extractingPath("$.service")
                 .isNull();
     }
 
     @Test
     void aRequestTypeThatNeedsAnOptionKeepsTheOptionFromBeingDeleted() {
         assertThat(delete("/api/service-options/" + archive, admin)).hasStatus(HttpStatus.CONFLICT);
-        assertThat(assign(restoreType, service, null, admin)).hasStatusOk();
+        assertThat(assign(restoreType, null, admin)).hasStatusOk();
         assertThat(delete("/api/service-options/" + archive, admin)).hasStatusOk();
     }
 
     @Test
     void theChangeOfTheNeededOptionIsAudited() {
-        assertThat(assign(restoreType, service, null, admin)).hasStatusOk();
+        assertThat(assign(restoreType, null, admin)).hasStatusOk();
 
         List<Map<String, String>> changes = JsonPath.read(
                 body(get("/api/audit-log?area=SUPPORT_DESKS", admin)),
@@ -155,14 +138,13 @@ class RequestTypeOptionApiTest extends ApiTest {
     }
 
     @Test
-    void anOpenPortalOffersARequestTypeThatNeedsAnOptionToEveryone() {
+    void theServiceOfThisAppOffersARequestTypeThatNeedsAnOptionToEveryone() {
         assertThat(readAll(get(typesPath(), customer), "$[*].id")).containsExactlyInAnyOrder(plainType, restoreType);
         assertThat(submit(restoreType)).hasStatus(HttpStatus.CREATED);
     }
 
     private void limitToContracts() {
-        assertThat(put("/api/support-desks/" + desk + "/portal-access", Map.of("access", "CONTRACTED"), admin))
-                .hasStatusOk();
+        requireContracts(desk);
     }
 
     private String terms() {
@@ -186,16 +168,14 @@ class RequestTypeOptionApiTest extends ApiTest {
         return "/api/support-desks/" + desk + "/request-types";
     }
 
-    private String servicePath(String type) {
-        return typesPath() + "/" + type + "/service";
+    private String optionPath(String type) {
+        return typesPath() + "/" + type + "/option";
     }
 
-    private MvcTestResult assign(
-            String type, @Nullable String serviceId, @Nullable String optionId, RequestPostProcessor as) {
+    private MvcTestResult assign(String type, @Nullable String optionId, RequestPostProcessor as) {
         Map<String, @Nullable Object> body = new HashMap<>();
-        body.put("serviceId", serviceId);
         body.put("optionId", optionId);
-        return put(servicePath(type), body, as);
+        return put(optionPath(type), body, as);
     }
 
     private MvcTestResult submit(String type) {

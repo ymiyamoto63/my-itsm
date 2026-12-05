@@ -28,11 +28,9 @@ test('an agent narrows the queue and keeps the conditions as a shared view', asy
 
   const filters = page.getByRole('group', { name: '絞り込み' })
   await filters.getByRole('button', { name: /サポート窓口/ }).click()
-  await page.getByRole('checkbox', { name: 'ネットワーク サポート窓口' }).check()
+  await page.getByRole('checkbox', { name: 'ネットワーク' }).check()
   await page.keyboard.press('Escape')
-  await expect(
-    filters.getByRole('button', { name: /サポート窓口: ネットワーク サポート窓口/ }),
-  ).toBeVisible()
+  await expect(filters.getByRole('button', { name: /サポート窓口: ネットワーク/ })).toBeVisible()
   await expect(row).toBeVisible()
 
   await filters.getByRole('button', { name: /優先度/ }).click()

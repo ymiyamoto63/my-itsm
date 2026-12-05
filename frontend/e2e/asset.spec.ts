@@ -87,14 +87,14 @@ test('an agent records the servers a service rests on', async ({ page, signIn })
   await expect(mail.getByRole('link', { name: /STORAGE-01/ })).toBeVisible()
   await page.getByRole('button', { name: 'クラウド基盤 を支える資産' }).click()
 
-  await page.getByRole('button', { name: 'ネットワーク監視 を支える資産' }).click()
+  await page.getByRole('button', { name: 'ネットワーク を支える資産' }).click()
   const portal = page.getByRole('region', { name: '支える資産' })
   await portal.getByLabel('資産を探して結び付ける').fill(name)
   await portal.getByRole('button', { name: new RegExp(`${name} を結び付ける`) }).click()
   await portal.getByRole('link', { name: new RegExp(name) }).click()
 
   const services = page.getByRole('region', { name: '支えるサービス' })
-  await expect(services.getByRole('link', { name: 'ネットワーク監視' })).toBeVisible()
+  await expect(services.getByRole('link', { name: 'ネットワーク' })).toBeVisible()
 })
 
 test('a failing server shows its impact and suggests the services a request affects', async ({
@@ -128,7 +128,7 @@ test('a failing server shows its impact and suggests the services a request affe
   const impact = page.getByRole('region', { name: '影響範囲' })
   const services = impact.getByRole('group', { name: '影響を受けるサービス' })
   await expect(services.getByRole('listitem').filter({ hasText: 'クラウド基盤' })).toBeVisible()
-  await expect(services.getByRole('listitem').filter({ hasText: 'VPN' })).toBeVisible()
+  await expect(services.getByRole('listitem').filter({ hasText: 'ネットワーク' })).toBeVisible()
   await expect(
     impact
       .getByRole('group', { name: '影響を受ける資産' })
@@ -144,5 +144,5 @@ test('a failing server shows its impact and suggests the services a request affe
   await affected.getByRole('button', { name: '+ クラウド基盤 を付ける' }).click()
   await expect(affected.getByRole('button', { name: 'クラウド基盤 を外す' })).toBeVisible()
   await expect(affected.getByRole('button', { name: '+ クラウド基盤 を付ける' })).toHaveCount(0)
-  await expect(affected.getByRole('button', { name: '+ VPN を付ける' })).toBeVisible()
+  await expect(affected.getByRole('button', { name: '+ ネットワーク を付ける' })).toBeVisible()
 })

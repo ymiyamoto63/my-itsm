@@ -99,9 +99,7 @@ class CustomerLeakTest extends ApiTest {
                                 Map.of("targetId", dependency, "kind", "DEPENDS_ON"),
                                 admin)),
                         "$.id"));
-        service = read(
-                created(post("/api/services", Map.of("name", "取引先のメール", "description", "", "tier", "TIER_1"), admin)),
-                "$.id");
+        service = createService("取引先のメール", "TIER_1", admin);
         ok(put("/api/services/" + service + "/assets", Map.of("assetIds", List.of(ids.get("asset"))), admin));
         ok(put("/api/requests/" + incident + "/assets", Map.of("assetIds", List.of(ids.get("asset"))), admin));
         ids.put(

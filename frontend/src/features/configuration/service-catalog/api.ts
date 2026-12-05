@@ -3,40 +3,21 @@ import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { workCategories } from '@/features/platform/support-desk'
 import { priorities, statusCategories } from '@/features/service-desk/request'
-import { getJson, remove, sendJson } from '@/shared/api/http'
+import { getJson, sendJson } from '@/shared/api/http'
 
 export const tiers = ['TIER_1', 'TIER_2', 'TIER_3', 'TIER_4'] as const
 export type Tier = (typeof tiers)[number]
 
 const serviceSchema = z.object({
   id: z.uuid(),
+  key: z.string(),
   name: z.string(),
   description: z.string(),
   tier: z.enum(tiers),
   owners: z.array(z.object({ id: z.uuid(), displayName: z.string() })),
-  supportDesk: z.object({ key: z.string(), name: z.string() }).nullable(),
 })
 
 export type ItService = z.infer<typeof serviceSchema>
-export interface ServiceBody {
-  name: string
-  description: string
-  tier: Tier
-  supportDesk: string | null
-}
-
-export function bodyOf(service: ItService): ServiceBody {
-  return {
-    name: service.name,
-    description: service.description,
-    tier: service.tier,
-    supportDesk: service.supportDesk?.key ?? null,
-  }
-}
-
-export const NAME_LIMIT = 100
-export const DESCRIPTION_LIMIT = 2_000
-export const MAX_SERVICES = 200
 
 export function useServices() {
   return useQuery({
@@ -53,16 +34,10 @@ function useServiceMutation<T>(mutationFn: (input: T) => Promise<unknown>) {
   })
 }
 
-export function useSaveService() {
-  return useServiceMutation(({ id, body }: { id: string | null; body: ServiceBody }) =>
-    id === null
-      ? sendJson('POST', '/api/services', body, serviceSchema)
-      : sendJson('PUT', `/api/services/${id}`, body, serviceSchema),
+export function useChangeTier() {
+  return useServiceMutation(({ id, tier }: { id: string; tier: Tier }) =>
+    sendJson('PUT', `/api/services/${id}/tier`, { tier }, serviceSchema),
   )
-}
-
-export function useDeleteService() {
-  return useServiceMutation((id: string) => remove(`/api/services/${id}`))
 }
 
 const linkedServiceSchema = z.object({

@@ -187,7 +187,9 @@ class DepartmentApiTest extends ApiTest {
         List<String> roles = readAll(current, "$.members[*].role");
         List<Map<String, String>> kept = new ArrayList<>();
         for (int i = 0; i < ids.size(); i++) {
-            kept.add(member(ids.get(i), roles.get(i)));
+            if (roles.get(i).equals("LEAD")) {
+                kept.add(member(ids.get(i), roles.get(i)));
+            }
         }
         String email = "department.system" + run + "@example.com";
         signedIn(email, "システム 担当", "AGENT");

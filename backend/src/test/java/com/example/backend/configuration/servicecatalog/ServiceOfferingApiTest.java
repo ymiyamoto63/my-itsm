@@ -34,8 +34,7 @@ class ServiceOfferingApiTest extends ApiTest {
         agent = signedIn("offering.agent@example.com", "担当者", "AGENT");
         alice = signedIn("offering.alice@example.com", "アリス", "CUSTOMER");
         stamp = "プランのサービス" + RUNS.incrementAndGet() + "-" + System.nanoTime();
-        service =
-                read(post("/api/services", Map.of("name", stamp, "description", "", "tier", "TIER_2"), admin), "$.id");
+        service = createService(stamp, "TIER_2", admin);
     }
 
     @Test
@@ -114,9 +113,7 @@ class ServiceOfferingApiTest extends ApiTest {
 
     @Test
     void namesAreUniqueWithinAServiceAndPlansIncludeOnlyItsOwnOptions() {
-        String other = read(
-                post("/api/services", Map.of("name", stamp + " 別", "description", "", "tier", "TIER_2"), admin),
-                "$.id");
+        String other = createService(stamp + " 別", "TIER_2", admin);
         String foreign = option(other, "アーカイブ復元", "");
         String own = option(service, "アーカイブ復元", "");
         String premium = addPlan(service, "プレミアム", List.of());
@@ -208,17 +205,6 @@ class ServiceOfferingApiTest extends ApiTest {
     }
 
     @Test
-    void deletingAServiceDeletesItsPlansAndOptions() {
-        String archive = option(service, "アーカイブ復元", "");
-        String premium = addPlan(service, "プレミアム", List.of(archive));
-
-        assertThat(delete("/api/services/" + service, admin)).hasStatus(HttpStatus.NO_CONTENT);
-
-        assertThat(delete("/api/service-plans/" + premium, admin)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(delete("/api/service-options/" + archive, admin)).hasStatus(HttpStatus.NOT_FOUND);
-    }
-
-    @Test
     void aServiceHasAtMostTenPlansAndTwentyOptions() {
         IntStream.range(1, ServiceOffering.MAX_PLANS).forEach(n -> addPlan(service, "プラン" + n, List.of()));
         IntStream.range(0, ServiceOffering.MAX_OPTIONS).forEach(n -> option(service, "オプション" + n, ""));
@@ -269,9 +255,7 @@ class ServiceOfferingApiTest extends ApiTest {
         assertThat(changesOf(log, ""))
                 .containsExactly(
                         List.of(Map.of("field", "planOrder", "before", "標準 < ゴールド", "after", "ゴールド < 標準")),
-                        List.of(
-                                Map.of("field", "name", "before", "", "after", stamp),
-                                Map.of("field", "tier", "before", "", "after", "TIER_2")));
+                        List.of(Map.of("field", "tier", "before", "TIER_3", "after", "TIER_2")));
         assertThat(changesOf(log, " / ストレージ"))
                 .containsExactly(
                         List.of(Map.of("field", "option", "before", "ストレージ", "after", "")),

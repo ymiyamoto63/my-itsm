@@ -14,7 +14,6 @@ import com.example.backend.itsm.change.domain.ChangeResult;
 import com.example.backend.platform.department.domain.DepartmentRole;
 import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.supportdesk.domain.FieldKind;
-import com.example.backend.platform.supportdesk.domain.PortalAccess;
 import com.example.backend.platform.supportdesk.domain.PortalColor;
 import com.example.backend.platform.supportdesk.domain.WorkCategory;
 import com.example.backend.platform.team.domain.AssignmentMethod;
@@ -74,7 +73,6 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("sla_metrics_starts_on_is_known", namesOf(SlaStart.values())),
             Map.entry("sla_metrics_stops_on_is_known", namesOf(SlaStop.values())),
             Map.entry("sla_metrics_paused_in_is_known", namesOf(StatusCategory.values())),
-            Map.entry("support_desks_portal_access_is_known", namesOf(PortalAccess.values())),
             Map.entry("sla_metric_goals_priority_is_known", namesOf(Priority.values())),
             Map.entry("saved_queue_filters_statuses_is_known", namesOf(StatusCategory.values())),
             Map.entry("saved_queue_filters_priorities_is_known", namesOf(Priority.values())),
@@ -102,7 +100,7 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("request_tasks_status_is_known", namesOf(TaskStatus.values())),
             Map.entry("request_assessments_impact_is_known", namesOf(ImpactLevel.values())),
             Map.entry("request_assessments_urgency_is_known", namesOf(Urgency.values())),
-            Map.entry("services_tier_is_known", namesOf(ServiceTier.values())),
+            Map.entry("support_desks_tier_is_known", namesOf(ServiceTier.values())),
             Map.entry("department_members_role_is_known", namesOf(DepartmentRole.values())));
 
     @Test

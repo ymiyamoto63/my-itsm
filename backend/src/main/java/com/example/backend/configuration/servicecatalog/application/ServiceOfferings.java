@@ -129,10 +129,7 @@ public class ServiceOfferings {
         ServiceOffering after = offering(id);
         if (!after.lineup().equals(before.lineup())) {
             events.publishEvent(new ItServiceChanged(
-                    actor,
-                    service.draft().name(),
-                    ItServiceChanged.Kind.CHANGED,
-                    List.of(new SettingChange("planOrder", before.lineup(), after.lineup()))));
+                    actor, service.name(), List.of(new SettingChange("planOrder", before.lineup(), after.lineup()))));
         }
         return after;
     }
@@ -196,8 +193,7 @@ public class ServiceOfferings {
     }
 
     private void publish(User actor, ItService service, String item, List<SettingChange> changes) {
-        events.publishEvent(new ItServiceChanged(
-                actor, service.draft().name() + " / " + item, ItServiceChanged.Kind.CHANGED, changes));
+        events.publishEvent(new ItServiceChanged(actor, service.name() + " / " + item, changes));
     }
 
     private ItService existing(ItServiceId id) {

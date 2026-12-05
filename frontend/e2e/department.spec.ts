@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, signOut, test } from './fixtures'
+import { contractService, expect, signOut, test } from './fixtures'
 
 async function openUnassignedQueue(page: Page) {
   const loaded = page.waitForResponse(
@@ -29,6 +29,7 @@ test('only members of the owning department handle a support desk', async ({ pag
   await page.getByLabel('リクエストタイプ名').fill('監視の相談')
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('button', { name: /監視の相談/ })).toBeVisible()
+  await contractService(page, `運用 ${key}`)
   await signOut(page)
 
   await signIn('customer', `portal/${key}`)

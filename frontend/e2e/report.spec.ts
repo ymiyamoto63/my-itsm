@@ -11,7 +11,7 @@ test('an agent reads the report of the requests of a support desk', async ({ pag
 
   await signIn('agent', '')
   await page.getByRole('link', { name: 'レポート' }).click()
-  await page.getByLabel('サポート窓口').selectOption({ label: 'ネットワーク サポート窓口 (NET)' })
+  await page.getByLabel('サポート窓口').selectOption({ label: 'ネットワーク (NET)' })
   await page.getByRole('button', { name: '直近 7 日' }).click()
 
   await expect(page.getByRole('group', { name: '作成' })).toContainText(/[1-9]\d*/)

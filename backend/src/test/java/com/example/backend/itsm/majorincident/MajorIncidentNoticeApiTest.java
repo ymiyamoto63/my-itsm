@@ -4,11 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
-import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -141,14 +139,12 @@ class MajorIncidentNoticeApiTest extends ApiTest {
     }
 
     private String service(String name, String handledBy) {
-        Map<String, @Nullable Object> body = new HashMap<>();
-        body.put("name", name);
-        body.put("description", "");
-        body.put("tier", "TIER_1");
-        body.put("supportDesk", handledBy);
-        MvcTestResult created = post("/api/services", body, admin);
-        assertThat(created).hasStatus(HttpStatus.CREATED);
-        return read(created, "$.id");
+        String service = createService(name, "TIER_1", admin);
+        jdbc.sql("""
+                        UPDATE support_desks SET department_id = (SELECT department_id FROM support_desks WHERE key = :desk)
+                        WHERE id = CAST(:service AS uuid)
+                        """).param("desk", handledBy).param("service", service).update();
+        return service;
     }
 
     private String submit(String summary) {

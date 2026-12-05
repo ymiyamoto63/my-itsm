@@ -31,10 +31,7 @@ class ImpactController {
     record AffectedService(UUID id, String name, ServiceTier tier) {
 
         static AffectedService of(ItService service) {
-            return new AffectedService(
-                    service.id().value(),
-                    service.draft().name(),
-                    service.draft().tier());
+            return new AffectedService(service.id().value(), service.name(), service.tier());
         }
     }
 

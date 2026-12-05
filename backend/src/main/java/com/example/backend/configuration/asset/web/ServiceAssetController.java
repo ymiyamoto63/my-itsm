@@ -35,10 +35,7 @@ class ServiceAssetController {
     record SupportedService(UUID id, String name, ServiceTier tier) {
 
         static SupportedService of(ItService service) {
-            return new SupportedService(
-                    service.id().value(),
-                    service.draft().name(),
-                    service.draft().tier());
+            return new SupportedService(service.id().value(), service.name(), service.tier());
         }
     }
 

@@ -69,9 +69,9 @@ erDiagram
 erDiagram
     request_services["依頼の影響するサービス"]
     service_requests["依頼 [servicedesk]"]
-    services["サービス [configuration]"]
+    support_desks["サポート窓口 [platform]"]
     service_requests ||--o{ request_services : "依頼"
-    services ||--o{ request_services : "サービス"
+    support_desks ||--o{ request_services : "サービス"
 ```
 
 ### 依頼の影響するサービス (`request_services`)
@@ -202,7 +202,7 @@ erDiagram
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
 | `request_services_request_id_fkey` | 外部キー | [`service_requests`](servicedesk.md#service_requests) [servicedesk] | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
-| `request_services_service_id_fkey` | 外部キー | [`services`](configuration.md#services) [configuration] | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
+| `request_services_service_id_fkey` | 外部キー | [`support_desks`](platform.md#support_desks) [platform] | `FOREIGN KEY (service_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
 | `request_services_pkey` | 主キー |  | `PRIMARY KEY (request_id, service_id)` |
 
 索引

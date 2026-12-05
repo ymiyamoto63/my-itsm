@@ -108,7 +108,6 @@ class AuditTrail {
                     case TEAM_DELETED -> AuditAction.TEAM_DELETED;
                     case STAFF_FIELDS_CHANGED -> AuditAction.STAFF_FIELDS_CHANGED;
                     case SLA_METRICS_CHANGED -> AuditAction.SLA_METRICS_CHANGED;
-                    case PORTAL_ACCESS -> AuditAction.PORTAL_ACCESS_CHANGED;
                 },
                 requestType == null ? supportDesk : supportDesk + " / " + requestType,
                 change.changes());
@@ -236,14 +235,6 @@ class AuditTrail {
 
     @EventListener
     void serviceChanged(ItServiceChanged change) {
-        log.record(
-                change.actor(),
-                switch (change.kind()) {
-                    case CREATED -> AuditAction.SERVICE_CREATED;
-                    case CHANGED -> AuditAction.SERVICE_CHANGED;
-                    case DELETED -> AuditAction.SERVICE_DELETED;
-                },
-                change.service(),
-                change.changes());
+        log.record(change.actor(), AuditAction.SERVICE_CHANGED, change.service(), change.changes());
     }
 }

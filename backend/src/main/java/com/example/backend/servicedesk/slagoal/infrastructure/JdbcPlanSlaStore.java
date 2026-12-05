@@ -27,9 +27,7 @@ import org.springframework.stereotype.Repository;
 class JdbcPlanSlaStore implements PlanSlaStore, PlanSlas, PlanMetricTargets {
 
     private static final String PLANS_OF_SUPPORT_DESK = """
-            SELECT p.id FROM service_plans p
-            JOIN services s ON s.id = p.service_id
-            WHERE s.support_desk_id = :key
+            SELECT p.id FROM service_plans p WHERE p.service_id = :key
             """;
 
     private static final String PLANS_OF_REQUESTS = """
@@ -57,9 +55,9 @@ class JdbcPlanSlaStore implements PlanSlaStore, PlanSlas, PlanMetricTargets {
                         SELECT p.id, p.name AS plan_name, s.name AS service_name,
                                coalesce(c.around_the_clock, false) AS around_the_clock
                         FROM service_plans p
-                        JOIN services s ON s.id = p.service_id
+                        JOIN support_desks s ON s.id = p.service_id
                         LEFT JOIN plan_sla_calendars c ON c.plan_id = p.id
-                        WHERE s.support_desk_id = :supportDesk
+                        WHERE s.id = :supportDesk
                         ORDER BY lower(s.name), p.position
                         """)
                 .param("supportDesk", supportDesk.value())
