@@ -3,9 +3,14 @@ package com.example.backend.configuration.contract.infrastructure;
 import com.example.backend.configuration.contract.application.Contracts;
 import com.example.backend.configuration.contract.domain.Contract;
 import com.example.backend.configuration.contract.domain.ContractId;
+import com.example.backend.configuration.contract.domain.ContractOption;
 import com.example.backend.configuration.contract.domain.ContractParty;
 import com.example.backend.configuration.contract.domain.ContractPeriod;
+import com.example.backend.configuration.contract.domain.ContractPlan;
+import com.example.backend.configuration.contract.domain.ContractTerms;
 import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
+import com.example.backend.configuration.servicecatalog.domain.ServiceOptionId;
+import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import java.sql.Date;
@@ -13,8 +18,10 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -23,11 +30,13 @@ class JdbcContracts implements Contracts {
 
     private static final String SELECT = """
             SELECT c.id, c.service_id, s.name AS service_name, c.starts_on, c.ends_on,
+                   p.id AS plan_id, p.name AS plan_name, p.description AS plan_description,
                    CASE WHEN c.company_id IS NULL THEN 'ORGANIZATION' ELSE 'COMPANY' END AS party_kind,
                    coalesce(c.company_id, c.organization_id) AS party_id,
                    coalesce(company.name, organization.name) AS party_name
             FROM contracts c
             JOIN services s ON s.id = c.service_id
+            JOIN service_plans p ON p.id = c.plan_id
             LEFT JOIN customer_companies company ON company.id = c.company_id
             LEFT JOIN organizations organization ON organization.id = c.organization_id
             """;
@@ -43,18 +52,19 @@ class JdbcContracts implements Contracts {
 
     @Override
     public List<Contract> findByCompany(CustomerCompanyId company) {
-        return jdbc.sql(SELECT + " WHERE c.company_id = :company OR organization.company_id = :company" + ORDER)
-                .param("company", company.value())
-                .query(JdbcContracts::contract)
-                .list();
+        return withOptions(
+                jdbc.sql(SELECT + " WHERE c.company_id = :company OR organization.company_id = :company" + ORDER)
+                        .param("company", company.value())
+                        .query(JdbcContracts::contract)
+                        .list());
     }
 
     @Override
     public List<Contract> findByService(ItServiceId service) {
-        return jdbc.sql(SELECT + " WHERE c.service_id = :service" + ORDER)
+        return withOptions(jdbc.sql(SELECT + " WHERE c.service_id = :service" + ORDER)
                 .param("service", service.value())
                 .query(JdbcContracts::contract)
-                .list();
+                .list());
     }
 
     private static final String APPLYING = """
@@ -67,19 +77,19 @@ class JdbcContracts implements Contracts {
 
     @Override
     public List<Contract> findApplyingTo(UserId customer, ItServiceId service) {
-        return jdbc.sql(SELECT + " WHERE c.service_id = :service AND" + APPLYING + ORDER)
+        return withOptions(jdbc.sql(SELECT + " WHERE c.service_id = :service AND" + APPLYING + ORDER)
                 .param("service", service.value())
                 .param("customer", customer.value())
                 .query(JdbcContracts::contract)
-                .list();
+                .list());
     }
 
     @Override
     public List<Contract> findApplyingTo(UserId customer) {
-        return jdbc.sql(SELECT + " WHERE" + APPLYING + " ORDER BY lower(s.name), c.starts_on DESC")
+        return withOptions(jdbc.sql(SELECT + " WHERE" + APPLYING + " ORDER BY lower(s.name), c.starts_on DESC")
                 .param("customer", customer.value())
                 .query(JdbcContracts::contract)
-                .list();
+                .list());
     }
 
     @Override
@@ -87,14 +97,16 @@ class JdbcContracts implements Contracts {
         return jdbc.sql(SELECT + " WHERE c.id = :id")
                 .param("id", id.value())
                 .query(JdbcContracts::contract)
-                .optional();
+                .optional()
+                .map(contract -> withOptions(List.of(contract)).getFirst());
     }
 
     @Override
-    public ContractId insert(ItServiceId service, ContractParty.Kind party, UUID partyId, ContractPeriod period) {
+    public ContractId insert(
+            ItServiceId service, ContractParty.Kind party, UUID partyId, ContractPeriod period, ContractTerms terms) {
         UUID id = jdbc.sql("""
-                        INSERT INTO contracts (service_id, company_id, organization_id, starts_on, ends_on)
-                        VALUES (:service, :company, :organization, :startsOn, :endsOn)
+                        INSERT INTO contracts (service_id, company_id, organization_id, starts_on, ends_on, plan_id)
+                        VALUES (:service, :company, :organization, :startsOn, :endsOn, :plan)
                         RETURNING id
                         """)
                 .param("service", service.value())
@@ -102,9 +114,73 @@ class JdbcContracts implements Contracts {
                 .param("organization", party == ContractParty.Kind.ORGANIZATION ? partyId : null)
                 .param("startsOn", period.startsOn())
                 .param("endsOn", period.endsOn())
+                .param("plan", terms.plan().value())
                 .query(UUID.class)
                 .single();
+        addOptions(new ContractId(id), terms);
         return new ContractId(id);
+    }
+
+    @Override
+    public void changeTerms(ContractId id, ContractTerms terms) {
+        jdbc.sql("UPDATE contracts SET plan_id = :plan WHERE id = :id")
+                .param("id", id.value())
+                .param("plan", terms.plan().value())
+                .update();
+        jdbc.sql("DELETE FROM contract_options WHERE contract_id = :id")
+                .param("id", id.value())
+                .update();
+        addOptions(id, terms);
+    }
+
+    private void addOptions(ContractId contract, ContractTerms terms) {
+        terms.options()
+                .forEach(option -> jdbc.sql(
+                                "INSERT INTO contract_options (contract_id, option_id) VALUES (:contract, :option)")
+                        .param("contract", contract.value())
+                        .param("option", option.value())
+                        .update());
+    }
+
+    private record OptionRow(UUID contract, ContractOption option) {}
+
+    private List<Contract> withOptions(List<Contract> contracts) {
+        Map<UUID, List<ContractOption>> options = jdbc
+                .sql("""
+                        SELECT c.id AS contract_id, o.id, o.name, o.description,
+                               EXISTS (
+                                   SELECT 1 FROM contract_options co WHERE co.contract_id = c.id AND co.option_id = o.id
+                               ) AS added
+                        FROM contracts c
+                        JOIN service_options o ON o.service_id = c.service_id
+                        WHERE c.id = ANY(:ids)
+                          AND (EXISTS (
+                                   SELECT 1 FROM contract_options co WHERE co.contract_id = c.id AND co.option_id = o.id
+                               ) OR EXISTS (
+                                   SELECT 1 FROM service_plan_options po WHERE po.plan_id = c.plan_id AND po.option_id = o.id
+                               ))
+                        ORDER BY lower(o.name)
+                        """)
+                .param(
+                        "ids",
+                        contracts.stream()
+                                .map(contract -> contract.id().value())
+                                .toArray(UUID[]::new))
+                .query((rs, row) -> new OptionRow(
+                        rs.getObject("contract_id", UUID.class),
+                        new ContractOption(
+                                new ServiceOptionId(rs.getObject("id", UUID.class)),
+                                rs.getString("name"),
+                                rs.getString("description"),
+                                rs.getBoolean("added"))))
+                .list()
+                .stream()
+                .collect(Collectors.groupingBy(
+                        OptionRow::contract, Collectors.mapping(OptionRow::option, Collectors.toList())));
+        return contracts.stream()
+                .map(contract ->
+                        contract.withOptions(options.getOrDefault(contract.id().value(), List.of())))
+                .toList();
     }
 
     @Override
@@ -132,6 +208,11 @@ class JdbcContracts implements Contracts {
                         rs.getObject("party_id", UUID.class),
                         rs.getString("party_name")),
                 new ContractPeriod(
-                        rs.getObject("starts_on", LocalDate.class), endsOn == null ? null : endsOn.toLocalDate()));
+                        rs.getObject("starts_on", LocalDate.class), endsOn == null ? null : endsOn.toLocalDate()),
+                new ContractPlan(
+                        new ServicePlanId(rs.getObject("plan_id", UUID.class)),
+                        rs.getString("plan_name"),
+                        rs.getString("plan_description")),
+                List.of());
     }
 }

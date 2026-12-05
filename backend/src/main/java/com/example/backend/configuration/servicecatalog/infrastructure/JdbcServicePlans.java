@@ -15,6 +15,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -89,9 +90,13 @@ class JdbcServicePlans implements ServicePlans {
 
     @Override
     public void delete(ServicePlanId id) {
-        jdbc.sql("DELETE FROM service_plans WHERE id = :id")
-                .param("id", id.value())
-                .update();
+        try {
+            jdbc.sql("DELETE FROM service_plans WHERE id = :id")
+                    .param("id", id.value())
+                    .update();
+        } catch (DataIntegrityViolationException e) {
+            throw new ConflictException("plan " + id.value() + " is still chosen by a contract");
+        }
     }
 
     @Override

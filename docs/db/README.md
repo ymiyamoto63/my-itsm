@@ -25,7 +25,7 @@ my-itsm が保存するデータの設計書。表をドメインに分け、ド
 | ドメイン | 内容 | 表の数 | 設計書 |
 | --- | --- | ---: | --- |
 | 基盤 (`platform`) | ほかのすべてのドメインが使う、利用者、顧客企業と組織、サービスプロジェクト、依頼タイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、project、team、workflow、branding) が持つ。 | 24 | [platform.md](platform.md) |
-| 構成 (`configuration`) | 提供しているサービスと顧客企業との契約、依頼に結び付ける資産 (PC やライセンスなど)。バックエンドの `configuration` グループの機能 (servicecatalog、contract、asset) が持つ。 | 10 | [configuration.md](configuration.md) |
+| 構成 (`configuration`) | 提供しているサービスと顧客企業との契約、依頼に結び付ける資産 (PC やライセンスなど)。バックエンドの `configuration` グループの機能 (servicecatalog、contract、asset) が持つ。 | 11 | [configuration.md](configuration.md) |
 | セルフサービス (`selfservice`) | お客様が自分で解決するための記事と、ポータルに出すお知らせ。バックエンドの `selfservice` グループの機能 (knowledge、helpcenter、announcement) が持つ。 | 4 | [selfservice.md](selfservice.md) |
 | サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、slametric など) が持つ。 | 24 | [servicedesk.md](servicedesk.md) |
 | ITSM (`itsm`) | 重大インシデント・問題・変更として扱う依頼に付ける記録と、依頼の影響するサービス。バックエンドの `itsm` グループの機能 (majorincident、problem、change、affectedservice) が持つ。 | 4 | [itsm.md](itsm.md) |
@@ -69,10 +69,10 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V93__offer_plans_and_options.sql` |
-| 表の数 | 80 |
-| 列の数 | 411 |
-| 外部キーの数 | 136 |
+| 最新のマイグレーション | `V94__choose_plans_in_contracts.sql` |
+| 表の数 | 81 |
+| 列の数 | 414 |
+| 外部キーの数 | 139 |
 
 ## 表の一覧
 
@@ -96,6 +96,7 @@ flowchart LR
 | [`automation_runs`](integration.md#automation_runs) | 自動化の実行記録 | `integration` | 自動化 | `V16__create_automation_rules.sql` |
 | [`branding`](platform.md#branding) | サービスデスクの設定 | `platform` | 利用者と組織 | `V86__serve_every_customer_from_one_service_desk.sql` |
 | [`change_records`](itsm.md#change_records) | 変更の記録 | `itsm` | 重大インシデント・問題・変更 | `V69__add_change_records.sql` |
+| [`contract_options`](configuration.md#contract_options) | 契約で足したオプション | `configuration` | サービスと契約 | `V94__choose_plans_in_contracts.sql` |
 | [`contracts`](configuration.md#contracts) | 契約 | `configuration` | サービスと契約 | `V89__add_contracts.sql` |
 | [`customer_companies`](platform.md#customer_companies) | 顧客企業 | `platform` | 利用者と組織 | `V88__add_customer_companies.sql` |
 | [`customer_notice_templates`](integration.md#customer_notice_templates) | お客様への通知のひな形 | `integration` | お客様への通知 | `V26__create_customer_notice_templates.sql` |

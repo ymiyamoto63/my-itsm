@@ -46,8 +46,9 @@ export const serviceCatalogMessages = {
       included: '含むオプション',
       noChoices: '先にオプションを追加すると、プランに含められます。',
       nameTaken: 'このサービスに同じ名前のものがすでにあります。',
-      lastPlan: 'サービスには少なくとも 1 つのプランが要ります。',
-      optionInUse: 'プランに含まれているオプションは削除できません。先にプランから外してください。',
+      lastPlan: '最後の 1 つのプランと、契約で選ばれているプランは削除できません。',
+      optionInUse:
+        'プランに含まれているか、契約で足されているオプションは削除できません。先にプランや契約から外してください。',
       deletePlanConfirm: 'プラン「{name}」を削除しますか。',
       deleteOptionConfirm: 'オプション「{name}」を削除しますか。',
     },
