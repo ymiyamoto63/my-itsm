@@ -24,7 +24,7 @@ my-itsm が保存するデータの設計書。表をドメインに分け、ド
 
 | ドメイン | 内容 | 表の数 | 設計書 |
 | --- | --- | ---: | --- |
-| 基盤 (`platform`) | ほかのすべてのドメインが使う、利用者、顧客企業と組織、サポート窓口、依頼タイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、project、team、workflow、branding) が持つ。 | 24 | [platform.md](platform.md) |
+| 基盤 (`platform`) | ほかのすべてのドメインが使う、利用者、顧客企業と組織、サポート窓口、依頼タイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、supportDesk、team、workflow、branding) が持つ。 | 24 | [platform.md](platform.md) |
 | 構成 (`configuration`) | 提供しているサービスと顧客企業との契約、依頼に結び付ける資産 (PC やライセンスなど)。バックエンドの `configuration` グループの機能 (servicecatalog、contract、asset) が持つ。 | 11 | [configuration.md](configuration.md) |
 | セルフサービス (`selfservice`) | お客様が自分で解決するための記事と、ポータルに出すお知らせ。バックエンドの `selfservice` グループの機能 (knowledge、helpcenter、announcement) が持つ。 | 4 | [selfservice.md](selfservice.md) |
 | サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、slametric など) が持つ。 | 27 | [servicedesk.md](servicedesk.md) |
@@ -69,7 +69,7 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V97__filter_queues_by_plan.sql` |
+| 最新のマイグレーション | `V98__rename_projects_to_support_desks.sql` |
 | 表の数 | 84 |
 | 列の数 | 428 |
 | 外部キーの数 | 145 |
@@ -113,12 +113,6 @@ flowchart LR
 | [`plan_sla_goals`](servicedesk.md#plan_sla_goals) | プランの SLA 目標 | `servicedesk` | SLA | `V96__apply_plan_service_levels.sql` |
 | [`plan_sla_metric_goals`](servicedesk.md#plan_sla_metric_goals) | プランの独自の指標の目標 | `servicedesk` | SLA | `V96__apply_plan_service_levels.sql` |
 | [`problem_records`](itsm.md#problem_records) | 問題の記録 | `itsm` | 重大インシデント・問題・変更 | `V66__create_problem_records.sql` |
-| [`project_agents`](platform.md#project_agents) | サポート窓口のエージェント | `platform` | サポート窓口 | `V63__add_project_agents.sql` |
-| [`project_calendars`](platform.md#project_calendars) | 営業カレンダー | `platform` | 営業時間 | `V7__create_business_calendars.sql` |
-| [`project_email_channels`](platform.md#project_email_channels) | メールの受け口 | `platform` | 受付チャネルの設定 | `V9__create_email_channels.sql` |
-| [`project_holidays`](platform.md#project_holidays) | 祝日 | `platform` | 営業時間 | `V7__create_business_calendars.sql` |
-| [`project_sla_goals`](servicedesk.md#project_sla_goals) | サポート窓口の SLA 目標 | `servicedesk` | SLA | `V8__create_sla_goals.sql` |
-| [`project_working_hours`](platform.md#project_working_hours) | 営業時間 | `platform` | 営業時間 | `V7__create_business_calendars.sql` |
 | [`received_mails`](integration.md#received_mails) | 受信済みのメール | `integration` | 受付チャネル | `V9__create_email_channels.sql` |
 | [`reply_templates`](servicedesk.md#reply_templates) | 返信の定型文 | `servicedesk` | 対応の支援 | `V43__create_reply_templates.sql` |
 | [`request_activity`](servicedesk.md#request_activity) | 依頼の履歴 | `servicedesk` | 依頼 | `V5__add_request_handling.sql` |
@@ -146,7 +140,6 @@ flowchart LR
 | [`service_options`](configuration.md#service_options) | オプション | `configuration` | サービスと契約 | `V93__offer_plans_and_options.sql` |
 | [`service_plan_options`](configuration.md#service_plan_options) | プランが含むオプション | `configuration` | サービスと契約 | `V93__offer_plans_and_options.sql` |
 | [`service_plans`](configuration.md#service_plans) | プラン | `configuration` | サービスと契約 | `V93__offer_plans_and_options.sql` |
-| [`service_projects`](platform.md#service_projects) | サポート窓口 | `platform` | サポート窓口 | `V3__create_service_projects.sql` |
 | [`service_requests`](servicedesk.md#service_requests) | 依頼 | `servicedesk` | 依頼 | `V4__create_service_requests.sql` |
 | [`services`](configuration.md#services) | サービス | `configuration` | サービスと契約 | `V53__create_services.sql` |
 | [`sign_up_settings`](platform.md#sign_up_settings) | お客様の登録の設定 | `platform` | 利用者と組織 | `V76__add_tenant_name_and_logo.sql` |
@@ -154,6 +147,13 @@ flowchart LR
 | [`sla_metrics`](servicedesk.md#sla_metrics) | SLA の指標 | `servicedesk` | SLA | `V61__create_sla_metrics.sql` |
 | [`staff_field_values`](servicedesk.md#staff_field_values) | エージェント用フィールドの値 | `servicedesk` | エージェント用フィールドとタスク | `V50__create_staff_fields.sql` |
 | [`staff_fields`](servicedesk.md#staff_fields) | エージェント用フィールド | `servicedesk` | エージェント用フィールドとタスク | `V50__create_staff_fields.sql` |
+| [`support_desk_agents`](platform.md#support_desk_agents) | サポート窓口のエージェント | `platform` | サポート窓口 | `V98__rename_projects_to_support_desks.sql` |
+| [`support_desk_calendars`](platform.md#support_desk_calendars) | 営業カレンダー | `platform` | 営業時間 | `V98__rename_projects_to_support_desks.sql` |
+| [`support_desk_email_channels`](platform.md#support_desk_email_channels) | メールの受け口 | `platform` | 受付チャネルの設定 | `V98__rename_projects_to_support_desks.sql` |
+| [`support_desk_holidays`](platform.md#support_desk_holidays) | 祝日 | `platform` | 営業時間 | `V98__rename_projects_to_support_desks.sql` |
+| [`support_desk_sla_goals`](servicedesk.md#support_desk_sla_goals) | サポート窓口の SLA 目標 | `servicedesk` | SLA | `V98__rename_projects_to_support_desks.sql` |
+| [`support_desk_working_hours`](platform.md#support_desk_working_hours) | 営業時間 | `platform` | 営業時間 | `V98__rename_projects_to_support_desks.sql` |
+| [`support_desks`](platform.md#support_desks) | サポート窓口 | `platform` | サポート窓口 | `V98__rename_projects_to_support_desks.sql` |
 | [`team_members`](platform.md#team_members) | チームのメンバー | `platform` | チーム | `V47__create_teams.sql` |
 | [`teams`](platform.md#teams) | チーム | `platform` | チーム | `V47__create_teams.sql` |
 | [`users`](platform.md#users) | 利用者 | `platform` | 利用者と組織 | `V2__create_users.sql` |

@@ -3,11 +3,11 @@ import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { getJson } from '@/shared/api/http'
 
-const projectSchema = z.object({ key: z.string(), name: z.string() })
+const supportDeskSchema = z.object({ key: z.string(), name: z.string() })
 const resultsSchema = z.object({
   requestTypes: z.array(
     z.object({
-      project: projectSchema,
+      supportDesk: supportDeskSchema,
       id: z.uuid(),
       name: z.string(),
       description: z.string(),
@@ -15,7 +15,7 @@ const resultsSchema = z.object({
     }),
   ),
   articles: z.array(
-    z.object({ project: projectSchema, id: z.uuid(), title: z.string(), body: z.string() }),
+    z.object({ supportDesk: supportDeskSchema, id: z.uuid(), title: z.string(), body: z.string() }),
   ),
 })
 

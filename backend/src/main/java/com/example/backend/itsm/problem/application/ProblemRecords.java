@@ -1,7 +1,7 @@
 package com.example.backend.itsm.problem.application;
 
 import com.example.backend.itsm.problem.domain.ProblemRecord;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.servicedesk.request.domain.RequestId;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.shared.domain.SearchTerms;
@@ -16,5 +16,5 @@ public interface ProblemRecords {
 
     void save(RequestId problem, ProblemRecord record, @Nullable RequestId fixChange);
 
-    Map<RequestKey, ProblemRecord> findKnownErrors(Set<ProjectKey> hidden, SearchTerms search, int limit);
+    Map<RequestKey, ProblemRecord> findKnownErrors(Set<SupportDeskKey> hidden, SearchTerms search, int limit);
 }

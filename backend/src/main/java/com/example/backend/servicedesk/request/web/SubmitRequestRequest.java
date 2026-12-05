@@ -1,6 +1,6 @@
 package com.example.backend.servicedesk.request.web;
 
-import com.example.backend.platform.project.domain.FieldId;
+import com.example.backend.platform.supportdesk.domain.FieldId;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
 import java.util.Map;

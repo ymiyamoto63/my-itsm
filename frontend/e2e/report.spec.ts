@@ -1,6 +1,6 @@
 import { expect, signOut, test } from './fixtures'
 
-test('an agent reads the report of the requests of a project', async ({ page, signIn }) => {
+test('an agent reads the report of the requests of a support desk', async ({ page, signIn }) => {
   await signIn('customer', 'portal/NET')
   await page.getByRole('link', { name: /通信の障害/ }).click()
   await page.getByLabel('要約').fill(`集計の確認 ${String(Date.now())}`)

@@ -2,7 +2,7 @@
 import { computed, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { inputClass } from '@/shared/ui/classes'
-import { CHECKED, checkedValue, choicesOf, toggledChoice } from '@/features/platform/project'
+import { CHECKED, checkedValue, choicesOf, toggledChoice } from '@/features/platform/support-desk'
 import {
   emptyValues,
   SUMMARY,

@@ -3,11 +3,11 @@ package com.example.backend.configuration.contract.infrastructure;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.platform.organization.domain.OrganizationId;
-import com.example.backend.platform.project.application.PortalAudiences;
-import com.example.backend.platform.project.domain.CustomerReach;
-import com.example.backend.platform.project.domain.PortalAccess;
-import com.example.backend.platform.project.domain.ProjectId;
-import com.example.backend.platform.project.domain.RequestTypeId;
+import com.example.backend.platform.supportdesk.application.PortalAudiences;
+import com.example.backend.platform.supportdesk.domain.CustomerReach;
+import com.example.backend.platform.supportdesk.domain.PortalAccess;
+import com.example.backend.platform.supportdesk.domain.RequestTypeId;
+import com.example.backend.platform.supportdesk.domain.SupportDeskId;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -20,11 +20,11 @@ class JdbcPortalAudiences implements PortalAudiences {
 
     private static final String CONTRACTED = """
             WITH contracted AS (
-                SELECT p.id AS project_id, o.id AS organization_id
+                SELECT p.id AS support_desk_id, o.id AS organization_id
                 FROM contracts c
                 JOIN services s ON s.id = c.service_id
-                JOIN service_projects p ON p.id = s.help_desk_id AND p.portal_access = 'CONTRACTED'
-                LEFT JOIN project_calendars cal ON cal.project_id = p.id
+                JOIN support_desks p ON p.id = s.support_desk_id AND p.portal_access = 'CONTRACTED'
+                LEFT JOIN support_desk_calendars cal ON cal.support_desk_id = p.id
                 JOIN organizations o ON o.id = c.organization_id OR o.company_id = c.company_id
                 WHERE c.starts_on <= (now() AT TIME ZONE coalesce(cal.time_zone, 'Asia/Tokyo'))::date
                   AND (c.ends_on IS NULL
@@ -34,9 +34,9 @@ class JdbcPortalAudiences implements PortalAudiences {
 
     private static final String HANDLED = """
             , handled AS (
-                SELECT p.id, p.portal_access FROM service_projects p
+                SELECT p.id, p.portal_access FROM support_desks p
                 WHERE p.agent_access = 'ALL_AGENTS'
-                   OR EXISTS (SELECT 1 FROM project_agents a WHERE a.project_id = p.id AND a.user_id = :agent)
+                   OR EXISTS (SELECT 1 FROM support_desk_agents a WHERE a.support_desk_id = p.id AND a.user_id = :agent)
             )
             """;
 
@@ -47,66 +47,66 @@ class JdbcPortalAudiences implements PortalAudiences {
     }
 
     @Override
-    public PortalAccess find(ProjectId project) {
-        return jdbc.sql("SELECT portal_access FROM service_projects WHERE id = :project")
-                .param("project", project.value())
+    public PortalAccess find(SupportDeskId supportDesk) {
+        return jdbc.sql("SELECT portal_access FROM support_desks WHERE id = :supportDesk")
+                .param("supportDesk", supportDesk.value())
                 .query((rs, rowNum) -> PortalAccess.valueOf(rs.getString("portal_access")))
                 .single();
     }
 
     @Override
-    public void save(ProjectId project, PortalAccess access) {
-        jdbc.sql("UPDATE service_projects SET portal_access = :access WHERE id = :project")
+    public void save(SupportDeskId supportDesk, PortalAccess access) {
+        jdbc.sql("UPDATE support_desks SET portal_access = :access WHERE id = :supportDesk")
                 .param("access", access.name())
-                .param("project", project.value())
+                .param("supportDesk", supportDesk.value())
                 .update();
     }
 
     @Override
-    public Set<ProjectId> admitting(UserId customer) {
+    public Set<SupportDeskId> admitting(UserId customer) {
         return Set.copyOf(jdbc.sql(CONTRACTED + """
-                        SELECT p.id FROM service_projects p WHERE p.portal_access = 'EVERYONE'
+                        SELECT p.id FROM support_desks p WHERE p.portal_access = 'EVERYONE'
                         UNION
-                        SELECT c.project_id FROM contracted c
+                        SELECT c.support_desk_id FROM contracted c
                         JOIN organization_members m ON m.organization_id = c.organization_id
                         WHERE m.user_id = :customer
                         """)
                 .param("customer", customer.value())
-                .query((rs, rowNum) -> new ProjectId(rs.getObject("id", UUID.class)))
+                .query((rs, rowNum) -> new SupportDeskId(rs.getObject("id", UUID.class)))
                 .list());
     }
 
     @Override
-    public boolean admitsOrganization(ProjectId project, OrganizationId organization) {
+    public boolean admitsOrganization(SupportDeskId supportDesk, OrganizationId organization) {
         return jdbc.sql(CONTRACTED + """
                         SELECT EXISTS (
-                            SELECT 1 FROM service_projects p WHERE p.id = :project AND p.portal_access = 'EVERYONE'
+                            SELECT 1 FROM support_desks p WHERE p.id = :supportDesk AND p.portal_access = 'EVERYONE'
                         ) OR EXISTS (
-                            SELECT 1 FROM contracted c WHERE c.project_id = :project AND c.organization_id = :organization
+                            SELECT 1 FROM contracted c WHERE c.support_desk_id = :supportDesk AND c.organization_id = :organization
                         )
                         """)
-                .param("project", project.value())
+                .param("supportDesk", supportDesk.value())
                 .param("organization", organization.value())
                 .query(Boolean.class)
                 .single();
     }
 
     @Override
-    public boolean admitsCompany(ProjectId project, CustomerCompanyId company) {
+    public boolean admitsCompany(SupportDeskId supportDesk, CustomerCompanyId company) {
         return jdbc.sql("""
                         SELECT p.portal_access = 'EVERYONE' OR EXISTS (
                             SELECT 1 FROM contracts c
-                            JOIN services s ON s.id = c.service_id AND s.help_desk_id = p.id
+                            JOIN services s ON s.id = c.service_id AND s.support_desk_id = p.id
                             WHERE c.company_id = :company
                               AND c.starts_on <= (now() AT TIME ZONE coalesce(cal.time_zone, 'Asia/Tokyo'))::date
                               AND (c.ends_on IS NULL
                                    OR c.ends_on >= (now() AT TIME ZONE coalesce(cal.time_zone, 'Asia/Tokyo'))::date)
                         )
-                        FROM service_projects p
-                        LEFT JOIN project_calendars cal ON cal.project_id = p.id
-                        WHERE p.id = :project
+                        FROM support_desks p
+                        LEFT JOIN support_desk_calendars cal ON cal.support_desk_id = p.id
+                        WHERE p.id = :supportDesk
                         """)
-                .param("project", project.value())
+                .param("supportDesk", supportDesk.value())
                 .param("company", company.value())
                 .query(Boolean.class)
                 .single();
@@ -123,14 +123,14 @@ class JdbcPortalAudiences implements PortalAudiences {
             return CustomerReach.EVERYONE;
         }
         List<OrganizationId> organizations = jdbc.sql(CONTRACTED + HANDLED + """
-                        SELECT DISTINCT c.organization_id FROM contracted c JOIN handled h ON h.id = c.project_id
+                        SELECT DISTINCT c.organization_id FROM contracted c JOIN handled h ON h.id = c.support_desk_id
                         """)
                 .param("agent", agent.value())
                 .query((rs, rowNum) -> new OrganizationId(rs.getObject("organization_id", UUID.class)))
                 .list();
         List<UserId> customers = jdbc.sql(CONTRACTED + HANDLED + """
                         SELECT DISTINCT m.user_id FROM contracted c
-                        JOIN handled h ON h.id = c.project_id
+                        JOIN handled h ON h.id = c.support_desk_id
                         JOIN organization_members m ON m.organization_id = c.organization_id
                         """)
                 .param("agent", agent.value())
@@ -140,14 +140,14 @@ class JdbcPortalAudiences implements PortalAudiences {
     }
 
     @Override
-    public Set<RequestTypeId> withheldFrom(UserId customer, ProjectId project) {
+    public Set<RequestTypeId> withheldFrom(UserId customer, SupportDeskId supportDesk) {
         return Set.copyOf(jdbc.sql("""
                         SELECT ts.request_type_id
                         FROM request_type_services ts
                         JOIN request_types t ON t.id = ts.request_type_id
-                        JOIN service_projects p ON p.id = t.project_id AND p.portal_access = 'CONTRACTED'
-                        LEFT JOIN project_calendars cal ON cal.project_id = p.id
-                        WHERE p.id = :project
+                        JOIN support_desks p ON p.id = t.support_desk_id AND p.portal_access = 'CONTRACTED'
+                        LEFT JOIN support_desk_calendars cal ON cal.support_desk_id = p.id
+                        WHERE p.id = :supportDesk
                           AND NOT EXISTS (
                               SELECT 1 FROM contracts c
                               JOIN organizations o ON o.id = c.organization_id OR o.company_id = c.company_id
@@ -168,7 +168,7 @@ class JdbcPortalAudiences implements PortalAudiences {
                           )
                         """)
                 .param("customer", customer.value())
-                .param("project", project.value())
+                .param("supportDesk", supportDesk.value())
                 .query((rs, rowNum) -> new RequestTypeId(rs.getObject("request_type_id", UUID.class)))
                 .list());
     }

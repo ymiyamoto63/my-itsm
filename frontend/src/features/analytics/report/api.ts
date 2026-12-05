@@ -1,7 +1,7 @@
 import { queryOptions, useQuery } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
-import { workCategories } from '@/features/platform/project'
+import { workCategories } from '@/features/platform/support-desk'
 import { getJson } from '@/shared/api/http'
 
 const reportSchema = z.object({
@@ -38,12 +38,12 @@ const reportSchema = z.object({
   byWorkCategory: z.array(z.object({ category: z.enum(workCategories), total: z.number() })),
   byRequestType: z.array(z.object({ name: z.string(), total: z.number() })),
 })
-export type ProjectReport = z.infer<typeof reportSchema>
+export type SupportDeskReport = z.infer<typeof reportSchema>
 
 type ReportPeriod = { days: number } | { from: string; to: string }
 
 export interface ReportQuery {
-  projectKey: string
+  supportDeskKey: string
   period: ReportPeriod
 }
 
@@ -51,8 +51,8 @@ function periodParams(period: ReportPeriod): Record<string, string> {
   return 'days' in period ? { days: String(period.days) } : period
 }
 
-function reportUrl({ projectKey, period }: ReportQuery, path: string): string {
-  return `/api/projects/${encodeURIComponent(projectKey)}/${path}?${new URLSearchParams(periodParams(period)).toString()}`
+function reportUrl({ supportDeskKey, period }: ReportQuery, path: string): string {
+  return `/api/support-desks/${encodeURIComponent(supportDeskKey)}/${path}?${new URLSearchParams(periodParams(period)).toString()}`
 }
 
 export function reportExportUrl(query: ReportQuery): string {
@@ -61,7 +61,7 @@ export function reportExportUrl(query: ReportQuery): string {
 
 function reportQuery(query: ReportQuery) {
   return queryOptions({
-    queryKey: ['report', query.projectKey, periodParams(query.period)],
+    queryKey: ['report', query.supportDeskKey, periodParams(query.period)],
     queryFn: () => getJson(reportUrl(query, 'report'), reportSchema),
   })
 }
@@ -70,7 +70,7 @@ export function useReport(query: MaybeRefOrGetter<ReportQuery | null>) {
   return useQuery(() => {
     const current = toValue(query)
     return {
-      ...reportQuery(current ?? { projectKey: '', period: { days: 1 } }),
+      ...reportQuery(current ?? { supportDeskKey: '', period: { days: 1 } }),
       enabled: current !== null,
     }
   })

@@ -11,17 +11,17 @@ const translatedValues: Record<string, (value: string, t: Translate) => string> 
   active: (value, t) => t(`auditLog.values.active.${value}`),
   enabled: (value, t) => t(`auditLog.values.enabled.${value}`),
   customerSignUp: (value, t) => t(`auditLog.values.customerSignUp.${value}`),
-  color: (value, t) => t(`projectAdmin.portal.colors.${value}`),
+  color: (value, t) => t(`supportDeskAdmin.portal.colors.${value}`),
   workCategory: (value, t) => t(`request.workCategory.${value}`),
   holidays: (value, t) => t('auditLog.values.holidays', { count: value }),
-  notice: (value, t) => t(`projectAdmin.notices.events.${value}.title`),
-  trigger: (value, t) => t(`projectAdmin.automation.triggers.${value}`),
+  notice: (value, t) => t(`supportDeskAdmin.notices.events.${value}.title`),
+  trigger: (value, t) => t(`supportDeskAdmin.automation.triggers.${value}`),
   assignment: (value, t) => t(`team.assignments.${value}`),
   body: (value) => shortened(value),
   tone: (value, t) => t(`announcement.tones.${value}`),
   tier: (value, t) => t(`serviceCatalog.tiers.${value}`),
   period: (value) => period(value),
-  slaCalendar: (value, t) => t(`projectAdmin.planSla.calendars.${value}`),
+  slaCalendar: (value, t) => t(`supportDeskAdmin.planSla.calendars.${value}`),
 }
 
 function period(value: string): string {
@@ -55,7 +55,7 @@ function describeField(field: string, t: Translate): string {
   if (!field.startsWith(slaPrefix)) return t(`auditLog.fields.${field}`)
   const [metric, priority] = field.slice(slaPrefix.length).split('.')
   return t('auditLog.fields.sla', {
-    metric: t(`projectAdmin.sla.metrics.${metric ?? ''}`),
+    metric: t(`supportDeskAdmin.sla.metrics.${metric ?? ''}`),
     priority: t(`request.priority.${priority ?? ''}`),
   })
 }

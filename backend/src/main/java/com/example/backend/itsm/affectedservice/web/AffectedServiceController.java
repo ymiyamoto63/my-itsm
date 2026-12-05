@@ -5,7 +5,7 @@ import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
 import com.example.backend.itsm.affectedservice.application.AffectedServices;
 import com.example.backend.platform.identity.application.SignedInUser;
 import com.example.backend.platform.identity.domain.Participant;
-import com.example.backend.platform.project.domain.WorkCategory;
+import com.example.backend.platform.supportdesk.domain.WorkCategory;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.servicedesk.request.domain.Priority;
 import com.example.backend.servicedesk.request.domain.RequestKey;

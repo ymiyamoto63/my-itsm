@@ -20,7 +20,7 @@
       "name": "ポータルホーム",
       "description": "ユーザーへの挨拶、サポート窓口 (窓口) のカード一覧、最新 5 件の自分の依頼を表示する。"
     },
-    "frontend/src/features/service-desk/portal/PortalProjectPage.vue": {
+    "frontend/src/features/service-desk/portal/PortalSupportDeskPage.vue": {
       "name": "窓口のリクエストタイプ選択画面",
       "description": "サポート窓口の説明とリクエストタイプの一覧を表示し、選んだ型の依頼送信画面へリンクする。"
     },

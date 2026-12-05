@@ -2,11 +2,11 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
-  useProjects,
+  useSupportDesks,
   useRequestTypesOf,
   workCategories,
   type WorkCategory,
-} from '@/features/platform/project'
+} from '@/features/platform/support-desk'
 import {
   priorities,
   statusCategories,
@@ -35,23 +35,26 @@ import {
 const filter = defineModel<QueueFilter>({ required: true })
 
 const { t } = useI18n()
-const projects = useProjects()
+const supportDesks = useSupportDesks()
 const staff = useStaff()
-const requestTypes = useRequestTypesOf(() => filter.value.projects)
-const teams = useTeamsOf(() => filter.value.projects)
+const requestTypes = useRequestTypesOf(() => filter.value.supportDesks)
+const teams = useTeamsOf(() => filter.value.supportDesks)
 const organizations = useOrganizations()
 const plans = useCatalogPlans()
 
 const ME = 'me'
 const NOBODY = 'none'
 
-const projectOptions = computed(() =>
-  (projects.data.value ?? []).map((project) => ({ value: project.key, label: project.name })),
+const supportDeskOptions = computed(() =>
+  (supportDesks.data.value ?? []).map((supportDesk) => ({
+    value: supportDesk.key,
+    label: supportDesk.name,
+  })),
 )
 const requestTypeOptions = computed(() =>
-  requestTypes.value.map(({ project, type }) => ({
+  requestTypes.value.map(({ supportDesk, type }) => ({
     value: type.id,
-    label: filter.value.projects.length > 1 ? `${project}: ${type.name}` : type.name,
+    label: filter.value.supportDesks.length > 1 ? `${supportDesk}: ${type.name}` : type.name,
   })),
 )
 const workCategoryOptions = workCategories.map((category) => ({
@@ -72,9 +75,9 @@ const assigneeOptions = computed(() => [
   ...(staff.data.value ?? []).map((member) => ({ value: member.id, label: member.displayName })),
 ])
 const teamOptions = computed(() =>
-  teams.value.map(({ project, team }) => ({
+  teams.value.map(({ supportDesk, team }) => ({
     value: team.id,
-    label: filter.value.projects.length > 1 ? `${project}: ${team.name}` : team.name,
+    label: filter.value.supportDesks.length > 1 ? `${supportDesk}: ${team.name}` : team.name,
   })),
 )
 const organizationOptions = computed(() =>
@@ -104,19 +107,21 @@ function update(change: Partial<QueueFilter>) {
   filter.value = { ...filter.value, ...change }
 }
 
-const selectedProjects = computed({
-  get: () => filter.value.projects,
-  set: (projects: string[]) => {
+const selectedSupportDesks = computed({
+  get: () => filter.value.supportDesks,
+  set: (supportDesks: string[]) => {
     const known = new Set(
       requestTypes.value
-        .filter((entry) => projects.includes(entry.project))
+        .filter((entry) => supportDesks.includes(entry.supportDesk))
         .map((entry) => entry.type.id),
     )
     const knownTeams = new Set(
-      teams.value.filter((entry) => projects.includes(entry.project)).map((entry) => entry.team.id),
+      teams.value
+        .filter((entry) => supportDesks.includes(entry.supportDesk))
+        .map((entry) => entry.team.id),
     )
     update({
-      projects,
+      supportDesks,
       requestTypes: filter.value.requestTypes.filter((id) => known.has(id)),
       teams: filter.value.teams.filter((id) => knownTeams.has(id)),
     })
@@ -251,15 +256,15 @@ const isEmpty = computed(() => sameFilter(filter.value, emptyFilter()))
       :class="[inlineInputClass, 'w-full sm:w-72']"
     />
     <FilterMenu
-      v-model="selectedProjects"
-      :label="t('queue.filter.project')"
-      :options="projectOptions"
+      v-model="selectedSupportDesks"
+      :label="t('queue.filter.supportDesk')"
+      :options="supportDeskOptions"
     />
     <FilterMenu
       v-model="selectedRequestTypes"
       :label="t('queue.filter.requestType')"
       :options="requestTypeOptions"
-      :empty-hint="t('queue.filter.pickProjectFirst')"
+      :empty-hint="t('queue.filter.pickSupportDeskFirst')"
     />
     <FilterMenu
       v-model="selectedWorkCategories"
@@ -285,7 +290,7 @@ const isEmpty = computed(() => sameFilter(filter.value, emptyFilter()))
       v-model="selectedTeams"
       :label="t('queue.filter.team')"
       :options="teamOptions"
-      :empty-hint="t('queue.filter.pickProjectFirst')"
+      :empty-hint="t('queue.filter.pickSupportDeskFirst')"
     />
     <FilterMenu
       v-model="selectedOrganizations"

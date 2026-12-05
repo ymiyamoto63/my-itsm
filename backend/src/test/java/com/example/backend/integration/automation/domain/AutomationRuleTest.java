@@ -6,9 +6,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.project.domain.ProjectKey;
-import com.example.backend.platform.project.domain.RequestTypeId;
-import com.example.backend.platform.project.domain.WorkCategory;
+import com.example.backend.platform.supportdesk.domain.RequestTypeId;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.supportdesk.domain.WorkCategory;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.platform.workflow.domain.StatusId;
 import com.example.backend.platform.workflow.domain.WorkflowStatus;
@@ -222,7 +222,7 @@ class AutomationRuleTest {
     }
 
     @Test
-    void slaRulesAlsoWatchTheMetricsOfTheProject() {
+    void slaRulesAlsoWatchTheMetricsOfTheSupportDesk() {
         AutomationRule rule = new AutomationRule(
                 new RuleId(UUID.randomUUID()),
                 "期限",
@@ -285,7 +285,12 @@ class AutomationRuleTest {
     @Test
     void webhookEventsDescribeTheRequest() {
         ServiceRequest request = TestRequests.request(
-                new RequestKey(new ProjectKey("IT"), 7), IN_PROGRESS, Priority.HIGH, REPORTER, AGENT, Instant.EPOCH);
+                new RequestKey(new SupportDeskKey("IT"), 7),
+                IN_PROGRESS,
+                Priority.HIGH,
+                REPORTER,
+                AGENT,
+                Instant.EPOCH);
         WebhookEvent event = WebhookEvent.of(
                 rule(true, ANY),
                 Trigger.STATUS_CHANGED,
@@ -343,7 +348,7 @@ class AutomationRuleTest {
 
     private static ServiceRequest request(@Nullable RequestTypeId type, Priority priority) {
         ServiceRequest request = TestRequests.request(
-                new RequestKey(new ProjectKey("IT"), 1), IN_PROGRESS, priority, REPORTER, null, Instant.EPOCH);
+                new RequestKey(new SupportDeskKey("IT"), 1), IN_PROGRESS, priority, REPORTER, null, Instant.EPOCH);
         return copy(request, type, null, Labels.of(List.of()));
     }
 

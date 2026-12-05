@@ -8,8 +8,8 @@ import com.example.backend.analytics.worklog.domain.WorkLogId;
 import com.example.backend.analytics.worklog.domain.WorkReport;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.project.domain.ProjectId;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.domain.SupportDeskId;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.servicedesk.request.domain.RequestId;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import java.sql.ResultSet;
@@ -95,17 +95,17 @@ class JdbcWorkLogs implements WorkLogs {
     }
 
     @Override
-    public WorkReport report(ProjectId project, ReportPeriod period) {
+    public WorkReport report(SupportDeskId supportDesk, ReportPeriod period) {
         List<WorkReport.PersonTotal> people = jdbc.sql("""
                         SELECT w.author_id, u.display_name, sum(w.minutes) AS minutes, count(*) AS entries
                         FROM work_logs w
                         JOIN service_requests r ON r.id = w.request_id
                         JOIN users u ON u.id = w.author_id
-                        WHERE r.project_id = :project AND w.worked_on BETWEEN :first AND :last
+                        WHERE r.support_desk_id = :supportDesk AND w.worked_on BETWEEN :first AND :last
                         GROUP BY w.author_id, u.display_name
                         ORDER BY minutes DESC, u.display_name, w.author_id
                         """)
-                .param("project", project.value())
+                .param("supportDesk", supportDesk.value())
                 .param("first", period.first())
                 .param("last", period.last())
                 .query((rs, row) ->
@@ -115,18 +115,18 @@ class JdbcWorkLogs implements WorkLogs {
                         SELECT p.key, r.number, r.summary, sum(w.minutes) AS minutes
                         FROM work_logs w
                         JOIN service_requests r ON r.id = w.request_id
-                        JOIN service_projects p ON p.id = r.project_id
-                        WHERE r.project_id = :project AND w.worked_on BETWEEN :first AND :last
+                        JOIN support_desks p ON p.id = r.support_desk_id
+                        WHERE r.support_desk_id = :supportDesk AND w.worked_on BETWEEN :first AND :last
                         GROUP BY p.key, r.number, r.summary
                         ORDER BY minutes DESC, r.number
                         LIMIT :limit
                         """)
-                .param("project", project.value())
+                .param("supportDesk", supportDesk.value())
                 .param("first", period.first())
                 .param("last", period.last())
                 .param("limit", REPORTED_REQUESTS)
                 .query((rs, row) -> new WorkReport.RequestTotal(
-                        new RequestKey(new ProjectKey(rs.getString("key")), rs.getInt("number")),
+                        new RequestKey(new SupportDeskKey(rs.getString("key")), rs.getInt("number")),
                         rs.getString("summary"),
                         rs.getInt("minutes")))
                 .list();

@@ -7,7 +7,7 @@ import { alertRoutes } from '@/features/alerting/alert'
 import { onCallRoutes } from '@/features/alerting/on-call'
 import { organizationRoutes } from '@/features/platform/organization'
 import { portalRoutes } from '@/features/service-desk/portal'
-import { projectAdminRoutes } from '@/features/platform/project-admin'
+import { supportDeskAdminRoutes } from '@/features/platform/support-desk-admin'
 import { queueRoutes } from '@/features/service-desk/queue'
 import { replyTemplateRoutes } from '@/features/service-desk/reply-template'
 import { reportRoutes } from '@/features/analytics/report'
@@ -50,7 +50,7 @@ export function createAppRouter(
       ...taskRoutes,
       ...onCallRoutes,
       ...alertRoutes,
-      ...projectAdminRoutes,
+      ...supportDeskAdminRoutes,
       ...organizationRoutes,
       ...userAdminRoutes,
       ...brandingRoutes,

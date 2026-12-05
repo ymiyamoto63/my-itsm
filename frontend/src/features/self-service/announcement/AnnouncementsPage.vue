@@ -30,7 +30,7 @@ const full = computed(() => (announcements.data.value?.length ?? 0) >= MAX_ANNOU
 
 function blank(): AnnouncementBody {
   return {
-    projectKey: null,
+    supportDeskKey: null,
     title: '',
     body: '',
     tone: 'INFO',
@@ -127,7 +127,7 @@ function removeAnnouncement(announcement: Announcement) {
               <h2 class="font-semibold">{{ announcement.title }}</h2>
               <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
                 {{ t(`announcement.tones.${announcement.tone}`) }} ·
-                {{ announcement.projectKey ?? t('announcement.everywhere') }} ·
+                {{ announcement.supportDeskKey ?? t('announcement.everywhere') }} ·
                 {{ formatPeriod(announcement.startsAt, announcement.endsAt) }} ·
                 {{ t(`announcement.states.${state(announcement)}`) }}
               </p>

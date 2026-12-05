@@ -1,9 +1,9 @@
 package com.example.backend.servicedesk.request.application;
 
 import com.example.backend.platform.identity.domain.Participant;
-import com.example.backend.platform.project.application.RequestTypes;
-import com.example.backend.platform.project.domain.RequestTypeId;
-import com.example.backend.platform.workflow.application.ProjectWorkflows;
+import com.example.backend.platform.supportdesk.application.RequestTypes;
+import com.example.backend.platform.supportdesk.domain.RequestTypeId;
+import com.example.backend.platform.workflow.application.SupportDeskWorkflows;
 import com.example.backend.platform.workflow.domain.ApprovalStep;
 import com.example.backend.platform.workflow.domain.Approver;
 import com.example.backend.platform.workflow.domain.StatusId;
@@ -17,13 +17,13 @@ import org.springframework.stereotype.Component;
 @Component
 class ApprovalSteps {
 
-    private final ProjectWorkflows workflows;
+    private final SupportDeskWorkflows workflows;
     private final RequestApprovals approvals;
     private final RequestTypes requestTypes;
     private final ApplicationEventPublisher events;
 
     ApprovalSteps(
-            ProjectWorkflows workflows,
+            SupportDeskWorkflows workflows,
             RequestApprovals approvals,
             RequestTypes requestTypes,
             ApplicationEventPublisher events) {
@@ -40,7 +40,8 @@ class ApprovalSteps {
 
     Optional<StatusId> entered(ServiceRequest request, StatusId status) {
         approvals.close(request.id());
-        Optional<ApprovalStep> found = workflows.find(request.key().project()).approvalAt(status);
+        Optional<ApprovalStep> found =
+                workflows.find(request.key().supportDesk()).approvalAt(status);
         if (found.isEmpty()) {
             return Optional.empty();
         }

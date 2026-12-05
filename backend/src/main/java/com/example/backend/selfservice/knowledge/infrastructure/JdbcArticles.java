@@ -1,7 +1,7 @@
 package com.example.backend.selfservice.knowledge.infrastructure;
 
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.project.domain.ProjectId;
+import com.example.backend.platform.supportdesk.domain.SupportDeskId;
 import com.example.backend.selfservice.knowledge.application.Articles;
 import com.example.backend.selfservice.knowledge.domain.Article;
 import com.example.backend.selfservice.knowledge.domain.ArticleDraft;
@@ -37,7 +37,7 @@ class JdbcArticles implements Articles {
     }
 
     @Override
-    public List<Article> search(ProjectId project, SearchTerms search) {
+    public List<Article> search(SupportDeskId supportDesk, SearchTerms search) {
         List<String> terms = search.terms();
         String matchesEveryTerm = IntStream.range(0, terms.size())
                 .mapToObj(i -> " AND (" + matches("title", i) + " OR " + matches("body", i) + ")")
@@ -45,9 +45,10 @@ class JdbcArticles implements Articles {
         String termsInTitle = IntStream.range(0, terms.size())
                 .mapToObj(i -> "(" + matches("title", i) + ")::int")
                 .collect(Collectors.joining(" + ", "", " DESC, "));
-        JdbcClient.StatementSpec statement = jdbc.sql("SELECT " + COLUMNS + " FROM articles WHERE project_id = :project"
-                        + matchesEveryTerm + " ORDER BY " + (terms.isEmpty() ? "" : termsInTitle) + "updated_at DESC")
-                .param("project", project.value());
+        JdbcClient.StatementSpec statement = jdbc.sql(
+                        "SELECT " + COLUMNS + " FROM articles WHERE support_desk_id = :supportDesk" + matchesEveryTerm
+                                + " ORDER BY " + (terms.isEmpty() ? "" : termsInTitle) + "updated_at DESC")
+                .param("supportDesk", supportDesk.value());
         for (int i = 0; i < terms.size(); i++) {
             statement = statement.param("term" + i, "%" + escapeLike(terms.get(i)) + "%");
         }
@@ -63,19 +64,19 @@ class JdbcArticles implements Articles {
     }
 
     @Override
-    public Optional<Article> find(ProjectId project, ArticleId id) {
-        return jdbc.sql("SELECT " + COLUMNS + " FROM articles WHERE project_id = :project AND id = :id")
-                .param("project", project.value())
+    public Optional<Article> find(SupportDeskId supportDesk, ArticleId id) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM articles WHERE support_desk_id = :supportDesk AND id = :id")
+                .param("supportDesk", supportDesk.value())
                 .param("id", id.value())
                 .query(JdbcArticles::article)
                 .optional();
     }
 
     @Override
-    public Article insert(ProjectId project, ArticleDraft draft) {
-        return jdbc.sql("INSERT INTO articles (project_id, title, body, published)"
-                        + " VALUES (:project, :title, :body, :published) RETURNING " + COLUMNS)
-                .param("project", project.value())
+    public Article insert(SupportDeskId supportDesk, ArticleDraft draft) {
+        return jdbc.sql("INSERT INTO articles (support_desk_id, title, body, published)"
+                        + " VALUES (:supportDesk, :title, :body, :published) RETURNING " + COLUMNS)
+                .param("supportDesk", supportDesk.value())
                 .param("title", draft.title())
                 .param("body", draft.body())
                 .param("published", draft.published())
@@ -84,13 +85,13 @@ class JdbcArticles implements Articles {
     }
 
     @Override
-    public Optional<Article> update(ProjectId project, ArticleId id, ArticleDraft draft) {
+    public Optional<Article> update(SupportDeskId supportDesk, ArticleId id, ArticleDraft draft) {
         return jdbc.sql("""
                         UPDATE articles
                         SET title = :title, body = :body, published = :published, updated_at = now()
-                        WHERE project_id = :project AND id = :id
+                        WHERE support_desk_id = :supportDesk AND id = :id
                         RETURNING\s""" + COLUMNS)
-                .param("project", project.value())
+                .param("supportDesk", supportDesk.value())
                 .param("id", id.value())
                 .param("title", draft.title())
                 .param("body", draft.body())
@@ -100,9 +101,9 @@ class JdbcArticles implements Articles {
     }
 
     @Override
-    public boolean delete(ProjectId project, ArticleId id) {
-        return jdbc.sql("DELETE FROM articles WHERE project_id = :project AND id = :id")
-                        .param("project", project.value())
+    public boolean delete(SupportDeskId supportDesk, ArticleId id) {
+        return jdbc.sql("DELETE FROM articles WHERE support_desk_id = :supportDesk AND id = :id")
+                        .param("supportDesk", supportDesk.value())
                         .param("id", id.value())
                         .update()
                 > 0;

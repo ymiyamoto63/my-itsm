@@ -25,7 +25,7 @@ export const workLogMessages = {
     nav: '作業時間',
     title: '作業時間のレポート',
     lead: 'サポート窓口ごとに、期間内に記録された作業時間を人と依頼ごとに集計します。',
-    projects: 'サポート窓口',
+    supportDesks: 'サポート窓口',
     from: '開始日',
     to: '終了日',
     invalidPeriod: '期間は開始日から終了日まで、92 日以内で指定してください。',

@@ -3,8 +3,8 @@ package com.example.backend.itsm.problem.application;
 import com.example.backend.itsm.problem.domain.KnownError;
 import com.example.backend.itsm.problem.domain.ProblemRecord;
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.project.application.AgentScope;
-import com.example.backend.platform.project.domain.WorkCategory;
+import com.example.backend.platform.supportdesk.application.AgentScope;
+import com.example.backend.platform.supportdesk.domain.WorkCategory;
 import com.example.backend.servicedesk.request.application.RequestChanges;
 import com.example.backend.servicedesk.request.application.ServiceRequests;
 import com.example.backend.servicedesk.request.domain.RequestId;
@@ -82,10 +82,10 @@ public class ProblemDesk {
         }
         ServiceRequest change = requests.findByKeys(List.of(key)).stream()
                 .filter(found -> found.workCategory() == WorkCategory.CHANGE)
-                .filter(found -> found.key().project().equals(problem.key().project()))
+                .filter(found -> found.key().supportDesk().equals(problem.key().supportDesk()))
                 .findFirst()
                 .orElseThrow(() -> new InvalidInputException(key.value() + " is not a change in "
-                        + problem.key().project().value()));
+                        + problem.key().supportDesk().value()));
         return change.id();
     }
 

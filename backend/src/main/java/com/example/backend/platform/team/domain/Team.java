@@ -1,12 +1,12 @@
 package com.example.backend.platform.team.domain;
 
 import com.example.backend.platform.identity.domain.Participant;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import java.util.List;
 
 public record Team(
         TeamId id,
-        ProjectKey project,
+        SupportDeskKey supportDesk,
         String name,
         List<Participant> members,
         AssignmentMethod assignment,

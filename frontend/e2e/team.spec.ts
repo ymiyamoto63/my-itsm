@@ -23,7 +23,7 @@ test('an admin forms a team, an agent hands a request to it and narrows the queu
   })
   expect(mailed.ok()).toBe(true)
 
-  await signIn('admin', 'admin/projects/NET?section=teams')
+  await signIn('admin', 'admin/support-desks/NET?section=teams')
   await page.getByRole('button', { name: 'チームを追加' }).click()
   await page.getByLabel('チームの名前').fill(team)
   await page.getByRole('checkbox', { name: 'エージェント 花子' }).check()
@@ -64,7 +64,7 @@ test('a request of a type a team handles arrives with that team and a member as 
   signIn,
 }) => {
   const key = `TR${String(Date.now() % 1_000_000)}`
-  await signIn('admin', 'admin/projects')
+  await signIn('admin', 'admin/support-desks')
   await page.getByRole('button', { name: '新しいサポート窓口' }).click()
   await page.getByLabel('名前').fill('振り分けのサポート窓口')
   await page.getByLabel('キー').fill(key)

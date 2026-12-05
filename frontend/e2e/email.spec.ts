@@ -22,7 +22,7 @@ async function sendMail(request: APIRequestContext, subject: string, text: strin
   return (await response.json()) as { outcome: string; request: string }
 }
 
-test('a mail to the project address becomes a request and its reply a comment', async ({
+test('a mail to the support desk address becomes a request and its reply a comment', async ({
   page,
   request,
   signIn,
@@ -47,9 +47,9 @@ test('a mail to the project address becomes a request and its reply a comment', 
   await expect(page.getByText('確認します')).toHaveCount(0)
 })
 
-test('an admin turns on email for a new project', async ({ page, signIn }) => {
+test('an admin turns on email for a new support desk', async ({ page, signIn }) => {
   const key = `MAIL${String(Date.now() % 1_000_000)}`
-  await signIn('admin', 'admin/projects')
+  await signIn('admin', 'admin/support-desks')
   await page.getByRole('button', { name: '新しいサポート窓口' }).click()
   await page.getByLabel('名前').fill('メールの確認')
   await page.getByLabel('キー').fill(key)
@@ -78,7 +78,7 @@ test('an admin turns on email for a new project', async ({ page, signIn }) => {
 })
 
 test('the network support desk receives mail at its seeded address', async ({ page, signIn }) => {
-  await signIn('admin', 'admin/projects/NET?section=email')
+  await signIn('admin', 'admin/support-desks/NET?section=email')
 
   await expect(page.getByLabel('メールで依頼を受け付ける')).toBeChecked()
   await expect(page.getByLabel('受付アドレス')).toHaveValue('net@support.my-itsm.example')

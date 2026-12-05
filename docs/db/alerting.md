@@ -14,18 +14,18 @@ erDiagram
     alerts["アラート"]
     escalation_steps["エスカレーションの手順"]
     alert_escalations["アラートのエスカレーション"]
-    service_projects["サポート窓口 [platform]"]
+    support_desks["サポート窓口 [platform]"]
     users["利用者 [platform]"]
     service_requests["依頼 [servicedesk]"]
     alerts ||--o{ alert_escalations : "アラート"
-    service_projects ||--o{ alert_integrations : "サポート窓口"
+    support_desks ||--o{ alert_integrations : "サポート窓口"
     users |o--o{ alerts : "確認した人"
     users |o--o{ alerts : "閉じた人"
     alert_integrations |o--o{ alerts : "連携"
-    service_projects ||--o{ alerts : "サポート窓口"
     service_requests |o--o{ alerts : "依頼"
     users |o--o{ alerts : "対応者"
-    service_projects ||--o{ escalation_steps : "サポート窓口"
+    support_desks ||--o{ alerts : "サポート窓口"
+    support_desks ||--o{ escalation_steps : "サポート窓口"
     users |o--o{ escalation_steps : "利用者"
 ```
 
@@ -36,7 +36,7 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | 連携 ID | `id` | |
-| サポート窓口 | `project_id` | |
+| サポート窓口 | `support_desk_id` | |
 | 名前 | `name` | |
 | トークンのハッシュ | `token_hash` | 一意 |
 | 作成日時 | `created_at` | |
@@ -49,7 +49,7 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | アラート ID | `id` | |
-| サポート窓口 | `project_id` | |
+| サポート窓口 | `support_desk_id` | |
 | 連携 | `integration_id` | 連携を消すと空になる。手で作ったアラートも空 |
 | 別名 | `alias` | 同じ異常の知らせをまとめるための、送り元が付けた識別子 |
 | メッセージ | `message` | |
@@ -72,7 +72,7 @@ erDiagram
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| サポート窓口 | `project_id` | |
+| サポート窓口 | `support_desk_id` | |
 | 順番 | `position` | 0 から |
 | 経過分 | `after_minutes` | アラートの作成からこの分が経っても確認されなければ知らせる (1 から 1440) |
 | 知らせる相手 | `target` | `NEXT_ON_CALL` (次の当番)・`ADMINS` (管理者)・`USER` (指定した利用者) |
@@ -97,12 +97,12 @@ erDiagram
     on_call_members["オンコールのメンバー"]
     on_call_overrides["オンコールの代わり"]
     users["利用者 [platform]"]
-    service_projects["サポート窓口 [platform]"]
+    support_desks["サポート窓口 [platform]"]
     on_call_rotations ||--o{ on_call_members : "サポート窓口"
     users ||--o{ on_call_members : "メンバー"
     on_call_rotations ||--o{ on_call_overrides : "サポート窓口"
     users ||--o{ on_call_overrides : "代わりの当番"
-    service_projects ||--o| on_call_rotations : "サポート窓口"
+    support_desks ||--o| on_call_rotations : "サポート窓口"
 ```
 
 ### オンコールのローテーション (`on_call_rotations`)
@@ -111,7 +111,7 @@ erDiagram
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| サポート窓口 | `project_id` | |
+| サポート窓口 | `support_desk_id` | |
 | 最初の交代日時 | `first_handoff` | サポート窓口のタイムゾーンでの日時 |
 | 交代の日数 | `shift_days` | 1 から 28 |
 
@@ -121,7 +121,7 @@ erDiagram
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| サポート窓口 | `project_id` | |
+| サポート窓口 | `support_desk_id` | |
 | 順番 | `position` | 0 から |
 | メンバー | `user_id` | ローテーションの中で一意 |
 
@@ -132,7 +132,7 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | 代わり ID | `id` | |
-| サポート窓口 | `project_id` | |
+| サポート窓口 | `support_desk_id` | |
 | 代わりの当番 | `user_id` | |
 | 開始日時 | `starts_at` | |
 | 終了日時 | `ends_at` | 開始より後 |
@@ -162,7 +162,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | 連携 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK |
+| 2 | `support_desk_id` | サポート窓口 | `uuid` | NOT NULL |  | FK |
 | 3 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 4 | `token_hash` | トークンのハッシュ | `text` | NOT NULL |  | UQ |
 | 5 | `created_at` | 作成日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
@@ -172,7 +172,7 @@ erDiagram
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
-| `alert_integrations_project_id_fkey` | 外部キー | [`service_projects`](platform.md#service_projects) [platform] | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
+| `alert_integrations_support_desk_id_fkey` | 外部キー | [`support_desks`](platform.md#support_desks) [platform] | `FOREIGN KEY (support_desk_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
 | `alert_integrations_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 | `alert_integrations_token_hash_key` | 一意 |  | `UNIQUE (token_hash)` |
 
@@ -181,7 +181,7 @@ erDiagram
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `alert_integrations_pkey` | 一意 | 制約 | `btree (id)` |
-| `alert_integrations_project_id_idx` |  |  | `btree (project_id)` |
+| `alert_integrations_support_desk_id_idx` |  |  | `btree (support_desk_id)` |
 | `alert_integrations_token_hash_key` | 一意 | 制約 | `btree (token_hash)` |
 
 #### alerts
@@ -191,7 +191,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | アラート ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK |
+| 2 | `support_desk_id` | サポート窓口 | `uuid` | NOT NULL |  | FK |
 | 3 | `integration_id` | 連携 | `uuid` | NULL |  | FK |
 | 4 | `alias` | 別名 | `text` | NULL |  |  |
 | 5 | `message` | メッセージ | `text` | NOT NULL |  |  |
@@ -220,9 +220,9 @@ erDiagram
 | `alerts_acknowledged_by_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (acknowledged_by) REFERENCES users(id)` |
 | `alerts_closed_by_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (closed_by) REFERENCES users(id)` |
 | `alerts_integration_id_fkey` | 外部キー | [`alert_integrations`](#alert_integrations) | `FOREIGN KEY (integration_id) REFERENCES alert_integrations(id) ON DELETE SET NULL (integration_id)` |
-| `alerts_project_id_fkey` | 外部キー | [`service_projects`](platform.md#service_projects) [platform] | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
 | `alerts_request_id_fkey` | 外部キー | [`service_requests`](servicedesk.md#service_requests) [servicedesk] | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE SET NULL (request_id)` |
 | `alerts_responder_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (responder_id) REFERENCES users(id)` |
+| `alerts_support_desk_id_fkey` | 外部キー | [`support_desks`](platform.md#support_desks) [platform] | `FOREIGN KEY (support_desk_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
 | `alerts_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
 索引
@@ -233,9 +233,9 @@ erDiagram
 | `alerts_closed_by_idx` |  |  | `btree (closed_by)` |
 | `alerts_open_alias_idx` | 一意 |  | `btree (integration_id, alias) WHERE (status <> 'CLOSED'::text)` |
 | `alerts_pkey` | 一意 | 制約 | `btree (id)` |
-| `alerts_project_id_status_idx` |  |  | `btree (project_id, status)` |
 | `alerts_request_id_idx` |  |  | `btree (request_id)` |
 | `alerts_responder_id_idx` |  |  | `btree (responder_id)` |
+| `alerts_support_desk_id_status_idx` |  |  | `btree (support_desk_id, status)` |
 
 #### escalation_steps
 
@@ -243,7 +243,7 @@ erDiagram
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, PK |
+| 1 | `support_desk_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `position` | 順番 | `integer` | NOT NULL |  | PK |
 | 3 | `after_minutes` | 経過分 | `integer` | NOT NULL |  |  |
 | 4 | `target` | 知らせる相手 | `text` | NOT NULL |  |  |
@@ -257,15 +257,15 @@ erDiagram
 | `escalation_steps_check` | 検査 |  | `CHECK (((target = 'USER'::text) = (user_id IS NOT NULL)))` |
 | `escalation_steps_position_check` | 検査 |  | `CHECK (("position" >= 0))` |
 | `escalation_steps_target_is_known` | 検査 |  | `CHECK ((target = ANY (ARRAY['NEXT_ON_CALL'::text, 'ADMINS'::text, 'USER'::text])))` |
-| `escalation_steps_project_id_fkey` | 外部キー | [`service_projects`](platform.md#service_projects) [platform] | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
+| `escalation_steps_support_desk_id_fkey` | 外部キー | [`support_desks`](platform.md#support_desks) [platform] | `FOREIGN KEY (support_desk_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
 | `escalation_steps_user_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (user_id) REFERENCES users(id)` |
-| `escalation_steps_pkey` | 主キー |  | `PRIMARY KEY (project_id, "position")` |
+| `escalation_steps_pkey` | 主キー |  | `PRIMARY KEY (support_desk_id, "position")` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `escalation_steps_pkey` | 一意 | 制約 | `btree (project_id, "position")` |
+| `escalation_steps_pkey` | 一意 | 制約 | `btree (support_desk_id, "position")` |
 | `escalation_steps_user_id_idx` |  |  | `btree (user_id)` |
 
 #### alert_escalations
@@ -299,7 +299,7 @@ erDiagram
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, PK |
+| 1 | `support_desk_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `first_handoff` | 最初の交代日時 | `timestamp without time zone` | NOT NULL |  |  |
 | 3 | `shift_days` | 交代の日数 | `integer` | NOT NULL |  |  |
 
@@ -308,14 +308,14 @@ erDiagram
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
 | `on_call_rotations_shift_days_check` | 検査 |  | `CHECK (((shift_days >= 1) AND (shift_days <= 28)))` |
-| `on_call_rotations_project_id_fkey` | 外部キー | [`service_projects`](platform.md#service_projects) [platform] | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
-| `on_call_rotations_pkey` | 主キー |  | `PRIMARY KEY (project_id)` |
+| `on_call_rotations_support_desk_id_fkey` | 外部キー | [`support_desks`](platform.md#support_desks) [platform] | `FOREIGN KEY (support_desk_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
+| `on_call_rotations_pkey` | 主キー |  | `PRIMARY KEY (support_desk_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `on_call_rotations_pkey` | 一意 | 制約 | `btree (project_id)` |
+| `on_call_rotations_pkey` | 一意 | 制約 | `btree (support_desk_id)` |
 
 #### on_call_members
 
@@ -323,7 +323,7 @@ erDiagram
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, PK, UQ |
+| 1 | `support_desk_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, PK, UQ |
 | 2 | `position` | 順番 | `integer` | NOT NULL |  | PK |
 | 3 | `user_id` | メンバー | `uuid` | NOT NULL |  | FK, UQ |
 
@@ -332,17 +332,17 @@ erDiagram
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
 | `on_call_members_position_check` | 検査 |  | `CHECK (("position" >= 0))` |
-| `on_call_members_project_id_fkey` | 外部キー | [`on_call_rotations`](#on_call_rotations) | `FOREIGN KEY (project_id) REFERENCES on_call_rotations(project_id) ON DELETE CASCADE` |
+| `on_call_members_support_desk_id_fkey` | 外部キー | [`on_call_rotations`](#on_call_rotations) | `FOREIGN KEY (support_desk_id) REFERENCES on_call_rotations(support_desk_id) ON DELETE CASCADE` |
 | `on_call_members_user_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (user_id) REFERENCES users(id)` |
-| `on_call_members_pkey` | 主キー |  | `PRIMARY KEY (project_id, "position")` |
-| `on_call_members_project_id_user_id_key` | 一意 |  | `UNIQUE (project_id, user_id)` |
+| `on_call_members_pkey` | 主キー |  | `PRIMARY KEY (support_desk_id, "position")` |
+| `on_call_members_support_desk_id_user_id_key` | 一意 |  | `UNIQUE (support_desk_id, user_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `on_call_members_pkey` | 一意 | 制約 | `btree (project_id, "position")` |
-| `on_call_members_project_id_user_id_key` | 一意 | 制約 | `btree (project_id, user_id)` |
+| `on_call_members_pkey` | 一意 | 制約 | `btree (support_desk_id, "position")` |
+| `on_call_members_support_desk_id_user_id_key` | 一意 | 制約 | `btree (support_desk_id, user_id)` |
 | `on_call_members_user_id_idx` |  |  | `btree (user_id)` |
 
 #### on_call_overrides
@@ -352,7 +352,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | 代わり ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK |
+| 2 | `support_desk_id` | サポート窓口 | `uuid` | NOT NULL |  | FK |
 | 3 | `user_id` | 代わりの当番 | `uuid` | NOT NULL |  | FK |
 | 4 | `starts_at` | 開始日時 | `timestamp with time zone` | NOT NULL |  |  |
 | 5 | `ends_at` | 終了日時 | `timestamp with time zone` | NOT NULL |  |  |
@@ -362,7 +362,7 @@ erDiagram
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
 | `on_call_overrides_check` | 検査 |  | `CHECK ((ends_at > starts_at))` |
-| `on_call_overrides_project_id_fkey` | 外部キー | [`on_call_rotations`](#on_call_rotations) | `FOREIGN KEY (project_id) REFERENCES on_call_rotations(project_id) ON DELETE CASCADE` |
+| `on_call_overrides_support_desk_id_fkey` | 外部キー | [`on_call_rotations`](#on_call_rotations) | `FOREIGN KEY (support_desk_id) REFERENCES on_call_rotations(support_desk_id) ON DELETE CASCADE` |
 | `on_call_overrides_user_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (user_id) REFERENCES users(id)` |
 | `on_call_overrides_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
@@ -371,5 +371,5 @@ erDiagram
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `on_call_overrides_pkey` | 一意 | 制約 | `btree (id)` |
-| `on_call_overrides_project_id_idx` |  |  | `btree (project_id)` |
+| `on_call_overrides_support_desk_id_idx` |  |  | `btree (support_desk_id)` |
 | `on_call_overrides_user_id_idx` |  |  | `btree (user_id)` |

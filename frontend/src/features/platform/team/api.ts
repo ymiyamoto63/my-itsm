@@ -32,23 +32,24 @@ export interface TeamBody {
 export const TEAM_NAME_LIMIT = 50
 export const MAX_TEAMS = 50
 
-function teamsQuery(projectKey: string) {
+function teamsQuery(supportDeskKey: string) {
   return queryOptions({
-    queryKey: ['teams', projectKey],
-    queryFn: () => getJson(`/api/projects/${encodeURIComponent(projectKey)}/teams`, teamsSchema),
+    queryKey: ['teams', supportDeskKey],
+    queryFn: () =>
+      getJson(`/api/support-desks/${encodeURIComponent(supportDeskKey)}/teams`, teamsSchema),
   })
 }
 
-export function useTeams(projectKey: MaybeRefOrGetter<string>) {
-  return useQuery(() => teamsQuery(toValue(projectKey)))
+export function useTeams(supportDeskKey: MaybeRefOrGetter<string>) {
+  return useQuery(() => teamsQuery(toValue(supportDeskKey)))
 }
 
-export function useTeamsOf(projectKeys: MaybeRefOrGetter<string[]>) {
+export function useTeamsOf(supportDeskKeys: MaybeRefOrGetter<string[]>) {
   return useQueries({
-    queries: computed(() => toValue(projectKeys).map((key) => teamsQuery(key))),
+    queries: computed(() => toValue(supportDeskKeys).map((key) => teamsQuery(key))),
     combine: (results) =>
-      toValue(projectKeys).flatMap((project, index) =>
-        (results[index]?.data ?? []).map((team) => ({ project, team })),
+      toValue(supportDeskKeys).flatMap((supportDesk, index) =>
+        (results[index]?.data ?? []).map((team) => ({ supportDesk, team })),
       ),
   })
 }
@@ -65,11 +66,11 @@ function useTeamMutation<T>(mutationFn: (input: T) => Promise<unknown>) {
   })
 }
 
-export function useCreateTeam(projectKey: MaybeRefOrGetter<string>) {
+export function useCreateTeam(supportDeskKey: MaybeRefOrGetter<string>) {
   return useTeamMutation((body: TeamBody) =>
     sendJson(
       'POST',
-      `/api/projects/${encodeURIComponent(toValue(projectKey))}/teams`,
+      `/api/support-desks/${encodeURIComponent(toValue(supportDeskKey))}/teams`,
       body,
       teamSchema,
     ),

@@ -5,21 +5,21 @@ import { cardClass, inlineInputClass, primaryButtonClass } from '@/shared/ui/cla
 import QueryState from '@/shared/ui/QueryState.vue'
 import {
   useAssignRequestTypeService,
-  useHelpDeskServices,
+  useSupportDeskServices,
   useRequestTypeService,
   useServiceOffering,
 } from './api'
 
-const props = defineProps<{ projectKey: string; requestTypeId: string }>()
+const props = defineProps<{ supportDeskKey: string; requestTypeId: string }>()
 
 const { t } = useI18n()
 const current = useRequestTypeService(
-  () => props.projectKey,
+  () => props.supportDeskKey,
   () => props.requestTypeId,
 )
-const services = useHelpDeskServices(() => props.projectKey)
+const services = useSupportDeskServices(() => props.supportDeskKey)
 const assign = useAssignRequestTypeService(
-  () => props.projectKey,
+  () => props.supportDeskKey,
   () => props.requestTypeId,
 )
 const serviceId = ref('')

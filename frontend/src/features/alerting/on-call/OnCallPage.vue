@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCurrentUser } from '@/features/platform/auth'
-import { useProjects } from '@/features/platform/project'
+import { useSupportDesks } from '@/features/platform/support-desk'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { cardClass, emptyStateClass, inputClass } from '@/shared/ui/classes'
 import { useOnCall } from './api'
@@ -10,20 +10,20 @@ import RotationEditor from './RotationEditor.vue'
 
 const { t } = useI18n()
 const { data: user } = useCurrentUser()
-const projects = useProjects()
-const projectKey = ref('')
+const supportDesks = useSupportDesks()
+const supportDeskKey = ref('')
 
 watch(
-  () => projects.data.value,
+  () => supportDesks.data.value,
   (loaded) => {
-    if (projectKey.value === '' && loaded && loaded.length > 0) {
-      projectKey.value = loaded[0]?.key ?? ''
+    if (supportDeskKey.value === '' && loaded && loaded.length > 0) {
+      supportDeskKey.value = loaded[0]?.key ?? ''
     }
   },
   { immediate: true },
 )
 
-const schedule = useOnCall(projectKey)
+const schedule = useOnCall(supportDeskKey)
 const zone = computed(() => schedule.data.value?.zone ?? 'UTC')
 const timeFormat = computed(
   () =>
@@ -49,14 +49,18 @@ function time(instant: string) {
     <h1 class="text-xl font-semibold">{{ t('onCall.title') }}</h1>
     <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('onCall.lead') }}</p>
 
-    <QueryState :queries="[projects]">
+    <QueryState :queries="[supportDesks]">
       <div class="mt-6 max-w-xs space-y-1.5">
-        <label for="on-call-project" class="block text-sm font-medium">
-          {{ t('onCall.project') }}
+        <label for="on-call-support-desk" class="block text-sm font-medium">
+          {{ t('onCall.supportDesk') }}
         </label>
-        <select id="on-call-project" v-model="projectKey" :class="inputClass">
-          <option v-for="project in projects.data.value" :key="project.key" :value="project.key">
-            {{ project.name }}
+        <select id="on-call-support-desk" v-model="supportDeskKey" :class="inputClass">
+          <option
+            v-for="supportDesk in supportDesks.data.value"
+            :key="supportDesk.key"
+            :value="supportDesk.key"
+          >
+            {{ supportDesk.name }}
           </option>
         </select>
       </div>
@@ -119,8 +123,8 @@ function time(instant: string) {
 
           <RotationEditor
             v-if="user?.role === 'ADMIN'"
-            :key="projectKey"
-            :project-key="projectKey"
+            :key="supportDeskKey"
+            :support-desk-key="supportDeskKey"
             :rotation="schedule.data.value.rotation"
           />
         </div>

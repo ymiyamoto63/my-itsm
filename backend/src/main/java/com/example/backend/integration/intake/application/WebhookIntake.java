@@ -6,8 +6,8 @@ import com.example.backend.platform.identity.application.UserAccount;
 import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.SecretToken;
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.project.application.WebhookAdministration;
-import com.example.backend.platform.project.domain.WebhookRoute;
+import com.example.backend.platform.supportdesk.application.WebhookAdministration;
+import com.example.backend.platform.supportdesk.domain.WebhookRoute;
 import com.example.backend.servicedesk.request.application.RequestHistory;
 import com.example.backend.servicedesk.request.application.ServiceRequests;
 import com.example.backend.servicedesk.request.application.StatusChanges;
@@ -67,7 +67,7 @@ public class WebhookIntake {
                     WebhookOutcome.Kind.COMMENTED, ongoing.get().key());
         }
         ServiceRequest opened =
-                requests.open(route.project(), route.requestType(), alert.content(), reporter.id(), null);
+                requests.open(route.supportDesk(), route.requestType(), alert.content(), reporter.id(), null);
         events.publishEvent(new RequestSubmitted(opened));
         statusChanges.arrived(opened, Actor.of(reporter));
         alert.key().ifPresent(key -> alerts.link(route.webhook(), key, opened.id()));

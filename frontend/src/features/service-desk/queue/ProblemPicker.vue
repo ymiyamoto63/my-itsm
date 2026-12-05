@@ -13,7 +13,7 @@ const { t } = useI18n()
 const change = useChangeRequest(() => props.request.key)
 const problems = useQueue(() => ({
   ...emptyFilter(),
-  projects: [props.request.projectKey],
+  supportDesks: [props.request.supportDeskKey],
   workCategories: ['PROBLEM'],
   statuses: ['WAITING_FOR_SUPPORT', 'IN_PROGRESS', 'WAITING_FOR_CUSTOMER', 'RESOLVED'],
 }))

@@ -1,6 +1,6 @@
 import { expect, test } from './fixtures'
 
-test('a customer finds request types and articles of every project from the help center', async ({
+test('a customer finds request types and articles of every support desk from the help center', async ({
   page,
   signIn,
 }) => {

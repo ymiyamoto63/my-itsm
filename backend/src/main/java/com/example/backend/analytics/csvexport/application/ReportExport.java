@@ -1,10 +1,10 @@
 package com.example.backend.analytics.csvexport.application;
 
-import com.example.backend.analytics.report.application.ProjectReports;
-import com.example.backend.analytics.report.domain.ProjectReport;
+import com.example.backend.analytics.report.application.SupportDeskReports;
 import com.example.backend.analytics.report.domain.ReportRange;
+import com.example.backend.analytics.report.domain.SupportDeskReport;
 import com.example.backend.platform.identity.domain.Participant;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.servicedesk.request.domain.SlaMetric;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.CsvTable;
@@ -21,15 +21,15 @@ public class ReportExport {
 
     static final List<String> HEADER = List.of("集計", "項目", "件数");
 
-    private final ProjectReports reports;
+    private final SupportDeskReports reports;
 
-    public ReportExport(ProjectReports reports) {
+    public ReportExport(SupportDeskReports reports) {
         this.reports = reports;
     }
 
     @Transactional(readOnly = true)
-    public CsvTable report(ProjectKey project, ReportRange range) {
-        ProjectReport report = reports.report(project, range);
+    public CsvTable report(SupportDeskKey supportDesk, ReportRange range) {
+        SupportDeskReport report = reports.report(supportDesk, range);
         List<Integer> ratings = report.ratings();
         return new CsvTable(
                 HEADER,

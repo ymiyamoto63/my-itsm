@@ -43,7 +43,7 @@ function mountCard() {
   vi.stubGlobal('fetch', fetchMock)
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const wrapper = mount(TasksCard, {
-    props: { requestKey: 'IT-1', projectKey: 'IT' },
+    props: { requestKey: 'IT-1', supportDeskKey: 'IT' },
     global: {
       plugins: [
         [VueQueryPlugin, { queryClient }],

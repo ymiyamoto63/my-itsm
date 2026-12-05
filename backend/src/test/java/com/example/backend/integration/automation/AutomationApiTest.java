@@ -26,7 +26,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 class AutomationApiTest extends ApiTest {
 
-    private static final AtomicInteger PROJECTS = new AtomicInteger();
+    private static final AtomicInteger SUPPORT_DESKS = new AtomicInteger();
 
     @Autowired
     private RuleClock clock;
@@ -34,7 +34,7 @@ class AutomationApiTest extends ApiTest {
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
-    private String projectKey = "";
+    private String supportDeskKey = "";
     private String rules = "";
     private String typeId = "";
 
@@ -43,11 +43,11 @@ class AutomationApiTest extends ApiTest {
         admin = signedIn("auto.admin@example.com", "管理者", "ADMIN");
         agent = signedIn("auto.agent@example.com", "担当者", "AGENT");
         alice = signedIn("auto.alice@example.com", "アリス", "CUSTOMER");
-        projectKey = "AU" + PROJECTS.incrementAndGet();
-        assertThat(post("/api/projects", Map.of("key", projectKey, "name", "自動化", "description", ""), admin))
+        supportDeskKey = "AU" + SUPPORT_DESKS.incrementAndGet();
+        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "自動化", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         typeId = requestType("相談");
-        rules = "/api/projects/" + projectKey + "/automation/rules";
+        rules = "/api/support-desks/" + supportDeskKey + "/automation/rules";
     }
 
     @Test
@@ -90,11 +90,11 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
-    void rulesNameOnlyThingsOfTheirProject() {
-        String otherProject = "AU" + PROJECTS.incrementAndGet();
-        assertThat(post("/api/projects", Map.of("key", otherProject, "name", "別", "description", ""), admin))
+    void rulesNameOnlyThingsOfTheirSupportDesk() {
+        String otherSupportDesk = "AU" + SUPPORT_DESKS.incrementAndGet();
+        assertThat(post("/api/support-desks", Map.of("key", otherSupportDesk, "name", "別", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
-        String foreignStatus = statusOf(otherProject, "RESOLVED");
+        String foreignStatus = statusOf(otherSupportDesk, "RESOLVED");
 
         assertThat(post(rules, rule("x", "REQUEST_CREATED", conditions(), moveTo(foreignStatus)), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
@@ -259,7 +259,7 @@ class AutomationApiTest extends ApiTest {
     void rulesLabelRequestsAndHandThemToATeam() {
         String team = read(
                 post(
-                        "/api/projects/" + projectKey + "/teams",
+                        "/api/support-desks/" + supportDeskKey + "/teams",
                         Map.of(
                                 "name",
                                 "一次対応",
@@ -303,7 +303,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
-    void labelAndTeamActionsNeedARealLabelAndATeamOfTheProject() {
+    void labelAndTeamActionsNeedARealLabelAndATeamOfTheSupportDesk() {
         assertThat(post(
                         rules,
                         rule("x", "REQUEST_CREATED", conditions(), Map.of("type", "ADD_LABEL", "label", "空 白")),
@@ -326,9 +326,9 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
-    void rulesAssignOnlyAgentsWhoHandleTheProject() {
+    void rulesAssignOnlyAgentsWhoHandleTheSupportDesk() {
         signedIn("auto.outsider@example.com", "部外", "AGENT");
-        handOnlyTo(projectKey, List.of("auto.agent@example.com"), admin);
+        handOnlyTo(supportDeskKey, List.of("auto.agent@example.com"), admin);
 
         assertThat(post(rules, rule("x", "REQUEST_CREATED", conditions(), assign("auto.outsider@example.com")), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
@@ -347,7 +347,7 @@ class AutomationApiTest extends ApiTest {
                                 "対応中のまま",
                                 "STATUS_CHANGED",
                                 conditions(),
-                                moveTo(statusOf(projectKey, "IN_PROGRESS")),
+                                moveTo(statusOf(supportDeskKey, "IN_PROGRESS")),
                                 comment("対応を始めました")),
                         admin),
                 "$.id");
@@ -369,8 +369,8 @@ class AutomationApiTest extends ApiTest {
                 rule(
                         "すぐ解決",
                         "STATUS_CHANGED",
-                        conditions(List.of(), List.of(), List.of(statusOf(projectKey, "IN_PROGRESS"))),
-                        moveTo(statusOf(projectKey, "RESOLVED"))),
+                        conditions(List.of(), List.of(), List.of(statusOf(supportDeskKey, "IN_PROGRESS"))),
+                        moveTo(statusOf(supportDeskKey, "RESOLVED"))),
                 admin);
         String key = submit(typeId);
 
@@ -391,7 +391,7 @@ class AutomationApiTest extends ApiTest {
                                 "STATUS_CHANGED",
                                 conditions(),
                                 comment("閉じます"),
-                                moveTo(statusOf(projectKey, "CLOSED"))),
+                                moveTo(statusOf(supportDeskKey, "CLOSED"))),
                         admin),
                 "$.id");
         String key = submit(typeId);
@@ -431,9 +431,9 @@ class AutomationApiTest extends ApiTest {
         Map<String, Object> body = rule(
                 "返信がなければ解決",
                 "REQUEST_IDLE",
-                conditions(List.of(), List.of(), List.of(statusOf(projectKey, "WAITING_FOR_CUSTOMER"))),
+                conditions(List.of(), List.of(), List.of(statusOf(supportDeskKey, "WAITING_FOR_CUSTOMER"))),
                 comment("ご返信がないため解決にしました"),
-                moveTo(statusOf(projectKey, "RESOLVED")));
+                moveTo(statusOf(supportDeskKey, "RESOLVED")));
         body.put("waitMinutes", 72 * 60);
         String ruleId = read(post(rules, body, admin), "$.id");
         String waiting = submit(typeId);
@@ -502,9 +502,9 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
-    void requestsAboutToMissAMetricOfTheProjectAreDueToo() {
+    void requestsAboutToMissAMetricOfTheSupportDeskAreDueToo() {
         assertThat(put(
-                        "/api/projects/" + projectKey + "/sla-metrics",
+                        "/api/support-desks/" + supportDeskKey + "/sla-metrics",
                         Map.of(
                                 "metrics",
                                 List.of(Map.of(
@@ -538,25 +538,25 @@ class AutomationApiTest extends ApiTest {
 
     @Test
     void rulesMailTheReporterTheAssigneeAndOtherAddresses() {
-        String team = projectKey.toLowerCase(Locale.ROOT) + ".team@example.com";
+        String team = supportDeskKey.toLowerCase(Locale.ROOT) + ".team@example.com";
         post(
                 rules,
                 rule(
                         "受付の連絡",
                         "REQUEST_CREATED",
                         conditions(),
-                        notify("REPORTER", null, "受け付けました " + projectKey, "担当者からご連絡します。"),
-                        notify("ASSIGNEE", null, "担当になりました " + projectKey, "対応してください。"),
-                        notify("ADDRESS", team, "新しい依頼 " + projectKey, "確認してください。")),
+                        notify("REPORTER", null, "受け付けました " + supportDeskKey, "担当者からご連絡します。"),
+                        notify("ASSIGNEE", null, "担当になりました " + supportDeskKey, "対応してください。"),
+                        notify("ADDRESS", team, "新しい依頼 " + supportDeskKey, "確認してください。")),
                 admin);
 
         String key = submit(typeId);
 
         assertThat(mailpit.receivedBy("auto.alice@example.com"))
-                .filteredOn(mail -> mail.subject().contains("受け付けました " + projectKey))
+                .filteredOn(mail -> mail.subject().contains("受け付けました " + supportDeskKey))
                 .singleElement()
                 .satisfies(mail -> {
-                    assertThat(mail.subject()).isEqualTo("[" + key + "] 受け付けました " + projectKey);
+                    assertThat(mail.subject()).isEqualTo("[" + key + "] 受け付けました " + supportDeskKey);
                     assertThat(mail.text())
                             .startsWith("担当者からご連絡します。")
                             .contains(key + " PC が動かない")
@@ -566,7 +566,7 @@ class AutomationApiTest extends ApiTest {
                 .singleElement()
                 .satisfies(mail -> assertThat(mail.text()).contains("/queue/" + key));
         assertThat(mailpit.receivedBy("auto.agent@example.com"))
-                .noneMatch(mail -> mail.subject().contains("担当になりました " + projectKey));
+                .noneMatch(mail -> mail.subject().contains("担当になりました " + supportDeskKey));
     }
 
     @Test
@@ -717,7 +717,7 @@ class AutomationApiTest extends ApiTest {
 
     private void idleFor(String key, int hours) {
         jdbc.sql("UPDATE service_requests SET updated_at = now() - make_interval(hours => :hours)"
-                        + " WHERE id = (SELECT r.id FROM service_requests r JOIN service_projects p ON p.id = r.project_id"
+                        + " WHERE id = (SELECT r.id FROM service_requests r JOIN support_desks p ON p.id = r.support_desk_id"
                         + " WHERE p.key || '-' || r.number = :key)")
                 .param("hours", hours)
                 .param("key", key)
@@ -726,7 +726,7 @@ class AutomationApiTest extends ApiTest {
 
     private void submittedDaysAgo(String key, int days) {
         jdbc.sql("UPDATE service_requests SET created_at = now() - make_interval(days => :days)"
-                        + " WHERE id = (SELECT r.id FROM service_requests r JOIN service_projects p ON p.id = r.project_id"
+                        + " WHERE id = (SELECT r.id FROM service_requests r JOIN support_desks p ON p.id = r.support_desk_id"
                         + " WHERE p.key || '-' || r.number = :key)")
                 .param("days", days)
                 .param("key", key)
@@ -735,7 +735,7 @@ class AutomationApiTest extends ApiTest {
 
     private String requestType(String name) {
         MvcTestResult type = post(
-                "/api/projects/" + projectKey + "/request-types",
+                "/api/support-desks/" + supportDeskKey + "/request-types",
                 Map.of("name", name, "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                 admin);
         assertThat(type).hasStatus(HttpStatus.CREATED);
@@ -744,16 +744,16 @@ class AutomationApiTest extends ApiTest {
 
     private String submit(String requestTypeId) {
         MvcTestResult created = post(
-                "/api/projects/" + projectKey + "/requests",
+                "/api/support-desks/" + supportDeskKey + "/requests",
                 Map.of("requestTypeId", requestTypeId, "summary", "PC が動かない", "details", "", "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);
         return read(created, "$.key");
     }
 
-    private String statusOf(String project, String category) {
+    private String statusOf(String supportDesk, String category) {
         return readAll(
-                        get("/api/projects/" + project + "/workflow", admin),
+                        get("/api/support-desks/" + supportDesk + "/workflow", admin),
                         "$.statuses[?(@.category == '" + category + "')].id")
                 .getFirst();
     }

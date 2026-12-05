@@ -1,8 +1,8 @@
 package com.example.backend.platform.team.application;
 
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.project.domain.ProjectId;
-import com.example.backend.platform.project.domain.RequestTypeId;
+import com.example.backend.platform.supportdesk.domain.RequestTypeId;
+import com.example.backend.platform.supportdesk.domain.SupportDeskId;
 import com.example.backend.platform.team.domain.Rotation;
 import com.example.backend.platform.team.domain.Team;
 import com.example.backend.platform.team.domain.TeamDraft;
@@ -13,13 +13,13 @@ import java.util.Optional;
 
 public interface Teams {
 
-    List<Team> findByProject(ProjectId project);
+    List<Team> findBySupportDesk(SupportDeskId supportDesk);
 
     Optional<Team> findById(TeamId id);
 
-    int countByProject(ProjectId project);
+    int countBySupportDesk(SupportDeskId supportDesk);
 
-    Team insert(ProjectId project, TeamDraft draft);
+    Team insert(SupportDeskId supportDesk, TeamDraft draft);
 
     Team update(TeamId id, TeamDraft draft);
 

@@ -2,9 +2,9 @@ package com.example.backend.servicedesk.replytemplate.application;
 
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.project.application.ServiceProjects;
-import com.example.backend.platform.project.domain.ProjectId;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.application.SupportDesks;
+import com.example.backend.platform.supportdesk.domain.SupportDeskId;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.servicedesk.replytemplate.domain.ReplyTemplate;
 import com.example.backend.servicedesk.replytemplate.domain.ReplyTemplateDraft;
 import com.example.backend.servicedesk.replytemplate.domain.ReplyTemplateId;
@@ -24,38 +24,38 @@ public class ReplyTemplateLibrary {
 
     public static final int MAX_TEMPLATES = 200;
 
-    private final ServiceProjects projects;
+    private final SupportDesks supportDesks;
     private final ReplyTemplates templates;
     private final RequestChanges requests;
 
-    public ReplyTemplateLibrary(ServiceProjects projects, ReplyTemplates templates, RequestChanges requests) {
-        this.projects = projects;
+    public ReplyTemplateLibrary(SupportDesks supportDesks, ReplyTemplates templates, RequestChanges requests) {
+        this.supportDesks = supportDesks;
         this.templates = templates;
         this.requests = requests;
     }
 
     @Transactional(readOnly = true)
-    public List<ReplyTemplate> list(ProjectKey key) {
-        return templates.findByProject(project(key));
+    public List<ReplyTemplate> list(SupportDeskKey key) {
+        return templates.findBySupportDesk(supportDesk(key));
     }
 
     @Transactional
-    public ReplyTemplate create(ProjectKey key, ReplyTemplateDraft draft) {
-        ProjectId project = project(key);
-        if (templates.countByProject(project) >= MAX_TEMPLATES) {
-            throw new InvalidInputException("a project has at most " + MAX_TEMPLATES + " reply templates");
+    public ReplyTemplate create(SupportDeskKey key, ReplyTemplateDraft draft) {
+        SupportDeskId supportDesk = supportDesk(key);
+        if (templates.countBySupportDesk(supportDesk) >= MAX_TEMPLATES) {
+            throw new InvalidInputException("a supportDesk has at most " + MAX_TEMPLATES + " reply templates");
         }
-        return templates.insert(project, draft);
+        return templates.insert(supportDesk, draft);
     }
 
     @Transactional
-    public ReplyTemplate change(ProjectKey key, ReplyTemplateId id, ReplyTemplateDraft draft) {
-        return templates.update(project(key), id, draft).orElseThrow(() -> missing(id));
+    public ReplyTemplate change(SupportDeskKey key, ReplyTemplateId id, ReplyTemplateDraft draft) {
+        return templates.update(supportDesk(key), id, draft).orElseThrow(() -> missing(id));
     }
 
     @Transactional
-    public void delete(ProjectKey key, ReplyTemplateId id) {
-        if (!templates.delete(project(key), id)) {
+    public void delete(SupportDeskKey key, ReplyTemplateId id) {
+        if (!templates.delete(supportDesk(key), id)) {
             throw missing(id);
         }
     }
@@ -63,15 +63,16 @@ public class ReplyTemplateLibrary {
     @Transactional(readOnly = true)
     public List<RenderedTemplate> forRequest(User agent, RequestKey key) {
         ServiceRequest request = requests.get(key);
-        return templates.findByProject(project(key.project())).stream()
+        return templates.findBySupportDesk(supportDesk(key.supportDesk())).stream()
                 .map(template -> new RenderedTemplate(
                         template.id(), template.draft().name(), template.renderFor(request, Participant.of(agent))))
                 .toList();
     }
 
-    private ProjectId project(ProjectKey key) {
-        return projects.findByKey(key)
-                .orElseThrow(() -> new NotFoundException("no project " + key.value()))
+    private SupportDeskId supportDesk(SupportDeskKey key) {
+        return supportDesks
+                .findByKey(key)
+                .orElseThrow(() -> new NotFoundException("no supportDesk " + key.value()))
                 .id();
     }
 

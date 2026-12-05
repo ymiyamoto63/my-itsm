@@ -14,7 +14,7 @@ const router = useRouter()
 const captured = useCapturedArticles(() => props.request.key)
 const capture = useCaptureArticle(
   () => props.request.key,
-  () => props.request.projectKey,
+  () => props.request.supportDeskKey,
 )
 const resolved = computed(() => !isOpen(props.request.status.category))
 const full = computed(() => (captured.data.value ?? []).length >= MAX_CAPTURED)
@@ -22,7 +22,7 @@ const full = computed(() => (captured.data.value ?? []).length >= MAX_CAPTURED)
 function open(id: string) {
   void router.push({
     name: 'knowledge',
-    params: { projectKey: props.request.projectKey },
+    params: { supportDeskKey: props.request.supportDeskKey },
     query: { article: id },
   })
 }

@@ -3,7 +3,7 @@ package com.example.backend.servicedesk.request;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
-import com.example.backend.platform.workflow.application.ProjectWorkflows;
+import com.example.backend.platform.workflow.application.SupportDeskWorkflows;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.platform.workflow.domain.StatusId;
 import com.example.backend.platform.workflow.domain.Workflow;
@@ -36,7 +36,7 @@ class QueueApiTest extends ApiTest {
     ServiceRequests requests;
 
     @Autowired
-    ProjectWorkflows workflows;
+    SupportDeskWorkflows workflows;
 
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
@@ -45,7 +45,7 @@ class QueueApiTest extends ApiTest {
     private String agentId = "";
     private String adminId = "";
     private String aliceId = "";
-    private String projectKey = "";
+    private String supportDeskKey = "";
     private String typeId = "";
 
     @BeforeEach
@@ -58,11 +58,11 @@ class QueueApiTest extends ApiTest {
         agentId = idOf("queue.agent@example.com");
         aliceId = idOf("queue.alice@example.com");
 
-        projectKey = "Q" + KEYS.incrementAndGet() + "Q";
-        assertThat(post("/api/projects", Map.of("key", projectKey, "name", "キュー", "description", ""), admin))
+        supportDeskKey = "Q" + KEYS.incrementAndGet() + "Q";
+        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "キュー", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         MvcTestResult type = post(
-                "/api/projects/" + projectKey + "/request-types",
+                "/api/support-desks/" + supportDeskKey + "/request-types",
                 Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                 admin);
         assertThat(type).hasStatus(HttpStatus.CREATED);
@@ -279,7 +279,7 @@ class QueueApiTest extends ApiTest {
         RequestPostProcessor bob = signedIn("queue.bob@example.com", "ボブ", "CUSTOMER");
 
         assertThat(activity(key, bob)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(comment(projectKey + "-999", "x", false, agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(comment(supportDeskKey + "-999", "x", false, agent)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     @Test
@@ -287,7 +287,7 @@ class QueueApiTest extends ApiTest {
         RequestKey key = RequestKey.parse(read(submit("PC が動かない"), "$.key"));
         RequestId id = requests.findByKey(key).orElseThrow().id();
 
-        Workflow workflow = workflows.find(key.project());
+        Workflow workflow = workflows.find(key.supportDesk());
         StatusId waiting = workflow.initial();
         StatusId inProgress = statusIn(workflow, StatusCategory.IN_PROGRESS);
         StatusId resolved = statusIn(workflow, StatusCategory.RESOLVED);
@@ -448,7 +448,7 @@ class QueueApiTest extends ApiTest {
 
     private MvcTestResult submit(String summary) {
         return post(
-                "/api/projects/" + projectKey + "/requests",
+                "/api/support-desks/" + supportDeskKey + "/requests",
                 Map.of("requestTypeId", typeId, "summary", summary, "details", "", "answers", Map.of()),
                 alice);
     }

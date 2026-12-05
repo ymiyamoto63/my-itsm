@@ -7,7 +7,7 @@ test('accepts labels that a screen shows', () => {
 })
 
 test('reports labels that no screen shows', () => {
-  assert.deepEqual(unknownLabels("'「扱うサポート窓口」で選びます。'", ["helpDesk: '受け付けるサポート窓口'"]), [
+  assert.deepEqual(unknownLabels("'「扱うサポート窓口」で選びます。'", ["supportDesk: '受け付けるサポート窓口'"]), [
     '扱うサポート窓口',
   ])
 })

@@ -4,7 +4,7 @@ test('an admin limits a portal to contracted customers', async ({ page, signIn }
   const key = `PAC${String(Date.now() % 1_000_000)}`
   const name = `人事のサポート窓口 ${key}`
   const service = `人事の相談 ${key}`
-  await signIn('admin', 'admin/projects')
+  await signIn('admin', 'admin/support-desks')
   await page.getByRole('button', { name: '新しいサポート窓口' }).click()
   await page.getByLabel('名前').fill(name)
   await page.getByLabel('キー').fill(key)

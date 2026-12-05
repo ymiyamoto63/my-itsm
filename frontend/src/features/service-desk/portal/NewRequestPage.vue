@@ -4,7 +4,11 @@ import { z } from 'zod'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { SuggestedArticles } from '@/features/self-service/knowledge'
-import { useProject, useRequestTypes, useSharingTargets } from '@/features/platform/project'
+import {
+  useSupportDesk,
+  useRequestTypes,
+  useSharingTargets,
+} from '@/features/platform/support-desk'
 import {
   AttachButton,
   AttachmentDraftList,
@@ -19,14 +23,14 @@ import RequestForm from './RequestForm.vue'
 import SharingChoice from './SharingChoice.vue'
 import { emptyValues, fieldsOf, missingOf, toAnswers } from './request-form'
 
-const props = defineProps<{ projectKey: string; requestTypeId: string }>()
+const props = defineProps<{ supportDeskKey: string; requestTypeId: string }>()
 
 const { t } = useI18n()
 const router = useRouter()
-const project = useProject(() => props.projectKey)
-const requestTypes = useRequestTypes(() => props.projectKey)
-const submit = useSubmitRequest(() => props.projectKey)
-const targets = useSharingTargets(() => props.projectKey)
+const supportDesk = useSupportDesk(() => props.supportDeskKey)
+const requestTypes = useRequestTypes(() => props.supportDeskKey)
+const submit = useSubmitRequest(() => props.supportDeskKey)
+const targets = useSharingTargets(() => props.supportDeskKey)
 const lastSharedWithKey = 'portal.lastSharedWith'
 const sharedWith = ref<string | null>(null)
 let sharingDefaulted = false
@@ -90,10 +94,10 @@ function send() {
 <template>
   <section class="mx-auto max-w-5xl px-6 py-8">
     <RouterLink
-      :to="{ name: 'portal-project', params: { projectKey } }"
+      :to="{ name: 'portal-support-desk', params: { supportDeskKey } }"
       class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400"
     >
-      ← {{ project.data.value?.name ?? t('portal.back') }}
+      ← {{ supportDesk.data.value?.name ?? t('portal.back') }}
     </RouterLink>
 
     <QueryState :queries="[requestTypes]">
@@ -108,7 +112,7 @@ function send() {
         <p class="text-lg font-semibold">{{ t('portal.solved.title') }}</p>
         <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('portal.solved.lead') }}</p>
         <RouterLink
-          :to="{ name: 'portal-project', params: { projectKey } }"
+          :to="{ name: 'portal-support-desk', params: { supportDeskKey } }"
           :class="[primaryButtonClass, 'mt-5']"
         >
           {{ t('portal.solved.back') }}
@@ -157,7 +161,7 @@ function send() {
           </p>
           <div class="mt-8 flex justify-end gap-3">
             <RouterLink
-              :to="{ name: 'portal-project', params: { projectKey } }"
+              :to="{ name: 'portal-support-desk', params: { supportDeskKey } }"
               :class="secondaryButtonClass"
             >
               {{ t('common.cancel') }}
@@ -174,7 +178,7 @@ function send() {
           </div>
         </form>
         <SuggestedArticles
-          :project-key="projectKey"
+          :support-desk-key="supportDeskKey"
           :text="values.summary"
           class="lg:sticky lg:top-20"
           @solved="solved = true"

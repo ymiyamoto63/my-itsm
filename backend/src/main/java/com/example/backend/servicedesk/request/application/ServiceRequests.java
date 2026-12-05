@@ -2,9 +2,9 @@ package com.example.backend.servicedesk.request.application;
 
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.organization.domain.SharingTarget;
-import com.example.backend.platform.project.domain.ProjectKey;
-import com.example.backend.platform.project.domain.RequestType;
-import com.example.backend.platform.project.domain.ServiceProject;
+import com.example.backend.platform.supportdesk.domain.RequestType;
+import com.example.backend.platform.supportdesk.domain.SupportDesk;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.platform.team.domain.TeamId;
 import com.example.backend.platform.workflow.domain.StatusId;
 import com.example.backend.servicedesk.request.domain.ChangePlan;
@@ -27,7 +27,7 @@ import org.jspecify.annotations.Nullable;
 public interface ServiceRequests {
 
     ServiceRequest open(
-            ServiceProject project,
+            SupportDesk supportDesk,
             RequestType type,
             RequestContent content,
             UserId reporter,
@@ -57,7 +57,7 @@ public interface ServiceRequests {
 
     void replaceLabels(RequestId id, Labels labels);
 
-    List<Label> labelsStartingWith(LabelPrefix prefix, Set<ProjectKey> hidden, int limit);
+    List<Label> labelsStartingWith(LabelPrefix prefix, Set<SupportDeskKey> hidden, int limit);
 
     void touch(RequestId id);
 
@@ -69,5 +69,5 @@ public interface ServiceRequests {
 
     List<ServiceRequest> findChangesPlannedBetween(Instant from, Instant to);
 
-    List<ServiceRequest> findActiveInProjectBetween(ProjectKey project, Instant from, Instant to);
+    List<ServiceRequest> findActiveInSupportDeskBetween(SupportDeskKey supportDesk, Instant from, Instant to);
 }

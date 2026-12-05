@@ -67,7 +67,7 @@ function toggle(service: ItService) {
 }
 
 function blank(): ServiceBody {
-  return { name: '', description: '', tier: 'TIER_3', ownerId: null, helpDesk: null }
+  return { name: '', description: '', tier: 'TIER_3', ownerId: null, supportDesk: null }
 }
 
 function startAdding() {
@@ -181,9 +181,9 @@ function removeService(service: ItService) {
                     }}
                     ・
                     {{
-                      service.helpDesk
-                        ? t('serviceCatalog.handledBy', { name: service.helpDesk.name })
-                        : t('serviceCatalog.noHelpDesk')
+                      service.supportDesk
+                        ? t('serviceCatalog.handledBy', { name: service.supportDesk.name })
+                        : t('serviceCatalog.noSupportDesk')
                     }}
                   </p>
                   <p

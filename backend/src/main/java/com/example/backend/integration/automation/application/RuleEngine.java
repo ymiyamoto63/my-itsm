@@ -30,6 +30,6 @@ class RuleEngine {
     }
 
     private void run(RequestKey key, Trigger trigger) {
-        runner.runAll(runner.read(() -> rules.findEnabled(key.project(), trigger)), key, trigger);
+        runner.runAll(runner.read(() -> rules.findEnabled(key.supportDesk(), trigger)), key, trigger);
     }
 }

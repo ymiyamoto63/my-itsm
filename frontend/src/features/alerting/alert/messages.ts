@@ -3,7 +3,7 @@ export const alertMessages = {
     nav: 'アラート',
     title: 'アラート',
     lead: '監視ツールから届いたアラートです。届くと、いまの当番にメールで知らせます。',
-    project: 'サポート窓口',
+    supportDesk: 'サポート窓口',
     status: {
       OPEN: '未対応',
       ACKNOWLEDGED: '確認済み',

@@ -19,7 +19,7 @@ class TriageApiTest extends ApiTest {
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
-    private String projectKey = "";
+    private String supportDeskKey = "";
     private String typeId = "";
 
     @BeforeEach
@@ -27,12 +27,12 @@ class TriageApiTest extends ApiTest {
         admin = signedIn("triage.admin@example.com", "管理者", "ADMIN");
         agent = signedIn("triage.agent@example.com", "担当 花子", "AGENT");
         alice = signedIn("triage.alice@example.com", "アリス", "CUSTOMER");
-        projectKey = "IU" + RUNS.incrementAndGet();
-        assertThat(post("/api/projects", Map.of("key", projectKey, "name", "優先度", "description", ""), admin))
+        supportDeskKey = "IU" + RUNS.incrementAndGet();
+        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "優先度", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         typeId = read(
                 post(
-                        "/api/projects/" + projectKey + "/request-types",
+                        "/api/support-desks/" + supportDeskKey + "/request-types",
                         Map.of("name", "障害", "description", "", "workCategory", "INCIDENT", "fields", List.of()),
                         admin),
                 "$.id");
@@ -95,8 +95,8 @@ class TriageApiTest extends ApiTest {
         String key = submit("プリンターが動かない");
         assertThat(get(path(key), alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(assess(key, "HIGH", "HIGH", alice)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(get(path(projectKey + "-999"), agent)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(assess(projectKey + "-999", "HIGH", "HIGH", agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get(path(supportDeskKey + "-999"), agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(assess(supportDeskKey + "-999", "HIGH", "HIGH", agent)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(put(path(key), Map.of("impact", "HIGH"), agent)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(put(path(key), Map.of("impact", "HUGE", "urgency", "LOW"), agent))
                 .hasStatus(HttpStatus.BAD_REQUEST);
@@ -115,7 +115,7 @@ class TriageApiTest extends ApiTest {
 
     private String submit(String summary) {
         MvcTestResult created = post(
-                "/api/projects/" + projectKey + "/requests",
+                "/api/support-desks/" + supportDeskKey + "/requests",
                 Map.of("requestTypeId", typeId, "summary", summary, "details", "", "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);

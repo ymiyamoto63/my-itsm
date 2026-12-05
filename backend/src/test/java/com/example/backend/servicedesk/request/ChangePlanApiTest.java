@@ -23,7 +23,7 @@ class ChangePlanApiTest extends ApiTest {
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
     private String managerEmail = "";
-    private String projectKey = "";
+    private String supportDeskKey = "";
     private String changeType = "";
     private String serviceType = "";
     private Instant base = BASE;
@@ -37,8 +37,8 @@ class ChangePlanApiTest extends ApiTest {
         agent = signedIn("change.agent@example.com", "担当者", "AGENT");
         alice = signedIn("change.alice@example.com", "アリス", "CUSTOMER");
         signedIn(managerEmail, "部長", "CUSTOMER");
-        projectKey = "CHG" + run;
-        assertThat(post("/api/projects", Map.of("key", projectKey, "name", "変更", "description", ""), admin))
+        supportDeskKey = "CHG" + run;
+        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "変更", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         changeType = createType("サーバーの更新", "CHANGE");
         serviceType = createType("相談", "SERVICE_REQUEST");
@@ -115,7 +115,7 @@ class ChangePlanApiTest extends ApiTest {
         assertThat(schedule).bodyJson().extractingPath("$[2].overlaps").isEqualTo(List.of());
         assertThat(readAll(schedule(at(14), at(16), agent), "$[*].request.key")).containsExactly(late);
 
-        handOnlyTo(projectKey, List.of("change.agent@example.com"), admin);
+        handOnlyTo(supportDeskKey, List.of("change.agent@example.com"), admin);
         RequestPostProcessor outsider = signedIn("change.outsider@example.com", "別の担当者", "AGENT");
         assertThat(readAll(schedule(at(0), at(24), agent), "$[*].request.key")).containsExactly(early, late, apart);
         assertThat(readAll(schedule(at(0), at(24), outsider), "$[*].request.key"))
@@ -149,7 +149,7 @@ class ChangePlanApiTest extends ApiTest {
     }
 
     private void askForHighRiskApprovals(Map<Integer, Integer> approvedByPosition) {
-        String uri = "/api/projects/" + projectKey + "/workflow";
+        String uri = "/api/support-desks/" + supportDeskKey + "/workflow";
         MvcTestResult workflow = get(uri, admin);
         List<Map<String, Object>> statuses = JsonPath.read(body(workflow), "$.statuses");
         approvedByPosition.forEach((position, approved) -> statuses.get(position)
@@ -172,7 +172,7 @@ class ChangePlanApiTest extends ApiTest {
 
     @Test
     void onlyHighRiskChangesWaitForAHighRiskApproval() {
-        askForApprovalOnArrival(projectKey, List.of(managerEmail), "HIGH_RISK_CHANGES", admin);
+        askForApprovalOnArrival(supportDeskKey, List.of(managerEmail), "HIGH_RISK_CHANGES", admin);
         String risky = submit(changeType, agent);
         String routine = submit(changeType, agent);
         String question = submit(serviceType, alice);
@@ -205,7 +205,7 @@ class ChangePlanApiTest extends ApiTest {
 
     private String createType(String name, String category) {
         MvcTestResult created = post(
-                "/api/projects/" + projectKey + "/request-types",
+                "/api/support-desks/" + supportDeskKey + "/request-types",
                 Map.of("name", name, "description", "", "workCategory", category, "fields", List.of()),
                 admin);
         assertThat(created).hasStatus(HttpStatus.CREATED);
@@ -214,7 +214,7 @@ class ChangePlanApiTest extends ApiTest {
 
     private String submit(String typeId, RequestPostProcessor as) {
         MvcTestResult created = post(
-                "/api/projects/" + projectKey + "/requests",
+                "/api/support-desks/" + supportDeskKey + "/requests",
                 Map.of("requestTypeId", typeId, "summary", "OS を更新する", "details", "", "answers", Map.of()),
                 as);
         assertThat(created).hasStatus(HttpStatus.CREATED);

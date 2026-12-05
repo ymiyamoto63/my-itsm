@@ -1,7 +1,7 @@
 package com.example.backend.selfservice.helpcenter.web;
 
 import com.example.backend.platform.identity.application.SignedInUser;
-import com.example.backend.platform.project.domain.ServiceProject;
+import com.example.backend.platform.supportdesk.domain.SupportDesk;
 import com.example.backend.selfservice.helpcenter.application.HelpCenter;
 import com.example.backend.selfservice.helpcenter.domain.HelpCenterResults;
 import com.example.backend.shared.domain.SearchTerms;
@@ -15,11 +15,12 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class HelpCenterController {
 
-    record Project(String key, String name) {}
+    record SupportDeskSummary(String key, String name) {}
 
-    record RequestTypeResponse(Project project, UUID id, String name, String description, String group) {}
+    record RequestTypeResponse(
+            SupportDeskSummary supportDesk, UUID id, String name, String description, String group) {}
 
-    record ArticleResponse(Project project, UUID id, String title, String body) {}
+    record ArticleResponse(SupportDeskSummary supportDesk, UUID id, String title, String body) {}
 
     record SearchResponse(List<RequestTypeResponse> requestTypes, List<ArticleResponse> articles) {
 
@@ -27,7 +28,7 @@ class HelpCenterController {
             return new SearchResponse(
                     results.requestTypes().stream()
                             .map(found -> new RequestTypeResponse(
-                                    project(found.project()),
+                                    supportDesk(found.supportDesk()),
                                     found.type().id().value(),
                                     found.type().name(),
                                     found.type().description(),
@@ -35,15 +36,16 @@ class HelpCenterController {
                             .toList(),
                     results.articles().stream()
                             .map(found -> new ArticleResponse(
-                                    project(found.project()),
+                                    supportDesk(found.supportDesk()),
                                     found.article().id().value(),
                                     found.article().title(),
                                     found.article().body()))
                             .toList());
         }
 
-        private static Project project(ServiceProject project) {
-            return new Project(project.key().value(), project.details().name());
+        private static SupportDeskSummary supportDesk(SupportDesk supportDesk) {
+            return new SupportDeskSummary(
+                    supportDesk.key().value(), supportDesk.details().name());
         }
     }
 

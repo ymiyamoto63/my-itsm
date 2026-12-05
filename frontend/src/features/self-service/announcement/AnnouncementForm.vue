@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useProjects } from '@/features/platform/project'
+import { useSupportDesks } from '@/features/platform/support-desk'
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
 import { BODY_LIMIT, TITLE_LIMIT, tones, type AnnouncementBody } from './api'
 import { fromLocalInput, toLocalInput } from './announcement-time'
@@ -10,11 +10,11 @@ const props = defineProps<{ initial: AnnouncementBody; saving: boolean; failed: 
 const emit = defineEmits<{ save: [body: AnnouncementBody]; cancel: [] }>()
 
 const { t } = useI18n()
-const projects = useProjects()
+const supportDesks = useSupportDesks()
 const title = ref(props.initial.title)
 const body = ref(props.initial.body)
 const tone = ref(props.initial.tone)
-const scope = ref(props.initial.projectKey ?? '')
+const scope = ref(props.initial.supportDeskKey ?? '')
 const startsAt = ref(toLocalInput(props.initial.startsAt))
 const endsAt = ref(props.initial.endsAt === null ? '' : toLocalInput(props.initial.endsAt))
 const endsBeforeStart = computed(
@@ -27,7 +27,7 @@ const canSave = computed(
 function submit() {
   if (!canSave.value) return
   emit('save', {
-    projectKey: scope.value === '' ? null : scope.value,
+    supportDeskKey: scope.value === '' ? null : scope.value,
     title: title.value.trim(),
     body: body.value.trim(),
     tone: tone.value,
@@ -74,8 +74,12 @@ function submit() {
         </label>
         <select id="announcement-scope" v-model="scope" :class="inputClass">
           <option value="">{{ t('announcement.everywhere') }}</option>
-          <option v-for="project in projects.data.value" :key="project.key" :value="project.key">
-            {{ project.name }}
+          <option
+            v-for="supportDesk in supportDesks.data.value"
+            :key="supportDesk.key"
+            :value="supportDesk.key"
+          >
+            {{ supportDesk.name }}
           </option>
         </select>
       </div>

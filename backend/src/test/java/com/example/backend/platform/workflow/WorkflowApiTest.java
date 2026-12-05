@@ -22,7 +22,7 @@ class WorkflowApiTest extends ApiTest {
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
     private RequestPostProcessor customer;
-    private String projectKey = "";
+    private String supportDeskKey = "";
     private String typeId = "";
 
     @BeforeEach
@@ -30,19 +30,19 @@ class WorkflowApiTest extends ApiTest {
         admin = signedIn("workflow.admin@example.com", "管理者", "ADMIN");
         agent = signedIn("workflow.agent@example.com", "担当者", "AGENT");
         customer = signedIn("workflow.customer@example.com", "顧客", "CUSTOMER");
-        projectKey = "WF" + KEYS.incrementAndGet();
-        assertThat(post("/api/projects", Map.of("key", projectKey, "name", "流れ", "description", ""), admin))
+        supportDeskKey = "WF" + KEYS.incrementAndGet();
+        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "流れ", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         typeId = read(
                 post(
-                        "/api/projects/" + projectKey + "/request-types",
+                        "/api/support-desks/" + supportDeskKey + "/request-types",
                         Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                         admin),
                 "$.id");
     }
 
     @Test
-    void aNewProjectStartsWithTheStandardWorkflow() {
+    void aNewSupportDeskStartsWithTheStandardWorkflow() {
         MvcTestResult workflow = get(uri(), admin);
 
         assertThat(workflow).hasStatusOk();
@@ -71,7 +71,7 @@ class WorkflowApiTest extends ApiTest {
         assertThat(get(uri(), agent)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(put(uri(), standardBody(), agent)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get(uri(), customer)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(get("/api/projects/NOPE/workflow", admin)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/support-desks/NOPE/workflow", admin)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     @Test
@@ -120,11 +120,11 @@ class WorkflowApiTest extends ApiTest {
                 "statuses", List.of(status(null, "受付", "WAITING_FOR_SUPPORT")), "initial", 0, "transitions", List.of());
         assertThat(put(uri(), noResolution, admin)).hasStatus(HttpStatus.BAD_REQUEST);
 
-        String otherProject = "WF" + KEYS.incrementAndGet();
-        assertThat(post("/api/projects", Map.of("key", otherProject, "name", "別", "description", ""), admin))
+        String otherSupportDesk = "WF" + KEYS.incrementAndGet();
+        assertThat(post("/api/support-desks", Map.of("key", otherSupportDesk, "name", "別", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         List<Map<String, @Nullable Object>> foreign =
-                statusesOf(get("/api/projects/" + otherProject + "/workflow", admin));
+                statusesOf(get("/api/support-desks/" + otherSupportDesk + "/workflow", admin));
         Map<String, Object> stolen = Map.of("statuses", foreign, "initial", 0, "transitions", List.of());
         assertThat(put(uri(), stolen, admin)).hasStatus(HttpStatus.BAD_REQUEST);
 
@@ -161,7 +161,7 @@ class WorkflowApiTest extends ApiTest {
     }
 
     private String uri() {
-        return "/api/projects/" + projectKey + "/workflow";
+        return "/api/support-desks/" + supportDeskKey + "/workflow";
     }
 
     private Map<String, Object> standardBody() {
@@ -193,7 +193,7 @@ class WorkflowApiTest extends ApiTest {
 
     private String submit() {
         MvcTestResult created = post(
-                "/api/projects/" + projectKey + "/requests",
+                "/api/support-desks/" + supportDeskKey + "/requests",
                 Map.of("requestTypeId", typeId, "summary", "相談したい", "details", "", "answers", Map.of()),
                 customer);
         assertThat(created).hasStatus(HttpStatus.CREATED);

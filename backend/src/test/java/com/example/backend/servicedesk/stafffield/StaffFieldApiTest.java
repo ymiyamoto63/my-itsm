@@ -3,7 +3,7 @@ package com.example.backend.servicedesk.stafffield;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
-import com.example.backend.platform.project.domain.FieldValue;
+import com.example.backend.platform.supportdesk.domain.FieldValue;
 import com.example.backend.servicedesk.stafffield.application.StaffFieldBook;
 import com.jayway.jsonpath.JsonPath;
 import java.util.HashMap;
@@ -25,7 +25,7 @@ class StaffFieldApiTest extends ApiTest {
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
-    private String projectKey = "";
+    private String supportDeskKey = "";
     private String typeId = "";
 
     @BeforeEach
@@ -33,8 +33,8 @@ class StaffFieldApiTest extends ApiTest {
         admin = signedIn("staffield.admin@example.com", "管理者", "ADMIN");
         agent = signedIn("staffield.agent@example.com", "担当 花子", "AGENT");
         alice = signedIn("staffield.alice@example.com", "アリス", "CUSTOMER");
-        projectKey = "SF" + RUNS.incrementAndGet();
-        typeId = createProject(projectKey);
+        supportDeskKey = "SF" + RUNS.incrementAndGet();
+        typeId = createSupportDesk(supportDeskKey);
     }
 
     @Test
@@ -61,8 +61,8 @@ class StaffFieldApiTest extends ApiTest {
                 .hasStatusOk();
         assertThat(readAll(get(fieldsPath(), agent), "$[*].label")).containsExactly("メモ");
 
-        MvcTestResult log = get("/api/audit-log?area=PROJECTS", admin);
-        String mine = "$.entries[?(@.subject == '" + projectKey + "' && @.action == 'STAFF_FIELDS_CHANGED')]";
+        MvcTestResult log = get("/api/audit-log?area=SUPPORT_DESKS", admin);
+        String mine = "$.entries[?(@.subject == '" + supportDeskKey + "' && @.action == 'STAFF_FIELDS_CHANGED')]";
         assertThat(JsonPath.<List<Map<String, String>>>read(body(log), mine + ".changes[*]"))
                 .containsExactly(
                         Map.of("field", "staffFields", "before", "契約番号（選択肢: 高 / 低）、影響度（短いテキスト）", "after", "メモ（長いテキスト）"),
@@ -89,20 +89,20 @@ class StaffFieldApiTest extends ApiTest {
         assertThat(replace(List.of(field(null, "選択", "SELECT", List.of())))).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(replace(List.of(field(null, "", "SHORT_TEXT", List.of())))).hasStatus(HttpStatus.BAD_REQUEST);
 
-        createProject(projectKey + "X");
+        createSupportDesk(supportDeskKey + "X");
         assertThat(put(
-                        "/api/projects/" + projectKey + "X/staff-fields",
+                        "/api/support-desks/" + supportDeskKey + "X/staff-fields",
                         Map.of("fields", List.of(field(null, "外", "SHORT_TEXT", List.of()))),
                         admin))
                 .hasStatusOk();
-        String foreign = read(get("/api/projects/" + projectKey + "X/staff-fields", agent), "$[0].id");
+        String foreign = read(get("/api/support-desks/" + supportDeskKey + "X/staff-fields", agent), "$[0].id");
         assertThat(replace(List.of(field(foreign, "外", "SHORT_TEXT", List.of()))))
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(readAll(get(fieldsPath(), agent), "$[*].label")).hasSize(StaffFieldBook.MAX_FIELDS);
 
         assertThat(put(fieldsPath(), Map.of("fields", List.of()), agent)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get(fieldsPath(), alice)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(get("/api/projects/NOPE/staff-fields", agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/support-desks/NOPE/staff-fields", agent)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     @Test
@@ -162,14 +162,14 @@ class StaffFieldApiTest extends ApiTest {
         assertThat(answer(key, contract, "C-1", alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get(answersPath(key), alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(body(get("/api/requests/" + key, alice))).doesNotContain("staff", "C-1");
-        assertThat(get(answersPath(projectKey + "-999"), agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get(answersPath(supportDeskKey + "-999"), agent)).hasStatus(HttpStatus.NOT_FOUND);
 
-        createProject(projectKey + "Y");
+        createSupportDesk(supportDeskKey + "Y");
         put(
-                "/api/projects/" + projectKey + "Y/staff-fields",
+                "/api/support-desks/" + supportDeskKey + "Y/staff-fields",
                 Map.of("fields", List.of(field(null, "外", "SHORT_TEXT", List.of()))),
                 admin);
-        String foreign = read(get("/api/projects/" + projectKey + "Y/staff-fields", agent), "$[0].id");
+        String foreign = read(get("/api/support-desks/" + supportDeskKey + "Y/staff-fields", agent), "$[0].id");
         assertThat(answer(key, foreign, "x", agent)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
@@ -250,12 +250,12 @@ class StaffFieldApiTest extends ApiTest {
         assertThat(readAll(get(fieldsPath(), agent), "$[*].kind")).containsExactly("USER");
     }
 
-    private String createProject(String key) {
-        assertThat(post("/api/projects", Map.of("key", key, "name", "スタッフ用", "description", ""), admin))
+    private String createSupportDesk(String key) {
+        assertThat(post("/api/support-desks", Map.of("key", key, "name", "スタッフ用", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         return read(
                 post(
-                        "/api/projects/" + key + "/request-types",
+                        "/api/support-desks/" + key + "/request-types",
                         Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                         admin),
                 "$.id");
@@ -263,7 +263,7 @@ class StaffFieldApiTest extends ApiTest {
 
     private String submit() {
         MvcTestResult created = post(
-                "/api/projects/" + projectKey + "/requests",
+                "/api/support-desks/" + supportDeskKey + "/requests",
                 Map.of("requestTypeId", typeId, "summary", "VPN", "details", "", "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);
@@ -287,7 +287,7 @@ class StaffFieldApiTest extends ApiTest {
     }
 
     private String fieldsPath() {
-        return "/api/projects/" + projectKey + "/staff-fields";
+        return "/api/support-desks/" + supportDeskKey + "/staff-fields";
     }
 
     private static String answersPath(String key) {

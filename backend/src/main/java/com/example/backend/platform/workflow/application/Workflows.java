@@ -3,10 +3,10 @@ package com.example.backend.platform.workflow.application;
 import com.example.backend.platform.identity.application.UserAccount;
 import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.project.application.ProjectAdministration;
-import com.example.backend.platform.project.application.ProjectReach;
-import com.example.backend.platform.project.domain.ProjectKey;
-import com.example.backend.platform.workflow.domain.ProjectProcessChanged;
+import com.example.backend.platform.supportdesk.application.SupportDeskAdministration;
+import com.example.backend.platform.supportdesk.application.SupportDeskReach;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.workflow.domain.SupportDeskProcessChanged;
 import com.example.backend.platform.workflow.domain.Workflow;
 import com.example.backend.platform.workflow.domain.WorkflowDraft;
 import com.example.backend.platform.workflow.domain.WorkflowStatus;
@@ -24,19 +24,19 @@ import org.springframework.transaction.annotation.Transactional;
 @AdminOnly
 public class Workflows {
 
-    private final ProjectAdministration projects;
-    private final ProjectWorkflows workflows;
+    private final SupportDeskAdministration supportDesks;
+    private final SupportDeskWorkflows workflows;
     private final Users users;
-    private final ProjectReach reach;
+    private final SupportDeskReach reach;
     private final ApplicationEventPublisher events;
 
     public Workflows(
-            ProjectAdministration projects,
-            ProjectWorkflows workflows,
+            SupportDeskAdministration supportDesks,
+            SupportDeskWorkflows workflows,
             Users users,
-            ProjectReach reach,
+            SupportDeskReach reach,
             ApplicationEventPublisher events) {
-        this.projects = projects;
+        this.supportDesks = supportDesks;
         this.workflows = workflows;
         this.users = users;
         this.reach = reach;
@@ -44,28 +44,28 @@ public class Workflows {
     }
 
     @Transactional(readOnly = true)
-    public Workflow get(ProjectKey key) {
-        return workflows.find(projects.getProject(key).key());
+    public Workflow get(SupportDeskKey key) {
+        return workflows.find(supportDesks.getSupportDesk(key).key());
     }
 
     @Transactional
-    public Workflow update(ProjectKey key, WorkflowDraft draft, User actor) {
+    public Workflow update(SupportDeskKey key, WorkflowDraft draft, User actor) {
         Workflow before = get(key);
         checkApprovers(key, draft);
-        workflows.save(projects.getProject(key).id(), draft);
+        workflows.save(supportDesks.getSupportDesk(key).id(), draft);
         Workflow after = workflows.find(key);
         if (!before.equals(after)) {
-            events.publishEvent(new ProjectProcessChanged(
+            events.publishEvent(new SupportDeskProcessChanged(
                     actor,
                     key,
                     null,
-                    ProjectProcessChanged.Part.WORKFLOW,
+                    SupportDeskProcessChanged.Part.WORKFLOW,
                     SettingChange.differences(new SettingChange("statuses", statusNames(before), statusNames(after)))));
         }
         return after;
     }
 
-    private void checkApprovers(ProjectKey key, WorkflowDraft draft) {
+    private void checkApprovers(SupportDeskKey key, WorkflowDraft draft) {
         draft.statuses().stream()
                 .map(WorkflowDraft.StatusDraft::approval)
                 .filter(Objects::nonNull)

@@ -4,7 +4,7 @@ import com.example.backend.configuration.contract.application.RequestTypeService
 import com.example.backend.configuration.contract.domain.RequestTypeLink;
 import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOptionId;
-import com.example.backend.platform.project.domain.RequestTypeId;
+import com.example.backend.platform.supportdesk.domain.RequestTypeId;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;

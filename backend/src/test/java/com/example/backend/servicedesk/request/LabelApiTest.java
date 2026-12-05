@@ -20,7 +20,7 @@ class LabelApiTest extends ApiTest {
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
     private String run = "";
-    private String projectKey = "";
+    private String supportDeskKey = "";
     private String typeId = "";
 
     @BeforeEach
@@ -29,12 +29,12 @@ class LabelApiTest extends ApiTest {
         agent = signedIn("label.agent@example.com", "担当者", "AGENT");
         alice = signedIn("label.alice@example.com", "アリス", "CUSTOMER");
         run = "r" + RUNS.incrementAndGet() + "x" + System.nanoTime();
-        projectKey = "LB" + RUNS.get();
-        assertThat(post("/api/projects", Map.of("key", projectKey, "name", "ラベル", "description", ""), admin))
+        supportDeskKey = "LB" + RUNS.get();
+        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "ラベル", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         typeId = read(
                 post(
-                        "/api/projects/" + projectKey + "/request-types",
+                        "/api/support-desks/" + supportDeskKey + "/request-types",
                         Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                         admin),
                 "$.id");
@@ -104,7 +104,7 @@ class LabelApiTest extends ApiTest {
         label(vpn, List.of(run + "-vpn"), agent);
         label(printer, List.of(run + "-printer"), agent);
         label(both, List.of(run + "-vpn", run + "-printer"), agent);
-        String scope = "/api/queue?project=" + projectKey;
+        String scope = "/api/queue?supportDesk=" + supportDeskKey;
 
         assertThat(readAll(get(scope + "&label=" + run + "-vpn", agent), "$[*].key"))
                 .containsExactlyInAnyOrder(vpn, both);
@@ -166,7 +166,7 @@ class LabelApiTest extends ApiTest {
 
     private String submit() {
         MvcTestResult created = post(
-                "/api/projects/" + projectKey + "/requests",
+                "/api/support-desks/" + supportDeskKey + "/requests",
                 Map.of("requestTypeId", typeId, "summary", "ラベルの対象", "details", "", "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);

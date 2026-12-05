@@ -21,7 +21,7 @@ class ProblemRecordApiTest extends ApiTest {
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
-    private String projectKey = "";
+    private String supportDeskKey = "";
     private String problem = "";
     private String incident = "";
 
@@ -30,8 +30,8 @@ class ProblemRecordApiTest extends ApiTest {
         admin = signedIn("problem.admin@example.com", "管理者", "ADMIN");
         agent = signedIn("problem.agent@example.com", "担当者", "AGENT");
         alice = signedIn("problem.alice@example.com", "アリス", "CUSTOMER");
-        projectKey = "PR" + KEYS.incrementAndGet();
-        assertThat(post("/api/projects", Map.of("key", projectKey, "name", "問題管理", "description", ""), admin))
+        supportDeskKey = "PR" + KEYS.incrementAndGet();
+        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "問題管理", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         problem = submit(type("問題", "PROBLEM"), agent);
         incident = submit(type("障害", "INCIDENT"), alice);
@@ -79,7 +79,7 @@ class ProblemRecordApiTest extends ApiTest {
         assertThat(put(recordOf(incident), record, agent)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(get(recordOf(problem), alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(put(recordOf(problem), record, alice)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(get(recordOf(projectKey + "-999"), agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get(recordOf(supportDeskKey + "-999"), agent)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     @Test
@@ -95,11 +95,11 @@ class ProblemRecordApiTest extends ApiTest {
                 .extractingPath("$.fixChange")
                 .isEqualTo(change);
 
-        String otherProject = projectKey + "X";
-        assertThat(post("/api/projects", Map.of("key", otherProject, "name", "別", "description", ""), admin))
+        String otherSupportDesk = supportDeskKey + "X";
+        assertThat(post("/api/support-desks", Map.of("key", otherSupportDesk, "name", "別", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
-        String elsewhere = submitIn(otherProject, typeIn(otherProject, "変更", "CHANGE"), agent);
-        for (String notAChangeHere : List.of(incident, elsewhere, projectKey + "-999")) {
+        String elsewhere = submitIn(otherSupportDesk, typeIn(otherSupportDesk, "変更", "CHANGE"), agent);
+        for (String notAChangeHere : List.of(incident, elsewhere, supportDeskKey + "-999")) {
             assertThat(put(recordOf(problem), record("", "", false, notAChangeHere), agent))
                     .hasStatus(HttpStatus.BAD_REQUEST);
         }
@@ -119,7 +119,7 @@ class ProblemRecordApiTest extends ApiTest {
     void agentsFindKnownErrorsByTheirWords() {
         String change = submit(type("変更", "CHANGE"), agent);
         String unknown = submit(type("問題 2", "PROBLEM"), agent);
-        String word = "固有語" + projectKey;
+        String word = "固有語" + supportDeskKey;
         assertThat(put(recordOf(problem), record("証明書の期限切れ", word + " の回避策", true, change), agent))
                 .hasStatusOk();
         assertThat(put(recordOf(unknown), record(word, "", false, null), agent)).hasStatusOk();
@@ -146,7 +146,7 @@ class ProblemRecordApiTest extends ApiTest {
         assertThat(get("/api/known-errors", alice)).hasStatus(HttpStatus.FORBIDDEN);
 
         RequestPostProcessor outsider = signedIn("problem.outsider@example.com", "部外", "AGENT");
-        handOnlyTo(projectKey, List.of("problem.agent@example.com"), admin);
+        handOnlyTo(supportDeskKey, List.of("problem.agent@example.com"), admin);
         assertThat(get("/api/known-errors?q=" + word, outsider)).bodyJson().isStrictlyEqualTo("[]");
         assertThat(get("/api/known-errors?q=" + word, agent))
                 .bodyJson()
@@ -168,12 +168,12 @@ class ProblemRecordApiTest extends ApiTest {
     }
 
     private String type(String name, String category) {
-        return typeIn(projectKey, name, category);
+        return typeIn(supportDeskKey, name, category);
     }
 
-    private String typeIn(String project, String name, String category) {
+    private String typeIn(String supportDesk, String name, String category) {
         MvcTestResult created = post(
-                "/api/projects/" + project + "/request-types",
+                "/api/support-desks/" + supportDesk + "/request-types",
                 Map.of("name", name, "description", "", "workCategory", category, "fields", List.of()),
                 admin);
         assertThat(created).hasStatus(HttpStatus.CREATED);
@@ -181,12 +181,12 @@ class ProblemRecordApiTest extends ApiTest {
     }
 
     private String submit(String typeId, RequestPostProcessor as) {
-        return submitIn(projectKey, typeId, as);
+        return submitIn(supportDeskKey, typeId, as);
     }
 
-    private String submitIn(String project, String typeId, RequestPostProcessor as) {
+    private String submitIn(String supportDesk, String typeId, RequestPostProcessor as) {
         MvcTestResult created = post(
-                "/api/projects/" + project + "/requests",
+                "/api/support-desks/" + supportDesk + "/requests",
                 Map.of("requestTypeId", typeId, "summary", "VPN につながらない", "details", "", "answers", Map.of()),
                 as);
         assertThat(created).hasStatus(HttpStatus.CREATED);

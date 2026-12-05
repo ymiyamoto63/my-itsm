@@ -3,7 +3,7 @@ package com.example.backend.integration.intake.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.platform.identity.domain.EmailAddress;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import java.util.ArrayList;
 import java.util.List;
@@ -11,10 +11,10 @@ import org.junit.jupiter.api.Test;
 
 class InboundMailTest {
 
-    private static final ProjectKey IT = new ProjectKey("IT");
+    private static final SupportDeskKey IT = new SupportDeskKey("IT");
 
     @Test
-    void findsTheRequestOfTheReceivingProjectInTheSubject() {
+    void findsTheRequestOfTheReceivingSupportDeskInTheSubject() {
         assertThat(mail("Re: [GA-3] [IT-12] PC が動かない", "").referencedRequestIn(IT))
                 .contains(new RequestKey(IT, 12));
         assertThat(mail("Re: [GA-3] 椅子", "").referencedRequestIn(IT)).isEmpty();

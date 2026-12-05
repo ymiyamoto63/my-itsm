@@ -21,7 +21,7 @@ class SlaApiTest extends ApiTest {
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
-    private String projectKey = "";
+    private String supportDeskKey = "";
     private String typeId = "";
 
     @BeforeEach
@@ -30,18 +30,18 @@ class SlaApiTest extends ApiTest {
         agent = signedIn("sla.agent@example.com", "担当者", "AGENT");
         alice = signedIn("sla.alice@example.com", "アリス", "CUSTOMER");
 
-        projectKey = "S" + KEYS.incrementAndGet() + "S";
-        assertThat(post("/api/projects", Map.of("key", projectKey, "name", "SLA", "description", ""), admin))
+        supportDeskKey = "S" + KEYS.incrementAndGet() + "S";
+        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "SLA", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         MvcTestResult type = post(
-                "/api/projects/" + projectKey + "/request-types",
+                "/api/support-desks/" + supportDeskKey + "/request-types",
                 Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                 admin);
         typeId = read(type, "$.id");
     }
 
     @Test
-    void newProjectGetsTheStandardGoals() {
+    void newSupportDeskGetsTheStandardGoals() {
         assertThat(get(goalsUri(), admin)).hasStatusOk().bodyJson().isStrictlyEqualTo("""
                         {"goals": [
                           {"metric": "FIRST_RESPONSE", "priority": "HIGHEST", "targetMinutes": 30},
@@ -92,7 +92,7 @@ class SlaApiTest extends ApiTest {
     void onlyAdminsSeeAndChangeTheGoals() {
         assertThat(get(goalsUri(), agent)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(put(goalsUri(), Map.of("goals", List.of()), agent)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(get("/api/projects/NOPE/sla-goals", admin)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/support-desks/NOPE/sla-goals", admin)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     @Test
@@ -152,14 +152,14 @@ class SlaApiTest extends ApiTest {
     }
 
     @Test
-    void aRequestTypeOverridesSomeGoalsAndFollowsTheProjectForTheRest() {
+    void aRequestTypeOverridesSomeGoalsAndFollowsTheSupportDeskForTheRest() {
         String other = read(
                 post(
-                        "/api/projects/" + projectKey + "/request-types",
+                        "/api/support-desks/" + supportDeskKey + "/request-types",
                         Map.of("name", "障害", "description", "", "workCategory", "INCIDENT", "fields", List.of()),
                         admin),
                 "$.id");
-        String typeGoals = "/api/projects/" + projectKey + "/request-types/" + typeId + "/sla-goals";
+        String typeGoals = "/api/support-desks/" + supportDeskKey + "/request-types/" + typeId + "/sla-goals";
         assertThat(get(typeGoals, admin)).bodyJson().isStrictlyEqualTo("""
                 {"goals": []}""");
 
@@ -181,20 +181,20 @@ class SlaApiTest extends ApiTest {
                     {"metric": "RESOLUTION", "goalMinutes": 960}]}]
                 """);
 
-        MvcTestResult log = get("/api/audit-log?area=PROJECTS", admin);
+        MvcTestResult log = get("/api/audit-log?area=SUPPORT_DESKS", admin);
         assertThat(readAll(log, "$.entries[?(@.action == 'SLA_GOALS_CHANGED')].subject"))
-                .contains(projectKey + " / 相談");
+                .contains(supportDeskKey + " / 相談");
     }
 
     @Test
-    void requestTypeGoalsAreForAdminsAndTheirOwnProject() {
-        String typeGoals = "/api/projects/" + projectKey + "/request-types/" + typeId + "/sla-goals";
+    void requestTypeGoalsAreForAdminsAndTheirOwnSupportDesk() {
+        String typeGoals = "/api/support-desks/" + supportDeskKey + "/request-types/" + typeId + "/sla-goals";
         assertThat(get(typeGoals, agent)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(put(typeGoals, Map.of("goals", List.of()), agent)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(get("/api/projects/IT/request-types/" + typeId + "/sla-goals", admin))
+        assertThat(get("/api/support-desks/IT/request-types/" + typeId + "/sla-goals", admin))
                 .hasStatus(HttpStatus.NOT_FOUND);
         assertThat(put(
-                        "/api/projects/IT/request-types/" + typeId + "/sla-goals",
+                        "/api/support-desks/IT/request-types/" + typeId + "/sla-goals",
                         Map.of("goals", List.of(goal("RESOLUTION", "MEDIUM", 120))),
                         admin))
                 .hasStatus(HttpStatus.NOT_FOUND);
@@ -208,7 +208,7 @@ class SlaApiTest extends ApiTest {
 
     private String submit(String type) {
         MvcTestResult created = post(
-                "/api/projects/" + projectKey + "/requests",
+                "/api/support-desks/" + supportDeskKey + "/requests",
                 Map.of("requestTypeId", type, "summary", "PC が動かない", "details", "", "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);
@@ -223,7 +223,7 @@ class SlaApiTest extends ApiTest {
     }
 
     private String goalsUri() {
-        return "/api/projects/" + projectKey + "/sla-goals";
+        return "/api/support-desks/" + supportDeskKey + "/sla-goals";
     }
 
     private static Map<String, Object> goal(String metric, String priority, int minutes) {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { fieldKinds, hasOptions } from '@/features/platform/project'
+import { fieldKinds, hasOptions } from '@/features/platform/support-desk'
 import QueryState from '@/shared/ui/QueryState.vue'
 import {
   cardClass,
@@ -19,11 +19,11 @@ import {
   type StaffFieldDraft,
 } from './staff-field-draft'
 
-const props = defineProps<{ projectKey: string }>()
+const props = defineProps<{ supportDeskKey: string }>()
 
 const { t } = useI18n()
-const fields = useStaffFields(() => props.projectKey)
-const replace = useReplaceStaffFields(() => props.projectKey)
+const fields = useStaffFields(() => props.supportDeskKey)
+const replace = useReplaceStaffFields(() => props.supportDeskKey)
 const drafts = ref<StaffFieldDraft[]>([])
 const problems = computed(() => problemsOf(drafts.value))
 const full = computed(() => drafts.value.length >= MAX_FIELDS)
@@ -92,7 +92,7 @@ function save() {
                 </label>
                 <select :id="`${draft.clientId}-kind`" v-model="draft.kind" :class="inputClass">
                   <option v-for="kind in fieldKinds" :key="kind" :value="kind">
-                    {{ t(`projectAdmin.kinds.${kind}`) }}
+                    {{ t(`supportDeskAdmin.kinds.${kind}`) }}
                   </option>
                 </select>
               </div>

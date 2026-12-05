@@ -20,7 +20,7 @@ class TeamRoutingApiTest extends ApiTest {
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
-    private String projectKey = "";
+    private String supportDeskKey = "";
     private String network = "";
     private String account = "";
 
@@ -29,16 +29,16 @@ class TeamRoutingApiTest extends ApiTest {
         admin = signedIn("route.admin@example.com", "管理者", "ADMIN");
         agent = signedIn("route.agent@example.com", "振分 花子", "AGENT");
         alice = signedIn("route.alice@example.com", "アリス", "CUSTOMER");
-        projectKey = "TR" + RUNS.incrementAndGet();
-        createProject(projectKey);
-        network = requestType(projectKey, "ネットワーク");
-        account = requestType(projectKey, "アカウント");
+        supportDeskKey = "TR" + RUNS.incrementAndGet();
+        createSupportDesk(supportDeskKey);
+        network = requestType(supportDeskKey, "ネットワーク");
+        account = requestType(supportDeskKey, "アカウント");
     }
 
     @Test
     void aRequestOfAHandledTypeArrivesWithItsTeamAndAnAssignee() {
         String team = read(team("回線", List.of(network), "ROUND_ROBIN"), "$.id");
-        assertThat(get("/api/projects/" + projectKey + "/teams", agent))
+        assertThat(get("/api/support-desks/" + supportDeskKey + "/teams", agent))
                 .bodyJson()
                 .extractingPath("$[0].requestTypes[*].name")
                 .isEqualTo(List.of("ネットワーク"));
@@ -63,11 +63,11 @@ class TeamRoutingApiTest extends ApiTest {
     }
 
     @Test
-    void aRequestTypeHasOneTeamAndOnlyFromItsOwnProject() {
+    void aRequestTypeHasOneTeamAndOnlyFromItsOwnSupportDesk() {
         String first = read(team("回線", List.of(network), "MANUAL"), "$.id");
         assertThat(team("基盤", List.of(network, account), "MANUAL")).hasStatus(HttpStatus.CREATED);
         assertThat(readAll(
-                        get("/api/projects/" + projectKey + "/teams", agent),
+                        get("/api/support-desks/" + supportDeskKey + "/teams", agent),
                         "$[?(@.id == '" + first + "')].requestTypes[*].id"))
                 .isEmpty();
 
@@ -89,22 +89,22 @@ class TeamRoutingApiTest extends ApiTest {
                 .isEqualTo(List.of("アカウント"));
 
         String elsewhere = "TQ" + RUNS.incrementAndGet();
-        createProject(elsewhere);
+        createSupportDesk(elsewhere);
         String foreign = requestType(elsewhere, "別");
         assertThat(team("外", List.of(foreign), "MANUAL")).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(readAll(get("/api/projects/" + projectKey + "/teams", agent), "$[*].name"))
+        assertThat(readAll(get("/api/support-desks/" + supportDeskKey + "/teams", agent), "$[*].name"))
                 .containsExactly("回線", "基盤");
 
-        MvcTestResult log = get("/api/audit-log?area=PROJECTS", admin);
+        MvcTestResult log = get("/api/audit-log?area=SUPPORT_DESKS", admin);
         assertThat(JsonPath.<List<Map<String, String>>>read(
                         body(log),
-                        "$.entries[?(@.subject == '" + projectKey + "')].changes[?(@.field == 'requestTypes')]"))
+                        "$.entries[?(@.subject == '" + supportDeskKey + "')].changes[?(@.field == 'requestTypes')]"))
                 .contains(Map.of("field", "requestTypes", "before", "", "after", "アカウント、ネットワーク"));
     }
 
     private MvcTestResult team(String name, List<String> types, String assignment) {
         return post(
-                "/api/projects/" + projectKey + "/teams",
+                "/api/support-desks/" + supportDeskKey + "/teams",
                 Map.of(
                         "name",
                         name,
@@ -117,15 +117,15 @@ class TeamRoutingApiTest extends ApiTest {
                 admin);
     }
 
-    private void createProject(String key) {
-        assertThat(post("/api/projects", Map.of("key", key, "name", "振り分け", "description", ""), admin))
+    private void createSupportDesk(String key) {
+        assertThat(post("/api/support-desks", Map.of("key", key, "name", "振り分け", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
     }
 
     private String requestType(String key, String name) {
         return read(
                 post(
-                        "/api/projects/" + key + "/request-types",
+                        "/api/support-desks/" + key + "/request-types",
                         Map.of("name", name, "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                         admin),
                 "$.id");
@@ -134,7 +134,7 @@ class TeamRoutingApiTest extends ApiTest {
     private String submit(String type, String summary) {
         return read(
                 post(
-                        "/api/projects/" + projectKey + "/requests",
+                        "/api/support-desks/" + supportDeskKey + "/requests",
                         Map.of("requestTypeId", type, "summary", summary, "details", "", "answers", Map.of()),
                         alice),
                 "$.key");

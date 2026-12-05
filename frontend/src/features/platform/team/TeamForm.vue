@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRequestTypes } from '@/features/platform/project'
+import { useRequestTypes } from '@/features/platform/support-desk'
 import { useStaff } from '@/features/service-desk/request'
 import { HttpError } from '@/shared/api/http'
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
 import { assignmentMethods, TEAM_NAME_LIMIT, type TeamBody } from './api'
 
 const props = defineProps<{
-  projectKey: string
+  supportDeskKey: string
   initial: TeamBody
   saving: boolean
   error: Error | null
@@ -22,7 +22,7 @@ const name = ref(props.initial.name)
 const memberIds = ref<string[]>([...props.initial.memberIds])
 const assignment = ref(props.initial.assignment)
 const requestTypeIds = ref<string[]>([...props.initial.requestTypeIds])
-const requestTypes = useRequestTypes(() => props.projectKey)
+const requestTypes = useRequestTypes(() => props.supportDeskKey)
 
 function save() {
   if (name.value.trim() === '') return

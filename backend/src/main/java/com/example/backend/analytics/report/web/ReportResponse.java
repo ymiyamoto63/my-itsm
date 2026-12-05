@@ -2,29 +2,29 @@ package com.example.backend.analytics.report.web;
 
 import com.example.backend.analytics.report.domain.ChangeOutcome;
 import com.example.backend.analytics.report.domain.FirstContact;
-import com.example.backend.analytics.report.domain.ProjectReport;
 import com.example.backend.analytics.report.domain.ResponseSpeed;
+import com.example.backend.analytics.report.domain.SupportDeskReport;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 record ReportResponse(
-        List<ProjectReport.Day> days,
-        List<ProjectReport.SlaResult> sla,
-        List<ProjectReport.CustomSlaResult> customSla,
+        List<SupportDeskReport.Day> days,
+        List<SupportDeskReport.SlaResult> sla,
+        List<SupportDeskReport.CustomSlaResult> customSla,
         ResponseSpeed speed,
         FirstContact firstContact,
         ChangeOutcome changes,
         List<Integer> ratings,
         List<AssigneeItem> byAssignee,
-        List<ProjectReport.CategoryCount> byWorkCategory,
-        List<ProjectReport.TypeCount> byRequestType) {
+        List<SupportDeskReport.CategoryCount> byWorkCategory,
+        List<SupportDeskReport.TypeCount> byRequestType) {
 
     record Person(UUID id, String displayName) {}
 
     record AssigneeItem(@Nullable Person assignee, int total, int open) {}
 
-    static ReportResponse of(ProjectReport report) {
+    static ReportResponse of(SupportDeskReport report) {
         return new ReportResponse(
                 report.days(),
                 report.sla(),

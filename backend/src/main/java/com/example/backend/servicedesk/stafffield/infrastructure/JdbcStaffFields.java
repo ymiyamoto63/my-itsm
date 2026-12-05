@@ -1,7 +1,7 @@
 package com.example.backend.servicedesk.stafffield.infrastructure;
 
-import com.example.backend.platform.project.domain.FieldKind;
-import com.example.backend.platform.project.domain.ProjectId;
+import com.example.backend.platform.supportdesk.domain.FieldKind;
+import com.example.backend.platform.supportdesk.domain.SupportDeskId;
 import com.example.backend.servicedesk.request.domain.RequestId;
 import com.example.backend.servicedesk.stafffield.application.StaffFields;
 import com.example.backend.servicedesk.stafffield.domain.StaffAnswer;
@@ -26,44 +26,44 @@ class JdbcStaffFields implements StaffFields {
     }
 
     @Override
-    public List<StaffField> findByProject(ProjectId project) {
+    public List<StaffField> findBySupportDesk(SupportDeskId supportDesk) {
         return jdbc.sql("""
                         SELECT id, label, kind, options FROM staff_fields
-                        WHERE project_id = :project ORDER BY position
+                        WHERE support_desk_id = :supportDesk ORDER BY position
                         """)
-                .param("project", project.value())
+                .param("supportDesk", supportDesk.value())
                 .query((rs, row) -> field(rs))
                 .list();
     }
 
     @Override
-    public void replace(ProjectId project, List<StaffFieldDraft> fields) {
+    public void replace(SupportDeskId supportDesk, List<StaffFieldDraft> fields) {
         UUID[] kept = fields.stream()
                 .map(StaffFieldDraft::id)
                 .filter(Objects::nonNull)
                 .map(StaffFieldId::value)
                 .toArray(UUID[]::new);
-        jdbc.sql("DELETE FROM staff_fields WHERE project_id = :project AND NOT (id = ANY(:kept))")
-                .param("project", project.value())
+        jdbc.sql("DELETE FROM staff_fields WHERE support_desk_id = :supportDesk AND NOT (id = ANY(:kept))")
+                .param("supportDesk", supportDesk.value())
                 .param("kept", kept)
                 .update();
         for (int position = 0; position < fields.size(); position++) {
             StaffFieldDraft draft = fields.get(position);
             StaffFieldId id = draft.id();
             if (id == null) {
-                insert(project, draft, position);
+                insert(supportDesk, draft, position);
             } else {
                 update(id, draft, position);
             }
         }
     }
 
-    private void insert(ProjectId project, StaffFieldDraft draft, int position) {
+    private void insert(SupportDeskId supportDesk, StaffFieldDraft draft, int position) {
         jdbc.sql("""
-                        INSERT INTO staff_fields (project_id, label, kind, options, position)
-                        VALUES (:project, :label, :kind, :options, :position)
+                        INSERT INTO staff_fields (support_desk_id, label, kind, options, position)
+                        VALUES (:supportDesk, :label, :kind, :options, :position)
                         """)
-                .param("project", project.value())
+                .param("supportDesk", supportDesk.value())
                 .param("label", draft.label())
                 .param("kind", draft.kind().name())
                 .param("options", draft.options().toArray(String[]::new))
@@ -96,14 +96,14 @@ class JdbcStaffFields implements StaffFields {
     }
 
     @Override
-    public List<StaffAnswer> answers(ProjectId project, RequestId request) {
+    public List<StaffAnswer> answers(SupportDeskId supportDesk, RequestId request) {
         return jdbc.sql("""
                         SELECT f.id, f.label, f.kind, f.options, coalesce(v.value, '') AS value
                         FROM staff_fields f
                         LEFT JOIN staff_field_values v ON v.field_id = f.id AND v.request_id = :request
-                        WHERE f.project_id = :project ORDER BY f.position
+                        WHERE f.support_desk_id = :supportDesk ORDER BY f.position
                         """)
-                .param("project", project.value())
+                .param("supportDesk", supportDesk.value())
                 .param("request", request.value())
                 .query((rs, row) -> new StaffAnswer(field(rs), rs.getString("value")))
                 .list();

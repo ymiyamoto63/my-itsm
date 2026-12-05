@@ -40,7 +40,7 @@ export function useRequestWorkLogs(requestKey: MaybeRefOrGetter<string>) {
 }
 
 export interface WorkReportQuery {
-  projectKey: string
+  supportDeskKey: string
   from: string
   to: string
 }
@@ -52,7 +52,7 @@ export function useWorkReport(query: MaybeRefOrGetter<WorkReportQuery | null>) {
       queryKey: ['work-logs', 'report', current],
       queryFn: () =>
         getJson(
-          `/api/projects/${encodeURIComponent(current?.projectKey ?? '')}/work-report?${new URLSearchParams({ from: current?.from ?? '', to: current?.to ?? '' }).toString()}`,
+          `/api/support-desks/${encodeURIComponent(current?.supportDeskKey ?? '')}/work-report?${new URLSearchParams({ from: current?.from ?? '', to: current?.to ?? '' }).toString()}`,
           reportSchema,
         ),
       enabled: current !== null,

@@ -70,7 +70,7 @@ class JdbcAttachments implements Attachments {
                         FROM attachments t
                         LEFT JOIN request_activity a ON a.id = t.activity_id
                         LEFT JOIN service_requests r ON r.id = COALESCE(t.request_id, a.request_id)
-                        LEFT JOIN service_projects p ON p.id = r.project_id
+                        LEFT JOIN support_desks p ON p.id = r.support_desk_id
                         WHERE t.id = :id
                         """)
                 .param("id", id.value())

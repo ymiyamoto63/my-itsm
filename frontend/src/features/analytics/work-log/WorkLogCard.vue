@@ -13,7 +13,7 @@ import {
 import { formatDuration, localDate } from './work-time'
 import WorkLogForm from './WorkLogForm.vue'
 
-const props = defineProps<{ requestKey: string; projectKey: string }>()
+const props = defineProps<{ requestKey: string; supportDeskKey: string }>()
 
 const { t } = useI18n()
 const logs = useRequestWorkLogs(() => props.requestKey)
@@ -68,7 +68,7 @@ function save(id: string, body: WorkLogBody) {
         {{ t('workLog.card.title') }}
       </h2>
       <RouterLink
-        :to="{ name: 'work-report', params: { projectKey } }"
+        :to="{ name: 'work-report', params: { supportDeskKey } }"
         class="text-xs text-brand-700 hover:underline dark:text-brand-100"
       >
         {{ t('workLog.card.report') }}

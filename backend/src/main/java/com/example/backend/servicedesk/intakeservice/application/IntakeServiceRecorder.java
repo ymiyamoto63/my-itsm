@@ -3,7 +3,7 @@ package com.example.backend.servicedesk.intakeservice.application;
 import com.example.backend.configuration.contract.application.Contracts;
 import com.example.backend.configuration.contract.application.RequestTypeServices;
 import com.example.backend.configuration.contract.domain.RequestTypeLink;
-import com.example.backend.platform.project.domain.RequestTypeId;
+import com.example.backend.platform.supportdesk.domain.RequestTypeId;
 import com.example.backend.servicedesk.request.domain.RequestSubmitted;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import org.springframework.context.event.EventListener;

@@ -3,7 +3,7 @@ package com.example.backend.integration.notification.web;
 import com.example.backend.integration.notification.application.CustomerNoticeSettings;
 import com.example.backend.integration.notification.domain.CustomerEvent;
 import com.example.backend.platform.identity.application.SignedInUser;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/projects/{key}/customer-notices")
+@RequestMapping("/api/support-desks/{key}/customer-notices")
 class CustomerNoticeController {
 
     private final CustomerNoticeSettings settings;
@@ -27,7 +27,7 @@ class CustomerNoticeController {
 
     @GetMapping
     List<CustomerNoticeResponse> list(@PathVariable String key) {
-        return CustomerNoticeResponse.of(settings.of(new ProjectKey(key)));
+        return CustomerNoticeResponse.of(settings.of(new SupportDeskKey(key)));
     }
 
     @PutMapping("/{event}")
@@ -37,7 +37,7 @@ class CustomerNoticeController {
             @PathVariable CustomerEvent event,
             @Valid @RequestBody CustomerNoticeBody body) {
         return CustomerNoticeResponse.of(
-                settings.update(new ProjectKey(key), event, body.toTemplate(), signedIn.user()));
+                settings.update(new SupportDeskKey(key), event, body.toTemplate(), signedIn.user()));
     }
 
     @DeleteMapping("/{event}")
@@ -45,6 +45,6 @@ class CustomerNoticeController {
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @PathVariable CustomerEvent event) {
-        return CustomerNoticeResponse.of(settings.reset(new ProjectKey(key), event, signedIn.user()));
+        return CustomerNoticeResponse.of(settings.reset(new SupportDeskKey(key), event, signedIn.user()));
     }
 }

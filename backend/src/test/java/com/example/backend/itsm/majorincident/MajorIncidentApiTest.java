@@ -22,7 +22,7 @@ class MajorIncidentApiTest extends ApiTest {
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
-    private String project = "";
+    private String supportDesk = "";
     private String incidentType = "";
     private String serviceType = "";
 
@@ -31,8 +31,11 @@ class MajorIncidentApiTest extends ApiTest {
         admin = signedIn("major.admin@example.com", "管理者", "ADMIN");
         agent = signedIn("major.agent@example.com", "担当の大野", "AGENT");
         alice = signedIn("major.alice@example.com", "アリス", "CUSTOMER");
-        project = "MI" + RUNS.incrementAndGet();
-        assertThat(post("/api/projects", Map.of("key", project, "name", "障害 " + project, "description", ""), admin))
+        supportDesk = "MI" + RUNS.incrementAndGet();
+        assertThat(post(
+                        "/api/support-desks",
+                        Map.of("key", supportDesk, "name", "障害 " + supportDesk, "description", ""),
+                        admin))
                 .hasStatus(HttpStatus.CREATED);
         incidentType = type("障害", "INCIDENT");
         serviceType = type("申請", "SERVICE_REQUEST");
@@ -58,7 +61,7 @@ class MajorIncidentApiTest extends ApiTest {
                         "summary", "全社でメールが止まった",
                         "category", "WAITING_FOR_SUPPORT",
                         "declaredBy", "担当の大野"));
-        handOnlyTo(project, List.of("major.agent@example.com"), admin);
+        handOnlyTo(supportDesk, List.of("major.agent@example.com"), admin);
         RequestPostProcessor outsider = signedIn("major.outsider@example.com", "別の担当", "AGENT");
         assertThat(readAll(get("/api/major-incidents", outsider), "$[*].key")).doesNotContain(key);
         assertThat(mine()).hasSize(1);
@@ -90,7 +93,7 @@ class MajorIncidentApiTest extends ApiTest {
 
         assertThat(put("/api/requests/" + request + "/major-incident", Map.of(), agent))
                 .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(put("/api/requests/" + project + "-999999/major-incident", Map.of(), agent))
+        assertThat(put("/api/requests/" + supportDesk + "-999999/major-incident", Map.of(), agent))
                 .hasStatus(HttpStatus.NOT_FOUND);
     }
 
@@ -122,15 +125,18 @@ class MajorIncidentApiTest extends ApiTest {
     }
 
     @Test
-    void incidentsOfClosedProjectsDoNotCrowdOutTheOnesAnAgentHandles() {
-        String visibleProject = project + "V";
-        assertThat(post("/api/projects", Map.of("key", visibleProject, "name", "見える", "description", ""), admin))
+    void incidentsOfClosedSupportDesksDoNotCrowdOutTheOnesAnAgentHandles() {
+        String visibleSupportDesk = supportDesk + "V";
+        assertThat(post(
+                        "/api/support-desks",
+                        Map.of("key", visibleSupportDesk, "name", "見える", "description", ""),
+                        admin))
                 .hasStatus(HttpStatus.CREATED);
-        String visibleType = typeIn(visibleProject, "障害", "INCIDENT");
-        String visible = submitIn(visibleProject, visibleType, "見える障害");
+        String visibleType = typeIn(visibleSupportDesk, "障害", "INCIDENT");
+        String visible = submitIn(visibleSupportDesk, visibleType, "見える障害");
         assertThat(put("/api/requests/" + visible + "/major-incident", Map.of(), agent))
                 .hasStatusOk();
-        handOnlyTo(project, List.of("major.agent@example.com"), admin);
+        handOnlyTo(supportDesk, List.of("major.agent@example.com"), admin);
         for (int i = 0; i < MajorIncidentDesk.LIST_LIMIT; i++) {
             String hidden = submit(incidentType, "見えない障害 " + i);
             assertThat(put("/api/requests/" + hidden + "/major-incident", Map.of(), agent))
@@ -139,7 +145,7 @@ class MajorIncidentApiTest extends ApiTest {
 
         RequestPostProcessor outsider = signedIn("major.outsider@example.com", "別の担当", "AGENT");
         List<String> seen = readAll(get("/api/major-incidents", outsider), "$[*].key");
-        assertThat(seen).contains(visible).noneMatch(key -> key.startsWith(project + "-"));
+        assertThat(seen).contains(visible).noneMatch(key -> key.startsWith(supportDesk + "-"));
     }
 
     private List<Map<String, String>> mine() {
@@ -148,7 +154,7 @@ class MajorIncidentApiTest extends ApiTest {
         List<String> keys = readAll(result, "$[*].key");
         List<Map<String, String>> found = new ArrayList<>();
         for (int index = 0; index < keys.size(); index++) {
-            if (keys.get(index).startsWith(project + "-")) {
+            if (keys.get(index).startsWith(supportDesk + "-")) {
                 String at = "$[" + index + "]";
                 found.add(Map.of(
                         "key", keys.get(index),
@@ -165,25 +171,25 @@ class MajorIncidentApiTest extends ApiTest {
     }
 
     private String type(String name, String category) {
-        return typeIn(project, name, category);
+        return typeIn(supportDesk, name, category);
     }
 
     private String typeIn(String in, String name, String category) {
         return read(
                 post(
-                        "/api/projects/" + in + "/request-types",
+                        "/api/support-desks/" + in + "/request-types",
                         Map.of("name", name, "description", "", "workCategory", category, "fields", List.of()),
                         admin),
                 "$.id");
     }
 
     private String submit(String typeId, String summary) {
-        return submitIn(project, typeId, summary);
+        return submitIn(supportDesk, typeId, summary);
     }
 
     private String submitIn(String in, String typeId, String summary) {
         MvcTestResult created = post(
-                "/api/projects/" + in + "/requests",
+                "/api/support-desks/" + in + "/requests",
                 Map.of("requestTypeId", typeId, "summary", summary, "details", "", "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);

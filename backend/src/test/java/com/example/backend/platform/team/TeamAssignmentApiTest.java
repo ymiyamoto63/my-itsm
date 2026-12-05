@@ -19,7 +19,7 @@ class TeamAssignmentApiTest extends ApiTest {
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
-    private String projectKey = "";
+    private String supportDeskKey = "";
     private String typeId = "";
     private String first = "";
     private String second = "";
@@ -41,12 +41,12 @@ class TeamAssignmentApiTest extends ApiTest {
         jdbc.sql("UPDATE users SET deactivated_at = now() WHERE id = :id::uuid")
                 .param("id", away)
                 .update();
-        projectKey = "TA" + run.substring(0, 4).toUpperCase(Locale.ROOT);
-        assertThat(post("/api/projects", Map.of("key", projectKey, "name", "割り当て", "description", ""), admin))
+        supportDeskKey = "TA" + run.substring(0, 4).toUpperCase(Locale.ROOT);
+        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "割り当て", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         typeId = read(
                 post(
-                        "/api/projects/" + projectKey + "/request-types",
+                        "/api/support-desks/" + supportDeskKey + "/request-types",
                         Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                         admin),
                 "$.id");
@@ -93,7 +93,7 @@ class TeamAssignmentApiTest extends ApiTest {
         String manual = team("手作業", "MANUAL");
         String empty = read(
                 post(
-                        "/api/projects/" + projectKey + "/teams",
+                        "/api/support-desks/" + supportDeskKey + "/teams",
                         Map.of(
                                 "name",
                                 "不在",
@@ -108,7 +108,10 @@ class TeamAssignmentApiTest extends ApiTest {
 
         assertThat(handOver(submit("一"), manual)).isNull();
         assertThat(handOver(submit("二"), empty)).isNull();
-        assertThat(post("/api/projects/" + projectKey + "/teams", Map.of("name", "a", "memberIds", List.of()), admin))
+        assertThat(post(
+                        "/api/support-desks/" + supportDeskKey + "/teams",
+                        Map.of("name", "a", "memberIds", List.of()),
+                        admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
     }
 
@@ -120,7 +123,8 @@ class TeamAssignmentApiTest extends ApiTest {
                 .update();
 
         List<String> members = readAll(
-                get("/api/projects/" + projectKey + "/teams", agent), "$[?(@.id == '" + team + "')].members[*].id");
+                get("/api/support-desks/" + supportDeskKey + "/teams", agent),
+                "$[?(@.id == '" + team + "')].members[*].id");
         assertThat(members).containsExactly(first);
         assertThat(put(
                         "/api/teams/" + team,
@@ -140,9 +144,9 @@ class TeamAssignmentApiTest extends ApiTest {
     }
 
     @Test
-    void aMemberWhoNoLongerHandlesTheProjectIsSkipped() {
+    void aMemberWhoNoLongerHandlesTheSupportDeskIsSkipped() {
         String team = team("担当外", "ROUND_ROBIN");
-        handOnlyTo(projectKey, List.of("assign.agent@example.com", firstEmail), admin);
+        handOnlyTo(supportDeskKey, List.of("assign.agent@example.com", firstEmail), admin);
 
         assertThat(List.of(handOver(submit("一"), team), handOver(submit("二"), team)))
                 .containsExactly(first, first);
@@ -156,7 +160,7 @@ class TeamAssignmentApiTest extends ApiTest {
     private String team(String name, String assignment) {
         return read(
                 post(
-                        "/api/projects/" + projectKey + "/teams",
+                        "/api/support-desks/" + supportDeskKey + "/teams",
                         Map.of(
                                 "name",
                                 name,
@@ -180,7 +184,7 @@ class TeamAssignmentApiTest extends ApiTest {
     private String submit(String summary) {
         return read(
                 post(
-                        "/api/projects/" + projectKey + "/requests",
+                        "/api/support-desks/" + supportDeskKey + "/requests",
                         Map.of("requestTypeId", typeId, "summary", summary, "details", "", "answers", Map.of()),
                         alice),
                 "$.key");

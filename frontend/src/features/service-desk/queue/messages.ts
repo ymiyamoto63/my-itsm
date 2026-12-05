@@ -106,7 +106,7 @@ export const queueMessages = {
     filter: {
       title: '絞り込み',
       search: '番号・要約・詳細・コメントを検索',
-      project: 'サポート窓口',
+      supportDesk: 'サポート窓口',
       requestType: 'リクエストタイプ',
       workCategory: '作業の種類',
       status: 'ステータス',
@@ -138,7 +138,7 @@ export const queueMessages = {
       me: '自分',
       count: '{count} 件',
       clear: '条件をクリア',
-      pickProjectFirst: '先にサポート窓口を選んでください。',
+      pickSupportDeskFirst: '先にサポート窓口を選んでください。',
       slaConditions: {
         AT_RISK: '残り 1 時間以内',
         BREACHED: '超過',

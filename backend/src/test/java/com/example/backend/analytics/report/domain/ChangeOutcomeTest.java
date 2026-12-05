@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.example.backend.itsm.change.domain.ChangeResult;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.project.domain.ProjectKey;
-import com.example.backend.platform.project.domain.WorkCategory;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.supportdesk.domain.WorkCategory;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.servicedesk.request.domain.Priority;
 import com.example.backend.servicedesk.request.domain.RequestKey;
@@ -43,7 +43,7 @@ class ChangeOutcomeTest {
 
     private static ServiceRequest request(int number, WorkCategory category) {
         return TestRequests.request(
-                new RequestKey(new ProjectKey("IT"), number),
+                new RequestKey(new SupportDeskKey("IT"), number),
                 TestRequests.status(StatusCategory.RESOLVED),
                 Priority.MEDIUM,
                 REPORTER,

@@ -12,11 +12,11 @@ import com.example.backend.integration.automation.domain.Trigger;
 import com.example.backend.integration.notification.domain.CustomerEvent;
 import com.example.backend.itsm.change.domain.ChangeResult;
 import com.example.backend.platform.identity.domain.Role;
-import com.example.backend.platform.project.domain.AgentAccess;
-import com.example.backend.platform.project.domain.FieldKind;
-import com.example.backend.platform.project.domain.PortalAccess;
-import com.example.backend.platform.project.domain.PortalColor;
-import com.example.backend.platform.project.domain.WorkCategory;
+import com.example.backend.platform.supportdesk.domain.AgentAccess;
+import com.example.backend.platform.supportdesk.domain.FieldKind;
+import com.example.backend.platform.supportdesk.domain.PortalAccess;
+import com.example.backend.platform.supportdesk.domain.PortalColor;
+import com.example.backend.platform.supportdesk.domain.WorkCategory;
 import com.example.backend.platform.team.domain.AssignmentMethod;
 import com.example.backend.platform.workflow.domain.ApprovalScope;
 import com.example.backend.platform.workflow.domain.StatusCategory;
@@ -63,19 +63,19 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("workflow_statuses_category_is_known", namesOf(StatusCategory.values())),
             Map.entry("service_requests_priority_is_known", namesOf(Priority.values())),
             Map.entry("request_activity_kind_is_known", activityKinds()),
-            Map.entry("project_working_hours_day_of_week_is_known", namesOf(DayOfWeek.values())),
-            Map.entry("project_sla_goals_metric_is_known", namesOf(SlaMetric.values())),
+            Map.entry("support_desk_working_hours_day_of_week_is_known", namesOf(DayOfWeek.values())),
+            Map.entry("support_desk_sla_goals_metric_is_known", namesOf(SlaMetric.values())),
             Map.entry("plan_sla_goals_metric_is_known", namesOf(SlaMetric.values())),
             Map.entry("plan_sla_goals_priority_is_known", namesOf(Priority.values())),
             Map.entry("plan_sla_metric_goals_priority_is_known", namesOf(Priority.values())),
-            Map.entry("project_sla_goals_priority_is_known", namesOf(Priority.values())),
+            Map.entry("support_desk_sla_goals_priority_is_known", namesOf(Priority.values())),
             Map.entry("request_type_sla_goals_metric_is_known", namesOf(SlaMetric.values())),
             Map.entry("request_type_sla_goals_priority_is_known", namesOf(Priority.values())),
             Map.entry("sla_metrics_starts_on_is_known", namesOf(SlaStart.values())),
             Map.entry("sla_metrics_stops_on_is_known", namesOf(SlaStop.values())),
             Map.entry("sla_metrics_paused_in_is_known", namesOf(StatusCategory.values())),
-            Map.entry("service_projects_portal_access_is_known", namesOf(PortalAccess.values())),
-            Map.entry("service_projects_agent_access_is_known", namesOf(AgentAccess.values())),
+            Map.entry("support_desks_portal_access_is_known", namesOf(PortalAccess.values())),
+            Map.entry("support_desks_agent_access_is_known", namesOf(AgentAccess.values())),
             Map.entry("sla_metric_goals_priority_is_known", namesOf(Priority.values())),
             Map.entry("saved_queue_filters_statuses_is_known", namesOf(StatusCategory.values())),
             Map.entry("saved_queue_filters_priorities_is_known", namesOf(Priority.values())),
@@ -91,7 +91,7 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("request_links_kind_is_known", namesOf(LinkKind.values())),
             Map.entry("asset_relations_kind_is_known", namesOf(AssetRelationKind.values())),
             Map.entry("customer_notice_templates_event_is_known", namesOf(CustomerEvent.values())),
-            Map.entry("service_projects_portal_color_is_known", namesOf(PortalColor.values())),
+            Map.entry("support_desks_portal_color_is_known", namesOf(PortalColor.values())),
             Map.entry("alerts_priority_is_known", namesOf(Priority.values())),
             Map.entry("alerts_status_is_known", namesOf(AlertStatus.values())),
             Map.entry("escalation_steps_target_is_known", namesOf(EscalationTarget.values())),

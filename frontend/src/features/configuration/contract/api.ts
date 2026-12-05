@@ -119,23 +119,23 @@ const typeServiceSchema = z.object({
   option: z.object({ id: z.uuid(), name: z.string() }).nullable(),
 })
 
-function typeServicePath(projectKey: string, typeId: string) {
-  return `/api/projects/${encodeURIComponent(projectKey)}/request-types/${encodeURIComponent(typeId)}/service`
+function typeServicePath(supportDeskKey: string, typeId: string) {
+  return `/api/support-desks/${encodeURIComponent(supportDeskKey)}/request-types/${encodeURIComponent(typeId)}/service`
 }
 
 export function useRequestTypeService(
-  projectKey: MaybeRefOrGetter<string>,
+  supportDeskKey: MaybeRefOrGetter<string>,
   typeId: MaybeRefOrGetter<string>,
 ) {
   return useQuery(() => ({
-    queryKey: ['request-type-service', toValue(projectKey), toValue(typeId)],
+    queryKey: ['request-type-service', toValue(supportDeskKey), toValue(typeId)],
     queryFn: () =>
-      getJson(typeServicePath(toValue(projectKey), toValue(typeId)), typeServiceSchema),
+      getJson(typeServicePath(toValue(supportDeskKey), toValue(typeId)), typeServiceSchema),
   }))
 }
 
 export function useAssignRequestTypeService(
-  projectKey: MaybeRefOrGetter<string>,
+  supportDeskKey: MaybeRefOrGetter<string>,
   typeId: MaybeRefOrGetter<string>,
 ) {
   const queryClient = useQueryClient()
@@ -143,22 +143,22 @@ export function useAssignRequestTypeService(
     mutationFn: (body: { serviceId: string | null; optionId: string | null }) =>
       sendJson(
         'PUT',
-        typeServicePath(toValue(projectKey), toValue(typeId)),
+        typeServicePath(toValue(supportDeskKey), toValue(typeId)),
         body,
         typeServiceSchema,
       ),
     onSuccess: (saved) => {
       queryClient.setQueryData(
-        ['request-type-service', toValue(projectKey), toValue(typeId)],
+        ['request-type-service', toValue(supportDeskKey), toValue(typeId)],
         saved,
       )
     },
   })
 }
 
-export function useHelpDeskServices(projectKey: MaybeRefOrGetter<string>) {
+export function useSupportDeskServices(supportDeskKey: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
-    queryKey: ['contracts', 'services', 'help-desk'],
+    queryKey: ['contracts', 'services', 'support-desk'],
     queryFn: () =>
       getJson(
         '/api/services',
@@ -166,12 +166,12 @@ export function useHelpDeskServices(projectKey: MaybeRefOrGetter<string>) {
           z.object({
             id: z.uuid(),
             name: z.string(),
-            helpDesk: z.object({ key: z.string(), name: z.string() }).nullable(),
+            supportDesk: z.object({ key: z.string(), name: z.string() }).nullable(),
           }),
         ),
       ),
-    select: (services: { id: string; name: string; helpDesk: { key: string } | null }[]) =>
-      services.filter((service) => service.helpDesk?.key === toValue(projectKey)),
+    select: (services: { id: string; name: string; supportDesk: { key: string } | null }[]) =>
+      services.filter((service) => service.supportDesk?.key === toValue(supportDeskKey)),
   }))
 }
 

@@ -1,7 +1,7 @@
 package com.example.backend.servicedesk.request.domain;
 
 import com.example.backend.platform.identity.domain.Participant;
-import com.example.backend.platform.project.domain.WorkCategory;
+import com.example.backend.platform.supportdesk.domain.WorkCategory;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.platform.workflow.domain.StatusId;
 import com.example.backend.platform.workflow.domain.StatusLabel;

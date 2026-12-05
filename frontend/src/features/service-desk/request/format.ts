@@ -1,4 +1,4 @@
-import { choicesOf, type FieldKind } from '@/features/platform/project'
+import { choicesOf, type FieldKind } from '@/features/platform/support-desk'
 
 const dateTime = new Intl.DateTimeFormat('ja-JP', { dateStyle: 'medium', timeStyle: 'short' })
 

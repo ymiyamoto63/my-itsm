@@ -91,7 +91,7 @@ class JdbcContracts implements Contracts {
                         FROM contracts c
                         JOIN service_plans p ON p.id = c.plan_id
                         JOIN services s ON s.id = c.service_id
-                        LEFT JOIN project_calendars cal ON cal.project_id = s.help_desk_id
+                        LEFT JOIN support_desk_calendars cal ON cal.support_desk_id = s.support_desk_id
                         WHERE c.service_id = :service
                           AND c.starts_on <= (now() AT TIME ZONE coalesce(cal.time_zone, 'Asia/Tokyo'))::date
                           AND (c.ends_on IS NULL

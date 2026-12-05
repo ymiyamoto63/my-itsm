@@ -1,7 +1,7 @@
 package com.example.backend.selfservice.knowledge.web;
 
 import com.example.backend.platform.identity.application.SignedInUser;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.selfservice.knowledge.application.KnowledgeBase;
 import com.example.backend.selfservice.knowledge.domain.ArticleId;
 import com.example.backend.selfservice.knowledge.domain.Thumbnail;
@@ -30,7 +30,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/projects/{key}/articles")
+@RequestMapping("/api/support-desks/{key}/articles")
 class ArticleController {
 
     private final KnowledgeBase knowledgeBase;
@@ -44,7 +44,7 @@ class ArticleController {
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @RequestParam(defaultValue = "") String q) {
-        return knowledgeBase.search(signedIn.user(), new ProjectKey(key), new SearchTerms(q)).stream()
+        return knowledgeBase.search(signedIn.user(), new SupportDeskKey(key), new SearchTerms(q)).stream()
                 .map(ArticleResponse::of)
                 .toList();
     }
@@ -52,7 +52,7 @@ class ArticleController {
     @GetMapping("/suggestions")
     List<ArticleResponse> suggest(
             @AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key, @RequestParam String text) {
-        return knowledgeBase.suggest(signedIn.user(), new ProjectKey(key), text).stream()
+        return knowledgeBase.suggest(signedIn.user(), new SupportDeskKey(key), text).stream()
                 .map(ArticleResponse::of)
                 .toList();
     }
@@ -64,13 +64,13 @@ class ArticleController {
             @PathVariable String key,
             @PathVariable UUID id,
             @Valid @RequestBody FeedbackRequest request) {
-        knowledgeBase.rate(signedIn.user(), new ProjectKey(key), new ArticleId(id), request.helpful());
+        knowledgeBase.rate(signedIn.user(), new SupportDeskKey(key), new ArticleId(id), request.helpful());
     }
 
     @GetMapping("/{id}/thumbnail")
     ResponseEntity<byte[]> thumbnail(
             @AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key, @PathVariable UUID id) {
-        Thumbnail thumbnail = knowledgeBase.thumbnail(signedIn.user(), new ProjectKey(key), new ArticleId(id));
+        Thumbnail thumbnail = knowledgeBase.thumbnail(signedIn.user(), new SupportDeskKey(key), new ArticleId(id));
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(thumbnail.format().mediaType()))
                 .cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePrivate())
@@ -81,36 +81,36 @@ class ArticleController {
     ArticleResponse setThumbnail(@PathVariable String key, @PathVariable UUID id, InputStream image)
             throws IOException {
         Thumbnail thumbnail = Thumbnail.of(image.readNBytes(Thumbnail.MAX_BYTES + 1));
-        return ArticleResponse.of(knowledgeBase.setThumbnail(new ProjectKey(key), new ArticleId(id), thumbnail));
+        return ArticleResponse.of(knowledgeBase.setThumbnail(new SupportDeskKey(key), new ArticleId(id), thumbnail));
     }
 
     @DeleteMapping("/{id}/thumbnail")
     ArticleResponse removeThumbnail(@PathVariable String key, @PathVariable UUID id) {
-        return ArticleResponse.of(knowledgeBase.removeThumbnail(new ProjectKey(key), new ArticleId(id)));
+        return ArticleResponse.of(knowledgeBase.removeThumbnail(new SupportDeskKey(key), new ArticleId(id)));
     }
 
     @GetMapping("/{id}")
     ArticleResponse read(
             @AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key, @PathVariable UUID id) {
-        return ArticleResponse.of(knowledgeBase.read(signedIn.user(), new ProjectKey(key), new ArticleId(id)));
+        return ArticleResponse.of(knowledgeBase.read(signedIn.user(), new SupportDeskKey(key), new ArticleId(id)));
     }
 
     @PostMapping
     ResponseEntity<ArticleResponse> write(@PathVariable String key, @Valid @RequestBody ArticleRequest request) {
-        ArticleResponse written = ArticleResponse.of(knowledgeBase.write(new ProjectKey(key), request.toDraft()));
-        return ResponseEntity.created(URI.create("/api/projects/" + key + "/articles/" + written.id()))
+        ArticleResponse written = ArticleResponse.of(knowledgeBase.write(new SupportDeskKey(key), request.toDraft()));
+        return ResponseEntity.created(URI.create("/api/support-desks/" + key + "/articles/" + written.id()))
                 .body(written);
     }
 
     @PutMapping("/{id}")
     ArticleResponse rewrite(
             @PathVariable String key, @PathVariable UUID id, @Valid @RequestBody ArticleRequest request) {
-        return ArticleResponse.of(knowledgeBase.rewrite(new ProjectKey(key), new ArticleId(id), request.toDraft()));
+        return ArticleResponse.of(knowledgeBase.rewrite(new SupportDeskKey(key), new ArticleId(id), request.toDraft()));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable String key, @PathVariable UUID id) {
-        knowledgeBase.delete(new ProjectKey(key), new ArticleId(id));
+        knowledgeBase.delete(new SupportDeskKey(key), new ArticleId(id));
     }
 }

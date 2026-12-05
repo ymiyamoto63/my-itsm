@@ -4,7 +4,7 @@ import ReplyTemplatesPage from './ReplyTemplatesPage.vue'
 
 export const replyTemplateRoutes: RouteRecordRaw[] = [
   {
-    path: '/reply-templates/:projectKey?',
+    path: '/reply-templates/:supportDeskKey?',
     name: 'reply-templates',
     component: ReplyTemplatesPage,
     props: true,

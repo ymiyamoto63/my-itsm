@@ -1,15 +1,15 @@
 SET LOCAL ROLE "${appDatabaseUser}";
 
 UPDATE services s
-SET help_desk_id = p.id
+SET support_desk_id = p.id
 FROM (VALUES
     ('クラウド基盤', 'CLD'),
     ('VPN', 'NET'),
     ('ネットワーク監視', 'NET'),
     ('ウイルス対策', 'SEC')
-) AS h (service_name, project_key)
-JOIN service_projects p ON p.key = h.project_key
-WHERE s.name = h.service_name AND s.help_desk_id IS NULL;
+) AS h (service_name, support_desk_key)
+JOIN support_desks p ON p.key = h.support_desk_key
+WHERE s.name = h.service_name AND s.support_desk_id IS NULL;
 
 INSERT INTO contracts (service_id, company_id, starts_on, ends_on, plan_id)
 SELECT s.id, c.id, x.starts_on, x.ends_on, p.id
@@ -51,9 +51,9 @@ SELECT t.id, s.id, o.id
 FROM (VALUES
     ('NET', '監視アカウントの申請', 'ネットワーク監視', NULL),
     ('CLD', 'バックアップからの復元', 'クラウド基盤', '長期バックアップ')
-) AS x (project_key, type_name, service_name, option_name)
-JOIN service_projects p ON p.key = x.project_key
-JOIN request_types t ON t.project_id = p.id AND t.name = x.type_name
+) AS x (support_desk_key, type_name, service_name, option_name)
+JOIN support_desks p ON p.key = x.support_desk_key
+JOIN request_types t ON t.support_desk_id = p.id AND t.name = x.type_name
 JOIN services s ON s.name = x.service_name
 LEFT JOIN service_options o ON o.service_id = s.id AND o.name = x.option_name
 ON CONFLICT (request_type_id) DO NOTHING;

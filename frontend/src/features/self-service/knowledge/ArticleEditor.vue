@@ -20,12 +20,12 @@ import {
 import ArticleThumbnail from './ArticleThumbnail.vue'
 import { thumbnailProblem, thumbnailTypes, type ThumbnailProblem } from './thumbnail'
 
-const props = defineProps<{ projectKey: string; article: Article | null }>()
+const props = defineProps<{ supportDeskKey: string; article: Article | null }>()
 const emit = defineEmits<{ saved: [article: Article]; deleted: [] }>()
 
 const { t } = useI18n()
-const save = useSaveArticle(() => props.projectKey)
-const deleteArticle = useDeleteArticle(() => props.projectKey)
+const save = useSaveArticle(() => props.supportDeskKey)
+const deleteArticle = useDeleteArticle(() => props.supportDeskKey)
 
 function inputOf(article: Article | null): ArticleInput {
   return {
@@ -63,7 +63,7 @@ onBeforeUnmount(() => {
 const thumbnailSrc = computed(() => {
   if (thumbnail.value.kind === 'remove') return null
   if (pickedUrl.value !== null) return pickedUrl.value
-  return props.article === null ? null : thumbnailUrl(props.projectKey, props.article)
+  return props.article === null ? null : thumbnailUrl(props.supportDeskKey, props.article)
 })
 
 function pickThumbnail(event: Event) {
@@ -215,7 +215,7 @@ function removeArticle() {
       </button>
       <RouterLink
         v-if="article?.published"
-        :to="{ name: 'portal-article', params: { projectKey, articleId: article.id } }"
+        :to="{ name: 'portal-article', params: { supportDeskKey, articleId: article.id } }"
         class="ml-auto text-sm text-brand-600 hover:underline"
       >
         {{ t('knowledge.openInPortal') }}

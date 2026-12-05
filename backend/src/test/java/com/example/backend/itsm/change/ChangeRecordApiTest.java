@@ -20,7 +20,7 @@ class ChangeRecordApiTest extends ApiTest {
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
-    private String projectKey = "";
+    private String supportDeskKey = "";
     private String change = "";
 
     @BeforeEach
@@ -28,8 +28,8 @@ class ChangeRecordApiTest extends ApiTest {
         admin = signedIn("change.admin@example.com", "管理者", "ADMIN");
         agent = signedIn("change.agent@example.com", "担当者", "AGENT");
         alice = signedIn("change.alice@example.com", "アリス", "CUSTOMER");
-        projectKey = "CR" + KEYS.incrementAndGet();
-        assertThat(post("/api/projects", Map.of("key", projectKey, "name", "変更管理", "description", ""), admin))
+        supportDeskKey = "CR" + KEYS.incrementAndGet();
+        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "変更管理", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         change = submit(type("サーバーの更新", "CHANGE", false));
     }
@@ -97,20 +97,20 @@ class ChangeRecordApiTest extends ApiTest {
 
     @Test
     void aStandardChangeIsApprovedBeforehand() {
-        askForApprovalOnArrival(projectKey, List.of("change.admin@example.com"), admin);
+        askForApprovalOnArrival(supportDeskKey, List.of("change.admin@example.com"), admin);
         String standardType = type("証明書の更新", "CHANGE", true);
-        assertThat(get("/api/projects/" + projectKey + "/request-types", admin))
+        assertThat(get("/api/support-desks/" + supportDeskKey + "/request-types", admin))
                 .bodyJson()
                 .extractingPath("$[?(@.name == '証明書の更新')].standardChange")
                 .asArray()
                 .containsExactly(true);
 
         MvcTestResult standard = post(
-                "/api/projects/" + projectKey + "/requests",
+                "/api/support-desks/" + supportDeskKey + "/requests",
                 Map.of("requestTypeId", standardType, "summary", "更新", "details", "", "answers", Map.of()),
                 agent);
         MvcTestResult normal = post(
-                "/api/projects/" + projectKey + "/requests",
+                "/api/support-desks/" + supportDeskKey + "/requests",
                 Map.of(
                         "requestTypeId",
                         type("移行", "CHANGE", false),
@@ -156,10 +156,10 @@ class ChangeRecordApiTest extends ApiTest {
         assertThat(put(recordOf(incident), record, agent)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(get(recordOf(change), alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(put(recordOf(change), record, alice)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(get(recordOf(projectKey + "-999"), agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get(recordOf(supportDeskKey + "-999"), agent)).hasStatus(HttpStatus.NOT_FOUND);
 
         RequestPostProcessor outsider = signedIn("change.outsider@example.com", "部外", "AGENT");
-        handOnlyTo(projectKey, List.of("change.agent@example.com"), admin);
+        handOnlyTo(supportDeskKey, List.of("change.agent@example.com"), admin);
         assertThat(get(recordOf(change), outsider)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(put(recordOf(change), record, outsider)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(transition(change, "RESOLVED", agent)).hasStatusOk();
@@ -179,7 +179,7 @@ class ChangeRecordApiTest extends ApiTest {
     }
 
     private String typesPath() {
-        return "/api/projects/" + projectKey + "/request-types";
+        return "/api/support-desks/" + supportDeskKey + "/request-types";
     }
 
     private String typePath(String typeId) {
@@ -201,7 +201,7 @@ class ChangeRecordApiTest extends ApiTest {
 
     private String submit(String typeId) {
         MvcTestResult created = post(
-                "/api/projects/" + projectKey + "/requests",
+                "/api/support-desks/" + supportDeskKey + "/requests",
                 Map.of("requestTypeId", typeId, "summary", "作業", "details", "", "answers", Map.of()),
                 agent);
         assertThat(created).hasStatus(HttpStatus.CREATED);

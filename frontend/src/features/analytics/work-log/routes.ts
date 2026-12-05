@@ -4,7 +4,7 @@ import WorkReportPage from './WorkReportPage.vue'
 
 export const workLogRoutes: RouteRecordRaw[] = [
   {
-    path: '/work-report/:projectKey?',
+    path: '/work-report/:supportDeskKey?',
     name: 'work-report',
     component: WorkReportPage,
     props: true,

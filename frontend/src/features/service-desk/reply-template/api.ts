@@ -15,17 +15,20 @@ export interface TemplateBody {
 export const TEMPLATE_NAME_LIMIT = 100
 export const TEMPLATE_BODY_LIMIT = 10_000
 
-function projectTemplatesQuery(projectKey: string) {
+function supportDeskTemplatesQuery(supportDeskKey: string) {
   return queryOptions({
-    queryKey: ['reply-templates', projectKey],
+    queryKey: ['reply-templates', supportDeskKey],
     queryFn: () =>
-      getJson(`/api/projects/${encodeURIComponent(projectKey)}/reply-templates`, templatesSchema),
-    enabled: projectKey !== '',
+      getJson(
+        `/api/support-desks/${encodeURIComponent(supportDeskKey)}/reply-templates`,
+        templatesSchema,
+      ),
+    enabled: supportDeskKey !== '',
   })
 }
 
-export function useProjectTemplates(projectKey: MaybeRefOrGetter<string>) {
-  return useQuery(() => projectTemplatesQuery(toValue(projectKey)))
+export function useSupportDeskTemplates(supportDeskKey: MaybeRefOrGetter<string>) {
+  return useQuery(() => supportDeskTemplatesQuery(toValue(supportDeskKey)))
 }
 
 export function useRequestTemplates(requestKey: MaybeRefOrGetter<string>) {
@@ -47,27 +50,27 @@ function useTemplateMutation<T>(mutationFn: (input: T) => Promise<unknown>) {
   })
 }
 
-export function useCreateTemplate(projectKey: MaybeRefOrGetter<string>) {
+export function useCreateTemplate(supportDeskKey: MaybeRefOrGetter<string>) {
   return useTemplateMutation((body: TemplateBody) =>
     sendJson(
       'POST',
-      `/api/projects/${encodeURIComponent(toValue(projectKey))}/reply-templates`,
+      `/api/support-desks/${encodeURIComponent(toValue(supportDeskKey))}/reply-templates`,
       body,
       templateSchema,
     ),
   )
 }
 
-function templatePath(projectKey: MaybeRefOrGetter<string>, id: string) {
-  return `/api/projects/${encodeURIComponent(toValue(projectKey))}/reply-templates/${id}`
+function templatePath(supportDeskKey: MaybeRefOrGetter<string>, id: string) {
+  return `/api/support-desks/${encodeURIComponent(toValue(supportDeskKey))}/reply-templates/${id}`
 }
 
-export function useChangeTemplate(projectKey: MaybeRefOrGetter<string>) {
+export function useChangeTemplate(supportDeskKey: MaybeRefOrGetter<string>) {
   return useTemplateMutation(({ id, ...body }: TemplateBody & { id: string }) =>
-    sendJson('PUT', templatePath(projectKey, id), body, templateSchema),
+    sendJson('PUT', templatePath(supportDeskKey, id), body, templateSchema),
   )
 }
 
-export function useDeleteTemplate(projectKey: MaybeRefOrGetter<string>) {
-  return useTemplateMutation((id: string) => remove(templatePath(projectKey, id)))
+export function useDeleteTemplate(supportDeskKey: MaybeRefOrGetter<string>) {
+  return useTemplateMutation((id: string) => remove(templatePath(supportDeskKey, id)))
 }

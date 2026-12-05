@@ -1,12 +1,12 @@
 package com.example.backend.servicedesk.slametric.application;
 
-import com.example.backend.platform.project.domain.ProjectId;
+import com.example.backend.platform.supportdesk.domain.SupportDeskId;
 import com.example.backend.servicedesk.slametric.domain.CustomSlaMetric;
 import java.util.List;
 
 public interface CustomSlaMetrics {
 
-    List<CustomSlaMetric> findByProject(ProjectId project);
+    List<CustomSlaMetric> findBySupportDesk(SupportDeskId supportDesk);
 
-    void replace(ProjectId project, List<CustomSlaMetric> metrics);
+    void replace(SupportDeskId supportDesk, List<CustomSlaMetric> metrics);
 }

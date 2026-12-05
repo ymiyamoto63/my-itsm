@@ -26,7 +26,7 @@ class WebhookApiTest extends ApiTest {
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
     private String agentEmail = "";
-    private String projectKey = "";
+    private String supportDeskKey = "";
     private String typeId = "";
 
     @BeforeEach
@@ -35,15 +35,15 @@ class WebhookApiTest extends ApiTest {
         admin = signedIn(ADMIN_EMAIL, "管理者", "ADMIN");
         agentEmail = "hook" + run + ".agent@example.com";
         agent = signedIn(agentEmail, "担当者", "AGENT");
-        projectKey = "W" + run + "H";
-        assertThat(post("/api/projects", Map.of("key", projectKey, "name", "監視", "description", ""), admin))
+        supportDeskKey = "W" + run + "H";
+        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "監視", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
-        typeId = createType(projectKey, "障害の通知");
+        typeId = createType(supportDeskKey, "障害の通知");
     }
 
     @Test
     void anOutsideToolOpensARequestThroughTheWebhook() {
-        MvcTestResult created = createWebhook(projectKey, "監視ツール", typeId);
+        MvcTestResult created = createWebhook(supportDeskKey, "監視ツール", typeId);
         assertThat(created).hasStatus(HttpStatus.CREATED);
         String url = read(created, "$.url");
         assertThat(url).startsWith(SITE_URL + "api/webhooks/");
@@ -54,19 +54,19 @@ class WebhookApiTest extends ApiTest {
         assertThat(received).hasStatus(HttpStatus.CREATED);
         assertThat(read(received, "$.outcome")).isEqualTo("CREATED");
         String key = read(received, "$.request");
-        assertThat(key).startsWith(projectKey + "-");
+        assertThat(key).startsWith(supportDeskKey + "-");
         MvcTestResult request = get("/api/requests/" + key, agent);
         assertThat(read(request, "$.summary")).isEqualTo("ディスクの空きが 5% 未満");
         assertThat(read(request, "$.details")).isEqualTo("db-01 の /var");
         assertThat(read(request, "$.requestTypeName")).isEqualTo("障害の通知");
         assertThat(read(request, "$.reporter.displayName")).isEqualTo("管理者");
-        assertThat(readAll(get(webhooksUri(projectKey), admin), "$[*].lastReceivedAt"))
+        assertThat(readAll(get(webhooksUri(supportDeskKey), admin), "$[*].lastReceivedAt"))
                 .doesNotContainNull();
     }
 
     @Test
     void theSameAlertIsAddedToItsOpenRequestUntilTheRequestIsResolved() {
-        String url = read(createWebhook(projectKey, "監視ツール", typeId), "$.url");
+        String url = read(createWebhook(supportDeskKey, "監視ツール", typeId), "$.url");
         String key = read(send(url, alert("CPU 高負荷", "", "cpu-web-01")), "$.request");
 
         MvcTestResult again = send(url, alert("CPU 高負荷", "まだ 95%", "cpu-web-01"));
@@ -93,8 +93,8 @@ class WebhookApiTest extends ApiTest {
 
     @Test
     void aWebhookRequestNotifiesItsReporterAndAsksForApprovalLikeAnyOther() {
-        askForApprovalOnArrival(projectKey, List.of(agentEmail), admin);
-        String url = read(createWebhook(projectKey, "監視ツール", typeId), "$.url");
+        askForApprovalOnArrival(supportDeskKey, List.of(agentEmail), admin);
+        String url = read(createWebhook(supportDeskKey, "監視ツール", typeId), "$.url");
 
         String key = read(send(url, alert("承認の要る通知", "", null)), "$.request");
 
@@ -106,7 +106,7 @@ class WebhookApiTest extends ApiTest {
 
     @Test
     void aRepeatedAlertMovesItsRequestUpTheQueue() {
-        String url = read(createWebhook(projectKey, "監視ツール", typeId), "$.url");
+        String url = read(createWebhook(supportDeskKey, "監視ツール", typeId), "$.url");
         String key = read(send(url, alert("繰り返す通知", "", "repeat")), "$.request");
         String updatedBefore = read(get("/api/requests/" + key, agent), "$.updatedAt");
 
@@ -117,7 +117,7 @@ class WebhookApiTest extends ApiTest {
 
     @Test
     void alertsWithoutAKeyAlwaysOpenANewRequest() {
-        String url = read(createWebhook(projectKey, "監視ツール", typeId), "$.url");
+        String url = read(createWebhook(supportDeskKey, "監視ツール", typeId), "$.url");
 
         String first = read(send(url, alert("通知", "", null)), "$.request");
         String blank = read(send(url, alert("通知", "", " ")), "$.request");
@@ -128,8 +128,8 @@ class WebhookApiTest extends ApiTest {
 
     @Test
     void keysAreKeptApartBetweenWebhooks() {
-        String first = read(createWebhook(projectKey, "監視 A", typeId), "$.url");
-        String second = read(createWebhook(projectKey, "監視 B", typeId), "$.url");
+        String first = read(createWebhook(supportDeskKey, "監視 A", typeId), "$.url");
+        String second = read(createWebhook(supportDeskKey, "監視 B", typeId), "$.url");
 
         String fromFirst = read(send(first, alert("停止", "", "same")), "$.request");
         MvcTestResult fromSecond = send(second, alert("停止", "", "same"));
@@ -140,7 +140,7 @@ class WebhookApiTest extends ApiTest {
 
     @Test
     void anUnknownOrDeletedWebhookIsNotFoundAndAnAlertMustBeValid() {
-        MvcTestResult created = createWebhook(projectKey, "監視ツール", typeId);
+        MvcTestResult created = createWebhook(supportDeskKey, "監視ツール", typeId);
         String url = read(created, "$.url");
         String id = read(created, "$.webhook.id");
 
@@ -149,64 +149,65 @@ class WebhookApiTest extends ApiTest {
         assertThat(send(url, alert("長いキー", "", "k".repeat(256)))).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(send(url + "x", alert("知らない", "", null))).hasStatus(HttpStatus.NOT_FOUND);
 
-        assertThat(delete(webhooksUri(projectKey) + "/" + id, admin)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(delete(webhooksUri(supportDeskKey) + "/" + id, admin)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(send(url, alert("消した後", "", null))).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(delete(webhooksUri(projectKey) + "/" + id, admin)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(readAll(get(webhooksUri(projectKey), admin), "$[*].id")).isEmpty();
+        assertThat(delete(webhooksUri(supportDeskKey) + "/" + id, admin)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(readAll(get(webhooksUri(supportDeskKey), admin), "$[*].id")).isEmpty();
     }
 
     @Test
-    void onlyAdminsManageWebhooksWithinTheirProject() {
-        String otherProject = projectKey + "X";
-        assertThat(post("/api/projects", Map.of("key", otherProject, "name", "別", "description", ""), admin))
+    void onlyAdminsManageWebhooksWithinTheirSupportDesk() {
+        String otherSupportDesk = supportDeskKey + "X";
+        assertThat(post("/api/support-desks", Map.of("key", otherSupportDesk, "name", "別", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
-        String foreignType = createType(otherProject, "別の種類");
-        String id = read(createWebhook(projectKey, "監視ツール", typeId), "$.webhook.id");
+        String foreignType = createType(otherSupportDesk, "別の種類");
+        String id = read(createWebhook(supportDeskKey, "監視ツール", typeId), "$.webhook.id");
 
-        assertThat(get(webhooksUri(projectKey), agent)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(post(webhooksUri(projectKey), Map.of("name", "x", "requestTypeId", typeId), agent))
+        assertThat(get(webhooksUri(supportDeskKey), agent)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(post(webhooksUri(supportDeskKey), Map.of("name", "x", "requestTypeId", typeId), agent))
                 .hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(createWebhook(projectKey, "別の種類へ", foreignType)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(createWebhook(projectKey, " ", typeId)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(delete(webhooksUri(otherProject) + "/" + id, admin)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(readAll(get(webhooksUri(projectKey), admin), "$[*].name")).containsExactly("監視ツール");
+        assertThat(createWebhook(supportDeskKey, "別の種類へ", foreignType)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(createWebhook(supportDeskKey, " ", typeId)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(delete(webhooksUri(otherSupportDesk) + "/" + id, admin)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(readAll(get(webhooksUri(supportDeskKey), admin), "$[*].name"))
+                .containsExactly("監視ツール");
         assertThat(get(webhooksUri("NOPE"), admin)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     @Test
-    void aProjectHasAtMostTenWebhooks() {
+    void aSupportDeskHasAtMostTenWebhooks() {
         for (int i = 0; i < 10; i++) {
-            assertThat(createWebhook(projectKey, "監視 " + i, typeId)).hasStatus(HttpStatus.CREATED);
+            assertThat(createWebhook(supportDeskKey, "監視 " + i, typeId)).hasStatus(HttpStatus.CREATED);
         }
 
-        assertThat(createWebhook(projectKey, "11 個目", typeId)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(createWebhook(supportDeskKey, "11 個目", typeId)).hasStatus(HttpStatus.BAD_REQUEST);
     }
 
     @Test
     void theRequestTypeForAWebhookCannotBeDeleted() {
-        createWebhook(projectKey, "監視ツール", typeId);
-        String types = "/api/projects/" + projectKey + "/request-types/";
+        createWebhook(supportDeskKey, "監視ツール", typeId);
+        String types = "/api/support-desks/" + supportDeskKey + "/request-types/";
 
         assertThat(mvc.delete().uri(types + typeId).with(admin).with(csrf())).hasStatus(HttpStatus.CONFLICT);
     }
 
     @Test
     void creatingAndDeletingAWebhookIsAudited() {
-        String id = read(createWebhook(projectKey, "監視ツール", typeId), "$.webhook.id");
-        delete(webhooksUri(projectKey) + "/" + id, admin);
+        String id = read(createWebhook(supportDeskKey, "監視ツール", typeId), "$.webhook.id");
+        delete(webhooksUri(supportDeskKey) + "/" + id, admin);
 
-        MvcTestResult log = get("/api/audit-log?area=PROJECTS", admin);
-        assertThat(readAll(log, "$.entries[?(@.subject == '" + projectKey + "')].action"))
+        MvcTestResult log = get("/api/audit-log?area=SUPPORT_DESKS", admin);
+        assertThat(readAll(log, "$.entries[?(@.subject == '" + supportDeskKey + "')].action"))
                 .startsWith("WEBHOOK_DELETED", "WEBHOOK_CREATED");
         assertThat(readAll(
                         log,
-                        "$.entries[?(@.action == 'WEBHOOK_CREATED' && @.subject == '" + projectKey
+                        "$.entries[?(@.action == 'WEBHOOK_CREATED' && @.subject == '" + supportDeskKey
                                 + "')].changes[*].after"))
                 .containsExactly("監視ツール", "障害の通知");
     }
 
-    private MvcTestResult createWebhook(String project, String name, String requestType) {
-        return post(webhooksUri(project), Map.of("name", name, "requestTypeId", requestType), admin);
+    private MvcTestResult createWebhook(String supportDesk, String name, String requestType) {
+        return post(webhooksUri(supportDesk), Map.of("name", name, "requestTypeId", requestType), admin);
     }
 
     private static Map<String, Object> alert(String summary, String details, @Nullable String key) {
@@ -226,16 +227,16 @@ class WebhookApiTest extends ApiTest {
                 .exchange();
     }
 
-    private String createType(String project, String name) {
+    private String createType(String supportDesk, String name) {
         return read(
                 post(
-                        "/api/projects/" + project + "/request-types",
+                        "/api/support-desks/" + supportDesk + "/request-types",
                         Map.of("name", name, "description", "", "workCategory", "INCIDENT", "fields", List.of()),
                         admin),
                 "$.id");
     }
 
-    private static String webhooksUri(String project) {
-        return "/api/projects/" + project + "/webhooks";
+    private static String webhooksUri(String supportDesk) {
+        return "/api/support-desks/" + supportDesk + "/webhooks";
     }
 }

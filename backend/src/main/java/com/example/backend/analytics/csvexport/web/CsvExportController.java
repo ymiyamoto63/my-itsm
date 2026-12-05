@@ -4,7 +4,7 @@ import com.example.backend.analytics.csvexport.application.QueueExport;
 import com.example.backend.analytics.csvexport.application.ReportExport;
 import com.example.backend.analytics.report.domain.ReportRange;
 import com.example.backend.platform.identity.application.SignedInUser;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.servicedesk.request.domain.QueueQuery;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.nio.charset.StandardCharsets;
@@ -45,16 +45,16 @@ class CsvExportController {
                 queue.queue(signedIn.user(), query.toFilter(), zoneOf(zone)).render());
     }
 
-    @GetMapping("/api/projects/{key}/report/export")
+    @GetMapping("/api/support-desks/{key}/report/export")
     ResponseEntity<String> report(
             @PathVariable String key,
             @RequestParam(required = false) @Nullable Integer days,
             @RequestParam(required = false) @Nullable LocalDate from,
             @RequestParam(required = false) @Nullable LocalDate to) {
-        ProjectKey project = new ProjectKey(key);
+        SupportDeskKey supportDesk = new SupportDeskKey(key);
         return csv(
-                "report-" + project.value() + ".csv",
-                reports.report(project, ReportRange.of(days, from, to)).render());
+                "report-" + supportDesk.value() + ".csv",
+                reports.report(supportDesk, ReportRange.of(days, from, to)).render());
     }
 
     private static ResponseEntity<String> csv(String filename, String body) {

@@ -2,10 +2,10 @@ package com.example.backend.servicedesk.slagoal.application;
 
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.project.application.ProjectAdministration;
-import com.example.backend.platform.project.domain.ProjectId;
-import com.example.backend.platform.project.domain.ProjectKey;
-import com.example.backend.platform.workflow.domain.ProjectProcessChanged;
+import com.example.backend.platform.supportdesk.application.SupportDeskAdministration;
+import com.example.backend.platform.supportdesk.domain.SupportDeskId;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.workflow.domain.SupportDeskProcessChanged;
 import com.example.backend.servicedesk.request.domain.Priority;
 import com.example.backend.servicedesk.slagoal.domain.PlanSlaEntry;
 import com.example.backend.servicedesk.slagoal.domain.PlanSlaSettings;
@@ -32,33 +32,33 @@ import org.springframework.transaction.annotation.Transactional;
 @AdminOnly
 public class PlanSlaBook {
 
-    private final ProjectAdministration projects;
+    private final SupportDeskAdministration supportDesks;
     private final PlanSlaStore store;
     private final CustomSlaMetrics metrics;
     private final ApplicationEventPublisher events;
 
     public PlanSlaBook(
-            ProjectAdministration projects,
+            SupportDeskAdministration supportDesks,
             PlanSlaStore store,
             CustomSlaMetrics metrics,
             ApplicationEventPublisher events) {
-        this.projects = projects;
+        this.supportDesks = supportDesks;
         this.store = store;
         this.metrics = metrics;
         this.events = events;
     }
 
     @Transactional(readOnly = true)
-    public List<PlanSlaEntry> of(ProjectKey key) {
-        return store.findByProject(projects.getProject(key).id());
+    public List<PlanSlaEntry> of(SupportDeskKey key) {
+        return store.findBySupportDesk(supportDesks.getSupportDesk(key).id());
     }
 
     @Transactional
-    public PlanSlaEntry update(ProjectKey key, ServicePlanId plan, PlanSlaSettings settings, User actor) {
-        ProjectId project = projects.getProject(key).id();
-        PlanSlaEntry before = store.find(project, plan)
+    public PlanSlaEntry update(SupportDeskKey key, ServicePlanId plan, PlanSlaSettings settings, User actor) {
+        SupportDeskId supportDesk = supportDesks.getSupportDesk(key).id();
+        PlanSlaEntry before = store.find(supportDesk, plan)
                 .orElseThrow(() -> new NotFoundException("plan " + plan.value() + " is not handled by " + key.value()));
-        Set<String> known = metrics.findByProject(project).stream()
+        Set<String> known = metrics.findBySupportDesk(supportDesk).stream()
                 .map(CustomSlaMetric::name)
                 .collect(Collectors.toSet());
         if (!known.containsAll(settings.metricGoals().goals().keySet())) {
@@ -67,8 +67,8 @@ public class PlanSlaBook {
         store.save(plan, settings);
         List<SettingChange> changes = changes(before.settings(), settings);
         if (!changes.isEmpty()) {
-            events.publishEvent(new ProjectProcessChanged(
-                    actor, key, before.subject(), ProjectProcessChanged.Part.SLA_GOALS, changes));
+            events.publishEvent(new SupportDeskProcessChanged(
+                    actor, key, before.subject(), SupportDeskProcessChanged.Part.SLA_GOALS, changes));
         }
         return before.with(settings);
     }
@@ -83,7 +83,7 @@ public class PlanSlaBook {
     }
 
     private static String calendar(PlanSlaSettings settings) {
-        return settings.aroundTheClock() ? "ALWAYS" : "PROJECT";
+        return settings.aroundTheClock() ? "ALWAYS" : "SUPPORT_DESK";
     }
 
     private static String describe(PlanMetricGoals goals) {

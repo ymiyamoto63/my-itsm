@@ -9,24 +9,24 @@ import {
   RequestForm,
   toAnswers,
 } from '@/features/service-desk/portal'
-import { useProjects, useRequestTypes } from '@/features/platform/project'
+import { useSupportDesks, useRequestTypes } from '@/features/platform/support-desk'
 import { cardClass, inputClass, primaryButtonClass, quietButtonClass } from '@/shared/ui/classes'
 import { useCustomers, useRaiseOnBehalf, type Customer } from './api'
 
 const { t } = useI18n()
 const router = useRouter()
-const projects = useProjects()
-const projectKey = ref('')
-const requestTypes = useRequestTypes(projectKey)
+const supportDesks = useSupportDesks()
+const supportDeskKey = ref('')
+const requestTypes = useRequestTypes(supportDeskKey)
 const requestTypeId = ref('')
 const search = ref('')
 const customers = useCustomers(search)
 const customer = ref<Customer | null>(null)
 const values = ref(emptyValues())
 const attempted = ref(false)
-const raise = useRaiseOnBehalf(projectKey)
+const raise = useRaiseOnBehalf(supportDeskKey)
 
-watch(projectKey, () => {
+watch(supportDeskKey, () => {
   requestTypeId.value = ''
 })
 watch(requestTypeId, () => {
@@ -71,11 +71,15 @@ function send() {
     <form :class="[cardClass, 'mt-6 space-y-5 p-6']" novalidate @submit.prevent="send">
       <div class="grid gap-4 sm:grid-cols-2">
         <label class="block text-sm">
-          <span class="font-medium">{{ t('onBehalf.project') }}</span>
-          <select v-model="projectKey" :class="[inputClass, 'mt-1']">
+          <span class="font-medium">{{ t('onBehalf.supportDesk') }}</span>
+          <select v-model="supportDeskKey" :class="[inputClass, 'mt-1']">
             <option value="" disabled>{{ t('onBehalf.choose') }}</option>
-            <option v-for="project in projects.data.value" :key="project.key" :value="project.key">
-              {{ project.name }}
+            <option
+              v-for="supportDesk in supportDesks.data.value"
+              :key="supportDesk.key"
+              :value="supportDesk.key"
+            >
+              {{ supportDesk.name }}
             </option>
           </select>
         </label>
@@ -84,7 +88,7 @@ function send() {
           <select
             v-model="requestTypeId"
             :class="[inputClass, 'mt-1']"
-            :disabled="projectKey === ''"
+            :disabled="supportDeskKey === ''"
           >
             <option value="" disabled>{{ t('onBehalf.choose') }}</option>
             <option v-for="type in requestTypes.data.value" :key="type.id" :value="type.id">

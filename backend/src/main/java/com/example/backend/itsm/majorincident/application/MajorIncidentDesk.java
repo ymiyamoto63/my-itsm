@@ -11,8 +11,8 @@ import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.project.application.AgentScope;
-import com.example.backend.platform.project.domain.WorkCategory;
+import com.example.backend.platform.supportdesk.application.AgentScope;
+import com.example.backend.platform.supportdesk.domain.WorkCategory;
 import com.example.backend.servicedesk.request.application.RequestChanges;
 import com.example.backend.servicedesk.request.application.ServiceRequests;
 import com.example.backend.servicedesk.request.domain.RequestKey;
@@ -106,7 +106,7 @@ public class MajorIncidentDesk {
                 .filter(user -> owners.contains(user.id())
                         || (assignee != null && assignee.id().equals(user.id())))
                 .filter(user -> !user.id().equals(actor.id()))
-                .filter(user -> scope.handles(user, request.key().project()))
+                .filter(user -> scope.handles(user, request.key().supportDesk()))
                 .map(User::id)
                 .collect(Collectors.toSet());
         events.publishEvent(new MajorIncidentDeclared(

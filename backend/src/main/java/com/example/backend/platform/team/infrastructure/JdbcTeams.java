@@ -2,9 +2,9 @@ package com.example.backend.platform.team.infrastructure;
 
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.project.domain.ProjectId;
-import com.example.backend.platform.project.domain.ProjectKey;
-import com.example.backend.platform.project.domain.RequestTypeId;
+import com.example.backend.platform.supportdesk.domain.RequestTypeId;
+import com.example.backend.platform.supportdesk.domain.SupportDeskId;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.platform.team.application.Teams;
 import com.example.backend.platform.team.domain.AssignmentMethod;
 import com.example.backend.platform.team.domain.HandledRequestType;
@@ -30,7 +30,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JdbcTeams implements Teams {
 
-    private record Row(TeamId id, ProjectKey project, String name, AssignmentMethod assignment) {}
+    private record Row(TeamId id, SupportDeskKey supportDesk, String name, AssignmentMethod assignment) {}
 
     private record Lock(
             AssignmentMethod assignment, @Nullable UserId lastAssigned) {}
@@ -42,12 +42,12 @@ class JdbcTeams implements Teams {
     }
 
     @Override
-    public List<Team> findByProject(ProjectId project) {
+    public List<Team> findBySupportDesk(SupportDeskId supportDesk) {
         return withMembers(jdbc.sql("""
-                        SELECT t.id, p.key, t.name, t.assignment FROM teams t JOIN service_projects p ON p.id = t.project_id
-                        WHERE t.project_id = :project ORDER BY t.name, t.id
+                        SELECT t.id, p.key, t.name, t.assignment FROM teams t JOIN support_desks p ON p.id = t.support_desk_id
+                        WHERE t.support_desk_id = :supportDesk ORDER BY t.name, t.id
                         """)
-                .param("project", project.value())
+                .param("supportDesk", supportDesk.value())
                 .query(JdbcTeams::row)
                 .list());
     }
@@ -55,7 +55,7 @@ class JdbcTeams implements Teams {
     @Override
     public Optional<Team> findById(TeamId id) {
         return withMembers(jdbc.sql("""
-                                SELECT t.id, p.key, t.name, t.assignment FROM teams t JOIN service_projects p ON p.id = t.project_id
+                                SELECT t.id, p.key, t.name, t.assignment FROM teams t JOIN support_desks p ON p.id = t.support_desk_id
                                 WHERE t.id = :id
                                 """)
                         .param("id", id.value())
@@ -66,20 +66,20 @@ class JdbcTeams implements Teams {
     }
 
     @Override
-    public int countByProject(ProjectId project) {
-        return jdbc.sql("SELECT count(*) FROM teams WHERE project_id = :project")
-                .param("project", project.value())
+    public int countBySupportDesk(SupportDeskId supportDesk) {
+        return jdbc.sql("SELECT count(*) FROM teams WHERE support_desk_id = :supportDesk")
+                .param("supportDesk", supportDesk.value())
                 .query(Integer.class)
                 .single();
     }
 
     @Override
-    public Team insert(ProjectId project, TeamDraft draft) {
+    public Team insert(SupportDeskId supportDesk, TeamDraft draft) {
         UUID id;
         try {
             id = jdbc.sql(
-                            "INSERT INTO teams (project_id, name, assignment) VALUES (:project, :name, :assignment) RETURNING id")
-                    .param("project", project.value())
+                            "INSERT INTO teams (support_desk_id, name, assignment) VALUES (:supportDesk, :name, :assignment) RETURNING id")
+                    .param("supportDesk", supportDesk.value())
                     .param("name", draft.name())
                     .param("assignment", draft.assignment().name())
                     .query(UUID.class)
@@ -190,11 +190,11 @@ class JdbcTeams implements Teams {
                 jdbc.sql("""
                         INSERT INTO request_type_teams (request_type_id, team_id)
                         SELECT type.id, team.id
-                        FROM request_types type JOIN teams team ON team.project_id = type.project_id
+                        FROM request_types type JOIN teams team ON team.support_desk_id = type.support_desk_id
                         WHERE team.id = :team AND type.id = ANY(:types)
                         """).param("team", id.value()).param("types", types).update();
         if (handled != types.length) {
-            throw new InvalidInputException("a team handles only request types of its own project");
+            throw new InvalidInputException("a team handles only request types of its own supportDesk");
         }
     }
 
@@ -220,7 +220,7 @@ class JdbcTeams implements Teams {
         return rows.stream()
                 .map(row -> new Team(
                         row.id(),
-                        row.project(),
+                        row.supportDesk(),
                         row.name(),
                         members.getOrDefault(row.id().value(), List.of()),
                         row.assignment(),
@@ -231,7 +231,7 @@ class JdbcTeams implements Teams {
     private static Row row(ResultSet rs, int rowNum) throws SQLException {
         return new Row(
                 new TeamId(rs.getObject("id", UUID.class)),
-                new ProjectKey(rs.getString("key")),
+                new SupportDeskKey(rs.getString("key")),
                 rs.getString("name"),
                 AssignmentMethod.valueOf(rs.getString("assignment")));
     }
