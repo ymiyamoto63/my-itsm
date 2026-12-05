@@ -156,6 +156,7 @@ node scripts/check-retired-words.mjs
 node scripts/check-product-names.mjs
 node scripts/check-manual.mjs
 node scripts/check-manual-labels.mjs
+node scripts/check-model-review.mjs
 node scripts/check-db-docs.mjs
 node scripts/check-architecture-doc.mjs
 ```

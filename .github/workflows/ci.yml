@@ -111,7 +111,7 @@ jobs:
       - run: ../scripts/fail-on-warnings.sh npm run check
 
   repository:
-    name: Repository rules (no comments, applied migrations unchanged, frontend lists match backend enums, uploads fit nginx, CI runs every check, tables used only by dependent features, dev data in order, no invisible characters, no other product names, manual updated with the features, DB designs match the migrations)
+    name: Repository rules (no comments, applied migrations unchanged, frontend lists match backend enums, uploads fit nginx, CI runs every check, tables used only by dependent features, dev data in order, no invisible characters, no other product names, manual updated with the features, whole model reviewed when the model changes, DB designs match the migrations)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -135,6 +135,7 @@ jobs:
       - run: node scripts/check-product-names.mjs
       - run: node scripts/check-manual.mjs
       - run: node scripts/check-manual-labels.mjs
+      - run: node scripts/check-model-review.mjs
       - name: The DB design page can be generated from the migrations
         run: node scripts/write-db-design.mjs "$RUNNER_TEMP/db.html"
       - name: The logical and physical DB designs match the migrations
