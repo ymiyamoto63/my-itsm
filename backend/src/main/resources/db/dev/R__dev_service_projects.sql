@@ -73,6 +73,7 @@ FROM (VALUES
     ('IT', '問題の調査', '繰り返し起きる障害の根本原因を調べます。', 'PROBLEM', false, 2),
     ('IT', 'システムの変更', 'サーバーや設定の変更を計画し、決めた時間帯に実施します。', 'CHANGE', false, 3),
     ('IT', '証明書の更新', '期限の近いサーバー証明書を、決まった手順で更新します。', 'CHANGE', true, 4),
+    ('IT', 'メールの復元', '削除したメールを、アーカイブから元に戻すよう依頼します。', 'SERVICE_REQUEST', false, 5),
     ('GA', '備品の購入', '業務で使う備品の購入を依頼します。', 'SERVICE_REQUEST', false, 0)
 ) AS t (project_key, name, description, work_category, standard_change, position)
 JOIN service_projects p ON p.key = t.project_key

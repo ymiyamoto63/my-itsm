@@ -28,6 +28,7 @@ erDiagram
     organizations |o--o{ contracts : "組織"
     service_plans ||--o{ contracts : "プラン"
     services ||--o{ contracts : "サービス"
+    service_options |o--o{ request_type_services : "必要なオプション"
     request_types ||--o| request_type_services : "依頼タイプ"
     services ||--o{ request_type_services : "サービス"
     services ||--o{ service_options : "サービス"
@@ -114,6 +115,7 @@ erDiagram
 | --- | --- | --- |
 | 依頼タイプ | `request_type_id` | 依頼タイプを消すと消える |
 | サービス | `service_id` | サービスを消すと消える |
+| 必要なオプション | `option_id` | このサービスのオプション。空でなければ、契約でこのオプションが効くお客様 (プランが含むか、契約で足した) にだけ依頼タイプを出す。依頼タイプが必要としているオプションは消せない |
 
 ## 資産
 

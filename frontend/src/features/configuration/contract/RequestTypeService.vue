@@ -1,9 +1,14 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { cardClass, inlineInputClass, primaryButtonClass } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
-import { useAssignRequestTypeService, useHelpDeskServices, useRequestTypeService } from './api'
+import {
+  useAssignRequestTypeService,
+  useHelpDeskServices,
+  useRequestTypeService,
+  useServiceOffering,
+} from './api'
 
 const props = defineProps<{ projectKey: string; requestTypeId: string }>()
 
@@ -18,18 +23,29 @@ const assign = useAssignRequestTypeService(
   () => props.requestTypeId,
 )
 const serviceId = ref('')
+const optionId = ref('')
+const offering = useServiceOffering(serviceId)
+const options = computed(() => (serviceId.value === '' ? [] : (offering.data.value?.options ?? [])))
 
 watch(
   () => current.data.value,
   (saved) => {
     serviceId.value = saved?.service?.id ?? ''
+    optionId.value = saved?.option?.id ?? ''
   },
   { immediate: true },
 )
 
+watch(serviceId, (chosen) => {
+  if (chosen !== (current.data.value?.service?.id ?? '')) optionId.value = ''
+})
+
 function submit() {
   if (assign.isPending.value) return
-  assign.mutate(serviceId.value === '' ? null : serviceId.value)
+  assign.mutate({
+    serviceId: serviceId.value === '' ? null : serviceId.value,
+    optionId: serviceId.value === '' || optionId.value === '' ? null : optionId.value,
+  })
 }
 </script>
 
@@ -57,6 +73,17 @@ function submit() {
             :value="service.id"
           >
             {{ service.name }}
+          </option>
+        </select>
+        <select
+          v-if="options.length > 0"
+          v-model="optionId"
+          :class="[inlineInputClass, 'min-w-0 flex-1']"
+          :aria-label="t('contract.typeService.option')"
+        >
+          <option value="">{{ t('contract.typeService.noOption') }}</option>
+          <option v-for="option in options" :key="option.id" :value="option.id">
+            {{ t('contract.typeService.needs', { name: option.name }) }}
           </option>
         </select>
         <button type="submit" :class="primaryButtonClass" :disabled="assign.isPending.value">

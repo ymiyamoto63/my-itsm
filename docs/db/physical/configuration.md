@@ -194,11 +194,13 @@
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `request_type_id` | 依頼タイプ | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `service_id` | サービス | `uuid` | NOT NULL |  | FK |
+| 3 | `option_id` | 必要なオプション | `uuid` | NULL |  | FK |
 
 制約
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
+| `request_type_services_option_id_fkey` | 外部キー | [`service_options`](#service_options) | `FOREIGN KEY (option_id) REFERENCES service_options(id)` |
 | `request_type_services_request_type_id_fkey` | 外部キー | [`request_types`](platform.md#request_types) [platform] | `FOREIGN KEY (request_type_id) REFERENCES request_types(id) ON DELETE CASCADE` |
 | `request_type_services_service_id_fkey` | 外部キー | [`services`](#services) | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
 | `request_type_services_pkey` | 主キー |  | `PRIMARY KEY (request_type_id)` |
@@ -207,6 +209,7 @@
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `request_type_services_option` |  |  | `btree (option_id)` |
 | `request_type_services_pkey` | 一意 | 制約 | `btree (request_type_id)` |
 | `request_type_services_service` |  |  | `btree (service_id)` |
 

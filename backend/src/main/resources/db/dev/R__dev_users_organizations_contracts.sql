@@ -46,12 +46,14 @@ JOIN customer_companies c ON c.id = k.company_id AND c.name = 'サンプル商�
 JOIN service_options o ON o.service_id = s.id AND o.name = '大容量の添付'
 ON CONFLICT DO NOTHING;
 
-INSERT INTO request_type_services (request_type_id, service_id)
-SELECT t.id, s.id
+INSERT INTO request_type_services (request_type_id, service_id, option_id)
+SELECT t.id, s.id, o.id
 FROM (VALUES
-    ('IT', 'アカウントの申請', '社内ポータル')
-) AS x (project_key, type_name, service_name)
+    ('IT', 'アカウントの申請', '社内ポータル', NULL),
+    ('IT', 'メールの復元', 'メール', 'アーカイブ復元')
+) AS x (project_key, type_name, service_name, option_name)
 JOIN service_projects p ON p.key = x.project_key
 JOIN request_types t ON t.project_id = p.id AND t.name = x.type_name
 JOIN services s ON s.name = x.service_name
+LEFT JOIN service_options o ON o.service_id = s.id AND o.name = x.option_name
 ON CONFLICT (request_type_id) DO NOTHING;
