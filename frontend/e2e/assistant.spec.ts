@@ -16,7 +16,8 @@ test('the assistant panel answers that no AI is connected and forgets the talk a
   await page.getByRole('button', { name: 'AI アシスタントを開く' }).click()
   const panel = page.getByRole('complementary', { name: 'AI アシスタント' })
   await expect(panel.getByRole('note')).toContainText('AI はまだ接続されていません')
-  await expect(panel).toContainText(`この画面: 依頼 ${key}`)
+  const removeContext = panel.getByRole('button', { name: `依頼 ${key} を会話の文脈から外す` })
+  await expect(removeContext).toBeVisible()
   await panel.getByRole('button', { name: 'VPN につながらない' }).click()
   const log = panel.getByRole('log', { name: '会話' })
   await expect(log).toContainText(`この画面: 依頼 ${key}`)
@@ -24,7 +25,7 @@ test('the assistant panel answers that no AI is connected and forgets the talk a
 
   await page.getByRole('link', { name: 'マイリクエスト' }).first().click()
   await expect(log).toContainText('VPN につながらない')
-  await expect(panel).not.toContainText(`この画面: 依頼 ${key}`)
+  await expect(removeContext).toHaveCount(0)
   await panel.getByLabel('AI アシスタントへのメッセージ').fill('依頼の状況は?')
   await panel.getByLabel('AI アシスタントへのメッセージ').press('Enter')
   await expect(log).toContainText('依頼の状況は?')
