@@ -58,7 +58,7 @@ class DatabaseSchemaTest extends ApiTest {
     private static final Pattern ASSIGNED_COLUMN = Pattern.compile("\\b\\w+\\s*=(?!=)");
 
     private static final Map<String, Set<String>> KNOWN_VALUES = Map.ofEntries(
-            Map.entry("users_role_is_known", namesOf(Role.values())),
+            Map.entry("users_role_is_known", namesOf(new Role[] {Role.CUSTOMER, Role.AGENT})),
             Map.entry("request_type_fields_kind_is_known", namesOf(FieldKind.values())),
             Map.entry("workflow_statuses_category_is_known", namesOf(StatusCategory.values())),
             Map.entry("service_requests_priority_is_known", namesOf(Priority.values())),

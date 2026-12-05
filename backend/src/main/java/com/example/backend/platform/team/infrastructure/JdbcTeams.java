@@ -143,7 +143,7 @@ class JdbcTeams implements Teams {
                 .sql("""
                         SELECT m.team_id, u.id, u.display_name
                         FROM team_members m JOIN users u ON u.id = m.user_id
-                        WHERE m.team_id = ANY(:teams) AND u.role IN ('AGENT', 'ADMIN') AND u.deactivated_at IS NULL
+                        WHERE m.team_id = ANY(:teams) AND u.role = 'AGENT' AND u.deactivated_at IS NULL
                         ORDER BY u.display_name, u.id
                         """)
                 .param("teams", teams)

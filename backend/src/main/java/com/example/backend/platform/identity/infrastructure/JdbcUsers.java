@@ -1,5 +1,6 @@
 package com.example.backend.platform.identity.infrastructure;
 
+import com.example.backend.platform.identity.application.Administrators;
 import com.example.backend.platform.identity.application.UserAccount;
 import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.EmailAddress;
@@ -20,18 +21,32 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JdbcUsers implements Users {
 
-    private static final String SELECT =
-            "SELECT id, email, display_name, role, password_hash, deactivated_at IS NOT NULL AS deactivated FROM users ";
+    private static final String ROLE = "CASE WHEN id = ANY(:admins) THEN 'ADMIN' ELSE role END";
+    private static final String SELECT = "SELECT id, email, display_name, " + ROLE
+            + " AS role, password_hash, deactivated_at IS NOT NULL AS deactivated FROM users ";
 
     private final JdbcClient jdbc;
+    private final Administrators administrators;
 
-    JdbcUsers(JdbcClient jdbc) {
+    JdbcUsers(JdbcClient jdbc, Administrators administrators) {
         this.jdbc = jdbc;
+        this.administrators = administrators;
+    }
+
+    private JdbcClient.StatementSpec select(String condition) {
+        return jdbc.sql(SELECT + condition)
+                .param(
+                        "admins",
+                        administrators.all().stream().map(UserId::value).toArray(UUID[]::new));
+    }
+
+    private static String stored(Role role) {
+        return role == Role.ADMIN ? Role.AGENT.name() : role.name();
     }
 
     @Override
     public Optional<UserAccount> findAccountByEmail(EmailAddress email) {
-        return jdbc.sql(SELECT + "WHERE email = :email")
+        return select("WHERE email = :email")
                 .param("email", email.value())
                 .query((rs, rowNum) -> account(rs))
                 .optional();
@@ -39,7 +54,7 @@ class JdbcUsers implements Users {
 
     @Override
     public Optional<UserAccount> findAccountById(UserId id) {
-        return jdbc.sql(SELECT + "WHERE id = :id")
+        return select("WHERE id = :id")
                 .param("id", id.value())
                 .query((rs, rowNum) -> account(rs))
                 .optional();
@@ -52,7 +67,7 @@ class JdbcUsers implements Users {
 
     @Override
     public List<User> findByRoles(Collection<Role> roles) {
-        return jdbc.sql(SELECT + "WHERE role IN (:roles) AND deactivated_at IS NULL ORDER BY display_name, email")
+        return select("WHERE " + ROLE + " IN (:roles) AND deactivated_at IS NULL ORDER BY display_name, email")
                 .param("roles", roles.stream().map(Role::name).toList())
                 .query((rs, rowNum) -> user(rs))
                 .list();
@@ -60,8 +75,7 @@ class JdbcUsers implements Users {
 
     @Override
     public List<UserAccount> search(String text, @Nullable Role role, int limit) {
-        return jdbc.sql(SELECT + """
-                        WHERE (:role::text IS NULL OR role = :role)
+        return select("WHERE (:role::text IS NULL OR " + ROLE + " = :role)" + """
                           AND (strpos(lower(display_name), lower(:text)) > 0 OR strpos(email, lower(:text)) > 0)
                         ORDER BY display_name, email
                         LIMIT :limit
@@ -75,8 +89,8 @@ class JdbcUsers implements Users {
 
     @Override
     public List<User> searchActive(String text, Role role, int limit) {
-        return jdbc.sql(SELECT + """
-                        WHERE role = :role AND deactivated_at IS NULL
+        return select("WHERE " + ROLE + " = :role" + """
+                         AND deactivated_at IS NULL
                           AND (strpos(lower(display_name), lower(:text)) > 0 OR strpos(email, lower(:text)) > 0)
                         ORDER BY display_name, email
                         LIMIT :limit
@@ -90,8 +104,8 @@ class JdbcUsers implements Users {
 
     @Override
     public List<User> searchActiveAmong(String text, Role role, Set<UserId> among, int limit) {
-        return jdbc.sql(SELECT + """
-                        WHERE role = :role AND deactivated_at IS NULL AND id = ANY(:among)
+        return select("WHERE " + ROLE + " = :role" + """
+                         AND deactivated_at IS NULL AND id = ANY(:among)
                           AND (strpos(lower(display_name), lower(:text)) > 0 OR strpos(email, lower(:text)) > 0)
                         ORDER BY display_name, email
                         LIMIT :limit
@@ -105,14 +119,6 @@ class JdbcUsers implements Users {
     }
 
     @Override
-    public void changeRoles(Set<UserId> ids, Role role) {
-        jdbc.sql("UPDATE users SET role = :role WHERE id = ANY(:ids)")
-                .param("role", role.name())
-                .param("ids", ids.stream().map(UserId::value).toArray(UUID[]::new))
-                .update();
-    }
-
-    @Override
     public User insert(EmailAddress email, String displayName, Role role) {
         UUID id = jdbc.sql("""
                         INSERT INTO users (email, display_name, role)
@@ -121,7 +127,7 @@ class JdbcUsers implements Users {
                         """)
                 .param("email", email.value())
                 .param("displayName", displayName)
-                .param("role", role.name())
+                .param("role", stored(role))
                 .query(UUID.class)
                 .single();
         return new User(new UserId(id), email, displayName, role);
@@ -132,7 +138,7 @@ class JdbcUsers implements Users {
         jdbc.sql("UPDATE users SET display_name = :displayName, role = :role WHERE id = :id")
                 .param("id", id.value())
                 .param("displayName", displayName)
-                .param("role", role.name())
+                .param("role", stored(role))
                 .update();
     }
 

@@ -36,7 +36,7 @@ erDiagram
 | メールアドレス | `email` | サインインに使う。小文字で持ち、一意 |
 | 表示名 | `display_name` | |
 | パスワードのハッシュ | `password_hash` | 招待されてまだパスワードを決めていない利用者は空 |
-| 役割 | `role` | `CUSTOMER`・`AGENT`・`ADMIN` |
+| 役割 | `role` | `CUSTOMER` (お客様) か `AGENT` (スタッフ)。管理者かどうかは持たず、システム管理部の責任者かどうかで決まる |
 | 作成日時 | `created_at` | |
 | 無効にした日時 | `deactivated_at` | 空なら有効。無効の利用者はサインインできない |
 
@@ -139,7 +139,7 @@ erDiagram
 | --- | --- | --- |
 | 主管部 ID | `id` | |
 | 名前 | `name` | 大文字と小文字を区別せず一意 |
-| システム管理部か | `administers_system` | このシステムを管理する主管部 (システム管理部) なら真。真の行は 1 つだけ。その責任者 (`LEAD`) がアプリの管理者 (`users.role` が `ADMIN`) になり、派遣・外部委託は置けない |
+| システム管理部か | `administers_system` | このシステムを管理する主管部 (システム管理部) なら真。真の行は 1 つだけ。その責任者 (`LEAD`) がアプリの管理者になり、派遣・外部委託は置けない |
 
 ### 主管部の所属者 (`department_members`)
 
@@ -460,7 +460,7 @@ erDiagram
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
 | `users_email_is_lowercase` | 検査 |  | `CHECK ((email = lower(email)))` |
-| `users_role_is_known` | 検査 |  | `CHECK ((role = ANY (ARRAY['CUSTOMER'::text, 'AGENT'::text, 'ADMIN'::text])))` |
+| `users_role_is_known` | 検査 |  | `CHECK ((role = ANY (ARRAY['CUSTOMER'::text, 'AGENT'::text])))` |
 | `users_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
 索引
