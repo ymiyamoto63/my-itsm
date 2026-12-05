@@ -57,13 +57,13 @@ export async function createService(
   department = 'ネットワーク部',
 ): Promise<string> {
   const key = `S${String(Date.now() % 100_000_000)}`
-  await page.goto('admin/services')
+  await page.goto('services')
   await page.getByRole('button', { name: '新しいサービス' }).click()
   await page.getByLabel('名前').fill(name)
   await page.getByLabel('キー').fill(key)
   await page.getByLabel('主管部').selectOption(department)
   await page.getByRole('button', { name: '作成' }).click()
-  await expect(page).toHaveURL(new RegExp(`/admin/services/${key}$`))
+  await expect(page).toHaveURL(new RegExp(`/services/${key}\\?section=requestTypes$`))
   return key
 }
 

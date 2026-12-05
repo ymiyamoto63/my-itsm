@@ -3,10 +3,8 @@ import { createService, expect, signOut, test } from './fixtures'
 test('an admin offers plans with options and agents see them', async ({ page, signIn }) => {
   const name = `ファイル共有 ${String(Date.now())}`
   await signIn('admin', '')
-  await createService(page, name, 'クラウド部')
-  await page.goto('services')
-  await page.getByLabel('サービスを絞り込む').fill(name)
-  await page.getByRole('button', { name: `${name} のプランとオプション` }).click()
+  const key = await createService(page, name, 'クラウド部')
+  await page.getByRole('link', { name: 'プランとオプション' }).click()
   const plans = page.getByRole('region', { name: `${name} のプラン` })
   const options = page.getByRole('region', { name: `${name} のオプション` })
   await expect(plans.getByRole('listitem')).toHaveText([/標準/])
@@ -35,7 +33,9 @@ test('an admin offers plans with options and agents see them', async ({ page, si
 
   await signIn('agent', 'services')
   await page.getByLabel('サービスを絞り込む').fill(name)
-  await page.getByRole('button', { name: `${name} のプランとオプション` }).click()
+  await page.getByRole('link', { name }).click()
+  await page.getByRole('link', { name: 'プランとオプション' }).click()
+  await expect(page).toHaveURL(new RegExp(`/services/${key}\\?section=offering$`))
   await expect(
     page.getByRole('region', { name: `${name} のプラン` }).getByRole('listitem'),
   ).toHaveText([/プレミアム/, /標準/])

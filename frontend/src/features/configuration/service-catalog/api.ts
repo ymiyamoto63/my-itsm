@@ -17,7 +17,7 @@ const serviceSchema = z.object({
   owners: z.array(z.object({ id: z.uuid(), displayName: z.string() })),
 })
 
-export type ItService = z.infer<typeof serviceSchema>
+export type CatalogService = z.infer<typeof serviceSchema>
 
 export function useServices() {
   return useQuery({

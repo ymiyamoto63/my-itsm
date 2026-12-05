@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { type ItService } from '../api'
+import { type CatalogService } from '../api'
 import { groupByTier } from '../service-groups'
 
-function service(name: string, tier: ItService['tier'], description = ''): ItService {
+function service(name: string, tier: CatalogService['tier'], description = ''): CatalogService {
   return { id: crypto.randomUUID(), key: 'SVC', name, description, tier, owners: [] }
 }
 

@@ -73,7 +73,7 @@ test('a request of a type a team handles arrives with that team and a member as 
 }) => {
   const key = `TR${String(Date.now() % 1_000_000)}`
   const team = `回線 ${key}`
-  await signIn('admin', 'admin/services')
+  await signIn('admin', 'services')
   await page.getByRole('button', { name: '新しいサービス' }).click()
   await page.getByLabel('名前').fill(`振り分け ${key}`)
   await page.getByLabel('キー').fill(key)
