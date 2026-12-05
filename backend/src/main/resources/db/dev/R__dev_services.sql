@@ -15,17 +15,6 @@ UPDATE services
 SET portal_greeting = E'平日 9 時から 18 時まで受け付けています。\n回線が止まっていて送れないときは、0120-000-000 にお電話ください。'
 WHERE key = 'NET' AND portal_greeting = '';
 
-INSERT INTO service_calendars (service_id, time_zone)
-SELECT id, 'Asia/Tokyo' FROM services WHERE key IN ('NET', 'CLD', 'SEC', 'SYS')
-ON CONFLICT (service_id) DO NOTHING;
-
-INSERT INTO service_working_hours (service_id, day_of_week, start_time, end_time)
-SELECT c.service_id, d.day_of_week, '09:00', '18:00'
-FROM service_calendars c
-JOIN services p ON p.id = c.service_id AND p.key IN ('NET', 'CLD', 'SEC', 'SYS')
-CROSS JOIN (VALUES ('MONDAY'), ('TUESDAY'), ('WEDNESDAY'), ('THURSDAY'), ('FRIDAY')) AS d (day_of_week)
-WHERE NOT EXISTS (SELECT 1 FROM service_working_hours existing WHERE existing.service_id = c.service_id);
-
 INSERT INTO service_sla_goals (service_id, metric, priority, target_minutes)
 SELECT p.id, g.metric, g.priority, g.target_minutes
 FROM services p

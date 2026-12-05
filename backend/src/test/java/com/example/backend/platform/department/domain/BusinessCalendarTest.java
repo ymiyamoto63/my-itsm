@@ -1,4 +1,4 @@
-package com.example.backend.platform.itservice.domain;
+package com.example.backend.platform.department.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

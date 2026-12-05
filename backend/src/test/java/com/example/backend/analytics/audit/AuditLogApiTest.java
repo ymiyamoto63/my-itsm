@@ -87,12 +87,6 @@ class AuditLogApiTest extends ApiTest {
         Map<String, Object> portal = Map.of("greeting", "ようこそ", "color", "GREEN");
         put(itService + "/portal", portal, admin);
         put(itService + "/portal", portal, admin);
-        Map<String, Object> calendar = Map.of(
-                "timeZone", "Europe/London",
-                "workingHours", List.of(Map.of("day", "MONDAY", "start", "09:00", "end", "17:00")),
-                "holidays", List.of(Map.of("date", "2026-12-25", "name", "クリスマス")));
-        put(itService + "/calendar", calendar, admin);
-        put(itService + "/calendar", calendar, admin);
         String typeId = read(post(itService + "/request-types", requestType("質問", List.of("内容")), admin), "$.id");
         String fieldId = read(get(itService + "/request-types/" + typeId, admin), "$.fields[0].id");
         Map<String, Object> changedType = typeWith("お問い合わせ", List.of(fieldWithId(fieldId, "内容"), field("連絡先")));
@@ -148,13 +142,6 @@ class AuditLogApiTest extends ApiTest {
                         Map.of("action", "REQUEST_TYPE_CREATED", "subject", key + " / 質問", "changes", List.of()),
                         Map.of(
                                 "action",
-                                "CALENDAR_CHANGED",
-                                "subject",
-                                key,
-                                "changes",
-                                List.of(change("zone", "Asia/Tokyo", "Europe/London"), change("holidays", "0", "1"))),
-                        Map.of(
-                                "action",
                                 "PORTAL_CHANGED",
                                 "subject",
                                 key,
@@ -178,20 +165,32 @@ class AuditLogApiTest extends ApiTest {
     }
 
     @Test
-    void workingHoursAloneAreRecordedWithoutDetails() {
-        String key = "AH" + RUNS.incrementAndGet() + "X";
-        post("/api/services", Map.of("key", key, "name", "営業時間", "description", ""), admin);
-        put(
-                "/api/services/" + key + "/calendar",
-                Map.of(
-                        "timeZone", "Asia/Tokyo",
-                        "workingHours", List.of(Map.of("day", "MONDAY", "start", "09:00", "end", "17:00")),
-                        "holidays", List.of()),
-                admin);
+    void departmentCalendarsAreRecordedWithWhatChanged() {
+        String name = "営業時間の部 " + RUNS.incrementAndGet();
+        String id = read(post("/api/departments", Map.of("name", name, "members", List.of()), admin), "$.id");
+        Map<String, Object> calendar = Map.of(
+                "timeZone", "Europe/London",
+                "workingHours", List.of(Map.of("day", "MONDAY", "start", "09:00", "end", "17:00")),
+                "holidays", List.of(Map.of("date", "2026-12-25", "name", "クリスマス")));
+        put("/api/departments/" + id + "/calendar", calendar, admin);
+        put("/api/departments/" + id + "/calendar", calendar, admin);
 
-        assertThat(entries("SERVICES"))
-                .first()
-                .isEqualTo(Map.of("action", "CALENDAR_CHANGED", "subject", key, "changes", List.of()));
+        assertThat(entries("USERS").subList(0, 2))
+                .containsExactly(
+                        Map.of(
+                                "action",
+                                "CALENDAR_CHANGED",
+                                "subject",
+                                name,
+                                "changes",
+                                List.of(change("zone", "Asia/Tokyo", "Europe/London"), change("holidays", "0", "1"))),
+                        Map.of(
+                                "action",
+                                "DEPARTMENT_CREATED",
+                                "subject",
+                                name,
+                                "changes",
+                                List.of(change("name", "", name))));
     }
 
     @Test

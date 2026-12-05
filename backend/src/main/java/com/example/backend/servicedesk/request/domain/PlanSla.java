@@ -1,6 +1,6 @@
 package com.example.backend.servicedesk.request.domain;
 
-import com.example.backend.platform.itservice.domain.BusinessCalendar;
+import com.example.backend.platform.department.domain.BusinessCalendar;
 
 public record PlanSla(SlaGoals goals, boolean aroundTheClock) {
 

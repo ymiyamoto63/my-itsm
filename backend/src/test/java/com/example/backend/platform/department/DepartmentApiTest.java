@@ -233,4 +233,90 @@ class DepartmentApiTest extends ApiTest {
         Map<String, Object> body = Map.of("name", name, "members", members);
         return id == null ? post("/api/departments", body, as) : put("/api/departments/" + id, body, as);
     }
+
+    @Test
+    void newDepartmentGetsTheDefaultCalendar() {
+        assertThat(get("/api/departments/" + createDepartment() + "/calendar", admin))
+                .hasStatusOk()
+                .bodyJson()
+                .isLenientlyEqualTo("""
+                        {"timeZone": "Asia/Tokyo",
+                         "workingHours": [
+                           {"day": "MONDAY", "start": "09:00:00", "end": "18:00:00"},
+                           {"day": "TUESDAY", "start": "09:00:00", "end": "18:00:00"},
+                           {"day": "WEDNESDAY", "start": "09:00:00", "end": "18:00:00"},
+                           {"day": "THURSDAY", "start": "09:00:00", "end": "18:00:00"},
+                           {"day": "FRIDAY", "start": "09:00:00", "end": "18:00:00"}],
+                         "holidays": []}
+                        """);
+    }
+
+    @Test
+    void adminReplacesTheCalendar() {
+        String uri = "/api/departments/" + createDepartment() + "/calendar";
+        Map<String, Object> calendar = Map.of(
+                "timeZone", "Europe/London",
+                "workingHours",
+                        List.of(workingDay("SATURDAY", "10:00", "14:30"), workingDay("MONDAY", "08:00", "16:00")),
+                "holidays", List.of(holiday("2026-12-25", "クリスマス")));
+
+        String expected = """
+                {"timeZone": "Europe/London",
+                 "workingHours": [
+                   {"day": "MONDAY", "start": "08:00:00", "end": "16:00:00"},
+                   {"day": "SATURDAY", "start": "10:00:00", "end": "14:30:00"}],
+                 "holidays": [{"date": "2026-12-25", "name": "クリスマス"}]}
+                """;
+
+        assertThat(put(uri, calendar, admin)).hasStatusOk().bodyJson().isStrictlyEqualTo(expected);
+        assertThat(get(uri, admin)).bodyJson().isStrictlyEqualTo(expected);
+    }
+
+    @Test
+    void invalidCalendarsAreRejected() {
+        String uri = "/api/departments/" + createDepartment() + "/calendar";
+        List<Object> monday = List.of(workingDay("MONDAY", "09:00", "18:00"));
+
+        assertThat(put(uri, calendar("Mars/Olympus", monday), admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put(uri, calendar("Asia/Tokyo", List.of()), admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put(uri, calendar("Asia/Tokyo", List.of(workingDay("MONDAY", "18:00", "09:00"))), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put(uri, Map.of("timeZone", "Asia/Tokyo"), admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(get(uri, admin))
+                .bodyJson()
+                .extractingPath("$.workingHours.length()")
+                .isEqualTo(5);
+    }
+
+    @Test
+    void onlyAdminsSeeAndChangeTheCalendar() {
+        String uri = "/api/departments/" + createDepartment() + "/calendar";
+
+        assertThat(get(uri, agent)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(put(uri, calendar("Asia/Tokyo", List.of(workingDay("MONDAY", "09:00", "18:00"))), agent))
+                .hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get("/api/departments/" + UUID.randomUUID() + "/calendar", admin))
+                .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    private static Map<String, Object> calendar(String timeZone, List<Object> workingHours) {
+        return Map.of("timeZone", timeZone, "workingHours", workingHours, "holidays", List.of());
+    }
+
+    private static Map<String, Object> workingDay(String day, String start, String end) {
+        return Map.of("day", day, "start", start, "end", end);
+    }
+
+    private static Map<String, Object> holiday(String date, String name) {
+        return Map.of("date", date, "name", name);
+    }
+
+    private String createDepartment() {
+        return JsonPath.read(
+                body(post(
+                        "/api/departments",
+                        Map.of("name", "営業時間の部 " + run + " " + UUID.randomUUID(), "members", List.of()),
+                        admin)),
+                "$.id");
+    }
 }

@@ -11,9 +11,6 @@ test('an admin edits a request type and previews the portal form', async ({ page
   await expect(preview.getByText('要約')).toBeVisible()
   await expect(preview.getByText('対象のシステム')).toBeVisible()
   await expect(preview.getByText('申請の理由')).toBeVisible()
-
-  await page.getByRole('link', { name: '営業時間' }).click()
-  await expect(page.getByLabel('タイムゾーン')).toHaveValue('Asia/Tokyo')
 })
 
 test('an agent is kept out of the admin screens', async ({ page, signIn }) => {
@@ -23,33 +20,38 @@ test('an agent is kept out of the admin screens', async ({ page, signIn }) => {
   await expect(page.getByRole('link', { name: 'サービスの設定', exact: true })).toHaveCount(0)
 })
 
-test('an admin sets the business hours and holidays of a new service', async ({ page, signIn }) => {
-  const key = `CAL${String(Date.now() % 1_000_000)}`
-  await signIn('admin', 'admin/services')
-  await page.getByRole('button', { name: '新しいサービス' }).click()
-  await page.getByLabel('名前').fill('営業時間の確認')
-  await page.getByLabel('キー').fill(key)
-  await page.getByLabel('主管部').selectOption('ネットワーク部')
-  await page.getByRole('button', { name: '作成' }).click()
-  await expect(page).toHaveURL(new RegExp(`/admin/services/${key}$`))
-  await page.getByRole('link', { name: '営業時間' }).click()
+test('an admin sets the business hours and holidays of a new department', async ({
+  page,
+  signIn,
+}) => {
+  const department = `営業時間の確認 ${String(Date.now() % 1_000_000)}`
+  await signIn('admin', 'departments')
+  await page.getByRole('button', { name: '主管部を追加' }).click()
+  await page.getByLabel('主管部の名前').fill(department)
+  await page.getByRole('button', { name: '保存' }).click()
+  const item = page
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('heading', { name: department }) })
+  await item.getByRole('button', { name: '営業時間', exact: true }).click()
+  const calendar = page.getByRole('region', { name: `${department} の営業時間` })
 
-  await expect(page.getByLabel('タイムゾーン')).toHaveValue('Asia/Tokyo')
-  const saturday = page.locator('[data-test="working-day"]', { hasText: '土曜日' })
+  await expect(calendar.getByLabel('タイムゾーン')).toHaveValue('Asia/Tokyo')
+  const saturday = calendar.locator('[data-test="working-day"]', { hasText: '土曜日' })
   await expect(saturday.getByText('休業')).toBeVisible()
   await saturday.getByRole('checkbox').check()
   await saturday.getByLabel('開始').fill('10:00')
   await saturday.getByLabel('終了').fill('15:00')
-  await page.getByRole('button', { name: '休日を追加' }).click()
-  await page.getByLabel('日付').fill('2026-12-31')
-  await page.getByLabel('休日の名前').fill('大晦日')
-  await page.getByRole('button', { name: '保存' }).click()
-  await expect(page.getByRole('status')).toHaveText('保存しました')
+  await calendar.getByRole('button', { name: '休日を追加' }).click()
+  await calendar.getByLabel('日付').fill('2026-12-31')
+  await calendar.getByLabel('休日の名前').fill('大晦日')
+  await calendar.getByRole('button', { name: '保存' }).click()
+  await expect(calendar.getByRole('status')).toHaveText('保存しました')
 
   await page.reload()
+  await item.getByRole('button', { name: '営業時間', exact: true }).click()
   await expect(saturday.getByLabel('開始')).toHaveValue('10:00')
   await expect(saturday.getByLabel('終了')).toHaveValue('15:00')
-  await expect(page.getByLabel('休日の名前')).toHaveValue('大晦日')
+  await expect(calendar.getByLabel('休日の名前')).toHaveValue('大晦日')
 })
 
 test('an admin tightens an SLA goal of a new service', async ({ page, signIn }) => {

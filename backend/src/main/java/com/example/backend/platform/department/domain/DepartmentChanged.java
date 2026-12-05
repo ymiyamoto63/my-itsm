@@ -9,6 +9,7 @@ public record DepartmentChanged(User actor, String department, Kind kind, List<S
     public enum Kind {
         CREATED,
         CHANGED,
-        DELETED
+        DELETED,
+        CALENDAR_CHANGED
     }
 }

@@ -1,6 +1,6 @@
-package com.example.backend.platform.itservice.web;
+package com.example.backend.platform.department.web;
 
-import com.example.backend.platform.itservice.domain.BusinessCalendar;
+import com.example.backend.platform.department.domain.BusinessCalendar;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;

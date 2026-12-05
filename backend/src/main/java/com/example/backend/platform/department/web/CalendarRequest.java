@@ -1,8 +1,8 @@
-package com.example.backend.platform.itservice.web;
+package com.example.backend.platform.department.web;
 
-import com.example.backend.platform.itservice.domain.BusinessCalendar;
-import com.example.backend.platform.itservice.domain.Holiday;
-import com.example.backend.platform.itservice.domain.WorkingDay;
+import com.example.backend.platform.department.domain.BusinessCalendar;
+import com.example.backend.platform.department.domain.Holiday;
+import com.example.backend.platform.department.domain.WorkingDay;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.time.DayOfWeek;

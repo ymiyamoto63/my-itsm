@@ -1,6 +1,6 @@
 package com.example.backend.servicedesk.request.domain;
 
-import com.example.backend.platform.itservice.domain.BusinessCalendar;
+import com.example.backend.platform.department.domain.BusinessCalendar;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import java.time.Duration;
 import java.time.Instant;
