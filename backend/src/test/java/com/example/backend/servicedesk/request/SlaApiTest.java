@@ -89,7 +89,7 @@ class SlaApiTest extends ApiTest {
     }
 
     @Test
-    void onlyAdminsSeeAndChangeTheGoals() {
+    void staffSeeTheGoalsAndOnlyAdminsAndLeadsChangeThem() {
         assertThat(get(goalsUri(), agent)).hasStatusOk();
         assertThat(put(goalsUri(), Map.of("goals", List.of()), agent)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get("/api/services/NOPE/sla-goals", admin)).hasStatus(HttpStatus.NOT_FOUND);
@@ -187,7 +187,7 @@ class SlaApiTest extends ApiTest {
     }
 
     @Test
-    void requestTypeGoalsAreForAdminsAndTheirOwnItService() {
+    void requestTypeGoalsAreChangedByAdminsAndLeadsInTheirOwnItService() {
         String typeGoals = "/api/services/" + itServiceKey + "/request-types/" + typeId + "/sla-goals";
         assertThat(get(typeGoals, agent)).hasStatusOk();
         assertThat(put(typeGoals, Map.of("goals", List.of()), agent)).hasStatus(HttpStatus.FORBIDDEN);

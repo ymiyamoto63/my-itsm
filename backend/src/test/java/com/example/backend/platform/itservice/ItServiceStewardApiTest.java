@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.example.backend.ApiTest;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -104,6 +105,60 @@ class ItServiceStewardApiTest extends ApiTest {
         String hours = body(get(calendar, lead));
         assertThat(put(calendar, json.readValue(hours, Map.class), lead)).hasStatusOk();
         assertThat(put(calendar, json.readValue(hours, Map.class), member)).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void membersWhoDoNotLeadTheDepartmentChangeNoSettings() {
+        String service = "/api/services/" + itServiceKey;
+        String department = read(get(service, admin), "$.departmentId");
+        String missing = "/" + UUID.randomUUID();
+        Map<String, Object> details = Map.of("name", "任せる", "description", "", "departmentId", department);
+        Map<String, Object> conditions = Map.of(
+                "requestTypes", List.of(),
+                "priorities", List.of(),
+                "statuses", List.of(),
+                "workCategories", List.of(),
+                "labels", List.of(),
+                "assignee", "ANY");
+        Map<String, Object> rule = Map.of(
+                "name",
+                "受付",
+                "enabled",
+                true,
+                "trigger",
+                "REQUEST_CREATED",
+                "conditions",
+                conditions,
+                "actions",
+                List.of(Map.of("type", "COMMENT", "body", "受付", "internal", false)));
+        Map<String, Object> team =
+                Map.of("name", "一次対応", "memberIds", List.of(), "assignment", "MANUAL", "requestTypeIds", List.of());
+
+        assertThat(put(service, details, member)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(delete(service + "/request-types" + missing, member)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(delete(service + "/email-channel", member)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(delete(service + "/webhooks" + missing, member)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(delete(service + "/alert-integrations" + missing, member)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(delete(service + "/customer-notices/SUBMITTED", member)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(put(service + "/automation/rules" + missing, rule, member)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(delete(service + "/automation/rules" + missing, member)).hasStatus(HttpStatus.FORBIDDEN);
+        String teamId = read(post(departmentPathOf(itServiceKey) + "/teams", team, lead), "$.id");
+        assertThat(put("/api/teams/" + teamId, team, member)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(delete("/api/teams/" + teamId, member)).hasStatus(HttpStatus.FORBIDDEN);
+
+        assertThat(put(service, details, lead)).hasStatusOk();
+        assertThat(delete(service + "/request-types" + missing, lead)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(delete(service + "/automation/rules" + missing, lead)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(delete("/api/teams/" + teamId, lead)).hasStatus(HttpStatus.NO_CONTENT);
+    }
+
+    @Test
+    void anUnknownDepartmentIsNotFoundForItsLead() {
+        Map<String, Object> team =
+                Map.of("name", "一次対応", "memberIds", List.of(), "assignment", "MANUAL", "requestTypeIds", List.of());
+
+        assertThat(post("/api/departments/" + UUID.randomUUID() + "/teams", team, lead))
+                .hasStatus(HttpStatus.NOT_FOUND);
     }
 
     private static Map<String, Object> requestType(String name) {

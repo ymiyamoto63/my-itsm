@@ -156,7 +156,7 @@ class WebhookApiTest extends ApiTest {
     }
 
     @Test
-    void onlyAdminsManageWebhooksWithinTheirItService() {
+    void onlyAdminsAndLeadsManageWebhooksWithinTheirItService() {
         String otherItService = itServiceKey + "X";
         assertThat(post("/api/services", Map.of("key", otherItService, "name", "別", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);

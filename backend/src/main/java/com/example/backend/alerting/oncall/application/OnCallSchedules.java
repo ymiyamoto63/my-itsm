@@ -98,9 +98,8 @@ public class OnCallSchedules {
         ZoneId zone = calendars.find(id).zone();
         OnCallRotation rotation = plan.in(zone);
         Map<UserId, User> people = peopleOf(rotation);
-        if (!people.values().stream().allMatch(person -> person.role().isStaff())
-                || people.size() != peopleIn(rotation).count()) {
-            throw new InvalidInputException("only agents and admins can be on call");
+        if (people.size() != peopleIn(rotation).count()) {
+            throw new InvalidInputException("someone in the rotation does not exist");
         }
         if (!people.values().stream().allMatch(person -> person.role() == Role.ADMIN || belongs(department, person))) {
             throw new InvalidInputException("only staff of " + department.name() + " can be on call");
@@ -179,11 +178,8 @@ public class OnCallSchedules {
     }
 
     private Optional<UserId> inRotation(ItServiceKey key, BiFunction<OnCallRotation, ZoneId, Optional<UserId>> read) {
-        DepartmentId department = itServices
-                .findByKey(key)
-                .orElseThrow(() -> new NotFoundException("no itService " + key.value()))
-                .details()
-                .department();
+        DepartmentId department =
+                itServices.findByKey(key).orElseThrow().details().department();
         ZoneId zone = calendars.find(department).zone();
         return rotations.find(department).flatMap(rotation -> read.apply(rotation, zone));
     }

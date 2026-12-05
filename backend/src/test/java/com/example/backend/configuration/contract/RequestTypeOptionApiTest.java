@@ -51,7 +51,7 @@ class RequestTypeOptionApiTest extends ApiTest {
                 "$.options[0].id");
         restoreType = type("メールの復元");
         plainType = type("メールの相談");
-        assertThat(assign(restoreType, archive, admin)).hasStatusOk();
+        assertThat(read(assign(restoreType, archive, admin), "$.option.id")).isEqualTo(archive);
         String organization = read(post("/api/organizations", Map.of("name", "契約先 " + desk), admin), "$.id");
         assertThat(post("/api/organizations/" + organization + "/members", Map.of("email", customerEmail()), admin))
                 .hasStatus(HttpStatus.CREATED);

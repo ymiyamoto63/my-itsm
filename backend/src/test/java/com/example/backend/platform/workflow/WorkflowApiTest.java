@@ -67,7 +67,7 @@ class WorkflowApiTest extends ApiTest {
     }
 
     @Test
-    void onlyAdminsManageWorkflows() {
+    void staffSeeWorkflowsAndOnlyAdminsAndLeadsChangeThem() {
         assertThat(get(uri(), agent)).hasStatusOk();
         assertThat(put(uri(), standardBody(), agent)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get(uri(), customer)).hasStatus(HttpStatus.FORBIDDEN);

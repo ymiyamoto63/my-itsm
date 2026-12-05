@@ -141,7 +141,7 @@ class CustomSlaApiTest extends ApiTest {
     }
 
     @Test
-    void onlyAdminsDefineMetricsAndOnlyStaffSeeClocks() {
+    void onlyAdminsAndLeadsDefineMetricsAndOnlyStaffSeeClocks() {
         String key = submit();
         assertThat(get(metricsPath(), agent)).hasStatusOk();
         assertThat(put(metricsPath(), Map.of("metrics", List.of()), agent)).hasStatus(HttpStatus.FORBIDDEN);
