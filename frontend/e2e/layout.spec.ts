@@ -74,6 +74,7 @@ const pages = [
   '/admin/support-desks/NET',
   '/admin/users',
   '/admin/branding',
+  '/admin/departments',
   '/admin/organizations',
   '/admin/audit-log',
   '/admin/announcements',

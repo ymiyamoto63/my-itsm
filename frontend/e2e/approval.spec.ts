@@ -7,6 +7,7 @@ test('a request goes through once enough approvers approve it', async ({ page, s
   await page.getByRole('button', { name: '新しいサポート窓口' }).click()
   await page.getByLabel('名前').fill('購買')
   await page.getByLabel('キー').fill(key)
+  await page.getByLabel('主管部').selectOption('ネットワーク部')
   await page.getByRole('button', { name: '作成' }).click()
   await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()
   await page.getByLabel('リクエストタイプ名').fill('購入の申請')

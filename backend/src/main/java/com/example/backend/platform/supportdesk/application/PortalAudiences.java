@@ -21,7 +21,7 @@ public interface PortalAudiences {
 
     boolean admitsCompany(SupportDeskId supportDesk, CustomerCompanyId company);
 
-    CustomerReach reachOf(UserId agent);
+    CustomerReach reachOf(Set<SupportDeskId> handled);
 
     Set<RequestTypeId> withheldFrom(UserId customer, SupportDeskId supportDesk);
 }

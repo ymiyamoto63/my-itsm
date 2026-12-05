@@ -9,6 +9,7 @@ test('an admin groups request types and the customer picks one by its group', as
   await page.getByRole('button', { name: '新しいサポート窓口' }).click()
   await page.getByLabel('名前').fill('グループのサポート窓口')
   await page.getByLabel('キー').fill(key)
+  await page.getByLabel('主管部').selectOption('ネットワーク部')
   await page.getByRole('button', { name: '作成' }).click()
   for (const [name, group] of [
     ['ノート PC の故障', '機器'],

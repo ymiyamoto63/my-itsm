@@ -8,6 +8,7 @@ test('an admin limits a portal to contracted customers', async ({ page, signIn }
   await page.getByRole('button', { name: '新しいサポート窓口' }).click()
   await page.getByLabel('名前').fill(name)
   await page.getByLabel('キー').fill(key)
+  await page.getByLabel('主管部').selectOption('ネットワーク部')
   await page.getByRole('button', { name: '作成' }).click()
   await page.getByRole('link', { name: 'ポータル' }).click()
 

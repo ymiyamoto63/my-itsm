@@ -18,12 +18,12 @@ import {
 } from '@/features/platform/support-desk'
 import { StaffFieldEditor } from '@/features/service-desk/staff-field'
 import { TeamEditor } from '@/features/platform/team'
+import DepartmentSelect from './DepartmentSelect.vue'
 import AutomationRules from './AutomationRules.vue'
 import BusinessCalendarEditor from './BusinessCalendarEditor.vue'
 import CustomerNoticesEditor from './CustomerNoticesEditor.vue'
 import EmailChannelEditor from './EmailChannelEditor.vue'
 import PortalAccessEditor from './PortalAccessEditor.vue'
-import SupportDeskAgentsEditor from './SupportDeskAgentsEditor.vue'
 import PortalLookEditor from './PortalLookEditor.vue'
 import RequestTypeEditor from './RequestTypeEditor.vue'
 import { RequestTypeService } from '@/features/configuration/contract'
@@ -96,18 +96,24 @@ async function select(id: string | undefined) {
 const settingsOpen = ref(false)
 const name = ref('')
 const description = ref('')
+const departmentId = ref('')
 watch(
   () => supportDesk.data.value,
   (current) => {
     name.value = current?.name ?? ''
     description.value = current?.description ?? ''
+    departmentId.value = current?.departmentId ?? ''
   },
   { immediate: true },
 )
 
 function saveSettings() {
   updateSupportDesk.mutate(
-    { name: name.value.trim(), description: description.value.trim() },
+    {
+      name: name.value.trim(),
+      description: description.value.trim(),
+      departmentId: departmentId.value,
+    },
     {
       onSuccess: () => {
         settingsOpen.value = false
@@ -149,7 +155,7 @@ function saveSettings() {
 
         <form
           v-if="settingsOpen"
-          :class="[cardClass, 'mt-4 grid gap-4 p-5 sm:grid-cols-[1fr_2fr_auto] sm:items-end']"
+          :class="[cardClass, 'mt-4 grid gap-4 p-5 sm:grid-cols-[1fr_2fr_1fr_auto] sm:items-end']"
           @submit.prevent="saveSettings"
         >
           <div class="space-y-1.5">
@@ -164,10 +170,13 @@ function saveSettings() {
             </label>
             <input id="settings-description" v-model="description" :class="inputClass" />
           </div>
+          <DepartmentSelect id="settings-department" v-model="departmentId" />
           <button
             type="submit"
             :class="primaryButtonClass"
-            :disabled="name.trim() === '' || updateSupportDesk.isPending.value"
+            :disabled="
+              name.trim() === '' || departmentId === '' || updateSupportDesk.isPending.value
+            "
           >
             {{ t('common.save') }}
           </button>
@@ -198,8 +207,7 @@ function saveSettings() {
         </div>
 
         <div v-else-if="section === 'teams'" class="mt-6">
-          <SupportDeskAgentsEditor :support-desk-key="supportDesk.data.value.key" />
-          <TeamEditor class="mt-10" :support-desk-key="supportDesk.data.value.key" />
+          <TeamEditor :support-desk-key="supportDesk.data.value.key" />
         </div>
 
         <div v-else-if="section === 'staffFields'" class="mt-6">

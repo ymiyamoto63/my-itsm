@@ -139,9 +139,7 @@ class ContractedServiceApiTest extends ApiTest {
                 {"service": null, "contracts": [], "appliedPlan": null}""");
         assertThat(get("/api/requests/" + viaMail + "/intake", customer)).hasStatus(HttpStatus.FORBIDDEN);
 
-        jdbc.sql("UPDATE support_desks SET agent_access = 'LISTED' WHERE key = :key")
-                .param("key", desk)
-                .update();
+        handOnlyTo(desk, List.of(), admin);
         assertThat(get("/api/requests/" + viaMail + "/intake", agent)).hasStatus(HttpStatus.NOT_FOUND);
     }
 

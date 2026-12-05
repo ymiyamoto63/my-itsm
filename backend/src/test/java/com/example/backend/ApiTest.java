@@ -8,6 +8,7 @@ import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -64,7 +65,48 @@ public abstract class ApiTest {
                 .param("name", displayName)
                 .param("role", role)
                 .update();
+        if (!role.equals("CUSTOMER")) {
+            jdbc.sql("""
+                            INSERT INTO department_members (department_id, user_id)
+                            SELECT :department, id FROM users WHERE email = :email
+                            ON CONFLICT DO NOTHING
+                            """)
+                    .param("department", UUID.fromString(testDepartment()))
+                    .param("email", email)
+                    .update();
+        }
         return user(accounts.loadUserByUsername(email));
+    }
+
+    protected String testDepartment() {
+        jdbc.sql("INSERT INTO departments (name) VALUES ('テスト主管部') ON CONFLICT DO NOTHING")
+                .update();
+        return jdbc.sql("SELECT id FROM departments WHERE name = 'テスト主管部'")
+                .query(UUID.class)
+                .single()
+                .toString();
+    }
+
+    private Object withDepartment(String uri, Object body) {
+        if (!(body instanceof Map<?, ?> fields) || fields.containsKey("departmentId")) {
+            return body;
+        }
+        String department;
+        if (uri.equals("/api/support-desks")) {
+            department = testDepartment();
+        } else if (uri.matches("/api/support-desks/[^/]+")) {
+            department = jdbc.sql("SELECT department_id FROM support_desks WHERE key = :key")
+                    .param("key", uri.substring("/api/support-desks/".length()))
+                    .query(UUID.class)
+                    .optional()
+                    .map(UUID::toString)
+                    .orElseGet(this::testDepartment);
+        } else {
+            return body;
+        }
+        Map<Object, Object> completed = new LinkedHashMap<>(fields);
+        completed.put("departmentId", department);
+        return completed;
     }
 
     protected static RequestPostProcessor anonymous() {
@@ -89,7 +131,7 @@ public abstract class ApiTest {
                 .with(as)
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(body))
+                .content(json.writeValueAsString(withDepartment(uri, body)))
                 .exchange();
     }
 
@@ -99,7 +141,7 @@ public abstract class ApiTest {
                 .with(as)
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(body))
+                .content(json.writeValueAsString(withDepartment(uri, body)))
                 .exchange();
     }
 
@@ -208,17 +250,21 @@ public abstract class ApiTest {
     }
 
     protected void handOnlyTo(String supportDeskKey, List<String> agentEmails, RequestPostProcessor admin) {
-        Map<String, Object> agents = Map.of(
-                "access",
-                "LISTED",
-                "agentIds",
-                agentEmails.stream().map(this::idOf).toList());
-        if (put("/api/support-desks/" + supportDeskKey + "/agents", agents, admin)
-                        .getResponse()
-                        .getStatus()
-                != 200) {
-            throw new IllegalStateException("could not limit the agents of " + supportDeskKey);
+        UUID department = jdbc.sql("INSERT INTO departments (name) VALUES (:name) RETURNING id")
+                .param("name", "限られた主管部 " + UUID.randomUUID())
+                .query(UUID.class)
+                .single();
+        for (String email : agentEmails) {
+            jdbc.sql(
+                            "INSERT INTO department_members (department_id, user_id) SELECT :department, id FROM users WHERE email = :email")
+                    .param("department", department)
+                    .param("email", email)
+                    .update();
         }
+        jdbc.sql("UPDATE support_desks SET department_id = :department WHERE key = :key")
+                .param("department", department)
+                .param("key", supportDeskKey)
+                .update();
     }
 
     protected static String read(MvcTestResult result, String path) {

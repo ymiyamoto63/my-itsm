@@ -5,6 +5,7 @@ import { authRoutes, currentUserQuery, type Role } from '@/features/platform/aut
 import { knowledgeRoutes } from '@/features/self-service/knowledge'
 import { alertRoutes } from '@/features/alerting/alert'
 import { onCallRoutes } from '@/features/alerting/on-call'
+import { departmentRoutes } from '@/features/platform/department'
 import { organizationRoutes } from '@/features/platform/organization'
 import { portalRoutes } from '@/features/service-desk/portal'
 import { supportDeskAdminRoutes } from '@/features/platform/support-desk-admin'
@@ -51,6 +52,7 @@ export function createAppRouter(
       ...onCallRoutes,
       ...alertRoutes,
       ...supportDeskAdminRoutes,
+      ...departmentRoutes,
       ...organizationRoutes,
       ...userAdminRoutes,
       ...brandingRoutes,

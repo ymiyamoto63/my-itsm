@@ -1,5 +1,8 @@
 package com.example.backend.platform.supportdesk.application;
 
+import com.example.backend.platform.department.application.Departments;
+import com.example.backend.platform.department.domain.Department;
+import com.example.backend.platform.department.domain.DepartmentId;
 import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.supportdesk.domain.BusinessCalendar;
@@ -47,6 +50,7 @@ public class SupportDeskAdministration {
     private final RequestWebhooks webhooks;
     private final PortalAudiences audiences;
     private final AgentScope scope;
+    private final Departments departments;
     private final ApplicationEventPublisher events;
 
     public SupportDeskAdministration(
@@ -57,6 +61,7 @@ public class SupportDeskAdministration {
             RequestWebhooks webhooks,
             PortalAudiences audiences,
             AgentScope scope,
+            Departments departments,
             ApplicationEventPublisher events) {
         this.supportDesks = supportDesks;
         this.requestTypes = requestTypes;
@@ -65,6 +70,7 @@ public class SupportDeskAdministration {
         this.webhooks = webhooks;
         this.audiences = audiences;
         this.scope = scope;
+        this.departments = departments;
         this.events = events;
     }
 
@@ -104,6 +110,7 @@ public class SupportDeskAdministration {
     @AdminOnly
     @Transactional
     public SupportDesk createSupportDesk(SupportDeskKey key, SupportDeskDetails details, User actor) {
+        var _ = department(details.department());
         SupportDesk created = supportDesks.insert(key, details);
         calendars.save(created.id(), BusinessCalendar.standard());
         events.publishEvent(new SupportDeskCreated(created, actor));
@@ -114,6 +121,7 @@ public class SupportDeskAdministration {
     @Transactional
     public SupportDesk updateSupportDesk(SupportDeskKey key, SupportDeskDetails details, User actor) {
         SupportDesk current = getSupportDesk(key);
+        Department department = department(details.department());
         SupportDesk updated = current.withDetails(details);
         supportDesks.update(updated);
         recordSupportDeskChanges(
@@ -122,8 +130,16 @@ public class SupportDeskAdministration {
                 SupportDeskSetting.DETAILS,
                 SettingChange.differences(
                         new SettingChange("name", current.details().name(), details.name()),
-                        new SettingChange("description", current.details().description(), details.description())));
+                        new SettingChange("description", current.details().description(), details.description()),
+                        new SettingChange(
+                                "department",
+                                department(current.details().department()).name(),
+                                department.name())));
         return updated;
+    }
+
+    private Department department(DepartmentId id) {
+        return departments.findById(id).orElseThrow(() -> new InvalidInputException("no department " + id.value()));
     }
 
     @AdminOnly

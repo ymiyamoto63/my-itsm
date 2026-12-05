@@ -24,7 +24,7 @@ my-itsm が保存するデータの設計書。表をドメインに分け、ド
 
 | ドメイン | 内容 | 表の数 | 設計書 |
 | --- | --- | ---: | --- |
-| 基盤 (`platform`) | ほかのすべてのドメインが使う、利用者、顧客企業と組織、サポート窓口、依頼タイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、supportDesk、team、workflow、branding) が持つ。 | 24 | [platform.md](platform.md) |
+| 基盤 (`platform`) | ほかのすべてのドメインが使う、利用者、顧客企業と組織、主管部、サポート窓口、依頼タイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、department、supportDesk、team、workflow、branding) が持つ。 | 25 | [platform.md](platform.md) |
 | 構成 (`configuration`) | 提供しているサービスと顧客企業との契約、依頼に結び付ける資産 (PC やライセンスなど)。バックエンドの `configuration` グループの機能 (servicecatalog、contract、asset) が持つ。 | 11 | [configuration.md](configuration.md) |
 | セルフサービス (`selfservice`) | お客様が自分で解決するための記事と、ポータルに出すお知らせ。バックエンドの `selfservice` グループの機能 (knowledge、helpcenter、announcement) が持つ。 | 4 | [selfservice.md](selfservice.md) |
 | サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、slametric など) が持つ。 | 27 | [servicedesk.md](servicedesk.md) |
@@ -69,10 +69,10 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V98__rename_projects_to_support_desks.sql` |
-| 表の数 | 84 |
-| 列の数 | 428 |
-| 外部キーの数 | 145 |
+| 最新のマイグレーション | `V99__add_departments.sql` |
+| 表の数 | 85 |
+| 列の数 | 431 |
+| 外部キーの数 | 147 |
 
 ## 表の一覧
 
@@ -100,6 +100,8 @@ flowchart LR
 | [`contracts`](configuration.md#contracts) | 契約 | `configuration` | サービスと契約 | `V89__add_contracts.sql` |
 | [`customer_companies`](platform.md#customer_companies) | 顧客企業 | `platform` | 利用者と組織 | `V88__add_customer_companies.sql` |
 | [`customer_notice_templates`](integration.md#customer_notice_templates) | お客様への通知のひな形 | `integration` | お客様への通知 | `V26__create_customer_notice_templates.sql` |
+| [`department_members`](platform.md#department_members) | 主管部の所属者 | `platform` | 主管部 | `V99__add_departments.sql` |
+| [`departments`](platform.md#departments) | 主管部 | `platform` | 主管部 | `V72__add_service_accounts.sql` |
 | [`escalation_steps`](alerting.md#escalation_steps) | エスカレーションの手順 | `alerting` | アラート | `V39__create_escalation_steps.sql` |
 | [`logos`](platform.md#logos) | ロゴ | `platform` | 利用者と組織 | `V86__serve_every_customer_from_one_service_desk.sql` |
 | [`major_incidents`](itsm.md#major_incidents) | 重大インシデント | `itsm` | 重大インシデント・問題・変更 | `V55__create_major_incidents.sql` |
@@ -147,7 +149,6 @@ flowchart LR
 | [`sla_metrics`](servicedesk.md#sla_metrics) | SLA の指標 | `servicedesk` | SLA | `V61__create_sla_metrics.sql` |
 | [`staff_field_values`](servicedesk.md#staff_field_values) | エージェント用フィールドの値 | `servicedesk` | エージェント用フィールドとタスク | `V50__create_staff_fields.sql` |
 | [`staff_fields`](servicedesk.md#staff_fields) | エージェント用フィールド | `servicedesk` | エージェント用フィールドとタスク | `V50__create_staff_fields.sql` |
-| [`support_desk_agents`](platform.md#support_desk_agents) | サポート窓口のエージェント | `platform` | サポート窓口 | `V98__rename_projects_to_support_desks.sql` |
 | [`support_desk_calendars`](platform.md#support_desk_calendars) | 営業カレンダー | `platform` | 営業時間 | `V98__rename_projects_to_support_desks.sql` |
 | [`support_desk_email_channels`](platform.md#support_desk_email_channels) | メールの受け口 | `platform` | 受付チャネルの設定 | `V98__rename_projects_to_support_desks.sql` |
 | [`support_desk_holidays`](platform.md#support_desk_holidays) | 祝日 | `platform` | 営業時間 | `V98__rename_projects_to_support_desks.sql` |

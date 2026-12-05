@@ -9,6 +9,9 @@ export const supportDeskAdminMessages = {
     keyHint: '依頼番号の接頭辞になります (例: IT-12)。英大文字で始まる 2〜10 文字。',
     name: '名前',
     description: '説明',
+    department: '主管部',
+    departmentHint: 'このサポート窓口を扱うのは、主管部に所属するエージェントと管理者です。',
+    chooseDepartment: '主管部を選ぶ',
     settings: 'サポート窓口の設定',
     requestTypes: 'リクエストタイプ',
     newRequestType: '新しいリクエストタイプ',
@@ -152,17 +155,6 @@ export const supportDeskAdminMessages = {
       lastReceivedAt: '最後に受け取った日時: {date}',
       deleteConfirm:
         'Webhook「{name}」を削除しますか? この URL に送られても依頼を作らなくなります。',
-    },
-    supportDeskAgents: {
-      title: 'このサポート窓口を扱うエージェント',
-      lead: '決めたエージェントだけに限ると、ほかのエージェントにはこのサポート窓口の依頼がキューにも検索にも出ず、開くこともできません。管理者はいつでも扱えます。',
-      accesses: {
-        ALL_AGENTS: 'すべてのエージェント',
-        LISTED: '決めたエージェントだけ',
-      },
-      agents: '扱うエージェント',
-      noAgents: 'エージェントはまだいません。',
-      saved: '保存しました',
     },
     portalAccess: {
       title: 'ポータルを使えるお客様',

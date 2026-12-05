@@ -21,6 +21,5 @@ public enum SupportDeskSetting {
     TEAM_DELETED,
     STAFF_FIELDS_CHANGED,
     SLA_METRICS_CHANGED,
-    PORTAL_ACCESS,
-    AGENTS
+    PORTAL_ACCESS
 }

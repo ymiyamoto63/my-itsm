@@ -32,6 +32,7 @@ test('an admin sets the business hours and holidays of a new support desk', asyn
   await page.getByRole('button', { name: '新しいサポート窓口' }).click()
   await page.getByLabel('名前').fill('営業時間の確認')
   await page.getByLabel('キー').fill(key)
+  await page.getByLabel('主管部').selectOption('ネットワーク部')
   await page.getByRole('button', { name: '作成' }).click()
   await page.getByRole('link', { name: '営業時間' }).click()
 
@@ -59,6 +60,7 @@ test('an admin tightens an SLA goal of a new support desk', async ({ page, signI
   await page.getByRole('button', { name: '新しいサポート窓口' }).click()
   await page.getByLabel('名前').fill('SLA の確認')
   await page.getByLabel('キー').fill(key)
+  await page.getByLabel('主管部').selectOption('ネットワーク部')
   await page.getByRole('button', { name: '作成' }).click()
   await page.getByRole('link', { name: 'SLA' }).click()
 
@@ -79,6 +81,7 @@ test('an admin gives one request type its own SLA goal', async ({ page, signIn }
   await page.getByRole('button', { name: '新しいサポート窓口' }).click()
   await page.getByLabel('名前').fill('種類ごとの SLA')
   await page.getByLabel('キー').fill(key)
+  await page.getByLabel('主管部').selectOption('ネットワーク部')
   await page.getByRole('button', { name: '作成' }).click()
   await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()
   await page.getByLabel('リクエストタイプ名').fill('サーバー停止')

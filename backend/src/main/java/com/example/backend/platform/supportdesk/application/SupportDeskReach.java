@@ -32,6 +32,7 @@ public class SupportDeskReach {
     private final Organizations organizations;
     private final CustomerCompanies companies;
     private final SupportDeskAdministration administration;
+    private final SupportDeskHandlers handlers;
 
     public SupportDeskReach(
             SupportDesks supportDesks,
@@ -39,13 +40,15 @@ public class SupportDeskReach {
             AgentScope scope,
             Organizations organizations,
             CustomerCompanies companies,
-            SupportDeskAdministration administration) {
+            SupportDeskAdministration administration,
+            SupportDeskHandlers handlers) {
         this.supportDesks = supportDesks;
         this.audiences = audiences;
         this.scope = scope;
         this.organizations = organizations;
         this.companies = companies;
         this.administration = administration;
+        this.handlers = handlers;
     }
 
     @Transactional(readOnly = true)
@@ -74,7 +77,7 @@ public class SupportDeskReach {
     @StaffOnly
     @Transactional(readOnly = true)
     public CustomerReach customersOf(User staff) {
-        return staff.role() == Role.AGENT ? audiences.reachOf(staff.id()) : CustomerReach.EVERYONE;
+        return staff.role() == Role.AGENT ? audiences.reachOf(handlers.handledBy(staff.id())) : CustomerReach.EVERYONE;
     }
 
     @StaffOnly

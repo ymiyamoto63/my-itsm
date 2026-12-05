@@ -5,6 +5,7 @@ import { knowledgeMessages } from '@/features/self-service/knowledge'
 import { alertMessages } from '@/features/alerting/alert'
 import { onCallMessages } from '@/features/alerting/on-call'
 import { replyTemplateMessages } from '@/features/service-desk/reply-template'
+import { departmentMessages } from '@/features/platform/department'
 import { organizationMessages } from '@/features/platform/organization'
 import { portalMessages } from '@/features/service-desk/portal'
 import { supportDeskAdminMessages } from '@/features/platform/support-desk-admin'
@@ -43,6 +44,7 @@ export const i18n = createI18n({
       ...requestMessages,
       ...queueMessages,
       ...supportDeskAdminMessages,
+      ...departmentMessages,
       ...organizationMessages,
       ...knowledgeMessages,
       ...replyTemplateMessages,

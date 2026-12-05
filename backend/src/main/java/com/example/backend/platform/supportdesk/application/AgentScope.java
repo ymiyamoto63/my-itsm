@@ -13,15 +13,15 @@ import org.springframework.transaction.annotation.Transactional;
 @SignedIn
 public class AgentScope {
 
-    private final SupportDeskAgentLists lists;
+    private final SupportDeskHandlers handlers;
 
-    public AgentScope(SupportDeskAgentLists lists) {
-        this.lists = lists;
+    public AgentScope(SupportDeskHandlers handlers) {
+        this.handlers = handlers;
     }
 
     @Transactional(readOnly = true)
     public Set<SupportDeskKey> closedTo(User viewer) {
-        return viewer.role() == Role.AGENT ? lists.closedTo(viewer.id()) : Set.of();
+        return viewer.role() == Role.AGENT ? handlers.closedTo(viewer.id()) : Set.of();
     }
 
     @Transactional(readOnly = true)

@@ -3,7 +3,6 @@ package com.example.backend.platform.supportdesk.web;
 import com.example.backend.platform.identity.application.SignedInUser;
 import com.example.backend.platform.supportdesk.application.SupportDeskAdministration;
 import com.example.backend.platform.supportdesk.domain.RequestTypeId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskDetails;
 import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import jakarta.validation.Valid;
 import java.net.URI;
@@ -34,24 +33,25 @@ class SupportDeskController {
     @GetMapping
     List<SupportDeskResponse> list(@AuthenticationPrincipal SignedInUser signedIn) {
         return administration.listSupportDesksFor(signedIn.user()).stream()
-                .map(SupportDeskResponse::of)
+                .map(supportDesk -> SupportDeskResponse.of(supportDesk, signedIn.user()))
                 .toList();
     }
 
     @PostMapping
     ResponseEntity<SupportDeskResponse> create(
             @AuthenticationPrincipal SignedInUser signedIn, @Valid @RequestBody SupportDeskRequest request) {
-        SupportDeskResponse created = SupportDeskResponse.of(administration.createSupportDesk(
-                new SupportDeskKey(request.key()),
-                new SupportDeskDetails(request.name(), request.description()),
-                signedIn.user()));
+        SupportDeskResponse created = SupportDeskResponse.of(
+                administration.createSupportDesk(
+                        new SupportDeskKey(request.key()), request.toDetails(), signedIn.user()),
+                signedIn.user());
         return ResponseEntity.created(URI.create("/api/support-desks/" + created.key()))
                 .body(created);
     }
 
     @GetMapping("/{key}")
     SupportDeskResponse get(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key) {
-        return SupportDeskResponse.of(administration.getSupportDeskFor(signedIn.user(), new SupportDeskKey(key)));
+        return SupportDeskResponse.of(
+                administration.getSupportDeskFor(signedIn.user(), new SupportDeskKey(key)), signedIn.user());
     }
 
     @PutMapping("/{key}")
@@ -60,7 +60,8 @@ class SupportDeskController {
             @PathVariable String key,
             @Valid @RequestBody SupportDeskDetailsRequest request) {
         return SupportDeskResponse.of(
-                administration.updateSupportDesk(new SupportDeskKey(key), request.toDetails(), signedIn.user()));
+                administration.updateSupportDesk(new SupportDeskKey(key), request.toDetails(), signedIn.user()),
+                signedIn.user());
     }
 
     @PutMapping("/{key}/portal")
@@ -69,7 +70,8 @@ class SupportDeskController {
             @PathVariable String key,
             @Valid @RequestBody PortalRequest request) {
         return SupportDeskResponse.of(
-                administration.updatePortal(new SupportDeskKey(key), request.toLook(), signedIn.user()));
+                administration.updatePortal(new SupportDeskKey(key), request.toLook(), signedIn.user()),
+                signedIn.user());
     }
 
     @GetMapping("/{key}/calendar")
