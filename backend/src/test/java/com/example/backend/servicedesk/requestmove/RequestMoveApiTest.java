@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.requestmove;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -26,13 +27,15 @@ class RequestMoveApiTest extends ApiTest {
     private String fromType = "";
     private String toType = "";
     private String key = "";
+    private String customerEmail = "";
 
     @BeforeEach
     void setUp() {
         int run = RUNS.incrementAndGet();
         admin = signedIn("move.admin@example.com", "管理者", "ADMIN");
         agent = signedIn("move" + run + ".agent@example.com", "担当者", "AGENT");
-        customer = signedIn("move" + run + ".customer@example.com", "アリス", "CUSTOMER");
+        customerEmail = "move" + run + ".customer@example.com";
+        customer = signedIn(customerEmail, "アリス", "CUSTOMER");
         stranger = signedIn("move" + run + ".stranger@example.com", "ボブ", "CUSTOMER");
         from = "MVA" + run;
         to = "MVB" + run;
@@ -116,6 +119,148 @@ class RequestMoveApiTest extends ApiTest {
     void customersCannotMoveRequests() {
         assertThat(move(key, to, toType, customer)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get("/api/requests/" + key + "/destinations", customer)).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void aMoveToAnotherKindOfWorkDropsWhatBelongedToTheFormerKind() {
+        String problemType = type(from, "問題の調査", "PROBLEM");
+        String incidentType = type(from, "障害", "INCIDENT");
+        String changeType = type(from, "変更", "CHANGE");
+        String problem = submit(from, problemType);
+        String incident = submit(from, incidentType);
+        String change = submit(from, changeType);
+        assertThat(put(
+                        "/api/requests/" + problem + "/problem-record",
+                        Map.of("rootCause", "ケーブル", "workaround", "再起動", "knownError", true),
+                        agent))
+                .hasStatusOk();
+        assertThat(put("/api/requests/" + incident + "/problem", Map.of("problem", problem), agent))
+                .hasStatusOk();
+        assertThat(put("/api/requests/" + incident + "/major-incident", Map.of(), agent))
+                .hasStatusOk();
+        assertThat(put(
+                        "/api/requests/" + change + "/change-record",
+                        Map.of("type", "EMERGENCY", "rollbackPlan", "戻す"),
+                        agent))
+                .hasStatusOk();
+
+        String consultation = type(to, "相談", "SERVICE_REQUEST");
+        String problemBack = roundTrip(problem, toType, problemType);
+        String incidentBack = roundTrip(incident, consultation, incidentType);
+        String changeBack = roundTrip(change, toType, changeType);
+
+        assertThat(read(get("/api/requests/" + problemBack + "/problem-record", agent), "$.workaround"))
+                .isEmpty();
+        assertThat(get("/api/requests/" + incidentBack, agent))
+                .bodyJson()
+                .extractingPath("$.problem")
+                .isNull();
+        assertThat(get("/api/requests/" + incidentBack + "/major-incident", agent))
+                .bodyJson()
+                .extractingPath("$.incident")
+                .isNull();
+        assertThat(read(get("/api/requests/" + changeBack + "/change-record", agent), "$.rollbackPlan"))
+                .isEmpty();
+    }
+
+    @Test
+    void aMoveKeepsTheLinkToTheProblemOfAnIncidentThatStaysAnIncident() {
+        String problem = submit(from, type(from, "問題の調査", "PROBLEM"));
+        String incident = submit(from, type(from, "障害", "INCIDENT"));
+        assertThat(put("/api/requests/" + incident + "/problem", Map.of("problem", problem), agent))
+                .hasStatusOk();
+
+        String moved = read(move(problem, to, type(to, "原因の調査", "PROBLEM"), agent), "$.key");
+
+        assertThat(read(get("/api/requests/" + incident, agent), "$.problem")).isEqualTo(moved);
+    }
+
+    @Test
+    void aMovedRequestForgetsTheStaffAnswersTaskTeamsAndIntakeOfTheFormerService() {
+        assertThat(put(
+                        "/api/services/" + from + "/staff-fields",
+                        Map.of("fields", List.of(Map.of("label", "回線番号", "kind", "SHORT_TEXT", "options", List.of()))),
+                        admin))
+                .hasStatusOk();
+        String field = read(get("/api/services/" + from + "/staff-fields", agent), "$[0].id");
+        assertThat(put("/api/requests/" + key + "/staff-fields/" + field, Map.of("value", "L-100"), agent))
+                .hasStatusOk();
+        Map<String, Object> team = Map.of(
+                "name", "回線 " + from, "memberIds", List.of(), "assignment", "MANUAL", "requestTypeIds", List.of());
+        String teamId = read(post(teamsOf(from), team, admin), "$.id");
+        Map<String, Object> task = new HashMap<>();
+        task.put("title", "回線を調べる");
+        task.put("teamId", teamId);
+        assertThat(post("/api/requests/" + key + "/tasks", task, agent)).hasStatus(HttpStatus.CREATED);
+
+        String there = read(move(key, to, toType, agent), "$.key");
+
+        assertThat(get("/api/requests/" + there + "/tasks", agent))
+                .bodyJson()
+                .extractingPath("$[0].team")
+                .isNull();
+        assertThat(read(get("/api/requests/" + there + "/intake", agent), "$.service.name"))
+                .startsWith("移動先");
+        String back = read(move(there, from, fromType, agent), "$.key");
+        assertThat(read(get("/api/requests/" + back + "/staff-fields", agent), "$[0].value"))
+                .isEmpty();
+    }
+
+    @Test
+    void sharingStaysOnlyWhereTheDestinationServesTheOrganization() {
+        String shared = read(post("/api/organizations", Map.of("name", "共有先 " + from), admin), "$.id");
+        String other = read(post("/api/organizations", Map.of("name", "契約先 " + from), admin), "$.id");
+        String email = customerEmail;
+        assertThat(post("/api/organizations/" + shared + "/members", Map.of("email", email), admin))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(post("/api/organizations/" + other + "/members", Map.of("email", email), admin))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(put("/api/requests/" + key + "/sharing", Map.of("sharedWith", shared), customer))
+                .hasStatusOk();
+
+        String open = read(move(key, to, toType, agent), "$.key");
+        assertThat(read(get("/api/requests/" + open, agent), "$.sharedWith.id")).isEqualTo(shared);
+
+        String contracted = "MVD" + RUNS.incrementAndGet();
+        String contractedType = service(contracted, "契約先だけ " + contracted, "相談");
+        openPortalOnlyTo(contracted, List.of(), List.of(other), admin);
+        String moved = read(move(open, contracted, contractedType, agent), "$.key");
+        assertThat(get("/api/requests/" + moved, agent))
+                .bodyJson()
+                .extractingPath("$.sharedWith")
+                .isNull();
+    }
+
+    @Test
+    void destinationsAreSortedByName() {
+        String first = "MVE" + RUNS.incrementAndGet();
+        service(first, "あいうえお " + first, "相談");
+
+        assertThat(readAll(get("/api/requests/" + key + "/destinations", agent), "$[*].key"))
+                .containsSubsequence(first, to);
+    }
+
+    private String roundTrip(String request, String typeThere, String typeBack) {
+        String there = read(move(request, to, typeThere, agent), "$.key");
+        return read(move(there, from, typeBack, agent), "$.key");
+    }
+
+    private String submit(String itServiceKey, String type) {
+        return read(
+                post(
+                        "/api/services/" + itServiceKey + "/requests",
+                        Map.of("requestTypeId", type, "summary", "調べる", "details", "", "answers", Map.of()),
+                        agent),
+                "$.key");
+    }
+
+    private String type(String itServiceKey, String name, String category) {
+        return read(
+                post(
+                        "/api/services/" + itServiceKey + "/request-types",
+                        Map.of("name", name, "description", "", "workCategory", category, "fields", List.of()),
+                        admin),
+                "$.id");
     }
 
     private String service(String itServiceKey, String name, String typeName) {

@@ -480,7 +480,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
-    void adminsSeeAndTurnOffTheEmailChannel() {
+    void adminsAndLeadsTurnOffTheEmailChannelThatStaffSee() {
         assertThat(get(channelUri(itServiceKey), admin))
                 .bodyJson()
                 .isLenientlyEqualTo(

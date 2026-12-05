@@ -183,7 +183,7 @@ class AlertApiTest extends ApiTest {
     }
 
     @Test
-    void onlyStaffSeeAlertsAndOnlyAdminsManageIntegrations() {
+    void onlyStaffSeeAlertsAndOnlyAdminsAndLeadsManageIntegrations() {
         String id = read(send(alert("証明書の期限切れが近い", null, null, "LOW")), "$.alert");
         String integrationId = read(get(integrationsUri(), admin), "$[0].id");
 

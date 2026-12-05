@@ -122,7 +122,7 @@ class PlanSlaApiTest extends ApiTest {
     }
 
     @Test
-    void planGoalsAreForAdminsAndTheDeskThatHandlesThePlan() {
+    void planGoalsAreChangedByAdminsAndLeadsOfTheServiceThatOffersThePlan() {
         Map<String, Object> settings = Map.of("aroundTheClock", false, "goals", List.of(), "metricGoals", List.of());
         assertThat(get(plansPath(), agent)).hasStatusOk();
         assertThat(put(planPath(premium), settings, agent)).hasStatus(HttpStatus.FORBIDDEN);

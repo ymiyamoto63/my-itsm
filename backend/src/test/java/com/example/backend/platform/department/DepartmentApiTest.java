@@ -289,7 +289,7 @@ class DepartmentApiTest extends ApiTest {
     }
 
     @Test
-    void onlyAdminsSeeAndChangeTheCalendar() {
+    void staffSeeTheCalendarAndOnlyAdminsAndLeadsChangeIt() {
         String uri = "/api/departments/" + createDepartment() + "/calendar";
 
         assertThat(get(uri, agent)).hasStatusOk();

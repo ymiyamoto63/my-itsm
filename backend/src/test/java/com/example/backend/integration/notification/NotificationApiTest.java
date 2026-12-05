@@ -122,7 +122,7 @@ class NotificationApiTest extends ApiTest {
     }
 
     @Test
-    void customerNoticesAreCheckedAndForAdminsOnly() {
+    void customerNoticesAreCheckedAndChangedByAdminsAndLeadsOnly() {
         String notices = "/api/services/" + itServiceKey + "/customer-notices";
 
         assertThat(put(notices + "/SUBMITTED", Map.of("enabled", true, "subject", "{{comment}}", "body", "本文"), admin))

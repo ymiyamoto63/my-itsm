@@ -142,7 +142,7 @@ class TeamApiTest extends ApiTest {
     }
 
     @Test
-    void teamMembersBelongToTheDepartmentOfTheItService() {
+    void teamMembersBelongToTheDepartmentOfTheItServiceAndLeaveItForGood() {
         handOnlyTo(itServiceKey, List.of("team.agent@example.com"), admin);
         assertThat(create("部外", List.of(idOf("team.other@example.com")))).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(create("部内", List.of(idOf("team.agent@example.com")))).hasStatus(HttpStatus.CREATED);
@@ -155,6 +155,17 @@ class TeamApiTest extends ApiTest {
         assertThat(put(
                         "/api/departments/" + department,
                         Map.of("name", "空の部 " + itServiceKey, "members", List.of()),
+                        admin))
+                .hasStatusOk();
+        assertThat(readAll(get(teamsPath(), admin), "$[?(@.name == '部内')].members[*]"))
+                .isEmpty();
+        assertThat(put(
+                        "/api/departments/" + department,
+                        Map.of(
+                                "name",
+                                "戻った部 " + itServiceKey,
+                                "members",
+                                List.of(Map.of("userId", idOf("team.agent@example.com"), "role", "REGULAR"))),
                         admin))
                 .hasStatusOk();
         assertThat(readAll(get(teamsPath(), admin), "$[?(@.name == '部内')].members[*]"))
