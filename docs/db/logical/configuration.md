@@ -6,11 +6,14 @@
 
 ## サービスと契約
 
-提供しているサービスと、顧客企業ごとの契約。依頼タイプがどのサービスの依頼を受け付けるかもここで決める。
+提供しているサービスと、そのプランとオプション、顧客企業ごとの契約。依頼タイプがどのサービスの依頼を受け付けるかもここで決める。
 
 ```mermaid
 erDiagram
     services["サービス"]
+    service_plans["プラン"]
+    service_options["オプション"]
+    service_plan_options["プランが含むオプション"]
     contracts["契約"]
     request_type_services["依頼タイプの受け付けるサービス"]
     customer_companies["顧客企業 [platform]"]
@@ -23,6 +26,10 @@ erDiagram
     services ||--o{ contracts : "サービス"
     request_types ||--o| request_type_services : "依頼タイプ"
     services ||--o{ request_type_services : "サービス"
+    services ||--o{ service_options : "サービス"
+    service_options ||--o{ service_plan_options : "オプション"
+    service_plans ||--o{ service_plan_options : "プラン"
+    services ||--o{ service_plans : "サービス"
     service_projects |o--o{ services : "受け付けるヘルプデスク"
     users |o--o{ services : "責任者"
 ```
@@ -39,6 +46,38 @@ erDiagram
 | 重要度 | `tier` | `TIER_1` (最も重要) から `TIER_4` |
 | 責任者 | `owner_id` | 選ぶときはエージェントか管理者。後でロールが変わっても、管理者が変えるまで残る。利用者を消すと空になる。空でもよい |
 | 受け付けるヘルプデスク | `help_desk_id` | このサービスの依頼を受け付けるプロジェクト。1 つのサービスは多くとも 1 つのヘルプデスクが受け付ける。プロジェクトを消すと空になる。空でもよい (契約はできるが依頼は受け付けない) |
+
+### プラン (`service_plans`)
+
+サービスの提供の水準。サービスごとに 1 つ以上あり、契約ごとに 1 つ選ぶ。同じお客様に同じサービスの契約が複数効くときは、上位のプランが効く。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| プラン ID | `id` | |
+| サービス | `service_id` | サービスを消すとプランも消える |
+| 名前 | `name` | サービスの中で、大文字と小文字を区別せずに一意 |
+| 説明 | `description` | |
+| 順位 | `position` | サービスの中の並び。0 が最下位で、大きいほど上位 |
+
+### オプション (`service_options`)
+
+契約に足せる、サービスの追加の機能。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| オプション ID | `id` | |
+| サービス | `service_id` | サービスを消すとオプションも消える |
+| 名前 | `name` | サービスの中で、大文字と小文字を区別せずに一意 |
+| 説明 | `description` | |
+
+### プランが含むオプション (`service_plan_options`)
+
+プランを選んだ契約に、はじめから付いているオプション。プランと同じサービスのオプションだけを含められる。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| プラン | `plan_id` | プランを消すと消える |
+| オプション | `option_id` | プランに含まれているオプションは消せない |
 
 ### 契約 (`contracts`)
 

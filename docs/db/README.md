@@ -25,7 +25,7 @@ my-itsm が保存するデータの設計書。表をドメインに分け、ド
 | ドメイン | 内容 | 表の数 | 論理設計書 | 物理設計書 |
 | --- | --- | ---: | --- | --- |
 | 基盤 (`platform`) | ほかのすべてのドメインが使う、利用者、顧客企業と組織、サービスプロジェクト、依頼タイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、project、team、workflow、branding) が持つ。 | 24 | [logical/platform.md](logical/platform.md) | [physical/platform.md](physical/platform.md) |
-| 構成 (`configuration`) | 提供しているサービスと顧客企業との契約、依頼に結び付ける資産 (PC やライセンスなど)。バックエンドの `configuration` グループの機能 (servicecatalog、contract、asset) が持つ。 | 7 | [logical/configuration.md](logical/configuration.md) | [physical/configuration.md](physical/configuration.md) |
+| 構成 (`configuration`) | 提供しているサービスと顧客企業との契約、依頼に結び付ける資産 (PC やライセンスなど)。バックエンドの `configuration` グループの機能 (servicecatalog、contract、asset) が持つ。 | 10 | [logical/configuration.md](logical/configuration.md) | [physical/configuration.md](physical/configuration.md) |
 | セルフサービス (`selfservice`) | お客様が自分で解決するための記事と、ポータルに出すお知らせ。バックエンドの `selfservice` グループの機能 (knowledge、helpcenter、announcement) が持つ。 | 4 | [logical/selfservice.md](logical/selfservice.md) | [physical/selfservice.md](physical/selfservice.md) |
 | サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、slametric など) が持つ。 | 24 | [logical/servicedesk.md](logical/servicedesk.md) | [physical/servicedesk.md](physical/servicedesk.md) |
 | ITSM (`itsm`) | 重大インシデント・問題・変更として扱う依頼に付ける記録と、依頼の影響するサービス。バックエンドの `itsm` グループの機能 (majorincident、problem、change、affectedservice) が持つ。 | 4 | [logical/itsm.md](logical/itsm.md) | [physical/itsm.md](physical/itsm.md) |
@@ -69,10 +69,10 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V92__share_requests_with_companies.sql` |
-| 表の数 | 77 |
-| 列の数 | 400 |
-| 外部キーの数 | 132 |
+| 最新のマイグレーション | `V93__offer_plans_and_options.sql` |
+| 表の数 | 80 |
+| 列の数 | 411 |
+| 外部キーの数 | 136 |
 
 ## 表の一覧
 
@@ -139,6 +139,9 @@ flowchart LR
 | [`satisfaction_ratings`](physical/servicedesk.md#satisfaction_ratings) | 満足度の評価 | `servicedesk` | 対応の支援 | `V22__create_satisfaction_ratings.sql` |
 | [`saved_queue_filters`](physical/servicedesk.md#saved_queue_filters) | 保存フィルター | `servicedesk` | 対応の支援 | `V10__create_saved_queue_filters.sql` |
 | [`service_assets`](physical/configuration.md#service_assets) | サービスを支える資産 | `configuration` | 資産 | `V82__create_service_assets.sql` |
+| [`service_options`](physical/configuration.md#service_options) | オプション | `configuration` | サービスと契約 | `V93__offer_plans_and_options.sql` |
+| [`service_plan_options`](physical/configuration.md#service_plan_options) | プランが含むオプション | `configuration` | サービスと契約 | `V93__offer_plans_and_options.sql` |
+| [`service_plans`](physical/configuration.md#service_plans) | プラン | `configuration` | サービスと契約 | `V93__offer_plans_and_options.sql` |
 | [`service_projects`](physical/platform.md#service_projects) | サービスプロジェクト | `platform` | サービスプロジェクト | `V3__create_service_projects.sql` |
 | [`service_requests`](physical/servicedesk.md#service_requests) | 依頼 | `servicedesk` | 依頼 | `V4__create_service_requests.sql` |
 | [`services`](physical/configuration.md#services) | サービス | `configuration` | サービスと契約 | `V53__create_services.sql` |

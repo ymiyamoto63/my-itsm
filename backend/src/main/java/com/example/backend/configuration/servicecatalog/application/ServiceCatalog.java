@@ -5,6 +5,7 @@ import com.example.backend.configuration.servicecatalog.domain.ItService;
 import com.example.backend.configuration.servicecatalog.domain.ItServiceChanged;
 import com.example.backend.configuration.servicecatalog.domain.ItServiceDraft;
 import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
+import com.example.backend.configuration.servicecatalog.domain.ServicePlanDraft;
 import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.User;
@@ -30,13 +31,19 @@ public class ServiceCatalog {
     public static final int MAX_SERVICES = 200;
 
     private final ItServices services;
+    private final ServicePlans plans;
     private final Users users;
     private final ServiceProjects projects;
     private final ApplicationEventPublisher events;
 
     public ServiceCatalog(
-            ItServices services, Users users, ServiceProjects projects, ApplicationEventPublisher events) {
+            ItServices services,
+            ServicePlans plans,
+            Users users,
+            ServiceProjects projects,
+            ApplicationEventPublisher events) {
         this.services = services;
+        this.plans = plans;
         this.users = users;
         this.projects = projects;
         this.events = events;
@@ -55,7 +62,9 @@ public class ServiceCatalog {
         }
         ownable(draft);
         handledBy(draft);
-        ItService created = existing(services.insert(draft));
+        ItServiceId id = services.insert(draft);
+        plans.insert(id, ServicePlanDraft.standard());
+        ItService created = existing(id);
         publish(actor, created, ItServiceChanged.Kind.CREATED, changes(null, created));
         return created;
     }

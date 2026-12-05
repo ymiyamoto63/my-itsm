@@ -7,6 +7,9 @@
 | 表 | 論理名 | 主題領域 | 作成したマイグレーション |
 | --- | --- | --- | --- |
 | [`services`](#services) | サービス | サービスと契約 | `V53__create_services.sql` |
+| [`service_plans`](#service_plans) | プラン | サービスと契約 | `V93__offer_plans_and_options.sql` |
+| [`service_options`](#service_options) | オプション | サービスと契約 | `V93__offer_plans_and_options.sql` |
+| [`service_plan_options`](#service_plan_options) | プランが含むオプション | サービスと契約 | `V93__offer_plans_and_options.sql` |
 | [`contracts`](#contracts) | 契約 | サービスと契約 | `V89__add_contracts.sql` |
 | [`request_type_services`](#request_type_services) | 依頼タイプの受け付けるサービス | サービスと契約 | `V91__tie_request_types_to_services.sql` |
 | [`asset_types`](#asset_types) | 資産の種類 | 資産 | `V20__create_assets.sql` |
@@ -46,6 +49,81 @@
 | `services_name_key` | 一意 |  | `btree (lower(name))` |
 | `services_owner_id_idx` |  |  | `btree (owner_id)` |
 | `services_pkey` | 一意 | 制約 | `btree (id)` |
+
+### service_plans
+
+論理名: プラン / 主題領域: サービスと契約 / 作成したマイグレーション: `V93__offer_plans_and_options.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `id` | プラン ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 2 | `service_id` | サービス | `uuid` | NOT NULL |  | FK |
+| 3 | `name` | 名前 | `text` | NOT NULL |  |  |
+| 4 | `description` | 説明 | `text` | NOT NULL |  |  |
+| 5 | `position` | 順位 | `integer` | NOT NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `service_plans_service_id_fkey` | 外部キー | [`services`](#services) | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
+| `service_plans_pkey` | 主キー |  | `PRIMARY KEY (id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `service_plans_name_key` | 一意 |  | `btree (service_id, lower(name))` |
+| `service_plans_pkey` | 一意 | 制約 | `btree (id)` |
+
+### service_options
+
+論理名: オプション / 主題領域: サービスと契約 / 作成したマイグレーション: `V93__offer_plans_and_options.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `id` | オプション ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 2 | `service_id` | サービス | `uuid` | NOT NULL |  | FK |
+| 3 | `name` | 名前 | `text` | NOT NULL |  |  |
+| 4 | `description` | 説明 | `text` | NOT NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `service_options_service_id_fkey` | 外部キー | [`services`](#services) | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
+| `service_options_pkey` | 主キー |  | `PRIMARY KEY (id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `service_options_name_key` | 一意 |  | `btree (service_id, lower(name))` |
+| `service_options_pkey` | 一意 | 制約 | `btree (id)` |
+
+### service_plan_options
+
+論理名: プランが含むオプション / 主題領域: サービスと契約 / 作成したマイグレーション: `V93__offer_plans_and_options.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `plan_id` | プラン | `uuid` | NOT NULL |  | FK, PK |
+| 2 | `option_id` | オプション | `uuid` | NOT NULL |  | FK, PK |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `service_plan_options_option_id_fkey` | 外部キー | [`service_options`](#service_options) | `FOREIGN KEY (option_id) REFERENCES service_options(id)` |
+| `service_plan_options_plan_id_fkey` | 外部キー | [`service_plans`](#service_plans) | `FOREIGN KEY (plan_id) REFERENCES service_plans(id) ON DELETE CASCADE` |
+| `service_plan_options_pkey` | 主キー |  | `PRIMARY KEY (plan_id, option_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `service_plan_options_option` |  |  | `btree (option_id)` |
+| `service_plan_options_pkey` | 一意 | 制約 | `btree (plan_id, option_id)` |
 
 ### contracts
 
