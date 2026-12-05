@@ -11,6 +11,10 @@ const contractSchema = z.object({
   party: z.object({ kind: z.enum(partyKinds), id: z.uuid(), name: z.string() }),
   startsOn: z.iso.date(),
   endsOn: z.iso.date().nullable(),
+  plan: z.object({ id: z.uuid(), name: z.string(), description: z.string() }),
+  options: z.array(
+    z.object({ id: z.uuid(), name: z.string(), description: z.string(), added: z.boolean() }),
+  ),
 })
 export type Contract = z.infer<typeof contractSchema>
 
@@ -19,7 +23,12 @@ export interface Period {
   endsOn: string | null
 }
 
-export interface NewContract extends Period {
+export interface Terms {
+  planId: string
+  optionIds: string[]
+}
+
+export interface NewContract extends Period, Terms {
   serviceId: string
   companyId?: string
   organizationId?: string
@@ -72,6 +81,33 @@ export function useChangeContract() {
   return useContractMutation(({ id, period }: { id: string; period: Period }) =>
     sendJson('PUT', `/api/contracts/${encodeURIComponent(id)}`, period, contractSchema),
   )
+}
+
+export function useChangeTerms() {
+  return useContractMutation(({ id, terms }: { id: string; terms: Terms }) =>
+    sendJson('PUT', `/api/contracts/${encodeURIComponent(id)}/terms`, terms, contractSchema),
+  )
+}
+
+const offeringSchema = z.object({
+  plans: z.array(
+    z.object({
+      id: z.uuid(),
+      name: z.string(),
+      description: z.string(),
+      optionIds: z.array(z.uuid()),
+    }),
+  ),
+  options: z.array(z.object({ id: z.uuid(), name: z.string(), description: z.string() })),
+})
+
+export function useServiceOffering(serviceId: MaybeRefOrGetter<string>) {
+  return useQuery(() => ({
+    queryKey: ['services', toValue(serviceId), 'offering'],
+    queryFn: () =>
+      getJson(`/api/services/${encodeURIComponent(toValue(serviceId))}/offering`, offeringSchema),
+    enabled: toValue(serviceId) !== '',
+  }))
 }
 
 export function useDeleteContract() {
@@ -145,6 +181,8 @@ const intakeSchema = z.object({
       party: z.object({ kind: z.enum(partyKinds), name: z.string() }),
       startsOn: z.iso.date(),
       endsOn: z.iso.date().nullable(),
+      plan: z.string(),
+      options: z.array(z.string()),
     }),
   ),
 })

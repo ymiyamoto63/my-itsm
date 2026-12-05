@@ -7,9 +7,13 @@ test('a customer sees the contracts of their company and shares a request with a
   const summary = `全社で見たい相談 ${String(Date.now())}`
   await signIn('customer', 'contracts')
   const contracts = page.getByRole('list', { name: '契約' })
-  const mail = contracts.getByRole('listitem').filter({ hasText: 'メール' })
+  const mail = contracts
+    .getByRole('listitem')
+    .filter({ has: page.getByText('メール', { exact: true }) })
   await expect(mail).toContainText('サンプル商事 (企業全体)')
   await expect(mail).toContainText('契約中')
+  await expect(mail).toContainText('プラン: プレミアム')
+  await expect(mail).toContainText('オプション: 大容量の添付')
   await expect(contracts.getByRole('listitem').filter({ hasText: 'VPN' })).toHaveCount(0)
 
   await page.goto('portal/IT')
