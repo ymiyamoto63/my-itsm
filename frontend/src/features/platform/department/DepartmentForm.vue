@@ -4,16 +4,12 @@ import { useI18n } from 'vue-i18n'
 import { useStaff } from '@/features/service-desk/request'
 import { HttpError } from '@/shared/api/http'
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
-import {
-  DEPARTMENT_NAME_LIMIT,
-  departmentRoles,
-  type DepartmentBody,
-  type DepartmentRole,
-} from './api'
+import { DEPARTMENT_NAME_LIMIT, rolesOf, type DepartmentBody, type DepartmentRole } from './api'
 
 const props = defineProps<{
   initial: DepartmentBody
   renamable: boolean
+  administersSystem: boolean
   saving: boolean
   error: Error | null
 }>()
@@ -56,7 +52,9 @@ function save() {
     </div>
     <fieldset class="space-y-1.5">
       <legend class="text-sm font-medium">{{ t('department.members') }}</legend>
-      <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('department.membersHint') }}</p>
+      <p class="text-xs text-slate-500 dark:text-slate-400">
+        {{ administersSystem ? t('department.systemHint') : t('department.membersHint') }}
+      </p>
       <div class="grid gap-2 sm:grid-cols-2">
         <div
           v-for="person in staff.data.value"
@@ -76,8 +74,12 @@ function save() {
               "
             >
               <option value="">{{ t('department.notMember') }}</option>
-              <option v-for="role in departmentRoles" :key="role" :value="role">
-                {{ t(`department.roles.${role}`) }}
+              <option v-for="role in rolesOf({ administersSystem })" :key="role" :value="role">
+                {{
+                  administersSystem
+                    ? t(`department.systemRoles.${role}`)
+                    : t(`department.roles.${role}`)
+                }}
               </option>
             </select>
           </div>

@@ -93,15 +93,32 @@ function resendInvitation() {
         <label for="account-role" class="block text-sm font-medium">
           {{ t('userAdmin.edit.role') }}
         </label>
-        <select id="account-role" v-model="draft.role" :class="inputClass" :disabled="isSelf">
-          <option v-for="choice in roles" :key="choice" :value="choice">
+        <select
+          id="account-role"
+          v-model="draft.role"
+          :class="inputClass"
+          :disabled="isSelf || account.role === 'ADMIN'"
+        >
+          <option
+            v-for="choice in roles"
+            :key="choice"
+            :value="choice"
+            :disabled="choice === 'ADMIN' && account.role !== 'ADMIN'"
+          >
             {{ t(`role.${choice}`) }}
           </option>
         </select>
+        <p class="text-xs text-slate-500 dark:text-slate-400">
+          {{ t('userAdmin.adminsHint') }}
+        </p>
       </div>
       <div class="space-y-1">
         <label class="flex items-center gap-2 text-sm font-medium">
-          <input v-model="draft.active" type="checkbox" :disabled="isSelf" />
+          <input
+            v-model="draft.active"
+            type="checkbox"
+            :disabled="isSelf || account.role === 'ADMIN'"
+          />
           {{ t('userAdmin.edit.active') }}
         </label>
         <p class="text-xs text-slate-500 dark:text-slate-400">

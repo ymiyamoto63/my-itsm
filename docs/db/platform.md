@@ -139,6 +139,7 @@ erDiagram
 | --- | --- | --- |
 | 主管部 ID | `id` | |
 | 名前 | `name` | 大文字と小文字を区別せず一意 |
+| システム管理部か | `administers_system` | このシステムを管理する主管部 (システム管理部) なら真。真の行は 1 つだけ。その責任者 (`LEAD`) がアプリの管理者 (`users.role` が `ADMIN`) になり、派遣・外部委託は置けない |
 
 ### 主管部の所属者 (`department_members`)
 
@@ -146,7 +147,7 @@ erDiagram
 | --- | --- | --- |
 | 主管部 | `department_id` | |
 | 所属者 | `user_id` | エージェントか管理者 |
-| ロール | `role` | `LEAD` (責任者)、`REGULAR` (正社員)、`CONTRACT` (派遣・外部委託)。責任者は自部門の所属者とロールを変えられる |
+| ロール | `role` | `LEAD` (責任者)、`REGULAR` (社員)、`CONTRACT` (派遣・外部委託)。責任者は自部門の所属者とロールを変えられる |
 
 ## サポート窓口
 
@@ -672,6 +673,7 @@ erDiagram
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | 主管部 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
 | 2 | `name` | 名前 | `text` | NOT NULL |  |  |
+| 3 | `administers_system` | システム管理部か | `boolean` | NOT NULL | `false` |  |
 
 制約
 
@@ -683,6 +685,7 @@ erDiagram
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `departments_administers_system_key` | 一意 |  | `btree (administers_system) WHERE administers_system` |
 | `departments_name_key` | 一意 |  | `btree (lower(name))` |
 | `departments_pkey` | 一意 | 制約 | `btree (id)` |
 

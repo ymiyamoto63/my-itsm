@@ -3,8 +3,10 @@ package com.example.backend.platform.department;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
@@ -108,6 +110,53 @@ class DepartmentApiTest extends ApiTest {
                 .hasStatusOk();
         assertThat(readAll(get("/api/support-desks", agent), "$[*].key")).contains(key);
         assertThat(delete("/api/departments/" + owning, admin)).hasStatus(HttpStatus.CONFLICT);
+    }
+
+    @Test
+    void theLeadsOfTheSystemDepartmentAreTheAdmins() {
+        String system = readAll(get("/api/departments", admin), "$[?(@.administersSystem == true)].id")
+                .getFirst();
+        MvcTestResult current = get("/api/departments/" + system, admin);
+        List<String> ids = readAll(current, "$.members[*].id");
+        List<String> roles = readAll(current, "$.members[*].role");
+        List<Map<String, String>> kept = new ArrayList<>();
+        for (int i = 0; i < ids.size(); i++) {
+            kept.add(member(ids.get(i), roles.get(i)));
+        }
+        String email = "department.system" + run + "@example.com";
+        signedIn(email, "システム 担当", "AGENT");
+        String promoted = idOf(email);
+        List<Map<String, String>> withLead = new ArrayList<>(kept);
+        withLead.add(member(promoted, "LEAD"));
+        String name = read(get("/api/departments/" + system, admin), "$.name");
+
+        assertThat(save(system, name, withLead, admin)).hasStatusOk();
+        assertThat(roleOf(promoted)).isEqualTo("ADMIN");
+        assertThat(put("/api/users/" + promoted, Map.of("displayName", "x", "role", "AGENT", "active", true), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        List<Map<String, String>> contracted = new ArrayList<>(kept);
+        contracted.add(member(promoted, "CONTRACT"));
+        assertThat(save(system, name, contracted, admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(save(system, name, List.of(member(promoted, "REGULAR")), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(delete("/api/departments/" + system, admin)).hasStatus(HttpStatus.CONFLICT);
+
+        List<Map<String, String>> withRegular = new ArrayList<>(kept);
+        withRegular.add(member(promoted, "REGULAR"));
+        if (!roles.contains("LEAD")) {
+            withRegular.add(member(idOf("department.admin@example.com"), "LEAD"));
+        }
+        assertThat(save(system, name, withRegular, admin)).hasStatusOk();
+        assertThat(roleOf(promoted)).isEqualTo("AGENT");
+        assertThat(post("/api/users", Map.of("email", "x" + email, "displayName", "x", "role", "ADMIN"), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    private String roleOf(String userId) {
+        return jdbc.sql("SELECT role FROM users WHERE id = :id")
+                .param("id", UUID.fromString(userId))
+                .query(String.class)
+                .single();
     }
 
     private static Map<String, String> member(String userId, String role) {

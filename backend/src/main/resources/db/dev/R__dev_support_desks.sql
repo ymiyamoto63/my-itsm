@@ -5,7 +5,8 @@ SELECT d.key, d.name, d.description, m.id
 FROM (VALUES
     ('NET', 'ネットワーク サポート窓口', '回線、VPN、ネットワークの監視に関する問い合わせを受け付けます。', 'ネットワーク部'),
     ('CLD', 'クラウド サポート窓口', 'クラウド基盤とバックアップに関する問い合わせを受け付けます。', 'クラウド部'),
-    ('SEC', 'セキュリティ サポート窓口', 'ウイルス対策と脆弱性診断に関する問い合わせを受け付けます。', 'セキュリティ部')
+    ('SEC', 'セキュリティ サポート窓口', 'ウイルス対策と脆弱性診断に関する問い合わせを受け付けます。', 'セキュリティ部'),
+    ('SYS', 'このシステムへの問い合わせ', 'このサービスデスクの使い方や不具合に関する問い合わせを受け付けます。', 'システム管理部')
 ) AS d (key, name, description, department)
 JOIN departments m ON m.name = d.department
 ON CONFLICT (key) DO NOTHING;
@@ -15,13 +16,13 @@ SET portal_greeting = E'平日 9 時から 18 時まで受け付けています�
 WHERE key = 'NET' AND portal_greeting = '';
 
 INSERT INTO support_desk_calendars (support_desk_id, time_zone)
-SELECT id, 'Asia/Tokyo' FROM support_desks WHERE key IN ('NET', 'CLD', 'SEC')
+SELECT id, 'Asia/Tokyo' FROM support_desks WHERE key IN ('NET', 'CLD', 'SEC', 'SYS')
 ON CONFLICT (support_desk_id) DO NOTHING;
 
 INSERT INTO support_desk_working_hours (support_desk_id, day_of_week, start_time, end_time)
 SELECT c.support_desk_id, d.day_of_week, '09:00', '18:00'
 FROM support_desk_calendars c
-JOIN support_desks p ON p.id = c.support_desk_id AND p.key IN ('NET', 'CLD', 'SEC')
+JOIN support_desks p ON p.id = c.support_desk_id AND p.key IN ('NET', 'CLD', 'SEC', 'SYS')
 CROSS JOIN (VALUES ('MONDAY'), ('TUESDAY'), ('WEDNESDAY'), ('THURSDAY'), ('FRIDAY')) AS d (day_of_week)
 WHERE NOT EXISTS (SELECT 1 FROM support_desk_working_hours existing WHERE existing.support_desk_id = c.support_desk_id);
 
@@ -34,7 +35,7 @@ CROSS JOIN (VALUES
     ('RESOLUTION', 'HIGHEST', 240), ('RESOLUTION', 'HIGH', 480), ('RESOLUTION', 'MEDIUM', 960),
     ('RESOLUTION', 'LOW', 2400), ('RESOLUTION', 'LOWEST', 4800)
 ) AS g (metric, priority, target_minutes)
-WHERE p.key IN ('NET', 'CLD', 'SEC')
+WHERE p.key IN ('NET', 'CLD', 'SEC', 'SYS')
   AND NOT EXISTS (SELECT 1 FROM support_desk_sla_goals existing WHERE existing.support_desk_id = p.id);
 
 INSERT INTO workflow_statuses (support_desk_id, name, category, position, initial)
@@ -47,13 +48,13 @@ CROSS JOIN (VALUES
     ('解決済み', 'RESOLVED', 3),
     ('完了', 'CLOSED', 4)
 ) AS s (name, category, position)
-WHERE p.key IN ('NET', 'CLD', 'SEC')
+WHERE p.key IN ('NET', 'CLD', 'SEC', 'SYS')
   AND NOT EXISTS (SELECT 1 FROM workflow_statuses existing WHERE existing.support_desk_id = p.id);
 
 INSERT INTO workflow_transitions (support_desk_id, from_status_id, to_status_id)
 SELECT f.support_desk_id, f.id, t.id
 FROM workflow_statuses f
-JOIN support_desks p ON p.id = f.support_desk_id AND p.key IN ('NET', 'CLD', 'SEC')
+JOIN support_desks p ON p.id = f.support_desk_id AND p.key IN ('NET', 'CLD', 'SEC', 'SYS')
 JOIN workflow_statuses t ON t.support_desk_id = f.support_desk_id
 JOIN (VALUES
     ('WAITING_FOR_SUPPORT', 'IN_PROGRESS'),
@@ -80,7 +81,8 @@ FROM (VALUES
     ('NET', '証明書の更新', '期限の近いサーバー証明書を、決まった手順で更新します。', 'CHANGE', true, 4),
     ('CLD', 'バックアップからの復元', '消したファイルやサーバーを、バックアップから元に戻すよう依頼します。', 'SERVICE_REQUEST', false, 1),
     ('CLD', 'サーバーの障害', '仮想サーバーが止まる、遅い、ディスクがいっぱいといった問題を報告します。', 'INCIDENT', false, 0),
-    ('SEC', '脆弱性診断の申し込み', 'Web アプリやネットワークの脆弱性診断を申し込みます。', 'SERVICE_REQUEST', false, 0)
+    ('SEC', '脆弱性診断の申し込み', 'Web アプリやネットワークの脆弱性診断を申し込みます。', 'SERVICE_REQUEST', false, 0),
+    ('SYS', '使い方の質問', 'このサービスデスクの画面や操作について質問します。', 'SERVICE_REQUEST', false, 0)
 ) AS t (support_desk_key, name, description, work_category, standard_change, position)
 JOIN support_desks p ON p.key = t.support_desk_key
 ON CONFLICT (support_desk_id, name) DO UPDATE

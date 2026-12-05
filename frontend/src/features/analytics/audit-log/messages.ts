@@ -111,7 +111,7 @@ export const auditLogMessages = {
       portalAccess: 'ポータルを使えるお客様',
       department: '主管部',
       departmentLeads: '主管部の責任者',
-      departmentRegulars: '主管部の正社員',
+      departmentRegulars: '主管部の社員',
       departmentContractors: '主管部の派遣・外部委託',
       group: 'グループ',
       assignment: '担当者の割り当て',

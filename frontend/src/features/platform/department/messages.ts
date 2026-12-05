@@ -12,9 +12,16 @@ export const departmentMessages = {
     notMember: '所属しない',
     roles: {
       LEAD: '責任者',
-      REGULAR: '正社員',
+      REGULAR: '社員',
       CONTRACT: '派遣・外部委託',
     },
+    systemRoles: {
+      LEAD: '管理者',
+      REGULAR: '社員',
+      CONTRACT: '派遣・外部委託',
+    },
+    systemHint:
+      'このシステムを管理する部門です。管理者はアプリ全体の管理者になり、社員はこの部門のサポート窓口でこのシステムへの問い合わせに回答します。管理者は 1 人以上必要で、削除できません。',
     roleMembers: '{role}: {names}',
     noMembers: '所属者はいません',
     nameByAdmin: '名前を変えられるのは管理者だけです。',

@@ -14,6 +14,7 @@ const memberSchema = z.object({
 const departmentSchema = z.object({
   id: z.uuid(),
   name: z.string(),
+  administersSystem: z.boolean(),
   members: z.array(memberSchema),
 })
 
@@ -28,6 +29,10 @@ export function bodyOf(department: Department): DepartmentBody {
     name: department.name,
     members: department.members.map((member) => ({ userId: member.id, role: member.role })),
   }
+}
+
+export function rolesOf(department: { administersSystem: boolean }): readonly DepartmentRole[] {
+  return department.administersSystem ? ['LEAD', 'REGULAR'] : departmentRoles
 }
 
 export const DEPARTMENT_NAME_LIMIT = 100

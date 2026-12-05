@@ -38,7 +38,7 @@ function canEdit(department: Department) {
   )
 }
 
-function rolesOf(department: Department) {
+function membersByRole(department: Department) {
   return departmentRoles.flatMap((role) => {
     const names = department.members
       .filter((member) => member.role === role)
@@ -47,7 +47,9 @@ function rolesOf(department: Department) {
       ? []
       : [
           t('department.roleMembers', {
-            role: t(`department.roles.${role}`),
+            role: department.administersSystem
+              ? t(`department.systemRoles.${role}`)
+              : t(`department.roles.${role}`),
             names: names.join('、'),
           }),
         ]
@@ -109,6 +111,7 @@ function removeDepartment(department: Department) {
           <DepartmentForm
             :initial="{ name: '', members: [] }"
             renamable
+            :administers-system="false"
             :saving="create.isPending.value"
             :error="create.error.value"
             @save="add"
@@ -131,6 +134,7 @@ function removeDepartment(department: Department) {
               v-if="editing === department.id"
               :initial="bodyOf(department)"
               :renamable="isAdmin"
+              :administers-system="department.administersSystem"
               :saving="change.isPending.value"
               :error="change.error.value"
               @save="(body) => save(department.id, body)"
@@ -146,7 +150,7 @@ function removeDepartment(department: Department) {
                   {{ t('department.noMembers') }}
                 </p>
                 <p
-                  v-for="line in rolesOf(department)"
+                  v-for="line in membersByRole(department)"
                   :key="line"
                   class="mt-1 text-sm text-slate-600 dark:text-slate-300"
                 >
@@ -163,7 +167,7 @@ function removeDepartment(department: Department) {
                 {{ t('department.edit') }}
               </button>
               <button
-                v-if="isAdmin"
+                v-if="isAdmin && !department.administersSystem"
                 type="button"
                 :class="quietButtonClass"
                 :aria-label="t('department.deleteLabel', { name: department.name })"
