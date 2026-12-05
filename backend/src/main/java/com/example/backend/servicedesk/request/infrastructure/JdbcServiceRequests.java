@@ -1,5 +1,6 @@
 package com.example.backend.servicedesk.request.infrastructure;
 
+import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.organization.domain.Organization;
@@ -283,6 +284,7 @@ class JdbcServiceRequests implements ServiceRequests {
                           AND (cardinality(:organizations) = 0
                                OR EXISTS (SELECT 1 FROM organization_members om
                                           WHERE om.user_id = r.reporter_id AND om.organization_id = ANY(:organizations)))
+                          AND (cardinality(:plans) = 0 OR r.plan_id = ANY(:plans))
                           AND (cardinality(:labels) = 0
                                OR EXISTS (SELECT 1 FROM request_labels l WHERE l.request_id = r.id AND l.label = ANY(:labels)))
                           AND (CAST(:createdWithin AS int) IS NULL
@@ -317,6 +319,9 @@ class JdbcServiceRequests implements ServiceRequests {
                         filter.organizations().stream()
                                 .map(OrganizationId::value)
                                 .toArray(UUID[]::new))
+                .param(
+                        "plans",
+                        filter.plans().stream().map(ServicePlanId::value).toArray(UUID[]::new))
                 .param("labels", filter.labels().stream().map(Label::value).toArray(String[]::new))
                 .param("createdWithin", days(filter.createdWithin()), Types.INTEGER)
                 .param("notUpdatedFor", days(filter.notUpdatedFor()), Types.INTEGER)

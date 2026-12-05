@@ -87,6 +87,15 @@ class ServiceOfferingController {
         this.offerings = offerings;
     }
 
+    record CatalogPlanResponse(UUID id, String name, String serviceName) {}
+
+    @GetMapping("/api/service-plans")
+    List<CatalogPlanResponse> plans() {
+        return offerings.allPlans().stream()
+                .map(plan -> new CatalogPlanResponse(plan.id().value(), plan.name(), plan.serviceName()))
+                .toList();
+    }
+
     @GetMapping("/api/services/{id}/offering")
     OfferingResponse offering(@PathVariable UUID id) {
         return OfferingResponse.of(offerings.of(new ItServiceId(id)));

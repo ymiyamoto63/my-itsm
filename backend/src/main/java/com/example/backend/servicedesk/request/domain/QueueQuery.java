@@ -1,5 +1,6 @@
 package com.example.backend.servicedesk.request.domain;
 
+import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.organization.domain.OrganizationId;
 import com.example.backend.platform.project.domain.ProjectKey;
@@ -25,6 +26,7 @@ public record QueueQuery(
         @Nullable List<String> assignee,
         @Nullable List<UUID> team,
         @Nullable List<UUID> organization,
+        @Nullable List<UUID> plan,
         @Nullable SlaCondition sla,
         @Nullable List<String> label,
         @Nullable String text,
@@ -58,6 +60,9 @@ public record QueueQuery(
                         .collect(Collectors.toSet()),
                 Objects.requireNonNullElse(organization, List.<UUID>of()).stream()
                         .map(OrganizationId::new)
+                        .collect(Collectors.toSet()),
+                Objects.requireNonNullElse(plan, List.<UUID>of()).stream()
+                        .map(ServicePlanId::new)
                         .collect(Collectors.toSet()),
                 Objects.requireNonNullElse(sla, SlaCondition.ANY),
                 Objects.requireNonNullElse(label, List.<String>of()).stream()

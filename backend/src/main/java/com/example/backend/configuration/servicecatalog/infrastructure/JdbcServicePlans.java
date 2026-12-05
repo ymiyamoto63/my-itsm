@@ -1,6 +1,7 @@
 package com.example.backend.configuration.servicecatalog.infrastructure;
 
 import com.example.backend.configuration.servicecatalog.application.ServicePlans;
+import com.example.backend.configuration.servicecatalog.domain.CatalogPlan;
 import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOptionId;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlan;
@@ -40,6 +41,21 @@ class JdbcServicePlans implements ServicePlans {
         return jdbc.sql(SELECT + " WHERE p.service_id = :service ORDER BY p.position")
                 .param("service", service.value())
                 .query(JdbcServicePlans::map)
+                .list();
+    }
+
+    @Override
+    public List<CatalogPlan> findAll() {
+        return jdbc.sql("""
+                        SELECT p.id, p.name, s.name AS service_name
+                        FROM service_plans p
+                        JOIN services s ON s.id = p.service_id
+                        ORDER BY lower(s.name), p.position
+                        """)
+                .query((rs, rowNum) -> new CatalogPlan(
+                        new ServicePlanId(rs.getObject("id", UUID.class)),
+                        rs.getString("name"),
+                        rs.getString("service_name")))
                 .list();
     }
 

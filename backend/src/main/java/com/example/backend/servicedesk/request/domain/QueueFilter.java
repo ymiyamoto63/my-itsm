@@ -1,5 +1,6 @@
 package com.example.backend.servicedesk.request.domain;
 
+import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
 import com.example.backend.platform.organization.domain.OrganizationId;
 import com.example.backend.platform.project.domain.ProjectKey;
 import com.example.backend.platform.project.domain.RequestTypeId;
@@ -19,6 +20,7 @@ public record QueueFilter(
         AssigneeFilter assignees,
         Set<TeamId> teams,
         Set<OrganizationId> organizations,
+        Set<ServicePlanId> plans,
         SlaCondition sla,
         Set<Label> labels,
         SearchTerms text,
@@ -35,6 +37,7 @@ public record QueueFilter(
         priorities = Set.copyOf(priorities);
         teams = Set.copyOf(teams);
         organizations = Set.copyOf(organizations);
+        plans = Set.copyOf(plans);
         labels = Set.copyOf(labels);
     }
 }

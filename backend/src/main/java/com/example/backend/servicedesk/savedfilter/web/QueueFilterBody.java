@@ -1,5 +1,6 @@
 package com.example.backend.servicedesk.savedfilter.web;
 
+import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.organization.domain.OrganizationId;
 import com.example.backend.platform.project.domain.ProjectKey;
@@ -32,6 +33,7 @@ record QueueFilterBody(
         @NotNull @Valid Assignees assignees,
         @NotNull List<@NotNull UUID> teams,
         @NotNull List<@NotNull UUID> organizations,
+        @NotNull List<@NotNull UUID> plans,
         @NotNull SlaCondition sla,
         @NotNull List<@NotNull String> labels,
         @NotNull String text,
@@ -65,6 +67,7 @@ record QueueFilterBody(
                         .map(OrganizationId::value)
                         .sorted()
                         .toList(),
+                filter.plans().stream().map(ServicePlanId::value).sorted().toList(),
                 filter.sla(),
                 filter.labels().stream().map(Label::value).sorted().toList(),
                 filter.text().query(),
@@ -87,6 +90,7 @@ record QueueFilterBody(
                         assignees.users().stream().map(UserId::new).collect(Collectors.toSet())),
                 teams.stream().map(TeamId::new).collect(Collectors.toSet()),
                 organizations.stream().map(OrganizationId::new).collect(Collectors.toSet()),
+                plans.stream().map(ServicePlanId::new).collect(Collectors.toSet()),
                 sla,
                 labels.stream().map(Label::new).collect(Collectors.toSet()),
                 new SearchTerms(text),

@@ -498,6 +498,7 @@ erDiagram
 | 並び順 | `queue_order` | `RECENTLY_UPDATED`・`LEAST_RECENTLY_UPDATED`・`NEWEST`・`OLDEST`・`PRIORITY`・`ORGANIZATION` (報告者の組織の名前順) |
 | チーム | `team_ids` | |
 | 報告者の組織 | `organization_ids` | 報告者がどれかに入っている組織 |
+| プラン | `plan_ids` | 依頼に効いた SLA のプランのどれか |
 
 ### 満足度の評価 (`satisfaction_ratings`)
 
@@ -1344,6 +1345,7 @@ erDiagram
 | 19 | `queue_order` | 並び順 | `text` | NOT NULL | `'RECENTLY_UPDATED'::text` |  |
 | 20 | `team_ids` | チーム | `uuid[]` | NOT NULL | `'{}'::uuid[]` |  |
 | 21 | `organization_ids` | 報告者の組織 | `uuid[]` | NOT NULL | `'{}'::uuid[]` |  |
+| 22 | `plan_ids` | プラン | `uuid[]` | NOT NULL | `'{}'::uuid[]` |  |
 
 制約
 
