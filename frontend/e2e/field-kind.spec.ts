@@ -9,7 +9,7 @@ test('a customer answers date, number and checkbox fields and sees them in the r
   await page.getByRole('button', { name: '新しいサポート窓口' }).click()
   await page.getByLabel('名前').fill('貸し出しのサポート窓口')
   await page.getByLabel('キー').fill(key)
-  await page.getByLabel('主管部').selectOption('ネットワーク部')
+  await page.getByLabel('主管部').selectOption('システム管理部')
   await page.getByRole('button', { name: '作成' }).click()
   await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()
   await page.getByLabel('リクエストタイプ名').fill('PC の貸し出し')
@@ -55,7 +55,7 @@ test('a customer picks several sites and answers the question one of them calls 
   await page.getByRole('button', { name: '新しいサポート窓口' }).click()
   await page.getByLabel('名前').fill('拠点のサポート窓口')
   await page.getByLabel('キー').fill(key)
-  await page.getByLabel('主管部').selectOption('ネットワーク部')
+  await page.getByLabel('主管部').selectOption('システム管理部')
   await page.getByRole('button', { name: '作成' }).click()
   await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()
   await page.getByLabel('リクエストタイプ名').fill('停電の報告')
@@ -95,7 +95,7 @@ test('a user field is offered for staff fields but not for the portal form', asy
   signIn,
 }) => {
   await signIn('admin', 'admin/support-desks')
-  await page.getByRole('link', { name: /ネットワーク サポート窓口/ }).click()
+  await page.getByRole('link', { name: /ネットワーク/ }).click()
   await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()
   await page.getByRole('button', { name: '項目を追加' }).click()
   const kind = page.locator('[data-test="field-row"]').first().locator('[data-test="field-kind"]')

@@ -1,18 +1,7 @@
 import { expect, signOut, test } from './fixtures'
 
-test('a request type takes in a service and agents see the reporter contract', async ({
-  page,
-  signIn,
-}) => {
+test('agents see the service and the reporter contract of a request', async ({ page, signIn }) => {
   const summary = `ポータルのアカウント ${String(Date.now())}`
-  await signIn('admin', 'admin/support-desks/NET')
-  await page.getByRole('button', { name: /アカウントの申請/ }).click()
-  const typeService = page.getByRole('region', { name: '受け付けるサービス' })
-  await expect(typeService.getByRole('combobox').locator('option:checked')).toHaveText(
-    'ネットワーク監視',
-  )
-  await signOut(page)
-
   await signIn('customer', 'portal/NET')
   await page.getByRole('link', { name: /アカウントの申請/ }).click()
   await page.getByLabel('要約').fill(summary)
@@ -25,7 +14,7 @@ test('a request type takes in a service and agents see the reporter contract', a
 
   await signIn('agent', `queue/${key}`)
   const intake = page.getByRole('region', { name: '受け付けたサービス' })
-  await expect(intake).toContainText('ネットワーク監視')
+  await expect(intake).toContainText('ネットワーク')
   const contract = intake.getByRole('list', { name: '報告者の契約' }).getByRole('listitem')
   await expect(contract).toContainText('サンプル商事 (企業全体)')
   await expect(contract).toContainText('2026-04-01 〜 期限なし')
@@ -34,15 +23,12 @@ test('a request type takes in a service and agents see the reporter contract', a
   await expect(intake).toContainText('SLA のプラン: 標準')
 })
 
-test('a request type needs an option of its service', async ({ page, signIn }) => {
+test('a request type needs an option of the service', async ({ page, signIn }) => {
   await signIn('admin', 'admin/support-desks/CLD')
   await page.getByRole('button', { name: /バックアップからの復元/ }).click()
-  const typeService = page.getByRole('region', { name: '受け付けるサービス' })
+  const typeOption = page.getByRole('region', { name: '必要なオプション' })
   await expect(
-    typeService.getByRole('combobox', { name: '受け付けるサービス' }).locator('option:checked'),
-  ).toHaveText('クラウド基盤')
-  await expect(
-    typeService.getByRole('combobox', { name: '必要なオプション' }).locator('option:checked'),
+    typeOption.getByRole('combobox', { name: '必要なオプション' }).locator('option:checked'),
   ).toHaveText('長期バックアップ が必要')
 })
 

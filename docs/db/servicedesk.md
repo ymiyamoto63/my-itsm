@@ -18,6 +18,7 @@ erDiagram
     request_labels["依頼のラベル"]
     request_links["依頼の関連"]
     users["利用者 [platform]"]
+    contracts["契約 [configuration]"]
     service_plans["プラン [configuration]"]
     request_types["依頼タイプ [platform]"]
     customer_companies["顧客企業 [platform]"]
@@ -40,6 +41,7 @@ erDiagram
     service_requests ||--o{ request_participants : "依頼"
     users ||--o{ request_participants : "関係者"
     users |o--o{ service_requests : "担当者"
+    contracts |o--o{ service_requests : "適用した契約"
     service_plans |o--o{ service_requests : "SLA のプラン"
     service_requests |o--o{ service_requests : "原因の問題"
     users ||--o{ service_requests : "報告者"
@@ -78,6 +80,7 @@ erDiagram
 | 変更の終了予定 | `planned_end` | 開始予定より後 |
 | 担当チーム | `team_id` | チームを消すと空になる |
 | SLA のプラン | `plan_id` | 依頼を作ったときに、報告者に効いていた契約のうち、いちばん上位のプラン。あとで契約を変えても変わらない。プランを消すと空になる |
+| 適用した契約 | `contract_id` | 依頼を作ったときに、報告者に効いていた契約のうち、いちばん上位のプランの契約。このアプリのサービスへの依頼や、契約が無ければ空。契約を消すと空になる |
 
 ### 依頼の履歴 (`request_activity`)
 
@@ -400,19 +403,13 @@ erDiagram
 erDiagram
     request_assets["依頼の資産"]
     request_articles["依頼から作った記事"]
-    request_intake_services["依頼の受け付けたサービス"]
     articles["記事 [selfservice]"]
     service_requests["依頼"]
     assets["資産 [configuration]"]
-    contracts["契約 [configuration]"]
-    services["サービス [configuration]"]
     articles ||--o| request_articles : "記事"
     service_requests ||--o{ request_articles : "依頼"
     assets ||--o{ request_assets : "資産"
     service_requests ||--o{ request_assets : "依頼"
-    contracts |o--o{ request_intake_services : "適用した契約"
-    service_requests ||--o| request_intake_services : "依頼"
-    services ||--o{ request_intake_services : "サービス"
 ```
 
 ### 依頼の資産 (`request_assets`)
@@ -432,16 +429,6 @@ erDiagram
 | --- | --- | --- |
 | 記事 | `article_id` | |
 | 依頼 | `request_id` | 1 件の依頼から 10 件まで |
-
-### 依頼の受け付けたサービス (`request_intake_services`)
-
-依頼を作ったときに、依頼タイプの受け付けるサービスだったもの。あとで依頼タイプのサービスを変えても変わらない。
-
-| 属性 | 列 | 説明 |
-| --- | --- | --- |
-| 依頼 | `request_id` | 依頼を消すと消える |
-| サービス | `service_id` | サービスを消すと消える |
-| 適用した契約 | `contract_id` | 依頼を作ったときに、報告者に効いていた契約のうち、いちばん上位のプランの契約。無ければ空。契約を消すと空になる |
 
 ## 対応の支援
 
@@ -542,7 +529,6 @@ erDiagram
 | [`sla_metric_goals`](#sla_metric_goals) | SLA の指標の目標 | SLA | `V61__create_sla_metrics.sql` |
 | [`request_assets`](#request_assets) | 依頼の資産 | 依頼とほかの情報の結び付き | `V20__create_assets.sql` |
 | [`request_articles`](#request_articles) | 依頼から作った記事 | 依頼とほかの情報の結び付き | `V85__create_request_articles.sql` |
-| [`request_intake_services`](#request_intake_services) | 依頼の受け付けたサービス | 依頼とほかの情報の結び付き | `V91__tie_request_types_to_services.sql` |
 | [`reply_templates`](#reply_templates) | 返信の定型文 | 対応の支援 | `V43__create_reply_templates.sql` |
 | [`saved_queue_filters`](#saved_queue_filters) | 保存フィルター | 対応の支援 | `V10__create_saved_queue_filters.sql` |
 | [`satisfaction_ratings`](#satisfaction_ratings) | 満足度の評価 | 対応の支援 | `V22__create_satisfaction_ratings.sql` |
@@ -578,6 +564,7 @@ erDiagram
 | 21 | `team_id` | 担当チーム | `uuid` | NULL |  | FK |
 | 22 | `shared_with_company` | 共有先の顧客企業 | `uuid` | NULL |  | FK |
 | 23 | `plan_id` | SLA のプラン | `uuid` | NULL |  | FK |
+| 24 | `contract_id` | 適用した契約 | `uuid` | NULL |  | FK |
 
 制約
 
@@ -594,6 +581,7 @@ erDiagram
 | `service_requests_shared_with_one` | 検査 |  | `CHECK ((num_nonnulls(shared_with, shared_with_company) <= 1))` |
 | `service_requests_work_category_is_known` | 検査 |  | `CHECK ((work_category = ANY (ARRAY['SERVICE_REQUEST'::text, 'INCIDENT'::text, 'PROBLEM'::text, 'CHANGE'::text])))` |
 | `service_requests_assignee_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (assignee_id) REFERENCES users(id)` |
+| `service_requests_contract_id_fkey` | 外部キー | [`contracts`](configuration.md#contracts) [configuration] | `FOREIGN KEY (contract_id) REFERENCES contracts(id) ON DELETE SET NULL` |
 | `service_requests_plan_id_fkey` | 外部キー | [`service_plans`](configuration.md#service_plans) [configuration] | `FOREIGN KEY (plan_id) REFERENCES service_plans(id) ON DELETE SET NULL` |
 | `service_requests_problem_id_fkey` | 外部キー | [`service_requests`](#service_requests) | `FOREIGN KEY (problem_id) REFERENCES service_requests(id) ON DELETE SET NULL (problem_id)` |
 | `service_requests_reporter_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (reporter_id) REFERENCES users(id)` |
@@ -610,6 +598,7 @@ erDiagram
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `service_requests_assignee` |  |  | `btree (assignee_id, updated_at DESC)` |
+| `service_requests_contract` |  |  | `btree (contract_id)` |
 | `service_requests_pkey` | 一意 | 制約 | `btree (id)` |
 | `service_requests_plan` |  |  | `btree (plan_id)` |
 | `service_requests_planned_start` |  |  | `btree (planned_start) WHERE (planned_start IS NOT NULL)` |
@@ -1262,33 +1251,6 @@ erDiagram
 | --- | --- | --- | --- |
 | `request_articles_pkey` | 一意 | 制約 | `btree (article_id)` |
 | `request_articles_request_id_idx` |  |  | `btree (request_id)` |
-
-#### request_intake_services
-
-論理名: 依頼の受け付けたサービス / 主題領域: 依頼とほかの情報の結び付き / 作成したマイグレーション: `V91__tie_request_types_to_services.sql`
-
-| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
-| ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `request_id` | 依頼 | `uuid` | NOT NULL |  | FK, PK |
-| 2 | `service_id` | サービス | `uuid` | NOT NULL |  | FK |
-| 3 | `contract_id` | 適用した契約 | `uuid` | NULL |  | FK |
-
-制約
-
-| 名前 | 種類 | 参照先 | 定義 |
-| --- | --- | --- | --- |
-| `request_intake_services_contract_id_fkey` | 外部キー | [`contracts`](configuration.md#contracts) [configuration] | `FOREIGN KEY (contract_id) REFERENCES contracts(id) ON DELETE SET NULL` |
-| `request_intake_services_request_id_fkey` | 外部キー | [`service_requests`](#service_requests) | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
-| `request_intake_services_service_id_fkey` | 外部キー | [`services`](configuration.md#services) [configuration] | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
-| `request_intake_services_pkey` | 主キー |  | `PRIMARY KEY (request_id)` |
-
-索引
-
-| 名前 | 一意 | 制約の索引 | 定義 |
-| --- | --- | --- | --- |
-| `request_intake_services_contract` |  |  | `btree (contract_id)` |
-| `request_intake_services_pkey` | 一意 | 制約 | `btree (request_id)` |
-| `request_intake_services_service` |  |  | `btree (service_id)` |
 
 ### 対応の支援 の表
 

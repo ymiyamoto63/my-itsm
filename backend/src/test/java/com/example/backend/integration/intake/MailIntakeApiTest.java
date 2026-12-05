@@ -6,7 +6,6 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -234,42 +233,13 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
-    void aMailIsTakenOnlyWhenTheSenderContractsTheServiceOfTheChannelRequestType() {
-        openPortalOnlyTo(supportDeskKey, List.of(customerEmail), List.of(), admin);
-        String uncontracted = read(
-                post(
-                        "/api/services",
-                        Map.of(
-                                "name",
-                                "未契約 " + supportDeskKey,
-                                "description",
-                                "",
-                                "tier",
-                                "TIER_3",
-                                "supportDesk",
-                                supportDeskKey),
-                        admin),
-                "$.id");
-        String typeService = "/api/support-desks/" + supportDeskKey + "/request-types/" + typeId + "/service";
-        assertThat(put(typeService, Map.of("serviceId", uncontracted), admin)).hasStatusOk();
-
-        assertThat(read(receive(mail(customerEmail, address, "未契約の相談", "")), "$.outcome"))
-                .isEqualTo("NOT_ADMITTED");
-
-        assertThat(put(typeService, new HashMap<String, Object>(), admin)).hasStatusOk();
-        assertThat(read(receive(mail(customerEmail, address, "契約の相談", "")), "$.outcome"))
-                .isEqualTo("CREATED");
-    }
-
-    @Test
     void aMailIsTakenOnlyWhenTheSendersContractHasTheOptionTheChannelRequestTypeNeeds() {
         String service = openPortalOnlyTo(supportDeskKey, List.of(customerEmail), List.of(), admin);
         String option = read(
                 post("/api/services/" + service + "/options", Map.of("name", "夜間の対応", "description", ""), admin),
                 "$.options[0].id");
-        String typeService = "/api/support-desks/" + supportDeskKey + "/request-types/" + typeId + "/service";
-        assertThat(put(typeService, Map.of("serviceId", service, "optionId", option), admin))
-                .hasStatusOk();
+        String typeOption = "/api/support-desks/" + supportDeskKey + "/request-types/" + typeId + "/option";
+        assertThat(put(typeOption, Map.of("optionId", option), admin)).hasStatusOk();
 
         assertThat(read(receive(mail(customerEmail, address, "夜間の相談", "")), "$.outcome"))
                 .isEqualTo("NOT_ADMITTED");
@@ -287,12 +257,7 @@ class MailIntakeApiTest extends ApiTest {
 
     @Test
     void aMailedRequestTakesThePlanOfTheSendersContract() {
-        String service = openPortalOnlyTo(supportDeskKey, List.of(customerEmail), List.of(), admin);
-        assertThat(put(
-                        "/api/support-desks/" + supportDeskKey + "/request-types/" + typeId + "/service",
-                        Map.of("serviceId", service),
-                        admin))
-                .hasStatusOk();
+        openPortalOnlyTo(supportDeskKey, List.of(customerEmail), List.of(), admin);
 
         String key = read(receive(mail(customerEmail, address, "プランの確認", "")), "$.request");
 

@@ -42,7 +42,7 @@ class IntakeServiceController {
     }
 
     record IntakeResponse(
-            @Nullable ServiceRef service,
+            ServiceRef service,
             List<ContractResponse> contracts,
             @Nullable String appliedPlan) {}
 
@@ -56,10 +56,7 @@ class IntakeServiceController {
     IntakeResponse of(@PathVariable String key) {
         RequestIntake.Intake found = intake.of(RequestKey.parse(key));
         return new IntakeResponse(
-                found.service()
-                        .map(service -> new ServiceRef(
-                                service.id().value(), service.draft().name()))
-                        .orElse(null),
+                new ServiceRef(found.service().id().value(), found.service().name()),
                 found.contracts().stream()
                         .map(contract -> ContractResponse.of(contract, found.appliedContract()))
                         .toList(),

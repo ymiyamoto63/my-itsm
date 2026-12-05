@@ -5,7 +5,7 @@ test('customers read the articles agents publish', async ({ page, signIn }) => {
   const title = `Wi-Fi が遅いとき ${String(Date.now())}`
   await signIn('agent')
   await page.getByRole('link', { name: 'ナレッジ' }).click()
-  await page.getByRole('link', { name: 'ネットワーク サポート窓口' }).click()
+  await page.getByRole('link', { name: 'ネットワーク' }).click()
   await page.getByRole('button', { name: /新しい記事/ }).click()
   await page.getByLabel('タイトル').fill(title)
   await page

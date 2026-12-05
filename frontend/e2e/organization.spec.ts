@@ -20,10 +20,9 @@ test('a customer shares a request with their organization', async ({ page, signI
   await expect(page.getByText('顧客 二郎')).toBeVisible()
   await signOut(page)
 
-  await signIn('customer', 'portal/NET')
-  await page.getByRole('link', { name: /通信の障害/ }).click()
+  await signIn('customer', 'portal/SYS')
+  await page.getByRole('link', { name: /使い方の質問/ }).click()
   await page.getByLabel('要約').fill(summary)
-  await page.getByLabel('影響の大きさ').selectOption('チーム全体')
   await page.getByRole('radio', { name: new RegExp(`^${organization} に共有`) }).check()
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page.getByText(`${organization} に共有`)).toBeVisible()

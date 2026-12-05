@@ -37,14 +37,9 @@ class PlanSlaApiTest extends ApiTest {
         agent = signedIn("plan-sla.agent@example.com", "担当者", "AGENT");
         customer = signedIn(customerEmail(), "プラン 花子", "CUSTOMER");
         desk = "PS" + run;
-        assertThat(post("/api/support-desks", Map.of("key", desk, "name", "窓口 " + desk, "description", ""), admin))
+        assertThat(post("/api/support-desks", Map.of("key", desk, "name", "メール " + desk, "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
-        service = read(
-                post(
-                        "/api/services",
-                        Map.of("name", "メール " + desk, "description", "", "tier", "TIER_2", "supportDesk", desk),
-                        admin),
-                "$.id");
+        service = serviceIdOf(desk);
         standard = read(get("/api/services/" + service + "/offering", admin), "$.plans[0].id");
         premium = JsonPath.<List<String>>read(
                         body(post(
@@ -67,11 +62,6 @@ class PlanSlaApiTest extends ApiTest {
                                 List.of()),
                         admin),
                 "$.id");
-        assertThat(put(
-                        "/api/support-desks/" + desk + "/request-types/" + type + "/service",
-                        Map.of("serviceId", service),
-                        admin))
-                .hasStatusOk();
         company = read(post("/api/customer-companies", Map.of("name", "契約先 " + desk), admin), "$.id");
         organization =
                 read(post("/api/organizations", Map.of("name", "本社 " + desk, "companyId", company), admin), "$.id");

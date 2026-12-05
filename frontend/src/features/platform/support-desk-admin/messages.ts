@@ -2,7 +2,7 @@ export const supportDeskAdminMessages = {
   supportDeskAdmin: {
     nav: 'サポート窓口',
     supportDesks: 'サポート窓口',
-    supportDesksLead: 'サービスの分野ごとに、依頼を受け付けるサポート窓口を作ります。',
+    supportDesksLead: 'サービスごとに、依頼を受け付けるサポート窓口を作ります。',
     newSupportDesk: '新しいサポート窓口',
     noSupportDesks: 'まだサポート窓口がありません。',
     key: 'キー',
@@ -155,18 +155,6 @@ export const supportDeskAdminMessages = {
       lastReceivedAt: '最後に受け取った日時: {date}',
       deleteConfirm:
         'Webhook「{name}」を削除しますか? この URL に送られても依頼を作らなくなります。',
-    },
-    portalAccess: {
-      title: 'ポータルを使えるお客様',
-      lead: '契約したお客様だけに限ると、このサポート窓口が扱うサービスの契約が有効なお客様のほかは、ポータルの一覧にも出ず、依頼もナレッジも見られなくなります。エージェントと管理者はいつでも使えます。',
-      accesses: {
-        EVERYONE: 'すべてのお客様',
-        CONTRACTED: '契約したお客様だけ',
-      },
-      contracts:
-        'サービスの契約は、顧客企業の画面かサービスの一覧で管理します。このサポート窓口が扱うサービスは、サービスの「受け付けるサポート窓口」で決めます。',
-      services: 'サービスの一覧を開く',
-      saved: '保存しました',
     },
     portal: {
       lead: 'お客様がポータルでこのサポート窓口を開いたときの見出しを決めます。',

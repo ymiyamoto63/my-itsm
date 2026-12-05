@@ -1,8 +1,9 @@
 package com.example.backend.configuration.servicecatalog.application;
 
 import com.example.backend.configuration.servicecatalog.domain.ItService;
-import com.example.backend.configuration.servicecatalog.domain.ItServiceDraft;
 import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
+import com.example.backend.configuration.servicecatalog.domain.ServiceTier;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -13,13 +14,9 @@ public interface ItServices {
 
     Optional<ItService> find(ItServiceId id);
 
+    Optional<ItService> findByKey(SupportDeskKey key);
+
     List<ItService> findByIds(Set<ItServiceId> ids);
 
-    int count();
-
-    ItServiceId insert(ItServiceDraft draft);
-
-    void update(ItServiceId id, ItServiceDraft draft);
-
-    void delete(ItServiceId id);
+    void changeTier(ItServiceId id, ServiceTier tier);
 }

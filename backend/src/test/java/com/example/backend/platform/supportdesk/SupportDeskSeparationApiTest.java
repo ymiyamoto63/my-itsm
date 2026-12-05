@@ -96,8 +96,7 @@ class SupportDeskSeparationApiTest extends ApiTest {
 
     @Test
     void anAgentServingAnOpenSupportDeskSeesEveryOrganization() {
-        assertThat(put("/api/support-desks/" + deskA + "/portal-access", Map.of("access", "EVERYONE"), admin))
-                .hasStatusOk();
+        openToEveryone(deskA);
 
         assertThat(readAll(get("/api/organizations", agentA), "$[*].id"))
                 .contains(organizationA, organizationB, organizationC);
@@ -157,9 +156,7 @@ class SupportDeskSeparationApiTest extends ApiTest {
     void aContractForAServiceOfAnotherSupportDeskDoesNotServe() {
         RequestPostProcessor elsewhereCustomer = signedIn(customer("elsewhere"), "別のサポート窓口の人", "CUSTOMER");
         String elsewhere = organization("別のサポート窓口 " + run, customer("elsewhere"));
-        String unhandled = read(
-                post("/api/services", Map.of("name", "未担当 " + run, "description", "", "tier", "TIER_3"), admin),
-                "$.id");
+        String unhandled = createService("未担当 " + run, "TIER_3", admin);
         contract(unhandled, Map.of("organizationId", elsewhere), "2000-01-01", null);
         contract(service(deskB), Map.of("organizationId", elsewhere), "2000-01-01", null);
 
@@ -248,9 +245,7 @@ class SupportDeskSeparationApiTest extends ApiTest {
         String ownedByA = asset("A の端末", customer("a"));
         String ownedByB = asset("B の端末", customer("b"));
         String ownedByC = asset("C の端末", customer("c"));
-        String service = read(
-                post("/api/services", Map.of("name", "メール " + run, "description", "", "tier", "TIER_2"), admin),
-                "$.id");
+        String service = createService("メール " + run, "TIER_2", admin);
         assertThat(put("/api/services/" + service + "/assets", Map.of("assetIds", List.of(ownedByA, ownedByC)), admin))
                 .hasStatusOk();
 
@@ -317,20 +312,7 @@ class SupportDeskSeparationApiTest extends ApiTest {
     }
 
     private String service(String desk) {
-        return read(
-                post(
-                        "/api/services",
-                        Map.of(
-                                "name",
-                                "サポート窓口 " + desk + " " + System.nanoTime(),
-                                "description",
-                                "",
-                                "tier",
-                                "TIER_3",
-                                "supportDesk",
-                                desk),
-                        admin),
-                "$.id");
+        return serviceIdOf(desk);
     }
 
     private void contract(String service, Map<String, String> party, String startsOn, @Nullable String endsOn) {

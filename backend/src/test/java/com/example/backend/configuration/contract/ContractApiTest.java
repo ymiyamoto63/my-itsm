@@ -36,9 +36,7 @@ class ContractApiTest extends ApiTest {
         stamp = "契約" + RUNS.incrementAndGet() + "-" + System.nanoTime();
         company = read(post("/api/customer-companies", Map.of("name", stamp + " 商事"), admin), "$.id");
         branch = read(post("/api/organizations", Map.of("name", stamp + " 大阪支店", "companyId", company), admin), "$.id");
-        service = read(
-                post("/api/services", Map.of("name", stamp + " PC 保守", "description", "", "tier", "TIER_2"), admin),
-                "$.id");
+        service = createService(stamp + " PC 保守", "TIER_2", admin);
     }
 
     @Test
@@ -133,16 +131,13 @@ class ContractApiTest extends ApiTest {
     }
 
     @Test
-    void contractsGoAwayWithTheirPartyOrService() {
+    void contractsGoAwayWithTheirParty() {
         create(contract("organizationId", branch, "2026-04-01", null));
         String companyContract = read(create(contract("companyId", company, "2026-04-01", null)), "$.id");
 
         assertThat(delete("/api/organizations/" + branch, admin)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(readAll(get("/api/customer-companies/" + company + "/contracts", admin), "$[*].id"))
                 .containsExactly(companyContract);
-        assertThat(delete("/api/services/" + service, admin)).hasStatus(HttpStatus.NO_CONTENT);
-        assertThat(readAll(get("/api/customer-companies/" + company + "/contracts", admin), "$[*].id"))
-                .isEmpty();
     }
 
     @Test

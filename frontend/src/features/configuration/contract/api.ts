@@ -114,69 +114,58 @@ export function useDeleteContract() {
   return useContractMutation((id: string) => remove(`/api/contracts/${encodeURIComponent(id)}`))
 }
 
-const typeServiceSchema = z.object({
-  service: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+const typeOptionSchema = z.object({
   option: z.object({ id: z.uuid(), name: z.string() }).nullable(),
 })
 
-function typeServicePath(supportDeskKey: string, typeId: string) {
-  return `/api/support-desks/${encodeURIComponent(supportDeskKey)}/request-types/${encodeURIComponent(typeId)}/service`
+function typeOptionPath(supportDeskKey: string, typeId: string) {
+  return `/api/support-desks/${encodeURIComponent(supportDeskKey)}/request-types/${encodeURIComponent(typeId)}/option`
 }
 
-export function useRequestTypeService(
+export function useRequestTypeOption(
   supportDeskKey: MaybeRefOrGetter<string>,
   typeId: MaybeRefOrGetter<string>,
 ) {
   return useQuery(() => ({
-    queryKey: ['request-type-service', toValue(supportDeskKey), toValue(typeId)],
+    queryKey: ['request-type-option', toValue(supportDeskKey), toValue(typeId)],
     queryFn: () =>
-      getJson(typeServicePath(toValue(supportDeskKey), toValue(typeId)), typeServiceSchema),
+      getJson(typeOptionPath(toValue(supportDeskKey), toValue(typeId)), typeOptionSchema),
   }))
 }
 
-export function useAssignRequestTypeService(
+export function useAssignRequestTypeOption(
   supportDeskKey: MaybeRefOrGetter<string>,
   typeId: MaybeRefOrGetter<string>,
 ) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (body: { serviceId: string | null; optionId: string | null }) =>
+    mutationFn: (body: { optionId: string | null }) =>
       sendJson(
         'PUT',
-        typeServicePath(toValue(supportDeskKey), toValue(typeId)),
+        typeOptionPath(toValue(supportDeskKey), toValue(typeId)),
         body,
-        typeServiceSchema,
+        typeOptionSchema,
       ),
     onSuccess: (saved) => {
       queryClient.setQueryData(
-        ['request-type-service', toValue(supportDeskKey), toValue(typeId)],
+        ['request-type-option', toValue(supportDeskKey), toValue(typeId)],
         saved,
       )
     },
   })
 }
 
-export function useSupportDeskServices(supportDeskKey: MaybeRefOrGetter<string>) {
+export function useSupportDeskService(supportDeskKey: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: ['contracts', 'services', 'support-desk'],
-    queryFn: () =>
-      getJson(
-        '/api/services',
-        z.array(
-          z.object({
-            id: z.uuid(),
-            name: z.string(),
-            supportDesk: z.object({ key: z.string(), name: z.string() }).nullable(),
-          }),
-        ),
-      ),
-    select: (services: { id: string; name: string; supportDesk: { key: string } | null }[]) =>
-      services.filter((service) => service.supportDesk?.key === toValue(supportDeskKey)),
+    queryFn: () => getJson('/api/services', z.array(z.object({ id: z.uuid(), key: z.string() }))),
+    select: (services: { id: string; key: string }[]) =>
+      services.find((service) => service.key === toValue(supportDeskKey)) ?? null,
   }))
 }
 
 const intakeSchema = z.object({
-  service: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+  service: z.object({ id: z.uuid(), name: z.string() }),
   contracts: z.array(
     z.object({
       party: z.object({ kind: z.enum(partyKinds), name: z.string() }),

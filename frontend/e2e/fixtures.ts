@@ -51,4 +51,32 @@ export async function signOut(page: Page) {
   await expect(page.getByRole('button', { name: 'ログイン' })).toBeVisible()
 }
 
+export async function createService(
+  page: Page,
+  name: string,
+  department = 'ネットワーク部',
+): Promise<string> {
+  const key = `S${String(Date.now() % 100_000_000)}`
+  await page.goto('admin/support-desks')
+  await page.getByRole('button', { name: '新しいサポート窓口' }).click()
+  await page.getByLabel('名前').fill(name)
+  await page.getByLabel('キー').fill(key)
+  await page.getByLabel('主管部').selectOption(department)
+  await page.getByRole('button', { name: '作成' }).click()
+  await expect(page).toHaveURL(new RegExp(`/admin/support-desks/${key}$`))
+  return key
+}
+
+export async function contractService(page: Page, service: string) {
+  await page.goto('admin/organizations')
+  await page.getByRole('button', { name: '顧客企業 サンプル商事', exact: true }).click()
+  const contracts = page.getByRole('region', { name: '契約' })
+  await contracts.getByRole('combobox', { name: 'サービス' }).selectOption(service)
+  await contracts.getByLabel('開始日').fill('2026-01-01')
+  await contracts.getByRole('button', { name: '契約を追加' }).click()
+  await expect(contracts.getByRole('listitem').filter({ hasText: service })).toContainText(
+    '2026-01-01 〜 期限なし',
+  )
+}
+
 export { expect }

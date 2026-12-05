@@ -51,11 +51,6 @@ class AffectedServiceApiTest extends ApiTest {
     void agentsTieServicesToRequestsAndSeeTheOpenRequestsOfAService() {
         String mail = service("メール " + run, "TIER_1");
         String vpn = service("VPN " + run, "TIER_2");
-        assertThat(put(
-                        "/api/services/" + mail,
-                        Map.of("name", "メール " + run, "description", "", "tier", "TIER_1"),
-                        admin))
-                .hasStatusOk();
         String first = submit("メールが届かない");
         String second = submit("メールが遅い");
 
@@ -96,12 +91,6 @@ class AffectedServiceApiTest extends ApiTest {
         assertThat(readAll(get("/api/services/" + vpn + "/open-requests", agent), "$[*].key"))
                 .isEmpty();
         assertThat(counts()).doesNotContainKey(vpn).doesNotContainKey(mail);
-
-        assertThat(link(first, List.of(mail), agent)).hasStatusOk();
-        assertThat(delete("/api/services/" + mail, admin)).hasStatus(HttpStatus.NO_CONTENT);
-        assertThat(readAll(get("/api/requests/" + first + "/services", agent), "$[*].name"))
-                .isEmpty();
-        assertThat(get("/api/services/" + mail + "/open-requests", agent)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     @Test
@@ -144,9 +133,7 @@ class AffectedServiceApiTest extends ApiTest {
     }
 
     private String service(String name, String tier) {
-        MvcTestResult created = post("/api/services", Map.of("name", name, "description", "", "tier", tier), admin);
-        assertThat(created).hasStatus(HttpStatus.CREATED);
-        return read(created, "$.id");
+        return createService(name, tier, admin);
     }
 
     private String submit(String summary) {

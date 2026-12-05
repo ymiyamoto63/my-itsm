@@ -4,7 +4,7 @@ test('an admin edits a request type and previews the portal form', async ({ page
   await signIn('admin')
 
   await page.getByRole('link', { name: 'サポート窓口', exact: true }).click()
-  await page.getByRole('link', { name: /ネットワーク サポート窓口/ }).click()
+  await page.getByRole('link', { name: /ネットワーク/ }).click()
   await page.getByRole('button', { name: /アカウントの申請/ }).click()
 
   const preview = page.locator('[inert]')

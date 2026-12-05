@@ -7,7 +7,6 @@ import com.example.backend.platform.organization.application.Organizations;
 import com.example.backend.platform.organization.domain.Organization;
 import com.example.backend.platform.organization.domain.SharingTarget;
 import com.example.backend.platform.supportdesk.domain.CustomerReach;
-import com.example.backend.platform.supportdesk.domain.PortalAccess;
 import com.example.backend.platform.supportdesk.domain.RequestTypeId;
 import com.example.backend.platform.supportdesk.domain.SupportDesk;
 import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
@@ -103,7 +102,7 @@ public class SupportDeskReach {
     @Transactional(readOnly = true)
     public boolean admitsMailFrom(@Nullable User sender, SupportDesk supportDesk, RequestTypeId type) {
         if (sender == null) {
-            return audiences.find(supportDesk.id()) == PortalAccess.EVERYONE;
+            return supportDesks.openToEveryone().contains(supportDesk.id());
         }
         return sender.role().isStaff()
                 ? scope.handlesMailFrom(sender, supportDesk.key())

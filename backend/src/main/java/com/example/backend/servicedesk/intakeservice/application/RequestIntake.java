@@ -20,10 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class RequestIntake {
 
     public record Intake(
-            Optional<ItService> service,
-            List<Contract> contracts,
-            Optional<ContractId> appliedContract,
-            Optional<String> plan) {}
+            ItService service, List<Contract> contracts, Optional<ContractId> appliedContract, Optional<String> plan) {}
 
     private final RequestChanges changes;
     private final IntakeServices intakes;
@@ -40,13 +37,12 @@ public class RequestIntake {
     @Transactional(readOnly = true)
     public Intake of(RequestKey key) {
         ServiceRequest request = changes.get(key);
-        Optional<RecordedIntake> recorded = intakes.find(request.id());
-        Optional<ItService> service = recorded.map(RecordedIntake::service).flatMap(services::find);
+        RecordedIntake recorded = intakes.find(request.id());
+        ItService service = services.findByKey(key.supportDesk()).orElseThrow();
         return new Intake(
                 service,
-                service.map(found -> contracts.findApplyingTo(request.reporter().id(), found.id()))
-                        .orElse(List.of()),
-                recorded.map(RecordedIntake::contract),
-                recorded.map(RecordedIntake::plan));
+                contracts.findApplyingTo(request.reporter().id(), service.id()),
+                Optional.ofNullable(recorded.contract()),
+                Optional.ofNullable(recorded.plan()));
     }
 }

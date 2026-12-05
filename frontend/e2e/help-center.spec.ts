@@ -14,7 +14,7 @@ test('a customer finds request types and articles of every support desk from the
   await search.fill('アカウント')
   const types = page.getByRole('region', { name: '依頼する' })
   await expect(types.getByRole('link', { name: /アカウントの申請/ })).toContainText(
-    'ネットワーク サポート窓口 · 申請',
+    'ネットワーク · 申請',
   )
   await expect(types.getByRole('link', { name: /問題の調査/ })).toHaveCount(0)
 

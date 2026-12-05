@@ -23,10 +23,9 @@ import AutomationRules from './AutomationRules.vue'
 import BusinessCalendarEditor from './BusinessCalendarEditor.vue'
 import CustomerNoticesEditor from './CustomerNoticesEditor.vue'
 import EmailChannelEditor from './EmailChannelEditor.vue'
-import PortalAccessEditor from './PortalAccessEditor.vue'
 import PortalLookEditor from './PortalLookEditor.vue'
 import RequestTypeEditor from './RequestTypeEditor.vue'
-import { RequestTypeService } from '@/features/configuration/contract'
+import { RequestTypeOption } from '@/features/configuration/contract'
 import { TaskTemplatesEditor } from '@/features/service-desk/task'
 import PlanSlaEditor from './PlanSlaEditor.vue'
 import { usePlanSlas } from './plan-sla-api'
@@ -243,7 +242,6 @@ function saveSettings() {
 
         <div v-else-if="section === 'portal'" class="mt-6">
           <PortalLookEditor :support-desk="supportDesk.data.value" />
-          <PortalAccessEditor class="mt-10" :support-desk-key="supportDesk.data.value.key" />
         </div>
 
         <div v-else-if="section === 'email'" class="mt-6">
@@ -312,9 +310,9 @@ function saveSettings() {
               @saved="(saved) => select(saved.id)"
               @deleted="select(undefined)"
             />
-            <RequestTypeService
+            <RequestTypeOption
               v-if="selected !== null"
-              :key="`service-${selected.id}`"
+              :key="`option-${selected.id}`"
               :support-desk-key="supportDesk.data.value.key"
               :request-type-id="selected.id"
             />

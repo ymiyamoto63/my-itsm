@@ -3,9 +3,9 @@ SET LOCAL ROLE "${appDatabaseUser}";
 INSERT INTO support_desks (key, name, description, department_id)
 SELECT d.key, d.name, d.description, m.id
 FROM (VALUES
-    ('NET', 'ネットワーク サポート窓口', '回線、VPN、ネットワークの監視に関する問い合わせを受け付けます。', 'ネットワーク部'),
-    ('CLD', 'クラウド サポート窓口', 'クラウド基盤とバックアップに関する問い合わせを受け付けます。', 'クラウド部'),
-    ('SEC', 'セキュリティ サポート窓口', 'ウイルス対策と脆弱性診断に関する問い合わせを受け付けます。', 'セキュリティ部'),
+    ('NET', 'ネットワーク', '回線、VPN、ネットワークの監視に関する問い合わせを受け付けます。', 'ネットワーク部'),
+    ('CLD', 'クラウド基盤', '仮想サーバー、ストレージ、バックアップに関する問い合わせを受け付けます。', 'クラウド部'),
+    ('SEC', 'セキュリティ', 'ウイルス対策と脆弱性診断に関する問い合わせを受け付けます。', 'セキュリティ部'),
     ('SYS', 'このシステムへの問い合わせ', 'このサービスデスクの使い方や不具合に関する問い合わせを受け付けます。', 'システム管理部')
 ) AS d (key, name, description, department)
 JOIN departments m ON m.name = d.department

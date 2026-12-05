@@ -39,9 +39,7 @@ class ContractPlanApiTest extends ApiTest {
         alice = signedIn(aliceEmail, "アリス", "CUSTOMER");
         stamp = "契約のプラン" + RUNS.incrementAndGet() + "-" + System.nanoTime();
         company = read(post("/api/customer-companies", Map.of("name", stamp + " 商事"), admin), "$.id");
-        service = read(
-                post("/api/services", Map.of("name", stamp + " メール", "description", "", "tier", "TIER_2"), admin),
-                "$.id");
+        service = createService(stamp + " メール", "TIER_2", admin);
         standard = readAll(get("/api/services/" + service + "/offering", admin), "$.plans[*].id")
                 .getFirst();
         archive = option("アーカイブ復元");
@@ -103,9 +101,7 @@ class ContractPlanApiTest extends ApiTest {
 
     @Test
     void aContractChoosesOnlyThePlanAndOptionsOfItsService() {
-        String other = read(
-                post("/api/services", Map.of("name", stamp + " 別", "description", "", "tier", "TIER_2"), admin),
-                "$.id");
+        String other = createService(stamp + " 別", "TIER_2", admin);
         String otherPlan = readAll(get("/api/services/" + other + "/offering", admin), "$.plans[*].id")
                 .getFirst();
         String otherOption = JsonPath.<List<String>>read(
@@ -135,8 +131,6 @@ class ContractPlanApiTest extends ApiTest {
         assertThat(put(termsOf(id), terms(standard, List.of()), admin)).hasStatusOk();
         assertThat(delete("/api/service-plans/" + premium, admin)).hasStatusOk();
         assertThat(delete("/api/service-options/" + storage, admin)).hasStatusOk();
-        assertThat(delete("/api/services/" + service, admin)).hasStatus(HttpStatus.NO_CONTENT);
-        assertThat(delete("/api/contracts/" + id, admin)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     @Test

@@ -1,11 +1,11 @@
-import { expect, signOut, test } from './fixtures'
+import { createService, expect, signOut, test } from './fixtures'
 
 test('an admin offers plans with options and agents see them', async ({ page, signIn }) => {
   const name = `ファイル共有 ${String(Date.now())}`
-  await signIn('admin', 'services')
-  await page.getByRole('button', { name: 'サービスを追加' }).click()
-  await page.getByLabel('名前', { exact: true }).fill(name)
-  await page.getByRole('button', { name: '保存' }).click()
+  await signIn('admin', '')
+  await createService(page, name, 'クラウド部')
+  await page.goto('services')
+  await page.getByLabel('サービスを絞り込む').fill(name)
   await page.getByRole('button', { name: `${name} のプランとオプション` }).click()
   const plans = page.getByRole('region', { name: `${name} のプラン` })
   const options = page.getByRole('region', { name: `${name} のオプション` })
@@ -40,10 +40,4 @@ test('an admin offers plans with options and agents see them', async ({ page, si
     page.getByRole('region', { name: `${name} のプラン` }).getByRole('listitem'),
   ).toHaveText([/プレミアム/, /標準/])
   await expect(page.getByRole('button', { name: 'プランを追加' })).toHaveCount(0)
-  await signOut(page)
-
-  await signIn('admin', 'services')
-  page.once('dialog', (dialog) => dialog.accept())
-  await page.getByRole('button', { name: `${name} を削除` }).click()
-  await expect(page.getByRole('heading', { name })).toHaveCount(0)
 })

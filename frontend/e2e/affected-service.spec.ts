@@ -1,4 +1,4 @@
-import { expect, signOut, test } from './fixtures'
+import { createService, expect, signOut, test } from './fixtures'
 
 test('an agent marks the services a request affects and sees it from the service', async ({
   page,
@@ -7,13 +7,10 @@ test('an agent marks the services a request affects and sees it from the service
   const stamp = String(Date.now())
   const service = `勤怠システム ${stamp}`
   const summary = `勤怠が打刻できない ${stamp}`
-  await signIn('admin', 'services')
-  await page.getByRole('button', { name: 'サービスを追加' }).click()
-  await page.getByLabel('名前', { exact: true }).fill(service)
-  await page
-    .getByLabel('受け付けるサポート窓口')
-    .selectOption({ label: 'ネットワーク サポート窓口' })
-  await page.getByRole('button', { name: '保存' }).click()
+  await signIn('admin', '')
+  await createService(page, service)
+  await page.goto('services')
+  await page.getByLabel('サービスを絞り込む').fill(stamp)
   await expect(page.getByRole('heading', { name: service })).toBeVisible()
   await expect(
     page.getByRole('listitem').filter({ hasText: service }).getByText('責任者: エージェント 花子'),
@@ -48,10 +45,4 @@ test('an agent marks the services a request affects and sees it from the service
   await expect(page.getByRole('region', { name: '影響するサービス' })).toContainText(
     'まだ付けていません。',
   )
-  await signOut(page)
-
-  await signIn('admin', 'services')
-  page.once('dialog', (dialog) => dialog.accept())
-  await page.getByRole('button', { name: `${service} を削除` }).click()
-  await expect(page.getByRole('heading', { name: service })).toHaveCount(0)
 })

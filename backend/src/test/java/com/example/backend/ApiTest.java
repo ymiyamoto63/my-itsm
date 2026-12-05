@@ -10,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -87,9 +88,7 @@ public abstract class ApiTest {
     }
 
     protected String testDepartment() {
-        jdbc.sql("INSERT INTO departments (name) VALUES ('テスト主管部') ON CONFLICT DO NOTHING")
-                .update();
-        return jdbc.sql("SELECT id FROM departments WHERE name = 'テスト主管部'")
+        return jdbc.sql("SELECT id FROM departments WHERE administers_system")
                 .query(UUID.class)
                 .single()
                 .toString();
@@ -173,22 +172,9 @@ public abstract class ApiTest {
             List<String> customerEmails,
             List<String> organizationIds,
             RequestPostProcessor admin) {
-        expect(put("/api/support-desks/" + supportDeskKey + "/portal-access", Map.of("access", "CONTRACTED"), admin));
         String stamp = supportDeskKey + " " + System.nanoTime();
-        String service = read(
-                expect(post(
-                        "/api/services",
-                        Map.of(
-                                "name",
-                                "サポート窓口 " + stamp,
-                                "description",
-                                "",
-                                "tier",
-                                "TIER_3",
-                                "supportDesk",
-                                supportDeskKey),
-                        admin)),
-                "$.id");
+        requireContracts(supportDeskKey);
+        String service = serviceIdOf(supportDeskKey);
         List<String> contracted = new ArrayList<>(organizationIds);
         if (!customerEmails.isEmpty()) {
             String organization =
@@ -213,6 +199,83 @@ public abstract class ApiTest {
             throw new IllegalStateException("could not set up the contracts: " + status);
         }
         return result;
+    }
+
+    protected void requireContracts(String supportDeskKey) {
+        UUID department = jdbc.sql("""
+                        SELECT department_id FROM support_desks p
+                        JOIN departments d ON d.id = p.department_id AND d.administers_system
+                        WHERE p.key = :key
+                        """)
+                .param("key", supportDeskKey)
+                .query(UUID.class)
+                .optional()
+                .orElse(null);
+        if (department != null) {
+            UUID contracted = jdbc.sql("INSERT INTO departments (name) VALUES (:name) RETURNING id")
+                    .param("name", "契約制の主管部 " + supportDeskKey + " " + System.nanoTime())
+                    .query(UUID.class)
+                    .single();
+            jdbc.sql("""
+                            INSERT INTO department_members (department_id, user_id, role)
+                            SELECT :contracted, user_id, role FROM department_members WHERE department_id = :department
+                            """)
+                    .param("contracted", contracted)
+                    .param("department", department)
+                    .update();
+            jdbc.sql("UPDATE support_desks SET department_id = :contracted WHERE key = :key")
+                    .param("contracted", contracted)
+                    .param("key", supportDeskKey)
+                    .update();
+        }
+    }
+
+    protected void openToEveryone(String supportDeskKey) {
+        jdbc.sql("""
+                        INSERT INTO department_members (department_id, user_id, role)
+                        SELECT CAST(:department AS uuid), m.user_id, 'REGULAR'
+                        FROM support_desks p JOIN department_members m ON m.department_id = p.department_id
+                        WHERE p.key = :key
+                        ON CONFLICT DO NOTHING
+                        """)
+                .param("department", testDepartment())
+                .param("key", supportDeskKey)
+                .update();
+        jdbc.sql("UPDATE support_desks SET department_id = CAST(:department AS uuid) WHERE key = :key")
+                .param("department", testDepartment())
+                .param("key", supportDeskKey)
+                .update();
+    }
+
+    protected static String uniqueSupportDeskKey() {
+        String stamp = Long.toString(System.nanoTime(), 36).toUpperCase(Locale.ROOT);
+        return "S" + stamp.substring(Math.max(0, stamp.length() - 9));
+    }
+
+    protected String createService(String name, String tier, RequestPostProcessor admin) {
+        String key = uniqueSupportDeskKey();
+        expect(post("/api/support-desks", Map.of("key", key, "name", name, "description", ""), admin));
+        requireContracts(key);
+        String id = serviceIdOf(key);
+        if (!tier.equals("TIER_3")) {
+            expect(put("/api/services/" + id + "/tier", Map.of("tier", tier), admin));
+        }
+        return id;
+    }
+
+    protected String serviceIdOf(String supportDeskKey) {
+        return jdbc.sql("SELECT id FROM support_desks WHERE key = :key")
+                .param("key", supportDeskKey)
+                .query(UUID.class)
+                .single()
+                .toString();
+    }
+
+    protected String supportDeskKeyOf(String serviceId) {
+        return jdbc.sql("SELECT key FROM support_desks WHERE id = :id")
+                .param("id", UUID.fromString(serviceId))
+                .query(String.class)
+                .single();
     }
 
     protected void askForApprovalOnArrival(String supportDeskKey, List<String> approvers, RequestPostProcessor admin) {
@@ -258,6 +321,7 @@ public abstract class ApiTest {
     }
 
     protected void handOnlyTo(String supportDeskKey, List<String> agentEmails, RequestPostProcessor admin) {
+        boolean open = isOpen(supportDeskKey);
         UUID department = jdbc.sql("INSERT INTO departments (name) VALUES (:name) RETURNING id")
                 .param("name", "限られた主管部 " + UUID.randomUUID())
                 .query(UUID.class)
@@ -273,9 +337,16 @@ public abstract class ApiTest {
                 .param("department", department)
                 .param("key", supportDeskKey)
                 .update();
+        if (open) {
+            contractEveryCustomer(supportDeskKey);
+        }
     }
 
     protected void setDepartmentRole(String supportDeskKey, String email, String role) {
+        if (!role.equals("REGULAR") && isOpen(supportDeskKey)) {
+            requireContracts(supportDeskKey);
+            contractEveryCustomer(supportDeskKey);
+        }
         jdbc.sql("""
                         INSERT INTO department_members (department_id, user_id, role)
                         SELECT d.department_id, u.id, :role FROM support_desks d, users u
@@ -286,6 +357,41 @@ public abstract class ApiTest {
                 .param("email", email)
                 .param("role", role)
                 .update();
+    }
+
+    private boolean isOpen(String supportDeskKey) {
+        return jdbc.sql("""
+                        SELECT EXISTS (
+                            SELECT 1 FROM support_desks p
+                            JOIN departments d ON d.id = p.department_id AND d.administers_system
+                            WHERE p.key = :key
+                        )
+                        """).param("key", supportDeskKey).query(Boolean.class).single();
+    }
+
+    private void contractEveryCustomer(String supportDeskKey) {
+        String name = "すべてのお客様 " + System.nanoTime();
+        UUID company = jdbc.sql("INSERT INTO customer_companies (name) VALUES (:name) RETURNING id")
+                .param("name", name)
+                .query(UUID.class)
+                .single();
+        UUID organization = jdbc.sql(
+                        "INSERT INTO organizations (name, company_id) VALUES (:name, :company) RETURNING id")
+                .param("name", name)
+                .param("company", company)
+                .query(UUID.class)
+                .single();
+        jdbc.sql("""
+                        INSERT INTO organization_members (organization_id, user_id)
+                        SELECT :organization, id FROM users WHERE role = 'CUSTOMER'
+                        """).param("organization", organization).update();
+        jdbc.sql("""
+                        INSERT INTO contracts (service_id, company_id, starts_on, plan_id)
+                        SELECT p.id, :company, DATE '2000-01-01', pl.id
+                        FROM support_desks p
+                        JOIN service_plans pl ON pl.service_id = p.id AND pl.position = 0
+                        WHERE p.key = :key
+                        """).param("company", company).param("key", supportDeskKey).update();
     }
 
     protected static String read(MvcTestResult result, String path) {

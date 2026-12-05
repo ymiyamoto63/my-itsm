@@ -41,7 +41,7 @@ class AffectedServiceController {
         static LinkedService of(ItService service) {
             return new LinkedService(
                     service.id().value(),
-                    service.draft().name(),
+                    service.name(),
                     service.owners().stream().map(Participant::displayName).toList());
         }
     }

@@ -33,7 +33,7 @@ test('an agent downloads the narrowed queue as a CSV file', async ({ page, reque
 test('an agent downloads the report of a support desk as a CSV file', async ({ page, signIn }) => {
   await signIn('agent', '')
   await page.getByRole('link', { name: 'レポート' }).click()
-  await page.getByLabel('サポート窓口').selectOption({ label: 'ネットワーク サポート窓口 (NET)' })
+  await page.getByLabel('サポート窓口').selectOption({ label: 'ネットワーク (NET)' })
   await page.getByRole('button', { name: '直近 7 日' }).click()
 
   const download = page.waitForEvent('download')

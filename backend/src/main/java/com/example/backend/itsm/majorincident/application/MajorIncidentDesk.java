@@ -111,7 +111,7 @@ public class MajorIncidentDesk {
                 request.key(),
                 request.content().summary(),
                 actor.displayName(),
-                services.stream().map(service -> service.draft().name()).toList(),
+                services.stream().map(service -> service.name()).toList(),
                 recipients));
     }
 

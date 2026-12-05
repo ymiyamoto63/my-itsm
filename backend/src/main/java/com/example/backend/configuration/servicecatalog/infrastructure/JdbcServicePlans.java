@@ -49,7 +49,7 @@ class JdbcServicePlans implements ServicePlans {
         return jdbc.sql("""
                         SELECT p.id, p.name, s.name AS service_name
                         FROM service_plans p
-                        JOIN services s ON s.id = p.service_id
+                        JOIN support_desks s ON s.id = p.service_id
                         ORDER BY lower(s.name), p.position
                         """)
                 .query((rs, rowNum) -> new CatalogPlan(
