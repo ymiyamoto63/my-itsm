@@ -4,6 +4,7 @@ import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.servicedesk.request.domain.Priority;
 import com.example.backend.servicedesk.sla.domain.MetricGoals;
 import com.example.backend.servicedesk.sla.domain.SlaMetric;
+import com.example.backend.servicedesk.sla.domain.SlaMetricId;
 import com.example.backend.servicedesk.sla.domain.SlaStart;
 import com.example.backend.servicedesk.sla.domain.SlaStop;
 import com.example.backend.shared.domain.SettingChange;
@@ -11,6 +12,7 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 final class SlaChanges {
@@ -19,18 +21,21 @@ final class SlaChanges {
 
     static List<SettingChange> between(List<SlaMetric> metrics, MetricGoals before, MetricGoals after) {
         return metrics.stream()
-                .filter(metric -> metric.id() != null)
                 .flatMap(metric -> Arrays.stream(Priority.values())
                         .map(priority -> new SettingChange(
                                 "sla." + metric.name() + "." + priority.name(),
-                                target(before, metric, priority),
-                                target(after, metric, priority))))
+                                target(before, savedId(metric), priority),
+                                target(after, savedId(metric), priority))))
                 .filter(change -> !change.before().equals(change.after()))
                 .toList();
     }
 
-    private static String target(MetricGoals goals, SlaMetric metric, Priority priority) {
-        Duration target = goals.goals().getOrDefault(metric.id(), Map.of()).get(priority);
+    private static SlaMetricId savedId(SlaMetric metric) {
+        return Objects.requireNonNull(metric.id(), "only saved metrics change their goals");
+    }
+
+    private static String target(MetricGoals goals, SlaMetricId metric, Priority priority) {
+        Duration target = goals.goals().getOrDefault(metric, Map.of()).get(priority);
         return target == null ? "" : String.valueOf(target.toMinutes());
     }
 
