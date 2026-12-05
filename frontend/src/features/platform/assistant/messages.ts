@@ -1,0 +1,37 @@
+export const assistantMessages = {
+  assistant: {
+    title: 'AI アシスタント',
+    open: 'AI アシスタントを開く',
+    close: 'AI アシスタントを閉じる',
+    newConversation: '新しい会話',
+    notConnected: 'AI はまだ接続されていません。いまは決まった返事だけを返します。',
+    lead: '困っていることや、してほしいことを書いてください。',
+    starters: 'たとえば',
+    prompts: {
+      vpn: 'VPN につながらない',
+      password: 'パスワードを忘れた',
+      requestStatus: '依頼の状況を知りたい',
+      summarize: 'この依頼を要約して',
+      draftReply: '返信の下書きを作って',
+      similar: '似た依頼やナレッジを探して',
+    },
+    conversation: '会話',
+    you: 'あなた',
+    thinking: '考えています…',
+    replies: {
+      'not-connected': 'まだ AI に接続されていないため、お答えできません。',
+      failed: '応答を受け取れませんでした。もう一度送ってください。',
+    },
+    input: 'AI アシスタントへのメッセージ',
+    placeholder: 'メッセージを入力 (Enter で送信、Shift+Enter で改行)',
+    send: 'メッセージを送信',
+    context: {
+      label: 'この画面',
+      request: '依頼 {key}',
+      article: 'ナレッジの記事',
+      asset: '資産',
+      alert: 'アラート',
+      remove: '{name} を会話の文脈から外す',
+    },
+  },
+}

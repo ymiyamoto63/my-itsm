@@ -1,0 +1,43 @@
+import { expect, signOut, test } from './fixtures'
+
+test('the assistant panel answers that no AI is connected and forgets the talk at sign-out', async ({
+  page,
+  signIn,
+}) => {
+  const summary = `メールが送れない ${String(Date.now())}`
+  await signIn('customer', 'portal/NET')
+  await page.getByRole('link', { name: /通信の障害/ }).click()
+  await page.getByLabel('要約').fill(summary)
+  await page.getByLabel('影響の大きさ').selectOption('自分だけ')
+  await page.getByRole('button', { name: '送信' }).click()
+  await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
+  const key = page.url().split('/').at(-1) ?? ''
+
+  await page.getByRole('button', { name: 'AI アシスタントを開く' }).click()
+  const panel = page.getByRole('complementary', { name: 'AI アシスタント' })
+  await expect(panel.getByRole('note')).toContainText('AI はまだ接続されていません')
+  await expect(panel).toContainText(`この画面: 依頼 ${key}`)
+  await panel.getByRole('button', { name: 'VPN につながらない' }).click()
+  const log = panel.getByRole('log', { name: '会話' })
+  await expect(log).toContainText(`この画面: 依頼 ${key}`)
+  await expect(log).toContainText('まだ AI に接続されていないため、お答えできません。')
+
+  await page.getByRole('link', { name: 'マイリクエスト' }).first().click()
+  await expect(log).toContainText('VPN につながらない')
+  await expect(panel).not.toContainText(`この画面: 依頼 ${key}`)
+  await panel.getByLabel('AI アシスタントへのメッセージ').fill('依頼の状況は?')
+  await panel.getByLabel('AI アシスタントへのメッセージ').press('Enter')
+  await expect(log).toContainText('依頼の状況は?')
+
+  await page.keyboard.press('Control+j')
+  await expect(panel).toHaveCount(0)
+  await page.keyboard.press('Control+j')
+  await expect(log).toContainText('依頼の状況は?')
+  await signOut(page)
+
+  await signIn('agent', '')
+  await expect(panel.getByRole('log')).toHaveCount(0)
+  await expect(panel.getByRole('button', { name: 'この依頼を要約して' })).toBeVisible()
+  await panel.getByRole('button', { name: 'AI アシスタントを閉じる' }).click()
+  await expect(panel).toHaveCount(0)
+})

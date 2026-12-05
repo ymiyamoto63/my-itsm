@@ -1,0 +1,108 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createI18n } from 'vue-i18n'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import type { Role } from '@/features/platform/auth'
+import { useConversation } from '../conversation'
+import { assistantMessages } from '../messages'
+import AssistantPanel from '../AssistantPanel.vue'
+
+afterEach(() => {
+  useConversation().clear()
+})
+
+const blank = { template: '<div />' }
+
+async function mountPanel(role: Role, path: string) {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', name: 'home', component: blank },
+      { path: '/requests/:requestKey', name: 'request', component: blank },
+    ],
+  })
+  await router.push(path)
+  const wrapper = mount(AssistantPanel, {
+    props: { role },
+    global: {
+      plugins: [
+        router,
+        createI18n({ legacy: false, locale: 'ja', messages: { ja: assistantMessages } }),
+      ],
+    },
+  })
+  return { wrapper, router }
+}
+
+function buttonNamed(wrapper: Awaited<ReturnType<typeof mountPanel>>['wrapper'], name: string) {
+  const button = wrapper.findAll('button').find((each) => each.text() === name)
+  if (!button) throw new Error(`no button named ${name}`)
+  return button
+}
+
+describe('AssistantPanel', () => {
+  it('tells that no AI is connected yet', async () => {
+    const { wrapper } = await mountPanel('CUSTOMER', '/')
+
+    expect(wrapper.get('[role="note"]').text()).toContain('AI はまだ接続されていません')
+  })
+
+  it('sends a starter prompt and shows the not-connected reply', async () => {
+    const { wrapper } = await mountPanel('CUSTOMER', '/')
+
+    await buttonNamed(wrapper, 'VPN につながらない').trigger('click')
+    await flushPromises()
+
+    const log = wrapper.get('[role="log"]').text()
+    expect(log).toContain('VPN につながらない')
+    expect(log).toContain('まだ AI に接続されていないため、お答えできません。')
+  })
+
+  it('offers staff the handling prompts', async () => {
+    const { wrapper } = await mountPanel('AGENT', '/')
+
+    expect(wrapper.findAll('li button').map((button) => button.text())).toEqual([
+      'この依頼を要約して',
+      '返信の下書きを作って',
+      '似た依頼やナレッジを探して',
+    ])
+  })
+
+  it('takes the request on screen as the context until removed', async () => {
+    const { wrapper, router } = await mountPanel('AGENT', '/requests/SYS-12')
+
+    expect(wrapper.text()).toContain('この画面: 依頼 SYS-12')
+    await wrapper.get('[aria-label="依頼 SYS-12 を会話の文脈から外す"]').trigger('click')
+    expect(wrapper.text()).not.toContain('この画面: 依頼 SYS-12')
+
+    await router.push('/requests/SYS-13')
+    await flushPromises()
+    expect(wrapper.text()).toContain('この画面: 依頼 SYS-13')
+  })
+
+  it('sends with Enter but not while composing or with Shift', async () => {
+    const { wrapper } = await mountPanel('CUSTOMER', '/')
+    const input = wrapper.get('textarea')
+
+    await input.setValue('こんにちは')
+    await input.trigger('keydown', { key: 'Enter', shiftKey: true })
+    await input.trigger('keydown', { key: 'Enter', isComposing: true })
+    expect(wrapper.find('[role="log"]').exists()).toBe(false)
+
+    await input.trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(wrapper.get('[role="log"]').text()).toContain('こんにちは')
+    expect((input.element as HTMLTextAreaElement).value).toBe('')
+  })
+
+  it('starts a new conversation', async () => {
+    const { wrapper } = await mountPanel('CUSTOMER', '/')
+    await wrapper.get('textarea').setValue('こんにちは')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    await buttonNamed(wrapper, '新しい会話').trigger('click')
+
+    expect(wrapper.find('[role="log"]').exists()).toBe(false)
+  })
+})

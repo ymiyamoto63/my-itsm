@@ -1,5 +1,7 @@
 import type { NavRoute } from './navigation'
 
+export type EverywhereFeature = 'assistant'
+
 interface ManualSection {
   summary: string
   steps: string[]
@@ -264,6 +266,20 @@ const sections = {
   },
 } satisfies Record<NavRoute, ManualSection>
 
+const everywhere = {
+  assistant: {
+    summary:
+      'どの画面からでも開ける AI アシスタントです。お客様は困りごとの相談に、担当者は依頼の要約や返信の下書きに使えるようにする予定です。いまは AI に接続されていないため、何を送っても決まった返事が返ります。',
+    steps: [
+      '右上の AI アシスタントのボタンか、Ctrl+J (Mac では ⌘J) でパネルを開閉します。広い画面では本文の右に並び、スマートフォンでは全画面で開きます。開いているかどうかはブラウザが覚えています。',
+      '会話が空のときは、おすすめの質問が出ます。押すとそのまま送ります。お客様と担当者で出る質問が違います。',
+      'メッセージは Enter で送り、Shift+Enter で改行します。',
+      '依頼・ナレッジの記事・資産・アラートの画面では、入力欄の上に「この画面」の札が出て、その画面について聞けます。× で外すと、その画面ではその札を使いません。別の画面に移ると、また出ます。',
+      '会話は画面を移っても残ります。「新しい会話」で消せます。ブラウザを再読み込みしたときと、サインアウトしたときにも消えます。',
+    ],
+  },
+} satisfies Record<EverywhereFeature, ManualSection>
+
 export const manualMessages = {
   manual: {
     nav: 'マニュアル',
@@ -273,6 +289,8 @@ export const manualMessages = {
     search: 'マニュアルを検索',
     noMatch: '「{query}」を含む説明はありません。',
     open: 'この画面を開く',
+    everywhereLabel: 'どの画面でも使える機能',
     sections,
+    everywhere,
   },
 }
