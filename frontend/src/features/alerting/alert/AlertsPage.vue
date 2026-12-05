@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCurrentUser } from '@/features/platform/auth'
-import { useDepartments } from '@/features/platform/department'
+import { canManage, useDepartments } from '@/features/platform/department'
 import { useItServices } from '@/features/platform/it-service'
 import { PriorityLabel, formatDateTime } from '@/features/service-desk/request'
 import QueryState from '@/shared/ui/QueryState.vue'
@@ -35,6 +35,11 @@ const department = computed(() => {
   )?.departmentId
   return departments.data.value?.find((candidate) => candidate.id === departmentId)
 })
+const managesItService = computed(
+  () =>
+    itServices.data.value?.find((itService) => itService.key === itServiceKey.value)?.manageable ===
+    true,
+)
 </script>
 
 <template>
@@ -125,11 +130,11 @@ const department = computed(() => {
         :key="`escalation-${department.id}`"
         :department-id="department.id"
         :department-name="department.name"
-        :editable="user?.role === 'ADMIN'"
+        :editable="user !== null && user !== undefined && canManage(department, user)"
       />
 
       <IntegrationEditor
-        v-if="user?.role === 'ADMIN' && itServiceKey !== ''"
+        v-if="managesItService"
         :key="itServiceKey"
         :it-service-key="itServiceKey"
       />

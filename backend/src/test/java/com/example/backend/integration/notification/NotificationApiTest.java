@@ -132,7 +132,7 @@ class NotificationApiTest extends ApiTest {
         assertThat(put(notices + "/UNKNOWN", Map.of("enabled", true, "subject", "件名", "body", "本文"), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(get("/api/services/NOPE/customer-notices", admin)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(get(notices, agent)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get(notices, agent)).hasStatusOk();
         assertThat(delete(notices + "/SUBMITTED", agent)).hasStatus(HttpStatus.FORBIDDEN);
     }
 

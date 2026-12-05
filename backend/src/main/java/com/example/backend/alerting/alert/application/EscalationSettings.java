@@ -2,6 +2,7 @@ package com.example.backend.alerting.alert.application;
 
 import com.example.backend.alerting.alert.domain.EscalationPolicy;
 import com.example.backend.alerting.alert.domain.EscalationStep;
+import com.example.backend.platform.department.application.DepartmentLeads;
 import com.example.backend.platform.department.application.Departments;
 import com.example.backend.platform.department.domain.Department;
 import com.example.backend.platform.department.domain.DepartmentChanged;
@@ -9,7 +10,6 @@ import com.example.backend.platform.department.domain.DepartmentId;
 import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
@@ -33,9 +33,15 @@ public class EscalationSettings {
     private final EscalationPolicies policies;
     private final Users users;
     private final ApplicationEventPublisher events;
+    private final DepartmentLeads leads;
 
     public EscalationSettings(
-            Departments departments, EscalationPolicies policies, Users users, ApplicationEventPublisher events) {
+            Departments departments,
+            EscalationPolicies policies,
+            Users users,
+            ApplicationEventPublisher events,
+            DepartmentLeads leads) {
+        this.leads = leads;
         this.departments = departments;
         this.policies = policies;
         this.users = users;
@@ -48,9 +54,10 @@ public class EscalationSettings {
         return new Escalation(policy, peopleOf(policy));
     }
 
-    @AdminOnly
+    @StaffOnly
     @Transactional
     public Escalation save(DepartmentId id, EscalationPolicy policy, User actor) {
+        leads.check(actor, id);
         Department department = department(id);
         Map<UserId, User> people = peopleOf(policy);
         boolean everyoneIsStaff = policy.steps().stream()

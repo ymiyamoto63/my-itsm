@@ -11,6 +11,7 @@ import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.application.AgentScope;
 import com.example.backend.platform.itservice.application.ItServiceAdministration;
+import com.example.backend.platform.itservice.application.ItServiceStewards;
 import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.itservice.domain.RequestType;
@@ -20,7 +21,7 @@ import com.example.backend.platform.team.domain.TeamId;
 import com.example.backend.platform.workflow.application.Workflows;
 import com.example.backend.platform.workflow.domain.StatusId;
 import com.example.backend.platform.workflow.domain.WorkflowStatus;
-import com.example.backend.shared.application.AdminOnly;
+import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.ChangeKind;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
@@ -34,7 +35,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@AdminOnly
+@StaffOnly
 public class RuleAdministration {
 
     private final ItServiceAdministration itServices;
@@ -44,6 +45,7 @@ public class RuleAdministration {
     private final AgentScope scope;
     private final AutomationRules rules;
     private final ApplicationEventPublisher events;
+    private final ItServiceStewards stewards;
 
     public RuleAdministration(
             ItServiceAdministration itServices,
@@ -52,7 +54,9 @@ public class RuleAdministration {
             TeamDirectory teams,
             AgentScope scope,
             AutomationRules rules,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            ItServiceStewards stewards) {
+        this.stewards = stewards;
         this.itServices = itServices;
         this.workflows = workflows;
         this.staff = staff;
@@ -69,6 +73,7 @@ public class RuleAdministration {
 
     @Transactional
     public AutomationRule create(ItServiceKey key, RuleDraft draft, User actor) {
+        stewards.check(actor, key);
         check(key, draft);
         AutomationRule created = rules.insert(itServiceId(key), draft);
         events.publishEvent(new AutomationRuleChanged(actor, key, created.name(), ChangeKind.CREATED, List.of()));
@@ -77,6 +82,7 @@ public class RuleAdministration {
 
     @Transactional
     public AutomationRule update(ItServiceKey key, RuleId id, RuleDraft draft, User actor) {
+        stewards.check(actor, key);
         check(key, draft);
         AutomationRule before = get(key, id);
         AutomationRule after = rules.update(itServiceId(key), id, draft).orElseThrow();
@@ -100,6 +106,7 @@ public class RuleAdministration {
 
     @Transactional
     public void delete(ItServiceKey key, RuleId id, User actor) {
+        stewards.check(actor, key);
         AutomationRule rule = get(key, id);
         rules.delete(itServiceId(key), id);
         events.publishEvent(new AutomationRuleChanged(actor, key, rule.name(), ChangeKind.DELETED, List.of()));

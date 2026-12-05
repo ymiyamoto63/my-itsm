@@ -13,6 +13,7 @@ import {
 } from '@/shared/ui/classes'
 import {
   bodyOf,
+  canManage,
   departmentRoles,
   membersOf,
   useChangeDepartment,
@@ -45,10 +46,8 @@ function toggle(department: Department, panel: Panel) {
 }
 
 function canEdit(department: Department) {
-  const me = currentUser.data.value?.id
-  return (
-    isAdmin.value || department.members.some((member) => member.id === me && member.role === 'LEAD')
-  )
+  const user = currentUser.data.value
+  return user !== null && user !== undefined && canManage(department, user)
 }
 
 function membersByRole(department: Department) {
@@ -189,7 +188,7 @@ function removeDepartment(department: Department) {
                 {{ t('department.delete') }}
               </button>
             </div>
-            <template v-if="isAdmin && editing !== department.id">
+            <template v-if="canEdit(department) && editing !== department.id">
               <div class="mt-2 flex gap-3">
                 <button
                   type="button"

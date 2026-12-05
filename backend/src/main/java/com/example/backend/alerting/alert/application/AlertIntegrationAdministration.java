@@ -4,13 +4,14 @@ import com.example.backend.alerting.alert.domain.AlertIntegration;
 import com.example.backend.alerting.alert.domain.AlertIntegrationId;
 import com.example.backend.platform.identity.domain.SecretToken;
 import com.example.backend.platform.identity.domain.User;
+import com.example.backend.platform.itservice.application.ItServiceStewards;
 import com.example.backend.platform.itservice.application.ItServices;
 import com.example.backend.platform.itservice.domain.ItService;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.itservice.domain.ItServiceSetting;
 import com.example.backend.platform.itservice.domain.ItServiceSettingChanged;
-import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.application.SiteLinks;
+import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
@@ -21,7 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@AdminOnly
+@StaffOnly
 public class AlertIntegrationAdministration {
 
     public static final int MAX_INTEGRATIONS = 10;
@@ -31,9 +32,15 @@ public class AlertIntegrationAdministration {
     private final AlertIntegrations integrations;
     private final ApplicationEventPublisher events;
     private final SiteLinks site;
+    private final ItServiceStewards stewards;
 
     public AlertIntegrationAdministration(
-            ItServices itServices, AlertIntegrations integrations, ApplicationEventPublisher events, SiteLinks site) {
+            ItServices itServices,
+            AlertIntegrations integrations,
+            ApplicationEventPublisher events,
+            SiteLinks site,
+            ItServiceStewards stewards) {
+        this.stewards = stewards;
         this.itServices = itServices;
         this.integrations = integrations;
         this.events = events;
@@ -47,6 +54,7 @@ public class AlertIntegrationAdministration {
 
     @Transactional
     public IssuedIntegration create(ItServiceKey key, String name, User actor) {
+        stewards.check(actor, key);
         ItService itService = itService(key);
         String label = Text.required(name, "name", NAME_LIMIT);
         if (integrations.findByItService(itService.id()).size() >= MAX_INTEGRATIONS) {
@@ -65,6 +73,7 @@ public class AlertIntegrationAdministration {
 
     @Transactional
     public void delete(ItServiceKey key, AlertIntegrationId id, User actor) {
+        stewards.check(actor, key);
         AlertIntegration deleted = integrations
                 .delete(itService(key).id(), id)
                 .orElseThrow(() -> new NotFoundException("no alert integration " + id.value()));

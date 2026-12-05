@@ -292,7 +292,7 @@ class DepartmentApiTest extends ApiTest {
     void onlyAdminsSeeAndChangeTheCalendar() {
         String uri = "/api/departments/" + createDepartment() + "/calendar";
 
-        assertThat(get(uri, agent)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get(uri, agent)).hasStatusOk();
         assertThat(put(uri, calendar("Asia/Tokyo", List.of(workingDay("MONDAY", "09:00", "18:00"))), agent))
                 .hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get("/api/departments/" + UUID.randomUUID() + "/calendar", admin))

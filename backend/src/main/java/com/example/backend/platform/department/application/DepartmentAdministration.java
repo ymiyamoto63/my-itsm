@@ -32,9 +32,15 @@ public class DepartmentAdministration {
     private final DepartmentCalendars calendars;
     private final Users users;
     private final ApplicationEventPublisher events;
+    private final DepartmentLeads leads;
 
     public DepartmentAdministration(
-            Departments departments, DepartmentCalendars calendars, Users users, ApplicationEventPublisher events) {
+            Departments departments,
+            DepartmentCalendars calendars,
+            Users users,
+            ApplicationEventPublisher events,
+            DepartmentLeads leads) {
+        this.leads = leads;
         this.departments = departments;
         this.calendars = calendars;
         this.users = users;
@@ -96,13 +102,16 @@ public class DepartmentAdministration {
         publish(actor, department.name(), DepartmentChanged.Kind.DELETED, List.of());
     }
 
+    @StaffOnly
     @Transactional(readOnly = true)
     public BusinessCalendar getCalendar(DepartmentId id) {
         return calendars.find(get(id).id());
     }
 
+    @StaffOnly
     @Transactional
     public BusinessCalendar updateCalendar(DepartmentId id, BusinessCalendar calendar, User actor) {
+        leads.check(actor, id);
         Department department = get(id);
         BusinessCalendar current = calendars.find(id);
         calendars.save(id, calendar);

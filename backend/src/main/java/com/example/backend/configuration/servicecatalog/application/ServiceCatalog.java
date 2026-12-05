@@ -5,6 +5,7 @@ import com.example.backend.configuration.servicecatalog.domain.CatalogEntryChang
 import com.example.backend.configuration.servicecatalog.domain.ServiceTier;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.itservice.application.AgentScope;
+import com.example.backend.platform.itservice.application.ItServiceStewards;
 import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.shared.application.StaffOnly;
@@ -21,12 +22,12 @@ import org.springframework.transaction.annotation.Transactional;
 public class ServiceCatalog {
 
     private final CatalogEntries services;
-    private final ServiceStewards stewards;
+    private final ItServiceStewards stewards;
     private final AgentScope scope;
     private final ApplicationEventPublisher events;
 
     public ServiceCatalog(
-            CatalogEntries services, ServiceStewards stewards, AgentScope scope, ApplicationEventPublisher events) {
+            CatalogEntries services, ItServiceStewards stewards, AgentScope scope, ApplicationEventPublisher events) {
         this.services = services;
         this.stewards = stewards;
         this.scope = scope;
@@ -44,7 +45,7 @@ public class ServiceCatalog {
     @Transactional
     public CatalogEntry changeTier(ItServiceId id, ServiceTier tier, User actor) {
         CatalogEntry before = existing(id);
-        stewards.check(actor, before);
+        stewards.check(actor, before.key());
         if (before.tier() != tier) {
             services.changeTier(id, tier);
             events.publishEvent(new CatalogEntryChanged(

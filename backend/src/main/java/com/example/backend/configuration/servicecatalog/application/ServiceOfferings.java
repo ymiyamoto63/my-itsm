@@ -11,6 +11,7 @@ import com.example.backend.configuration.servicecatalog.domain.ServicePlan;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanDraft;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
 import com.example.backend.platform.identity.domain.User;
+import com.example.backend.platform.itservice.application.ItServiceStewards;
 import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.ConflictException;
@@ -30,14 +31,14 @@ public class ServiceOfferings {
     private final CatalogEntries services;
     private final ServicePlans plans;
     private final ServiceOptions options;
-    private final ServiceStewards stewards;
+    private final ItServiceStewards stewards;
     private final ApplicationEventPublisher events;
 
     public ServiceOfferings(
             CatalogEntries services,
             ServicePlans plans,
             ServiceOptions options,
-            ServiceStewards stewards,
+            ItServiceStewards stewards,
             ApplicationEventPublisher events) {
         this.stewards = stewards;
         this.services = services;
@@ -60,7 +61,7 @@ public class ServiceOfferings {
     @Transactional
     public ServiceOffering addPlan(ItServiceId id, ServicePlanDraft draft, User actor) {
         CatalogEntry service = existing(id);
-        stewards.check(actor, service);
+        stewards.check(actor, service.key());
         ServiceOffering before = offering(id);
         if (before.plans().size() >= ServiceOffering.MAX_PLANS) {
             throw new InvalidInputException("a service has at most " + ServiceOffering.MAX_PLANS + " plans");
@@ -82,7 +83,7 @@ public class ServiceOfferings {
     public ServiceOffering changePlan(ServicePlanId id, ServicePlanDraft draft, User actor) {
         ServicePlan plan = existing(id);
         CatalogEntry service = existing(plan.service());
-        stewards.check(actor, service);
+        stewards.check(actor, service.key());
         ServiceOffering offering = offering(plan.service());
         offered(offering, draft);
         plans.update(id, draft);
@@ -102,7 +103,7 @@ public class ServiceOfferings {
     public ServiceOffering deletePlan(ServicePlanId id, User actor) {
         ServicePlan plan = existing(id);
         CatalogEntry service = existing(plan.service());
-        stewards.check(actor, service);
+        stewards.check(actor, service.key());
         if (offering(plan.service()).plans().size() == 1) {
             throw new ConflictException("a service keeps at least one plan");
         }
@@ -118,7 +119,7 @@ public class ServiceOfferings {
     @Transactional
     public ServiceOffering reorderPlans(ItServiceId id, List<ServicePlanId> lowestFirst, User actor) {
         CatalogEntry service = existing(id);
-        stewards.check(actor, service);
+        stewards.check(actor, service.key());
         ServiceOffering before = offering(id);
         List<ServicePlanId> current =
                 before.plans().stream().map(ServicePlan::id).toList();
@@ -137,7 +138,7 @@ public class ServiceOfferings {
     @Transactional
     public ServiceOffering addOption(ItServiceId id, ServiceOptionDraft draft, User actor) {
         CatalogEntry service = existing(id);
-        stewards.check(actor, service);
+        stewards.check(actor, service.key());
         if (offering(id).options().size() >= ServiceOffering.MAX_OPTIONS) {
             throw new InvalidInputException("a service has at most " + ServiceOffering.MAX_OPTIONS + " options");
         }
@@ -156,7 +157,7 @@ public class ServiceOfferings {
     public ServiceOffering changeOption(ServiceOptionId id, ServiceOptionDraft draft, User actor) {
         ServiceOption option = existing(id);
         CatalogEntry service = existing(option.service());
-        stewards.check(actor, service);
+        stewards.check(actor, service.key());
         options.update(id, draft);
         ServiceOptionDraft before = option.draft();
         List<SettingChange> changes = SettingChange.differences(
@@ -172,7 +173,7 @@ public class ServiceOfferings {
     public ServiceOffering deleteOption(ServiceOptionId id, User actor) {
         ServiceOption option = existing(id);
         CatalogEntry service = existing(option.service());
-        stewards.check(actor, service);
+        stewards.check(actor, service.key());
         options.delete(id);
         publish(
                 actor,

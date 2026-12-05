@@ -160,3 +160,10 @@ export function useChangeDepartment() {
 export function useDeleteDepartment() {
   return useDepartmentMutation((id: string) => remove(`/api/departments/${id}`))
 }
+
+export function canManage(department: Department, user: { id: string; role: string }): boolean {
+  return (
+    user.role === 'ADMIN' ||
+    department.members.some((member) => member.id === user.id && member.role === 'LEAD')
+  )
+}

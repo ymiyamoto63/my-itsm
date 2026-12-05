@@ -5,6 +5,7 @@ import com.example.backend.alerting.oncall.domain.OnCallPlan;
 import com.example.backend.alerting.oncall.domain.OnCallRotation;
 import com.example.backend.alerting.oncall.domain.OnCallShift;
 import com.example.backend.platform.department.application.DepartmentCalendars;
+import com.example.backend.platform.department.application.DepartmentLeads;
 import com.example.backend.platform.department.application.Departments;
 import com.example.backend.platform.department.domain.Department;
 import com.example.backend.platform.department.domain.DepartmentChanged;
@@ -15,7 +16,6 @@ import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.application.ItServices;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
-import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.application.Anyone;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
@@ -48,6 +48,7 @@ public class OnCallSchedules {
     private final OnCallRotations rotations;
     private final Users users;
     private final ApplicationEventPublisher events;
+    private final DepartmentLeads leads;
 
     public OnCallSchedules(
             ItServices itServices,
@@ -55,7 +56,9 @@ public class OnCallSchedules {
             DepartmentCalendars calendars,
             OnCallRotations rotations,
             Users users,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            DepartmentLeads leads) {
+        this.leads = leads;
         this.itServices = itServices;
         this.departments = departments;
         this.calendars = calendars;
@@ -87,9 +90,10 @@ public class OnCallSchedules {
         });
     }
 
-    @AdminOnly
+    @StaffOnly
     @Transactional
     public OnCallSchedule save(DepartmentId id, OnCallPlan plan, User actor) {
+        leads.check(actor, id);
         Department department = department(id);
         ZoneId zone = calendars.find(id).zone();
         OnCallRotation rotation = plan.in(zone);
@@ -130,9 +134,10 @@ public class OnCallSchedules {
         return scheduleOf(rotation, zone);
     }
 
-    @AdminOnly
+    @StaffOnly
     @Transactional
     public void delete(DepartmentId id, User actor) {
+        leads.check(actor, id);
         Department department = department(id);
         if (!rotations.delete(id)) {
             throw new NotFoundException("no on-call rotation in " + department.name());

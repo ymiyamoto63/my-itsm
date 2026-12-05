@@ -1,6 +1,7 @@
 package com.example.backend.servicedesk.slametric.application;
 
 import com.example.backend.platform.identity.domain.User;
+import com.example.backend.platform.itservice.application.ItServiceStewards;
 import com.example.backend.platform.itservice.application.ItServices;
 import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
@@ -17,7 +18,6 @@ import com.example.backend.servicedesk.slametric.domain.CustomSlaMetric;
 import com.example.backend.servicedesk.slametric.domain.CustomSlaReadings;
 import com.example.backend.servicedesk.slametric.domain.SlaStart;
 import com.example.backend.servicedesk.slametric.domain.SlaStop;
-import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
@@ -40,13 +40,16 @@ public class CustomSlaBook {
     private final CustomSlaMeter meter;
     private final CustomSlaMetrics metrics;
     private final ApplicationEventPublisher events;
+    private final ItServiceStewards stewards;
 
     public CustomSlaBook(
             ItServices itServices,
             RequestChanges requests,
             CustomSlaMeter meter,
             CustomSlaMetrics metrics,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            ItServiceStewards stewards) {
+        this.stewards = stewards;
         this.itServices = itServices;
         this.requests = requests;
         this.meter = meter;
@@ -54,15 +57,16 @@ public class CustomSlaBook {
         this.events = events;
     }
 
-    @AdminOnly
+    @StaffOnly
     @Transactional(readOnly = true)
     public List<CustomSlaMetric> list(ItServiceKey key) {
         return metrics.findByItService(itService(key));
     }
 
-    @AdminOnly
+    @StaffOnly
     @Transactional
     public List<CustomSlaMetric> replace(ItServiceKey key, List<CustomSlaMetric> updated, User actor) {
+        stewards.check(actor, key);
         if (updated.size() > MAX_METRICS) {
             throw new InvalidInputException("a itService has at most " + MAX_METRICS + " SLA metrics");
         }

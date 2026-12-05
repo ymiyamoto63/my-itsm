@@ -2,6 +2,7 @@ package com.example.backend.servicedesk.stafffield.application;
 
 import com.example.backend.platform.identity.application.StaffDirectory;
 import com.example.backend.platform.identity.domain.User;
+import com.example.backend.platform.itservice.application.ItServiceStewards;
 import com.example.backend.platform.itservice.application.ItServices;
 import com.example.backend.platform.itservice.domain.FieldKind;
 import com.example.backend.platform.itservice.domain.ItServiceId;
@@ -15,7 +16,6 @@ import com.example.backend.servicedesk.stafffield.domain.StaffAnswer;
 import com.example.backend.servicedesk.stafffield.domain.StaffField;
 import com.example.backend.servicedesk.stafffield.domain.StaffFieldDraft;
 import com.example.backend.servicedesk.stafffield.domain.StaffFieldId;
-import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
@@ -39,13 +39,16 @@ public class StaffFieldBook {
     private final StaffFields fields;
     private final StaffDirectory staff;
     private final ApplicationEventPublisher events;
+    private final ItServiceStewards stewards;
 
     public StaffFieldBook(
             ItServices itServices,
             RequestChanges requests,
             StaffFields fields,
             StaffDirectory staff,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            ItServiceStewards stewards) {
+        this.stewards = stewards;
         this.itServices = itServices;
         this.requests = requests;
         this.fields = fields;
@@ -58,9 +61,10 @@ public class StaffFieldBook {
         return fields.findByItService(itService(key));
     }
 
-    @AdminOnly
+    @StaffOnly
     @Transactional
     public List<StaffField> replace(ItServiceKey key, List<StaffFieldDraft> drafts, User actor) {
+        stewards.check(actor, key);
         if (drafts.size() > MAX_FIELDS) {
             throw new InvalidInputException("a itService has at most " + MAX_FIELDS + " staff fields");
         }

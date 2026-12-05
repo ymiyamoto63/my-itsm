@@ -3,12 +3,18 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { cardClass, emptyStateClass } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
+import { computed } from 'vue'
+import { useCurrentUser } from '@/features/platform/auth'
 import { useItServices, type ItService } from '@/features/platform/it-service'
 import CreateItServiceDialog from './CreateItServiceDialog.vue'
 
 const { t } = useI18n()
 const router = useRouter()
 const itServices = useItServices()
+const currentUser = useCurrentUser()
+const manageable = computed(() =>
+  (itServices.data.value ?? []).filter((itService) => itService.manageable),
+)
 
 async function openItService(itService: ItService) {
   await router.push({ name: 'admin-it-service', params: { itServiceKey: itService.key } })
@@ -24,15 +30,18 @@ async function openItService(itService: ItService) {
           {{ t('itServiceAdmin.itServicesLead') }}
         </p>
       </div>
-      <CreateItServiceDialog @created="openItService" />
+      <CreateItServiceDialog
+        v-if="currentUser.data.value?.role === 'ADMIN'"
+        @created="openItService"
+      />
     </div>
 
     <QueryState :queries="[itServices]">
-      <p v-if="itServices.data.value?.length === 0" :class="emptyStateClass">
+      <p v-if="manageable.length === 0" :class="emptyStateClass">
         {{ t('itServiceAdmin.noItServices') }}
       </p>
       <ul v-else class="mt-8 grid gap-4 sm:grid-cols-2">
-        <li v-for="itService in itServices.data.value" :key="itService.id">
+        <li v-for="itService in manageable" :key="itService.id">
           <RouterLink
             :to="{ name: 'admin-it-service', params: { itServiceKey: itService.key } }"
             :class="[

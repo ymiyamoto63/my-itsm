@@ -1,7 +1,9 @@
 package com.example.backend.platform.itservice.web;
 
 import com.example.backend.platform.identity.application.SignedInUser;
+import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.itservice.application.ItServiceAdministration;
+import com.example.backend.platform.itservice.domain.ItService;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.itservice.domain.RequestTypeId;
 import jakarta.validation.Valid;
@@ -33,14 +35,14 @@ class ItServiceController {
     @GetMapping
     List<ItServiceResponse> list(@AuthenticationPrincipal SignedInUser signedIn) {
         return administration.listItServicesFor(signedIn.user()).stream()
-                .map(itService -> ItServiceResponse.of(itService, signedIn.user()))
+                .map(itService -> respond(itService, signedIn.user()))
                 .toList();
     }
 
     @PostMapping
     ResponseEntity<ItServiceResponse> create(
             @AuthenticationPrincipal SignedInUser signedIn, @Valid @RequestBody ItServiceRequest request) {
-        ItServiceResponse created = ItServiceResponse.of(
+        ItServiceResponse created = respond(
                 administration.createItService(new ItServiceKey(request.key()), request.toDetails(), signedIn.user()),
                 signedIn.user());
         return ResponseEntity.created(URI.create("/api/services/" + created.key()))
@@ -49,8 +51,7 @@ class ItServiceController {
 
     @GetMapping("/{key}")
     ItServiceResponse get(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key) {
-        return ItServiceResponse.of(
-                administration.getItServiceFor(signedIn.user(), new ItServiceKey(key)), signedIn.user());
+        return respond(administration.getItServiceFor(signedIn.user(), new ItServiceKey(key)), signedIn.user());
     }
 
     @PutMapping("/{key}")
@@ -58,7 +59,7 @@ class ItServiceController {
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @Valid @RequestBody ItServiceDetailsRequest request) {
-        return ItServiceResponse.of(
+        return respond(
                 administration.updateItService(new ItServiceKey(key), request.toDetails(), signedIn.user()),
                 signedIn.user());
     }
@@ -68,7 +69,7 @@ class ItServiceController {
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @Valid @RequestBody PortalRequest request) {
-        return ItServiceResponse.of(
+        return respond(
                 administration.updatePortal(new ItServiceKey(key), request.toLook(), signedIn.user()), signedIn.user());
     }
 
@@ -132,5 +133,9 @@ class ItServiceController {
             @AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key, @PathVariable UUID id) {
         administration.deleteRequestType(new ItServiceKey(key), new RequestTypeId(id), signedIn.user());
         return ResponseEntity.noContent().build();
+    }
+
+    private ItServiceResponse respond(ItService itService, User viewer) {
+        return ItServiceResponse.of(itService, viewer, administration.manages(viewer, itService.key()));
     }
 }

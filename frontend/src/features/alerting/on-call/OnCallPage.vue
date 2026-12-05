@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCurrentUser } from '@/features/platform/auth'
-import { useDepartments } from '@/features/platform/department'
+import { canManage, useDepartments } from '@/features/platform/department'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { cardClass, emptyStateClass, inputClass } from '@/shared/ui/classes'
 import { useOnCall } from './api'
@@ -27,6 +27,17 @@ watch(
 )
 
 const schedule = useOnCall(departmentId)
+const manages = computed(() => {
+  const department = departments.data.value?.find(
+    (candidate) => candidate.id === departmentId.value,
+  )
+  return (
+    department !== undefined &&
+    user.value !== null &&
+    user.value !== undefined &&
+    canManage(department, user.value)
+  )
+})
 const zone = computed(() => schedule.data.value?.zone ?? 'UTC')
 const timeFormat = computed(
   () =>
@@ -121,11 +132,11 @@ function time(instant: string) {
           </template>
           <div v-else :class="emptyStateClass">
             {{ t('onCall.noRotation') }}
-            <template v-if="user?.role !== 'ADMIN'">{{ t('onCall.askAdmin') }}</template>
+            <template v-if="!manages">{{ t('onCall.askAdmin') }}</template>
           </div>
 
           <RotationEditor
-            v-if="user?.role === 'ADMIN'"
+            v-if="manages"
             :key="departmentId"
             :department-id="departmentId"
             :rotation="schedule.data.value.rotation"

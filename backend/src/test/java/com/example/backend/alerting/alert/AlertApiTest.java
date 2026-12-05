@@ -190,7 +190,7 @@ class AlertApiTest extends ApiTest {
         assertThat(get(alertsUri(), customer)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get("/api/alerts/" + id, customer)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get("/api/alerts/" + UUID.randomUUID(), agent)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(get(integrationsUri(), agent)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get(integrationsUri(), agent)).hasStatusOk();
         assertThat(post(integrationsUri(), integration("x"), agent)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(delete(integrationsUri() + "/" + integrationId, admin)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(delete(integrationsUri() + "/" + integrationId, admin)).hasStatus(HttpStatus.NOT_FOUND);
