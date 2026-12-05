@@ -13,8 +13,8 @@ my-itsm が保存するデータの設計書。表をドメインに分け、ド
 - **識別子**: 実体の ID は UUID (v7) で、DB が `uuidv7()` で採番する。時刻順に並ぶので、作成順の並べ替えにも使える。依頼の番号 (`SD-12` の `12`) は利用者に見せる別の識別子で、サービスごとの連番。
 - **時刻**: 時刻はタイムゾーン付き (`timestamptz`) で持つ。営業時間や祝日など、サービスのタイムゾーンで解釈する値だけはタイムゾーンなしの時刻・日付で持つ。
 - **決まった値**: 状態や種類などの決まった値は、英大文字の文字列で持ち、名前が `_is_known` で終わる検査制約で値を限る。値の一覧はバックエンドの enum と一致する (`DatabaseSchemaTest` が検査する)。
-- **関連の削除**: 親の実体を消すと消えるべき子 (サービスの設定、依頼のコメントなど) は親と一緒に消える (`ON DELETE CASCADE`)。参照が消えても残すべき記録 (依頼の依頼タイプ、アラートの依頼など) は参照を空にする (`ON DELETE SET NULL`)。利用者は無効化して残すので、利用者を参照する記録は原則として利用者と一緒には消えない。
-- **同じサービスの中の参照**: 依頼のステータスや依頼タイプ、ワークフローの遷移などは、(ID, サービス) の組を参照して、別のサービスのものを指せないようにする。
+- **関連の削除**: 親の実体を消すと消えるべき子 (サービスの設定、依頼のコメントなど) は親と一緒に消える (`ON DELETE CASCADE`)。参照が消えても残すべき記録 (依頼のリクエストタイプ、アラートの依頼など) は参照を空にする (`ON DELETE SET NULL`)。利用者は無効化して残すので、利用者を参照する記録は原則として利用者と一緒には消えない。
+- **同じサービスの中の参照**: 依頼のステータスやリクエストタイプ、ワークフローの遷移などは、(ID, サービス) の組を参照して、別のサービスのものを指せないようにする。
 - **一意性**: 名前の重複を許さないもの (組織名、サービス名など) は、大文字と小文字を区別せずに一意にする。
 - **秘密の値**: パスワード、API トークン、Webhook や連携のトークンはハッシュだけを持つ。
 
@@ -24,7 +24,7 @@ my-itsm が保存するデータの設計書。表をドメインに分け、ド
 
 | ドメイン | 内容 | 表の数 | 設計書 |
 | --- | --- | ---: | --- |
-| 基盤 (`platform`) | ほかのすべてのドメインが使う、利用者、顧客企業と組織、主管部、サービス、依頼タイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、department、itService、team、workflow、branding) が持つ。 | 25 | [platform.md](platform.md) |
+| 基盤 (`platform`) | ほかのすべてのドメインが使う、利用者、顧客企業と組織、主管部、サービス、リクエストタイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、department、itService、team、workflow、branding) が持つ。 | 25 | [platform.md](platform.md) |
 | 構成 (`configuration`) | 提供しているサービスと顧客企業との契約、依頼に結び付ける資産 (PC やライセンスなど)。バックエンドの `configuration` グループの機能 (servicecatalog、contract、asset) が持つ。 | 10 | [configuration.md](configuration.md) |
 | セルフサービス (`selfservice`) | お客様が自分で解決するための記事と、ポータルに出すお知らせ。バックエンドの `selfservice` グループの機能 (knowledge、helpcenter、announcement) が持つ。 | 4 | [selfservice.md](selfservice.md) |
 | サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、slametric など) が持つ。 | 27 | [servicedesk.md](servicedesk.md) |
@@ -123,20 +123,20 @@ flowchart LR
 | [`request_approval_approvers`](servicedesk.md#request_approval_approvers) | 依頼の承認者 | `servicedesk` | 承認 | `V13__create_approvals.sql` |
 | [`request_approvals`](servicedesk.md#request_approvals) | 依頼の承認 | `servicedesk` | 承認 | `V13__create_approvals.sql` |
 | [`request_articles`](servicedesk.md#request_articles) | 依頼から作った記事 | `servicedesk` | 依頼とほかの情報の結び付き | `V85__create_request_articles.sql` |
-| [`request_assessments`](servicedesk.md#request_assessments) | 依頼の影響度と緊急度 | `servicedesk` | エージェント用フィールドとタスク | `V83__create_request_assessments.sql` |
+| [`request_assessments`](servicedesk.md#request_assessments) | 依頼の影響度と緊急度 | `servicedesk` | スタッフ用の項目とタスク | `V83__create_request_assessments.sql` |
 | [`request_assets`](servicedesk.md#request_assets) | 依頼の資産 | `servicedesk` | 依頼とほかの情報の結び付き | `V20__create_assets.sql` |
 | [`request_key_aliases`](servicedesk.md#request_key_aliases) | 依頼の元の番号 | `servicedesk` | 依頼 | `V109__create_request_key_aliases.sql` |
 | [`request_labels`](servicedesk.md#request_labels) | 依頼のラベル | `servicedesk` | 依頼 | `V41__create_request_labels.sql` |
 | [`request_links`](servicedesk.md#request_links) | 依頼の関連 | `servicedesk` | 依頼 | `V25__create_request_links.sql` |
 | [`request_participants`](servicedesk.md#request_participants) | 依頼の関係者 | `servicedesk` | 依頼 | `V24__create_request_participants.sql` |
 | [`request_services`](itsm.md#request_services) | 依頼の影響するサービス | `itsm` | 影響するサービス | `V54__create_request_services.sql` |
-| [`request_tasks`](servicedesk.md#request_tasks) | 依頼のタスク | `servicedesk` | エージェント用フィールドとタスク | `V79__create_request_tasks.sql` |
-| [`request_type_fields`](platform.md#request_type_fields) | 依頼タイプのフィールド | `platform` | 依頼タイプとフィールド | `V3__create_service_projects.sql` |
-| [`request_type_options`](configuration.md#request_type_options) | 依頼タイプの必要なオプション | `configuration` | サービスと契約 | `V104__merge_services_into_support_desks.sql` |
-| [`request_type_sla_goals`](servicedesk.md#request_type_sla_goals) | 依頼タイプの SLA 目標 | `servicedesk` | SLA | `V60__create_request_type_sla_goals.sql` |
-| [`request_type_tasks`](servicedesk.md#request_type_tasks) | 依頼タイプのタスクのひな形 | `servicedesk` | エージェント用フィールドとタスク | `V80__add_task_templates.sql` |
-| [`request_type_teams`](platform.md#request_type_teams) | 依頼タイプの担当チーム | `platform` | チーム | `V49__create_request_type_teams.sql` |
-| [`request_types`](platform.md#request_types) | 依頼タイプ | `platform` | 依頼タイプとフィールド | `V3__create_service_projects.sql` |
+| [`request_tasks`](servicedesk.md#request_tasks) | 依頼のタスク | `servicedesk` | スタッフ用の項目とタスク | `V79__create_request_tasks.sql` |
+| [`request_type_fields`](platform.md#request_type_fields) | リクエストタイプのフィールド | `platform` | リクエストタイプとフィールド | `V3__create_service_projects.sql` |
+| [`request_type_options`](configuration.md#request_type_options) | リクエストタイプの必要なオプション | `configuration` | サービスと契約 | `V104__merge_services_into_support_desks.sql` |
+| [`request_type_sla_goals`](servicedesk.md#request_type_sla_goals) | リクエストタイプの SLA 目標 | `servicedesk` | SLA | `V60__create_request_type_sla_goals.sql` |
+| [`request_type_tasks`](servicedesk.md#request_type_tasks) | リクエストタイプのタスクのひな形 | `servicedesk` | スタッフ用の項目とタスク | `V80__add_task_templates.sql` |
+| [`request_type_teams`](platform.md#request_type_teams) | リクエストタイプの担当チーム | `platform` | チーム | `V49__create_request_type_teams.sql` |
+| [`request_types`](platform.md#request_types) | リクエストタイプ | `platform` | リクエストタイプとフィールド | `V3__create_service_projects.sql` |
 | [`request_webhooks`](platform.md#request_webhooks) | 依頼の Webhook | `platform` | 受付チャネルの設定 | `V34__create_request_webhooks.sql` |
 | [`satisfaction_ratings`](servicedesk.md#satisfaction_ratings) | 満足度の評価 | `servicedesk` | 対応の支援 | `V22__create_satisfaction_ratings.sql` |
 | [`saved_queue_filters`](servicedesk.md#saved_queue_filters) | 保存フィルター | `servicedesk` | 対応の支援 | `V10__create_saved_queue_filters.sql` |
@@ -151,8 +151,8 @@ flowchart LR
 | [`sign_up_settings`](platform.md#sign_up_settings) | お客様の登録の設定 | `platform` | 利用者と組織 | `V76__add_tenant_name_and_logo.sql` |
 | [`sla_metric_goals`](servicedesk.md#sla_metric_goals) | SLA の指標の目標 | `servicedesk` | SLA | `V61__create_sla_metrics.sql` |
 | [`sla_metrics`](servicedesk.md#sla_metrics) | SLA の指標 | `servicedesk` | SLA | `V61__create_sla_metrics.sql` |
-| [`staff_field_values`](servicedesk.md#staff_field_values) | エージェント用フィールドの値 | `servicedesk` | エージェント用フィールドとタスク | `V50__create_staff_fields.sql` |
-| [`staff_fields`](servicedesk.md#staff_fields) | エージェント用フィールド | `servicedesk` | エージェント用フィールドとタスク | `V50__create_staff_fields.sql` |
+| [`staff_field_values`](servicedesk.md#staff_field_values) | スタッフ用の項目の値 | `servicedesk` | スタッフ用の項目とタスク | `V50__create_staff_fields.sql` |
+| [`staff_fields`](servicedesk.md#staff_fields) | スタッフ用の項目 | `servicedesk` | スタッフ用の項目とタスク | `V50__create_staff_fields.sql` |
 | [`team_members`](platform.md#team_members) | チームのメンバー | `platform` | チーム | `V47__create_teams.sql` |
 | [`teams`](platform.md#teams) | チーム | `platform` | チーム | `V47__create_teams.sql` |
 | [`users`](platform.md#users) | 利用者 | `platform` | 利用者と組織 | `V2__create_users.sql` |

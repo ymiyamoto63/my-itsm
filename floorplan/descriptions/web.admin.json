@@ -26,7 +26,7 @@
     },
     "frontend/src/features/platform/it-service-admin/RequestFormPreview.vue": {
       "name": "フォームプレビュー",
-      "description": "編集中の下書きをポータルの RequestForm に無効状態で流し込み、依頼者に見えるフォームを表示する。"
+      "description": "編集中の下書きをポータルの RequestForm に無効状態で流し込み、お客様に見えるフォームを表示する。"
     },
     "frontend/src/features/platform/it-service-admin/RequestTypeEditor.vue": {
       "name": "リクエストタイプ編集フォーム",

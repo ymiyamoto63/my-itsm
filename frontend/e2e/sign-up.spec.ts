@@ -24,7 +24,7 @@ test('customers create their own account while an admin allows it', async ({
 
   await page.getByRole('searchbox', { name: '名前かメールアドレスで探す' }).fill(email)
   await expect(page.getByRole('row', { name: new RegExp(stamp) })).toContainText('招待中')
-  await expect(page.getByRole('row', { name: new RegExp(stamp) })).toContainText('顧客')
+  await expect(page.getByRole('row', { name: new RegExp(stamp) })).toContainText('お客様')
 
   await allow.uncheck()
   await expect(allow).not.toBeChecked()
