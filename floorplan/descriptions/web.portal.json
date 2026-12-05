@@ -18,11 +18,11 @@
     },
     "frontend/src/features/service-desk/portal/PortalHomePage.vue": {
       "name": "ポータルホーム",
-      "description": "ユーザーへの挨拶、プロジェクト (窓口) のカード一覧、最新 5 件の自分の依頼を表示する。"
+      "description": "ユーザーへの挨拶、サポート窓口 (窓口) のカード一覧、最新 5 件の自分の依頼を表示する。"
     },
     "frontend/src/features/service-desk/portal/PortalProjectPage.vue": {
       "name": "窓口のリクエストタイプ選択画面",
-      "description": "プロジェクトの説明とリクエストタイプの一覧を表示し、選んだ型の依頼送信画面へリンクする。"
+      "description": "サポート窓口の説明とリクエストタイプの一覧を表示し、選んだ型の依頼送信画面へリンクする。"
     },
     "frontend/src/features/service-desk/portal/request-form.ts": {
       "name": "依頼フォームのロジック",

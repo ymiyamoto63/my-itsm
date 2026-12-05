@@ -3,7 +3,7 @@ export const knowledgeMessages = {
     nav: 'ナレッジ',
     title: 'ナレッジベース',
     lead: 'よくある質問の答えを記事にまとめます。公開した記事は、お客様がポータルで読めます。',
-    projects: 'プロジェクト',
+    projects: 'サポート窓口',
     articles: '記事',
     new: '新しい記事',
     none: 'まだ記事がありません。',

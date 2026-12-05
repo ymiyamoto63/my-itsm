@@ -125,7 +125,7 @@ public abstract class ApiTest {
         String service = read(
                 expect(post(
                         "/api/services",
-                        Map.of("name", "窓口 " + stamp, "description", "", "tier", "TIER_3", "helpDesk", projectKey),
+                        Map.of("name", "サポート窓口 " + stamp, "description", "", "tier", "TIER_3", "helpDesk", projectKey),
                         admin)),
                 "$.id");
         List<String> contracted = new ArrayList<>(organizationIds);

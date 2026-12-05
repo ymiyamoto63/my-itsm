@@ -9,7 +9,7 @@ test('an agent narrows the queue and keeps the conditions as a shared view', asy
   const raw = [
     `Message-ID: <${String(Date.now())}@filter.e2e.example>`,
     'From: customer@example.com',
-    'To: it@support.my-itsm.example',
+    'To: net@support.my-itsm.example',
     `Subject: =?UTF-8?B?${Buffer.from(summary).toString('base64')}?=`,
     'Content-Type: text/plain; charset=UTF-8',
     '',
@@ -20,17 +20,19 @@ test('an agent narrows the queue and keeps the conditions as a shared view', asy
     data: raw,
   })
   expect(mailed.ok()).toBe(true)
-  const viewName = `IT の最高優先度 ${String(Date.now())}`
+  const viewName = `ネットワークの最高優先度 ${String(Date.now())}`
 
   await signIn('agent', 'queue?view=open')
   const row = page.getByRole('link', { name: summary })
   await expect(row).toBeVisible()
 
   const filters = page.getByRole('group', { name: '絞り込み' })
-  await filters.getByRole('button', { name: /プロジェクト/ }).click()
-  await page.getByRole('checkbox', { name: 'IT ヘルプデスク' }).check()
+  await filters.getByRole('button', { name: /サポート窓口/ }).click()
+  await page.getByRole('checkbox', { name: 'ネットワーク サポート窓口' }).check()
   await page.keyboard.press('Escape')
-  await expect(filters.getByRole('button', { name: /プロジェクト: IT ヘルプデスク/ })).toBeVisible()
+  await expect(
+    filters.getByRole('button', { name: /サポート窓口: ネットワーク サポート窓口/ }),
+  ).toBeVisible()
   await expect(row).toBeVisible()
 
   await filters.getByRole('button', { name: /優先度/ }).click()
@@ -75,7 +77,7 @@ test('an agent finds a request by a word in its details and keeps the search as 
   const raw = [
     `Message-ID: <${stamp}@search.e2e.example>`,
     'From: customer@example.com',
-    'To: it@support.my-itsm.example',
+    'To: net@support.my-itsm.example',
     `Subject: =?UTF-8?B?${Buffer.from(summary).toString('base64')}?=`,
     'Content-Type: text/plain; charset=UTF-8',
     '',
@@ -124,7 +126,7 @@ test('an agent narrows the queue to new requests from one customer and sorts the
     const raw = [
       `Message-ID: <${stamp}.${String(index)}@sort.e2e.example>`,
       'From: customer2@example.com',
-      'To: it@support.my-itsm.example',
+      'To: net@support.my-itsm.example',
       `Subject: =?UTF-8?B?${Buffer.from(summary).toString('base64')}?=`,
       'Content-Type: text/plain; charset=UTF-8',
       '',
@@ -173,7 +175,7 @@ test('an agent sees which customer company a request came from and narrows the q
   const raw = [
     `Message-ID: <${stamp}@company.e2e.example>`,
     'From: customer3@example.com',
-    'To: it@support.my-itsm.example',
+    'To: net@support.my-itsm.example',
     `Subject: =?UTF-8?B?${Buffer.from(summary).toString('base64')}?=`,
     'Content-Type: text/plain; charset=UTF-8',
     '',
@@ -210,24 +212,24 @@ test('an agent narrows the queue by the plan that applied to the requests', asyn
   signIn,
 }) => {
   const summary = `プランの確認 ${String(Date.now())}`
-  await signIn('customer', 'portal/IT')
-  await page.getByRole('link', { name: /メールの復元/ }).click()
+  await signIn('customer', 'portal/CLD')
+  await page.getByRole('link', { name: /バックアップからの復元/ }).click()
   await page.getByLabel('要約').fill(summary)
   await page.getByRole('button', { name: '送信' }).click()
-  await expect(page).toHaveURL(/\/requests\/IT-\d+$/)
+  await expect(page).toHaveURL(/\/requests\/CLD-\d+$/)
   await signOut(page)
 
   await signIn('agent', 'queue?view=open')
   const filters = page.getByRole('group', { name: '絞り込み' })
   const row = page.getByRole('link', { name: summary })
   await filters.getByRole('button', { name: /SLA のプラン/ }).click()
-  await page.getByRole('checkbox', { name: 'メール の 標準' }).check()
+  await page.getByRole('checkbox', { name: 'クラウド基盤 の 標準' }).check()
   await page.keyboard.press('Escape')
   await expect(page).toHaveURL(/plan=/)
   await expect(row).toHaveCount(0)
 
   await filters.getByRole('button', { name: /SLA のプラン/ }).click()
-  await page.getByRole('checkbox', { name: 'メール の プレミアム' }).check()
+  await page.getByRole('checkbox', { name: 'クラウド基盤 の プレミアム' }).check()
   await page.keyboard.press('Escape')
   await expect(row).toBeVisible()
 })

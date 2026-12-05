@@ -40,8 +40,8 @@ for (const width of [390, 768, 1024, 1280]) {
     signIn,
   }) => {
     await page.setViewportSize({ width, height: 800 })
-    await signIn('admin', 'admin/projects/IT?section=webhooks')
-    const tabs = page.getByRole('navigation', { name: 'プロジェクト設定' })
+    await signIn('admin', 'admin/projects/NET?section=webhooks')
+    const tabs = page.getByRole('navigation', { name: 'サポート窓口の設定' })
     await expect(tabs.getByRole('link', { name: 'Webhook' })).toBeVisible()
 
     expect(await pageOverflow(page)).toBe(0)
@@ -51,7 +51,7 @@ for (const width of [390, 768, 1024, 1280]) {
 
 const pages = [
   '/',
-  '/portal/IT',
+  '/portal/NET',
   '/requests',
   '/approvals',
   '/contracts',
@@ -71,7 +71,7 @@ const pages = [
   '/on-call',
   '/alerts',
   '/admin/projects',
-  '/admin/projects/IT',
+  '/admin/projects/NET',
   '/admin/users',
   '/admin/branding',
   '/admin/organizations',
@@ -103,7 +103,7 @@ test('nothing sticks over the content that follows it on a wide screen', async (
     data: [
       `Message-ID: <${stamp}@layout.e2e.example>`,
       'From: customer@example.com',
-      'To: it@support.my-itsm.example',
+      'To: net@support.my-itsm.example',
       `Subject: layout ${stamp}`,
       '',
       'layout',
@@ -115,11 +115,11 @@ test('nothing sticks over the content that follows it on a wide screen', async (
   const found = (await (await page.request.get(`api/queue?text=${stamp}`)).json()) as {
     key: string
   }[]
-  const portalForm = await page.request.get('api/projects/IT/request-types')
+  const portalForm = await page.request.get('api/projects/NET/request-types')
   const requestTypes = (await portalForm.json()) as { id: string }[]
   const covering: string[] = []
   const requestPages = found.map((each) => `/queue/${each.key}`)
-  const formPages = requestTypes.slice(0, 1).map((type) => `/portal/IT/${type.id}`)
+  const formPages = requestTypes.slice(0, 1).map((type) => `/portal/NET/${type.id}`)
   expect(requestPages).toHaveLength(1)
   for (const path of [...pages, ...requestPages, ...formPages]) {
     await page.goto(path.slice(1))

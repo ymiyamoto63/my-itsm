@@ -2,12 +2,12 @@ import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 
 async function submit(page: Page, summary: string) {
-  await page.goto('portal/IT')
-  await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
+  await page.goto('portal/NET')
+  await page.getByRole('link', { name: /通信の障害/ }).click()
   await page.getByLabel('要約').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')
   await page.getByRole('button', { name: '送信' }).click()
-  await expect(page).toHaveURL(/\/requests\/IT-\d+$/)
+  await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
   return page.url().split('/').at(-1) ?? ''
 }
 

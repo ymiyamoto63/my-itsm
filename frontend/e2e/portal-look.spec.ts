@@ -4,9 +4,9 @@ test('a customer answers only the questions their earlier choice calls for', asy
   page,
   signIn,
 }) => {
-  await signIn('customer', 'portal/IT')
+  await signIn('customer', 'portal/NET')
   await expect(page.getByText('平日 9 時から 18 時まで受け付けています。')).toBeVisible()
-  await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
+  await page.getByRole('link', { name: /通信の障害/ }).click()
 
   await expect(page.getByLabel('止まっている業務')).toHaveCount(0)
   await page.getByLabel('影響の大きさ').selectOption('全社')
@@ -19,14 +19,14 @@ test('a customer answers only the questions their earlier choice calls for', asy
   await page.getByLabel('影響の大きさ').selectOption('全社')
   await page.getByLabel('止まっている業務').fill('受注の連絡')
   await page.getByRole('button', { name: '送信' }).click()
-  await expect(page).toHaveURL(/\/requests\/IT-\d+$/)
+  await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
   await expect(page.getByText('受注の連絡')).toBeVisible()
 })
 
 test('an admin sets the portal look and a field shown for one option', async ({ page, signIn }) => {
   const key = `PL${String(Date.now() % 1_000_000)}`
   await signIn('admin', 'admin/projects')
-  await page.getByRole('button', { name: '新しいプロジェクト' }).click()
+  await page.getByRole('button', { name: '新しいサポート窓口' }).click()
   await page.getByLabel('名前').fill('見た目の確認')
   await page.getByLabel('キー').fill(key)
   await page.getByRole('button', { name: '作成' }).click()

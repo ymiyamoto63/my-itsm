@@ -5,7 +5,7 @@ test('an admin sets a rule to tell a Teams channel about new requests', async ({
   signIn,
 }) => {
   const name = `Teams に知らせる ${String(Date.now())}`
-  await signIn('admin', 'admin/projects/IT?section=automation')
+  await signIn('admin', 'admin/projects/NET?section=automation')
   await page.getByRole('button', { name: '新しいルール' }).click()
   await page.getByLabel('ルール名').fill(name)
   await page.getByLabel('1 番目の操作').selectOption('CHAT')

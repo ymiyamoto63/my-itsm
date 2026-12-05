@@ -2,8 +2,8 @@ export const reportMessages = {
   report: {
     nav: 'レポート',
     title: 'レポート',
-    lead: 'プロジェクトごとに、期間内の依頼の件数、SLA の達成率、満足度を見ます。',
-    project: 'プロジェクト',
+    lead: 'サポート窓口ごとに、期間内の依頼の件数、SLA の達成率、満足度を見ます。',
+    project: 'サポート窓口',
     from: '開始日',
     to: '終了日',
     preset: '直近 {days} 日',
@@ -42,6 +42,6 @@ export const reportMessages = {
     byWorkCategory: '作業の種類ごと',
     byRequestType: 'リクエストタイプごと',
     nothing: 'この期間に作成された依頼はありません。',
-    noProjects: 'プロジェクトがありません。',
+    noProjects: 'サポート窓口がありません。',
   },
 }

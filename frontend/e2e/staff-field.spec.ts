@@ -6,8 +6,8 @@ test('an admin adds staff fields, an agent fills them in and the customer never 
 }) => {
   const key = `SF${String(Date.now() % 1_000_000)}`
   await signIn('admin', 'admin/projects')
-  await page.getByRole('button', { name: '新しいプロジェクト' }).click()
-  await page.getByLabel('名前').fill('スタッフ用の項目の窓口')
+  await page.getByRole('button', { name: '新しいサポート窓口' }).click()
+  await page.getByLabel('名前').fill('スタッフ用の項目のサポート窓口')
   await page.getByLabel('キー').fill(key)
   await page.getByRole('button', { name: '作成' }).click()
   await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()

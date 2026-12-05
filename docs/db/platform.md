@@ -1,6 +1,6 @@
 # 基盤 (`platform`)
 
-ほかのすべてのドメインが使う、利用者、顧客企業と組織、サービスプロジェクト、依頼タイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、project、team、workflow、branding) が持つ。
+ほかのすべてのドメインが使う、利用者、顧客企業と組織、サポート窓口、依頼タイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、project、team、workflow、branding) が持つ。
 
 前半の主題領域の節が論理設計 (実体・属性・関連) で、後半の「物理設計」の節が表・列・制約・索引。サービスデスク全体の方針とドメインの一覧は [DB の設計書](README.md) にある。
 
@@ -120,24 +120,24 @@ erDiagram
 | 画像 | `image` | PNG・JPEG・GIF・WebP |
 | 更新日時 | `updated_at` | 画面が画像を読み直すために使う |
 
-## サービスプロジェクト
+## サポート窓口
 
-依頼を受け付けて対応する単位。プロジェクトごとにポータル、依頼タイプ、ワークフロー、SLA などを持つ。
+依頼を受け付けて対応する単位。サポート窓口ごとにポータル、依頼タイプ、ワークフロー、SLA などを持つ。
 
 ```mermaid
 erDiagram
-    service_projects["サービスプロジェクト"]
-    project_agents["プロジェクトのエージェント"]
+    service_projects["サポート窓口"]
+    project_agents["サポート窓口のエージェント"]
     users["利用者"]
-    service_projects ||--o{ project_agents : "プロジェクト"
+    service_projects ||--o{ project_agents : "サポート窓口"
     users ||--o{ project_agents : "エージェント"
 ```
 
-### サービスプロジェクト (`service_projects`)
+### サポート窓口 (`service_projects`)
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| プロジェクト ID | `id` | |
+| サポート窓口 ID | `id` | |
 | キー | `key` | 依頼の番号の前に付ける英大文字と数字 (2-10 文字)。一意 |
 | 名前 | `name` | |
 | 説明 | `description` | |
@@ -148,13 +148,13 @@ erDiagram
 | ポータルの利用範囲 | `portal_access` | `EVERYONE` (すべてのお客様) か `CONTRACTED` (扱うサービスの契約が有効なお客様だけ) |
 | エージェントの利用範囲 | `agent_access` | `ALL_AGENTS` (すべてのエージェント) か `LISTED` (指定したエージェントだけ) |
 
-### プロジェクトのエージェント (`project_agents`)
+### サポート窓口のエージェント (`project_agents`)
 
-エージェントの利用範囲が `LISTED` のプロジェクトで、扱ってよいエージェント。
+エージェントの利用範囲が `LISTED` のサポート窓口で、扱ってよいエージェント。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| プロジェクト | `project_id` | |
+| サポート窓口 | `project_id` | |
 | エージェント | `user_id` | |
 
 ## 依頼タイプとフィールド
@@ -165,9 +165,9 @@ erDiagram
 erDiagram
     request_types["依頼タイプ"]
     request_type_fields["依頼タイプのフィールド"]
-    service_projects["サービスプロジェクト"]
+    service_projects["サポート窓口"]
     request_types ||--o{ request_type_fields : "依頼タイプ"
-    service_projects ||--o{ request_types : "プロジェクト"
+    service_projects ||--o{ request_types : "サポート窓口"
 ```
 
 ### 依頼タイプ (`request_types`)
@@ -175,8 +175,8 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | 依頼タイプ ID | `id` | |
-| プロジェクト | `project_id` | |
-| 名前 | `name` | プロジェクトの中で一意 |
+| サポート窓口 | `project_id` | |
+| 名前 | `name` | サポート窓口の中で一意 |
 | 説明 | `description` | |
 | 表示順 | `position` | |
 | 作業の分類 | `work_category` | `SERVICE_REQUEST`・`INCIDENT`・`PROBLEM`・`CHANGE`。この依頼タイプで作った依頼の分類になる |
@@ -201,7 +201,7 @@ erDiagram
 
 ## ワークフロー
 
-プロジェクトごとの依頼のステータスと、ステータス間の遷移。承認が必要なステータスには承認者を決める。依頼ごとの承認の進み具合は [サービスデスク](servicedesk.md) にある。
+サポート窓口ごとの依頼のステータスと、ステータス間の遷移。承認が必要なステータスには承認者を決める。依頼ごとの承認の進み具合は [サービスデスク](servicedesk.md) にある。
 
 ```mermaid
 erDiagram
@@ -209,12 +209,12 @@ erDiagram
     workflow_transitions["ステータスの遷移"]
     workflow_status_approvers["ステータスの承認者"]
     users["利用者"]
-    service_projects["サービスプロジェクト"]
+    service_projects["サポート窓口"]
     workflow_statuses ||--o{ workflow_status_approvers : "ステータス"
     users ||--o{ workflow_status_approvers : "承認者"
     workflow_statuses |o--o{ workflow_statuses : "承認したときのステータス"
     workflow_statuses |o--o{ workflow_statuses : "却下したときのステータス"
-    service_projects ||--o{ workflow_statuses : "プロジェクト"
+    service_projects ||--o{ workflow_statuses : "サポート窓口"
     workflow_statuses ||--o{ workflow_transitions : "遷移元"
     workflow_statuses ||--o{ workflow_transitions : "遷移先"
 ```
@@ -224,12 +224,12 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | ステータス ID | `id` | |
-| プロジェクト | `project_id` | |
-| 名前 | `name` | プロジェクトの中で大文字と小文字を区別せずに一意 |
+| サポート窓口 | `project_id` | |
+| 名前 | `name` | サポート窓口の中で大文字と小文字を区別せずに一意 |
 | 分類 | `category` | `WAITING_FOR_SUPPORT`・`IN_PROGRESS`・`WAITING_FOR_CUSTOMER`・`RESOLVED`・`CLOSED`。SLA やキューの絞り込みはこの分類で判断する |
 | 表示順 | `position` | |
-| 初期ステータス | `initial` | 依頼を作ったときのステータス。プロジェクトに 1 つだけで、分類は `WAITING_FOR_SUPPORT` |
-| 承認したときのステータス | `approved_status_id` | 承認が必要なステータスだけが持つ。同じプロジェクトの別のステータス |
+| 初期ステータス | `initial` | 依頼を作ったときのステータス。サポート窓口に 1 つだけで、分類は `WAITING_FOR_SUPPORT` |
+| 承認したときのステータス | `approved_status_id` | 承認が必要なステータスだけが持つ。同じサポート窓口の別のステータス |
 | 却下したときのステータス | `declined_status_id` | 承認したときのステータスと必ず組で持つ |
 | 承認の対象 | `approval_scope` | `EVERY_REQUEST` (すべての依頼) か `HIGH_RISK_CHANGES` (リスクが高い変更だけ) |
 | 必要な承認の数 | `approvals_needed` | 1 から承認者の人数まで。承認を求めないステータスは 1 |
@@ -240,7 +240,7 @@ erDiagram
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| プロジェクト | `project_id` | 遷移元と遷移先が同じプロジェクトであることを保証する |
+| サポート窓口 | `project_id` | 遷移元と遷移先が同じサポート窓口であることを保証する |
 | 遷移元 | `from_status_id` | |
 | 遷移先 | `to_status_id` | 遷移元と異なる |
 
@@ -255,7 +255,7 @@ erDiagram
 
 ## チーム
 
-プロジェクトの中でエージェントをまとめ、依頼を割り当てる単位。
+サポート窓口の中でエージェントをまとめ、依頼を割り当てる単位。
 
 ```mermaid
 erDiagram
@@ -264,13 +264,13 @@ erDiagram
     request_type_teams["依頼タイプの担当チーム"]
     request_types["依頼タイプ"]
     users["利用者"]
-    service_projects["サービスプロジェクト"]
+    service_projects["サポート窓口"]
     request_types ||--o| request_type_teams : "依頼タイプ"
     teams ||--o{ request_type_teams : "チーム"
     teams ||--o{ team_members : "チーム"
     users ||--o{ team_members : "メンバー"
     users |o--o{ teams : "最後に割り当てた人"
-    service_projects ||--o{ teams : "プロジェクト"
+    service_projects ||--o{ teams : "サポート窓口"
 ```
 
 ### チーム (`teams`)
@@ -278,8 +278,8 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | チーム ID | `id` | |
-| プロジェクト | `project_id` | |
-| 名前 | `name` | プロジェクトの中で一意 |
+| サポート窓口 | `project_id` | |
+| 名前 | `name` | サポート窓口の中で一意 |
 | 割り当て方 | `assignment` | `MANUAL` (手動)・`ROUND_ROBIN` (順番)・`FEWEST_OPEN` (未解決が最も少ない人) |
 | 最後に割り当てた人 | `last_assigned_id` | 順番の割り当てで次の人を決めるのに使う |
 
@@ -301,26 +301,26 @@ erDiagram
 
 ## 営業時間
 
-SLA の時間は営業時間だけを数える。営業時間はプロジェクトの営業カレンダーで決まる。SLA の目標は [サービスデスク](servicedesk.md) にある。
+SLA の時間は営業時間だけを数える。営業時間はサポート窓口の営業カレンダーで決まる。SLA の目標は [サービスデスク](servicedesk.md) にある。
 
 ```mermaid
 erDiagram
     project_calendars["営業カレンダー"]
     project_working_hours["営業時間"]
     project_holidays["祝日"]
-    service_projects["サービスプロジェクト"]
-    service_projects ||--o| project_calendars : "プロジェクト"
-    project_calendars ||--o{ project_holidays : "プロジェクト"
-    project_calendars ||--o{ project_working_hours : "プロジェクト"
+    service_projects["サポート窓口"]
+    service_projects ||--o| project_calendars : "サポート窓口"
+    project_calendars ||--o{ project_holidays : "サポート窓口"
+    project_calendars ||--o{ project_working_hours : "サポート窓口"
 ```
 
 ### 営業カレンダー (`project_calendars`)
 
-プロジェクトごとに 1 つ。
+サポート窓口ごとに 1 つ。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| プロジェクト | `project_id` | |
+| サポート窓口 | `project_id` | |
 | タイムゾーン | `time_zone` | 営業時間と祝日を解釈するタイムゾーン (`Asia/Tokyo` など) |
 
 ### 営業時間 (`project_working_hours`)
@@ -329,7 +329,7 @@ erDiagram
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| プロジェクト | `project_id` | |
+| サポート窓口 | `project_id` | |
 | 曜日 | `day_of_week` | `MONDAY` から `SUNDAY` |
 | 開始時刻 | `start_time` | |
 | 終了時刻 | `end_time` | 開始時刻より後 |
@@ -340,47 +340,47 @@ erDiagram
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| プロジェクト | `project_id` | |
+| サポート窓口 | `project_id` | |
 | 日付 | `date` | |
 | 名前 | `name` | |
 
 ## 受付チャネルの設定
 
-ポータル以外から依頼を受け付ける窓口の、プロジェクトごとの設定。メールと Webhook がある。受け付けた記録は [自動化と連携](integration.md) にある。
+ポータル以外から依頼を受け付ける受け口の、サポート窓口ごとの設定。メールと Webhook がある。受け付けた記録は [自動化と連携](integration.md) にある。
 
 ```mermaid
 erDiagram
-    project_email_channels["メールの受付窓口"]
+    project_email_channels["メールの受け口"]
     request_webhooks["依頼の Webhook"]
-    service_projects["サービスプロジェクト"]
+    service_projects["サポート窓口"]
     request_types["依頼タイプ"]
     users["利用者"]
-    service_projects ||--o| project_email_channels : "プロジェクト"
+    service_projects ||--o| project_email_channels : "サポート窓口"
     request_types ||--o| project_email_channels : "依頼タイプ"
-    service_projects ||--o{ request_webhooks : "プロジェクト"
+    service_projects ||--o{ request_webhooks : "サポート窓口"
     users ||--o{ request_webhooks : "報告者"
     request_types ||--o{ request_webhooks : "依頼タイプ"
 ```
 
-### メールの受付窓口 (`project_email_channels`)
+### メールの受け口 (`project_email_channels`)
 
-プロジェクトごとに 1 つまで。このアドレスに届いたメールから、決めた依頼タイプの依頼を作る。
+サポート窓口ごとに 1 つまで。このアドレスに届いたメールから、決めた依頼タイプの依頼を作る。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| プロジェクト | `project_id` | |
+| サポート窓口 | `project_id` | |
 | アドレス | `address` | 小文字で持ち、一意 |
-| 依頼タイプ | `request_type_id` | 同じプロジェクトの依頼タイプ |
+| 依頼タイプ | `request_type_id` | 同じサポート窓口の依頼タイプ |
 
 ### 依頼の Webhook (`request_webhooks`)
 
-外部のシステムから HTTP で依頼を作る窓口。
+外部のシステムから HTTP で依頼を作る受け口。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | Webhook ID | `id` | |
-| プロジェクト | `project_id` | |
-| 依頼タイプ | `request_type_id` | 同じプロジェクトの依頼タイプ |
+| サポート窓口 | `project_id` | |
+| 依頼タイプ | `request_type_id` | 同じサポート窓口の依頼タイプ |
 | 名前 | `name` | |
 | トークンのハッシュ | `token_hash` | 一意 |
 | 報告者 | `reporter_id` | 作った依頼の報告者にする利用者 |
@@ -404,8 +404,8 @@ erDiagram
 | [`sign_up_settings`](#sign_up_settings) | お客様の登録の設定 | 利用者と組織 | `V76__add_tenant_name_and_logo.sql` |
 | [`branding`](#branding) | サービスデスクの設定 | 利用者と組織 | `V86__serve_every_customer_from_one_service_desk.sql` |
 | [`logos`](#logos) | ロゴ | 利用者と組織 | `V86__serve_every_customer_from_one_service_desk.sql` |
-| [`service_projects`](#service_projects) | サービスプロジェクト | サービスプロジェクト | `V3__create_service_projects.sql` |
-| [`project_agents`](#project_agents) | プロジェクトのエージェント | サービスプロジェクト | `V63__add_project_agents.sql` |
+| [`service_projects`](#service_projects) | サポート窓口 | サポート窓口 | `V3__create_service_projects.sql` |
+| [`project_agents`](#project_agents) | サポート窓口のエージェント | サポート窓口 | `V63__add_project_agents.sql` |
 | [`request_types`](#request_types) | 依頼タイプ | 依頼タイプとフィールド | `V3__create_service_projects.sql` |
 | [`request_type_fields`](#request_type_fields) | 依頼タイプのフィールド | 依頼タイプとフィールド | `V3__create_service_projects.sql` |
 | [`workflow_statuses`](#workflow_statuses) | ステータス | ワークフロー | `V12__create_workflows.sql` |
@@ -417,7 +417,7 @@ erDiagram
 | [`project_calendars`](#project_calendars) | 営業カレンダー | 営業時間 | `V7__create_business_calendars.sql` |
 | [`project_working_hours`](#project_working_hours) | 営業時間 | 営業時間 | `V7__create_business_calendars.sql` |
 | [`project_holidays`](#project_holidays) | 祝日 | 営業時間 | `V7__create_business_calendars.sql` |
-| [`project_email_channels`](#project_email_channels) | メールの受付窓口 | 受付チャネルの設定 | `V9__create_email_channels.sql` |
+| [`project_email_channels`](#project_email_channels) | メールの受け口 | 受付チャネルの設定 | `V9__create_email_channels.sql` |
 | [`request_webhooks`](#request_webhooks) | 依頼の Webhook | 受付チャネルの設定 | `V34__create_request_webhooks.sql` |
 
 ### 利用者と組織 の表
@@ -644,15 +644,15 @@ erDiagram
 | --- | --- | --- | --- |
 | `logos_pkey` | 一意 | 制約 | `btree (id)` |
 
-### サービスプロジェクト の表
+### サポート窓口 の表
 
 #### service_projects
 
-論理名: サービスプロジェクト / 主題領域: サービスプロジェクト / 作成したマイグレーション: `V3__create_service_projects.sql`
+論理名: サポート窓口 / 主題領域: サポート窓口 / 作成したマイグレーション: `V3__create_service_projects.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | プロジェクト ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 1 | `id` | サポート窓口 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
 | 2 | `key` | キー | `text` | NOT NULL |  |  |
 | 3 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 4 | `description` | 説明 | `text` | NOT NULL | `''::text` |  |
@@ -682,11 +682,11 @@ erDiagram
 
 #### project_agents
 
-論理名: プロジェクトのエージェント / 主題領域: サービスプロジェクト / 作成したマイグレーション: `V63__add_project_agents.sql`
+論理名: サポート窓口のエージェント / 主題領域: サポート窓口 / 作成したマイグレーション: `V63__add_project_agents.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, PK |
+| 1 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `user_id` | エージェント | `uuid` | NOT NULL |  | FK, PK |
 
 制約
@@ -713,7 +713,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | 依頼タイプ ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK |
+| 2 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK |
 | 3 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 4 | `description` | 説明 | `text` | NOT NULL | `''::text` |  |
 | 5 | `position` | 表示順 | `integer` | NOT NULL |  |  |
@@ -781,7 +781,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | ステータス ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK |
+| 2 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK |
 | 3 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 4 | `category` | 分類 | `text` | NOT NULL |  |  |
 | 5 | `position` | 表示順 | `integer` | NOT NULL |  |  |
@@ -823,7 +823,7 @@ erDiagram
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK |
+| 1 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK |
 | 2 | `from_status_id` | 遷移元 | `uuid` | NOT NULL |  | FK, PK |
 | 3 | `to_status_id` | 遷移先 | `uuid` | NOT NULL |  | FK, PK |
 
@@ -878,7 +878,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | チーム ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, UQ |
+| 2 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, UQ |
 | 3 | `name` | 名前 | `text` | NOT NULL |  | UQ |
 | 4 | `assignment` | 割り当て方 | `text` | NOT NULL | `'MANUAL'::text` |  |
 | 5 | `last_assigned_id` | 最後に割り当てた人 | `uuid` | NULL |  | FK |
@@ -957,7 +957,7 @@ erDiagram
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, PK |
+| 1 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `time_zone` | タイムゾーン | `text` | NOT NULL |  |  |
 
 制約
@@ -979,7 +979,7 @@ erDiagram
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, PK |
+| 1 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `day_of_week` | 曜日 | `text` | NOT NULL |  | PK |
 | 3 | `start_time` | 開始時刻 | `time without time zone` | NOT NULL |  |  |
 | 4 | `end_time` | 終了時刻 | `time without time zone` | NOT NULL |  |  |
@@ -1005,7 +1005,7 @@ erDiagram
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, PK |
+| 1 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `date` | 日付 | `date` | NOT NULL |  | PK |
 | 3 | `name` | 名前 | `text` | NOT NULL |  |  |
 
@@ -1026,11 +1026,11 @@ erDiagram
 
 #### project_email_channels
 
-論理名: メールの受付窓口 / 主題領域: 受付チャネルの設定 / 作成したマイグレーション: `V9__create_email_channels.sql`
+論理名: メールの受け口 / 主題領域: 受付チャネルの設定 / 作成したマイグレーション: `V9__create_email_channels.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, PK |
+| 1 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `address` | アドレス | `text` | NOT NULL |  |  |
 | 3 | `request_type_id` | 依頼タイプ | `uuid` | NOT NULL |  | FK |
 
@@ -1058,7 +1058,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | Webhook ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK |
+| 2 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK |
 | 3 | `request_type_id` | 依頼タイプ | `uuid` | NOT NULL |  | FK |
 | 4 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 5 | `token_hash` | トークンのハッシュ | `text` | NOT NULL |  | UQ |

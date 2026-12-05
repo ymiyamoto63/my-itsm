@@ -5,12 +5,12 @@ test('an agent records an asset and ties it to a request about it', async ({ pag
   const assetName = `PC-${stamp}`
   const summary = `画面が映らない ${stamp}`
 
-  await signIn('agent', 'portal/IT')
-  await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
+  await signIn('agent', 'portal/NET')
+  await page.getByRole('link', { name: /通信の障害/ }).click()
   await page.getByLabel('要約').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')
   await page.getByRole('button', { name: '送信' }).click()
-  await expect(page).toHaveURL(/\/requests\/IT-\d+$/)
+  await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
   const key = page.url().split('/').at(-1) ?? ''
 
   await page.getByRole('link', { name: '資産', exact: true }).click()
@@ -62,7 +62,7 @@ test('an agent records what a server runs on and sees it from both sides', async
   const usedBy = page
     .getByRole('region', { name: '資産の関係' })
     .getByRole('group', { name: '依存元' })
-  await expect(usedBy.getByRole('link', { name: 'MAIL-01' })).toBeVisible()
+  await expect(usedBy.getByRole('link', { name: 'STORAGE-01' })).toBeVisible()
   await expect(usedBy.getByRole('link', { name })).toBeVisible()
   await usedBy.getByRole('button', { name: `${name} との関係を外す` }).click()
   await expect(usedBy.getByRole('link', { name })).toHaveCount(0)
@@ -82,19 +82,19 @@ test('an agent records the servers a service rests on', async ({ page, signIn })
   ).toBeVisible()
 
   await page.goto('services')
-  await page.getByRole('button', { name: 'メール を支える資産' }).click()
+  await page.getByRole('button', { name: 'クラウド基盤 を支える資産' }).click()
   const mail = page.getByRole('region', { name: '支える資産' })
-  await expect(mail.getByRole('link', { name: /MAIL-01/ })).toBeVisible()
-  await page.getByRole('button', { name: 'メール を支える資産' }).click()
+  await expect(mail.getByRole('link', { name: /STORAGE-01/ })).toBeVisible()
+  await page.getByRole('button', { name: 'クラウド基盤 を支える資産' }).click()
 
-  await page.getByRole('button', { name: '社内ポータル を支える資産' }).click()
+  await page.getByRole('button', { name: 'ネットワーク監視 を支える資産' }).click()
   const portal = page.getByRole('region', { name: '支える資産' })
   await portal.getByLabel('資産を探して結び付ける').fill(name)
   await portal.getByRole('button', { name: new RegExp(`${name} を結び付ける`) }).click()
   await portal.getByRole('link', { name: new RegExp(name) }).click()
 
   const services = page.getByRole('region', { name: '支えるサービス' })
-  await expect(services.getByRole('link', { name: '社内ポータル' })).toBeVisible()
+  await expect(services.getByRole('link', { name: 'ネットワーク監視' })).toBeVisible()
 })
 
 test('a failing server shows its impact and suggests the services a request affects', async ({
@@ -107,7 +107,7 @@ test('a failing server shows its impact and suggests the services a request affe
   const raw = [
     `Message-ID: <${stamp}@impact.e2e.example>`,
     'From: customer@example.com',
-    'To: it@support.my-itsm.example',
+    'To: net@support.my-itsm.example',
     `Subject: =?UTF-8?B?${Buffer.from(summary).toString('base64')}?=`,
     'Content-Type: text/plain; charset=UTF-8',
     '',
@@ -127,10 +127,12 @@ test('a failing server shows its impact and suggests the services a request affe
     .click()
   const impact = page.getByRole('region', { name: '影響範囲' })
   const services = impact.getByRole('group', { name: '影響を受けるサービス' })
-  await expect(services.getByRole('listitem').filter({ hasText: 'メール' })).toBeVisible()
+  await expect(services.getByRole('listitem').filter({ hasText: 'クラウド基盤' })).toBeVisible()
   await expect(services.getByRole('listitem').filter({ hasText: 'VPN' })).toBeVisible()
   await expect(
-    impact.getByRole('group', { name: '影響を受ける資産' }).getByRole('link', { name: /MAIL-01/ }),
+    impact
+      .getByRole('group', { name: '影響を受ける資産' })
+      .getByRole('link', { name: /STORAGE-01/ }),
   ).toBeVisible()
 
   await page.goto('queue?view=open')
@@ -139,8 +141,8 @@ test('a failing server shows its impact and suggests the services a request affe
   await assets.getByLabel('資産を探して結び付ける').fill('VM-HOST-01')
   await assets.getByRole('button', { name: /VM-HOST-01 を結び付ける/ }).click()
   const affected = page.getByRole('region', { name: '影響するサービス' })
-  await affected.getByRole('button', { name: '+ メール を付ける' }).click()
-  await expect(affected.getByRole('button', { name: 'メール を外す' })).toBeVisible()
-  await expect(affected.getByRole('button', { name: '+ メール を付ける' })).toHaveCount(0)
+  await affected.getByRole('button', { name: '+ クラウド基盤 を付ける' }).click()
+  await expect(affected.getByRole('button', { name: 'クラウド基盤 を外す' })).toBeVisible()
+  await expect(affected.getByRole('button', { name: '+ クラウド基盤 を付ける' })).toHaveCount(0)
   await expect(affected.getByRole('button', { name: '+ VPN を付ける' })).toBeVisible()
 })

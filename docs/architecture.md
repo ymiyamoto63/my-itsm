@@ -21,13 +21,13 @@ com.example.backend
 | グループ | 内容 | バックエンドの機能 | フロントエンドの機能 |
 | --- | --- | --- | --- |
 | `analytics` | 分析と監査 | report, csvexport, worklog, audit | report, work-log, audit-log |
-| `integration` | 自動化と連携 | automation, notification, intake | (画面はプロジェクトの設定にある) |
+| `integration` | 自動化と連携 | automation, notification, intake | (画面はサポート窓口の設定にある) |
 | `alerting` | 当番とアラート | oncall, alert | on-call, alert |
 | `itsm` | 変更・問題・重大インシデント | change, problem, majorincident, affectedservice | change, problem, major-incident |
 | `servicedesk` / `service-desk` | 依頼の受付と対応 | request, approver, commentedit, onbehalf, replytemplate, stafffield, task, triage, routing, bulk, link, savedfilter, requestarticle, satisfaction, slametric, slagoal, intakeservice | request, queue, portal, approver, on-behalf, reply-template, staff-field, task, triage |
 | `selfservice` / `self-service` | ナレッジ、ヘルプセンター、お知らせ | knowledge, helpcenter, announcement | knowledge, help-center, announcement |
 | `configuration` | サービス、契約、資産 | servicecatalog, contract, asset | service-catalog, contract, asset |
-| `platform` | 利用者、組織、プロジェクト、チーム、ワークフロー、ブランド | identity, organization, project, team, workflow, branding | auth, user-admin, organization, project, project-admin, team, branding |
+| `platform` | 利用者、組織、サポート窓口、チーム、ワークフロー、ブランド | identity, organization, project, team, workflow, branding | auth, user-admin, organization, project, project-admin, team, branding |
 
 機能を足すときは、内容の合うグループに置きます。合うグループがなければグループを足し、この表に書きます。
 
@@ -116,7 +116,7 @@ src/
 - **開発用データの順序の検査** (`scripts/check-dev-data-order.mjs`): 開発用データの `R__dev_*.sql` が、名前の順で後に流れるファイルが行を足す表を使っていれば失敗する。判定の処理は `scripts/dev-data-order.mjs`。
 - **画面の幅の検査の対象** (`scripts/check-layout-pages.mjs`): サインインして引数なしで開ける画面が、すべて `frontend/e2e/layout.spec.ts` で開かれていなければ失敗する。画面は `frontend/src/app/router.ts` と各機能の `routes.ts` から読む。判定の処理は `scripts/layout-pages.mjs` にあり、テストはすべての `routes.ts` を読めているかも確かめる (ディレクトリの構成を変えたときに検査が素通りにならないように)。
 - **見えない文字の検査** (`scripts/check-invisible-characters.mjs`): BOM やゼロ幅の文字がソースにそのまま入っていれば失敗する。判定の処理は `scripts/invisible-characters.mjs`。
-- **廃止した仕組みの語の検査** (`scripts/check-retired-words.mjs`): フェーズ 31 で外した、顧客企業ごとにサービスデスクを分ける仕組みの語 (`scripts/retired-words.mjs`) が残っていれば失敗する。適用済みのマイグレーションとロードマップの記録は対象外。
+- **廃止した仕組みの語の検査** (`scripts/check-retired-words.mjs`): フェーズ 31 で外した、顧客企業ごとにサービスデスクを分ける仕組みの語と、「サポート窓口」に統一する前の呼び名 (`scripts/retired-words.mjs`) が残っていれば失敗する。適用済みのマイグレーションとロードマップの記録は対象外。
 - **製品名の検査** (`scripts/check-product-names.mjs`): ほかの製品やその会社の名前 (スクリプトに base64 で持つ) がリポジトリにあれば失敗する。lock ファイルは対象外。
 - **マニュアルの更新の検査** (`scripts/check-manual.mjs`): main との差分で、画面やメニューを変えたり、ロードマップの小フェーズを完了にしたりしたのに、マニュアル (`frontend/src/app/manual-messages.ts`) を変えていなければ失敗する。ファイルの移動と import の書き換えだけの変更は、画面の変更とみなさない。判定の処理は `scripts/manual.mjs`。
 - **マニュアルの画面の名前の検査** (`scripts/check-manual-labels.mjs`): マニュアルが「」で囲んだ名前が、どれかの画面の文言にあるかを検出する。`(会社名)` のような括弧は `{name}` のような差し込みにも合う。

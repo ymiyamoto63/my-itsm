@@ -18,12 +18,12 @@ test('an agent marks the services a request affects and sees it from the service
   ).toBeVisible()
   await signOut(page)
 
-  await signIn('customer', 'portal/IT')
-  await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
+  await signIn('customer', 'portal/NET')
+  await page.getByRole('link', { name: /通信の障害/ }).click()
   await page.getByLabel('要約').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')
   await page.getByRole('button', { name: '送信' }).click()
-  await expect(page).toHaveURL(/\/requests\/IT-\d+$/)
+  await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
   const key = page.url().split('/').at(-1) ?? ''
   await signOut(page)
 

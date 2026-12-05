@@ -14,29 +14,29 @@ erDiagram
     alerts["アラート"]
     escalation_steps["エスカレーションの手順"]
     alert_escalations["アラートのエスカレーション"]
-    service_projects["サービスプロジェクト [platform]"]
+    service_projects["サポート窓口 [platform]"]
     users["利用者 [platform]"]
     service_requests["依頼 [servicedesk]"]
     alerts ||--o{ alert_escalations : "アラート"
-    service_projects ||--o{ alert_integrations : "プロジェクト"
+    service_projects ||--o{ alert_integrations : "サポート窓口"
     users |o--o{ alerts : "確認した人"
     users |o--o{ alerts : "閉じた人"
     alert_integrations |o--o{ alerts : "連携"
-    service_projects ||--o{ alerts : "プロジェクト"
+    service_projects ||--o{ alerts : "サポート窓口"
     service_requests |o--o{ alerts : "依頼"
     users |o--o{ alerts : "対応者"
-    service_projects ||--o{ escalation_steps : "プロジェクト"
+    service_projects ||--o{ escalation_steps : "サポート窓口"
     users |o--o{ escalation_steps : "利用者"
 ```
 
 ### アラートの連携 (`alert_integrations`)
 
-監視ツールがアラートを送る窓口。
+監視ツールがアラートを送る受け口。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | 連携 ID | `id` | |
-| プロジェクト | `project_id` | |
+| サポート窓口 | `project_id` | |
 | 名前 | `name` | |
 | トークンのハッシュ | `token_hash` | 一意 |
 | 作成日時 | `created_at` | |
@@ -49,7 +49,7 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | アラート ID | `id` | |
-| プロジェクト | `project_id` | |
+| サポート窓口 | `project_id` | |
 | 連携 | `integration_id` | 連携を消すと空になる。手で作ったアラートも空 |
 | 別名 | `alias` | 同じ異常の知らせをまとめるための、送り元が付けた識別子 |
 | メッセージ | `message` | |
@@ -68,11 +68,11 @@ erDiagram
 
 ### エスカレーションの手順 (`escalation_steps`)
 
-確認されないアラートを、時間が経つごとに誰に知らせるかの手順。プロジェクトごとに順番を持つ。
+確認されないアラートを、時間が経つごとに誰に知らせるかの手順。サポート窓口ごとに順番を持つ。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| プロジェクト | `project_id` | |
+| サポート窓口 | `project_id` | |
 | 順番 | `position` | 0 から |
 | 経過分 | `after_minutes` | アラートの作成からこの分が経っても確認されなければ知らせる (1 から 1440) |
 | 知らせる相手 | `target` | `NEXT_ON_CALL` (次の当番)・`ADMINS` (管理者)・`USER` (指定した利用者) |
@@ -97,22 +97,22 @@ erDiagram
     on_call_members["オンコールのメンバー"]
     on_call_overrides["オンコールの代わり"]
     users["利用者 [platform]"]
-    service_projects["サービスプロジェクト [platform]"]
-    on_call_rotations ||--o{ on_call_members : "プロジェクト"
+    service_projects["サポート窓口 [platform]"]
+    on_call_rotations ||--o{ on_call_members : "サポート窓口"
     users ||--o{ on_call_members : "メンバー"
-    on_call_rotations ||--o{ on_call_overrides : "プロジェクト"
+    on_call_rotations ||--o{ on_call_overrides : "サポート窓口"
     users ||--o{ on_call_overrides : "代わりの当番"
-    service_projects ||--o| on_call_rotations : "プロジェクト"
+    service_projects ||--o| on_call_rotations : "サポート窓口"
 ```
 
 ### オンコールのローテーション (`on_call_rotations`)
 
-プロジェクトごとに 1 つ。メンバーが決まった日数ずつ順番に当番を務める。
+サポート窓口ごとに 1 つ。メンバーが決まった日数ずつ順番に当番を務める。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| プロジェクト | `project_id` | |
-| 最初の交代日時 | `first_handoff` | プロジェクトのタイムゾーンでの日時 |
+| サポート窓口 | `project_id` | |
+| 最初の交代日時 | `first_handoff` | サポート窓口のタイムゾーンでの日時 |
 | 交代の日数 | `shift_days` | 1 から 28 |
 
 ### オンコールのメンバー (`on_call_members`)
@@ -121,7 +121,7 @@ erDiagram
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| プロジェクト | `project_id` | |
+| サポート窓口 | `project_id` | |
 | 順番 | `position` | 0 から |
 | メンバー | `user_id` | ローテーションの中で一意 |
 
@@ -132,7 +132,7 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | 代わり ID | `id` | |
-| プロジェクト | `project_id` | |
+| サポート窓口 | `project_id` | |
 | 代わりの当番 | `user_id` | |
 | 開始日時 | `starts_at` | |
 | 終了日時 | `ends_at` | 開始より後 |
@@ -162,7 +162,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | 連携 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK |
+| 2 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK |
 | 3 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 4 | `token_hash` | トークンのハッシュ | `text` | NOT NULL |  | UQ |
 | 5 | `created_at` | 作成日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
@@ -191,7 +191,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | アラート ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK |
+| 2 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK |
 | 3 | `integration_id` | 連携 | `uuid` | NULL |  | FK |
 | 4 | `alias` | 別名 | `text` | NULL |  |  |
 | 5 | `message` | メッセージ | `text` | NOT NULL |  |  |
@@ -243,7 +243,7 @@ erDiagram
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, PK |
+| 1 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `position` | 順番 | `integer` | NOT NULL |  | PK |
 | 3 | `after_minutes` | 経過分 | `integer` | NOT NULL |  |  |
 | 4 | `target` | 知らせる相手 | `text` | NOT NULL |  |  |
@@ -299,7 +299,7 @@ erDiagram
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, PK |
+| 1 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `first_handoff` | 最初の交代日時 | `timestamp without time zone` | NOT NULL |  |  |
 | 3 | `shift_days` | 交代の日数 | `integer` | NOT NULL |  |  |
 
@@ -323,7 +323,7 @@ erDiagram
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, PK, UQ |
+| 1 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, PK, UQ |
 | 2 | `position` | 順番 | `integer` | NOT NULL |  | PK |
 | 3 | `user_id` | メンバー | `uuid` | NOT NULL |  | FK, UQ |
 
@@ -352,7 +352,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | 代わり ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK |
+| 2 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK |
 | 3 | `user_id` | 代わりの当番 | `uuid` | NOT NULL |  | FK |
 | 4 | `starts_at` | 開始日時 | `timestamp with time zone` | NOT NULL |  |  |
 | 5 | `ends_at` | 終了日時 | `timestamp with time zone` | NOT NULL |  |  |

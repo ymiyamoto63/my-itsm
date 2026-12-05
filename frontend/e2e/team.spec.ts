@@ -6,12 +6,12 @@ test('an admin forms a team, an agent hands a request to it and narrows the queu
   signIn,
 }) => {
   const stamp = String(Date.now())
-  const team = `窓口チーム ${stamp}`
+  const team = `サポート窓口チーム ${stamp}`
   const summary = `チームの確認 ${stamp}`
   const raw = [
     `Message-ID: <${stamp}@team.e2e.example>`,
     'From: customer@example.com',
-    'To: it@support.my-itsm.example',
+    'To: net@support.my-itsm.example',
     `Subject: =?UTF-8?B?${Buffer.from(summary).toString('base64')}?=`,
     'Content-Type: text/plain; charset=UTF-8',
     '',
@@ -23,7 +23,7 @@ test('an admin forms a team, an agent hands a request to it and narrows the queu
   })
   expect(mailed.ok()).toBe(true)
 
-  await signIn('admin', 'admin/projects/IT?section=teams')
+  await signIn('admin', 'admin/projects/NET?section=teams')
   await page.getByRole('button', { name: 'チームを追加' }).click()
   await page.getByLabel('チームの名前').fill(team)
   await page.getByRole('checkbox', { name: 'エージェント 花子' }).check()
@@ -49,8 +49,8 @@ test('an admin forms a team, an agent hands a request to it and narrows the queu
 
   await page.goto('queue?view=open')
   const filters = page.getByRole('group', { name: '絞り込み' })
-  await filters.getByRole('button', { name: /プロジェクト/ }).click()
-  await page.getByRole('checkbox', { name: 'IT ヘルプデスク' }).check()
+  await filters.getByRole('button', { name: /サポート窓口/ }).click()
+  await page.getByRole('checkbox', { name: 'ネットワーク サポート窓口' }).check()
   await page.keyboard.press('Escape')
   await filters.getByRole('button', { name: /担当チーム/ }).click()
   await page.getByRole('checkbox', { name: team }).check()
@@ -65,8 +65,8 @@ test('a request of a type a team handles arrives with that team and a member as 
 }) => {
   const key = `TR${String(Date.now() % 1_000_000)}`
   await signIn('admin', 'admin/projects')
-  await page.getByRole('button', { name: '新しいプロジェクト' }).click()
-  await page.getByLabel('名前').fill('振り分けの窓口')
+  await page.getByRole('button', { name: '新しいサポート窓口' }).click()
+  await page.getByLabel('名前').fill('振り分けのサポート窓口')
   await page.getByLabel('キー').fill(key)
   await page.getByRole('button', { name: '作成' }).click()
   await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()

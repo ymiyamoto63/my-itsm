@@ -41,7 +41,7 @@ class AnnouncementApiTest extends ApiTest {
         projectKey = "AN" + run;
         otherKey = "AO" + run;
         for (String key : List.of(projectKey, otherKey)) {
-            assertThat(post("/api/projects", Map.of("key", key, "name", "窓口", "description", ""), admin))
+            assertThat(post("/api/projects", Map.of("key", key, "name", "サポート窓口", "description", ""), admin))
                     .hasStatus(HttpStatus.CREATED);
         }
     }
@@ -51,17 +51,17 @@ class AnnouncementApiTest extends ApiTest {
         create(body(null, stamp + " 全体", "OUTAGE", now.minus(1, ChronoUnit.HOURS), null));
         create(body(
                 projectKey,
-                stamp + " この窓口",
+                stamp + " このサポート窓口",
                 "MAINTENANCE",
                 now.minus(1, ChronoUnit.MINUTES),
                 now.plus(1, ChronoUnit.HOURS)));
-        create(body(otherKey, stamp + " 別の窓口", "INFO", now.minus(1, ChronoUnit.MINUTES), null));
+        create(body(otherKey, stamp + " 別のサポート窓口", "INFO", now.minus(1, ChronoUnit.MINUTES), null));
         create(body(projectKey, stamp + " まだ", "INFO", now.plus(1, ChronoUnit.HOURS), null));
         create(body(
                 projectKey, stamp + " 終わった", "INFO", now.minus(2, ChronoUnit.HOURS), now.minus(1, ChronoUnit.MINUTES)));
 
         assertThat(mine(get("/api/announcements/current?project=" + projectKey, alice)))
-                .containsExactly(stamp + " この窓口", stamp + " 全体");
+                .containsExactly(stamp + " このサポート窓口", stamp + " 全体");
         assertThat(mine(get("/api/announcements/current", alice))).containsExactly(stamp + " 全体");
         assertThat(get("/api/announcements/current?project=NONE", alice)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(get("/api/announcements/current", anonymous())).hasStatus(HttpStatus.UNAUTHORIZED);

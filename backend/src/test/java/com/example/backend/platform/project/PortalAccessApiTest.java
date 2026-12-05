@@ -31,7 +31,7 @@ class PortalAccessApiTest extends ApiTest {
         member = signedIn("portalaccess.member@example.com", "組織 花子", "CUSTOMER");
         outsider = signedIn("portalaccess.outsider@example.com", "部外 次郎", "CUSTOMER");
         projectKey = "PA" + RUNS.incrementAndGet();
-        assertThat(post("/api/projects", Map.of("key", projectKey, "name", "人事の窓口", "description", ""), admin))
+        assertThat(post("/api/projects", Map.of("key", projectKey, "name", "人事のサポート窓口", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         typeId = read(
                 post(

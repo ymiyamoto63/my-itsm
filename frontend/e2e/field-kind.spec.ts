@@ -6,8 +6,8 @@ test('a customer answers date, number and checkbox fields and sees them in the r
 }) => {
   const key = `FK${String(Date.now() % 1_000_000)}`
   await signIn('admin', 'admin/projects')
-  await page.getByRole('button', { name: '新しいプロジェクト' }).click()
-  await page.getByLabel('名前').fill('貸し出しの窓口')
+  await page.getByRole('button', { name: '新しいサポート窓口' }).click()
+  await page.getByLabel('名前').fill('貸し出しのサポート窓口')
   await page.getByLabel('キー').fill(key)
   await page.getByRole('button', { name: '作成' }).click()
   await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()
@@ -51,8 +51,8 @@ test('a customer picks several sites and answers the question one of them calls 
 }) => {
   const key = `MS${String(Date.now() % 1_000_000)}`
   await signIn('admin', 'admin/projects')
-  await page.getByRole('button', { name: '新しいプロジェクト' }).click()
-  await page.getByLabel('名前').fill('拠点の窓口')
+  await page.getByRole('button', { name: '新しいサポート窓口' }).click()
+  await page.getByLabel('名前').fill('拠点のサポート窓口')
   await page.getByLabel('キー').fill(key)
   await page.getByRole('button', { name: '作成' }).click()
   await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()
@@ -93,7 +93,7 @@ test('a user field is offered for staff fields but not for the portal form', asy
   signIn,
 }) => {
   await signIn('admin', 'admin/projects')
-  await page.getByRole('link', { name: /IT ヘルプデスク/ }).click()
+  await page.getByRole('link', { name: /ネットワーク サポート窓口/ }).click()
   await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()
   await page.getByRole('button', { name: '項目を追加' }).click()
   const kind = page.locator('[data-test="field-row"]').first().locator('[data-test="field-kind"]')

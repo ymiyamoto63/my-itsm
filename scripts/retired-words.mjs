@@ -5,6 +5,10 @@ export const RETIRED = [
     concept: 'サービスアカウント (フェーズ 31 で廃止。顧客企業は組織で表す)',
   },
   { pattern: /OperatorOnly|運営者/, concept: '運営者 (フェーズ 31 で廃止。提供する会社は 1 つ)' },
+  {
+    pattern: /サービスプロジェクト|ヘルプデスク|プロジェクト(?!ー)/,
+    concept: 'サポート窓口の古い呼び名 (2026-12-05 に「サポート窓口」に統一)',
+  },
 ]
 
 const HISTORY = [/^backend\/src\/main\/resources\/db\/migration\/V\d+__/, /^docs\/roadmap\.md$/, /^scripts\/retired-words(\.test)?\.mjs$/]

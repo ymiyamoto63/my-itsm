@@ -11,15 +11,15 @@ test('the queue and the request page update without reloading', async ({
 
   const customerContext = await browser.newContext()
   const customer = await customerContext.newPage()
-  await customer.goto('portal/IT')
+  await customer.goto('portal/NET')
   await customer.getByLabel('メールアドレス').fill('customer@example.com')
   await customer.getByLabel('パスワード').fill('password')
   await customer.getByRole('button', { name: 'ログイン' }).click()
-  await customer.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
+  await customer.getByRole('link', { name: /通信の障害/ }).click()
   await customer.getByLabel('要約').fill(summary)
   await customer.getByLabel('影響の大きさ').selectOption('自分だけ')
   await customer.getByRole('button', { name: '送信' }).click()
-  await expect(customer).toHaveURL(/\/requests\/IT-\d+$/)
+  await expect(customer).toHaveURL(/\/requests\/NET-\d+$/)
 
   await page.getByRole('link', { name: summary }).click()
   await page.getByRole('textbox', { name: '返信' }).fill('再起動してみてください')

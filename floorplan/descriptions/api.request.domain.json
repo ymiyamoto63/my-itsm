@@ -34,7 +34,7 @@
     },
     "backend/src/main/java/com/example/backend/servicedesk/request/domain/RequestKey.java": {
       "name": "依頼キー",
-      "description": "IT-12 のような「プロジェクトキー-番号」形式の依頼キー。parse で文字列から作る。"
+      "description": "IT-12 のような「サポート窓口キー-番号」形式の依頼キー。parse で文字列から作る。"
     },
     "backend/src/main/java/com/example/backend/servicedesk/request/domain/RequestStatus.java": {
       "name": "依頼ステータス",

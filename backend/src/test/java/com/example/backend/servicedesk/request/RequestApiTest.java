@@ -140,7 +140,7 @@ class RequestApiTest extends ApiTest {
     @Test
     void requestTypeOfAnotherProjectIsNotFound() {
         String otherProject = "R" + KEYS.incrementAndGet() + "Q";
-        assertThat(post("/api/projects", Map.of("key", otherProject, "name", "別の窓口", "description", ""), admin))
+        assertThat(post("/api/projects", Map.of("key", otherProject, "name", "別のサポート窓口", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
 
         assertThat(post(

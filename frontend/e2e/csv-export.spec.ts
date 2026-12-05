@@ -6,7 +6,7 @@ test('an agent downloads the narrowed queue as a CSV file', async ({ page, reque
   const raw = [
     `Message-ID: <${String(Date.now())}@export.e2e.example>`,
     'From: customer@example.com',
-    'To: it@support.my-itsm.example',
+    'To: net@support.my-itsm.example',
     `Subject: =?UTF-8?B?${Buffer.from(summary).toString('base64')}?=`,
     'Content-Type: text/plain; charset=UTF-8',
     '',
@@ -33,13 +33,13 @@ test('an agent downloads the narrowed queue as a CSV file', async ({ page, reque
 test('an agent downloads the report of a project as a CSV file', async ({ page, signIn }) => {
   await signIn('agent', '')
   await page.getByRole('link', { name: 'レポート' }).click()
-  await page.getByLabel('プロジェクト').selectOption({ label: 'IT ヘルプデスク (IT)' })
+  await page.getByLabel('サポート窓口').selectOption({ label: 'ネットワーク サポート窓口 (NET)' })
   await page.getByRole('button', { name: '直近 7 日' }).click()
 
   const download = page.waitForEvent('download')
   await page.getByRole('link', { name: 'CSV で書き出す' }).click()
   const file = await download
-  expect(file.suggestedFilename()).toBe('report-IT.csv')
+  expect(file.suggestedFilename()).toBe('report-NET.csv')
   const lines = (await readFile(await file.path(), 'utf8')).split('\r\n')
   expect(lines[0]).toBe(`${String.fromCharCode(0xfeff)}"集計","項目","件数"`)
   expect(lines.filter((line) => line.startsWith('"作成",'))).toHaveLength(7)

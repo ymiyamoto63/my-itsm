@@ -12,7 +12,7 @@ describe('audit entries', () => {
     expect(describeValue('color', 'GREEN', t)).toBe('projectAdmin.portal.colors.GREEN')
     expect(describeValue('workCategory', 'INCIDENT', t)).toBe('request.workCategory.INCIDENT')
     expect(describeValue('holidays', '3', t)).toBe('auditLog.values.holidays({"count":"3"})')
-    expect(describeValue('name', 'IT ヘルプデスク', t)).toBe('IT ヘルプデスク')
+    expect(describeValue('name', 'IT サポート窓口', t)).toBe('IT サポート窓口')
     expect(describeValue('greeting', '', t)).toBe('auditLog.values.none')
   })
 

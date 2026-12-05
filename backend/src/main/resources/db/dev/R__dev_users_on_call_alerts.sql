@@ -4,7 +4,7 @@ INSERT INTO alert_integrations (id, project_id, name, token_hash)
 SELECT '019acb00-0000-7000-8000-0000000a1e01', p.id, '監視ツールのアラート (開発用)',
        encode(sha256(convert_to('dev-monitoring-alerts', 'UTF8')), 'hex')
 FROM service_projects p
-WHERE p.key = 'IT'
+WHERE p.key = 'NET'
 ON CONFLICT DO NOTHING;
 
 INSERT INTO alerts (id, project_id, integration_id, alias, message, description, priority, status, occurrences,
@@ -18,15 +18,15 @@ JOIN users u ON u.email = 'agent@example.com'
 JOIN (VALUES
         ('019acb00-0000-7000-8000-0000000a1e11', 'vpn-gw-01', 'VPN ゲートウェイの応答がない',
          'vpn-gw-01 への ping が 3 分間失敗しています。', 'HIGHEST', 'OPEN', 3, interval '20 minutes'),
-        ('019acb00-0000-7000-8000-0000000a1e12', 'disk-file-01', 'ファイルサーバーの空きが 10% 未満',
-         'file-01 の /srv の空きが 8% です。', 'MEDIUM', 'ACKNOWLEDGED', 1, interval '3 hours'))
+        ('019acb00-0000-7000-8000-0000000a1e12', 'core-sw-01', 'コアスイッチの CPU 使用率が高い',
+         'core-sw-01 の CPU 使用率が 15 分間 90% を超えています。', 'MEDIUM', 'ACKNOWLEDGED', 1, interval '3 hours'))
     AS a (id, alias, message, description, priority, status, occurrences, age) ON true
-WHERE p.key = 'IT'
+WHERE p.key = 'NET'
 ON CONFLICT DO NOTHING;
 
 INSERT INTO escalation_steps (project_id, position, after_minutes, target)
 SELECT p.id, s.position, s.after_minutes, s.target
 FROM service_projects p
 JOIN (VALUES (0, 15, 'NEXT_ON_CALL'), (1, 30, 'ADMINS')) AS s (position, after_minutes, target) ON true
-WHERE p.key = 'IT'
+WHERE p.key = 'NET'
 ON CONFLICT DO NOTHING;

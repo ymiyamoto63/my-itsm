@@ -1,15 +1,15 @@
 export const projectAdminMessages = {
   projectAdmin: {
-    nav: 'プロジェクト',
-    projects: 'サービスプロジェクト',
-    projectsLead: '依頼を受け付ける窓口ごとにプロジェクトを作ります。',
-    newProject: '新しいプロジェクト',
-    noProjects: 'まだプロジェクトがありません。',
+    nav: 'サポート窓口',
+    projects: 'サポート窓口',
+    projectsLead: 'サービスの分野ごとに、依頼を受け付けるサポート窓口を作ります。',
+    newProject: '新しいサポート窓口',
+    noProjects: 'まだサポート窓口がありません。',
     key: 'キー',
     keyHint: '依頼番号の接頭辞になります (例: IT-12)。英大文字で始まる 2〜10 文字。',
     name: '名前',
     description: '説明',
-    settings: 'プロジェクト設定',
+    settings: 'サポート窓口の設定',
     requestTypes: 'リクエストタイプ',
     newRequestType: '新しいリクエストタイプ',
     noRequestTypes: 'リクエストタイプを追加すると、ポータルで依頼を受け付けられます。',
@@ -139,7 +139,7 @@ export const projectAdminMessages = {
       created:
         'Webhook「{name}」を作りました。この URL は二度と表示されないので、今コピーして送り元のサービスに登録してください。',
       url: 'Webhook の URL',
-      limit: 'Webhook は 1 つのプロジェクトに {count} 個までです。',
+      limit: 'Webhook は 1 つのサポート窓口に {count} 個までです。',
       howTitle: '送り方',
       rules: {
         request:
@@ -154,8 +154,8 @@ export const projectAdminMessages = {
         'Webhook「{name}」を削除しますか? この URL に送られても依頼を作らなくなります。',
     },
     projectAgents: {
-      title: 'このプロジェクトを扱うエージェント',
-      lead: '決めたエージェントだけに限ると、ほかのエージェントにはこのプロジェクトの依頼がキューにも検索にも出ず、開くこともできません。管理者はいつでも扱えます。',
+      title: 'このサポート窓口を扱うエージェント',
+      lead: '決めたエージェントだけに限ると、ほかのエージェントにはこのサポート窓口の依頼がキューにも検索にも出ず、開くこともできません。管理者はいつでも扱えます。',
       accesses: {
         ALL_AGENTS: 'すべてのエージェント',
         LISTED: '決めたエージェントだけ',
@@ -166,18 +166,18 @@ export const projectAdminMessages = {
     },
     portalAccess: {
       title: 'ポータルを使えるお客様',
-      lead: '契約したお客様だけに限ると、このプロジェクトが扱うサービスの契約が有効なお客様のほかは、ポータルの一覧にも出ず、依頼もナレッジも見られなくなります。エージェントと管理者はいつでも使えます。',
+      lead: '契約したお客様だけに限ると、このサポート窓口が扱うサービスの契約が有効なお客様のほかは、ポータルの一覧にも出ず、依頼もナレッジも見られなくなります。エージェントと管理者はいつでも使えます。',
       accesses: {
         EVERYONE: 'すべてのお客様',
         CONTRACTED: '契約したお客様だけ',
       },
       contracts:
-        'サービスの契約は、顧客企業の画面かサービスの一覧で管理します。このプロジェクトが扱うサービスは、サービスの「受け付けるヘルプデスク」で決めます。',
+        'サービスの契約は、顧客企業の画面かサービスの一覧で管理します。このサポート窓口が扱うサービスは、サービスの「受け付けるサポート窓口」で決めます。',
       services: 'サービスの一覧を開く',
       saved: '保存しました',
     },
     portal: {
-      lead: 'お客様がポータルでこのプロジェクトを開いたときの見出しを決めます。',
+      lead: 'お客様がポータルでこのサポート窓口を開いたときの見出しを決めます。',
       greeting: '案内文',
       greetingPlaceholder:
         '例: 平日 9 時から 18 時まで受け付けています。急ぎの障害は内線 1234 へ。',
@@ -344,9 +344,9 @@ export const projectAdminMessages = {
     sla: {
       lead: '優先度ごとに、初回応答と解決までの目標を営業時間で決めます。空欄の組み合わせには SLA を付けません。',
       typeLead:
-        'このリクエストタイプだけの目標です。空欄の組み合わせは、プロジェクトの目標 (薄い字) に従います。',
+        'このリクエストタイプだけの目標です。空欄の組み合わせは、サポート窓口の目標 (薄い字) に従います。',
       scope: '目標を決める対象',
-      projectScope: 'プロジェクト全体',
+      projectScope: 'サポート窓口全体',
       typeScopes: '依頼タイプ',
       planScopes: 'サービスのプラン',
       planOption: '{service} の {plan}',

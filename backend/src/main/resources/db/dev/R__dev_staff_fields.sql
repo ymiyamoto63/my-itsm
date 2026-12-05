@@ -8,5 +8,5 @@ CROSS JOIN (VALUES
     ('原因のメモ', 'LONG_TEXT', ARRAY[]::text[], 1),
     ('二次対応', 'USER', ARRAY[]::text[], 2)
 ) AS f (label, kind, options, position)
-WHERE p.key = 'IT'
+WHERE p.key = 'NET'
   AND NOT EXISTS (SELECT 1 FROM staff_fields s WHERE s.project_id = p.id AND s.label = f.label);

@@ -69,7 +69,7 @@ class CustomerLeakTest extends ApiTest {
     }
 
     private void fillTheCompany(RequestPostProcessor admin, RequestPostProcessor customer) {
-        created(post("/api/projects", Map.of("key", PROJECT, "name", "取引先の窓口", "description", ""), admin));
+        created(post("/api/projects", Map.of("key", PROJECT, "name", "取引先のサポート窓口", "description", ""), admin));
         typeId = type("相談", "SERVICE_REQUEST", admin);
         String incidentType = type("障害", "INCIDENT", admin);
         ids.put("request", submit(typeId, customer));
