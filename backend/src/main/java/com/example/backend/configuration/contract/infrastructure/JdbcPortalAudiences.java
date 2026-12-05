@@ -156,6 +156,15 @@ class JdbcPortalAudiences implements PortalAudiences {
                                 AND c.starts_on <= (now() AT TIME ZONE coalesce(cal.time_zone, 'Asia/Tokyo'))::date
                                 AND (c.ends_on IS NULL
                                      OR c.ends_on >= (now() AT TIME ZONE coalesce(cal.time_zone, 'Asia/Tokyo'))::date)
+                                AND (ts.option_id IS NULL
+                                     OR EXISTS (
+                                         SELECT 1 FROM contract_options co
+                                         WHERE co.contract_id = c.id AND co.option_id = ts.option_id
+                                     )
+                                     OR EXISTS (
+                                         SELECT 1 FROM service_plan_options po
+                                         WHERE po.plan_id = c.plan_id AND po.option_id = ts.option_id
+                                     ))
                           )
                         """)
                 .param("customer", customer.value())

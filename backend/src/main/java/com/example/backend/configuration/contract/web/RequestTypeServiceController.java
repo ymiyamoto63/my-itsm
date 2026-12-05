@@ -1,8 +1,10 @@
 package com.example.backend.configuration.contract.web;
 
 import com.example.backend.configuration.contract.application.RequestTypeServiceBook;
-import com.example.backend.configuration.servicecatalog.domain.ItService;
+import com.example.backend.configuration.contract.domain.RequestTypeIntake;
 import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
+import com.example.backend.configuration.servicecatalog.domain.ServiceOption;
+import com.example.backend.configuration.servicecatalog.domain.ServiceOptionId;
 import com.example.backend.platform.identity.application.SignedInUser;
 import com.example.backend.platform.project.domain.ProjectKey;
 import com.example.backend.platform.project.domain.RequestTypeId;
@@ -19,16 +21,21 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class RequestTypeServiceController {
 
-    record ServiceBody(@Nullable UUID serviceId) {}
+    record ServiceBody(@Nullable UUID serviceId, @Nullable UUID optionId) {}
 
     record ServiceRef(UUID id, String name) {}
 
-    record TypeServiceResponse(@Nullable ServiceRef service) {
+    record TypeServiceResponse(
+            @Nullable ServiceRef service, @Nullable ServiceRef option) {
 
-        static TypeServiceResponse of(Optional<ItService> service) {
-            return new TypeServiceResponse(service.map(found ->
-                            new ServiceRef(found.id().value(), found.draft().name()))
-                    .orElse(null));
+        static TypeServiceResponse of(Optional<RequestTypeIntake> intake) {
+            ServiceOption option = intake.map(RequestTypeIntake::option).orElse(null);
+            return new TypeServiceResponse(
+                    intake.map(found -> new ServiceRef(found.service().id().value(), found.serviceName()))
+                            .orElse(null),
+                    option == null
+                            ? null
+                            : new ServiceRef(option.id().value(), option.draft().name()));
         }
     }
 
@@ -40,7 +47,7 @@ class RequestTypeServiceController {
 
     @GetMapping("/api/projects/{key}/request-types/{typeId}/service")
     TypeServiceResponse get(@PathVariable String key, @PathVariable UUID typeId) {
-        return TypeServiceResponse.of(book.serviceOf(new ProjectKey(key), new RequestTypeId(typeId)));
+        return TypeServiceResponse.of(book.intakeOf(new ProjectKey(key), new RequestTypeId(typeId)));
     }
 
     @PutMapping("/api/projects/{key}/request-types/{typeId}/service")
@@ -49,11 +56,13 @@ class RequestTypeServiceController {
             @PathVariable String key,
             @PathVariable UUID typeId,
             @RequestBody ServiceBody body) {
-        UUID wanted = body.serviceId();
+        UUID service = body.serviceId();
+        UUID option = body.optionId();
         return TypeServiceResponse.of(book.assign(
                 signedIn.user(),
                 new ProjectKey(key),
                 new RequestTypeId(typeId),
-                wanted == null ? null : new ItServiceId(wanted)));
+                service == null ? null : new ItServiceId(service),
+                option == null ? null : new ServiceOptionId(option)));
     }
 }

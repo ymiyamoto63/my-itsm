@@ -29,4 +29,17 @@ test('a request type takes in a service and agents see the reporter contract', a
   const contract = intake.getByRole('list', { name: '報告者の契約' }).getByRole('listitem')
   await expect(contract).toContainText('サンプル商事 (企業全体)')
   await expect(contract).toContainText('2026-04-01 〜 期限なし')
+  await expect(contract).toContainText('プラン: 標準')
+})
+
+test('a request type needs an option of its service', async ({ page, signIn }) => {
+  await signIn('admin', 'admin/projects/CLD')
+  await page.getByRole('button', { name: /バックアップからの復元/ }).click()
+  const typeService = page.getByRole('region', { name: '受け付けるサービス' })
+  await expect(
+    typeService.getByRole('combobox', { name: '受け付けるサービス' }).locator('option:checked'),
+  ).toHaveText('クラウド基盤')
+  await expect(
+    typeService.getByRole('combobox', { name: '必要なオプション' }).locator('option:checked'),
+  ).toHaveText('長期バックアップ が必要')
 })

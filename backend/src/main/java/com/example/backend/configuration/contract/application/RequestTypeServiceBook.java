@@ -1,9 +1,14 @@
 package com.example.backend.configuration.contract.application;
 
+import com.example.backend.configuration.contract.domain.RequestTypeIntake;
+import com.example.backend.configuration.contract.domain.RequestTypeLink;
 import com.example.backend.configuration.servicecatalog.application.ItServices;
+import com.example.backend.configuration.servicecatalog.application.ServiceOfferings;
 import com.example.backend.configuration.servicecatalog.domain.HelpDesk;
 import com.example.backend.configuration.servicecatalog.domain.ItService;
 import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
+import com.example.backend.configuration.servicecatalog.domain.ServiceOption;
+import com.example.backend.configuration.servicecatalog.domain.ServiceOptionId;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.project.application.ProjectAdministration;
 import com.example.backend.platform.project.domain.ProjectKey;
@@ -29,38 +34,78 @@ public class RequestTypeServiceBook {
     private final ProjectAdministration projects;
     private final RequestTypeServices links;
     private final ItServices services;
+    private final ServiceOfferings offerings;
     private final ApplicationEventPublisher events;
 
     public RequestTypeServiceBook(
             ProjectAdministration projects,
             RequestTypeServices links,
             ItServices services,
+            ServiceOfferings offerings,
             ApplicationEventPublisher events) {
         this.projects = projects;
         this.links = links;
         this.services = services;
+        this.offerings = offerings;
         this.events = events;
     }
 
     @Transactional(readOnly = true)
-    public Optional<ItService> serviceOf(ProjectKey project, RequestTypeId id) {
-        return links.serviceOf(projects.getRequestType(project, id).id()).flatMap(services::find);
+    public Optional<RequestTypeIntake> intakeOf(ProjectKey project, RequestTypeId id) {
+        return intakeOf(projects.getRequestType(project, id));
     }
 
     @AdminOnly
     @Transactional
-    public Optional<ItService> assign(User actor, ProjectKey project, RequestTypeId id, @Nullable ItServiceId wanted) {
+    public Optional<RequestTypeIntake> assign(
+            User actor,
+            ProjectKey project,
+            RequestTypeId id,
+            @Nullable ItServiceId wantedService,
+            @Nullable ServiceOptionId wantedOption) {
         RequestType type = projects.getRequestType(project, id);
-        Optional<ItService> before = links.serviceOf(type.id()).flatMap(services::find);
-        Optional<ItService> after = Optional.ofNullable(wanted).map(service -> handledBy(project, service));
-        links.assign(type.id(), wanted);
-        List<SettingChange> changes =
-                SettingChange.differences(new SettingChange("service", nameOf(before), nameOf(after)));
+        Optional<RequestTypeIntake> before = intakeOf(type);
+        if (wantedService == null && wantedOption != null) {
+            throw new InvalidInputException("an option needs the service it belongs to");
+        }
+        Optional<RequestTypeIntake> after = Optional.ofNullable(wantedService)
+                .map(service -> new RequestTypeIntake(handledBy(project, service), optionOf(service, wantedOption)));
+        links.assign(type.id(), wantedService == null ? null : new RequestTypeLink(wantedService, wantedOption));
+        List<SettingChange> changes = SettingChange.differences(
+                new SettingChange(
+                        "service",
+                        before.map(RequestTypeIntake::serviceName).orElse(""),
+                        after.map(RequestTypeIntake::serviceName).orElse("")),
+                new SettingChange(
+                        "requiredOption",
+                        before.map(RequestTypeIntake::optionName).orElse(""),
+                        after.map(RequestTypeIntake::optionName).orElse("")));
         if (!changes.isEmpty()) {
             events.publishEvent(new ProjectSettingChanged(
                     actor, project, ProjectSetting.REQUEST_TYPE_CHANGED, type.name(), changes));
         }
         return after;
+    }
+
+    private Optional<RequestTypeIntake> intakeOf(RequestType type) {
+        return links.linkOf(type.id())
+                .flatMap(link -> services.find(link.service())
+                        .map(service -> new RequestTypeIntake(
+                                service,
+                                offerings.of(link.service()).options().stream()
+                                        .filter(option -> option.id().equals(link.option()))
+                                        .findFirst()
+                                        .orElse(null))));
+    }
+
+    private @Nullable ServiceOption optionOf(ItServiceId service, @Nullable ServiceOptionId wanted) {
+        if (wanted == null) {
+            return null;
+        }
+        return offerings.of(service).options().stream()
+                .filter(option -> option.id().equals(wanted))
+                .findFirst()
+                .orElseThrow(() -> new InvalidInputException("the option is not one of the service"));
     }
 
     private ItService handledBy(ProjectKey project, ItServiceId id) {
@@ -70,9 +115,5 @@ public class RequestTypeServiceBook {
             throw new InvalidInputException("the service is not handled by " + project.value());
         }
         return service;
-    }
-
-    private static String nameOf(Optional<ItService> service) {
-        return service.map(found -> found.draft().name()).orElse("");
     }
 }

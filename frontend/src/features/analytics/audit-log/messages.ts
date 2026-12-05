@@ -99,6 +99,7 @@ export const auditLogMessages = {
       option: 'オプション',
       options: '含むオプション',
       contractOptions: '足したオプション',
+      requiredOption: '必要なオプション',
       members: '当番のメンバー',
       teamMembers: 'チームのメンバー',
       staffFields: 'スタッフ用の項目',

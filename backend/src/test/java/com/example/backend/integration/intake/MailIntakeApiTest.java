@@ -266,6 +266,30 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    void aMailIsTakenOnlyWhenTheSendersContractHasTheOptionTheChannelRequestTypeNeeds() {
+        String service = openPortalOnlyTo(projectKey, List.of(customerEmail), List.of(), admin);
+        String option = read(
+                post("/api/services/" + service + "/options", Map.of("name", "夜間の対応", "description", ""), admin),
+                "$.options[0].id");
+        String typeService = "/api/projects/" + projectKey + "/request-types/" + typeId + "/service";
+        assertThat(put(typeService, Map.of("serviceId", service, "optionId", option), admin))
+                .hasStatusOk();
+
+        assertThat(read(receive(mail(customerEmail, address, "夜間の相談", "")), "$.outcome"))
+                .isEqualTo("NOT_ADMITTED");
+
+        String contract = read(get("/api/services/" + service + "/contracts", admin), "$[0].id");
+        String plan = read(get("/api/services/" + service + "/offering", admin), "$.plans[0].id");
+        assertThat(put(
+                        "/api/contracts/" + contract + "/terms",
+                        Map.of("planId", plan, "optionIds", List.of(option)),
+                        admin))
+                .hasStatusOk();
+        assertThat(read(receive(mail(customerEmail, address, "夜間の相談", "")), "$.outcome"))
+                .isEqualTo("CREATED");
+    }
+
+    @Test
     void anUnknownSenderIsNotSignedUpForAContractedHelpDesk() {
         String stranger = "invited-only" + RUNS.get() + "@example.com";
         openPortalOnlyTo(projectKey, List.of(customerEmail), List.of(), admin);

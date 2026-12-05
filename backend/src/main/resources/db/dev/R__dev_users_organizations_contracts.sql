@@ -46,12 +46,14 @@ JOIN customer_companies c ON c.id = k.company_id AND c.name = 'サンプル商�
 JOIN service_options o ON o.service_id = s.id AND o.name = '追加のストレージ'
 ON CONFLICT DO NOTHING;
 
-INSERT INTO request_type_services (request_type_id, service_id)
-SELECT t.id, s.id
+INSERT INTO request_type_services (request_type_id, service_id, option_id)
+SELECT t.id, s.id, o.id
 FROM (VALUES
-    ('NET', '監視アカウントの申請', 'ネットワーク監視')
-) AS x (project_key, type_name, service_name)
+    ('NET', '監視アカウントの申請', 'ネットワーク監視', NULL),
+    ('CLD', 'バックアップからの復元', 'クラウド基盤', '長期バックアップ')
+) AS x (project_key, type_name, service_name, option_name)
 JOIN service_projects p ON p.key = x.project_key
 JOIN request_types t ON t.project_id = p.id AND t.name = x.type_name
 JOIN services s ON s.name = x.service_name
+LEFT JOIN service_options o ON o.service_id = s.id AND o.name = x.option_name
 ON CONFLICT (request_type_id) DO NOTHING;

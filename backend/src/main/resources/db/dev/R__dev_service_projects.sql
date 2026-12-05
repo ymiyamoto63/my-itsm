@@ -74,6 +74,7 @@ FROM (VALUES
     ('NET', '問題の調査', '繰り返し起きる障害の根本原因を調べます。', 'PROBLEM', false, 2),
     ('NET', '構成の変更', 'ルーターやファイアウォールの設定の変更を計画し、決めた時間帯に実施します。', 'CHANGE', false, 3),
     ('NET', '証明書の更新', '期限の近いサーバー証明書を、決まった手順で更新します。', 'CHANGE', true, 4),
+    ('CLD', 'バックアップからの復元', '消したファイルやサーバーを、バックアップから元に戻すよう依頼します。', 'SERVICE_REQUEST', false, 1),
     ('CLD', 'サーバーの障害', '仮想サーバーが止まる、遅い、ディスクがいっぱいといった問題を報告します。', 'INCIDENT', false, 0),
     ('SEC', '脆弱性診断の申し込み', 'Web アプリやネットワークの脆弱性診断を申し込みます。', 'SERVICE_REQUEST', false, 0)
 ) AS t (project_key, name, description, work_category, standard_change, position)
