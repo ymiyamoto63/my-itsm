@@ -162,6 +162,18 @@ class JdbcTeams implements Teams {
                 .update();
     }
 
+    @Override
+    public void removeMembersOutsideDepartments() {
+        jdbc.sql("""
+                        DELETE FROM team_members m
+                        USING teams t, support_desks d
+                        WHERE t.id = m.team_id AND d.id = t.support_desk_id
+                          AND NOT EXISTS (
+                              SELECT 1 FROM department_members dm
+                              WHERE dm.department_id = d.department_id AND dm.user_id = m.user_id)
+                        """).update();
+    }
+
     private static @Nullable UserId lastAssigned(@Nullable UUID id) {
         return id == null ? null : new UserId(id);
     }

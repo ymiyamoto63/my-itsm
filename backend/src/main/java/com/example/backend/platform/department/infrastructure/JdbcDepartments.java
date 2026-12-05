@@ -4,6 +4,8 @@ import com.example.backend.platform.department.application.Departments;
 import com.example.backend.platform.department.domain.Department;
 import com.example.backend.platform.department.domain.DepartmentDraft;
 import com.example.backend.platform.department.domain.DepartmentId;
+import com.example.backend.platform.department.domain.DepartmentMember;
+import com.example.backend.platform.department.domain.DepartmentRole;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.shared.domain.ConflictException;
@@ -14,7 +16,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -23,13 +24,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JdbcDepartments implements Departments {
 
-    private static final String SELECT = """
-            SELECT d.id, d.name, h.id AS head_id, h.display_name AS head_name
-            FROM departments d
-            LEFT JOIN users h ON h.id = d.head_id
-            """;
+    private static final String SELECT = "SELECT d.id, d.name FROM departments d";
 
-    private record Row(UUID id, String name, @Nullable Participant head) {}
+    private record Row(UUID id, String name) {}
 
     private final JdbcClient jdbc;
 
@@ -57,9 +54,8 @@ class JdbcDepartments implements Departments {
     @Override
     public Department insert(DepartmentDraft draft) {
         try {
-            UUID id = jdbc.sql("INSERT INTO departments (name, head_id) VALUES (:name, :head) RETURNING id")
+            UUID id = jdbc.sql("INSERT INTO departments (name) VALUES (:name) RETURNING id")
                     .param("name", draft.name())
-                    .param("head", head(draft))
                     .query(UUID.class)
                     .single();
             replaceMembers(id, draft);
@@ -72,10 +68,9 @@ class JdbcDepartments implements Departments {
     @Override
     public Department update(DepartmentId id, DepartmentDraft draft) {
         try {
-            jdbc.sql("UPDATE departments SET name = :name, head_id = :head WHERE id = :id")
+            jdbc.sql("UPDATE departments SET name = :name WHERE id = :id")
                     .param("id", id.value())
                     .param("name", draft.name())
-                    .param("head", head(draft))
                     .update();
             replaceMembers(id.value(), draft);
             return findById(id).orElseThrow();
@@ -99,9 +94,19 @@ class JdbcDepartments implements Departments {
         jdbc.sql("DELETE FROM department_members WHERE department_id = :department")
                 .param("department", department)
                 .update();
-        jdbc.sql("INSERT INTO department_members (department_id, user_id) SELECT :department, unnest(:users)")
+        List<Map.Entry<UserId, DepartmentRole>> members =
+                List.copyOf(draft.members().entrySet());
+        jdbc.sql("""
+                        INSERT INTO department_members (department_id, user_id, role)
+                        SELECT :department, m.user_id, m.role FROM unnest(:users, :roles) AS m (user_id, role)
+                        """)
                 .param("department", department)
-                .param("users", draft.members().stream().map(UserId::value).toArray(UUID[]::new))
+                .param(
+                        "users",
+                        members.stream().map(member -> member.getKey().value()).toArray(UUID[]::new))
+                .param(
+                        "roles",
+                        members.stream().map(member -> member.getValue().name()).toArray(String[]::new))
                 .update();
     }
 
@@ -109,9 +114,9 @@ class JdbcDepartments implements Departments {
         if (rows.isEmpty()) {
             return List.of();
         }
-        Map<UUID, List<Participant>> members = jdbc
+        Map<UUID, List<DepartmentMember>> members = jdbc
                 .sql("""
-                        SELECT m.department_id, u.id, u.display_name
+                        SELECT m.department_id, m.role, u.id, u.display_name
                         FROM department_members m JOIN users u ON u.id = m.user_id
                         WHERE m.department_id = ANY(:departments)
                         ORDER BY u.display_name, u.id
@@ -119,28 +124,22 @@ class JdbcDepartments implements Departments {
                 .param("departments", rows.stream().map(Row::id).toArray(UUID[]::new))
                 .query((rs, rowNum) -> Map.entry(
                         rs.getObject("department_id", UUID.class),
-                        new Participant(new UserId(rs.getObject("id", UUID.class)), rs.getString("display_name"))))
+                        new DepartmentMember(
+                                new Participant(
+                                        new UserId(rs.getObject("id", UUID.class)), rs.getString("display_name")),
+                                DepartmentRole.valueOf(rs.getString("role")))))
                 .list()
                 .stream()
                 .collect(Collectors.groupingBy(
                         Map.Entry::getKey, Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
         return rows.stream()
                 .map(row -> new Department(
-                        new DepartmentId(row.id()), row.name(), row.head(), members.getOrDefault(row.id(), List.of())))
+                        new DepartmentId(row.id()), row.name(), members.getOrDefault(row.id(), List.of())))
                 .toList();
     }
 
     private static Row row(ResultSet rs) throws SQLException {
-        UUID head = rs.getObject("head_id", UUID.class);
-        return new Row(
-                rs.getObject("id", UUID.class),
-                rs.getString("name"),
-                head == null ? null : new Participant(new UserId(head), rs.getString("head_name")));
-    }
-
-    private static @Nullable UUID head(DepartmentDraft draft) {
-        UserId head = draft.head();
-        return head == null ? null : head.value();
+        return new Row(rs.getObject("id", UUID.class), rs.getString("name"));
     }
 
     private static ConflictException nameTaken(DepartmentDraft draft) {

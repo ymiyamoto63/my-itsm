@@ -131,7 +131,6 @@ erDiagram
     users["利用者"]
     departments ||--o{ department_members : "主管部"
     users ||--o{ department_members : "所属者"
-    users |o--o{ departments : "部門長"
 ```
 
 ### 主管部 (`departments`)
@@ -140,7 +139,6 @@ erDiagram
 | --- | --- | --- |
 | 主管部 ID | `id` | |
 | 名前 | `name` | 大文字と小文字を区別せず一意 |
-| 部門長 | `head_id` | 所属者から選ぶ。表示のためのもの |
 
 ### 主管部の所属者 (`department_members`)
 
@@ -148,6 +146,7 @@ erDiagram
 | --- | --- | --- |
 | 主管部 | `department_id` | |
 | 所属者 | `user_id` | エージェントか管理者 |
+| ロール | `role` | `LEAD` (責任者)、`REGULAR` (正社員)、`CONTRACT` (派遣・外部委託)。責任者は自部門の所属者とロールを変えられる |
 
 ## サポート窓口
 
@@ -673,20 +672,17 @@ erDiagram
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | 主管部 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
 | 2 | `name` | 名前 | `text` | NOT NULL |  |  |
-| 3 | `head_id` | 部門長 | `uuid` | NULL |  | FK |
 
 制約
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
-| `departments_head_id_fkey` | 外部キー | [`users`](#users) | `FOREIGN KEY (head_id) REFERENCES users(id) ON DELETE SET NULL` |
 | `departments_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `departments_head` |  |  | `btree (head_id)` |
 | `departments_name_key` | 一意 |  | `btree (lower(name))` |
 | `departments_pkey` | 一意 | 制約 | `btree (id)` |
 
@@ -698,11 +694,13 @@ erDiagram
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `department_id` | 主管部 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `user_id` | 所属者 | `uuid` | NOT NULL |  | FK, PK |
+| 3 | `role` | ロール | `text` | NOT NULL |  |  |
 
 制約
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
+| `department_members_role_is_known` | 検査 |  | `CHECK ((role = ANY (ARRAY['LEAD'::text, 'REGULAR'::text, 'CONTRACT'::text])))` |
 | `department_members_department_id_fkey` | 外部キー | [`departments`](#departments) | `FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE CASCADE` |
 | `department_members_user_id_fkey` | 外部キー | [`users`](#users) | `FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE` |
 | `department_members_pkey` | 主キー |  | `PRIMARY KEY (department_id, user_id)` |

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useCurrentUser } from '@/features/platform/auth'
 import { HttpError } from '@/shared/api/http'
 import QueryState from '@/shared/ui/QueryState.vue'
 import {
@@ -10,6 +11,8 @@ import {
   quietButtonClass,
 } from '@/shared/ui/classes'
 import {
+  bodyOf,
+  departmentRoles,
   useChangeDepartment,
   useCreateDepartment,
   useDeleteDepartment,
@@ -24,7 +27,32 @@ const departments = useDepartments()
 const create = useCreateDepartment()
 const change = useChangeDepartment()
 const deletion = useDeleteDepartment()
+const currentUser = useCurrentUser()
+const isAdmin = computed(() => currentUser.data.value?.role === 'ADMIN')
 const adding = ref(false)
+
+function canEdit(department: Department) {
+  const me = currentUser.data.value?.id
+  return (
+    isAdmin.value || department.members.some((member) => member.id === me && member.role === 'LEAD')
+  )
+}
+
+function rolesOf(department: Department) {
+  return departmentRoles.flatMap((role) => {
+    const names = department.members
+      .filter((member) => member.role === role)
+      .map((member) => member.displayName)
+    return names.length === 0
+      ? []
+      : [
+          t('department.roleMembers', {
+            role: t(`department.roles.${role}`),
+            names: names.join('、'),
+          }),
+        ]
+  })
+}
 const editing = ref<string | null>(null)
 
 function startAdding() {
@@ -79,14 +107,15 @@ function removeDepartment(department: Department) {
       <template v-if="departments.data.value">
         <div v-if="adding" :class="[cardClass, 'p-5']">
           <DepartmentForm
-            :initial="{ name: '', headId: null, memberIds: [] }"
+            :initial="{ name: '', members: [] }"
+            renamable
             :saving="create.isPending.value"
             :error="create.error.value"
             @save="add"
             @cancel="adding = false"
           />
         </div>
-        <button v-else type="button" :class="primaryButtonClass" @click="startAdding">
+        <button v-else-if="isAdmin" type="button" :class="primaryButtonClass" @click="startAdding">
           {{ t('department.add') }}
         </button>
         <p v-if="departments.data.value.length === 0 && !adding" :class="emptyStateClass">
@@ -100,11 +129,8 @@ function removeDepartment(department: Department) {
           >
             <DepartmentForm
               v-if="editing === department.id"
-              :initial="{
-                name: department.name,
-                headId: department.head?.id ?? null,
-                memberIds: department.members.map((member) => member.id),
-              }"
+              :initial="bodyOf(department)"
+              :renamable="isAdmin"
               :saving="change.isPending.value"
               :error="change.error.value"
               @save="(body) => save(department.id, body)"
@@ -113,18 +139,22 @@ function removeDepartment(department: Department) {
             <div v-else class="flex items-start gap-3">
               <div class="min-w-0 flex-1">
                 <h2 class="font-semibold">{{ department.name }}</h2>
-                <p v-if="department.head" class="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  {{ t('department.headOf', { name: department.head.displayName }) }}
+                <p
+                  v-if="department.members.length === 0"
+                  class="mt-1 text-sm text-slate-600 dark:text-slate-300"
+                >
+                  {{ t('department.noMembers') }}
                 </p>
-                <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
-                  {{
-                    department.members.length === 0
-                      ? t('department.noMembers')
-                      : department.members.map((member) => member.displayName).join('、')
-                  }}
+                <p
+                  v-for="line in rolesOf(department)"
+                  :key="line"
+                  class="mt-1 text-sm text-slate-600 dark:text-slate-300"
+                >
+                  {{ line }}
                 </p>
               </div>
               <button
+                v-if="canEdit(department)"
                 type="button"
                 :class="quietButtonClass"
                 :aria-label="t('department.editLabel', { name: department.name })"
@@ -133,6 +163,7 @@ function removeDepartment(department: Department) {
                 {{ t('department.edit') }}
               </button>
               <button
+                v-if="isAdmin"
                 type="button"
                 :class="quietButtonClass"
                 :aria-label="t('department.deleteLabel', { name: department.name })"

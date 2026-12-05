@@ -1,13 +1,17 @@
 package com.example.backend.platform.department.domain;
 
-import com.example.backend.platform.identity.domain.Participant;
+import com.example.backend.platform.identity.domain.UserId;
 import java.util.List;
-import org.jspecify.annotations.Nullable;
 
-public record Department(
-        DepartmentId id, String name, @Nullable Participant head, List<Participant> members) {
+public record Department(DepartmentId id, String name, List<DepartmentMember> members) {
 
     public Department {
         members = List.copyOf(members);
+    }
+
+    public boolean isLedBy(UserId user) {
+        return members.stream()
+                .anyMatch(member -> member.role() == DepartmentRole.LEAD
+                        && member.person().id().equals(user));
     }
 }

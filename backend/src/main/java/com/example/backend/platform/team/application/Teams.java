@@ -30,4 +30,6 @@ public interface Teams {
     Optional<Rotation> lockRotation(TeamId id);
 
     void recordAssignment(TeamId id, UserId assignee);
+
+    void removeMembersOutsideDepartments();
 }

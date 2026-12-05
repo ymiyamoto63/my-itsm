@@ -10,4 +10,6 @@ public interface SupportDeskHandlers {
     Set<SupportDeskKey> closedTo(UserId agent);
 
     Set<SupportDeskId> handledBy(UserId agent);
+
+    boolean belongsToDepartmentOf(UserId staff, SupportDeskKey supportDesk);
 }
