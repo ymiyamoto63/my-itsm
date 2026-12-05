@@ -1,7 +1,7 @@
 package com.example.backend.selfservice.helpcenter.domain;
 
-import com.example.backend.platform.project.domain.RequestType;
-import com.example.backend.platform.project.domain.ServiceProject;
+import com.example.backend.platform.supportdesk.domain.RequestType;
+import com.example.backend.platform.supportdesk.domain.SupportDesk;
 import com.example.backend.selfservice.knowledge.domain.Article;
 import java.util.List;
 
@@ -9,9 +9,9 @@ public record HelpCenterResults(List<FoundRequestType> requestTypes, List<FoundA
 
     public static final int LIMIT = 10;
 
-    public record FoundRequestType(ServiceProject project, RequestType type) {}
+    public record FoundRequestType(SupportDesk supportDesk, RequestType type) {}
 
-    public record FoundArticle(ServiceProject project, Article article) {}
+    public record FoundArticle(SupportDesk supportDesk, Article article) {}
 
     public HelpCenterResults {
         requestTypes = requestTypes.stream().limit(LIMIT).toList();

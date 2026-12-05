@@ -1,11 +1,11 @@
 package com.example.backend.servicedesk.slametric.application;
 
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.project.application.ServiceProjects;
-import com.example.backend.platform.project.domain.ProjectId;
-import com.example.backend.platform.project.domain.ProjectKey;
-import com.example.backend.platform.project.domain.ProjectSetting;
-import com.example.backend.platform.project.domain.ProjectSettingChanged;
+import com.example.backend.platform.supportdesk.application.SupportDesks;
+import com.example.backend.platform.supportdesk.domain.SupportDeskId;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.supportdesk.domain.SupportDeskSetting;
+import com.example.backend.platform.supportdesk.domain.SupportDeskSettingChanged;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.servicedesk.request.application.RequestChanges;
 import com.example.backend.servicedesk.request.domain.Activity;
@@ -35,19 +35,19 @@ public class CustomSlaBook {
 
     public static final int MAX_METRICS = 5;
 
-    private final ServiceProjects projects;
+    private final SupportDesks supportDesks;
     private final RequestChanges requests;
     private final CustomSlaMeter meter;
     private final CustomSlaMetrics metrics;
     private final ApplicationEventPublisher events;
 
     public CustomSlaBook(
-            ServiceProjects projects,
+            SupportDesks supportDesks,
             RequestChanges requests,
             CustomSlaMeter meter,
             CustomSlaMetrics metrics,
             ApplicationEventPublisher events) {
-        this.projects = projects;
+        this.supportDesks = supportDesks;
         this.requests = requests;
         this.meter = meter;
         this.metrics = metrics;
@@ -56,27 +56,27 @@ public class CustomSlaBook {
 
     @AdminOnly
     @Transactional(readOnly = true)
-    public List<CustomSlaMetric> list(ProjectKey key) {
-        return metrics.findByProject(project(key));
+    public List<CustomSlaMetric> list(SupportDeskKey key) {
+        return metrics.findBySupportDesk(supportDesk(key));
     }
 
     @AdminOnly
     @Transactional
-    public List<CustomSlaMetric> replace(ProjectKey key, List<CustomSlaMetric> updated, User actor) {
+    public List<CustomSlaMetric> replace(SupportDeskKey key, List<CustomSlaMetric> updated, User actor) {
         if (updated.size() > MAX_METRICS) {
-            throw new InvalidInputException("a project has at most " + MAX_METRICS + " SLA metrics");
+            throw new InvalidInputException("a supportDesk has at most " + MAX_METRICS + " SLA metrics");
         }
         if (updated.stream().map(CustomSlaMetric::name).distinct().count() != updated.size()) {
             throw new InvalidInputException("SLA metric names must be unique");
         }
-        ProjectId project = project(key);
-        List<CustomSlaMetric> before = metrics.findByProject(project);
-        metrics.replace(project, updated);
+        SupportDeskId supportDesk = supportDesk(key);
+        List<CustomSlaMetric> before = metrics.findBySupportDesk(supportDesk);
+        metrics.replace(supportDesk, updated);
         List<SettingChange> changes =
                 SettingChange.differences(new SettingChange("slaMetrics", describe(before), describe(updated)));
         if (!changes.isEmpty()) {
             events.publishEvent(
-                    new ProjectSettingChanged(actor, key, ProjectSetting.SLA_METRICS_CHANGED, null, changes));
+                    new SupportDeskSettingChanged(actor, key, SupportDeskSetting.SLA_METRICS_CHANGED, null, changes));
         }
         return updated;
     }
@@ -89,7 +89,7 @@ public class CustomSlaBook {
 
     @Transactional(readOnly = true)
     public CustomSlaReadings measureAll(
-            ProjectKey key, List<ServiceRequest> found, Map<RequestId, List<Activity>> histories) {
+            SupportDeskKey key, List<ServiceRequest> found, Map<RequestId, List<Activity>> histories) {
         return meter.readings(key, found, histories);
     }
 
@@ -134,9 +134,10 @@ public class CustomSlaBook {
         };
     }
 
-    private ProjectId project(ProjectKey key) {
-        return projects.findByKey(key)
-                .orElseThrow(() -> new NotFoundException("no project " + key.value()))
+    private SupportDeskId supportDesk(SupportDeskKey key) {
+        return supportDesks
+                .findByKey(key)
+                .orElseThrow(() -> new NotFoundException("no supportDesk " + key.value()))
                 .id();
     }
 }

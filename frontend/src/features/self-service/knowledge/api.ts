@@ -31,60 +31,61 @@ export interface ArticleInput {
 export type ThumbnailChange =
   { kind: 'keep' } | { kind: 'replace'; file: File } | { kind: 'remove' }
 
-function articlesPath(projectKey: string) {
-  return `/api/projects/${encodeURIComponent(projectKey)}/articles`
+function articlesPath(supportDeskKey: string) {
+  return `/api/support-desks/${encodeURIComponent(supportDeskKey)}/articles`
 }
 
-function thumbnailPath(projectKey: string, id: string) {
-  return `${articlesPath(projectKey)}/${encodeURIComponent(id)}/thumbnail`
+function thumbnailPath(supportDeskKey: string, id: string) {
+  return `${articlesPath(supportDeskKey)}/${encodeURIComponent(id)}/thumbnail`
 }
 
-export function thumbnailUrl(projectKey: string, article: Article): string | null {
+export function thumbnailUrl(supportDeskKey: string, article: Article): string | null {
   return article.thumbnailUpdatedAt === null
     ? null
-    : `${thumbnailPath(projectKey, article.id)}?${new URLSearchParams({ v: article.thumbnailUpdatedAt }).toString()}`
+    : `${thumbnailPath(supportDeskKey, article.id)}?${new URLSearchParams({ v: article.thumbnailUpdatedAt }).toString()}`
 }
 
-function articlesKey(projectKey: string) {
-  return ['projects', projectKey, 'articles']
+function articlesKey(supportDeskKey: string) {
+  return ['supportDesks', supportDeskKey, 'articles']
 }
 
-function articlesQuery(projectKey: string, query: string) {
+function articlesQuery(supportDeskKey: string, query: string) {
   return queryOptions({
-    queryKey: [...articlesKey(projectKey), { query }],
+    queryKey: [...articlesKey(supportDeskKey), { query }],
     queryFn: () =>
       getJson(
-        `${articlesPath(projectKey)}?${new URLSearchParams({ q: query }).toString()}`,
+        `${articlesPath(supportDeskKey)}?${new URLSearchParams({ q: query }).toString()}`,
         z.array(articleSchema),
       ),
     placeholderData: keepPreviousData,
   })
 }
 
-function articleQuery(projectKey: string, id: string) {
+function articleQuery(supportDeskKey: string, id: string) {
   return queryOptions({
-    queryKey: [...articlesKey(projectKey), id],
-    queryFn: () => getJson(`${articlesPath(projectKey)}/${encodeURIComponent(id)}`, articleSchema),
+    queryKey: [...articlesKey(supportDeskKey), id],
+    queryFn: () =>
+      getJson(`${articlesPath(supportDeskKey)}/${encodeURIComponent(id)}`, articleSchema),
   })
 }
 
 export function useArticles(
-  projectKey: MaybeRefOrGetter<string>,
+  supportDeskKey: MaybeRefOrGetter<string>,
   query: MaybeRefOrGetter<string> = '',
 ) {
-  return useQuery(() => articlesQuery(toValue(projectKey), toValue(query).trim()))
+  return useQuery(() => articlesQuery(toValue(supportDeskKey), toValue(query).trim()))
 }
 
-export function useArticle(projectKey: MaybeRefOrGetter<string>, id: MaybeRefOrGetter<string>) {
-  return useQuery(() => articleQuery(toValue(projectKey), toValue(id)))
+export function useArticle(supportDeskKey: MaybeRefOrGetter<string>, id: MaybeRefOrGetter<string>) {
+  return useQuery(() => articleQuery(toValue(supportDeskKey), toValue(id)))
 }
 
-function suggestionsQuery(projectKey: string, text: string) {
+function suggestionsQuery(supportDeskKey: string, text: string) {
   return queryOptions({
-    queryKey: [...articlesKey(projectKey), 'suggestions', { text }],
+    queryKey: [...articlesKey(supportDeskKey), 'suggestions', { text }],
     queryFn: () =>
       getJson(
-        `${articlesPath(projectKey)}/suggestions?${new URLSearchParams({ text }).toString()}`,
+        `${articlesPath(supportDeskKey)}/suggestions?${new URLSearchParams({ text }).toString()}`,
         z.array(articleSchema),
       ),
     placeholderData: keepPreviousData,
@@ -92,27 +93,28 @@ function suggestionsQuery(projectKey: string, text: string) {
 }
 
 export function useArticleSuggestions(
-  projectKey: MaybeRefOrGetter<string>,
+  supportDeskKey: MaybeRefOrGetter<string>,
   text: MaybeRefOrGetter<string>,
 ) {
   return useQuery(() => ({
-    ...suggestionsQuery(toValue(projectKey), toValue(text).trim()),
+    ...suggestionsQuery(toValue(supportDeskKey), toValue(text).trim()),
     enabled: toValue(text).trim().length >= 2,
   }))
 }
 
-export function useRateArticle(projectKey: MaybeRefOrGetter<string>) {
+export function useRateArticle(supportDeskKey: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, helpful }: { id: string; helpful: boolean }) =>
-      putJson(`${articlesPath(toValue(projectKey))}/${encodeURIComponent(id)}/feedback`, {
+      putJson(`${articlesPath(toValue(supportDeskKey))}/${encodeURIComponent(id)}/feedback`, {
         helpful,
       }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: articlesKey(toValue(projectKey)) }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: articlesKey(toValue(supportDeskKey)) }),
   })
 }
 
-export function useSaveArticle(projectKey: MaybeRefOrGetter<string>) {
+export function useSaveArticle(supportDeskKey: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async ({
@@ -124,7 +126,7 @@ export function useSaveArticle(projectKey: MaybeRefOrGetter<string>) {
       input: ArticleInput
       thumbnail: ThumbnailChange
     }) => {
-      const key = toValue(projectKey)
+      const key = toValue(supportDeskKey)
       const base = articlesPath(key)
       const saved = await (id === null
         ? sendJson('POST', base, input, articleSchema)
@@ -133,18 +135,19 @@ export function useSaveArticle(projectKey: MaybeRefOrGetter<string>) {
       if (thumbnail.kind === 'remove') await remove(thumbnailPath(key, saved.id))
       return saved
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: articlesKey(toValue(projectKey)) }),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: articlesKey(toValue(supportDeskKey)) }),
   })
 }
 
-export function useDeleteArticle(projectKey: MaybeRefOrGetter<string>) {
+export function useDeleteArticle(supportDeskKey: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: string) =>
-      remove(`${articlesPath(toValue(projectKey))}/${encodeURIComponent(id)}`),
+      remove(`${articlesPath(toValue(supportDeskKey))}/${encodeURIComponent(id)}`),
     onSuccess: (_, id) => {
-      queryClient.removeQueries({ queryKey: articleQuery(toValue(projectKey), id).queryKey })
-      return queryClient.invalidateQueries({ queryKey: articlesKey(toValue(projectKey)) })
+      queryClient.removeQueries({ queryKey: articleQuery(toValue(supportDeskKey), id).queryKey })
+      return queryClient.invalidateQueries({ queryKey: articlesKey(toValue(supportDeskKey)) })
     },
   })
 }
@@ -166,7 +169,7 @@ export function useCapturedArticles(requestKey: MaybeRefOrGetter<string>) {
 
 export function useCaptureArticle(
   requestKey: MaybeRefOrGetter<string>,
-  projectKey: MaybeRefOrGetter<string>,
+  supportDeskKey: MaybeRefOrGetter<string>,
 ) {
   const queryClient = useQueryClient()
   return useMutation({
@@ -174,7 +177,7 @@ export function useCaptureArticle(
     onSettled: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ['requests', toValue(requestKey), 'articles'] }),
-        queryClient.invalidateQueries({ queryKey: articlesKey(toValue(projectKey)) }),
+        queryClient.invalidateQueries({ queryKey: articlesKey(toValue(supportDeskKey)) }),
       ]),
   })
 }

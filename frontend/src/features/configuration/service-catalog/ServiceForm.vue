@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useProjects } from '@/features/platform/project'
+import { useSupportDesks } from '@/features/platform/support-desk'
 import { useStaff } from '@/features/service-desk/request'
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
 import { DESCRIPTION_LIMIT, NAME_LIMIT, tiers, type ServiceBody } from './api'
@@ -20,8 +20,8 @@ const name = ref(props.initial.name)
 const description = ref(props.initial.description)
 const tier = ref(props.initial.tier)
 const ownerId = ref(props.initial.ownerId)
-const helpDesk = ref(props.initial.helpDesk)
-const projects = useProjects()
+const supportDesk = ref(props.initial.supportDesk)
+const supportDesks = useSupportDesks()
 const staff = useStaff()
 const owners = computed(() => {
   const people = staff.data.value ?? []
@@ -46,7 +46,7 @@ function submit() {
     description: description.value.trim(),
     tier: tier.value,
     ownerId: ownerId.value,
-    helpDesk: helpDesk.value,
+    supportDesk: supportDesk.value,
   })
 }
 </script>
@@ -83,17 +83,17 @@ function submit() {
       </select>
     </div>
     <div class="space-y-1">
-      <label for="service-help-desk" class="block text-xs font-medium">
-        {{ t('serviceCatalog.fields.helpDesk') }}
+      <label for="service-support-desk" class="block text-xs font-medium">
+        {{ t('serviceCatalog.fields.supportDesk') }}
       </label>
-      <select id="service-help-desk" v-model="helpDesk" :class="inputClass">
-        <option :value="null">{{ t('serviceCatalog.noHelpDesk') }}</option>
-        <option v-for="project in projects.data.value" :key="project.key" :value="project.key">
-          {{ project.name }}
+      <select id="service-support-desk" v-model="supportDesk" :class="inputClass">
+        <option :value="null">{{ t('serviceCatalog.noSupportDesk') }}</option>
+        <option v-for="desk in supportDesks.data.value" :key="desk.key" :value="desk.key">
+          {{ desk.name }}
         </option>
       </select>
       <p class="text-xs text-slate-500 dark:text-slate-400">
-        {{ t('serviceCatalog.helpDeskHint') }}
+        {{ t('serviceCatalog.supportDeskHint') }}
       </p>
     </div>
     <div class="space-y-1">

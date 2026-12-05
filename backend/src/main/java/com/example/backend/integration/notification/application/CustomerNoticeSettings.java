@@ -5,8 +5,8 @@ import com.example.backend.integration.notification.domain.CustomerNoticeChanged
 import com.example.backend.integration.notification.domain.CustomerTemplates;
 import com.example.backend.integration.notification.domain.NoticeTemplate;
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.project.application.ServiceProjects;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.application.SupportDesks;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
@@ -19,43 +19,44 @@ import org.springframework.transaction.annotation.Transactional;
 @AdminOnly
 public class CustomerNoticeSettings {
 
-    private final ServiceProjects projects;
+    private final SupportDesks supportDesks;
     private final CustomerNoticeTemplates templates;
     private final ApplicationEventPublisher events;
 
     public CustomerNoticeSettings(
-            ServiceProjects projects, CustomerNoticeTemplates templates, ApplicationEventPublisher events) {
-        this.projects = projects;
+            SupportDesks supportDesks, CustomerNoticeTemplates templates, ApplicationEventPublisher events) {
+        this.supportDesks = supportDesks;
         this.templates = templates;
         this.events = events;
     }
 
     @Transactional(readOnly = true)
-    public CustomerTemplates of(ProjectKey project) {
-        return templates.find(existing(project));
+    public CustomerTemplates of(SupportDeskKey supportDesk) {
+        return templates.find(existing(supportDesk));
     }
 
     @Transactional
-    public CustomerTemplates update(ProjectKey project, CustomerEvent event, NoticeTemplate template, User actor) {
-        NoticeTemplate before = templates.find(existing(project)).of(event);
-        templates.save(project, event, template.checkedFor(event));
-        record(actor, project, event, false, before, template);
-        return templates.find(project);
+    public CustomerTemplates update(
+            SupportDeskKey supportDesk, CustomerEvent event, NoticeTemplate template, User actor) {
+        NoticeTemplate before = templates.find(existing(supportDesk)).of(event);
+        templates.save(supportDesk, event, template.checkedFor(event));
+        record(actor, supportDesk, event, false, before, template);
+        return templates.find(supportDesk);
     }
 
     @Transactional
-    public CustomerTemplates reset(ProjectKey project, CustomerEvent event, User actor) {
-        CustomerTemplates current = templates.find(existing(project));
-        templates.reset(project, event);
+    public CustomerTemplates reset(SupportDeskKey supportDesk, CustomerEvent event, User actor) {
+        CustomerTemplates current = templates.find(existing(supportDesk));
+        templates.reset(supportDesk, event);
         if (current.isCustomized(event)) {
-            record(actor, project, event, true, current.of(event), event.standard());
+            record(actor, supportDesk, event, true, current.of(event), event.standard());
         }
-        return templates.find(project);
+        return templates.find(supportDesk);
     }
 
     private void record(
             User actor,
-            ProjectKey project,
+            SupportDeskKey supportDesk,
             CustomerEvent event,
             boolean reset,
             NoticeTemplate before,
@@ -65,13 +66,14 @@ public class CustomerNoticeSettings {
                 new SettingChange("subject", before.subject(), after.subject()),
                 new SettingChange("body", before.body(), after.body()));
         if (!changes.isEmpty()) {
-            events.publishEvent(new CustomerNoticeChanged(actor, project, event, reset, changes));
+            events.publishEvent(new CustomerNoticeChanged(actor, supportDesk, event, reset, changes));
         }
     }
 
-    private ProjectKey existing(ProjectKey project) {
-        return projects.findByKey(project)
-                .map(found -> project)
-                .orElseThrow(() -> new NotFoundException("no project " + project.value()));
+    private SupportDeskKey existing(SupportDeskKey supportDesk) {
+        return supportDesks
+                .findByKey(supportDesk)
+                .map(found -> supportDesk)
+                .orElseThrow(() -> new NotFoundException("no supportDesk " + supportDesk.value()));
     }
 }

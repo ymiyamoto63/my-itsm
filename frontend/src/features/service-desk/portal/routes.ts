@@ -3,19 +3,19 @@ import ApprovalsPage from './ApprovalsPage.vue'
 import MyRequestsPage from './MyRequestsPage.vue'
 import NewRequestPage from './NewRequestPage.vue'
 import PortalHomePage from './PortalHomePage.vue'
-import PortalProjectPage from './PortalProjectPage.vue'
+import PortalSupportDeskPage from './PortalSupportDeskPage.vue'
 import RequestPage from './RequestPage.vue'
 
 export const portalRoutes: RouteRecordRaw[] = [
   { path: '/', name: 'home', component: PortalHomePage },
   {
-    path: '/portal/:projectKey',
-    name: 'portal-project',
-    component: PortalProjectPage,
+    path: '/portal/:supportDeskKey',
+    name: 'portal-support-desk',
+    component: PortalSupportDeskPage,
     props: true,
   },
   {
-    path: '/portal/:projectKey/:requestTypeId',
+    path: '/portal/:supportDeskKey/:requestTypeId',
     name: 'portal-new-request',
     component: NewRequestPage,
     props: true,

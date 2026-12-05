@@ -3,7 +3,7 @@ export const onBehalfMessages = {
     open: '代わりに依頼を出す',
     title: 'お客様の代わりに依頼を出す',
     lead: '電話や対面で受けた依頼を、お客様を報告者として登録します。お客様には通常の受付の通知が届きます。',
-    project: 'サポート窓口',
+    supportDesk: 'サポート窓口',
     requestType: 'リクエストタイプ',
     choose: '選んでください',
     customer: 'お客様',

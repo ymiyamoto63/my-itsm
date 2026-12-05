@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
-import { workCategories } from '@/features/platform/project'
+import { workCategories } from '@/features/platform/support-desk'
 import { priorities, statusCategories } from '@/features/service-desk/request'
 import { getJson, remove, sendJson } from '@/shared/api/http'
 
@@ -14,7 +14,7 @@ const serviceSchema = z.object({
   description: z.string(),
   tier: z.enum(tiers),
   owner: z.object({ id: z.uuid(), displayName: z.string() }).nullable(),
-  helpDesk: z.object({ key: z.string(), name: z.string() }).nullable(),
+  supportDesk: z.object({ key: z.string(), name: z.string() }).nullable(),
 })
 
 export type ItService = z.infer<typeof serviceSchema>
@@ -23,7 +23,7 @@ export interface ServiceBody {
   description: string
   tier: Tier
   ownerId: string | null
-  helpDesk: string | null
+  supportDesk: string | null
 }
 
 export function bodyOf(service: ItService): ServiceBody {
@@ -32,7 +32,7 @@ export function bodyOf(service: ItService): ServiceBody {
     description: service.description,
     tier: service.tier,
     ownerId: service.owner?.id ?? null,
-    helpDesk: service.helpDesk?.key ?? null,
+    supportDesk: service.supportDesk?.key ?? null,
   }
 }
 

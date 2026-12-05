@@ -34,12 +34,12 @@ class HelpCenterApiTest extends ApiTest {
         word = "ｈｃ" + run + "ワード";
         first = "HCA" + run;
         second = "HCB" + run;
-        project(first, "総務のサポート窓口");
-        project(second, "IT のサポート窓口");
+        supportDesk(first, "総務のサポート窓口");
+        supportDesk(second, "IT のサポート窓口");
     }
 
     @Test
-    void customersFindRequestTypesAndPublishedArticlesOfEveryProject() {
+    void customersFindRequestTypesAndPublishedArticlesOfEverySupportDesk() {
         requestType(first, "備品の購入 hc" + run() + "ワード", "", "SERVICE_REQUEST");
         requestType(second, "VPN の相談", "hc" + run() + "ワード のとき", "SERVICE_REQUEST");
         requestType(second, "障害の調査 hc" + run() + "ワード", "", "PROBLEM");
@@ -51,9 +51,9 @@ class HelpCenterApiTest extends ApiTest {
         MvcTestResult found = search("  hc" + run() + "ワード ", alice);
         assertThat(found).hasStatusOk();
         assertThat(readAll(found, "$.requestTypes[*].name")).containsExactly("VPN の相談", "備品の購入 hc" + run() + "ワード");
-        assertThat(readAll(found, "$.requestTypes[*].project.name")).containsExactly("IT のサポート窓口", "総務のサポート窓口");
+        assertThat(readAll(found, "$.requestTypes[*].supportDesk.name")).containsExactly("IT のサポート窓口", "総務のサポート窓口");
         assertThat(readAll(found, "$.articles[*].title")).containsExactlyInAnyOrder("HC" + run() + "ワード の設定", "別の記事");
-        assertThat(readAll(found, "$.articles[*].project.key")).containsExactlyInAnyOrder(first, second);
+        assertThat(readAll(found, "$.articles[*].supportDesk.key")).containsExactlyInAnyOrder(first, second);
 
         assertThat(readAll(search(word + " VPN", alice), "$.requestTypes[*].name"))
                 .containsExactly("VPN の相談");
@@ -85,14 +85,14 @@ class HelpCenterApiTest extends ApiTest {
         return mvc.get().uri("/api/help-center/search").param("q", q).with(as).exchange();
     }
 
-    private void project(String key, String name) {
-        assertThat(post("/api/projects", Map.of("key", key, "name", name, "description", ""), admin))
+    private void supportDesk(String key, String name) {
+        assertThat(post("/api/support-desks", Map.of("key", key, "name", name, "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
     }
 
     private void requestType(String key, String name, String description, String category) {
         assertThat(post(
-                        "/api/projects/" + key + "/request-types",
+                        "/api/support-desks/" + key + "/request-types",
                         Map.of("name", name, "description", description, "workCategory", category, "fields", List.of()),
                         admin))
                 .hasStatus(HttpStatus.CREATED);
@@ -100,7 +100,7 @@ class HelpCenterApiTest extends ApiTest {
 
     private void article(String key, String title, String body, boolean published) {
         assertThat(post(
-                        "/api/projects/" + key + "/articles",
+                        "/api/support-desks/" + key + "/articles",
                         Map.of("title", title, "body", body, "published", published),
                         agent))
                 .hasStatus(HttpStatus.CREATED);

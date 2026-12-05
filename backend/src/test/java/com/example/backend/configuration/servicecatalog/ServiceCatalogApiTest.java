@@ -207,33 +207,33 @@ class ServiceCatalogApiTest extends ApiTest {
     }
 
     @Test
-    void aServiceIsHandledByOneHelpDesk() {
+    void aServiceIsHandledByOneSupportDesk() {
         String key = "SVH" + RUNS.incrementAndGet();
-        assertThat(post("/api/projects", Map.of("key", key, "name", stamp + " サポート窓口", "description", ""), admin))
+        assertThat(post("/api/support-desks", Map.of("key", key, "name", stamp + " サポート窓口", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         Map<String, Object> handled = new HashMap<>(body(stamp, "", "TIER_2"));
-        handled.put("helpDesk", key);
+        handled.put("supportDesk", key);
 
         MvcTestResult created = post("/api/services", handled, admin);
         assertThat(created).hasStatus(HttpStatus.CREATED);
-        assertThat(created).bodyJson().extractingPath("$.helpDesk.key").isEqualTo(key);
-        assertThat(created).bodyJson().extractingPath("$.helpDesk.name").isEqualTo(stamp + " サポート窓口");
+        assertThat(created).bodyJson().extractingPath("$.supportDesk.key").isEqualTo(key);
+        assertThat(created).bodyJson().extractingPath("$.supportDesk.name").isEqualTo(stamp + " サポート窓口");
         String id = read(created, "$.id");
 
-        handled.put("helpDesk", "NOPE" + RUNS.incrementAndGet());
+        handled.put("supportDesk", "NOPE" + RUNS.incrementAndGet());
         assertThat(put("/api/services/" + id, handled, admin)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(put("/api/services/" + id, body(stamp, "", "TIER_2"), admin))
                 .hasStatusOk()
                 .bodyJson()
-                .extractingPath("$.helpDesk")
+                .extractingPath("$.supportDesk")
                 .isNull();
         List<Map<String, Object>> changes = JsonPath.read(
                 body(get("/api/audit-log?area=SERVICES", admin)),
-                "$.entries[?(@.subject == '" + stamp + "')].changes[?(@.field == 'helpDesk')]");
+                "$.entries[?(@.subject == '" + stamp + "')].changes[?(@.field == 'supportDesk')]");
         assertThat(changes)
                 .containsExactly(
-                        Map.of("field", "helpDesk", "before", stamp + " サポート窓口", "after", ""),
-                        Map.of("field", "helpDesk", "before", "", "after", stamp + " サポート窓口"));
+                        Map.of("field", "supportDesk", "before", stamp + " サポート窓口", "after", ""),
+                        Map.of("field", "supportDesk", "before", "", "after", stamp + " サポート窓口"));
     }
 
     private MvcTestResult create(String name, String tier) {

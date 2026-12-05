@@ -1,6 +1,6 @@
 package com.example.backend.servicedesk.request.application;
 
-import com.example.backend.platform.workflow.application.ProjectWorkflows;
+import com.example.backend.platform.workflow.application.SupportDeskWorkflows;
 import com.example.backend.platform.workflow.domain.StatusId;
 import com.example.backend.platform.workflow.domain.WorkflowStatus;
 import com.example.backend.servicedesk.request.domain.ActivityChange;
@@ -18,10 +18,13 @@ public class StatusChanges {
     private final ServiceRequests requests;
     private final RequestHistory history;
     private final ApprovalSteps approvalSteps;
-    private final ProjectWorkflows workflows;
+    private final SupportDeskWorkflows workflows;
 
     StatusChanges(
-            ServiceRequests requests, RequestHistory history, ApprovalSteps approvalSteps, ProjectWorkflows workflows) {
+            ServiceRequests requests,
+            RequestHistory history,
+            ApprovalSteps approvalSteps,
+            SupportDeskWorkflows workflows) {
         this.requests = requests;
         this.history = history;
         this.approvalSteps = approvalSteps;
@@ -54,7 +57,7 @@ public class StatusChanges {
         while (next.isPresent() && passed.add(next.get())) {
             ServiceRequest arrived = requests.findByKey(request.key()).orElseThrow();
             next = moveOnce(
-                    arrived, actor, workflows.find(request.key().project()).status(next.get()));
+                    arrived, actor, workflows.find(request.key().supportDesk()).status(next.get()));
         }
     }
 }

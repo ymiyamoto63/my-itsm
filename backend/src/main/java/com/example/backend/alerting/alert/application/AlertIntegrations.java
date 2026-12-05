@@ -3,20 +3,20 @@ package com.example.backend.alerting.alert.application;
 import com.example.backend.alerting.alert.domain.AlertIntegration;
 import com.example.backend.alerting.alert.domain.AlertIntegrationId;
 import com.example.backend.platform.identity.domain.SecretToken;
-import com.example.backend.platform.project.domain.ProjectId;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.domain.SupportDeskId;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import java.util.List;
 import java.util.Optional;
 
 public interface AlertIntegrations {
 
-    record Target(AlertIntegrationId integration, ProjectId project, ProjectKey key) {}
+    record Target(AlertIntegrationId integration, SupportDeskId supportDesk, SupportDeskKey key) {}
 
-    List<AlertIntegration> findByProject(ProjectId project);
+    List<AlertIntegration> findBySupportDesk(SupportDeskId supportDesk);
 
-    AlertIntegration insert(ProjectId project, String name, SecretToken secret);
+    AlertIntegration insert(SupportDeskId supportDesk, String name, SecretToken secret);
 
-    Optional<AlertIntegration> delete(ProjectId project, AlertIntegrationId id);
+    Optional<AlertIntegration> delete(SupportDeskId supportDesk, AlertIntegrationId id);
 
     Optional<Target> receive(SecretToken presented);
 }

@@ -5,7 +5,7 @@ import com.example.backend.configuration.asset.domain.AssetAttribute;
 import com.example.backend.configuration.asset.domain.AssetId;
 import com.example.backend.configuration.asset.domain.AssetTypeId;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.project.domain.CustomerReach;
+import com.example.backend.platform.supportdesk.domain.CustomerReach;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;

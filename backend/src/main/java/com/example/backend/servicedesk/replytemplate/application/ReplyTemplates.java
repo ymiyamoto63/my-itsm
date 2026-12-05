@@ -1,6 +1,6 @@
 package com.example.backend.servicedesk.replytemplate.application;
 
-import com.example.backend.platform.project.domain.ProjectId;
+import com.example.backend.platform.supportdesk.domain.SupportDeskId;
 import com.example.backend.servicedesk.replytemplate.domain.ReplyTemplate;
 import com.example.backend.servicedesk.replytemplate.domain.ReplyTemplateDraft;
 import com.example.backend.servicedesk.replytemplate.domain.ReplyTemplateId;
@@ -9,13 +9,13 @@ import java.util.Optional;
 
 public interface ReplyTemplates {
 
-    List<ReplyTemplate> findByProject(ProjectId project);
+    List<ReplyTemplate> findBySupportDesk(SupportDeskId supportDesk);
 
-    int countByProject(ProjectId project);
+    int countBySupportDesk(SupportDeskId supportDesk);
 
-    ReplyTemplate insert(ProjectId project, ReplyTemplateDraft draft);
+    ReplyTemplate insert(SupportDeskId supportDesk, ReplyTemplateDraft draft);
 
-    Optional<ReplyTemplate> update(ProjectId project, ReplyTemplateId id, ReplyTemplateDraft draft);
+    Optional<ReplyTemplate> update(SupportDeskId supportDesk, ReplyTemplateId id, ReplyTemplateDraft draft);
 
-    boolean delete(ProjectId project, ReplyTemplateId id);
+    boolean delete(SupportDeskId supportDesk, ReplyTemplateId id);
 }

@@ -1,11 +1,11 @@
 package com.example.backend.servicedesk.request.domain;
 
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-public record RequestKey(ProjectKey project, int number) {
+public record RequestKey(SupportDeskKey supportDesk, int number) {
 
     private static final Pattern SHAPE = Pattern.compile("^([A-Z][A-Z0-9]{1,9})-([1-9][0-9]{0,8})$");
 
@@ -20,10 +20,10 @@ public record RequestKey(ProjectKey project, int number) {
         if (!matcher.matches()) {
             throw new InvalidInputException("request key must look like IT-12");
         }
-        return new RequestKey(new ProjectKey(matcher.group(1)), Integer.parseInt(matcher.group(2)));
+        return new RequestKey(new SupportDeskKey(matcher.group(1)), Integer.parseInt(matcher.group(2)));
     }
 
     public String value() {
-        return project.value() + "-" + number;
+        return supportDesk.value() + "-" + number;
     }
 }

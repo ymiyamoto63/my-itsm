@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import type { SharingTarget } from '@/features/platform/project'
+import type { SharingTarget } from '@/features/platform/support-desk'
 import { useSharingName } from '@/features/service-desk/request'
 import AppIcon from '@/shared/ui/AppIcon.vue'
 

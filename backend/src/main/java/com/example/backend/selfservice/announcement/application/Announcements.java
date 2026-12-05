@@ -1,6 +1,6 @@
 package com.example.backend.selfservice.announcement.application;
 
-import com.example.backend.platform.project.domain.ProjectId;
+import com.example.backend.platform.supportdesk.domain.SupportDeskId;
 import com.example.backend.selfservice.announcement.domain.Announcement;
 import com.example.backend.selfservice.announcement.domain.AnnouncementDraft;
 import com.example.backend.selfservice.announcement.domain.AnnouncementId;
@@ -12,15 +12,15 @@ public interface Announcements {
 
     List<Announcement> findAll();
 
-    List<Announcement> findFor(@Nullable ProjectId project);
+    List<Announcement> findFor(@Nullable SupportDeskId supportDesk);
 
     Optional<Announcement> find(AnnouncementId id);
 
     int count();
 
-    Announcement insert(@Nullable ProjectId project, AnnouncementDraft draft);
+    Announcement insert(@Nullable SupportDeskId supportDesk, AnnouncementDraft draft);
 
-    Announcement update(AnnouncementId id, @Nullable ProjectId project, AnnouncementDraft draft);
+    Announcement update(AnnouncementId id, @Nullable SupportDeskId supportDesk, AnnouncementDraft draft);
 
     void delete(AnnouncementId id);
 }

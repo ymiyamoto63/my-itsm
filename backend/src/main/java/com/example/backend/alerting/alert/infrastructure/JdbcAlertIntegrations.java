@@ -4,8 +4,8 @@ import com.example.backend.alerting.alert.application.AlertIntegrations;
 import com.example.backend.alerting.alert.domain.AlertIntegration;
 import com.example.backend.alerting.alert.domain.AlertIntegrationId;
 import com.example.backend.platform.identity.domain.SecretToken;
-import com.example.backend.platform.project.domain.ProjectId;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.domain.SupportDeskId;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
@@ -27,20 +27,21 @@ class JdbcAlertIntegrations implements AlertIntegrations {
     }
 
     @Override
-    public List<AlertIntegration> findByProject(ProjectId project) {
-        return jdbc.sql("SELECT " + COLUMNS + " FROM alert_integrations WHERE project_id = :project ORDER BY id")
-                .param("project", project.value())
+    public List<AlertIntegration> findBySupportDesk(SupportDeskId supportDesk) {
+        return jdbc.sql("SELECT " + COLUMNS
+                        + " FROM alert_integrations WHERE support_desk_id = :supportDesk ORDER BY id")
+                .param("supportDesk", supportDesk.value())
                 .query(JdbcAlertIntegrations::integration)
                 .list();
     }
 
     @Override
-    public AlertIntegration insert(ProjectId project, String name, SecretToken secret) {
+    public AlertIntegration insert(SupportDeskId supportDesk, String name, SecretToken secret) {
         return jdbc.sql("""
-                        INSERT INTO alert_integrations (project_id, name, token_hash)
-                        VALUES (:project, :name, :hash)
+                        INSERT INTO alert_integrations (support_desk_id, name, token_hash)
+                        VALUES (:supportDesk, :name, :hash)
                         RETURNING\s""" + COLUMNS)
-                .param("project", project.value())
+                .param("supportDesk", supportDesk.value())
                 .param("name", name)
                 .param("hash", secret.hash())
                 .query(JdbcAlertIntegrations::integration)
@@ -48,10 +49,11 @@ class JdbcAlertIntegrations implements AlertIntegrations {
     }
 
     @Override
-    public Optional<AlertIntegration> delete(ProjectId project, AlertIntegrationId id) {
-        return jdbc.sql("DELETE FROM alert_integrations WHERE id = :id AND project_id = :project RETURNING " + COLUMNS)
+    public Optional<AlertIntegration> delete(SupportDeskId supportDesk, AlertIntegrationId id) {
+        return jdbc.sql("DELETE FROM alert_integrations WHERE id = :id AND support_desk_id = :supportDesk RETURNING "
+                        + COLUMNS)
                 .param("id", id.value())
-                .param("project", project.value())
+                .param("supportDesk", supportDesk.value())
                 .query(JdbcAlertIntegrations::integration)
                 .optional();
     }
@@ -60,15 +62,15 @@ class JdbcAlertIntegrations implements AlertIntegrations {
     public Optional<Target> receive(SecretToken presented) {
         return jdbc.sql("""
                         UPDATE alert_integrations i SET last_received_at = now()
-                        FROM service_projects p
-                        WHERE i.token_hash = :hash AND p.id = i.project_id
-                        RETURNING i.id, p.id AS project_id, p.key
+                        FROM support_desks p
+                        WHERE i.token_hash = :hash AND p.id = i.support_desk_id
+                        RETURNING i.id, p.id AS support_desk_id, p.key
                         """)
                 .param("hash", presented.hash())
                 .query((rs, rowNum) -> new Target(
                         new AlertIntegrationId(rs.getObject("id", UUID.class)),
-                        new ProjectId(rs.getObject("project_id", UUID.class)),
-                        new ProjectKey(rs.getString("key"))))
+                        new SupportDeskId(rs.getObject("support_desk_id", UUID.class)),
+                        new SupportDeskKey(rs.getString("key"))))
                 .optional();
     }
 

@@ -43,7 +43,11 @@ const user = useCurrentUser()
 const composer = ref<InstanceType<typeof CommentComposer>>()
 const changes = useQueue(() =>
   request.data.value?.workCategory === 'PROBLEM'
-    ? { ...emptyFilter(), projects: [request.data.value.projectKey], workCategories: ['CHANGE'] }
+    ? {
+        ...emptyFilter(),
+        supportDesks: [request.data.value.supportDeskKey],
+        workCategories: ['CHANGE'],
+      }
     : null,
 )
 const changeOptions = computed(() =>
@@ -73,7 +77,7 @@ const changeOptions = computed(() =>
           <TasksCard
             :key="`tasks-${request.data.value.key}`"
             :request-key="request.data.value.key"
-            :project-key="request.data.value.projectKey"
+            :support-desk-key="request.data.value.supportDeskKey"
           />
           <section>
             <h2 class="mb-3 text-sm font-semibold">{{ t('request.activity.title') }}</h2>
@@ -148,15 +152,15 @@ const changeOptions = computed(() =>
           />
           <WorkLogCard
             :request-key="request.data.value.key"
-            :project-key="request.data.value.projectKey"
+            :support-desk-key="request.data.value.supportDeskKey"
           />
           <ReplyTemplateFinder
             :request-key="request.data.value.key"
-            :project-key="request.data.value.projectKey"
+            :support-desk-key="request.data.value.supportDeskKey"
             @pick="(body) => composer?.insert(body)"
           />
           <ArticleFinder
-            :project-key="request.data.value.projectKey"
+            :support-desk-key="request.data.value.supportDeskKey"
             @pick="(reference) => composer?.insert(reference)"
           />
           <CapturedArticles

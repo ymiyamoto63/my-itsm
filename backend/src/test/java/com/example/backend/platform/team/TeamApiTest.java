@@ -23,7 +23,7 @@ class TeamApiTest extends ApiTest {
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
-    private String projectKey = "";
+    private String supportDeskKey = "";
     private String typeId = "";
 
     @BeforeEach
@@ -32,12 +32,12 @@ class TeamApiTest extends ApiTest {
         agent = signedIn("team.agent@example.com", "担当 花子", "AGENT");
         signedIn("team.other@example.com", "別の 次郎", "AGENT");
         alice = signedIn("team.alice@example.com", "アリス", "CUSTOMER");
-        projectKey = "TM" + RUNS.incrementAndGet();
-        assertThat(post("/api/projects", Map.of("key", projectKey, "name", "チーム", "description", ""), admin))
+        supportDeskKey = "TM" + RUNS.incrementAndGet();
+        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "チーム", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         typeId = read(
                 post(
-                        "/api/projects/" + projectKey + "/request-types",
+                        "/api/support-desks/" + supportDeskKey + "/request-types",
                         Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                         admin),
                 "$.id");
@@ -123,13 +123,14 @@ class TeamApiTest extends ApiTest {
                         admin))
                 .hasStatus(HttpStatus.NOT_FOUND);
 
-        MvcTestResult log = get("/api/audit-log?area=PROJECTS", admin);
-        String mine = "$.entries[?(@.subject == '" + projectKey + "')]";
+        MvcTestResult log = get("/api/audit-log?area=SUPPORT_DESKS", admin);
+        String mine = "$.entries[?(@.subject == '" + supportDeskKey + "')]";
         assertThat(JsonPath.<List<String>>read(body(log), mine + ".action"))
-                .containsExactly("TEAM_DELETED", "TEAM_CHANGED", "TEAM_CREATED", "TEAM_CREATED", "PROJECT_CREATED");
+                .containsExactly(
+                        "TEAM_DELETED", "TEAM_CHANGED", "TEAM_CREATED", "TEAM_CREATED", "SUPPORT_DESK_CREATED");
         assertThat(JsonPath.<List<Map<String, String>>>read(
                         body(log),
-                        "$.entries[?(@.subject == '" + projectKey + "' && @.action == 'TEAM_CHANGED')].changes[*]"))
+                        "$.entries[?(@.subject == '" + supportDeskKey + "' && @.action == 'TEAM_CHANGED')].changes[*]"))
                 .containsExactly(
                         Map.of("field", "name", "before", "ネットワーク", "after", "回線"),
                         Map.of("field", "teamMembers", "before", "別の 次郎、担当 花子", "after", "担当 花子"));
@@ -154,12 +155,12 @@ class TeamApiTest extends ApiTest {
                         agent))
                 .hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get(teamsPath(), alice)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(get("/api/projects/NOPE/teams", agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/support-desks/NOPE/teams", agent)).hasStatus(HttpStatus.NOT_FOUND);
 
         for (int i = 2; i < TeamDirectory.MAX_TEAMS; i++) {
-            jdbc.sql("INSERT INTO teams (project_id, name) SELECT id, :name FROM service_projects WHERE key = :key")
+            jdbc.sql("INSERT INTO teams (support_desk_id, name) SELECT id, :name FROM support_desks WHERE key = :key")
                     .param("name", "t" + i)
-                    .param("key", projectKey)
+                    .param("key", supportDeskKey)
                     .update();
         }
         assertThat(create("最後", List.of())).hasStatus(HttpStatus.CREATED);
@@ -180,10 +181,12 @@ class TeamApiTest extends ApiTest {
                 .isEqualTo(Map.of("id", network, "name", "ネットワーク"));
         assertThat(put("/api/requests/" + mail + "/team", Map.of("teamId", account), agent))
                 .hasStatusOk();
-        assertThat(readAll(get("/api/queue?project=" + projectKey + "&team=" + network, agent), "$[*].key"))
+        assertThat(readAll(get("/api/queue?supportDesk=" + supportDeskKey + "&team=" + network, agent), "$[*].key"))
                 .containsExactly(vpn);
         assertThat(readAll(
-                        get("/api/queue?project=" + projectKey + "&team=" + network + "&team=" + account, agent),
+                        get(
+                                "/api/queue?supportDesk=" + supportDeskKey + "&team=" + network + "&team=" + account,
+                                agent),
                         "$[*].key"))
                 .containsExactlyInAnyOrder(vpn, mail);
 
@@ -208,11 +211,11 @@ class TeamApiTest extends ApiTest {
                 .isEqualTo(List.of());
 
         String elsewhere = "TX" + RUNS.incrementAndGet();
-        assertThat(post("/api/projects", Map.of("key", elsewhere, "name", "別", "description", ""), admin))
+        assertThat(post("/api/support-desks", Map.of("key", elsewhere, "name", "別", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         String foreign = read(
                 post(
-                        "/api/projects/" + elsewhere + "/teams",
+                        "/api/support-desks/" + elsewhere + "/teams",
                         Map.of(
                                 "name",
                                 "別",
@@ -249,7 +252,7 @@ class TeamApiTest extends ApiTest {
     }
 
     private String teamsPath() {
-        return "/api/projects/" + projectKey + "/teams";
+        return "/api/support-desks/" + supportDeskKey + "/teams";
     }
 
     private MvcTestResult create(String name, List<String> members) {
@@ -261,7 +264,7 @@ class TeamApiTest extends ApiTest {
 
     private String submit(String summary) {
         MvcTestResult created = post(
-                "/api/projects/" + projectKey + "/requests",
+                "/api/support-desks/" + supportDeskKey + "/requests",
                 Map.of("requestTypeId", typeId, "summary", summary, "details", "", "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);

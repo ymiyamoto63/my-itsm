@@ -1,4 +1,4 @@
-import type { RequestType } from '@/features/platform/project'
+import type { RequestType } from '@/features/platform/support-desk'
 
 export interface RequestTypeGroup {
   name: string

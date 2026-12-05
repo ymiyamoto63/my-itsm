@@ -1,9 +1,9 @@
 package com.example.backend.servicedesk.link.application;
 
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.project.application.AgentScope;
-import com.example.backend.platform.project.domain.ProjectKey;
-import com.example.backend.platform.workflow.application.ProjectWorkflows;
+import com.example.backend.platform.supportdesk.application.AgentScope;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.workflow.application.SupportDeskWorkflows;
 import com.example.backend.servicedesk.link.domain.LinkKind;
 import com.example.backend.servicedesk.link.domain.RequestLink;
 import com.example.backend.servicedesk.link.domain.RequestLinkId;
@@ -29,14 +29,14 @@ public class RequestLinking {
     private final RequestChanges changes;
     private final RequestLinks links;
     private final StatusChanges statusChanges;
-    private final ProjectWorkflows workflows;
+    private final SupportDeskWorkflows workflows;
     private final AgentScope scope;
 
     public RequestLinking(
             RequestChanges changes,
             RequestLinks links,
             StatusChanges statusChanges,
-            ProjectWorkflows workflows,
+            SupportDeskWorkflows workflows,
             AgentScope scope) {
         this.changes = changes;
         this.links = links;
@@ -54,7 +54,7 @@ public class RequestLinking {
     public List<RequestLink> link(
             User actor, RequestKey key, LinkKind kind, RequestKey otherKey, boolean closeAsDuplicate) {
         ServiceRequest request = changes.get(key);
-        if (!scope.handles(actor, otherKey.project())) {
+        if (!scope.handles(actor, otherKey.supportDesk())) {
             throw new NotFoundException("no request " + otherKey.value());
         }
         ServiceRequest other = changes.get(otherKey);
@@ -84,9 +84,9 @@ public class RequestLinking {
     }
 
     private List<RequestLink> linksSeenBy(User viewer, ServiceRequest request) {
-        Set<ProjectKey> closed = scope.closedTo(viewer);
+        Set<SupportDeskKey> closed = scope.closedTo(viewer);
         return links.findFor(request.id()).stream()
-                .filter(link -> !closed.contains(link.other().key().project()))
+                .filter(link -> !closed.contains(link.other().key().supportDesk()))
                 .toList();
     }
 
@@ -102,7 +102,7 @@ public class RequestLinking {
             statusChanges.move(
                     changes.get(duplicate.key()),
                     Actor.of(actor),
-                    workflows.find(duplicate.key().project()).resolution());
+                    workflows.find(duplicate.key().supportDesk()).resolution());
         }
     }
 }

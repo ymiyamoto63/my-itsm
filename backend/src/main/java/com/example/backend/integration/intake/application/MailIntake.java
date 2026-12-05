@@ -6,10 +6,10 @@ import com.example.backend.platform.identity.application.CustomerAccounts;
 import com.example.backend.platform.identity.application.UserAccount;
 import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.project.application.AgentScope;
-import com.example.backend.platform.project.application.ProjectAdministration;
-import com.example.backend.platform.project.application.ProjectReach;
-import com.example.backend.platform.project.domain.MailRoute;
+import com.example.backend.platform.supportdesk.application.AgentScope;
+import com.example.backend.platform.supportdesk.application.SupportDeskAdministration;
+import com.example.backend.platform.supportdesk.application.SupportDeskReach;
+import com.example.backend.platform.supportdesk.domain.MailRoute;
 import com.example.backend.platform.workflow.domain.ReporterAction;
 import com.example.backend.servicedesk.request.application.AttachmentStore;
 import com.example.backend.servicedesk.request.application.Attachments;
@@ -35,7 +35,7 @@ import org.springframework.transaction.annotation.Transactional;
 @MailGatewayOnly
 public class MailIntake {
 
-    private final ProjectAdministration projects;
+    private final SupportDeskAdministration supportDesks;
     private final Users users;
     private final ReceivedMails receivedMails;
     private final ServiceRequests requests;
@@ -47,10 +47,10 @@ public class MailIntake {
     private final AttachmentStore store;
     private final Attachments attachments;
     private final AgentScope scope;
-    private final ProjectReach reach;
+    private final SupportDeskReach reach;
 
     public MailIntake(
-            ProjectAdministration projects,
+            SupportDeskAdministration supportDesks,
             Users users,
             ReceivedMails receivedMails,
             ServiceRequests requests,
@@ -62,8 +62,8 @@ public class MailIntake {
             AttachmentStore store,
             Attachments attachments,
             AgentScope scope,
-            ProjectReach reach) {
-        this.projects = projects;
+            SupportDeskReach reach) {
+        this.supportDesks = supportDesks;
         this.users = users;
         this.receivedMails = receivedMails;
         this.requests = requests;
@@ -86,14 +86,16 @@ public class MailIntake {
         if (mail.automated()) {
             return MailOutcome.ignored(MailOutcome.Kind.AUTOMATED);
         }
-        Optional<MailRoute> route = projects.routeFor(mail.recipients());
+        Optional<MailRoute> route = supportDesks.routeFor(mail.recipients());
         if (route.isEmpty()) {
-            return MailOutcome.ignored(MailOutcome.Kind.NO_PROJECT);
+            return MailOutcome.ignored(MailOutcome.Kind.NO_SUPPORT_DESK);
         }
         Optional<User> known = users.findAccountByEmail(mail.from()).map(UserAccount::user);
         if (known.isEmpty()
                 && !reach.admitsMailFrom(
-                        null, route.get().project(), route.get().requestType().id())) {
+                        null,
+                        route.get().supportDesk(),
+                        route.get().requestType().id())) {
             return MailOutcome.ignored(MailOutcome.Kind.NOT_ADMITTED);
         }
         Optional<User> sender = known.or(() -> customers.registerIfOpen(mail.from(), mail.senderDisplayName()));
@@ -101,14 +103,16 @@ public class MailIntake {
             return MailOutcome.ignored(MailOutcome.Kind.UNKNOWN_SENDER);
         }
         Optional<ServiceRequest> thread = mail.referencedRequestIn(
-                        route.get().project().key())
+                        route.get().supportDesk().key())
                 .flatMap(requests::findByKey)
                 .filter(request -> canAnswerByMail(request, sender.get()));
         if (thread.isPresent()) {
             return comment(thread.get(), sender.get(), mail);
         }
         if (!reach.admitsMailFrom(
-                sender.get(), route.get().project(), route.get().requestType().id())) {
+                sender.get(),
+                route.get().supportDesk(),
+                route.get().requestType().id())) {
             return MailOutcome.ignored(MailOutcome.Kind.NOT_ADMITTED);
         }
         return open(route.get(), sender.get(), mail);
@@ -116,7 +120,7 @@ public class MailIntake {
 
     private boolean canAnswerByMail(ServiceRequest request, User sender) {
         return (sender.role().isStaff()
-                        && scope.handlesMailFrom(sender, request.key().project()))
+                        && scope.handlesMailFrom(sender, request.key().supportDesk()))
                 || (request.isReportedBy(sender)
                         && request.status().category().reporterActions().contains(ReporterAction.REPLY));
     }
@@ -146,7 +150,7 @@ public class MailIntake {
 
     private MailOutcome open(MailRoute route, User reporter, InboundMail mail) {
         RequestContent content = new RequestContent(mail.summary(), mail.details(), List.of());
-        ServiceRequest opened = requests.open(route.project(), route.requestType(), content, reporter.id(), null);
+        ServiceRequest opened = requests.open(route.supportDesk(), route.requestType(), content, reporter.id(), null);
         attachments.attachToRequest(opened.id(), save(reporter, mail));
         events.publishEvent(new RequestSubmitted(opened));
         statusChanges.arrived(opened, Actor.of(reporter));

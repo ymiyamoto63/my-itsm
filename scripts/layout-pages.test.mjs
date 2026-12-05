@@ -12,7 +12,7 @@ test("lists the signed-in pages that open without a required parameter", () => {
   { path: '/', name: 'home', component: PortalHomePage },
   { path: '/requests/:requestKey', name: 'request', component: RequestPage },
   {
-    path: '/work-report/:projectKey?',
+    path: '/work-report/:supportDeskKey?',
     name: 'work-report',
   },
 ]`,

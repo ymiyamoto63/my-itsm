@@ -2,23 +2,23 @@
 import { watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { useProjects } from '@/features/platform/project'
+import { useSupportDesks } from '@/features/platform/support-desk'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { placeholders } from './placeholders'
-import ProjectTemplates from './ProjectTemplates.vue'
+import SupportDeskTemplates from './SupportDeskTemplates.vue'
 
-const props = defineProps<{ projectKey?: string }>()
+const props = defineProps<{ supportDeskKey?: string }>()
 
 const { t } = useI18n()
 const router = useRouter()
-const projects = useProjects()
+const supportDesks = useSupportDesks()
 
 watch(
-  () => projects.data.value,
+  () => supportDesks.data.value,
   async (all) => {
     const first = all?.[0]
-    if ((props.projectKey ?? '') === '' && first !== undefined) {
-      await router.replace({ name: 'reply-templates', params: { projectKey: first.key } })
+    if ((props.supportDeskKey ?? '') === '' && first !== undefined) {
+      await router.replace({ name: 'reply-templates', params: { supportDeskKey: first.key } })
     }
   },
   { immediate: true },
@@ -33,28 +33,32 @@ watch(
       {{ t('replyTemplate.placeholders', { list: placeholders.join('・') }) }}
     </p>
 
-    <QueryState :queries="[projects]">
+    <QueryState :queries="[supportDesks]">
       <nav
-        :aria-label="t('replyTemplate.projects')"
+        :aria-label="t('replyTemplate.supportDesks')"
         class="mt-6 flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-800"
       >
         <RouterLink
-          v-for="project in projects.data.value"
-          :key="project.key"
-          :to="{ name: 'reply-templates', params: { projectKey: project.key } }"
-          :aria-current="project.key === props.projectKey ? 'page' : undefined"
+          v-for="supportDesk in supportDesks.data.value"
+          :key="supportDesk.key"
+          :to="{ name: 'reply-templates', params: { supportDeskKey: supportDesk.key } }"
+          :aria-current="supportDesk.key === props.supportDeskKey ? 'page' : undefined"
           class="-mb-px border-b-2 px-3 py-2 text-sm font-medium transition"
           :class="
-            project.key === props.projectKey
+            supportDesk.key === props.supportDeskKey
               ? 'border-brand-600 text-brand-700 dark:text-brand-100'
               : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
           "
         >
-          {{ project.name }}
+          {{ supportDesk.name }}
         </RouterLink>
       </nav>
 
-      <ProjectTemplates v-if="projectKey" :key="projectKey" :project-key="projectKey" />
+      <SupportDeskTemplates
+        v-if="supportDeskKey"
+        :key="supportDeskKey"
+        :support-desk-key="supportDeskKey"
+      />
     </QueryState>
   </section>
 </template>

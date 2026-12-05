@@ -1,9 +1,9 @@
 import { request } from '@playwright/test'
 import { expect, test } from './fixtures'
 
-test('an outside tool opens a request through a project webhook', async ({ page, signIn }) => {
+test('an outside tool opens a request through a support desk webhook', async ({ page, signIn }) => {
   const stamp = String(Date.now())
-  await signIn('admin', 'admin/projects/NET?section=webhooks')
+  await signIn('admin', 'admin/support-desks/NET?section=webhooks')
 
   await page.getByLabel('Webhook の名前').fill(`監視 ${stamp}`)
   await page.getByLabel('作る依頼のリクエストタイプ').selectOption({ label: '通信の障害' })
@@ -30,7 +30,7 @@ test('an outside tool opens a request through a project webhook', async ({ page,
   await expect(page.getByRole('heading', { name: `ディスク逼迫 ${stamp}` })).toBeVisible()
   await expect(page.getByText('まだ 98%')).toBeVisible()
 
-  await page.goto('admin/projects/NET?section=webhooks')
+  await page.goto('admin/support-desks/NET?section=webhooks')
   page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: `削除: 監視 ${stamp}` }).click()
   await expect(page.getByRole('listitem').filter({ hasText: `監視 ${stamp}` })).toHaveCount(0)

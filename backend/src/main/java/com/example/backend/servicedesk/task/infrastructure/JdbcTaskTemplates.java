@@ -1,6 +1,6 @@
 package com.example.backend.servicedesk.task.infrastructure;
 
-import com.example.backend.platform.project.domain.RequestTypeId;
+import com.example.backend.platform.supportdesk.domain.RequestTypeId;
 import com.example.backend.platform.team.domain.TeamId;
 import com.example.backend.servicedesk.task.application.TaskTemplates;
 import com.example.backend.servicedesk.task.domain.TaskTemplate;

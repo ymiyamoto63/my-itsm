@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.platform.workflow.domain.StatusLabel;
 import com.example.backend.servicedesk.request.domain.Activity;
@@ -238,7 +238,7 @@ class RequestNoticesTest {
     }
 
     @Test
-    void customersGetTheProjectsOwnWordingAndNothingForATurnedOffEvent() {
+    void customersGetTheSupportDesksOwnWordingAndNothingForATurnedOffEvent() {
         CustomerTemplates templates = new CustomerTemplates(Map.of(
                 CustomerEvent.SUBMITTED,
                 new NoticeTemplate(true, "受付 {{summary}}", "{{name}} 様 {{key}} {{link}}"),
@@ -273,7 +273,7 @@ class RequestNoticesTest {
 
     private static ServiceRequest request(@Nullable Participant assignee) {
         return TestRequests.request(
-                new RequestKey(new ProjectKey("IT"), 7),
+                new RequestKey(new SupportDeskKey("IT"), 7),
                 TestRequests.status(StatusCategory.IN_PROGRESS),
                 Priority.MEDIUM,
                 ALICE,

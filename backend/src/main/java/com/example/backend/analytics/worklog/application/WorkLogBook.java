@@ -6,9 +6,9 @@ import com.example.backend.analytics.worklog.domain.WorkLogDraft;
 import com.example.backend.analytics.worklog.domain.WorkLogId;
 import com.example.backend.analytics.worklog.domain.WorkReport;
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.project.application.ServiceProjects;
-import com.example.backend.platform.project.domain.ProjectId;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.application.SupportDesks;
+import com.example.backend.platform.supportdesk.domain.SupportDeskId;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.servicedesk.request.application.RequestChanges;
 import com.example.backend.servicedesk.request.domain.RequestId;
 import com.example.backend.servicedesk.request.domain.RequestKey;
@@ -26,12 +26,12 @@ public class WorkLogBook {
 
     public static final int MAX_PER_REQUEST = 1_000;
 
-    private final ServiceProjects projects;
+    private final SupportDesks supportDesks;
     private final RequestChanges requests;
     private final WorkLogs logs;
 
-    public WorkLogBook(ServiceProjects projects, RequestChanges requests, WorkLogs logs) {
-        this.projects = projects;
+    public WorkLogBook(SupportDesks supportDesks, RequestChanges requests, WorkLogs logs) {
+        this.supportDesks = supportDesks;
         this.requests = requests;
         this.logs = logs;
     }
@@ -63,11 +63,12 @@ public class WorkLogBook {
     }
 
     @Transactional(readOnly = true)
-    public WorkReport report(ProjectKey key, ReportPeriod period) {
-        ProjectId project = projects.findByKey(key)
-                .orElseThrow(() -> new NotFoundException("no project " + key.value()))
+    public WorkReport report(SupportDeskKey key, ReportPeriod period) {
+        SupportDeskId supportDesk = supportDesks
+                .findByKey(key)
+                .orElseThrow(() -> new NotFoundException("no supportDesk " + key.value()))
                 .id();
-        return logs.report(project, period);
+        return logs.report(supportDesk, period);
     }
 
     private void changeable(User user, WorkLogId id) {

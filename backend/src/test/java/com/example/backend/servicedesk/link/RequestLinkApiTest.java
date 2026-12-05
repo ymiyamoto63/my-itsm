@@ -19,7 +19,7 @@ class RequestLinkApiTest extends ApiTest {
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
     private RequestPostProcessor admin;
-    private String projectKey = "";
+    private String supportDeskKey = "";
     private String typeId = "";
 
     @BeforeEach
@@ -27,12 +27,12 @@ class RequestLinkApiTest extends ApiTest {
         admin = signedIn("link.admin@example.com", "管理者", "ADMIN");
         agent = signedIn("link.agent@example.com", "担当者", "AGENT");
         alice = signedIn("link.alice@example.com", "アリス", "CUSTOMER");
-        projectKey = "LK" + KEYS.incrementAndGet();
-        assertThat(post("/api/projects", Map.of("key", projectKey, "name", "関連付け", "description", ""), admin))
+        supportDeskKey = "LK" + KEYS.incrementAndGet();
+        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "関連付け", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         typeId = read(
                 post(
-                        "/api/projects/" + projectKey + "/request-types",
+                        "/api/support-desks/" + supportDeskKey + "/request-types",
                         Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                         admin),
                 "$.id");
@@ -63,7 +63,7 @@ class RequestLinkApiTest extends ApiTest {
 
         assertThat(link(network, "RELATES", printer, false)).hasStatus(HttpStatus.CONFLICT);
         assertThat(link(printer, "RELATES", printer, false)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(link(printer, "RELATES", projectKey + "-999", false)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(link(printer, "RELATES", supportDeskKey + "-999", false)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(link(printer, "RELATES", network, true)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(post("/api/requests/" + printer + "/links", Map.of("target", network), agent))
                 .hasStatus(HttpStatus.BAD_REQUEST);
@@ -95,7 +95,7 @@ class RequestLinkApiTest extends ApiTest {
         String linkId = read(link(printer, "RELATES", network, false), "$[0].id");
         link(paper, "RELATES", network, false);
 
-        assertThat(delete("/api/requests/" + projectKey + "-999/links/" + linkId, agent))
+        assertThat(delete("/api/requests/" + supportDeskKey + "-999/links/" + linkId, agent))
                 .hasStatus(HttpStatus.NOT_FOUND);
         assertThat(readAll(delete("/api/requests/" + network + "/links/" + linkId, agent), "$[*].key"))
                 .containsExactly(paper);
@@ -106,14 +106,14 @@ class RequestLinkApiTest extends ApiTest {
     }
 
     @Test
-    void anAgentNeitherSeesNorMakesLinksToProjectsTheyDoNotHandle() {
+    void anAgentNeitherSeesNorMakesLinksToSupportDesksTheyDoNotHandle() {
         String printer = submit("プリンターが動かない");
-        String hiddenKey = projectKey + "X";
-        assertThat(post("/api/projects", Map.of("key", hiddenKey, "name", "人事", "description", ""), admin))
+        String hiddenKey = supportDeskKey + "X";
+        assertThat(post("/api/support-desks", Map.of("key", hiddenKey, "name", "人事", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         String hiddenType = read(
                 post(
-                        "/api/projects/" + hiddenKey + "/request-types",
+                        "/api/support-desks/" + hiddenKey + "/request-types",
                         Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                         admin),
                 "$.id");
@@ -141,12 +141,12 @@ class RequestLinkApiTest extends ApiTest {
     }
 
     private String submit(String summary) {
-        return submit(projectKey, typeId, summary);
+        return submit(supportDeskKey, typeId, summary);
     }
 
-    private String submit(String project, String type, String summary) {
+    private String submit(String supportDesk, String type, String summary) {
         MvcTestResult created = post(
-                "/api/projects/" + project + "/requests",
+                "/api/support-desks/" + supportDesk + "/requests",
                 Map.of("requestTypeId", type, "summary", summary, "details", "", "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);

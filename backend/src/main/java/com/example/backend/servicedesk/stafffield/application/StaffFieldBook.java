@@ -2,12 +2,12 @@ package com.example.backend.servicedesk.stafffield.application;
 
 import com.example.backend.platform.identity.application.StaffDirectory;
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.project.application.ServiceProjects;
-import com.example.backend.platform.project.domain.FieldKind;
-import com.example.backend.platform.project.domain.ProjectId;
-import com.example.backend.platform.project.domain.ProjectKey;
-import com.example.backend.platform.project.domain.ProjectSetting;
-import com.example.backend.platform.project.domain.ProjectSettingChanged;
+import com.example.backend.platform.supportdesk.application.SupportDesks;
+import com.example.backend.platform.supportdesk.domain.FieldKind;
+import com.example.backend.platform.supportdesk.domain.SupportDeskId;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.supportdesk.domain.SupportDeskSetting;
+import com.example.backend.platform.supportdesk.domain.SupportDeskSettingChanged;
 import com.example.backend.servicedesk.request.application.RequestChanges;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
@@ -34,19 +34,19 @@ public class StaffFieldBook {
 
     public static final int MAX_FIELDS = 20;
 
-    private final ServiceProjects projects;
+    private final SupportDesks supportDesks;
     private final RequestChanges requests;
     private final StaffFields fields;
     private final StaffDirectory staff;
     private final ApplicationEventPublisher events;
 
     public StaffFieldBook(
-            ServiceProjects projects,
+            SupportDesks supportDesks,
             RequestChanges requests,
             StaffFields fields,
             StaffDirectory staff,
             ApplicationEventPublisher events) {
-        this.projects = projects;
+        this.supportDesks = supportDesks;
         this.requests = requests;
         this.fields = fields;
         this.staff = staff;
@@ -54,32 +54,32 @@ public class StaffFieldBook {
     }
 
     @Transactional(readOnly = true)
-    public List<StaffField> list(ProjectKey key) {
-        return fields.findByProject(project(key));
+    public List<StaffField> list(SupportDeskKey key) {
+        return fields.findBySupportDesk(supportDesk(key));
     }
 
     @AdminOnly
     @Transactional
-    public List<StaffField> replace(ProjectKey key, List<StaffFieldDraft> drafts, User actor) {
+    public List<StaffField> replace(SupportDeskKey key, List<StaffFieldDraft> drafts, User actor) {
         if (drafts.size() > MAX_FIELDS) {
-            throw new InvalidInputException("a project has at most " + MAX_FIELDS + " staff fields");
+            throw new InvalidInputException("a supportDesk has at most " + MAX_FIELDS + " staff fields");
         }
         if (drafts.stream().map(StaffFieldDraft::label).distinct().count() != drafts.size()) {
             throw new InvalidInputException("staff field labels must be unique");
         }
-        ProjectId project = project(key);
-        List<StaffField> before = fields.findByProject(project);
+        SupportDeskId supportDesk = supportDesk(key);
+        List<StaffField> before = fields.findBySupportDesk(supportDesk);
         Set<StaffFieldId> known = before.stream().map(StaffField::id).collect(Collectors.toSet());
         if (!drafts.stream().map(StaffFieldDraft::id).filter(Objects::nonNull).allMatch(known::contains)) {
             throw new InvalidInputException("a staff field is not in " + key.value());
         }
-        fields.replace(project, drafts);
-        List<StaffField> after = fields.findByProject(project);
+        fields.replace(supportDesk, drafts);
+        List<StaffField> after = fields.findBySupportDesk(supportDesk);
         List<SettingChange> changes =
                 SettingChange.differences(new SettingChange("staffFields", describe(before), describe(after)));
         if (!changes.isEmpty()) {
             events.publishEvent(
-                    new ProjectSettingChanged(actor, key, ProjectSetting.STAFF_FIELDS_CHANGED, null, changes));
+                    new SupportDeskSettingChanged(actor, key, SupportDeskSetting.STAFF_FIELDS_CHANGED, null, changes));
         }
         return after;
     }
@@ -87,13 +87,13 @@ public class StaffFieldBook {
     @Transactional(readOnly = true)
     public List<StaffAnswer> forRequest(RequestKey key) {
         ServiceRequest request = requests.get(key);
-        return fields.answers(project(key.project()), request.id());
+        return fields.answers(supportDesk(key.supportDesk()), request.id());
     }
 
     @Transactional
     public StaffAnswer answer(RequestKey key, StaffFieldId id, String value) {
         ServiceRequest request = requests.get(key);
-        StaffField field = fields.findByProject(project(key.project())).stream()
+        StaffField field = fields.findBySupportDesk(supportDesk(key.supportDesk())).stream()
                 .filter(candidate -> candidate.id().equals(id))
                 .findFirst()
                 .orElseThrow(() -> new NotFoundException("no staff field " + id.value()));
@@ -127,9 +127,10 @@ public class StaffFieldBook {
         };
     }
 
-    private ProjectId project(ProjectKey key) {
-        return projects.findByKey(key)
-                .orElseThrow(() -> new NotFoundException("no project " + key.value()))
+    private SupportDeskId supportDesk(SupportDeskKey key) {
+        return supportDesks
+                .findByKey(key)
+                .orElseThrow(() -> new NotFoundException("no supportDesk " + key.value()))
                 .id();
     }
 }

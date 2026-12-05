@@ -3,7 +3,7 @@ import {
   type FieldKind,
   type RequestType,
   type ShownWhen,
-} from '@/features/platform/project'
+} from '@/features/platform/support-desk'
 
 export interface FormFieldShape {
   key: string

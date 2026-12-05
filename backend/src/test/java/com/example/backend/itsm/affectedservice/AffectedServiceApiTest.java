@@ -24,7 +24,7 @@ class AffectedServiceApiTest extends ApiTest {
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
     private String run = "";
-    private String project = "";
+    private String supportDesk = "";
     private String typeId = "";
 
     @BeforeEach
@@ -33,12 +33,15 @@ class AffectedServiceApiTest extends ApiTest {
         admin = signedIn("affected.admin@example.com", "管理者", "ADMIN");
         agent = signedIn("affected.agent@example.com", "担当者", "AGENT");
         alice = signedIn("affected.alice@example.com", "アリス", "CUSTOMER");
-        project = "SV" + RUNS.get();
-        assertThat(post("/api/projects", Map.of("key", project, "name", "影響 " + run, "description", ""), admin))
+        supportDesk = "SV" + RUNS.get();
+        assertThat(post(
+                        "/api/support-desks",
+                        Map.of("key", supportDesk, "name", "影響 " + run, "description", ""),
+                        admin))
                 .hasStatus(HttpStatus.CREATED);
         typeId = read(
                 post(
-                        "/api/projects/" + project + "/request-types",
+                        "/api/support-desks/" + supportDesk + "/request-types",
                         Map.of("name", "障害", "description", "", "workCategory", "INCIDENT", "fields", List.of()),
                         admin),
                 "$.id");
@@ -90,7 +93,7 @@ class AffectedServiceApiTest extends ApiTest {
         assertThat(readAll(get("/api/services/" + mail + "/open-requests", agent), "$[*].key"))
                 .containsExactly(first);
         assertThat(counts()).containsEntry(mail, 1);
-        handOnlyTo(project, List.of("affected.agent@example.com"), admin);
+        handOnlyTo(supportDesk, List.of("affected.agent@example.com"), admin);
         RequestPostProcessor outsider = signedIn("affected.outsider@example.com", "別の担当者", "AGENT");
         assertThat(readAll(get("/api/services/" + mail + "/open-requests", outsider), "$[*].key"))
                 .isEmpty();
@@ -135,7 +138,7 @@ class AffectedServiceApiTest extends ApiTest {
         assertThat(link(request, List.of(mail), alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get("/api/services/" + mail + "/open-requests", alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get("/api/services/open-request-counts", alice)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(link(project + "-999999", List.of(mail), agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(link(supportDesk + "-999999", List.of(mail), agent)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     private Map<String, Integer> counts() {
@@ -156,7 +159,7 @@ class AffectedServiceApiTest extends ApiTest {
 
     private String submit(String summary) {
         MvcTestResult created = post(
-                "/api/projects/" + project + "/requests",
+                "/api/support-desks/" + supportDesk + "/requests",
                 Map.of("requestTypeId", typeId, "summary", summary, "details", "", "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);

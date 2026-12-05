@@ -1,9 +1,9 @@
 package com.example.backend.selfservice.knowledge.application;
 
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.project.application.ProjectAdministration;
-import com.example.backend.platform.project.domain.ProjectId;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.application.SupportDeskAdministration;
+import com.example.backend.platform.supportdesk.domain.SupportDeskId;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.selfservice.knowledge.domain.Article;
 import com.example.backend.selfservice.knowledge.domain.ArticleDraft;
 import com.example.backend.selfservice.knowledge.domain.ArticleId;
@@ -21,87 +21,87 @@ import org.springframework.transaction.annotation.Transactional;
 @StaffOnly
 public class KnowledgeBase {
 
-    private final ProjectAdministration projects;
+    private final SupportDeskAdministration supportDesks;
     private final Articles articles;
 
-    public KnowledgeBase(ProjectAdministration projects, Articles articles) {
-        this.projects = projects;
+    public KnowledgeBase(SupportDeskAdministration supportDesks, Articles articles) {
+        this.supportDesks = supportDesks;
         this.articles = articles;
     }
 
     @SignedIn
     @Transactional(readOnly = true)
-    public List<Article> search(User viewer, ProjectKey key, SearchTerms search) {
-        return articles.search(projectIdFor(viewer, key), search).stream()
+    public List<Article> search(User viewer, SupportDeskKey key, SearchTerms search) {
+        return articles.search(supportDeskIdFor(viewer, key), search).stream()
                 .filter(article -> article.isVisibleTo(viewer))
                 .toList();
     }
 
     @SignedIn
     @Transactional(readOnly = true)
-    public Article read(User viewer, ProjectKey key, ArticleId id) {
-        return articles.find(projectIdFor(viewer, key), id)
+    public Article read(User viewer, SupportDeskKey key, ArticleId id) {
+        return articles.find(supportDeskIdFor(viewer, key), id)
                 .filter(article -> article.isVisibleTo(viewer))
                 .orElseThrow(() -> notFound(id));
     }
 
     @SignedIn
     @Transactional(readOnly = true)
-    public List<Article> suggest(User viewer, ProjectKey key, String text) {
-        return ArticleSuggestions.forText(text, articles.search(projectIdFor(viewer, key), SearchTerms.none()));
+    public List<Article> suggest(User viewer, SupportDeskKey key, String text) {
+        return ArticleSuggestions.forText(text, articles.search(supportDeskIdFor(viewer, key), SearchTerms.none()));
     }
 
     @SignedIn
     @Transactional
-    public void rate(User rater, ProjectKey key, ArticleId id, boolean helpful) {
+    public void rate(User rater, SupportDeskKey key, ArticleId id, boolean helpful) {
         articles.rate(read(rater, key, id).id(), rater.id(), helpful);
     }
 
     @SignedIn
     @Transactional(readOnly = true)
-    public Thumbnail thumbnail(User viewer, ProjectKey key, ArticleId id) {
+    public Thumbnail thumbnail(User viewer, SupportDeskKey key, ArticleId id) {
         return articles.thumbnail(read(viewer, key, id).id()).orElseThrow(() -> notFound(id));
     }
 
     @Transactional
-    public Article setThumbnail(ProjectKey key, ArticleId id, Thumbnail thumbnail) {
+    public Article setThumbnail(SupportDeskKey key, ArticleId id, Thumbnail thumbnail) {
         articles.setThumbnail(found(key, id).id(), thumbnail);
         return found(key, id);
     }
 
     @Transactional
-    public Article removeThumbnail(ProjectKey key, ArticleId id) {
+    public Article removeThumbnail(SupportDeskKey key, ArticleId id) {
         articles.removeThumbnail(found(key, id).id());
         return found(key, id);
     }
 
     @Transactional
-    public Article write(ProjectKey key, ArticleDraft draft) {
-        return articles.insert(projectId(key), draft);
+    public Article write(SupportDeskKey key, ArticleDraft draft) {
+        return articles.insert(supportDeskId(key), draft);
     }
 
     @Transactional
-    public Article rewrite(ProjectKey key, ArticleId id, ArticleDraft draft) {
-        return articles.update(projectId(key), id, draft).orElseThrow(() -> notFound(id));
+    public Article rewrite(SupportDeskKey key, ArticleId id, ArticleDraft draft) {
+        return articles.update(supportDeskId(key), id, draft).orElseThrow(() -> notFound(id));
     }
 
     @Transactional
-    public void delete(ProjectKey key, ArticleId id) {
-        if (!articles.delete(projectId(key), id)) {
+    public void delete(SupportDeskKey key, ArticleId id) {
+        if (!articles.delete(supportDeskId(key), id)) {
             throw notFound(id);
         }
     }
 
-    private Article found(ProjectKey key, ArticleId id) {
-        return articles.find(projectId(key), id).orElseThrow(() -> notFound(id));
+    private Article found(SupportDeskKey key, ArticleId id) {
+        return articles.find(supportDeskId(key), id).orElseThrow(() -> notFound(id));
     }
 
-    private ProjectId projectIdFor(User viewer, ProjectKey key) {
-        return projects.getProjectFor(viewer, key).id();
+    private SupportDeskId supportDeskIdFor(User viewer, SupportDeskKey key) {
+        return supportDesks.getSupportDeskFor(viewer, key).id();
     }
 
-    private ProjectId projectId(ProjectKey key) {
-        return projects.getProject(key).id();
+    private SupportDeskId supportDeskId(SupportDeskKey key) {
+        return supportDesks.getSupportDesk(key).id();
     }
 
     private static NotFoundException notFound(ArticleId id) {

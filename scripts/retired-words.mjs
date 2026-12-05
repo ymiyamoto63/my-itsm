@@ -9,6 +9,10 @@ export const RETIRED = [
     pattern: /サービスプロジェクト|ヘルプデスク|プロジェクト(?!ー)/,
     concept: 'サポート窓口の古い呼び名 (2026-12-05 に「サポート窓口」に統一)',
   },
+  {
+    pattern: /service_?projects?|help_?desk|project_?(key|id|agents?|admin|settings?)\b|\/projects\b/i,
+    concept: 'サポート窓口の古い識別子 (2026-12-05 に support desk に改名)',
+  },
 ]
 
 const HISTORY = [/^backend\/src\/main\/resources\/db\/migration\/V\d+__/, /^docs\/roadmap\.md$/, /^scripts\/retired-words(\.test)?\.mjs$/]

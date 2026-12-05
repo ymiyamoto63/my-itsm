@@ -1,10 +1,10 @@
 package com.example.backend.servicedesk.request.domain;
 
-import com.example.backend.platform.project.domain.FieldDefinition;
-import com.example.backend.platform.project.domain.FieldId;
-import com.example.backend.platform.project.domain.FieldValue;
-import com.example.backend.platform.project.domain.FormField;
-import com.example.backend.platform.project.domain.RequestType;
+import com.example.backend.platform.supportdesk.domain.FieldDefinition;
+import com.example.backend.platform.supportdesk.domain.FieldId;
+import com.example.backend.platform.supportdesk.domain.FieldValue;
+import com.example.backend.platform.supportdesk.domain.FormField;
+import com.example.backend.platform.supportdesk.domain.RequestType;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.Text;
 import java.util.ArrayList;

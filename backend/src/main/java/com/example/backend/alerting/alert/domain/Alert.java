@@ -1,7 +1,7 @@
 package com.example.backend.alerting.alert.domain;
 
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.servicedesk.request.domain.Priority;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import java.time.Instant;
@@ -9,7 +9,7 @@ import org.jspecify.annotations.Nullable;
 
 public record Alert(
         AlertId id,
-        ProjectKey project,
+        SupportDeskKey supportDesk,
         @Nullable String alias,
         String message,
         String description,

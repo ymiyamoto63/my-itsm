@@ -24,7 +24,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 class CustomerLeakTest extends ApiTest {
 
     private static final String MARK = "othercompanymark";
-    private static final String PROJECT = "ORGLEAK";
+    private static final String SUPPORT_DESK = "ORGLEAK";
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
@@ -69,7 +69,8 @@ class CustomerLeakTest extends ApiTest {
     }
 
     private void fillTheCompany(RequestPostProcessor admin, RequestPostProcessor customer) {
-        created(post("/api/projects", Map.of("key", PROJECT, "name", "取引先のサポート窓口", "description", ""), admin));
+        created(post(
+                "/api/support-desks", Map.of("key", SUPPORT_DESK, "name", "取引先のサポート窓口", "description", ""), admin));
         typeId = type("相談", "SERVICE_REQUEST", admin);
         String incidentType = type("障害", "INCIDENT", admin);
         ids.put("request", submit(typeId, customer));
@@ -132,7 +133,9 @@ class CustomerLeakTest extends ApiTest {
 
     private String valueFor(String name, String before) {
         if (name.equals("key")) {
-            return before.startsWith("/api/projects/") ? PROJECT : ids.getOrDefault("request", PROJECT + "-1");
+            return before.startsWith("/api/support-desks/")
+                    ? SUPPORT_DESK
+                    : ids.getOrDefault("request", SUPPORT_DESK + "-1");
         }
         if (name.equals("typeId")) {
             return typeId;
@@ -155,7 +158,7 @@ class CustomerLeakTest extends ApiTest {
     private String type(String name, String category, RequestPostProcessor admin) {
         return read(
                 created(post(
-                        "/api/projects/" + PROJECT + "/request-types",
+                        "/api/support-desks/" + SUPPORT_DESK + "/request-types",
                         Map.of("name", name, "description", "", "workCategory", category, "fields", List.of()),
                         admin)),
                 "$.id");
@@ -164,7 +167,7 @@ class CustomerLeakTest extends ApiTest {
     private String submit(String typeId, RequestPostProcessor as) {
         return read(
                 created(post(
-                        "/api/projects/" + PROJECT + "/requests",
+                        "/api/support-desks/" + SUPPORT_DESK + "/requests",
                         Map.of("requestTypeId", typeId, "summary", MARK, "details", MARK, "answers", Map.of()),
                         as)),
                 "$.key");

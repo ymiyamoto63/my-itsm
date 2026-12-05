@@ -5,8 +5,8 @@ import com.example.backend.configuration.servicecatalog.application.ItServices;
 import com.example.backend.configuration.servicecatalog.domain.ItService;
 import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.project.application.AgentScope;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.application.AgentScope;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.servicedesk.request.application.RequestAssets;
 import com.example.backend.servicedesk.request.application.RequestChanges;
 import com.example.backend.servicedesk.request.application.ServiceRequests;
@@ -88,10 +88,10 @@ public class AffectedServices {
         if (services.find(service).isEmpty()) {
             throw new NotFoundException("no service " + service.value());
         }
-        Set<ProjectKey> closed = scope.closedTo(viewer);
+        Set<SupportDeskKey> closed = scope.closedTo(viewer);
         return requests.findByKeys(links.findRequestsAffecting(service)).stream()
                 .filter(request -> request.status().category().isOpen())
-                .filter(request -> !closed.contains(request.key().project()))
+                .filter(request -> !closed.contains(request.key().supportDesk()))
                 .sorted(Comparator.comparing(ServiceRequest::updatedAt).reversed())
                 .toList();
     }

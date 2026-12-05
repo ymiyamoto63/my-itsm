@@ -3,9 +3,9 @@ package com.example.backend.servicedesk.request.domain;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.organization.domain.OrganizationId;
-import com.example.backend.platform.project.domain.ProjectKey;
-import com.example.backend.platform.project.domain.RequestTypeId;
-import com.example.backend.platform.project.domain.WorkCategory;
+import com.example.backend.platform.supportdesk.domain.RequestTypeId;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.supportdesk.domain.WorkCategory;
 import com.example.backend.platform.team.domain.TeamId;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.shared.domain.InvalidInputException;
@@ -18,7 +18,7 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 public record QueueQuery(
-        @Nullable List<String> project,
+        @Nullable List<String> supportDesk,
         @Nullable List<UUID> requestType,
         @Nullable List<WorkCategory> workCategory,
         @Nullable List<StatusCategory> status,
@@ -45,8 +45,8 @@ public record QueueQuery(
                 .map(QueueQuery::userId)
                 .collect(Collectors.toSet());
         return new QueueFilter(
-                Objects.requireNonNullElse(project, List.<String>of()).stream()
-                        .map(ProjectKey::new)
+                Objects.requireNonNullElse(supportDesk, List.<String>of()).stream()
+                        .map(SupportDeskKey::new)
                         .collect(Collectors.toSet()),
                 Objects.requireNonNullElse(requestType, List.<UUID>of()).stream()
                         .map(RequestTypeId::new)

@@ -6,7 +6,7 @@ import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.project.application.ProjectReach;
+import com.example.backend.platform.supportdesk.application.SupportDeskReach;
 import com.example.backend.servicedesk.request.application.RequestApprovals;
 import com.example.backend.servicedesk.request.application.RequestChanges;
 import com.example.backend.servicedesk.request.domain.ApprovalRequested;
@@ -31,14 +31,14 @@ public class ApproverRoster {
     private final RequestChanges changes;
     private final RequestApprovals approvals;
     private final Users users;
-    private final ProjectReach reach;
+    private final SupportDeskReach reach;
     private final ApplicationEventPublisher events;
 
     public ApproverRoster(
             RequestChanges changes,
             RequestApprovals approvals,
             Users users,
-            ProjectReach reach,
+            SupportDeskReach reach,
             ApplicationEventPublisher events) {
         this.changes = changes;
         this.approvals = approvals;
@@ -58,9 +58,9 @@ public class ApproverRoster {
         if (approval.involves(added)) {
             throw new InvalidInputException(email.value() + " already approves " + key.value());
         }
-        if (!reach.admits(added, key.project())) {
+        if (!reach.admits(added, key.supportDesk())) {
             throw new InvalidInputException(
-                    email.value() + " does not handle " + key.project().value());
+                    email.value() + " does not handle " + key.supportDesk().value());
         }
         if (approval.approvers().size() >= MAX_APPROVERS) {
             throw new InvalidInputException("an approval has at most " + MAX_APPROVERS + " approvers");

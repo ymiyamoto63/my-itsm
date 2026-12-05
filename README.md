@@ -180,7 +180,7 @@ node floorplan/serve.mjs --no-open
 
 アプリケーションは、表を持たない専用の DB ユーザー (`spring.datasource.username`。マイグレーションは `spring.flyway.user`) で接続します。マイグレーションは表の持ち主のユーザーで適用し、専用のユーザーには `R__app_database_user.sql` で読み書きの権限だけを渡します (`DatabaseUserTest` が検査します)。
 
-開発用データは `backend/src/main/resources/db/dev/` の `R__dev_*.sql` (`dev` プロファイルだけ) で、内容が変わるたびに流し直されます。何度流しても同じ結果になるように書きます (`ON CONFLICT` など)。Flyway は繰り返し用のファイルを名前の順に流すので、ほかのファイルが行を足す表 (利用者の `R__dev_users.sql`、サポート窓口の `R__dev_service_projects.sql` など) を参照するファイルは、それより後になる名前にします (例: `R__dev_workplace_assets.sql`、`R__dev_service_projects_reply_templates.sql`)。`node scripts/check-dev-data-order.mjs` と CI が順序の誤りを検出します。名前を変えたファイルの古い記録は `dev` プロファイルでは無視します (`spring.flyway.ignore-migration-patterns`)。
+開発用データは `backend/src/main/resources/db/dev/` の `R__dev_*.sql` (`dev` プロファイルだけ) で、内容が変わるたびに流し直されます。何度流しても同じ結果になるように書きます (`ON CONFLICT` など)。Flyway は繰り返し用のファイルを名前の順に流すので、ほかのファイルが行を足す表 (利用者の `R__dev_users.sql`、サポート窓口の `R__dev_support_desks.sql` など) を参照するファイルは、それより後になる名前にします (例: `R__dev_workplace_assets.sql`、`R__dev_support_desks_reply_templates.sql`)。`node scripts/check-dev-data-order.mjs` と CI が順序の誤りを検出します。名前を変えたファイルの古い記録は `dev` プロファイルでは無視します (`spring.flyway.ignore-migration-patterns`)。
 
 ## ローカル DB で backend だけ動かす
 

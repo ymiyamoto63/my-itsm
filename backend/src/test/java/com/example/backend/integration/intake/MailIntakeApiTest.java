@@ -27,7 +27,7 @@ class MailIntakeApiTest extends ApiTest {
     private String agentEmail = "";
     private String customerEmail = "";
     private String otherEmail = "";
-    private String projectKey = "";
+    private String supportDeskKey = "";
     private String address = "";
     private String typeId = "";
     private int messages;
@@ -43,13 +43,13 @@ class MailIntakeApiTest extends ApiTest {
         customer = signedIn(customerEmail, "アリス", "CUSTOMER");
         signedIn(otherEmail, "ボブ", "CUSTOMER");
 
-        projectKey = "M" + run + "M";
+        supportDeskKey = "M" + run + "M";
         address = "help" + run + "@mail.test";
-        assertThat(post("/api/projects", Map.of("key", projectKey, "name", "メール", "description", ""), admin))
+        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "メール", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
-        typeId = createType(projectKey, "メールの相談");
+        typeId = createType(supportDeskKey, "メールの相談");
         assertThat(put(
-                        channelUri(projectKey),
+                        channelUri(supportDeskKey),
                         Map.of("address", " " + address.toUpperCase(Locale.ROOT) + " ", "requestTypeId", typeId),
                         admin))
                 .hasStatusOk()
@@ -59,13 +59,13 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
-    void aMailToTheProjectAddressOpensARequestForTheSender() {
+    void aMailToTheSupportDeskAddressOpensARequestForTheSender() {
         MvcTestResult received = receive(mail(customerEmail, address, "PC が動かない", "電源が入りません"));
 
         assertThat(received).hasStatusOk();
         assertThat(read(received, "$.outcome")).isEqualTo("CREATED");
         String key = read(received, "$.request");
-        assertThat(key).startsWith(projectKey + "-");
+        assertThat(key).startsWith(supportDeskKey + "-");
         MvcTestResult request = get("/api/requests/" + key, customer);
         assertThat(read(request, "$.summary")).isEqualTo("PC が動かない");
         assertThat(read(request, "$.details")).isEqualTo("電源が入りません");
@@ -78,7 +78,7 @@ class MailIntakeApiTest extends ApiTest {
 
     @Test
     void aMailedRequestAsksForApprovalLikeAnyOther() {
-        askForApprovalOnArrival(projectKey, List.of(agentEmail), admin);
+        askForApprovalOnArrival(supportDeskKey, List.of(agentEmail), admin);
 
         String key = read(receive(mail(customerEmail, address, "備品の購入", "モニターを 1 台")), "$.request");
 
@@ -150,11 +150,11 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
-    void anAgentOutsideTheProjectCannotCommentByMail() {
+    void anAgentOutsideTheSupportDeskCannotCommentByMail() {
         String key = read(receive(mail(customerEmail, address, "人事の相談", "")), "$.request");
-        String handlerEmail = "intake.handler." + projectKey.toLowerCase(Locale.ROOT) + "@example.com";
+        String handlerEmail = "intake.handler." + supportDeskKey.toLowerCase(Locale.ROOT) + "@example.com";
         signedIn(handlerEmail, "担当の人", "AGENT");
-        handOnlyTo(projectKey, List.of(handlerEmail), admin);
+        handOnlyTo(supportDeskKey, List.of(handlerEmail), admin);
 
         MvcTestResult replied = receive(mail(agentEmail, address, "Re: [" + key + "] 人事の相談", "外から書きます"));
 
@@ -220,10 +220,10 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
-    void onlyThoseTheHelpDeskServesOpenRequestsByMail() {
-        openPortalOnlyTo(projectKey, List.of(customerEmail), List.of(), admin);
+    void onlyThoseTheSupportDeskServesOpenRequestsByMail() {
+        openPortalOnlyTo(supportDeskKey, List.of(customerEmail), List.of(), admin);
         assertThat(put(
-                        "/api/projects/" + projectKey + "/agents",
+                        "/api/support-desks/" + supportDeskKey + "/agents",
                         Map.of("access", "LISTED", "agentIds", List.of()),
                         admin))
                 .hasStatusOk();
@@ -239,22 +239,22 @@ class MailIntakeApiTest extends ApiTest {
 
     @Test
     void aMailIsTakenOnlyWhenTheSenderContractsTheServiceOfTheChannelRequestType() {
-        openPortalOnlyTo(projectKey, List.of(customerEmail), List.of(), admin);
+        openPortalOnlyTo(supportDeskKey, List.of(customerEmail), List.of(), admin);
         String uncontracted = read(
                 post(
                         "/api/services",
                         Map.of(
                                 "name",
-                                "未契約 " + projectKey,
+                                "未契約 " + supportDeskKey,
                                 "description",
                                 "",
                                 "tier",
                                 "TIER_3",
-                                "helpDesk",
-                                projectKey),
+                                "supportDesk",
+                                supportDeskKey),
                         admin),
                 "$.id");
-        String typeService = "/api/projects/" + projectKey + "/request-types/" + typeId + "/service";
+        String typeService = "/api/support-desks/" + supportDeskKey + "/request-types/" + typeId + "/service";
         assertThat(put(typeService, Map.of("serviceId", uncontracted), admin)).hasStatusOk();
 
         assertThat(read(receive(mail(customerEmail, address, "未契約の相談", "")), "$.outcome"))
@@ -267,11 +267,11 @@ class MailIntakeApiTest extends ApiTest {
 
     @Test
     void aMailIsTakenOnlyWhenTheSendersContractHasTheOptionTheChannelRequestTypeNeeds() {
-        String service = openPortalOnlyTo(projectKey, List.of(customerEmail), List.of(), admin);
+        String service = openPortalOnlyTo(supportDeskKey, List.of(customerEmail), List.of(), admin);
         String option = read(
                 post("/api/services/" + service + "/options", Map.of("name", "夜間の対応", "description", ""), admin),
                 "$.options[0].id");
-        String typeService = "/api/projects/" + projectKey + "/request-types/" + typeId + "/service";
+        String typeService = "/api/support-desks/" + supportDeskKey + "/request-types/" + typeId + "/service";
         assertThat(put(typeService, Map.of("serviceId", service, "optionId", option), admin))
                 .hasStatusOk();
 
@@ -290,9 +290,9 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
-    void anUnknownSenderIsNotSignedUpForAContractedHelpDesk() {
+    void anUnknownSenderIsNotSignedUpForAContractedSupportDesk() {
         String stranger = "invited-only" + RUNS.get() + "@example.com";
-        openPortalOnlyTo(projectKey, List.of(customerEmail), List.of(), admin);
+        openPortalOnlyTo(supportDeskKey, List.of(customerEmail), List.of(), admin);
         assertThat(put("/api/settings/sign-up", Map.of("open", true), admin)).hasStatusOk();
         try {
             assertThat(read(receive(mail(stranger, address, "初めての相談", "")), "$.outcome"))
@@ -305,10 +305,10 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
-    void aReporterStillAnswersByMailAfterLeavingTheHelpDesk() {
+    void aReporterStillAnswersByMailAfterLeavingTheSupportDesk() {
         String key = read(receive(mail(customerEmail, address, "プリンター", "")), "$.request");
         assertThat(transition(key, "WAITING_FOR_CUSTOMER", agent)).hasStatusOk();
-        openPortalOnlyTo(projectKey, List.of(), List.of(), admin);
+        openPortalOnlyTo(supportDeskKey, List.of(), List.of(), admin);
 
         MvcTestResult replied = receive(mail(customerEmail, address, "Re: [" + key + "] プリンター", "まだ直りません"));
 
@@ -320,7 +320,7 @@ class MailIntakeApiTest extends ApiTest {
         assertThat(read(receive(mail("stranger@example.com", address, "知らない人", "")), "$.outcome"))
                 .isEqualTo("UNKNOWN_SENDER");
         assertThat(read(receive(mail(customerEmail, "nobody@support.example", "宛先違い", "")), "$.outcome"))
-                .isEqualTo("NO_PROJECT");
+                .isEqualTo("NO_SUPPORT_DESK");
         assertThat(read(
                         receive("Auto-Submitted: auto-replied\r\n" + mail(customerEmail, address, "不在です", "")),
                         "$.outcome"))
@@ -441,7 +441,7 @@ class MailIntakeApiTest extends ApiTest {
 
     @Test
     void recipientsThatAreNotAddressesAreSkipped() {
-        String raw = "Message-ID: <" + projectKey + ".group@mail.example>\r\n"
+        String raw = "Message-ID: <" + supportDeskKey + ".group@mail.example>\r\n"
                 + "From: Alice <" + customerEmail + ">\r\n"
                 + "To: undisclosed-recipients:;, Help <" + address + ">\r\n"
                 + "Subject: group\r\n\r\n本文\r\n";
@@ -484,58 +484,58 @@ class MailIntakeApiTest extends ApiTest {
 
     @Test
     void adminsSeeAndTurnOffTheEmailChannel() {
-        assertThat(get(channelUri(projectKey), admin))
+        assertThat(get(channelUri(supportDeskKey), admin))
                 .bodyJson()
                 .isLenientlyEqualTo(
                         "{\"channel\":{\"address\":\"" + address + "\",\"requestTypeId\":\"" + typeId + "\"}}");
-        assertThat(get(channelUri(projectKey), agent)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(put(channelUri(projectKey), Map.of("address", address, "requestTypeId", typeId), agent))
+        assertThat(get(channelUri(supportDeskKey), agent)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(put(channelUri(supportDeskKey), Map.of("address", address, "requestTypeId", typeId), agent))
                 .hasStatus(HttpStatus.FORBIDDEN);
 
-        assertThat(mvc.delete().uri(channelUri(projectKey)).with(admin).with(csrf()))
+        assertThat(mvc.delete().uri(channelUri(supportDeskKey)).with(admin).with(csrf()))
                 .hasStatus(HttpStatus.NO_CONTENT);
 
-        assertThat(get(channelUri(projectKey), admin)).bodyJson().isLenientlyEqualTo("{\"channel\":null}");
+        assertThat(get(channelUri(supportDeskKey), admin)).bodyJson().isLenientlyEqualTo("{\"channel\":null}");
         assertThat(read(receive(mail(customerEmail, address, "止めた後", "")), "$.outcome"))
-                .isEqualTo("NO_PROJECT");
+                .isEqualTo("NO_SUPPORT_DESK");
     }
 
     @Test
     void theEmailChannelMustBeValid() {
-        String otherProject = projectKey + "X";
-        assertThat(post("/api/projects", Map.of("key", otherProject, "name", "別", "description", ""), admin))
+        String otherSupportDesk = supportDeskKey + "X";
+        assertThat(post("/api/support-desks", Map.of("key", otherSupportDesk, "name", "別", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
-        String foreignType = createType(otherProject, "別の種類");
+        String foreignType = createType(otherSupportDesk, "別の種類");
 
-        assertThat(put(channelUri(projectKey), Map.of("address", "not an address", "requestTypeId", typeId), admin))
+        assertThat(put(channelUri(supportDeskKey), Map.of("address", "not an address", "requestTypeId", typeId), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(put(channelUri(projectKey), Map.of("address", address, "requestTypeId", foreignType), admin))
+        assertThat(put(channelUri(supportDeskKey), Map.of("address", address, "requestTypeId", foreignType), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(put(channelUri(otherProject), Map.of("address", address, "requestTypeId", foreignType), admin))
+        assertThat(put(channelUri(otherSupportDesk), Map.of("address", address, "requestTypeId", foreignType), admin))
                 .hasStatus(HttpStatus.CONFLICT);
-        assertThat(get(channelUri(otherProject), admin)).bodyJson().isLenientlyEqualTo("{\"channel\":null}");
+        assertThat(get(channelUri(otherSupportDesk), admin)).bodyJson().isLenientlyEqualTo("{\"channel\":null}");
     }
 
     @Test
     void theRequestTypeForEmailCannotBeDeleted() {
-        String spare = createType(projectKey, "予備");
-        String types = "/api/projects/" + projectKey + "/request-types/";
+        String spare = createType(supportDeskKey, "予備");
+        String types = "/api/support-desks/" + supportDeskKey + "/request-types/";
 
         assertThat(mvc.delete().uri(types + typeId).with(admin).with(csrf())).hasStatus(HttpStatus.CONFLICT);
         assertThat(mvc.delete().uri(types + spare).with(admin).with(csrf())).hasStatus(HttpStatus.NO_CONTENT);
     }
 
-    private String createType(String project, String name) {
+    private String createType(String supportDesk, String name) {
         return read(
                 post(
-                        "/api/projects/" + project + "/request-types",
+                        "/api/support-desks/" + supportDesk + "/request-types",
                         Map.of("name", name, "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                         admin),
                 "$.id");
     }
 
-    private static String channelUri(String project) {
-        return "/api/projects/" + project + "/email-channel";
+    private static String channelUri(String supportDesk) {
+        return "/api/support-desks/" + supportDesk + "/email-channel";
     }
 
     private MvcTestResult receive(String raw) {
@@ -557,7 +557,7 @@ class MailIntakeApiTest extends ApiTest {
 
     private String header(String from, String to, String subject) {
         messages++;
-        return "Message-ID: <" + projectKey + "." + messages + "@mail.example>\r\n"
+        return "Message-ID: <" + supportDeskKey + "." + messages + "@mail.example>\r\n"
                 + "From: Sender <" + from + ">\r\n"
                 + "To: Help <" + to + ">\r\n"
                 + "Subject: " + subject + "\r\n";

@@ -8,8 +8,8 @@ import com.example.backend.alerting.alert.domain.AlertStatus;
 import com.example.backend.platform.identity.application.SignedInUser;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.project.domain.ProjectKey;
-import com.example.backend.platform.project.domain.RequestTypeId;
+import com.example.backend.platform.supportdesk.domain.RequestTypeId;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.servicedesk.request.domain.Priority;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import jakarta.validation.Valid;
@@ -37,7 +37,7 @@ class AlertController {
 
     record AlertResponse(
             UUID id,
-            String project,
+            String supportDesk,
             @Nullable String key,
             String summary,
             String details,
@@ -57,7 +57,7 @@ class AlertController {
         static AlertResponse of(Alert alert, Map<UserId, User> people) {
             return new AlertResponse(
                     alert.id().value(),
-                    alert.project().value(),
+                    alert.supportDesk().value(),
                     alert.alias(),
                     alert.message(),
                     alert.description(),
@@ -89,9 +89,9 @@ class AlertController {
         this.desk = desk;
     }
 
-    @GetMapping("/api/projects/{key}/alerts")
+    @GetMapping("/api/support-desks/{key}/alerts")
     List<AlertResponse> list(@PathVariable String key, @RequestParam(defaultValue = "OPEN") AlertStatus status) {
-        return responsesOf(desk.list(new ProjectKey(key), status));
+        return responsesOf(desk.list(new SupportDeskKey(key), status));
     }
 
     @GetMapping("/api/alerts/{id}")

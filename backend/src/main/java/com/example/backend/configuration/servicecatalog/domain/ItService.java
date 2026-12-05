@@ -7,4 +7,4 @@ public record ItService(
         ItServiceId id,
         ItServiceDraft draft,
         @Nullable Participant owner,
-        @Nullable HelpDesk helpDesk) {}
+        @Nullable SupportDesk supportDesk) {}

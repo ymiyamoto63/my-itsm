@@ -35,12 +35,12 @@ for (const width of [390, 768, 1024, 1280]) {
     expect(wrapped).toEqual([])
   })
 
-  test(`the project settings tabs fit a ${String(width)}px screen without breaking their labels`, async ({
+  test(`the support desk settings tabs fit a ${String(width)}px screen without breaking their labels`, async ({
     page,
     signIn,
   }) => {
     await page.setViewportSize({ width, height: 800 })
-    await signIn('admin', 'admin/projects/NET?section=webhooks')
+    await signIn('admin', 'admin/support-desks/NET?section=webhooks')
     const tabs = page.getByRole('navigation', { name: 'サポート窓口の設定' })
     await expect(tabs.getByRole('link', { name: 'Webhook' })).toBeVisible()
 
@@ -70,8 +70,8 @@ const pages = [
   '/reply-templates',
   '/on-call',
   '/alerts',
-  '/admin/projects',
-  '/admin/projects/NET',
+  '/admin/support-desks',
+  '/admin/support-desks/NET',
   '/admin/users',
   '/admin/branding',
   '/admin/organizations',
@@ -115,7 +115,7 @@ test('nothing sticks over the content that follows it on a wide screen', async (
   const found = (await (await page.request.get(`api/queue?text=${stamp}`)).json()) as {
     key: string
   }[]
-  const portalForm = await page.request.get('api/projects/NET/request-types')
+  const portalForm = await page.request.get('api/support-desks/NET/request-types')
   const requestTypes = (await portalForm.json()) as { id: string }[]
   const covering: string[] = []
   const requestPages = found.map((each) => `/queue/${each.key}`)

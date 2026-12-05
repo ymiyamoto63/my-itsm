@@ -3,8 +3,8 @@ package com.example.backend.configuration.asset.application;
 import com.example.backend.configuration.asset.domain.Asset;
 import com.example.backend.configuration.asset.domain.AssetId;
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.project.application.ProjectReach;
-import com.example.backend.platform.project.domain.CustomerReach;
+import com.example.backend.platform.supportdesk.application.SupportDeskReach;
+import com.example.backend.platform.supportdesk.domain.CustomerReach;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.NotFoundException;
 import java.util.Collection;
@@ -17,9 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class VisibleAssets {
 
     private final Assets assets;
-    private final ProjectReach reach;
+    private final SupportDeskReach reach;
 
-    public VisibleAssets(Assets assets, ProjectReach reach) {
+    public VisibleAssets(Assets assets, SupportDeskReach reach) {
         this.assets = assets;
         this.reach = reach;
     }

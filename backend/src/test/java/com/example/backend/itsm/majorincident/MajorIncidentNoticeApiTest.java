@@ -23,7 +23,7 @@ class MajorIncidentNoticeApiTest extends ApiTest {
     private RequestPostProcessor declarer;
     private RequestPostProcessor alice;
     private String run = "";
-    private String project = "";
+    private String supportDesk = "";
     private String typeId = "";
 
     @BeforeEach
@@ -32,12 +32,15 @@ class MajorIncidentNoticeApiTest extends ApiTest {
         admin = signedIn(email("admin"), "管理者", "ADMIN");
         declarer = signedIn(email("declarer"), "宣言する人", "AGENT");
         alice = signedIn(email("alice"), "アリス", "CUSTOMER");
-        project = "MV" + run;
-        assertThat(post("/api/projects", Map.of("key", project, "name", "通知 " + project, "description", ""), admin))
+        supportDesk = "MV" + run;
+        assertThat(post(
+                        "/api/support-desks",
+                        Map.of("key", supportDesk, "name", "通知 " + supportDesk, "description", ""),
+                        admin))
                 .hasStatus(HttpStatus.CREATED);
         typeId = read(
                 post(
-                        "/api/projects/" + project + "/request-types",
+                        "/api/support-desks/" + supportDesk + "/request-types",
                         Map.of("name", "障害", "description", "", "workCategory", "INCIDENT", "fields", List.of()),
                         admin),
                 "$.id");
@@ -48,8 +51,8 @@ class MajorIncidentNoticeApiTest extends ApiTest {
         signedIn(email("owner"), "メールの責任者", "AGENT");
         signedIn(email("assignee"), "担当者", "AGENT");
         signedIn(email("bystander"), "関係ない人", "AGENT");
-        String mail = service("メール " + project, email("owner"));
-        String vpn = service("VPN " + project, email("declarer"));
+        String mail = service("メール " + supportDesk, email("owner"));
+        String vpn = service("VPN " + supportDesk, email("declarer"));
         String key = submit("全社でメールが止まった");
         assertThat(put("/api/requests/" + key + "/services", Map.of("serviceIds", List.of(mail, vpn)), declarer))
                 .hasStatusOk();
@@ -65,7 +68,7 @@ class MajorIncidentNoticeApiTest extends ApiTest {
             assertThat(received.getFirst().subject()).isEqualTo("[重大インシデント] " + key + " 全社でメールが止まった");
             assertThat(received.getFirst().text())
                     .contains("宣言する人さんが " + key + "「全社でメールが止まった」を重大インシデントと宣言しました。")
-                    .contains("影響するサービス: VPN " + project + "、メール " + project)
+                    .contains("影響するサービス: VPN " + supportDesk + "、メール " + supportDesk)
                     .contains("/queue/" + key);
         }
         assertThat(notices(email("declarer"))).isEmpty();
@@ -77,11 +80,11 @@ class MajorIncidentNoticeApiTest extends ApiTest {
     @Test
     void ownersWhoCannotSeeTheRequestAreNotTold() {
         signedIn(email("closed"), "扱わない人", "AGENT");
-        String closed = service("勤怠 " + project, email("closed"));
-        String elsewhere = service("経費 " + project, email("closed"));
+        String closed = service("勤怠 " + supportDesk, email("closed"));
+        String elsewhere = service("経費 " + supportDesk, email("closed"));
         signedIn(email("owner"), "見える責任者", "AGENT");
-        String visible = service("交通費 " + project, email("owner"));
-        handOnlyTo(project, List.of(email("declarer"), email("owner")), admin);
+        String visible = service("交通費 " + supportDesk, email("owner"));
+        handOnlyTo(supportDesk, List.of(email("declarer"), email("owner")), admin);
         String key = submit("勤怠と経費が開けない");
         assertThat(put(
                         "/api/requests/" + key + "/services",
@@ -96,7 +99,7 @@ class MajorIncidentNoticeApiTest extends ApiTest {
                 .singleElement()
                 .extracting(ReceivedMail::text)
                 .asString()
-                .contains("影響するサービス: 交通費 " + project + "、勤怠 " + project + "、経費 " + project);
+                .contains("影響するサービス: 交通費 " + supportDesk + "、勤怠 " + supportDesk + "、経費 " + supportDesk);
         assertThat(notices(email("closed"))).isEmpty();
     }
 
@@ -140,7 +143,7 @@ class MajorIncidentNoticeApiTest extends ApiTest {
 
     private String submit(String summary) {
         MvcTestResult created = post(
-                "/api/projects/" + project + "/requests",
+                "/api/support-desks/" + supportDesk + "/requests",
                 Map.of("requestTypeId", typeId, "summary", summary, "details", "", "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);

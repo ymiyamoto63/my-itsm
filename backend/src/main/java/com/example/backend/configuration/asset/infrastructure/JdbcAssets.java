@@ -7,7 +7,7 @@ import com.example.backend.configuration.asset.domain.AssetId;
 import com.example.backend.configuration.asset.domain.AssetOwner;
 import com.example.backend.configuration.asset.domain.AssetTypeId;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.project.domain.CustomerReach;
+import com.example.backend.platform.supportdesk.domain.CustomerReach;
 import com.example.backend.shared.domain.ConflictException;
 import java.sql.ResultSet;
 import java.sql.SQLException;

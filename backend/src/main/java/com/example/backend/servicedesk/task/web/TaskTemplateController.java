@@ -1,8 +1,8 @@
 package com.example.backend.servicedesk.task.web;
 
 import com.example.backend.platform.identity.application.SignedInUser;
-import com.example.backend.platform.project.domain.ProjectKey;
-import com.example.backend.platform.project.domain.RequestTypeId;
+import com.example.backend.platform.supportdesk.domain.RequestTypeId;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.platform.team.domain.TeamId;
 import com.example.backend.servicedesk.task.application.TaskTemplateBook;
 import com.example.backend.servicedesk.task.domain.TaskTemplate;
@@ -48,12 +48,12 @@ class TaskTemplateController {
         this.book = book;
     }
 
-    @GetMapping("/api/projects/{key}/request-types/{typeId}/tasks")
+    @GetMapping("/api/support-desks/{key}/request-types/{typeId}/tasks")
     List<TemplateResponse> list(@PathVariable String key, @PathVariable UUID typeId) {
-        return TemplateResponse.of(book.templatesOf(new ProjectKey(key), new RequestTypeId(typeId)));
+        return TemplateResponse.of(book.templatesOf(new SupportDeskKey(key), new RequestTypeId(typeId)));
     }
 
-    @PutMapping("/api/projects/{key}/request-types/{typeId}/tasks")
+    @PutMapping("/api/support-desks/{key}/request-types/{typeId}/tasks")
     List<TemplateResponse> save(
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
@@ -61,7 +61,7 @@ class TaskTemplateController {
             @Valid @RequestBody TemplatesBody body) {
         return TemplateResponse.of(book.save(
                 signedIn.user(),
-                new ProjectKey(key),
+                new SupportDeskKey(key),
                 new RequestTypeId(typeId),
                 body.tasks().stream().map(TemplateBody::toTemplate).toList()));
     }

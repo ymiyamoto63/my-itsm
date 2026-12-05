@@ -39,12 +39,12 @@ class RequestTypeOptionApiTest extends ApiTest {
         agent = signedIn("type-option.agent@example.com", "担当者", "AGENT");
         customer = signedIn(customerEmail(), "オプション 太郎", "CUSTOMER");
         desk = "TO" + run;
-        assertThat(post("/api/projects", Map.of("key", desk, "name", "窓口 " + desk, "description", ""), admin))
+        assertThat(post("/api/support-desks", Map.of("key", desk, "name", "窓口 " + desk, "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         service = read(
                 post(
                         "/api/services",
-                        Map.of("name", "メール " + desk, "description", "", "tier", "TIER_2", "helpDesk", desk),
+                        Map.of("name", "メール " + desk, "description", "", "tier", "TIER_2", "supportDesk", desk),
                         admin),
                 "$.id");
         standard = read(get("/api/services/" + service + "/offering", admin), "$.plans[0].id");
@@ -113,7 +113,7 @@ class RequestTypeOptionApiTest extends ApiTest {
         assertThat(assign(restoreType, service, null, admin)).hasStatusOk();
 
         List<Map<String, String>> changes = JsonPath.read(
-                body(get("/api/audit-log?area=PROJECTS", admin)),
+                body(get("/api/audit-log?area=SUPPORT_DESKS", admin)),
                 "$.entries[*].changes[?(@.field == 'requiredOption')]");
         assertThat(changes)
                 .contains(
@@ -161,7 +161,7 @@ class RequestTypeOptionApiTest extends ApiTest {
     }
 
     private void limitToContracts() {
-        assertThat(put("/api/projects/" + desk + "/portal-access", Map.of("access", "CONTRACTED"), admin))
+        assertThat(put("/api/support-desks/" + desk + "/portal-access", Map.of("access", "CONTRACTED"), admin))
                 .hasStatusOk();
     }
 
@@ -183,7 +183,7 @@ class RequestTypeOptionApiTest extends ApiTest {
     }
 
     private String typesPath() {
-        return "/api/projects/" + desk + "/request-types";
+        return "/api/support-desks/" + desk + "/request-types";
     }
 
     private String servicePath(String type) {
@@ -200,7 +200,7 @@ class RequestTypeOptionApiTest extends ApiTest {
 
     private MvcTestResult submit(String type) {
         return post(
-                "/api/projects/" + desk + "/requests",
+                "/api/support-desks/" + desk + "/requests",
                 Map.of("requestTypeId", type, "summary", "メールが消えた", "details", "", "answers", Map.of()),
                 customer);
     }

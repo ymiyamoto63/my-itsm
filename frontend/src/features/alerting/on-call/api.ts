@@ -38,12 +38,12 @@ export interface RotationBody {
 }
 
 function onCallPath(key: string) {
-  return `/api/projects/${encodeURIComponent(key)}/on-call`
+  return `/api/support-desks/${encodeURIComponent(key)}/on-call`
 }
 
 function onCallQuery(key: string) {
   return queryOptions({
-    queryKey: ['projects', key, 'on-call'],
+    queryKey: ['supportDesks', key, 'on-call'],
     queryFn: () => getJson(onCallPath(key), scheduleSchema),
     enabled: key !== '',
     refetchInterval: 60 * 1000,

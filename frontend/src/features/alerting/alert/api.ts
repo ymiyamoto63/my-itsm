@@ -18,7 +18,7 @@ const personSchema = z.object({ id: z.uuid(), displayName: z.string() })
 
 const alertSchema = z.object({
   id: z.uuid(),
-  project: z.string(),
+  supportDesk: z.string(),
   key: z.string().nullable(),
   summary: z.string(),
   details: z.string(),
@@ -46,14 +46,14 @@ export type Integration = z.infer<typeof integrationSchema>
 
 const createdSchema = z.object({ integration: integrationSchema, url: z.string() })
 
-function projectPath(key: string) {
-  return `/api/projects/${encodeURIComponent(key)}`
+function supportDeskPath(key: string) {
+  return `/api/support-desks/${encodeURIComponent(key)}`
 }
 
 function alertsQuery(key: string, status: AlertStatus) {
   return queryOptions({
-    queryKey: ['projects', key, 'alerts', status],
-    queryFn: () => getJson(`${projectPath(key)}/alerts?status=${status}`, z.array(alertSchema)),
+    queryKey: ['supportDesks', key, 'alerts', status],
+    queryFn: () => getJson(`${supportDeskPath(key)}/alerts?status=${status}`, z.array(alertSchema)),
     enabled: key !== '',
     refetchInterval: 30 * 1000,
   })
@@ -90,15 +90,18 @@ export function useAlertAction(id: MaybeRefOrGetter<string>) {
       ),
     onSuccess: async (changed) => {
       queryClient.setQueryData(alertQuery(changed.id).queryKey, changed)
-      await queryClient.invalidateQueries({ queryKey: ['projects', changed.project, 'alerts'] })
+      await queryClient.invalidateQueries({
+        queryKey: ['supportDesks', changed.supportDesk, 'alerts'],
+      })
     },
   })
 }
 
 function integrationsQuery(key: string) {
   return queryOptions({
-    queryKey: ['projects', key, 'alert-integrations'],
-    queryFn: () => getJson(`${projectPath(key)}/alert-integrations`, z.array(integrationSchema)),
+    queryKey: ['supportDesks', key, 'alert-integrations'],
+    queryFn: () =>
+      getJson(`${supportDeskPath(key)}/alert-integrations`, z.array(integrationSchema)),
   })
 }
 
@@ -110,7 +113,7 @@ export function useCreateIntegration(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (body: { name: string }) =>
-      sendJson('POST', `${projectPath(toValue(key))}/alert-integrations`, body, createdSchema),
+      sendJson('POST', `${supportDeskPath(toValue(key))}/alert-integrations`, body, createdSchema),
     onSuccess: () => queryClient.invalidateQueries(integrationsQuery(toValue(key))),
   })
 }
@@ -119,7 +122,7 @@ export function useDeleteIntegration(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: string) =>
-      remove(`${projectPath(toValue(key))}/alert-integrations/${encodeURIComponent(id)}`),
+      remove(`${supportDeskPath(toValue(key))}/alert-integrations/${encodeURIComponent(id)}`),
     onSuccess: () => queryClient.invalidateQueries(integrationsQuery(toValue(key))),
   })
 }
@@ -143,8 +146,8 @@ export interface EscalationStepBody {
 
 function escalationQuery(key: string) {
   return queryOptions({
-    queryKey: ['projects', key, 'escalation'],
-    queryFn: () => getJson(`${projectPath(key)}/escalation`, escalationSchema),
+    queryKey: ['supportDesks', key, 'escalation'],
+    queryFn: () => getJson(`${supportDeskPath(key)}/escalation`, escalationSchema),
     enabled: key !== '',
   })
 }
@@ -157,7 +160,7 @@ export function useSaveEscalation(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (steps: EscalationStepBody[]) =>
-      sendJson('PUT', `${projectPath(toValue(key))}/escalation`, { steps }, escalationSchema),
+      sendJson('PUT', `${supportDeskPath(toValue(key))}/escalation`, { steps }, escalationSchema),
     onSuccess: (saved) => {
       queryClient.setQueryData(escalationQuery(toValue(key)).queryKey, saved)
     },

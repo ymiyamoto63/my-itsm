@@ -13,7 +13,7 @@ import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.organization.domain.Memberships;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.servicedesk.request.domain.ApprovalRequested;
 import com.example.backend.servicedesk.request.domain.Priority;
@@ -73,11 +73,11 @@ class RequestWatchersTest {
     }
 
     @Test
-    void agentsDoNotHearAboutProjectsTheyDoNotHandle() {
+    void agentsDoNotHearAboutSupportDesksTheyDoNotHandle() {
         List<RequestKey> handling = new ArrayList<>();
         List<RequestKey> outside = new ArrayList<>();
         watchers.add(AGENT, Memberships.NONE, Set.of(), handling::add);
-        watchers.add(AGENT, Memberships.NONE, Set.of(new ProjectKey("IT")), outside::add);
+        watchers.add(AGENT, Memberships.NONE, Set.of(new SupportDeskKey("IT")), outside::add);
 
         watchers.submitted(new RequestSubmitted(request(4)));
 
@@ -131,7 +131,7 @@ class RequestWatchersTest {
     }
 
     private static RequestKey key(int number) {
-        return new RequestKey(new ProjectKey("IT"), number);
+        return new RequestKey(new SupportDeskKey("IT"), number);
     }
 
     private static ServiceRequest request(int number) {

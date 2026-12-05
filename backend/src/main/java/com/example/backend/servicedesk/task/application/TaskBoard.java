@@ -3,7 +3,7 @@ package com.example.backend.servicedesk.task.application;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.project.application.AgentScope;
+import com.example.backend.platform.supportdesk.application.AgentScope;
 import com.example.backend.platform.team.application.TeamDirectory;
 import com.example.backend.platform.team.domain.TeamId;
 import com.example.backend.servicedesk.request.application.RequestChanges;
@@ -100,7 +100,7 @@ public class TaskBoard {
     private TaskDraft checked(ServiceRequest request, TaskDraft draft, @Nullable Participant current) {
         TeamId team = draft.team() == null
                 ? null
-                : teams.inProject(request.key().project(), draft.team()).id();
+                : teams.inSupportDesk(request.key().supportDesk(), draft.team()).id();
         UserId assignee = draft.assignee();
         if (assignee != null && (current == null || !current.id().equals(assignee))) {
             var _ = requests.assignable(request, assignee);

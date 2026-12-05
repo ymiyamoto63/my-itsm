@@ -1,8 +1,8 @@
 package com.example.backend.servicedesk.stafffield.web;
 
 import com.example.backend.platform.identity.application.SignedInUser;
-import com.example.backend.platform.project.domain.FieldKind;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.domain.FieldKind;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.servicedesk.stafffield.application.StaffFieldBook;
 import com.example.backend.servicedesk.stafffield.domain.StaffAnswer;
@@ -60,19 +60,21 @@ class StaffFieldController {
         this.book = book;
     }
 
-    @GetMapping("/api/projects/{key}/staff-fields")
+    @GetMapping("/api/support-desks/{key}/staff-fields")
     List<FieldResponse> list(@PathVariable String key) {
-        return book.list(new ProjectKey(key)).stream().map(FieldResponse::of).toList();
+        return book.list(new SupportDeskKey(key)).stream()
+                .map(FieldResponse::of)
+                .toList();
     }
 
-    @PutMapping("/api/projects/{key}/staff-fields")
+    @PutMapping("/api/support-desks/{key}/staff-fields")
     List<FieldResponse> replace(
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @Valid @RequestBody FieldsBody body) {
         return book
                 .replace(
-                        new ProjectKey(key),
+                        new SupportDeskKey(key),
                         body.fields().stream().map(FieldBody::toDraft).toList(),
                         signedIn.user())
                 .stream()

@@ -5,9 +5,9 @@ import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.project.application.ProjectAgentLists;
-import com.example.backend.platform.project.domain.ProjectKey;
-import com.example.backend.platform.project.domain.WorkCategory;
+import com.example.backend.platform.supportdesk.application.SupportDeskAgentLists;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.supportdesk.domain.WorkCategory;
 import com.example.backend.platform.team.application.TeamDirectory;
 import com.example.backend.platform.team.domain.TeamId;
 import com.example.backend.platform.team.domain.TeamRef;
@@ -45,7 +45,7 @@ public class RequestChanges {
     private final StatusChanges statusChanges;
     private final Users users;
     private final TeamDirectory teams;
-    private final ProjectAgentLists projectAgents;
+    private final SupportDeskAgentLists supportDeskAgents;
     private final List<UnfinishedWork> unfinished;
 
     RequestChanges(
@@ -54,14 +54,14 @@ public class RequestChanges {
             StatusChanges statusChanges,
             Users users,
             TeamDirectory teams,
-            ProjectAgentLists projectAgents,
+            SupportDeskAgentLists supportDeskAgents,
             List<UnfinishedWork> unfinished) {
         this.requests = requests;
         this.history = history;
         this.statusChanges = statusChanges;
         this.users = users;
         this.teams = teams;
-        this.projectAgents = projectAgents;
+        this.supportDeskAgents = supportDeskAgents;
         this.unfinished = List.copyOf(unfinished);
     }
 
@@ -97,7 +97,7 @@ public class RequestChanges {
     }
 
     public void assignTeam(RequestKey key, Actor actor, @Nullable TeamId teamId) {
-        handOver(get(key), actor, teamId == null ? null : teams.inProject(key.project(), teamId));
+        handOver(get(key), actor, teamId == null ? null : teams.inSupportDesk(key.supportDesk(), teamId));
     }
 
     public void handOver(RequestKey key, Actor actor, TeamRef team) {
@@ -119,7 +119,7 @@ public class RequestChanges {
                             team.id(),
                             requests::openCountsByAssignee,
                             candidate -> users.findById(candidate)
-                                    .filter(user -> handles(user, request.key().project()))
+                                    .filter(user -> handles(user, request.key().supportDesk()))
                                     .isPresent())
                     .ifPresent(assignee -> {
                         requests.assign(request.id(), assignee.id());
@@ -182,8 +182,8 @@ public class RequestChanges {
     private ServiceRequest problemOf(ServiceRequest incident, RequestKey key) {
         return requests.findByKey(key)
                 .filter(problem -> problem.workCategory() == WorkCategory.PROBLEM
-                        && problem.key().project().equals(incident.key().project()))
-                .orElseThrow(() -> new InvalidInputException(key.value() + " is not a problem of this project"));
+                        && problem.key().supportDesk().equals(incident.key().supportDesk()))
+                .orElseThrow(() -> new InvalidInputException(key.value() + " is not a problem of this supportDesk"));
     }
 
     public List<Participant> mentionable(ServiceRequest request, Collection<UserId> ids) {
@@ -197,17 +197,18 @@ public class RequestChanges {
                 .toList();
     }
 
-    private boolean handles(User user, ProjectKey project) {
-        return user.role() != Role.AGENT || !projectAgents.closedTo(user.id()).contains(project);
+    private boolean handles(User user, SupportDeskKey supportDesk) {
+        return user.role() != Role.AGENT
+                || !supportDeskAgents.closedTo(user.id()).contains(supportDesk);
     }
 
     public Participant assignable(ServiceRequest request, UserId id) {
-        ProjectKey project = request.key().project();
+        SupportDeskKey supportDesk = request.key().supportDesk();
         User user = users.findById(id)
                 .filter(found -> found.role().isStaff())
                 .orElseThrow(() -> new InvalidInputException("only agents and admins can be assigned"));
-        if (!handles(user, project)) {
-            throw new InvalidInputException(user.displayName() + " does not handle " + project.value());
+        if (!handles(user, supportDesk)) {
+            throw new InvalidInputException(user.displayName() + " does not handle " + supportDesk.value());
         }
         return Participant.of(user);
     }

@@ -1,7 +1,7 @@
 package com.example.backend.servicedesk.slagoal.application;
 
-import com.example.backend.platform.project.domain.ProjectCreated;
-import com.example.backend.servicedesk.request.application.ProjectSlaGoals;
+import com.example.backend.platform.supportdesk.domain.SupportDeskCreated;
+import com.example.backend.servicedesk.request.application.SupportDeskSlaGoals;
 import com.example.backend.servicedesk.request.domain.SlaGoals;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -9,14 +9,14 @@ import org.springframework.stereotype.Component;
 @Component
 class StandardSlaGoals {
 
-    private final ProjectSlaGoals goals;
+    private final SupportDeskSlaGoals goals;
 
-    StandardSlaGoals(ProjectSlaGoals goals) {
+    StandardSlaGoals(SupportDeskSlaGoals goals) {
         this.goals = goals;
     }
 
     @EventListener
-    void give(ProjectCreated event) {
-        goals.save(event.project().id(), SlaGoals.standard());
+    void give(SupportDeskCreated event) {
+        goals.save(event.supportDesk().id(), SlaGoals.standard());
     }
 }

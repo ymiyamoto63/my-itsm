@@ -6,7 +6,7 @@ import com.example.backend.alerting.alert.domain.DueEscalation;
 import com.example.backend.alerting.alert.domain.EscalationStep;
 import com.example.backend.alerting.oncall.application.OnCallSchedules;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -45,14 +45,14 @@ public class EscalationClock {
     private void escalateDue() {
         for (DueEscalation due : alerts.claimDueEscalations(Instant.now())) {
             Alert alert = alerts.find(due.alert()).orElseThrow();
-            events.publishEvent(new AlertEscalated(alert, due.step(), recipientsOf(due.step(), due.project())));
+            events.publishEvent(new AlertEscalated(alert, due.step(), recipientsOf(due.step(), due.supportDesk())));
         }
     }
 
-    private List<UserId> recipientsOf(EscalationStep step, ProjectKey project) {
+    private List<UserId> recipientsOf(EscalationStep step, SupportDeskKey supportDesk) {
         return switch (step.target()) {
             case NEXT_ON_CALL ->
-                recipients.active(onCall.onCallNext(project)).stream().toList();
+                recipients.active(onCall.onCallNext(supportDesk)).stream().toList();
             case ADMINS -> recipients.admins();
             case USER ->
                 recipients.active(Optional.ofNullable(step.user())).stream().toList();

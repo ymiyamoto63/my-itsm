@@ -14,11 +14,11 @@ erDiagram
     article_feedback["記事の評価"]
     article_thumbnails["記事のサムネイル"]
     users["利用者 [platform]"]
-    service_projects["サポート窓口 [platform]"]
+    support_desks["サポート窓口 [platform]"]
     articles ||--o{ article_feedback : "記事"
     users ||--o{ article_feedback : "利用者"
     articles ||--o| article_thumbnails : "記事"
-    service_projects ||--o{ articles : "サポート窓口"
+    support_desks ||--o{ articles : "サポート窓口"
 ```
 
 ### 記事 (`articles`)
@@ -26,7 +26,7 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | 記事 ID | `id` | |
-| サポート窓口 | `project_id` | |
+| サポート窓口 | `support_desk_id` | |
 | 題名 | `title` | |
 | 本文 | `body` | |
 | 公開 | `published` | 偽なら下書きで、エージェントだけが見る |
@@ -60,8 +60,8 @@ erDiagram
 ```mermaid
 erDiagram
     announcements["お知らせ"]
-    service_projects["サポート窓口 [platform]"]
-    service_projects |o--o{ announcements : "サポート窓口"
+    support_desks["サポート窓口 [platform]"]
+    support_desks |o--o{ announcements : "サポート窓口"
 ```
 
 ### お知らせ (`announcements`)
@@ -71,7 +71,7 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | お知らせ ID | `id` | |
-| サポート窓口 | `project_id` | 空ならサイト全体 |
+| サポート窓口 | `support_desk_id` | 空ならサイト全体 |
 | 題名 | `title` | |
 | 本文 | `body` | |
 | 種類 | `tone` | `INFO` (お知らせ)・`MAINTENANCE` (保守)・`OUTAGE` (障害) |
@@ -100,7 +100,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | 記事 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK |
+| 2 | `support_desk_id` | サポート窓口 | `uuid` | NOT NULL |  | FK |
 | 3 | `title` | 題名 | `text` | NOT NULL |  |  |
 | 4 | `body` | 本文 | `text` | NOT NULL |  |  |
 | 5 | `published` | 公開 | `boolean` | NOT NULL | `false` |  |
@@ -110,7 +110,7 @@ erDiagram
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
-| `articles_project_id_fkey` | 外部キー | [`service_projects`](platform.md#service_projects) [platform] | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
+| `articles_support_desk_id_fkey` | 外部キー | [`support_desks`](platform.md#support_desks) [platform] | `FOREIGN KEY (support_desk_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
 | `articles_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
 索引
@@ -118,7 +118,7 @@ erDiagram
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `articles_pkey` | 一意 | 制約 | `btree (id)` |
-| `articles_project` |  |  | `btree (project_id, updated_at DESC)` |
+| `articles_support_desk` |  |  | `btree (support_desk_id, updated_at DESC)` |
 
 #### article_feedback
 
@@ -178,7 +178,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | お知らせ ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `project_id` | サポート窓口 | `uuid` | NULL |  | FK |
+| 2 | `support_desk_id` | サポート窓口 | `uuid` | NULL |  | FK |
 | 3 | `title` | 題名 | `text` | NOT NULL |  |  |
 | 4 | `body` | 本文 | `text` | NOT NULL |  |  |
 | 5 | `tone` | 種類 | `text` | NOT NULL |  |  |
@@ -191,7 +191,7 @@ erDiagram
 | --- | --- | --- | --- |
 | `announcements_ends_after_start` | 検査 |  | `CHECK (((ends_at IS NULL) OR (ends_at > starts_at)))` |
 | `announcements_tone_is_known` | 検査 |  | `CHECK ((tone = ANY (ARRAY['INFO'::text, 'MAINTENANCE'::text, 'OUTAGE'::text])))` |
-| `announcements_project_id_fkey` | 外部キー | [`service_projects`](platform.md#service_projects) [platform] | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
+| `announcements_support_desk_id_fkey` | 外部キー | [`support_desks`](platform.md#support_desks) [platform] | `FOREIGN KEY (support_desk_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
 | `announcements_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
 索引
@@ -199,4 +199,4 @@ erDiagram
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `announcements_pkey` | 一意 | 制約 | `btree (id)` |
-| `announcements_project_id_idx` |  |  | `btree (project_id)` |
+| `announcements_support_desk_id_idx` |  |  | `btree (support_desk_id)` |

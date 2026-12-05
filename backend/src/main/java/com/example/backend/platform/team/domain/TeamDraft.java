@@ -1,7 +1,7 @@
 package com.example.backend.platform.team.domain;
 
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.project.domain.RequestTypeId;
+import com.example.backend.platform.supportdesk.domain.RequestTypeId;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.Text;
 import java.util.Set;

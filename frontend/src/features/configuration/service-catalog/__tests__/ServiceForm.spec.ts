@@ -20,7 +20,7 @@ function mountForm(owner: { id: string; displayName: string } | null) {
       .mockImplementation((input) =>
         Promise.resolve(
           Response.json(
-            (input instanceof Request ? input.url : input.toString()).includes('/api/projects')
+            (input instanceof Request ? input.url : input.toString()).includes('/api/support-desks')
               ? []
               : [agent],
           ),
@@ -35,7 +35,7 @@ function mountForm(owner: { id: string; displayName: string } | null) {
         description: '',
         tier: 'TIER_1',
         ownerId: owner?.id ?? null,
-        helpDesk: null,
+        supportDesk: null,
       },
       owner,
       takenNames: [],

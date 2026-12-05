@@ -1,8 +1,8 @@
 package com.example.backend.selfservice.helpcenter.application;
 
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.project.application.ProjectAdministration;
-import com.example.backend.platform.project.domain.ServiceProject;
+import com.example.backend.platform.supportdesk.application.SupportDeskAdministration;
+import com.example.backend.platform.supportdesk.domain.SupportDesk;
 import com.example.backend.selfservice.helpcenter.domain.HelpCenterResults;
 import com.example.backend.selfservice.helpcenter.domain.HelpCenterResults.FoundArticle;
 import com.example.backend.selfservice.helpcenter.domain.HelpCenterResults.FoundRequestType;
@@ -18,11 +18,11 @@ import org.springframework.transaction.annotation.Transactional;
 @SignedIn
 public class HelpCenter {
 
-    private final ProjectAdministration projects;
+    private final SupportDeskAdministration supportDesks;
     private final KnowledgeBase knowledge;
 
-    public HelpCenter(ProjectAdministration projects, KnowledgeBase knowledge) {
-        this.projects = projects;
+    public HelpCenter(SupportDeskAdministration supportDesks, KnowledgeBase knowledge) {
+        this.supportDesks = supportDesks;
         this.knowledge = knowledge;
     }
 
@@ -31,16 +31,16 @@ public class HelpCenter {
         if (search.terms().isEmpty()) {
             return new HelpCenterResults(List.of(), List.of());
         }
-        List<ServiceProject> all = projects.listProjectsFor(viewer);
+        List<SupportDesk> all = supportDesks.listSupportDesksFor(viewer);
         List<FoundRequestType> types = all.stream()
-                .flatMap(project -> projects.listRequestTypesFor(viewer, project.key()).stream()
+                .flatMap(supportDesk -> supportDesks.listRequestTypesFor(viewer, supportDesk.key()).stream()
                         .filter(type -> search.matches(type.name(), type.description(), type.group()))
-                        .map(type -> new FoundRequestType(project, type)))
+                        .map(type -> new FoundRequestType(supportDesk, type)))
                 .toList();
         List<FoundArticle> articles = all.stream()
-                .flatMap(project -> knowledge.search(viewer, project.key(), search).stream()
+                .flatMap(supportDesk -> knowledge.search(viewer, supportDesk.key(), search).stream()
                         .filter(Article::published)
-                        .map(article -> new FoundArticle(project, article)))
+                        .map(article -> new FoundArticle(supportDesk, article)))
                 .toList();
         return new HelpCenterResults(types, articles);
     }

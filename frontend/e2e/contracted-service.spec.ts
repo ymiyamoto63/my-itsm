@@ -5,7 +5,7 @@ test('a request type takes in a service and agents see the reporter contract', a
   signIn,
 }) => {
   const summary = `ポータルのアカウント ${String(Date.now())}`
-  await signIn('admin', 'admin/projects/NET')
+  await signIn('admin', 'admin/support-desks/NET')
   await page.getByRole('button', { name: /アカウントの申請/ }).click()
   const typeService = page.getByRole('region', { name: '受け付けるサービス' })
   await expect(typeService.getByRole('combobox').locator('option:checked')).toHaveText(
@@ -35,7 +35,7 @@ test('a request type takes in a service and agents see the reporter contract', a
 })
 
 test('a request type needs an option of its service', async ({ page, signIn }) => {
-  await signIn('admin', 'admin/projects/CLD')
+  await signIn('admin', 'admin/support-desks/CLD')
   await page.getByRole('button', { name: /バックアップからの復元/ }).click()
   const typeService = page.getByRole('region', { name: '受け付けるサービス' })
   await expect(
@@ -50,7 +50,7 @@ test('the plan of the reporter contract sets the SLA of a new request', async ({
   page,
   signIn,
 }) => {
-  await signIn('admin', 'admin/projects/CLD?section=sla')
+  await signIn('admin', 'admin/support-desks/CLD?section=sla')
   await page.getByLabel('目標を決める対象').selectOption({ label: 'クラウド基盤 の プレミアム' })
   await expect(page.getByRole('radio', { name: '24 時間 365 日' })).toBeChecked()
   const goal = page.getByLabel('中 の解決までの目標 (時間)')

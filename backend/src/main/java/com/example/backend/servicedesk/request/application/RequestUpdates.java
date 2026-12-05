@@ -2,7 +2,7 @@ package com.example.backend.servicedesk.request.application;
 
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.organization.application.Organizations;
-import com.example.backend.platform.project.application.AgentScope;
+import com.example.backend.platform.supportdesk.application.AgentScope;
 import com.example.backend.shared.application.SignedIn;
 import org.springframework.stereotype.Service;
 

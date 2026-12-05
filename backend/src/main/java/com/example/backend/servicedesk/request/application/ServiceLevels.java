@@ -1,8 +1,8 @@
 package com.example.backend.servicedesk.request.application;
 
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.project.application.AgentScope;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.application.AgentScope;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.servicedesk.request.domain.SlaClock;
 import com.example.backend.shared.application.StaffOnly;
@@ -34,9 +34,9 @@ public class ServiceLevels {
         if (keys.size() > MAX_REQUESTS) {
             throw new InvalidInputException("SLAs can be measured for at most " + MAX_REQUESTS + " requests at once");
         }
-        Set<ProjectKey> closed = scope.closedTo(viewer);
+        Set<SupportDeskKey> closed = scope.closedTo(viewer);
         return meter.measure(requests.findByKeys(keys).stream()
-                .filter(request -> !closed.contains(request.key().project()))
+                .filter(request -> !closed.contains(request.key().supportDesk()))
                 .toList());
     }
 }

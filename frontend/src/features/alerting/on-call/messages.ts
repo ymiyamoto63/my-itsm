@@ -3,7 +3,7 @@ export const onCallMessages = {
     nav: '当番',
     title: '当番',
     lead: 'サポート窓口の障害や急ぎの依頼を受ける人を、順番に決めます。',
-    project: 'サポート窓口',
+    supportDesk: 'サポート窓口',
     zone: '時刻は {zone} です。',
     now: 'いまの当番',
     nobody: 'いまは当番がいません',

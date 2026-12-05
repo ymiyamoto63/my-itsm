@@ -7,7 +7,7 @@ import { onCallMessages } from '@/features/alerting/on-call'
 import { replyTemplateMessages } from '@/features/service-desk/reply-template'
 import { organizationMessages } from '@/features/platform/organization'
 import { portalMessages } from '@/features/service-desk/portal'
-import { projectAdminMessages } from '@/features/platform/project-admin'
+import { supportDeskAdminMessages } from '@/features/platform/support-desk-admin'
 import { queueMessages } from '@/features/service-desk/queue'
 import { reportMessages } from '@/features/analytics/report'
 import { teamMessages } from '@/features/platform/team'
@@ -42,7 +42,7 @@ export const i18n = createI18n({
       ...portalMessages,
       ...requestMessages,
       ...queueMessages,
-      ...projectAdminMessages,
+      ...supportDeskAdminMessages,
       ...organizationMessages,
       ...knowledgeMessages,
       ...replyTemplateMessages,

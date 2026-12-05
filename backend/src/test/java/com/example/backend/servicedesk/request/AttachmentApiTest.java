@@ -27,7 +27,7 @@ class AttachmentApiTest extends ApiTest {
     private RequestPostProcessor otherAgent;
     private RequestPostProcessor alice;
     private RequestPostProcessor bob;
-    private String projectKey = "";
+    private String supportDeskKey = "";
     private String typeId = "";
 
     @BeforeEach
@@ -37,12 +37,12 @@ class AttachmentApiTest extends ApiTest {
         otherAgent = signedIn("attachment.other-agent@example.com", "別の担当者", "AGENT");
         alice = signedIn("attachment.alice@example.com", "アリス", "CUSTOMER");
         bob = signedIn("attachment.bob@example.com", "ボブ", "CUSTOMER");
-        projectKey = "AT" + KEYS.incrementAndGet();
-        assertThat(post("/api/projects", Map.of("key", projectKey, "name", "添付", "description", ""), admin))
+        supportDeskKey = "AT" + KEYS.incrementAndGet();
+        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "添付", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         typeId = read(
                 post(
-                        "/api/projects/" + projectKey + "/request-types",
+                        "/api/support-desks/" + supportDeskKey + "/request-types",
                         Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                         admin),
                 "$.id");
@@ -122,12 +122,12 @@ class AttachmentApiTest extends ApiTest {
     }
 
     @Test
-    void agentsOutsideTheProjectCannotDownloadItsFiles() {
+    void agentsOutsideTheSupportDeskCannotDownloadItsFiles() {
         String sentWithRequest = read(upload("見積.pdf", "application/pdf", "pdf", alice), "$.id");
         String key = read(submit(List.of(sentWithRequest)), "$.key");
         String sentWithReply = read(upload("画面.png", "image/png", "png", alice), "$.id");
         assertThat(reply(key, "画面です", List.of(sentWithReply), alice)).hasStatus(HttpStatus.CREATED);
-        handOnlyTo(projectKey, List.of("attachment.agent@example.com"), admin);
+        handOnlyTo(supportDeskKey, List.of("attachment.agent@example.com"), admin);
 
         for (String id : List.of(sentWithRequest, sentWithReply)) {
             assertThat(get("/api/attachments/" + id, agent)).hasStatusOk();
@@ -278,7 +278,7 @@ class AttachmentApiTest extends ApiTest {
 
     private MvcTestResult submit(List<String> attachmentIds) {
         return post(
-                "/api/projects/" + projectKey + "/requests",
+                "/api/support-desks/" + supportDeskKey + "/requests",
                 Map.of(
                         "requestTypeId",
                         typeId,

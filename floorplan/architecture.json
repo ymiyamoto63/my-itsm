@@ -1,7 +1,7 @@
 {
   "$schema": "floorplan/architecture@1",
   "audience": "developers",
-  "project": {
+  "supportDesk": {
     "name": "my-itsm",
     "summary": "ITSM のサービスデスク。Vue 3 のフロントエンド (nginx 配信) が同一オリジンで Spring Boot 4 の REST API を呼び、API は PostgreSQL に JDBC で読み書きする。顧客はポータルから依頼を送り、エージェントはキューで対応し、管理者は窓口とリクエストタイプを設定する。",
     "entrypoints": [
@@ -78,13 +78,13 @@
       ]
     },
     {
-      "id": "web.project",
+      "id": "web.supportDesk",
       "parent": "web",
       "label": "サポート窓口 API",
       "kind": "library",
       "summary": "サポート窓口とリクエストタイプの取得・保存フック。ポータルと管理画面が共有する。",
       "paths": [
-        "frontend/src/features/platform/project/**"
+        "frontend/src/features/platform/support-desk/**"
       ]
     },
     {
@@ -94,7 +94,7 @@
       "kind": "feature",
       "summary": "管理者がサポート窓口を作り、リクエストタイプとフォーム項目を編集・プレビューする画面。",
       "paths": [
-        "frontend/src/features/platform/project-admin/**"
+        "frontend/src/features/platform/support-desk-admin/**"
       ]
     },
     {
@@ -127,13 +127,13 @@
       ]
     },
     {
-      "id": "api.project",
+      "id": "api.supportDesk",
       "parent": "api",
       "label": "サポート窓口",
       "kind": "feature",
       "summary": "窓口 (サポート窓口) とリクエストタイプ、フォーム項目の定義と検証。変更は管理者だけ。",
       "paths": [
-        "backend/src/main/java/com/example/backend/platform/project/**"
+        "backend/src/main/java/com/example/backend/platform/supportdesk/**"
       ]
     },
     {
@@ -290,7 +290,7 @@
         },
         {
           "node": "frontend/src/features/service-desk/request/api.ts",
-          "note": "useSubmitRequest が POST /api/projects/{key}/requests を送る"
+          "note": "useSubmitRequest が POST /api/support-desks/{key}/requests を送る"
         },
         {
           "node": "backend/src/main/java/com/example/backend/servicedesk/request/web/RequestController.java",

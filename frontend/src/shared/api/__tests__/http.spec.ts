@@ -82,13 +82,13 @@ describe('http errors', () => {
       vi
         .fn<typeof fetch>()
         .mockResolvedValue(
-          Response.json({ detail: 'project key is already used' }, { status: 409 }),
+          Response.json({ detail: 'supportDesk key is already used' }, { status: 409 }),
         ),
     )
 
-    await expect(sendJson('POST', '/api/projects', {}, z.unknown())).rejects.toMatchObject({
+    await expect(sendJson('POST', '/api/support-desks', {}, z.unknown())).rejects.toMatchObject({
       status: 409,
-      detail: 'project key is already used',
+      detail: 'supportDesk key is already used',
     })
   })
 })

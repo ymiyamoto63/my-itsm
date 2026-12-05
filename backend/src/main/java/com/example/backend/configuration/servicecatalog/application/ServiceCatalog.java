@@ -1,17 +1,17 @@
 package com.example.backend.configuration.servicecatalog.application;
 
-import com.example.backend.configuration.servicecatalog.domain.HelpDesk;
 import com.example.backend.configuration.servicecatalog.domain.ItService;
 import com.example.backend.configuration.servicecatalog.domain.ItServiceChanged;
 import com.example.backend.configuration.servicecatalog.domain.ItServiceDraft;
 import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanDraft;
+import com.example.backend.configuration.servicecatalog.domain.SupportDesk;
 import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.project.application.ServiceProjects;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.application.SupportDesks;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
@@ -33,19 +33,19 @@ public class ServiceCatalog {
     private final ItServices services;
     private final ServicePlans plans;
     private final Users users;
-    private final ServiceProjects projects;
+    private final SupportDesks supportDesks;
     private final ApplicationEventPublisher events;
 
     public ServiceCatalog(
             ItServices services,
             ServicePlans plans,
             Users users,
-            ServiceProjects projects,
+            SupportDesks supportDesks,
             ApplicationEventPublisher events) {
         this.services = services;
         this.plans = plans;
         this.users = users;
-        this.projects = projects;
+        this.supportDesks = supportDesks;
         this.events = events;
     }
 
@@ -110,9 +110,9 @@ public class ServiceCatalog {
     }
 
     private void handledBy(ItServiceDraft draft) {
-        ProjectKey helpDesk = draft.helpDesk();
-        if (helpDesk != null && projects.findByKey(helpDesk).isEmpty()) {
-            throw new InvalidInputException("no project " + helpDesk.value());
+        SupportDeskKey supportDesk = draft.supportDesk();
+        if (supportDesk != null && supportDesks.findByKey(supportDesk).isEmpty()) {
+            throw new InvalidInputException("no supportDesk " + supportDesk.value());
         }
     }
 
@@ -131,7 +131,8 @@ public class ServiceCatalog {
                         before == null ? "" : before.draft().tier().name(),
                         after.draft().tier().name()),
                 new SettingChange("owner", before == null ? "" : ownerName(before), ownerName(after)),
-                new SettingChange("helpDesk", before == null ? "" : helpDeskName(before), helpDeskName(after)));
+                new SettingChange(
+                        "supportDesk", before == null ? "" : supportDeskName(before), supportDeskName(after)));
     }
 
     private static String ownerName(ItService service) {
@@ -139,9 +140,9 @@ public class ServiceCatalog {
         return owner == null ? "" : owner.displayName();
     }
 
-    private static String helpDeskName(ItService service) {
-        HelpDesk helpDesk = service.helpDesk();
-        return helpDesk == null ? "" : helpDesk.name();
+    private static String supportDeskName(ItService service) {
+        SupportDesk supportDesk = service.supportDesk();
+        return supportDesk == null ? "" : supportDesk.name();
     }
 
     private void publish(User actor, ItService service, ItServiceChanged.Kind kind, List<SettingChange> changes) {

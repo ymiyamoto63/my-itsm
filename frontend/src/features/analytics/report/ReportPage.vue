@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useProjects } from '@/features/platform/project'
+import { useSupportDesks } from '@/features/platform/support-desk'
 import { useDurationText } from '@/features/service-desk/queue'
 import { WorkCategoryBadge } from '@/features/service-desk/request'
 import {
@@ -21,17 +21,17 @@ const DAY = 24 * 60 * 60 * 1000
 
 const { t } = useI18n()
 const durationText = useDurationText()
-const projects = useProjects()
-const projectKey = ref('')
+const supportDesks = useSupportDesks()
+const supportDeskKey = ref('')
 const recentDays = ref<number | null>(30)
 const chosenFrom = ref('')
 const chosenTo = ref('')
 
 watch(
-  () => projects.data.value,
+  () => supportDesks.data.value,
   (loaded) => {
-    if (projectKey.value === '' && loaded && loaded.length > 0) {
-      projectKey.value = loaded[0]?.key ?? ''
+    if (supportDeskKey.value === '' && loaded && loaded.length > 0) {
+      supportDeskKey.value = loaded[0]?.key ?? ''
     }
   },
   { immediate: true },
@@ -44,12 +44,12 @@ const validPeriod = computed(() => {
 })
 
 const query = computed(() => {
-  if (projectKey.value === '' || !validPeriod.value) return null
+  if (supportDeskKey.value === '' || !validPeriod.value) return null
   const period =
     recentDays.value === null
       ? { from: chosenFrom.value, to: chosenTo.value }
       : { days: recentDays.value }
-  return { projectKey: projectKey.value, period }
+  return { supportDeskKey: supportDeskKey.value, period }
 })
 const report = useReport(query)
 const summary = computed(() => (report.data.value ? summarize(report.data.value) : null))
@@ -124,16 +124,20 @@ const tileClass = [cardClass, 'p-4']
     <h1 class="text-xl font-semibold">{{ t('report.title') }}</h1>
     <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('report.lead') }}</p>
 
-    <p v-if="projects.data.value?.length === 0" :class="emptyStateClass">
-      {{ t('report.noProjects') }}
+    <p v-if="supportDesks.data.value?.length === 0" :class="emptyStateClass">
+      {{ t('report.noSupportDesks') }}
     </p>
     <template v-else>
       <div class="mt-6 flex flex-wrap items-end gap-3">
         <label class="text-sm">
-          <span class="text-slate-600 dark:text-slate-300">{{ t('report.project') }}</span>
-          <select v-model="projectKey" :class="[inlineInputClass, 'mt-1 block w-56']">
-            <option v-for="project in projects.data.value" :key="project.key" :value="project.key">
-              {{ project.name }} ({{ project.key }})
+          <span class="text-slate-600 dark:text-slate-300">{{ t('report.supportDesk') }}</span>
+          <select v-model="supportDeskKey" :class="[inlineInputClass, 'mt-1 block w-56']">
+            <option
+              v-for="supportDesk in supportDesks.data.value"
+              :key="supportDesk.key"
+              :value="supportDesk.key"
+            >
+              {{ supportDesk.name }} ({{ supportDesk.key }})
             </option>
           </select>
         </label>

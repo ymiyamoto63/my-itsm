@@ -2,10 +2,10 @@
 import { useI18n } from 'vue-i18n'
 import { useCurrentAnnouncements, type Tone } from './api'
 
-const props = defineProps<{ projectKey: string | null }>()
+const props = defineProps<{ supportDeskKey: string | null }>()
 
 const { t } = useI18n()
-const announcements = useCurrentAnnouncements(() => props.projectKey)
+const announcements = useCurrentAnnouncements(() => props.supportDeskKey)
 
 const toneClass: Record<Tone, string> = {
   INFO: 'border-brand-200 bg-brand-50 text-brand-900 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-100',

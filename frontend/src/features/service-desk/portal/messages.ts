@@ -2,7 +2,7 @@ export const portalMessages = {
   portal: {
     greeting: 'こんにちは、{name} さん',
     lead: 'どのサポート窓口に依頼しますか?',
-    noProjects: 'まだ依頼を受け付けているサポート窓口がありません。',
+    noSupportDesks: 'まだ依頼を受け付けているサポート窓口がありません。',
     recentRequests: '最近の依頼',
     allRequests: 'すべて見る',
     myRequests: 'マイリクエスト',

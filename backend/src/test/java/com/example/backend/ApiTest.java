@@ -3,7 +3,7 @@ package com.example.backend;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
-import com.example.backend.platform.workflow.application.ProjectWorkflows;
+import com.example.backend.platform.workflow.application.SupportDeskWorkflows;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
@@ -49,7 +49,7 @@ public abstract class ApiTest {
     protected JsonMapper json;
 
     @Autowired
-    private ProjectWorkflows workflows;
+    private SupportDeskWorkflows workflows;
 
     @Autowired
     private UserDetailsService accounts;
@@ -109,7 +109,7 @@ public abstract class ApiTest {
 
     protected MvcTestResult transition(String key, String category, RequestPostProcessor as) {
         RequestKey parsed = RequestKey.parse(key);
-        UUID statusId = workflows.find(parsed.project()).statuses().stream()
+        UUID statusId = workflows.find(parsed.supportDesk()).statuses().stream()
                 .filter(status -> status.category().name().equals(category))
                 .findFirst()
                 .orElseThrow()
@@ -119,13 +119,24 @@ public abstract class ApiTest {
     }
 
     protected String openPortalOnlyTo(
-            String projectKey, List<String> customerEmails, List<String> organizationIds, RequestPostProcessor admin) {
-        expect(put("/api/projects/" + projectKey + "/portal-access", Map.of("access", "CONTRACTED"), admin));
-        String stamp = projectKey + " " + System.nanoTime();
+            String supportDeskKey,
+            List<String> customerEmails,
+            List<String> organizationIds,
+            RequestPostProcessor admin) {
+        expect(put("/api/support-desks/" + supportDeskKey + "/portal-access", Map.of("access", "CONTRACTED"), admin));
+        String stamp = supportDeskKey + " " + System.nanoTime();
         String service = read(
                 expect(post(
                         "/api/services",
-                        Map.of("name", "サポート窓口 " + stamp, "description", "", "tier", "TIER_3", "helpDesk", projectKey),
+                        Map.of(
+                                "name",
+                                "サポート窓口 " + stamp,
+                                "description",
+                                "",
+                                "tier",
+                                "TIER_3",
+                                "supportDesk",
+                                supportDeskKey),
                         admin)),
                 "$.id");
         List<String> contracted = new ArrayList<>(organizationIds);
@@ -154,20 +165,20 @@ public abstract class ApiTest {
         return result;
     }
 
-    protected void askForApprovalOnArrival(String projectKey, List<String> approvers, RequestPostProcessor admin) {
-        askForApprovalOnArrival(projectKey, approvers, "EVERY_REQUEST", admin);
+    protected void askForApprovalOnArrival(String supportDeskKey, List<String> approvers, RequestPostProcessor admin) {
+        askForApprovalOnArrival(supportDeskKey, approvers, "EVERY_REQUEST", admin);
     }
 
     protected void askForApprovalOnArrival(
-            String projectKey, List<String> approvers, String scope, RequestPostProcessor admin) {
-        if (askForApprovalOnArrival(projectKey, approvers, scope, 1, admin) != 200) {
-            throw new IllegalStateException("could not ask for approval in " + projectKey);
+            String supportDeskKey, List<String> approvers, String scope, RequestPostProcessor admin) {
+        if (askForApprovalOnArrival(supportDeskKey, approvers, scope, 1, admin) != 200) {
+            throw new IllegalStateException("could not ask for approval in " + supportDeskKey);
         }
     }
 
     protected int askForApprovalOnArrival(
-            String projectKey, List<String> approvers, String scope, int needed, RequestPostProcessor admin) {
-        String uri = "/api/projects/" + projectKey + "/workflow";
+            String supportDeskKey, List<String> approvers, String scope, int needed, RequestPostProcessor admin) {
+        String uri = "/api/support-desks/" + supportDeskKey + "/workflow";
         MvcTestResult workflow = get(uri, admin);
         List<Map<String, Object>> statuses = JsonPath.read(body(workflow), "$.statuses");
         statuses.getFirst()
@@ -196,17 +207,17 @@ public abstract class ApiTest {
         return put(uri, updated, admin).getResponse().getStatus();
     }
 
-    protected void handOnlyTo(String projectKey, List<String> agentEmails, RequestPostProcessor admin) {
+    protected void handOnlyTo(String supportDeskKey, List<String> agentEmails, RequestPostProcessor admin) {
         Map<String, Object> agents = Map.of(
                 "access",
                 "LISTED",
                 "agentIds",
                 agentEmails.stream().map(this::idOf).toList());
-        if (put("/api/projects/" + projectKey + "/agents", agents, admin)
+        if (put("/api/support-desks/" + supportDeskKey + "/agents", agents, admin)
                         .getResponse()
                         .getStatus()
                 != 200) {
-            throw new IllegalStateException("could not limit the agents of " + projectKey);
+            throw new IllegalStateException("could not limit the agents of " + supportDeskKey);
         }
     }
 

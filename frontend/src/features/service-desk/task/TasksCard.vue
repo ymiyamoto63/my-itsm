@@ -23,11 +23,11 @@ import {
   type TaskChange,
 } from './api'
 
-const props = defineProps<{ requestKey: string; projectKey: string }>()
+const props = defineProps<{ requestKey: string; supportDeskKey: string }>()
 
 const { t } = useI18n()
 const tasks = useRequestTasks(() => props.requestKey)
-const teams = useTeams(() => props.projectKey)
+const teams = useTeams(() => props.supportDeskKey)
 const staff = useStaff()
 const adding = useAddTask(() => props.requestKey)
 const changing = useChangeTask(() => props.requestKey)

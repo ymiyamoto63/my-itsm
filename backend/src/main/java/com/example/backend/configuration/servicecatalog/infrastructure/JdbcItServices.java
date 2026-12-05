@@ -1,14 +1,14 @@
 package com.example.backend.configuration.servicecatalog.infrastructure;
 
 import com.example.backend.configuration.servicecatalog.application.ItServices;
-import com.example.backend.configuration.servicecatalog.domain.HelpDesk;
 import com.example.backend.configuration.servicecatalog.domain.ItService;
 import com.example.backend.configuration.servicecatalog.domain.ItServiceDraft;
 import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
 import com.example.backend.configuration.servicecatalog.domain.ServiceTier;
+import com.example.backend.configuration.servicecatalog.domain.SupportDesk;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.shared.domain.ConflictException;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -25,10 +25,10 @@ class JdbcItServices implements ItServices {
 
     private static final String SELECT = """
             SELECT s.id, s.name, s.description, s.tier, s.owner_id, u.display_name AS owner_name,
-                   p.key AS help_desk_key, p.name AS help_desk_name
+                   p.key AS support_desk_key, p.name AS support_desk_name
             FROM services s
             LEFT JOIN users u ON u.id = s.owner_id
-            LEFT JOIN service_projects p ON p.id = s.help_desk_id
+            LEFT JOIN support_desks p ON p.id = s.support_desk_id
             """;
 
     private final JdbcClient jdbc;
@@ -69,8 +69,8 @@ class JdbcItServices implements ItServices {
     public ItServiceId insert(ItServiceDraft draft) {
         try {
             UUID id = written(jdbc.sql("""
-                                    INSERT INTO services (name, description, tier, owner_id, help_desk_id)
-                                    VALUES (:name, :description, :tier, :owner, (SELECT id FROM service_projects WHERE key = :helpDesk))
+                                    INSERT INTO services (name, description, tier, owner_id, support_desk_id)
+                                    VALUES (:name, :description, :tier, :owner, (SELECT id FROM support_desks WHERE key = :supportDesk))
                                     RETURNING id
                                     """), draft).query(UUID.class).single();
             return new ItServiceId(id);
@@ -85,7 +85,7 @@ class JdbcItServices implements ItServices {
             written(jdbc.sql("""
                                     UPDATE services
                                     SET name = :name, description = :description, tier = :tier, owner_id = :owner,
-                                        help_desk_id = (SELECT id FROM service_projects WHERE key = :helpDesk)
+                                        support_desk_id = (SELECT id FROM support_desks WHERE key = :supportDesk)
                                     WHERE id = :id
                                     """), draft).param("id", id.value()).update();
         } catch (DuplicateKeyException e) {
@@ -100,9 +100,9 @@ class JdbcItServices implements ItServices {
 
     private static JdbcClient.StatementSpec written(JdbcClient.StatementSpec statement, ItServiceDraft draft) {
         UserId owner = draft.owner();
-        ProjectKey helpDesk = draft.helpDesk();
+        SupportDeskKey supportDesk = draft.supportDesk();
         return statement
-                .param("helpDesk", helpDesk == null ? null : helpDesk.value())
+                .param("supportDesk", supportDesk == null ? null : supportDesk.value())
                 .param("name", draft.name())
                 .param("description", draft.description())
                 .param("tier", draft.tier().name())
@@ -115,7 +115,7 @@ class JdbcItServices implements ItServices {
 
     private static ItService map(ResultSet rs, int row) throws SQLException {
         UUID owner = rs.getObject("owner_id", UUID.class);
-        String helpDesk = rs.getString("help_desk_key");
+        String supportDesk = rs.getString("support_desk_key");
         return new ItService(
                 new ItServiceId(rs.getObject("id", UUID.class)),
                 new ItServiceDraft(
@@ -123,8 +123,10 @@ class JdbcItServices implements ItServices {
                         rs.getString("description"),
                         ServiceTier.valueOf(rs.getString("tier")),
                         owner == null ? null : new UserId(owner),
-                        helpDesk == null ? null : new ProjectKey(helpDesk)),
+                        supportDesk == null ? null : new SupportDeskKey(supportDesk)),
                 owner == null ? null : new Participant(new UserId(owner), rs.getString("owner_name")),
-                helpDesk == null ? null : new HelpDesk(new ProjectKey(helpDesk), rs.getString("help_desk_name")));
+                supportDesk == null
+                        ? null
+                        : new SupportDesk(new SupportDeskKey(supportDesk), rs.getString("support_desk_name")));
     }
 }

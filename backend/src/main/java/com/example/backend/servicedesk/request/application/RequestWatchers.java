@@ -4,7 +4,7 @@ import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.AccountStatus;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.organization.domain.Memberships;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.servicedesk.request.domain.ActivityRecorded;
 import com.example.backend.servicedesk.request.domain.ApprovalRequested;
 import com.example.backend.servicedesk.request.domain.RequestSubmitted;
@@ -27,8 +27,12 @@ class RequestWatchers {
         this.users = users;
     }
 
-    void add(User viewer, Memberships memberships, Set<ProjectKey> closedProjects, RequestChangeListener listener) {
-        watchers.add(new Watcher(viewer, memberships, closedProjects, listener));
+    void add(
+            User viewer,
+            Memberships memberships,
+            Set<SupportDeskKey> closedSupportDesks,
+            RequestChangeListener listener) {
+        watchers.add(new Watcher(viewer, memberships, closedSupportDesks, listener));
     }
 
     @TransactionalEventListener
@@ -53,7 +57,7 @@ class RequestWatchers {
     private void notifyWatchers(ServiceRequest request, Predicate<User> seesChange) {
         for (Watcher watcher : currentWatchers()) {
             if (request.isVisibleTo(watcher.viewer, watcher.memberships)
-                    && !watcher.closedProjects.contains(request.key().project())
+                    && !watcher.closedSupportDesks.contains(request.key().supportDesk())
                     && seesChange.test(watcher.viewer)) {
                 deliver(watcher, request);
             }
@@ -87,14 +91,17 @@ class RequestWatchers {
 
         private final User viewer;
         private final Memberships memberships;
-        private final Set<ProjectKey> closedProjects;
+        private final Set<SupportDeskKey> closedSupportDesks;
         private final RequestChangeListener listener;
 
         private Watcher(
-                User viewer, Memberships memberships, Set<ProjectKey> closedProjects, RequestChangeListener listener) {
+                User viewer,
+                Memberships memberships,
+                Set<SupportDeskKey> closedSupportDesks,
+                RequestChangeListener listener) {
             this.viewer = viewer;
             this.memberships = memberships;
-            this.closedProjects = closedProjects;
+            this.closedSupportDesks = closedSupportDesks;
             this.listener = listener;
         }
     }

@@ -23,7 +23,7 @@ class ParticipantApiTest extends ApiTest {
     private RequestPostProcessor bob;
     private RequestPostProcessor carol;
     private String bobId = "";
-    private String projectKey = "";
+    private String supportDeskKey = "";
     private String typeId = "";
 
     @BeforeEach
@@ -35,12 +35,12 @@ class ParticipantApiTest extends ApiTest {
         carol = signedIn("participant.carol@example.com", "キャロル", "CUSTOMER");
         signedIn("participant.dave@example.com", "デイブ", "CUSTOMER");
         bobId = idOf("participant.bob@example.com");
-        projectKey = "PT" + KEYS.incrementAndGet();
-        assertThat(post("/api/projects", Map.of("key", projectKey, "name", "参加者", "description", ""), admin))
+        supportDeskKey = "PT" + KEYS.incrementAndGet();
+        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "参加者", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         typeId = read(
                 post(
-                        "/api/projects/" + projectKey + "/request-types",
+                        "/api/support-desks/" + supportDeskKey + "/request-types",
                         Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                         admin),
                 "$.id");
@@ -105,22 +105,29 @@ class ParticipantApiTest extends ApiTest {
     void aRequestHasAtMostTwentyParticipants() {
         String key = submit();
         IntStream.range(0, 20).forEach(index -> {
-            String email = "participant" + projectKey.toLowerCase(java.util.Locale.ROOT) + "." + index + "@example.com";
+            String email =
+                    "participant" + supportDeskKey.toLowerCase(java.util.Locale.ROOT) + "." + index + "@example.com";
             signedIn(email, "参加者 " + index, "CUSTOMER");
             assertThat(add(key, email, agent)).hasStatusOk();
         });
-        String extra = "participant" + projectKey.toLowerCase(java.util.Locale.ROOT) + ".extra@example.com";
+        String extra = "participant" + supportDeskKey.toLowerCase(java.util.Locale.ROOT) + ".extra@example.com";
         signedIn(extra, "21 人目", "CUSTOMER");
 
         assertThat(add(key, extra, agent)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(add(key, "participant" + projectKey.toLowerCase(java.util.Locale.ROOT) + ".0@example.com", agent))
+        assertThat(add(
+                        key,
+                        "participant" + supportDeskKey.toLowerCase(java.util.Locale.ROOT) + ".0@example.com",
+                        agent))
                 .hasStatusOk();
     }
 
     @Test
-    void onlyCustomersTheHelpDeskServesTakePart() {
+    void onlyCustomersTheSupportDeskServesTakePart() {
         openPortalOnlyTo(
-                projectKey, List.of("participant.alice@example.com", "participant.bob@example.com"), List.of(), admin);
+                supportDeskKey,
+                List.of("participant.alice@example.com", "participant.bob@example.com"),
+                List.of(),
+                admin);
         String key = submit();
 
         assertThat(add(key, "participant.dave@example.com", agent)).hasStatus(HttpStatus.BAD_REQUEST);
@@ -139,7 +146,7 @@ class ParticipantApiTest extends ApiTest {
 
     private String submit() {
         MvcTestResult created = post(
-                "/api/projects/" + projectKey + "/requests",
+                "/api/support-desks/" + supportDeskKey + "/requests",
                 Map.of("requestTypeId", typeId, "summary", "共有のプリンター", "details", "", "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);

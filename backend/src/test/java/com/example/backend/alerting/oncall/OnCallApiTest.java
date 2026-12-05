@@ -30,7 +30,7 @@ class OnCallApiTest extends ApiTest {
     private String agentId = "";
     private String customerId = "";
     private String path = "";
-    private String projectKey = "";
+    private String supportDeskKey = "";
 
     @BeforeEach
     void setUp() {
@@ -40,10 +40,10 @@ class OnCallApiTest extends ApiTest {
         adminId = idOf("oncall.admin@example.com");
         agentId = idOf("oncall.agent@example.com");
         customerId = idOf("oncall.customer@example.com");
-        projectKey = "OC" + KEYS.incrementAndGet();
-        assertThat(post("/api/projects", Map.of("key", projectKey, "name", "当番", "description", ""), admin))
+        supportDeskKey = "OC" + KEYS.incrementAndGet();
+        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "当番", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
-        path = "/api/projects/" + projectKey + "/on-call";
+        path = "/api/support-desks/" + supportDeskKey + "/on-call";
     }
 
     @Test
@@ -89,13 +89,13 @@ class OnCallApiTest extends ApiTest {
     }
 
     @Test
-    void aProjectWithoutARotationHasNobodyOnCall() {
+    void aSupportDeskWithoutARotationHasNobodyOnCall() {
         MvcTestResult schedule = get(path, agent);
 
         assertThat(schedule).hasStatusOk();
         assertThat(JsonPath.<Object>read(body(schedule), "$.rotation")).isNull();
         assertThat(readAll(schedule, "$.timeline")).isEmpty();
-        assertThat(get("/api/projects/NONE/on-call", agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/support-desks/NONE/on-call", agent)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(delete(path, admin)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
@@ -136,10 +136,10 @@ class OnCallApiTest extends ApiTest {
         assertThat(delete(path, agent)).hasStatus(HttpStatus.FORBIDDEN);
 
         assertThat(JsonPath.<Object>read(body(get(path, agent)), "$.rotation")).isNull();
-        MvcTestResult log = get("/api/audit-log?area=PROJECTS", admin);
-        String mine = "$.entries[?(@.subject == '" + projectKey + "')]";
+        MvcTestResult log = get("/api/audit-log?area=SUPPORT_DESKS", admin);
+        String mine = "$.entries[?(@.subject == '" + supportDeskKey + "')]";
         assertThat(JsonPath.<List<String>>read(body(log), mine + ".action"))
-                .containsExactly("ON_CALL_DELETED", "ON_CALL_CHANGED", "ON_CALL_CHANGED", "PROJECT_CREATED");
+                .containsExactly("ON_CALL_DELETED", "ON_CALL_CHANGED", "ON_CALL_CHANGED", "SUPPORT_DESK_CREATED");
         assertThat(JsonPath.<List<Map<String, String>>>read(body(log), mine + ".changes[*]"))
                 .containsExactly(
                         Map.of("field", "members", "before", "当番 担当者", "after", "当番 担当者、当番 管理者"),

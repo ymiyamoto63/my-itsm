@@ -1,10 +1,10 @@
 package com.example.backend.servicedesk.slametric.application;
 
-import com.example.backend.platform.project.application.BusinessCalendars;
-import com.example.backend.platform.project.application.ServiceProjects;
-import com.example.backend.platform.project.domain.BusinessCalendar;
-import com.example.backend.platform.project.domain.ProjectId;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.application.BusinessCalendars;
+import com.example.backend.platform.supportdesk.application.SupportDesks;
+import com.example.backend.platform.supportdesk.domain.BusinessCalendar;
+import com.example.backend.platform.supportdesk.domain.SupportDeskId;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.servicedesk.request.application.PlanSlas;
 import com.example.backend.servicedesk.request.application.RequestActivities;
 import com.example.backend.servicedesk.request.domain.Activity;
@@ -28,7 +28,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class CustomSlaMeter {
 
-    private final ServiceProjects projects;
+    private final SupportDesks supportDesks;
     private final BusinessCalendars calendars;
     private final CustomSlaMetrics metrics;
     private final RequestActivities activities;
@@ -36,13 +36,13 @@ public class CustomSlaMeter {
     private final PlanMetricTargets planTargets;
 
     CustomSlaMeter(
-            ServiceProjects projects,
+            SupportDesks supportDesks,
             BusinessCalendars calendars,
             CustomSlaMetrics metrics,
             RequestActivities activities,
             PlanSlas planSlas,
             PlanMetricTargets planTargets) {
-        this.projects = projects;
+        this.supportDesks = supportDesks;
         this.calendars = calendars;
         this.metrics = metrics;
         this.activities = activities;
@@ -75,13 +75,13 @@ public class CustomSlaMeter {
         Map<RequestId, List<Activity>> histories = activities.findByRequests(
                 requests.stream().map(ServiceRequest::id).toList());
         Plans plans = plansOf(requests);
-        Map<ProjectKey, Settings> settings = new HashMap<>();
+        Map<SupportDeskKey, Settings> settings = new HashMap<>();
         Map<RequestKey, List<CustomSlaClock>> measured = new LinkedHashMap<>();
         for (ServiceRequest request : requests) {
             measured.put(
                     request.key(),
                     plans.measure(
-                            settings.computeIfAbsent(request.key().project(), this::settingsOf),
+                            settings.computeIfAbsent(request.key().supportDesk(), this::settingsOf),
                             request,
                             histories.getOrDefault(request.id(), List.of()),
                             now));
@@ -90,7 +90,7 @@ public class CustomSlaMeter {
     }
 
     CustomSlaReadings readings(
-            ProjectKey key, List<ServiceRequest> requests, Map<RequestId, List<Activity>> histories) {
+            SupportDeskKey key, List<ServiceRequest> requests, Map<RequestId, List<Activity>> histories) {
         Settings settings = settingsOf(key);
         Plans plans = plansOf(requests);
         Instant now = Instant.now();
@@ -103,8 +103,8 @@ public class CustomSlaMeter {
                                         settings, request, histories.getOrDefault(request.id(), List.of()), now))));
     }
 
-    private Settings settingsOf(ProjectKey key) {
-        ProjectId project = projects.findByKey(key).orElseThrow().id();
-        return new Settings(metrics.findByProject(project), calendars.find(project));
+    private Settings settingsOf(SupportDeskKey key) {
+        SupportDeskId supportDesk = supportDesks.findByKey(key).orElseThrow().id();
+        return new Settings(metrics.findBySupportDesk(supportDesk), calendars.find(supportDesk));
     }
 }

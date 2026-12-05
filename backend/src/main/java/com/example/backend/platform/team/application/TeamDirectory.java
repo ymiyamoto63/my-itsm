@@ -4,12 +4,12 @@ import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.project.application.ServiceProjects;
-import com.example.backend.platform.project.domain.ProjectId;
-import com.example.backend.platform.project.domain.ProjectKey;
-import com.example.backend.platform.project.domain.ProjectSetting;
-import com.example.backend.platform.project.domain.ProjectSettingChanged;
-import com.example.backend.platform.project.domain.RequestTypeId;
+import com.example.backend.platform.supportdesk.application.SupportDesks;
+import com.example.backend.platform.supportdesk.domain.RequestTypeId;
+import com.example.backend.platform.supportdesk.domain.SupportDeskId;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.supportdesk.domain.SupportDeskSetting;
+import com.example.backend.platform.supportdesk.domain.SupportDeskSettingChanged;
 import com.example.backend.platform.team.domain.HandledRequestType;
 import com.example.backend.platform.team.domain.Team;
 import com.example.backend.platform.team.domain.TeamDraft;
@@ -37,42 +37,42 @@ public class TeamDirectory {
 
     public static final int MAX_TEAMS = 50;
 
-    private final ServiceProjects projects;
+    private final SupportDesks supportDesks;
     private final Teams teams;
     private final Users users;
     private final ApplicationEventPublisher events;
 
-    public TeamDirectory(ServiceProjects projects, Teams teams, Users users, ApplicationEventPublisher events) {
-        this.projects = projects;
+    public TeamDirectory(SupportDesks supportDesks, Teams teams, Users users, ApplicationEventPublisher events) {
+        this.supportDesks = supportDesks;
         this.teams = teams;
         this.users = users;
         this.events = events;
     }
 
     @Transactional(readOnly = true)
-    public List<Team> list(ProjectKey key) {
-        return teams.findByProject(project(key));
+    public List<Team> list(SupportDeskKey key) {
+        return teams.findBySupportDesk(supportDesk(key));
     }
 
     @Anyone
     @Transactional(readOnly = true)
-    public TeamRef inProject(ProjectKey key, TeamId id) {
+    public TeamRef inSupportDesk(SupportDeskKey key, TeamId id) {
         return teams.findById(id)
-                .filter(team -> team.project().equals(key))
+                .filter(team -> team.supportDesk().equals(key))
                 .orElseThrow(() -> new InvalidInputException("the team is not in " + key.value()))
                 .ref();
     }
 
     @AdminOnly
     @Transactional
-    public Team create(ProjectKey key, TeamDraft draft, User actor) {
-        ProjectId project = project(key);
-        if (teams.countByProject(project) >= MAX_TEAMS) {
-            throw new InvalidInputException("a project has at most " + MAX_TEAMS + " teams");
+    public Team create(SupportDeskKey key, TeamDraft draft, User actor) {
+        SupportDeskId supportDesk = supportDesk(key);
+        if (teams.countBySupportDesk(supportDesk) >= MAX_TEAMS) {
+            throw new InvalidInputException("a supportDesk has at most " + MAX_TEAMS + " teams");
         }
         staffOnly(draft);
-        Team created = teams.insert(project, draft);
-        publish(actor, key, ProjectSetting.TEAM_CREATED, changes(null, created));
+        Team created = teams.insert(supportDesk, draft);
+        publish(actor, key, SupportDeskSetting.TEAM_CREATED, changes(null, created));
         return created;
     }
 
@@ -84,7 +84,7 @@ public class TeamDirectory {
         Team after = teams.update(id, draft);
         List<SettingChange> changes = changes(before, after);
         if (!changes.isEmpty()) {
-            publish(actor, before.project(), ProjectSetting.TEAM_CHANGED, changes);
+            publish(actor, before.supportDesk(), SupportDeskSetting.TEAM_CHANGED, changes);
         }
         return after;
     }
@@ -96,8 +96,8 @@ public class TeamDirectory {
         teams.delete(id);
         publish(
                 actor,
-                team.project(),
-                ProjectSetting.TEAM_DELETED,
+                team.supportDesk(),
+                SupportDeskSetting.TEAM_DELETED,
                 List.of(new SettingChange("name", team.name(), "")));
     }
 
@@ -142,17 +142,18 @@ public class TeamDirectory {
         return team.members().stream().map(Participant::displayName).collect(Collectors.joining("、"));
     }
 
-    private void publish(User actor, ProjectKey key, ProjectSetting setting, List<SettingChange> changes) {
-        events.publishEvent(new ProjectSettingChanged(actor, key, setting, null, changes));
+    private void publish(User actor, SupportDeskKey key, SupportDeskSetting setting, List<SettingChange> changes) {
+        events.publishEvent(new SupportDeskSettingChanged(actor, key, setting, null, changes));
     }
 
     private Team existing(TeamId id) {
         return teams.findById(id).orElseThrow(() -> new NotFoundException("no team " + id.value()));
     }
 
-    private ProjectId project(ProjectKey key) {
-        return projects.findByKey(key)
-                .orElseThrow(() -> new NotFoundException("no project " + key.value()))
+    private SupportDeskId supportDesk(SupportDeskKey key) {
+        return supportDesks
+                .findByKey(key)
+                .orElseThrow(() -> new NotFoundException("no supportDesk " + key.value()))
                 .id();
     }
 }

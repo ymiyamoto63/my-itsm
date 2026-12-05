@@ -7,12 +7,12 @@ import com.example.backend.alerting.oncall.domain.OnCallShift;
 import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.project.application.BusinessCalendars;
-import com.example.backend.platform.project.application.ServiceProjects;
-import com.example.backend.platform.project.domain.ProjectKey;
-import com.example.backend.platform.project.domain.ProjectSetting;
-import com.example.backend.platform.project.domain.ProjectSettingChanged;
-import com.example.backend.platform.project.domain.ServiceProject;
+import com.example.backend.platform.supportdesk.application.BusinessCalendars;
+import com.example.backend.platform.supportdesk.application.SupportDesks;
+import com.example.backend.platform.supportdesk.domain.SupportDesk;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.supportdesk.domain.SupportDeskSetting;
+import com.example.backend.platform.supportdesk.domain.SupportDeskSettingChanged;
 import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.application.Anyone;
 import com.example.backend.shared.application.StaffOnly;
@@ -40,19 +40,19 @@ public class OnCallSchedules {
 
     static final int SHOWN_SHIFTS = 6;
 
-    private final ServiceProjects projects;
+    private final SupportDesks supportDesks;
     private final BusinessCalendars calendars;
     private final OnCallRotations rotations;
     private final Users users;
     private final ApplicationEventPublisher events;
 
     public OnCallSchedules(
-            ServiceProjects projects,
+            SupportDesks supportDesks,
             BusinessCalendars calendars,
             OnCallRotations rotations,
             Users users,
             ApplicationEventPublisher events) {
-        this.projects = projects;
+        this.supportDesks = supportDesks;
         this.calendars = calendars;
         this.rotations = rotations;
         this.users = users;
@@ -60,22 +60,22 @@ public class OnCallSchedules {
     }
 
     @Transactional(readOnly = true)
-    public OnCallSchedule schedule(ProjectKey key) {
-        ServiceProject project = project(key);
+    public OnCallSchedule schedule(SupportDeskKey key) {
+        SupportDesk supportDesk = supportDesk(key);
         return scheduleOf(
-                rotations.find(project.id()).orElse(null),
-                calendars.find(project.id()).zone());
+                rotations.find(supportDesk.id()).orElse(null),
+                calendars.find(supportDesk.id()).zone());
     }
 
     @Anyone
     @Transactional(readOnly = true)
-    public Optional<UserId> onCallNow(ProjectKey key) {
+    public Optional<UserId> onCallNow(SupportDeskKey key) {
         return inRotation(key, (rotation, zone) -> rotation.onCallAt(Instant.now(), zone));
     }
 
     @Anyone
     @Transactional(readOnly = true)
-    public Optional<UserId> onCallNext(ProjectKey key) {
+    public Optional<UserId> onCallNext(SupportDeskKey key) {
         return inRotation(key, (rotation, zone) -> {
             List<OnCallShift> shifts = rotation.timeline(Instant.now(), 2, zone);
             return Optional.ofNullable(shifts.getLast().user());
@@ -84,17 +84,17 @@ public class OnCallSchedules {
 
     @AdminOnly
     @Transactional
-    public OnCallSchedule save(ProjectKey key, OnCallPlan plan, User actor) {
-        ServiceProject project = project(key);
-        ZoneId zone = calendars.find(project.id()).zone();
+    public OnCallSchedule save(SupportDeskKey key, OnCallPlan plan, User actor) {
+        SupportDesk supportDesk = supportDesk(key);
+        ZoneId zone = calendars.find(supportDesk.id()).zone();
         OnCallRotation rotation = plan.in(zone);
         Map<UserId, User> people = peopleOf(rotation);
         if (!people.values().stream().allMatch(person -> person.role().isStaff())
                 || people.size() != peopleIn(rotation).count()) {
             throw new InvalidInputException("only agents and admins can be on call");
         }
-        Optional<OnCallRotation> current = rotations.find(project.id());
-        rotations.save(project.id(), rotation);
+        Optional<OnCallRotation> current = rotations.find(supportDesk.id());
+        rotations.save(supportDesk.id(), rotation);
         List<SettingChange> changes = SettingChange.differences(
                 new SettingChange(
                         "members",
@@ -116,18 +116,19 @@ public class OnCallSchedules {
                                 .orElse(""),
                         String.valueOf(rotation.overrides().size())));
         if (!changes.isEmpty()) {
-            events.publishEvent(new ProjectSettingChanged(actor, key, ProjectSetting.ON_CALL, null, changes));
+            events.publishEvent(new SupportDeskSettingChanged(actor, key, SupportDeskSetting.ON_CALL, null, changes));
         }
         return scheduleOf(rotation, zone);
     }
 
     @AdminOnly
     @Transactional
-    public void delete(ProjectKey key, User actor) {
-        if (!rotations.delete(project(key).id())) {
+    public void delete(SupportDeskKey key, User actor) {
+        if (!rotations.delete(supportDesk(key).id())) {
             throw new NotFoundException("no on-call rotation in " + key.value());
         }
-        events.publishEvent(new ProjectSettingChanged(actor, key, ProjectSetting.ON_CALL_DELETED, null, List.of()));
+        events.publishEvent(
+                new SupportDeskSettingChanged(actor, key, SupportDeskSetting.ON_CALL_DELETED, null, List.of()));
     }
 
     private OnCallSchedule scheduleOf(@Nullable OnCallRotation rotation, ZoneId zone) {
@@ -157,13 +158,13 @@ public class OnCallSchedules {
                 .collect(Collectors.joining("、"));
     }
 
-    private Optional<UserId> inRotation(ProjectKey key, BiFunction<OnCallRotation, ZoneId, Optional<UserId>> read) {
-        ServiceProject project = project(key);
-        ZoneId zone = calendars.find(project.id()).zone();
-        return rotations.find(project.id()).flatMap(rotation -> read.apply(rotation, zone));
+    private Optional<UserId> inRotation(SupportDeskKey key, BiFunction<OnCallRotation, ZoneId, Optional<UserId>> read) {
+        SupportDesk supportDesk = supportDesk(key);
+        ZoneId zone = calendars.find(supportDesk.id()).zone();
+        return rotations.find(supportDesk.id()).flatMap(rotation -> read.apply(rotation, zone));
     }
 
-    private ServiceProject project(ProjectKey key) {
-        return projects.findByKey(key).orElseThrow(() -> new NotFoundException("no project " + key.value()));
+    private SupportDesk supportDesk(SupportDeskKey key) {
+        return supportDesks.findByKey(key).orElseThrow(() -> new NotFoundException("no supportDesk " + key.value()));
     }
 }

@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.servicedesk.request.domain.Activity;
 import com.example.backend.servicedesk.request.domain.ActivityChange;
@@ -104,7 +104,7 @@ class FirstContactTest {
 
     private static ServiceRequest request(int number, StatusCategory status, Instant created) {
         return TestRequests.request(
-                new RequestKey(new ProjectKey("IT"), number),
+                new RequestKey(new SupportDeskKey("IT"), number),
                 TestRequests.status(status),
                 Priority.MEDIUM,
                 REPORTER,

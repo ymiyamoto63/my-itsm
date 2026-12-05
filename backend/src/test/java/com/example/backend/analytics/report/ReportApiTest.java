@@ -24,7 +24,7 @@ class ReportApiTest extends ApiTest {
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
     private String agentId = "";
-    private String projectKey = "";
+    private String supportDeskKey = "";
     private String question = "";
     private String outage = "";
     private LocalDate today = LocalDate.now(ZoneId.of("Asia/Tokyo"));
@@ -36,8 +36,8 @@ class ReportApiTest extends ApiTest {
         alice = signedIn("report.alice@example.com", "アリス", "CUSTOMER");
         agentId = idOf("report.agent@example.com");
         today = LocalDate.now(ZoneId.of("Asia/Tokyo"));
-        projectKey = "RP" + KEYS.incrementAndGet();
-        assertThat(post("/api/projects", Map.of("key", projectKey, "name", "集計", "description", ""), admin))
+        supportDeskKey = "RP" + KEYS.incrementAndGet();
+        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "集計", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         question = createType("相談", "SERVICE_REQUEST");
         outage = createType("故障", "INCIDENT");
@@ -119,9 +119,9 @@ class ReportApiTest extends ApiTest {
     }
 
     @Test
-    void theReportCountsTheCustomSlaMetricsOfTheProject() {
+    void theReportCountsTheCustomSlaMetricsOfTheSupportDesk() {
         assertThat(put(
-                        "/api/projects/" + projectKey + "/sla-metrics",
+                        "/api/support-desks/" + supportDeskKey + "/sla-metrics",
                         Map.of(
                                 "metrics",
                                 List.of(
@@ -201,15 +201,15 @@ class ReportApiTest extends ApiTest {
     }
 
     @Test
-    void theLastDaysEndTodayInTheTimeZoneOfTheProject() {
+    void theLastDaysEndTodayInTheTimeZoneOfTheSupportDesk() {
         for (String zone : List.of("Pacific/Kiritimati", "Pacific/Pago_Pago")) {
             jdbc.sql("""
-                            UPDATE project_calendars SET time_zone = :zone
-                            WHERE project_id = (SELECT id FROM service_projects WHERE key = :key)
-                            """).param("zone", zone).param("key", projectKey).update();
+                            UPDATE support_desk_calendars SET time_zone = :zone
+                            WHERE support_desk_id = (SELECT id FROM support_desks WHERE key = :key)
+                            """).param("zone", zone).param("key", supportDeskKey).update();
             LocalDate local = LocalDate.now(ZoneId.of(zone));
 
-            MvcTestResult report = get("/api/projects/" + projectKey + "/report?days=7", agent);
+            MvcTestResult report = get("/api/support-desks/" + supportDeskKey + "/report?days=7", agent);
 
             assertThat(readAll(report, "$.days[*].date"))
                     .containsExactlyElementsOf(local.minusDays(6)
@@ -217,12 +217,13 @@ class ReportApiTest extends ApiTest {
                             .map(LocalDate::toString)
                             .toList());
         }
-        assertThat(get("/api/projects/" + projectKey + "/report?days=92", agent))
+        assertThat(get("/api/support-desks/" + supportDeskKey + "/report?days=92", agent))
                 .hasStatusOk();
-        assertThat(get("/api/projects/" + projectKey + "/report?days=93", agent))
+        assertThat(get("/api/support-desks/" + supportDeskKey + "/report?days=93", agent))
                 .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(get("/api/projects/" + projectKey + "/report?days=0", agent)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(get("/api/projects/" + projectKey + "/report?days=1", agent))
+        assertThat(get("/api/support-desks/" + supportDeskKey + "/report?days=0", agent))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(get("/api/support-desks/" + supportDeskKey + "/report?days=1", agent))
                 .bodyJson()
                 .extractingPath("$.days.length()")
                 .isEqualTo(1);
@@ -233,13 +234,13 @@ class ReportApiTest extends ApiTest {
         assertThat(report(today, today.minusDays(1))).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(report(today.minusDays(91), today)).hasStatusOk();
         assertThat(report(today.minusDays(92), today)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(get("/api/projects/" + projectKey + "/report?from=" + today, agent))
+        assertThat(get("/api/support-desks/" + supportDeskKey + "/report?from=" + today, agent))
                 .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(get("/api/projects/" + projectKey + "/report?to=" + today, agent))
+        assertThat(get("/api/support-desks/" + supportDeskKey + "/report?to=" + today, agent))
                 .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(get("/api/projects/" + projectKey + "/report?from=" + today + "&to=" + today, alice))
+        assertThat(get("/api/support-desks/" + supportDeskKey + "/report?from=" + today + "&to=" + today, alice))
                 .hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(get("/api/projects/NOPE/report?from=" + today + "&to=" + today, agent))
+        assertThat(get("/api/support-desks/NOPE/report?from=" + today + "&to=" + today, agent))
                 .hasStatus(HttpStatus.NOT_FOUND);
     }
 
@@ -268,15 +269,15 @@ class ReportApiTest extends ApiTest {
     private void backdate(String key, int days) {
         jdbc.sql("UPDATE service_requests SET created_at = created_at - make_interval(days => :days)"
                         + " WHERE number = :number"
-                        + " AND project_id = (SELECT id FROM service_projects WHERE key = :project)")
+                        + " AND support_desk_id = (SELECT id FROM support_desks WHERE key = :supportDesk)")
                 .param("days", days)
                 .param("number", Integer.parseInt(key.substring(key.indexOf('-') + 1)))
-                .param("project", projectKey)
+                .param("supportDesk", supportDeskKey)
                 .update();
     }
 
     private MvcTestResult report(LocalDate from, LocalDate to) {
-        return get("/api/projects/" + projectKey + "/report?from=" + from + "&to=" + to, agent);
+        return get("/api/support-desks/" + supportDeskKey + "/report?from=" + from + "&to=" + to, agent);
     }
 
     private void assign(String key) {
@@ -286,7 +287,7 @@ class ReportApiTest extends ApiTest {
 
     private String createType(String name, String category) {
         MvcTestResult created = post(
-                "/api/projects/" + projectKey + "/request-types",
+                "/api/support-desks/" + supportDeskKey + "/request-types",
                 Map.of("name", name, "description", "", "workCategory", category, "fields", List.of()),
                 admin);
         assertThat(created).hasStatus(HttpStatus.CREATED);
@@ -295,7 +296,7 @@ class ReportApiTest extends ApiTest {
 
     private String submit(String typeId) {
         MvcTestResult created = post(
-                "/api/projects/" + projectKey + "/requests",
+                "/api/support-desks/" + supportDeskKey + "/requests",
                 Map.of("requestTypeId", typeId, "summary", "困っています", "details", "", "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);

@@ -12,7 +12,7 @@ export const replyTemplateMessages = {
     },
     title: '返信のテンプレート',
     lead: 'よく使う返信を保存しておき、依頼の画面から貼り付けます。サポート窓口のエージェント全員で使います。',
-    projects: 'サポート窓口',
+    supportDesks: 'サポート窓口',
     placeholders: '本文の {list} は、貼り付けるときに依頼の内容に置き換わります。',
     empty: 'まだテンプレートがありません。',
     add: 'テンプレートを追加',

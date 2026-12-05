@@ -177,17 +177,20 @@ class ImpactApiTest extends ApiTest {
     }
 
     private String submit() {
-        String project = "IMP" + run;
-        assertThat(post("/api/projects", Map.of("key", project, "name", "影響 " + run, "description", ""), admin))
+        String supportDesk = "IMP" + run;
+        assertThat(post(
+                        "/api/support-desks",
+                        Map.of("key", supportDesk, "name", "影響 " + run, "description", ""),
+                        admin))
                 .hasStatus(HttpStatus.CREATED);
         String typeId = read(
                 post(
-                        "/api/projects/" + project + "/request-types",
+                        "/api/support-desks/" + supportDesk + "/request-types",
                         Map.of("name", "障害", "description", "", "workCategory", "INCIDENT", "fields", List.of()),
                         admin),
                 "$.id");
         MvcTestResult created = post(
-                "/api/projects/" + project + "/requests",
+                "/api/support-desks/" + supportDesk + "/requests",
                 Map.of("requestTypeId", typeId, "summary", "止まった", "details", "", "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);

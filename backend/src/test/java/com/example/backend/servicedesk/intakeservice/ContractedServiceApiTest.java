@@ -37,7 +37,7 @@ class ContractedServiceApiTest extends ApiTest {
         agent = signedIn("contracted.agent@example.com", "担当者", "AGENT");
         customer = signedIn(customerEmail(), "契約 太郎", "CUSTOMER");
         desk = "IS" + run;
-        assertThat(post("/api/projects", Map.of("key", desk, "name", "サポート窓口 " + desk, "description", ""), admin))
+        assertThat(post("/api/support-desks", Map.of("key", desk, "name", "サポート窓口 " + desk, "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         mail = service("メール", desk);
         vpn = service("VPN", desk);
@@ -57,7 +57,7 @@ class ContractedServiceApiTest extends ApiTest {
     }
 
     @Test
-    void anAdminTiesARequestTypeToAServiceTheHelpDeskHandles() {
+    void anAdminTiesARequestTypeToAServiceTheSupportDeskHandles() {
         assertThat(get(servicePath(mailType), agent))
                 .bodyJson()
                 .extractingPath("$.service.name")
@@ -73,7 +73,9 @@ class ContractedServiceApiTest extends ApiTest {
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(assign(generalType, vpn, agent)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get(servicePath(generalType), customer)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(get("/api/projects/" + desk + "/request-types/00000000-0000-0000-0000-000000000000/service", admin))
+        assertThat(get(
+                        "/api/support-desks/" + desk + "/request-types/00000000-0000-0000-0000-000000000000/service",
+                        admin))
                 .hasStatus(HttpStatus.NOT_FOUND);
 
         assertThat(assign(generalType, vpn, admin))
@@ -85,7 +87,7 @@ class ContractedServiceApiTest extends ApiTest {
                 .extractingPath("$.service.id")
                 .isEqualTo(vpn);
         assertThat(readAll(
-                        get("/api/audit-log?area=PROJECTS", admin),
+                        get("/api/audit-log?area=SUPPORT_DESKS", admin),
                         "$.entries[*].changes[?(@.field == 'service')].after"))
                 .contains(name("VPN"));
 
@@ -94,7 +96,7 @@ class ContractedServiceApiTest extends ApiTest {
                 .extractingPath("$.service")
                 .isNull();
         assertThat(readAll(
-                        get("/api/audit-log?area=PROJECTS", admin),
+                        get("/api/audit-log?area=SUPPORT_DESKS", admin),
                         "$.entries[*].changes[?(@.field == 'service')].before"))
                 .contains(name("VPN"));
     }
@@ -137,14 +139,14 @@ class ContractedServiceApiTest extends ApiTest {
                 {"service": null, "contracts": [], "appliedPlan": null}""");
         assertThat(get("/api/requests/" + viaMail + "/intake", customer)).hasStatus(HttpStatus.FORBIDDEN);
 
-        jdbc.sql("UPDATE service_projects SET agent_access = 'LISTED' WHERE key = :key")
+        jdbc.sql("UPDATE support_desks SET agent_access = 'LISTED' WHERE key = :key")
                 .param("key", desk)
                 .update();
         assertThat(get("/api/requests/" + viaMail + "/intake", agent)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     private void limitToContracts() {
-        assertThat(put("/api/projects/" + desk + "/portal-access", Map.of("access", "CONTRACTED"), admin))
+        assertThat(put("/api/support-desks/" + desk + "/portal-access", Map.of("access", "CONTRACTED"), admin))
                 .hasStatusOk();
     }
 
@@ -156,12 +158,12 @@ class ContractedServiceApiTest extends ApiTest {
         return service + " " + desk;
     }
 
-    private String service(String service, @Nullable String helpDesk) {
+    private String service(String service, @Nullable String supportDesk) {
         Map<String, @Nullable Object> body = new HashMap<>();
         body.put("name", name(service));
         body.put("description", "");
         body.put("tier", "TIER_3");
-        body.put("helpDesk", helpDesk);
+        body.put("supportDesk", supportDesk);
         return read(post("/api/services", body, admin), "$.id");
     }
 
@@ -175,7 +177,7 @@ class ContractedServiceApiTest extends ApiTest {
     }
 
     private String typesPath() {
-        return "/api/projects/" + desk + "/request-types";
+        return "/api/support-desks/" + desk + "/request-types";
     }
 
     private String servicePath(String type) {
@@ -190,7 +192,7 @@ class ContractedServiceApiTest extends ApiTest {
 
     private MvcTestResult submit(String type) {
         return post(
-                "/api/projects/" + desk + "/requests",
+                "/api/support-desks/" + desk + "/requests",
                 Map.of("requestTypeId", type, "summary", "つながらない", "details", "", "answers", Map.of()),
                 customer);
     }

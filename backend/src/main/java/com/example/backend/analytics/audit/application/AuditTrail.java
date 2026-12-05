@@ -13,9 +13,9 @@ import com.example.backend.platform.identity.domain.SignUpPolicyChanged;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.organization.domain.CustomerCompanyChanged;
 import com.example.backend.platform.organization.domain.OrganizationChanged;
-import com.example.backend.platform.project.domain.ProjectCreated;
-import com.example.backend.platform.project.domain.ProjectSettingChanged;
-import com.example.backend.platform.workflow.domain.ProjectProcessChanged;
+import com.example.backend.platform.supportdesk.domain.SupportDeskCreated;
+import com.example.backend.platform.supportdesk.domain.SupportDeskSettingChanged;
+import com.example.backend.platform.workflow.domain.SupportDeskProcessChanged;
 import com.example.backend.selfservice.announcement.domain.AnnouncementChanged;
 import com.example.backend.shared.domain.SettingChange;
 import java.util.ArrayList;
@@ -71,23 +71,23 @@ class AuditTrail {
     }
 
     @EventListener
-    void projectCreated(ProjectCreated created) {
+    void supportDeskCreated(SupportDeskCreated created) {
         log.record(
                 created.creator(),
-                AuditAction.PROJECT_CREATED,
-                created.project().key().value(),
+                AuditAction.SUPPORT_DESK_CREATED,
+                created.supportDesk().key().value(),
                 List.of(new SettingChange(
-                        "name", "", created.project().details().name())));
+                        "name", "", created.supportDesk().details().name())));
     }
 
     @EventListener
-    void projectChanged(ProjectSettingChanged change) {
-        String project = change.project().value();
+    void supportDeskChanged(SupportDeskSettingChanged change) {
+        String supportDesk = change.supportDesk().value();
         String requestType = change.requestType();
         log.record(
                 change.actor(),
                 switch (change.setting()) {
-                    case DETAILS -> AuditAction.PROJECT_DETAILS_CHANGED;
+                    case DETAILS -> AuditAction.SUPPORT_DESK_DETAILS_CHANGED;
                     case PORTAL -> AuditAction.PORTAL_CHANGED;
                     case CALENDAR -> AuditAction.CALENDAR_CHANGED;
                     case REQUEST_TYPE_CREATED -> AuditAction.REQUEST_TYPE_CREATED;
@@ -108,9 +108,9 @@ class AuditTrail {
                     case STAFF_FIELDS_CHANGED -> AuditAction.STAFF_FIELDS_CHANGED;
                     case SLA_METRICS_CHANGED -> AuditAction.SLA_METRICS_CHANGED;
                     case PORTAL_ACCESS -> AuditAction.PORTAL_ACCESS_CHANGED;
-                    case AGENTS -> AuditAction.PROJECT_AGENTS_CHANGED;
+                    case AGENTS -> AuditAction.SUPPORT_DESK_AGENTS_CHANGED;
                 },
-                requestType == null ? project : project + " / " + requestType,
+                requestType == null ? supportDesk : supportDesk + " / " + requestType,
                 change.changes());
     }
 
@@ -144,7 +144,7 @@ class AuditTrail {
     }
 
     @EventListener
-    void processChanged(ProjectProcessChanged change) {
+    void processChanged(SupportDeskProcessChanged change) {
         log.record(
                 change.actor(),
                 switch (change.part()) {
@@ -152,8 +152,8 @@ class AuditTrail {
                     case SLA_GOALS -> AuditAction.SLA_GOALS_CHANGED;
                 },
                 change.requestType() == null
-                        ? change.project().value()
-                        : change.project().value() + " / " + change.requestType(),
+                        ? change.supportDesk().value()
+                        : change.supportDesk().value() + " / " + change.requestType(),
                 change.changes());
     }
 
@@ -165,7 +165,7 @@ class AuditTrail {
         log.record(
                 change.actor(),
                 change.reset() ? AuditAction.CUSTOMER_NOTICE_RESET : AuditAction.CUSTOMER_NOTICE_CHANGED,
-                change.project().value(),
+                change.supportDesk().value(),
                 changes);
     }
 
@@ -178,7 +178,7 @@ class AuditTrail {
                     case CHANGED -> AuditAction.AUTOMATION_RULE_CHANGED;
                     case DELETED -> AuditAction.AUTOMATION_RULE_DELETED;
                 },
-                change.project().value() + " / " + change.rule(),
+                change.supportDesk().value() + " / " + change.rule(),
                 change.changes());
     }
 

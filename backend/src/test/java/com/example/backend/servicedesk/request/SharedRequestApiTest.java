@@ -25,7 +25,7 @@ class SharedRequestApiTest extends ApiTest {
     private RequestPostProcessor bob;
     private RequestPostProcessor carol;
     private RequestPostProcessor dave;
-    private String projectKey = "";
+    private String supportDeskKey = "";
     private String typeId = "";
     private String organizationId = "";
     private String organizationName = "";
@@ -40,11 +40,11 @@ class SharedRequestApiTest extends ApiTest {
         dave = signedIn("shared.dave@example.com", "デイブ", "CUSTOMER");
 
         int n = KEYS.incrementAndGet();
-        projectKey = "SH" + n;
-        assertThat(post("/api/projects", Map.of("key", projectKey, "name", "共有", "description", ""), admin))
+        supportDeskKey = "SH" + n;
+        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "共有", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         MvcTestResult type = post(
-                "/api/projects/" + projectKey + "/request-types",
+                "/api/support-desks/" + supportDeskKey + "/request-types",
                 Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                 admin);
         typeId = read(type, "$.id");
@@ -190,13 +190,13 @@ class SharedRequestApiTest extends ApiTest {
     }
 
     @Test
-    void aRequestIsSharedOnlyWithAnOrganizationTheHelpDeskServes() {
-        String other = read(post("/api/organizations", Map.of("name", "経理部 " + projectKey), admin), "$.id");
+    void aRequestIsSharedOnlyWithAnOrganizationTheSupportDeskServes() {
+        String other = read(post("/api/organizations", Map.of("name", "経理部 " + supportDeskKey), admin), "$.id");
         assertThat(post("/api/organizations/" + other + "/members", Map.of("email", "shared.alice@example.com"), admin))
                 .hasStatus(HttpStatus.CREATED);
-        String sharable = "/api/projects/" + projectKey + "/sharing-targets";
+        String sharable = "/api/support-desks/" + supportDeskKey + "/sharing-targets";
         assertThat(readAll(get(sharable, alice), "$[*].id")).contains(organizationId, other);
-        openPortalOnlyTo(projectKey, List.of(), List.of(organizationId), admin);
+        openPortalOnlyTo(supportDeskKey, List.of(), List.of(organizationId), admin);
 
         assertThat(readAll(get(sharable, alice), "$[*].name")).containsExactly(organizationName);
         assertThat(get(sharable, carol)).hasStatus(HttpStatus.NOT_FOUND);
@@ -212,13 +212,13 @@ class SharedRequestApiTest extends ApiTest {
 
     @Test
     void aRequestSharedWithTheWholeCompanyReachesEveryOrganizationOfIt() {
-        String company = read(post("/api/customer-companies", Map.of("name", "東西商事 " + projectKey), admin), "$.id");
-        String head = companyOrganization("本社 " + projectKey, company, "shared.alice@example.com");
-        String branch = companyOrganization("支店 " + projectKey, company, "shared.dave@example.com");
-        String sharable = "/api/projects/" + projectKey + "/sharing-targets";
+        String company = read(post("/api/customer-companies", Map.of("name", "東西商事 " + supportDeskKey), admin), "$.id");
+        String head = companyOrganization("本社 " + supportDeskKey, company, "shared.alice@example.com");
+        String branch = companyOrganization("支店 " + supportDeskKey, company, "shared.dave@example.com");
+        String sharable = "/api/support-desks/" + supportDeskKey + "/sharing-targets";
         MvcTestResult targets = get(sharable, alice);
         assertThat(readAll(targets, "$[?(@.kind == 'ORGANIZATION')].id")).contains(organizationId, head);
-        assertThat(readAll(targets, "$[?(@.kind == 'COMPANY')].name")).contains("東西商事 " + projectKey);
+        assertThat(readAll(targets, "$[?(@.kind == 'COMPANY')].name")).contains("東西商事 " + supportDeskKey);
         assertThat(readAll(targets, "$[?(@.kind == 'COMPANY')].name")).doesNotContain(organizationName);
 
         MvcTestResult created = submit(company);
@@ -226,12 +226,12 @@ class SharedRequestApiTest extends ApiTest {
         assertThat(created)
                 .bodyJson()
                 .extractingPath("$.sharedWith")
-                .isEqualTo(Map.of("kind", "COMPANY", "id", company, "name", "東西商事 " + projectKey));
+                .isEqualTo(Map.of("kind", "COMPANY", "id", company, "name", "東西商事 " + supportDeskKey));
         String key = read(created, "$.key");
 
         assertThat(mine(dave)).contains(key);
         assertThat(readAll(get("/api/customer-companies/mine", dave), "$[*].name"))
-                .contains("東西商事 " + projectKey);
+                .contains("東西商事 " + supportDeskKey);
         assertThat(readAll(get("/api/customer-companies/mine", carol), "$[*].id"))
                 .doesNotContain(company);
         assertThat(get("/api/requests/" + key, dave)).hasStatusOk();
@@ -245,12 +245,12 @@ class SharedRequestApiTest extends ApiTest {
     }
 
     @Test
-    void aCompanyIsSharableOnlyWhenTheHelpDeskServesTheWholeCompany() {
-        String company = read(post("/api/customer-companies", Map.of("name", "南北工業 " + projectKey), admin), "$.id");
-        String head = companyOrganization("南北本社 " + projectKey, company, "shared.alice@example.com");
-        companyOrganization("南北支店 " + projectKey, company, "shared.dave@example.com");
-        openPortalOnlyTo(projectKey, List.of(), List.of(head), admin);
-        String sharable = "/api/projects/" + projectKey + "/sharing-targets";
+    void aCompanyIsSharableOnlyWhenTheSupportDeskServesTheWholeCompany() {
+        String company = read(post("/api/customer-companies", Map.of("name", "南北工業 " + supportDeskKey), admin), "$.id");
+        String head = companyOrganization("南北本社 " + supportDeskKey, company, "shared.alice@example.com");
+        companyOrganization("南北支店 " + supportDeskKey, company, "shared.dave@example.com");
+        openPortalOnlyTo(supportDeskKey, List.of(), List.of(head), admin);
+        String sharable = "/api/support-desks/" + supportDeskKey + "/sharing-targets";
 
         assertThat(readAll(get(sharable, alice), "$[*].id")).containsExactly(head);
         assertThat(submit(company)).hasStatus(HttpStatus.BAD_REQUEST);
@@ -258,7 +258,15 @@ class SharedRequestApiTest extends ApiTest {
         String service = read(
                 post(
                         "/api/services",
-                        Map.of("name", "南北 " + projectKey, "description", "", "tier", "TIER_3", "helpDesk", projectKey),
+                        Map.of(
+                                "name",
+                                "南北 " + supportDeskKey,
+                                "description",
+                                "",
+                                "tier",
+                                "TIER_3",
+                                "supportDesk",
+                                supportDeskKey),
                         admin),
                 "$.id");
         assertThat(post(
@@ -273,9 +281,9 @@ class SharedRequestApiTest extends ApiTest {
 
     @Test
     void aCompanyWithOneOrganizationIsSharedThroughThatOrganization() {
-        String company = read(post("/api/customer-companies", Map.of("name", "単独商事 " + projectKey), admin), "$.id");
-        String only = companyOrganization("単独本社 " + projectKey, company, "shared.alice@example.com");
-        String sharable = "/api/projects/" + projectKey + "/sharing-targets";
+        String company = read(post("/api/customer-companies", Map.of("name", "単独商事 " + supportDeskKey), admin), "$.id");
+        String only = companyOrganization("単独本社 " + supportDeskKey, company, "shared.alice@example.com");
+        String sharable = "/api/support-desks/" + supportDeskKey + "/sharing-targets";
 
         MvcTestResult targets = get(sharable, alice);
         assertThat(readAll(targets, "$[?(@.kind == 'ORGANIZATION')].id")).contains(only);
@@ -298,7 +306,7 @@ class SharedRequestApiTest extends ApiTest {
         body.put("details", "");
         body.put("answers", Map.of());
         body.put("sharedWith", sharedWith);
-        return post("/api/projects/" + projectKey + "/requests", body, alice);
+        return post("/api/support-desks/" + supportDeskKey + "/requests", body, alice);
     }
 
     private MvcTestResult share(String key, @Nullable String target, RequestPostProcessor as) {

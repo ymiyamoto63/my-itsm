@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.project.domain.BusinessCalendar;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.domain.BusinessCalendar;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import java.time.Duration;
 import java.time.Instant;
@@ -142,7 +142,7 @@ class SlaClockTest {
 
     private ServiceRequest request(Priority priority) {
         return TestRequests.request(
-                new RequestKey(new ProjectKey("IT"), 1),
+                new RequestKey(new SupportDeskKey("IT"), 1),
                 TestRequests.status(status),
                 priority,
                 REPORTER,

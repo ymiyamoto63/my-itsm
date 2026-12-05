@@ -28,7 +28,7 @@ test('an agent ties incidents to the problem behind them', async ({ page, signIn
   await expect(agent).toHaveURL(/\/requests\/NET-\d+$/)
   const problem = agent.url().split('/').at(-1) ?? ''
 
-  await agent.goto(`queue?view=custom&project=NET&workCategory=INCIDENT`)
+  await agent.goto(`queue?view=custom&supportDesk=NET&workCategory=INCIDENT`)
   await agent.getByRole('link', { name: incidentSummary }).click()
   await agent.getByLabel('原因の問題').selectOption({ label: `${problem} ${problemSummary}` })
   await expect(agent.getByText(`問題 ${problem} に結び付けました`)).toBeVisible()

@@ -43,8 +43,8 @@ Webhook が送ってきたアラートのキーと、作った依頼の組。同
 ```mermaid
 erDiagram
     customer_notice_templates["お客様への通知のひな形"]
-    service_projects["サポート窓口 [platform]"]
-    service_projects ||--o{ customer_notice_templates : "サポート窓口"
+    support_desks["サポート窓口 [platform]"]
+    support_desks ||--o{ customer_notice_templates : "サポート窓口"
 ```
 
 ### お客様への通知のひな形 (`customer_notice_templates`)
@@ -53,7 +53,7 @@ erDiagram
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| サポート窓口 | `project_id` | |
+| サポート窓口 | `support_desk_id` | |
 | 出来事 | `event` | `SUBMITTED` (受付)・`REPLIED` (返信)・`STATUS_CHANGED` (ステータスの変更) |
 | 送る | `enabled` | 偽ならこの出来事では知らせない |
 | 件名 | `subject` | |
@@ -67,9 +67,9 @@ erDiagram
 erDiagram
     automation_rules["自動化のルール"]
     automation_runs["自動化の実行記録"]
-    service_projects["サポート窓口 [platform]"]
+    support_desks["サポート窓口 [platform]"]
     service_requests["依頼 [servicedesk]"]
-    service_projects ||--o{ automation_rules : "サポート窓口"
+    support_desks ||--o{ automation_rules : "サポート窓口"
     service_requests ||--o{ automation_runs : "依頼"
     automation_rules ||--o{ automation_runs : "ルール"
 ```
@@ -79,7 +79,7 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | ルール ID | `id` | |
-| サポート窓口 | `project_id` | |
+| サポート窓口 | `support_desk_id` | |
 | 名前 | `name` | |
 | 有効 | `enabled` | |
 | きっかけ | `fires_on` | `REQUEST_CREATED` (依頼の作成)・`STATUS_CHANGED`・`COMMENT_ADDED`・`REQUEST_IDLE` (一定時間更新なし)・`SLA_NEARLY_BREACHED` (SLA の期限が近い) など。一覧はバックエンドの `Trigger` と同じ |
@@ -170,7 +170,7 @@ erDiagram
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, PK |
+| 1 | `support_desk_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `event` | 出来事 | `text` | NOT NULL |  | PK |
 | 3 | `enabled` | 送る | `boolean` | NOT NULL |  |  |
 | 4 | `subject` | 件名 | `text` | NOT NULL |  |  |
@@ -181,14 +181,14 @@ erDiagram
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
 | `customer_notice_templates_event_is_known` | 検査 |  | `CHECK ((event = ANY (ARRAY['SUBMITTED'::text, 'REPLIED'::text, 'STATUS_CHANGED'::text])))` |
-| `customer_notice_templates_project_id_fkey` | 外部キー | [`service_projects`](platform.md#service_projects) [platform] | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
-| `customer_notice_templates_pkey` | 主キー |  | `PRIMARY KEY (project_id, event)` |
+| `customer_notice_templates_support_desk_id_fkey` | 外部キー | [`support_desks`](platform.md#support_desks) [platform] | `FOREIGN KEY (support_desk_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
+| `customer_notice_templates_pkey` | 主キー |  | `PRIMARY KEY (support_desk_id, event)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `customer_notice_templates_pkey` | 一意 | 制約 | `btree (project_id, event)` |
+| `customer_notice_templates_pkey` | 一意 | 制約 | `btree (support_desk_id, event)` |
 
 ### 自動化 の表
 
@@ -199,7 +199,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | ルール ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK |
+| 2 | `support_desk_id` | サポート窓口 | `uuid` | NOT NULL |  | FK |
 | 3 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 4 | `enabled` | 有効 | `boolean` | NOT NULL |  |  |
 | 5 | `fires_on` | きっかけ | `text` | NOT NULL |  |  |
@@ -215,7 +215,7 @@ erDiagram
 | `automation_rules_fires_on_is_known` | 検査 |  | `CHECK ((fires_on = ANY (ARRAY['REQUEST_CREATED'::text, 'STATUS_CHANGED'::text, 'CUSTOMER_REPLIED'::text, 'COMMENT_ADDED'::text, 'PRIORITY_CHANGED'::text, 'ASSIGNEE_CHANGED'::text, 'REQUEST_IDLE'::text, 'SLA_NEARLY_BREACHED'::text])))` |
 | `automation_rules_timed_triggers_wait` | 検査 |  | `CHECK (((fires_on = ANY (ARRAY['REQUEST_IDLE'::text, 'SLA_NEARLY_BREACHED'::text])) = (wait_minutes IS NOT NULL)))` |
 | `automation_rules_wait_is_positive` | 検査 |  | `CHECK ((wait_minutes > 0))` |
-| `automation_rules_project_id_fkey` | 外部キー | [`service_projects`](platform.md#service_projects) [platform] | `FOREIGN KEY (project_id) REFERENCES service_projects(id) ON DELETE CASCADE` |
+| `automation_rules_support_desk_id_fkey` | 外部キー | [`support_desks`](platform.md#support_desks) [platform] | `FOREIGN KEY (support_desk_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
 | `automation_rules_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
 索引
@@ -223,7 +223,7 @@ erDiagram
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `automation_rules_pkey` | 一意 | 制約 | `btree (id)` |
-| `automation_rules_project` |  |  | `btree (project_id, created_at)` |
+| `automation_rules_support_desk` |  |  | `btree (support_desk_id, created_at)` |
 
 #### automation_runs
 

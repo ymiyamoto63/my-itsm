@@ -5,7 +5,7 @@ import com.example.backend.alerting.alert.application.IssuedIntegration;
 import com.example.backend.alerting.alert.domain.AlertIntegration;
 import com.example.backend.alerting.alert.domain.AlertIntegrationId;
 import com.example.backend.platform.identity.application.SignedInUser;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.net.URI;
@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/projects/{key}/alert-integrations")
+@RequestMapping("/api/support-desks/{key}/alert-integrations")
 class AlertIntegrationController {
 
     record IntegrationBody(@NotNull String name) {}
@@ -55,7 +55,7 @@ class AlertIntegrationController {
 
     @GetMapping
     List<IntegrationResponse> list(@PathVariable String key) {
-        return administration.list(new ProjectKey(key)).stream()
+        return administration.list(new SupportDeskKey(key)).stream()
                 .map(IntegrationResponse::of)
                 .toList();
     }
@@ -66,13 +66,13 @@ class AlertIntegrationController {
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @Valid @RequestBody IntegrationBody body) {
-        IssuedIntegration issued = administration.create(new ProjectKey(key), body.name(), signedIn.user());
+        IssuedIntegration issued = administration.create(new SupportDeskKey(key), body.name(), signedIn.user());
         return new CreatedResponse(IntegrationResponse.of(issued.integration()), issued.url());
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key, @PathVariable UUID id) {
-        administration.delete(new ProjectKey(key), new AlertIntegrationId(id), signedIn.user());
+        administration.delete(new SupportDeskKey(key), new AlertIntegrationId(id), signedIn.user());
     }
 }

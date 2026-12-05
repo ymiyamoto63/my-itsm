@@ -1,7 +1,7 @@
 package com.example.backend.servicedesk.replytemplate.web;
 
 import com.example.backend.platform.identity.application.SignedInUser;
-import com.example.backend.platform.project.domain.ProjectKey;
+import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.servicedesk.replytemplate.application.RenderedTemplate;
 import com.example.backend.servicedesk.replytemplate.application.ReplyTemplateLibrary;
 import com.example.backend.servicedesk.replytemplate.domain.ReplyTemplate;
@@ -53,28 +53,28 @@ class ReplyTemplateController {
         this.library = library;
     }
 
-    @GetMapping("/api/projects/{key}/reply-templates")
+    @GetMapping("/api/support-desks/{key}/reply-templates")
     List<TemplateResponse> list(@PathVariable String key) {
-        return library.list(new ProjectKey(key)).stream()
+        return library.list(new SupportDeskKey(key)).stream()
                 .map(TemplateResponse::of)
                 .toList();
     }
 
-    @PostMapping("/api/projects/{key}/reply-templates")
+    @PostMapping("/api/support-desks/{key}/reply-templates")
     @ResponseStatus(HttpStatus.CREATED)
     TemplateResponse create(@PathVariable String key, @Valid @RequestBody TemplateBody body) {
-        return TemplateResponse.of(library.create(new ProjectKey(key), body.toDraft()));
+        return TemplateResponse.of(library.create(new SupportDeskKey(key), body.toDraft()));
     }
 
-    @PutMapping("/api/projects/{key}/reply-templates/{id}")
+    @PutMapping("/api/support-desks/{key}/reply-templates/{id}")
     TemplateResponse change(@PathVariable String key, @PathVariable UUID id, @Valid @RequestBody TemplateBody body) {
-        return TemplateResponse.of(library.change(new ProjectKey(key), new ReplyTemplateId(id), body.toDraft()));
+        return TemplateResponse.of(library.change(new SupportDeskKey(key), new ReplyTemplateId(id), body.toDraft()));
     }
 
-    @DeleteMapping("/api/projects/{key}/reply-templates/{id}")
+    @DeleteMapping("/api/support-desks/{key}/reply-templates/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable String key, @PathVariable UUID id) {
-        library.delete(new ProjectKey(key), new ReplyTemplateId(id));
+        library.delete(new SupportDeskKey(key), new ReplyTemplateId(id));
     }
 
     @GetMapping("/api/requests/{key}/reply-templates")

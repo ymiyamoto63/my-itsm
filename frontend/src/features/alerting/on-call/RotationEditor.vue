@@ -21,12 +21,12 @@ import {
   problemsOf,
 } from './rotation-draft'
 
-const props = defineProps<{ projectKey: string; rotation: Rotation | null }>()
+const props = defineProps<{ supportDeskKey: string; rotation: Rotation | null }>()
 
 const { t } = useI18n()
 const staff = useStaff()
-const save = useSaveOnCall(() => props.projectKey)
-const remove = useDeleteOnCall(() => props.projectKey)
+const save = useSaveOnCall(() => props.supportDeskKey)
+const remove = useDeleteOnCall(() => props.supportDeskKey)
 
 const draft = ref(draftOf(props.rotation, nextMorning(new Date())))
 const saved = ref(false)

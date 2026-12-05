@@ -20,7 +20,7 @@ class ReplyTemplateApiTest extends ApiTest {
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
-    private String projectKey = "";
+    private String supportDeskKey = "";
     private String typeId = "";
 
     @BeforeEach
@@ -28,12 +28,15 @@ class ReplyTemplateApiTest extends ApiTest {
         admin = signedIn("template.admin@example.com", "管理者", "ADMIN");
         agent = signedIn("template.agent@example.com", "担当 花子", "AGENT");
         alice = signedIn("template.alice@example.com", "アリス", "CUSTOMER");
-        projectKey = "RT" + RUNS.incrementAndGet();
-        assertThat(post("/api/projects", Map.of("key", projectKey, "name", "テンプレート", "description", ""), admin))
+        supportDeskKey = "RT" + RUNS.incrementAndGet();
+        assertThat(post(
+                        "/api/support-desks",
+                        Map.of("key", supportDeskKey, "name", "テンプレート", "description", ""),
+                        admin))
                 .hasStatus(HttpStatus.CREATED);
         typeId = read(
                 post(
-                        "/api/projects/" + projectKey + "/request-types",
+                        "/api/support-desks/" + supportDeskKey + "/request-types",
                         Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                         admin),
                 "$.id");
@@ -66,12 +69,12 @@ class ReplyTemplateApiTest extends ApiTest {
     }
 
     @Test
-    void aTemplateIsChangedOnlyThroughItsOwnProject() {
+    void aTemplateIsChangedOnlyThroughItsOwnSupportDesk() {
         String vpn = read(create("VPN", "接続の手順です。"), "$.id");
-        String otherKey = projectKey + "X";
-        assertThat(post("/api/projects", Map.of("key", otherKey, "name", "別", "description", ""), admin))
+        String otherKey = supportDeskKey + "X";
+        assertThat(post("/api/support-desks", Map.of("key", otherKey, "name", "別", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
-        String otherPath = "/api/projects/" + otherKey + "/reply-templates/" + vpn;
+        String otherPath = "/api/support-desks/" + otherKey + "/reply-templates/" + vpn;
 
         assertThat(put(otherPath, Map.of("name", "乗っ取り", "body", "b"), agent)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(delete(otherPath, agent)).hasStatus(HttpStatus.NOT_FOUND);
@@ -96,7 +99,7 @@ class ReplyTemplateApiTest extends ApiTest {
                 .hasStatusOk();
         assertThat(read(get("/api/requests/" + key + "/reply-templates", agent), "$[0].body"))
                 .contains("を担当 花子が受け付けました");
-        assertThat(get("/api/requests/" + projectKey + "-999/reply-templates", agent))
+        assertThat(get("/api/requests/" + supportDeskKey + "-999/reply-templates", agent))
                 .hasStatus(HttpStatus.NOT_FOUND);
     }
 
@@ -107,7 +110,7 @@ class ReplyTemplateApiTest extends ApiTest {
         assertThat(create("あ".repeat(101), "本文")).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(create("あ".repeat(100), "い".repeat(10_000))).hasStatus(HttpStatus.CREATED);
         assertThat(create("長い本文", "い".repeat(10_001))).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(post("/api/projects/NOPE/reply-templates", Map.of("name", "a", "body", "b"), agent))
+        assertThat(post("/api/support-desks/NOPE/reply-templates", Map.of("name", "a", "body", "b"), agent))
                 .hasStatus(HttpStatus.NOT_FOUND);
 
         String key = submit("お客様の依頼");
@@ -118,19 +121,19 @@ class ReplyTemplateApiTest extends ApiTest {
     }
 
     @Test
-    void aProjectHoldsALimitedNumberOfTemplates() {
+    void aSupportDeskHoldsALimitedNumberOfTemplates() {
         for (int i = 1; i < ReplyTemplateLibrary.MAX_TEMPLATES; i++) {
             jdbc.sql("""
-                            INSERT INTO reply_templates (project_id, name, body)
-                            SELECT id, :name, '本文' FROM service_projects WHERE key = :key
-                            """).param("name", "t" + i).param("key", projectKey).update();
+                            INSERT INTO reply_templates (support_desk_id, name, body)
+                            SELECT id, :name, '本文' FROM support_desks WHERE key = :key
+                            """).param("name", "t" + i).param("key", supportDeskKey).update();
         }
         assertThat(create("最後", "本文")).hasStatus(HttpStatus.CREATED);
         assertThat(create("多すぎる", "本文")).hasStatus(HttpStatus.BAD_REQUEST);
     }
 
     private String templatesPath() {
-        return "/api/projects/" + projectKey + "/reply-templates";
+        return "/api/support-desks/" + supportDeskKey + "/reply-templates";
     }
 
     private MvcTestResult create(String name, String body) {
@@ -139,7 +142,7 @@ class ReplyTemplateApiTest extends ApiTest {
 
     private String submit(String summary) {
         MvcTestResult created = post(
-                "/api/projects/" + projectKey + "/requests",
+                "/api/support-desks/" + supportDeskKey + "/requests",
                 Map.of("requestTypeId", typeId, "summary", summary, "details", "", "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);

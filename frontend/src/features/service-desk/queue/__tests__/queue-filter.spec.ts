@@ -11,7 +11,7 @@ import {
 describe('queue filter', () => {
   it('round-trips through the address', () => {
     const filter = {
-      projects: ['IT', 'GA'],
+      supportDesks: ['IT', 'GA'],
       requestTypes: ['b', 'a'],
       workCategories: ['PROBLEM' as const, 'INCIDENT' as const],
       statuses: ['IN_PROGRESS' as const],
@@ -32,7 +32,7 @@ describe('queue filter', () => {
     const query = filterToQuery(filter) as Record<string, string[]>
 
     expect(query).toEqual({
-      project: ['GA', 'IT'],
+      supportDesk: ['GA', 'IT'],
       requestType: ['a', 'b'],
       workCategory: ['INCIDENT', 'PROBLEM'],
       status: ['IN_PROGRESS'],
@@ -59,7 +59,7 @@ describe('queue filter', () => {
         priority: 'URGENT',
         sla: 'LATE',
         workCategory: ['BUG', 'CHANGE'],
-        project: 'IT',
+        supportDesk: 'IT',
         text: '   ',
         createdWithinDays: '45',
         notUpdatedForDays: 'x',
@@ -67,7 +67,7 @@ describe('queue filter', () => {
       }),
     ).toEqual({
       ...emptyFilter(),
-      projects: ['IT'],
+      supportDesks: ['IT'],
       workCategories: ['CHANGE'],
       statuses: ['CLOSED'],
     })
