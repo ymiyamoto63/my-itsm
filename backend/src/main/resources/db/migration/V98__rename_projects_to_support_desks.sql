@@ -36,9 +36,12 @@ BEGIN
         JOIN pg_namespace n ON n.oid = c.connamespace AND n.nspname = current_schema()
         WHERE c.conname LIKE '%project%' OR c.conname LIKE '%help_desk%'
     LOOP
-        EXECUTE format('ALTER TABLE %s RENAME CONSTRAINT %I TO %I', item.owner, item.name,
-                       replace(replace(replace(item.name, 'service_projects', 'support_desks'), 'help_desk', 'support_desk'),
-                               'project', 'support_desk'));
+        renamed := replace(replace(replace(item.name, 'service_projects', 'support_desks'), 'help_desk', 'support_desk'),
+                           'project', 'support_desk');
+        IF length(renamed) > 63 THEN
+            renamed := replace(renamed, 'in_same_support_desk', 'in_same_desk');
+        END IF;
+        EXECUTE format('ALTER TABLE %s RENAME CONSTRAINT %I TO %I', item.owner, item.name, renamed);
     END LOOP;
 
     FOR item IN
@@ -46,9 +49,12 @@ BEGIN
         FROM pg_indexes
         WHERE schemaname = current_schema() AND (indexname LIKE '%project%' OR indexname LIKE '%help_desk%')
     LOOP
-        EXECUTE format('ALTER INDEX %I RENAME TO %I', item.name,
-                       replace(replace(replace(item.name, 'service_projects', 'support_desks'), 'help_desk', 'support_desk'),
-                               'project', 'support_desk'));
+        renamed := replace(replace(replace(item.name, 'service_projects', 'support_desks'), 'help_desk', 'support_desk'),
+                           'project', 'support_desk');
+        IF length(renamed) > 63 THEN
+            renamed := replace(renamed, 'in_same_support_desk', 'in_same_desk');
+        END IF;
+        EXECUTE format('ALTER INDEX %I RENAME TO %I', item.name, renamed);
     END LOOP;
 
     FOR item IN

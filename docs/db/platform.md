@@ -1049,7 +1049,7 @@ erDiagram
 | --- | --- | --- | --- |
 | `support_desk_email_channels_address_key` | 一意 |  | `btree (address)` |
 | `support_desk_email_channels_pkey` | 一意 | 制約 | `btree (support_desk_id)` |
-| `support_desk_email_channels_request_type_in_same_support_desk_i` |  |  | `btree (request_type_id, support_desk_id)` |
+| `support_desk_email_channels_request_type_in_same_desk_idx` |  |  | `btree (request_type_id, support_desk_id)` |
 
 #### request_webhooks
 
