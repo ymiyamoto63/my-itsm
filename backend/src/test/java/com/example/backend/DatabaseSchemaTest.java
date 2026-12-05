@@ -13,9 +13,9 @@ import com.example.backend.integration.notification.domain.CustomerEvent;
 import com.example.backend.itsm.change.domain.ChangeResult;
 import com.example.backend.platform.department.domain.DepartmentRole;
 import com.example.backend.platform.identity.domain.Role;
-import com.example.backend.platform.supportdesk.domain.FieldKind;
-import com.example.backend.platform.supportdesk.domain.PortalColor;
-import com.example.backend.platform.supportdesk.domain.WorkCategory;
+import com.example.backend.platform.itservice.domain.FieldKind;
+import com.example.backend.platform.itservice.domain.PortalColor;
+import com.example.backend.platform.itservice.domain.WorkCategory;
 import com.example.backend.platform.team.domain.AssignmentMethod;
 import com.example.backend.platform.workflow.domain.ApprovalScope;
 import com.example.backend.platform.workflow.domain.StatusCategory;
@@ -62,12 +62,12 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("workflow_statuses_category_is_known", namesOf(StatusCategory.values())),
             Map.entry("service_requests_priority_is_known", namesOf(Priority.values())),
             Map.entry("request_activity_kind_is_known", activityKinds()),
-            Map.entry("support_desk_working_hours_day_of_week_is_known", namesOf(DayOfWeek.values())),
-            Map.entry("support_desk_sla_goals_metric_is_known", namesOf(SlaMetric.values())),
+            Map.entry("service_working_hours_day_of_week_is_known", namesOf(DayOfWeek.values())),
+            Map.entry("service_sla_goals_metric_is_known", namesOf(SlaMetric.values())),
             Map.entry("plan_sla_goals_metric_is_known", namesOf(SlaMetric.values())),
             Map.entry("plan_sla_goals_priority_is_known", namesOf(Priority.values())),
             Map.entry("plan_sla_metric_goals_priority_is_known", namesOf(Priority.values())),
-            Map.entry("support_desk_sla_goals_priority_is_known", namesOf(Priority.values())),
+            Map.entry("service_sla_goals_priority_is_known", namesOf(Priority.values())),
             Map.entry("request_type_sla_goals_metric_is_known", namesOf(SlaMetric.values())),
             Map.entry("request_type_sla_goals_priority_is_known", namesOf(Priority.values())),
             Map.entry("sla_metrics_starts_on_is_known", namesOf(SlaStart.values())),
@@ -88,7 +88,7 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("request_links_kind_is_known", namesOf(LinkKind.values())),
             Map.entry("asset_relations_kind_is_known", namesOf(AssetRelationKind.values())),
             Map.entry("customer_notice_templates_event_is_known", namesOf(CustomerEvent.values())),
-            Map.entry("support_desks_portal_color_is_known", namesOf(PortalColor.values())),
+            Map.entry("services_portal_color_is_known", namesOf(PortalColor.values())),
             Map.entry("alerts_priority_is_known", namesOf(Priority.values())),
             Map.entry("alerts_status_is_known", namesOf(AlertStatus.values())),
             Map.entry("escalation_steps_target_is_known", namesOf(EscalationTarget.values())),
@@ -100,7 +100,7 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("request_tasks_status_is_known", namesOf(TaskStatus.values())),
             Map.entry("request_assessments_impact_is_known", namesOf(ImpactLevel.values())),
             Map.entry("request_assessments_urgency_is_known", namesOf(Urgency.values())),
-            Map.entry("support_desks_tier_is_known", namesOf(ServiceTier.values())),
+            Map.entry("services_tier_is_known", namesOf(ServiceTier.values())),
             Map.entry("department_members_role_is_known", namesOf(DepartmentRole.values())));
 
     @Test

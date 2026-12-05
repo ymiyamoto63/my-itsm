@@ -5,14 +5,14 @@ import KnowledgePage from './KnowledgePage.vue'
 
 export const knowledgeRoutes: RouteRecordRaw[] = [
   {
-    path: '/knowledge/:supportDeskKey?',
+    path: '/knowledge/:itServiceKey?',
     name: 'knowledge',
     component: KnowledgePage,
     props: true,
     meta: { roles: staffRoles },
   },
   {
-    path: '/portal/:supportDeskKey/articles/:articleId',
+    path: '/portal/:itServiceKey/articles/:articleId',
     name: 'portal-article',
     component: ArticlePage,
     props: true,

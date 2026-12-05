@@ -24,7 +24,7 @@ class NotificationApiTest extends ApiTest {
     private RequestPostProcessor customer;
     private String agentEmail = "";
     private String customerEmail = "";
-    private String supportDeskKey = "";
+    private String itServiceKey = "";
     private String typeId = "";
 
     @BeforeEach
@@ -36,12 +36,12 @@ class NotificationApiTest extends ApiTest {
         agent = signedIn(agentEmail, "担当者", "AGENT");
         customer = signedIn(customerEmail, "アリス", "CUSTOMER");
 
-        supportDeskKey = "N" + run + "N";
-        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "通知", "description", ""), admin))
+        itServiceKey = "N" + run + "N";
+        assertThat(post("/api/services", Map.of("key", itServiceKey, "name", "通知", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         typeId = read(
                 post(
-                        "/api/support-desks/" + supportDeskKey + "/request-types",
+                        "/api/services/" + itServiceKey + "/request-types",
                         Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                         admin),
                 "$.id");
@@ -84,7 +84,7 @@ class NotificationApiTest extends ApiTest {
 
     @Test
     void anAdminRewordsOrTurnsOffWhatCustomersReceive() {
-        String notices = "/api/support-desks/" + supportDeskKey + "/customer-notices";
+        String notices = "/api/services/" + itServiceKey + "/customer-notices";
         assertThat(readAll(get(notices, admin), "$[*].event"))
                 .containsExactly("SUBMITTED", "REPLIED", "STATUS_CHANGED");
         assertThat(get(notices, admin))
@@ -123,7 +123,7 @@ class NotificationApiTest extends ApiTest {
 
     @Test
     void customerNoticesAreCheckedAndForAdminsOnly() {
-        String notices = "/api/support-desks/" + supportDeskKey + "/customer-notices";
+        String notices = "/api/services/" + itServiceKey + "/customer-notices";
 
         assertThat(put(notices + "/SUBMITTED", Map.of("enabled", true, "subject", "{{comment}}", "body", "本文"), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
@@ -131,14 +131,14 @@ class NotificationApiTest extends ApiTest {
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(put(notices + "/UNKNOWN", Map.of("enabled", true, "subject", "件名", "body", "本文"), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(get("/api/support-desks/NOPE/customer-notices", admin)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/services/NOPE/customer-notices", admin)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(get(notices, agent)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(delete(notices + "/SUBMITTED", agent)).hasStatus(HttpStatus.FORBIDDEN);
     }
 
     private String submit() {
         MvcTestResult created = post(
-                "/api/support-desks/" + supportDeskKey + "/requests",
+                "/api/services/" + itServiceKey + "/requests",
                 Map.of("requestTypeId", typeId, "summary", "PC が動かない", "details", "", "answers", Map.of()),
                 customer);
         assertThat(created).hasStatus(HttpStatus.CREATED);

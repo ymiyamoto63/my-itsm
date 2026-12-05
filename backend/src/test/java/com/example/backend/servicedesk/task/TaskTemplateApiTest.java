@@ -25,7 +25,7 @@ class TaskTemplateApiTest extends ApiTest {
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
     private int run;
-    private String supportDeskKey = "";
+    private String itServiceKey = "";
     private String typeId = "";
     private String network = "";
 
@@ -35,15 +35,15 @@ class TaskTemplateApiTest extends ApiTest {
         admin = signedIn("template.admin@example.com", "管理者", "ADMIN");
         agent = signedIn("template.agent@example.com", "担当 花子", "AGENT");
         alice = signedIn("template.alice@example.com", "アリス", "CUSTOMER");
-        supportDeskKey = "TT" + run;
-        typeId = supportDesk(supportDeskKey, admin);
-        network = team(supportDeskKey, "ネットワーク", admin);
+        itServiceKey = "TT" + run;
+        typeId = itService(itServiceKey, admin);
+        network = team(itServiceKey, "ネットワーク", admin);
     }
 
     @Test
     void everyNewRequestOfATypeStartsWithItsTasks() {
         assertThat(save(
-                        supportDeskKey,
+                        itServiceKey,
                         typeId,
                         List.of(template(" アカウントを作る ", network), template("PC を用意する", null)),
                         admin))
@@ -51,7 +51,7 @@ class TaskTemplateApiTest extends ApiTest {
                 .bodyJson()
                 .isLenientlyEqualTo(json.writeValueAsString(
                         List.of(Map.of("title", "アカウントを作る", "teamId", network), Map.of("title", "PC を用意する"))));
-        assertThat(readAll(get(templatesPath(supportDeskKey, typeId), agent), "$[*].title"))
+        assertThat(readAll(get(templatesPath(itServiceKey, typeId), agent), "$[*].title"))
                 .containsExactly("アカウントを作る", "PC を用意する");
 
         String key = submit(alice);
@@ -61,7 +61,7 @@ class TaskTemplateApiTest extends ApiTest {
         assertThat(tasks).bodyJson().extractingPath("$[0].createdBy").isNull();
         assertThat(tasks).bodyJson().extractingPath("$[0].status").isEqualTo("TODO");
 
-        assertThat(save(supportDeskKey, typeId, List.of(), admin))
+        assertThat(save(itServiceKey, typeId, List.of(), admin))
                 .hasStatusOk()
                 .bodyJson()
                 .isEqualTo("[]");
@@ -69,8 +69,8 @@ class TaskTemplateApiTest extends ApiTest {
                 .bodyJson()
                 .isEqualTo("[]");
         assertThat(JsonPath.<List<Map<String, String>>>read(
-                        body(get("/api/audit-log?area=SUPPORT_DESKS", admin)),
-                        "$.entries[?(@.subject == '" + supportDeskKey
+                        body(get("/api/audit-log?area=SERVICES", admin)),
+                        "$.entries[?(@.subject == '" + itServiceKey
                                 + " / 入社の準備' && @.action == 'REQUEST_TYPE_CHANGED')].changes[*]"))
                 .containsExactly(
                         Map.of("field", "tasks", "before", "アカウントを作る (ネットワーク)、PC を用意する", "after", ""),
@@ -80,16 +80,16 @@ class TaskTemplateApiTest extends ApiTest {
     @Test
     void onlyAdminsChangeTheTasksOfARequestType() {
         String elsewhere = "TTX" + run;
-        String otherType = supportDesk(elsewhere, admin);
+        String otherType = itService(elsewhere, admin);
         String otherTeam = team(elsewhere, "よそ", admin);
         List<Map<String, @Nullable Object>> one = List.of(template("回線", null));
 
-        assertThat(save(supportDeskKey, typeId, List.of(template(" ", null)), admin))
+        assertThat(save(itServiceKey, typeId, List.of(template(" ", null)), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(save(supportDeskKey, typeId, List.of(template("回線", otherTeam)), admin))
+        assertThat(save(itServiceKey, typeId, List.of(template("回線", otherTeam)), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(save(
-                        supportDeskKey,
+                        itServiceKey,
                         typeId,
                         IntStream.rangeClosed(0, TaskTemplateBook.MAX_PER_REQUEST_TYPE)
                                 .mapToObj(i -> template("作業 " + i, null))
@@ -97,17 +97,17 @@ class TaskTemplateApiTest extends ApiTest {
                         admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(save(
-                        supportDeskKey,
+                        itServiceKey,
                         typeId,
                         IntStream.range(0, TaskTemplateBook.MAX_PER_REQUEST_TYPE)
                                 .mapToObj(i -> template("作業 " + i, null))
                                 .toList(),
                         admin))
                 .hasStatusOk();
-        assertThat(save(supportDeskKey, typeId, one, agent)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(get(templatesPath(supportDeskKey, typeId), alice)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(save(supportDeskKey, otherType, one, admin)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(get(templatesPath(supportDeskKey, otherType), agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(save(itServiceKey, typeId, one, agent)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get(templatesPath(itServiceKey, typeId), alice)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(save(itServiceKey, otherType, one, admin)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get(templatesPath(itServiceKey, otherType), agent)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     @Test
@@ -154,12 +154,12 @@ class TaskTemplateApiTest extends ApiTest {
                 .isEqualTo("RESOLVED");
     }
 
-    private String supportDesk(String key, RequestPostProcessor as) {
-        assertThat(post("/api/support-desks", Map.of("key", key, "name", "ひな形", "description", ""), as))
+    private String itService(String key, RequestPostProcessor as) {
+        assertThat(post("/api/services", Map.of("key", key, "name", "ひな形", "description", ""), as))
                 .hasStatus(HttpStatus.CREATED);
         return read(
                 post(
-                        "/api/support-desks/" + key + "/request-types",
+                        "/api/services/" + key + "/request-types",
                         Map.of(
                                 "name",
                                 "入社の準備",
@@ -176,7 +176,7 @@ class TaskTemplateApiTest extends ApiTest {
     private String team(String key, String name, RequestPostProcessor as) {
         return read(
                 post(
-                        "/api/support-desks/" + key + "/teams",
+                        "/api/services/" + key + "/teams",
                         Map.of(
                                 "name",
                                 name,
@@ -193,7 +193,7 @@ class TaskTemplateApiTest extends ApiTest {
     private String submit(RequestPostProcessor as) {
         return read(
                 post(
-                        "/api/support-desks/" + supportDeskKey + "/requests",
+                        "/api/services/" + itServiceKey + "/requests",
                         Map.of("requestTypeId", typeId, "summary", "新入社員の準備", "details", "", "answers", Map.of()),
                         as),
                 "$.key");
@@ -212,6 +212,6 @@ class TaskTemplateApiTest extends ApiTest {
     }
 
     private static String templatesPath(String key, String type) {
-        return "/api/support-desks/" + key + "/request-types/" + type + "/tasks";
+        return "/api/services/" + key + "/request-types/" + type + "/tasks";
     }
 }

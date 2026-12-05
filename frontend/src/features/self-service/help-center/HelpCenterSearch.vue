@@ -46,14 +46,13 @@ function excerpt(body: string) {
             <RouterLink
               :to="{
                 name: 'portal-new-request',
-                params: { supportDeskKey: type.supportDesk.key, requestTypeId: type.id },
+                params: { itServiceKey: type.itService.key, requestTypeId: type.id },
               }"
               class="block px-4 py-3 transition first:rounded-t-2xl last:rounded-b-2xl hover:bg-slate-50 dark:hover:bg-slate-800/50"
             >
               <span class="block font-medium">{{ type.name }}</span>
               <span class="block text-xs text-slate-500 dark:text-slate-400">
-                {{ type.supportDesk.name
-                }}<template v-if="type.group"> · {{ type.group }}</template>
+                {{ type.itService.name }}<template v-if="type.group"> · {{ type.group }}</template>
               </span>
             </RouterLink>
           </li>
@@ -71,13 +70,13 @@ function excerpt(body: string) {
             <RouterLink
               :to="{
                 name: 'portal-article',
-                params: { supportDeskKey: article.supportDesk.key, articleId: article.id },
+                params: { itServiceKey: article.itService.key, articleId: article.id },
               }"
               class="block px-4 py-3 transition first:rounded-t-2xl last:rounded-b-2xl hover:bg-slate-50 dark:hover:bg-slate-800/50"
             >
               <span class="block font-medium">{{ article.title }}</span>
               <span class="block text-xs text-slate-500 dark:text-slate-400">
-                {{ article.supportDesk.name }} · {{ excerpt(article.body) }}
+                {{ article.itService.name }} · {{ excerpt(article.body) }}
               </span>
             </RouterLink>
           </li>

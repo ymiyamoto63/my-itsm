@@ -1,11 +1,11 @@
 import { expect, test } from './fixtures'
 
-test('a customer finds request types and articles of every support desk from the help center', async ({
+test('a customer finds request types and articles of every service from the help center', async ({
   page,
   signIn,
 }) => {
   await signIn('customer', '')
-  const search = page.getByRole('searchbox', { name: 'すべてのサポート窓口から探す' })
+  const search = page.getByRole('searchbox', { name: 'すべてのサービスから探す' })
 
   await search.fill('パスワード')
   const articles = page.getByRole('region', { name: '記事を読む' })
@@ -21,7 +21,7 @@ test('a customer finds request types and articles of every support desk from the
   await search.fill('見つからないことば')
   await expect(
     page.getByText('「見つからないことば」に当てはまる依頼の種類も記事もありません。'),
-  ).toContainText('下のサポート窓口から選んでください')
+  ).toContainText('下のサービスから選んでください')
 
   await search.fill('アカウント')
   await types.getByRole('link', { name: /アカウントの申請/ }).click()

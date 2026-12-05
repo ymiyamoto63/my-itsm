@@ -30,7 +30,7 @@ class AlertApiTest extends ApiTest {
     private RequestPostProcessor customer;
     private String agentEmail = "";
     private String agentId = "";
-    private String supportDeskKey = "";
+    private String itServiceKey = "";
     private String url = "";
 
     @BeforeEach
@@ -41,8 +41,8 @@ class AlertApiTest extends ApiTest {
         agent = signedIn(agentEmail, "アラート 担当者", "AGENT");
         customer = signedIn("alert.customer@example.com", "アラート 顧客", "CUSTOMER");
         agentId = idOf(agentEmail);
-        supportDeskKey = "AL" + run;
-        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "監視", "description", ""), admin))
+        itServiceKey = "AL" + run;
+        assertThat(post("/api/services", Map.of("key", itServiceKey, "name", "監視", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         MvcTestResult created = post(integrationsUri(), integration("Prometheus"), admin);
         assertThat(created).hasStatus(HttpStatus.CREATED);
@@ -72,7 +72,7 @@ class AlertApiTest extends ApiTest {
                 .isAfterOrEqualTo(Instant.parse(read(open, "$[0].createdAt")));
         List<ReceivedMail> received = mailpit.receivedBy(agentEmail);
         assertThat(received).hasSize(1);
-        assertThat(received.getFirst().subject()).isEqualTo("[" + supportDeskKey + "] アラート (優先度 最高): ディスクの空きが 5% 未満");
+        assertThat(received.getFirst().subject()).isEqualTo("[" + itServiceKey + "] アラート (優先度 最高): ディスクの空きが 5% 未満");
         assertThat(received.getFirst().text())
                 .contains("いまの当番はあなたです", "db-01 の /var", SITE_URL + "alerts/" + read(first, "$.alert"));
         assertThat(readAll(get(integrationsUri(), admin), "$[*].lastReceivedAt"))
@@ -101,7 +101,7 @@ class AlertApiTest extends ApiTest {
     void staffAcknowledgeCloseAndOpenAnIncidentFromAnAlert() {
         String typeId = read(
                 post(
-                        "/api/support-desks/" + supportDeskKey + "/request-types",
+                        "/api/services/" + itServiceKey + "/request-types",
                         Map.of(
                                 "name",
                                 "障害",
@@ -121,7 +121,7 @@ class AlertApiTest extends ApiTest {
                                         List.of()))),
                         admin),
                 "$.id");
-        askForApprovalOnArrival(supportDeskKey, List.of(ADMIN_EMAIL), admin);
+        askForApprovalOnArrival(itServiceKey, List.of(ADMIN_EMAIL), admin);
         String id = read(send(alert("決済が失敗する", "エラー率 30%", "payments", "high")), "$.alert");
         String alertUri = "/api/alerts/" + id;
 
@@ -196,22 +196,22 @@ class AlertApiTest extends ApiTest {
         assertThat(delete(integrationsUri() + "/" + integrationId, admin)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(send(alert("届かない", null, null, null))).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(read(get("/api/alerts/" + id, agent), "$.summary")).isEqualTo("証明書の期限切れが近い");
-        MvcTestResult log = get("/api/audit-log?area=SUPPORT_DESKS", admin);
-        String mine = "$.entries[?(@.subject == '" + supportDeskKey + "')]";
+        MvcTestResult log = get("/api/audit-log?area=SERVICES", admin);
+        String mine = "$.entries[?(@.subject == '" + itServiceKey + "')]";
         assertThat(JsonPath.<List<String>>read(body(log), mine + ".action"))
-                .containsExactly("ALERT_INTEGRATION_DELETED", "ALERT_INTEGRATION_CREATED", "SUPPORT_DESK_CREATED");
+                .containsExactly("ALERT_INTEGRATION_DELETED", "ALERT_INTEGRATION_CREATED", "SERVICE_CREATED");
     }
 
     @Test
-    void anAgentCannotReachAlertsOfASupportDeskTheyDoNotHandle() {
+    void anAgentCannotReachAlertsOfAItServiceTheyDoNotHandle() {
         String id = read(send(alert("証明書の期限切れが近い", null, null, "LOW")), "$.alert");
         String typeId = read(
                 post(
-                        "/api/support-desks/" + supportDeskKey + "/request-types",
+                        "/api/services/" + itServiceKey + "/request-types",
                         Map.of("name", "障害", "description", "", "workCategory", "INCIDENT", "fields", List.of()),
                         admin),
                 "$.id");
-        handOnlyTo(supportDeskKey, List.of(), admin);
+        handOnlyTo(itServiceKey, List.of(), admin);
 
         assertThat(get("/api/alerts/" + id, agent)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(post("/api/alerts/" + id + "/acknowledge", Map.of(), agent)).hasStatus(HttpStatus.NOT_FOUND);
@@ -226,13 +226,13 @@ class AlertApiTest extends ApiTest {
     }
 
     @Test
-    void anUnknownSupportDeskHasNoAlertsOrIntegrations() {
-        assertThat(get("/api/support-desks/NONE/alerts", agent)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(get("/api/support-desks/NONE/alert-integrations", admin)).hasStatus(HttpStatus.NOT_FOUND);
+    void anUnknownItServiceHasNoAlertsOrIntegrations() {
+        assertThat(get("/api/services/NONE/alerts", agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/services/NONE/alert-integrations", admin)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     @Test
-    void aSupportDeskHasAtMostTenIntegrations() {
+    void aItServiceHasAtMostTenIntegrations() {
         for (int i = 1; i < 10; i++) {
             assertThat(post(integrationsUri(), integration("監視 " + i), admin)).hasStatus(HttpStatus.CREATED);
         }
@@ -244,7 +244,7 @@ class AlertApiTest extends ApiTest {
 
     private void putOnCall(String userId) {
         assertThat(put(
-                        "/api/support-desks/" + supportDeskKey + "/on-call",
+                        "/api/services/" + itServiceKey + "/on-call",
                         Map.of(
                                 "firstHandoff",
                                 "2020-01-01T09:00",
@@ -278,7 +278,7 @@ class AlertApiTest extends ApiTest {
     }
 
     private String alertsUri() {
-        return "/api/support-desks/" + supportDeskKey + "/alerts";
+        return "/api/services/" + itServiceKey + "/alerts";
     }
 
     private Map<String, String> integration(String name) {
@@ -286,6 +286,6 @@ class AlertApiTest extends ApiTest {
     }
 
     private String integrationsUri() {
-        return "/api/support-desks/" + supportDeskKey + "/alert-integrations";
+        return "/api/services/" + itServiceKey + "/alert-integrations";
     }
 }

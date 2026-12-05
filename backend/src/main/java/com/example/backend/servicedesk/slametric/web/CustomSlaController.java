@@ -1,7 +1,7 @@
 package com.example.backend.servicedesk.slametric.web;
 
 import com.example.backend.platform.identity.application.SignedInUser;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.servicedesk.request.domain.Priority;
 import com.example.backend.servicedesk.request.domain.RequestKey;
@@ -83,20 +83,20 @@ class CustomSlaController {
         this.book = book;
     }
 
-    @GetMapping("/api/support-desks/{key}/sla-metrics")
+    @GetMapping("/api/services/{key}/sla-metrics")
     MetricsBody list(@PathVariable String key) {
         return new MetricsBody(
-                book.list(new SupportDeskKey(key)).stream().map(MetricBody::of).toList());
+                book.list(new ItServiceKey(key)).stream().map(MetricBody::of).toList());
     }
 
-    @PutMapping("/api/support-desks/{key}/sla-metrics")
+    @PutMapping("/api/services/{key}/sla-metrics")
     MetricsBody replace(
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @Valid @RequestBody MetricsBody body) {
         return new MetricsBody(book
                 .replace(
-                        new SupportDeskKey(key),
+                        new ItServiceKey(key),
                         body.metrics().stream().map(MetricBody::toMetric).toList(),
                         signedIn.user())
                 .stream()

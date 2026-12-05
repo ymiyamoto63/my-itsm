@@ -2,8 +2,8 @@ package com.example.backend.platform.team.web;
 
 import com.example.backend.platform.identity.application.SignedInUser;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.supportdesk.domain.RequestTypeId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.platform.team.application.TeamDirectory;
 import com.example.backend.platform.team.domain.AssignmentMethod;
 import com.example.backend.platform.team.domain.Team;
@@ -75,20 +75,20 @@ class TeamController {
         this.directory = directory;
     }
 
-    @GetMapping("/api/support-desks/{key}/teams")
+    @GetMapping("/api/services/{key}/teams")
     List<TeamResponse> list(@PathVariable String key) {
-        return directory.list(new SupportDeskKey(key)).stream()
+        return directory.list(new ItServiceKey(key)).stream()
                 .map(TeamResponse::of)
                 .toList();
     }
 
-    @PostMapping("/api/support-desks/{key}/teams")
+    @PostMapping("/api/services/{key}/teams")
     @ResponseStatus(HttpStatus.CREATED)
     TeamResponse create(
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @Valid @RequestBody TeamBody body) {
-        return TeamResponse.of(directory.create(new SupportDeskKey(key), body.toDraft(), signedIn.user()));
+        return TeamResponse.of(directory.create(new ItServiceKey(key), body.toDraft(), signedIn.user()));
     }
 
     @PutMapping("/api/teams/{id}")

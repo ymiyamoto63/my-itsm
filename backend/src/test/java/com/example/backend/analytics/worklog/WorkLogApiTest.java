@@ -21,7 +21,7 @@ class WorkLogApiTest extends ApiTest {
     private RequestPostProcessor agent;
     private RequestPostProcessor other;
     private RequestPostProcessor alice;
-    private String supportDeskKey = "";
+    private String itServiceKey = "";
     private String typeId = "";
 
     @BeforeEach
@@ -30,12 +30,12 @@ class WorkLogApiTest extends ApiTest {
         agent = signedIn("worklog.agent@example.com", "担当 花子", "AGENT");
         other = signedIn("worklog.other@example.com", "別の 次郎", "AGENT");
         alice = signedIn("worklog.alice@example.com", "アリス", "CUSTOMER");
-        supportDeskKey = "WL" + RUNS.incrementAndGet();
-        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "作業時間", "description", ""), admin))
+        itServiceKey = "WL" + RUNS.incrementAndGet();
+        assertThat(post("/api/services", Map.of("key", itServiceKey, "name", "作業時間", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         typeId = read(
                 post(
-                        "/api/support-desks/" + supportDeskKey + "/request-types",
+                        "/api/services/" + itServiceKey + "/request-types",
                         Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                         admin),
                 "$.id");
@@ -70,9 +70,9 @@ class WorkLogApiTest extends ApiTest {
                         List.of(
                                 Map.of("minutes", 30, "workedOn", "2026-11-03", "changeable", false),
                                 Map.of("minutes", 90, "workedOn", "2026-11-02", "changeable", true)))));
-        assertThat(get("/api/requests/" + supportDeskKey + "-999/work-logs", agent))
+        assertThat(get("/api/requests/" + itServiceKey + "-999/work-logs", agent))
                 .hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(log(supportDeskKey + "-999", 10, "2026-11-02", "", agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(log(itServiceKey + "-999", 10, "2026-11-02", "", agent)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     @Test
@@ -126,9 +126,9 @@ class WorkLogApiTest extends ApiTest {
             jdbc.sql("""
                             INSERT INTO work_logs (request_id, author_id, minutes, worked_on, note)
                             SELECT r.id, u.id, 1, DATE '2026-11-02', ''
-                            FROM service_requests r JOIN support_desks p ON p.id = r.support_desk_id, users u
+                            FROM service_requests r JOIN services p ON p.id = r.service_id, users u
                             WHERE p.key = :key AND u.email = 'worklog.agent@example.com'
-                            """).param("key", supportDeskKey).update();
+                            """).param("key", itServiceKey).update();
         }
         assertThat(log(key, 1, "2026-11-02", "", agent)).hasStatus(HttpStatus.CREATED);
         assertThat(log(key, 1, "2026-11-02", "", agent)).hasStatus(HttpStatus.BAD_REQUEST);
@@ -165,9 +165,9 @@ class WorkLogApiTest extends ApiTest {
                 .extractingPath("$.totalMinutes")
                 .isEqualTo(0);
         assertThat(get(reportPath("2026-11-30", "2026-11-01"), agent)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(get("/api/support-desks/" + supportDeskKey + "/work-report?from=2026-11-01", agent))
+        assertThat(get("/api/services/" + itServiceKey + "/work-report?from=2026-11-01", agent))
                 .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(get("/api/support-desks/NOPE/work-report?from=2026-11-01&to=2026-11-30", agent))
+        assertThat(get("/api/services/NOPE/work-report?from=2026-11-01&to=2026-11-30", agent))
                 .hasStatus(HttpStatus.NOT_FOUND);
     }
 
@@ -176,7 +176,7 @@ class WorkLogApiTest extends ApiTest {
     }
 
     private String reportPath(String from, String to) {
-        return "/api/support-desks/" + supportDeskKey + "/work-report?from=" + from + "&to=" + to;
+        return "/api/services/" + itServiceKey + "/work-report?from=" + from + "&to=" + to;
     }
 
     private MvcTestResult log(String key, int minutes, String workedOn, String note, RequestPostProcessor who) {
@@ -185,7 +185,7 @@ class WorkLogApiTest extends ApiTest {
 
     private String submit(String summary) {
         MvcTestResult created = post(
-                "/api/support-desks/" + supportDeskKey + "/requests",
+                "/api/services/" + itServiceKey + "/requests",
                 Map.of("requestTypeId", typeId, "summary", summary, "details", "", "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);

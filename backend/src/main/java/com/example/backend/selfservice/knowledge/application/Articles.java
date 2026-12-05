@@ -1,7 +1,7 @@
 package com.example.backend.selfservice.knowledge.application;
 
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskId;
+import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.selfservice.knowledge.domain.Article;
 import com.example.backend.selfservice.knowledge.domain.ArticleDraft;
 import com.example.backend.selfservice.knowledge.domain.ArticleId;
@@ -12,15 +12,15 @@ import java.util.Optional;
 
 public interface Articles {
 
-    List<Article> search(SupportDeskId supportDesk, SearchTerms search);
+    List<Article> search(ItServiceId itService, SearchTerms search);
 
-    Optional<Article> find(SupportDeskId supportDesk, ArticleId id);
+    Optional<Article> find(ItServiceId itService, ArticleId id);
 
-    Article insert(SupportDeskId supportDesk, ArticleDraft draft);
+    Article insert(ItServiceId itService, ArticleDraft draft);
 
-    Optional<Article> update(SupportDeskId supportDesk, ArticleId id, ArticleDraft draft);
+    Optional<Article> update(ItServiceId itService, ArticleId id, ArticleDraft draft);
 
-    boolean delete(SupportDeskId supportDesk, ArticleId id);
+    boolean delete(ItServiceId itService, ArticleId id);
 
     Optional<Thumbnail> thumbnail(ArticleId id);
 

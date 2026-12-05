@@ -5,9 +5,9 @@ test('an admin groups request types and the customer picks one by its group', as
   signIn,
 }) => {
   const key = `RG${String(Date.now() % 1_000_000)}`
-  await signIn('admin', 'admin/support-desks')
-  await page.getByRole('button', { name: '新しいサポート窓口' }).click()
-  await page.getByLabel('名前').fill('グループのサポート窓口')
+  await signIn('admin', 'admin/services')
+  await page.getByRole('button', { name: '新しいサービス' }).click()
+  await page.getByLabel('名前').fill('グループのサービス')
   await page.getByLabel('キー').fill(key)
   await page.getByLabel('主管部').selectOption('システム管理部')
   await page.getByRole('button', { name: '作成' }).click()

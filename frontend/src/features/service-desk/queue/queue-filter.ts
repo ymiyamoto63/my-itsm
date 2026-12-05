@@ -1,5 +1,5 @@
 import type { LocationQuery, LocationQueryRaw } from 'vue-router'
-import { workCategories, type WorkCategory } from '@/features/platform/support-desk'
+import { workCategories, type WorkCategory } from '@/features/platform/it-service'
 import {
   priorities,
   statusCategories,
@@ -24,7 +24,7 @@ export const createdWithinChoices = [1, 7, 30, 90] as const
 export const notUpdatedForChoices = [1, 3, 7, 30] as const
 
 export interface QueueFilter {
-  supportDesks: string[]
+  itServices: string[]
   requestTypes: string[]
   workCategories: WorkCategory[]
   statuses: StatusCategory[]
@@ -55,7 +55,7 @@ const openStatuses: StatusCategory[] = [
 
 export function emptyFilter(): QueueFilter {
   return {
-    supportDesks: [],
+    itServices: [],
     requestTypes: [],
     workCategories: [],
     statuses: [],
@@ -107,7 +107,7 @@ export function filterFromQuery(query: LocationQuery): QueueFilter {
   const assignees = listOf(query.assignee)
   const sla = listOf(query.sla)[0]
   return {
-    supportDesks: listOf(query.supportDesk),
+    itServices: listOf(query.itService),
     requestTypes: listOf(query.requestType),
     workCategories: known(workCategories, listOf(query.workCategory)),
     statuses: known(statusCategories, listOf(query.status)),
@@ -132,7 +132,7 @@ export function filterFromQuery(query: LocationQuery): QueueFilter {
 
 export function filterToQuery(filter: QueueFilter): LocationQueryRaw {
   return {
-    supportDesk: [...filter.supportDesks].sort(),
+    itService: [...filter.itServices].sort(),
     requestType: [...filter.requestTypes].sort(),
     workCategory: known(workCategories, filter.workCategories),
     status: known(statusCategories, filter.statuses),

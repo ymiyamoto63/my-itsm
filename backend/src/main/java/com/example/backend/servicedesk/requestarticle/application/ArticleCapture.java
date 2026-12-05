@@ -48,7 +48,7 @@ public class ArticleCapture {
             throw new InvalidInputException("a request makes at most " + MAX_PER_REQUEST + " articles");
         }
         Article article =
-                knowledge.write(key.supportDesk(), ArticleOutline.of(request, activities.findByRequest(request.id())));
+                knowledge.write(key.itService(), ArticleOutline.of(request, activities.findByRequest(request.id())));
         captured.link(article.id(), request.id());
         return new CapturedArticle(article.id(), article.title(), article.published());
     }

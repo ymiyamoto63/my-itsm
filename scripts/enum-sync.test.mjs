@@ -7,21 +7,21 @@ test('reads the constants of Java enums, with or without bodies', () => {
     public enum Priority { LOWEST, LOW, HIGH }
     enum Area {
         USERS(1),
-        SUPPORT_DESKS(2);
+        SERVICES(2);
         private final int order;
     }`
   assert.deepEqual(javaEnums(source), [
     { name: 'Priority', constants: ['LOWEST', 'LOW', 'HIGH'] },
-    { name: 'Area', constants: ['USERS', 'SUPPORT_DESKS'] },
+    { name: 'Area', constants: ['USERS', 'SERVICES'] },
   ])
 })
 
 test('reads frontend lists given to zod or kept as constants', () => {
   const source = `
     const priorities = ['LOW', 'HIGH'] as const
-    const schema = z.object({ area: z.enum(['USERS', 'SUPPORT_DESKS']) })
+    const schema = z.object({ area: z.enum(['USERS', 'SERVICES']) })
     const tabs = ['a', 'b'] as const`
-  assert.deepEqual(frontendLists(source), [['LOW', 'HIGH'], ['USERS', 'SUPPORT_DESKS'], ['a', 'b']])
+  assert.deepEqual(frontendLists(source), [['LOW', 'HIGH'], ['USERS', 'SERVICES'], ['a', 'b']])
 })
 
 test('reports a frontend list that lacks a constant of the enum it mirrors', () => {

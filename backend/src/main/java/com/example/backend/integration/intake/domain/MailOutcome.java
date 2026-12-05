@@ -10,7 +10,7 @@ public record MailOutcome(Kind kind, @Nullable RequestKey request) {
         COMMENTED,
         DUPLICATE,
         AUTOMATED,
-        NO_SUPPORT_DESK,
+        NO_SERVICE,
         UNKNOWN_SENDER,
         NOT_ADMITTED,
         EMPTY_REPLY

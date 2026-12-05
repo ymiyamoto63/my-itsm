@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
-import { workCategories } from '@/features/platform/support-desk'
+import { workCategories } from '@/features/platform/it-service'
 import { priorities, statusCategories } from '@/features/service-desk/request'
 import { getJson, sendJson } from '@/shared/api/http'
 
@@ -22,7 +22,7 @@ export type ItService = z.infer<typeof serviceSchema>
 export function useServices() {
   return useQuery({
     queryKey: ['services'],
-    queryFn: () => getJson('/api/services', z.array(serviceSchema)),
+    queryFn: () => getJson('/api/service-catalog', z.array(serviceSchema)),
   })
 }
 
@@ -36,7 +36,7 @@ function useServiceMutation<T>(mutationFn: (input: T) => Promise<unknown>) {
 
 export function useChangeTier() {
   return useServiceMutation(({ id, tier }: { id: string; tier: Tier }) =>
-    sendJson('PUT', `/api/services/${id}/tier`, { tier }, serviceSchema),
+    sendJson('PUT', `/api/service-catalog/${id}/tier`, { tier }, serviceSchema),
   )
 }
 
@@ -88,7 +88,8 @@ export function useLinkServices(key: MaybeRefOrGetter<string>) {
 export function useOpenRequestCounts() {
   return useQuery({
     queryKey: ['services', 'open-request-counts'],
-    queryFn: () => getJson('/api/services/open-request-counts', z.record(z.string(), z.number())),
+    queryFn: () =>
+      getJson('/api/service-catalog/open-request-counts', z.record(z.string(), z.number())),
   })
 }
 
@@ -97,7 +98,7 @@ export function useOpenRequests(id: MaybeRefOrGetter<string>) {
     queryKey: ['services', toValue(id), 'open-requests'],
     queryFn: () =>
       getJson(
-        `/api/services/${encodeURIComponent(toValue(id))}/open-requests`,
+        `/api/service-catalog/${encodeURIComponent(toValue(id))}/open-requests`,
         z.array(affectedRequestSchema),
       ),
   }))

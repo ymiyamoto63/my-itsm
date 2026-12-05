@@ -2,7 +2,7 @@ package com.example.backend.itsm.problem.infrastructure;
 
 import com.example.backend.itsm.problem.application.ProblemRecords;
 import com.example.backend.itsm.problem.domain.ProblemRecord;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.servicedesk.request.domain.RequestId;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.shared.domain.SearchTerms;
@@ -23,14 +23,14 @@ import org.springframework.stereotype.Repository;
 class JdbcProblemRecords implements ProblemRecords {
 
     private static final String SELECT = """
-            SELECT pp.key AS problem_support_desk, p.number AS problem_number,
+            SELECT pp.key AS problem_service, p.number AS problem_number,
                    m.root_cause, m.workaround, m.known_error,
-                   cp.key AS change_support_desk, c.number AS change_number
+                   cp.key AS change_service, c.number AS change_number
             FROM problem_records m
             JOIN service_requests p ON p.id = m.request_id
-            JOIN support_desks pp ON pp.id = p.support_desk_id
+            JOIN services pp ON pp.id = p.service_id
             LEFT JOIN service_requests c ON c.id = m.fix_change_id
-            LEFT JOIN support_desks cp ON cp.id = c.support_desk_id
+            LEFT JOIN services cp ON cp.id = c.service_id
             """;
 
     private final JdbcClient jdbc;
@@ -67,7 +67,7 @@ class JdbcProblemRecords implements ProblemRecords {
     }
 
     @Override
-    public Map<RequestKey, ProblemRecord> findKnownErrors(Set<SupportDeskKey> hidden, SearchTerms search, int limit) {
+    public Map<RequestKey, ProblemRecord> findKnownErrors(Set<ItServiceKey> hidden, SearchTerms search, int limit) {
         List<String> terms = search.terms();
         String matchesEveryTerm = IntStream.range(0, terms.size())
                 .mapToObj(i -> " AND (" + matches("p.summary", i) + " OR " + matches("m.root_cause", i) + " OR "
@@ -76,7 +76,7 @@ class JdbcProblemRecords implements ProblemRecords {
         JdbcClient.StatementSpec statement = jdbc.sql(SELECT
                         + " WHERE m.known_error AND NOT (pp.key = ANY (:hidden))" + matchesEveryTerm
                         + " ORDER BY p.created_at DESC, p.id DESC LIMIT :limit")
-                .param("hidden", hidden.stream().map(SupportDeskKey::value).toArray(String[]::new))
+                .param("hidden", hidden.stream().map(ItServiceKey::value).toArray(String[]::new))
                 .param("limit", limit);
         for (int i = 0; i < terms.size(); i++) {
             statement = statement.param("term" + i, "%" + escapeLike(terms.get(i)) + "%");
@@ -98,17 +98,17 @@ class JdbcProblemRecords implements ProblemRecords {
     }
 
     private static RequestKey problemKey(ResultSet rs) throws SQLException {
-        return new RequestKey(new SupportDeskKey(rs.getString("problem_support_desk")), rs.getInt("problem_number"));
+        return new RequestKey(new ItServiceKey(rs.getString("problem_service")), rs.getInt("problem_number"));
     }
 
     private static ProblemRecord record(ResultSet rs, int row) throws SQLException {
-        String changeSupportDesk = rs.getString("change_support_desk");
+        String changeItService = rs.getString("change_service");
         return new ProblemRecord(
                 rs.getString("root_cause"),
                 rs.getString("workaround"),
                 rs.getBoolean("known_error"),
-                changeSupportDesk == null
+                changeItService == null
                         ? null
-                        : new RequestKey(new SupportDeskKey(changeSupportDesk), rs.getInt("change_number")));
+                        : new RequestKey(new ItServiceKey(changeItService), rs.getInt("change_number")));
     }
 }

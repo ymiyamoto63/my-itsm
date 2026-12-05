@@ -1,10 +1,10 @@
 package com.example.backend.configuration.servicecatalog.application;
 
 import com.example.backend.configuration.servicecatalog.domain.CatalogPlan;
-import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlan;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanDraft;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
+import com.example.backend.platform.itservice.domain.ItServiceId;
 import java.util.List;
 import java.util.Optional;
 

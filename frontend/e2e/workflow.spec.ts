@@ -1,10 +1,10 @@
 import { expect, signOut, test } from './fixtures'
 
-test('requests of a support desk follow the workflow its admin draws', async ({ page, signIn }) => {
+test('requests of a service follow the workflow its admin draws', async ({ page, signIn }) => {
   const key = `WF${String(Date.now() % 1_000_000)}`
-  await signIn('admin', 'admin/support-desks')
-  await page.getByRole('button', { name: '新しいサポート窓口' }).click()
-  await page.getByLabel('名前').fill('承認つきのサポート窓口')
+  await signIn('admin', 'admin/services')
+  await page.getByRole('button', { name: '新しいサービス' }).click()
+  await page.getByLabel('名前').fill('承認つきのサービス')
   await page.getByLabel('キー').fill(key)
   await page.getByLabel('主管部').selectOption('システム管理部')
   await page.getByRole('button', { name: '作成' }).click()

@@ -1,5 +1,5 @@
 package com.example.backend.alerting.alert.domain;
 
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 
-public record DueEscalation(AlertId alert, SupportDeskKey supportDesk, int position, EscalationStep step) {}
+public record DueEscalation(AlertId alert, ItServiceKey itService, int position, EscalationStep step) {}

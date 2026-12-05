@@ -6,11 +6,11 @@ import com.example.backend.alerting.alert.domain.AlertStatus;
 import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.supportdesk.application.AgentScope;
-import com.example.backend.platform.supportdesk.application.SupportDesks;
-import com.example.backend.platform.supportdesk.domain.RequestTypeId;
-import com.example.backend.platform.supportdesk.domain.SupportDesk;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.application.AgentScope;
+import com.example.backend.platform.itservice.application.ItServices;
+import com.example.backend.platform.itservice.domain.ItService;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.servicedesk.request.application.RequestRaising;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import com.example.backend.shared.application.StaffOnly;
@@ -30,14 +30,14 @@ public class AlertDesk {
 
     public static final int LIST_LIMIT = 200;
 
-    private final SupportDesks supportDesks;
+    private final ItServices itServices;
     private final Alerts alerts;
     private final Users users;
     private final RequestRaising raising;
     private final AgentScope scope;
 
-    public AlertDesk(SupportDesks supportDesks, Alerts alerts, Users users, RequestRaising raising, AgentScope scope) {
-        this.supportDesks = supportDesks;
+    public AlertDesk(ItServices itServices, Alerts alerts, Users users, RequestRaising raising, AgentScope scope) {
+        this.itServices = itServices;
         this.alerts = alerts;
         this.users = users;
         this.raising = raising;
@@ -45,10 +45,10 @@ public class AlertDesk {
     }
 
     @Transactional(readOnly = true)
-    public AlertListing list(SupportDeskKey key, AlertStatus status) {
-        SupportDesk supportDesk =
-                supportDesks.findByKey(key).orElseThrow(() -> new NotFoundException("no supportDesk " + key.value()));
-        return listingOf(alerts.findBySupportDesk(supportDesk.id(), status, LIST_LIMIT));
+    public AlertListing list(ItServiceKey key, AlertStatus status) {
+        ItService itService =
+                itServices.findByKey(key).orElseThrow(() -> new NotFoundException("no itService " + key.value()));
+        return listingOf(alerts.findByItService(itService.id(), status, LIST_LIMIT));
     }
 
     @Transactional(readOnly = true)
@@ -76,7 +76,7 @@ public class AlertDesk {
     public AlertListing openRequest(AlertId id, RequestTypeId type, User actor) {
         Alert alert = find(id, actor);
         ServiceRequest opened =
-                raising.raise(actor, alert.supportDesk(), type, alert.message(), alert.description(), alert.priority());
+                raising.raise(actor, alert.itService(), type, alert.message(), alert.description(), alert.priority());
         if (!alerts.linkRequest(id, opened.id())) {
             throw new ConflictException("a request was already made from this alert");
         }
@@ -85,7 +85,7 @@ public class AlertDesk {
 
     private Alert find(AlertId id, User viewer) {
         return alerts.find(id)
-                .filter(alert -> scope.handles(viewer, alert.supportDesk()))
+                .filter(alert -> scope.handles(viewer, alert.itService()))
                 .orElseThrow(() -> new NotFoundException("no alert " + id.value()));
     }
 

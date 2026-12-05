@@ -1,0 +1,12 @@
+{
+  "files": {
+    "frontend/src/features/platform/it-service/api.ts": {
+      "name": "サービス API フック",
+      "description": "サービスとリクエストタイプの取得・作成・更新・保存・削除を TanStack Query のフックにし、レスポンスを zod で検証する。"
+    },
+    "frontend/src/features/platform/it-service/index.ts": {
+      "name": "サービス API の公開窓口",
+      "description": "api.ts のフックと型、項目種別の定数を再公開する。"
+    }
+  }
+}

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { SupportDeskReport } from '../api'
+import type { ItServiceReport } from '../api'
 import { achievement, changeSuccessRate, firstContactRate, summarize } from '../report-summary'
 
-const empty: SupportDeskReport = {
+const empty: ItServiceReport = {
   days: [],
   sla: [],
   customSla: [],

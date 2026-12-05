@@ -2,10 +2,10 @@ package com.example.backend.servicedesk.savedfilter.web;
 
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
 import com.example.backend.platform.identity.domain.UserId;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.itservice.domain.RequestTypeId;
+import com.example.backend.platform.itservice.domain.WorkCategory;
 import com.example.backend.platform.organization.domain.OrganizationId;
-import com.example.backend.platform.supportdesk.domain.RequestTypeId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
-import com.example.backend.platform.supportdesk.domain.WorkCategory;
 import com.example.backend.platform.team.domain.TeamId;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.servicedesk.request.domain.AssigneeFilter;
@@ -25,7 +25,7 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 record QueueFilterBody(
-        @NotNull List<@NotNull String> supportDesks,
+        @NotNull List<@NotNull String> itServices,
         @NotNull List<@NotNull UUID> requestTypes,
         @NotNull List<@NotNull WorkCategory> workCategories,
         @NotNull List<@NotNull StatusCategory> statuses,
@@ -47,10 +47,7 @@ record QueueFilterBody(
 
     static QueueFilterBody of(QueueFilter filter) {
         return new QueueFilterBody(
-                filter.supportDesks().stream()
-                        .map(SupportDeskKey::value)
-                        .sorted()
-                        .toList(),
+                filter.itServices().stream().map(ItServiceKey::value).sorted().toList(),
                 filter.requestTypes().stream()
                         .map(RequestTypeId::value)
                         .sorted()
@@ -82,7 +79,7 @@ record QueueFilterBody(
 
     QueueFilter toFilter() {
         return new QueueFilter(
-                supportDesks.stream().map(SupportDeskKey::new).collect(Collectors.toSet()),
+                itServices.stream().map(ItServiceKey::new).collect(Collectors.toSet()),
                 requestTypes.stream().map(RequestTypeId::new).collect(Collectors.toSet()),
                 Set.copyOf(workCategories),
                 Set.copyOf(statuses),

@@ -24,7 +24,7 @@ class AffectedServiceApiTest extends ApiTest {
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
     private String run = "";
-    private String supportDesk = "";
+    private String itService = "";
     private String typeId = "";
 
     @BeforeEach
@@ -33,15 +33,12 @@ class AffectedServiceApiTest extends ApiTest {
         admin = signedIn("affected.admin@example.com", "管理者", "ADMIN");
         agent = signedIn("affected.agent@example.com", "担当者", "AGENT");
         alice = signedIn("affected.alice@example.com", "アリス", "CUSTOMER");
-        supportDesk = "SV" + RUNS.get();
-        assertThat(post(
-                        "/api/support-desks",
-                        Map.of("key", supportDesk, "name", "影響 " + run, "description", ""),
-                        admin))
+        itService = "SV" + RUNS.get();
+        assertThat(post("/api/services", Map.of("key", itService, "name", "影響 " + run, "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         typeId = read(
                 post(
-                        "/api/support-desks/" + supportDesk + "/request-types",
+                        "/api/services/" + itService + "/request-types",
                         Map.of("name", "障害", "description", "", "workCategory", "INCIDENT", "fields", List.of()),
                         admin),
                 "$.id");
@@ -59,9 +56,9 @@ class AffectedServiceApiTest extends ApiTest {
         assertThat(readAll(link(second, List.of(mail), agent), "$[*].name")).containsExactly("メール " + run);
         assertThat(readAll(get("/api/requests/" + first + "/services", agent), "$[*].name"))
                 .containsExactly("メール " + run, "VPN " + run);
-        assertThat(readAll(get("/api/services/" + mail + "/open-requests", agent), "$[*].key"))
+        assertThat(readAll(get("/api/service-catalog/" + mail + "/open-requests", agent), "$[*].key"))
                 .containsExactly(second, first);
-        assertThat(get("/api/services/" + mail + "/open-requests", agent))
+        assertThat(get("/api/service-catalog/" + mail + "/open-requests", agent))
                 .bodyJson()
                 .isLenientlyEqualTo(json.writeValueAsString(List.of(
                         Map.of(
@@ -77,18 +74,18 @@ class AffectedServiceApiTest extends ApiTest {
         assertThat(counts()).containsEntry(mail, 2).containsEntry(vpn, 1);
 
         assertThat(transition(second, "RESOLVED", agent)).hasStatusOk();
-        assertThat(readAll(get("/api/services/" + mail + "/open-requests", agent), "$[*].key"))
+        assertThat(readAll(get("/api/service-catalog/" + mail + "/open-requests", agent), "$[*].key"))
                 .containsExactly(first);
         assertThat(counts()).containsEntry(mail, 1);
-        handOnlyTo(supportDesk, List.of("affected.agent@example.com"), admin);
+        handOnlyTo(itService, List.of("affected.agent@example.com"), admin);
         RequestPostProcessor outsider = signedIn("affected.outsider@example.com", "別の担当者", "AGENT");
-        assertThat(readAll(get("/api/services/" + mail + "/open-requests", outsider), "$[*].key"))
+        assertThat(readAll(get("/api/service-catalog/" + mail + "/open-requests", outsider), "$[*].key"))
                 .isEmpty();
-        assertThat(readAll(get("/api/services/" + mail + "/open-requests", agent), "$[*].key"))
+        assertThat(readAll(get("/api/service-catalog/" + mail + "/open-requests", agent), "$[*].key"))
                 .containsExactly(first);
 
         assertThat(readAll(link(first, List.of(), agent), "$[*].name")).isEmpty();
-        assertThat(readAll(get("/api/services/" + vpn + "/open-requests", agent), "$[*].key"))
+        assertThat(readAll(get("/api/service-catalog/" + vpn + "/open-requests", agent), "$[*].key"))
                 .isEmpty();
         assertThat(counts()).doesNotContainKey(vpn).doesNotContainKey(mail);
     }
@@ -117,13 +114,14 @@ class AffectedServiceApiTest extends ApiTest {
 
         assertThat(get("/api/requests/" + request + "/services", alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(link(request, List.of(mail), alice)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(get("/api/services/" + mail + "/open-requests", alice)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(get("/api/services/open-request-counts", alice)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(link(supportDesk + "-999999", List.of(mail), agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/service-catalog/" + mail + "/open-requests", alice))
+                .hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get("/api/service-catalog/open-request-counts", alice)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(link(itService + "-999999", List.of(mail), agent)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     private Map<String, Integer> counts() {
-        MvcTestResult result = get("/api/services/open-request-counts", agent);
+        MvcTestResult result = get("/api/service-catalog/open-request-counts", agent);
         assertThat(result).hasStatusOk();
         return JsonPath.read(body(result), "$");
     }
@@ -138,7 +136,7 @@ class AffectedServiceApiTest extends ApiTest {
 
     private String submit(String summary) {
         MvcTestResult created = post(
-                "/api/support-desks/" + supportDesk + "/requests",
+                "/api/services/" + itService + "/requests",
                 Map.of("requestTypeId", typeId, "summary", summary, "details", "", "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);

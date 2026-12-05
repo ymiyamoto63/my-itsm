@@ -18,16 +18,16 @@ import {
   type TaskTemplate,
 } from './api'
 
-const props = defineProps<{ supportDeskKey: string; requestTypeId: string }>()
+const props = defineProps<{ itServiceKey: string; requestTypeId: string }>()
 
 const { t } = useI18n()
 const templates = useTaskTemplates(
-  () => props.supportDeskKey,
+  () => props.itServiceKey,
   () => props.requestTypeId,
 )
-const teams = useTeams(() => props.supportDeskKey)
+const teams = useTeams(() => props.itServiceKey)
 const save = useSaveTaskTemplates(
-  () => props.supportDeskKey,
+  () => props.itServiceKey,
   () => props.requestTypeId,
 )
 const rows = ref<{ title: string; teamId: string }[]>([])

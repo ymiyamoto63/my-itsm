@@ -1,8 +1,8 @@
 package com.example.backend.servicedesk.request.web;
 
 import com.example.backend.platform.identity.application.SignedInUser;
-import com.example.backend.platform.supportdesk.domain.RequestTypeId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.servicedesk.request.application.RequestPortal;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import jakarta.validation.Valid;
@@ -32,15 +32,15 @@ class RequestController {
         this.portal = portal;
     }
 
-    @PostMapping("/api/support-desks/{supportDeskKey}/requests")
+    @PostMapping("/api/services/{itServiceKey}/requests")
     ResponseEntity<RequestResponse> submit(
             @AuthenticationPrincipal SignedInUser signedIn,
-            @PathVariable String supportDeskKey,
+            @PathVariable String itServiceKey,
             @Valid @RequestBody SubmitRequestRequest request) {
         RequestResponse created = RequestResponse.of(
                 portal.submit(
                         signedIn.user(),
-                        new SupportDeskKey(supportDeskKey),
+                        new ItServiceKey(itServiceKey),
                         new RequestTypeId(request.requestTypeId()),
                         request.summary(),
                         request.details(),

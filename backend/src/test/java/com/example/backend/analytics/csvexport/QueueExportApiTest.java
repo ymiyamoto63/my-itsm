@@ -21,7 +21,7 @@ class QueueExportApiTest extends ApiTest {
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
-    private String supportDesk = "";
+    private String itService = "";
     private String typeId = "";
 
     @BeforeEach
@@ -29,12 +29,12 @@ class QueueExportApiTest extends ApiTest {
         admin = signedIn("export.admin@example.com", "管理者", "ADMIN");
         agent = signedIn("export.agent@example.com", "担当者", "AGENT");
         alice = signedIn("export.alice@example.com", "アリス", "CUSTOMER");
-        supportDesk = "EX" + RUNS.incrementAndGet();
-        assertThat(post("/api/support-desks", Map.of("key", supportDesk, "name", "書き出し", "description", ""), admin))
+        itService = "EX" + RUNS.incrementAndGet();
+        assertThat(post("/api/services", Map.of("key", itService, "name", "書き出し", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         typeId = read(
                 post(
-                        "/api/support-desks/" + supportDesk + "/request-types",
+                        "/api/services/" + itService + "/request-types",
                         Map.of("name", "故障", "description", "", "workCategory", "INCIDENT", "fields", List.of()),
                         admin),
                 "$.id");
@@ -42,7 +42,7 @@ class QueueExportApiTest extends ApiTest {
 
     @Test
     void agentsDownloadTheFilteredQueueAsCsvInTheirTimeZone() {
-        String company = "書き出し商事 " + supportDesk;
+        String company = "書き出し商事 " + itService;
         String organization = read(post("/api/organizations", Map.of("name", company), admin), "$.id");
         assertThat(post(
                         "/api/organizations/" + organization + "/members",
@@ -61,7 +61,7 @@ class QueueExportApiTest extends ApiTest {
                         agent))
                 .hasStatusOk();
 
-        MvcTestResult result = get("/api/queue/export?supportDesk=" + supportDesk + "&zone=Asia/Tokyo", agent);
+        MvcTestResult result = get("/api/queue/export?itService=" + itService + "&zone=Asia/Tokyo", agent);
 
         assertThat(result).hasStatusOk().hasContentType("text/csv;charset=UTF-8");
         assertThat(result.getResponse().getHeader("Content-Disposition"))
@@ -78,27 +78,24 @@ class QueueExportApiTest extends ApiTest {
         assertThat(lines.get(2))
                 .startsWith("\"" + first + "\",\"'=画面が映らない\",")
                 .contains("\"アリス\",\"" + company + "\",\"\",\"\",\"\",");
-        String created = jdbc.sql("""
+        String created =
+                jdbc.sql("""
                         SELECT to_char(r.created_at AT TIME ZONE 'Asia/Tokyo', 'YYYY-MM-DD HH24:MI')
-                        FROM service_requests r JOIN support_desks p ON p.id = r.support_desk_id
-                        WHERE p.key = :supportDesk AND r.number = 1
-                        """)
-                .param("supportDesk", supportDesk)
-                .query(String.class)
-                .single();
+                        FROM service_requests r JOIN services p ON p.id = r.service_id
+                        WHERE p.key = :itService AND r.number = 1
+                        """).param("itService", itService).query(String.class).single();
         assertThat(lines.get(2)).contains(",\"" + created + "\",");
 
-        assertThat(lines(get("/api/queue/export?supportDesk=" + supportDesk + "&label=ハード", agent)))
+        assertThat(lines(get("/api/queue/export?itService=" + itService + "&label=ハード", agent)))
                 .hasSize(2);
     }
 
     @Test
     void onlyStaffDownloadTheQueueAndTheTimeZoneIsChecked() {
-        assertThat(get("/api/queue/export?supportDesk=" + supportDesk, alice)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(get("/api/queue/export?supportDesk=" + supportDesk, anonymous()))
-                .hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(get("/api/queue/export?itService=" + itService, alice)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get("/api/queue/export?itService=" + itService, anonymous())).hasStatus(HttpStatus.UNAUTHORIZED);
         assertThat(get("/api/queue/export?zone=Mars/Base", agent)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(lines(get("/api/queue/export?supportDesk=" + supportDesk, agent)))
+        assertThat(lines(get("/api/queue/export?itService=" + itService, agent)))
                 .hasSize(1);
     }
 
@@ -109,7 +106,7 @@ class QueueExportApiTest extends ApiTest {
 
     private String submit(String summary) {
         MvcTestResult created = post(
-                "/api/support-desks/" + supportDesk + "/requests",
+                "/api/services/" + itService + "/requests",
                 Map.of("requestTypeId", typeId, "summary", summary, "details", "", "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);

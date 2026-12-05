@@ -5,11 +5,11 @@ import com.example.backend.alerting.alert.domain.EscalationStep;
 import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.supportdesk.application.SupportDesks;
-import com.example.backend.platform.supportdesk.domain.SupportDesk;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
-import com.example.backend.platform.supportdesk.domain.SupportDeskSetting;
-import com.example.backend.platform.supportdesk.domain.SupportDeskSettingChanged;
+import com.example.backend.platform.itservice.application.ItServices;
+import com.example.backend.platform.itservice.domain.ItService;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.itservice.domain.ItServiceSetting;
+import com.example.backend.platform.itservice.domain.ItServiceSettingChanged;
 import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
@@ -30,29 +30,29 @@ public class EscalationSettings {
 
     public record Escalation(EscalationPolicy policy, Map<UserId, User> people) {}
 
-    private final SupportDesks supportDesks;
+    private final ItServices itServices;
     private final EscalationPolicies policies;
     private final Users users;
     private final ApplicationEventPublisher events;
 
     public EscalationSettings(
-            SupportDesks supportDesks, EscalationPolicies policies, Users users, ApplicationEventPublisher events) {
-        this.supportDesks = supportDesks;
+            ItServices itServices, EscalationPolicies policies, Users users, ApplicationEventPublisher events) {
+        this.itServices = itServices;
         this.policies = policies;
         this.users = users;
         this.events = events;
     }
 
     @Transactional(readOnly = true)
-    public Escalation escalation(SupportDeskKey key) {
-        EscalationPolicy policy = policies.find(supportDesk(key).id());
+    public Escalation escalation(ItServiceKey key) {
+        EscalationPolicy policy = policies.find(itService(key).id());
         return new Escalation(policy, peopleOf(policy));
     }
 
     @AdminOnly
     @Transactional
-    public Escalation save(SupportDeskKey key, EscalationPolicy policy, User actor) {
-        SupportDesk supportDesk = supportDesk(key);
+    public Escalation save(ItServiceKey key, EscalationPolicy policy, User actor) {
+        ItService itService = itService(key);
         Map<UserId, User> people = peopleOf(policy);
         boolean everyoneIsStaff = policy.steps().stream()
                 .map(EscalationStep::user)
@@ -62,13 +62,12 @@ public class EscalationSettings {
         if (!everyoneIsStaff) {
             throw new InvalidInputException("only agents and admins can be escalated to");
         }
-        EscalationPolicy before = policies.find(supportDesk.id());
-        policies.save(supportDesk.id(), policy);
+        EscalationPolicy before = policies.find(itService.id());
+        policies.save(itService.id(), policy);
         List<SettingChange> changes = SettingChange.differences(
                 new SettingChange("steps", describe(before, peopleOf(before)), describe(policy, people)));
         if (!changes.isEmpty()) {
-            events.publishEvent(
-                    new SupportDeskSettingChanged(actor, key, SupportDeskSetting.ESCALATION, null, changes));
+            events.publishEvent(new ItServiceSettingChanged(actor, key, ItServiceSetting.ESCALATION, null, changes));
         }
         return new Escalation(policy, people);
     }
@@ -94,7 +93,7 @@ public class EscalationSettings {
                 .collect(Collectors.joining("、"));
     }
 
-    private SupportDesk supportDesk(SupportDeskKey key) {
-        return supportDesks.findByKey(key).orElseThrow(() -> new NotFoundException("no supportDesk " + key.value()));
+    private ItService itService(ItServiceKey key) {
+        return itServices.findByKey(key).orElseThrow(() -> new NotFoundException("no itService " + key.value()));
     }
 }

@@ -50,7 +50,7 @@ export function useServiceContracts(serviceId: MaybeRefOrGetter<string>) {
     queryKey: ['contracts', 'service', toValue(serviceId)],
     queryFn: () =>
       getJson(
-        `/api/services/${encodeURIComponent(toValue(serviceId))}/contracts`,
+        `/api/service-catalog/${encodeURIComponent(toValue(serviceId))}/contracts`,
         z.array(contractSchema),
       ),
   }))
@@ -59,7 +59,8 @@ export function useServiceContracts(serviceId: MaybeRefOrGetter<string>) {
 export function useContractableServices() {
   return useQuery({
     queryKey: ['contracts', 'services'],
-    queryFn: () => getJson('/api/services', z.array(z.object({ id: z.uuid(), name: z.string() }))),
+    queryFn: () =>
+      getJson('/api/service-catalog', z.array(z.object({ id: z.uuid(), name: z.string() }))),
   })
 }
 
@@ -105,7 +106,10 @@ export function useServiceOffering(serviceId: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: ['services', toValue(serviceId), 'offering'],
     queryFn: () =>
-      getJson(`/api/services/${encodeURIComponent(toValue(serviceId))}/offering`, offeringSchema),
+      getJson(
+        `/api/service-catalog/${encodeURIComponent(toValue(serviceId))}/offering`,
+        offeringSchema,
+      ),
     enabled: toValue(serviceId) !== '',
   }))
 }
@@ -118,23 +122,23 @@ const typeOptionSchema = z.object({
   option: z.object({ id: z.uuid(), name: z.string() }).nullable(),
 })
 
-function typeOptionPath(supportDeskKey: string, typeId: string) {
-  return `/api/support-desks/${encodeURIComponent(supportDeskKey)}/request-types/${encodeURIComponent(typeId)}/option`
+function typeOptionPath(itServiceKey: string, typeId: string) {
+  return `/api/services/${encodeURIComponent(itServiceKey)}/request-types/${encodeURIComponent(typeId)}/option`
 }
 
 export function useRequestTypeOption(
-  supportDeskKey: MaybeRefOrGetter<string>,
+  itServiceKey: MaybeRefOrGetter<string>,
   typeId: MaybeRefOrGetter<string>,
 ) {
   return useQuery(() => ({
-    queryKey: ['request-type-option', toValue(supportDeskKey), toValue(typeId)],
+    queryKey: ['request-type-option', toValue(itServiceKey), toValue(typeId)],
     queryFn: () =>
-      getJson(typeOptionPath(toValue(supportDeskKey), toValue(typeId)), typeOptionSchema),
+      getJson(typeOptionPath(toValue(itServiceKey), toValue(typeId)), typeOptionSchema),
   }))
 }
 
 export function useAssignRequestTypeOption(
-  supportDeskKey: MaybeRefOrGetter<string>,
+  itServiceKey: MaybeRefOrGetter<string>,
   typeId: MaybeRefOrGetter<string>,
 ) {
   const queryClient = useQueryClient()
@@ -142,25 +146,26 @@ export function useAssignRequestTypeOption(
     mutationFn: (body: { optionId: string | null }) =>
       sendJson(
         'PUT',
-        typeOptionPath(toValue(supportDeskKey), toValue(typeId)),
+        typeOptionPath(toValue(itServiceKey), toValue(typeId)),
         body,
         typeOptionSchema,
       ),
     onSuccess: (saved) => {
       queryClient.setQueryData(
-        ['request-type-option', toValue(supportDeskKey), toValue(typeId)],
+        ['request-type-option', toValue(itServiceKey), toValue(typeId)],
         saved,
       )
     },
   })
 }
 
-export function useSupportDeskService(supportDeskKey: MaybeRefOrGetter<string>) {
+export function useItServiceService(itServiceKey: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
-    queryKey: ['contracts', 'services', 'support-desk'],
-    queryFn: () => getJson('/api/services', z.array(z.object({ id: z.uuid(), key: z.string() }))),
+    queryKey: ['contracts', 'services', 'it-service'],
+    queryFn: () =>
+      getJson('/api/service-catalog', z.array(z.object({ id: z.uuid(), key: z.string() }))),
     select: (services: { id: string; key: string }[]) =>
-      services.find((service) => service.key === toValue(supportDeskKey)) ?? null,
+      services.find((service) => service.key === toValue(itServiceKey)) ?? null,
   }))
 }
 

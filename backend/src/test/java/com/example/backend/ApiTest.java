@@ -3,7 +3,7 @@ package com.example.backend;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
-import com.example.backend.platform.workflow.application.SupportDeskWorkflows;
+import com.example.backend.platform.workflow.application.ItServiceWorkflows;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
@@ -51,7 +51,7 @@ public abstract class ApiTest {
     protected JsonMapper json;
 
     @Autowired
-    private SupportDeskWorkflows workflows;
+    private ItServiceWorkflows workflows;
 
     @Autowired
     private UserDetailsService accounts;
@@ -99,11 +99,11 @@ public abstract class ApiTest {
             return body;
         }
         String department;
-        if (uri.equals("/api/support-desks")) {
+        if (uri.equals("/api/services")) {
             department = testDepartment();
-        } else if (uri.matches("/api/support-desks/[^/]+")) {
-            department = jdbc.sql("SELECT department_id FROM support_desks WHERE key = :key")
-                    .param("key", uri.substring("/api/support-desks/".length()))
+        } else if (uri.matches("/api/services/[^/]+")) {
+            department = jdbc.sql("SELECT department_id FROM services WHERE key = :key")
+                    .param("key", uri.substring("/api/services/".length()))
                     .query(UUID.class)
                     .optional()
                     .map(UUID::toString)
@@ -158,7 +158,7 @@ public abstract class ApiTest {
 
     protected MvcTestResult transition(String key, String category, RequestPostProcessor as) {
         RequestKey parsed = RequestKey.parse(key);
-        UUID statusId = workflows.find(parsed.supportDesk()).statuses().stream()
+        UUID statusId = workflows.find(parsed.itService()).statuses().stream()
                 .filter(status -> status.category().name().equals(category))
                 .findFirst()
                 .orElseThrow()
@@ -168,13 +168,13 @@ public abstract class ApiTest {
     }
 
     protected String openPortalOnlyTo(
-            String supportDeskKey,
+            String itServiceKey,
             List<String> customerEmails,
             List<String> organizationIds,
             RequestPostProcessor admin) {
-        String stamp = supportDeskKey + " " + System.nanoTime();
-        requireContracts(supportDeskKey);
-        String service = serviceIdOf(supportDeskKey);
+        String stamp = itServiceKey + " " + System.nanoTime();
+        requireContracts(itServiceKey);
+        String service = serviceIdOf(itServiceKey);
         List<String> contracted = new ArrayList<>(organizationIds);
         if (!customerEmails.isEmpty()) {
             String organization =
@@ -201,19 +201,19 @@ public abstract class ApiTest {
         return result;
     }
 
-    protected void requireContracts(String supportDeskKey) {
+    protected void requireContracts(String itServiceKey) {
         UUID department = jdbc.sql("""
-                        SELECT department_id FROM support_desks p
+                        SELECT department_id FROM services p
                         JOIN departments d ON d.id = p.department_id AND d.administers_system
                         WHERE p.key = :key
                         """)
-                .param("key", supportDeskKey)
+                .param("key", itServiceKey)
                 .query(UUID.class)
                 .optional()
                 .orElse(null);
         if (department != null) {
             UUID contracted = jdbc.sql("INSERT INTO departments (name) VALUES (:name) RETURNING id")
-                    .param("name", "契約制の主管部 " + supportDeskKey + " " + System.nanoTime())
+                    .param("name", "契約制の主管部 " + itServiceKey + " " + System.nanoTime())
                     .query(UUID.class)
                     .single();
             jdbc.sql("""
@@ -223,75 +223,75 @@ public abstract class ApiTest {
                     .param("contracted", contracted)
                     .param("department", department)
                     .update();
-            jdbc.sql("UPDATE support_desks SET department_id = :contracted WHERE key = :key")
+            jdbc.sql("UPDATE services SET department_id = :contracted WHERE key = :key")
                     .param("contracted", contracted)
-                    .param("key", supportDeskKey)
+                    .param("key", itServiceKey)
                     .update();
         }
     }
 
-    protected void openToEveryone(String supportDeskKey) {
+    protected void openToEveryone(String itServiceKey) {
         jdbc.sql("""
                         INSERT INTO department_members (department_id, user_id, role)
                         SELECT CAST(:department AS uuid), m.user_id, 'REGULAR'
-                        FROM support_desks p JOIN department_members m ON m.department_id = p.department_id
+                        FROM services p JOIN department_members m ON m.department_id = p.department_id
                         WHERE p.key = :key
                         ON CONFLICT DO NOTHING
                         """)
                 .param("department", testDepartment())
-                .param("key", supportDeskKey)
+                .param("key", itServiceKey)
                 .update();
-        jdbc.sql("UPDATE support_desks SET department_id = CAST(:department AS uuid) WHERE key = :key")
+        jdbc.sql("UPDATE services SET department_id = CAST(:department AS uuid) WHERE key = :key")
                 .param("department", testDepartment())
-                .param("key", supportDeskKey)
+                .param("key", itServiceKey)
                 .update();
     }
 
-    protected static String uniqueSupportDeskKey() {
+    protected static String uniqueItServiceKey() {
         String stamp = Long.toString(System.nanoTime(), 36).toUpperCase(Locale.ROOT);
         return "S" + stamp.substring(Math.max(0, stamp.length() - 9));
     }
 
     protected String createService(String name, String tier, RequestPostProcessor admin) {
-        String key = uniqueSupportDeskKey();
-        expect(post("/api/support-desks", Map.of("key", key, "name", name, "description", ""), admin));
+        String key = uniqueItServiceKey();
+        expect(post("/api/services", Map.of("key", key, "name", name, "description", ""), admin));
         requireContracts(key);
         String id = serviceIdOf(key);
         if (!tier.equals("TIER_3")) {
-            expect(put("/api/services/" + id + "/tier", Map.of("tier", tier), admin));
+            expect(put("/api/service-catalog/" + id + "/tier", Map.of("tier", tier), admin));
         }
         return id;
     }
 
-    protected String serviceIdOf(String supportDeskKey) {
-        return jdbc.sql("SELECT id FROM support_desks WHERE key = :key")
-                .param("key", supportDeskKey)
+    protected String serviceIdOf(String itServiceKey) {
+        return jdbc.sql("SELECT id FROM services WHERE key = :key")
+                .param("key", itServiceKey)
                 .query(UUID.class)
                 .single()
                 .toString();
     }
 
-    protected String supportDeskKeyOf(String serviceId) {
-        return jdbc.sql("SELECT key FROM support_desks WHERE id = :id")
+    protected String itServiceKeyOf(String serviceId) {
+        return jdbc.sql("SELECT key FROM services WHERE id = :id")
                 .param("id", UUID.fromString(serviceId))
                 .query(String.class)
                 .single();
     }
 
-    protected void askForApprovalOnArrival(String supportDeskKey, List<String> approvers, RequestPostProcessor admin) {
-        askForApprovalOnArrival(supportDeskKey, approvers, "EVERY_REQUEST", admin);
+    protected void askForApprovalOnArrival(String itServiceKey, List<String> approvers, RequestPostProcessor admin) {
+        askForApprovalOnArrival(itServiceKey, approvers, "EVERY_REQUEST", admin);
     }
 
     protected void askForApprovalOnArrival(
-            String supportDeskKey, List<String> approvers, String scope, RequestPostProcessor admin) {
-        if (askForApprovalOnArrival(supportDeskKey, approvers, scope, 1, admin) != 200) {
-            throw new IllegalStateException("could not ask for approval in " + supportDeskKey);
+            String itServiceKey, List<String> approvers, String scope, RequestPostProcessor admin) {
+        if (askForApprovalOnArrival(itServiceKey, approvers, scope, 1, admin) != 200) {
+            throw new IllegalStateException("could not ask for approval in " + itServiceKey);
         }
     }
 
     protected int askForApprovalOnArrival(
-            String supportDeskKey, List<String> approvers, String scope, int needed, RequestPostProcessor admin) {
-        String uri = "/api/support-desks/" + supportDeskKey + "/workflow";
+            String itServiceKey, List<String> approvers, String scope, int needed, RequestPostProcessor admin) {
+        String uri = "/api/services/" + itServiceKey + "/workflow";
         MvcTestResult workflow = get(uri, admin);
         List<Map<String, Object>> statuses = JsonPath.read(body(workflow), "$.statuses");
         statuses.getFirst()
@@ -320,8 +320,8 @@ public abstract class ApiTest {
         return put(uri, updated, admin).getResponse().getStatus();
     }
 
-    protected void handOnlyTo(String supportDeskKey, List<String> agentEmails, RequestPostProcessor admin) {
-        boolean open = isOpen(supportDeskKey);
+    protected void handOnlyTo(String itServiceKey, List<String> agentEmails, RequestPostProcessor admin) {
+        boolean open = isOpen(itServiceKey);
         UUID department = jdbc.sql("INSERT INTO departments (name) VALUES (:name) RETURNING id")
                 .param("name", "限られた主管部 " + UUID.randomUUID())
                 .query(UUID.class)
@@ -333,43 +333,43 @@ public abstract class ApiTest {
                     .param("email", email)
                     .update();
         }
-        jdbc.sql("UPDATE support_desks SET department_id = :department WHERE key = :key")
+        jdbc.sql("UPDATE services SET department_id = :department WHERE key = :key")
                 .param("department", department)
-                .param("key", supportDeskKey)
+                .param("key", itServiceKey)
                 .update();
         if (open) {
-            contractEveryCustomer(supportDeskKey);
+            contractEveryCustomer(itServiceKey);
         }
     }
 
-    protected void setDepartmentRole(String supportDeskKey, String email, String role) {
-        if (!role.equals("REGULAR") && isOpen(supportDeskKey)) {
-            requireContracts(supportDeskKey);
-            contractEveryCustomer(supportDeskKey);
+    protected void setDepartmentRole(String itServiceKey, String email, String role) {
+        if (!role.equals("REGULAR") && isOpen(itServiceKey)) {
+            requireContracts(itServiceKey);
+            contractEveryCustomer(itServiceKey);
         }
         jdbc.sql("""
                         INSERT INTO department_members (department_id, user_id, role)
-                        SELECT d.department_id, u.id, :role FROM support_desks d, users u
+                        SELECT d.department_id, u.id, :role FROM services d, users u
                         WHERE d.key = :key AND u.email = :email
                         ON CONFLICT (department_id, user_id) DO UPDATE SET role = EXCLUDED.role
                         """)
-                .param("key", supportDeskKey)
+                .param("key", itServiceKey)
                 .param("email", email)
                 .param("role", role)
                 .update();
     }
 
-    private boolean isOpen(String supportDeskKey) {
+    private boolean isOpen(String itServiceKey) {
         return jdbc.sql("""
                         SELECT EXISTS (
-                            SELECT 1 FROM support_desks p
+                            SELECT 1 FROM services p
                             JOIN departments d ON d.id = p.department_id AND d.administers_system
                             WHERE p.key = :key
                         )
-                        """).param("key", supportDeskKey).query(Boolean.class).single();
+                        """).param("key", itServiceKey).query(Boolean.class).single();
     }
 
-    private void contractEveryCustomer(String supportDeskKey) {
+    private void contractEveryCustomer(String itServiceKey) {
         String name = "すべてのお客様 " + System.nanoTime();
         UUID company = jdbc.sql("INSERT INTO customer_companies (name) VALUES (:name) RETURNING id")
                 .param("name", name)
@@ -388,10 +388,10 @@ public abstract class ApiTest {
         jdbc.sql("""
                         INSERT INTO contracts (service_id, company_id, starts_on, plan_id)
                         SELECT p.id, :company, DATE '2000-01-01', pl.id
-                        FROM support_desks p
+                        FROM services p
                         JOIN service_plans pl ON pl.service_id = p.id AND pl.position = 0
                         WHERE p.key = :key
-                        """).param("company", company).param("key", supportDeskKey).update();
+                        """).param("company", company).param("key", itServiceKey).update();
     }
 
     protected static String read(MvcTestResult result, String path) {

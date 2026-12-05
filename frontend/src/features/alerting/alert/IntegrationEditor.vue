@@ -13,12 +13,12 @@ import {
   type Integration,
 } from './api'
 
-const props = defineProps<{ supportDeskKey: string }>()
+const props = defineProps<{ itServiceKey: string }>()
 
 const { t } = useI18n()
-const integrations = useIntegrations(() => props.supportDeskKey)
-const create = useCreateIntegration(() => props.supportDeskKey)
-const remove = useDeleteIntegration(() => props.supportDeskKey)
+const integrations = useIntegrations(() => props.itServiceKey)
+const create = useCreateIntegration(() => props.itServiceKey)
+const remove = useDeleteIntegration(() => props.itServiceKey)
 
 const name = ref('')
 const created = ref<{ name: string; url: string } | null>(null)

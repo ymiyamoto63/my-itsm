@@ -65,22 +65,22 @@ export type TaskTemplate = z.infer<typeof templateSchema>
 
 export const TEMPLATE_LIMIT = 20
 
-const templatesPath = (supportDeskKey: string, typeId: string) =>
-  `/api/support-desks/${encodeURIComponent(supportDeskKey)}/request-types/${typeId}/tasks`
+const templatesPath = (itServiceKey: string, typeId: string) =>
+  `/api/services/${encodeURIComponent(itServiceKey)}/request-types/${typeId}/tasks`
 
 export function useTaskTemplates(
-  supportDeskKey: MaybeRefOrGetter<string>,
+  itServiceKey: MaybeRefOrGetter<string>,
   typeId: MaybeRefOrGetter<string>,
 ) {
   return useQuery(() => ({
-    queryKey: ['task-templates', toValue(supportDeskKey), toValue(typeId)],
+    queryKey: ['task-templates', toValue(itServiceKey), toValue(typeId)],
     queryFn: () =>
-      getJson(templatesPath(toValue(supportDeskKey), toValue(typeId)), z.array(templateSchema)),
+      getJson(templatesPath(toValue(itServiceKey), toValue(typeId)), z.array(templateSchema)),
   }))
 }
 
 export function useSaveTaskTemplates(
-  supportDeskKey: MaybeRefOrGetter<string>,
+  itServiceKey: MaybeRefOrGetter<string>,
   typeId: MaybeRefOrGetter<string>,
 ) {
   const queryClient = useQueryClient()
@@ -88,12 +88,12 @@ export function useSaveTaskTemplates(
     mutationFn: (tasks: TaskTemplate[]) =>
       sendJson(
         'PUT',
-        templatesPath(toValue(supportDeskKey), toValue(typeId)),
+        templatesPath(toValue(itServiceKey), toValue(typeId)),
         { tasks },
         z.array(templateSchema),
       ),
     onSuccess: (saved) => {
-      queryClient.setQueryData(['task-templates', toValue(supportDeskKey), toValue(typeId)], saved)
+      queryClient.setQueryData(['task-templates', toValue(itServiceKey), toValue(typeId)], saved)
     },
   })
 }

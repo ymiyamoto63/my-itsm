@@ -1,9 +1,9 @@
 package com.example.backend.servicedesk.request.web;
 
 import com.example.backend.platform.identity.domain.User;
+import com.example.backend.platform.itservice.domain.FieldKind;
+import com.example.backend.platform.itservice.domain.WorkCategory;
 import com.example.backend.platform.organization.domain.SharingTarget;
-import com.example.backend.platform.supportdesk.domain.FieldKind;
-import com.example.backend.platform.supportdesk.domain.WorkCategory;
 import com.example.backend.platform.workflow.domain.ReporterAction;
 import com.example.backend.servicedesk.request.domain.ChangeRisk;
 import com.example.backend.servicedesk.request.domain.Priority;
@@ -15,7 +15,7 @@ import org.jspecify.annotations.Nullable;
 
 record RequestResponse(
         String key,
-        String supportDeskKey,
+        String itServiceKey,
         String requestTypeName,
         WorkCategory workCategory,
         String summary,
@@ -52,7 +52,7 @@ record RequestResponse(
     static RequestResponse of(ServiceRequest request, User viewer) {
         return new RequestResponse(
                 request.key().value(),
-                request.key().supportDesk().value(),
+                request.key().itService().value(),
                 request.requestTypeName(),
                 request.workCategory(),
                 request.content().summary(),

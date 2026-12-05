@@ -2,13 +2,13 @@
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { membersOf, useDepartments } from '@/features/platform/department'
-import { useRequestTypes, useSupportDesk } from '@/features/platform/support-desk'
+import { useRequestTypes, useItService } from '@/features/platform/it-service'
 import { HttpError } from '@/shared/api/http'
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
 import { assignmentMethods, TEAM_NAME_LIMIT, type TeamBody } from './api'
 
 const props = defineProps<{
-  supportDeskKey: string
+  itServiceKey: string
   initial: TeamBody
   saving: boolean
   error: Error | null
@@ -17,16 +17,16 @@ const emit = defineEmits<{ save: [body: TeamBody]; cancel: [] }>()
 
 const { t } = useI18n()
 const id = useId()
-const supportDesk = useSupportDesk(() => props.supportDeskKey)
+const itService = useItService(() => props.itServiceKey)
 const departments = useDepartments()
 const members = computed(() =>
-  membersOf(departments.data.value ?? [], supportDesk.data.value?.departmentId),
+  membersOf(departments.data.value ?? [], itService.data.value?.departmentId),
 )
 const name = ref(props.initial.name)
 const memberIds = ref<string[]>([...props.initial.memberIds])
 const assignment = ref(props.initial.assignment)
 const requestTypeIds = ref<string[]>([...props.initial.requestTypeIds])
-const requestTypes = useRequestTypes(() => props.supportDeskKey)
+const requestTypes = useRequestTypes(() => props.itServiceKey)
 
 function save() {
   if (name.value.trim() === '') return

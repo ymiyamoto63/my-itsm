@@ -2,7 +2,7 @@ import { expect, test } from './fixtures'
 
 test('an admin decides who hears about alerts nobody acknowledges', async ({ page, signIn }) => {
   await signIn('admin', 'alerts')
-  await page.getByLabel('サポート窓口').selectOption({ label: 'ネットワーク' })
+  await page.getByRole('combobox', { name: /^サービス/ }).selectOption({ label: 'ネットワーク' })
   const editor = page.getByRole('region', { name: 'エスカレーション' })
   await expect(editor.getByRole('button', { name: '保存' })).toBeVisible()
   const steps = editor.getByRole('list', { name: 'エスカレーションの手順' })
@@ -27,7 +27,7 @@ test('an admin decides who hears about alerts nobody acknowledges', async ({ pag
   await expect(editor.getByRole('status')).toHaveText('保存しました。')
 
   await page.reload()
-  await page.getByLabel('サポート窓口').selectOption({ label: 'ネットワーク' })
+  await page.getByRole('combobox', { name: /^サービス/ }).selectOption({ label: 'ネットワーク' })
   await expect(steps.getByLabel('何分後').nth(1)).toHaveValue('45')
   await expect(steps.getByLabel('知らせる人')).toHaveValue(/.+/)
 
@@ -37,7 +37,7 @@ test('an admin decides who hears about alerts nobody acknowledges', async ({ pag
 
 test('agents see the escalation steps without changing them', async ({ page, signIn }) => {
   await signIn('agent', 'alerts')
-  await page.getByLabel('サポート窓口').selectOption({ label: 'ネットワーク' })
+  await page.getByRole('combobox', { name: /^サービス/ }).selectOption({ label: 'ネットワーク' })
   const editor = page.getByRole('region', { name: 'エスカレーション' })
   await expect(editor.getByRole('list', { name: 'エスカレーションの手順' })).toContainText(
     '15 分後: 次の当番',

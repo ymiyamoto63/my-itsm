@@ -40,12 +40,12 @@ class ContractPlanApiTest extends ApiTest {
         stamp = "契約のプラン" + RUNS.incrementAndGet() + "-" + System.nanoTime();
         company = read(post("/api/customer-companies", Map.of("name", stamp + " 商事"), admin), "$.id");
         service = createService(stamp + " メール", "TIER_2", admin);
-        standard = readAll(get("/api/services/" + service + "/offering", admin), "$.plans[*].id")
+        standard = readAll(get("/api/service-catalog/" + service + "/offering", admin), "$.plans[*].id")
                 .getFirst();
         archive = option("アーカイブ復元");
         storage = option("大容量");
         MvcTestResult added = post(
-                "/api/services/" + service + "/plans",
+                "/api/service-catalog/" + service + "/plans",
                 Map.of("name", "プレミアム", "description", "24 時間", "optionIds", List.of(archive)),
                 admin);
         premium = JsonPath.<List<String>>read(body(added), "$.plans[?(@.name == 'プレミアム')].id")
@@ -102,11 +102,11 @@ class ContractPlanApiTest extends ApiTest {
     @Test
     void aContractChoosesOnlyThePlanAndOptionsOfItsService() {
         String other = createService(stamp + " 別", "TIER_2", admin);
-        String otherPlan = readAll(get("/api/services/" + other + "/offering", admin), "$.plans[*].id")
+        String otherPlan = readAll(get("/api/service-catalog/" + other + "/offering", admin), "$.plans[*].id")
                 .getFirst();
         String otherOption = JsonPath.<List<String>>read(
                         body(post(
-                                "/api/services/" + other + "/options",
+                                "/api/service-catalog/" + other + "/options",
                                 Map.of("name", "別のオプション", "description", ""),
                                 admin)),
                         "$.options[*].id")
@@ -186,7 +186,7 @@ class ContractPlanApiTest extends ApiTest {
     private String option(String name) {
         return JsonPath.<List<String>>read(
                         body(post(
-                                "/api/services/" + service + "/options",
+                                "/api/service-catalog/" + service + "/options",
                                 Map.of("name", name, "description", ""),
                                 admin)),
                         "$.options[?(@.name == '" + name + "')].id")

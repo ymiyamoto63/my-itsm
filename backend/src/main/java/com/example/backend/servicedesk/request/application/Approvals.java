@@ -1,7 +1,7 @@
 package com.example.backend.servicedesk.request.application;
 
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.supportdesk.application.SupportDeskReach;
+import com.example.backend.platform.itservice.application.ItServiceReach;
 import com.example.backend.platform.workflow.domain.WorkflowStatus;
 import com.example.backend.servicedesk.request.domain.ActivityChange;
 import com.example.backend.servicedesk.request.domain.Actor;
@@ -27,7 +27,7 @@ public class Approvals {
     private final RequestHistory history;
     private final StatusChanges statusChanges;
     private final RequestApprovals approvals;
-    private final SupportDeskReach reach;
+    private final ItServiceReach reach;
 
     public Approvals(
             ServiceRequests requests,
@@ -35,7 +35,7 @@ public class Approvals {
             RequestHistory history,
             StatusChanges statusChanges,
             RequestApprovals approvals,
-            SupportDeskReach reach) {
+            ItServiceReach reach) {
         this.requests = requests;
         this.portal = portal;
         this.history = history;
@@ -59,7 +59,7 @@ public class Approvals {
         if (!approval.awaits(approver)) {
             throw new ForbiddenException("only its approvers can decide on " + key.value());
         }
-        if (!reach.mayApprove(approver, key.supportDesk())) {
+        if (!reach.mayApprove(approver, key.itService())) {
             throw new ForbiddenException(approver.displayName() + " can no longer approve in " + key.value());
         }
         Actor actor = Actor.of(approver);

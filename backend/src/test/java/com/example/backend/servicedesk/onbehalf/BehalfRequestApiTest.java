@@ -20,7 +20,7 @@ class BehalfRequestApiTest extends ApiTest {
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
-    private String supportDesk = "";
+    private String itService = "";
     private String typeId = "";
     private String fieldId = "";
 
@@ -30,11 +30,11 @@ class BehalfRequestApiTest extends ApiTest {
         agent = signedIn("behalf.agent@example.com", "担当者", "AGENT");
         alice = signedIn("behalf.alice@example.com", "代理 アリス", "CUSTOMER");
         signedIn("behalf.bob@example.com", "代理 ボブ", "CUSTOMER");
-        supportDesk = "OB" + RUNS.incrementAndGet();
-        assertThat(post("/api/support-desks", Map.of("key", supportDesk, "name", "代理", "description", ""), admin))
+        itService = "OB" + RUNS.incrementAndGet();
+        assertThat(post("/api/services", Map.of("key", itService, "name", "代理", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         MvcTestResult type = post(
-                "/api/support-desks/" + supportDesk + "/request-types",
+                "/api/services/" + itService + "/request-types",
                 Map.of(
                         "name",
                         "電話の受付",
@@ -52,7 +52,7 @@ class BehalfRequestApiTest extends ApiTest {
     @Test
     void anAgentRaisesARequestForACustomerWhoThenOwnsIt() {
         MvcTestResult created = post(
-                "/api/support-desks/" + supportDesk + "/requests/on-behalf",
+                "/api/services/" + itService + "/requests/on-behalf",
                 Map.of(
                         "customerId",
                         idOf("behalf.alice@example.com"),
@@ -122,7 +122,7 @@ class BehalfRequestApiTest extends ApiTest {
                 "",
                 "answers",
                 Map.of(fieldId, "1"));
-        assertThat(post("/api/support-desks/" + supportDesk + "/requests/on-behalf", forAgent, agent))
+        assertThat(post("/api/services/" + itService + "/requests/on-behalf", forAgent, agent))
                 .hasStatus(HttpStatus.BAD_REQUEST)
                 .bodyJson()
                 .extractingPath("$.detail")
@@ -138,9 +138,9 @@ class BehalfRequestApiTest extends ApiTest {
                 "",
                 "answers",
                 Map.of(fieldId, "1"));
-        assertThat(post("/api/support-desks/" + supportDesk + "/requests/on-behalf", forNobody, agent))
+        assertThat(post("/api/services/" + itService + "/requests/on-behalf", forNobody, agent))
                 .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(post("/api/support-desks/" + supportDesk + "/requests/on-behalf", forAgent, alice))
+        assertThat(post("/api/services/" + itService + "/requests/on-behalf", forAgent, alice))
                 .hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get("/api/customers?text=代理", alice)).hasStatus(HttpStatus.FORBIDDEN);
     }

@@ -1,12 +1,12 @@
 package com.example.backend.itsm.affectedservice.application;
 
 import com.example.backend.configuration.asset.application.ImpactAnalysis;
-import com.example.backend.configuration.servicecatalog.application.ItServices;
-import com.example.backend.configuration.servicecatalog.domain.ItService;
-import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
+import com.example.backend.configuration.servicecatalog.application.CatalogEntries;
+import com.example.backend.configuration.servicecatalog.domain.CatalogEntry;
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.supportdesk.application.AgentScope;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.application.AgentScope;
+import com.example.backend.platform.itservice.domain.ItServiceId;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.servicedesk.request.application.RequestAssets;
 import com.example.backend.servicedesk.request.application.RequestChanges;
 import com.example.backend.servicedesk.request.application.ServiceRequests;
@@ -33,7 +33,7 @@ public class AffectedServices {
     private final RequestChanges changes;
     private final ServiceRequests requests;
     private final RequestServices links;
-    private final ItServices services;
+    private final CatalogEntries services;
     private final AgentScope scope;
     private final RequestAssets assets;
     private final ImpactAnalysis impact;
@@ -42,7 +42,7 @@ public class AffectedServices {
             RequestChanges changes,
             ServiceRequests requests,
             RequestServices links,
-            ItServices services,
+            CatalogEntries services,
             AgentScope scope,
             RequestAssets assets,
             ImpactAnalysis impact) {
@@ -56,12 +56,12 @@ public class AffectedServices {
     }
 
     @Transactional(readOnly = true)
-    public List<ItService> servicesOf(RequestKey key) {
+    public List<CatalogEntry> servicesOf(RequestKey key) {
         return services.findByIds(links.findServicesOf(changes.get(key).id()));
     }
 
     @Transactional(readOnly = true)
-    public List<ItService> suggestedFor(RequestKey key) {
+    public List<CatalogEntry> suggestedFor(RequestKey key) {
         ServiceRequest request = changes.get(key);
         Set<ItServiceId> linked = links.findServicesOf(request.id());
         return impact.servicesAffectedBy(Set.copyOf(assets.findAssetsOf(request.id()))).stream()
@@ -70,12 +70,12 @@ public class AffectedServices {
     }
 
     @Transactional
-    public List<ItService> link(RequestKey key, Set<ItServiceId> ids) {
+    public List<CatalogEntry> link(RequestKey key, Set<ItServiceId> ids) {
         ServiceRequest request = changes.get(key);
         if (ids.size() > MAX_SERVICES) {
             throw new InvalidInputException("a request affects at most " + MAX_SERVICES + " services");
         }
-        List<ItService> found = services.findByIds(ids);
+        List<CatalogEntry> found = services.findByIds(ids);
         if (found.size() != ids.size()) {
             throw new InvalidInputException("some of the services do not exist");
         }
@@ -88,10 +88,10 @@ public class AffectedServices {
         if (services.find(service).isEmpty()) {
             throw new NotFoundException("no service " + service.value());
         }
-        Set<SupportDeskKey> closed = scope.closedTo(viewer);
+        Set<ItServiceKey> closed = scope.closedTo(viewer);
         return requests.findByKeys(links.findRequestsAffecting(service)).stream()
                 .filter(request -> request.status().category().isOpen())
-                .filter(request -> !closed.contains(request.key().supportDesk()))
+                .filter(request -> !closed.contains(request.key().itService()))
                 .sorted(Comparator.comparing(ServiceRequest::updatedAt).reversed())
                 .toList();
     }

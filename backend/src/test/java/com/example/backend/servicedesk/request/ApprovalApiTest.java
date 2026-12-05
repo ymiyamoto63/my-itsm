@@ -25,7 +25,7 @@ class ApprovalApiTest extends ApiTest {
     private RequestPostProcessor stranger;
     private String managerEmail = "";
     private String agentEmail = "";
-    private String supportDeskKey = "";
+    private String itServiceKey = "";
     private String typeId = "";
 
     @BeforeEach
@@ -38,16 +38,16 @@ class ApprovalApiTest extends ApiTest {
         reporter = signedIn("approval.reporter@example.com", "アリス", "CUSTOMER");
         manager = signedIn(managerEmail, "部長", "CUSTOMER");
         stranger = signedIn("approval.stranger@example.com", "ボブ", "CUSTOMER");
-        supportDeskKey = "AP" + run;
-        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "承認", "description", ""), admin))
+        itServiceKey = "AP" + run;
+        assertThat(post("/api/services", Map.of("key", itServiceKey, "name", "承認", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         typeId = read(
                 post(
-                        "/api/support-desks/" + supportDeskKey + "/request-types",
+                        "/api/services/" + itServiceKey + "/request-types",
                         Map.of("name", "購入", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                         admin),
                 "$.id");
-        askForApprovalOnArrival(supportDeskKey, List.of(managerEmail, agentEmail), admin);
+        askForApprovalOnArrival(itServiceKey, List.of(managerEmail, agentEmail), admin);
     }
 
     @Test
@@ -128,13 +128,11 @@ class ApprovalApiTest extends ApiTest {
 
     @Test
     void aBoardNeedsEnoughApprovalsAndAnyDeclineStopsTheRequest() {
-        assertThat(askForApprovalOnArrival(
-                        supportDeskKey, List.of(managerEmail, agentEmail), "EVERY_REQUEST", 3, admin))
+        assertThat(askForApprovalOnArrival(itServiceKey, List.of(managerEmail, agentEmail), "EVERY_REQUEST", 3, admin))
                 .isEqualTo(400);
-        assertThat(askForApprovalOnArrival(
-                        supportDeskKey, List.of(managerEmail, agentEmail), "EVERY_REQUEST", 2, admin))
+        assertThat(askForApprovalOnArrival(itServiceKey, List.of(managerEmail, agentEmail), "EVERY_REQUEST", 2, admin))
                 .isEqualTo(200);
-        assertThat(get("/api/support-desks/" + supportDeskKey + "/workflow", admin))
+        assertThat(get("/api/services/" + itServiceKey + "/workflow", admin))
                 .bodyJson()
                 .extractingPath("$.statuses[0].approval.needed")
                 .isEqualTo(2);
@@ -210,8 +208,7 @@ class ApprovalApiTest extends ApiTest {
 
     @Test
     void approversWhoApprovedAndTheLastNeededOnesStay() {
-        assertThat(askForApprovalOnArrival(
-                        supportDeskKey, List.of(managerEmail, agentEmail), "EVERY_REQUEST", 2, admin))
+        assertThat(askForApprovalOnArrival(itServiceKey, List.of(managerEmail, agentEmail), "EVERY_REQUEST", 2, admin))
                 .isEqualTo(200);
         String key = read(submit(), "$.key");
         String managerId = readAll(
@@ -237,18 +234,17 @@ class ApprovalApiTest extends ApiTest {
     }
 
     @Test
-    void anAgentApproverMustHandleTheSupportDesk() {
+    void anAgentApproverMustHandleTheItService() {
         String key = read(submit(), "$.key");
         String outsiderEmail = "approval" + RUNS.get() + ".outsider@example.com";
         signedIn(outsiderEmail, "部外", "AGENT");
-        handOnlyTo(supportDeskKey, List.of(agentEmail), admin);
+        handOnlyTo(itServiceKey, List.of(agentEmail), admin);
 
         assertThat(addApprover(key, outsiderEmail, agent)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(askForApprovalOnArrival(
-                        supportDeskKey, List.of(managerEmail, outsiderEmail), "EVERY_REQUEST", 1, admin))
+                        itServiceKey, List.of(managerEmail, outsiderEmail), "EVERY_REQUEST", 1, admin))
                 .isEqualTo(400);
-        assertThat(askForApprovalOnArrival(
-                        supportDeskKey, List.of(managerEmail, agentEmail), "EVERY_REQUEST", 2, admin))
+        assertThat(askForApprovalOnArrival(itServiceKey, List.of(managerEmail, agentEmail), "EVERY_REQUEST", 2, admin))
                 .isEqualTo(200);
     }
 
@@ -276,15 +272,15 @@ class ApprovalApiTest extends ApiTest {
     }
 
     @Test
-    void approversAreCustomersTheSupportDeskServes() {
-        openPortalOnlyTo(supportDeskKey, List.of("approval.reporter@example.com", managerEmail), List.of(), admin);
+    void approversAreCustomersTheItServiceServes() {
+        openPortalOnlyTo(itServiceKey, List.of("approval.reporter@example.com", managerEmail), List.of(), admin);
         String key = read(submit(), "$.key");
 
         assertThat(addApprover(key, "approval.stranger@example.com", agent)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(askForApprovalOnArrival(
-                        supportDeskKey, List.of("approval.stranger@example.com"), "EVERY_REQUEST", 1, admin))
+                        itServiceKey, List.of("approval.stranger@example.com"), "EVERY_REQUEST", 1, admin))
                 .isEqualTo(400);
-        assertThat(askForApprovalOnArrival(supportDeskKey, List.of(managerEmail), "EVERY_REQUEST", 1, admin))
+        assertThat(askForApprovalOnArrival(itServiceKey, List.of(managerEmail), "EVERY_REQUEST", 1, admin))
                 .isEqualTo(200);
     }
 
@@ -292,21 +288,21 @@ class ApprovalApiTest extends ApiTest {
     void onlyLeadsAndRegularMembersOfTheDepartmentApproveForTheStaff() {
         String contractorEmail = "approval" + RUNS.get() + ".contractor@example.com";
         signedIn(contractorEmail, "委託先", "AGENT");
-        handOnlyTo(supportDeskKey, List.of(agentEmail, contractorEmail), admin);
-        setDepartmentRole(supportDeskKey, contractorEmail, "CONTRACT");
-        assertThat(askForApprovalOnArrival(supportDeskKey, List.of(contractorEmail), "EVERY_REQUEST", 1, admin))
+        handOnlyTo(itServiceKey, List.of(agentEmail, contractorEmail), admin);
+        setDepartmentRole(itServiceKey, contractorEmail, "CONTRACT");
+        assertThat(askForApprovalOnArrival(itServiceKey, List.of(contractorEmail), "EVERY_REQUEST", 1, admin))
                 .isEqualTo(400);
         assertThat(askForApprovalOnArrival(
-                        supportDeskKey, List.of("approval.admin@example.com"), "EVERY_REQUEST", 1, admin))
+                        itServiceKey, List.of("approval.admin@example.com"), "EVERY_REQUEST", 1, admin))
                 .isEqualTo(400);
 
         String key = read(submit(), "$.key");
         assertThat(addApprover(key, contractorEmail, agent)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(addApprover(key, "approval.admin@example.com", agent)).hasStatus(HttpStatus.BAD_REQUEST);
-        setDepartmentRole(supportDeskKey, contractorEmail, "LEAD");
+        setDepartmentRole(itServiceKey, contractorEmail, "LEAD");
         assertThat(addApprover(key, contractorEmail, agent)).hasStatusOk();
 
-        setDepartmentRole(supportDeskKey, agentEmail, "CONTRACT");
+        setDepartmentRole(itServiceKey, agentEmail, "CONTRACT");
         assertThat(decide(key, "APPROVED", agent)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(decide(key, "APPROVED", manager)).hasStatusOk();
     }
@@ -334,7 +330,7 @@ class ApprovalApiTest extends ApiTest {
     @Test
     void anApprovalKeepsTheStepItStartedWith() {
         String key = read(submit(), "$.key");
-        String uri = "/api/support-desks/" + supportDeskKey + "/workflow";
+        String uri = "/api/services/" + itServiceKey + "/workflow";
         MvcTestResult workflow = get(uri, admin);
         List<Map<String, Object>> statuses = JsonPath.read(body(workflow), "$.statuses");
         statuses.getFirst().put("approval", null);
@@ -348,7 +344,7 @@ class ApprovalApiTest extends ApiTest {
 
     @Test
     void theWorkflowShowsWhoApprovesAndWhereRequestsGo() {
-        MvcTestResult workflow = get("/api/support-desks/" + supportDeskKey + "/workflow", admin);
+        MvcTestResult workflow = get("/api/services/" + itServiceKey + "/workflow", admin);
 
         assertThat(readAll(workflow, "$.statuses[0].approval.approvers[*].email"))
                 .containsExactlyInAnyOrder(managerEmail, agentEmail);
@@ -367,7 +363,7 @@ class ApprovalApiTest extends ApiTest {
 
     @Test
     void approversNeedAnAccount() {
-        String uri = "/api/support-desks/" + supportDeskKey + "/workflow";
+        String uri = "/api/services/" + itServiceKey + "/workflow";
         Map<String, Object> unknown = Map.of(
                 "statuses",
                 List.of(
@@ -422,7 +418,7 @@ class ApprovalApiTest extends ApiTest {
 
     private MvcTestResult submit() {
         MvcTestResult created = post(
-                "/api/support-desks/" + supportDeskKey + "/requests",
+                "/api/services/" + itServiceKey + "/requests",
                 Map.of("requestTypeId", typeId, "summary", "モニターを買いたい", "details", "", "answers", Map.of()),
                 reporter);
         assertThat(created).hasStatus(HttpStatus.CREATED);

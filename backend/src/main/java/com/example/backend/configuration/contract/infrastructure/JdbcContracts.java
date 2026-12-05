@@ -8,10 +8,10 @@ import com.example.backend.configuration.contract.domain.ContractParty;
 import com.example.backend.configuration.contract.domain.ContractPeriod;
 import com.example.backend.configuration.contract.domain.ContractPlan;
 import com.example.backend.configuration.contract.domain.ContractTerms;
-import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOptionId;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
 import com.example.backend.platform.identity.domain.UserId;
+import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import java.sql.Date;
 import java.sql.ResultSet;
@@ -35,7 +35,7 @@ class JdbcContracts implements Contracts {
                    coalesce(c.company_id, c.organization_id) AS party_id,
                    coalesce(company.name, organization.name) AS party_name
             FROM contracts c
-            JOIN support_desks s ON s.id = c.service_id
+            JOIN services s ON s.id = c.service_id
             JOIN service_plans p ON p.id = c.plan_id
             LEFT JOIN customer_companies company ON company.id = c.company_id
             LEFT JOIN organizations organization ON organization.id = c.organization_id
@@ -90,8 +90,8 @@ class JdbcContracts implements Contracts {
                         SELECT c.id
                         FROM contracts c
                         JOIN service_plans p ON p.id = c.plan_id
-                        JOIN support_desks s ON s.id = c.service_id
-                        LEFT JOIN support_desk_calendars cal ON cal.support_desk_id = s.id
+                        JOIN services s ON s.id = c.service_id
+                        LEFT JOIN service_calendars cal ON cal.service_id = s.id
                         WHERE c.service_id = :service
                           AND c.starts_on <= (now() AT TIME ZONE coalesce(cal.time_zone, 'Asia/Tokyo'))::date
                           AND (c.ends_on IS NULL

@@ -7,12 +7,12 @@ import { thumbnailUrl, useArticle } from './api'
 import ArticleThumbnail from './ArticleThumbnail.vue'
 import ArticleFeedback from './ArticleFeedback.vue'
 
-const props = defineProps<{ supportDeskKey: string; articleId: string }>()
+const props = defineProps<{ itServiceKey: string; articleId: string }>()
 
 const { t } = useI18n()
 const rated = ref(false)
 const article = useArticle(
-  () => props.supportDeskKey,
+  () => props.itServiceKey,
   () => props.articleId,
 )
 </script>
@@ -20,15 +20,15 @@ const article = useArticle(
 <template>
   <section class="mx-auto max-w-3xl px-6 py-8">
     <RouterLink
-      :to="{ name: 'portal-support-desk', params: { supportDeskKey } }"
+      :to="{ name: 'portal-it-service', params: { itServiceKey } }"
       class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400"
     >
-      ← {{ t('knowledge.backToSupportDesk') }}
+      ← {{ t('knowledge.backToItService') }}
     </RouterLink>
     <QueryState :queries="[article]">
       <article v-if="article.data.value" class="mt-3">
         <ArticleThumbnail
-          :src="thumbnailUrl(supportDeskKey, article.data.value)"
+          :src="thumbnailUrl(itServiceKey, article.data.value)"
           class="mb-6 rounded-2xl ring-1 ring-slate-200 dark:ring-slate-800"
         />
         <h1 class="text-2xl font-bold">{{ article.data.value.title }}</h1>
@@ -42,7 +42,7 @@ const article = useArticle(
           </p>
           <ArticleFeedback
             v-else
-            :support-desk-key="supportDeskKey"
+            :it-service-key="itServiceKey"
             :article-id="articleId"
             @rated="rated = true"
           />

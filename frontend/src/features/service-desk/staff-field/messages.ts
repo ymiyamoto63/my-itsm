@@ -3,7 +3,7 @@ export const staffFieldMessages = {
     lead: 'エージェントと管理者だけが見て書き込む、依頼の項目です。お客様のポータルやメールには出ません。',
     empty: 'まだ項目がありません。',
     add: '項目を追加',
-    full: '項目は 1 つのサポート窓口に {count} 個までです。',
+    full: '項目は 1 つのサービスに {count} 個までです。',
     label: '項目の名前',
     kind: '種類',
     options: '選択肢 (1 行に 1 つ)',

@@ -22,14 +22,14 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 class KnowledgeApiTest extends ApiTest {
 
-    private static final AtomicInteger SUPPORT_DESKS = new AtomicInteger();
+    private static final AtomicInteger SERVICES = new AtomicInteger();
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 1, 2};
     private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 3};
 
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
-    private String supportDeskKey = "";
+    private String itServiceKey = "";
     private String articles = "";
 
     @BeforeEach
@@ -37,10 +37,10 @@ class KnowledgeApiTest extends ApiTest {
         admin = signedIn("kb.admin@example.com", "管理者", "ADMIN");
         agent = signedIn("kb.agent@example.com", "担当者", "AGENT");
         alice = signedIn("kb.alice@example.com", "アリス", "CUSTOMER");
-        supportDeskKey = "KB" + SUPPORT_DESKS.incrementAndGet();
-        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "記事", "description", ""), admin))
+        itServiceKey = "KB" + SERVICES.incrementAndGet();
+        assertThat(post("/api/services", Map.of("key", itServiceKey, "name", "記事", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
-        articles = "/api/support-desks/" + supportDeskKey + "/articles";
+        articles = "/api/services/" + itServiceKey + "/articles";
     }
 
     @Test
@@ -86,19 +86,19 @@ class KnowledgeApiTest extends ApiTest {
     }
 
     @Test
-    void articlesBelongToTheirSupportDesk() {
+    void articlesBelongToTheirItService() {
         String id = read(write("VPN", "再起動", true), "$.id");
-        String otherKey = supportDeskKey + "X";
-        assertThat(post("/api/support-desks", Map.of("key", otherKey, "name", "別", "description", ""), admin))
+        String otherKey = itServiceKey + "X";
+        assertThat(post("/api/services", Map.of("key", otherKey, "name", "別", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
-        String other = "/api/support-desks/" + otherKey + "/articles/" + id;
+        String other = "/api/services/" + otherKey + "/articles/" + id;
 
         assertThat(get(other, agent)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(put(other, Map.of("title", "x", "body", "x", "published", true), agent))
                 .hasStatus(HttpStatus.NOT_FOUND);
         assertThat(delete(other, agent)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(get(articles + "/" + id, agent)).hasStatusOk();
-        assertThat(get("/api/support-desks/NONE/articles", agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/services/NONE/articles", agent)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     @Test
@@ -258,10 +258,10 @@ class KnowledgeApiTest extends ApiTest {
         assertThat(upload(missing, PNG, agent)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(delete(missing, agent)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(get(missing, agent)).hasStatus(HttpStatus.NOT_FOUND);
-        String otherKey = supportDeskKey + "X";
-        assertThat(post("/api/support-desks", Map.of("key", otherKey, "name", "別", "description", ""), admin))
+        String otherKey = itServiceKey + "X";
+        assertThat(post("/api/services", Map.of("key", otherKey, "name", "別", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
-        String other = "/api/support-desks/" + otherKey + "/articles/" + id + "/thumbnail";
+        String other = "/api/services/" + otherKey + "/articles/" + id + "/thumbnail";
         assertThat(upload(other, PNG, agent)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(delete(other, agent)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(get(other, agent)).hasStatus(HttpStatus.NOT_FOUND);

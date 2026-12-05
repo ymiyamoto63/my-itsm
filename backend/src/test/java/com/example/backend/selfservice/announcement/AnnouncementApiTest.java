@@ -26,7 +26,7 @@ class AnnouncementApiTest extends ApiTest {
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
-    private String supportDeskKey = "";
+    private String itServiceKey = "";
     private String otherKey = "";
     private String stamp = "";
     private final Instant now = Instant.now();
@@ -38,36 +38,36 @@ class AnnouncementApiTest extends ApiTest {
         alice = signedIn("news.alice@example.com", "アリス", "CUSTOMER");
         int run = RUNS.incrementAndGet();
         stamp = "お知らせ" + run;
-        supportDeskKey = "AN" + run;
+        itServiceKey = "AN" + run;
         otherKey = "AO" + run;
-        for (String key : List.of(supportDeskKey, otherKey)) {
-            assertThat(post("/api/support-desks", Map.of("key", key, "name", "サポート窓口", "description", ""), admin))
+        for (String key : List.of(itServiceKey, otherKey)) {
+            assertThat(post("/api/services", Map.of("key", key, "name", "サービス", "description", ""), admin))
                     .hasStatus(HttpStatus.CREATED);
         }
     }
 
     @Test
-    void customersSeeTheAnnouncementsShownNowForTheHelpCenterAndTheirSupportDesk() {
+    void customersSeeTheAnnouncementsShownNowForTheHelpCenterAndTheirItService() {
         create(body(null, stamp + " 全体", "OUTAGE", now.minus(1, ChronoUnit.HOURS), null));
         create(body(
-                supportDeskKey,
-                stamp + " このサポート窓口",
+                itServiceKey,
+                stamp + " このサービス",
                 "MAINTENANCE",
                 now.minus(1, ChronoUnit.MINUTES),
                 now.plus(1, ChronoUnit.HOURS)));
-        create(body(otherKey, stamp + " 別のサポート窓口", "INFO", now.minus(1, ChronoUnit.MINUTES), null));
-        create(body(supportDeskKey, stamp + " まだ", "INFO", now.plus(1, ChronoUnit.HOURS), null));
+        create(body(otherKey, stamp + " 別のサービス", "INFO", now.minus(1, ChronoUnit.MINUTES), null));
+        create(body(itServiceKey, stamp + " まだ", "INFO", now.plus(1, ChronoUnit.HOURS), null));
         create(body(
-                supportDeskKey,
+                itServiceKey,
                 stamp + " 終わった",
                 "INFO",
                 now.minus(2, ChronoUnit.HOURS),
                 now.minus(1, ChronoUnit.MINUTES)));
 
-        assertThat(mine(get("/api/announcements/current?supportDesk=" + supportDeskKey, alice)))
-                .containsExactly(stamp + " このサポート窓口", stamp + " 全体");
+        assertThat(mine(get("/api/announcements/current?itService=" + itServiceKey, alice)))
+                .containsExactly(stamp + " このサービス", stamp + " 全体");
         assertThat(mine(get("/api/announcements/current", alice))).containsExactly(stamp + " 全体");
-        assertThat(get("/api/announcements/current?supportDesk=NONE", alice)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/announcements/current?itService=NONE", alice)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(get("/api/announcements/current", anonymous())).hasStatus(HttpStatus.UNAUTHORIZED);
         assertThat(mine(get("/api/announcements", admin))).hasSize(5);
         assertThat(get("/api/announcements", agent)).hasStatus(HttpStatus.FORBIDDEN);
@@ -80,18 +80,18 @@ class AnnouncementApiTest extends ApiTest {
 
         assertThat(put(
                         "/api/announcements/" + id,
-                        body(supportDeskKey, stamp, "OUTAGE", start, start.plus(2, ChronoUnit.HOURS)),
+                        body(itServiceKey, stamp, "OUTAGE", start, start.plus(2, ChronoUnit.HOURS)),
                         admin))
                 .hasStatusOk()
                 .bodyJson()
                 .isLenientlyEqualTo(json.writeValueAsString(Map.of(
-                        "supportDeskKey", supportDeskKey,
+                        "itServiceKey", itServiceKey,
                         "tone", "OUTAGE",
                         "startsAt", "2026-12-01T00:00:00Z",
                         "endsAt", "2026-12-01T02:00:00Z")));
         assertThat(put(
                         "/api/announcements/" + id,
-                        body(supportDeskKey, stamp, "OUTAGE", start, start.plus(2, ChronoUnit.HOURS)),
+                        body(itServiceKey, stamp, "OUTAGE", start, start.plus(2, ChronoUnit.HOURS)),
                         admin))
                 .hasStatusOk();
         assertThat(delete("/api/announcements/" + id, admin)).hasStatus(HttpStatus.NO_CONTENT);
@@ -108,7 +108,7 @@ class AnnouncementApiTest extends ApiTest {
                         "$.entries[?(@.subject == '" + stamp + "' && @.action == 'ANNOUNCEMENT_CHANGED')].changes[*]"))
                 .containsExactly(
                         Map.of("field", "tone", "before", "MAINTENANCE", "after", "OUTAGE"),
-                        Map.of("field", "scope", "before", "ヘルプセンター全体", "after", supportDeskKey),
+                        Map.of("field", "scope", "before", "ヘルプセンター全体", "after", itServiceKey),
                         Map.of(
                                 "field",
                                 "period",
@@ -170,9 +170,9 @@ class AnnouncementApiTest extends ApiTest {
     }
 
     private static Map<String, Object> body(
-            @Nullable String supportDeskKey, String title, String tone, Instant startsAt, @Nullable Instant endsAt) {
+            @Nullable String itServiceKey, String title, String tone, Instant startsAt, @Nullable Instant endsAt) {
         Map<String, Object> body = new HashMap<>();
-        body.put("supportDeskKey", supportDeskKey);
+        body.put("itServiceKey", itServiceKey);
         body.put("title", title);
         body.put("body", "本文");
         body.put("tone", tone);

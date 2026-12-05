@@ -1,7 +1,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
-import { workCategories } from '@/features/platform/support-desk'
+import { workCategories } from '@/features/platform/it-service'
 import {
   priorities,
   requestSchema,
@@ -37,7 +37,7 @@ const savedFilterSchema = z.object({
   owner: z.object({ id: z.uuid(), displayName: z.string() }),
   mine: z.boolean(),
   filter: z.object({
-    supportDesks: z.array(z.string()),
+    itServices: z.array(z.string()),
     requestTypes: z.array(z.string()),
     workCategories: z.array(z.enum(workCategories)),
     statuses: z.array(z.enum(statusCategories)),

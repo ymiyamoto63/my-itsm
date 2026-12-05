@@ -3,13 +3,13 @@ package com.example.backend.platform.team.application;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.supportdesk.application.SupportDeskHandlers;
-import com.example.backend.platform.supportdesk.application.SupportDesks;
-import com.example.backend.platform.supportdesk.domain.RequestTypeId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
-import com.example.backend.platform.supportdesk.domain.SupportDeskSetting;
-import com.example.backend.platform.supportdesk.domain.SupportDeskSettingChanged;
+import com.example.backend.platform.itservice.application.ItServiceHandlers;
+import com.example.backend.platform.itservice.application.ItServices;
+import com.example.backend.platform.itservice.domain.ItServiceId;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.itservice.domain.ItServiceSetting;
+import com.example.backend.platform.itservice.domain.ItServiceSettingChanged;
+import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.platform.team.domain.HandledRequestType;
 import com.example.backend.platform.team.domain.Team;
 import com.example.backend.platform.team.domain.TeamDraft;
@@ -37,43 +37,43 @@ public class TeamDirectory {
 
     public static final int MAX_TEAMS = 50;
 
-    private final SupportDesks supportDesks;
+    private final ItServices itServices;
     private final Teams teams;
-    private final SupportDeskHandlers handlers;
+    private final ItServiceHandlers handlers;
     private final ApplicationEventPublisher events;
 
     public TeamDirectory(
-            SupportDesks supportDesks, Teams teams, SupportDeskHandlers handlers, ApplicationEventPublisher events) {
-        this.supportDesks = supportDesks;
+            ItServices itServices, Teams teams, ItServiceHandlers handlers, ApplicationEventPublisher events) {
+        this.itServices = itServices;
         this.teams = teams;
         this.handlers = handlers;
         this.events = events;
     }
 
     @Transactional(readOnly = true)
-    public List<Team> list(SupportDeskKey key) {
-        return teams.findBySupportDesk(supportDesk(key));
+    public List<Team> list(ItServiceKey key) {
+        return teams.findByItService(itService(key));
     }
 
     @Anyone
     @Transactional(readOnly = true)
-    public TeamRef inSupportDesk(SupportDeskKey key, TeamId id) {
+    public TeamRef inItService(ItServiceKey key, TeamId id) {
         return teams.findById(id)
-                .filter(team -> team.supportDesk().equals(key))
+                .filter(team -> team.itService().equals(key))
                 .orElseThrow(() -> new InvalidInputException("the team is not in " + key.value()))
                 .ref();
     }
 
     @AdminOnly
     @Transactional
-    public Team create(SupportDeskKey key, TeamDraft draft, User actor) {
-        SupportDeskId supportDesk = supportDesk(key);
-        if (teams.countBySupportDesk(supportDesk) >= MAX_TEAMS) {
-            throw new InvalidInputException("a supportDesk has at most " + MAX_TEAMS + " teams");
+    public Team create(ItServiceKey key, TeamDraft draft, User actor) {
+        ItServiceId itService = itService(key);
+        if (teams.countByItService(itService) >= MAX_TEAMS) {
+            throw new InvalidInputException("a itService has at most " + MAX_TEAMS + " teams");
         }
         inDepartment(key, draft);
-        Team created = teams.insert(supportDesk, draft);
-        publish(actor, key, SupportDeskSetting.TEAM_CREATED, changes(null, created));
+        Team created = teams.insert(itService, draft);
+        publish(actor, key, ItServiceSetting.TEAM_CREATED, changes(null, created));
         return created;
     }
 
@@ -81,11 +81,11 @@ public class TeamDirectory {
     @Transactional
     public Team change(TeamId id, TeamDraft draft, User actor) {
         Team before = existing(id);
-        inDepartment(before.supportDesk(), draft);
+        inDepartment(before.itService(), draft);
         Team after = teams.update(id, draft);
         List<SettingChange> changes = changes(before, after);
         if (!changes.isEmpty()) {
-            publish(actor, before.supportDesk(), SupportDeskSetting.TEAM_CHANGED, changes);
+            publish(actor, before.itService(), ItServiceSetting.TEAM_CHANGED, changes);
         }
         return after;
     }
@@ -97,8 +97,8 @@ public class TeamDirectory {
         teams.delete(id);
         publish(
                 actor,
-                team.supportDesk(),
-                SupportDeskSetting.TEAM_DELETED,
+                team.itService(),
+                ItServiceSetting.TEAM_DELETED,
                 List.of(new SettingChange("name", team.name(), "")));
     }
 
@@ -116,7 +116,7 @@ public class TeamDirectory {
         return next;
     }
 
-    private void inDepartment(SupportDeskKey key, TeamDraft draft) {
+    private void inDepartment(ItServiceKey key, TeamDraft draft) {
         for (UserId member : draft.members()) {
             if (!handlers.belongsToDepartmentOf(member, key)) {
                 throw new InvalidInputException("team members must belong to the department of " + key.value());
@@ -143,18 +143,18 @@ public class TeamDirectory {
         return team.members().stream().map(Participant::displayName).collect(Collectors.joining("、"));
     }
 
-    private void publish(User actor, SupportDeskKey key, SupportDeskSetting setting, List<SettingChange> changes) {
-        events.publishEvent(new SupportDeskSettingChanged(actor, key, setting, null, changes));
+    private void publish(User actor, ItServiceKey key, ItServiceSetting setting, List<SettingChange> changes) {
+        events.publishEvent(new ItServiceSettingChanged(actor, key, setting, null, changes));
     }
 
     private Team existing(TeamId id) {
         return teams.findById(id).orElseThrow(() -> new NotFoundException("no team " + id.value()));
     }
 
-    private SupportDeskId supportDesk(SupportDeskKey key) {
-        return supportDesks
+    private ItServiceId itService(ItServiceKey key) {
+        return itServices
                 .findByKey(key)
-                .orElseThrow(() -> new NotFoundException("no supportDesk " + key.value()))
+                .orElseThrow(() -> new NotFoundException("no itService " + key.value()))
                 .id();
     }
 }

@@ -1,7 +1,7 @@
 package com.example.backend.servicedesk.request.application;
 
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.workflow.application.SupportDeskWorkflows;
+import com.example.backend.platform.workflow.application.ItServiceWorkflows;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.platform.workflow.domain.WorkflowStatus;
 import com.example.backend.servicedesk.request.domain.Activity;
@@ -19,13 +19,13 @@ public class ReporterReplies {
     private final ServiceRequests requests;
     private final RequestHistory history;
     private final StatusChanges statusChanges;
-    private final SupportDeskWorkflows workflows;
+    private final ItServiceWorkflows workflows;
 
     ReporterReplies(
             ServiceRequests requests,
             RequestHistory history,
             StatusChanges statusChanges,
-            SupportDeskWorkflows workflows) {
+            ItServiceWorkflows workflows) {
         this.requests = requests;
         this.history = history;
         this.statusChanges = statusChanges;
@@ -37,7 +37,7 @@ public class ReporterReplies {
         Actor actor = Actor.of(customer);
         Activity reply = history.record(request, actor, new ActivityChange.Commented(body, false, attachments));
         if (request.status().category() == StatusCategory.WAITING_FOR_CUSTOMER) {
-            WorkflowStatus next = workflows.find(request.key().supportDesk()).initialStatus();
+            WorkflowStatus next = workflows.find(request.key().itService()).initialStatus();
             statusChanges.move(request, actor, next);
         } else {
             requests.touch(request.id());

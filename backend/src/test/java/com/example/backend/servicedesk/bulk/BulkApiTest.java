@@ -20,7 +20,7 @@ class BulkApiTest extends ApiTest {
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
     private String agentId = "";
-    private String supportDeskKey = "";
+    private String itServiceKey = "";
     private String typeId = "";
 
     @BeforeEach
@@ -29,12 +29,12 @@ class BulkApiTest extends ApiTest {
         agent = signedIn("bulk.agent@example.com", "担当者", "AGENT");
         alice = signedIn("bulk.alice@example.com", "アリス", "CUSTOMER");
         agentId = idOf("bulk.agent@example.com");
-        supportDeskKey = "BK" + KEYS.incrementAndGet();
-        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "一括", "description", ""), admin))
+        itServiceKey = "BK" + KEYS.incrementAndGet();
+        assertThat(post("/api/services", Map.of("key", itServiceKey, "name", "一括", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         typeId = read(
                 post(
-                        "/api/support-desks/" + supportDeskKey + "/request-types",
+                        "/api/services/" + itServiceKey + "/request-types",
                         Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                         admin),
                 "$.id");
@@ -87,14 +87,14 @@ class BulkApiTest extends ApiTest {
 
         assertThat(bulk(List.of(first), Map.of("type", "ASSIGN", "assigneeId", aliceId)))
                 .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(bulk(List.of(first, supportDeskKey + "-999"), Map.of("type", "PRIORITY", "priority", "HIGH")))
+        assertThat(bulk(List.of(first, itServiceKey + "-999"), Map.of("type", "PRIORITY", "priority", "HIGH")))
                 .hasStatus(HttpStatus.NOT_FOUND);
         assertThat(read(get("/api/requests/" + first, agent), "$.priority")).isEqualTo("MEDIUM");
         assertThat(bulk(List.of(), Map.of("type", "PRIORITY", "priority", "HIGH")))
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(bulk(
                         IntStream.rangeClosed(1, 51)
-                                .mapToObj(n -> supportDeskKey + "-" + n)
+                                .mapToObj(n -> itServiceKey + "-" + n)
                                 .toList(),
                         Map.of("type", "PRIORITY", "priority", "HIGH")))
                 .hasStatus(HttpStatus.BAD_REQUEST);
@@ -115,10 +115,9 @@ class BulkApiTest extends ApiTest {
     }
 
     @Test
-    void requestsOfSupportDesksTheAgentDoesNotHandleAreNotFound() {
+    void requestsOfItServicesTheAgentDoesNotHandleAreNotFound() {
         String key = submit();
-        handOnlyTo(
-                supportDeskKey, List.of("bulk.admin@example.com"), signedIn("bulk.admin@example.com", "管理者", "ADMIN"));
+        handOnlyTo(itServiceKey, List.of("bulk.admin@example.com"), signedIn("bulk.admin@example.com", "管理者", "ADMIN"));
 
         assertThat(bulk(List.of(key), Map.of("type", "PRIORITY", "priority", "HIGH")))
                 .hasStatus(HttpStatus.NOT_FOUND);
@@ -130,7 +129,7 @@ class BulkApiTest extends ApiTest {
 
     private String submit() {
         MvcTestResult created = post(
-                "/api/support-desks/" + supportDeskKey + "/requests",
+                "/api/services/" + itServiceKey + "/requests",
                 Map.of("requestTypeId", typeId, "summary", "一括の対象", "details", "", "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);

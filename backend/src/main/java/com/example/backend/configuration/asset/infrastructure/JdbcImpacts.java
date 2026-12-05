@@ -4,7 +4,7 @@ import com.example.backend.configuration.asset.application.Impacts;
 import com.example.backend.configuration.asset.domain.AssetId;
 import com.example.backend.configuration.asset.domain.AssetRef;
 import com.example.backend.configuration.asset.domain.ImpactedAsset;
-import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
+import com.example.backend.platform.itservice.domain.ItServiceId;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;

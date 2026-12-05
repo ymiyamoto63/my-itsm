@@ -6,7 +6,7 @@ import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.supportdesk.application.SupportDeskReach;
+import com.example.backend.platform.itservice.application.ItServiceReach;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import com.example.backend.shared.application.SignedIn;
@@ -26,10 +26,10 @@ public class ParticipantRoster {
     private final RequestPortal portal;
     private final RequestParticipants participants;
     private final Users users;
-    private final SupportDeskReach reach;
+    private final ItServiceReach reach;
 
     public ParticipantRoster(
-            RequestPortal portal, RequestParticipants participants, Users users, SupportDeskReach reach) {
+            RequestPortal portal, RequestParticipants participants, Users users, ItServiceReach reach) {
         this.portal = portal;
         this.participants = participants;
         this.users = users;
@@ -42,7 +42,7 @@ public class ParticipantRoster {
         User added = users.findAccountByEmail(email)
                 .map(UserAccount::user)
                 .orElseThrow(() -> new InvalidInputException("no user " + email.value()));
-        if (added.role().isStaff() || request.isReportedBy(added) || !reach.admits(added, key.supportDesk())) {
+        if (added.role().isStaff() || request.isReportedBy(added) || !reach.admits(added, key.itService())) {
             throw new InvalidInputException(email.value() + " cannot take part in " + key.value());
         }
         if (!request.participates(added) && request.participants().size() >= MAX_PARTICIPANTS) {

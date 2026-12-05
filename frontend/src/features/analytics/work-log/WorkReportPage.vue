@@ -2,27 +2,27 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { useSupportDesks } from '@/features/platform/support-desk'
+import { useItServices } from '@/features/platform/it-service'
 import { cardClass, emptyStateClass, inputClass } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { REPORTED_REQUESTS, useWorkReport } from './api'
 import { formatDuration, localDate, monthStart, periodIsValid } from './work-time'
 
-const props = defineProps<{ supportDeskKey?: string }>()
+const props = defineProps<{ itServiceKey?: string }>()
 
 const { t } = useI18n()
 const router = useRouter()
-const supportDesks = useSupportDesks()
+const itServices = useItServices()
 const now = new Date()
 const from = ref(monthStart(now))
 const to = ref(localDate(now))
 
 watch(
-  () => supportDesks.data.value,
+  () => itServices.data.value,
   async (all) => {
     const first = all?.[0]
-    if ((props.supportDeskKey ?? '') === '' && first !== undefined) {
-      await router.replace({ name: 'work-report', params: { supportDeskKey: first.key } })
+    if ((props.itServiceKey ?? '') === '' && first !== undefined) {
+      await router.replace({ name: 'work-report', params: { itServiceKey: first.key } })
     }
   },
   { immediate: true },
@@ -30,8 +30,8 @@ watch(
 
 const validPeriod = computed(() => periodIsValid(from.value, to.value))
 const report = useWorkReport(() =>
-  props.supportDeskKey && validPeriod.value
-    ? { supportDeskKey: props.supportDeskKey, from: from.value, to: to.value }
+  props.itServiceKey && validPeriod.value
+    ? { itServiceKey: props.itServiceKey, from: from.value, to: to.value }
     : null,
 )
 </script>
@@ -41,24 +41,24 @@ const report = useWorkReport(() =>
     <h1 class="text-2xl font-bold">{{ t('workLog.title') }}</h1>
     <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('workLog.lead') }}</p>
 
-    <QueryState :queries="[supportDesks]">
+    <QueryState :queries="[itServices]">
       <nav
-        :aria-label="t('workLog.supportDesks')"
+        :aria-label="t('workLog.itServices')"
         class="mt-6 flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-800"
       >
         <RouterLink
-          v-for="supportDesk in supportDesks.data.value"
-          :key="supportDesk.key"
-          :to="{ name: 'work-report', params: { supportDeskKey: supportDesk.key } }"
-          :aria-current="supportDesk.key === props.supportDeskKey ? 'page' : undefined"
+          v-for="itService in itServices.data.value"
+          :key="itService.key"
+          :to="{ name: 'work-report', params: { itServiceKey: itService.key } }"
+          :aria-current="itService.key === props.itServiceKey ? 'page' : undefined"
           class="-mb-px border-b-2 px-3 py-2 text-sm font-medium transition"
           :class="
-            supportDesk.key === props.supportDeskKey
+            itService.key === props.itServiceKey
               ? 'border-brand-600 text-brand-700 dark:text-brand-100'
               : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
           "
         >
-          {{ supportDesk.name }}
+          {{ itService.name }}
         </RouterLink>
       </nav>
 
@@ -76,7 +76,7 @@ const report = useWorkReport(() =>
         {{ t('workLog.invalidPeriod') }}
       </p>
 
-      <QueryState v-if="supportDeskKey && validPeriod" :queries="[report]">
+      <QueryState v-if="itServiceKey && validPeriod" :queries="[report]">
         <template v-if="report.data.value">
           <div :class="[cardClass, 'mt-6 p-4']" role="group" :aria-label="t('workLog.total')">
             <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('workLog.total') }}</p>

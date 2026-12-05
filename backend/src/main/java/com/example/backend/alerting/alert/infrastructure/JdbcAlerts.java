@@ -11,8 +11,8 @@ import com.example.backend.alerting.alert.domain.EscalationStep;
 import com.example.backend.alerting.alert.domain.EscalationTarget;
 import com.example.backend.alerting.alert.domain.IncomingAlert;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.ItServiceId;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.servicedesk.request.domain.Priority;
 import com.example.backend.servicedesk.request.domain.RequestId;
 import com.example.backend.servicedesk.request.domain.RequestKey;
@@ -32,12 +32,12 @@ import org.springframework.stereotype.Repository;
 class JdbcAlerts implements Alerts {
 
     private static final String SELECT = """
-            SELECT a.id, p.key AS support_desk_key, a.alias, a.message, a.description, a.priority, a.status,
+            SELECT a.id, p.key AS service_key, a.alias, a.message, a.description, a.priority, a.status,
                    a.occurrences, a.created_at, a.last_occurred_at, a.responder_id, a.acknowledged_by,
                    a.acknowledged_at, a.closed_by, a.closed_at, r.number AS request_number,
                    (SELECT count(*) FROM alert_escalations e WHERE e.alert_id = a.id) AS escalations
             FROM alerts a
-            JOIN support_desks p ON p.id = a.support_desk_id
+            JOIN services p ON p.id = a.service_id
             LEFT JOIN service_requests r ON r.id = a.request_id
             """;
 
@@ -51,13 +51,13 @@ class JdbcAlerts implements Alerts {
     public Raised raise(AlertIntegrations.Target target, IncomingAlert incoming, @Nullable UserId responder) {
         record Upserted(UUID id, boolean created) {}
         Upserted upserted = jdbc.sql("""
-                        INSERT INTO alerts (support_desk_id, integration_id, alias, message, description, priority, responder_id)
-                        VALUES (:supportDesk, :integration, :alias, :message, :description, :priority, :responder)
+                        INSERT INTO alerts (service_id, integration_id, alias, message, description, priority, responder_id)
+                        VALUES (:itService, :integration, :alias, :message, :description, :priority, :responder)
                         ON CONFLICT (integration_id, alias) WHERE status <> 'CLOSED'
                         DO UPDATE SET occurrences = alerts.occurrences + 1, last_occurred_at = now()
                         RETURNING id, xmax = 0 AS created
                         """)
-                .param("supportDesk", target.supportDesk().value())
+                .param("itService", target.itService().value())
                 .param("integration", target.integration().value())
                 .param("alias", incoming.alias().orElse(null))
                 .param("message", incoming.message())
@@ -84,13 +84,13 @@ class JdbcAlerts implements Alerts {
     }
 
     @Override
-    public List<Alert> findBySupportDesk(SupportDeskId supportDesk, AlertStatus status, int limit) {
+    public List<Alert> findByItService(ItServiceId itService, AlertStatus status, int limit) {
         return jdbc.sql(SELECT + """
-                        WHERE a.support_desk_id = :supportDesk AND a.status = :status
+                        WHERE a.service_id = :itService AND a.status = :status
                         ORDER BY a.last_occurred_at DESC, a.id DESC
                         LIMIT :limit
                         """)
-                .param("supportDesk", supportDesk.value())
+                .param("itService", itService.value())
                 .param("status", status.name())
                 .param("limit", limit)
                 .query(JdbcAlerts::alert)
@@ -128,7 +128,7 @@ class JdbcAlerts implements Alerts {
                             INSERT INTO alert_escalations (alert_id, position)
                             SELECT a.id, s.position
                             FROM alerts a
-                            JOIN escalation_steps s ON s.support_desk_id = a.support_desk_id
+                            JOIN escalation_steps s ON s.service_id = a.service_id
                             WHERE a.status = 'OPEN'
                               AND a.created_at + make_interval(mins => s.after_minutes) <= :now
                             ON CONFLICT DO NOTHING
@@ -137,14 +137,14 @@ class JdbcAlerts implements Alerts {
                         SELECT c.alert_id, p.key, c.position, s.after_minutes, s.target, s.user_id
                         FROM claimed c
                         JOIN alerts a ON a.id = c.alert_id
-                        JOIN support_desks p ON p.id = a.support_desk_id
-                        JOIN escalation_steps s ON s.support_desk_id = a.support_desk_id AND s.position = c.position
+                        JOIN services p ON p.id = a.service_id
+                        JOIN escalation_steps s ON s.service_id = a.service_id AND s.position = c.position
                         ORDER BY a.created_at, c.position
                         """)
                 .param("now", OffsetDateTime.ofInstant(now, ZoneOffset.UTC))
                 .query((rs, rowNum) -> new DueEscalation(
                         new AlertId(rs.getObject("alert_id", UUID.class)),
-                        new SupportDeskKey(rs.getString("key")),
+                        new ItServiceKey(rs.getString("key")),
                         rs.getInt("position"),
                         new EscalationStep(
                                 rs.getInt("after_minutes"),
@@ -163,11 +163,11 @@ class JdbcAlerts implements Alerts {
     }
 
     private static Alert alert(ResultSet rs, int rowNum) throws SQLException {
-        SupportDeskKey supportDesk = new SupportDeskKey(rs.getString("support_desk_key"));
+        ItServiceKey itService = new ItServiceKey(rs.getString("service_key"));
         Integer requestNumber = rs.getObject("request_number", Integer.class);
         return new Alert(
                 new AlertId(rs.getObject("id", UUID.class)),
-                supportDesk,
+                itService,
                 rs.getString("alias"),
                 rs.getString("message"),
                 rs.getString("description"),
@@ -181,7 +181,7 @@ class JdbcAlerts implements Alerts {
                 nullableInstant(rs, "acknowledged_at"),
                 userId(rs, "closed_by"),
                 nullableInstant(rs, "closed_at"),
-                requestNumber == null ? null : new RequestKey(supportDesk, requestNumber),
+                requestNumber == null ? null : new RequestKey(itService, requestNumber),
                 rs.getInt("escalations"));
     }
 

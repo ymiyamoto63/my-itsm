@@ -5,8 +5,8 @@ import com.example.backend.configuration.asset.application.VisibleAssets;
 import com.example.backend.configuration.asset.domain.Asset;
 import com.example.backend.configuration.asset.domain.AssetId;
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.supportdesk.application.AgentScope;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.application.AgentScope;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import com.example.backend.shared.application.StaffOnly;
@@ -73,9 +73,9 @@ public class AssetLinks {
     @Transactional(readOnly = true)
     public List<ServiceRequest> requestsUsing(User viewer, AssetId asset) {
         var _ = visible.get(viewer, asset);
-        Set<SupportDeskKey> closed = scope.closedTo(viewer);
+        Set<ItServiceKey> closed = scope.closedTo(viewer);
         return requests.findByKeys(links.findRequestsUsing(asset)).stream()
-                .filter(request -> !closed.contains(request.key().supportDesk()))
+                .filter(request -> !closed.contains(request.key().itService()))
                 .sorted(Comparator.comparing(ServiceRequest::updatedAt).reversed())
                 .toList();
     }

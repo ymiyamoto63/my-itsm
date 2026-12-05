@@ -15,20 +15,17 @@ export interface TemplateBody {
 export const TEMPLATE_NAME_LIMIT = 100
 export const TEMPLATE_BODY_LIMIT = 10_000
 
-function supportDeskTemplatesQuery(supportDeskKey: string) {
+function itServiceTemplatesQuery(itServiceKey: string) {
   return queryOptions({
-    queryKey: ['reply-templates', supportDeskKey],
+    queryKey: ['reply-templates', itServiceKey],
     queryFn: () =>
-      getJson(
-        `/api/support-desks/${encodeURIComponent(supportDeskKey)}/reply-templates`,
-        templatesSchema,
-      ),
-    enabled: supportDeskKey !== '',
+      getJson(`/api/services/${encodeURIComponent(itServiceKey)}/reply-templates`, templatesSchema),
+    enabled: itServiceKey !== '',
   })
 }
 
-export function useSupportDeskTemplates(supportDeskKey: MaybeRefOrGetter<string>) {
-  return useQuery(() => supportDeskTemplatesQuery(toValue(supportDeskKey)))
+export function useItServiceTemplates(itServiceKey: MaybeRefOrGetter<string>) {
+  return useQuery(() => itServiceTemplatesQuery(toValue(itServiceKey)))
 }
 
 export function useRequestTemplates(requestKey: MaybeRefOrGetter<string>) {
@@ -50,27 +47,27 @@ function useTemplateMutation<T>(mutationFn: (input: T) => Promise<unknown>) {
   })
 }
 
-export function useCreateTemplate(supportDeskKey: MaybeRefOrGetter<string>) {
+export function useCreateTemplate(itServiceKey: MaybeRefOrGetter<string>) {
   return useTemplateMutation((body: TemplateBody) =>
     sendJson(
       'POST',
-      `/api/support-desks/${encodeURIComponent(toValue(supportDeskKey))}/reply-templates`,
+      `/api/services/${encodeURIComponent(toValue(itServiceKey))}/reply-templates`,
       body,
       templateSchema,
     ),
   )
 }
 
-function templatePath(supportDeskKey: MaybeRefOrGetter<string>, id: string) {
-  return `/api/support-desks/${encodeURIComponent(toValue(supportDeskKey))}/reply-templates/${id}`
+function templatePath(itServiceKey: MaybeRefOrGetter<string>, id: string) {
+  return `/api/services/${encodeURIComponent(toValue(itServiceKey))}/reply-templates/${id}`
 }
 
-export function useChangeTemplate(supportDeskKey: MaybeRefOrGetter<string>) {
+export function useChangeTemplate(itServiceKey: MaybeRefOrGetter<string>) {
   return useTemplateMutation(({ id, ...body }: TemplateBody & { id: string }) =>
-    sendJson('PUT', templatePath(supportDeskKey, id), body, templateSchema),
+    sendJson('PUT', templatePath(itServiceKey, id), body, templateSchema),
   )
 }
 
-export function useDeleteTemplate(supportDeskKey: MaybeRefOrGetter<string>) {
-  return useTemplateMutation((id: string) => remove(templatePath(supportDeskKey, id)))
+export function useDeleteTemplate(itServiceKey: MaybeRefOrGetter<string>) {
+  return useTemplateMutation((id: string) => remove(templatePath(itServiceKey, id)))
 }

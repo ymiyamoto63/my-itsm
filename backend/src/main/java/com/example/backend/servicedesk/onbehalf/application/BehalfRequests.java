@@ -5,11 +5,11 @@ import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.supportdesk.application.SupportDeskReach;
-import com.example.backend.platform.supportdesk.domain.CustomerReach;
-import com.example.backend.platform.supportdesk.domain.FieldId;
-import com.example.backend.platform.supportdesk.domain.RequestTypeId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.application.ItServiceReach;
+import com.example.backend.platform.itservice.domain.CustomerReach;
+import com.example.backend.platform.itservice.domain.FieldId;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.servicedesk.request.application.RequestPortal;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import com.example.backend.shared.application.StaffOnly;
@@ -27,9 +27,9 @@ public class BehalfRequests {
 
     private final Users users;
     private final RequestPortal portal;
-    private final SupportDeskReach reach;
+    private final ItServiceReach reach;
 
-    public BehalfRequests(Users users, RequestPortal portal, SupportDeskReach reach) {
+    public BehalfRequests(Users users, RequestPortal portal, ItServiceReach reach) {
         this.users = users;
         this.portal = portal;
         this.reach = reach;
@@ -46,7 +46,7 @@ public class BehalfRequests {
     @Transactional
     public ServiceRequest submit(
             UserId customerId,
-            SupportDeskKey supportDesk,
+            ItServiceKey itService,
             RequestTypeId type,
             String summary,
             String details,
@@ -55,6 +55,6 @@ public class BehalfRequests {
                 .filter(account -> account.user().role() == Role.CUSTOMER && !account.deactivated())
                 .map(UserAccount::user)
                 .orElseThrow(() -> new InvalidInputException("a request can be raised only for an active customer"));
-        return portal.submit(customer, supportDesk, type, summary, details, values, null, List.of());
+        return portal.submit(customer, itService, type, summary, details, values, null, List.of());
     }
 }

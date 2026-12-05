@@ -39,7 +39,10 @@ export function useOffering(serviceId: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: offeringKey(toValue(serviceId)),
     queryFn: () =>
-      getJson(`/api/services/${encodeURIComponent(toValue(serviceId))}/offering`, offeringSchema),
+      getJson(
+        `/api/service-catalog/${encodeURIComponent(toValue(serviceId))}/offering`,
+        offeringSchema,
+      ),
   }))
 }
 
@@ -55,7 +58,7 @@ function useOfferingMutation<T>(
 }
 
 const servicePath = (serviceId: MaybeRefOrGetter<string>) =>
-  `/api/services/${encodeURIComponent(toValue(serviceId))}`
+  `/api/service-catalog/${encodeURIComponent(toValue(serviceId))}`
 
 export function useSavePlan(serviceId: MaybeRefOrGetter<string>) {
   return useOfferingMutation(serviceId, ({ id, body }: { id: string | null; body: PlanBody }) =>

@@ -6,8 +6,8 @@ import com.example.backend.integration.notification.domain.Notice;
 import com.example.backend.integration.notification.domain.RequestNotices;
 import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.EmailAddress;
-import com.example.backend.platform.supportdesk.application.EmailChannels;
-import com.example.backend.platform.supportdesk.domain.EmailChannel;
+import com.example.backend.platform.itservice.application.EmailChannels;
+import com.example.backend.platform.itservice.domain.EmailChannel;
 import com.example.backend.servicedesk.request.domain.ActivityRecorded;
 import com.example.backend.servicedesk.request.domain.ApprovalRequested;
 import com.example.backend.servicedesk.request.domain.RequestSubmitted;
@@ -67,12 +67,12 @@ class RequestNotifier {
     }
 
     private CustomerTemplates templatesOf(ServiceRequest request) {
-        return templates.find(request.key().supportDesk());
+        return templates.find(request.key().itService());
     }
 
     private void deliver(ServiceRequest request, List<Notice> pending) {
         EmailAddress replyTo = emailChannels
-                .find(request.key().supportDesk())
+                .find(request.key().itService())
                 .map(EmailChannel::address)
                 .orElse(null);
         for (Notice notice : pending) {

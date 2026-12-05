@@ -1,8 +1,8 @@
 export const portalMessages = {
   portal: {
     greeting: 'こんにちは、{name} さん',
-    lead: 'どのサポート窓口に依頼しますか?',
-    noSupportDesks: 'まだ依頼を受け付けているサポート窓口がありません。',
+    lead: 'どのサービスに依頼しますか?',
+    noItServices: 'まだ依頼を受け付けているサービスがありません。',
     recentRequests: '最近の依頼',
     allRequests: 'すべて見る',
     myRequests: 'マイリクエスト',
@@ -53,7 +53,7 @@ export const portalMessages = {
       failed: '共有先を変えられませんでした。もう一度お試しください。',
     },
     pickRequestType: 'どのような依頼ですか?',
-    noRequestTypes: 'このサポート窓口ではまだ依頼を受け付けていません。',
+    noRequestTypes: 'このサービスではまだ依頼を受け付けていません。',
     otherRequestTypes: 'その他',
     allGroups: 'すべて',
     groupFilter: 'グループで絞り込む',

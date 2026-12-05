@@ -1,11 +1,11 @@
 package com.example.backend.servicedesk.slametric.application;
 
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.supportdesk.application.SupportDesks;
-import com.example.backend.platform.supportdesk.domain.SupportDeskId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
-import com.example.backend.platform.supportdesk.domain.SupportDeskSetting;
-import com.example.backend.platform.supportdesk.domain.SupportDeskSettingChanged;
+import com.example.backend.platform.itservice.application.ItServices;
+import com.example.backend.platform.itservice.domain.ItServiceId;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.itservice.domain.ItServiceSetting;
+import com.example.backend.platform.itservice.domain.ItServiceSettingChanged;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.servicedesk.request.application.RequestChanges;
 import com.example.backend.servicedesk.request.domain.Activity;
@@ -35,19 +35,19 @@ public class CustomSlaBook {
 
     public static final int MAX_METRICS = 5;
 
-    private final SupportDesks supportDesks;
+    private final ItServices itServices;
     private final RequestChanges requests;
     private final CustomSlaMeter meter;
     private final CustomSlaMetrics metrics;
     private final ApplicationEventPublisher events;
 
     public CustomSlaBook(
-            SupportDesks supportDesks,
+            ItServices itServices,
             RequestChanges requests,
             CustomSlaMeter meter,
             CustomSlaMetrics metrics,
             ApplicationEventPublisher events) {
-        this.supportDesks = supportDesks;
+        this.itServices = itServices;
         this.requests = requests;
         this.meter = meter;
         this.metrics = metrics;
@@ -56,27 +56,27 @@ public class CustomSlaBook {
 
     @AdminOnly
     @Transactional(readOnly = true)
-    public List<CustomSlaMetric> list(SupportDeskKey key) {
-        return metrics.findBySupportDesk(supportDesk(key));
+    public List<CustomSlaMetric> list(ItServiceKey key) {
+        return metrics.findByItService(itService(key));
     }
 
     @AdminOnly
     @Transactional
-    public List<CustomSlaMetric> replace(SupportDeskKey key, List<CustomSlaMetric> updated, User actor) {
+    public List<CustomSlaMetric> replace(ItServiceKey key, List<CustomSlaMetric> updated, User actor) {
         if (updated.size() > MAX_METRICS) {
-            throw new InvalidInputException("a supportDesk has at most " + MAX_METRICS + " SLA metrics");
+            throw new InvalidInputException("a itService has at most " + MAX_METRICS + " SLA metrics");
         }
         if (updated.stream().map(CustomSlaMetric::name).distinct().count() != updated.size()) {
             throw new InvalidInputException("SLA metric names must be unique");
         }
-        SupportDeskId supportDesk = supportDesk(key);
-        List<CustomSlaMetric> before = metrics.findBySupportDesk(supportDesk);
-        metrics.replace(supportDesk, updated);
+        ItServiceId itService = itService(key);
+        List<CustomSlaMetric> before = metrics.findByItService(itService);
+        metrics.replace(itService, updated);
         List<SettingChange> changes =
                 SettingChange.differences(new SettingChange("slaMetrics", describe(before), describe(updated)));
         if (!changes.isEmpty()) {
             events.publishEvent(
-                    new SupportDeskSettingChanged(actor, key, SupportDeskSetting.SLA_METRICS_CHANGED, null, changes));
+                    new ItServiceSettingChanged(actor, key, ItServiceSetting.SLA_METRICS_CHANGED, null, changes));
         }
         return updated;
     }
@@ -89,7 +89,7 @@ public class CustomSlaBook {
 
     @Transactional(readOnly = true)
     public CustomSlaReadings measureAll(
-            SupportDeskKey key, List<ServiceRequest> found, Map<RequestId, List<Activity>> histories) {
+            ItServiceKey key, List<ServiceRequest> found, Map<RequestId, List<Activity>> histories) {
         return meter.readings(key, found, histories);
     }
 
@@ -134,10 +134,10 @@ public class CustomSlaBook {
         };
     }
 
-    private SupportDeskId supportDesk(SupportDeskKey key) {
-        return supportDesks
+    private ItServiceId itService(ItServiceKey key) {
+        return itServices
                 .findByKey(key)
-                .orElseThrow(() -> new NotFoundException("no supportDesk " + key.value()))
+                .orElseThrow(() -> new NotFoundException("no itService " + key.value()))
                 .id();
     }
 }

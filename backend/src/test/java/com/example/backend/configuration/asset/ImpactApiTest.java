@@ -170,25 +170,22 @@ class ImpactApiTest extends ApiTest {
     }
 
     private void support(String service, List<String> assets) {
-        assertThat(put("/api/services/" + service + "/assets", Map.of("assetIds", assets), agent))
+        assertThat(put("/api/service-catalog/" + service + "/assets", Map.of("assetIds", assets), agent))
                 .hasStatusOk();
     }
 
     private String submit() {
-        String supportDesk = "IMP" + run;
-        assertThat(post(
-                        "/api/support-desks",
-                        Map.of("key", supportDesk, "name", "影響 " + run, "description", ""),
-                        admin))
+        String itService = "IMP" + run;
+        assertThat(post("/api/services", Map.of("key", itService, "name", "影響 " + run, "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         String typeId = read(
                 post(
-                        "/api/support-desks/" + supportDesk + "/request-types",
+                        "/api/services/" + itService + "/request-types",
                         Map.of("name", "障害", "description", "", "workCategory", "INCIDENT", "fields", List.of()),
                         admin),
                 "$.id");
         MvcTestResult created = post(
-                "/api/support-desks/" + supportDesk + "/requests",
+                "/api/services/" + itService + "/requests",
                 Map.of("requestTypeId", typeId, "summary", "止まった", "details", "", "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);

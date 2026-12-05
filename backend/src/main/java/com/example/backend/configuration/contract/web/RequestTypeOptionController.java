@@ -4,8 +4,8 @@ import com.example.backend.configuration.contract.application.RequestTypeOptionB
 import com.example.backend.configuration.servicecatalog.domain.ServiceOption;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOptionId;
 import com.example.backend.platform.identity.application.SignedInUser;
-import com.example.backend.platform.supportdesk.domain.RequestTypeId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.itservice.domain.RequestTypeId;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -38,12 +38,12 @@ class RequestTypeOptionController {
         this.book = book;
     }
 
-    @GetMapping("/api/support-desks/{key}/request-types/{typeId}/option")
+    @GetMapping("/api/services/{key}/request-types/{typeId}/option")
     TypeOptionResponse get(@PathVariable String key, @PathVariable UUID typeId) {
-        return TypeOptionResponse.of(book.optionOf(new SupportDeskKey(key), new RequestTypeId(typeId)));
+        return TypeOptionResponse.of(book.optionOf(new ItServiceKey(key), new RequestTypeId(typeId)));
     }
 
-    @PutMapping("/api/support-desks/{key}/request-types/{typeId}/option")
+    @PutMapping("/api/services/{key}/request-types/{typeId}/option")
     TypeOptionResponse assign(
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
@@ -52,7 +52,7 @@ class RequestTypeOptionController {
         UUID option = body.optionId();
         return TypeOptionResponse.of(book.assign(
                 signedIn.user(),
-                new SupportDeskKey(key),
+                new ItServiceKey(key),
                 new RequestTypeId(typeId),
                 option == null ? null : new ServiceOptionId(option)));
     }

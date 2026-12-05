@@ -9,10 +9,10 @@ describe('audit entries', () => {
     expect(describeValue('role', 'AGENT', t)).toBe('role.AGENT')
     expect(describeValue('active', 'false', t)).toBe('auditLog.values.active.false')
     expect(describeValue('customerSignUp', 'true', t)).toBe('auditLog.values.customerSignUp.true')
-    expect(describeValue('color', 'GREEN', t)).toBe('supportDeskAdmin.portal.colors.GREEN')
+    expect(describeValue('color', 'GREEN', t)).toBe('itServiceAdmin.portal.colors.GREEN')
     expect(describeValue('workCategory', 'INCIDENT', t)).toBe('request.workCategory.INCIDENT')
     expect(describeValue('holidays', '3', t)).toBe('auditLog.values.holidays({"count":"3"})')
-    expect(describeValue('name', 'IT サポート窓口', t)).toBe('IT サポート窓口')
+    expect(describeValue('name', 'IT サービス', t)).toBe('IT サービス')
     expect(describeValue('greeting', '', t)).toBe('auditLog.values.none')
   })
 
@@ -36,7 +36,7 @@ describe('audit entries of how requests are handled', () => {
       describeChange({ field: 'sla.FIRST_RESPONSE.HIGH', before: '60', after: '90' }, t),
     ).toEqual({
       field:
-        'auditLog.fields.sla({"metric":"supportDeskAdmin.sla.metrics.FIRST_RESPONSE","priority":"request.priority.HIGH"})',
+        'auditLog.fields.sla({"metric":"itServiceAdmin.sla.metrics.FIRST_RESPONSE","priority":"request.priority.HIGH"})',
       before: 'auditLog.values.hours({"count":1})',
       after: 'auditLog.values.minutes({"count":90})',
     })
@@ -44,10 +44,10 @@ describe('audit entries of how requests are handled', () => {
 
   it('names notices, triggers and switches, and shortens a long body to its start', () => {
     expect(describeValue('notice', 'SUBMITTED', t)).toBe(
-      'supportDeskAdmin.notices.events.SUBMITTED.title',
+      'itServiceAdmin.notices.events.SUBMITTED.title',
     )
     expect(describeValue('trigger', 'REQUEST_CREATED', t)).toBe(
-      'supportDeskAdmin.automation.triggers.REQUEST_CREATED',
+      'itServiceAdmin.automation.triggers.REQUEST_CREATED',
     )
     expect(describeValue('enabled', 'true', t)).toBe('auditLog.values.enabled.true')
     expect(describeValue('assignment', 'ROUND_ROBIN', t)).toBe('team.assignments.ROUND_ROBIN')

@@ -1,10 +1,10 @@
 package com.example.backend.servicedesk.request.domain;
 
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.itservice.domain.RequestTypeId;
+import com.example.backend.platform.itservice.domain.WorkCategory;
 import com.example.backend.platform.organization.domain.OrganizationId;
-import com.example.backend.platform.supportdesk.domain.RequestTypeId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
-import com.example.backend.platform.supportdesk.domain.WorkCategory;
 import com.example.backend.platform.team.domain.TeamId;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.shared.domain.SearchTerms;
@@ -12,7 +12,7 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 public record QueueFilter(
-        Set<SupportDeskKey> supportDesks,
+        Set<ItServiceKey> itServices,
         Set<RequestTypeId> requestTypes,
         Set<WorkCategory> workCategories,
         Set<StatusCategory> statuses,
@@ -30,7 +30,7 @@ public record QueueFilter(
         QueueOrder order) {
 
     public QueueFilter {
-        supportDesks = Set.copyOf(supportDesks);
+        itServices = Set.copyOf(itServices);
         requestTypes = Set.copyOf(requestTypes);
         workCategories = Set.copyOf(workCategories);
         statuses = Set.copyOf(statuses);

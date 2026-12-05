@@ -26,7 +26,7 @@ class RequestUpdatesApiTest extends ApiTest {
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
     private RequestPostProcessor bob;
-    private String supportDeskKey = "";
+    private String itServiceKey = "";
     private String typeId = "";
 
     @BeforeEach
@@ -36,11 +36,11 @@ class RequestUpdatesApiTest extends ApiTest {
         alice = signedIn("updates.alice@example.com", "アリス", "CUSTOMER");
         bob = signedIn("updates.bob@example.com", "ボブ", "CUSTOMER");
 
-        supportDeskKey = "U" + KEYS.incrementAndGet() + "U";
-        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "更新", "description", ""), admin))
+        itServiceKey = "U" + KEYS.incrementAndGet() + "U";
+        assertThat(post("/api/services", Map.of("key", itServiceKey, "name", "更新", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         MvcTestResult type = post(
-                "/api/support-desks/" + supportDeskKey + "/request-types",
+                "/api/services/" + itServiceKey + "/request-types",
                 Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                 admin);
         assertThat(type).hasStatus(HttpStatus.CREATED);
@@ -117,7 +117,7 @@ class RequestUpdatesApiTest extends ApiTest {
 
     private String submit() {
         MvcTestResult created = post(
-                "/api/support-desks/" + supportDeskKey + "/requests",
+                "/api/services/" + itServiceKey + "/requests",
                 Map.of("requestTypeId", typeId, "summary", "PC が動かない", "details", "", "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);

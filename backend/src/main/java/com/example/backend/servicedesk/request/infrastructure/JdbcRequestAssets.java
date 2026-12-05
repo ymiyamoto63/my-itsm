@@ -1,7 +1,7 @@
 package com.example.backend.servicedesk.request.infrastructure;
 
 import com.example.backend.configuration.asset.domain.AssetId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.servicedesk.request.application.RequestAssets;
 import com.example.backend.servicedesk.request.domain.RequestId;
 import com.example.backend.servicedesk.request.domain.RequestKey;
@@ -48,11 +48,11 @@ class JdbcRequestAssets implements RequestAssets {
                         SELECT p.key, r.number
                         FROM request_assets ra
                         JOIN service_requests r ON r.id = ra.request_id
-                        JOIN support_desks p ON p.id = r.support_desk_id
+                        JOIN services p ON p.id = r.service_id
                         WHERE ra.asset_id = :asset
                         """)
                 .param("asset", asset.value())
-                .query((rs, rowNum) -> new RequestKey(new SupportDeskKey(rs.getString("key")), rs.getInt("number")))
+                .query((rs, rowNum) -> new RequestKey(new ItServiceKey(rs.getString("key")), rs.getInt("number")))
                 .list();
     }
 }

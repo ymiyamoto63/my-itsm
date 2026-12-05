@@ -25,8 +25,8 @@ test('a customer answers only the questions their earlier choice calls for', asy
 
 test('an admin sets the portal look and a field shown for one option', async ({ page, signIn }) => {
   const key = `PL${String(Date.now() % 1_000_000)}`
-  await signIn('admin', 'admin/support-desks')
-  await page.getByRole('button', { name: '新しいサポート窓口' }).click()
+  await signIn('admin', 'admin/services')
+  await page.getByRole('button', { name: '新しいサービス' }).click()
   await page.getByLabel('名前').fill('見た目の確認')
   await page.getByLabel('キー').fill(key)
   await page.getByLabel('主管部').selectOption('ネットワーク部')

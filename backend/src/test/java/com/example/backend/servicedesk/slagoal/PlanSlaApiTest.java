@@ -37,20 +37,20 @@ class PlanSlaApiTest extends ApiTest {
         agent = signedIn("plan-sla.agent@example.com", "担当者", "AGENT");
         customer = signedIn(customerEmail(), "プラン 花子", "CUSTOMER");
         desk = "PS" + run;
-        assertThat(post("/api/support-desks", Map.of("key", desk, "name", "メール " + desk, "description", ""), admin))
+        assertThat(post("/api/services", Map.of("key", desk, "name", "メール " + desk, "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         service = serviceIdOf(desk);
-        standard = read(get("/api/services/" + service + "/offering", admin), "$.plans[0].id");
+        standard = read(get("/api/service-catalog/" + service + "/offering", admin), "$.plans[0].id");
         premium = JsonPath.<List<String>>read(
                         body(post(
-                                "/api/services/" + service + "/plans",
+                                "/api/service-catalog/" + service + "/plans",
                                 Map.of("name", "プレミアム", "description", "", "optionIds", List.of()),
                                 admin)),
                         "$.plans[?(@.name == 'プレミアム')].id")
                 .getFirst();
         type = read(
                 post(
-                        "/api/support-desks/" + desk + "/request-types",
+                        "/api/services/" + desk + "/request-types",
                         Map.of(
                                 "name",
                                 "メールの相談",
@@ -108,13 +108,12 @@ class PlanSlaApiTest extends ApiTest {
                 .extractingPath("$[1]")
                 .isEqualTo(JsonPath.parse(expected).json());
 
-        MvcTestResult log = get("/api/audit-log?area=SUPPORT_DESKS", admin);
+        MvcTestResult log = get("/api/audit-log?area=SERVICES", admin);
         assertThat(readAll(log, "$.entries[?(@.action == 'SLA_GOALS_CHANGED')].subject"))
                 .contains(desk + " / メール " + desk + " / プレミアム");
         String entry = "$.entries[?(@.subject == '" + desk + " / メール " + desk + " / プレミアム')]";
         List<Map<String, String>> calendars = JsonPath.read(body(log), entry + ".changes[?(@.field == 'slaCalendar')]");
-        assertThat(calendars)
-                .containsExactly(Map.of("field", "slaCalendar", "before", "SUPPORT_DESK", "after", "ALWAYS"));
+        assertThat(calendars).containsExactly(Map.of("field", "slaCalendar", "before", "SERVICE", "after", "ALWAYS"));
         List<Map<String, String>> metricGoals =
                 JsonPath.read(body(log), entry + ".changes[?(@.field == 'slaMetricGoals')]");
         assertThat(metricGoals)
@@ -127,10 +126,10 @@ class PlanSlaApiTest extends ApiTest {
         Map<String, Object> settings = Map.of("aroundTheClock", false, "goals", List.of(), "metricGoals", List.of());
         assertThat(get(plansPath(), agent)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(put(planPath(premium), settings, agent)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(put("/api/support-desks/IT/plan-slas/" + premium, settings, admin))
+        assertThat(put("/api/services/IT/plan-slas/" + premium, settings, admin))
                 .hasStatus(HttpStatus.NOT_FOUND);
         assertThat(put(planPath(UUID.randomUUID().toString()), settings, admin)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(get("/api/support-desks/NOPE/plan-slas", admin)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/services/NOPE/plan-slas", admin)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(put(
                         planPath(premium),
                         Map.of(
@@ -231,15 +230,15 @@ class PlanSlaApiTest extends ApiTest {
                 .hasStatusOk();
         String onStandard = submit();
 
-        assertThat(readAll(get("/api/queue?supportDesk=" + desk + "&plan=" + premium, agent), "$[*].key"))
+        assertThat(readAll(get("/api/queue?itService=" + desk + "&plan=" + premium, agent), "$[*].key"))
                 .containsExactly(onPremium);
-        assertThat(readAll(get("/api/queue?supportDesk=" + desk + "&plan=" + standard, agent), "$[*].key"))
+        assertThat(readAll(get("/api/queue?itService=" + desk + "&plan=" + standard, agent), "$[*].key"))
                 .containsExactly(onStandard);
         assertThat(readAll(
-                        get("/api/queue?supportDesk=" + desk + "&plan=" + standard + "&plan=" + premium, agent),
+                        get("/api/queue?itService=" + desk + "&plan=" + standard + "&plan=" + premium, agent),
                         "$[*].key"))
                 .containsExactlyInAnyOrder(onPremium, onStandard);
-        assertThat(readAll(get("/api/queue?supportDesk=" + desk + "&plan=" + UUID.randomUUID(), agent), "$[*].key"))
+        assertThat(readAll(get("/api/queue?itService=" + desk + "&plan=" + UUID.randomUUID(), agent), "$[*].key"))
                 .isEmpty();
 
         assertThat(readAll(get("/api/service-plans", agent), "$[?(@.serviceName == 'メール " + desk + "')].name"))
@@ -249,7 +248,7 @@ class PlanSlaApiTest extends ApiTest {
 
     private void defineMetric() {
         assertThat(put(
-                        "/api/support-desks/" + desk + "/sla-metrics",
+                        "/api/services/" + desk + "/sla-metrics",
                         Map.of(
                                 "metrics",
                                 List.of(Map.of(
@@ -289,7 +288,7 @@ class PlanSlaApiTest extends ApiTest {
 
     private String submit() {
         MvcTestResult created = post(
-                "/api/support-desks/" + desk + "/requests",
+                "/api/services/" + desk + "/requests",
                 Map.of("requestTypeId", type, "summary", "メールが届かない", "details", "", "answers", Map.of()),
                 customer);
         assertThat(created).hasStatus(HttpStatus.CREATED);
@@ -305,7 +304,7 @@ class PlanSlaApiTest extends ApiTest {
     }
 
     private String plansPath() {
-        return "/api/support-desks/" + desk + "/plan-slas";
+        return "/api/services/" + desk + "/plan-slas";
     }
 
     private String planPath(String plan) {

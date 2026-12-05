@@ -2,11 +2,10 @@ export const auditLogMessages = {
   auditLog: {
     nav: '監査ログ',
     title: '監査ログ',
-    lead: 'ユーザー、組織、サポート窓口、資産、サービスの設定を、誰がいつどう変えたかを新しい順に表示します。',
+    lead: 'ユーザー、組織、サービス、資産、サービスの設定を、誰がいつどう変えたかを新しい順に表示します。',
     areas: {
       all: 'すべて',
       USERS: 'ユーザー',
-      SUPPORT_DESKS: 'サポート窓口',
       ASSETS: '資産',
       HELP_CENTER: 'ヘルプセンター',
       SERVICES: 'サービス',
@@ -33,8 +32,8 @@ export const auditLogMessages = {
       ORGANIZATION_MOVED: '組織を別の顧客企業に移す',
       ORGANIZATION_MEMBER_ADDED: '組織にメンバーを追加',
       ORGANIZATION_MEMBER_REMOVED: '組織からメンバーを外す',
-      SUPPORT_DESK_CREATED: 'サポート窓口を作成',
-      SUPPORT_DESK_DETAILS_CHANGED: 'サポート窓口の名前と説明を変更',
+      SERVICE_CREATED: 'サービスを作成',
+      SERVICE_DETAILS_CHANGED: 'サービスの名前と説明を変更',
       PORTAL_CHANGED: 'ポータルの見た目を変更',
       CALENDAR_CHANGED: '営業時間を変更',
       REQUEST_TYPE_CREATED: 'リクエストタイプを追加',

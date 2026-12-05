@@ -9,7 +9,7 @@ public record AlertNotices(URI baseUrl) {
 
     public Notice forEscalated(Alert alert, EscalationStep step, UserId recipient) {
         return new Notice(
-                recipient, "[" + alert.supportDesk().value() + "] 確認されていないアラート: " + alert.message(), """
+                recipient, "[" + alert.itService().value() + "] 確認されていないアラート: " + alert.message(), """
                 アラート「%s」が届いてから %d 分たっても、まだ確認されていません。
                 エスカレーションの手順で、あなたにお知らせしています。確認してください。
 
@@ -24,7 +24,7 @@ public record AlertNotices(URI baseUrl) {
         String details = alert.description().isEmpty() ? "" : alert.description() + "\n\n";
         return new Notice(
                 recipient,
-                "[" + alert.supportDesk().value() + "] アラート (優先度 "
+                "[" + alert.itService().value() + "] アラート (優先度 "
                         + alert.priority().label() + "): " + alert.message(),
                 """
                 アラート「%s」が届きました。

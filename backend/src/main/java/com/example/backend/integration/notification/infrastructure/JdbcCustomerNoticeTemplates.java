@@ -4,7 +4,7 @@ import com.example.backend.integration.notification.application.CustomerNoticeTe
 import com.example.backend.integration.notification.domain.CustomerEvent;
 import com.example.backend.integration.notification.domain.CustomerTemplates;
 import com.example.backend.integration.notification.domain.NoticeTemplate;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -20,15 +20,15 @@ class JdbcCustomerNoticeTemplates implements CustomerNoticeTemplates {
     }
 
     @Override
-    public CustomerTemplates find(SupportDeskKey supportDesk) {
+    public CustomerTemplates find(ItServiceKey itService) {
         Map<CustomerEvent, NoticeTemplate> customized = jdbc
                 .sql("""
                         SELECT t.event, t.enabled, t.subject, t.body
                         FROM customer_notice_templates t
-                        JOIN support_desks p ON p.id = t.support_desk_id
-                        WHERE p.key = :supportDesk
+                        JOIN services p ON p.id = t.service_id
+                        WHERE p.key = :itService
                         """)
-                .param("supportDesk", supportDesk.value())
+                .param("itService", itService.value())
                 .query((rs, row) -> Map.entry(
                         CustomerEvent.valueOf(rs.getString("event")),
                         new NoticeTemplate(rs.getBoolean("enabled"), rs.getString("subject"), rs.getString("body"))))
@@ -38,14 +38,14 @@ class JdbcCustomerNoticeTemplates implements CustomerNoticeTemplates {
     }
 
     @Override
-    public void save(SupportDeskKey supportDesk, CustomerEvent event, NoticeTemplate template) {
+    public void save(ItServiceKey itService, CustomerEvent event, NoticeTemplate template) {
         jdbc.sql("""
-                        INSERT INTO customer_notice_templates (support_desk_id, event, enabled, subject, body)
-                        SELECT id, :event, :enabled, :subject, :body FROM support_desks WHERE key = :supportDesk
-                        ON CONFLICT (support_desk_id, event) DO UPDATE
+                        INSERT INTO customer_notice_templates (service_id, event, enabled, subject, body)
+                        SELECT id, :event, :enabled, :subject, :body FROM services WHERE key = :itService
+                        ON CONFLICT (service_id, event) DO UPDATE
                         SET enabled = EXCLUDED.enabled, subject = EXCLUDED.subject, body = EXCLUDED.body
                         """)
-                .param("supportDesk", supportDesk.value())
+                .param("itService", itService.value())
                 .param("event", event.name())
                 .param("enabled", template.enabled())
                 .param("subject", template.subject())
@@ -54,12 +54,12 @@ class JdbcCustomerNoticeTemplates implements CustomerNoticeTemplates {
     }
 
     @Override
-    public void reset(SupportDeskKey supportDesk, CustomerEvent event) {
+    public void reset(ItServiceKey itService, CustomerEvent event) {
         jdbc.sql("""
                         DELETE FROM customer_notice_templates
-                        WHERE event = :event AND support_desk_id = (SELECT id FROM support_desks WHERE key = :supportDesk)
+                        WHERE event = :event AND service_id = (SELECT id FROM services WHERE key = :itService)
                         """)
-                .param("supportDesk", supportDesk.value())
+                .param("itService", itService.value())
                 .param("event", event.name())
                 .update();
     }

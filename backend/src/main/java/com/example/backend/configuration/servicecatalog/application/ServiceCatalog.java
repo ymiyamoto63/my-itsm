@@ -1,12 +1,12 @@
 package com.example.backend.configuration.servicecatalog.application;
 
-import com.example.backend.configuration.servicecatalog.domain.ItService;
-import com.example.backend.configuration.servicecatalog.domain.ItServiceChanged;
-import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
+import com.example.backend.configuration.servicecatalog.domain.CatalogEntry;
+import com.example.backend.configuration.servicecatalog.domain.CatalogEntryChanged;
 import com.example.backend.configuration.servicecatalog.domain.ServiceTier;
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.supportdesk.application.AgentScope;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.application.AgentScope;
+import com.example.backend.platform.itservice.domain.ItServiceId;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
@@ -20,13 +20,13 @@ import org.springframework.transaction.annotation.Transactional;
 @StaffOnly
 public class ServiceCatalog {
 
-    private final ItServices services;
+    private final CatalogEntries services;
     private final ServiceStewards stewards;
     private final AgentScope scope;
     private final ApplicationEventPublisher events;
 
     public ServiceCatalog(
-            ItServices services, ServiceStewards stewards, AgentScope scope, ApplicationEventPublisher events) {
+            CatalogEntries services, ServiceStewards stewards, AgentScope scope, ApplicationEventPublisher events) {
         this.services = services;
         this.stewards = stewards;
         this.scope = scope;
@@ -34,20 +34,20 @@ public class ServiceCatalog {
     }
 
     @Transactional(readOnly = true)
-    public List<ItService> list(User viewer) {
-        Set<SupportDeskKey> closed = scope.closedTo(viewer);
+    public List<CatalogEntry> list(User viewer) {
+        Set<ItServiceKey> closed = scope.closedTo(viewer);
         return services.findAll().stream()
                 .filter(service -> !closed.contains(service.key()))
                 .toList();
     }
 
     @Transactional
-    public ItService changeTier(ItServiceId id, ServiceTier tier, User actor) {
-        ItService before = existing(id);
+    public CatalogEntry changeTier(ItServiceId id, ServiceTier tier, User actor) {
+        CatalogEntry before = existing(id);
         stewards.check(actor, before);
         if (before.tier() != tier) {
             services.changeTier(id, tier);
-            events.publishEvent(new ItServiceChanged(
+            events.publishEvent(new CatalogEntryChanged(
                     actor,
                     before.name(),
                     List.of(new SettingChange("tier", before.tier().name(), tier.name()))));
@@ -55,7 +55,7 @@ public class ServiceCatalog {
         return existing(id);
     }
 
-    private ItService existing(ItServiceId id) {
+    private CatalogEntry existing(ItServiceId id) {
         return services.find(id).orElseThrow(() -> new NotFoundException("no service " + id.value()));
     }
 }

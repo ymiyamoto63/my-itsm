@@ -8,11 +8,11 @@ import com.example.backend.configuration.contract.domain.ContractParty;
 import com.example.backend.configuration.contract.domain.ContractPeriod;
 import com.example.backend.configuration.contract.domain.ContractPlan;
 import com.example.backend.configuration.contract.domain.ContractTerms;
-import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOffering;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOptionId;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
 import com.example.backend.platform.identity.application.SignedInUser;
+import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.shared.domain.InvalidInputException;
 import jakarta.validation.Valid;
@@ -125,7 +125,7 @@ class ContractController {
                 .toList();
     }
 
-    @GetMapping("/api/services/{id}/contracts")
+    @GetMapping("/api/service-catalog/{id}/contracts")
     List<ContractResponse> ofService(@PathVariable UUID id) {
         return book.ofService(new ItServiceId(id)).stream()
                 .map(ContractResponse::of)

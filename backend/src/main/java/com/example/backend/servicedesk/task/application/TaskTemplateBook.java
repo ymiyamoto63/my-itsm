@@ -1,12 +1,12 @@
 package com.example.backend.servicedesk.task.application;
 
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.supportdesk.application.SupportDeskAdministration;
-import com.example.backend.platform.supportdesk.domain.RequestType;
-import com.example.backend.platform.supportdesk.domain.RequestTypeId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
-import com.example.backend.platform.supportdesk.domain.SupportDeskSetting;
-import com.example.backend.platform.supportdesk.domain.SupportDeskSettingChanged;
+import com.example.backend.platform.itservice.application.ItServiceAdministration;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.itservice.domain.ItServiceSetting;
+import com.example.backend.platform.itservice.domain.ItServiceSettingChanged;
+import com.example.backend.platform.itservice.domain.RequestType;
+import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.platform.team.application.TeamDirectory;
 import com.example.backend.platform.team.domain.TeamId;
 import com.example.backend.servicedesk.task.domain.TaskTemplate;
@@ -26,54 +26,53 @@ public class TaskTemplateBook {
 
     public static final int MAX_PER_REQUEST_TYPE = 20;
 
-    private final SupportDeskAdministration supportDesks;
+    private final ItServiceAdministration itServices;
     private final TeamDirectory teams;
     private final TaskTemplates templates;
     private final ApplicationEventPublisher events;
 
     public TaskTemplateBook(
-            SupportDeskAdministration supportDesks,
+            ItServiceAdministration itServices,
             TeamDirectory teams,
             TaskTemplates templates,
             ApplicationEventPublisher events) {
-        this.supportDesks = supportDesks;
+        this.itServices = itServices;
         this.teams = teams;
         this.templates = templates;
         this.events = events;
     }
 
     @Transactional(readOnly = true)
-    public List<TaskTemplate> templatesOf(SupportDeskKey supportDesk, RequestTypeId type) {
-        return templates.findFor(supportDesks.getRequestType(supportDesk, type).id());
+    public List<TaskTemplate> templatesOf(ItServiceKey itService, RequestTypeId type) {
+        return templates.findFor(itServices.getRequestType(itService, type).id());
     }
 
     @AdminOnly
     @Transactional
-    public List<TaskTemplate> save(
-            User actor, SupportDeskKey supportDesk, RequestTypeId id, List<TaskTemplate> wanted) {
-        RequestType type = supportDesks.getRequestType(supportDesk, id);
+    public List<TaskTemplate> save(User actor, ItServiceKey itService, RequestTypeId id, List<TaskTemplate> wanted) {
+        RequestType type = itServices.getRequestType(itService, id);
         if (wanted.size() > MAX_PER_REQUEST_TYPE) {
             throw new InvalidInputException("a request type has at most " + MAX_PER_REQUEST_TYPE + " tasks");
         }
-        String after = described(supportDesk, wanted);
-        String before = described(supportDesk, templates.findFor(type.id()));
+        String after = described(itService, wanted);
+        String before = described(itService, templates.findFor(type.id()));
         templates.replace(type.id(), wanted);
         List<SettingChange> changes = SettingChange.differences(new SettingChange("tasks", before, after));
         if (!changes.isEmpty()) {
-            events.publishEvent(new SupportDeskSettingChanged(
-                    actor, supportDesk, SupportDeskSetting.REQUEST_TYPE_CHANGED, type.name(), changes));
+            events.publishEvent(new ItServiceSettingChanged(
+                    actor, itService, ItServiceSetting.REQUEST_TYPE_CHANGED, type.name(), changes));
         }
         return templates.findFor(type.id());
     }
 
-    private String described(SupportDeskKey supportDesk, List<TaskTemplate> list) {
+    private String described(ItServiceKey itService, List<TaskTemplate> list) {
         return list.stream()
                 .map(template -> {
                     TeamId team = template.team();
                     return team == null
                             ? template.title()
                             : template.title() + " ("
-                                    + teams.inSupportDesk(supportDesk, team).name() + ")";
+                                    + teams.inItService(itService, team).name() + ")";
                 })
                 .collect(Collectors.joining("、"));
     }

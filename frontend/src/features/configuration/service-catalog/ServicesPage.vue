@@ -6,7 +6,7 @@ import { ServiceAssets } from '@/features/configuration/asset'
 import { ServiceContracts } from '@/features/configuration/contract'
 import { useCurrentUser } from '@/features/platform/auth'
 import { useDepartments } from '@/features/platform/department'
-import { useSupportDesks } from '@/features/platform/support-desk'
+import { useItServices } from '@/features/platform/it-service'
 import QueryState from '@/shared/ui/QueryState.vue'
 import {
   cardClass,
@@ -39,14 +39,14 @@ const changeTier = useChangeTier()
 const query = ref('')
 const isAdmin = computed(() => user.value?.role === 'ADMIN')
 const departments = useDepartments()
-const supportDesks = useSupportDesks()
+const itServices = useItServices()
 const ledDesks = computed(() => {
   const led = (departments.data.value ?? [])
     .filter((department) =>
       department.members.some((member) => member.id === user.value?.id && member.role === 'LEAD'),
     )
     .map((department) => department.id)
-  return (supportDesks.data.value ?? [])
+  return (itServices.data.value ?? [])
     .filter((desk) => desk.departmentId !== null && led.includes(desk.departmentId))
     .map((desk) => desk.key)
 })
@@ -210,7 +210,7 @@ function onTierChange(service: ItService, event: Event) {
                   </select>
                   <RouterLink
                     v-if="isAdmin"
-                    :to="`/admin/support-desks/${service.key}`"
+                    :to="`/admin/services/${service.key}`"
                     :class="quietButtonClass"
                   >
                     {{ t('serviceCatalog.settings') }}

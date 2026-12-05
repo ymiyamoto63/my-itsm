@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { cardClass, inputClass, quietButtonClass } from '@/shared/ui/classes'
 import { useRequestTemplates } from './api'
 
-const props = defineProps<{ requestKey: string; supportDeskKey: string }>()
+const props = defineProps<{ requestKey: string; itServiceKey: string }>()
 const emit = defineEmits<{ pick: [body: string] }>()
 
 const { t } = useI18n()
@@ -31,7 +31,7 @@ const matching = computed(() => {
         {{ t('replyTemplate.finder.title') }}
       </h2>
       <RouterLink
-        :to="{ name: 'reply-templates', params: { supportDeskKey } }"
+        :to="{ name: 'reply-templates', params: { itServiceKey } }"
         class="text-xs text-brand-700 hover:underline dark:text-brand-100"
       >
         {{ t('replyTemplate.finder.manage') }}

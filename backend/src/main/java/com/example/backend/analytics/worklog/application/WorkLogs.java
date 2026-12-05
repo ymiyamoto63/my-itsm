@@ -6,7 +6,7 @@ import com.example.backend.analytics.worklog.domain.WorkLogDraft;
 import com.example.backend.analytics.worklog.domain.WorkLogId;
 import com.example.backend.analytics.worklog.domain.WorkReport;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskId;
+import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.servicedesk.request.domain.RequestId;
 import java.util.List;
 import java.util.Optional;
@@ -25,5 +25,5 @@ public interface WorkLogs {
 
     void delete(WorkLogId id);
 
-    WorkReport report(SupportDeskId supportDesk, ReportPeriod period);
+    WorkReport report(ItServiceId itService, ReportPeriod period);
 }

@@ -10,11 +10,11 @@ my-itsm が保存するデータの設計書。表をドメインに分け、ド
 ## 共通の方針
 
 - **提供する会社は 1 つ**: 1 つのサービスデスクを、提供する会社 (自社) 1 社が多数の顧客企業に提供する。エージェントと管理者は自社のスタッフで、顧客企業 (とその部署) は組織で表す。お客様に見せる範囲 (自分の依頼、参加している依頼、組織に共有された依頼) はアプリが確かめる。アプリは表を持たない専用の DB ユーザーで接続する。
-- **識別子**: 実体の ID は UUID (v7) で、DB が `uuidv7()` で採番する。時刻順に並ぶので、作成順の並べ替えにも使える。依頼の番号 (`SD-12` の `12`) は利用者に見せる別の識別子で、サポート窓口ごとの連番。
-- **時刻**: 時刻はタイムゾーン付き (`timestamptz`) で持つ。営業時間や祝日など、サポート窓口のタイムゾーンで解釈する値だけはタイムゾーンなしの時刻・日付で持つ。
+- **識別子**: 実体の ID は UUID (v7) で、DB が `uuidv7()` で採番する。時刻順に並ぶので、作成順の並べ替えにも使える。依頼の番号 (`SD-12` の `12`) は利用者に見せる別の識別子で、サービスごとの連番。
+- **時刻**: 時刻はタイムゾーン付き (`timestamptz`) で持つ。営業時間や祝日など、サービスのタイムゾーンで解釈する値だけはタイムゾーンなしの時刻・日付で持つ。
 - **決まった値**: 状態や種類などの決まった値は、英大文字の文字列で持ち、名前が `_is_known` で終わる検査制約で値を限る。値の一覧はバックエンドの enum と一致する (`DatabaseSchemaTest` が検査する)。
-- **関連の削除**: 親の実体を消すと消えるべき子 (サポート窓口の設定、依頼のコメントなど) は親と一緒に消える (`ON DELETE CASCADE`)。参照が消えても残すべき記録 (依頼の依頼タイプ、アラートの依頼など) は参照を空にする (`ON DELETE SET NULL`)。利用者は無効化して残すので、利用者を参照する記録は原則として利用者と一緒には消えない。
-- **同じサポート窓口の中の参照**: 依頼のステータスや依頼タイプ、ワークフローの遷移などは、(ID, サポート窓口) の組を参照して、別のサポート窓口のものを指せないようにする。
+- **関連の削除**: 親の実体を消すと消えるべき子 (サービスの設定、依頼のコメントなど) は親と一緒に消える (`ON DELETE CASCADE`)。参照が消えても残すべき記録 (依頼の依頼タイプ、アラートの依頼など) は参照を空にする (`ON DELETE SET NULL`)。利用者は無効化して残すので、利用者を参照する記録は原則として利用者と一緒には消えない。
+- **同じサービスの中の参照**: 依頼のステータスや依頼タイプ、ワークフローの遷移などは、(ID, サービス) の組を参照して、別のサービスのものを指せないようにする。
 - **一意性**: 名前の重複を許さないもの (組織名、サービス名など) は、大文字と小文字を区別せずに一意にする。
 - **秘密の値**: パスワード、API トークン、Webhook や連携のトークンはハッシュだけを持つ。
 
@@ -24,7 +24,7 @@ my-itsm が保存するデータの設計書。表をドメインに分け、ド
 
 | ドメイン | 内容 | 表の数 | 設計書 |
 | --- | --- | ---: | --- |
-| 基盤 (`platform`) | ほかのすべてのドメインが使う、利用者、顧客企業と組織、主管部、サポート窓口、依頼タイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、department、supportDesk、team、workflow、branding) が持つ。 | 25 | [platform.md](platform.md) |
+| 基盤 (`platform`) | ほかのすべてのドメインが使う、利用者、顧客企業と組織、主管部、サービス、依頼タイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、department、itService、team、workflow、branding) が持つ。 | 25 | [platform.md](platform.md) |
 | 構成 (`configuration`) | 提供しているサービスと顧客企業との契約、依頼に結び付ける資産 (PC やライセンスなど)。バックエンドの `configuration` グループの機能 (servicecatalog、contract、asset) が持つ。 | 10 | [configuration.md](configuration.md) |
 | セルフサービス (`selfservice`) | お客様が自分で解決するための記事と、ポータルに出すお知らせ。バックエンドの `selfservice` グループの機能 (knowledge、helpcenter、announcement) が持つ。 | 4 | [selfservice.md](selfservice.md) |
 | サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、slametric など) が持つ。 | 26 | [servicedesk.md](servicedesk.md) |
@@ -68,7 +68,7 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V104__merge_services_into_support_desks.sql` |
+| 最新のマイグレーション | `V105__rename_support_desks_to_services.sql` |
 | 表の数 | 83 |
 | 列の数 | 423 |
 | 外部キーの数 | 141 |
@@ -137,21 +137,21 @@ flowchart LR
 | [`satisfaction_ratings`](servicedesk.md#satisfaction_ratings) | 満足度の評価 | `servicedesk` | 対応の支援 | `V22__create_satisfaction_ratings.sql` |
 | [`saved_queue_filters`](servicedesk.md#saved_queue_filters) | 保存フィルター | `servicedesk` | 対応の支援 | `V10__create_saved_queue_filters.sql` |
 | [`service_assets`](configuration.md#service_assets) | サービスを支える資産 | `configuration` | 資産 | `V82__create_service_assets.sql` |
+| [`service_calendars`](platform.md#service_calendars) | 営業カレンダー | `platform` | 営業時間 | `V105__rename_support_desks_to_services.sql` |
+| [`service_email_channels`](platform.md#service_email_channels) | メールの受け口 | `platform` | 受付チャネルの設定 | `V105__rename_support_desks_to_services.sql` |
+| [`service_holidays`](platform.md#service_holidays) | 祝日 | `platform` | 営業時間 | `V105__rename_support_desks_to_services.sql` |
 | [`service_options`](configuration.md#service_options) | オプション | `configuration` | サービスと契約 | `V93__offer_plans_and_options.sql` |
 | [`service_plan_options`](configuration.md#service_plan_options) | プランが含むオプション | `configuration` | サービスと契約 | `V93__offer_plans_and_options.sql` |
 | [`service_plans`](configuration.md#service_plans) | プラン | `configuration` | サービスと契約 | `V93__offer_plans_and_options.sql` |
 | [`service_requests`](servicedesk.md#service_requests) | 依頼 | `servicedesk` | 依頼 | `V4__create_service_requests.sql` |
+| [`service_sla_goals`](servicedesk.md#service_sla_goals) | サービスの SLA 目標 | `servicedesk` | SLA | `V105__rename_support_desks_to_services.sql` |
+| [`service_working_hours`](platform.md#service_working_hours) | 営業時間 | `platform` | 営業時間 | `V105__rename_support_desks_to_services.sql` |
+| [`services`](platform.md#services) | サービス | `platform` | サービス | `V105__rename_support_desks_to_services.sql` |
 | [`sign_up_settings`](platform.md#sign_up_settings) | お客様の登録の設定 | `platform` | 利用者と組織 | `V76__add_tenant_name_and_logo.sql` |
 | [`sla_metric_goals`](servicedesk.md#sla_metric_goals) | SLA の指標の目標 | `servicedesk` | SLA | `V61__create_sla_metrics.sql` |
 | [`sla_metrics`](servicedesk.md#sla_metrics) | SLA の指標 | `servicedesk` | SLA | `V61__create_sla_metrics.sql` |
 | [`staff_field_values`](servicedesk.md#staff_field_values) | エージェント用フィールドの値 | `servicedesk` | エージェント用フィールドとタスク | `V50__create_staff_fields.sql` |
 | [`staff_fields`](servicedesk.md#staff_fields) | エージェント用フィールド | `servicedesk` | エージェント用フィールドとタスク | `V50__create_staff_fields.sql` |
-| [`support_desk_calendars`](platform.md#support_desk_calendars) | 営業カレンダー | `platform` | 営業時間 | `V98__rename_projects_to_support_desks.sql` |
-| [`support_desk_email_channels`](platform.md#support_desk_email_channels) | メールの受け口 | `platform` | 受付チャネルの設定 | `V98__rename_projects_to_support_desks.sql` |
-| [`support_desk_holidays`](platform.md#support_desk_holidays) | 祝日 | `platform` | 営業時間 | `V98__rename_projects_to_support_desks.sql` |
-| [`support_desk_sla_goals`](servicedesk.md#support_desk_sla_goals) | サポート窓口の SLA 目標 | `servicedesk` | SLA | `V98__rename_projects_to_support_desks.sql` |
-| [`support_desk_working_hours`](platform.md#support_desk_working_hours) | 営業時間 | `platform` | 営業時間 | `V98__rename_projects_to_support_desks.sql` |
-| [`support_desks`](platform.md#support_desks) | サポート窓口 | `platform` | サポート窓口 | `V98__rename_projects_to_support_desks.sql` |
 | [`team_members`](platform.md#team_members) | チームのメンバー | `platform` | チーム | `V47__create_teams.sql` |
 | [`teams`](platform.md#teams) | チーム | `platform` | チーム | `V47__create_teams.sql` |
 | [`users`](platform.md#users) | 利用者 | `platform` | 利用者と組織 | `V2__create_users.sql` |

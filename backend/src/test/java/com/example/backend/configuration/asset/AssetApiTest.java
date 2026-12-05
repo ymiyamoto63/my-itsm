@@ -213,20 +213,17 @@ class AssetApiTest extends ApiTest {
     }
 
     private String submitRequest() {
-        String supportDesk = "AS" + run;
-        assertThat(post(
-                        "/api/support-desks",
-                        Map.of("key", supportDesk, "name", "資産 " + run, "description", ""),
-                        admin))
+        String itService = "AS" + run;
+        assertThat(post("/api/services", Map.of("key", itService, "name", "資産 " + run, "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         String typeId = read(
                 post(
-                        "/api/support-desks/" + supportDesk + "/request-types",
+                        "/api/services/" + itService + "/request-types",
                         Map.of("name", "故障", "description", "", "workCategory", "INCIDENT", "fields", List.of()),
                         admin),
                 "$.id");
         MvcTestResult created = post(
-                "/api/support-desks/" + supportDesk + "/requests",
+                "/api/services/" + itService + "/requests",
                 Map.of("requestTypeId", typeId, "summary", "PC が起動しない", "details", "", "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);

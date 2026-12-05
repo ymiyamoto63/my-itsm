@@ -63,7 +63,7 @@ class ContractApiTest extends ApiTest {
                 .containsExactly(id, branchContract);
         assertThat(readAll(get("/api/customer-companies/" + company + "/contracts", admin), "$[*].party.kind"))
                 .containsExactly("COMPANY", "ORGANIZATION");
-        assertThat(readAll(get("/api/services/" + service + "/contracts", admin), "$[*].id"))
+        assertThat(readAll(get("/api/service-catalog/" + service + "/contracts", admin), "$[*].id"))
                 .containsExactly(id, branchContract);
     }
 
@@ -100,7 +100,7 @@ class ContractApiTest extends ApiTest {
                 .hasStatus(HttpStatus.BAD_REQUEST);
 
         assertThat(delete("/api/contracts/" + id, admin)).hasStatus(HttpStatus.NO_CONTENT);
-        assertThat(readAll(get("/api/services/" + service + "/contracts", admin), "$[*].id"))
+        assertThat(readAll(get("/api/service-catalog/" + service + "/contracts", admin), "$[*].id"))
                 .isEmpty();
         assertThat(delete("/api/contracts/" + id, admin)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(put("/api/contracts/" + id, Map.of("startsOn", "2026-04-01"), admin))
@@ -126,7 +126,7 @@ class ContractApiTest extends ApiTest {
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(get("/api/customer-companies/" + UUID.randomUUID() + "/contracts", admin))
                 .hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(get("/api/services/" + UUID.randomUUID() + "/contracts", admin))
+        assertThat(get("/api/service-catalog/" + UUID.randomUUID() + "/contracts", admin))
                 .hasStatus(HttpStatus.NOT_FOUND);
     }
 
@@ -147,7 +147,8 @@ class ContractApiTest extends ApiTest {
         for (RequestPostProcessor other : List.of(agent, alice)) {
             assertThat(get("/api/customer-companies/" + company + "/contracts", other))
                     .hasStatus(HttpStatus.FORBIDDEN);
-            assertThat(get("/api/services/" + service + "/contracts", other)).hasStatus(HttpStatus.FORBIDDEN);
+            assertThat(get("/api/service-catalog/" + service + "/contracts", other))
+                    .hasStatus(HttpStatus.FORBIDDEN);
             assertThat(post("/api/contracts", contract("companyId", company, "2026-04-01", null), other))
                     .hasStatus(HttpStatus.FORBIDDEN);
             assertThat(put("/api/contracts/" + id, Map.of("startsOn", "2026-04-01"), other))

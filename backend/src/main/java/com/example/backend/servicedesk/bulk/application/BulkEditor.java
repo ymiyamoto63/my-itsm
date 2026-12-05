@@ -1,8 +1,8 @@
 package com.example.backend.servicedesk.bulk.application;
 
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.supportdesk.application.AgentScope;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.application.AgentScope;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.workflow.domain.WorkflowStatus;
 import com.example.backend.servicedesk.bulk.domain.BulkChange;
 import com.example.backend.servicedesk.request.application.RequestChanges;
@@ -42,9 +42,9 @@ public class BulkEditor {
         if (distinct.isEmpty() || distinct.size() > MAX_REQUESTS) {
             throw new InvalidInputException("choose 1 to " + MAX_REQUESTS + " requests");
         }
-        Set<SupportDeskKey> closed = scope.closedTo(actor);
+        Set<ItServiceKey> closed = scope.closedTo(actor);
         distinct.stream()
-                .filter(key -> closed.contains(key.supportDesk()))
+                .filter(key -> closed.contains(key.itService()))
                 .findFirst()
                 .ifPresent(key -> {
                     throw new NotFoundException("no request " + key.value());

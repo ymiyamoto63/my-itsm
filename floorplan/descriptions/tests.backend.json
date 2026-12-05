@@ -16,13 +16,13 @@
       "name": "認証 API テスト",
       "description": "ログイン、現在のユーザー取得、誤ったパスワードや未知のメールの拒否、CSRF トークンなしの拒否、ログアウト、未定義パスの拒否を確かめる。"
     },
-    "backend/src/test/java/com/example/backend/platform/supportdesk/domain/RequestTypeDraftTest.java": {
+    "backend/src/test/java/com/example/backend/platform/itservice/domain/RequestTypeDraftTest.java": {
       "name": "リクエストタイプ下書きテスト",
       "description": "項目が 30 件まで許されることと、同じ既存項目を 2 度含められないことを確かめる。"
     },
-    "backend/src/test/java/com/example/backend/platform/supportdesk/SupportDeskApiTest.java": {
-      "name": "サポート窓口 API テスト",
-      "description": "管理者によるサポート窓口とリクエストタイプの作成・更新、キー検証、項目の追加・並べ替え・削除、名前重複の競合、ADMIN 以外の拒否を確かめる。"
+    "backend/src/test/java/com/example/backend/platform/itservice/ItServiceApiTest.java": {
+      "name": "サービス API テスト",
+      "description": "管理者によるサービスとリクエストタイプの作成・更新、キー検証、項目の追加・並べ替え・削除、名前重複の競合、ADMIN 以外の拒否を確かめる。"
     },
     "backend/src/test/java/com/example/backend/servicedesk/request/application/RequestDeskTest.java": {
       "name": "依頼対応のテスト",

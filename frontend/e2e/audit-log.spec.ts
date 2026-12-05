@@ -17,8 +17,8 @@ test('an admin sees who invited a user and with which role', async ({ page, sign
   await expect(entry).toContainText(/ロール:\s*エージェント/)
 
   const areas = page.getByRole('group', { name: '表示する設定' })
-  await areas.getByRole('button', { name: 'サポート窓口' }).click()
-  await expect(areas.getByRole('button', { name: 'サポート窓口' })).toHaveAttribute(
+  await areas.getByRole('button', { name: 'サービス' }).click()
+  await expect(areas.getByRole('button', { name: 'サービス' })).toHaveAttribute(
     'aria-pressed',
     'true',
   )

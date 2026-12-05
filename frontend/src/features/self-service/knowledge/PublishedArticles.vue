@@ -6,13 +6,13 @@ import { useDebounced } from '@/shared/ui/debounced'
 import { thumbnailUrl, useArticles } from './api'
 import ArticleThumbnail from './ArticleThumbnail.vue'
 
-const props = defineProps<{ supportDeskKey: string }>()
+const props = defineProps<{ itServiceKey: string }>()
 
 const { t } = useI18n()
 const typed = ref('')
 const query = useDebounced(typed)
-const articles = useArticles(() => props.supportDeskKey, query)
-const everything = useArticles(() => props.supportDeskKey)
+const articles = useArticles(() => props.itServiceKey, query)
+const everything = useArticles(() => props.itServiceKey)
 const published = computed(() => articles.data.value?.filter((article) => article.published) ?? [])
 const hasArticles = computed(
   () => everything.data.value?.some((article) => article.published) ?? false,
@@ -20,10 +20,10 @@ const hasArticles = computed(
 </script>
 
 <template>
-  <section v-if="hasArticles" :aria-labelledby="`articles-${supportDeskKey}`">
+  <section v-if="hasArticles" :aria-labelledby="`articles-${itServiceKey}`">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h2
-        :id="`articles-${supportDeskKey}`"
+        :id="`articles-${itServiceKey}`"
         class="text-sm font-semibold text-slate-500 dark:text-slate-400"
       >
         {{ t('knowledge.portalHeading') }}
@@ -45,13 +45,13 @@ const hasArticles = computed(
     <ul v-else class="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <li v-for="article in published" :key="article.id">
         <RouterLink
-          :to="{ name: 'portal-article', params: { supportDeskKey, articleId: article.id } }"
+          :to="{ name: 'portal-article', params: { itServiceKey, articleId: article.id } }"
           :class="[
             cardClass,
             'group block h-full overflow-hidden transition hover:border-brand-500/40 hover:shadow-md',
           ]"
         >
-          <ArticleThumbnail :src="thumbnailUrl(supportDeskKey, article)" />
+          <ArticleThumbnail :src="thumbnailUrl(itServiceKey, article)" />
           <span class="block px-4 pt-3 pb-4">
             <span
               class="block font-medium group-hover:text-brand-700 dark:group-hover:text-brand-100"

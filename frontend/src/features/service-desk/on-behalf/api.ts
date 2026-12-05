@@ -26,13 +26,13 @@ export interface BehalfInput {
   answers: Record<string, string>
 }
 
-export function useRaiseOnBehalf(supportDeskKey: MaybeRefOrGetter<string>) {
+export function useRaiseOnBehalf(itServiceKey: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: BehalfInput) =>
       sendJson(
         'POST',
-        `/api/support-desks/${encodeURIComponent(toValue(supportDeskKey))}/requests/on-behalf`,
+        `/api/services/${encodeURIComponent(toValue(itServiceKey))}/requests/on-behalf`,
         input,
         z.object({ key: z.string() }),
       ),

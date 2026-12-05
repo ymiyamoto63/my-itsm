@@ -3,16 +3,16 @@ package com.example.backend.servicedesk.request.infrastructure;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
+import com.example.backend.platform.itservice.domain.FieldId;
+import com.example.backend.platform.itservice.domain.FieldKind;
+import com.example.backend.platform.itservice.domain.ItService;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.itservice.domain.RequestType;
+import com.example.backend.platform.itservice.domain.RequestTypeId;
+import com.example.backend.platform.itservice.domain.WorkCategory;
 import com.example.backend.platform.organization.domain.Organization;
 import com.example.backend.platform.organization.domain.OrganizationId;
 import com.example.backend.platform.organization.domain.SharingTarget;
-import com.example.backend.platform.supportdesk.domain.FieldId;
-import com.example.backend.platform.supportdesk.domain.FieldKind;
-import com.example.backend.platform.supportdesk.domain.RequestType;
-import com.example.backend.platform.supportdesk.domain.RequestTypeId;
-import com.example.backend.platform.supportdesk.domain.SupportDesk;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
-import com.example.backend.platform.supportdesk.domain.WorkCategory;
 import com.example.backend.platform.team.domain.TeamId;
 import com.example.backend.platform.team.domain.TeamRef;
 import com.example.backend.platform.workflow.domain.StatusCategory;
@@ -58,7 +58,7 @@ import tools.jackson.databind.json.JsonMapper;
 class JdbcServiceRequests implements ServiceRequests {
 
     private static final String SELECT = """
-            SELECT r.id, p.key AS support_desk_key, r.number, r.request_type_id, r.request_type_name, r.work_category,
+            SELECT r.id, p.key AS service_key, r.number, r.request_type_id, r.request_type_name, r.work_category,
                    r.summary, r.details, r.answers, r.priority,
                    r.status_id, status.name AS status_name, status.category AS status_category,
                    (SELECT COALESCE(json_agg(json_build_object(
@@ -104,13 +104,13 @@ class JdbcServiceRequests implements ServiceRequests {
                     JOIN workflow_statuses approved ON approved.id = a.approved_status_id
                     JOIN workflow_statuses declined ON declined.id = a.declined_status_id
                     WHERE a.request_id = r.id AND a.status_id = r.status_id) AS approval,
-                   problem_support_desk.key AS problem_support_desk_key, problem.number AS problem_number,
+                   problem_service.key AS problem_service_key, problem.number AS problem_number,
                    r.change_risk, r.planned_start, r.planned_end,
                    (SELECT COALESCE(string_agg(rl.label, ' '), '')
                     FROM request_labels rl WHERE rl.request_id = r.id) AS labels,
                    r.created_at, r.updated_at
             FROM service_requests r
-            JOIN support_desks p ON p.id = r.support_desk_id
+            JOIN services p ON p.id = r.service_id
             JOIN workflow_statuses status ON status.id = r.status_id
             JOIN users reporter ON reporter.id = r.reporter_id
             LEFT JOIN users assignee ON assignee.id = r.assignee_id
@@ -118,7 +118,7 @@ class JdbcServiceRequests implements ServiceRequests {
             LEFT JOIN organizations shared ON shared.id = r.shared_with
             LEFT JOIN customer_companies shared_company ON shared_company.id = r.shared_with_company
             LEFT JOIN service_requests problem ON problem.id = r.problem_id
-            LEFT JOIN support_desks problem_support_desk ON problem_support_desk.id = problem.support_desk_id
+            LEFT JOIN services problem_service ON problem_service.id = problem.service_id
             """;
 
     private static final String NEWEST_FIRST = " ORDER BY r.updated_at DESC, r.id DESC";
@@ -165,29 +165,29 @@ class JdbcServiceRequests implements ServiceRequests {
 
     @Override
     public ServiceRequest open(
-            SupportDesk supportDesk,
+            ItService itService,
             RequestType type,
             RequestContent content,
             UserId reporter,
             @Nullable SharingTarget sharedWith) {
         UUID id = jdbc.sql("""
                         WITH allocated AS (
-                            UPDATE support_desks SET request_counter = request_counter + 1
-                            WHERE id = :supportDesk
+                            UPDATE services SET request_counter = request_counter + 1
+                            WHERE id = :itService
                             RETURNING request_counter
                         )
                         INSERT INTO service_requests
-                            (support_desk_id, number, request_type_id, request_type_name, work_category,
+                            (service_id, number, request_type_id, request_type_name, work_category,
                              summary, details, answers, status_id, reporter_id, shared_with,
                              shared_with_company)
-                        SELECT :supportDesk, request_counter, :type, :typeName, :category,
+                        SELECT :itService, request_counter, :type, :typeName, :category,
                                :summary, :details, CAST(:answers AS jsonb), initial.id, :reporter, :sharedWith,
                                :sharedWithCompany
                         FROM allocated
-                        JOIN workflow_statuses initial ON initial.support_desk_id = :supportDesk AND initial.initial
+                        JOIN workflow_statuses initial ON initial.service_id = :itService AND initial.initial
                         RETURNING id
                         """)
-                .param("supportDesk", supportDesk.id().value())
+                .param("itService", itService.id().value())
                 .param("type", type.id().value())
                 .param("typeName", type.name())
                 .param("category", type.workCategory().name())
@@ -212,8 +212,8 @@ class JdbcServiceRequests implements ServiceRequests {
 
     @Override
     public Optional<ServiceRequest> findByKey(RequestKey key) {
-        return jdbc.sql(SELECT + "WHERE p.key = :supportDesk AND r.number = :number")
-                .param("supportDesk", key.supportDesk().value())
+        return jdbc.sql(SELECT + "WHERE p.key = :itService AND r.number = :number")
+                .param("itService", key.itService().value())
                 .param("number", key.number())
                 .query(this::map)
                 .optional();
@@ -271,7 +271,7 @@ class JdbcServiceRequests implements ServiceRequests {
                 .collect(Collectors.joining());
         JdbcClient.StatementSpec statement = jdbc.sql(
                         SELECT + """
-                        WHERE (cardinality(:supportDesks) = 0 OR p.key = ANY(:supportDesks))
+                        WHERE (cardinality(:itServices) = 0 OR p.key = ANY(:itServices))
                           AND (cardinality(:types) = 0 OR r.request_type_id = ANY(:types))
                           AND (cardinality(:categories) = 0 OR r.work_category = ANY(:categories))
                           AND (cardinality(:statuses) = 0 OR status.category = ANY(:statuses))
@@ -293,10 +293,8 @@ class JdbcServiceRequests implements ServiceRequests {
                                OR r.updated_at <= now() - make_interval(days => CAST(:notUpdatedFor AS int)))
                         """ + matchesEveryTerm + reporterMatchesEveryTerm + orderBy(filter.order()))
                 .param(
-                        "supportDesks",
-                        filter.supportDesks().stream()
-                                .map(SupportDeskKey::value)
-                                .toArray(String[]::new))
+                        "itServices",
+                        filter.itServices().stream().map(ItServiceKey::value).toArray(String[]::new))
                 .param(
                         "types",
                         filter.requestTypes().stream().map(RequestTypeId::value).toArray(UUID[]::new))
@@ -456,17 +454,17 @@ class JdbcServiceRequests implements ServiceRequests {
     }
 
     @Override
-    public List<Label> labelsStartingWith(LabelPrefix prefix, Set<SupportDeskKey> hidden, int limit) {
+    public List<Label> labelsStartingWith(LabelPrefix prefix, Set<ItServiceKey> hidden, int limit) {
         return jdbc.sql("""
                         SELECT l.label FROM request_labels l
                         JOIN service_requests r ON r.id = l.request_id
-                        JOIN support_desks p ON p.id = r.support_desk_id
+                        JOIN services p ON p.id = r.service_id
                         WHERE lower(l.label) LIKE :prefix ESCAPE '\\'
                           AND NOT (p.key = ANY(:hidden))
                         GROUP BY l.label ORDER BY count(*) DESC, l.label LIMIT :limit
                         """)
                 .param("prefix", escapeLike(prefix.value()) + "%")
-                .param("hidden", hidden.stream().map(SupportDeskKey::value).toArray(String[]::new))
+                .param("hidden", hidden.stream().map(ItServiceKey::value).toArray(String[]::new))
                 .param("limit", limit)
                 .query((rs, rowNum) -> new Label(rs.getString("label")))
                 .list();
@@ -522,12 +520,12 @@ class JdbcServiceRequests implements ServiceRequests {
     }
 
     @Override
-    public List<ServiceRequest> findActiveInSupportDeskBetween(SupportDeskKey supportDesk, Instant from, Instant to) {
+    public List<ServiceRequest> findActiveInItServiceBetween(ItServiceKey itService, Instant from, Instant to) {
         return jdbc.sql(SELECT + """
-                        WHERE p.key = :supportDesk AND r.created_at < :to AND r.updated_at >= :from
+                        WHERE p.key = :itService AND r.created_at < :to AND r.updated_at >= :from
                         ORDER BY r.created_at, r.id
                         """)
-                .param("supportDesk", supportDesk.value())
+                .param("itService", itService.value())
                 .param("from", OffsetDateTime.ofInstant(from, ZoneOffset.UTC))
                 .param("to", OffsetDateTime.ofInstant(to, ZoneOffset.UTC))
                 .query(this::map)
@@ -558,7 +556,7 @@ class JdbcServiceRequests implements ServiceRequests {
         UUID requestTypeId = rs.getObject("request_type_id", UUID.class);
         return new ServiceRequest(
                 new RequestId(rs.getObject("id", UUID.class)),
-                new RequestKey(new SupportDeskKey(rs.getString("support_desk_key")), rs.getInt("number")),
+                new RequestKey(new ItServiceKey(rs.getString("service_key")), rs.getInt("number")),
                 requestTypeId == null ? null : new RequestTypeId(requestTypeId),
                 rs.getString("request_type_name"),
                 WorkCategory.valueOf(rs.getString("work_category")),
@@ -608,10 +606,8 @@ class JdbcServiceRequests implements ServiceRequests {
     }
 
     private static @Nullable RequestKey problemKey(ResultSet rs) throws SQLException {
-        String supportDesk = rs.getString("problem_support_desk_key");
-        return supportDesk == null
-                ? null
-                : new RequestKey(new SupportDeskKey(supportDesk), rs.getInt("problem_number"));
+        String itService = rs.getString("problem_service_key");
+        return itService == null ? null : new RequestKey(new ItServiceKey(itService), rs.getInt("problem_number"));
     }
 
     private static PendingApproval pendingApproval(ApprovalRow row) {

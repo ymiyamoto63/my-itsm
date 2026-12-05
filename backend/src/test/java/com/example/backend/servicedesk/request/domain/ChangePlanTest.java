@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.workflow.domain.ApprovalScope;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.shared.domain.InvalidInputException;
@@ -75,7 +75,7 @@ class ChangePlanTest {
 
     private static ServiceRequest request(int number) {
         return TestRequests.request(
-                new RequestKey(new SupportDeskKey("IT"), number),
+                new RequestKey(new ItServiceKey("IT"), number),
                 TestRequests.status(StatusCategory.IN_PROGRESS),
                 Priority.MEDIUM,
                 new Participant(new UserId(UUID.randomUUID()), "アリス"),

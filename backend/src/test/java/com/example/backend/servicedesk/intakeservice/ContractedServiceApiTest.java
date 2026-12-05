@@ -33,12 +33,12 @@ class ContractedServiceApiTest extends ApiTest {
         customer = signedIn(customerEmail(), "契約 太郎", "CUSTOMER");
         stranger = signedIn("contracted" + run + ".stranger@example.com", "契約なし 次郎", "CUSTOMER");
         desk = "IS" + run;
-        assertThat(post("/api/support-desks", Map.of("key", desk, "name", "メール " + desk, "description", ""), admin))
+        assertThat(post("/api/services", Map.of("key", desk, "name", "メール " + desk, "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         service = serviceIdOf(desk);
         type = read(
                 post(
-                        "/api/support-desks/" + desk + "/request-types",
+                        "/api/services/" + desk + "/request-types",
                         Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                         admin),
                 "$.id");
@@ -87,7 +87,7 @@ class ContractedServiceApiTest extends ApiTest {
 
     private MvcTestResult submit(RequestPostProcessor as) {
         return post(
-                "/api/support-desks/" + desk + "/requests",
+                "/api/services/" + desk + "/requests",
                 Map.of("requestTypeId", type, "summary", "つながらない", "details", "", "answers", Map.of()),
                 as);
     }

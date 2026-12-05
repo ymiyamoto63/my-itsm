@@ -3,9 +3,9 @@ package com.example.backend.servicedesk.onbehalf.web;
 import com.example.backend.platform.identity.application.SignedInUser;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.supportdesk.domain.FieldId;
-import com.example.backend.platform.supportdesk.domain.RequestTypeId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.FieldId;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.servicedesk.onbehalf.application.BehalfRequests;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -63,11 +63,11 @@ class BehalfRequestController {
                 .toList();
     }
 
-    @PostMapping("/api/support-desks/{supportDeskKey}/requests/on-behalf")
-    ResponseEntity<Created> submit(@PathVariable String supportDeskKey, @Valid @RequestBody BehalfBody body) {
+    @PostMapping("/api/services/{itServiceKey}/requests/on-behalf")
+    ResponseEntity<Created> submit(@PathVariable String itServiceKey, @Valid @RequestBody BehalfBody body) {
         String key = requests.submit(
                         new UserId(body.customerId()),
-                        new SupportDeskKey(supportDeskKey),
+                        new ItServiceKey(itServiceKey),
                         new RequestTypeId(body.requestTypeId()),
                         body.summary(),
                         body.details(),

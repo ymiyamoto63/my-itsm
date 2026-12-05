@@ -107,9 +107,9 @@ class DepartmentApiTest extends ApiTest {
     }
 
     @Test
-    void supportDesksNeedADepartmentThatExists() {
+    void itServicesNeedADepartmentThatExists() {
         assertThat(post(
-                        "/api/support-desks",
+                        "/api/services",
                         Map.of(
                                 "key",
                                 "DN" + run,
@@ -158,23 +158,23 @@ class DepartmentApiTest extends ApiTest {
     }
 
     @Test
-    void onlyMembersOfTheDepartmentHandleItsSupportDesks() {
+    void onlyMembersOfTheDepartmentHandleItsItServices() {
         String owning = read(save(null, "担当の部 " + run, List.of(), admin), "$.id");
         String key = "DP" + run;
         assertThat(post(
-                        "/api/support-desks",
+                        "/api/services",
                         Map.of("key", key, "name", "部の窓口", "description", "", "departmentId", owning),
                         admin))
                 .hasStatus(HttpStatus.CREATED)
                 .bodyJson()
                 .extractingPath("$.departmentId")
                 .isEqualTo(owning);
-        assertThat(readAll(get("/api/support-desks", agent), "$[*].key")).doesNotContain(key);
+        assertThat(readAll(get("/api/services", agent), "$[*].key")).doesNotContain(key);
 
         String agentId = idOf("department.agent@example.com");
         assertThat(save(owning, "担当の部 " + run, List.of(member(agentId, "CONTRACT")), admin))
                 .hasStatusOk();
-        assertThat(readAll(get("/api/support-desks", agent), "$[*].key")).contains(key);
+        assertThat(readAll(get("/api/services", agent), "$[*].key")).contains(key);
         assertThat(delete("/api/departments/" + owning, admin)).hasStatus(HttpStatus.CONFLICT);
     }
 

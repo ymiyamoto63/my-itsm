@@ -3,7 +3,7 @@ export const alertMessages = {
     nav: 'アラート',
     title: 'アラート',
     lead: '監視ツールから届いたアラートです。届くと、いまの当番にメールで知らせます。',
-    supportDesk: 'サポート窓口',
+    itService: 'サービス',
     status: {
       OPEN: '未対応',
       ACKNOWLEDGED: '確認済み',
@@ -68,7 +68,7 @@ export const alertMessages = {
       create: '受け口を作る',
       created: '「{name}」を作りました。URL は今しか表示されません。監視ツールに設定してください。',
       url: '送り先の URL',
-      limit: '受け口は 1 つのサポート窓口に {count} 個までです。',
+      limit: '受け口は 1 つのサービスに {count} 個までです。',
       none: '受け口はまだありません。',
       neverReceived: 'まだ受け取っていません',
       lastReceivedAt: '最後に受け取った日時: {date}',

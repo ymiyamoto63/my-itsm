@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
-import { fieldKinds, type FieldKind } from '@/features/platform/support-desk'
+import { fieldKinds, type FieldKind } from '@/features/platform/it-service'
 import { getJson, sendJson } from '@/shared/api/http'
 
 const fieldSchema = z.object({
@@ -25,26 +25,26 @@ export const MAX_FIELDS = 20
 export const SHORT_TEXT_LIMIT = 255
 export const LONG_TEXT_LIMIT = 10_000
 
-function supportDeskPath(supportDeskKey: string) {
-  return `/api/support-desks/${encodeURIComponent(supportDeskKey)}/staff-fields`
+function itServicePath(itServiceKey: string) {
+  return `/api/services/${encodeURIComponent(itServiceKey)}/staff-fields`
 }
 
 function requestPath(requestKey: string) {
   return `/api/requests/${encodeURIComponent(requestKey)}/staff-fields`
 }
 
-export function useStaffFields(supportDeskKey: MaybeRefOrGetter<string>) {
+export function useStaffFields(itServiceKey: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
-    queryKey: ['staff-fields', 'supportDesk', toValue(supportDeskKey)],
-    queryFn: () => getJson(supportDeskPath(toValue(supportDeskKey)), z.array(fieldSchema)),
+    queryKey: ['staff-fields', 'itService', toValue(itServiceKey)],
+    queryFn: () => getJson(itServicePath(toValue(itServiceKey)), z.array(fieldSchema)),
   }))
 }
 
-export function useReplaceStaffFields(supportDeskKey: MaybeRefOrGetter<string>) {
+export function useReplaceStaffFields(itServiceKey: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (fields: StaffFieldBody[]) =>
-      sendJson('PUT', supportDeskPath(toValue(supportDeskKey)), { fields }, z.array(fieldSchema)),
+      sendJson('PUT', itServicePath(toValue(itServiceKey)), { fields }, z.array(fieldSchema)),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['staff-fields'] }),
   })
 }

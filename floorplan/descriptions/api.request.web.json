@@ -62,7 +62,7 @@
       "name": "コメント追加",
       "description": "依頼にコメントを追加して 201 で返す。内部コメントも指定できる。AGENT か ADMIN のみ。"
     },
-    "POST /api/support-desks/{supportDeskKey}/requests": {
+    "POST /api/services/{itServiceKey}/requests": {
       "name": "依頼の起票",
       "description": "フォーム入力を検証して依頼を作り、201 で返す。"
     },

@@ -73,44 +73,44 @@ class AuditLogApiTest extends ApiTest {
                                 "監査 一郎 <" + email + ">",
                                 "changes",
                                 List.of(change("role", "", "CUSTOMER"))));
-        assertThat(entries("SUPPORT_DESKS")).isEmpty();
+        assertThat(entries("SERVICES")).isEmpty();
     }
 
     @Test
-    void supportDeskSettingsAreRecordedWithWhatChanged() {
+    void itServiceSettingsAreRecordedWithWhatChanged() {
         String key = "AU" + RUNS.incrementAndGet() + "X";
-        String supportDesk = "/api/support-desks/" + key;
-        post("/api/support-desks", Map.of("key", key, "name", "監査", "description", ""), admin);
-        Map<String, Object> details = Map.of("name", "監査のサポート窓口", "description", "");
-        put(supportDesk, details, admin);
-        put(supportDesk, details, admin);
+        String itService = "/api/services/" + key;
+        post("/api/services", Map.of("key", key, "name", "監査", "description", ""), admin);
+        Map<String, Object> details = Map.of("name", "監査のサービス", "description", "");
+        put(itService, details, admin);
+        put(itService, details, admin);
         Map<String, Object> portal = Map.of("greeting", "ようこそ", "color", "GREEN");
-        put(supportDesk + "/portal", portal, admin);
-        put(supportDesk + "/portal", portal, admin);
+        put(itService + "/portal", portal, admin);
+        put(itService + "/portal", portal, admin);
         Map<String, Object> calendar = Map.of(
                 "timeZone", "Europe/London",
                 "workingHours", List.of(Map.of("day", "MONDAY", "start", "09:00", "end", "17:00")),
                 "holidays", List.of(Map.of("date", "2026-12-25", "name", "クリスマス")));
-        put(supportDesk + "/calendar", calendar, admin);
-        put(supportDesk + "/calendar", calendar, admin);
-        String typeId = read(post(supportDesk + "/request-types", requestType("質問", List.of("内容")), admin), "$.id");
-        String fieldId = read(get(supportDesk + "/request-types/" + typeId, admin), "$.fields[0].id");
+        put(itService + "/calendar", calendar, admin);
+        put(itService + "/calendar", calendar, admin);
+        String typeId = read(post(itService + "/request-types", requestType("質問", List.of("内容")), admin), "$.id");
+        String fieldId = read(get(itService + "/request-types/" + typeId, admin), "$.fields[0].id");
         Map<String, Object> changedType = typeWith("お問い合わせ", List.of(fieldWithId(fieldId, "内容"), field("連絡先")));
-        String addedId = read(put(supportDesk + "/request-types/" + typeId, changedType, admin), "$.fields[1].id");
+        String addedId = read(put(itService + "/request-types/" + typeId, changedType, admin), "$.fields[1].id");
         put(
-                supportDesk + "/request-types/" + typeId,
+                itService + "/request-types/" + typeId,
                 typeWith("お問い合わせ", List.of(fieldWithId(fieldId, "内容"), fieldWithId(addedId, "連絡先"))),
                 admin);
-        String otherId = read(post(supportDesk + "/request-types", requestType("その他", List.of()), admin), "$.id");
+        String otherId = read(post(itService + "/request-types", requestType("その他", List.of()), admin), "$.id");
         String address = "audit" + run + "@mail.test";
-        put(supportDesk + "/email-channel", Map.of("address", address, "requestTypeId", typeId), admin);
-        put(supportDesk + "/email-channel", Map.of("address", address, "requestTypeId", typeId), admin);
-        put(supportDesk + "/email-channel", Map.of("address", address, "requestTypeId", otherId), admin);
-        delete(supportDesk + "/email-channel", admin);
-        delete(supportDesk + "/email-channel", admin);
-        delete(supportDesk + "/request-types/" + otherId, admin);
+        put(itService + "/email-channel", Map.of("address", address, "requestTypeId", typeId), admin);
+        put(itService + "/email-channel", Map.of("address", address, "requestTypeId", typeId), admin);
+        put(itService + "/email-channel", Map.of("address", address, "requestTypeId", otherId), admin);
+        delete(itService + "/email-channel", admin);
+        delete(itService + "/email-channel", admin);
+        delete(itService + "/request-types/" + otherId, admin);
 
-        assertThat(entries("SUPPORT_DESKS"))
+        assertThat(entries("SERVICES"))
                 .containsExactly(
                         Map.of("action", "REQUEST_TYPE_DELETED", "subject", key + " / その他", "changes", List.of()),
                         Map.of(
@@ -162,14 +162,14 @@ class AuditLogApiTest extends ApiTest {
                                 List.of(change("greeting", "", "ようこそ"), change("color", "BLUE", "GREEN"))),
                         Map.of(
                                 "action",
-                                "SUPPORT_DESK_DETAILS_CHANGED",
+                                "SERVICE_DETAILS_CHANGED",
                                 "subject",
                                 key,
                                 "changes",
-                                List.of(change("name", "監査", "監査のサポート窓口"))),
+                                List.of(change("name", "監査", "監査のサービス"))),
                         Map.of(
                                 "action",
-                                "SUPPORT_DESK_CREATED",
+                                "SERVICE_CREATED",
                                 "subject",
                                 key,
                                 "changes",
@@ -180,16 +180,16 @@ class AuditLogApiTest extends ApiTest {
     @Test
     void workingHoursAloneAreRecordedWithoutDetails() {
         String key = "AH" + RUNS.incrementAndGet() + "X";
-        post("/api/support-desks", Map.of("key", key, "name", "営業時間", "description", ""), admin);
+        post("/api/services", Map.of("key", key, "name", "営業時間", "description", ""), admin);
         put(
-                "/api/support-desks/" + key + "/calendar",
+                "/api/services/" + key + "/calendar",
                 Map.of(
                         "timeZone", "Asia/Tokyo",
                         "workingHours", List.of(Map.of("day", "MONDAY", "start", "09:00", "end", "17:00")),
                         "holidays", List.of()),
                 admin);
 
-        assertThat(entries("SUPPORT_DESKS"))
+        assertThat(entries("SERVICES"))
                 .first()
                 .isEqualTo(Map.of("action", "CALENDAR_CHANGED", "subject", key, "changes", List.of()));
     }
@@ -199,13 +199,13 @@ class AuditLogApiTest extends ApiTest {
         put("/api/settings/sign-up", Map.of("open", true), admin);
         put("/api/settings/sign-up", Map.of("open", false), admin);
         String key = "AW" + RUNS.incrementAndGet() + "X";
-        post("/api/support-desks", Map.of("key", key, "name", "全体", "description", ""), admin);
+        post("/api/services", Map.of("key", key, "name", "全体", "description", ""), admin);
 
         MvcTestResult all = get("/api/audit-log", admin);
 
         assertThat(all).hasStatusOk();
         assertThat(JsonPath.<List<String>>read(body(all), "$.entries[0:3].action"))
-                .containsExactly("SUPPORT_DESK_CREATED", "SIGN_UP_CHANGED", "SIGN_UP_CHANGED");
+                .containsExactly("SERVICE_CREATED", "SIGN_UP_CHANGED", "SIGN_UP_CHANGED");
         assertThat(JsonPath.<String>read(body(all), "$.entries[0].actor.displayName"))
                 .isEqualTo("監査 管理者");
     }
@@ -319,30 +319,30 @@ class AuditLogApiTest extends ApiTest {
     @Test
     void howRequestsAreHandledIsRecorded() {
         String key = "AP" + RUNS.incrementAndGet() + "X";
-        String supportDesk = "/api/support-desks/" + key;
-        post("/api/support-desks", Map.of("key", key, "name", "進め方", "description", ""), admin);
-        MvcTestResult workflow = get(supportDesk + "/workflow", admin);
+        String itService = "/api/services/" + key;
+        post("/api/services", Map.of("key", key, "name", "進め方", "description", ""), admin);
+        MvcTestResult workflow = get(itService + "/workflow", admin);
         List<Map<String, Object>> statuses = JsonPath.read(body(workflow), "$.statuses[*]['id','name','category']");
         List<Map<String, Object>> renamed = new ArrayList<>(statuses);
         Map<String, Object> first = new HashMap<>(statuses.getFirst());
         first.put("name", "受付");
         renamed.set(0, first);
         Map<String, Object> changedWorkflow = Map.of("statuses", renamed, "initial", 0, "transitions", List.of());
-        put(supportDesk + "/workflow", changedWorkflow, admin);
-        put(supportDesk + "/workflow", changedWorkflow, admin);
-        List<Map<String, Object>> goals = JsonPath.read(body(get(supportDesk + "/sla-goals", admin)), "$.goals[*]");
+        put(itService + "/workflow", changedWorkflow, admin);
+        put(itService + "/workflow", changedWorkflow, admin);
+        List<Map<String, Object>> goals = JsonPath.read(body(get(itService + "/sla-goals", admin)), "$.goals[*]");
         List<Map<String, Object>> changedGoals = new ArrayList<>(goals.subList(1, goals.size()));
         Map<String, Object> slower = new HashMap<>(goals.get(1));
         slower.put("targetMinutes", 999);
         changedGoals.set(0, slower);
-        put(supportDesk + "/sla-goals", Map.of("goals", changedGoals), admin);
-        put(supportDesk + "/sla-goals", Map.of("goals", changedGoals), admin);
-        String notice = supportDesk + "/customer-notices/SUBMITTED";
+        put(itService + "/sla-goals", Map.of("goals", changedGoals), admin);
+        put(itService + "/sla-goals", Map.of("goals", changedGoals), admin);
+        String notice = itService + "/customer-notices/SUBMITTED";
         put(notice, Map.of("enabled", false, "subject", "受け付けました", "body", "本文"), admin);
         put(notice, Map.of("enabled", false, "subject", "受け付けました", "body", "本文"), admin);
         delete(notice, admin);
         delete(notice, admin);
-        String rules = supportDesk + "/automation/rules";
+        String rules = itService + "/automation/rules";
         Map<String, Object> conditions = Map.of(
                 "requestTypes",
                 List.of(),
@@ -376,7 +376,7 @@ class AuditLogApiTest extends ApiTest {
         put(rules + "/" + ruleId, changedRule, admin);
         delete(rules + "/" + ruleId, admin);
 
-        List<Map<String, Object>> recorded = entries("SUPPORT_DESKS");
+        List<Map<String, Object>> recorded = entries("SERVICES");
 
         String goalKey =
                 "sla." + goals.get(1).get("metric") + "." + goals.get(1).get("priority");
@@ -445,7 +445,7 @@ class AuditLogApiTest extends ApiTest {
                                                                 names(statuses).indexOf(","))))),
                         Map.of(
                                 "action",
-                                "SUPPORT_DESK_CREATED",
+                                "SERVICE_CREATED",
                                 "subject",
                                 key,
                                 "changes",
@@ -472,7 +472,7 @@ class AuditLogApiTest extends ApiTest {
                                 "changes",
                                 List.of(change("attributes", "型番", "型番, 設置場所"))),
                         Map.of("action", "ASSET_TYPE_CREATED", "subject", name, "changes", List.of()));
-        assertThat(entries("SUPPORT_DESKS")).isEmpty();
+        assertThat(entries("SERVICES")).isEmpty();
     }
 
     @Test

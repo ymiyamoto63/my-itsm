@@ -3,11 +3,11 @@ import { useI18n } from 'vue-i18n'
 import { secondaryButtonClass } from '@/shared/ui/classes'
 import { useRateArticle } from './api'
 
-const props = defineProps<{ supportDeskKey: string; articleId: string }>()
+const props = defineProps<{ itServiceKey: string; articleId: string }>()
 const emit = defineEmits<{ rated: [helpful: boolean] }>()
 
 const { t } = useI18n()
-const rate = useRateArticle(() => props.supportDeskKey)
+const rate = useRateArticle(() => props.itServiceKey)
 
 function answer(helpful: boolean) {
   rate.mutate(

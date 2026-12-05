@@ -1,15 +1,15 @@
 package com.example.backend.servicedesk.request.application;
 
 import com.example.backend.platform.identity.domain.User;
+import com.example.backend.platform.itservice.application.ItServiceAdministration;
+import com.example.backend.platform.itservice.application.ItServiceReach;
+import com.example.backend.platform.itservice.domain.FieldId;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.itservice.domain.RequestType;
+import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.platform.organization.application.Organizations;
 import com.example.backend.platform.organization.domain.SharingTarget;
-import com.example.backend.platform.supportdesk.application.SupportDeskAdministration;
-import com.example.backend.platform.supportdesk.application.SupportDeskReach;
-import com.example.backend.platform.supportdesk.domain.FieldId;
-import com.example.backend.platform.supportdesk.domain.RequestType;
-import com.example.backend.platform.supportdesk.domain.RequestTypeId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
-import com.example.backend.platform.workflow.application.SupportDeskWorkflows;
+import com.example.backend.platform.workflow.application.ItServiceWorkflows;
 import com.example.backend.platform.workflow.domain.ReporterAction;
 import com.example.backend.servicedesk.request.domain.Activity;
 import com.example.backend.servicedesk.request.domain.Actor;
@@ -36,29 +36,29 @@ import org.springframework.transaction.annotation.Transactional;
 @SignedIn
 public class RequestPortal {
 
-    private final SupportDeskAdministration supportDesks;
+    private final ItServiceAdministration itServices;
     private final ServiceRequests requests;
     private final RequestActivities activities;
     private final ReporterReplies replies;
     private final StatusChanges statusChanges;
     private final ApplicationEventPublisher events;
     private final Organizations organizations;
-    private final SupportDeskWorkflows workflows;
+    private final ItServiceWorkflows workflows;
     private final PendingAttachments attachments;
-    private final SupportDeskReach reach;
+    private final ItServiceReach reach;
 
     public RequestPortal(
-            SupportDeskAdministration supportDesks,
+            ItServiceAdministration itServices,
             ServiceRequests requests,
             RequestActivities activities,
             ReporterReplies replies,
             StatusChanges statusChanges,
             ApplicationEventPublisher events,
             Organizations organizations,
-            SupportDeskWorkflows workflows,
+            ItServiceWorkflows workflows,
             PendingAttachments attachments,
-            SupportDeskReach reach) {
-        this.supportDesks = supportDesks;
+            ItServiceReach reach) {
+        this.itServices = itServices;
         this.requests = requests;
         this.activities = activities;
         this.replies = replies;
@@ -73,19 +73,19 @@ public class RequestPortal {
     @Transactional
     public ServiceRequest submit(
             User reporter,
-            SupportDeskKey supportDeskKey,
+            ItServiceKey itServiceKey,
             RequestTypeId typeId,
             String summary,
             String details,
             Map<FieldId, String> values,
             @Nullable UUID sharedWith,
             List<AttachmentId> attachmentIds) {
-        RequestType type = supportDesks.getRequestTypeFor(reporter, supportDeskKey, typeId);
+        RequestType type = itServices.getRequestTypeFor(reporter, itServiceKey, typeId);
         List<Attachment> files = attachments.claim(reporter, attachmentIds);
         RequestContent content = RequestContent.fill(type, summary, details, values);
-        SharingTarget target = sharingTarget(reporter, supportDeskKey, sharedWith);
+        SharingTarget target = sharingTarget(reporter, itServiceKey, sharedWith);
         ServiceRequest submitted =
-                requests.open(supportDesks.getSupportDesk(supportDeskKey), type, content, reporter.id(), target);
+                requests.open(itServices.getItService(itServiceKey), type, content, reporter.id(), target);
         attachments.attachToRequest(submitted.id(), files);
         events.publishEvent(new RequestSubmitted(submitted));
         statusChanges.arrived(submitted, Actor.of(reporter));
@@ -98,19 +98,18 @@ public class RequestPortal {
         if (!request.isReportedBy(reporter)) {
             throw new ForbiddenException("only the reporter can change who sees " + key.value());
         }
-        requests.share(request.id(), sharingTarget(reporter, key.supportDesk(), sharedWith));
+        requests.share(request.id(), sharingTarget(reporter, key.itService(), sharedWith));
         return get(reporter, key);
     }
 
-    private @Nullable SharingTarget sharingTarget(
-            User reporter, SupportDeskKey supportDesk, @Nullable UUID sharedWith) {
+    private @Nullable SharingTarget sharingTarget(User reporter, ItServiceKey itService, @Nullable UUID sharedWith) {
         if (sharedWith == null) {
             return null;
         }
-        return reach.sharable(reporter, supportDesk, sharedWith)
+        return reach.sharable(reporter, itService, sharedWith)
                 .orElseThrow(() -> new InvalidInputException(
                         "a request can be shared only with an organization or a company of the reporter that the"
-                                + " supportDesk serves"));
+                                + " itService serves"));
     }
 
     @Transactional(readOnly = true)
@@ -150,7 +149,7 @@ public class RequestPortal {
     public ServiceRequest resolve(User reporter, RequestKey key) {
         ServiceRequest request = ownRequest(reporter, key, ReporterAction.RESOLVE);
         statusChanges.move(
-                request, Actor.of(reporter), workflows.find(key.supportDesk()).resolution());
+                request, Actor.of(reporter), workflows.find(key.itService()).resolution());
         return get(reporter, key);
     }
 
@@ -158,7 +157,7 @@ public class RequestPortal {
     public ServiceRequest reopen(User reporter, RequestKey key) {
         ServiceRequest request = ownRequest(reporter, key, ReporterAction.REOPEN);
         statusChanges.move(
-                request, Actor.of(reporter), workflows.find(key.supportDesk()).initialStatus());
+                request, Actor.of(reporter), workflows.find(key.itService()).initialStatus());
         return get(reporter, key);
     }
 

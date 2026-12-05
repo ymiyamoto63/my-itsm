@@ -3,7 +3,7 @@ package com.example.backend.analytics.audit.application;
 import com.example.backend.analytics.audit.domain.AuditAction;
 import com.example.backend.configuration.asset.domain.AssetTypeChanged;
 import com.example.backend.configuration.contract.domain.ContractChanged;
-import com.example.backend.configuration.servicecatalog.domain.ItServiceChanged;
+import com.example.backend.configuration.servicecatalog.domain.CatalogEntryChanged;
 import com.example.backend.integration.automation.domain.AutomationRuleChanged;
 import com.example.backend.integration.notification.domain.CustomerNoticeChanged;
 import com.example.backend.platform.branding.domain.BrandingChanged;
@@ -12,11 +12,11 @@ import com.example.backend.platform.identity.domain.AccountChanged;
 import com.example.backend.platform.identity.domain.InvitationIssued;
 import com.example.backend.platform.identity.domain.SignUpPolicyChanged;
 import com.example.backend.platform.identity.domain.User;
+import com.example.backend.platform.itservice.domain.ItServiceCreated;
+import com.example.backend.platform.itservice.domain.ItServiceSettingChanged;
 import com.example.backend.platform.organization.domain.CustomerCompanyChanged;
 import com.example.backend.platform.organization.domain.OrganizationChanged;
-import com.example.backend.platform.supportdesk.domain.SupportDeskCreated;
-import com.example.backend.platform.supportdesk.domain.SupportDeskSettingChanged;
-import com.example.backend.platform.workflow.domain.SupportDeskProcessChanged;
+import com.example.backend.platform.workflow.domain.ItServiceProcessChanged;
 import com.example.backend.selfservice.announcement.domain.AnnouncementChanged;
 import com.example.backend.shared.domain.SettingChange;
 import java.util.ArrayList;
@@ -72,23 +72,23 @@ class AuditTrail {
     }
 
     @EventListener
-    void supportDeskCreated(SupportDeskCreated created) {
+    void itServiceCreated(ItServiceCreated created) {
         log.record(
                 created.creator(),
-                AuditAction.SUPPORT_DESK_CREATED,
-                created.supportDesk().key().value(),
+                AuditAction.SERVICE_CREATED,
+                created.itService().key().value(),
                 List.of(new SettingChange(
-                        "name", "", created.supportDesk().details().name())));
+                        "name", "", created.itService().details().name())));
     }
 
     @EventListener
-    void supportDeskChanged(SupportDeskSettingChanged change) {
-        String supportDesk = change.supportDesk().value();
+    void itServiceChanged(ItServiceSettingChanged change) {
+        String itService = change.itService().value();
         String requestType = change.requestType();
         log.record(
                 change.actor(),
                 switch (change.setting()) {
-                    case DETAILS -> AuditAction.SUPPORT_DESK_DETAILS_CHANGED;
+                    case DETAILS -> AuditAction.SERVICE_DETAILS_CHANGED;
                     case PORTAL -> AuditAction.PORTAL_CHANGED;
                     case CALENDAR -> AuditAction.CALENDAR_CHANGED;
                     case REQUEST_TYPE_CREATED -> AuditAction.REQUEST_TYPE_CREATED;
@@ -109,7 +109,7 @@ class AuditTrail {
                     case STAFF_FIELDS_CHANGED -> AuditAction.STAFF_FIELDS_CHANGED;
                     case SLA_METRICS_CHANGED -> AuditAction.SLA_METRICS_CHANGED;
                 },
-                requestType == null ? supportDesk : supportDesk + " / " + requestType,
+                requestType == null ? itService : itService + " / " + requestType,
                 change.changes());
     }
 
@@ -156,7 +156,7 @@ class AuditTrail {
     }
 
     @EventListener
-    void processChanged(SupportDeskProcessChanged change) {
+    void processChanged(ItServiceProcessChanged change) {
         log.record(
                 change.actor(),
                 switch (change.part()) {
@@ -164,8 +164,8 @@ class AuditTrail {
                     case SLA_GOALS -> AuditAction.SLA_GOALS_CHANGED;
                 },
                 change.requestType() == null
-                        ? change.supportDesk().value()
-                        : change.supportDesk().value() + " / " + change.requestType(),
+                        ? change.itService().value()
+                        : change.itService().value() + " / " + change.requestType(),
                 change.changes());
     }
 
@@ -177,7 +177,7 @@ class AuditTrail {
         log.record(
                 change.actor(),
                 change.reset() ? AuditAction.CUSTOMER_NOTICE_RESET : AuditAction.CUSTOMER_NOTICE_CHANGED,
-                change.supportDesk().value(),
+                change.itService().value(),
                 changes);
     }
 
@@ -190,7 +190,7 @@ class AuditTrail {
                     case CHANGED -> AuditAction.AUTOMATION_RULE_CHANGED;
                     case DELETED -> AuditAction.AUTOMATION_RULE_DELETED;
                 },
-                change.supportDesk().value() + " / " + change.rule(),
+                change.itService().value() + " / " + change.rule(),
                 change.changes());
     }
 
@@ -234,7 +234,7 @@ class AuditTrail {
     }
 
     @EventListener
-    void serviceChanged(ItServiceChanged change) {
+    void serviceChanged(CatalogEntryChanged change) {
         log.record(change.actor(), AuditAction.SERVICE_CHANGED, change.service(), change.changes());
     }
 }

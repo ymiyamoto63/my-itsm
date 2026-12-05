@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useSharingTargets } from '@/features/platform/support-desk'
+import { useSharingTargets } from '@/features/platform/it-service'
 import { useShareRequest, type ServiceRequest } from '@/features/service-desk/request'
 import { cardClass } from '@/shared/ui/classes'
 import SharingChoice from './SharingChoice.vue'
@@ -9,7 +9,7 @@ import SharingChoice from './SharingChoice.vue'
 const props = defineProps<{ request: ServiceRequest }>()
 
 const { t } = useI18n()
-const targets = useSharingTargets(() => props.request.supportDeskKey)
+const targets = useSharingTargets(() => props.request.itServiceKey)
 const share = useShareRequest(() => props.request.key)
 
 const choices = computed(() => {

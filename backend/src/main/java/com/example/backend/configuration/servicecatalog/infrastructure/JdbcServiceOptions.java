@@ -1,10 +1,10 @@
 package com.example.backend.configuration.servicecatalog.infrastructure;
 
 import com.example.backend.configuration.servicecatalog.application.ServiceOptions;
-import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOption;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOptionDraft;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOptionId;
+import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.shared.domain.ConflictException;
 import java.sql.ResultSet;
 import java.sql.SQLException;

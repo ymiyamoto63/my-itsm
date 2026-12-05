@@ -1,6 +1,6 @@
 package com.example.backend.configuration.contract.domain;
 
-import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
+import com.example.backend.platform.itservice.domain.ItServiceId;
 import java.util.List;
 
 public record Contract(

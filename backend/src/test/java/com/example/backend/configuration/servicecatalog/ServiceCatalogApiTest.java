@@ -32,33 +32,33 @@ class ServiceCatalogApiTest extends ApiTest {
     }
 
     @Test
-    void everySupportDeskIsAServiceListedByTierAndName() {
+    void everyItServiceIsAServiceListedByTierAndName() {
         createService(stamp + " ろ", "TIER_2", admin);
         createService(stamp + " い", "TIER_2", admin);
         String first = createService(stamp + " は", "TIER_1", admin);
 
-        assertThat(mine(get("/api/services", agent))).containsExactly(stamp + " は", stamp + " い", stamp + " ろ");
-        assertThat(get("/api/services", agent))
+        assertThat(mine(get("/api/service-catalog", agent))).containsExactly(stamp + " は", stamp + " い", stamp + " ろ");
+        assertThat(get("/api/service-catalog", agent))
                 .bodyJson()
                 .extractingPath("$[?(@.id == '" + first + "')].key")
-                .isEqualTo(List.of(supportDeskKeyOf(first)));
-        assertThat(get("/api/services", alice)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(get("/api/services", anonymous())).hasStatus(HttpStatus.UNAUTHORIZED);
+                .isEqualTo(List.of(itServiceKeyOf(first)));
+        assertThat(get("/api/service-catalog", alice)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get("/api/service-catalog", anonymous())).hasStatus(HttpStatus.UNAUTHORIZED);
     }
 
     @Test
     void adminsChangeTheTierAndTheChangeIsAudited() {
         String id = createService(stamp, "TIER_3", admin);
 
-        assertThat(put("/api/services/" + id + "/tier", Map.of("tier", "TIER_1"), admin))
+        assertThat(put("/api/service-catalog/" + id + "/tier", Map.of("tier", "TIER_1"), admin))
                 .hasStatusOk()
                 .bodyJson()
                 .isLenientlyEqualTo(json.writeValueAsString(Map.of("id", id, "name", stamp, "tier", "TIER_1")));
-        assertThat(put("/api/services/" + id + "/tier", Map.of("tier", "TIER_1"), admin))
+        assertThat(put("/api/service-catalog/" + id + "/tier", Map.of("tier", "TIER_1"), admin))
                 .hasStatusOk();
-        assertThat(put("/api/services/" + id + "/tier", Map.of("tier", "TIER_5"), admin))
+        assertThat(put("/api/service-catalog/" + id + "/tier", Map.of("tier", "TIER_5"), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(put("/api/services/" + UUID.randomUUID() + "/tier", Map.of("tier", "TIER_1"), admin))
+        assertThat(put("/api/service-catalog/" + UUID.randomUUID() + "/tier", Map.of("tier", "TIER_1"), admin))
                 .hasStatus(HttpStatus.NOT_FOUND);
 
         MvcTestResult log = get("/api/audit-log?area=SERVICES", admin);
@@ -71,36 +71,36 @@ class ServiceCatalogApiTest extends ApiTest {
     @Test
     void theLeadsOfTheOwningDepartmentOwnAndManageTheService() {
         String key = "SC" + RUNS.incrementAndGet() + (System.nanoTime() % 100_000);
-        assertThat(post("/api/support-desks", Map.of("key", key, "name", stamp, "description", ""), admin))
+        assertThat(post("/api/services", Map.of("key", key, "name", stamp, "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         handOnlyTo(key, List.of("catalog.agent@example.com"), admin);
         String id = serviceIdOf(key);
-        assertThat(put("/api/services/" + id + "/tier", Map.of("tier", "TIER_1"), agent))
+        assertThat(put("/api/service-catalog/" + id + "/tier", Map.of("tier", "TIER_1"), agent))
                 .hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(get("/api/services", agent))
+        assertThat(get("/api/service-catalog", agent))
                 .bodyJson()
                 .extractingPath("$[?(@.id == '" + id + "')].owners[*]")
                 .isEqualTo(List.of());
 
         setDepartmentRole(key, "catalog.agent@example.com", "LEAD");
-        assertThat(get("/api/services", agent))
+        assertThat(get("/api/service-catalog", agent))
                 .bodyJson()
                 .extractingPath("$[?(@.id == '" + id + "')].owners[*]")
                 .isEqualTo(List.of(Map.of("id", idOf("catalog.agent@example.com"), "displayName", "担当者")));
-        assertThat(put("/api/services/" + id + "/tier", Map.of("tier", "TIER_1"), agent))
+        assertThat(put("/api/service-catalog/" + id + "/tier", Map.of("tier", "TIER_1"), agent))
                 .hasStatusOk();
-        assertThat(post("/api/services/" + id + "/options", Map.of("name", "追加の窓口", "description", ""), agent))
+        assertThat(post("/api/service-catalog/" + id + "/options", Map.of("name", "追加の窓口", "description", ""), agent))
                 .hasStatus(HttpStatus.CREATED);
         String other = createService(stamp + " 別", "TIER_2", admin);
-        assertThat(put("/api/services/" + other + "/tier", Map.of("tier", "TIER_1"), agent))
+        assertThat(put("/api/service-catalog/" + other + "/tier", Map.of("tier", "TIER_1"), agent))
                 .hasStatus(HttpStatus.FORBIDDEN);
     }
 
     @Test
-    void aNewSupportDeskStartsWithTheStandardPlan() {
+    void aNewItServiceStartsWithTheStandardPlan() {
         String id = createService(stamp, "TIER_3", admin);
 
-        assertThat(get("/api/services/" + id + "/offering", admin))
+        assertThat(get("/api/service-catalog/" + id + "/offering", admin))
                 .bodyJson()
                 .extractingPath("$.plans[*].name")
                 .isEqualTo(List.of("標準"));

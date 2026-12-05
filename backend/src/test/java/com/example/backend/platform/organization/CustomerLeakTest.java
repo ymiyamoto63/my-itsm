@@ -24,7 +24,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 class CustomerLeakTest extends ApiTest {
 
     private static final String MARK = "othercompanymark";
-    private static final String SUPPORT_DESK = "ORGLEAK";
+    private static final String SERVICE = "ORGLEAK";
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
@@ -69,8 +69,7 @@ class CustomerLeakTest extends ApiTest {
     }
 
     private void fillTheCompany(RequestPostProcessor admin, RequestPostProcessor customer) {
-        created(post(
-                "/api/support-desks", Map.of("key", SUPPORT_DESK, "name", "取引先のサポート窓口", "description", ""), admin));
+        created(post("/api/services", Map.of("key", SERVICE, "name", "取引先のサービス", "description", ""), admin));
         typeId = type("相談", "SERVICE_REQUEST", admin);
         String incidentType = type("障害", "INCIDENT", admin);
         ids.put("request", submit(typeId, customer));
@@ -100,7 +99,7 @@ class CustomerLeakTest extends ApiTest {
                                 admin)),
                         "$.id"));
         service = createService("取引先のメール", "TIER_1", admin);
-        ok(put("/api/services/" + service + "/assets", Map.of("assetIds", List.of(ids.get("asset"))), admin));
+        ok(put("/api/service-catalog/" + service + "/assets", Map.of("assetIds", List.of(ids.get("asset"))), admin));
         ok(put("/api/requests/" + incident + "/assets", Map.of("assetIds", List.of(ids.get("asset"))), admin));
         ids.put(
                 "task",
@@ -124,16 +123,14 @@ class CustomerLeakTest extends ApiTest {
                 + body(get("/api/requests/" + ids.get("request") + "/tasks", admin))
                 + body(get("/api/requests/" + ids.get("request") + "/assessment", admin))
                 + body(get("/api/assets/" + ids.get("asset") + "/relations", admin))
-                + body(get("/api/services/" + service + "/assets", admin))
+                + body(get("/api/service-catalog/" + service + "/assets", admin))
                 + body(get("/api/assets/" + ids.get("asset"), admin))
                 + body(get("/api/organizations/" + ids.get("organization") + "/members", admin));
     }
 
     private String valueFor(String name, String before) {
         if (name.equals("key")) {
-            return before.startsWith("/api/support-desks/")
-                    ? SUPPORT_DESK
-                    : ids.getOrDefault("request", SUPPORT_DESK + "-1");
+            return before.startsWith("/api/services/") ? SERVICE : ids.getOrDefault("request", SERVICE + "-1");
         }
         if (name.equals("typeId")) {
             return typeId;
@@ -156,7 +153,7 @@ class CustomerLeakTest extends ApiTest {
     private String type(String name, String category, RequestPostProcessor admin) {
         return read(
                 created(post(
-                        "/api/support-desks/" + SUPPORT_DESK + "/request-types",
+                        "/api/services/" + SERVICE + "/request-types",
                         Map.of("name", name, "description", "", "workCategory", category, "fields", List.of()),
                         admin)),
                 "$.id");
@@ -165,7 +162,7 @@ class CustomerLeakTest extends ApiTest {
     private String submit(String typeId, RequestPostProcessor as) {
         return read(
                 created(post(
-                        "/api/support-desks/" + SUPPORT_DESK + "/requests",
+                        "/api/services/" + SERVICE + "/requests",
                         Map.of("requestTypeId", typeId, "summary", MARK, "details", MARK, "answers", Map.of()),
                         as)),
                 "$.key");

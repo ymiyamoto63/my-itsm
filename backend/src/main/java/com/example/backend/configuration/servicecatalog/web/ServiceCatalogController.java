@@ -1,10 +1,10 @@
 package com.example.backend.configuration.servicecatalog.web;
 
 import com.example.backend.configuration.servicecatalog.application.ServiceCatalog;
-import com.example.backend.configuration.servicecatalog.domain.ItService;
-import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
+import com.example.backend.configuration.servicecatalog.domain.CatalogEntry;
 import com.example.backend.configuration.servicecatalog.domain.ServiceTier;
 import com.example.backend.platform.identity.application.SignedInUser;
+import com.example.backend.platform.itservice.domain.ItServiceId;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
@@ -26,7 +26,7 @@ class ServiceCatalogController {
     record ServiceResponse(
             UUID id, String key, String name, String description, ServiceTier tier, List<Person> owners) {
 
-        static ServiceResponse of(ItService service) {
+        static ServiceResponse of(CatalogEntry service) {
             return new ServiceResponse(
                     service.id().value(),
                     service.key().value(),
@@ -45,12 +45,12 @@ class ServiceCatalogController {
         this.catalog = catalog;
     }
 
-    @GetMapping("/api/services")
+    @GetMapping("/api/service-catalog")
     List<ServiceResponse> list(@AuthenticationPrincipal SignedInUser signedIn) {
         return catalog.list(signedIn.user()).stream().map(ServiceResponse::of).toList();
     }
 
-    @PutMapping("/api/services/{id}/tier")
+    @PutMapping("/api/service-catalog/{id}/tier")
     ServiceResponse changeTier(
             @AuthenticationPrincipal SignedInUser signedIn, @PathVariable UUID id, @Valid @RequestBody TierBody body) {
         return ServiceResponse.of(catalog.changeTier(new ItServiceId(id), body.tier(), signedIn.user()));

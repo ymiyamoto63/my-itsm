@@ -40,7 +40,7 @@ function request(
   const person = (id: string) => ({ id, displayName: id === me ? '顧客 一郎' : '顧客 二郎' })
   return {
     key,
-    supportDeskKey: 'IT',
+    itServiceKey: 'IT',
     requestTypeName: '相談',
     workCategory: 'SERVICE_REQUEST',
     summary: options.summary ?? `${key} の依頼`,

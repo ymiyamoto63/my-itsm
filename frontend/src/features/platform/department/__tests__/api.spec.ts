@@ -24,7 +24,7 @@ const departments: Department[] = [
 ]
 const network = '00000000-0000-4000-8000-000000000002'
 
-describe('the staff of a support desk', () => {
+describe('the staff of a service', () => {
   it('lists the members of its department for teams', () => {
     expect(membersOf(departments, network).map((person) => person.id)).toEqual([
       'contractor',

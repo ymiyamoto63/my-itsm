@@ -29,8 +29,8 @@ class QueueFilterApiTest extends ApiTest {
     private RequestPostProcessor otherAgent;
     private RequestPostProcessor customer;
     private String agentId = "";
-    private String supportDesk = "";
-    private String otherSupportDesk = "";
+    private String itService = "";
+    private String otherItService = "";
     private String typeA = "";
     private String typeB = "";
     private String typeC = "";
@@ -44,29 +44,29 @@ class QueueFilterApiTest extends ApiTest {
         customer = signedIn("filter.customer@example.com", "アリス", "CUSTOMER");
         agentId = idOf("filter.agent@example.com");
 
-        supportDesk = "F" + run + "A";
-        otherSupportDesk = "F" + run + "B";
-        createSupportDesk(supportDesk);
-        createSupportDesk(otherSupportDesk);
-        typeA = createType(supportDesk, "種類 A");
-        typeB = createType(supportDesk, "種類 B");
-        typeC = createType(otherSupportDesk, "種類 C");
+        itService = "F" + run + "A";
+        otherItService = "F" + run + "B";
+        createItService(itService);
+        createItService(otherItService);
+        typeA = createType(itService, "種類 A");
+        typeB = createType(itService, "種類 B");
+        typeC = createType(otherItService, "種類 C");
     }
 
     @Test
     void narrowsTheQueueByEveryCondition() {
-        String unassigned = submit(supportDesk, typeA);
-        String assigned = submit(supportDesk, typeB);
-        String resolved = submit(otherSupportDesk, typeC);
+        String unassigned = submit(itService, typeA);
+        String assigned = submit(itService, typeB);
+        String resolved = submit(otherItService, typeC);
         assertThat(put("/api/requests/" + assigned + "/assignee", assignee(agentId), admin))
                 .hasStatusOk();
         assertThat(put("/api/requests/" + assigned + "/priority", Map.of("priority", "HIGH"), admin))
                 .hasStatusOk();
         assertThat(transition(resolved, "RESOLVED", admin)).hasStatusOk();
-        String both = "supportDesk=" + supportDesk + "&supportDesk=" + otherSupportDesk;
+        String both = "itService=" + itService + "&itService=" + otherItService;
 
         assertThat(queue(both, agent)).containsExactlyInAnyOrder(unassigned, assigned, resolved);
-        assertThat(queue("supportDesk=" + supportDesk, agent)).containsExactlyInAnyOrder(unassigned, assigned);
+        assertThat(queue("itService=" + itService, agent)).containsExactlyInAnyOrder(unassigned, assigned);
         assertThat(queue(both + "&requestType=" + typeB + "&requestType=" + typeC, agent))
                 .containsExactlyInAnyOrder(assigned, resolved);
         assertThat(queue(both + "&status=RESOLVED&status=CLOSED", agent)).containsExactly(resolved);
@@ -84,31 +84,31 @@ class QueueFilterApiTest extends ApiTest {
 
     @Test
     void narrowsTheQueueBySla() {
-        roundTheClock(supportDesk);
-        String fresh = submit(supportDesk, typeA);
-        String atRisk = submit(supportDesk, typeA);
-        String breached = submit(supportDesk, typeA);
+        roundTheClock(itService);
+        String fresh = submit(itService, typeA);
+        String atRisk = submit(itService, typeA);
+        String breached = submit(itService, typeA);
         age(atRisk, "3 hours 30 minutes");
         age(breached, "30 days");
 
-        assertThat(queue("supportDesk=" + supportDesk, agent)).containsExactlyInAnyOrder(fresh, atRisk, breached);
-        assertThat(queue("supportDesk=" + supportDesk + "&sla=ANY", agent))
+        assertThat(queue("itService=" + itService, agent)).containsExactlyInAnyOrder(fresh, atRisk, breached);
+        assertThat(queue("itService=" + itService + "&sla=ANY", agent))
                 .containsExactlyInAnyOrder(fresh, atRisk, breached);
-        assertThat(queue("supportDesk=" + supportDesk + "&sla=AT_RISK", agent)).containsExactly(atRisk);
-        assertThat(queue("supportDesk=" + supportDesk + "&sla=BREACHED", agent)).containsExactly(breached);
+        assertThat(queue("itService=" + itService + "&sla=AT_RISK", agent)).containsExactly(atRisk);
+        assertThat(queue("itService=" + itService + "&sla=BREACHED", agent)).containsExactly(breached);
     }
 
     @Test
     void findsRequestsByEveryWordInTheirKeySummaryDetailsOrComments() {
-        String vpn = submit(supportDesk, typeA, "VPN につながらない", "自宅から 100% 失敗する");
-        String printer = submit(supportDesk, typeA, "プリンターが紙詰まり", "3 階の_共有機");
-        String commented = submit(supportDesk, typeA, "依頼", "");
+        String vpn = submit(itService, typeA, "VPN につながらない", "自宅から 100% 失敗する");
+        String printer = submit(itService, typeA, "プリンターが紙詰まり", "3 階の_共有機");
+        String commented = submit(itService, typeA, "依頼", "");
         assertThat(post(
                         "/api/requests/" + commented + "/comments",
                         Map.of("body", "ＶＰＮ の証明書を更新しました", "internal", true),
                         agent))
                 .hasStatus(HttpStatus.CREATED);
-        String scope = "supportDesk=" + supportDesk + "&text=";
+        String scope = "itService=" + itService + "&text=";
 
         assertThat(queue(scope + "vpn", agent)).containsExactlyInAnyOrder(vpn, commented);
         assertThat(queue(scope + "vpn 自宅", agent)).containsExactly(vpn);
@@ -128,45 +128,45 @@ class QueueFilterApiTest extends ApiTest {
     @Test
     void narrowsTheQueueByReporterOrTheirOrganization() {
         RequestPostProcessor bob = signedIn("filter.bob@example.com", "ボブ 経理", "CUSTOMER");
-        String organization = read(post("/api/organizations", Map.of("name", "経理部 " + supportDesk), admin), "$.id");
+        String organization = read(post("/api/organizations", Map.of("name", "経理部 " + itService), admin), "$.id");
         assertThat(post(
                         "/api/organizations/" + organization + "/members",
                         Map.of("email", "filter.bob@example.com"),
                         admin))
                 .hasStatus(HttpStatus.CREATED);
-        String alices = submit(supportDesk, typeA);
-        String bobs = submitAs(supportDesk, typeA, bob);
-        String scope = "supportDesk=" + supportDesk + "&reporter=";
+        String alices = submit(itService, typeA);
+        String bobs = submitAs(itService, typeA, bob);
+        String scope = "itService=" + itService + "&reporter=";
 
         assertThat(queue(scope + "ありす", agent)).isEmpty();
         assertThat(queue(scope + "アリス", agent)).containsExactly(alices);
         assertThat(queue(scope + "FILTER.BOB@", agent)).containsExactly(bobs);
-        assertThat(queue(scope + "経理部 " + supportDesk, agent)).containsExactly(bobs);
+        assertThat(queue(scope + "経理部 " + itService, agent)).containsExactly(bobs);
         assertThat(queue(scope + "example.com", agent)).containsExactlyInAnyOrder(alices, bobs);
         assertThat(queue(scope + "アリス 経理部", agent)).isEmpty();
     }
 
     @Test
     void showsNarrowsAndSortsTheQueueByTheReporterOrganization() {
-        String suffix = supportDesk.toLowerCase(Locale.ROOT);
+        String suffix = itService.toLowerCase(Locale.ROOT);
         RequestPostProcessor bob = signedIn("bob." + suffix + "@example.com", "ボブ", "CUSTOMER");
         RequestPostProcessor carol = signedIn("carol." + suffix + "@example.com", "キャロル", "CUSTOMER");
-        String industries = organization("A 工業 " + supportDesk);
-        String trading = organization("B 商事 " + supportDesk);
+        String industries = organization("A 工業 " + itService);
+        String trading = organization("B 商事 " + itService);
         join(trading, "bob." + suffix + "@example.com");
         join(trading, "carol." + suffix + "@example.com");
         join(industries, "carol." + suffix + "@example.com");
-        String alices = submit(supportDesk, typeA);
-        String bobs = submitAs(supportDesk, typeA, bob);
-        String carols = submitAs(supportDesk, typeA, carol);
-        String scope = "supportDesk=" + supportDesk;
+        String alices = submit(itService, typeA);
+        String bobs = submitAs(itService, typeA, bob);
+        String carols = submitAs(itService, typeA, carol);
+        String scope = "itService=" + itService;
 
         assertThat(get("/api/requests/" + carols, agent))
                 .bodyJson()
                 .extractingPath("$.reporterOrganizations")
                 .isEqualTo(List.of(
-                        Map.of("id", industries, "name", "A 工業 " + supportDesk),
-                        Map.of("id", trading, "name", "B 商事 " + supportDesk)));
+                        Map.of("id", industries, "name", "A 工業 " + itService),
+                        Map.of("id", trading, "name", "B 商事 " + itService)));
         assertThat(get("/api/requests/" + alices, agent))
                 .bodyJson()
                 .extractingPath("$.reporterOrganizations")
@@ -186,16 +186,16 @@ class QueueFilterApiTest extends ApiTest {
 
     @Test
     void narrowsTheQueueByAgeAndSortsIt() {
-        String fresh = submit(supportDesk, typeA);
-        String month = submit(supportDesk, typeA);
-        String week = submit(supportDesk, typeA);
+        String fresh = submit(itService, typeA);
+        String month = submit(itService, typeA);
+        String week = submit(itService, typeA);
         assertThat(put("/api/requests/" + fresh + "/priority", Map.of("priority", "LOW"), admin))
                 .hasStatusOk();
         assertThat(put("/api/requests/" + week + "/priority", Map.of("priority", "HIGHEST"), admin))
                 .hasStatusOk();
         dated(month, "30 days", "20 days");
         dated(week, "7 days", "7 days");
-        String scope = "supportDesk=" + supportDesk;
+        String scope = "itService=" + itService;
 
         assertThat(queue(scope + "&createdWithinDays=1", agent)).containsExactly(fresh);
         assertThat(queue(scope + "&createdWithinDays=8", agent)).containsExactlyInAnyOrder(fresh, week);
@@ -218,29 +218,29 @@ class QueueFilterApiTest extends ApiTest {
     @Test
     void showsAtMostTheNewestRequestsThatFit() {
         List<String> keys = IntStream.rangeClosed(0, RequestDesk.QUEUE_LIMIT)
-                .mapToObj(i -> submit(supportDesk, typeA))
+                .mapToObj(i -> submit(itService, typeA))
                 .toList();
 
-        List<String> shown = queue("supportDesk=" + supportDesk, agent);
+        List<String> shown = queue("itService=" + itService, agent);
 
         assertThat(shown).hasSize(RequestDesk.QUEUE_LIMIT).doesNotContain(keys.getFirst());
-        assertThat(queue("supportDesk=" + supportDesk + "&sla=ANY&assignee=none", agent))
+        assertThat(queue("itService=" + itService + "&sla=ANY&assignee=none", agent))
                 .hasSize(RequestDesk.QUEUE_LIMIT);
-        roundTheClock(supportDesk);
+        roundTheClock(itService);
         age(keys.getFirst(), "30 days");
-        assertThat(queue("supportDesk=" + supportDesk + "&sla=BREACHED", agent)).containsExactly(keys.getFirst());
+        assertThat(queue("itService=" + itService + "&sla=BREACHED", agent)).containsExactly(keys.getFirst());
     }
 
     @Test
     void customersCannotSearchTheQueue() {
-        assertThat(mvc.get().uri("/api/queue?supportDesk=" + supportDesk).with(customer))
+        assertThat(mvc.get().uri("/api/queue?itService=" + itService).with(customer))
                 .hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get("/api/queue/filters", customer)).hasStatus(HttpStatus.FORBIDDEN);
     }
 
     @Test
     void savedFiltersAreKeptForTheirOwnerAndSharedOnRequest() {
-        Map<String, Object> filter = filter(List.of(supportDesk), "AT_RISK", "VPN 障害");
+        Map<String, Object> filter = filter(List.of(itService), "AT_RISK", "VPN 障害");
         String mine = read(post("/api/queue/filters", saved("自分用", false, filter), agent), "$.id");
         MvcTestResult created = post("/api/queue/filters", saved(" チーム用 ", true, filter), agent);
         assertThat(created).hasStatus(HttpStatus.CREATED);
@@ -274,10 +274,10 @@ class QueueFilterApiTest extends ApiTest {
 
     @Test
     void onlyTheOwnerChangesASavedFilter() {
-        Map<String, Object> filter = filter(List.of(supportDesk), "ANY");
+        Map<String, Object> filter = filter(List.of(itService), "ANY");
         String mine = read(post("/api/queue/filters", saved("非公開", false, filter), agent), "$.id");
         String team = read(post("/api/queue/filters", saved("公開", true, filter), agent), "$.id");
-        Map<String, Object> changed = filter(List.of(supportDesk, otherSupportDesk), "BREACHED", "再起動");
+        Map<String, Object> changed = filter(List.of(itService, otherItService), "BREACHED", "再起動");
 
         assertThat(put("/api/queue/filters/" + team, saved("公開", true, changed), otherAgent))
                 .hasStatus(HttpStatus.FORBIDDEN);
@@ -326,15 +326,15 @@ class QueueFilterApiTest extends ApiTest {
                 .hasStatus(HttpStatus.CREATED);
     }
 
-    private void createSupportDesk(String key) {
-        assertThat(post("/api/support-desks", Map.of("key", key, "name", "絞り込み " + key, "description", ""), admin))
+    private void createItService(String key) {
+        assertThat(post("/api/services", Map.of("key", key, "name", "絞り込み " + key, "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
     }
 
     private String createType(String key, String name) {
         return read(
                 post(
-                        "/api/support-desks/" + key + "/request-types",
+                        "/api/services/" + key + "/request-types",
                         Map.of("name", name, "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                         admin),
                 "$.id");
@@ -346,7 +346,7 @@ class QueueFilterApiTest extends ApiTest {
 
     private String submitAs(String key, String type, RequestPostProcessor as) {
         MvcTestResult created = post(
-                "/api/support-desks/" + key + "/requests",
+                "/api/services/" + key + "/requests",
                 Map.of("requestTypeId", type, "summary", "依頼", "details", "", "answers", Map.of()),
                 as);
         assertThat(created).hasStatus(HttpStatus.CREATED);
@@ -355,7 +355,7 @@ class QueueFilterApiTest extends ApiTest {
 
     private String submit(String key, String type, String summary, String details) {
         MvcTestResult created = post(
-                "/api/support-desks/" + key + "/requests",
+                "/api/services/" + key + "/requests",
                 Map.of("requestTypeId", type, "summary", summary, "details", details, "answers", Map.of()),
                 customer);
         assertThat(created).hasStatus(HttpStatus.CREATED);
@@ -367,7 +367,7 @@ class QueueFilterApiTest extends ApiTest {
                 .map(day -> Map.of("day", day.name(), "start", "00:00", "end", "23:59:59"))
                 .toList();
         assertThat(put(
-                        "/api/support-desks/" + key + "/calendar",
+                        "/api/services/" + key + "/calendar",
                         Map.of("timeZone", "UTC", "workingHours", everyDay, "holidays", List.of()),
                         admin))
                 .hasStatusOk();
@@ -377,8 +377,8 @@ class QueueFilterApiTest extends ApiTest {
         jdbc.sql("""
                         UPDATE service_requests r
                         SET created_at = now() - CAST(:created AS interval), updated_at = now() - CAST(:updated AS interval)
-                        FROM support_desks p
-                        WHERE p.id = r.support_desk_id AND p.key || '-' || r.number = :key
+                        FROM services p
+                        WHERE p.id = r.service_id AND p.key || '-' || r.number = :key
                         """)
                 .param("created", created)
                 .param("updated", updated)
@@ -390,8 +390,8 @@ class QueueFilterApiTest extends ApiTest {
         jdbc.sql("""
                         UPDATE service_requests r
                         SET created_at = now() - CAST(:interval AS interval)
-                        FROM support_desks p
-                        WHERE p.id = r.support_desk_id AND p.key || '-' || r.number = :key
+                        FROM services p
+                        WHERE p.id = r.service_id AND p.key || '-' || r.number = :key
                         """).param("interval", interval).param("key", key).update();
     }
 
@@ -401,13 +401,13 @@ class QueueFilterApiTest extends ApiTest {
         return readAll(result, "$[*].key");
     }
 
-    private Map<String, Object> filter(List<String> supportDesks, String sla) {
-        return filter(supportDesks, sla, "");
+    private Map<String, Object> filter(List<String> itServices, String sla) {
+        return filter(itServices, sla, "");
     }
 
-    private Map<String, Object> filter(List<String> supportDesks, String sla, String text) {
+    private Map<String, Object> filter(List<String> itServices, String sla, String text) {
         return Map.ofEntries(
-                Map.entry("supportDesks", supportDesks),
+                Map.entry("itServices", itServices),
                 Map.entry("requestTypes", List.of(typeA)),
                 Map.entry("workCategories", List.of("INCIDENT")),
                 Map.entry("statuses", List.of("WAITING_FOR_SUPPORT", "IN_PROGRESS")),

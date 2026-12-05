@@ -1,6 +1,6 @@
 package com.example.backend.servicedesk.slametric.infrastructure;
 
-import com.example.backend.platform.supportdesk.domain.SupportDeskId;
+import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.servicedesk.request.domain.Priority;
 import com.example.backend.servicedesk.slametric.application.CustomSlaMetrics;
@@ -33,14 +33,14 @@ class JdbcCustomSlaMetrics implements CustomSlaMetrics {
     private record GoalRow(UUID metric, Priority priority, Duration target) {}
 
     @Override
-    public List<CustomSlaMetric> findBySupportDesk(SupportDeskId supportDesk) {
+    public List<CustomSlaMetric> findByItService(ItServiceId itService) {
         List<Row> rows = jdbc.sql("""
                         SELECT id, name, starts_on, stops_on, paused_in
                         FROM sla_metrics
-                        WHERE support_desk_id = :supportDesk
+                        WHERE service_id = :itService
                         ORDER BY position
                         """)
-                .param("supportDesk", supportDesk.value())
+                .param("itService", itService.value())
                 .query((rs, rowNum) -> new Row(
                         rs.getObject("id", UUID.class),
                         rs.getString("name"),
@@ -53,9 +53,9 @@ class JdbcCustomSlaMetrics implements CustomSlaMetrics {
                         SELECT g.metric_id, g.priority, g.target_minutes
                         FROM sla_metric_goals g
                         JOIN sla_metrics m ON m.id = g.metric_id
-                        WHERE m.support_desk_id = :supportDesk
+                        WHERE m.service_id = :itService
                         """)
-                .param("supportDesk", supportDesk.value())
+                .param("itService", itService.value())
                 .query((rs, rowNum) -> new GoalRow(
                         rs.getObject("metric_id", UUID.class),
                         Priority.valueOf(rs.getString("priority")),
@@ -74,18 +74,18 @@ class JdbcCustomSlaMetrics implements CustomSlaMetrics {
     }
 
     @Override
-    public void replace(SupportDeskId supportDesk, List<CustomSlaMetric> metrics) {
-        jdbc.sql("DELETE FROM sla_metrics WHERE support_desk_id = :supportDesk")
-                .param("supportDesk", supportDesk.value())
+    public void replace(ItServiceId itService, List<CustomSlaMetric> metrics) {
+        jdbc.sql("DELETE FROM sla_metrics WHERE service_id = :itService")
+                .param("itService", itService.value())
                 .update();
         for (int position = 0; position < metrics.size(); position++) {
             CustomSlaMetric metric = metrics.get(position);
             UUID id = jdbc.sql("""
-                            INSERT INTO sla_metrics (support_desk_id, name, starts_on, stops_on, paused_in, position)
-                            VALUES (:supportDesk, :name, :startsOn, :stopsOn, :pausedIn, :position)
+                            INSERT INTO sla_metrics (service_id, name, starts_on, stops_on, paused_in, position)
+                            VALUES (:itService, :name, :startsOn, :stopsOn, :pausedIn, :position)
                             RETURNING id
                             """)
-                    .param("supportDesk", supportDesk.value())
+                    .param("itService", itService.value())
                     .param("name", metric.name())
                     .param("startsOn", metric.startsOn().name())
                     .param("stopsOn", metric.stopsOn().name())

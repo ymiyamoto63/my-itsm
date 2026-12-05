@@ -3,8 +3,8 @@ package com.example.backend.configuration.asset.application;
 import com.example.backend.configuration.asset.domain.AssetId;
 import com.example.backend.configuration.asset.domain.Impact;
 import com.example.backend.configuration.asset.domain.ImpactedAsset;
-import com.example.backend.configuration.servicecatalog.application.ItServices;
-import com.example.backend.configuration.servicecatalog.domain.ItService;
+import com.example.backend.configuration.servicecatalog.application.CatalogEntries;
+import com.example.backend.configuration.servicecatalog.domain.CatalogEntry;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.shared.application.StaffOnly;
 import java.util.List;
@@ -20,10 +20,10 @@ public class ImpactAnalysis {
     public static final int MAX_LISTED = 200;
 
     private final Impacts impacts;
-    private final ItServices services;
+    private final CatalogEntries services;
     private final VisibleAssets visible;
 
-    public ImpactAnalysis(Impacts impacts, ItServices services, VisibleAssets visible) {
+    public ImpactAnalysis(Impacts impacts, CatalogEntries services, VisibleAssets visible) {
         this.impacts = impacts;
         this.services = services;
         this.visible = visible;
@@ -46,7 +46,7 @@ public class ImpactAnalysis {
     }
 
     @Transactional(readOnly = true)
-    public List<ItService> servicesAffectedBy(Set<AssetId> failing) {
+    public List<CatalogEntry> servicesAffectedBy(Set<AssetId> failing) {
         if (failing.isEmpty()) {
             return List.of();
         }

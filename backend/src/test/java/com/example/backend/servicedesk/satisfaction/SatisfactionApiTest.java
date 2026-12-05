@@ -23,7 +23,7 @@ class SatisfactionApiTest extends ApiTest {
     private RequestPostProcessor alice;
     private RequestPostProcessor bob;
     private RequestPostProcessor carol;
-    private String supportDeskKey = "";
+    private String itServiceKey = "";
     private String typeId = "";
     private String organizationId = "";
 
@@ -35,12 +35,12 @@ class SatisfactionApiTest extends ApiTest {
         bob = signedIn("csat.bob@example.com", "ボブ", "CUSTOMER");
         carol = signedIn("csat.carol@example.com", "キャロル", "CUSTOMER");
         int run = KEYS.incrementAndGet();
-        supportDeskKey = "CS" + run;
-        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "満足度", "description", ""), admin))
+        itServiceKey = "CS" + run;
+        assertThat(post("/api/services", Map.of("key", itServiceKey, "name", "満足度", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         typeId = read(
                 post(
-                        "/api/support-desks/" + supportDeskKey + "/request-types",
+                        "/api/services/" + itServiceKey + "/request-types",
                         Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                         admin),
                 "$.id");
@@ -113,7 +113,7 @@ class SatisfactionApiTest extends ApiTest {
         body.put("details", "");
         body.put("answers", Map.of());
         body.put("sharedWith", sharedWith);
-        MvcTestResult created = post("/api/support-desks/" + supportDeskKey + "/requests", body, alice);
+        MvcTestResult created = post("/api/services/" + itServiceKey + "/requests", body, alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);
         return read(created, "$.key");
     }

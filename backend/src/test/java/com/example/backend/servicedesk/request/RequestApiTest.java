@@ -22,7 +22,7 @@ class RequestApiTest extends ApiTest {
     private RequestPostProcessor alice;
     private RequestPostProcessor bob;
 
-    private String supportDeskKey = "";
+    private String itServiceKey = "";
     private String typeId = "";
     private String appFieldId = "";
     private String impactFieldId = "";
@@ -34,11 +34,11 @@ class RequestApiTest extends ApiTest {
         alice = signedIn("request.alice@example.com", "アリス", "CUSTOMER");
         bob = signedIn("request.bob@example.com", "ボブ", "CUSTOMER");
 
-        supportDeskKey = "R" + KEYS.incrementAndGet() + "Q";
-        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "依頼テスト", "description", ""), admin))
+        itServiceKey = "R" + KEYS.incrementAndGet() + "Q";
+        assertThat(post("/api/services", Map.of("key", itServiceKey, "name", "依頼テスト", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         MvcTestResult type = post(
-                "/api/support-desks/" + supportDeskKey + "/request-types",
+                "/api/services/" + itServiceKey + "/request-types",
                 Map.of(
                         "name",
                         "PC のトラブル",
@@ -66,10 +66,10 @@ class RequestApiTest extends ApiTest {
     }
 
     @Test
-    void customerSubmitsRequestsNumberedPerSupportDesk() {
+    void customerSubmitsRequestsNumberedPerItService() {
         MvcTestResult first = submit(alice, Map.of(appFieldId, " Outlook ", impactFieldId, "全社"));
 
-        assertThat(first).hasStatus(HttpStatus.CREATED).hasHeader("Location", "/api/requests/" + supportDeskKey + "-1");
+        assertThat(first).hasStatus(HttpStatus.CREATED).hasHeader("Location", "/api/requests/" + itServiceKey + "-1");
         assertThat(first).bodyJson().extractingPath("$.status.category").isEqualTo("WAITING_FOR_SUPPORT");
         assertThat(first).bodyJson().extractingPath("$.requestTypeName").isEqualTo("PC のトラブル");
         assertThat(first)
@@ -87,7 +87,7 @@ class RequestApiTest extends ApiTest {
                 .hasStatus(HttpStatus.CREATED)
                 .bodyJson()
                 .extractingPath("$.key")
-                .isEqualTo(supportDeskKey + "-2");
+                .isEqualTo(itServiceKey + "-2");
     }
 
     @Test
@@ -106,7 +106,7 @@ class RequestApiTest extends ApiTest {
         assertThat(submit(alice, Map.of(impactFieldId, "部署"))).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(submit(alice, Map.of(impactFieldId, "全社", typeId, "x"))).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(post(
-                        "/api/support-desks/" + supportDeskKey + "/requests",
+                        "/api/services/" + itServiceKey + "/requests",
                         Map.of(
                                 "requestTypeId",
                                 typeId,
@@ -123,7 +123,7 @@ class RequestApiTest extends ApiTest {
     @Test
     void unknownRequestTypeIsNotFound() {
         assertThat(post(
-                        "/api/support-desks/" + supportDeskKey + "/requests",
+                        "/api/services/" + itServiceKey + "/requests",
                         Map.of(
                                 "requestTypeId",
                                 "00000000-0000-7000-8000-000000000000",
@@ -138,16 +138,13 @@ class RequestApiTest extends ApiTest {
     }
 
     @Test
-    void requestTypeOfAnotherSupportDeskIsNotFound() {
-        String otherSupportDesk = "R" + KEYS.incrementAndGet() + "Q";
-        assertThat(post(
-                        "/api/support-desks",
-                        Map.of("key", otherSupportDesk, "name", "別のサポート窓口", "description", ""),
-                        admin))
+    void requestTypeOfAnotherItServiceIsNotFound() {
+        String otherItService = "R" + KEYS.incrementAndGet() + "Q";
+        assertThat(post("/api/services", Map.of("key", otherItService, "name", "別のサービス", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
 
         assertThat(post(
-                        "/api/support-desks/" + otherSupportDesk + "/requests",
+                        "/api/services/" + otherItService + "/requests",
                         Map.of("requestTypeId", typeId, "summary", "x", "details", "", "answers", Map.of()),
                         alice))
                 .hasStatus(HttpStatus.NOT_FOUND);
@@ -179,7 +176,7 @@ class RequestApiTest extends ApiTest {
         String key = read(submit(alice, Map.of(impactFieldId, "全社")), "$.key");
 
         assertThat(mvc.delete()
-                        .uri("/api/support-desks/" + supportDeskKey + "/request-types/" + typeId)
+                        .uri("/api/services/" + itServiceKey + "/request-types/" + typeId)
                         .with(admin)
                         .with(csrf()))
                 .hasStatus(HttpStatus.NO_CONTENT);
@@ -201,7 +198,7 @@ class RequestApiTest extends ApiTest {
 
     private MvcTestResult submit(RequestPostProcessor as, Map<String, String> answers) {
         return post(
-                "/api/support-desks/" + supportDeskKey + "/requests",
+                "/api/services/" + itServiceKey + "/requests",
                 Map.of("requestTypeId", typeId, "summary", "PC が動かない", "details", "朝から起動しません", "answers", answers),
                 as);
     }
