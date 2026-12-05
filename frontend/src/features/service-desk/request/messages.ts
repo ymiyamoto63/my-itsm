@@ -107,8 +107,6 @@ export const requestMessages = {
       labelsCleared: '{actor}がラベルをすべて外しました',
       approved: '{actor}が承認しました',
       declined: '{actor}が却下しました',
-      problemLinked: '{actor}が問題 {to} に結び付けました',
-      problemUnlinked: '{actor}が問題 {from} との結び付きを外しました',
       changePlanned: '{actor}が変更の予定を決めました ({risk})',
       attachments: '添付ファイル',
       viewImage: '{name} を大きく表示',

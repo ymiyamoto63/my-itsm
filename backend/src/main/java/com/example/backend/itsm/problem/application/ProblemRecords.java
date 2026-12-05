@@ -8,13 +8,12 @@ import com.example.backend.shared.domain.SearchTerms;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import org.jspecify.annotations.Nullable;
 
 public interface ProblemRecords {
 
     Optional<ProblemRecord> find(RequestId problem);
 
-    void save(RequestId problem, ProblemRecord record, @Nullable RequestId fixChange);
+    void save(RequestId problem, ProblemRecord record);
 
     void delete(RequestId problem);
 

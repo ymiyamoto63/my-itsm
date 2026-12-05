@@ -120,14 +120,6 @@ public sealed interface ActivityChange {
         }
     }
 
-    record ProblemLinked(
-            @Nullable RequestKey from, @Nullable RequestKey to) implements ActivityChange {
-        @Override
-        public boolean visibleToCustomer() {
-            return false;
-        }
-    }
-
     record ChangePlanned(ChangeRisk risk) implements ActivityChange {
         @Override
         public boolean visibleToCustomer() {

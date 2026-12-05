@@ -32,7 +32,6 @@ record RequestResponse(
         @Nullable SharingTarget sharedWith,
         List<ParticipantResponse> participants,
         @Nullable Approval approval,
-        @Nullable String problem,
         @Nullable ChangePlanResponse changePlan,
         List<String> labels,
         Instant createdAt,
@@ -89,9 +88,6 @@ record RequestResponse(
                                         .toList(),
                                 request.approval().needed(),
                                 request.approval().awaits(viewer)),
-                request.problem() == null || !viewer.role().isStaff()
-                        ? null
-                        : request.problem().value(),
                 request.changePlan() == null || !viewer.role().isStaff()
                         ? null
                         : new ChangePlanResponse(

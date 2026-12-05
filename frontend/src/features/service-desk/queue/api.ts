@@ -135,7 +135,7 @@ export function useCustomSla(requestKey: MaybeRefOrGetter<string>) {
   }))
 }
 
-const linkKinds = ['RELATES', 'DUPLICATES', 'BLOCKS'] as const
+const linkKinds = ['RELATES', 'DUPLICATES', 'BLOCKS', 'CAUSED_BY', 'FIXED_BY'] as const
 type LinkKind = (typeof linkKinds)[number]
 
 const requestLinkSchema = z.object({

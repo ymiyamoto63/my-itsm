@@ -73,7 +73,6 @@ class RequestDeskTest {
                 List.of(),
                 null,
                 null,
-                null,
                 Labels.of(List.of()),
                 Instant.EPOCH,
                 Instant.EPOCH);

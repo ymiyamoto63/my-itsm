@@ -61,7 +61,6 @@ function request(
     sharedWith: options.sharedWith ?? null,
     participants: (options.participants ?? []).map(person),
     approval: null,
-    problem: null,
     changePlan: null,
     labels: [],
     createdAt: '2026-12-01T00:00:00Z',

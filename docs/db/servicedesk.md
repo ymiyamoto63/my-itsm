@@ -46,7 +46,6 @@ erDiagram
     users |o--o{ service_requests : "担当者"
     contracts |o--o{ service_requests : "適用した契約"
     service_plans |o--o{ service_requests : "SLA のプラン"
-    service_requests |o--o{ service_requests : "原因の問題"
     users ||--o{ service_requests : "報告者"
     request_types |o--o{ service_requests : "リクエストタイプ"
     services ||--o{ service_requests : "サービス"
@@ -77,7 +76,6 @@ erDiagram
 | 共有先の顧客企業 | `shared_with_company` | この顧客企業のすべての組織のメンバーにも依頼を見せる。共有先の組織とどちらか一方だけ。企業を消すと空になる |
 | ステータス | `status_id` | 同じサービスのステータス |
 | 作業の分類 | `work_category` | 依頼を作ったときのリクエストタイプの分類 |
-| 原因の問題 | `problem_id` | インシデントだけが持つ、原因として結び付けた問題の依頼 |
 | 変更のリスク | `change_risk` | 変更だけが持つ。`LOW`・`MEDIUM`・`HIGH` |
 | 変更の開始予定 | `planned_start` | リスクと開始・終了予定は組で持つ |
 | 変更の終了予定 | `planned_end` | 開始予定より後 |
@@ -94,7 +92,7 @@ erDiagram
 | 履歴 ID | `id` | |
 | 依頼 | `request_id` | |
 | 操作した人 | `actor_id` | 自動化のルールが操作したときは空 |
-| 種類 | `kind` | `STATUS_CHANGED`・`ASSIGNEE_CHANGED`・`PRIORITY_CHANGED`・`COMMENTED`・`APPROVAL_DECIDED`・`PROBLEM_LINKED`・`CHANGE_PLANNED`・`LABELS_CHANGED`・`TEAM_CHANGED`・`MOVED` |
+| 種類 | `kind` | `STATUS_CHANGED`・`ASSIGNEE_CHANGED`・`PRIORITY_CHANGED`・`COMMENTED`・`APPROVAL_DECIDED`・`CHANGE_PLANNED`・`LABELS_CHANGED`・`TEAM_CHANGED`・`MOVED` |
 | 変更前の値 | `from_value` | 優先度やラベルなど、値で表せる変更の前の値。ほかのサービスへ移したときは元の番号 |
 | 変更後の値 | `to_value` | 承認の決定では `APPROVED` か `DECLINED`、変更の計画ではリスク |
 | 本文 | `body` | コメントだけが持つ。削除したコメントは空文字 |
@@ -161,7 +159,7 @@ erDiagram
 | 関連 ID | `id` | |
 | 関連元の依頼 | `from_id` | |
 | 関連先の依頼 | `to_id` | 関連元と異なる。同じ組は 1 度だけ |
-| 種類 | `kind` | `RELATES` (関連する)・`DUPLICATES` (重複する)・`BLOCKS` (妨げる) |
+| 種類 | `kind` | `RELATES` (関連する)・`DUPLICATES` (重複する)・`BLOCKS` (妨げる)・`CAUSED_BY` (インシデントの原因の問題。インシデントごとに 1 つ)・`FIXED_BY` (問題の恒久対策の変更。問題ごとに 1 つ)。作業の種類が合わなくなる移動をすると外れる |
 | 作成日時 | `created_at` | |
 
 ### 依頼の元の番号 (`request_key_aliases`)
@@ -571,14 +569,13 @@ erDiagram
 | 14 | `shared_with` | 共有先の組織 | `uuid` | NULL |  | FK |
 | 15 | `status_id` | ステータス | `uuid` | NOT NULL |  | FK |
 | 16 | `work_category` | 作業の分類 | `text` | NOT NULL | `'SERVICE_REQUEST'::text` |  |
-| 17 | `problem_id` | 原因の問題 | `uuid` | NULL |  | FK |
-| 18 | `change_risk` | 変更のリスク | `text` | NULL |  |  |
-| 19 | `planned_start` | 変更の開始予定 | `timestamp with time zone` | NULL |  |  |
-| 20 | `planned_end` | 変更の終了予定 | `timestamp with time zone` | NULL |  |  |
-| 21 | `team_id` | 担当チーム | `uuid` | NULL |  | FK |
-| 22 | `shared_with_company` | 共有先の顧客企業 | `uuid` | NULL |  | FK |
-| 23 | `plan_id` | SLA のプラン | `uuid` | NULL |  | FK |
-| 24 | `contract_id` | 適用した契約 | `uuid` | NULL |  | FK |
+| 17 | `change_risk` | 変更のリスク | `text` | NULL |  |  |
+| 18 | `planned_start` | 変更の開始予定 | `timestamp with time zone` | NULL |  |  |
+| 19 | `planned_end` | 変更の終了予定 | `timestamp with time zone` | NULL |  |  |
+| 20 | `team_id` | 担当チーム | `uuid` | NULL |  | FK |
+| 21 | `shared_with_company` | 共有先の顧客企業 | `uuid` | NULL |  | FK |
+| 22 | `plan_id` | SLA のプラン | `uuid` | NULL |  | FK |
+| 23 | `contract_id` | 適用した契約 | `uuid` | NULL |  | FK |
 
 制約
 
@@ -590,14 +587,12 @@ erDiagram
 | `service_requests_change_risk_is_known` | 検査 |  | `CHECK ((change_risk = ANY (ARRAY['LOW'::text, 'MEDIUM'::text, 'HIGH'::text])))` |
 | `service_requests_number_is_positive` | 検査 |  | `CHECK ((number > 0))` |
 | `service_requests_only_changes_are_planned` | 検査 |  | `CHECK (((change_risk IS NULL) OR (work_category = 'CHANGE'::text)))` |
-| `service_requests_only_incidents_have_a_problem` | 検査 |  | `CHECK (((problem_id IS NULL) OR ((work_category = 'INCIDENT'::text) AND (problem_id <> id))))` |
 | `service_requests_priority_is_known` | 検査 |  | `CHECK ((priority = ANY (ARRAY['HIGHEST'::text, 'HIGH'::text, 'MEDIUM'::text, 'LOW'::text, 'LOWEST'::text])))` |
 | `service_requests_shared_with_one` | 検査 |  | `CHECK ((num_nonnulls(shared_with, shared_with_company) <= 1))` |
 | `service_requests_work_category_is_known` | 検査 |  | `CHECK ((work_category = ANY (ARRAY['SERVICE_REQUEST'::text, 'INCIDENT'::text, 'PROBLEM'::text, 'CHANGE'::text])))` |
 | `service_requests_assignee_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (assignee_id) REFERENCES users(id)` |
 | `service_requests_contract_id_fkey` | 外部キー | [`contracts`](configuration.md#contracts) [configuration] | `FOREIGN KEY (contract_id) REFERENCES contracts(id) ON DELETE SET NULL` |
 | `service_requests_plan_id_fkey` | 外部キー | [`service_plans`](configuration.md#service_plans) [configuration] | `FOREIGN KEY (plan_id) REFERENCES service_plans(id) ON DELETE SET NULL` |
-| `service_requests_problem_id_fkey` | 外部キー | [`service_requests`](#service_requests) | `FOREIGN KEY (problem_id) REFERENCES service_requests(id) ON DELETE SET NULL (problem_id)` |
 | `service_requests_reporter_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (reporter_id) REFERENCES users(id)` |
 | `service_requests_request_type_in_same_service` | 外部キー | [`request_types`](platform.md#request_types) [platform] | `FOREIGN KEY (request_type_id, service_id) REFERENCES request_types(id, service_id) ON DELETE SET NULL (request_type_id)` |
 | `service_requests_service_id_fkey` | 外部キー | [`services`](platform.md#services) [platform] | `FOREIGN KEY (service_id) REFERENCES services(id)` |
@@ -616,7 +611,6 @@ erDiagram
 | `service_requests_pkey` | 一意 | 制約 | `btree (id)` |
 | `service_requests_plan` |  |  | `btree (plan_id)` |
 | `service_requests_planned_start` |  |  | `btree (planned_start) WHERE (planned_start IS NOT NULL)` |
-| `service_requests_problem_id_idx` |  |  | `btree (problem_id)` |
 | `service_requests_reporter` |  |  | `btree (reporter_id, created_at DESC)` |
 | `service_requests_request_type_in_same_service_idx` |  |  | `btree (request_type_id, service_id)` |
 | `service_requests_service_number_key` | 一意 |  | `btree (service_id, number)` |
@@ -655,11 +649,11 @@ erDiagram
 | `request_activity_comment_has_body` | 検査 |  | `CHECK (((kind = 'COMMENTED'::text) = (body IS NOT NULL)))` |
 | `request_activity_deleted_comments_are_empty` | 検査 |  | `CHECK (((NOT deleted) OR (body = ''::text)))` |
 | `request_activity_has_one_actor` | 検査 |  | `CHECK (((actor_id IS NULL) <> (rule_name IS NULL)))` |
-| `request_activity_kind_is_known` | 検査 |  | `CHECK ((kind = ANY (ARRAY['STATUS_CHANGED'::text, 'ASSIGNEE_CHANGED'::text, 'PRIORITY_CHANGED'::text, 'COMMENTED'::text, 'APPROVAL_DECIDED'::text, 'PROBLEM_LINKED'::text, 'CHANGE_PLANNED'::text, 'LABELS_CHANGED'::text, 'TEAM_CHANGED'::text, 'MOVED'::text])))` |
+| `request_activity_kind_is_known` | 検査 |  | `CHECK ((kind = ANY (ARRAY['STATUS_CHANGED'::text, 'ASSIGNEE_CHANGED'::text, 'PRIORITY_CHANGED'::text, 'COMMENTED'::text, 'APPROVAL_DECIDED'::text, 'CHANGE_PLANNED'::text, 'LABELS_CHANGED'::text, 'TEAM_CHANGED'::text, 'MOVED'::text])))` |
 | `request_activity_names_fit_the_kind` | 検査 |  | `CHECK ( CASE kind WHEN 'STATUS_CHANGED'::text THEN ((from_name IS NOT NULL) AND (to_name IS NOT NULL)) WHEN 'MOVED'::text THEN ((from_name IS NOT NULL) AND (to_name IS NOT NULL)) WHEN 'TEAM_CHANGED'::text THEN true ELSE ((from_name IS NULL) AND (to_name IS NULL)) END)` |
 | `request_activity_only_comments_are_internal` | 検査 |  | `CHECK (((kind = 'COMMENTED'::text) OR (NOT internal)))` |
 | `request_activity_only_comments_change` | 検査 |  | `CHECK (((kind = 'COMMENTED'::text) OR ((edited_at IS NULL) AND (NOT deleted))))` |
-| `request_activity_values_fit_the_kind` | 検査 |  | `CHECK ( CASE kind WHEN 'ASSIGNEE_CHANGED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_user_id IS DISTINCT FROM to_user_id)) WHEN 'COMMENTED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'APPROVAL_DECIDED'::text THEN ((from_value IS NULL) AND (to_value = ANY (ARRAY['APPROVED'::text, 'DECLINED'::text])) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'PROBLEM_LINKED'::text THEN ((from_value IS DISTINCT FROM to_value) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'CHANGE_PLANNED'::text THEN ((from_value IS NULL) AND (to_value = ANY (ARRAY['LOW'::text, 'MEDIUM'::text, 'HIGH'::text])) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'LABELS_CHANGED'::text THEN ((from_value IS NOT NULL) AND (to_value IS NOT NULL) AND (from_value <> to_value) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'TEAM_CHANGED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_name IS DISTINCT FROM to_name) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) ELSE ((from_value IS NOT NULL) AND (to_value IS NOT NULL) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) END)` |
+| `request_activity_values_fit_the_kind` | 検査 |  | `CHECK ( CASE kind WHEN 'ASSIGNEE_CHANGED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_user_id IS DISTINCT FROM to_user_id)) WHEN 'COMMENTED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'APPROVAL_DECIDED'::text THEN ((from_value IS NULL) AND (to_value = ANY (ARRAY['APPROVED'::text, 'DECLINED'::text])) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'CHANGE_PLANNED'::text THEN ((from_value IS NULL) AND (to_value = ANY (ARRAY['LOW'::text, 'MEDIUM'::text, 'HIGH'::text])) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'LABELS_CHANGED'::text THEN ((from_value IS NOT NULL) AND (to_value IS NOT NULL) AND (from_value <> to_value) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'TEAM_CHANGED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_name IS DISTINCT FROM to_name) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) ELSE ((from_value IS NOT NULL) AND (to_value IS NOT NULL) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) END)` |
 | `request_activity_actor_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (actor_id) REFERENCES users(id)` |
 | `request_activity_from_user_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (from_user_id) REFERENCES users(id)` |
 | `request_activity_request_id_fkey` | 外部キー | [`service_requests`](#service_requests) | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
@@ -801,7 +795,7 @@ erDiagram
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
-| `request_links_kind_is_known` | 検査 |  | `CHECK ((kind = ANY (ARRAY['RELATES'::text, 'DUPLICATES'::text, 'BLOCKS'::text])))` |
+| `request_links_kind_is_known` | 検査 |  | `CHECK ((kind = ANY (ARRAY['RELATES'::text, 'DUPLICATES'::text, 'BLOCKS'::text, 'CAUSED_BY'::text, 'FIXED_BY'::text])))` |
 | `request_links_not_to_itself` | 検査 |  | `CHECK ((from_id <> to_id))` |
 | `request_links_from_id_fkey` | 外部キー | [`service_requests`](#service_requests) | `FOREIGN KEY (from_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
 | `request_links_to_id_fkey` | 外部キー | [`service_requests`](#service_requests) | `FOREIGN KEY (to_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
@@ -813,6 +807,8 @@ erDiagram
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `request_links_once` | 一意 | 制約 | `btree (from_id, to_id)` |
+| `request_links_one_cause` | 一意 |  | `btree (from_id) WHERE (kind = 'CAUSED_BY'::text)` |
+| `request_links_one_fix` | 一意 |  | `btree (from_id) WHERE (kind = 'FIXED_BY'::text)` |
 | `request_links_pkey` | 一意 | 制約 | `btree (id)` |
 | `request_links_to_id_idx` |  |  | `btree (to_id)` |
 

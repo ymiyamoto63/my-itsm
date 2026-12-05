@@ -96,22 +96,6 @@ class QueueController {
                 .toList();
     }
 
-    @PutMapping("/api/requests/{key}/problem")
-    RequestResponse linkProblem(
-            @AuthenticationPrincipal SignedInUser signedIn,
-            @PathVariable String key,
-            @RequestBody ProblemRequest request) {
-        return RequestResponse.of(
-                desk.linkProblem(signedIn.user(), RequestKey.parse(key), request.key()), signedIn.user());
-    }
-
-    @GetMapping("/api/requests/{key}/incidents")
-    List<RequestResponse> incidents(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key) {
-        return desk.incidents(RequestKey.parse(key)).stream()
-                .map(request -> RequestResponse.of(request, signedIn.user()))
-                .toList();
-    }
-
     @PostMapping("/api/requests/{key}/comments")
     @ResponseStatus(HttpStatus.CREATED)
     ActivityResponse comment(

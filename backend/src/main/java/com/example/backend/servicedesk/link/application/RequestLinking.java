@@ -64,8 +64,15 @@ public class RequestLinking {
         if (closeAsDuplicate && kind != LinkKind.DUPLICATES) {
             throw new InvalidInputException("only a duplicate is closed by a link");
         }
+        if (!kind.fits(request.workCategory(), other.workCategory())) {
+            throw new InvalidInputException(
+                    kind + " does not link " + request.workCategory() + " to " + other.workCategory());
+        }
         if (links.linked(request.id(), other.id())) {
             throw new ConflictException(key.value() + " is already linked to " + otherKey.value());
+        }
+        if (kind.isOnlyOneFromARequest()) {
+            links.removeFrom(request.id(), kind);
         }
         links.add(request.id(), other.id(), kind);
         if (closeAsDuplicate) {

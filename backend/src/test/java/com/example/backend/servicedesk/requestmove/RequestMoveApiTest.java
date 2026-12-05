@@ -134,7 +134,10 @@ class RequestMoveApiTest extends ApiTest {
                         Map.of("rootCause", "ケーブル", "workaround", "再起動", "knownError", true),
                         agent))
                 .hasStatusOk();
-        assertThat(put("/api/requests/" + incident + "/problem", Map.of("problem", problem), agent))
+        assertThat(post(
+                        "/api/requests/" + incident + "/links",
+                        Map.of("kind", "CAUSED_BY", "target", problem, "closeAsDuplicate", false),
+                        agent))
                 .hasStatusOk();
         assertThat(put("/api/requests/" + incident + "/major-incident", Map.of(), agent))
                 .hasStatusOk();
@@ -151,10 +154,8 @@ class RequestMoveApiTest extends ApiTest {
 
         assertThat(read(get("/api/requests/" + problemBack + "/problem-record", agent), "$.workaround"))
                 .isEmpty();
-        assertThat(get("/api/requests/" + incidentBack, agent))
-                .bodyJson()
-                .extractingPath("$.problem")
-                .isNull();
+        assertThat(readAll(get("/api/requests/" + incidentBack + "/links", agent), "$[*].kind"))
+                .isEmpty();
         assertThat(get("/api/requests/" + incidentBack + "/major-incident", agent))
                 .bodyJson()
                 .extractingPath("$.incident")
@@ -167,7 +168,10 @@ class RequestMoveApiTest extends ApiTest {
     void aMoveKeepsTheLinkToTheProblemOfAnIncidentThatStaysAnIncident() {
         String problem = submit(from, type(from, "問題の調査", "PROBLEM"));
         String incident = submit(from, type(from, "障害", "INCIDENT"));
-        assertThat(put("/api/requests/" + incident + "/problem", Map.of("problem", problem), agent))
+        assertThat(post(
+                        "/api/requests/" + incident + "/links",
+                        Map.of("kind", "CAUSED_BY", "target", problem, "closeAsDuplicate", false),
+                        agent))
                 .hasStatusOk();
 
         assertThat(put("/api/requests/" + incident + "/major-incident", Map.of(), agent))
@@ -176,8 +180,8 @@ class RequestMoveApiTest extends ApiTest {
         String moved = read(move(problem, to, type(to, "原因の調査", "PROBLEM"), agent), "$.key");
         String incidentThere = read(move(incident, to, toType, agent), "$.key");
 
-        assertThat(read(get("/api/requests/" + incidentThere, agent), "$.problem"))
-                .isEqualTo(moved);
+        assertThat(readAll(get("/api/requests/" + incidentThere + "/links", agent), "$[*].key"))
+                .containsExactly(moved);
         assertThat(get("/api/requests/" + incidentThere + "/major-incident", agent))
                 .bodyJson()
                 .extractingPath("$.incident")

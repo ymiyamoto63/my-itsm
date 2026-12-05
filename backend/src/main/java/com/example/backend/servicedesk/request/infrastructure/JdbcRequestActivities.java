@@ -42,7 +42,6 @@ class JdbcRequestActivities implements RequestActivities {
         PRIORITY_CHANGED,
         COMMENTED,
         APPROVAL_DECIDED,
-        PROBLEM_LINKED,
         CHANGE_PLANNED,
         LABELS_CHANGED,
         TEAM_CHANGED,
@@ -241,8 +240,6 @@ class JdbcRequestActivities implements RequestActivities {
                 new Row(Kind.COMMENTED, null, null, null, null, null, null, comment.body(), comment.internal());
             case ActivityChange.ApprovalDecided(ApprovalDecision decision) ->
                 new Row(Kind.APPROVAL_DECIDED, null, decision.name(), null, null, null, null, null, false);
-            case ActivityChange.ProblemLinked(RequestKey from, RequestKey to) ->
-                new Row(Kind.PROBLEM_LINKED, valueOf(from), valueOf(to), null, null, null, null, null, false);
             case ActivityChange.ChangePlanned(ChangeRisk risk) ->
                 new Row(Kind.CHANGE_PLANNED, null, risk.name(), null, null, null, null, null, false);
             case ActivityChange.TeamChanged(String from, String to) ->
@@ -250,14 +247,6 @@ class JdbcRequestActivities implements RequestActivities {
             case ActivityChange.Moved(RequestKey from, RequestKey to, String fromItService, String toItService) ->
                 new Row(Kind.MOVED, from.value(), to.value(), fromItService, toItService, null, null, null, false);
         };
-    }
-
-    private static @Nullable String valueOf(@Nullable RequestKey key) {
-        return key == null ? null : key.value();
-    }
-
-    private static @Nullable RequestKey keyOf(@Nullable String value) {
-        return value == null ? null : RequestKey.parse(value);
     }
 
     private static @Nullable UUID idOf(@Nullable Participant participant) {
@@ -289,7 +278,6 @@ class JdbcRequestActivities implements RequestActivities {
                         instantOf(rs.getObject("edited_at", OffsetDateTime.class)),
                         rs.getBoolean("deleted"));
             case APPROVAL_DECIDED -> new ActivityChange.ApprovalDecided(ApprovalDecision.valueOf(required(to)));
-            case PROBLEM_LINKED -> new ActivityChange.ProblemLinked(keyOf(from), keyOf(to));
             case CHANGE_PLANNED -> new ActivityChange.ChangePlanned(ChangeRisk.valueOf(required(to)));
             case LABELS_CHANGED ->
                 new ActivityChange.LabelsChanged(Labels.parse(required(from)), Labels.parse(required(to)));

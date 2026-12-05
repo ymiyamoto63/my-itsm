@@ -30,13 +30,16 @@ test('an agent ties incidents to the problem behind them', async ({ page, signIn
 
   await agent.goto(`queue?view=custom&itService=NET&workCategory=INCIDENT`)
   await agent.getByRole('link', { name: incidentSummary }).click()
-  await agent.getByLabel('原因の問題').selectOption({ label: `${problem} ${problemSummary}` })
-  await expect(agent.getByText(`問題 ${problem} に結び付けました`)).toBeVisible()
+  const links = agent.getByRole('region', { name: '関連する依頼' })
+  await links.getByLabel('関係').selectOption({ label: '原因の問題 (問題を指定)' })
+  await links.getByLabel('依頼のキー').fill(problem)
+  await links.getByRole('button', { name: '関連付ける' }).click()
+  await expect(links.getByText('原因の問題', { exact: true })).toBeVisible()
 
-  await agent.getByRole('link', { name: `${problem} を開く` }).click()
-  const incidents = agent.getByRole('region', { name: '結び付いたインシデント' })
-  await expect(incidents.getByRole('link', { name: new RegExp(incidentSummary) })).toBeVisible()
-  await expect(incidents.getByText(incident)).toBeVisible()
+  await links.getByRole('link', { name: new RegExp(problem) }).click()
+  await expect(agent).toHaveURL(new RegExp(`/queue/${problem}$`))
+  await expect(links.getByText('この問題が原因のインシデント', { exact: true })).toBeVisible()
+  await expect(links.getByRole('link', { name: new RegExp(incidentSummary) })).toBeVisible()
 
   const record = agent.getByRole('region', { name: '原因と回避策' })
   await record.getByLabel('根本原因').fill('メールサーバーのディスクがいっぱいになる')
@@ -47,7 +50,7 @@ test('an agent ties incidents to the problem behind them', async ({ page, signIn
   await expect(record.getByText('保存しました。')).toBeVisible()
 
   await agent.goto(`queue/${incident}`)
-  const workaround = agent.getByRole('note', { name: `問題 ${problem} の回避策` })
+  const workaround = links.getByRole('note', { name: `問題 ${problem} の回避策` })
   await expect(workaround.getByText('既知のエラー')).toBeVisible()
   await expect(workaround.getByText('古いログを消してから再起動する')).toBeVisible()
   await agentContext.close()
@@ -134,12 +137,13 @@ test('an agent finds a known error and the change that fixes it', async ({ page,
   await record.getByLabel('根本原因').fill('古いドライバ')
   await record.getByLabel('回避策', { exact: true }).fill('印刷キューを消してから印刷し直す')
   await record.getByLabel('既知のエラーにする').check()
-  await record
-    .getByLabel('恒久対策の変更')
-    .selectOption({ label: `${change} プリンタのドライバを更新 ${stamp}` })
   await record.getByRole('button', { name: '保存' }).click()
   await expect(record.getByText('保存しました。')).toBeVisible()
-  await expect(record.getByRole('link', { name: `${change} を開く` })).toBeVisible()
+  const links = page.getByRole('region', { name: '関連する依頼' })
+  await links.getByLabel('関係').selectOption({ label: '恒久対策の変更 (変更を指定)' })
+  await links.getByLabel('依頼のキー').fill(change)
+  await links.getByRole('button', { name: '関連付ける' }).click()
+  await expect(links.getByText('恒久対策の変更', { exact: true })).toBeVisible()
 
   await page
     .getByRole('navigation', { name: 'メインメニュー' })

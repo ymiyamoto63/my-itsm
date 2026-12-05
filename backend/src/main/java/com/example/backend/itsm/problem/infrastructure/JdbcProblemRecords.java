@@ -15,7 +15,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
-import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -24,13 +23,10 @@ class JdbcProblemRecords implements ProblemRecords {
 
     private static final String SELECT = """
             SELECT pp.key AS problem_service, p.number AS problem_number,
-                   m.root_cause, m.workaround, m.known_error,
-                   cp.key AS change_service, c.number AS change_number
+                   m.root_cause, m.workaround, m.known_error
             FROM problem_records m
             JOIN service_requests p ON p.id = m.request_id
             JOIN services pp ON pp.id = p.service_id
-            LEFT JOIN service_requests c ON c.id = m.fix_change_id
-            LEFT JOIN services cp ON cp.id = c.service_id
             """;
 
     private final JdbcClient jdbc;
@@ -55,21 +51,19 @@ class JdbcProblemRecords implements ProblemRecords {
     }
 
     @Override
-    public void save(RequestId problem, ProblemRecord record, @Nullable RequestId fixChange) {
+    public void save(RequestId problem, ProblemRecord record) {
         jdbc.sql("""
-                        INSERT INTO problem_records (request_id, root_cause, workaround, known_error, fix_change_id)
-                        VALUES (:problem, :rootCause, :workaround, :knownError, :fixChange)
+                        INSERT INTO problem_records (request_id, root_cause, workaround, known_error)
+                        VALUES (:problem, :rootCause, :workaround, :knownError)
                         ON CONFLICT (request_id) DO UPDATE
                         SET root_cause = EXCLUDED.root_cause,
                             workaround = EXCLUDED.workaround,
-                            known_error = EXCLUDED.known_error,
-                            fix_change_id = EXCLUDED.fix_change_id
+                            known_error = EXCLUDED.known_error
                         """)
                 .param("problem", problem.value())
                 .param("rootCause", record.rootCause())
                 .param("workaround", record.workaround())
                 .param("knownError", record.knownError())
-                .param("fixChange", fixChange == null ? null : fixChange.value())
                 .update();
     }
 
@@ -109,13 +103,6 @@ class JdbcProblemRecords implements ProblemRecords {
     }
 
     private static ProblemRecord record(ResultSet rs, int row) throws SQLException {
-        String changeItService = rs.getString("change_service");
-        return new ProblemRecord(
-                rs.getString("root_cause"),
-                rs.getString("workaround"),
-                rs.getBoolean("known_error"),
-                changeItService == null
-                        ? null
-                        : new RequestKey(new ItServiceKey(changeItService), rs.getInt("change_number")));
+        return new ProblemRecord(rs.getString("root_cause"), rs.getString("workaround"), rs.getBoolean("known_error"));
     }
 }

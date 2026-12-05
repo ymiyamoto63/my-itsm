@@ -1,17 +1,11 @@
 package com.example.backend.itsm.problem.domain;
 
-import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.shared.domain.InvalidInputException;
-import org.jspecify.annotations.Nullable;
 
-public record ProblemRecord(
-        String rootCause,
-        String workaround,
-        boolean knownError,
-        @Nullable RequestKey fixChange) {
+public record ProblemRecord(String rootCause, String workaround, boolean knownError) {
 
     public static final int MAX_LENGTH = 10_000;
-    public static final ProblemRecord BLANK = new ProblemRecord("", "", false, null);
+    public static final ProblemRecord BLANK = new ProblemRecord("", "", false);
 
     public ProblemRecord {
         rootCause = rootCause.strip();

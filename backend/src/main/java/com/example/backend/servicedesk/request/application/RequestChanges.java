@@ -154,19 +154,6 @@ public class RequestChanges {
         return recorded;
     }
 
-    public void linkProblem(RequestKey key, Actor actor, @Nullable RequestKey problemKey) {
-        ServiceRequest incident = get(key);
-        if (incident.workCategory() != WorkCategory.INCIDENT) {
-            throw new InvalidInputException("only an incident can be linked to a problem");
-        }
-        if (Objects.equals(incident.problem(), problemKey)) {
-            return;
-        }
-        ServiceRequest problem = problemKey == null ? null : problemOf(incident, problemKey);
-        requests.linkProblem(incident.id(), problem == null ? null : problem.id());
-        history.record(incident, actor, new ActivityChange.ProblemLinked(incident.problem(), problemKey));
-    }
-
     public void planChange(RequestKey key, Actor actor, ChangePlan plan) {
         ServiceRequest change = get(key);
         if (change.workCategory() != WorkCategory.CHANGE) {
@@ -177,13 +164,6 @@ public class RequestChanges {
         }
         requests.planChange(change.id(), plan);
         history.record(change, actor, new ActivityChange.ChangePlanned(plan.risk()));
-    }
-
-    private ServiceRequest problemOf(ServiceRequest incident, RequestKey key) {
-        return requests.findByKey(key)
-                .filter(problem -> problem.workCategory() == WorkCategory.PROBLEM
-                        && problem.key().itService().equals(incident.key().itService()))
-                .orElseThrow(() -> new InvalidInputException(key.value() + " is not a problem of this itService"));
     }
 
     public List<Participant> mentionable(ServiceRequest request, Collection<UserId> ids) {

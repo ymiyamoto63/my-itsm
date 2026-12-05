@@ -26,21 +26,14 @@ class ProblemRecordController {
     record ProblemRecordBody(
             @NotNull String rootCause,
             @NotNull String workaround,
-            @NotNull Boolean knownError,
-            @Nullable String fixChange) {
+            @NotNull Boolean knownError) {
 
         static ProblemRecordBody of(ProblemRecord record) {
-            RequestKey fixChange = record.fixChange();
-            return new ProblemRecordBody(
-                    record.rootCause(),
-                    record.workaround(),
-                    record.knownError(),
-                    fixChange == null ? null : fixChange.value());
+            return new ProblemRecordBody(record.rootCause(), record.workaround(), record.knownError());
         }
 
         ProblemRecord toRecord() {
-            return new ProblemRecord(
-                    rootCause, workaround, knownError, fixChange == null ? null : RequestKey.parse(fixChange));
+            return new ProblemRecord(rootCause, workaround, knownError);
         }
     }
 

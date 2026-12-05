@@ -34,7 +34,6 @@ public record ServiceRequest(
         @Nullable SharingTarget sharedWith,
         List<Participant> participants,
         @Nullable PendingApproval approval,
-        @Nullable RequestKey problem,
         @Nullable ChangePlan changePlan,
         Labels labels,
         Instant createdAt,

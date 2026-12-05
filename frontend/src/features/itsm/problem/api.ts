@@ -8,7 +8,6 @@ const recordSchema = z.object({
   rootCause: z.string(),
   workaround: z.string(),
   knownError: z.boolean(),
-  fixChange: z.string().nullable(),
 })
 
 const statusSchema = z.object({ name: z.string(), category: z.enum(statusCategories) })

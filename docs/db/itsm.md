@@ -19,7 +19,6 @@ erDiagram
     users ||--o{ major_incidents : "宣言した人"
     service_requests ||--o| major_incidents : "依頼"
     users |o--o{ major_incidents : "振り返った人"
-    service_requests |o--o{ problem_records : "恒久対策の変更"
     service_requests ||--o| problem_records : "依頼"
 ```
 
@@ -47,7 +46,6 @@ erDiagram
 | 根本原因 | `root_cause` | |
 | 回避策 | `workaround` | 恒久対策までのあいだ使える手順 |
 | 既知のエラー | `known_error` | 原因が分かり、回避策があるもの |
-| 恒久対策の変更 | `fix_change_id` | 根本原因を取り除く、同じサービスの変更の依頼。変更を消すと空になる |
 
 ### 変更の記録 (`change_records`)
 
@@ -140,14 +138,12 @@ erDiagram
 | 2 | `root_cause` | 根本原因 | `text` | NOT NULL |  |  |
 | 3 | `workaround` | 回避策 | `text` | NOT NULL |  |  |
 | 4 | `known_error` | 既知のエラー | `boolean` | NOT NULL |  |  |
-| 5 | `fix_change_id` | 恒久対策の変更 | `uuid` | NULL |  | FK |
 
 制約
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
 | `problem_records_known_error_has_workaround` | 検査 |  | `CHECK (((NOT known_error) OR (workaround <> ''::text)))` |
-| `problem_records_fix_change_id_fkey` | 外部キー | [`service_requests`](servicedesk.md#service_requests) [servicedesk] | `FOREIGN KEY (fix_change_id) REFERENCES service_requests(id) ON DELETE SET NULL (fix_change_id)` |
 | `problem_records_request_id_fkey` | 外部キー | [`service_requests`](servicedesk.md#service_requests) [servicedesk] | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
 | `problem_records_pkey` | 主キー |  | `PRIMARY KEY (request_id)` |
 
@@ -155,7 +151,6 @@ erDiagram
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `problem_records_fix_change_id_idx` |  |  | `btree (fix_change_id)` |
 | `problem_records_known_error_idx` |  |  | `btree (request_id) WHERE known_error` |
 | `problem_records_pkey` | 一意 | 制約 | `btree (request_id)` |
 
