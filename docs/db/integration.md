@@ -23,16 +23,16 @@ erDiagram
 
 ## お客様への通知
 
-お客様への通知メールのひな形。
+お客様への通知メールのテンプレート。
 
 ```mermaid
 erDiagram
-    customer_notice_templates["お客様への通知のひな形"]
+    customer_notice_templates["お客様への通知のテンプレート"]
     services["サービス [platform]"]
     services ||--o{ customer_notice_templates : "サービス"
 ```
 
-### お客様への通知のひな形 (`customer_notice_templates`)
+### お客様への通知のテンプレート (`customer_notice_templates`)
 
 依頼の受付・返信・ステータスの変更をお客様にメールで知らせるときの文面。行がない出来事は既定の文面を使う。
 
@@ -95,7 +95,7 @@ erDiagram
 | 表 | 論理名 | 主題領域 | 作成したマイグレーション |
 | --- | --- | --- | --- |
 | [`received_mails`](#received_mails) | 受信済みのメール | 受付チャネル | `V9__create_email_channels.sql` |
-| [`customer_notice_templates`](#customer_notice_templates) | お客様への通知のひな形 | お客様への通知 | `V26__create_customer_notice_templates.sql` |
+| [`customer_notice_templates`](#customer_notice_templates) | お客様への通知のテンプレート | お客様への通知 | `V26__create_customer_notice_templates.sql` |
 | [`automation_rules`](#automation_rules) | 自動化のルール | 自動化 | `V16__create_automation_rules.sql` |
 | [`automation_runs`](#automation_runs) | 自動化の実行記録 | 自動化 | `V16__create_automation_rules.sql` |
 
@@ -125,7 +125,7 @@ erDiagram
 
 #### customer_notice_templates
 
-論理名: お客様への通知のひな形 / 主題領域: お客様への通知 / 作成したマイグレーション: `V26__create_customer_notice_templates.sql`
+論理名: お客様への通知のテンプレート / 主題領域: お客様への通知 / 作成したマイグレーション: `V26__create_customer_notice_templates.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |

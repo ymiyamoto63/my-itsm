@@ -20,6 +20,6 @@ test('a customer submits a request and finds it in their requests', async ({ pag
   await expect(page.getByText('サポート待ち')).toBeVisible()
   const key = page.url().split('/').at(-1) ?? ''
 
-  await page.getByRole('link', { name: 'マイリクエスト' }).first().click()
+  await page.getByRole('link', { name: '依頼の状況' }).first().click()
   await expect(page.getByRole('link', { name: new RegExp(`${key}.*${summary}`) })).toBeVisible()
 })

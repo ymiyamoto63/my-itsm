@@ -10,7 +10,7 @@
     },
     "backend/src/test/java/com/example/backend/platform/identity/application/SignedInUserTest.java": {
       "name": "ログイン中ユーザーのテスト",
-      "description": "メールアドレスをユーザー名にしてロールを権限に持つこと、サインイン後にパスワードハッシュを忘れることを確かめる。"
+      "description": "メールアドレスをユーザー名にしてロールを権限に持つこと、ログイン後にパスワードハッシュを忘れることを確かめる。"
     },
     "backend/src/test/java/com/example/backend/platform/identity/AuthApiTest.java": {
       "name": "認証 API テスト",

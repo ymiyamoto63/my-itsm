@@ -11,7 +11,7 @@ async function inviteCustomer(page: Page, browser: Browser, email: string, name:
   await invited.goto(new URL(link).pathname)
   await invited.getByLabel('新しいパスワード').fill('first password')
   await invited.getByLabel('もう一度入力').fill('first password')
-  await invited.getByRole('button', { name: 'パスワードを決めてサインイン' }).click()
+  await invited.getByRole('button', { name: 'パスワードを決めてログイン' }).click()
   await expect(invited.getByRole('button', { name: 'ユーザーメニュー' })).toBeVisible()
   return { context, invited }
 }

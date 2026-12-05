@@ -23,7 +23,7 @@ test('the assistant panel answers that no AI is connected and forgets the talk a
   await expect(log).toContainText(`この画面: 依頼 ${key}`)
   await expect(log).toContainText('まだ AI に接続されていないため、お答えできません。')
 
-  await page.getByRole('link', { name: 'マイリクエスト' }).first().click()
+  await page.getByRole('link', { name: '依頼の状況' }).first().click()
   await expect(log).toContainText('VPN につながらない')
   await expect(removeContext).toHaveCount(0)
   await panel.getByLabel('AI アシスタントへのメッセージ').fill('依頼の状況は?')

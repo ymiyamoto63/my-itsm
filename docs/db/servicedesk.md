@@ -217,13 +217,13 @@ erDiagram
 
 ## スタッフ用の項目とタスク
 
-エージェントだけが見る項目、リクエストタイプごとのタスクのひな形と依頼のタスク、影響度と緊急度。
+エージェントだけが見る項目、リクエストタイプごとのタスクのテンプレートと依頼のタスク、影響度と緊急度。
 
 ```mermaid
 erDiagram
     staff_fields["スタッフ用の項目"]
     staff_field_values["スタッフ用の項目の値"]
-    request_type_tasks["リクエストタイプのタスクのひな形"]
+    request_type_tasks["リクエストタイプのタスクのテンプレート"]
     request_tasks["依頼のタスク"]
     request_assessments["依頼の影響度と緊急度"]
     service_requests["依頼"]
@@ -266,13 +266,13 @@ erDiagram
 | フィールド | `field_id` | |
 | 値 | `value` | フィールドの種類に応じた文字列 |
 
-### リクエストタイプのタスクのひな形 (`request_type_tasks`)
+### リクエストタイプのタスクのテンプレート (`request_type_tasks`)
 
 リクエストタイプの依頼が作られたときに、自動で作る依頼のタスク。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| ひな形 ID | `id` | |
+| テンプレート ID | `id` | |
 | リクエストタイプ | `request_type_id` | リクエストタイプを消すと一緒に消える |
 | 表示順 | `position` | リクエストタイプの中で一意。この順にタスクを作る |
 | タイトル | `title` | 200 文字まで |
@@ -290,7 +290,7 @@ erDiagram
 | チーム | `team_id` | 依頼のサービスの主管部のチーム。チームを消すと空になる |
 | 担当者 | `assignee_id` | 依頼を扱えるエージェントか管理者 |
 | 状態 | `status` | 未着手 (`TODO`)・作業中 (`IN_PROGRESS`)・完了 (`DONE`) |
-| 作った人 | `created_by` | タスクのひな形から作ったタスクは空 |
+| 作った人 | `created_by` | タスクのテンプレートから作ったタスクは空 |
 | 作成日時 | `created_at` | |
 | 完了日時 | `completed_at` | 完了にした日時。完了でなければ空 |
 
@@ -505,7 +505,7 @@ erDiagram
 | [`request_approval_approvers`](#request_approval_approvers) | 依頼の承認者 | 承認 | `V13__create_approvals.sql` |
 | [`staff_fields`](#staff_fields) | スタッフ用の項目 | スタッフ用の項目とタスク | `V50__create_staff_fields.sql` |
 | [`staff_field_values`](#staff_field_values) | スタッフ用の項目の値 | スタッフ用の項目とタスク | `V50__create_staff_fields.sql` |
-| [`request_type_tasks`](#request_type_tasks) | リクエストタイプのタスクのひな形 | スタッフ用の項目とタスク | `V80__add_task_templates.sql` |
+| [`request_type_tasks`](#request_type_tasks) | リクエストタイプのタスクのテンプレート | スタッフ用の項目とタスク | `V80__add_task_templates.sql` |
 | [`request_tasks`](#request_tasks) | 依頼のタスク | スタッフ用の項目とタスク | `V79__create_request_tasks.sql` |
 | [`request_assessments`](#request_assessments) | 依頼の影響度と緊急度 | スタッフ用の項目とタスク | `V83__create_request_assessments.sql` |
 | [`sla_metrics`](#sla_metrics) | SLA の指標 | SLA | `V61__create_sla_metrics.sql` |
@@ -932,11 +932,11 @@ erDiagram
 
 #### request_type_tasks
 
-論理名: リクエストタイプのタスクのひな形 / 主題領域: スタッフ用の項目とタスク / 作成したマイグレーション: `V80__add_task_templates.sql`
+論理名: リクエストタイプのタスクのテンプレート / 主題領域: スタッフ用の項目とタスク / 作成したマイグレーション: `V80__add_task_templates.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | ひな形 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 1 | `id` | テンプレート ID | `uuid` | NOT NULL | `uuidv7()` | PK |
 | 2 | `request_type_id` | リクエストタイプ | `uuid` | NOT NULL |  | FK, UQ |
 | 3 | `position` | 表示順 | `integer` | NOT NULL |  | UQ |
 | 4 | `title` | タイトル | `text` | NOT NULL |  |  |

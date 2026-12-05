@@ -52,7 +52,7 @@
       "parent": "web",
       "label": "顧客ポータル",
       "kind": "feature",
-      "summary": "窓口とリクエストタイプを選んで依頼を送る画面、マイリクエスト、依頼の詳細とやり取り。",
+      "summary": "窓口とリクエストタイプを選んで依頼を送る画面、依頼の状況、依頼の詳細とやり取り。",
       "paths": [
         "frontend/src/features/service-desk/portal/**"
       ]

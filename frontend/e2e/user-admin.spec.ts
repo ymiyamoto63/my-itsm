@@ -22,14 +22,14 @@ test('an invited agent sets a password, signs in, and is locked out once deactiv
   const invited = await invitedContext.newPage()
   await invited.goto(new URL(link).pathname)
   await expect(
-    invited.getByText(`${name} さん、サインインに使うパスワードを決めてください`),
+    invited.getByText(`${name} さん、ログインに使うパスワードを決めてください`),
   ).toBeVisible()
   await invited.getByLabel('新しいパスワード').fill('correct horse battery')
   await invited.getByLabel('もう一度入力').fill('correct horse batter')
-  await invited.getByRole('button', { name: 'パスワードを決めてサインイン' }).click()
+  await invited.getByRole('button', { name: 'パスワードを決めてログイン' }).click()
   await expect(invited.getByRole('alert')).toHaveText('2 つのパスワードが一致しません。')
   await invited.getByLabel('もう一度入力').fill('correct horse battery')
-  await invited.getByRole('button', { name: 'パスワードを決めてサインイン' }).click()
+  await invited.getByRole('button', { name: 'パスワードを決めてログイン' }).click()
   await expect(invited.getByRole('button', { name: 'ユーザーメニュー' })).toBeVisible()
   await expect(invited.getByRole('heading', { name: `こんにちは、${name} さん` })).toBeVisible()
 
@@ -37,7 +37,7 @@ test('an invited agent sets a password, signs in, and is locked out once deactiv
   await page.getByRole('button', { name }).click()
   const editor = page.getByRole('region', { name })
   await expect(page.getByRole('row', { name: new RegExp(stamp) })).toContainText('有効')
-  await editor.getByLabel('サインインを許可する').uncheck()
+  await editor.getByLabel('ログインを許可する').uncheck()
   await editor.getByRole('button', { name: '保存' }).click()
   await expect(editor.getByRole('status')).toHaveText('保存しました。')
   await expect(page.getByRole('row', { name: new RegExp(stamp) })).toContainText('無効')

@@ -155,7 +155,7 @@ class TaskTemplateApiTest extends ApiTest {
     }
 
     private String itService(String key, RequestPostProcessor as) {
-        assertThat(post("/api/services", Map.of("key", key, "name", "ひな形", "description", ""), as))
+        assertThat(post("/api/services", Map.of("key", key, "name", "テンプレート", "description", ""), as))
                 .hasStatus(HttpStatus.CREATED);
         return read(
                 post(
