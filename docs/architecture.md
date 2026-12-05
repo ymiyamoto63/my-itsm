@@ -21,13 +21,13 @@ com.example.backend
 | グループ | 内容 | バックエンドの機能 | フロントエンドの機能 |
 | --- | --- | --- | --- |
 | `analytics` | 分析と監査 | report, csvexport, worklog, audit | report, work-log, audit-log |
-| `integration` | 自動化と連携 | automation, notification, intake | (画面はサービスの設定にある) |
+| `integration` | 自動化と連携 | automation, notification, intake | (画面はサービスの画面の設定のタブにある) |
 | `alerting` | 当番とアラート | oncall, alert | on-call, alert |
 | `itsm` | 変更・問題・重大インシデント | change, problem, majorincident, affectedservice | change, problem, major-incident |
 | `servicedesk` / `service-desk` | 依頼の受付と対応 | request, requestmove, approver, commentedit, onbehalf, replytemplate, stafffield, task, triage, routing, bulk, link, savedfilter, requestarticle, satisfaction, sla, intakeservice | request, queue, portal, approver, on-behalf, reply-template, staff-field, task, triage |
 | `selfservice` / `self-service` | ナレッジ、ヘルプセンター、お知らせ | knowledge, helpcenter, announcement | knowledge, help-center, announcement |
 | `configuration` | サービス、契約、資産 | servicecatalog, contract, asset | service-catalog, contract, asset |
-| `platform` | 利用者、組織、主管部、サービス、チーム、ワークフロー、ブランド、AI アシスタント | identity, organization, department, itService, team, workflow, branding | auth, user-admin, organization, department, itService, it-service-admin, team, branding, assistant |
+| `platform` | 利用者、組織、主管部、サービス、チーム、ワークフロー、ブランド、AI アシスタント | identity, organization, department, itservice, team, workflow, branding | auth, user-admin, organization, department, it-service, it-service-admin, team, branding, assistant |
 
 機能を足すときは、内容の合うグループに置きます。合うグループがなければグループを足し、この表に書きます。
 
@@ -120,6 +120,7 @@ src/
 - **製品名の検査** (`scripts/check-product-names.mjs`): ほかの製品やその会社の名前 (スクリプトに base64 で持つ) がリポジトリにあれば失敗する。lock ファイルは対象外。
 - **マニュアルの更新の検査** (`scripts/check-manual.mjs`): main との差分で、画面やメニューを変えたり、ロードマップの小フェーズを完了にしたりしたのに、マニュアル (`frontend/src/app/manual-messages.ts`) を変えていなければ失敗する。ファイルの移動と import の書き換えだけの変更は、画面の変更とみなさない。判定の処理は `scripts/manual.mjs`。
 - **マニュアルの画面の名前の検査** (`scripts/check-manual-labels.mjs`): マニュアルが「」で囲んだ名前が、どれかの画面の文言にあるかを検出する。`(会社名)` のような括弧は `{name}` のような差し込みにも合う。
+- **構成の表の検査** (`scripts/check-architecture-doc.mjs`): この文書の「バックエンドのパッケージ構成」のグループの表に書いた機能が、バックエンドの `com.example.backend.<グループ>` とフロントエンドの `src/features/<グループ>` の実際のパッケージ・ディレクトリと一致しなければ失敗する。機能の追加・改名・統合のたびに表が古くなっていたため (2026-12-05 の点検で `itService` と `slametric`・`slagoal` が残っていた)。判定の処理は `scripts/architecture-doc.mjs`。
 - **警告の禁止** (`scripts/fail-on-warnings.sh <コマンド>`): コマンドが成功しても、出力に警告やエラーがあれば失敗する。CI のビルド、テスト、E2E 後のサーバーログに使う。
 
 ## アーキテクチャ図

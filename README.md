@@ -69,15 +69,15 @@ compose と `spring-boot:test-run` は `dev` プロファイルで起動し、�
 | --- | --- |
 | `admin@example.com` | 管理者 |
 | `agent@example.com` | エージェント |
-| `customer@example.com` | 顧客 |
-| `customer2@example.com` | 顧客 (組織での共有を試すための 2 人目) |
-| `customer3@example.com` | 顧客 (別の会社の人として、ほかの組織の依頼が見えないことを試す) |
+| `customer@example.com` | お客様 |
+| `customer2@example.com` | お客様 (組織での共有を試すための 2 人目) |
+| `customer3@example.com` | お客様 (別の会社の人として、ほかの組織の依頼が見えないことを試す) |
 
 開発用データには、顧客企業の組織として「サンプル商事」(`customer@example.com` と `customer2@example.com`) と「サンプル工業」(`customer3@example.com`) があります。
 
-サービスは「ネットワーク サービス」(キー `NET`)、「クラウド サービス」(`CLD`)、「セキュリティ サービス」(`SEC`) の 3 つです。サービスごとに受け付けるサービスが決まっていて、依頼の多くの例はネットワーク サービスにあります。
+サービスは「ネットワーク」(キー `NET`)、「クラウド基盤」(`CLD`)、「セキュリティ」(`SEC`) と、主管部「システム管理部」の「このシステムへの問い合わせ」(`SYS`) の 4 つです。依頼の多くの例はネットワークにあります。
 
-開発用データでは、ネットワーク サービスがメールを `net@support.my-itsm.example` で受け付けます。本番ではメールの中継サービスから `POST /api/inbound-mail` に生のメールを転送し、`app.inbound-mail.token` (環境変数 `APP_INBOUND_MAIL_TOKEN`) と同じトークンを `Authorization: Bearer` で送らせます。`dev` プロファイルのトークンは `dev-inbound-mail-token` です。手で試す:
+開発用データでは、ネットワークのサービスがメールを `net@support.my-itsm.example` で受け付けます。本番ではメールの中継サービスから `POST /api/inbound-mail` に生のメールを転送し、`app.inbound-mail.token` (環境変数 `APP_INBOUND_MAIL_TOKEN`) と同じトークンを `Authorization: Bearer` で送らせます。`dev` プロファイルのトークンは `dev-inbound-mail-token` です。手で試す:
 
 ```bash
 printf 'Message-ID: <1@example>\r\nFrom: customer@example.com\r\nTo: net@support.my-itsm.example\r\nSubject: VPN がつながらない\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n朝から本社につながりません\r\n' \
@@ -85,7 +85,7 @@ printf 'Message-ID: <1@example>\r\nFrom: customer@example.com\r\nTo: net@support
       -H 'Authorization: Bearer dev-inbound-mail-token' -H 'Content-Type: message/rfc822' --data-binary @-
 ```
 
-ネットワーク サービスには、開発用の Webhook (`監視ツール (開発用)`) もあります。サービスの設定の「Webhook」で作ると URL は一度だけ表示されますが、開発用のものは URL が決まっています。手で試す (送るたびに依頼が 1 件できます。同じ異常の知らせをまとめるには、アラートの受け口を使います):
+ネットワークのサービスには、開発用の Webhook (`監視ツール (開発用)`) もあります。サービスの画面の「Webhook」のタブで作ると URL は一度だけ表示されますが、開発用のものは URL が決まっています。手で試す (送るたびに依頼が 1 件できます。同じ異常の知らせをまとめるには、アラートの受け口を使います):
 
 ```bash
 curl -s -X POST http://localhost:8080/api/webhooks/dev-monitoring-webhook \
@@ -93,7 +93,7 @@ curl -s -X POST http://localhost:8080/api/webhooks/dev-monitoring-webhook \
   -d '{"summary": "ディスクの空きが 5% 未満", "details": "db-01 の /var"}'
 ```
 
-ネットワーク サービスには、開発用のアラートの受け口 (`監視ツールのアラート (開発用)`) もあります。届いたアラートは「アラート」の画面に出て、いまの当番にメールで知らせます。手で試す (`key` が同じ間は 1 つにまとめて回数を数え、`"resolved": true` でクローズします。確認されないままだと、エスカレーションの手順 (開発用データでは 15 分後に次の当番、30 分後に管理者全員) でほかの人にも知らせます):
+ネットワークのサービスには、開発用のアラートの受け口 (`監視ツールのアラート (開発用)`) もあります。届いたアラートは「アラート」の画面に出て、いまの当番にメールで知らせます。手で試す (`key` が同じ間は 1 つにまとめて回数を数え、`"resolved": true` でクローズします。確認されないままだと、エスカレーションの手順 (開発用データでは 15 分後に次の当番、30 分後に管理者全員) でほかの人にも知らせます):
 
 ```bash
 curl -s -X POST http://localhost:8080/api/alert-intake/dev-monitoring-alerts \
@@ -157,6 +157,7 @@ node scripts/check-product-names.mjs
 node scripts/check-manual.mjs
 node scripts/check-manual-labels.mjs
 node scripts/check-db-docs.mjs
+node scripts/check-architecture-doc.mjs
 ```
 
 CI は、バックエンドとフロントエンドのコマンドと、E2E の後のサーバーのログを `scripts/fail-on-warnings.sh` 経由で確かめます。成功しても、出力に警告 (`WARN`、`WARNING`、`npm warn`、`[Vue warn]` など) やエラーがあれば失敗します。
