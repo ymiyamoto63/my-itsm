@@ -86,9 +86,6 @@ export function useDeleteFilter() {
   })
 }
 
-export const slaMetrics = ['FIRST_RESPONSE', 'RESOLUTION'] as const
-export type SlaMetric = (typeof slaMetrics)[number]
-
 const clockTimingSchema = z.object({
   phase: z.enum(['RUNNING', 'PAUSED', 'STOPPED']),
   goalMinutes: z.number().int(),
@@ -96,10 +93,8 @@ const clockTimingSchema = z.object({
 })
 export type ClockTiming = z.infer<typeof clockTimingSchema>
 
-const slaClockSchema = clockTimingSchema.extend({ metric: z.enum(slaMetrics) })
+const slaClockSchema = clockTimingSchema.extend({ metric: z.string() })
 export type SlaClock = z.infer<typeof slaClockSchema>
-
-const customClockSchema = clockTimingSchema.extend({ metric: z.string() })
 
 const slaSchema = z.array(z.object({ request: z.string(), clocks: z.array(slaClockSchema) }))
 
@@ -121,18 +116,6 @@ export function useSla(keys: MaybeRefOrGetter<string[]>) {
       refetchInterval: SLA_REFRESH_MS,
     }
   })
-}
-
-export function useCustomSla(requestKey: MaybeRefOrGetter<string>) {
-  return useQuery(() => ({
-    queryKey: ['queue', 'custom-sla', toValue(requestKey)],
-    queryFn: () =>
-      getJson(
-        `/api/requests/${encodeURIComponent(toValue(requestKey))}/custom-sla`,
-        z.array(customClockSchema),
-      ),
-    refetchInterval: SLA_REFRESH_MS,
-  }))
 }
 
 const linkKinds = ['RELATES', 'DUPLICATES', 'BLOCKS', 'CAUSED_BY', 'FIXED_BY'] as const

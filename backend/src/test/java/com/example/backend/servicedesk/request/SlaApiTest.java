@@ -41,61 +41,6 @@ class SlaApiTest extends ApiTest {
     }
 
     @Test
-    void newItServiceGetsTheStandardGoals() {
-        assertThat(get(goalsUri(), admin)).hasStatusOk().bodyJson().isStrictlyEqualTo("""
-                        {"goals": [
-                          {"metric": "FIRST_RESPONSE", "priority": "HIGHEST", "targetMinutes": 30},
-                          {"metric": "FIRST_RESPONSE", "priority": "HIGH", "targetMinutes": 60},
-                          {"metric": "FIRST_RESPONSE", "priority": "MEDIUM", "targetMinutes": 240},
-                          {"metric": "FIRST_RESPONSE", "priority": "LOW", "targetMinutes": 480},
-                          {"metric": "FIRST_RESPONSE", "priority": "LOWEST", "targetMinutes": 960},
-                          {"metric": "RESOLUTION", "priority": "HIGHEST", "targetMinutes": 240},
-                          {"metric": "RESOLUTION", "priority": "HIGH", "targetMinutes": 480},
-                          {"metric": "RESOLUTION", "priority": "MEDIUM", "targetMinutes": 960},
-                          {"metric": "RESOLUTION", "priority": "LOW", "targetMinutes": 2400},
-                          {"metric": "RESOLUTION", "priority": "LOWEST", "targetMinutes": 4800}]}
-                        """);
-    }
-
-    @Test
-    void adminReplacesTheGoals() {
-        Map<String, Object> goals =
-                Map.of("goals", List.of(goal("RESOLUTION", "MEDIUM", 600), goal("FIRST_RESPONSE", "MEDIUM", 90)));
-        String expected = """
-                {"goals": [
-                  {"metric": "FIRST_RESPONSE", "priority": "MEDIUM", "targetMinutes": 90},
-                  {"metric": "RESOLUTION", "priority": "MEDIUM", "targetMinutes": 600}]}
-                """;
-
-        assertThat(put(goalsUri(), goals, admin)).hasStatusOk().bodyJson().isStrictlyEqualTo(expected);
-        assertThat(get(goalsUri(), admin)).bodyJson().isStrictlyEqualTo(expected);
-    }
-
-    @Test
-    void invalidGoalsAreRejected() {
-        assertThat(put(goalsUri(), Map.of("goals", List.of(goal("RESOLUTION", "MEDIUM", 0))), admin))
-                .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(put(
-                        goalsUri(),
-                        Map.of("goals", List.of(goal("RESOLUTION", "MEDIUM", 60), goal("RESOLUTION", "MEDIUM", 90))),
-                        admin))
-                .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(put(goalsUri(), Map.of("goals", List.of(goal("SPEED", "MEDIUM", 60))), admin))
-                .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(get(goalsUri(), admin))
-                .bodyJson()
-                .extractingPath("$.goals.length()")
-                .isEqualTo(10);
-    }
-
-    @Test
-    void staffSeeTheGoalsAndOnlyAdminsAndLeadsChangeThem() {
-        assertThat(get(goalsUri(), agent)).hasStatusOk();
-        assertThat(put(goalsUri(), Map.of("goals", List.of()), agent)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(get("/api/services/NOPE/sla-goals", admin)).hasStatus(HttpStatus.NOT_FOUND);
-    }
-
-    @Test
     void clocksFollowTheRequest() {
         String first = submit();
         String second = submit();
@@ -103,8 +48,8 @@ class SlaApiTest extends ApiTest {
         assertThat(sla(agent, second, first, "XX-1")).hasStatusOk().bodyJson().isLenientlyEqualTo("""
                         [{"request": "%s",
                           "clocks": [
-                            {"metric": "FIRST_RESPONSE", "phase": "RUNNING", "goalMinutes": 240},
-                            {"metric": "RESOLUTION", "phase": "RUNNING", "goalMinutes": 960}]},
+                            {"metric": "初回応答", "phase": "RUNNING", "goalMinutes": 240},
+                            {"metric": "解決", "phase": "RUNNING", "goalMinutes": 960}]},
                          {"request": "%s"}]
                         """.formatted(
                         second, first));
@@ -115,8 +60,8 @@ class SlaApiTest extends ApiTest {
 
         assertThat(sla(agent, first)).bodyJson().isLenientlyEqualTo("""
                         [{"clocks": [
-                            {"metric": "FIRST_RESPONSE", "phase": "STOPPED"},
-                            {"metric": "RESOLUTION", "phase": "PAUSED"}]}]
+                            {"metric": "初回応答", "phase": "STOPPED"},
+                            {"metric": "解決", "phase": "PAUSED"}]}]
                         """);
     }
 
@@ -130,7 +75,7 @@ class SlaApiTest extends ApiTest {
                 .hasStatus(HttpStatus.CREATED);
 
         assertThat(sla(agent, key)).bodyJson().isLenientlyEqualTo("""
-                        [{"clocks": [{"metric": "FIRST_RESPONSE", "phase": "RUNNING"}, {"metric": "RESOLUTION"}]}]
+                        [{"clocks": [{"metric": "初回応答", "phase": "RUNNING"}, {"metric": "解決"}]}]
                         """);
     }
 
@@ -164,21 +109,21 @@ class SlaApiTest extends ApiTest {
                 {"goals": []}""");
 
         String overridden = """
-                {"goals": [{"metric": "RESOLUTION", "priority": "MEDIUM", "targetMinutes": 120}]}""";
-        assertThat(put(typeGoals, Map.of("goals", List.of(goal("RESOLUTION", "MEDIUM", 120))), admin))
+                {"goals": [{"metricId": "%s", "priority": "MEDIUM", "targetMinutes": 120}]}""".formatted(resolution());
+        assertThat(put(typeGoals, Map.of("goals", List.of(goal(resolution(), "MEDIUM", 120))), admin))
                 .hasStatusOk()
                 .bodyJson()
                 .isStrictlyEqualTo(overridden);
         assertThat(get(typeGoals, admin)).bodyJson().isStrictlyEqualTo(overridden);
         assertThat(sla(agent, submit())).bodyJson().isLenientlyEqualTo("""
                 [{"clocks": [
-                    {"metric": "FIRST_RESPONSE", "goalMinutes": 240},
-                    {"metric": "RESOLUTION", "goalMinutes": 120}]}]
+                    {"metric": "初回応答", "goalMinutes": 240},
+                    {"metric": "解決", "goalMinutes": 120}]}]
                 """);
         assertThat(sla(agent, submit(other))).bodyJson().isLenientlyEqualTo("""
                 [{"clocks": [
-                    {"metric": "FIRST_RESPONSE", "goalMinutes": 240},
-                    {"metric": "RESOLUTION", "goalMinutes": 960}]}]
+                    {"metric": "初回応答", "goalMinutes": 240},
+                    {"metric": "解決", "goalMinutes": 960}]}]
                 """);
 
         MvcTestResult log = get("/api/audit-log?area=SERVICES", admin);
@@ -195,11 +140,20 @@ class SlaApiTest extends ApiTest {
                 .hasStatus(HttpStatus.NOT_FOUND);
         assertThat(put(
                         "/api/services/IT/request-types/" + typeId + "/sla-goals",
-                        Map.of("goals", List.of(goal("RESOLUTION", "MEDIUM", 120))),
+                        Map.of("goals", List.of(goal(resolution(), "MEDIUM", 120))),
                         admin))
                 .hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(put(typeGoals, Map.of("goals", List.of(goal("RESOLUTION", "MEDIUM", 0))), admin))
+        assertThat(put(typeGoals, Map.of("goals", List.of(goal(resolution(), "MEDIUM", 0))), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put(
+                        typeGoals,
+                        Map.of("goals", List.of(goal(resolution(), "MEDIUM", 60), goal(resolution(), "MEDIUM", 90))),
+                        admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put(typeGoals, Map.of("goals", List.of(goal(otherServicesMetric(), "MEDIUM", 60))), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(get(typeGoals, admin)).bodyJson().isStrictlyEqualTo("""
+                {"goals": []}""");
     }
 
     private String submit() {
@@ -222,11 +176,24 @@ class SlaApiTest extends ApiTest {
                 .exchange();
     }
 
-    private String goalsUri() {
-        return "/api/services/" + itServiceKey + "/sla-goals";
+    private String resolution() {
+        return metricIdOf(itServiceKey, "解決");
     }
 
-    private static Map<String, Object> goal(String metric, String priority, int minutes) {
-        return Map.of("metric", metric, "priority", priority, "targetMinutes", minutes);
+    private String otherServicesMetric() {
+        String other = "S" + KEYS.incrementAndGet() + "S";
+        assertThat(post("/api/services", Map.of("key", other, "name", "別の SLA", "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+        return metricIdOf(other, "解決");
+    }
+
+    private String metricIdOf(String key, String name) {
+        List<String> ids = readAll(
+                get("/api/services/" + key + "/sla-metrics", admin), "$.metrics[?(@.name == '" + name + "')].id");
+        return ids.getFirst();
+    }
+
+    private static Map<String, Object> goal(String metricId, String priority, int minutes) {
+        return Map.of("metricId", metricId, "priority", priority, "targetMinutes", minutes);
     }
 }

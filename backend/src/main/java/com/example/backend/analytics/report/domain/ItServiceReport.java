@@ -7,17 +7,13 @@ import com.example.backend.platform.itservice.domain.WorkCategory;
 import com.example.backend.servicedesk.request.domain.Activity;
 import com.example.backend.servicedesk.request.domain.ActivityChange;
 import com.example.backend.servicedesk.request.domain.RequestId;
-import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import com.example.backend.servicedesk.request.domain.SlaClock;
-import com.example.backend.servicedesk.request.domain.SlaMetric;
 import com.example.backend.servicedesk.satisfaction.domain.Satisfaction;
-import com.example.backend.servicedesk.slametric.domain.CustomSlaClock;
-import com.example.backend.servicedesk.slametric.domain.CustomSlaReadings;
+import com.example.backend.servicedesk.sla.domain.SlaReadings;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
@@ -31,7 +27,6 @@ import org.jspecify.annotations.Nullable;
 public record ItServiceReport(
         List<Day> days,
         List<SlaResult> sla,
-        List<CustomSlaResult> customSla,
         ResponseSpeed speed,
         FirstContact firstContact,
         ChangeOutcome changes,
@@ -42,9 +37,7 @@ public record ItServiceReport(
 
     public record Day(LocalDate date, int created, int resolved) {}
 
-    public record SlaResult(SlaMetric metric, int met, int breached) {}
-
-    public record CustomSlaResult(String metric, int met, int breached) {}
+    public record SlaResult(String metric, int met, int breached) {}
 
     public record AssigneeCount(@Nullable Participant assignee, int total, int open) {}
 
@@ -55,7 +48,6 @@ public record ItServiceReport(
     public ItServiceReport {
         days = List.copyOf(days);
         sla = List.copyOf(sla);
-        customSla = List.copyOf(customSla);
         ratings = List.copyOf(ratings);
         byAssignee = List.copyOf(byAssignee);
         byWorkCategory = List.copyOf(byWorkCategory);
@@ -67,8 +59,7 @@ public record ItServiceReport(
             BusinessCalendar calendar,
             List<ServiceRequest> requests,
             Map<RequestId, List<Activity>> histories,
-            Map<RequestKey, List<SlaClock>> clocks,
-            CustomSlaReadings customClocks,
+            SlaReadings clocks,
             Map<RequestId, ChangeResult> changeResults,
             Map<RequestId, Satisfaction> satisfactions) {
         ZoneId zone = calendar.zone();
@@ -93,7 +84,6 @@ public record ItServiceReport(
                                 resolvedOn.getOrDefault(date, 0L).intValue()))
                         .toList(),
                 slaOf(created, clocks),
-                customSlaOf(created, customClocks),
                 ResponseSpeed.of(created, histories, calendar),
                 FirstContact.of(created, histories),
                 ChangeOutcome.of(created, changeResults),
@@ -118,42 +108,19 @@ public record ItServiceReport(
                 .collect(Collectors.groupingBy(at -> LocalDate.ofInstant(at, zone), Collectors.counting()));
     }
 
-    private static List<SlaResult> slaOf(List<ServiceRequest> created, Map<RequestKey, List<SlaClock>> clocks) {
+    private static List<SlaResult> slaOf(List<ServiceRequest> created, SlaReadings readings) {
         List<SlaClock> measured = created.stream()
-                .flatMap(request -> clocks.getOrDefault(request.key(), List.of()).stream())
-                .toList();
-        return Arrays.stream(SlaMetric.values())
-                .map(metric -> {
-                    List<SlaClock> ofMetric = measured.stream()
-                            .filter(clock -> clock.metric() == metric)
-                            .toList();
-                    int breached =
-                            (int) ofMetric.stream().filter(SlaClock::isBreached).count();
-                    int met = (int) ofMetric.stream()
-                            .filter(clock -> clock.phase() == SlaClock.Phase.STOPPED && !clock.isBreached())
-                            .count();
-                    return new SlaResult(metric, met, breached);
-                })
-                .toList();
-    }
-
-    private static List<CustomSlaResult> customSlaOf(List<ServiceRequest> created, CustomSlaReadings readings) {
-        List<CustomSlaClock> measured = created.stream()
                 .flatMap(request -> readings.of(request.key()).stream())
                 .toList();
         return readings.metrics().stream()
                 .map(metric -> {
-                    List<CustomSlaClock> ofMetric = measured.stream()
+                    List<SlaClock> ofMetric = measured.stream()
                             .filter(clock -> clock.metric().equals(metric))
                             .toList();
-                    return new CustomSlaResult(
+                    return new SlaResult(
                             metric,
-                            (int) ofMetric.stream()
-                                    .filter(CustomSlaClock::isMet)
-                                    .count(),
-                            (int) ofMetric.stream()
-                                    .filter(CustomSlaClock::isBreached)
-                                    .count());
+                            (int) ofMetric.stream().filter(SlaClock::isMet).count(),
+                            (int) ofMetric.stream().filter(SlaClock::isBreached).count());
                 })
                 .toList();
     }

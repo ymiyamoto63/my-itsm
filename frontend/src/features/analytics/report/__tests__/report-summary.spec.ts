@@ -5,7 +5,6 @@ import { achievement, changeSuccessRate, firstContactRate, summarize } from '../
 const empty: ItServiceReport = {
   days: [],
   sla: [],
-  customSla: [],
   changes: { changes: 0, succeeded: 0, partlySucceeded: 0, failed: 0 },
   firstContact: { resolved: 0, resolvedAtFirstContact: 0 },
   speed: { responded: 0, meanMinutesToRespond: null, resolved: 0, meanMinutesToResolve: null },
@@ -30,19 +29,6 @@ describe('summarize', () => {
     expect(summary.busiestDay).toBe(5)
   })
 
-  it('rates SLA goals over the clocks that met or missed them', () => {
-    const summary = summarize({
-      ...empty,
-      sla: [
-        { metric: 'FIRST_RESPONSE', met: 3, breached: 1 },
-        { metric: 'RESOLUTION', met: 0, breached: 0 },
-      ],
-    })
-
-    expect(summary.firstResponseRate).toBe(0.75)
-    expect(summary.resolutionRate).toBeNull()
-  })
-
   it('averages the ratings by their stars', () => {
     expect(summarize({ ...empty, ratings: [1, 0, 0, 1, 2] })).toMatchObject({
       ratingCount: 4,
@@ -52,7 +38,6 @@ describe('summarize', () => {
       ratingCount: 0,
       averageRating: null,
       busiestDay: 0,
-      firstResponseRate: null,
     })
   })
 })

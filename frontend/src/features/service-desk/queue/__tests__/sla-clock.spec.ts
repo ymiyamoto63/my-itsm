@@ -4,7 +4,7 @@ import { hoursAndMinutes, mostUrgent, remainingMinutes, toneOf } from '../sla-cl
 
 function clock(overrides: Partial<SlaClock>): SlaClock {
   return {
-    metric: 'RESOLUTION',
+    metric: '解決',
     phase: 'RUNNING',
     goalMinutes: 240,
     elapsedMinutes: 60,
@@ -28,7 +28,7 @@ describe('SLA clocks', () => {
   })
 
   it('picks the unstopped clock with the least time left', () => {
-    const firstResponse = clock({ metric: 'FIRST_RESPONSE', goalMinutes: 60, elapsedMinutes: 50 })
+    const firstResponse = clock({ metric: '初回応答', goalMinutes: 60, elapsedMinutes: 50 })
     const resolution = clock({ goalMinutes: 960, elapsedMinutes: 50 })
 
     expect(mostUrgent([resolution, firstResponse])).toBe(firstResponse)

@@ -1,52 +1,47 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
-import { slaMetrics } from '@/features/service-desk/queue'
 import { priorities } from '@/features/service-desk/request'
 import { getJson, sendJson } from '@/shared/api/http'
 
-const slaGoalsSchema = z.object({
-  goals: z.array(
-    z.object({
-      metric: z.enum(slaMetrics),
-      priority: z.enum(priorities),
-      targetMinutes: z.number().int(),
-    }),
-  ),
+export const metricGoalSchema = z.object({
+  metricId: z.uuid(),
+  priority: z.enum(priorities),
+  targetMinutes: z.number().int(),
 })
-export type SlaGoals = z.infer<typeof slaGoalsSchema>
+export type MetricGoal = z.infer<typeof metricGoalSchema>
 
-function slaGoalsPath(key: string, requestTypeId: string | null) {
-  const itService = `/api/services/${encodeURIComponent(key)}`
-  return requestTypeId === null
-    ? `${itService}/sla-goals`
-    : `${itService}/request-types/${encodeURIComponent(requestTypeId)}/sla-goals`
+const typeGoalsSchema = z.object({ goals: z.array(metricGoalSchema) })
+export type TypeGoals = z.infer<typeof typeGoalsSchema>
+
+function typeGoalsPath(key: string, requestTypeId: string) {
+  return `/api/services/${encodeURIComponent(key)}/request-types/${encodeURIComponent(requestTypeId)}/sla-goals`
 }
 
-function slaGoalsQuery(key: string, requestTypeId: string | null) {
+function typeGoalsQuery(key: string, requestTypeId: string) {
   return queryOptions({
     queryKey: ['itServices', key, 'sla-goals', requestTypeId],
-    queryFn: () => getJson(slaGoalsPath(key, requestTypeId), slaGoalsSchema),
+    queryFn: () => getJson(typeGoalsPath(key, requestTypeId), typeGoalsSchema),
   })
 }
 
-export function useSlaGoals(
+export function useTypeGoals(
   key: MaybeRefOrGetter<string>,
-  requestTypeId: MaybeRefOrGetter<string | null> = null,
+  requestTypeId: MaybeRefOrGetter<string>,
 ) {
-  return useQuery(() => slaGoalsQuery(toValue(key), toValue(requestTypeId)))
+  return useQuery(() => typeGoalsQuery(toValue(key), toValue(requestTypeId)))
 }
 
-export function useSaveSlaGoals(
+export function useSaveTypeGoals(
   key: MaybeRefOrGetter<string>,
-  requestTypeId: MaybeRefOrGetter<string | null> = null,
+  requestTypeId: MaybeRefOrGetter<string>,
 ) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: SlaGoals) =>
-      sendJson('PUT', slaGoalsPath(toValue(key), toValue(requestTypeId)), input, slaGoalsSchema),
+    mutationFn: (input: TypeGoals) =>
+      sendJson('PUT', typeGoalsPath(toValue(key), toValue(requestTypeId)), input, typeGoalsSchema),
     onSuccess: (goals) => {
-      queryClient.setQueryData(slaGoalsQuery(toValue(key), toValue(requestTypeId)).queryKey, goals)
+      queryClient.setQueryData(typeGoalsQuery(toValue(key), toValue(requestTypeId)).queryKey, goals)
     },
   })
 }

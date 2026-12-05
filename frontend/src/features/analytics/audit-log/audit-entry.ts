@@ -53,10 +53,11 @@ export function describeValue(field: string, value: string, t: Translate): strin
 
 function describeField(field: string, t: Translate): string {
   if (!field.startsWith(slaPrefix)) return t(`auditLog.fields.${field}`)
-  const [metric, priority] = field.slice(slaPrefix.length).split('.')
+  const goal = field.slice(slaPrefix.length)
+  const separator = goal.lastIndexOf('.')
   return t('auditLog.fields.sla', {
-    metric: t(`itServiceAdmin.sla.metrics.${metric ?? ''}`),
-    priority: t(`request.priority.${priority ?? ''}`),
+    metric: goal.slice(0, separator),
+    priority: t(`request.priority.${goal.slice(separator + 1)}`),
   })
 }
 

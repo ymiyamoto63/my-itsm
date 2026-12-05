@@ -39,7 +39,7 @@ test('the plan of the reporter contract sets the SLA of a new request', async ({
   await signIn('admin', 'services/CLD?section=sla')
   await page.getByLabel('目標を決める対象').selectOption({ label: 'クラウド基盤 の プレミアム' })
   await expect(page.getByRole('radio', { name: '24 時間 365 日' })).toBeChecked()
-  const goal = page.getByLabel('中 の解決までの目標 (時間)')
+  const goal = page.getByLabel('中 の解決の目標 (時間)')
   await expect(goal).toHaveAttribute('placeholder', '16')
   await goal.fill('6')
   await page.getByRole('button', { name: '保存' }).click()

@@ -42,14 +42,14 @@ public class RequestDesk {
 
     private final ServiceRequests requests;
     private final RequestChanges changes;
-    private final SlaMeter meter;
+    private final SlaClocks meter;
     private final PendingAttachments attachments;
     private final AgentScope scope;
 
     public RequestDesk(
             ServiceRequests requests,
             RequestChanges changes,
-            SlaMeter meter,
+            SlaClocks meter,
             PendingAttachments attachments,
             AgentScope scope) {
         this.requests = requests;

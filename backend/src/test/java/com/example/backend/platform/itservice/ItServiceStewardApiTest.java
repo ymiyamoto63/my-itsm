@@ -46,8 +46,8 @@ class ItServiceStewardApiTest extends ApiTest {
         assertThat(post(types, requestType("申請"), member)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(post(types, requestType("申請"), outsider)).hasStatus(HttpStatus.NOT_FOUND);
 
-        String goals = "/api/services/" + itServiceKey + "/sla-goals";
-        Map<String, Object> noGoals = Map.of("goals", List.of());
+        String goals = "/api/services/" + itServiceKey + "/sla-metrics";
+        Map<String, Object> noGoals = Map.of("metrics", List.of());
         assertThat(put(goals, noGoals, lead)).hasStatusOk();
         assertThat(put(goals, noGoals, member)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get(goals, member)).hasStatusOk();

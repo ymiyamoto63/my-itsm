@@ -41,6 +41,6 @@ class SlaConditionTest {
 
     private static SlaClock clock(SlaClock.Phase phase, int remainingMinutes) {
         Duration goal = Duration.ofHours(4);
-        return new SlaClock(SlaMetric.RESOLUTION, phase, goal, goal.minusMinutes(remainingMinutes));
+        return new SlaClock("解決", phase, goal, goal.minusMinutes(remainingMinutes));
     }
 }

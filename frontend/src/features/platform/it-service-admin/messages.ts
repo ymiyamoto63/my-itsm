@@ -285,7 +285,7 @@ export const itServiceAdminMessages = {
         SLA_NEARLY_BREACHED: '期限まで何時間を切ったら動くか',
       },
       waitHint:
-        '1.5 のように小数でも入れられます。最大 {longest} 時間。更新がないまま時間がたったときは、完了した依頼には動きません。同じ依頼には、次に更新されるまで (SLA は 1 回だけ) 動きます。SLA の期限には、独自の SLA の指標の期限も含みます。',
+        '1.5 のように小数でも入れられます。最大 {longest} 時間。更新がないまま時間がたったときは、完了した依頼には動きません。同じ依頼には、次に更新されるまで (SLA は 1 回だけ) 動きます。SLA の期限は、サービスのどの指標の期限でも動きます。',
       actions: {
         ASSIGN: '担当者を変える',
         SET_PRIORITY: '優先度を変える',
@@ -327,24 +327,19 @@ export const itServiceAdminMessages = {
         '依頼の番号・要約・ステータス・優先度などを JSON で POST します。5 秒以内に 2xx を返さないとルールは失敗します。',
     },
     sla: {
-      lead: '優先度ごとに、初回応答と解決までの目標を営業時間で決めます。空欄の組み合わせには SLA を付けません。',
       typeLead:
-        'このリクエストタイプだけの目標です。空欄の組み合わせは、サービスの目標 (薄い字) に従います。',
+        'このリクエストタイプだけの目標です。空欄の組み合わせは、サービスの指標の目標 (薄い字) に従います。',
+      noMetrics: 'このサービスにはまだ指標がありません。サービス全体の画面で指標を足してください。',
       scope: '目標を決める対象',
       itServiceScope: 'サービス全体',
       typeScopes: 'リクエストタイプ',
       planScopes: 'サービスのプラン',
       planOption: '{service} の {plan}',
       priority: '優先度',
-      hours: '時間',
       goalLabel: '{priority} の{metric}の目標 (時間)',
       hint: '1.5 のように小数でも入れられます (1.5 時間 = 1 時間 30 分)。最大 {longest} 時間。',
       invalid: '目標は 1 分以上 {longest} 時間以下で入れてください。',
       saved: '保存しました',
-      metrics: {
-        FIRST_RESPONSE: '初回応答まで',
-        RESOLUTION: '解決まで',
-      },
     },
     planSla: {
       lead: 'このプランを契約したお客様の依頼だけに効く目標です。空欄の組み合わせは、リクエストタイプとサービスの目標 (薄い字) に従います。プランは依頼を受け付けたときに決まり、後で契約を変えても変わりません。',
@@ -354,13 +349,12 @@ export const itServiceAdminMessages = {
         ALWAYS: '24 時間 365 日',
       },
       goals: '優先度ごとの目標 (時間)',
-      metricGoalLabel: '{priority} の{metric}の目標 (時間)',
-      hint: '1.5 のように小数でも入れられます。最大 {longest} 時間。独自の指標の列は、このサービスの独自の指標です。',
+      hint: '1.5 のように小数でも入れられます。最大 {longest} 時間。',
     },
     slaMetrics: {
-      title: '独自の指標',
-      lead: '初回応答と解決のほかに、測りたい時間を指標にします。目標のない優先度の依頼には付けません。',
-      empty: '独自の指標はまだありません。',
+      title: '指標',
+      lead: '測りたい時間を指標にし、優先度ごとに目標を営業時間で決めます。新しいサービスには初回応答と解決の指標があります。目標のない優先度の依頼には付けません。',
+      empty: '指標はまだありません。',
       name: '指標の名前',
       remove: '指標を削除',
       add: '指標を追加',
@@ -368,7 +362,7 @@ export const itServiceAdminMessages = {
       stopsOn: '測り終わり',
       pausedIn: '止めておくステータス',
       goals: '優先度ごとの目標 (時間)',
-      goalLabel: '{priority} の目標 (時間)',
+      goalLabel: '{priority} の{metric}の目標 (時間)',
       saved: '保存しました',
       starts: {
         REQUEST_CREATED: '依頼が届いたとき',
