@@ -120,6 +120,7 @@ src/
 - **製品名の検査** (`scripts/check-product-names.mjs`): ほかの製品やその会社の名前 (スクリプトに base64 で持つ) がリポジトリにあれば失敗する。lock ファイルは対象外。
 - **マニュアルの更新の検査** (`scripts/check-manual.mjs`): main との差分で、画面やメニューを変えたり、ロードマップの小フェーズを完了にしたりしたのに、マニュアル (`frontend/src/app/manual-messages.ts`) を変えていなければ失敗する。ファイルの移動と import の書き換えだけの変更は、画面の変更とみなさない。判定の処理は `scripts/manual.mjs`。
 - **マニュアルの画面の名前の検査** (`scripts/check-manual-labels.mjs`): マニュアルが「」で囲んだ名前が、どれかの画面の文言にあるかを検出する。`(会社名)` のような括弧は `{name}` のような差し込みにも合う。
+- **モデルの見直しの記録の検査** (`scripts/check-model-review.mjs`): main との差分で、マイグレーションを足したか、`domain` の型を足した・消した・名前や形 (record の項目、enum の値、インスタンスの項目、継承の宣言) を変えたのに、モデル全体の見直しの記録 (`docs/model-review.md`) に新しい見出しが無ければ失敗する。新しい記録に 5 つの行 (変えたもの、重複した概念、不要な実体、複雑さ、用語) と、変えたマイグレーションの番号と型の名前がそろっていなければ失敗する。メソッドの中身だけの変更はモデルの変更とみなさない。判定の処理は `scripts/model-review.mjs`。見直しの手順は model-review スキル。
 - **構成の表の検査** (`scripts/check-architecture-doc.mjs`): この文書の「バックエンドのパッケージ構成」のグループの表に書いた機能が、バックエンドの `com.example.backend.<グループ>` とフロントエンドの `src/features/<グループ>` の実際のパッケージ・ディレクトリと一致しなければ失敗する。機能の追加・改名・統合のたびに表が古くなっていたため (2026-12-05 の点検で `itService` と `slametric`・`slagoal` が残っていた)。判定の処理は `scripts/architecture-doc.mjs`。
 - **警告の禁止** (`scripts/fail-on-warnings.sh <コマンド>`): コマンドが成功しても、出力に警告やエラーがあれば失敗する。CI のビルド、テスト、E2E 後のサーバーログに使う。
 
