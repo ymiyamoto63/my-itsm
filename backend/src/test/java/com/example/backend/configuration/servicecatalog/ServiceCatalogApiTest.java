@@ -9,7 +9,6 @@ import com.jayway.jsonpath.JsonPath;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -76,78 +75,38 @@ class ServiceCatalogApiTest extends ApiTest {
     }
 
     @Test
-    void aServiceIsOwnedByAStaffMemberAndTheChangeIsAudited() {
-        String agentId = idOf("catalog.agent@example.com");
-        String adminId = idOf("catalog.admin@example.com");
-        Map<String, Object> owned = new HashMap<>(body(stamp, "", "TIER_1"));
-        owned.put("ownerId", agentId);
-        String id = read(post("/api/services", owned, admin), "$.id");
-
+    void theLeadsOfTheOwningDepartmentOwnAndManageTheService() {
+        String key = "SC" + RUNS.incrementAndGet();
+        assertThat(post("/api/support-desks", Map.of("key", key, "name", stamp, "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+        handOnlyTo(key, List.of("catalog.agent@example.com"), admin);
+        Map<String, Object> handled = new HashMap<>(body(stamp, "", "TIER_1"));
+        handled.put("supportDesk", key);
+        assertThat(post("/api/services", handled, agent)).hasStatus(HttpStatus.FORBIDDEN);
+        String id = read(post("/api/services", handled, admin), "$.id");
         assertThat(get("/api/services", agent))
                 .bodyJson()
-                .extractingPath("$[?(@.id == '" + id + "')].owner")
-                .isEqualTo(List.of(Map.of("id", agentId, "displayName", "担当者")));
-        owned.put("ownerId", adminId);
-        assertThat(put("/api/services/" + id, owned, admin))
-                .hasStatusOk()
-                .bodyJson()
-                .extractingPath("$.owner")
-                .isEqualTo(Map.of("id", adminId, "displayName", "管理者"));
-        owned.put("ownerId", idOf("catalog.alice@example.com"));
-        assertThat(put("/api/services/" + id, owned, admin)).hasStatus(HttpStatus.BAD_REQUEST);
-        owned.put("ownerId", UUID.randomUUID().toString());
-        assertThat(put("/api/services/" + id, owned, admin)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(post(
-                        "/api/services",
-                        Map.of(
-                                "name",
-                                stamp + " 別",
-                                "description",
-                                "",
-                                "tier",
-                                "TIER_1",
-                                "ownerId",
-                                owned.get("ownerId")),
-                        admin))
-                .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(put("/api/services/" + id, body(stamp, "", "TIER_1"), admin))
-                .hasStatusOk()
-                .bodyJson()
-                .extractingPath("$.owner")
-                .isNull();
+                .extractingPath("$[?(@.id == '" + id + "')].owners[*]")
+                .isEqualTo(List.of());
 
-        MvcTestResult log = get("/api/audit-log?area=SERVICES", admin);
-        String entries = "$.entries[?(@.subject == '" + stamp + "')]";
-        assertThat(JsonPath.<List<Map<String, String>>>read(body(log), entries + ".changes[?(@.field == 'owner')]"))
-                .containsExactly(
-                        Map.of("field", "owner", "before", "管理者", "after", ""),
-                        Map.of("field", "owner", "before", "担当者", "after", "管理者"),
-                        Map.of("field", "owner", "before", "", "after", "担当者"));
-    }
-
-    @Test
-    void aServiceKeepsAnOwnerWhoIsNoLongerStaffUntilTheAdminChangesIt() {
-        String email = "catalog.leaving" + System.nanoTime() + "@example.com";
-        signedIn(email, "異動した人", "AGENT");
-        String leaving = idOf(email);
-        Map<String, Object> owned = new HashMap<>(body(stamp, "", "TIER_1"));
-        owned.put("ownerId", leaving);
-        String id = read(post("/api/services", owned, admin), "$.id");
-        jdbc.sql("UPDATE users SET role = 'CUSTOMER' WHERE id = :id")
-                .param("id", UUID.fromString(leaving))
-                .update();
-
-        owned.put("description", "説明を直した");
-        assertThat(put("/api/services/" + id, owned, admin))
-                .hasStatusOk()
+        setDepartmentRole(key, "catalog.agent@example.com", "LEAD");
+        assertThat(get("/api/services", agent))
                 .bodyJson()
-                .extractingPath("$.owner.displayName")
-                .isEqualTo("異動した人");
-        Map<String, Object> other = new HashMap<>(body(stamp + " 別", "", "TIER_2"));
-        other.put("ownerId", leaving);
-        assertThat(post("/api/services", other, admin)).hasStatus(HttpStatus.BAD_REQUEST);
-        String otherId = read(post("/api/services", body(stamp + " 別", "", "TIER_2"), admin), "$.id");
-        assertThat(put("/api/services/" + otherId, other, admin)).hasStatus(HttpStatus.BAD_REQUEST);
+                .extractingPath("$[?(@.id == '" + id + "')].owners[*]")
+                .isEqualTo(List.of(Map.of("id", idOf("catalog.agent@example.com"), "displayName", "担当者")));
+        handled.put("description", "責任者が直した");
+        assertThat(put("/api/services/" + id, handled, agent)).hasStatusOk();
+        assertThat(post("/api/services/" + id + "/options", Map.of("name", "追加の窓口", "description", ""), agent))
+                .hasStatus(HttpStatus.CREATED);
+        String unhandled = read(create(stamp + " 窓口なし", "TIER_2"), "$.id");
+        assertThat(put("/api/services/" + unhandled, body(stamp + " 窓口なし", "", "TIER_2"), agent))
+                .hasStatus(HttpStatus.FORBIDDEN);
+        Map<String, Object> moved = new HashMap<>(body(stamp + " 窓口なし", "", "TIER_2"));
+        moved.put("supportDesk", key);
+        assertThat(put("/api/services/" + unhandled, moved, agent)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(post("/api/services", body(stamp + " 別", "", "TIER_2"), agent))
+                .hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(delete("/api/services/" + id, agent)).hasStatus(HttpStatus.NO_CONTENT);
     }
 
     @Test

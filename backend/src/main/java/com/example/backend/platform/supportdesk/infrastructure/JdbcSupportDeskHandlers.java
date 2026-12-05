@@ -1,5 +1,6 @@
 package com.example.backend.platform.supportdesk.infrastructure;
 
+import com.example.backend.platform.department.domain.DepartmentRole;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.supportdesk.application.SupportDeskHandlers;
 import com.example.backend.platform.supportdesk.domain.SupportDeskId;
@@ -14,6 +15,11 @@ class JdbcSupportDeskHandlers implements SupportDeskHandlers {
 
     private static final String HANDLED = """
             EXISTS (SELECT 1 FROM department_members m WHERE m.department_id = d.department_id AND m.user_id = :agent)
+            """;
+
+    private static final String LED = """
+            EXISTS (SELECT 1 FROM department_members m
+                    WHERE m.department_id = d.department_id AND m.user_id = :agent AND m.role = :lead)
             """;
 
     private final JdbcClient jdbc;
@@ -43,6 +49,16 @@ class JdbcSupportDeskHandlers implements SupportDeskHandlers {
         return jdbc.sql("SELECT EXISTS (SELECT 1 FROM support_desks d WHERE d.key = :key AND " + HANDLED + ")")
                 .param("agent", staff.value())
                 .param("key", supportDesk.value())
+                .query(Boolean.class)
+                .single();
+    }
+
+    @Override
+    public boolean leadsDepartmentOf(UserId staff, SupportDeskKey supportDesk) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM support_desks d WHERE d.key = :key AND " + LED + ")")
+                .param("agent", staff.value())
+                .param("key", supportDesk.value())
+                .param("lead", DepartmentRole.LEAD.name())
                 .query(Boolean.class)
                 .single();
     }

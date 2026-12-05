@@ -2,13 +2,12 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useSupportDesks } from '@/features/platform/support-desk'
-import { useStaff } from '@/features/service-desk/request'
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
 import { DESCRIPTION_LIMIT, NAME_LIMIT, tiers, type ServiceBody } from './api'
 
 const props = defineProps<{
   initial: ServiceBody
-  owner?: { id: string; displayName: string } | null
+  supportDeskKeys: string[] | null
   takenNames: string[]
   saving: boolean
   error: string | null
@@ -19,25 +18,20 @@ const { t } = useI18n()
 const name = ref(props.initial.name)
 const description = ref(props.initial.description)
 const tier = ref(props.initial.tier)
-const ownerId = ref(props.initial.ownerId)
 const supportDesk = ref(props.initial.supportDesk)
 const supportDesks = useSupportDesks()
-const staff = useStaff()
-const owners = computed(() => {
-  const people = staff.data.value ?? []
-  const current = props.owner
-  return current && !people.some((person) => person.id === current.id)
-    ? [
-        ...people,
-        {
-          id: current.id,
-          displayName: t('serviceCatalog.formerOwner', { name: current.displayName }),
-        },
-      ]
-    : people
-})
+const choosableDesks = computed(() =>
+  (supportDesks.data.value ?? []).filter(
+    (desk) => props.supportDeskKeys === null || props.supportDeskKeys.includes(desk.key),
+  ),
+)
 const taken = computed(() => props.takenNames.includes(name.value.trim().toLowerCase()))
-const canSave = computed(() => name.value.trim() !== '' && !taken.value)
+const canSave = computed(
+  () =>
+    name.value.trim() !== '' &&
+    !taken.value &&
+    (props.supportDeskKeys === null || supportDesk.value !== null),
+)
 
 function submit() {
   if (!canSave.value) return
@@ -45,7 +39,6 @@ function submit() {
     name: name.value.trim(),
     description: description.value.trim(),
     tier: tier.value,
-    ownerId: ownerId.value,
     supportDesk: supportDesk.value,
   })
 }
@@ -72,23 +65,14 @@ function submit() {
       </div>
     </div>
     <div class="space-y-1">
-      <label for="service-owner" class="block text-xs font-medium">
-        {{ t('serviceCatalog.fields.owner') }}
-      </label>
-      <select id="service-owner" v-model="ownerId" :class="inputClass">
-        <option :value="null">{{ t('serviceCatalog.noOwner') }}</option>
-        <option v-for="person in owners" :key="person.id" :value="person.id">
-          {{ person.displayName }}
-        </option>
-      </select>
-    </div>
-    <div class="space-y-1">
       <label for="service-support-desk" class="block text-xs font-medium">
         {{ t('serviceCatalog.fields.supportDesk') }}
       </label>
       <select id="service-support-desk" v-model="supportDesk" :class="inputClass">
-        <option :value="null">{{ t('serviceCatalog.noSupportDesk') }}</option>
-        <option v-for="desk in supportDesks.data.value" :key="desk.key" :value="desk.key">
+        <option v-if="supportDeskKeys === null" :value="null">
+          {{ t('serviceCatalog.noSupportDesk') }}
+        </option>
+        <option v-for="desk in choosableDesks" :key="desk.key" :value="desk.key">
           {{ desk.name }}
         </option>
       </select>

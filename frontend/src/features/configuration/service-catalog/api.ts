@@ -13,7 +13,7 @@ const serviceSchema = z.object({
   name: z.string(),
   description: z.string(),
   tier: z.enum(tiers),
-  owner: z.object({ id: z.uuid(), displayName: z.string() }).nullable(),
+  owners: z.array(z.object({ id: z.uuid(), displayName: z.string() })),
   supportDesk: z.object({ key: z.string(), name: z.string() }).nullable(),
 })
 
@@ -22,7 +22,6 @@ export interface ServiceBody {
   name: string
   description: string
   tier: Tier
-  ownerId: string | null
   supportDesk: string | null
 }
 
@@ -31,7 +30,6 @@ export function bodyOf(service: ItService): ServiceBody {
     name: service.name,
     description: service.description,
     tier: service.tier,
-    ownerId: service.owner?.id ?? null,
     supportDesk: service.supportDesk?.key ?? null,
   }
 }
@@ -70,7 +68,7 @@ export function useDeleteService() {
 const linkedServiceSchema = z.object({
   id: z.uuid(),
   name: z.string(),
-  owner: z.string().nullable(),
+  owners: z.array(z.string()),
 })
 const affectedRequestSchema = z.object({
   key: z.string(),

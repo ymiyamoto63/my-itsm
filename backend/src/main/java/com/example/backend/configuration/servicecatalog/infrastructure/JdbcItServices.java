@@ -6,6 +6,7 @@ import com.example.backend.configuration.servicecatalog.domain.ItServiceDraft;
 import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
 import com.example.backend.configuration.servicecatalog.domain.ServiceTier;
 import com.example.backend.configuration.servicecatalog.domain.SupportDesk;
+import com.example.backend.platform.department.domain.DepartmentRole;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
@@ -13,9 +14,11 @@ import com.example.backend.shared.domain.ConflictException;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -24,10 +27,8 @@ import org.springframework.stereotype.Repository;
 class JdbcItServices implements ItServices {
 
     private static final String SELECT = """
-            SELECT s.id, s.name, s.description, s.tier, s.owner_id, u.display_name AS owner_name,
-                   p.key AS support_desk_key, p.name AS support_desk_name
+            SELECT s.id, s.name, s.description, s.tier, p.key AS support_desk_key, p.name AS support_desk_name
             FROM services s
-            LEFT JOIN users u ON u.id = s.owner_id
             LEFT JOIN support_desks p ON p.id = s.support_desk_id
             """;
 
@@ -39,25 +40,27 @@ class JdbcItServices implements ItServices {
 
     @Override
     public List<ItService> findAll() {
-        return jdbc.sql(SELECT + " ORDER BY s.tier, lower(s.name)")
+        return withOwners(jdbc.sql(SELECT + " ORDER BY s.tier, lower(s.name)")
                 .query(JdbcItServices::map)
-                .list();
+                .list());
     }
 
     @Override
     public Optional<ItService> find(ItServiceId id) {
-        return jdbc.sql(SELECT + " WHERE s.id = :id")
-                .param("id", id.value())
-                .query(JdbcItServices::map)
-                .optional();
+        return withOwners(jdbc.sql(SELECT + " WHERE s.id = :id")
+                        .param("id", id.value())
+                        .query(JdbcItServices::map)
+                        .list())
+                .stream()
+                .findFirst();
     }
 
     @Override
     public List<ItService> findByIds(Set<ItServiceId> ids) {
-        return jdbc.sql(SELECT + " WHERE s.id = ANY(:ids) ORDER BY s.tier, lower(s.name)")
+        return withOwners(jdbc.sql(SELECT + " WHERE s.id = ANY(:ids) ORDER BY s.tier, lower(s.name)")
                 .param("ids", ids.stream().map(ItServiceId::value).toArray(UUID[]::new))
                 .query(JdbcItServices::map)
-                .list();
+                .list());
     }
 
     @Override
@@ -69,8 +72,8 @@ class JdbcItServices implements ItServices {
     public ItServiceId insert(ItServiceDraft draft) {
         try {
             UUID id = written(jdbc.sql("""
-                                    INSERT INTO services (name, description, tier, owner_id, support_desk_id)
-                                    VALUES (:name, :description, :tier, :owner, (SELECT id FROM support_desks WHERE key = :supportDesk))
+                                    INSERT INTO services (name, description, tier, support_desk_id)
+                                    VALUES (:name, :description, :tier, (SELECT id FROM support_desks WHERE key = :supportDesk))
                                     RETURNING id
                                     """), draft).query(UUID.class).single();
             return new ItServiceId(id);
@@ -84,7 +87,7 @@ class JdbcItServices implements ItServices {
         try {
             written(jdbc.sql("""
                                     UPDATE services
-                                    SET name = :name, description = :description, tier = :tier, owner_id = :owner,
+                                    SET name = :name, description = :description, tier = :tier,
                                         support_desk_id = (SELECT id FROM support_desks WHERE key = :supportDesk)
                                     WHERE id = :id
                                     """), draft).param("id", id.value()).update();
@@ -99,22 +102,53 @@ class JdbcItServices implements ItServices {
     }
 
     private static JdbcClient.StatementSpec written(JdbcClient.StatementSpec statement, ItServiceDraft draft) {
-        UserId owner = draft.owner();
         SupportDeskKey supportDesk = draft.supportDesk();
         return statement
                 .param("supportDesk", supportDesk == null ? null : supportDesk.value())
                 .param("name", draft.name())
                 .param("description", draft.description())
-                .param("tier", draft.tier().name())
-                .param("owner", owner == null ? null : owner.value());
+                .param("tier", draft.tier().name());
     }
 
     private static ConflictException nameTaken(ItServiceDraft draft) {
         return new ConflictException("a service is already named " + draft.name());
     }
 
+    private List<ItService> withOwners(List<ItService> services) {
+        if (services.isEmpty()) {
+            return services;
+        }
+        Map<UUID, List<Participant>> owners = jdbc
+                .sql("""
+                        SELECT s.id AS service_id, u.id, u.display_name
+                        FROM services s
+                        JOIN support_desks p ON p.id = s.support_desk_id
+                        JOIN department_members m ON m.department_id = p.department_id AND m.role = :lead
+                        JOIN users u ON u.id = m.user_id
+                        WHERE s.id = ANY(:ids)
+                        ORDER BY u.display_name, u.id
+                        """)
+                .param("lead", DepartmentRole.LEAD.name())
+                .param(
+                        "ids",
+                        services.stream().map(service -> service.id().value()).toArray(UUID[]::new))
+                .query((rs, rowNum) -> Map.entry(
+                        rs.getObject("service_id", UUID.class),
+                        new Participant(new UserId(rs.getObject("id", UUID.class)), rs.getString("display_name"))))
+                .list()
+                .stream()
+                .collect(Collectors.groupingBy(
+                        Map.Entry::getKey, Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
+        return services.stream()
+                .map(service -> new ItService(
+                        service.id(),
+                        service.draft(),
+                        owners.getOrDefault(service.id().value(), List.of()),
+                        service.supportDesk()))
+                .toList();
+    }
+
     private static ItService map(ResultSet rs, int row) throws SQLException {
-        UUID owner = rs.getObject("owner_id", UUID.class);
         String supportDesk = rs.getString("support_desk_key");
         return new ItService(
                 new ItServiceId(rs.getObject("id", UUID.class)),
@@ -122,9 +156,8 @@ class JdbcItServices implements ItServices {
                         rs.getString("name"),
                         rs.getString("description"),
                         ServiceTier.valueOf(rs.getString("tier")),
-                        owner == null ? null : new UserId(owner),
                         supportDesk == null ? null : new SupportDeskKey(supportDesk)),
-                owner == null ? null : new Participant(new UserId(owner), rs.getString("owner_name")),
+                List.of(),
                 supportDesk == null
                         ? null
                         : new SupportDesk(new SupportDeskKey(supportDesk), rs.getString("support_desk_name")));

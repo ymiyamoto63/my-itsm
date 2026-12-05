@@ -23,7 +23,6 @@ import com.example.backend.shared.domain.NotFoundException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -97,8 +96,7 @@ public class MajorIncidentDesk {
     private void announce(ServiceRequest request, User actor) {
         List<ItService> services = affectedServices.servicesOf(request.key());
         Set<UserId> owners = services.stream()
-                .map(ItService::owner)
-                .filter(Objects::nonNull)
+                .flatMap(service -> service.owners().stream())
                 .map(Participant::id)
                 .collect(Collectors.toSet());
         Participant assignee = request.assignee();

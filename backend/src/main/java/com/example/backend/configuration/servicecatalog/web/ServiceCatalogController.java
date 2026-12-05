@@ -7,8 +7,6 @@ import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
 import com.example.backend.configuration.servicecatalog.domain.ServiceTier;
 import com.example.backend.configuration.servicecatalog.domain.SupportDesk;
 import com.example.backend.platform.identity.application.SignedInUser;
-import com.example.backend.platform.identity.domain.Participant;
-import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -33,16 +31,11 @@ class ServiceCatalogController {
             @NotNull String name,
             @NotNull String description,
             @NotNull ServiceTier tier,
-            @Nullable UUID ownerId,
             @Nullable String supportDesk) {
 
         ItServiceDraft toDraft() {
             return new ItServiceDraft(
-                    name,
-                    description,
-                    tier,
-                    ownerId == null ? null : new UserId(ownerId),
-                    supportDesk == null ? null : new SupportDeskKey(supportDesk));
+                    name, description, tier, supportDesk == null ? null : new SupportDeskKey(supportDesk));
         }
     }
 
@@ -55,19 +48,20 @@ class ServiceCatalogController {
             String name,
             String description,
             ServiceTier tier,
-            @Nullable Person owner,
+            List<Person> owners,
             @Nullable SupportDeskResponse supportDesk) {
 
         static ServiceResponse of(ItService service) {
             ItServiceDraft draft = service.draft();
-            Participant owner = service.owner();
             SupportDesk supportDesk = service.supportDesk();
             return new ServiceResponse(
                     service.id().value(),
                     draft.name(),
                     draft.description(),
                     draft.tier(),
-                    owner == null ? null : new Person(owner.id().value(), owner.displayName()),
+                    service.owners().stream()
+                            .map(owner -> new Person(owner.id().value(), owner.displayName()))
+                            .toList(),
                     supportDesk == null
                             ? null
                             : new SupportDeskResponse(supportDesk.key().value(), supportDesk.name()));

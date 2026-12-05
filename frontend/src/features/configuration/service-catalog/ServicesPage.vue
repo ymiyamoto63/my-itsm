@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n'
 import { ServiceAssets } from '@/features/configuration/asset'
 import { ServiceContracts } from '@/features/configuration/contract'
 import { useCurrentUser } from '@/features/platform/auth'
+import { useDepartments } from '@/features/platform/department'
+import { useSupportDesks } from '@/features/platform/support-desk'
 import { HttpError } from '@/shared/api/http'
 import QueryState from '@/shared/ui/QueryState.vue'
 import {
@@ -42,6 +44,27 @@ const editing = ref<string | null>(null)
 const adding = ref(false)
 const query = ref('')
 const isAdmin = computed(() => user.value?.role === 'ADMIN')
+const departments = useDepartments()
+const supportDesks = useSupportDesks()
+const ledDesks = computed(() => {
+  const led = (departments.data.value ?? [])
+    .filter((department) =>
+      department.members.some((member) => member.id === user.value?.id && member.role === 'LEAD'),
+    )
+    .map((department) => department.id)
+  return (supportDesks.data.value ?? [])
+    .filter((desk) => desk.departmentId !== null && led.includes(desk.departmentId))
+    .map((desk) => desk.key)
+})
+const choosableDesks = computed(() => (isAdmin.value ? null : ledDesks.value))
+const canAdd = computed(() => isAdmin.value || ledDesks.value.length > 0)
+
+function canManage(service: ItService) {
+  return (
+    isAdmin.value ||
+    (service.supportDesk !== null && ledDesks.value.includes(service.supportDesk.key))
+  )
+}
 const full = computed(() => (services.data.value?.length ?? 0) >= MAX_SERVICES)
 const groups = computed(() => groupByTier(services.data.value ?? [], query.value))
 const saveError = computed(() => {
@@ -67,7 +90,7 @@ function toggle(service: ItService) {
 }
 
 function blank(): ServiceBody {
-  return { name: '', description: '', tier: 'TIER_3', ownerId: null, supportDesk: null }
+  return { name: '', description: '', tier: 'TIER_3', supportDesk: null }
 }
 
 function startAdding() {
@@ -110,7 +133,7 @@ function removeService(service: ItService) {
         </p>
       </div>
       <button
-        v-if="isAdmin && !adding && !full"
+        v-if="canAdd && !adding && !full"
         type="button"
         :class="primaryButtonClass"
         @click="startAdding"
@@ -118,12 +141,13 @@ function removeService(service: ItService) {
         {{ t('serviceCatalog.add') }}
       </button>
     </div>
-    <p v-if="isAdmin && full" class="text-sm text-slate-500 dark:text-slate-400">
+    <p v-if="canAdd && full" class="text-sm text-slate-500 dark:text-slate-400">
       {{ t('serviceCatalog.full', { count: MAX_SERVICES }) }}
     </p>
     <div v-if="adding" :class="[cardClass, 'p-5']">
       <ServiceForm
         :initial="blank()"
+        :support-desk-keys="choosableDesks"
         :taken-names="namesOtherThan(null)"
         :saving="save.isPending.value"
         :error="saveError"
@@ -163,7 +187,7 @@ function removeService(service: ItService) {
               <ServiceForm
                 v-if="editing === service.id"
                 :initial="bodyOf(service)"
-                :owner="service.owner"
+                :support-desk-keys="choosableDesks"
                 :taken-names="namesOtherThan(service.id)"
                 :saving="save.isPending.value"
                 :error="saveError"
@@ -175,8 +199,10 @@ function removeService(service: ItService) {
                   <h3 class="font-semibold break-words">{{ service.name }}</h3>
                   <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                     {{
-                      service.owner
-                        ? t('serviceCatalog.ownedBy', { name: service.owner.displayName })
+                      service.owners.length > 0
+                        ? t('serviceCatalog.ownedBy', {
+                            name: service.owners.map((owner) => owner.displayName).join('、'),
+                          })
                         : t('serviceCatalog.noOwner')
                     }}
                     ・
@@ -234,7 +260,7 @@ function removeService(service: ItService) {
                     v-if="showingOffering === service.id"
                     :service-id="service.id"
                     :service-name="service.name"
-                    :editable="isAdmin"
+                    :editable="canManage(service)"
                     class="mt-2"
                   />
                   <template v-if="isAdmin">
@@ -255,7 +281,7 @@ function removeService(service: ItService) {
                     />
                   </template>
                 </div>
-                <template v-if="isAdmin">
+                <template v-if="canManage(service)">
                   <button
                     type="button"
                     :class="quietButtonClass"

@@ -6,50 +6,44 @@ import com.example.backend.configuration.servicecatalog.domain.ItServiceDraft;
 import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanDraft;
 import com.example.backend.configuration.servicecatalog.domain.SupportDesk;
-import com.example.backend.platform.identity.application.Users;
-import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.supportdesk.application.SupportDesks;
 import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
-import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
 import java.util.List;
-import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@AdminOnly
+@StaffOnly
 public class ServiceCatalog {
 
     public static final int MAX_SERVICES = 200;
 
     private final ItServices services;
     private final ServicePlans plans;
-    private final Users users;
+    private final ServiceStewards stewards;
     private final SupportDesks supportDesks;
     private final ApplicationEventPublisher events;
 
     public ServiceCatalog(
             ItServices services,
             ServicePlans plans,
-            Users users,
+            ServiceStewards stewards,
             SupportDesks supportDesks,
             ApplicationEventPublisher events) {
         this.services = services;
         this.plans = plans;
-        this.users = users;
+        this.stewards = stewards;
         this.supportDesks = supportDesks;
         this.events = events;
     }
 
-    @StaffOnly
     @Transactional(readOnly = true)
     public List<ItService> list() {
         return services.findAll();
@@ -60,7 +54,7 @@ public class ServiceCatalog {
         if (services.count() >= MAX_SERVICES) {
             throw new InvalidInputException("there are at most " + MAX_SERVICES + " services");
         }
-        ownable(draft);
+        stewards.check(actor, draft.supportDesk());
         handledBy(draft);
         ItServiceId id = services.insert(draft);
         plans.insert(id, ServicePlanDraft.standard());
@@ -72,9 +66,8 @@ public class ServiceCatalog {
     @Transactional
     public ItService change(ItServiceId id, ItServiceDraft draft, User actor) {
         ItService before = existing(id);
-        if (!Objects.equals(ownerOf(before), draft.owner())) {
-            ownable(draft);
-        }
+        stewards.check(actor, before);
+        stewards.check(actor, draft.supportDesk());
         handledBy(draft);
         services.update(id, draft);
         ItService after = existing(id);
@@ -88,25 +81,13 @@ public class ServiceCatalog {
     @Transactional
     public void delete(ItServiceId id, User actor) {
         ItService service = existing(id);
+        stewards.check(actor, service);
         services.delete(id);
         publish(
                 actor,
                 service,
                 ItServiceChanged.Kind.DELETED,
                 List.of(new SettingChange("name", service.draft().name(), "")));
-    }
-
-    private static @Nullable UserId ownerOf(ItService service) {
-        Participant owner = service.owner();
-        return owner == null ? null : owner.id();
-    }
-
-    private void ownable(ItServiceDraft draft) {
-        UserId owner = draft.owner();
-        if (owner != null
-                && users.findById(owner).filter(user -> user.role().isStaff()).isEmpty()) {
-            throw new InvalidInputException("the owner of a service must be an agent or an admin");
-        }
     }
 
     private void handledBy(ItServiceDraft draft) {
@@ -130,14 +111,8 @@ public class ServiceCatalog {
                         "tier",
                         before == null ? "" : before.draft().tier().name(),
                         after.draft().tier().name()),
-                new SettingChange("owner", before == null ? "" : ownerName(before), ownerName(after)),
                 new SettingChange(
                         "supportDesk", before == null ? "" : supportDeskName(before), supportDeskName(after)));
-    }
-
-    private static String ownerName(ItService service) {
-        Participant owner = service.owner();
-        return owner == null ? "" : owner.displayName();
     }
 
     private static String supportDeskName(ItService service) {

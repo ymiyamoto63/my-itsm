@@ -50,8 +50,11 @@ function add(event: Event) {
         class="inline-flex max-w-full items-center gap-1 rounded-full bg-slate-100 py-0.5 pr-1 pl-2.5 text-sm dark:bg-slate-800"
       >
         <span class="truncate">{{ service.name }}</span>
-        <span v-if="service.owner" class="truncate text-xs text-slate-500 dark:text-slate-400">
-          {{ t('serviceCatalog.ofRequest.owner', { name: service.owner }) }}
+        <span
+          v-if="service.owners.length > 0"
+          class="truncate text-xs text-slate-500 dark:text-slate-400"
+        >
+          {{ t('serviceCatalog.ofRequest.owner', { name: service.owners.join('、') }) }}
         </span>
         <button
           type="button"

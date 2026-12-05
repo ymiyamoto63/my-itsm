@@ -51,8 +51,11 @@ class MajorIncidentNoticeApiTest extends ApiTest {
         signedIn(email("owner"), "メールの責任者", "AGENT");
         signedIn(email("assignee"), "担当者", "AGENT");
         signedIn(email("bystander"), "関係ない人", "AGENT");
-        String mail = service("メール " + supportDesk, email("owner"));
-        String vpn = service("VPN " + supportDesk, email("declarer"));
+        handOnlyTo(
+                supportDesk, List.of(email("declarer"), email("owner"), email("assignee"), email("bystander")), admin);
+        setDepartmentRole(supportDesk, email("owner"), "LEAD");
+        String mail = service("メール " + supportDesk, supportDesk);
+        String vpn = service("VPN " + supportDesk, supportDesk);
         String key = submit("全社でメールが止まった");
         assertThat(put("/api/requests/" + key + "/services", Map.of("serviceIds", List.of(mail, vpn)), declarer))
                 .hasStatusOk();
@@ -80,11 +83,17 @@ class MajorIncidentNoticeApiTest extends ApiTest {
     @Test
     void ownersWhoCannotSeeTheRequestAreNotTold() {
         signedIn(email("closed"), "扱わない人", "AGENT");
-        String closed = service("勤怠 " + supportDesk, email("closed"));
-        String elsewhere = service("経費 " + supportDesk, email("closed"));
+        String other = "MW" + run;
+        assertThat(post("/api/support-desks", Map.of("key", other, "name", "別 " + other, "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+        handOnlyTo(other, List.of(email("closed")), admin);
+        setDepartmentRole(other, email("closed"), "LEAD");
+        String closed = service("勤怠 " + supportDesk, other);
+        String elsewhere = service("経費 " + supportDesk, other);
         signedIn(email("owner"), "見える責任者", "AGENT");
-        String visible = service("交通費 " + supportDesk, email("owner"));
         handOnlyTo(supportDesk, List.of(email("declarer"), email("owner")), admin);
+        setDepartmentRole(supportDesk, email("owner"), "LEAD");
+        String visible = service("交通費 " + supportDesk, supportDesk);
         String key = submit("勤怠と経費が開けない");
         assertThat(put(
                         "/api/requests/" + key + "/services",
@@ -130,12 +139,12 @@ class MajorIncidentNoticeApiTest extends ApiTest {
         return "notice" + run + "." + who + "@example.com";
     }
 
-    private String service(String name, String ownerEmail) {
+    private String service(String name, String handledBy) {
         Map<String, @Nullable Object> body = new HashMap<>();
         body.put("name", name);
         body.put("description", "");
         body.put("tier", "TIER_1");
-        body.put("ownerId", idOf(ownerEmail));
+        body.put("supportDesk", handledBy);
         MvcTestResult created = post("/api/services", body, admin);
         assertThat(created).hasStatus(HttpStatus.CREATED);
         return read(created, "$.id");
