@@ -11,9 +11,9 @@ import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.platform.itservice.domain.RequestWebhook;
 import com.example.backend.platform.itservice.domain.RequestWebhookId;
 import com.example.backend.platform.itservice.domain.WebhookRoute;
-import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.application.Anyone;
 import com.example.backend.shared.application.SiteLinks;
+import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
@@ -25,7 +25,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@AdminOnly
+@StaffOnly
 public class WebhookAdministration {
 
     public static final int MAX_WEBHOOKS = 10;
@@ -36,13 +36,16 @@ public class WebhookAdministration {
     private final RequestWebhooks webhooks;
     private final ApplicationEventPublisher events;
     private final SiteLinks site;
+    private final ItServiceStewards stewards;
 
     public WebhookAdministration(
             ItServices itServices,
             RequestTypes requestTypes,
             RequestWebhooks webhooks,
             ApplicationEventPublisher events,
-            SiteLinks site) {
+            SiteLinks site,
+            ItServiceStewards stewards) {
+        this.stewards = stewards;
         this.itServices = itServices;
         this.requestTypes = requestTypes;
         this.webhooks = webhooks;
@@ -57,6 +60,7 @@ public class WebhookAdministration {
 
     @Transactional
     public IssuedWebhook create(ItServiceKey key, String name, RequestTypeId requestTypeId, User actor) {
+        stewards.check(actor, key);
         ItService itService = itService(key);
         String label = Text.required(name, "name", NAME_LIMIT);
         RequestType type = requestTypes
@@ -79,6 +83,7 @@ public class WebhookAdministration {
 
     @Transactional
     public void delete(ItServiceKey key, RequestWebhookId id, User actor) {
+        stewards.check(actor, key);
         RequestWebhook deleted = webhooks.delete(itService(key).id(), id)
                 .orElseThrow(() -> new NotFoundException("no webhook " + id.value()));
         events.publishEvent(new ItServiceSettingChanged(

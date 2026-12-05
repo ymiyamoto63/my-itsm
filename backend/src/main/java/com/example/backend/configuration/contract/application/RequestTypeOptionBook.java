@@ -5,13 +5,13 @@ import com.example.backend.configuration.servicecatalog.domain.ServiceOption;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOptionId;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.itservice.application.ItServiceAdministration;
+import com.example.backend.platform.itservice.application.ItServiceStewards;
 import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.itservice.domain.ItServiceSetting;
 import com.example.backend.platform.itservice.domain.ItServiceSettingChanged;
 import com.example.backend.platform.itservice.domain.RequestType;
 import com.example.backend.platform.itservice.domain.RequestTypeId;
-import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.SettingChange;
@@ -30,12 +30,15 @@ public class RequestTypeOptionBook {
     private final RequestTypeOptions links;
     private final ServiceOfferings offerings;
     private final ApplicationEventPublisher events;
+    private final ItServiceStewards stewards;
 
     public RequestTypeOptionBook(
             ItServiceAdministration itServices,
             RequestTypeOptions links,
             ServiceOfferings offerings,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            ItServiceStewards stewards) {
+        this.stewards = stewards;
         this.itServices = itServices;
         this.links = links;
         this.offerings = offerings;
@@ -48,10 +51,11 @@ public class RequestTypeOptionBook {
         return links.optionOf(type.id()).map(option -> optionOf(itService, option));
     }
 
-    @AdminOnly
+    @StaffOnly
     @Transactional
     public Optional<ServiceOption> assign(
             User actor, ItServiceKey itService, RequestTypeId id, @Nullable ServiceOptionId wanted) {
+        stewards.check(actor, itService);
         RequestType type = itServices.getRequestType(itService, id);
         Optional<ServiceOption> before = links.optionOf(type.id()).map(option -> optionOf(itService, option));
         Optional<ServiceOption> after = Optional.ofNullable(wanted).map(option -> optionOf(itService, option));

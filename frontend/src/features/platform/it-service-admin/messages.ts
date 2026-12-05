@@ -2,15 +2,18 @@ export const itServiceAdminMessages = {
   itServiceAdmin: {
     nav: 'サービスの設定',
     itServices: 'サービスの設定',
-    itServicesLead: 'お客様に提供するサービスを作り、依頼の受付、キュー、SLA などを決めます。',
+    itServicesLead:
+      'お客様に提供するサービスの依頼の受付、キュー、SLA などを決めます。管理者はすべてのサービスを、主管部の責任者は主管部のサービスを変えられます。',
     newItService: '新しいサービス',
-    noItServices: 'まだサービスがありません。',
+    noItServices: '設定を変えられるサービスがありません。',
+    notManageable: 'このサービスの設定は、管理者と主管部の責任者だけが変えられます。',
     key: 'キー',
     keyHint: '依頼番号の接頭辞になります (例: IT-12)。英大文字で始まる 2〜10 文字。',
     name: '名前',
     description: '説明',
     department: '主管部',
-    departmentHint: 'このサービスを扱うのは、主管部に所属するエージェントと管理者です。',
+    departmentHint:
+      'このサービスを扱うのは、主管部に所属するエージェントと管理者です。主管部を変えられるのは管理者だけです。',
     chooseDepartment: '主管部を選ぶ',
     settings: 'サービスの設定',
     requestTypes: 'リクエストタイプ',

@@ -1,5 +1,6 @@
 package com.example.backend.platform.team.application;
 
+import com.example.backend.platform.department.application.DepartmentLeads;
 import com.example.backend.platform.department.application.Departments;
 import com.example.backend.platform.department.domain.Department;
 import com.example.backend.platform.department.domain.DepartmentChanged;
@@ -15,7 +16,6 @@ import com.example.backend.platform.team.domain.TeamDraft;
 import com.example.backend.platform.team.domain.TeamId;
 import com.example.backend.platform.team.domain.TeamRef;
 import com.example.backend.platform.team.domain.Workload;
-import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.application.Anyone;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
@@ -40,9 +40,15 @@ public class TeamDirectory {
     private final Departments departments;
     private final Teams teams;
     private final ApplicationEventPublisher events;
+    private final DepartmentLeads leads;
 
     public TeamDirectory(
-            ItServices itServices, Departments departments, Teams teams, ApplicationEventPublisher events) {
+            ItServices itServices,
+            Departments departments,
+            Teams teams,
+            ApplicationEventPublisher events,
+            DepartmentLeads leads) {
+        this.leads = leads;
         this.itServices = itServices;
         this.departments = departments;
         this.teams = teams;
@@ -69,9 +75,10 @@ public class TeamDirectory {
                 .ref();
     }
 
-    @AdminOnly
+    @StaffOnly
     @Transactional
     public Team create(DepartmentId id, TeamDraft draft, User actor) {
+        leads.check(actor, id);
         Department department = department(id);
         if (teams.countByDepartment(id) >= MAX_TEAMS) {
             throw new InvalidInputException("a department has at most " + MAX_TEAMS + " teams");
@@ -82,10 +89,11 @@ public class TeamDirectory {
         return created;
     }
 
-    @AdminOnly
+    @StaffOnly
     @Transactional
     public Team change(TeamId id, TeamDraft draft, User actor) {
         Team before = existing(id);
+        leads.check(actor, before.department());
         Department department = department(before.department());
         inDepartment(department, draft);
         Team after = teams.update(id, draft);
@@ -96,10 +104,11 @@ public class TeamDirectory {
         return after;
     }
 
-    @AdminOnly
+    @StaffOnly
     @Transactional
     public void delete(TeamId id, User actor) {
         Team team = existing(id);
+        leads.check(actor, team.department());
         teams.delete(id);
         publish(
                 actor,

@@ -49,6 +49,8 @@ test('an admin sets up the on-call rotation and agents see who is on call', asyn
   await agent.getByRole('button', { name: 'ログイン' }).click()
   await agent.getByRole('combobox', { name: '主管部' }).selectOption({ label: 'ネットワーク部' })
   await expect(agent.getByRole('region', { name: 'いまの当番' })).toContainText('エージェント 花子')
+  await expect(agent.getByRole('form', { name: '当番表' })).toBeVisible()
+  await agent.getByRole('combobox', { name: '主管部' }).selectOption({ label: 'クラウド部' })
   await expect(agent.getByRole('form', { name: '当番表' })).toHaveCount(0)
   await agentContext.close()
 })

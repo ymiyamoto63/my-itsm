@@ -163,7 +163,7 @@ class WebhookApiTest extends ApiTest {
         String foreignType = createType(otherItService, "別の種類");
         String id = read(createWebhook(itServiceKey, "監視ツール", typeId), "$.webhook.id");
 
-        assertThat(get(webhooksUri(itServiceKey), agent)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get(webhooksUri(itServiceKey), agent)).hasStatusOk();
         assertThat(post(webhooksUri(itServiceKey), Map.of("name", "x", "requestTypeId", typeId), agent))
                 .hasStatus(HttpStatus.FORBIDDEN);
         assertThat(createWebhook(itServiceKey, "別の種類へ", foreignType)).hasStatus(HttpStatus.BAD_REQUEST);

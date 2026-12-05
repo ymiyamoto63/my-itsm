@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { inputClass } from '@/shared/ui/classes'
 import { useDepartments } from '@/features/platform/department'
 
-defineProps<{ id: string }>()
+defineProps<{ id: string; disabled?: boolean }>()
 const departmentId = defineModel<string>({ required: true })
 
 const { t } = useI18n()
@@ -15,7 +15,7 @@ const departments = useDepartments()
     <label :for="id" class="block text-sm font-medium">
       {{ t('itServiceAdmin.department') }}
     </label>
-    <select :id="id" v-model="departmentId" :class="inputClass" required>
+    <select :id="id" v-model="departmentId" :class="inputClass" :disabled="disabled" required>
       <option value="" disabled>{{ t('itServiceAdmin.chooseDepartment') }}</option>
       <option
         v-for="department in departments.data.value"

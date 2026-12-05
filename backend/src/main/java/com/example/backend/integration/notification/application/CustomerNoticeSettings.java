@@ -5,9 +5,10 @@ import com.example.backend.integration.notification.domain.CustomerNoticeChanged
 import com.example.backend.integration.notification.domain.CustomerTemplates;
 import com.example.backend.integration.notification.domain.NoticeTemplate;
 import com.example.backend.platform.identity.domain.User;
+import com.example.backend.platform.itservice.application.ItServiceStewards;
 import com.example.backend.platform.itservice.application.ItServices;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
-import com.example.backend.shared.application.AdminOnly;
+import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
 import java.util.List;
@@ -16,15 +17,20 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@AdminOnly
+@StaffOnly
 public class CustomerNoticeSettings {
 
     private final ItServices itServices;
     private final CustomerNoticeTemplates templates;
     private final ApplicationEventPublisher events;
+    private final ItServiceStewards stewards;
 
     public CustomerNoticeSettings(
-            ItServices itServices, CustomerNoticeTemplates templates, ApplicationEventPublisher events) {
+            ItServices itServices,
+            CustomerNoticeTemplates templates,
+            ApplicationEventPublisher events,
+            ItServiceStewards stewards) {
+        this.stewards = stewards;
         this.itServices = itServices;
         this.templates = templates;
         this.events = events;
@@ -37,6 +43,7 @@ public class CustomerNoticeSettings {
 
     @Transactional
     public CustomerTemplates update(ItServiceKey itService, CustomerEvent event, NoticeTemplate template, User actor) {
+        stewards.check(actor, itService);
         NoticeTemplate before = templates.find(existing(itService)).of(event);
         templates.save(itService, event, template.checkedFor(event));
         record(actor, itService, event, false, before, template);
@@ -45,6 +52,7 @@ public class CustomerNoticeSettings {
 
     @Transactional
     public CustomerTemplates reset(ItServiceKey itService, CustomerEvent event, User actor) {
+        stewards.check(actor, itService);
         CustomerTemplates current = templates.find(existing(itService));
         templates.reset(itService, event);
         if (current.isCustomized(event)) {

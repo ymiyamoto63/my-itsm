@@ -10,6 +10,7 @@ import {
   secondaryButtonClass,
 } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
+import { useCurrentUser } from '@/features/platform/auth'
 import {
   useItService,
   useRequestTypes,
@@ -38,6 +39,7 @@ const props = defineProps<{ itServiceKey: string }>()
 
 const { t } = useI18n()
 const route = useRoute()
+const currentUser = useCurrentUser()
 const router = useRouter()
 const itService = useItService(() => props.itServiceKey)
 const requestTypes = useRequestTypes(() => props.itServiceKey)
@@ -128,7 +130,10 @@ function saveSettings() {
     </RouterLink>
 
     <QueryState :queries="[itService]">
-      <template v-if="itService.data.value">
+      <p v-if="itService.data.value?.manageable === false" :class="emptyStateClass">
+        {{ t('itServiceAdmin.notManageable') }}
+      </p>
+      <template v-else-if="itService.data.value">
         <header class="mt-3 flex flex-wrap items-start justify-between gap-4">
           <div>
             <div class="flex items-center gap-2">
@@ -165,7 +170,11 @@ function saveSettings() {
             </label>
             <input id="settings-description" v-model="description" :class="inputClass" />
           </div>
-          <DepartmentSelect id="settings-department" v-model="departmentId" />
+          <DepartmentSelect
+            id="settings-department"
+            v-model="departmentId"
+            :disabled="currentUser.data.value?.role !== 'ADMIN'"
+          />
           <button
             type="submit"
             :class="primaryButtonClass"

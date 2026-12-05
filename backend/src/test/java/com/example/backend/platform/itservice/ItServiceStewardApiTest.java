@@ -1,0 +1,112 @@
+package com.example.backend.platform.itservice;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.example.backend.ApiTest;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+class ItServiceStewardApiTest extends ApiTest {
+
+    private static final AtomicInteger RUNS = new AtomicInteger();
+
+    private RequestPostProcessor admin;
+    private RequestPostProcessor lead;
+    private RequestPostProcessor member;
+    private RequestPostProcessor outsider;
+    private String itServiceKey = "";
+    private String leadEmail = "";
+
+    @BeforeEach
+    void setUp() {
+        int run = RUNS.incrementAndGet();
+        admin = signedIn("steward.admin@example.com", "管理者", "ADMIN");
+        leadEmail = "steward" + run + ".lead@example.com";
+        String memberEmail = "steward" + run + ".member@example.com";
+        lead = signedIn(leadEmail, "責任者", "AGENT");
+        member = signedIn(memberEmail, "所属者", "AGENT");
+        outsider = signedIn("steward" + run + ".outsider@example.com", "よその責任者", "AGENT");
+        itServiceKey = "STW" + run;
+        assertThat(post("/api/services", Map.of("key", itServiceKey, "name", "任せる", "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+        handOnlyTo(itServiceKey, List.of(leadEmail, memberEmail), admin);
+        setDepartmentRole(itServiceKey, leadEmail, "LEAD");
+    }
+
+    @Test
+    void theLeadOfTheDepartmentChangesTheSettingsOfItsServices() {
+        String types = "/api/services/" + itServiceKey + "/request-types";
+        assertThat(post(types, requestType("相談"), lead)).hasStatus(HttpStatus.CREATED);
+        assertThat(post(types, requestType("申請"), member)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(post(types, requestType("申請"), outsider)).hasStatus(HttpStatus.NOT_FOUND);
+
+        String goals = "/api/services/" + itServiceKey + "/sla-goals";
+        Map<String, Object> noGoals = Map.of("goals", List.of());
+        assertThat(put(goals, noGoals, lead)).hasStatusOk();
+        assertThat(put(goals, noGoals, member)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get(goals, member)).hasStatusOk();
+
+        String portal = "/api/services/" + itServiceKey + "/portal";
+        assertThat(put(portal, Map.of("greeting", "ようこそ", "color", "BLUE"), lead))
+                .hasStatusOk();
+        assertThat(put(portal, Map.of("greeting", "", "color", "BLUE"), member)).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void servicesSayWhetherTheViewerManagesThem() {
+        assertThat(get("/api/services/" + itServiceKey, lead))
+                .bodyJson()
+                .extractingPath("$.manageable")
+                .isEqualTo(true);
+        assertThat(get("/api/services/" + itServiceKey, member))
+                .bodyJson()
+                .extractingPath("$.manageable")
+                .isEqualTo(false);
+        assertThat(get("/api/services/" + itServiceKey, admin))
+                .bodyJson()
+                .extractingPath("$.manageable")
+                .isEqualTo(true);
+    }
+
+    @Test
+    void onlyAdminsCreateServicesAndMoveThemToAnotherDepartment() {
+        String department = read(get("/api/services/" + itServiceKey, admin), "$.departmentId");
+        Map<String, Object> renamed = Map.of("name", "任せた", "description", "", "departmentId", department);
+        assertThat(put("/api/services/" + itServiceKey, renamed, lead)).hasStatusOk();
+
+        Map<String, Object> moved = Map.of("name", "任せた", "description", "", "departmentId", testDepartment());
+        assertThat(put("/api/services/" + itServiceKey, moved, lead)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(post("/api/services", Map.of("key", itServiceKey + "X", "name", "新しい", "description", ""), lead))
+                .hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void theLeadChangesTheTeamsOnCallAndHoursOfTheDepartment() {
+        String department = departmentPathOf(itServiceKey);
+        Map<String, Object> team = Map.of(
+                "name",
+                "一次対応",
+                "memberIds",
+                List.of(idOf(leadEmail)),
+                "assignment",
+                "MANUAL",
+                "requestTypeIds",
+                List.of());
+        assertThat(post(department + "/teams", team, lead)).hasStatus(HttpStatus.CREATED);
+        assertThat(post(department + "/teams", team, member)).hasStatus(HttpStatus.FORBIDDEN);
+
+        String calendar = department + "/calendar";
+        String hours = body(get(calendar, lead));
+        assertThat(put(calendar, json.readValue(hours, Map.class), lead)).hasStatusOk();
+        assertThat(put(calendar, json.readValue(hours, Map.class), member)).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    private static Map<String, Object> requestType(String name) {
+        return Map.of("name", name, "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of());
+    }
+}

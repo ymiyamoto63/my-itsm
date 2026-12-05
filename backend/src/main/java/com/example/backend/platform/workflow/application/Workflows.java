@@ -5,12 +5,13 @@ import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.itservice.application.ItServiceAdministration;
 import com.example.backend.platform.itservice.application.ItServiceReach;
+import com.example.backend.platform.itservice.application.ItServiceStewards;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.workflow.domain.ItServiceProcessChanged;
 import com.example.backend.platform.workflow.domain.Workflow;
 import com.example.backend.platform.workflow.domain.WorkflowDraft;
 import com.example.backend.platform.workflow.domain.WorkflowStatus;
-import com.example.backend.shared.application.AdminOnly;
+import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.SettingChange;
 import java.util.Objects;
@@ -21,7 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@AdminOnly
+@StaffOnly
 public class Workflows {
 
     private final ItServiceAdministration itServices;
@@ -29,13 +30,16 @@ public class Workflows {
     private final Users users;
     private final ItServiceReach reach;
     private final ApplicationEventPublisher events;
+    private final ItServiceStewards stewards;
 
     public Workflows(
             ItServiceAdministration itServices,
             ItServiceWorkflows workflows,
             Users users,
             ItServiceReach reach,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            ItServiceStewards stewards) {
+        this.stewards = stewards;
         this.itServices = itServices;
         this.workflows = workflows;
         this.users = users;
@@ -50,6 +54,7 @@ public class Workflows {
 
     @Transactional
     public Workflow update(ItServiceKey key, WorkflowDraft draft, User actor) {
+        stewards.check(actor, key);
         Workflow before = get(key);
         checkApprovers(key, draft);
         workflows.save(itServices.getItService(key).id(), draft);

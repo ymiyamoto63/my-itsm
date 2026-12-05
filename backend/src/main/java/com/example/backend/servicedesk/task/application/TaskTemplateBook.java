@@ -2,6 +2,7 @@ package com.example.backend.servicedesk.task.application;
 
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.itservice.application.ItServiceAdministration;
+import com.example.backend.platform.itservice.application.ItServiceStewards;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.itservice.domain.ItServiceSetting;
 import com.example.backend.platform.itservice.domain.ItServiceSettingChanged;
@@ -10,7 +11,6 @@ import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.platform.team.application.TeamDirectory;
 import com.example.backend.platform.team.domain.TeamId;
 import com.example.backend.servicedesk.task.domain.TaskTemplate;
-import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.SettingChange;
@@ -30,12 +30,15 @@ public class TaskTemplateBook {
     private final TeamDirectory teams;
     private final TaskTemplates templates;
     private final ApplicationEventPublisher events;
+    private final ItServiceStewards stewards;
 
     public TaskTemplateBook(
             ItServiceAdministration itServices,
             TeamDirectory teams,
             TaskTemplates templates,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            ItServiceStewards stewards) {
+        this.stewards = stewards;
         this.itServices = itServices;
         this.teams = teams;
         this.templates = templates;
@@ -47,9 +50,10 @@ public class TaskTemplateBook {
         return templates.findFor(itServices.getRequestType(itService, type).id());
     }
 
-    @AdminOnly
+    @StaffOnly
     @Transactional
     public List<TaskTemplate> save(User actor, ItServiceKey itService, RequestTypeId id, List<TaskTemplate> wanted) {
+        stewards.check(actor, itService);
         RequestType type = itServices.getRequestType(itService, id);
         if (wanted.size() > MAX_PER_REQUEST_TYPE) {
             throw new InvalidInputException("a request type has at most " + MAX_PER_REQUEST_TYPE + " tasks");

@@ -11,7 +11,7 @@ export const onCallMessages = {
     overrideTag: '交代',
     upcoming: 'これからの予定',
     noRotation: 'この主管部には当番表がありません。',
-    askAdmin: '管理者が当番表を作ると、ここに出ます。',
+    askAdmin: '管理者か主管部の責任者が当番表を作ると、ここに出ます。',
     editTitle: '当番表',
     firstHandoff: '最初の交代',
     firstHandoffHint: 'この日時から、メンバーの順番で当番が回ります。毎回同じ時刻に交代します。',

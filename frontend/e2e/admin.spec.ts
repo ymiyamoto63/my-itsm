@@ -14,10 +14,11 @@ test('an admin edits a request type and previews the portal form', async ({ page
 })
 
 test('an agent is kept out of the admin screens', async ({ page, signIn }) => {
-  await signIn('agent', 'admin/services')
+  await signIn('agent', 'admin/users')
 
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole('link', { name: 'サービスの設定', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'ユーザー', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'サービスの設定', exact: true })).toBeVisible()
 })
 
 test('an admin sets the business hours and holidays of a new department', async ({

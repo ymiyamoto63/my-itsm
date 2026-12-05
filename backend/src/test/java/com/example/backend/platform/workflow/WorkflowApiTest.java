@@ -68,7 +68,7 @@ class WorkflowApiTest extends ApiTest {
 
     @Test
     void onlyAdminsManageWorkflows() {
-        assertThat(get(uri(), agent)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get(uri(), agent)).hasStatusOk();
         assertThat(put(uri(), standardBody(), agent)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get(uri(), customer)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get("/api/services/NOPE/workflow", admin)).hasStatus(HttpStatus.NOT_FOUND);

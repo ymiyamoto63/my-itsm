@@ -84,7 +84,7 @@ class AutomationApiTest extends ApiTest {
     @Test
     void onlyAdminsManageRules() {
         Map<String, Object> body = rule("受付", "REQUEST_CREATED", conditions(), comment("受付"));
-        assertThat(get(rules, agent)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get(rules, agent)).hasStatusOk();
         assertThat(post(rules, body, agent)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(post(rules, body, alice)).hasStatus(HttpStatus.FORBIDDEN);
     }

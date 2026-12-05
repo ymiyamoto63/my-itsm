@@ -143,7 +143,7 @@ class CustomSlaApiTest extends ApiTest {
     @Test
     void onlyAdminsDefineMetricsAndOnlyStaffSeeClocks() {
         String key = submit();
-        assertThat(get(metricsPath(), agent)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get(metricsPath(), agent)).hasStatusOk();
         assertThat(put(metricsPath(), Map.of("metrics", List.of()), agent)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get("/api/services/NOPE/sla-metrics", admin)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(get("/api/requests/" + key + "/custom-sla", alice)).hasStatus(HttpStatus.FORBIDDEN);

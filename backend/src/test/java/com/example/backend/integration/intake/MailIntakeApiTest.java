@@ -485,7 +485,7 @@ class MailIntakeApiTest extends ApiTest {
                 .bodyJson()
                 .isLenientlyEqualTo(
                         "{\"channel\":{\"address\":\"" + address + "\",\"requestTypeId\":\"" + typeId + "\"}}");
-        assertThat(get(channelUri(itServiceKey), agent)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get(channelUri(itServiceKey), agent)).hasStatusOk();
         assertThat(put(channelUri(itServiceKey), Map.of("address", address, "requestTypeId", typeId), agent))
                 .hasStatus(HttpStatus.FORBIDDEN);
 

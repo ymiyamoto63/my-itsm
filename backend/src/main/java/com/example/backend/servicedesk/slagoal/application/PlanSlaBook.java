@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.slagoal.application;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.itservice.application.ItServiceAdministration;
+import com.example.backend.platform.itservice.application.ItServiceStewards;
 import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.workflow.domain.ItServiceProcessChanged;
@@ -12,7 +13,7 @@ import com.example.backend.servicedesk.slagoal.domain.PlanSlaSettings;
 import com.example.backend.servicedesk.slametric.application.CustomSlaMetrics;
 import com.example.backend.servicedesk.slametric.domain.CustomSlaMetric;
 import com.example.backend.servicedesk.slametric.domain.PlanMetricGoals;
-import com.example.backend.shared.application.AdminOnly;
+import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
@@ -29,19 +30,22 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@AdminOnly
+@StaffOnly
 public class PlanSlaBook {
 
     private final ItServiceAdministration itServices;
     private final PlanSlaStore store;
     private final CustomSlaMetrics metrics;
     private final ApplicationEventPublisher events;
+    private final ItServiceStewards stewards;
 
     public PlanSlaBook(
             ItServiceAdministration itServices,
             PlanSlaStore store,
             CustomSlaMetrics metrics,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            ItServiceStewards stewards) {
+        this.stewards = stewards;
         this.itServices = itServices;
         this.store = store;
         this.metrics = metrics;
@@ -55,6 +59,7 @@ public class PlanSlaBook {
 
     @Transactional
     public PlanSlaEntry update(ItServiceKey key, ServicePlanId plan, PlanSlaSettings settings, User actor) {
+        stewards.check(actor, key);
         ItServiceId itService = itServices.getItService(key).id();
         PlanSlaEntry before = store.find(itService, plan)
                 .orElseThrow(() -> new NotFoundException("plan " + plan.value() + " is not handled by " + key.value()));

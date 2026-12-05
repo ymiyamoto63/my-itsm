@@ -70,12 +70,17 @@ test('an admin connects a monitoring tool and staff handle its alerts', async ({
   ).toHaveCount(0)
 })
 
-test('agents see alerts but cannot manage the integrations', async ({ page, signIn }) => {
+test('agents see alerts and only the lead of the department manages the integrations', async ({
+  page,
+  signIn,
+}) => {
   await signIn('agent', 'alerts')
   await page.getByRole('combobox', { name: /^サービス/ }).selectOption({ label: 'ネットワーク' })
   await page.getByRole('button', { name: '確認済み' }).click()
   await expect(
     page.getByRole('list', { name: '確認済み' }).getByText('コアスイッチの CPU 使用率が高い'),
   ).toBeVisible()
+  await expect(page.getByRole('region', { name: '受け口' })).toBeVisible()
+  await page.getByRole('combobox', { name: /^サービス/ }).selectOption({ label: 'クラウド基盤' })
   await expect(page.getByRole('region', { name: '受け口' })).toHaveCount(0)
 })

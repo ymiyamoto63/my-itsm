@@ -4,6 +4,7 @@ import com.example.backend.platform.department.application.Departments;
 import com.example.backend.platform.department.domain.Department;
 import com.example.backend.platform.department.domain.DepartmentId;
 import com.example.backend.platform.identity.domain.EmailAddress;
+import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.itservice.domain.EmailChannel;
 import com.example.backend.platform.itservice.domain.FieldDraft;
@@ -24,7 +25,9 @@ import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.application.MailGatewayOnly;
 import com.example.backend.shared.application.SignedIn;
+import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.ConflictException;
+import com.example.backend.shared.domain.ForbiddenException;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
@@ -49,6 +52,7 @@ public class ItServiceAdministration {
     private final PortalAudiences audiences;
     private final AgentScope scope;
     private final Departments departments;
+    private final ItServiceStewards stewards;
     private final ApplicationEventPublisher events;
 
     public ItServiceAdministration(
@@ -59,6 +63,7 @@ public class ItServiceAdministration {
             PortalAudiences audiences,
             AgentScope scope,
             Departments departments,
+            ItServiceStewards stewards,
             ApplicationEventPublisher events) {
         this.itServices = itServices;
         this.requestTypes = requestTypes;
@@ -67,6 +72,7 @@ public class ItServiceAdministration {
         this.audiences = audiences;
         this.scope = scope;
         this.departments = departments;
+        this.stewards = stewards;
         this.events = events;
     }
 
@@ -83,6 +89,11 @@ public class ItServiceAdministration {
         return all.stream()
                 .filter(itService -> admitted.contains(itService.id()))
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public boolean manages(User viewer, ItServiceKey key) {
+        return stewards.manages(viewer, key);
     }
 
     @Transactional(readOnly = true)
@@ -112,10 +123,14 @@ public class ItServiceAdministration {
         return created;
     }
 
-    @AdminOnly
+    @StaffOnly
     @Transactional
     public ItService updateItService(ItServiceKey key, ItServiceDetails details, User actor) {
+        stewards.check(actor, key);
         ItService current = getItService(key);
+        if (!current.details().department().equals(details.department()) && actor.role() != Role.ADMIN) {
+            throw new ForbiddenException("only admins move " + key.value() + " to another department");
+        }
         Department department = department(details.department());
         ItService updated = current.withDetails(details);
         itServices.update(updated);
@@ -137,9 +152,10 @@ public class ItServiceAdministration {
         return departments.findById(id).orElseThrow(() -> new InvalidInputException("no department " + id.value()));
     }
 
-    @AdminOnly
+    @StaffOnly
     @Transactional
     public ItService updatePortal(ItServiceKey key, PortalLook portal, User actor) {
+        stewards.check(actor, key);
         ItService current = getItService(key);
         ItService updated = current.withPortal(portal);
         itServices.update(updated);
@@ -200,9 +216,10 @@ public class ItServiceAdministration {
         return new NotFoundException("no request type " + id.value());
     }
 
-    @AdminOnly
+    @StaffOnly
     @Transactional
     public RequestType createRequestType(ItServiceKey key, RequestTypeDraft draft, User actor) {
+        stewards.check(actor, key);
         if (draft.fields().stream().anyMatch(field -> field.id() != null)) {
             throw new InvalidInputException("a new request type cannot reuse existing fields");
         }
@@ -212,9 +229,10 @@ public class ItServiceAdministration {
         return getRequestType(key, id);
     }
 
-    @AdminOnly
+    @StaffOnly
     @Transactional
     public RequestType updateRequestType(ItServiceKey key, RequestTypeId id, RequestTypeDraft draft, User actor) {
+        stewards.check(actor, key);
         RequestType before = getRequestType(key, id);
         Set<FieldId> current = before.fields().stream().map(FormField::id).collect(Collectors.toSet());
         boolean refersToForeignField = draft.fields().stream()
@@ -249,9 +267,10 @@ public class ItServiceAdministration {
         return type.fields().stream().map(field -> field.definition().label()).collect(Collectors.joining(", "));
     }
 
-    @AdminOnly
+    @StaffOnly
     @Transactional
     public void deleteRequestType(ItServiceKey key, RequestTypeId id, User actor) {
+        stewards.check(actor, key);
         RequestType type = getRequestType(key, id);
         if (emailChannels
                 .find(key)
@@ -267,15 +286,16 @@ public class ItServiceAdministration {
                 new ItServiceSettingChanged(actor, key, ItServiceSetting.REQUEST_TYPE_DELETED, type.name(), List.of()));
     }
 
-    @AdminOnly
+    @StaffOnly
     @Transactional(readOnly = true)
     public Optional<EmailChannel> getEmailChannel(ItServiceKey key) {
         return emailChannels.find(getItService(key).key());
     }
 
-    @AdminOnly
+    @StaffOnly
     @Transactional
     public EmailChannel updateEmailChannel(ItServiceKey key, EmailChannel channel, User actor) {
+        stewards.check(actor, key);
         ItService itService = getItService(key);
         RequestType type = requestTypes
                 .find(itService.id(), channel.requestTypeId())
@@ -304,9 +324,10 @@ public class ItServiceAdministration {
         return channel;
     }
 
-    @AdminOnly
+    @StaffOnly
     @Transactional
     public void deleteEmailChannel(ItServiceKey key, User actor) {
+        stewards.check(actor, key);
         ItService itService = getItService(key);
         emailChannels.find(key).ifPresent(channel -> {
             emailChannels.delete(itService.id());

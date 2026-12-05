@@ -35,13 +35,16 @@ test('an admin decides who hears about alerts nobody acknowledges', async ({ pag
   await expect(page.getByText('エスカレーションを変更').first()).toBeVisible()
 })
 
-test('agents see the escalation steps without changing them', async ({ page, signIn }) => {
+test('agents see the escalation steps and only the lead of the department changes them', async ({
+  page,
+  signIn,
+}) => {
   await signIn('agent', 'alerts')
   await page.getByRole('combobox', { name: /^サービス/ }).selectOption({ label: 'ネットワーク' })
   const editor = page.getByRole('region', { name: 'エスカレーション' })
-  await expect(editor.getByRole('list', { name: 'エスカレーションの手順' })).toContainText(
-    '15 分後: 次の当番',
-  )
+  await expect(editor.getByRole('button', { name: '保存' })).toBeVisible()
+  await page.getByRole('combobox', { name: /^サービス/ }).selectOption({ label: 'クラウド基盤' })
+  await expect(editor).toBeVisible()
   await expect(editor.getByRole('combobox')).toHaveCount(0)
   await expect(editor.getByRole('button', { name: '保存' })).toHaveCount(0)
 })
