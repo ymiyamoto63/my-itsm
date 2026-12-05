@@ -26,7 +26,7 @@ ITSM (IT サービスマネジメント) のサービスデスク。主要な IT
 - 製品名の検査: `node scripts/check-product-names.mjs` (ほかの製品やその会社の名前がリポジトリに入っていないかを検出する。語の一覧はスクリプトに base64 で持つ。lock ファイルは対象外)
 - マニュアルの更新の検査: `node scripts/check-manual.mjs` (main との差分で、画面やメニューを変えたり、ロードマップの小フェーズを完了にしたりしたのに、マニュアル (`frontend/src/app/manual-messages.ts`) を変えていないものを検出する)
 - マニュアルの画面の名前の検査: `node scripts/check-manual-labels.mjs` (マニュアルが「」で囲んだ名前が、どれかの画面の文言にあるかを検出する。`(会社名)` のような括弧は `{name}` のような差し込みにも合う。例や画面に無い言葉は「」で囲まない)
-- DB の設計書の検査: `node scripts/check-db-docs.mjs` (Docker が必要。マイグレーションを適用した DB と `docs/db/` のドメインごとの論理設計書・物理設計書が食い違っていないか、どのドメインにも無い表や、行を足す機能のグループと違うドメインに書いた表がないかを検出する。表や列を足したら、その表に行を足す機能のグループの論理設計書 (`docs/db/logical/<グループ>.md`) に実体と属性を書き、`--write` で物理設計書・ER 図・目次 (`docs/db/README.md`) を作り直す)
+- DB の設計書の検査: `node scripts/check-db-docs.mjs` (Docker が必要。マイグレーションを適用した DB と `docs/db/` のドメインごとの設計書 (論理設計と物理設計) が食い違っていないか、どのドメインにも無い表や、行を足す機能のグループと違うドメインに書いた表がないかを検出する。表や列を足したら、その表に行を足す機能のグループの設計書 (`docs/db/<グループ>.md`) の論理設計に実体と属性を書き、`--write` で物理設計の節・ER 図・目次 (`docs/db/README.md`) を作り直す)
 - 画面に関わる変更は E2E も: `cd frontend && npm run e2e` (README.md の手順)
 - 警告も失敗として扱う。CI は `scripts/fail-on-warnings.sh` で出力に警告があれば落ちるので、手元でも警告を消してからコミットする
 

@@ -2,16 +2,14 @@ import { relationshipsOf } from './db-design.mjs'
 
 export const DB_DOCS = 'docs/db'
 export const INDEX = `${DB_DOCS}/README.md`
-export const LOGICAL_DIRECTORY = `${DB_DOCS}/logical`
-export const PHYSICAL_DIRECTORY = `${DB_DOCS}/physical`
 export const WRITE_COMMAND = 'node scripts/check-db-docs.mjs --write'
 export const DOMAINS = ['platform', 'configuration', 'selfservice', 'servicedesk', 'itsm', 'alerting', 'integration', 'analytics']
 export const GENERATED_INDEX_HEADING = '## ドメインの一覧'
+export const PHYSICAL_HEADING = '## 物理設計'
 
-export const logicalPath = (domain) => `${LOGICAL_DIRECTORY}/${domain}.md`
-export const physicalPath = (domain) => `${PHYSICAL_DIRECTORY}/${domain}.md`
+export const domainPath = (domain) => `${DB_DOCS}/${domain}.md`
 
-const TITLE_HEADING = /^# 論理設計書: (.+)$/
+const TITLE_HEADING = /^# (.+) \(`[a-z]+`\)$/
 const AREA_HEADING = /^## (.+)$/
 const ENTITY_HEADING = /^### (.+) \(`([a-z0-9_]+)`\)$/
 const ATTRIBUTE_ROW = /^\| ([^|`]+?) \| `([a-z0-9_]+)` \|(.*)\|$/
@@ -28,8 +26,13 @@ function summaryOf(lines) {
   return lines.slice(start + 1).find((line) => line.trim() !== '' && !line.startsWith('#'))?.trim() ?? ''
 }
 
+export function handwrittenPartOf(markdown) {
+  const start = markdown.indexOf(`\n${PHYSICAL_HEADING}\n`)
+  return start === -1 ? markdown : markdown.slice(0, start + 1)
+}
+
 export function parseLogicalDesign(markdown, domain) {
-  const lines = markdown.split('\n')
+  const lines = handwrittenPartOf(markdown).split('\n')
   const areas = []
   const entities = []
   let title = null
@@ -86,16 +89,16 @@ const groupOf = (feature) => feature.split('.')[0]
 export function domainFileProblems(groups, logicalFiles) {
   const problems = []
   for (const group of groups.filter((name) => !DOMAINS.includes(name))) {
-    problems.push(`バックエンドのグループ ${group} がドメインにない。scripts/db-docs.mjs の DOMAINS と ${logicalPath(group)} を足す`)
+    problems.push(`バックエンドのグループ ${group} がドメインにない。scripts/db-docs.mjs の DOMAINS と ${domainPath(group)} を足す`)
   }
   for (const domain of DOMAINS.filter((name) => !groups.includes(name))) {
     problems.push(`ドメイン ${domain} はバックエンドのグループにない。scripts/db-docs.mjs の DOMAINS から消す`)
   }
   for (const domain of DOMAINS.filter((name) => !logicalFiles.includes(name))) {
-    problems.push(`${logicalPath(domain)} がない。ドメイン ${domain} の論理設計書を足す`)
+    problems.push(`${domainPath(domain)} がない。ドメイン ${domain} の設計書を足す`)
   }
   for (const name of logicalFiles.filter((file) => !DOMAINS.includes(file))) {
-    problems.push(`${logicalPath(name)} はドメインではない。表をドメインの論理設計書に移す`)
+    problems.push(`${domainPath(name)} はドメインではない。表をドメインの設計書に移す`)
   }
   return problems
 }
@@ -105,27 +108,27 @@ export function logicalDesignProblems(schema, logical, owners = new Map()) {
   const tables = new Map(schema.tables.map((table) => [table.name, table]))
   const entities = new Map(logical.entities.map((entity) => [entity.table, entity]))
   for (const domain of logical.domains.filter((candidate) => !candidate.hasTitle)) {
-    problems.push(`${logicalPath(domain.name)}: 見出し「# 論理設計書: <ドメインの名前>」がない`)
+    problems.push(`${domainPath(domain.name)}: 見出し「# <ドメインの名前> (\`${domain.name}\`)」がない`)
   }
   for (const table of duplicatesOf(logical.entities.map((entity) => entity.table))) {
-    const places = logical.entities.filter((entity) => entity.table === table).map((entity) => logicalPath(entity.domain))
+    const places = logical.entities.filter((entity) => entity.table === table).map((entity) => domainPath(entity.domain))
     problems.push(`表 ${table} の実体が 2 回以上ある (${[...new Set(places)].join(', ')})`)
   }
   for (const entity of logical.entities) {
-    if (entity.area === null) problems.push(`${logicalPath(entity.domain)}: 実体 ${entity.name} (${entity.table}) が主題領域 (## の節) の中にない`)
+    if (entity.area === null) problems.push(`${domainPath(entity.domain)}: 実体 ${entity.name} (${entity.table}) が主題領域 (## の節) の中にない`)
   }
   for (const table of schema.tables) {
     const entity = entities.get(table.name)
     const owner = owners.get(table.name)
     if (entity === undefined) {
-      const where = owner === undefined ? `どれかのドメインの論理設計書 (${LOGICAL_DIRECTORY}/<ドメイン>.md)` : logicalPath(groupOf(owner))
+      const where = owner === undefined ? `どれかのドメインの設計書 (${DB_DOCS}/<ドメイン>.md)` : domainPath(groupOf(owner))
       problems.push(`表 ${table.name} がどのドメインにもない。${where} に ### <論理名> (\`${table.name}\`) の節と属性の表を足す`)
       continue
     }
-    const path = logicalPath(entity.domain)
+    const path = domainPath(entity.domain)
     if (owner !== undefined && groupOf(owner) !== entity.domain) {
       problems.push(
-        `${path}: 表 ${table.name} に行を足す機能 ${owner} はグループ ${groupOf(owner)} にある。実体を ${logicalPath(groupOf(owner))} に移す`,
+        `${path}: 表 ${table.name} に行を足す機能 ${owner} はグループ ${groupOf(owner)} にある。実体を ${domainPath(groupOf(owner))} に移す`,
       )
     }
     const columns = table.columns.map((column) => column.name)
@@ -141,7 +144,7 @@ export function logicalDesignProblems(schema, logical, owners = new Map()) {
     }
   }
   for (const entity of logical.entities) {
-    if (!tables.has(entity.table)) problems.push(`${logicalPath(entity.domain)}: 実体 ${entity.name} の表 ${entity.table} はマイグレーションにない`)
+    if (!tables.has(entity.table)) problems.push(`${domainPath(entity.domain)}: 実体 ${entity.name} の表 ${entity.table} はマイグレーションにない`)
   }
   return problems
 }
@@ -246,9 +249,9 @@ function renderTable(table, domain, names) {
   const entity = names.tables.get(table.name)
   const keys = keysOf(table)
   const lines = [
-    `### ${table.name}`,
+    `#### ${table.name}`,
     '',
-    `論理名: ${entity?.name ?? '(論理設計書にない)'} / 主題領域: ${entity?.area ?? '-'} / 作成したマイグレーション: ${code(table.createdBy ?? '不明')}`,
+    `論理名: ${entity?.name ?? '(論理設計にない)'} / 主題領域: ${entity?.area ?? '-'} / 作成したマイグレーション: ${code(table.createdBy ?? '不明')}`,
     '',
     row(['#', '列', '論理名', '型', 'NULL', '既定値', 'キー']),
     row(['---:', '---', '---', '---', '---', '---', '---']),
@@ -304,11 +307,11 @@ export function renderPhysicalDesign(schema, logical, domain) {
     .map((area) => ({ name: area.name, tables: area.tables.filter((name) => byName.has(name)).map((name) => byName.get(name)) }))
   const tables = sections.flatMap((section) => section.tables)
   const lines = [
-    `# 物理設計書: ${domainOf(logical, domain).title}`,
+    PHYSICAL_HEADING,
     '',
-    `この文書は \`${WRITE_COMMAND}\` が、Flyway のマイグレーションを使い捨ての PostgreSQL に適用し、そのカタログから生成する。手で編集しない。表と列の論理名は [論理設計書](../logical/${domain}.md) から取る。CI はマイグレーションとこの文書が食い違うと失敗する。ほかのドメインの表への参照には \`[ドメイン]\` を付ける。DBMS とすべての表の一覧は [DB の設計書](../README.md) にある。`,
+    `この節は \`${WRITE_COMMAND}\` が、Flyway のマイグレーションを使い捨ての PostgreSQL に適用し、そのカタログから生成する。手で編集しない。表と列の論理名は前半の論理設計から取る。CI はマイグレーションとこの節が食い違うと失敗する。ほかのドメインの表への参照には \`[ドメイン]\` を付ける。DBMS とすべての表の一覧は [DB の設計書](README.md) にある。`,
     '',
-    '## 表の一覧',
+    '### 表の一覧',
     '',
     row(['表', '論理名', '主題領域', '作成したマイグレーション']),
     row(['---', '---', '---', '---']),
@@ -322,10 +325,15 @@ export function renderPhysicalDesign(schema, logical, domain) {
     ),
   ]
   for (const section of sections) {
-    lines.push('', `## ${section.name}`)
+    lines.push('', `### ${section.name} の表`)
     for (const table of section.tables) lines.push('', renderTable(table, domain, names))
   }
   return `${lines.join('\n')}\n`
+}
+
+export function withPhysicalDesign(markdown, schema, logical, domain) {
+  const logicalPart = withErDiagrams(handwrittenPartOf(markdown), schema, logical, domain).trimEnd()
+  return `${logicalPart}\n\n${renderPhysicalDesign(schema, logical, domain)}`
 }
 
 function domainReferences(schema, names) {
@@ -358,16 +366,15 @@ export function renderIndex(indexText, schema, logical, image) {
     '',
     `ここから後ろは \`${WRITE_COMMAND}\` が生成する。手で編集しない。`,
     '',
-    row(['ドメイン', '内容', '表の数', '論理設計書', '物理設計書']),
-    row(['---', '---', '---:', '---', '---']),
+    row(['ドメイン', '内容', '表の数', '設計書']),
+    row(['---', '---', '---:', '---']),
     ...DOMAINS.map((domain) => {
       const { title, summary } = domainOf(logical, domain)
       return row([
         `${cell(title)} (\`${domain}\`)`,
         cell(summary),
         String(tablesIn(domain).length),
-        `[logical/${domain}.md](logical/${domain}.md)`,
-        `[physical/${domain}.md](physical/${domain}.md)`,
+        `[${domain}.md](${domain}.md)`,
       ])
     }),
     '',
@@ -401,7 +408,7 @@ export function renderIndex(indexText, schema, logical, image) {
       .map((table) => {
         const entity = names.tables.get(table.name)
         return row([
-          entity === undefined ? code(table.name) : `[\`${table.name}\`](physical/${entity.domain}.md#${table.name})`,
+          entity === undefined ? code(table.name) : `[\`${table.name}\`](${entity.domain}.md#${table.name})`,
           cell(entity?.name ?? ''),
           entity === undefined ? '' : `\`${entity.domain}\``,
           cell(entity?.area ?? ''),
