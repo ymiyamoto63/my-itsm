@@ -1,19 +1,20 @@
-import { priorities, statusCategories, type Priority } from '@/features/service-desk/request'
+import { priorities, statusCategories } from '@/features/service-desk/request'
 import type { SlaMetric, SlaMetrics } from './sla-metrics-api'
-import { isValidHours } from './sla-goals-draft'
+import { emptyHours, hoursOf, isValidHours, type HoursByPriority } from './sla-goals-draft'
 
-export const MAX_SLA_METRICS = 5
+export const MAX_SLA_METRICS = 7
 export const pausableStatuses = statusCategories.filter(
   (status) => status !== 'RESOLVED' && status !== 'CLOSED',
 )
 
 export interface SlaMetricDraft {
   clientId: string
+  id: string | null
   name: string
   startsOn: SlaMetric['startsOn']
   stopsOn: SlaMetric['stopsOn']
   pausedIn: SlaMetric['pausedIn']
-  hours: Record<Priority, string>
+  hours: HoursByPriority
 }
 
 let nextClientId = 0
@@ -23,16 +24,10 @@ function clientId() {
   return `sla-metric-${String(nextClientId)}`
 }
 
-function emptyHours(): Record<Priority, string> {
-  return Object.fromEntries(priorities.map((priority) => [priority, ''])) as Record<
-    Priority,
-    string
-  >
-}
-
 export function newMetricDraft(): SlaMetricDraft {
   return {
     clientId: clientId(),
+    id: null,
     name: '',
     startsOn: 'REQUEST_CREATED',
     stopsOn: 'RESOLVED',
@@ -44,7 +39,7 @@ export function newMetricDraft(): SlaMetricDraft {
 export function draftsFrom(metrics: SlaMetrics): SlaMetricDraft[] {
   return metrics.metrics.map((metric) => {
     const hours = emptyHours()
-    for (const goal of metric.goals) hours[goal.priority] = String(goal.targetMinutes / 60)
+    for (const goal of metric.goals) hours[goal.priority] = hoursOf(goal.targetMinutes)
     return { ...metric, clientId: clientId(), pausedIn: [...metric.pausedIn], hours }
   })
 }
@@ -52,6 +47,7 @@ export function draftsFrom(metrics: SlaMetrics): SlaMetricDraft[] {
 export function toMetricsInput(drafts: SlaMetricDraft[]): SlaMetrics {
   return {
     metrics: drafts.map((draft) => ({
+      id: draft.id,
       name: draft.name.trim(),
       startsOn: draft.startsOn,
       stopsOn: draft.stopsOn,

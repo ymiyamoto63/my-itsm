@@ -1,32 +1,18 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
-import { slaMetrics } from '@/features/service-desk/queue'
-import { priorities } from '@/features/service-desk/request'
 import { getJson, sendJson } from '@/shared/api/http'
+import { metricGoalSchema } from './sla-goals-api'
 
 const planSlaSchema = z.object({
   planId: z.uuid(),
   planName: z.string(),
   serviceName: z.string(),
   aroundTheClock: z.boolean(),
-  goals: z.array(
-    z.object({
-      metric: z.enum(slaMetrics),
-      priority: z.enum(priorities),
-      targetMinutes: z.number().int(),
-    }),
-  ),
-  metricGoals: z.array(
-    z.object({
-      metric: z.string(),
-      priority: z.enum(priorities),
-      targetMinutes: z.number().int(),
-    }),
-  ),
+  goals: z.array(metricGoalSchema),
 })
 export type PlanSla = z.infer<typeof planSlaSchema>
-export type PlanSlaInput = Pick<PlanSla, 'aroundTheClock' | 'goals' | 'metricGoals'>
+export type PlanSlaInput = Pick<PlanSla, 'aroundTheClock' | 'goals'>
 
 function planSlasQuery(key: string) {
   return queryOptions({

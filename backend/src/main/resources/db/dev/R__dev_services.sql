@@ -15,18 +15,6 @@ UPDATE services
 SET portal_greeting = E'平日 9 時から 18 時まで受け付けています。\n回線が止まっていて送れないときは、0120-000-000 にお電話ください。'
 WHERE key = 'NET' AND portal_greeting = '';
 
-INSERT INTO service_sla_goals (service_id, metric, priority, target_minutes)
-SELECT p.id, g.metric, g.priority, g.target_minutes
-FROM services p
-CROSS JOIN (VALUES
-    ('FIRST_RESPONSE', 'HIGHEST', 30), ('FIRST_RESPONSE', 'HIGH', 60), ('FIRST_RESPONSE', 'MEDIUM', 240),
-    ('FIRST_RESPONSE', 'LOW', 480), ('FIRST_RESPONSE', 'LOWEST', 960),
-    ('RESOLUTION', 'HIGHEST', 240), ('RESOLUTION', 'HIGH', 480), ('RESOLUTION', 'MEDIUM', 960),
-    ('RESOLUTION', 'LOW', 2400), ('RESOLUTION', 'LOWEST', 4800)
-) AS g (metric, priority, target_minutes)
-WHERE p.key IN ('NET', 'CLD', 'SEC', 'SYS')
-  AND NOT EXISTS (SELECT 1 FROM service_sla_goals existing WHERE existing.service_id = p.id);
-
 INSERT INTO workflow_statuses (service_id, name, category, position, initial)
 SELECT p.id, s.name, s.category, s.position, s.category = 'WAITING_FOR_SUPPORT'
 FROM services p

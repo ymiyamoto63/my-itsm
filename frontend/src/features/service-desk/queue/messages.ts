@@ -186,10 +186,6 @@ export const queueMessages = {
       minutes: '{minutes}分',
       hours: '{hours}時間',
       hoursAndMinutes: '{hours}時間{minutes}分',
-      metrics: {
-        FIRST_RESPONSE: '初回応答',
-        RESOLUTION: '解決',
-      },
       tone: {
         running: '残り {duration}',
         paused: '停止中 (残り {duration})',

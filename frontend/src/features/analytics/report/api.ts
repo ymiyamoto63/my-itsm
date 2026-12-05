@@ -6,14 +6,7 @@ import { getJson } from '@/shared/api/http'
 
 const reportSchema = z.object({
   days: z.array(z.object({ date: z.iso.date(), created: z.number(), resolved: z.number() })),
-  sla: z.array(
-    z.object({
-      metric: z.enum(['FIRST_RESPONSE', 'RESOLUTION']),
-      met: z.number(),
-      breached: z.number(),
-    }),
-  ),
-  customSla: z.array(z.object({ metric: z.string(), met: z.number(), breached: z.number() })),
+  sla: z.array(z.object({ metric: z.string(), met: z.number(), breached: z.number() })),
   speed: z.object({
     responded: z.number(),
     meanMinutesToRespond: z.number().nullable(),

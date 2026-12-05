@@ -50,14 +50,15 @@ JOIN services s ON s.id = p.service_id AND s.key = 'CLD'
 WHERE p.name = 'プレミアム'
 ON CONFLICT (plan_id) DO NOTHING;
 
-INSERT INTO plan_sla_goals (plan_id, metric, priority, target_minutes)
-SELECT p.id, x.metric, x.priority, x.target_minutes
+INSERT INTO plan_sla_goals (plan_id, metric_id, priority, target_minutes)
+SELECT p.id, m.id, x.priority, x.target_minutes
 FROM (VALUES
-    ('FIRST_RESPONSE', 'HIGHEST', 15),
-    ('FIRST_RESPONSE', 'HIGH', 30),
-    ('RESOLUTION', 'HIGHEST', 120),
-    ('RESOLUTION', 'HIGH', 240)
+    ('初回応答', 'HIGHEST', 15),
+    ('初回応答', 'HIGH', 30),
+    ('解決', 'HIGHEST', 120),
+    ('解決', 'HIGH', 240)
 ) AS x (metric, priority, target_minutes)
 JOIN services s ON s.key = 'CLD'
 JOIN service_plans p ON p.service_id = s.id AND p.name = 'プレミアム'
+JOIN sla_metrics m ON m.service_id = s.id AND m.name = x.metric
 ON CONFLICT DO NOTHING;

@@ -11,12 +11,11 @@ import com.example.backend.platform.itservice.domain.ItService;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.servicedesk.request.application.RequestActivities;
 import com.example.backend.servicedesk.request.application.ServiceRequests;
-import com.example.backend.servicedesk.request.application.SlaMeter;
 import com.example.backend.servicedesk.request.domain.Activity;
 import com.example.backend.servicedesk.request.domain.RequestId;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import com.example.backend.servicedesk.satisfaction.application.Satisfactions;
-import com.example.backend.servicedesk.slametric.application.CustomSlaBook;
+import com.example.backend.servicedesk.sla.application.SlaMeter;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.NotFoundException;
 import java.time.LocalDate;
@@ -36,7 +35,6 @@ public class ItServiceReports {
     private final RequestActivities activities;
     private final SlaMeter meter;
     private final Satisfactions satisfactions;
-    private final CustomSlaBook customSla;
     private final ChangeDesk changeDesk;
 
     public ItServiceReports(
@@ -46,7 +44,6 @@ public class ItServiceReports {
             RequestActivities activities,
             SlaMeter meter,
             Satisfactions satisfactions,
-            CustomSlaBook customSla,
             ChangeDesk changeDesk) {
         this.itServices = itServices;
         this.calendars = calendars;
@@ -54,7 +51,6 @@ public class ItServiceReports {
         this.activities = activities;
         this.meter = meter;
         this.satisfactions = satisfactions;
-        this.customSla = customSla;
         this.changeDesk = changeDesk;
     }
 
@@ -76,8 +72,7 @@ public class ItServiceReports {
                 calendar,
                 found,
                 histories,
-                meter.measure(found),
-                customSla.measureAll(key, found, histories),
+                meter.readings(key, found, histories),
                 changeDesk.resultsOf(ids),
                 satisfactions.findByRequests(ids));
     }

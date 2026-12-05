@@ -67,7 +67,7 @@ test('an admin tightens an SLA goal of a new service', async ({ page, signIn }) 
   await expect(page).toHaveURL(new RegExp(`/services/${key}\\?section=requestTypes$`))
   await page.getByRole('link', { name: 'SLA' }).click()
 
-  const goal = page.getByLabel('中 の解決までの目標 (時間)')
+  const goal = page.getByLabel('中 の解決の目標 (時間)')
   await expect(goal).toHaveValue('16')
   await goal.fill('8')
   const goals = page.locator('form').filter({ has: goal })
@@ -93,7 +93,7 @@ test('an admin gives one request type its own SLA goal', async ({ page, signIn }
   await page.getByRole('link', { name: 'SLA' }).click()
 
   await page.getByLabel('目標を決める対象').selectOption({ label: 'サーバー停止' })
-  const goal = page.getByLabel('中 の解決までの目標 (時間)')
+  const goal = page.getByLabel('中 の解決の目標 (時間)')
   await expect(goal).toHaveValue('')
   await expect(goal).toHaveAttribute('placeholder', '16')
   await goal.fill('2')

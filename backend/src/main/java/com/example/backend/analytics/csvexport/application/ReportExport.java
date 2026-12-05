@@ -5,7 +5,6 @@ import com.example.backend.analytics.report.domain.ItServiceReport;
 import com.example.backend.analytics.report.domain.ReportRange;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
-import com.example.backend.servicedesk.request.domain.SlaMetric;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.CsvTable;
 import java.util.List;
@@ -38,14 +37,8 @@ public class ReportExport {
                                         .map(day -> row("作成", day.date().toString(), day.created())),
                                 report.days().stream()
                                         .map(day -> row("解決", day.date().toString(), day.resolved())),
-                                report.sla().stream()
-                                        .map(result -> row("SLA の達成", metric(result.metric()), result.met())),
-                                report.sla().stream()
-                                        .map(result -> row("SLA の違反", metric(result.metric()), result.breached())),
-                                report.customSla().stream()
-                                        .map(result -> row("SLA の達成", result.metric(), result.met())),
-                                report.customSla().stream()
-                                        .map(result -> row("SLA の違反", result.metric(), result.breached())),
+                                report.sla().stream().map(result -> row("SLA の達成", result.metric(), result.met())),
+                                report.sla().stream().map(result -> row("SLA の違反", result.metric(), result.breached())),
                                 Stream.of(
                                         row("対応の速さ", "初回応答した依頼", report.speed().responded()),
                                         row(
@@ -90,13 +83,6 @@ public class ReportExport {
 
     private static List<String> row(String group, String item, @Nullable Long minutes) {
         return List.of(group, item, minutes == null ? "" : minutes.toString());
-    }
-
-    private static String metric(SlaMetric metric) {
-        return switch (metric) {
-            case FIRST_RESPONSE -> "初回応答";
-            case RESOLUTION -> "解決";
-        };
     }
 
     private static String name(@Nullable Participant assignee) {

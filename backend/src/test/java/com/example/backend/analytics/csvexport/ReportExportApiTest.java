@@ -98,9 +98,7 @@ class ReportExportApiTest extends ApiTest {
                         "\"変更\",\"期間内の変更\",\"0\"",
                         "\"変更\",\"失敗\",\"0\"")
                 .anyMatch(line -> line.matches("\"対応の速さ\",\"解決までの平均 \\(分\\)\",\"\\d+\""))
-                .anyMatch(line -> line.startsWith("\"SLA の達成\",\"初回応答\","))
-                .anyMatch(line -> line.startsWith("\"SLA の違反\",\"解決\","))
-                .hasSize(32);
+                .hasSize(28);
 
         assertThat(lines(get("/api/services/" + itService + "/report/export?days=7", agent)))
                 .filteredOn(line -> line.startsWith("\"作成\""))

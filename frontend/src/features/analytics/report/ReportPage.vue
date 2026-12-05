@@ -99,11 +99,6 @@ function height(count: number) {
   return busiest === 0 ? '0%' : `${String((count / busiest) * 100)}%`
 }
 
-function slaHint(metric: 'FIRST_RESPONSE' | 'RESOLUTION') {
-  const result = report.data.value?.sla.find((entry) => entry.metric === metric)
-  return t('report.slaHint', { met: result?.met ?? 0, breached: result?.breached ?? 0 })
-}
-
 function meanLabel(minutes: number | null) {
   return minutes === null ? t('report.noSpeed') : durationText(minutes)
 }
@@ -171,7 +166,7 @@ const tileClass = [cardClass, 'p-4']
 
       <QueryState v-if="query" :queries="[report]">
         <template v-if="report.data.value && summary">
-          <div class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-5">
+          <div class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3">
             <div :class="tileClass" role="group" :aria-label="t('report.created')">
               <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('report.created') }}</p>
               <p class="mt-1 text-2xl font-semibold">{{ summary.created }}</p>
@@ -181,30 +176,6 @@ const tileClass = [cardClass, 'p-4']
               <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('report.resolved') }}</p>
               <p class="mt-1 text-2xl font-semibold">{{ summary.resolved }}</p>
               <p class="mt-1 text-xs text-slate-500">{{ t('report.resolvedHint') }}</p>
-            </div>
-            <div :class="tileClass" role="group" :aria-label="t('report.firstResponse')">
-              <p class="text-xs text-slate-500 dark:text-slate-400">
-                {{ t('report.firstResponse') }}
-              </p>
-              <p class="mt-1 text-2xl font-semibold">
-                {{
-                  summary.firstResponseRate === null
-                    ? t('report.noSla')
-                    : percent.format(summary.firstResponseRate)
-                }}
-              </p>
-              <p class="mt-1 text-xs text-slate-500">{{ slaHint('FIRST_RESPONSE') }}</p>
-            </div>
-            <div :class="tileClass" role="group" :aria-label="t('report.resolution')">
-              <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('report.resolution') }}</p>
-              <p class="mt-1 text-2xl font-semibold">
-                {{
-                  summary.resolutionRate === null
-                    ? t('report.noSla')
-                    : percent.format(summary.resolutionRate)
-                }}
-              </p>
-              <p class="mt-1 text-xs text-slate-500">{{ slaHint('RESOLUTION') }}</p>
             </div>
             <div :class="tileClass" role="group" :aria-label="t('report.satisfaction')">
               <p class="text-xs text-slate-500 dark:text-slate-400">
@@ -224,6 +195,37 @@ const tileClass = [cardClass, 'p-4']
               </p>
             </div>
           </div>
+
+          <section
+            v-if="report.data.value.sla.length > 0"
+            :class="[cardClass, 'mt-6 p-5']"
+            :aria-label="t('report.sla')"
+          >
+            <h2 class="text-sm font-semibold">{{ t('report.sla') }}</h2>
+            <ul class="mt-3 space-y-2 text-sm">
+              <li
+                v-for="row in report.data.value.sla"
+                :key="row.metric"
+                class="flex items-center justify-between gap-3"
+                :aria-label="
+                  t('report.slaRow', {
+                    metric: row.metric,
+                    rate: rateLabel(row),
+                    met: row.met,
+                    breached: row.breached,
+                  })
+                "
+              >
+                <span class="truncate">{{ row.metric }}</span>
+                <span class="flex items-baseline gap-3">
+                  <span class="text-lg font-semibold tabular-nums">{{ rateLabel(row) }}</span>
+                  <span class="text-xs text-slate-500">{{
+                    t('report.slaHint', { met: row.met, breached: row.breached })
+                  }}</span>
+                </span>
+              </li>
+            </ul>
+          </section>
 
           <section
             :class="[cardClass, 'mt-6 grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4']"
@@ -292,37 +294,6 @@ const tileClass = [cardClass, 'p-4']
                 }}
               </p>
             </div>
-          </section>
-
-          <section
-            v-if="report.data.value.customSla.length > 0"
-            :class="[cardClass, 'mt-6 p-5']"
-            :aria-label="t('report.customSla')"
-          >
-            <h2 class="text-sm font-semibold">{{ t('report.customSla') }}</h2>
-            <ul class="mt-3 space-y-2 text-sm">
-              <li
-                v-for="row in report.data.value.customSla"
-                :key="row.metric"
-                class="flex items-center justify-between gap-3"
-                :aria-label="
-                  t('report.customSlaRow', {
-                    metric: row.metric,
-                    rate: rateLabel(row),
-                    met: row.met,
-                    breached: row.breached,
-                  })
-                "
-              >
-                <span class="truncate">{{ row.metric }}</span>
-                <span class="flex items-baseline gap-3">
-                  <span class="text-lg font-semibold tabular-nums">{{ rateLabel(row) }}</span>
-                  <span class="text-xs text-slate-500">{{
-                    t('report.slaHint', { met: row.met, breached: row.breached })
-                  }}</span>
-                </span>
-              </li>
-            </ul>
           </section>
 
           <section :class="[cardClass, 'mt-6 p-5']" :aria-label="t('report.daily')">

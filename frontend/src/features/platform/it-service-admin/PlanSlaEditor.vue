@@ -1,46 +1,39 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { slaMetrics } from '@/features/service-desk/queue'
-import { PriorityLabel, priorities } from '@/features/service-desk/request'
 import { HttpError } from '@/shared/api/http'
-import { cardClass, inputClass, primaryButtonClass } from '@/shared/ui/classes'
+import { cardClass, primaryButtonClass } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { useSavePlanSla, type PlanSla } from './plan-sla-api'
 import { planDraftFrom, planInputFrom, type PlanSlaDraft } from './plan-sla-draft'
-import { draftFrom, isValidHours, LONGEST_GOAL_HOURS } from './sla-goals-draft'
-import { useSlaGoals } from './sla-goals-api'
+import SlaGoalTable from './SlaGoalTable.vue'
+import { isValidDraft, LONGEST_GOAL_HOURS } from './sla-goals-draft'
 import { useSlaMetrics } from './sla-metrics-api'
 
 const props = defineProps<{ itServiceKey: string; plan: PlanSla }>()
 
 const { t } = useI18n()
-const itServiceGoals = useSlaGoals(() => props.itServiceKey)
 const metrics = useSlaMetrics(() => props.itServiceKey)
 const save = useSavePlanSla(
   () => props.itServiceKey,
   () => props.plan.planId,
 )
 
-const inherited = computed(() =>
-  itServiceGoals.data.value === undefined ? null : draftFrom(itServiceGoals.data.value),
+const saved = computed(
+  () => metrics.data.value?.metrics.filter((metric) => metric.id !== null) ?? [],
 )
-const metricNames = computed(() => (metrics.data.value?.metrics ?? []).map((metric) => metric.name))
-const metricPlaceholder = (metric: string, priority: string) => {
-  const goal = metrics.data.value?.metrics
-    .find((found) => found.name === metric)
-    ?.goals.find((found) => found.priority === priority)
-  return goal === undefined ? '' : String(goal.targetMinutes / 60)
-}
 
 const draft = ref<PlanSlaDraft | null>(null)
 const baseline = ref('')
 
 watch(
-  [() => props.plan, metricNames],
-  ([plan, names]) => {
+  [() => props.plan, saved],
+  ([plan, shown]) => {
     if (metrics.data.value === undefined) return
-    draft.value = planDraftFrom(plan, names)
+    draft.value = planDraftFrom(
+      plan,
+      shown.map((metric) => metric.id ?? ''),
+    )
     baseline.value = JSON.stringify(planInputFrom(draft.value))
   },
   { immediate: true },
@@ -49,18 +42,7 @@ watch(
 const dirty = computed(
   () => draft.value !== null && JSON.stringify(planInputFrom(draft.value)) !== baseline.value,
 )
-const valid = computed(() => {
-  const current = draft.value
-  if (current === null) return false
-  return (
-    slaMetrics.every((metric) =>
-      priorities.every((priority) => isValidHours(current.goals[metric][priority])),
-    ) &&
-    Object.values(current.metricGoals).every((byPriority) =>
-      priorities.every((priority) => isValidHours(byPriority[priority])),
-    )
-  )
-})
+const valid = computed(() => draft.value !== null && isValidDraft(draft.value.goals))
 const canSave = computed(() => dirty.value && valid.value && !save.isPending.value)
 const saveError = computed(() => {
   const error = save.error.value
@@ -98,72 +80,10 @@ function submit() {
 
       <div :class="[cardClass, 'overflow-x-auto p-5']">
         <h3 class="text-sm font-semibold">{{ t('itServiceAdmin.planSla.goals') }}</h3>
-        <table class="mt-4 w-full text-left text-sm">
-          <thead class="text-xs text-slate-500 dark:text-slate-400">
-            <tr>
-              <th scope="col" class="py-2 pr-4 font-medium">
-                {{ t('itServiceAdmin.sla.priority') }}
-              </th>
-              <th
-                v-for="metric in slaMetrics"
-                :key="metric"
-                scope="col"
-                class="py-2 pr-4 font-medium"
-              >
-                {{ t(`itServiceAdmin.sla.metrics.${metric}`) }}
-              </th>
-              <th
-                v-for="metric in metricNames"
-                :key="metric"
-                scope="col"
-                class="py-2 pr-4 font-medium"
-              >
-                {{ metric }}
-              </th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-            <tr v-for="priority in priorities" :key="priority">
-              <th scope="row" class="py-2 pr-4 font-normal">
-                <PriorityLabel :priority="priority" />
-              </th>
-              <td v-for="metric in slaMetrics" :key="metric" class="py-2 pr-4">
-                <div class="w-24">
-                  <input
-                    v-model="draft.goals[metric][priority]"
-                    inputmode="decimal"
-                    :aria-label="
-                      t('itServiceAdmin.sla.goalLabel', {
-                        metric: t(`itServiceAdmin.sla.metrics.${metric}`),
-                        priority: t(`request.priority.${priority}`),
-                      })
-                    "
-                    :aria-invalid="!isValidHours(draft.goals[metric][priority])"
-                    :placeholder="inherited?.[metric][priority] ?? ''"
-                    :class="inputClass"
-                  />
-                </div>
-              </td>
-              <td v-for="metric in metricNames" :key="metric" class="py-2 pr-4">
-                <div v-if="draft.metricGoals[metric]" class="w-24">
-                  <input
-                    v-model="draft.metricGoals[metric][priority]"
-                    inputmode="decimal"
-                    :aria-label="
-                      t('itServiceAdmin.planSla.metricGoalLabel', {
-                        metric,
-                        priority: t(`request.priority.${priority}`),
-                      })
-                    "
-                    :aria-invalid="!isValidHours(draft.metricGoals[metric][priority])"
-                    :placeholder="metricPlaceholder(metric, priority)"
-                    :class="inputClass"
-                  />
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <p v-if="saved.length === 0" class="mt-4 text-sm text-slate-500 dark:text-slate-400">
+          {{ t('itServiceAdmin.sla.noMetrics') }}
+        </p>
+        <SlaGoalTable v-else v-model="draft.goals" :metrics="saved" class="mt-4" />
         <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">
           {{ t('itServiceAdmin.planSla.hint', { longest: LONGEST_GOAL_HOURS }) }}
         </p>

@@ -2,10 +2,8 @@ package com.example.backend.integration.automation.domain;
 
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import com.example.backend.servicedesk.request.domain.SlaClock;
-import com.example.backend.servicedesk.slametric.domain.CustomSlaClock;
 import java.time.Duration;
 import java.util.List;
-import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 public record AutomationRule(
@@ -25,15 +23,10 @@ public record AutomationRule(
         return enabled && trigger == event && conditions.matches(request);
     }
 
-    public boolean isDueFor(List<SlaClock> clocks, List<CustomSlaClock> customClocks) {
+    public boolean isDueFor(List<SlaClock> clocks) {
         return delay != null
-                && Stream.concat(
-                                clocks.stream()
-                                        .filter(clock -> clock.phase() == SlaClock.Phase.RUNNING)
-                                        .map(SlaClock::remaining),
-                                customClocks.stream()
-                                        .filter(clock -> clock.phase() == SlaClock.Phase.RUNNING)
-                                        .map(CustomSlaClock::remaining))
-                        .anyMatch(remaining -> remaining.compareTo(delay) <= 0);
+                && clocks.stream()
+                        .filter(clock -> clock.phase() == SlaClock.Phase.RUNNING)
+                        .anyMatch(clock -> clock.remaining().compareTo(delay) <= 0);
     }
 }

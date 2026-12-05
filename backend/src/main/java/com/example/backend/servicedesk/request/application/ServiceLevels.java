@@ -19,10 +19,10 @@ public class ServiceLevels {
     public static final int MAX_REQUESTS = 200;
 
     private final ServiceRequests requests;
-    private final SlaMeter meter;
+    private final SlaClocks meter;
     private final AgentScope scope;
 
-    public ServiceLevels(ServiceRequests requests, SlaMeter meter, AgentScope scope) {
+    public ServiceLevels(ServiceRequests requests, SlaClocks meter, AgentScope scope) {
         this.requests = requests;
         this.meter = meter;
         this.scope = scope;

@@ -10,6 +10,7 @@ export const slaStops = ['FIRST_REPLY', 'WORK_STARTED', 'RESOLVED'] as const
 const slaMetricsSchema = z.object({
   metrics: z.array(
     z.object({
+      id: z.uuid().nullable(),
       name: z.string(),
       startsOn: z.enum(slaStarts),
       stopsOn: z.enum(slaStops),

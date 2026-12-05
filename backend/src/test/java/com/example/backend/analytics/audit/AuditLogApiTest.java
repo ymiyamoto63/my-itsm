@@ -329,13 +329,18 @@ class AuditLogApiTest extends ApiTest {
         Map<String, Object> changedWorkflow = Map.of("statuses", renamed, "initial", 0, "transitions", List.of());
         put(itService + "/workflow", changedWorkflow, admin);
         put(itService + "/workflow", changedWorkflow, admin);
-        List<Map<String, Object>> goals = JsonPath.read(body(get(itService + "/sla-goals", admin)), "$.goals[*]");
-        List<Map<String, Object>> changedGoals = new ArrayList<>(goals.subList(1, goals.size()));
-        Map<String, Object> slower = new HashMap<>(goals.get(1));
-        slower.put("targetMinutes", 999);
-        changedGoals.set(0, slower);
-        put(itService + "/sla-goals", Map.of("goals", changedGoals), admin);
-        put(itService + "/sla-goals", Map.of("goals", changedGoals), admin);
+        List<Map<String, Object>> metrics = JsonPath.read(body(get(itService + "/sla-metrics", admin)), "$.metrics[*]");
+        Map<String, Object> firstResponse = new HashMap<>(metrics.getFirst());
+        firstResponse.put(
+                "goals",
+                List.of(
+                        Map.of("priority", "HIGH", "targetMinutes", 999),
+                        Map.of("priority", "MEDIUM", "targetMinutes", 240),
+                        Map.of("priority", "LOW", "targetMinutes", 480),
+                        Map.of("priority", "LOWEST", "targetMinutes", 960)));
+        List<Map<String, Object>> changedMetrics = List.of(firstResponse, metrics.get(1));
+        put(itService + "/sla-metrics", Map.of("metrics", changedMetrics), admin);
+        put(itService + "/sla-metrics", Map.of("metrics", changedMetrics), admin);
         String notice = itService + "/customer-notices/SUBMITTED";
         put(notice, Map.of("enabled", false, "subject", "受け付けました", "body", "本文"), admin);
         put(notice, Map.of("enabled", false, "subject", "受け付けました", "body", "本文"), admin);
@@ -377,10 +382,8 @@ class AuditLogApiTest extends ApiTest {
 
         List<Map<String, Object>> recorded = entries("SERVICES");
 
-        String goalKey =
-                "sla." + goals.get(1).get("metric") + "." + goals.get(1).get("priority");
-        String removedKey =
-                "sla." + goals.getFirst().get("metric") + "." + goals.getFirst().get("priority");
+        String resolution = "解決（開始: 依頼の作成、停止: 解決、一時停止: お客様の返信待ち、"
+                + "目標: HIGHEST 240 分 / HIGH 480 分 / MEDIUM 960 分 / LOW 2400 分 / LOWEST 4800 分）";
         assertThat(recorded)
                 .containsExactly(
                         Map.of("action", "AUTOMATION_RULE_DELETED", "subject", key + " / 最初の返信", "changes", List.of()),
@@ -416,19 +419,18 @@ class AuditLogApiTest extends ApiTest {
                                         Map.of("field", "body", "before", standardBody(), "after", "本文"))),
                         Map.of(
                                 "action",
-                                "SLA_GOALS_CHANGED",
+                                "SLA_METRICS_CHANGED",
                                 "subject",
                                 key,
                                 "changes",
-                                List.of(
-                                        change(
-                                                removedKey,
-                                                String.valueOf(goals.getFirst().get("targetMinutes")),
-                                                ""),
-                                        change(
-                                                goalKey,
-                                                String.valueOf(goals.get(1).get("targetMinutes")),
-                                                "999"))),
+                                List.of(change(
+                                        "slaMetrics",
+                                        "初回応答（開始: 依頼の作成、停止: 最初の返信、一時停止: なし、"
+                                                + "目標: HIGHEST 30 分 / HIGH 60 分 / MEDIUM 240 分 / LOW 480 分 / LOWEST 960 分）、"
+                                                + resolution,
+                                        "初回応答（開始: 依頼の作成、停止: 最初の返信、一時停止: なし、"
+                                                + "目標: HIGH 999 分 / MEDIUM 240 分 / LOW 480 分 / LOWEST 960 分）、"
+                                                + resolution))),
                         Map.of(
                                 "action",
                                 "WORKFLOW_CHANGED",

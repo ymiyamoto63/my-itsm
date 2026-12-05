@@ -11,7 +11,6 @@ import org.jspecify.annotations.Nullable;
 record ReportResponse(
         List<ItServiceReport.Day> days,
         List<ItServiceReport.SlaResult> sla,
-        List<ItServiceReport.CustomSlaResult> customSla,
         ResponseSpeed speed,
         FirstContact firstContact,
         ChangeOutcome changes,
@@ -28,7 +27,6 @@ record ReportResponse(
         return new ReportResponse(
                 report.days(),
                 report.sla(),
-                report.customSla(),
                 report.speed(),
                 report.firstContact(),
                 report.changes(),

@@ -19,7 +19,7 @@ test('an agent reads the report of the requests of a service', async ({ page, si
   await expect(page.getByRole('group', { name: '作成' })).toContainText(/[1-9]\d*/)
   await expect(
     page
-      .getByRole('region', { name: '独自の SLA の指標' })
+      .getByRole('region', { name: 'SLA の達成率' })
       .getByRole('listitem', { name: /^着手まで: 達成率/ }),
   ).toBeVisible()
   await expect(

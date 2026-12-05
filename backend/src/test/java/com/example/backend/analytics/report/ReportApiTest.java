@@ -73,8 +73,8 @@ class ReportApiTest extends ApiTest {
                 .bodyJson()
                 .extractingPath("$.sla")
                 .isEqualTo(List.of(
-                        Map.of("metric", "FIRST_RESPONSE", "met", 2, "breached", 0),
-                        Map.of("metric", "RESOLUTION", "met", 1, "breached", 0)));
+                        Map.of("metric", "初回応答", "met", 2, "breached", 0),
+                        Map.of("metric", "解決", "met", 1, "breached", 0)));
         assertThat(report).bodyJson().extractingPath("$.ratings").isEqualTo(List.of(0, 0, 0, 1, 0));
         assertThat(report).bodyJson().extractingPath("$.speed.responded").isEqualTo(2);
         assertThat(report).bodyJson().extractingPath("$.speed.resolved").isEqualTo(1);
@@ -114,12 +114,12 @@ class ReportApiTest extends ApiTest {
                 .bodyJson()
                 .extractingPath("$.sla")
                 .isEqualTo(List.of(
-                        Map.of("metric", "FIRST_RESPONSE", "met", 0, "breached", 1),
-                        Map.of("metric", "RESOLUTION", "met", 0, "breached", 1)));
+                        Map.of("metric", "初回応答", "met", 0, "breached", 1),
+                        Map.of("metric", "解決", "met", 0, "breached", 1)));
     }
 
     @Test
-    void theReportCountsTheCustomSlaMetricsOfTheItService() {
+    void theReportCountsEveryMetricOfTheService() {
         assertThat(put(
                         "/api/services/" + itServiceKey + "/sla-metrics",
                         Map.of(
@@ -139,13 +139,13 @@ class ReportApiTest extends ApiTest {
 
         assertThat(report)
                 .bodyJson()
-                .extractingPath("$.customSla")
+                .extractingPath("$.sla")
                 .isEqualTo(List.of(
                         Map.of("metric", "作業開始まで", "met", 1, "breached", 1),
                         Map.of("metric", "急ぎの解決", "met", 0, "breached", 0)));
         assertThat(report(today.minusDays(9), today))
                 .bodyJson()
-                .extractingPath("$.customSla[0]")
+                .extractingPath("$.sla[0]")
                 .isEqualTo(Map.of("metric", "作業開始まで", "met", 1, "breached", 0));
     }
 
@@ -188,9 +188,8 @@ class ReportApiTest extends ApiTest {
                 .bodyJson()
                 .extractingPath("$.sla")
                 .isEqualTo(List.of(
-                        Map.of("metric", "FIRST_RESPONSE", "met", 0, "breached", 0),
-                        Map.of("metric", "RESOLUTION", "met", 0, "breached", 0)));
-        assertThat(readAll(report, "$.customSla")).isEmpty();
+                        Map.of("metric", "初回応答", "met", 0, "breached", 0),
+                        Map.of("metric", "解決", "met", 0, "breached", 0)));
         assertThat(report).bodyJson().isLenientlyEqualTo("""
                         {"speed": {"responded": 0, "meanMinutesToRespond": null,
                                    "resolved": 0, "meanMinutesToResolve": null},

@@ -33,10 +33,9 @@ describe('audit entries', () => {
 describe('audit entries of how requests are handled', () => {
   it('names an SLA goal by its metric and priority and shows the target as a duration', () => {
     expect(
-      describeChange({ field: 'sla.FIRST_RESPONSE.HIGH', before: '60', after: '90' }, t),
+      describeChange({ field: 'sla.初回応答 v1.0.HIGH', before: '60', after: '90' }, t),
     ).toEqual({
-      field:
-        'auditLog.fields.sla({"metric":"itServiceAdmin.sla.metrics.FIRST_RESPONSE","priority":"request.priority.HIGH"})',
+      field: 'auditLog.fields.sla({"metric":"初回応答 v1.0","priority":"request.priority.HIGH"})',
       before: 'auditLog.values.hours({"count":1})',
       after: 'auditLog.values.minutes({"count":90})',
     })

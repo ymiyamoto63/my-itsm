@@ -136,6 +136,7 @@ function submit() {
                 :aria-label="
                   t('itServiceAdmin.slaMetrics.goalLabel', {
                     priority: t(`request.priority.${priority}`),
+                    metric: draft.name,
                   })
                 "
                 :aria-invalid="!isValidHours(draft.hours[priority])"

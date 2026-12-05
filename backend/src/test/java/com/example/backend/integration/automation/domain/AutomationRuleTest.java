@@ -22,9 +22,7 @@ import com.example.backend.servicedesk.request.domain.Priority;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import com.example.backend.servicedesk.request.domain.SlaClock;
-import com.example.backend.servicedesk.request.domain.SlaMetric;
 import com.example.backend.servicedesk.request.domain.TestRequests;
-import com.example.backend.servicedesk.slametric.domain.CustomSlaClock;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.net.URI;
 import java.time.Duration;
@@ -204,46 +202,14 @@ class AutomationRuleTest {
                 ANY,
                 COMMENT);
 
-        assertThat(rule.isDueFor(List.of(clock(SlaClock.Phase.RUNNING, 180)), List.of()))
+        assertThat(rule.isDueFor(List.of(clock(SlaClock.Phase.RUNNING, 180)))).isTrue();
+        assertThat(rule.isDueFor(List.of(clock(SlaClock.Phase.RUNNING, 179)))).isFalse();
+        assertThat(rule.isDueFor(List.of(clock(SlaClock.Phase.RUNNING, 300)))).isTrue();
+        assertThat(rule.isDueFor(List.of(clock(SlaClock.Phase.RUNNING, 0), clock(SlaClock.Phase.RUNNING, 200))))
                 .isTrue();
-        assertThat(rule.isDueFor(List.of(clock(SlaClock.Phase.RUNNING, 179)), List.of()))
-                .isFalse();
-        assertThat(rule.isDueFor(List.of(clock(SlaClock.Phase.RUNNING, 300)), List.of()))
-                .isTrue();
-        assertThat(rule.isDueFor(
-                        List.of(clock(SlaClock.Phase.RUNNING, 0), clock(SlaClock.Phase.RUNNING, 200)), List.of()))
-                .isTrue();
-        assertThat(rule.isDueFor(List.of(clock(SlaClock.Phase.PAUSED, 200)), List.of()))
-                .isFalse();
-        assertThat(rule.isDueFor(List.of(clock(SlaClock.Phase.STOPPED, 200)), List.of()))
-                .isFalse();
-        assertThat(rule(true, ANY).isDueFor(List.of(clock(SlaClock.Phase.RUNNING, 300)), List.of()))
-                .isFalse();
-    }
-
-    @Test
-    void slaRulesAlsoWatchTheMetricsOfTheItService() {
-        AutomationRule rule = new AutomationRule(
-                new RuleId(UUID.randomUUID()),
-                "期限",
-                true,
-                Trigger.SLA_NEARLY_BREACHED,
-                Duration.ofHours(1),
-                ANY,
-                COMMENT);
-        List<SlaClock> farFromTheGoal = List.of(clock(SlaClock.Phase.RUNNING, 0));
-
-        assertThat(rule.isDueFor(farFromTheGoal, List.of(custom(SlaClock.Phase.RUNNING, 60))))
-                .isTrue();
-        assertThat(rule.isDueFor(farFromTheGoal, List.of(custom(SlaClock.Phase.RUNNING, 59))))
-                .isFalse();
-        assertThat(rule.isDueFor(farFromTheGoal, List.of(custom(SlaClock.Phase.PAUSED, 100))))
-                .isFalse();
-        assertThat(rule.isDueFor(farFromTheGoal, List.of(custom(SlaClock.Phase.STOPPED, 100))))
-                .isFalse();
-        assertThat(rule.isDueFor(List.of(), List.of(custom(SlaClock.Phase.RUNNING, 100))))
-                .isTrue();
-        assertThat(rule(true, ANY).isDueFor(List.of(), List.of(custom(SlaClock.Phase.RUNNING, 100))))
+        assertThat(rule.isDueFor(List.of(clock(SlaClock.Phase.PAUSED, 200)))).isFalse();
+        assertThat(rule.isDueFor(List.of(clock(SlaClock.Phase.STOPPED, 200)))).isFalse();
+        assertThat(rule(true, ANY).isDueFor(List.of(clock(SlaClock.Phase.RUNNING, 300))))
                 .isFalse();
     }
 
@@ -311,11 +277,7 @@ class AutomationRuleTest {
     }
 
     private static SlaClock clock(SlaClock.Phase phase, long elapsedMinutes) {
-        return new SlaClock(SlaMetric.RESOLUTION, phase, Duration.ofHours(4), Duration.ofMinutes(elapsedMinutes));
-    }
-
-    private static CustomSlaClock custom(SlaClock.Phase phase, long elapsedMinutes) {
-        return new CustomSlaClock("着手まで", phase, Duration.ofHours(2), Duration.ofMinutes(elapsedMinutes));
+        return new SlaClock("解決", phase, Duration.ofHours(4), Duration.ofMinutes(elapsedMinutes));
     }
 
     private static AutomationRule rule(boolean enabled, Conditions conditions) {

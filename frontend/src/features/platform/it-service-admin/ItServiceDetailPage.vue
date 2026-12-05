@@ -38,10 +38,10 @@ import { RequestTypeOption, ServiceContracts } from '@/features/configuration/co
 import { TaskTemplatesEditor } from '@/features/service-desk/task'
 import PlanSlaEditor from './PlanSlaEditor.vue'
 import { usePlanSlas } from './plan-sla-api'
-import SlaGoalsEditor from './SlaGoalsEditor.vue'
 import { planOf, requestTypeOf, type SlaScope } from './sla-scope'
 import SlaMetricsEditor from './SlaMetricsEditor.vue'
 import SlaScopePicker from './SlaScopePicker.vue'
+import TypeSlaEditor from './TypeSlaEditor.vue'
 import WebhookEditor from './WebhookEditor.vue'
 import WorkflowEditor from './WorkflowEditor.vue'
 
@@ -70,6 +70,7 @@ const planSlas = usePlanSlas(() => props.itServiceKey)
 const scopedPlan = computed(() =>
   (planSlas.data.value ?? []).find((plan) => plan.planId === planOf(slaScope.value)),
 )
+const scopedType = computed(() => requestTypeOf(slaScope.value))
 
 const catalog = useServices()
 const entry = computed(() =>
@@ -326,18 +327,14 @@ function saveSettings() {
             :it-service-key="itService.data.value.key"
             :plan="scopedPlan"
           />
-          <SlaGoalsEditor
-            v-else
+          <TypeSlaEditor
+            v-else-if="scopedType"
             :key="slaScope"
             class="mt-4"
             :it-service-key="itService.data.value.key"
-            :request-type-id="requestTypeOf(slaScope)"
+            :request-type-id="scopedType"
           />
-          <SlaMetricsEditor
-            v-if="slaScope === ''"
-            class="mt-10"
-            :it-service-key="itService.data.value.key"
-          />
+          <SlaMetricsEditor v-else class="mt-4" :it-service-key="itService.data.value.key" />
         </div>
 
         <div v-else-if="section === 'portal'" class="mt-6">

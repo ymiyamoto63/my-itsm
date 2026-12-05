@@ -1,6 +1,6 @@
 # サービスデスク (`servicedesk`)
 
-お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、slametric など) が持つ。
+お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、sla など) が持つ。
 
 前半の主題領域の節が論理設計 (実体・属性・関連) で、後半の「物理設計」の節が表・列・制約・索引。サービスデスク全体の方針とドメインの一覧は [DB の設計書](README.md) にある。
 
@@ -306,50 +306,61 @@ erDiagram
 
 ## SLA
 
-SLA の目標は、サービスの既定・リクエストタイプごと・サービスのプランごと・独自の指標で持つ。依頼にはプラン > リクエストタイプ > サービスの順に、指標と優先度の組ごとに効く。時間は [基盤](platform.md) の営業時間だけを数える。ただし、24 時間 365 日で測るプランの依頼は、すべての時間を数える。
+SLA は、サービスごとの指標で測る。指標は、何の時間を測るか (測り始め・止めておくステータス分類・測り終わり) と、優先度ごとの目標を持つ。新しいサービスには初回応答と解決の指標を作る。目標はリクエストタイプごと・サービスのプランごとに上書きでき、依頼にはプラン > リクエストタイプ > サービスの順に、指標と優先度の組ごとに効く。時間は [基盤](platform.md) の営業時間だけを数える。ただし、24 時間 365 日で測るプランの依頼は、すべての時間を数える。
 
 ```mermaid
 erDiagram
-    service_sla_goals["サービスの SLA 目標"]
+    sla_metrics["SLA の指標"]
+    sla_metric_goals["SLA の指標の目標"]
     request_type_sla_goals["リクエストタイプの SLA 目標"]
     plan_sla_calendars["プランの SLA を測る時間"]
     plan_sla_goals["プランの SLA 目標"]
-    plan_sla_metric_goals["プランの独自の指標の目標"]
-    sla_metrics["SLA の指標"]
-    sla_metric_goals["SLA の指標の目標"]
     service_plans["プラン [configuration]"]
     request_types["リクエストタイプ [platform]"]
     services["サービス [platform]"]
     service_plans ||--o| plan_sla_calendars : "プラン"
+    sla_metrics ||--o{ plan_sla_goals : "指標"
     service_plans ||--o{ plan_sla_goals : "プラン"
-    service_plans ||--o{ plan_sla_metric_goals : "プラン"
+    sla_metrics ||--o{ request_type_sla_goals : "指標"
     request_types ||--o{ request_type_sla_goals : "リクエストタイプ"
-    services ||--o{ service_sla_goals : "サービス"
     sla_metrics ||--o{ sla_metric_goals : "指標"
     services ||--o{ sla_metrics : "サービス"
 ```
 
-### サービスの SLA 目標 (`service_sla_goals`)
+### SLA の指標 (`sla_metrics`)
 
-初回応答と解決までの時間の、優先度ごとの既定の目標。
+サービスで測る時間。いつ数え始め、いつ終え、どのステータス分類の間は止めておくかを決める。新しいサービスには初回応答 (依頼の作成から最初の返信まで) と解決 (依頼の作成から解決まで、お客様の返信待ちの間は止める) を作る。1 つのサービスに 7 つまで。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
+| 指標 ID | `id` | 保存し直しても、残した指標の ID は変わらない |
 | サービス | `service_id` | |
-| 指標 | `metric` | `FIRST_RESPONSE` (初回応答) か `RESOLUTION` (解決) |
+| 名前 | `name` | サービスの中で一意 |
+| 開始の条件 | `starts_on` | `REQUEST_CREATED` (依頼の作成) か `WORK_STARTED` (対応の開始) |
+| 停止の条件 | `stops_on` | `FIRST_REPLY` (最初の返信)・`WORK_STARTED`・`RESOLVED` (解決) |
+| 一時停止するステータス分類 | `paused_in` | この分類のステータスにいる間は数えない |
+| 表示順 | `position` | |
+
+### SLA の指標の目標 (`sla_metric_goals`)
+
+指標の、優先度ごとのサービスの目標。目標の無い優先度の依頼には、その指標を付けない。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 指標 | `metric_id` | 指標を消すと消える |
 | 優先度 | `priority` | |
 | 目標の分 | `target_minutes` | 営業時間で数える。1 から 60000 |
 
 ### リクエストタイプの SLA 目標 (`request_type_sla_goals`)
 
-リクエストタイプごとに、サービスの既定を上書きする目標。
+リクエストタイプごとに、サービスの目標を上書きする目標。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | リクエストタイプ | `request_type_id` | |
-| 指標 | `metric` | |
+| 指標 | `metric_id` | 指標を消すと消える |
 | 優先度 | `priority` | |
-| 目標の分 | `target_minutes` | |
+| 目標の分 | `target_minutes` | 1 から 60000 |
 
 ### プランの SLA を測る時間 (`plan_sla_calendars`)
 
@@ -367,44 +378,9 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | プラン | `plan_id` | プランを消すと消える |
-| 指標 | `metric` | `FIRST_RESPONSE` か `RESOLUTION` |
+| 指標 | `metric_id` | 指標を消すと消える |
 | 優先度 | `priority` | |
 | 目標の分 | `target_minutes` | 1 から 60000 |
-
-### プランの独自の指標の目標 (`plan_sla_metric_goals`)
-
-サービスのプランごとに、独自の SLA の指標の目標を上書きする。指標は名前で指す (指標を保存し直すと ID が変わるため)。名前の指標がサービスに無ければ効かない。
-
-| 属性 | 列 | 説明 |
-| --- | --- | --- |
-| プラン | `plan_id` | プランを消すと消える |
-| 指標の名前 | `metric_name` | |
-| 優先度 | `priority` | |
-| 目標の分 | `target_minutes` | 1 から 60000 |
-
-### SLA の指標 (`sla_metrics`)
-
-管理者が定義する独自の SLA。いつ数え始め、いつ止め、どのステータス分類の間は止めておくかを決める。
-
-| 属性 | 列 | 説明 |
-| --- | --- | --- |
-| 指標 ID | `id` | |
-| サービス | `service_id` | |
-| 名前 | `name` | サービスの中で一意 |
-| 開始の条件 | `starts_on` | `REQUEST_CREATED` (依頼の作成) か `WORK_STARTED` (対応の開始) |
-| 停止の条件 | `stops_on` | `FIRST_REPLY` (最初の返信)・`WORK_STARTED`・`RESOLVED` (解決) |
-| 一時停止するステータス分類 | `paused_in` | この分類のステータスにいる間は数えない |
-| 表示順 | `position` | |
-
-### SLA の指標の目標 (`sla_metric_goals`)
-
-独自の SLA の、優先度ごとの目標。
-
-| 属性 | 列 | 説明 |
-| --- | --- | --- |
-| 指標 | `metric_id` | |
-| 優先度 | `priority` | |
-| 目標の分 | `target_minutes` | |
 
 ## 依頼とほかの情報の結び付き
 
@@ -532,13 +508,11 @@ erDiagram
 | [`request_type_tasks`](#request_type_tasks) | リクエストタイプのタスクのひな形 | スタッフ用の項目とタスク | `V80__add_task_templates.sql` |
 | [`request_tasks`](#request_tasks) | 依頼のタスク | スタッフ用の項目とタスク | `V79__create_request_tasks.sql` |
 | [`request_assessments`](#request_assessments) | 依頼の影響度と緊急度 | スタッフ用の項目とタスク | `V83__create_request_assessments.sql` |
-| [`service_sla_goals`](#service_sla_goals) | サービスの SLA 目標 | SLA | `V105__rename_support_desks_to_services.sql` |
+| [`sla_metrics`](#sla_metrics) | SLA の指標 | SLA | `V61__create_sla_metrics.sql` |
+| [`sla_metric_goals`](#sla_metric_goals) | SLA の指標の目標 | SLA | `V61__create_sla_metrics.sql` |
 | [`request_type_sla_goals`](#request_type_sla_goals) | リクエストタイプの SLA 目標 | SLA | `V60__create_request_type_sla_goals.sql` |
 | [`plan_sla_calendars`](#plan_sla_calendars) | プランの SLA を測る時間 | SLA | `V96__apply_plan_service_levels.sql` |
 | [`plan_sla_goals`](#plan_sla_goals) | プランの SLA 目標 | SLA | `V96__apply_plan_service_levels.sql` |
-| [`plan_sla_metric_goals`](#plan_sla_metric_goals) | プランの独自の指標の目標 | SLA | `V96__apply_plan_service_levels.sql` |
-| [`sla_metrics`](#sla_metrics) | SLA の指標 | SLA | `V61__create_sla_metrics.sql` |
-| [`sla_metric_goals`](#sla_metric_goals) | SLA の指標の目標 | SLA | `V61__create_sla_metrics.sql` |
 | [`request_assets`](#request_assets) | 依頼の資産 | 依頼とほかの情報の結び付き | `V20__create_assets.sql` |
 | [`request_articles`](#request_articles) | 依頼から作った記事 | 依頼とほかの情報の結び付き | `V85__create_request_articles.sql` |
 | [`reply_templates`](#reply_templates) | 返信の定型文 | 対応の支援 | `V43__create_reply_templates.sql` |
@@ -1052,135 +1026,6 @@ erDiagram
 
 ### SLA の表
 
-#### service_sla_goals
-
-論理名: サービスの SLA 目標 / 主題領域: SLA / 作成したマイグレーション: `V105__rename_support_desks_to_services.sql`
-
-| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
-| ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `service_id` | サービス | `uuid` | NOT NULL |  | FK, PK |
-| 2 | `metric` | 指標 | `text` | NOT NULL |  | PK |
-| 3 | `priority` | 優先度 | `text` | NOT NULL |  | PK |
-| 4 | `target_minutes` | 目標の分 | `integer` | NOT NULL |  |  |
-
-制約
-
-| 名前 | 種類 | 参照先 | 定義 |
-| --- | --- | --- | --- |
-| `service_sla_goals_metric_is_known` | 検査 |  | `CHECK ((metric = ANY (ARRAY['FIRST_RESPONSE'::text, 'RESOLUTION'::text])))` |
-| `service_sla_goals_priority_is_known` | 検査 |  | `CHECK ((priority = ANY (ARRAY['HIGHEST'::text, 'HIGH'::text, 'MEDIUM'::text, 'LOW'::text, 'LOWEST'::text])))` |
-| `service_sla_goals_target_fits` | 検査 |  | `CHECK (((target_minutes >= 1) AND (target_minutes <= 60000)))` |
-| `service_sla_goals_service_id_fkey` | 外部キー | [`services`](platform.md#services) [platform] | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
-| `service_sla_goals_pkey` | 主キー |  | `PRIMARY KEY (service_id, metric, priority)` |
-
-索引
-
-| 名前 | 一意 | 制約の索引 | 定義 |
-| --- | --- | --- | --- |
-| `service_sla_goals_pkey` | 一意 | 制約 | `btree (service_id, metric, priority)` |
-
-#### request_type_sla_goals
-
-論理名: リクエストタイプの SLA 目標 / 主題領域: SLA / 作成したマイグレーション: `V60__create_request_type_sla_goals.sql`
-
-| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
-| ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `request_type_id` | リクエストタイプ | `uuid` | NOT NULL |  | FK, PK |
-| 2 | `metric` | 指標 | `text` | NOT NULL |  | PK |
-| 3 | `priority` | 優先度 | `text` | NOT NULL |  | PK |
-| 4 | `target_minutes` | 目標の分 | `integer` | NOT NULL |  |  |
-
-制約
-
-| 名前 | 種類 | 参照先 | 定義 |
-| --- | --- | --- | --- |
-| `request_type_sla_goals_metric_is_known` | 検査 |  | `CHECK ((metric = ANY (ARRAY['FIRST_RESPONSE'::text, 'RESOLUTION'::text])))` |
-| `request_type_sla_goals_priority_is_known` | 検査 |  | `CHECK ((priority = ANY (ARRAY['HIGHEST'::text, 'HIGH'::text, 'MEDIUM'::text, 'LOW'::text, 'LOWEST'::text])))` |
-| `request_type_sla_goals_target_fits` | 検査 |  | `CHECK (((target_minutes >= 1) AND (target_minutes <= 60000)))` |
-| `request_type_sla_goals_request_type_id_fkey` | 外部キー | [`request_types`](platform.md#request_types) [platform] | `FOREIGN KEY (request_type_id) REFERENCES request_types(id) ON DELETE CASCADE` |
-| `request_type_sla_goals_pkey` | 主キー |  | `PRIMARY KEY (request_type_id, metric, priority)` |
-
-索引
-
-| 名前 | 一意 | 制約の索引 | 定義 |
-| --- | --- | --- | --- |
-| `request_type_sla_goals_pkey` | 一意 | 制約 | `btree (request_type_id, metric, priority)` |
-
-#### plan_sla_calendars
-
-論理名: プランの SLA を測る時間 / 主題領域: SLA / 作成したマイグレーション: `V96__apply_plan_service_levels.sql`
-
-| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
-| ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `plan_id` | プラン | `uuid` | NOT NULL |  | FK, PK |
-| 2 | `around_the_clock` | 24 時間 365 日 | `boolean` | NOT NULL |  |  |
-
-制約
-
-| 名前 | 種類 | 参照先 | 定義 |
-| --- | --- | --- | --- |
-| `plan_sla_calendars_plan_id_fkey` | 外部キー | [`service_plans`](configuration.md#service_plans) [configuration] | `FOREIGN KEY (plan_id) REFERENCES service_plans(id) ON DELETE CASCADE` |
-| `plan_sla_calendars_pkey` | 主キー |  | `PRIMARY KEY (plan_id)` |
-
-索引
-
-| 名前 | 一意 | 制約の索引 | 定義 |
-| --- | --- | --- | --- |
-| `plan_sla_calendars_pkey` | 一意 | 制約 | `btree (plan_id)` |
-
-#### plan_sla_goals
-
-論理名: プランの SLA 目標 / 主題領域: SLA / 作成したマイグレーション: `V96__apply_plan_service_levels.sql`
-
-| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
-| ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `plan_id` | プラン | `uuid` | NOT NULL |  | FK, PK |
-| 2 | `metric` | 指標 | `text` | NOT NULL |  | PK |
-| 3 | `priority` | 優先度 | `text` | NOT NULL |  | PK |
-| 4 | `target_minutes` | 目標の分 | `integer` | NOT NULL |  |  |
-
-制約
-
-| 名前 | 種類 | 参照先 | 定義 |
-| --- | --- | --- | --- |
-| `plan_sla_goals_metric_is_known` | 検査 |  | `CHECK ((metric = ANY (ARRAY['FIRST_RESPONSE'::text, 'RESOLUTION'::text])))` |
-| `plan_sla_goals_priority_is_known` | 検査 |  | `CHECK ((priority = ANY (ARRAY['HIGHEST'::text, 'HIGH'::text, 'MEDIUM'::text, 'LOW'::text, 'LOWEST'::text])))` |
-| `plan_sla_goals_target_fits` | 検査 |  | `CHECK (((target_minutes >= 1) AND (target_minutes <= 60000)))` |
-| `plan_sla_goals_plan_id_fkey` | 外部キー | [`service_plans`](configuration.md#service_plans) [configuration] | `FOREIGN KEY (plan_id) REFERENCES service_plans(id) ON DELETE CASCADE` |
-| `plan_sla_goals_pkey` | 主キー |  | `PRIMARY KEY (plan_id, metric, priority)` |
-
-索引
-
-| 名前 | 一意 | 制約の索引 | 定義 |
-| --- | --- | --- | --- |
-| `plan_sla_goals_pkey` | 一意 | 制約 | `btree (plan_id, metric, priority)` |
-
-#### plan_sla_metric_goals
-
-論理名: プランの独自の指標の目標 / 主題領域: SLA / 作成したマイグレーション: `V96__apply_plan_service_levels.sql`
-
-| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
-| ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `plan_id` | プラン | `uuid` | NOT NULL |  | FK, PK |
-| 2 | `metric_name` | 指標の名前 | `text` | NOT NULL |  | PK |
-| 3 | `priority` | 優先度 | `text` | NOT NULL |  | PK |
-| 4 | `target_minutes` | 目標の分 | `integer` | NOT NULL |  |  |
-
-制約
-
-| 名前 | 種類 | 参照先 | 定義 |
-| --- | --- | --- | --- |
-| `plan_sla_metric_goals_priority_is_known` | 検査 |  | `CHECK ((priority = ANY (ARRAY['HIGHEST'::text, 'HIGH'::text, 'MEDIUM'::text, 'LOW'::text, 'LOWEST'::text])))` |
-| `plan_sla_metric_goals_target_fits` | 検査 |  | `CHECK (((target_minutes >= 1) AND (target_minutes <= 60000)))` |
-| `plan_sla_metric_goals_plan_id_fkey` | 外部キー | [`service_plans`](configuration.md#service_plans) [configuration] | `FOREIGN KEY (plan_id) REFERENCES service_plans(id) ON DELETE CASCADE` |
-| `plan_sla_metric_goals_pkey` | 主キー |  | `PRIMARY KEY (plan_id, metric_name, priority)` |
-
-索引
-
-| 名前 | 一意 | 制約の索引 | 定義 |
-| --- | --- | --- | --- |
-| `plan_sla_metric_goals_pkey` | 一意 | 制約 | `btree (plan_id, metric_name, priority)` |
-
 #### sla_metrics
 
 論理名: SLA の指標 / 主題領域: SLA / 作成したマイグレーション: `V61__create_sla_metrics.sql`
@@ -1237,6 +1082,84 @@ erDiagram
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `sla_metric_goals_pkey` | 一意 | 制約 | `btree (metric_id, priority)` |
+
+#### request_type_sla_goals
+
+論理名: リクエストタイプの SLA 目標 / 主題領域: SLA / 作成したマイグレーション: `V60__create_request_type_sla_goals.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `request_type_id` | リクエストタイプ | `uuid` | NOT NULL |  | FK, PK |
+| 2 | `priority` | 優先度 | `text` | NOT NULL |  | PK |
+| 3 | `target_minutes` | 目標の分 | `integer` | NOT NULL |  |  |
+| 4 | `metric_id` | 指標 | `uuid` | NOT NULL |  | FK, PK |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `request_type_sla_goals_priority_is_known` | 検査 |  | `CHECK ((priority = ANY (ARRAY['HIGHEST'::text, 'HIGH'::text, 'MEDIUM'::text, 'LOW'::text, 'LOWEST'::text])))` |
+| `request_type_sla_goals_target_fits` | 検査 |  | `CHECK (((target_minutes >= 1) AND (target_minutes <= 60000)))` |
+| `request_type_sla_goals_metric_id_fkey` | 外部キー | [`sla_metrics`](#sla_metrics) | `FOREIGN KEY (metric_id) REFERENCES sla_metrics(id) ON DELETE CASCADE` |
+| `request_type_sla_goals_request_type_id_fkey` | 外部キー | [`request_types`](platform.md#request_types) [platform] | `FOREIGN KEY (request_type_id) REFERENCES request_types(id) ON DELETE CASCADE` |
+| `request_type_sla_goals_pkey` | 主キー |  | `PRIMARY KEY (request_type_id, metric_id, priority)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `request_type_sla_goals_metric_id_idx` |  |  | `btree (metric_id)` |
+| `request_type_sla_goals_pkey` | 一意 | 制約 | `btree (request_type_id, metric_id, priority)` |
+
+#### plan_sla_calendars
+
+論理名: プランの SLA を測る時間 / 主題領域: SLA / 作成したマイグレーション: `V96__apply_plan_service_levels.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `plan_id` | プラン | `uuid` | NOT NULL |  | FK, PK |
+| 2 | `around_the_clock` | 24 時間 365 日 | `boolean` | NOT NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `plan_sla_calendars_plan_id_fkey` | 外部キー | [`service_plans`](configuration.md#service_plans) [configuration] | `FOREIGN KEY (plan_id) REFERENCES service_plans(id) ON DELETE CASCADE` |
+| `plan_sla_calendars_pkey` | 主キー |  | `PRIMARY KEY (plan_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `plan_sla_calendars_pkey` | 一意 | 制約 | `btree (plan_id)` |
+
+#### plan_sla_goals
+
+論理名: プランの SLA 目標 / 主題領域: SLA / 作成したマイグレーション: `V96__apply_plan_service_levels.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `plan_id` | プラン | `uuid` | NOT NULL |  | FK, PK |
+| 2 | `priority` | 優先度 | `text` | NOT NULL |  | PK |
+| 3 | `target_minutes` | 目標の分 | `integer` | NOT NULL |  |  |
+| 4 | `metric_id` | 指標 | `uuid` | NOT NULL |  | FK, PK |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `plan_sla_goals_priority_is_known` | 検査 |  | `CHECK ((priority = ANY (ARRAY['HIGHEST'::text, 'HIGH'::text, 'MEDIUM'::text, 'LOW'::text, 'LOWEST'::text])))` |
+| `plan_sla_goals_target_fits` | 検査 |  | `CHECK (((target_minutes >= 1) AND (target_minutes <= 60000)))` |
+| `plan_sla_goals_metric_id_fkey` | 外部キー | [`sla_metrics`](#sla_metrics) | `FOREIGN KEY (metric_id) REFERENCES sla_metrics(id) ON DELETE CASCADE` |
+| `plan_sla_goals_plan_id_fkey` | 外部キー | [`service_plans`](configuration.md#service_plans) [configuration] | `FOREIGN KEY (plan_id) REFERENCES service_plans(id) ON DELETE CASCADE` |
+| `plan_sla_goals_pkey` | 主キー |  | `PRIMARY KEY (plan_id, metric_id, priority)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `plan_sla_goals_metric_id_idx` |  |  | `btree (metric_id)` |
+| `plan_sla_goals_pkey` | 一意 | 制約 | `btree (plan_id, metric_id, priority)` |
 
 ### 依頼とほかの情報の結び付き の表
 
