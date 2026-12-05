@@ -53,15 +53,7 @@ class AffectedServiceApiTest extends ApiTest {
         String vpn = service("VPN " + run, "TIER_2");
         assertThat(put(
                         "/api/services/" + mail,
-                        Map.of(
-                                "name",
-                                "メール " + run,
-                                "description",
-                                "",
-                                "tier",
-                                "TIER_1",
-                                "ownerId",
-                                idOf("affected.agent@example.com")),
+                        Map.of("name", "メール " + run, "description", "", "tier", "TIER_1"),
                         admin))
                 .hasStatusOk();
         String first = submit("メールが届かない");

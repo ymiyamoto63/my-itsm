@@ -14,7 +14,6 @@ export const serviceCatalogMessages = {
       name: '名前',
       description: '説明',
       tier: 'ティア',
-      owner: '責任者',
       supportDesk: '受け付けるサポート窓口',
     },
     ownedBy: '責任者: {name}',
@@ -22,7 +21,7 @@ export const serviceCatalogMessages = {
     handledBy: '受付: {name}',
     noSupportDesk: '受け付けるサポート窓口なし',
     supportDeskHint:
-      'このサービスの依頼を受け付けるサポート窓口です。決めないと、契約はできますが依頼は受け付けません。',
+      'このサービスの依頼を受け付けるサポート窓口です。責任者は、この窓口の主管部の責任者です。決めないと、契約はできますが依頼は受け付けません。',
     contracts: '{name} の契約',
     offeringOf: '{name} のプランとオプション',
     offering: {
@@ -52,7 +51,6 @@ export const serviceCatalogMessages = {
       deletePlanConfirm: 'プラン「{name}」を削除しますか。',
       deleteOptionConfirm: 'オプション「{name}」を削除しますか。',
     },
-    formerOwner: '{name} (スタッフではありません)',
     tiers: {
       TIER_1: 'ティア 1 (止まると業務全体が止まる)',
       TIER_2: 'ティア 2 (多くの人の業務に響く)',

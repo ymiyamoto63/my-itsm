@@ -10,7 +10,9 @@ test('an agent marks the services a request affects and sees it from the service
   await signIn('admin', 'services')
   await page.getByRole('button', { name: 'サービスを追加' }).click()
   await page.getByLabel('名前', { exact: true }).fill(service)
-  await page.getByLabel('責任者').selectOption({ label: 'エージェント 花子' })
+  await page
+    .getByLabel('受け付けるサポート窓口')
+    .selectOption({ label: 'ネットワーク サポート窓口' })
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('heading', { name: service })).toBeVisible()
   await expect(

@@ -12,7 +12,6 @@ import com.example.backend.configuration.servicecatalog.domain.ServicePlan;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanDraft;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.ConflictException;
 import com.example.backend.shared.domain.InvalidInputException;
@@ -25,30 +24,34 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@AdminOnly
+@StaffOnly
 public class ServiceOfferings {
 
     private final ItServices services;
     private final ServicePlans plans;
     private final ServiceOptions options;
+    private final ServiceStewards stewards;
     private final ApplicationEventPublisher events;
 
     public ServiceOfferings(
-            ItServices services, ServicePlans plans, ServiceOptions options, ApplicationEventPublisher events) {
+            ItServices services,
+            ServicePlans plans,
+            ServiceOptions options,
+            ServiceStewards stewards,
+            ApplicationEventPublisher events) {
+        this.stewards = stewards;
         this.services = services;
         this.plans = plans;
         this.options = options;
         this.events = events;
     }
 
-    @StaffOnly
     @Transactional(readOnly = true)
     public ServiceOffering of(ItServiceId service) {
         var _ = existing(service);
         return offering(service);
     }
 
-    @StaffOnly
     @Transactional(readOnly = true)
     public List<CatalogPlan> allPlans() {
         return plans.findAll();
@@ -57,6 +60,7 @@ public class ServiceOfferings {
     @Transactional
     public ServiceOffering addPlan(ItServiceId id, ServicePlanDraft draft, User actor) {
         ItService service = existing(id);
+        stewards.check(actor, service);
         ServiceOffering before = offering(id);
         if (before.plans().size() >= ServiceOffering.MAX_PLANS) {
             throw new InvalidInputException("a service has at most " + ServiceOffering.MAX_PLANS + " plans");
@@ -78,6 +82,7 @@ public class ServiceOfferings {
     public ServiceOffering changePlan(ServicePlanId id, ServicePlanDraft draft, User actor) {
         ServicePlan plan = existing(id);
         ItService service = existing(plan.service());
+        stewards.check(actor, service);
         ServiceOffering offering = offering(plan.service());
         offered(offering, draft);
         plans.update(id, draft);
@@ -97,6 +102,7 @@ public class ServiceOfferings {
     public ServiceOffering deletePlan(ServicePlanId id, User actor) {
         ServicePlan plan = existing(id);
         ItService service = existing(plan.service());
+        stewards.check(actor, service);
         if (offering(plan.service()).plans().size() == 1) {
             throw new ConflictException("a service keeps at least one plan");
         }
@@ -112,6 +118,7 @@ public class ServiceOfferings {
     @Transactional
     public ServiceOffering reorderPlans(ItServiceId id, List<ServicePlanId> lowestFirst, User actor) {
         ItService service = existing(id);
+        stewards.check(actor, service);
         ServiceOffering before = offering(id);
         List<ServicePlanId> current =
                 before.plans().stream().map(ServicePlan::id).toList();
@@ -133,6 +140,7 @@ public class ServiceOfferings {
     @Transactional
     public ServiceOffering addOption(ItServiceId id, ServiceOptionDraft draft, User actor) {
         ItService service = existing(id);
+        stewards.check(actor, service);
         if (offering(id).options().size() >= ServiceOffering.MAX_OPTIONS) {
             throw new InvalidInputException("a service has at most " + ServiceOffering.MAX_OPTIONS + " options");
         }
@@ -151,6 +159,7 @@ public class ServiceOfferings {
     public ServiceOffering changeOption(ServiceOptionId id, ServiceOptionDraft draft, User actor) {
         ServiceOption option = existing(id);
         ItService service = existing(option.service());
+        stewards.check(actor, service);
         options.update(id, draft);
         ServiceOptionDraft before = option.draft();
         List<SettingChange> changes = SettingChange.differences(
@@ -166,6 +175,7 @@ public class ServiceOfferings {
     public ServiceOffering deleteOption(ServiceOptionId id, User actor) {
         ServiceOption option = existing(id);
         ItService service = existing(option.service());
+        stewards.check(actor, service);
         options.delete(id);
         publish(
                 actor,

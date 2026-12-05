@@ -20,7 +20,6 @@ erDiagram
     customer_companies["顧客企業 [platform]"]
     organizations["組織 [platform]"]
     request_types["依頼タイプ [platform]"]
-    users["利用者 [platform]"]
     support_desks["サポート窓口 [platform]"]
     contracts ||--o{ contract_options : "契約"
     service_options ||--o{ contract_options : "オプション"
@@ -35,7 +34,6 @@ erDiagram
     service_options ||--o{ service_plan_options : "オプション"
     service_plans ||--o{ service_plan_options : "プラン"
     services ||--o{ service_plans : "サービス"
-    users |o--o{ services : "責任者"
     support_desks |o--o{ services : "受け付けるサポート窓口"
 ```
 
@@ -49,8 +47,7 @@ erDiagram
 | 名前 | `name` | 大文字と小文字を区別せずに一意 |
 | 説明 | `description` | |
 | 重要度 | `tier` | `TIER_1` (最も重要) から `TIER_4` |
-| 責任者 | `owner_id` | 選ぶときはエージェントか管理者。後でロールが変わっても、管理者が変えるまで残る。利用者を消すと空になる。空でもよい |
-| 受け付けるサポート窓口 | `support_desk_id` | このサービスの依頼を受け付けるサポート窓口。1 つのサービスは多くとも 1 つのサポート窓口が受け付ける。サポート窓口を消すと空になる。空でもよい (契約はできるが依頼は受け付けない) |
+| 受け付けるサポート窓口 | `support_desk_id` | このサービスの依頼を受け付けるサポート窓口。1 つのサービスは多くとも 1 つのサポート窓口が受け付ける。サポート窓口を消すと空になる。空でもよい (契約はできるが依頼は受け付けない)。サービスの責任者は列に持たず、このサポート窓口の主管部の責任者 (`department_members.role` が `LEAD`) とする |
 
 ### プラン (`service_plans`)
 
@@ -211,15 +208,13 @@ erDiagram
 | 2 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 3 | `description` | 説明 | `text` | NOT NULL |  |  |
 | 4 | `tier` | 重要度 | `text` | NOT NULL |  |  |
-| 5 | `owner_id` | 責任者 | `uuid` | NULL |  | FK |
-| 6 | `support_desk_id` | 受け付けるサポート窓口 | `uuid` | NULL |  | FK |
+| 5 | `support_desk_id` | 受け付けるサポート窓口 | `uuid` | NULL |  | FK |
 
 制約
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
 | `services_tier_is_known` | 検査 |  | `CHECK ((tier = ANY (ARRAY['TIER_1'::text, 'TIER_2'::text, 'TIER_3'::text, 'TIER_4'::text])))` |
-| `services_owner_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE SET NULL (owner_id)` |
 | `services_support_desk_id_fkey` | 外部キー | [`support_desks`](platform.md#support_desks) [platform] | `FOREIGN KEY (support_desk_id) REFERENCES support_desks(id) ON DELETE SET NULL` |
 | `services_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
@@ -228,7 +223,6 @@ erDiagram
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `services_name_key` | 一意 |  | `btree (lower(name))` |
-| `services_owner_id_idx` |  |  | `btree (owner_id)` |
 | `services_pkey` | 一意 | 制約 | `btree (id)` |
 | `services_support_desk` |  |  | `btree (support_desk_id)` |
 

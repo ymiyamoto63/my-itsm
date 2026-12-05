@@ -267,6 +267,19 @@ public abstract class ApiTest {
                 .update();
     }
 
+    protected void setDepartmentRole(String supportDeskKey, String email, String role) {
+        jdbc.sql("""
+                        INSERT INTO department_members (department_id, user_id, role)
+                        SELECT d.department_id, u.id, :role FROM support_desks d, users u
+                        WHERE d.key = :key AND u.email = :email
+                        ON CONFLICT (department_id, user_id) DO UPDATE SET role = EXCLUDED.role
+                        """)
+                .param("key", supportDeskKey)
+                .param("email", email)
+                .param("role", role)
+                .update();
+    }
+
     protected static String read(MvcTestResult result, String path) {
         return JsonPath.read(body(result), path);
     }

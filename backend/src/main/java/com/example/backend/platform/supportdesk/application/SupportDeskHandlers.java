@@ -12,4 +12,6 @@ public interface SupportDeskHandlers {
     Set<SupportDeskId> handledBy(UserId agent);
 
     boolean belongsToDepartmentOf(UserId staff, SupportDeskKey supportDesk);
+
+    boolean leadsDepartmentOf(UserId staff, SupportDeskKey supportDesk);
 }
