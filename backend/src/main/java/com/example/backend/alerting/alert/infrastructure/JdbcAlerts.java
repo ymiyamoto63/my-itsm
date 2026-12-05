@@ -128,7 +128,8 @@ class JdbcAlerts implements Alerts {
                             INSERT INTO alert_escalations (alert_id, position)
                             SELECT a.id, s.position
                             FROM alerts a
-                            JOIN escalation_steps s ON s.service_id = a.service_id
+                            JOIN services owner ON owner.id = a.service_id
+                            JOIN escalation_steps s ON s.department_id = owner.department_id
                             WHERE a.status = 'OPEN'
                               AND a.created_at + make_interval(mins => s.after_minutes) <= :now
                             ON CONFLICT DO NOTHING
@@ -138,7 +139,7 @@ class JdbcAlerts implements Alerts {
                         FROM claimed c
                         JOIN alerts a ON a.id = c.alert_id
                         JOIN services p ON p.id = a.service_id
-                        JOIN escalation_steps s ON s.service_id = a.service_id AND s.position = c.position
+                        JOIN escalation_steps s ON s.department_id = p.department_id AND s.position = c.position
                         ORDER BY a.created_at, c.position
                         """)
                 .param("now", OffsetDateTime.ofInstant(now, ZoneOffset.UTC))

@@ -10,6 +10,7 @@ import java.net.URI;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
@@ -57,7 +58,7 @@ class EscalationApiTest extends ApiTest {
                 .hasStatus(HttpStatus.CREATED);
         url = read(post(itServiceUri("/alert-integrations"), Map.of("name", "監視"), admin), "$.url");
         assertThat(put(
-                        itServiceUri("/on-call"),
+                        departmentPathOf(itServiceKey) + "/on-call",
                         Map.of(
                                 "firstHandoff",
                                 "2020-01-01T09:00",
@@ -74,11 +75,12 @@ class EscalationApiTest extends ApiTest {
     @Test
     void anUnacknowledgedAlertIsEscalatedStepByStep() {
         assertThat(put(
-                        itServiceUri("/escalation"),
+                        departmentPathOf(itServiceKey) + "/escalation",
                         steps(step(5, "NEXT_ON_CALL", null), step(10, "USER", backupId), step(30, "ADMINS", null)),
                         admin))
                 .hasStatusOk();
-        String nextOnCall = read(get(itServiceUri("/on-call"), agent), "$.timeline[1].user.displayName");
+        String nextOnCall =
+                read(get(departmentPathOf(itServiceKey) + "/on-call", agent), "$.timeline[1].user.displayName");
         String nextEmail = nextOnCall.equals("一番手") ? firstEmail : secondEmail;
         String id = raise("ディスクがいっぱい");
 
@@ -106,7 +108,7 @@ class EscalationApiTest extends ApiTest {
     @Test
     void withASingleMemberTheNextOnCallIsThatSamePerson() {
         assertThat(put(
-                        itServiceUri("/on-call"),
+                        departmentPathOf(itServiceKey) + "/on-call",
                         Map.of(
                                 "firstHandoff",
                                 "2020-01-01T09:00",
@@ -118,7 +120,7 @@ class EscalationApiTest extends ApiTest {
                                 List.of()),
                         admin))
                 .hasStatusOk();
-        assertThat(put(itServiceUri("/escalation"), steps(step(1, "NEXT_ON_CALL", null)), admin))
+        assertThat(put(departmentPathOf(itServiceKey) + "/escalation", steps(step(1, "NEXT_ON_CALL", null)), admin))
                 .hasStatusOk();
         String id = raise("ひとりの当番");
         age(id, 2);
@@ -130,7 +132,7 @@ class EscalationApiTest extends ApiTest {
 
     @Test
     void acknowledgedAndClosedAlertsAreNotEscalated() {
-        assertThat(put(itServiceUri("/escalation"), steps(step(1, "USER", backupId)), admin))
+        assertThat(put(departmentPathOf(itServiceKey) + "/escalation", steps(step(1, "USER", backupId)), admin))
                 .hasStatusOk();
         String acknowledged = raise("確認済み");
         String closed = raise("クローズ済み");
@@ -149,7 +151,7 @@ class EscalationApiTest extends ApiTest {
 
     @Test
     void aDeactivatedPersonIsSkipped() {
-        assertThat(put(itServiceUri("/escalation"), steps(step(1, "USER", backupId)), admin))
+        assertThat(put(departmentPathOf(itServiceKey) + "/escalation", steps(step(1, "USER", backupId)), admin))
                 .hasStatusOk();
         jdbc.sql("UPDATE users SET deactivated_at = now() WHERE email = :email")
                 .param("email", backupEmail)
@@ -165,29 +167,35 @@ class EscalationApiTest extends ApiTest {
 
     @Test
     void adminsDecideTheStepsAndChangesAreAudited() {
-        assertThat(JsonPath.<List<Object>>read(body(get(itServiceUri("/escalation"), agent)), "$.steps"))
+        assertThat(JsonPath.<List<Object>>read(
+                        body(get(departmentPathOf(itServiceKey) + "/escalation", agent)), "$.steps"))
                 .isEmpty();
         Map<String, Object> policy = steps(step(5, "NEXT_ON_CALL", null), step(15, "USER", backupId));
 
-        MvcTestResult saved = put(itServiceUri("/escalation"), policy, admin);
+        MvcTestResult saved = put(departmentPathOf(itServiceKey) + "/escalation", policy, admin);
 
         assertThat(saved).hasStatusOk();
         assertThat(readAll(saved, "$.steps[*].target")).containsExactly("NEXT_ON_CALL", "USER");
         assertThat(read(saved, "$.steps[1].user.displayName")).isEqualTo("控え");
-        assertThat(readAll(get(itServiceUri("/escalation"), agent), "$.steps[*].target"))
+        assertThat(readAll(get(departmentPathOf(itServiceKey) + "/escalation", agent), "$.steps[*].target"))
                 .containsExactly("NEXT_ON_CALL", "USER");
-        assertThat(put(itServiceUri("/escalation"), policy, admin)).hasStatusOk();
-        assertThat(put(itServiceUri("/escalation"), policy, agent)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(put(itServiceUri("/escalation"), steps(step(5, "ADMINS", null), step(5, "ADMINS", null)), admin))
+        assertThat(put(departmentPathOf(itServiceKey) + "/escalation", policy, admin))
+                .hasStatusOk();
+        assertThat(put(departmentPathOf(itServiceKey) + "/escalation", policy, agent))
+                .hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(put(
+                        departmentPathOf(itServiceKey) + "/escalation",
+                        steps(step(5, "ADMINS", null), step(5, "ADMINS", null)),
+                        admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(put(itServiceUri("/escalation"), steps(step(5, "USER", null)), admin))
+        assertThat(put(departmentPathOf(itServiceKey) + "/escalation", steps(step(5, "USER", null)), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(put(itServiceUri("/escalation"), steps(step(5, "USER", customerId)), admin))
+        assertThat(put(departmentPathOf(itServiceKey) + "/escalation", steps(step(5, "USER", customerId)), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(put(itServiceUri("/escalation"), steps(step(0, "ADMINS", null)), admin))
+        assertThat(put(departmentPathOf(itServiceKey) + "/escalation", steps(step(0, "ADMINS", null)), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(put(
-                        itServiceUri("/escalation"),
+                        departmentPathOf(itServiceKey) + "/escalation",
                         steps(
                                 step(1, "ADMINS", null),
                                 step(2, "ADMINS", null),
@@ -197,11 +205,14 @@ class EscalationApiTest extends ApiTest {
                                 step(6, "ADMINS", null)),
                         admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(get("/api/services/NONE/escalation", agent)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(put(itServiceUri("/escalation"), steps(), admin)).hasStatusOk();
+        assertThat(get("/api/departments/" + UUID.randomUUID() + "/escalation", agent))
+                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(put(departmentPathOf(itServiceKey) + "/escalation", steps(), admin))
+                .hasStatusOk();
 
-        MvcTestResult log = get("/api/audit-log?area=SERVICES", admin);
-        String mine = "$.entries[?(@.subject == '" + itServiceKey + "' && @.action == 'ESCALATION_CHANGED')]";
+        MvcTestResult log = get("/api/audit-log?area=USERS", admin);
+        String mine = "$.entries[?(@.subject == '" + departmentNameOf(itServiceKey)
+                + "' && @.action == 'ESCALATION_CHANGED')]";
         assertThat(JsonPath.<List<Map<String, String>>>read(body(log), mine + ".changes[*]"))
                 .containsExactly(
                         Map.of("field", "steps", "before", "5 分後: 次の当番、15 分後: 控え", "after", ""),

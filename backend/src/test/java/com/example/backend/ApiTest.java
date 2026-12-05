@@ -252,6 +252,17 @@ public abstract class ApiTest {
         return "/api/departments/" + ownDepartmentOf(itServiceKey) + "/teams";
     }
 
+    protected String departmentPathOf(String itServiceKey) {
+        return "/api/departments/" + ownDepartmentOf(itServiceKey);
+    }
+
+    protected String departmentNameOf(String itServiceKey) {
+        return jdbc.sql("SELECT d.name FROM services s JOIN departments d ON d.id = s.department_id WHERE s.key = :key")
+                .param("key", itServiceKey)
+                .query(String.class)
+                .single();
+    }
+
     private UUID ownDepartmentOf(String itServiceKey) {
         if (isOpen(itServiceKey)) {
             requireContracts(itServiceKey);

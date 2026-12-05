@@ -244,7 +244,7 @@ class AlertApiTest extends ApiTest {
 
     private void putOnCall(String userId) {
         assertThat(put(
-                        "/api/services/" + itServiceKey + "/on-call",
+                        departmentPathOf(itServiceKey) + "/on-call",
                         Map.of(
                                 "firstHandoff",
                                 "2020-01-01T09:00",

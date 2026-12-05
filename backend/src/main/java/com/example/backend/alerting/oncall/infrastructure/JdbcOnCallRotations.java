@@ -3,8 +3,8 @@ package com.example.backend.alerting.oncall.infrastructure;
 import com.example.backend.alerting.oncall.application.OnCallRotations;
 import com.example.backend.alerting.oncall.domain.OnCallOverride;
 import com.example.backend.alerting.oncall.domain.OnCallRotation;
+import com.example.backend.platform.department.domain.DepartmentId;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.itservice.domain.ItServiceId;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -24,26 +24,26 @@ class JdbcOnCallRotations implements OnCallRotations {
     }
 
     @Override
-    public Optional<OnCallRotation> find(ItServiceId itService) {
+    public Optional<OnCallRotation> find(DepartmentId department) {
         List<UserId> members = jdbc.sql(
-                        "SELECT user_id FROM on_call_members WHERE service_id = :itService ORDER BY position")
-                .param("itService", itService.value())
+                        "SELECT user_id FROM on_call_members WHERE department_id = :department ORDER BY position")
+                .param("department", department.value())
                 .query((rs, rowNum) -> new UserId(rs.getObject("user_id", UUID.class)))
                 .list();
         List<OnCallOverride> overrides = jdbc.sql("""
                         SELECT user_id, starts_at, ends_at
                         FROM on_call_overrides
-                        WHERE service_id = :itService
+                        WHERE department_id = :department
                         ORDER BY id
                         """)
-                .param("itService", itService.value())
+                .param("department", department.value())
                 .query((rs, rowNum) -> new OnCallOverride(
                         new UserId(rs.getObject("user_id", UUID.class)),
                         rs.getObject("starts_at", OffsetDateTime.class).toInstant(),
                         rs.getObject("ends_at", OffsetDateTime.class).toInstant()))
                 .list();
-        return jdbc.sql("SELECT first_handoff, shift_days FROM on_call_rotations WHERE service_id = :itService")
-                .param("itService", itService.value())
+        return jdbc.sql("SELECT first_handoff, shift_days FROM on_call_rotations WHERE department_id = :department")
+                .param("department", department.value())
                 .query((rs, rowNum) -> new OnCallRotation(
                         rs.getObject("first_handoff", LocalDateTime.class),
                         rs.getInt("shift_days"),
@@ -53,31 +53,31 @@ class JdbcOnCallRotations implements OnCallRotations {
     }
 
     @Override
-    public void save(ItServiceId itService, OnCallRotation rotation) {
-        delete(itService);
+    public void save(DepartmentId department, OnCallRotation rotation) {
+        delete(department);
         jdbc.sql("""
-                        INSERT INTO on_call_rotations (service_id, first_handoff, shift_days)
-                        VALUES (:itService, :handoff, :days)
+                        INSERT INTO on_call_rotations (department_id, first_handoff, shift_days)
+                        VALUES (:department, :handoff, :days)
                         """)
-                .param("itService", itService.value())
+                .param("department", department.value())
                 .param("handoff", rotation.firstHandoff())
                 .param("days", rotation.shiftDays())
                 .update();
         List<UserId> members = rotation.members();
         for (int position = 0; position < members.size(); position++) {
             jdbc.sql(
-                            "INSERT INTO on_call_members (service_id, position, user_id) VALUES (:itService, :position, :user)")
-                    .param("itService", itService.value())
+                            "INSERT INTO on_call_members (department_id, position, user_id) VALUES (:department, :position, :user)")
+                    .param("department", department.value())
                     .param("position", position)
                     .param("user", members.get(position).value())
                     .update();
         }
         for (OnCallOverride override : rotation.overrides()) {
             jdbc.sql("""
-                            INSERT INTO on_call_overrides (service_id, user_id, starts_at, ends_at)
-                            VALUES (:itService, :user, :start, :end)
+                            INSERT INTO on_call_overrides (department_id, user_id, starts_at, ends_at)
+                            VALUES (:department, :user, :start, :end)
                             """)
-                    .param("itService", itService.value())
+                    .param("department", department.value())
                     .param("user", override.user().value())
                     .param("start", OffsetDateTime.ofInstant(override.startsAt(), ZoneOffset.UTC))
                     .param("end", OffsetDateTime.ofInstant(override.endsAt(), ZoneOffset.UTC))
@@ -86,9 +86,9 @@ class JdbcOnCallRotations implements OnCallRotations {
     }
 
     @Override
-    public boolean delete(ItServiceId itService) {
-        return jdbc.sql("DELETE FROM on_call_rotations WHERE service_id = :itService")
-                        .param("itService", itService.value())
+    public boolean delete(DepartmentId department) {
+        return jdbc.sql("DELETE FROM on_call_rotations WHERE department_id = :department")
+                        .param("department", department.value())
                         .update()
                 > 0;
     }

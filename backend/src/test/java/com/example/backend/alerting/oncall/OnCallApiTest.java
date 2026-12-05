@@ -43,7 +43,7 @@ class OnCallApiTest extends ApiTest {
         itServiceKey = "OC" + KEYS.incrementAndGet();
         assertThat(post("/api/services", Map.of("key", itServiceKey, "name", "当番", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
-        path = "/api/services/" + itServiceKey + "/on-call";
+        path = departmentPathOf(itServiceKey) + "/on-call";
     }
 
     @Test
@@ -95,7 +95,8 @@ class OnCallApiTest extends ApiTest {
         assertThat(schedule).hasStatusOk();
         assertThat(JsonPath.<Object>read(body(schedule), "$.rotation")).isNull();
         assertThat(readAll(schedule, "$.timeline")).isEmpty();
-        assertThat(get("/api/services/NONE/on-call", agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/departments/" + UUID.randomUUID() + "/on-call", agent))
+                .hasStatus(HttpStatus.NOT_FOUND);
         assertThat(delete(path, admin)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
@@ -143,18 +144,17 @@ class OnCallApiTest extends ApiTest {
         assertThat(delete(path, agent)).hasStatus(HttpStatus.FORBIDDEN);
 
         assertThat(JsonPath.<Object>read(body(get(path, agent)), "$.rotation")).isNull();
-        MvcTestResult log = get("/api/audit-log?area=SERVICES", admin);
-        String mine = "$.entries[?(@.subject == '" + itServiceKey + "')]";
+        MvcTestResult log = get("/api/audit-log?area=USERS", admin);
+        String mine = "$.entries[?(@.subject == '" + departmentNameOf(itServiceKey) + "')]";
         assertThat(JsonPath.<List<String>>read(body(log), mine + ".action"))
-                .containsExactly("ON_CALL_DELETED", "ON_CALL_CHANGED", "ON_CALL_CHANGED", "SERVICE_CREATED");
+                .containsExactly("ON_CALL_DELETED", "ON_CALL_CHANGED", "ON_CALL_CHANGED");
         assertThat(JsonPath.<List<Map<String, String>>>read(body(log), mine + ".changes[*]"))
                 .containsExactly(
                         Map.of("field", "members", "before", "当番 担当者", "after", "当番 担当者、当番 管理者"),
                         Map.of("field", "members", "before", "", "after", "当番 担当者"),
                         Map.of("field", "firstHandoff", "before", "", "after", "2026-11-30T09:00"),
                         Map.of("field", "shiftDays", "before", "", "after", "7"),
-                        Map.of("field", "overrides", "before", "", "after", "0"),
-                        Map.of("field", "name", "before", "", "after", "当番"));
+                        Map.of("field", "overrides", "before", "", "after", "0"));
     }
 
     private static Map<String, Object> rotation(List<String> memberIds, int shiftDays) {

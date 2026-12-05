@@ -1,11 +1,11 @@
 package com.example.backend.alerting.alert.application;
 
 import com.example.backend.alerting.alert.domain.EscalationPolicy;
-import com.example.backend.platform.itservice.domain.ItServiceId;
+import com.example.backend.platform.department.domain.DepartmentId;
 
 public interface EscalationPolicies {
 
-    EscalationPolicy find(ItServiceId itService);
+    EscalationPolicy find(DepartmentId department);
 
-    void save(ItServiceId itService, EscalationPolicy policy);
+    void save(DepartmentId department, EscalationPolicy policy);
 }

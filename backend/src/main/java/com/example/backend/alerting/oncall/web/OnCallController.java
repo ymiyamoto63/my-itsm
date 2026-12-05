@@ -5,10 +5,10 @@ import com.example.backend.alerting.oncall.application.OnCallSchedules;
 import com.example.backend.alerting.oncall.domain.OnCallPlan;
 import com.example.backend.alerting.oncall.domain.OnCallRotation;
 import com.example.backend.alerting.oncall.domain.OnCallShift;
+import com.example.backend.platform.department.domain.DepartmentId;
 import com.example.backend.platform.identity.application.SignedInUser;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.itservice.domain.ItServiceKey;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
@@ -30,7 +30,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/services/{key}/on-call")
+@RequestMapping("/api/departments/{id}/on-call")
 class OnCallController {
 
     record OverrideBody(
@@ -109,21 +109,21 @@ class OnCallController {
     }
 
     @GetMapping
-    ScheduleResponse get(@PathVariable String key) {
-        return ScheduleResponse.of(schedules.schedule(new ItServiceKey(key)));
+    ScheduleResponse get(@PathVariable UUID id) {
+        return ScheduleResponse.of(schedules.schedule(new DepartmentId(id)));
     }
 
     @PutMapping
     ScheduleResponse save(
             @AuthenticationPrincipal SignedInUser signedIn,
-            @PathVariable String key,
+            @PathVariable UUID id,
             @Valid @RequestBody RotationBody body) {
-        return ScheduleResponse.of(schedules.save(new ItServiceKey(key), body.toPlan(), signedIn.user()));
+        return ScheduleResponse.of(schedules.save(new DepartmentId(id), body.toPlan(), signedIn.user()));
     }
 
     @DeleteMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void delete(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key) {
-        schedules.delete(new ItServiceKey(key), signedIn.user());
+    void delete(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable UUID id) {
+        schedules.delete(new DepartmentId(id), signedIn.user());
     }
 }
