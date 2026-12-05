@@ -2,12 +2,12 @@ import { expect, signOut, test } from './fixtures'
 
 test('an agent turns a resolved request into a draft article', async ({ page, signIn }) => {
   const summary = `共有フォルダが開けない ${String(Date.now())}`
-  await signIn('customer', 'portal/IT')
-  await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
+  await signIn('customer', 'portal/NET')
+  await page.getByRole('link', { name: /通信の障害/ }).click()
   await page.getByLabel('要約').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')
   await page.getByRole('button', { name: '送信' }).click()
-  await expect(page).toHaveURL(/\/requests\/IT-\d+$/)
+  await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
   const key = page.url().split('/').at(-1) ?? ''
   await signOut(page)
 
@@ -24,7 +24,7 @@ test('an agent turns a resolved request into a draft article', async ({ page, si
   await page.getByRole('button', { name: '解決済み' }).click()
   await card.getByRole('button', { name: 'この依頼から記事を作る' }).click()
 
-  await expect(page).toHaveURL(/\/knowledge\/IT\?article=/)
+  await expect(page).toHaveURL(/\/knowledge\/NET\?article=/)
   await expect(page.getByLabel('タイトル')).toHaveValue(summary)
   await expect(page.getByLabel('本文')).toHaveValue(
     /## 対応\nネットワークドライブを割り当て直すと開けます/,

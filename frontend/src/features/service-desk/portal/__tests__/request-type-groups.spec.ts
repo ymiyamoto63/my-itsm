@@ -43,6 +43,6 @@ describe('activeGroup', () => {
     expect(activeGroup(groups, '機器')).toBe('機器')
     expect(activeGroup(groups, '')).toBe('')
     expect(activeGroup(groups, null)).toBeNull()
-    expect(activeGroup(groups, '別の窓口のグループ')).toBeNull()
+    expect(activeGroup(groups, '別のサポート窓口のグループ')).toBeNull()
   })
 })

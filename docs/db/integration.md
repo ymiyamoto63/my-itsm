@@ -6,7 +6,7 @@
 
 ## 受付チャネル
 
-メールと Webhook で受け付けた記録。窓口の設定は [基盤](platform.md) にある。
+メールと Webhook で受け付けた記録。受け口の設定は [基盤](platform.md) にある。
 
 ```mermaid
 erDiagram
@@ -43,8 +43,8 @@ Webhook が送ってきたアラートのキーと、作った依頼の組。同
 ```mermaid
 erDiagram
     customer_notice_templates["お客様への通知のひな形"]
-    service_projects["サービスプロジェクト [platform]"]
-    service_projects ||--o{ customer_notice_templates : "プロジェクト"
+    service_projects["サポート窓口 [platform]"]
+    service_projects ||--o{ customer_notice_templates : "サポート窓口"
 ```
 
 ### お客様への通知のひな形 (`customer_notice_templates`)
@@ -53,7 +53,7 @@ erDiagram
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| プロジェクト | `project_id` | |
+| サポート窓口 | `project_id` | |
 | 出来事 | `event` | `SUBMITTED` (受付)・`REPLIED` (返信)・`STATUS_CHANGED` (ステータスの変更) |
 | 送る | `enabled` | 偽ならこの出来事では知らせない |
 | 件名 | `subject` | |
@@ -67,9 +67,9 @@ erDiagram
 erDiagram
     automation_rules["自動化のルール"]
     automation_runs["自動化の実行記録"]
-    service_projects["サービスプロジェクト [platform]"]
+    service_projects["サポート窓口 [platform]"]
     service_requests["依頼 [servicedesk]"]
-    service_projects ||--o{ automation_rules : "プロジェクト"
+    service_projects ||--o{ automation_rules : "サポート窓口"
     service_requests ||--o{ automation_runs : "依頼"
     automation_rules ||--o{ automation_runs : "ルール"
 ```
@@ -79,7 +79,7 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | ルール ID | `id` | |
-| プロジェクト | `project_id` | |
+| サポート窓口 | `project_id` | |
 | 名前 | `name` | |
 | 有効 | `enabled` | |
 | きっかけ | `fires_on` | `REQUEST_CREATED` (依頼の作成)・`STATUS_CHANGED`・`COMMENT_ADDED`・`REQUEST_IDLE` (一定時間更新なし)・`SLA_NEARLY_BREACHED` (SLA の期限が近い) など。一覧はバックエンドの `Trigger` と同じ |
@@ -170,7 +170,7 @@ erDiagram
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, PK |
+| 1 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `event` | 出来事 | `text` | NOT NULL |  | PK |
 | 3 | `enabled` | 送る | `boolean` | NOT NULL |  |  |
 | 4 | `subject` | 件名 | `text` | NOT NULL |  |  |
@@ -199,7 +199,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | ルール ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK |
+| 2 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK |
 | 3 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 4 | `enabled` | 有効 | `boolean` | NOT NULL |  |  |
 | 5 | `fires_on` | きっかけ | `text` | NOT NULL |  |  |

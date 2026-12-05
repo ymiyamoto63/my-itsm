@@ -5,12 +5,12 @@ test('an agent corrects a reply, deletes a note and the customer sees the correc
   signIn,
 }) => {
   const summary = `コメントの手直し ${String(Date.now())}`
-  await signIn('customer', 'portal/IT')
-  await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
+  await signIn('customer', 'portal/NET')
+  await page.getByRole('link', { name: /通信の障害/ }).click()
   await page.getByLabel('要約').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')
   await page.getByRole('button', { name: '送信' }).click()
-  await expect(page).toHaveURL(/\/requests\/IT-\d+$/)
+  await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
   const portalUrl = page.url()
   const key = portalUrl.split('/').at(-1) ?? ''
   await signOut(page)

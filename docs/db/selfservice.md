@@ -14,11 +14,11 @@ erDiagram
     article_feedback["記事の評価"]
     article_thumbnails["記事のサムネイル"]
     users["利用者 [platform]"]
-    service_projects["サービスプロジェクト [platform]"]
+    service_projects["サポート窓口 [platform]"]
     articles ||--o{ article_feedback : "記事"
     users ||--o{ article_feedback : "利用者"
     articles ||--o| article_thumbnails : "記事"
-    service_projects ||--o{ articles : "プロジェクト"
+    service_projects ||--o{ articles : "サポート窓口"
 ```
 
 ### 記事 (`articles`)
@@ -26,7 +26,7 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | 記事 ID | `id` | |
-| プロジェクト | `project_id` | |
+| サポート窓口 | `project_id` | |
 | 題名 | `title` | |
 | 本文 | `body` | |
 | 公開 | `published` | 偽なら下書きで、エージェントだけが見る |
@@ -60,18 +60,18 @@ erDiagram
 ```mermaid
 erDiagram
     announcements["お知らせ"]
-    service_projects["サービスプロジェクト [platform]"]
-    service_projects |o--o{ announcements : "プロジェクト"
+    service_projects["サポート窓口 [platform]"]
+    service_projects |o--o{ announcements : "サポート窓口"
 ```
 
 ### お知らせ (`announcements`)
 
-ポータルやヘルプセンターに期間を決めて出すお知らせ。プロジェクトを決めないものはすべてのポータルに出る。
+ポータルやヘルプセンターに期間を決めて出すお知らせ。サポート窓口を決めないものはすべてのポータルに出る。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | お知らせ ID | `id` | |
-| プロジェクト | `project_id` | 空ならサイト全体 |
+| サポート窓口 | `project_id` | 空ならサイト全体 |
 | 題名 | `title` | |
 | 本文 | `body` | |
 | 種類 | `tone` | `INFO` (お知らせ)・`MAINTENANCE` (保守)・`OUTAGE` (障害) |
@@ -100,7 +100,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | 記事 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK |
+| 2 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK |
 | 3 | `title` | 題名 | `text` | NOT NULL |  |  |
 | 4 | `body` | 本文 | `text` | NOT NULL |  |  |
 | 5 | `published` | 公開 | `boolean` | NOT NULL | `false` |  |
@@ -178,7 +178,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | お知らせ ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `project_id` | プロジェクト | `uuid` | NULL |  | FK |
+| 2 | `project_id` | サポート窓口 | `uuid` | NULL |  | FK |
 | 3 | `title` | 題名 | `text` | NOT NULL |  |  |
 | 4 | `body` | 本文 | `text` | NOT NULL |  |  |
 | 5 | `tone` | 種類 | `text` | NOT NULL |  |  |

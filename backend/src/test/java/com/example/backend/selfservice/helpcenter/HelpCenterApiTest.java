@@ -34,8 +34,8 @@ class HelpCenterApiTest extends ApiTest {
         word = "ｈｃ" + run + "ワード";
         first = "HCA" + run;
         second = "HCB" + run;
-        project(first, "総務の窓口");
-        project(second, "IT の窓口");
+        project(first, "総務のサポート窓口");
+        project(second, "IT のサポート窓口");
     }
 
     @Test
@@ -51,7 +51,7 @@ class HelpCenterApiTest extends ApiTest {
         MvcTestResult found = search("  hc" + run() + "ワード ", alice);
         assertThat(found).hasStatusOk();
         assertThat(readAll(found, "$.requestTypes[*].name")).containsExactly("VPN の相談", "備品の購入 hc" + run() + "ワード");
-        assertThat(readAll(found, "$.requestTypes[*].project.name")).containsExactly("IT の窓口", "総務の窓口");
+        assertThat(readAll(found, "$.requestTypes[*].project.name")).containsExactly("IT のサポート窓口", "総務のサポート窓口");
         assertThat(readAll(found, "$.articles[*].title")).containsExactlyInAnyOrder("HC" + run() + "ワード の設定", "別の記事");
         assertThat(readAll(found, "$.articles[*].project.key")).containsExactlyInAnyOrder(first, second);
 

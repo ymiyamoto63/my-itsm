@@ -14,11 +14,11 @@ FROM (VALUES
      '[{"name": "シリアル番号", "value": "SN-48213"}, {"name": "OS", "value": "Windows 11"}]'),
     ('ノート PC', 'PC-0002', 'customer2@example.com',
      '[{"name": "シリアル番号", "value": "SN-48214"}, {"name": "OS", "value": "macOS"}]'),
-    ('ソフトウェアのライセンス', 'Office 2030 (サンプル商事)', NULL,
-     '[{"name": "製品", "value": "Office"}, {"name": "有効期限", "value": "2031-03-31"}]'),
+    ('ソフトウェアのライセンス', 'ウイルス対策ソフト (サンプル商事)', NULL,
+     '[{"name": "製品", "value": "ウイルス対策"}, {"name": "有効期限", "value": "2031-03-31"}]'),
     ('サーバー', 'VM-HOST-01', NULL,
      '[{"name": "OS", "value": "Linux"}, {"name": "設置場所", "value": "本社のサーバー室"}]'),
-    ('サーバー', 'MAIL-01', NULL, '[{"name": "OS", "value": "Linux"}]'),
+    ('サーバー', 'STORAGE-01', NULL, '[{"name": "OS", "value": "Linux"}]'),
     ('サーバー', 'VPN-GW-01', NULL, '[{"name": "OS", "value": "Linux"}]')
 ) AS a (type_name, name, owner_email, attributes)
 JOIN asset_types t ON t.name = a.type_name
@@ -28,7 +28,7 @@ ON CONFLICT (type_id, lower(name)) DO NOTHING;
 INSERT INTO asset_relations (from_id, to_id, kind)
 SELECT f.id, t.id, r.kind
 FROM (VALUES
-    ('MAIL-01', 'VM-HOST-01', 'RUNS_ON'),
+    ('STORAGE-01', 'VM-HOST-01', 'RUNS_ON'),
     ('VPN-GW-01', 'VM-HOST-01', 'RUNS_ON')
 ) AS r (from_name, to_name, kind)
 JOIN assets f ON f.name = r.from_name
@@ -38,7 +38,7 @@ ON CONFLICT (from_id, to_id) DO NOTHING;
 INSERT INTO service_assets (service_id, asset_id)
 SELECT s.id, a.id
 FROM (VALUES
-    ('メール', 'MAIL-01'),
+    ('クラウド基盤', 'STORAGE-01'),
     ('VPN', 'VPN-GW-01')
 ) AS l (service_name, asset_name)
 JOIN services s ON s.name = l.service_name

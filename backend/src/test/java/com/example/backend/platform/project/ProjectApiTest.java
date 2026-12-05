@@ -43,11 +43,11 @@ class ProjectApiTest extends ApiTest {
                 .extractingPath("$[?(@.key == '" + key + "')].name")
                 .asArray()
                 .containsExactly("IT サポート");
-        assertThat(put("/api/projects/" + key, Map.of("name", "IT 窓口", "description", "改名"), admin))
+        assertThat(put("/api/projects/" + key, Map.of("name", "IT サポート窓口", "description", "改名"), admin))
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$.name")
-                .isEqualTo("IT 窓口");
+                .isEqualTo("IT サポート窓口");
         assertThat(mvc.get().uri("/api/projects/" + key).with(agent))
                 .hasStatusOk()
                 .bodyJson()

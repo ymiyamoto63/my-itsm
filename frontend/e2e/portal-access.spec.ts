@@ -2,10 +2,10 @@ import { expect, signOut, test } from './fixtures'
 
 test('an admin limits a portal to contracted customers', async ({ page, signIn }) => {
   const key = `PAC${String(Date.now() % 1_000_000)}`
-  const name = `人事の窓口 ${key}`
+  const name = `人事のサポート窓口 ${key}`
   const service = `人事の相談 ${key}`
   await signIn('admin', 'admin/projects')
-  await page.getByRole('button', { name: '新しいプロジェクト' }).click()
+  await page.getByRole('button', { name: '新しいサポート窓口' }).click()
   await page.getByLabel('名前').fill(name)
   await page.getByLabel('キー').fill(key)
   await page.getByRole('button', { name: '作成' }).click()
@@ -18,14 +18,14 @@ test('an admin limits a portal to contracted customers', async ({ page, signIn }
   await signOut(page)
 
   await signIn('customer', '')
-  await expect(page.getByRole('link', { name: /IT ヘルプデスク/ }).first()).toBeVisible()
+  await expect(page.getByRole('link', { name: /ネットワーク サポート窓口/ }).first()).toBeVisible()
   await expect(page.getByRole('link', { name: new RegExp(name) })).toHaveCount(0)
   await signOut(page)
 
   await signIn('admin', 'services')
   await page.getByRole('button', { name: 'サービスを追加' }).click()
   await page.getByLabel('名前', { exact: true }).fill(service)
-  await page.getByLabel('受け付けるヘルプデスク').selectOption({ label: name })
+  await page.getByLabel('受け付けるサポート窓口').selectOption({ label: name })
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('heading', { name: service })).toBeVisible()
 

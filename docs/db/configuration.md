@@ -20,7 +20,7 @@ erDiagram
     customer_companies["顧客企業 [platform]"]
     organizations["組織 [platform]"]
     request_types["依頼タイプ [platform]"]
-    service_projects["サービスプロジェクト [platform]"]
+    service_projects["サポート窓口 [platform]"]
     users["利用者 [platform]"]
     contracts ||--o{ contract_options : "契約"
     service_options ||--o{ contract_options : "オプション"
@@ -34,7 +34,7 @@ erDiagram
     service_options ||--o{ service_plan_options : "オプション"
     service_plans ||--o{ service_plan_options : "プラン"
     services ||--o{ service_plans : "サービス"
-    service_projects |o--o{ services : "受け付けるヘルプデスク"
+    service_projects |o--o{ services : "受け付けるサポート窓口"
     users |o--o{ services : "責任者"
 ```
 
@@ -49,7 +49,7 @@ erDiagram
 | 説明 | `description` | |
 | 重要度 | `tier` | `TIER_1` (最も重要) から `TIER_4` |
 | 責任者 | `owner_id` | 選ぶときはエージェントか管理者。後でロールが変わっても、管理者が変えるまで残る。利用者を消すと空になる。空でもよい |
-| 受け付けるヘルプデスク | `help_desk_id` | このサービスの依頼を受け付けるプロジェクト。1 つのサービスは多くとも 1 つのヘルプデスクが受け付ける。プロジェクトを消すと空になる。空でもよい (契約はできるが依頼は受け付けない) |
+| 受け付けるサポート窓口 | `help_desk_id` | このサービスの依頼を受け付けるサポート窓口。1 つのサービスは多くとも 1 つのサポート窓口が受け付ける。サポート窓口を消すと空になる。空でもよい (契約はできるが依頼は受け付けない) |
 
 ### プラン (`service_plans`)
 
@@ -108,7 +108,7 @@ erDiagram
 
 ### 依頼タイプの受け付けるサービス (`request_type_services`)
 
-依頼タイプで受け付けるサービス。依頼タイプごとに多くとも 1 つ。ポータルが `CONTRACTED` のプロジェクトでは、このサービスの契約が有効なお客様にだけ依頼タイプを出す。
+依頼タイプで受け付けるサービス。依頼タイプごとに多くとも 1 つ。ポータルが `CONTRACTED` のサポート窓口では、このサービスの契約が有効なお客様にだけ依頼タイプを出す。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
@@ -210,7 +210,7 @@ erDiagram
 | 3 | `description` | 説明 | `text` | NOT NULL |  |  |
 | 4 | `tier` | 重要度 | `text` | NOT NULL |  |  |
 | 5 | `owner_id` | 責任者 | `uuid` | NULL |  | FK |
-| 6 | `help_desk_id` | 受け付けるヘルプデスク | `uuid` | NULL |  | FK |
+| 6 | `help_desk_id` | 受け付けるサポート窓口 | `uuid` | NULL |  | FK |
 
 制約
 

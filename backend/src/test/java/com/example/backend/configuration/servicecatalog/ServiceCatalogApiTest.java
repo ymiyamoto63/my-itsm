@@ -209,7 +209,7 @@ class ServiceCatalogApiTest extends ApiTest {
     @Test
     void aServiceIsHandledByOneHelpDesk() {
         String key = "SVH" + RUNS.incrementAndGet();
-        assertThat(post("/api/projects", Map.of("key", key, "name", stamp + " 窓口", "description", ""), admin))
+        assertThat(post("/api/projects", Map.of("key", key, "name", stamp + " サポート窓口", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         Map<String, Object> handled = new HashMap<>(body(stamp, "", "TIER_2"));
         handled.put("helpDesk", key);
@@ -217,7 +217,7 @@ class ServiceCatalogApiTest extends ApiTest {
         MvcTestResult created = post("/api/services", handled, admin);
         assertThat(created).hasStatus(HttpStatus.CREATED);
         assertThat(created).bodyJson().extractingPath("$.helpDesk.key").isEqualTo(key);
-        assertThat(created).bodyJson().extractingPath("$.helpDesk.name").isEqualTo(stamp + " 窓口");
+        assertThat(created).bodyJson().extractingPath("$.helpDesk.name").isEqualTo(stamp + " サポート窓口");
         String id = read(created, "$.id");
 
         handled.put("helpDesk", "NOPE" + RUNS.incrementAndGet());
@@ -232,8 +232,8 @@ class ServiceCatalogApiTest extends ApiTest {
                 "$.entries[?(@.subject == '" + stamp + "')].changes[?(@.field == 'helpDesk')]");
         assertThat(changes)
                 .containsExactly(
-                        Map.of("field", "helpDesk", "before", stamp + " 窓口", "after", ""),
-                        Map.of("field", "helpDesk", "before", "", "after", stamp + " 窓口"));
+                        Map.of("field", "helpDesk", "before", stamp + " サポート窓口", "after", ""),
+                        Map.of("field", "helpDesk", "before", "", "after", stamp + " サポート窓口"));
     }
 
     private MvcTestResult create(String name, String tier) {

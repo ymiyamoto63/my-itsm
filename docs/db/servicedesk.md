@@ -18,7 +18,7 @@ erDiagram
     request_labels["依頼のラベル"]
     request_links["依頼の関連"]
     users["利用者 [platform]"]
-    service_projects["サービスプロジェクト [platform]"]
+    service_projects["サポート窓口 [platform]"]
     request_types["依頼タイプ [platform]"]
     customer_companies["顧客企業 [platform]"]
     organizations["組織 [platform]"]
@@ -40,7 +40,7 @@ erDiagram
     users ||--o{ request_participants : "関係者"
     users |o--o{ service_requests : "担当者"
     service_requests |o--o{ service_requests : "原因の問題"
-    service_projects ||--o{ service_requests : "プロジェクト"
+    service_projects ||--o{ service_requests : "サポート窓口"
     users ||--o{ service_requests : "報告者"
     request_types |o--o{ service_requests : "依頼タイプ"
     customer_companies |o--o{ service_requests : "共有先の顧客企業"
@@ -54,8 +54,8 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | 依頼 ID | `id` | |
-| プロジェクト | `project_id` | |
-| 番号 | `number` | プロジェクトの中で一意の連番。キーと合わせて `SD-12` のように見せる |
+| サポート窓口 | `project_id` | |
+| 番号 | `number` | サポート窓口の中で一意の連番。キーと合わせて `SD-12` のように見せる |
 | 依頼タイプ | `request_type_id` | 依頼タイプを消すと空になる |
 | 依頼タイプ名 | `request_type_name` | 依頼を作ったときの依頼タイプの名前。依頼タイプを消しても残る |
 | 要約 | `summary` | |
@@ -68,7 +68,7 @@ erDiagram
 | 更新日時 | `updated_at` | |
 | 共有先の組織 | `shared_with` | この組織のメンバーにも依頼を見せる。組織を消すと空になる |
 | 共有先の顧客企業 | `shared_with_company` | この顧客企業のすべての組織のメンバーにも依頼を見せる。共有先の組織とどちらか一方だけ。企業を消すと空になる |
-| ステータス | `status_id` | 同じプロジェクトのステータス |
+| ステータス | `status_id` | 同じサポート窓口のステータス |
 | 作業の分類 | `work_category` | 依頼を作ったときの依頼タイプの分類 |
 | 原因の問題 | `problem_id` | インシデントだけが持つ、原因として結び付けた問題の依頼 |
 | 変更のリスク | `change_risk` | 変更だけが持つ。`LOW`・`MEDIUM`・`HIGH` |
@@ -213,7 +213,7 @@ erDiagram
     users["利用者 [platform]"]
     teams["チーム [platform]"]
     request_types["依頼タイプ [platform]"]
-    service_projects["サービスプロジェクト [platform]"]
+    service_projects["サポート窓口 [platform]"]
     service_requests ||--o| request_assessments : "依頼"
     users |o--o{ request_tasks : "担当者"
     users |o--o{ request_tasks : "作った人"
@@ -223,18 +223,18 @@ erDiagram
     teams |o--o{ request_type_tasks : "チーム"
     staff_fields ||--o{ staff_field_values : "フィールド"
     service_requests ||--o{ staff_field_values : "依頼"
-    service_projects ||--o{ staff_fields : "プロジェクト"
+    service_projects ||--o{ staff_fields : "サポート窓口"
 ```
 
 ### エージェント用フィールド (`staff_fields`)
 
-エージェントだけが見て入力する、プロジェクトごとの項目。
+エージェントだけが見て入力する、サポート窓口ごとの項目。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | フィールド ID | `id` | |
-| プロジェクト | `project_id` | |
-| ラベル | `label` | プロジェクトの中で一意 |
+| サポート窓口 | `project_id` | |
+| ラベル | `label` | サポート窓口の中で一意 |
 | 種類 | `kind` | 依頼タイプのフィールドと同じ種類 |
 | 選択肢 | `options` | |
 | 表示順 | `position` | |
@@ -259,7 +259,7 @@ erDiagram
 | 依頼タイプ | `request_type_id` | 依頼タイプを消すと一緒に消える |
 | 表示順 | `position` | 依頼タイプの中で一意。この順にタスクを作る |
 | タイトル | `title` | 200 文字まで |
-| チーム | `team_id` | 依頼タイプと同じプロジェクトのチーム。チームを消すと空になる |
+| チーム | `team_id` | 依頼タイプと同じサポート窓口のチーム。チームを消すと空になる |
 
 ### 依頼のタスク (`request_tasks`)
 
@@ -270,7 +270,7 @@ erDiagram
 | タスク ID | `id` | |
 | 依頼 | `request_id` | |
 | タイトル | `title` | 200 文字まで |
-| チーム | `team_id` | 依頼と同じプロジェクトのチーム。チームを消すと空になる |
+| チーム | `team_id` | 依頼と同じサポート窓口のチーム。チームを消すと空になる |
 | 担当者 | `assignee_id` | 依頼を扱えるエージェントか管理者 |
 | 状態 | `status` | 未着手 (`TODO`)・作業中 (`IN_PROGRESS`)・完了 (`DONE`) |
 | 作った人 | `created_by` | タスクのひな形から作ったタスクは空 |
@@ -289,36 +289,36 @@ erDiagram
 
 ## SLA
 
-SLA の目標は、プロジェクトの既定・依頼タイプごと・独自の指標の 3 つで持つ。時間は [基盤](platform.md) の営業時間だけを数える。
+SLA の目標は、サポート窓口の既定・依頼タイプごと・独自の指標の 3 つで持つ。時間は [基盤](platform.md) の営業時間だけを数える。
 
 ```mermaid
 erDiagram
-    project_sla_goals["プロジェクトの SLA 目標"]
+    project_sla_goals["サポート窓口の SLA 目標"]
     request_type_sla_goals["依頼タイプの SLA 目標"]
     sla_metrics["SLA の指標"]
     sla_metric_goals["SLA の指標の目標"]
-    service_projects["サービスプロジェクト [platform]"]
+    service_projects["サポート窓口 [platform]"]
     request_types["依頼タイプ [platform]"]
-    service_projects ||--o{ project_sla_goals : "プロジェクト"
+    service_projects ||--o{ project_sla_goals : "サポート窓口"
     request_types ||--o{ request_type_sla_goals : "依頼タイプ"
     sla_metrics ||--o{ sla_metric_goals : "指標"
-    service_projects ||--o{ sla_metrics : "プロジェクト"
+    service_projects ||--o{ sla_metrics : "サポート窓口"
 ```
 
-### プロジェクトの SLA 目標 (`project_sla_goals`)
+### サポート窓口の SLA 目標 (`project_sla_goals`)
 
 初回応答と解決までの時間の、優先度ごとの既定の目標。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| プロジェクト | `project_id` | |
+| サポート窓口 | `project_id` | |
 | 指標 | `metric` | `FIRST_RESPONSE` (初回応答) か `RESOLUTION` (解決) |
 | 優先度 | `priority` | |
 | 目標の分 | `target_minutes` | 営業時間で数える。1 から 60000 |
 
 ### 依頼タイプの SLA 目標 (`request_type_sla_goals`)
 
-依頼タイプごとに、プロジェクトの既定を上書きする目標。
+依頼タイプごとに、サポート窓口の既定を上書きする目標。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
@@ -334,8 +334,8 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | 指標 ID | `id` | |
-| プロジェクト | `project_id` | |
-| 名前 | `name` | プロジェクトの中で一意 |
+| サポート窓口 | `project_id` | |
+| 名前 | `name` | サポート窓口の中で一意 |
 | 開始の条件 | `starts_on` | `REQUEST_CREATED` (依頼の作成) か `WORK_STARTED` (対応の開始) |
 | 停止の条件 | `stops_on` | `FIRST_REPLY` (最初の返信)・`WORK_STARTED`・`RESOLVED` (解決) |
 | 一時停止するステータス分類 | `paused_in` | この分類のステータスにいる間は数えない |
@@ -408,10 +408,10 @@ erDiagram
     reply_templates["返信の定型文"]
     saved_queue_filters["保存フィルター"]
     satisfaction_ratings["満足度の評価"]
-    service_projects["サービスプロジェクト [platform]"]
+    service_projects["サポート窓口 [platform]"]
     service_requests["依頼"]
     users["利用者 [platform]"]
-    service_projects ||--o{ reply_templates : "プロジェクト"
+    service_projects ||--o{ reply_templates : "サポート窓口"
     service_requests ||--o| satisfaction_ratings : "依頼"
     users ||--o{ saved_queue_filters : "持ち主"
 ```
@@ -423,8 +423,8 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | 定型文 ID | `id` | |
-| プロジェクト | `project_id` | |
-| 名前 | `name` | プロジェクトの中で一意 |
+| サポート窓口 | `project_id` | |
+| 名前 | `name` | サポート窓口の中で一意 |
 | 本文 | `body` | |
 
 ### 保存フィルター (`saved_queue_filters`)
@@ -437,7 +437,7 @@ erDiagram
 | 持ち主 | `owner_id` | |
 | 名前 | `name` | 持ち主の中で一意 |
 | 共有 | `shared` | |
-| プロジェクトのキー | `project_keys` | |
+| サポート窓口のキー | `project_keys` | |
 | 依頼タイプ | `request_type_ids` | |
 | ステータス分類 | `statuses` | |
 | 優先度 | `priorities` | |
@@ -488,7 +488,7 @@ erDiagram
 | [`request_type_tasks`](#request_type_tasks) | 依頼タイプのタスクのひな形 | エージェント用フィールドとタスク | `V80__add_task_templates.sql` |
 | [`request_tasks`](#request_tasks) | 依頼のタスク | エージェント用フィールドとタスク | `V79__create_request_tasks.sql` |
 | [`request_assessments`](#request_assessments) | 依頼の影響度と緊急度 | エージェント用フィールドとタスク | `V83__create_request_assessments.sql` |
-| [`project_sla_goals`](#project_sla_goals) | プロジェクトの SLA 目標 | SLA | `V8__create_sla_goals.sql` |
+| [`project_sla_goals`](#project_sla_goals) | サポート窓口の SLA 目標 | SLA | `V8__create_sla_goals.sql` |
 | [`request_type_sla_goals`](#request_type_sla_goals) | 依頼タイプの SLA 目標 | SLA | `V60__create_request_type_sla_goals.sql` |
 | [`sla_metrics`](#sla_metrics) | SLA の指標 | SLA | `V61__create_sla_metrics.sql` |
 | [`sla_metric_goals`](#sla_metric_goals) | SLA の指標の目標 | SLA | `V61__create_sla_metrics.sql` |
@@ -508,7 +508,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | 依頼 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK |
+| 2 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK |
 | 3 | `number` | 番号 | `integer` | NOT NULL |  |  |
 | 4 | `request_type_id` | 依頼タイプ | `uuid` | NULL |  | FK |
 | 5 | `request_type_name` | 依頼タイプ名 | `text` | NOT NULL |  |  |
@@ -833,7 +833,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | フィールド ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, UQ |
+| 2 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, UQ |
 | 3 | `label` | ラベル | `text` | NOT NULL |  | UQ |
 | 4 | `kind` | 種類 | `text` | NOT NULL |  |  |
 | 5 | `options` | 選択肢 | `text[]` | NOT NULL | `'{}'::text[]` |  |
@@ -978,11 +978,11 @@ erDiagram
 
 #### project_sla_goals
 
-論理名: プロジェクトの SLA 目標 / 主題領域: SLA / 作成したマイグレーション: `V8__create_sla_goals.sql`
+論理名: サポート窓口の SLA 目標 / 主題領域: SLA / 作成したマイグレーション: `V8__create_sla_goals.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, PK |
+| 1 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `metric` | 指標 | `text` | NOT NULL |  | PK |
 | 3 | `priority` | 優先度 | `text` | NOT NULL |  | PK |
 | 4 | `target_minutes` | 目標の分 | `integer` | NOT NULL |  |  |
@@ -1037,7 +1037,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | 指標 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, UQ |
+| 2 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, UQ |
 | 3 | `name` | 名前 | `text` | NOT NULL |  | UQ |
 | 4 | `starts_on` | 開始の条件 | `text` | NOT NULL |  |  |
 | 5 | `stops_on` | 停止の条件 | `text` | NOT NULL |  |  |
@@ -1170,7 +1170,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | 定型文 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `project_id` | プロジェクト | `uuid` | NOT NULL |  | FK, UQ |
+| 2 | `project_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, UQ |
 | 3 | `name` | 名前 | `text` | NOT NULL |  | UQ |
 | 4 | `body` | 本文 | `text` | NOT NULL |  |  |
 
@@ -1199,7 +1199,7 @@ erDiagram
 | 2 | `owner_id` | 持ち主 | `uuid` | NOT NULL |  | FK |
 | 3 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 4 | `shared` | 共有 | `boolean` | NOT NULL |  |  |
-| 5 | `project_keys` | プロジェクトのキー | `text[]` | NOT NULL |  |  |
+| 5 | `project_keys` | サポート窓口のキー | `text[]` | NOT NULL |  |  |
 | 6 | `request_type_ids` | 依頼タイプ | `uuid[]` | NOT NULL |  |  |
 | 7 | `statuses` | ステータス分類 | `text[]` | NOT NULL |  |  |
 | 8 | `priorities` | 優先度 | `text[]` | NOT NULL |  |  |

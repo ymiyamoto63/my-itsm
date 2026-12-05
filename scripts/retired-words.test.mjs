@@ -9,12 +9,15 @@ test('reports the retired concepts wherever the code or the docs still name them
       { path: 'frontend/src/b.ts', text: "const label = 'サービスアカウント'\nconst id = serviceAccountId" },
       { path: 'docs/architecture.md', text: '`@OperatorOnly` で宣言する' },
       { path: 'backend/src/test/java/C.java', text: 'private UserDetailsService accounts;' },
+      { path: 'frontend/src/c.ts', text: "nav: 'プロジェクト'\nlabel: '受け付けるヘルプデスク'\nsummary: '会議室のプロジェクター'" },
     ]),
     [
       'backend/src/main/java/A.java:2: 廃止した テナント (フェーズ 31 で廃止。顧客企業は組織で表す) の語が残っている',
       'frontend/src/b.ts:1: 廃止した サービスアカウント (フェーズ 31 で廃止。顧客企業は組織で表す) の語が残っている',
       'frontend/src/b.ts:2: 廃止した サービスアカウント (フェーズ 31 で廃止。顧客企業は組織で表す) の語が残っている',
       'docs/architecture.md:1: 廃止した 運営者 (フェーズ 31 で廃止。提供する会社は 1 つ) の語が残っている',
+      'frontend/src/c.ts:1: 廃止した サポート窓口の古い呼び名 (2026-12-05 に「サポート窓口」に統一) の語が残っている',
+      'frontend/src/c.ts:2: 廃止した サポート窓口の古い呼び名 (2026-12-05 に「サポート窓口」に統一) の語が残っている',
     ],
   )
 })

@@ -1,6 +1,6 @@
 # my-itsm
 
-IT サービスマネジメント (ITSM) のサービスデスクです。提供する会社 (自社) 1 社が、多数の顧客企業に提供します。エージェントと管理者は自社のスタッフで、担当するプロジェクトのすべての顧客の依頼を扱います。顧客企業 (とその部署) は「組織」で表し、お客様は自分の依頼、参加している依頼、自分の組織に共有された依頼だけを見られます。
+IT サービスマネジメント (ITSM) のサービスデスクです。提供する会社 (自社) 1 社が、多数の顧客企業に提供します。エージェントと管理者は自社のスタッフで、担当するサポート窓口のすべての顧客の依頼を扱います。顧客企業 (とその部署) は「組織」で表し、お客様は自分の依頼、参加している依頼、自分の組織に共有された依頼だけを見られます。
 
 | ドキュメント | 内容 |
 | --- | --- |
@@ -75,15 +75,17 @@ compose と `spring-boot:test-run` は `dev` プロファイルで起動し、�
 
 開発用データには、顧客企業の組織として「サンプル商事」(`customer@example.com` と `customer2@example.com`) と「サンプル工業」(`customer3@example.com`) があります。
 
-開発用データでは、IT ヘルプデスクがメールを `it@support.my-itsm.example` で受け付けます。本番ではメールの中継サービスから `POST /api/inbound-mail` に生のメールを転送し、`app.inbound-mail.token` (環境変数 `APP_INBOUND_MAIL_TOKEN`) と同じトークンを `Authorization: Bearer` で送らせます。`dev` プロファイルのトークンは `dev-inbound-mail-token` です。手で試す:
+サポート窓口は「ネットワーク サポート窓口」(キー `NET`)、「クラウド サポート窓口」(`CLD`)、「セキュリティ サポート窓口」(`SEC`) の 3 つです。サービスごとに受け付けるサポート窓口が決まっていて、依頼の多くの例はネットワーク サポート窓口にあります。
+
+開発用データでは、ネットワーク サポート窓口がメールを `net@support.my-itsm.example` で受け付けます。本番ではメールの中継サービスから `POST /api/inbound-mail` に生のメールを転送し、`app.inbound-mail.token` (環境変数 `APP_INBOUND_MAIL_TOKEN`) と同じトークンを `Authorization: Bearer` で送らせます。`dev` プロファイルのトークンは `dev-inbound-mail-token` です。手で試す:
 
 ```bash
-printf 'Message-ID: <1@example>\r\nFrom: customer@example.com\r\nTo: it@support.my-itsm.example\r\nSubject: PC が動かない\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n電源が入りません\r\n' \
+printf 'Message-ID: <1@example>\r\nFrom: customer@example.com\r\nTo: net@support.my-itsm.example\r\nSubject: VPN がつながらない\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n朝から本社につながりません\r\n' \
   | curl -s -X POST http://localhost:8080/api/inbound-mail \
       -H 'Authorization: Bearer dev-inbound-mail-token' -H 'Content-Type: message/rfc822' --data-binary @-
 ```
 
-IT ヘルプデスクには、開発用の Webhook (`監視ツール (開発用)`) もあります。プロジェクトの設定の「Webhook」で作ると URL は一度だけ表示されますが、開発用のものは URL が決まっています。手で試す (`key` が同じ間は、依頼が解決されるまで同じ依頼にコメントが付きます):
+ネットワーク サポート窓口には、開発用の Webhook (`監視ツール (開発用)`) もあります。サポート窓口の設定の「Webhook」で作ると URL は一度だけ表示されますが、開発用のものは URL が決まっています。手で試す (`key` が同じ間は、依頼が解決されるまで同じ依頼にコメントが付きます):
 
 ```bash
 curl -s -X POST http://localhost:8080/api/webhooks/dev-monitoring-webhook \
@@ -91,7 +93,7 @@ curl -s -X POST http://localhost:8080/api/webhooks/dev-monitoring-webhook \
   -d '{"summary": "ディスクの空きが 5% 未満", "details": "db-01 の /var", "key": "disk-db-01"}'
 ```
 
-IT ヘルプデスクには、開発用のアラートの受け口 (`監視ツールのアラート (開発用)`) もあります。届いたアラートは「アラート」の画面に出て、いまの当番にメールで知らせます。手で試す (`key` が同じ間は 1 つにまとめて回数を数え、`"resolved": true` でクローズします。確認されないままだと、エスカレーションの手順 (開発用データでは 15 分後に次の当番、30 分後に管理者全員) でほかの人にも知らせます):
+ネットワーク サポート窓口には、開発用のアラートの受け口 (`監視ツールのアラート (開発用)`) もあります。届いたアラートは「アラート」の画面に出て、いまの当番にメールで知らせます。手で試す (`key` が同じ間は 1 つにまとめて回数を数え、`"resolved": true` でクローズします。確認されないままだと、エスカレーションの手順 (開発用データでは 15 分後に次の当番、30 分後に管理者全員) でほかの人にも知らせます):
 
 ```bash
 curl -s -X POST http://localhost:8080/api/alert-intake/dev-monitoring-alerts \
@@ -178,7 +180,7 @@ node floorplan/serve.mjs --no-open
 
 アプリケーションは、表を持たない専用の DB ユーザー (`spring.datasource.username`。マイグレーションは `spring.flyway.user`) で接続します。マイグレーションは表の持ち主のユーザーで適用し、専用のユーザーには `R__app_database_user.sql` で読み書きの権限だけを渡します (`DatabaseUserTest` が検査します)。
 
-開発用データは `backend/src/main/resources/db/dev/` の `R__dev_*.sql` (`dev` プロファイルだけ) で、内容が変わるたびに流し直されます。何度流しても同じ結果になるように書きます (`ON CONFLICT` など)。Flyway は繰り返し用のファイルを名前の順に流すので、ほかのファイルが行を足す表 (利用者の `R__dev_users.sql`、プロジェクトの `R__dev_service_projects.sql` など) を参照するファイルは、それより後になる名前にします (例: `R__dev_workplace_assets.sql`、`R__dev_service_projects_reply_templates.sql`)。`node scripts/check-dev-data-order.mjs` と CI が順序の誤りを検出します。名前を変えたファイルの古い記録は `dev` プロファイルでは無視します (`spring.flyway.ignore-migration-patterns`)。
+開発用データは `backend/src/main/resources/db/dev/` の `R__dev_*.sql` (`dev` プロファイルだけ) で、内容が変わるたびに流し直されます。何度流しても同じ結果になるように書きます (`ON CONFLICT` など)。Flyway は繰り返し用のファイルを名前の順に流すので、ほかのファイルが行を足す表 (利用者の `R__dev_users.sql`、サポート窓口の `R__dev_service_projects.sql` など) を参照するファイルは、それより後になる名前にします (例: `R__dev_workplace_assets.sql`、`R__dev_service_projects_reply_templates.sql`)。`node scripts/check-dev-data-order.mjs` と CI が順序の誤りを検出します。名前を変えたファイルの古い記録は `dev` プロファイルでは無視します (`spring.flyway.ignore-migration-patterns`)。
 
 ## ローカル DB で backend だけ動かす
 

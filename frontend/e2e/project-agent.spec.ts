@@ -13,7 +13,7 @@ test('an admin lets only the listed agents handle a project', async ({ page, sig
   const key = `PAG${String(Date.now() % 1_000_000)}`
   const summary = `給与明細が届かない ${key}`
   await signIn('admin', 'admin/projects')
-  await page.getByRole('button', { name: '新しいプロジェクト' }).click()
+  await page.getByRole('button', { name: '新しいサポート窓口' }).click()
   await page.getByLabel('名前').fill(`人事 ${key}`)
   await page.getByLabel('キー').fill(key)
   await page.getByRole('button', { name: '作成' }).click()
@@ -23,7 +23,7 @@ test('an admin lets only the listed agents handle a project', async ({ page, sig
   await expect(page.getByRole('button', { name: /給与の相談/ })).toBeVisible()
 
   await page.getByRole('link', { name: 'チーム' }).click()
-  const agents = page.getByRole('form', { name: 'このプロジェクトを扱うエージェント' })
+  const agents = page.getByRole('form', { name: 'このサポート窓口を扱うエージェント' })
   await agents.getByLabel('決めたエージェントだけ').check()
   await agents.getByRole('button', { name: '保存' }).click()
   await expect(agents.getByRole('status')).toHaveText('保存しました')

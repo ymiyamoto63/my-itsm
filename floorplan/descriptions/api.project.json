@@ -1,16 +1,16 @@
 {
   "files": {
     "backend/src/main/java/com/example/backend/platform/project/application/ProjectAdministration.java": {
-      "name": "プロジェクト管理ユースケース",
-      "description": "プロジェクトとリクエストタイプの取得・作成・更新・削除を行い、書き込みは ADMIN 限定、未存在は NotFoundException、フィールド ID の不整合は InvalidInputException にする。"
+      "name": "サポート窓口管理ユースケース",
+      "description": "サポート窓口とリクエストタイプの取得・作成・更新・削除を行い、書き込みは ADMIN 限定、未存在は NotFoundException、フィールド ID の不整合は InvalidInputException にする。"
     },
     "backend/src/main/java/com/example/backend/platform/project/application/RequestTypes.java": {
       "name": "リクエストタイプ保存ポート",
-      "description": "プロジェクト単位のリクエストタイプの検索、追加、更新、削除を定めるインターフェース。"
+      "description": "サポート窓口単位のリクエストタイプの検索、追加、更新、削除を定めるインターフェース。"
     },
     "backend/src/main/java/com/example/backend/platform/project/application/ServiceProjects.java": {
-      "name": "プロジェクト保存ポート",
-      "description": "サービスプロジェクトの全件取得、キー検索、追加、更新を定めるインターフェース。"
+      "name": "サポート窓口保存ポート",
+      "description": "サポート窓口の全件取得、キー検索、追加、更新を定めるインターフェース。"
     },
     "backend/src/main/java/com/example/backend/platform/project/domain/FieldDefinition.java": {
       "name": "フォーム項目定義",
@@ -33,15 +33,15 @@
       "description": "保存済みの項目 ID と項目定義を組にしたレコード。"
     },
     "backend/src/main/java/com/example/backend/platform/project/domain/ProjectDetails.java": {
-      "name": "プロジェクト詳細",
+      "name": "サポート窓口詳細",
       "description": "名前 (必須、100 文字まで) と説明 (任意、1000 文字まで) を Text で検証するレコード。"
     },
     "backend/src/main/java/com/example/backend/platform/project/domain/ProjectId.java": {
-      "name": "プロジェクト ID",
-      "description": "UUID を包んだサービスプロジェクトの識別子。"
+      "name": "サポート窓口 ID",
+      "description": "UUID を包んだサポート窓口の識別子。"
     },
     "backend/src/main/java/com/example/backend/platform/project/domain/ProjectKey.java": {
-      "name": "プロジェクトキー",
+      "name": "サポート窓口キー",
       "description": "英大文字で始まる英大文字と数字の 2〜10 文字だけを許す識別キー。"
     },
     "backend/src/main/java/com/example/backend/platform/project/domain/RequestType.java": {
@@ -57,7 +57,7 @@
       "description": "UUID を包んだリクエストタイプの識別子。"
     },
     "backend/src/main/java/com/example/backend/platform/project/domain/ServiceProject.java": {
-      "name": "サービスプロジェクト",
+      "name": "サポート窓口",
       "description": "ID、キー、詳細を持つ窓口のレコード。"
     },
     "backend/src/main/java/com/example/backend/platform/project/infrastructure/JdbcRequestTypes.java": {
@@ -65,23 +65,23 @@
       "description": "JdbcClient で request_types と request_type_fields を読み書きし、位置を採番して項目を差分更新、重複名は ConflictException にする。"
     },
     "backend/src/main/java/com/example/backend/platform/project/infrastructure/JdbcServiceProjects.java": {
-      "name": "プロジェクトの JDBC 実装",
+      "name": "サポート窓口の JDBC 実装",
       "description": "JdbcClient で service_projects を名前順に読み書きし、キー重複は ConflictException にする。"
     },
     "backend/src/main/java/com/example/backend/platform/project/web/ProjectController.java": {
-      "name": "プロジェクト API",
-      "description": "/api/projects 配下のプロジェクトとリクエストタイプの REST 入口で、サービス層に処理を委ねる。"
+      "name": "サポート窓口 API",
+      "description": "/api/projects 配下のサポート窓口とリクエストタイプの REST 入口で、サービス層に処理を委ねる。"
     },
     "backend/src/main/java/com/example/backend/platform/project/web/ProjectDetailsRequest.java": {
-      "name": "プロジェクト更新リクエスト",
+      "name": "サポート窓口更新リクエスト",
       "description": "名前と説明を受け取り ProjectDetails に変換する入力レコード。"
     },
     "backend/src/main/java/com/example/backend/platform/project/web/ProjectRequest.java": {
-      "name": "プロジェクト作成リクエスト",
+      "name": "サポート窓口作成リクエスト",
       "description": "キー、名前、説明を受け取る入力レコード。"
     },
     "backend/src/main/java/com/example/backend/platform/project/web/ProjectResponse.java": {
-      "name": "プロジェクトレスポンス",
+      "name": "サポート窓口レスポンス",
       "description": "ServiceProject から id、キー、名前、説明を取り出す API 用レコード。"
     },
     "backend/src/main/java/com/example/backend/platform/project/web/RequestTypeRequest.java": {
@@ -95,16 +95,16 @@
   },
   "routes": {
     "GET /api/projects/{key}": {
-      "name": "プロジェクト取得",
-      "description": "キーでサービスプロジェクトを 1 件返し、なければ 404 にする。"
+      "name": "サポート窓口取得",
+      "description": "キーでサポート窓口を 1 件返し、なければ 404 にする。"
     },
     "PUT /api/projects/{key}": {
-      "name": "プロジェクト更新",
+      "name": "サポート窓口更新",
       "description": "名前と説明を置き換える。ADMIN のみ。"
     },
     "GET /api/projects/{key}/request-types": {
       "name": "リクエストタイプ一覧",
-      "description": "プロジェクトのリクエストタイプをフォーム項目付きで返す。"
+      "description": "サポート窓口のリクエストタイプをフォーム項目付きで返す。"
     },
     "POST /api/projects/{key}/request-types": {
       "name": "リクエストタイプ作成",
@@ -112,7 +112,7 @@
     },
     "GET /api/projects/{key}/request-types/{id}": {
       "name": "リクエストタイプ取得",
-      "description": "プロジェクト内のリクエストタイプを 1 件返し、なければ 404 にする。"
+      "description": "サポート窓口内のリクエストタイプを 1 件返し、なければ 404 にする。"
     },
     "PUT /api/projects/{key}/request-types/{id}": {
       "name": "リクエストタイプ更新",

@@ -1,7 +1,7 @@
 {
   "files": {
     "frontend/src/features/platform/project-admin/CreateProjectDialog.vue": {
-      "name": "プロジェクト作成ダイアログ",
+      "name": "サポート窓口作成ダイアログ",
       "description": "Reka UI のダイアログでキー (英大文字 2〜10 文字)・名前・説明を入力して useCreateProject で作成し、成功すると created を emit する。"
     },
     "frontend/src/features/platform/project-admin/index.ts": {
@@ -10,15 +10,15 @@
     },
     "frontend/src/features/platform/project-admin/messages.ts": {
       "name": "管理画面の文言",
-      "description": "プロジェクト・リクエストタイプ・フォーム項目編集まわりの日本語文言を vue-i18n 用に定義する。"
+      "description": "サポート窓口・リクエストタイプ・フォーム項目編集まわりの日本語文言を vue-i18n 用に定義する。"
     },
     "frontend/src/features/platform/project-admin/ProjectDetailPage.vue": {
-      "name": "プロジェクト詳細画面",
-      "description": "プロジェクトの設定編集と、リクエストタイプ一覧からの選択 (URL の type クエリ) を行い、選んだ型を RequestTypeEditor で編集する。"
+      "name": "サポート窓口詳細画面",
+      "description": "サポート窓口の設定編集と、リクエストタイプ一覧からの選択 (URL の type クエリ) を行い、選んだ型を RequestTypeEditor で編集する。"
     },
     "frontend/src/features/platform/project-admin/ProjectListPage.vue": {
-      "name": "プロジェクト一覧画面",
-      "description": "useProjects で取得したプロジェクトをカード一覧で表示し、作成ダイアログから作った後は詳細画面へ遷移する。"
+      "name": "サポート窓口一覧画面",
+      "description": "useProjects で取得したサポート窓口をカード一覧で表示し、作成ダイアログから作った後は詳細画面へ遷移する。"
     },
     "frontend/src/features/platform/project-admin/request-type-draft.ts": {
       "name": "リクエストタイプ下書きロジック",

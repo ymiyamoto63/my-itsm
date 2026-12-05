@@ -81,7 +81,7 @@ class AuditLogApiTest extends ApiTest {
         String key = "AU" + RUNS.incrementAndGet() + "X";
         String project = "/api/projects/" + key;
         post("/api/projects", Map.of("key", key, "name", "監査", "description", ""), admin);
-        Map<String, Object> details = Map.of("name", "監査の窓口", "description", "");
+        Map<String, Object> details = Map.of("name", "監査のサポート窓口", "description", "");
         put(project, details, admin);
         put(project, details, admin);
         Map<String, Object> portal = Map.of("greeting", "ようこそ", "color", "GREEN");
@@ -166,7 +166,7 @@ class AuditLogApiTest extends ApiTest {
                                 "subject",
                                 key,
                                 "changes",
-                                List.of(change("name", "監査", "監査の窓口"))),
+                                List.of(change("name", "監査", "監査のサポート窓口"))),
                         Map.of(
                                 "action",
                                 "PROJECT_CREATED",

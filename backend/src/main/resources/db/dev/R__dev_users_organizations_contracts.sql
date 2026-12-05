@@ -3,10 +3,10 @@ SET LOCAL ROLE "${appDatabaseUser}";
 UPDATE services s
 SET help_desk_id = p.id
 FROM (VALUES
-    ('メール', 'IT'),
-    ('VPN', 'IT'),
-    ('社内ポータル', 'IT'),
-    ('会議室の予約', 'GA')
+    ('クラウド基盤', 'CLD'),
+    ('VPN', 'NET'),
+    ('ネットワーク監視', 'NET'),
+    ('ウイルス対策', 'SEC')
 ) AS h (service_name, project_key)
 JOIN service_projects p ON p.key = h.project_key
 WHERE s.name = h.service_name AND s.help_desk_id IS NULL;
@@ -14,10 +14,10 @@ WHERE s.name = h.service_name AND s.help_desk_id IS NULL;
 INSERT INTO contracts (service_id, company_id, starts_on, ends_on, plan_id)
 SELECT s.id, c.id, x.starts_on, x.ends_on, p.id
 FROM (VALUES
-    ('メール', 'サンプル商事', DATE '2026-04-01', NULL::date, 'プレミアム'),
-    ('社内ポータル', 'サンプル商事', DATE '2026-04-01', NULL::date, '標準'),
-    ('社内ポータル', 'サンプル工業', DATE '2025-10-01', NULL::date, '標準'),
-    ('会議室の予約', 'サンプル工業', DATE '2025-04-01', DATE '2026-03-31', '標準')
+    ('クラウド基盤', 'サンプル商事', DATE '2026-04-01', NULL::date, 'プレミアム'),
+    ('ネットワーク監視', 'サンプル商事', DATE '2026-04-01', NULL::date, '標準'),
+    ('ネットワーク監視', 'サンプル工業', DATE '2025-10-01', NULL::date, '標準'),
+    ('ウイルス対策', 'サンプル工業', DATE '2025-04-01', DATE '2026-03-31', '標準')
 ) AS x (service_name, company_name, starts_on, ends_on, plan_name)
 JOIN services s ON s.name = x.service_name
 JOIN service_plans p ON p.service_id = s.id AND p.name = x.plan_name
@@ -41,15 +41,15 @@ WHERE NOT EXISTS (
 INSERT INTO contract_options (contract_id, option_id)
 SELECT k.id, o.id
 FROM contracts k
-JOIN services s ON s.id = k.service_id AND s.name = 'メール'
+JOIN services s ON s.id = k.service_id AND s.name = 'クラウド基盤'
 JOIN customer_companies c ON c.id = k.company_id AND c.name = 'サンプル商事'
-JOIN service_options o ON o.service_id = s.id AND o.name = '大容量の添付'
+JOIN service_options o ON o.service_id = s.id AND o.name = '追加のストレージ'
 ON CONFLICT DO NOTHING;
 
 INSERT INTO request_type_services (request_type_id, service_id)
 SELECT t.id, s.id
 FROM (VALUES
-    ('IT', 'アカウントの申請', '社内ポータル')
+    ('NET', '監視アカウントの申請', 'ネットワーク監視')
 ) AS x (project_key, type_name, service_name)
 JOIN service_projects p ON p.key = x.project_key
 JOIN request_types t ON t.project_id = p.id AND t.name = x.type_name

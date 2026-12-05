@@ -6,7 +6,7 @@ async function sendMail(request: APIRequestContext, subject: string, text: strin
   const raw = [
     `Message-ID: <${String(Date.now())}.${String(Math.random())}@e2e.example>`,
     'From: Customer <customer@example.com>',
-    'To: IT <it@support.my-itsm.example>',
+    'To: NET <net@support.my-itsm.example>',
     `Subject: =?UTF-8?B?${encode(subject)}?=`,
     'MIME-Version: 1.0',
     'Content-Type: text/plain; charset=UTF-8',
@@ -50,7 +50,7 @@ test('a mail to the project address becomes a request and its reply a comment', 
 test('an admin turns on email for a new project', async ({ page, signIn }) => {
   const key = `MAIL${String(Date.now() % 1_000_000)}`
   await signIn('admin', 'admin/projects')
-  await page.getByRole('button', { name: '新しいプロジェクト' }).click()
+  await page.getByRole('button', { name: '新しいサポート窓口' }).click()
   await page.getByLabel('名前').fill('メールの確認')
   await page.getByLabel('キー').fill(key)
   await page.getByRole('button', { name: '作成' }).click()
@@ -77,12 +77,12 @@ test('an admin turns on email for a new project', async ({ page, signIn }) => {
   ).toHaveText('メールの問い合わせ')
 })
 
-test('the IT help desk receives mail at its seeded address', async ({ page, signIn }) => {
-  await signIn('admin', 'admin/projects/IT?section=email')
+test('the network support desk receives mail at its seeded address', async ({ page, signIn }) => {
+  await signIn('admin', 'admin/projects/NET?section=email')
 
   await expect(page.getByLabel('メールで依頼を受け付ける')).toBeChecked()
-  await expect(page.getByLabel('受付アドレス')).toHaveValue('it@support.my-itsm.example')
+  await expect(page.getByLabel('受付アドレス')).toHaveValue('net@support.my-itsm.example')
   await expect(
     page.getByLabel('メールから作る依頼のリクエストタイプ').locator('option:checked'),
-  ).toHaveText('PC・ソフトウェアのトラブル')
+  ).toHaveText('通信の障害')
 })

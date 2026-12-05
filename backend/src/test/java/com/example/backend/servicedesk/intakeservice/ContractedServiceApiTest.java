@@ -37,7 +37,7 @@ class ContractedServiceApiTest extends ApiTest {
         agent = signedIn("contracted.agent@example.com", "担当者", "AGENT");
         customer = signedIn(customerEmail(), "契約 太郎", "CUSTOMER");
         desk = "IS" + run;
-        assertThat(post("/api/projects", Map.of("key", desk, "name", "窓口 " + desk, "description", ""), admin))
+        assertThat(post("/api/projects", Map.of("key", desk, "name", "サポート窓口 " + desk, "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         mail = service("メール", desk);
         vpn = service("VPN", desk);
@@ -67,7 +67,7 @@ class ContractedServiceApiTest extends ApiTest {
                 .extractingPath("$.service")
                 .isNull();
 
-        String elsewhere = service("別の窓口のサービス", null);
+        String elsewhere = service("別のサポート窓口のサービス", null);
         assertThat(assign(generalType, elsewhere, admin)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(assign(generalType, "00000000-0000-0000-0000-000000000000", admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);

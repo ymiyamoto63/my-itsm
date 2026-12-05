@@ -4,7 +4,7 @@ test('a request goes through once enough approvers approve it', async ({ page, s
   const key = `AP${String(Date.now() % 1_000_000)}`
   const summary = `ノート PC を買いたい ${String(Date.now())}`
   await signIn('admin', 'admin/projects')
-  await page.getByRole('button', { name: '新しいプロジェクト' }).click()
+  await page.getByRole('button', { name: '新しいサポート窓口' }).click()
   await page.getByLabel('名前').fill('購買')
   await page.getByLabel('キー').fill(key)
   await page.getByRole('button', { name: '作成' }).click()

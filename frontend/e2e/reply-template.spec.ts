@@ -11,7 +11,7 @@ test('an agent saves a reply template and pastes it into a reply filled in for t
   const raw = [
     `Message-ID: <${stamp}@reply-template.e2e.example>`,
     'From: customer@example.com',
-    'To: it@support.my-itsm.example',
+    'To: net@support.my-itsm.example',
     `Subject: =?UTF-8?B?${Buffer.from(summary).toString('base64')}?=`,
     'Content-Type: text/plain; charset=UTF-8',
     '',
@@ -23,7 +23,7 @@ test('an agent saves a reply template and pastes it into a reply filled in for t
   })
   expect(mailed.ok()).toBe(true)
 
-  await signIn('agent', 'reply-templates/IT')
+  await signIn('agent', 'reply-templates/NET')
   await page.getByRole('button', { name: 'テンプレートを追加' }).click()
   await page.getByLabel('名前').fill(name)
   await page.getByLabel('本文').fill('{報告者} 様、{依頼番号} の件でお待たせしています。{自分}')

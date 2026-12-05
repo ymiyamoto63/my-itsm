@@ -80,9 +80,9 @@
     {
       "id": "web.project",
       "parent": "web",
-      "label": "プロジェクト API",
+      "label": "サポート窓口 API",
       "kind": "library",
-      "summary": "サービスプロジェクトとリクエストタイプの取得・保存フック。ポータルと管理画面が共有する。",
+      "summary": "サポート窓口とリクエストタイプの取得・保存フック。ポータルと管理画面が共有する。",
       "paths": [
         "frontend/src/features/platform/project/**"
       ]
@@ -92,7 +92,7 @@
       "parent": "web",
       "label": "管理画面",
       "kind": "feature",
-      "summary": "管理者がサービスプロジェクトを作り、リクエストタイプとフォーム項目を編集・プレビューする画面。",
+      "summary": "管理者がサポート窓口を作り、リクエストタイプとフォーム項目を編集・プレビューする画面。",
       "paths": [
         "frontend/src/features/platform/project-admin/**"
       ]
@@ -129,9 +129,9 @@
     {
       "id": "api.project",
       "parent": "api",
-      "label": "サービスプロジェクト",
+      "label": "サポート窓口",
       "kind": "feature",
-      "summary": "窓口 (サービスプロジェクト) とリクエストタイプ、フォーム項目の定義と検証。変更は管理者だけ。",
+      "summary": "窓口 (サポート窓口) とリクエストタイプ、フォーム項目の定義と検証。変更は管理者だけ。",
       "paths": [
         "backend/src/main/java/com/example/backend/platform/project/**"
       ]
@@ -201,7 +201,7 @@
       "id": "db",
       "label": "DB マイグレーション",
       "kind": "data",
-      "summary": "Flyway のマイグレーション (ユーザー、プロジェクト、依頼、履歴) と、dev プロファイルだけで入る開発用データ。",
+      "summary": "Flyway のマイグレーション (ユーザー、サポート窓口、依頼、履歴) と、dev プロファイルだけで入る開発用データ。",
       "paths": [
         "backend/src/main/resources/db/**"
       ],
@@ -263,7 +263,7 @@
       "id": "postgres",
       "label": "PostgreSQL 18",
       "kind": "external",
-      "summary": "依頼・ユーザー・プロジェクトを保存する DB。バックエンドだけが JDBC で接続する。",
+      "summary": "依頼・ユーザー・サポート窓口を保存する DB。バックエンドだけが JDBC で接続する。",
       "packages": [
         "maven:org.springframework.jdbc",
         "maven:org.flywaydb"
@@ -302,7 +302,7 @@
         },
         {
           "node": "backend/src/main/java/com/example/backend/servicedesk/request/infrastructure/JdbcServiceRequests.java",
-          "note": "プロジェクトの連番を 1 つ進めて IT-12 形式のキーで保存する"
+          "note": "サポート窓口の連番を 1 つ進めて IT-12 形式のキーで保存する"
         },
         {
           "node": "postgres",

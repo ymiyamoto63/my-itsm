@@ -6,8 +6,8 @@ test('an admin defines an SLA metric of its own and the agent sees its clock', a
 }) => {
   const key = `SLM${String(Date.now() % 1_000_000)}`
   await signIn('admin', 'admin/projects')
-  await page.getByRole('button', { name: '新しいプロジェクト' }).click()
-  await page.getByLabel('名前').fill('独自の SLA の窓口')
+  await page.getByRole('button', { name: '新しいサポート窓口' }).click()
+  await page.getByLabel('名前').fill('独自の SLA のサポート窓口')
   await page.getByLabel('キー').fill(key)
   await page.getByRole('button', { name: '作成' }).click()
   await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()

@@ -10,7 +10,7 @@ test('an agent splits a request into tasks for teams and completes them', async 
   const raw = [
     `Message-ID: <${stamp}@task.e2e.example>`,
     'From: customer@example.com',
-    'To: it@support.my-itsm.example',
+    'To: net@support.my-itsm.example',
     `Subject: =?UTF-8?B?${Buffer.from(summary).toString('base64')}?=`,
     'Content-Type: text/plain; charset=UTF-8',
     '',
@@ -58,7 +58,7 @@ test('an agent finds the tasks given to them and to their team', async ({
   const raw = [
     `Message-ID: <${stamp}@task-list.e2e.example>`,
     'From: customer@example.com',
-    'To: it@support.my-itsm.example',
+    'To: net@support.my-itsm.example',
     `Subject: =?UTF-8?B?${Buffer.from(summary).toString('base64')}?=`,
     'Content-Type: text/plain; charset=UTF-8',
     '',
@@ -78,7 +78,7 @@ test('an agent finds the tasks given to them and to their team', async ({
   await card.getByRole('button', { name: 'タスクを追加' }).click()
   await expect(card.getByText('0 / 1 完了')).toBeVisible()
   await card.getByLabel('新しいタスク', { exact: true }).fill(`チームの作業 ${stamp}`)
-  await card.getByLabel('新しいタスクのチーム').selectOption({ label: 'ネットワーク' })
+  await card.getByLabel('新しいタスクのチーム').selectOption({ label: '回線' })
   await card.getByRole('button', { name: 'タスクを追加' }).click()
   await expect(card.getByText('0 / 2 完了')).toBeVisible()
 
@@ -106,8 +106,8 @@ test('a request type starts each request with its tasks, and they hold off the r
   const key = `TK${String(Date.now() % 1_000_000)}`
   const summary = `新しいメンバー ${String(Date.now())}`
   await signIn('admin', 'admin/projects')
-  await page.getByRole('button', { name: '新しいプロジェクト' }).click()
-  await page.getByLabel('名前').fill('入社の窓口')
+  await page.getByRole('button', { name: '新しいサポート窓口' }).click()
+  await page.getByLabel('名前').fill('入社のサポート窓口')
   await page.getByLabel('キー').fill(key)
   await page.getByRole('button', { name: '作成' }).click()
   await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()

@@ -15,14 +15,14 @@ export const serviceCatalogMessages = {
       description: '説明',
       tier: 'ティア',
       owner: '責任者',
-      helpDesk: '受け付けるヘルプデスク',
+      helpDesk: '受け付けるサポート窓口',
     },
     ownedBy: '責任者: {name}',
     noOwner: '責任者なし',
     handledBy: '受付: {name}',
-    noHelpDesk: '受け付けるヘルプデスクなし',
+    noHelpDesk: '受け付けるサポート窓口なし',
     helpDeskHint:
-      'このサービスの依頼を受け付けるプロジェクトです。決めないと、契約はできますが依頼は受け付けません。',
+      'このサービスの依頼を受け付けるサポート窓口です。決めないと、契約はできますが依頼は受け付けません。',
     contracts: '{name} の契約',
     offeringOf: '{name} のプランとオプション',
     offering: {

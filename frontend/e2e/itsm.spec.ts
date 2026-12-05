@@ -5,30 +5,30 @@ test('an agent ties incidents to the problem behind them', async ({ page, signIn
   const incidentSummary = `メールが送れない ${stamp}`
   const problemSummary = `メールサーバーが止まる原因 ${stamp}`
 
-  await signIn('customer', 'portal/IT')
-  await expect(page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ })).toBeVisible()
+  await signIn('customer', 'portal/NET')
+  await expect(page.getByRole('link', { name: /通信の障害/ })).toBeVisible()
   await expect(page.getByRole('link', { name: /問題の調査/ })).toHaveCount(0)
-  await page.getByRole('link', { name: /PC・ソフトウェアのトラブル/ }).click()
+  await page.getByRole('link', { name: /通信の障害/ }).click()
   await page.getByLabel('要約').fill(incidentSummary)
   await page.getByLabel('影響の大きさ').selectOption('チーム全体')
   await page.getByRole('button', { name: '送信' }).click()
-  await expect(page).toHaveURL(/\/requests\/IT-\d+$/)
+  await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
   await expect(page.getByText('インシデント', { exact: true })).toBeVisible()
   const incident = page.url().split('/').at(-1) ?? ''
 
   const agentContext = await browser.newContext()
   const agent = await agentContext.newPage()
-  await agent.goto('portal/IT')
+  await agent.goto('portal/NET')
   await agent.getByLabel('メールアドレス').fill('agent@example.com')
   await agent.getByLabel('パスワード').fill('password')
   await agent.getByRole('button', { name: 'ログイン' }).click()
   await agent.getByRole('link', { name: /問題の調査/ }).click()
   await agent.getByLabel('要約').fill(problemSummary)
   await agent.getByRole('button', { name: '送信' }).click()
-  await expect(agent).toHaveURL(/\/requests\/IT-\d+$/)
+  await expect(agent).toHaveURL(/\/requests\/NET-\d+$/)
   const problem = agent.url().split('/').at(-1) ?? ''
 
-  await agent.goto(`queue?view=custom&project=IT&workCategory=INCIDENT`)
+  await agent.goto(`queue?view=custom&project=NET&workCategory=INCIDENT`)
   await agent.getByRole('link', { name: incidentSummary }).click()
   await agent.getByLabel('原因の問題').selectOption({ label: `${problem} ${problemSummary}` })
   await expect(agent.getByText(`問題 ${problem} に結び付けました`)).toBeVisible()
@@ -60,11 +60,11 @@ test('an agent plans changes and sees where they overlap', async ({ page, signIn
   const day = `${String(tomorrow.getFullYear())}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`
 
   async function planChange(summary: string, risk: string, start: string, end: string) {
-    await page.goto('portal/IT')
-    await page.getByRole('link', { name: /システムの変更/ }).click()
+    await page.goto('portal/NET')
+    await page.getByRole('link', { name: /構成の変更/ }).click()
     await page.getByLabel('要約').fill(summary)
     await page.getByRole('button', { name: '送信' }).click()
-    await expect(page).toHaveURL(/\/requests\/IT-\d+$/)
+    await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
     const key = page.url().split('/').at(-1) ?? ''
     await page.goto(`queue/${key}`)
     const card = page.getByRole('region', { name: '変更の予定' })
@@ -76,7 +76,7 @@ test('an agent plans changes and sees where they overlap', async ({ page, signIn
     return key
   }
 
-  await signIn('agent', 'portal/IT')
+  await signIn('agent', 'portal/NET')
   const database = await planChange(`データベースの更新 ${stamp}`, 'リスク高', '01:00', '03:00')
   const network = await planChange(`ネットワークの切り替え ${stamp}`, 'リスク低', '02:00', '04:00')
 
@@ -117,16 +117,16 @@ test('an agent finds a known error and the change that fixes it', async ({ page,
   const word = `プリンタ停止${stamp}`
 
   async function raise(type: RegExp, summary: string) {
-    await page.goto('portal/IT')
+    await page.goto('portal/NET')
     await page.getByRole('link', { name: type }).click()
     await page.getByLabel('要約').fill(summary)
     await page.getByRole('button', { name: '送信' }).click()
-    await expect(page).toHaveURL(/\/requests\/IT-\d+$/)
+    await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
     return page.url().split('/').at(-1) ?? ''
   }
 
-  await signIn('agent', 'portal/IT')
-  const change = await raise(/システムの変更/, `プリンタのドライバを更新 ${stamp}`)
+  await signIn('agent', 'portal/NET')
+  const change = await raise(/構成の変更/, `プリンタのドライバを更新 ${stamp}`)
   const problem = await raise(/問題の調査/, `${word} の原因`)
 
   await page.goto(`queue/${problem}`)

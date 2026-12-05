@@ -153,8 +153,8 @@ class HelpDeskSeparationApiTest extends ApiTest {
 
     @Test
     void aContractForAServiceOfAnotherHelpDeskDoesNotServe() {
-        RequestPostProcessor elsewhereCustomer = signedIn(customer("elsewhere"), "別の窓口の人", "CUSTOMER");
-        String elsewhere = organization("別の窓口 " + run, customer("elsewhere"));
+        RequestPostProcessor elsewhereCustomer = signedIn(customer("elsewhere"), "別のサポート窓口の人", "CUSTOMER");
+        String elsewhere = organization("別のサポート窓口 " + run, customer("elsewhere"));
         String unhandled = read(
                 post("/api/services", Map.of("name", "未担当 " + run, "description", "", "tier", "TIER_3"), admin),
                 "$.id");
@@ -302,7 +302,7 @@ class HelpDeskSeparationApiTest extends ApiTest {
     }
 
     private String helpDesk(String key, String agent, String... organizations) {
-        assertThat(post("/api/projects", Map.of("key", key, "name", "ヘルプデスク " + key, "description", ""), admin))
+        assertThat(post("/api/projects", Map.of("key", key, "name", "サポート窓口 " + key, "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         assertThat(post(
                         "/api/projects/" + key + "/request-types",
@@ -324,7 +324,7 @@ class HelpDeskSeparationApiTest extends ApiTest {
                         "/api/services",
                         Map.of(
                                 "name",
-                                "窓口 " + desk + " " + System.nanoTime(),
+                                "サポート窓口 " + desk + " " + System.nanoTime(),
                                 "description",
                                 "",
                                 "tier",
