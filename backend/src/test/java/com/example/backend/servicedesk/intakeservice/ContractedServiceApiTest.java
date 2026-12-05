@@ -86,8 +86,8 @@ class ContractedServiceApiTest extends ApiTest {
                 .isEqualTo(vpn);
         assertThat(readAll(
                         get("/api/audit-log?area=PROJECTS", admin),
-                        "$.entries[*].changes[?(@.field == 'service')].after"))
-                .contains(name("VPN"));
+                        "$.entries[?(@.subject == '" + desk + " / そのほかの相談')].changes[?(@.field == 'service')].after"))
+                .containsExactly(name("VPN"));
 
         assertThat(assign(vpnType, null, admin))
                 .bodyJson()
@@ -95,8 +95,8 @@ class ContractedServiceApiTest extends ApiTest {
                 .isNull();
         assertThat(readAll(
                         get("/api/audit-log?area=PROJECTS", admin),
-                        "$.entries[*].changes[?(@.field == 'service')].before"))
-                .contains(name("VPN"));
+                        "$.entries[?(@.subject == '" + desk + " / VPN の相談')].changes[?(@.field == 'service')].before"))
+                .containsExactly(name("VPN"), "");
     }
 
     @Test
