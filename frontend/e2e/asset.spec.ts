@@ -81,13 +81,11 @@ test('an agent records the servers a service rests on', async ({ page, signIn })
     page.getByRole('region', { name: '支えるサービス' }).getByText(/支えるサービスはありません/),
   ).toBeVisible()
 
-  await page.goto('services')
-  await page.getByRole('button', { name: 'クラウド基盤 を支える資産' }).click()
+  await page.goto('services/CLD?section=assets')
   const mail = page.getByRole('region', { name: '支える資産' })
   await expect(mail.getByRole('link', { name: /STORAGE-01/ })).toBeVisible()
-  await page.getByRole('button', { name: 'クラウド基盤 を支える資産' }).click()
 
-  await page.getByRole('button', { name: 'ネットワーク を支える資産' }).click()
+  await page.goto('services/NET?section=assets')
   const portal = page.getByRole('region', { name: '支える資産' })
   await portal.getByLabel('資産を探して結び付ける').fill(name)
   await portal.getByRole('button', { name: new RegExp(`${name} を結び付ける`) }).click()

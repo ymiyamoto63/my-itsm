@@ -19,7 +19,7 @@ test('only members of the owning department handle a service', async ({ page, si
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('heading', { name: department })).toBeVisible()
 
-  await page.goto('admin/services')
+  await page.goto('services')
   await page.getByRole('button', { name: '新しいサービス' }).click()
   await page.getByLabel('名前').fill(`運用 ${key}`)
   await page.getByLabel('キー').fill(key)

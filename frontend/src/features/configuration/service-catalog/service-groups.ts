@@ -1,15 +1,15 @@
-import { tiers, type ItService, type Tier } from './api'
+import { tiers, type CatalogService, type Tier } from './api'
 
 export interface TierGroup {
   tier: Tier
-  services: ItService[]
+  services: CatalogService[]
 }
 
 function normalized(text: string) {
   return text.normalize('NFKC').toLowerCase()
 }
 
-function matches(query: string, service: ItService) {
+function matches(query: string, service: CatalogService) {
   const text = normalized(`${service.name}\n${service.description}`)
   return normalized(query)
     .split(/\s+/)
@@ -17,7 +17,7 @@ function matches(query: string, service: ItService) {
     .every((term) => text.includes(term))
 }
 
-export function groupByTier(services: ItService[], query: string): TierGroup[] {
+export function groupByTier(services: CatalogService[], query: string): TierGroup[] {
   const shown = services.filter((service) => matches(query, service))
   return tiers
     .map((tier) => ({ tier, services: shown.filter((service) => service.tier === tier) }))

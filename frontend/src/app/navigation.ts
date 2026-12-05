@@ -20,7 +20,6 @@ export type NavRoute =
   | 'reply-templates'
   | 'reports'
   | 'work-report'
-  | 'admin-services'
   | 'admin-organizations'
   | 'admin-users'
   | 'admin-branding'
@@ -90,12 +89,6 @@ const groupsOf = (t: Translate): { label: string; entries: NavEntry[] }[] => [
       { route: 'assets', label: t('asset.nav'), icon: 'box', audience: 'staff' },
       { route: 'services', label: t('serviceCatalog.nav'), icon: 'layers', audience: 'staff' },
       { route: 'departments', label: t('department.nav'), icon: 'network', audience: 'staff' },
-      {
-        route: 'admin-services',
-        label: t('itServiceAdmin.nav'),
-        icon: 'folder',
-        audience: 'staff',
-      },
     ],
   },
   {

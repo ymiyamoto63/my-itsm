@@ -105,7 +105,7 @@ test('a request type starts each request with its tasks, and they hold off the r
 }) => {
   const key = `TK${String(Date.now() % 1_000_000)}`
   const summary = `新しいメンバー ${String(Date.now())}`
-  await signIn('admin', 'admin/services')
+  await signIn('admin', 'services')
   await page.getByRole('button', { name: '新しいサービス' }).click()
   await page.getByLabel('名前').fill('入社のサービス')
   await page.getByLabel('キー').fill(key)

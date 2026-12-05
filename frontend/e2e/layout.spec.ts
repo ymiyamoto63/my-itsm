@@ -40,7 +40,7 @@ for (const width of [390, 768, 1024, 1280]) {
     signIn,
   }) => {
     await page.setViewportSize({ width, height: 800 })
-    await signIn('admin', 'admin/services/NET?section=webhooks')
+    await signIn('admin', 'services/NET?section=webhooks')
     const tabs = page.getByRole('navigation', { name: 'サービスの設定' })
     await expect(tabs.getByRole('link', { name: 'Webhook' })).toBeVisible()
 
@@ -70,8 +70,8 @@ const pages = [
   '/reply-templates',
   '/on-call',
   '/alerts',
-  '/admin/services',
-  '/admin/services/NET',
+  '/services',
+  '/services/NET',
   '/admin/users',
   '/admin/branding',
   '/departments',

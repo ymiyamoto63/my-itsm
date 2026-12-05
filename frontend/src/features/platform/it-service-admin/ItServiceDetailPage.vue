@@ -10,7 +10,17 @@ import {
   secondaryButtonClass,
 } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
+import { ServiceAssets } from '@/features/configuration/asset'
+import {
+  ServiceOfferingPanel,
+  ServiceOpenRequests,
+  tiers,
+  useChangeTier,
+  useServices,
+  type Tier,
+} from '@/features/configuration/service-catalog'
 import { useCurrentUser } from '@/features/platform/auth'
+import { useDepartments } from '@/features/platform/department'
 import {
   useItService,
   useRequestTypes,
@@ -24,7 +34,7 @@ import CustomerNoticesEditor from './CustomerNoticesEditor.vue'
 import EmailChannelEditor from './EmailChannelEditor.vue'
 import PortalLookEditor from './PortalLookEditor.vue'
 import RequestTypeEditor from './RequestTypeEditor.vue'
-import { RequestTypeOption } from '@/features/configuration/contract'
+import { RequestTypeOption, ServiceContracts } from '@/features/configuration/contract'
 import { TaskTemplatesEditor } from '@/features/service-desk/task'
 import PlanSlaEditor from './PlanSlaEditor.vue'
 import { usePlanSlas } from './plan-sla-api'
@@ -61,7 +71,31 @@ const scopedPlan = computed(() =>
   (planSlas.data.value ?? []).find((plan) => plan.planId === planOf(slaScope.value)),
 )
 
-const sections = [
+const catalog = useServices()
+const entry = computed(() =>
+  (catalog.data.value ?? []).find((service) => service.key === props.itServiceKey),
+)
+const changeTier = useChangeTier()
+const departments = useDepartments()
+const departmentName = computed(
+  () =>
+    (departments.data.value ?? []).find(
+      (department) => department.id === itService.data.value?.departmentId,
+    )?.name,
+)
+const isAdmin = computed(() => currentUser.data.value?.role === 'ADMIN')
+const manageable = computed(() => itService.data.value?.manageable === true)
+
+function onTierChange(event: Event) {
+  if (entry.value === undefined) return
+  changeTier.mutate({
+    id: entry.value.id,
+    tier: (event.target as HTMLSelectElement).value as Tier,
+  })
+}
+
+const viewSections = ['overview', 'offering', 'contracts', 'assets'] as const
+const settingSections = [
   'requestTypes',
   'workflow',
   'staffFields',
@@ -72,9 +106,13 @@ const sections = [
   'notices',
   'automation',
 ] as const
-type Section = (typeof sections)[number]
+type Section = (typeof viewSections)[number] | (typeof settingSections)[number]
+const sections = computed<Section[]>(() => [
+  ...viewSections.filter((item) => item !== 'contracts' || isAdmin.value),
+  ...(manageable.value ? settingSections : []),
+])
 const section = computed<Section>(
-  () => sections.find((candidate) => candidate === route.query.section) ?? 'requestTypes',
+  () => sections.value.find((candidate) => candidate === route.query.section) ?? 'overview',
 )
 
 const NEW = 'new'
@@ -87,7 +125,9 @@ const selected = computed<RequestType | null | undefined>(() => {
 })
 
 async function select(id: string | undefined) {
-  await router.replace({ query: id === undefined ? {} : { type: id } })
+  await router.replace({
+    query: id === undefined ? { section: 'requestTypes' } : { section: 'requestTypes', type: id },
+  })
 }
 
 const settingsOpen = ref(false)
@@ -123,17 +163,14 @@ function saveSettings() {
 <template>
   <section class="mx-auto max-w-7xl px-6 py-8">
     <RouterLink
-      :to="{ name: 'admin-services' }"
+      :to="{ name: 'services' }"
       class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400"
     >
-      ← {{ t('itServiceAdmin.itServices') }}
+      ← {{ t('serviceCatalog.title') }}
     </RouterLink>
 
     <QueryState :queries="[itService]">
-      <p v-if="itService.data.value?.manageable === false" :class="emptyStateClass">
-        {{ t('itServiceAdmin.notManageable') }}
-      </p>
-      <template v-else-if="itService.data.value">
+      <template v-if="itService.data.value">
         <header class="mt-3 flex flex-wrap items-start justify-between gap-4">
           <div>
             <div class="flex items-center gap-2">
@@ -148,13 +185,18 @@ function saveSettings() {
               {{ itService.data.value.description }}
             </p>
           </div>
-          <button type="button" :class="secondaryButtonClass" @click="settingsOpen = !settingsOpen">
-            {{ t('itServiceAdmin.settings') }}
+          <button
+            v-if="manageable"
+            type="button"
+            :class="secondaryButtonClass"
+            @click="settingsOpen = !settingsOpen"
+          >
+            {{ t('itServiceAdmin.edit') }}
           </button>
         </header>
 
         <form
-          v-if="settingsOpen"
+          v-if="settingsOpen && manageable"
           :class="[cardClass, 'mt-4 grid gap-4 p-5 sm:grid-cols-[1fr_2fr_1fr_auto] sm:items-end']"
           @submit.prevent="saveSettings"
         >
@@ -191,7 +233,7 @@ function saveSettings() {
           <RouterLink
             v-for="item in sections"
             :key="item"
-            :to="{ query: item === 'requestTypes' ? {} : { section: item } }"
+            :to="{ query: item === 'overview' ? {} : { section: item } }"
             :aria-current="section === item ? 'page' : undefined"
             class="-mb-px border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap transition"
             :class="
@@ -204,7 +246,70 @@ function saveSettings() {
           </RouterLink>
         </nav>
 
-        <div v-if="section === 'workflow'" class="mt-6">
+        <div v-if="section === 'overview'" class="mt-6 space-y-6">
+          <dl class="grid gap-4 sm:grid-cols-3">
+            <div>
+              <dt class="text-xs font-medium text-slate-500 dark:text-slate-400">
+                {{ t('itServiceAdmin.department') }}
+              </dt>
+              <dd class="mt-1 text-sm">{{ departmentName ?? '—' }}</dd>
+            </div>
+            <div v-if="entry">
+              <dt class="text-xs font-medium text-slate-500 dark:text-slate-400">
+                {{ t('itServiceAdmin.owners') }}
+              </dt>
+              <dd class="mt-1 text-sm">
+                {{
+                  entry.owners.length > 0
+                    ? entry.owners.map((owner) => owner.displayName).join('、')
+                    : t('serviceCatalog.noOwner')
+                }}
+              </dd>
+            </div>
+            <div v-if="entry">
+              <dt class="text-xs font-medium text-slate-500 dark:text-slate-400">
+                <label for="service-tier">{{ t('itServiceAdmin.tier') }}</label>
+              </dt>
+              <dd class="mt-1 text-sm">
+                <select
+                  v-if="manageable"
+                  id="service-tier"
+                  :value="entry.tier"
+                  :disabled="changeTier.isPending.value"
+                  :class="inputClass"
+                  @change="onTierChange"
+                >
+                  <option v-for="value in tiers" :key="value" :value="value">
+                    {{ t(`serviceCatalog.tiers.${value}`) }}
+                  </option>
+                </select>
+                <template v-else>{{ t(`serviceCatalog.tiers.${entry.tier}`) }}</template>
+              </dd>
+            </div>
+          </dl>
+          <section :aria-label="t('itServiceAdmin.openRequests')">
+            <h2 class="text-sm font-semibold">{{ t('itServiceAdmin.openRequests') }}</h2>
+            <ServiceOpenRequests :service-id="itService.data.value.id" class="mt-2" />
+          </section>
+        </div>
+
+        <div v-else-if="section === 'offering'" class="mt-6">
+          <ServiceOfferingPanel
+            :service-id="itService.data.value.id"
+            :service-name="itService.data.value.name"
+            :editable="manageable"
+          />
+        </div>
+
+        <div v-else-if="section === 'contracts'" class="mt-6">
+          <ServiceContracts :service-id="itService.data.value.id" />
+        </div>
+
+        <div v-else-if="section === 'assets'" class="mt-6">
+          <ServiceAssets :service-id="itService.data.value.id" />
+        </div>
+
+        <div v-else-if="section === 'workflow'" class="mt-6">
           <WorkflowEditor :it-service-key="itService.data.value.key" />
         </div>
 
@@ -255,7 +360,10 @@ function saveSettings() {
           <AutomationRules :it-service-key="itService.data.value.key" />
         </div>
 
-        <div v-else class="mt-6 grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
+        <div
+          v-else-if="section === 'requestTypes'"
+          class="mt-6 grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]"
+        >
           <nav :aria-label="t('itServiceAdmin.requestTypes')">
             <div class="flex items-center justify-between">
               <h2 class="text-sm font-semibold">{{ t('itServiceAdmin.requestTypes') }}</h2>

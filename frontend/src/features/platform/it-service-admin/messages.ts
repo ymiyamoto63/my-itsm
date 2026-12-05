@@ -1,12 +1,12 @@
 export const itServiceAdminMessages = {
   itServiceAdmin: {
-    nav: 'サービスの設定',
-    itServices: 'サービスの設定',
     itServicesLead:
       'お客様に提供するサービスの依頼の受付、キュー、SLA などを決めます。管理者はすべてのサービスを、主管部の責任者は主管部のサービスを変えられます。',
     newItService: '新しいサービス',
-    noItServices: '設定を変えられるサービスがありません。',
-    notManageable: 'このサービスの設定は、管理者と主管部の責任者だけが変えられます。',
+    edit: 'サービスを編集',
+    owners: '責任者',
+    tier: 'ティア',
+    openRequests: '未解決の依頼',
     key: 'キー',
     keyHint: '依頼番号の接頭辞になります (例: IT-12)。英大文字で始まる 2〜10 文字。',
     name: '名前',
@@ -59,6 +59,10 @@ export const itServiceAdminMessages = {
     },
     preview: 'ポータルでの見え方',
     sections: {
+      overview: '概要',
+      offering: 'プランとオプション',
+      contracts: '契約',
+      assets: '資産',
       requestTypes: 'リクエストタイプ',
       sla: 'SLA',
       workflow: 'ワークフロー',

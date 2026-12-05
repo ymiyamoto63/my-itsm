@@ -2,7 +2,7 @@ import { expect, signOut, test } from './fixtures'
 
 test('requests of a service follow the workflow its admin draws', async ({ page, signIn }) => {
   const key = `WF${String(Date.now() % 1_000_000)}`
-  await signIn('admin', 'admin/services')
+  await signIn('admin', 'services')
   await page.getByRole('button', { name: '新しいサービス' }).click()
   await page.getByLabel('名前').fill('承認つきのサービス')
   await page.getByLabel('キー').fill(key)

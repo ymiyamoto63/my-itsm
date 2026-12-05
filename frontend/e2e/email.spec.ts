@@ -49,7 +49,7 @@ test('a mail to the service address becomes a request and its reply a comment', 
 
 test('an admin turns on email for a new service', async ({ page, signIn }) => {
   const key = `MAIL${String(Date.now() % 1_000_000)}`
-  await signIn('admin', 'admin/services')
+  await signIn('admin', 'services')
   await page.getByRole('button', { name: '新しいサービス' }).click()
   await page.getByLabel('名前').fill('メールの確認')
   await page.getByLabel('キー').fill(key)
@@ -79,7 +79,7 @@ test('an admin turns on email for a new service', async ({ page, signIn }) => {
 })
 
 test('the network service receives mail at its seeded address', async ({ page, signIn }) => {
-  await signIn('admin', 'admin/services/NET?section=email')
+  await signIn('admin', 'services/NET?section=email')
 
   await expect(page.getByLabel('メールで依頼を受け付ける')).toBeChecked()
   await expect(page.getByLabel('受付アドレス')).toHaveValue('net@support.my-itsm.example')

@@ -1,66 +1,136 @@
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
-import { cardClass, emptyStateClass } from '@/shared/ui/classes'
-import QueryState from '@/shared/ui/QueryState.vue'
-import { computed } from 'vue'
+import { RouterLink, useRouter } from 'vue-router'
+import {
+  groupByTier,
+  ServiceOpenRequests,
+  useOpenRequestCounts,
+  useServices,
+  type CatalogService,
+} from '@/features/configuration/service-catalog'
 import { useCurrentUser } from '@/features/platform/auth'
-import { useItServices, type ItService } from '@/features/platform/it-service'
+import { type ItService } from '@/features/platform/it-service'
+import QueryState from '@/shared/ui/QueryState.vue'
+import { cardClass, emptyStateClass, inputClass } from '@/shared/ui/classes'
 import CreateItServiceDialog from './CreateItServiceDialog.vue'
 
 const { t } = useI18n()
 const router = useRouter()
-const itServices = useItServices()
 const currentUser = useCurrentUser()
-const manageable = computed(() =>
-  (itServices.data.value ?? []).filter((itService) => itService.manageable),
-)
+const services = useServices()
+const counts = useOpenRequestCounts()
+const expanded = ref<string | null>(null)
+const query = ref('')
+const groups = computed(() => groupByTier(services.data.value ?? [], query.value))
 
-async function openItService(itService: ItService) {
-  await router.push({ name: 'admin-it-service', params: { itServiceKey: itService.key } })
+function openCount(service: CatalogService): number {
+  return counts.data.value?.[service.id] ?? 0
+}
+
+function toggle(service: CatalogService) {
+  expanded.value = expanded.value === service.id ? null : service.id
+}
+
+async function openCreated(itService: ItService) {
+  await router.push({
+    name: 'it-service',
+    params: { itServiceKey: itService.key },
+    query: { section: 'requestTypes' },
+  })
 }
 </script>
 
 <template>
-  <section class="mx-auto max-w-7xl px-6 py-10">
-    <div class="flex flex-wrap items-end justify-between gap-4">
+  <section class="mx-auto max-w-4xl space-y-4 px-6 py-8">
+    <div class="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h1 class="text-2xl font-bold">{{ t('itServiceAdmin.itServices') }}</h1>
+        <h1 class="text-xl font-bold">{{ t('serviceCatalog.title') }}</h1>
         <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          {{ t('itServiceAdmin.itServicesLead') }}
+          {{ t('serviceCatalog.lead') }}
         </p>
       </div>
       <CreateItServiceDialog
         v-if="currentUser.data.value?.role === 'ADMIN'"
-        @created="openItService"
+        @created="openCreated"
       />
     </div>
-
-    <QueryState :queries="[itServices]">
-      <p v-if="manageable.length === 0" :class="emptyStateClass">
-        {{ t('itServiceAdmin.noItServices') }}
+    <QueryState :queries="[services]">
+      <p v-if="services.data.value?.length === 0" :class="emptyStateClass">
+        {{ t('serviceCatalog.empty') }}
       </p>
-      <ul v-else class="mt-8 grid gap-4 sm:grid-cols-2">
-        <li v-for="itService in manageable" :key="itService.id">
-          <RouterLink
-            :to="{ name: 'admin-it-service', params: { itServiceKey: itService.key } }"
-            :class="[
-              cardClass,
-              'block p-5 transition hover:border-brand-500/60 hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand-600',
-            ]"
+      <template v-else-if="services.data.value && services.data.value.length > 0">
+        <input
+          v-model="query"
+          type="search"
+          :aria-label="t('serviceCatalog.filter')"
+          :placeholder="t('serviceCatalog.filterPlaceholder')"
+          :class="[inputClass, 'sm:max-w-80']"
+        />
+        <p v-if="groups.length === 0" :class="emptyStateClass">
+          {{ t('serviceCatalog.noMatch', { query: query.trim() }) }}
+        </p>
+        <section
+          v-for="group in groups"
+          :key="group.tier"
+          :aria-labelledby="`tier-${group.tier}`"
+          class="space-y-2"
+        >
+          <h2
+            :id="`tier-${group.tier}`"
+            class="text-sm font-semibold text-slate-500 dark:text-slate-400"
           >
-            <span
-              class="rounded-md bg-brand-50 px-1.5 py-0.5 font-mono text-xs font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-100"
-            >
-              {{ itService.key }}
-            </span>
-            <p class="mt-2 font-semibold">{{ itService.name }}</p>
-            <p class="mt-1 line-clamp-2 text-sm text-slate-500 dark:text-slate-400">
-              {{ itService.description }}
-            </p>
-          </RouterLink>
-        </li>
-      </ul>
+            {{ t(`serviceCatalog.tiers.${group.tier}`) }}
+          </h2>
+          <ul class="space-y-2">
+            <li v-for="service in group.services" :key="service.id" :class="[cardClass, 'p-4']">
+              <h3 class="font-semibold break-words">
+                <RouterLink
+                  :to="{ name: 'it-service', params: { itServiceKey: service.key } }"
+                  class="hover:text-brand-700 hover:underline dark:hover:text-brand-100"
+                >
+                  {{ service.name }}
+                </RouterLink>
+                <span class="ml-1 text-xs font-normal text-slate-500 dark:text-slate-400">
+                  {{ service.key }}
+                </span>
+              </h3>
+              <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                {{
+                  service.owners.length > 0
+                    ? t('serviceCatalog.ownedBy', {
+                        name: service.owners.map((owner) => owner.displayName).join('、'),
+                      })
+                    : t('serviceCatalog.noOwner')
+                }}
+              </p>
+              <p
+                v-if="service.description"
+                class="mt-1 text-sm break-words whitespace-pre-line text-slate-600 dark:text-slate-300"
+              >
+                {{ service.description }}
+              </p>
+              <button
+                v-if="openCount(service) > 0"
+                type="button"
+                class="mt-2 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-900 hover:bg-amber-200 dark:bg-amber-500/15 dark:text-amber-200"
+                :aria-expanded="expanded === service.id"
+                @click="toggle(service)"
+              >
+                {{ t('serviceCatalog.openRequests', { count: openCount(service) }) }}
+              </button>
+              <div
+                v-if="expanded === service.id"
+                class="mt-2"
+                role="region"
+                :aria-label="t('serviceCatalog.openRequestsOf', { name: service.name })"
+              >
+                <ServiceOpenRequests :service-id="service.id" />
+              </div>
+            </li>
+          </ul>
+        </section>
+      </template>
     </QueryState>
   </section>
 </template>
