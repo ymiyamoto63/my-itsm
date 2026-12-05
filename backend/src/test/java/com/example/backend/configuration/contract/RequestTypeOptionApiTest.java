@@ -114,9 +114,9 @@ class RequestTypeOptionApiTest extends ApiTest {
 
         List<Map<String, String>> changes = JsonPath.read(
                 body(get("/api/audit-log?area=SUPPORT_DESKS", admin)),
-                "$.entries[*].changes[?(@.field == 'requiredOption')]");
+                "$.entries[?(@.subject == '" + desk + " / メールの復元')].changes[?(@.field == 'requiredOption')]");
         assertThat(changes)
-                .contains(
+                .containsExactly(
                         Map.of("field", "requiredOption", "before", "アーカイブ復元", "after", ""),
                         Map.of("field", "requiredOption", "before", "", "after", "アーカイブ復元"));
     }

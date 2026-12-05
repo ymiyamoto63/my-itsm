@@ -99,11 +99,14 @@ class PlanSlaApiTest extends ApiTest {
                 "goals",
                 List.of(goal("RESOLUTION", "MEDIUM", 120)),
                 "metricGoals",
-                List.of(Map.of("metric", "作業開始まで", "priority", "MEDIUM", "targetMinutes", 15)));
+                List.of(
+                        Map.of("metric", "作業開始まで", "priority", "MEDIUM", "targetMinutes", 15),
+                        Map.of("metric", "作業開始まで", "priority", "HIGHEST", "targetMinutes", 5)));
         String expected = """
                 {"planId": "%s", "planName": "プレミアム", "serviceName": "メール %s", "aroundTheClock": true,
                  "goals": [{"metric": "RESOLUTION", "priority": "MEDIUM", "targetMinutes": 120}],
-                 "metricGoals": [{"metric": "作業開始まで", "priority": "MEDIUM", "targetMinutes": 15}]}
+                 "metricGoals": [{"metric": "作業開始まで", "priority": "HIGHEST", "targetMinutes": 5},
+                                 {"metric": "作業開始まで", "priority": "MEDIUM", "targetMinutes": 15}]}
                 """.formatted(premium, desk);
 
         assertThat(put(planPath(premium), settings, admin))
@@ -118,13 +121,15 @@ class PlanSlaApiTest extends ApiTest {
         MvcTestResult log = get("/api/audit-log?area=SUPPORT_DESKS", admin);
         assertThat(readAll(log, "$.entries[?(@.action == 'SLA_GOALS_CHANGED')].subject"))
                 .contains(desk + " / メール " + desk + " / プレミアム");
-        List<Map<String, String>> calendars =
-                JsonPath.read(body(log), "$.entries[*].changes[?(@.field == 'slaCalendar')]");
-        assertThat(calendars).contains(Map.of("field", "slaCalendar", "before", "SUPPORT_DESK", "after", "ALWAYS"));
+        String entry = "$.entries[?(@.subject == '" + desk + " / メール " + desk + " / プレミアム')]";
+        List<Map<String, String>> calendars = JsonPath.read(body(log), entry + ".changes[?(@.field == 'slaCalendar')]");
+        assertThat(calendars)
+                .containsExactly(Map.of("field", "slaCalendar", "before", "SUPPORT_DESK", "after", "ALWAYS"));
         List<Map<String, String>> metricGoals =
-                JsonPath.read(body(log), "$.entries[*].changes[?(@.field == 'slaMetricGoals')]");
+                JsonPath.read(body(log), entry + ".changes[?(@.field == 'slaMetricGoals')]");
         assertThat(metricGoals)
-                .contains(Map.of("field", "slaMetricGoals", "before", "", "after", "作業開始まで: MEDIUM 15 分"));
+                .containsExactly(
+                        Map.of("field", "slaMetricGoals", "before", "", "after", "作業開始まで: HIGHEST 5 分 / MEDIUM 15 分"));
     }
 
     @Test

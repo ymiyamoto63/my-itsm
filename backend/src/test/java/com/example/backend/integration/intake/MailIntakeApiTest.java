@@ -290,6 +290,23 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    void aMailedRequestTakesThePlanOfTheSendersContract() {
+        String service = openPortalOnlyTo(supportDeskKey, List.of(customerEmail), List.of(), admin);
+        assertThat(put(
+                        "/api/support-desks/" + supportDeskKey + "/request-types/" + typeId + "/service",
+                        Map.of("serviceId", service),
+                        admin))
+                .hasStatusOk();
+
+        String key = read(receive(mail(customerEmail, address, "プランの確認", "")), "$.request");
+
+        assertThat(get("/api/requests/" + key + "/intake", agent))
+                .bodyJson()
+                .extractingPath("$.appliedPlan")
+                .isEqualTo("標準");
+    }
+
+    @Test
     void anUnknownSenderIsNotSignedUpForAContractedSupportDesk() {
         String stranger = "invited-only" + RUNS.get() + "@example.com";
         openPortalOnlyTo(supportDeskKey, List.of(customerEmail), List.of(), admin);
