@@ -9,7 +9,7 @@
 Copied from https://github.com/mattpocock/skills at commit `bbadaa631c37af594e5a05c9cefacd9956136b18`.
 License: MIT (see `LICENSE-mattpocock-skills`).
 
-Besides these three mattpocock skills and pstack, the only skill is this project's own `phase-review`.
+Besides these three mattpocock skills and pstack, the skills are this project's own `phase-review` and `floorplan-update`.
 
 pstack is not vendored. It is installed as a plugin from the `cursor-plugins`
 marketplace (https://github.com/cursor/plugins), configured in `.claude/settings.json`.
