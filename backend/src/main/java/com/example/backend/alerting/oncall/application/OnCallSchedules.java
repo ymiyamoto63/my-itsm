@@ -7,6 +7,7 @@ import com.example.backend.alerting.oncall.domain.OnCallShift;
 import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
+import com.example.backend.platform.supportdesk.application.AgentScope;
 import com.example.backend.platform.supportdesk.application.BusinessCalendars;
 import com.example.backend.platform.supportdesk.application.SupportDesks;
 import com.example.backend.platform.supportdesk.domain.SupportDesk;
@@ -44,6 +45,7 @@ public class OnCallSchedules {
     private final BusinessCalendars calendars;
     private final OnCallRotations rotations;
     private final Users users;
+    private final AgentScope scope;
     private final ApplicationEventPublisher events;
 
     public OnCallSchedules(
@@ -51,11 +53,13 @@ public class OnCallSchedules {
             BusinessCalendars calendars,
             OnCallRotations rotations,
             Users users,
+            AgentScope scope,
             ApplicationEventPublisher events) {
         this.supportDesks = supportDesks;
         this.calendars = calendars;
         this.rotations = rotations;
         this.users = users;
+        this.scope = scope;
         this.events = events;
     }
 
@@ -92,6 +96,9 @@ public class OnCallSchedules {
         if (!people.values().stream().allMatch(person -> person.role().isStaff())
                 || people.size() != peopleIn(rotation).count()) {
             throw new InvalidInputException("only agents and admins can be on call");
+        }
+        if (!people.values().stream().allMatch(person -> scope.handles(person, key))) {
+            throw new InvalidInputException("only staff who handle " + key.value() + " can be on call");
         }
         Optional<OnCallRotation> current = rotations.find(supportDesk.id());
         rotations.save(supportDesk.id(), rotation);

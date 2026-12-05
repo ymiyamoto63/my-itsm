@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { handlersOf, useDepartments } from '@/features/platform/department'
+import { useSupportDesk } from '@/features/platform/support-desk'
 import { useStaff } from '@/features/service-desk/request'
 import {
   cardClass,
@@ -25,6 +27,11 @@ const props = defineProps<{ supportDeskKey: string; rotation: Rotation | null }>
 
 const { t } = useI18n()
 const staff = useStaff()
+const departments = useDepartments()
+const supportDesk = useSupportDesk(() => props.supportDeskKey)
+const handlers = computed(() =>
+  handlersOf(departments.data.value ?? [], supportDesk.data.value?.departmentId),
+)
 const save = useSaveOnCall(() => props.supportDeskKey)
 const remove = useDeleteOnCall(() => props.supportDeskKey)
 
@@ -41,7 +48,7 @@ const names = computed(
   () => new Map((staff.data.value ?? []).map((person) => [person.id, person.displayName])),
 )
 const candidates = computed(() =>
-  (staff.data.value ?? []).filter((person) => !draft.value.memberIds.includes(person.id)),
+  handlers.value.filter((person) => !draft.value.memberIds.includes(person.id)),
 )
 const chosen = ref('')
 
@@ -243,7 +250,7 @@ function deleteRotation() {
             <span class="block font-medium">{{ t('onCall.overrideUser') }}</span>
             <select v-model="override.userId" :class="inputClass">
               <option value="" disabled>{{ t('onCall.chooseMember') }}</option>
-              <option v-for="person in staff.data.value" :key="person.id" :value="person.id">
+              <option v-for="person in handlers" :key="person.id" :value="person.id">
                 {{ person.displayName }}
               </option>
             </select>

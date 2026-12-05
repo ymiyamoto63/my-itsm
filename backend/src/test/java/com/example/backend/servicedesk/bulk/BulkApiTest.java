@@ -114,6 +114,16 @@ class BulkApiTest extends ApiTest {
                 .hasSize(50);
     }
 
+    @Test
+    void requestsOfSupportDesksTheAgentDoesNotHandleAreNotFound() {
+        String key = submit();
+        handOnlyTo(
+                supportDeskKey, List.of("bulk.admin@example.com"), signedIn("bulk.admin@example.com", "管理者", "ADMIN"));
+
+        assertThat(bulk(List.of(key), Map.of("type", "PRIORITY", "priority", "HIGH")))
+                .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
     private MvcTestResult bulk(List<String> keys, Map<String, Object> change) {
         return post("/api/queue/bulk", Map.of("keys", keys, "change", change), agent);
     }

@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useDepartments } from '@/features/platform/department'
+import { membersOf, useDepartments } from '@/features/platform/department'
 import { useRequestTypes, useSupportDesk } from '@/features/platform/support-desk'
-import { useStaff } from '@/features/service-desk/request'
 import { HttpError } from '@/shared/api/http'
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
 import { assignmentMethods, TEAM_NAME_LIMIT, type TeamBody } from './api'
@@ -18,17 +17,11 @@ const emit = defineEmits<{ save: [body: TeamBody]; cancel: [] }>()
 
 const { t } = useI18n()
 const id = useId()
-const staff = useStaff()
 const supportDesk = useSupportDesk(() => props.supportDeskKey)
 const departments = useDepartments()
-const members = computed(() => {
-  const department = departments.data.value?.find(
-    (candidate) => candidate.id === supportDesk.data.value?.departmentId,
-  )
-  return (staff.data.value ?? []).filter((person) =>
-    department?.members.some((member) => member.id === person.id),
-  )
-})
+const members = computed(() =>
+  membersOf(departments.data.value ?? [], supportDesk.data.value?.departmentId),
+)
 const name = ref(props.initial.name)
 const memberIds = ref<string[]>([...props.initial.memberIds])
 const assignment = ref(props.initial.assignment)
