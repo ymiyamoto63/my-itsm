@@ -2,7 +2,7 @@ export const serviceCatalogMessages = {
   serviceCatalog: {
     nav: 'サービス',
     title: 'サービス',
-    lead: 'お客様に提供しているサービスと、止まったときの影響の大きさ (ティア) の一覧です。サービスはサポート窓口を作ると増え、名前や受付の設定はサポート窓口の設定で変えます。',
+    lead: 'お客様に提供しているサービスと、止まったときの影響の大きさ (ティア) の一覧です。サービスの追加と、名前や受付の変更は「サービスの設定」で行います。',
     empty: 'まだサービスがありません。',
     noMatch: '「{query}」に合うサービスはありません。',
     filter: 'サービスを絞り込む',
@@ -59,7 +59,7 @@ export const serviceCatalogMessages = {
       TIER_4: 'ティア 4',
     },
     tierOf: '{name} のティア',
-    settings: 'サポート窓口の設定',
+    settings: 'サービスの設定',
     openRequests: '未解決の依頼 {count} 件',
     openRequestsOf: '{name} の未解決の依頼',
     unassigned: '担当者なし',

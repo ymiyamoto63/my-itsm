@@ -1,7 +1,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
-import { fieldKinds, sharingKinds, workCategories } from '@/features/platform/support-desk'
+import { fieldKinds, sharingKinds, workCategories } from '@/features/platform/it-service'
 import { getJson, getOptionalJson, putJson, remove, sendJson } from '@/shared/api/http'
 import { attachmentSchema } from './attachments'
 
@@ -47,7 +47,7 @@ const participantSchema = z.object({ id: z.uuid(), displayName: z.string() })
 
 export const requestSchema = z.object({
   key: z.string(),
-  supportDeskKey: z.string(),
+  itServiceKey: z.string(),
   requestTypeName: z.string(),
   workCategory: z.enum(workCategories),
   summary: z.string(),
@@ -322,13 +322,13 @@ export function useStaff() {
   return useQuery(staffQuery)
 }
 
-export function useSubmitRequest(supportDeskKey: MaybeRefOrGetter<string>) {
+export function useSubmitRequest(itServiceKey: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: RequestInput) =>
       sendJson(
         'POST',
-        `/api/support-desks/${encodeURIComponent(toValue(supportDeskKey))}/requests`,
+        `/api/services/${encodeURIComponent(toValue(itServiceKey))}/requests`,
         input,
         requestSchema,
       ),

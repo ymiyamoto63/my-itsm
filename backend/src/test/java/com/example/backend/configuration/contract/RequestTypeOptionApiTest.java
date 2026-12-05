@@ -39,12 +39,15 @@ class RequestTypeOptionApiTest extends ApiTest {
         agent = signedIn("type-option.agent@example.com", "担当者", "AGENT");
         customer = signedIn(customerEmail(), "オプション 太郎", "CUSTOMER");
         desk = "TO" + run;
-        assertThat(post("/api/support-desks", Map.of("key", desk, "name", "窓口 " + desk, "description", ""), admin))
+        assertThat(post("/api/services", Map.of("key", desk, "name", "窓口 " + desk, "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         service = serviceIdOf(desk);
-        standard = read(get("/api/services/" + service + "/offering", admin), "$.plans[0].id");
+        standard = read(get("/api/service-catalog/" + service + "/offering", admin), "$.plans[0].id");
         archive = read(
-                post("/api/services/" + service + "/options", Map.of("name", "アーカイブ復元", "description", ""), admin),
+                post(
+                        "/api/service-catalog/" + service + "/options",
+                        Map.of("name", "アーカイブ復元", "description", ""),
+                        admin),
                 "$.options[0].id");
         restoreType = type("メールの復元");
         plainType = type("メールの相談");
@@ -72,7 +75,7 @@ class RequestTypeOptionApiTest extends ApiTest {
 
         String other = createService("別 " + desk, "TIER_2", admin);
         String foreign = read(
-                post("/api/services/" + other + "/options", Map.of("name", "別のオプション", "description", ""), admin),
+                post("/api/service-catalog/" + other + "/options", Map.of("name", "別のオプション", "description", ""), admin),
                 "$.options[0].id");
         assertThat(assign(plainType, foreign, admin)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(assign(plainType, UUID.randomUUID().toString(), admin)).hasStatus(HttpStatus.BAD_REQUEST);
@@ -96,7 +99,7 @@ class RequestTypeOptionApiTest extends ApiTest {
         assertThat(assign(restoreType, null, admin)).hasStatusOk();
 
         List<Map<String, String>> changes = JsonPath.read(
-                body(get("/api/audit-log?area=SUPPORT_DESKS", admin)),
+                body(get("/api/audit-log?area=SERVICES", admin)),
                 "$.entries[?(@.subject == '" + desk + " / メールの復元')].changes[?(@.field == 'requiredOption')]");
         assertThat(changes)
                 .containsExactly(
@@ -125,7 +128,7 @@ class RequestTypeOptionApiTest extends ApiTest {
         limitToContracts();
         String premium = JsonPath.<List<String>>read(
                         body(post(
-                                "/api/services/" + service + "/plans",
+                                "/api/service-catalog/" + service + "/plans",
                                 Map.of("name", "プレミアム", "description", "", "optionIds", List.of(archive)),
                                 admin)),
                         "$.plans[?(@.name == 'プレミアム')].id")
@@ -165,7 +168,7 @@ class RequestTypeOptionApiTest extends ApiTest {
     }
 
     private String typesPath() {
-        return "/api/support-desks/" + desk + "/request-types";
+        return "/api/services/" + desk + "/request-types";
     }
 
     private String optionPath(String type) {
@@ -180,7 +183,7 @@ class RequestTypeOptionApiTest extends ApiTest {
 
     private MvcTestResult submit(String type) {
         return post(
-                "/api/support-desks/" + desk + "/requests",
+                "/api/services/" + desk + "/requests",
                 Map.of("requestTypeId", type, "summary", "メールが消えた", "details", "", "answers", Map.of()),
                 customer);
     }

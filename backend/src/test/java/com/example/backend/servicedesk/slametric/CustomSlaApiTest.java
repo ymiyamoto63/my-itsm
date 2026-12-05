@@ -20,7 +20,7 @@ class CustomSlaApiTest extends ApiTest {
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
-    private String supportDeskKey = "";
+    private String itServiceKey = "";
     private String typeId = "";
 
     @BeforeEach
@@ -28,12 +28,12 @@ class CustomSlaApiTest extends ApiTest {
         admin = signedIn("customsla.admin@example.com", "管理者", "ADMIN");
         agent = signedIn("customsla.agent@example.com", "担当者", "AGENT");
         alice = signedIn("customsla.alice@example.com", "アリス", "CUSTOMER");
-        supportDeskKey = "SM" + RUNS.incrementAndGet();
-        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "指標", "description", ""), admin))
+        itServiceKey = "SM" + RUNS.incrementAndGet();
+        assertThat(post("/api/services", Map.of("key", itServiceKey, "name", "指標", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         typeId = read(
                 post(
-                        "/api/support-desks/" + supportDeskKey + "/request-types",
+                        "/api/services/" + itServiceKey + "/request-types",
                         Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                         admin),
                 "$.id");
@@ -75,18 +75,18 @@ class CustomSlaApiTest extends ApiTest {
                 [{"metric": "作業開始まで", "phase": "STOPPED", "goalMinutes": 60},
                  {"metric": "作業時間", "phase": "RUNNING", "goalMinutes": 480}]""");
 
-        MvcTestResult log = get("/api/audit-log?area=SUPPORT_DESKS", admin);
+        MvcTestResult log = get("/api/audit-log?area=SERVICES", admin);
         assertThat(readAll(
                         log,
-                        "$.entries[?(@.subject == '" + supportDeskKey + "' && @.action == 'SLA_METRICS_CHANGED')]"
+                        "$.entries[?(@.subject == '" + itServiceKey + "' && @.action == 'SLA_METRICS_CHANGED')]"
                                 + ".changes[0].after"))
                 .containsExactly("作業開始まで（開始: 依頼の作成、停止: 作業の開始、一時停止: なし、目標: HIGH 30 分 / MEDIUM 60 分）、"
                         + "作業時間（開始: 作業の開始、停止: 解決、一時停止: お客様の返信待ち、目標: MEDIUM 480 分）");
         assertThat(put(metricsPath(), Map.of("metrics", List.of(untilWork, working)), admin))
                 .hasStatusOk();
         assertThat(readAll(
-                        get("/api/audit-log?area=SUPPORT_DESKS", admin),
-                        "$.entries[?(@.subject == '" + supportDeskKey + "' && @.action == 'SLA_METRICS_CHANGED')]"))
+                        get("/api/audit-log?area=SERVICES", admin),
+                        "$.entries[?(@.subject == '" + itServiceKey + "' && @.action == 'SLA_METRICS_CHANGED')]"))
                 .hasSize(1);
     }
 
@@ -145,9 +145,9 @@ class CustomSlaApiTest extends ApiTest {
         String key = submit();
         assertThat(get(metricsPath(), agent)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(put(metricsPath(), Map.of("metrics", List.of()), agent)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(get("/api/support-desks/NOPE/sla-metrics", admin)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/services/NOPE/sla-metrics", admin)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(get("/api/requests/" + key + "/custom-sla", alice)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(get("/api/requests/" + supportDeskKey + "-9999/custom-sla", agent))
+        assertThat(get("/api/requests/" + itServiceKey + "-9999/custom-sla", agent))
                 .hasStatus(HttpStatus.NOT_FOUND);
         assertThat(get("/api/requests/" + key + "/custom-sla", agent))
                 .bodyJson()
@@ -155,12 +155,12 @@ class CustomSlaApiTest extends ApiTest {
     }
 
     private String metricsPath() {
-        return "/api/support-desks/" + supportDeskKey + "/sla-metrics";
+        return "/api/services/" + itServiceKey + "/sla-metrics";
     }
 
     private String submit() {
         MvcTestResult created = post(
-                "/api/support-desks/" + supportDeskKey + "/requests",
+                "/api/services/" + itServiceKey + "/requests",
                 Map.of("requestTypeId", typeId, "summary", "相談", "details", "", "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);

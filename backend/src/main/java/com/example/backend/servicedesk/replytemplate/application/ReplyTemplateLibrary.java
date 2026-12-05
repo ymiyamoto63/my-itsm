@@ -2,9 +2,9 @@ package com.example.backend.servicedesk.replytemplate.application;
 
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.supportdesk.application.SupportDesks;
-import com.example.backend.platform.supportdesk.domain.SupportDeskId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.application.ItServices;
+import com.example.backend.platform.itservice.domain.ItServiceId;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.servicedesk.replytemplate.domain.ReplyTemplate;
 import com.example.backend.servicedesk.replytemplate.domain.ReplyTemplateDraft;
 import com.example.backend.servicedesk.replytemplate.domain.ReplyTemplateId;
@@ -24,38 +24,38 @@ public class ReplyTemplateLibrary {
 
     public static final int MAX_TEMPLATES = 200;
 
-    private final SupportDesks supportDesks;
+    private final ItServices itServices;
     private final ReplyTemplates templates;
     private final RequestChanges requests;
 
-    public ReplyTemplateLibrary(SupportDesks supportDesks, ReplyTemplates templates, RequestChanges requests) {
-        this.supportDesks = supportDesks;
+    public ReplyTemplateLibrary(ItServices itServices, ReplyTemplates templates, RequestChanges requests) {
+        this.itServices = itServices;
         this.templates = templates;
         this.requests = requests;
     }
 
     @Transactional(readOnly = true)
-    public List<ReplyTemplate> list(SupportDeskKey key) {
-        return templates.findBySupportDesk(supportDesk(key));
+    public List<ReplyTemplate> list(ItServiceKey key) {
+        return templates.findByItService(itService(key));
     }
 
     @Transactional
-    public ReplyTemplate create(SupportDeskKey key, ReplyTemplateDraft draft) {
-        SupportDeskId supportDesk = supportDesk(key);
-        if (templates.countBySupportDesk(supportDesk) >= MAX_TEMPLATES) {
-            throw new InvalidInputException("a supportDesk has at most " + MAX_TEMPLATES + " reply templates");
+    public ReplyTemplate create(ItServiceKey key, ReplyTemplateDraft draft) {
+        ItServiceId itService = itService(key);
+        if (templates.countByItService(itService) >= MAX_TEMPLATES) {
+            throw new InvalidInputException("a itService has at most " + MAX_TEMPLATES + " reply templates");
         }
-        return templates.insert(supportDesk, draft);
+        return templates.insert(itService, draft);
     }
 
     @Transactional
-    public ReplyTemplate change(SupportDeskKey key, ReplyTemplateId id, ReplyTemplateDraft draft) {
-        return templates.update(supportDesk(key), id, draft).orElseThrow(() -> missing(id));
+    public ReplyTemplate change(ItServiceKey key, ReplyTemplateId id, ReplyTemplateDraft draft) {
+        return templates.update(itService(key), id, draft).orElseThrow(() -> missing(id));
     }
 
     @Transactional
-    public void delete(SupportDeskKey key, ReplyTemplateId id) {
-        if (!templates.delete(supportDesk(key), id)) {
+    public void delete(ItServiceKey key, ReplyTemplateId id) {
+        if (!templates.delete(itService(key), id)) {
             throw missing(id);
         }
     }
@@ -63,16 +63,16 @@ public class ReplyTemplateLibrary {
     @Transactional(readOnly = true)
     public List<RenderedTemplate> forRequest(User agent, RequestKey key) {
         ServiceRequest request = requests.get(key);
-        return templates.findBySupportDesk(supportDesk(key.supportDesk())).stream()
+        return templates.findByItService(itService(key.itService())).stream()
                 .map(template -> new RenderedTemplate(
                         template.id(), template.draft().name(), template.renderFor(request, Participant.of(agent))))
                 .toList();
     }
 
-    private SupportDeskId supportDesk(SupportDeskKey key) {
-        return supportDesks
+    private ItServiceId itService(ItServiceKey key) {
+        return itServices
                 .findByKey(key)
-                .orElseThrow(() -> new NotFoundException("no supportDesk " + key.value()))
+                .orElseThrow(() -> new NotFoundException("no itService " + key.value()))
                 .id();
     }
 

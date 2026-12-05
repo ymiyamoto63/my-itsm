@@ -2,9 +2,9 @@ import { expect, signOut, test } from './fixtures'
 
 test('an automation rule answers and assigns new requests', async ({ page, signIn }) => {
   const key = `AU${String(Date.now() % 1_000_000)}`
-  await signIn('admin', 'admin/support-desks')
-  await page.getByRole('button', { name: '新しいサポート窓口' }).click()
-  await page.getByLabel('名前').fill('自動化のサポート窓口')
+  await signIn('admin', 'admin/services')
+  await page.getByRole('button', { name: '新しいサービス' }).click()
+  await page.getByLabel('名前').fill('自動化のサービス')
   await page.getByLabel('キー').fill(key)
   await page.getByLabel('主管部').selectOption('システム管理部')
   await page.getByRole('button', { name: '作成' }).click()
@@ -42,7 +42,7 @@ test('an automation rule answers and assigns new requests', async ({ page, signI
   ).toBeVisible()
   await signOut(page)
 
-  await signIn('admin', `admin/support-desks/${key}?section=automation`)
+  await signIn('admin', `admin/services/${key}?section=automation`)
   await page.getByRole('button', { name: '実行記録' }).click()
   await expect(page.getByText('成功')).toBeVisible()
   await expect(page.getByRole('link', { name: requestKey })).toBeVisible()
@@ -58,7 +58,7 @@ test('an admin sets a rule to resolve requests left waiting for the customer', a
   page,
   signIn,
 }) => {
-  await signIn('admin', 'admin/support-desks/NET?section=automation')
+  await signIn('admin', 'admin/services/NET?section=automation')
   await page.getByRole('button', { name: '新しいルール' }).click()
   await page.getByLabel('ルール名').fill('返信がなければ解決')
   await page.getByLabel('更新がないまま時間がたったとき').check()
@@ -89,8 +89,8 @@ test('an admin sets a rule to resolve requests left waiting for the customer', a
 
 test('a rule notes priority changes on requests with its label', async ({ page, signIn }) => {
   const key = `AP${String(Date.now() % 1_000_000)}`
-  await signIn('admin', 'admin/support-desks')
-  await page.getByRole('button', { name: '新しいサポート窓口' }).click()
+  await signIn('admin', 'admin/services')
+  await page.getByRole('button', { name: '新しいサービス' }).click()
   await page.getByLabel('名前').fill('優先度の記録')
   await page.getByLabel('キー').fill(key)
   await page.getByLabel('主管部').selectOption('システム管理部')
@@ -153,7 +153,7 @@ test('a rule labels a request and hands it to a team', async ({ page, request, s
   })
   expect(mailed.ok()).toBe(true)
 
-  await signIn('admin', 'admin/support-desks/NET?section=automation')
+  await signIn('admin', 'admin/services/NET?section=automation')
   await page.getByRole('button', { name: '新しいルール' }).click()
   await page.getByLabel('ルール名').fill(ruleName)
   await page.getByLabel('優先度が変わったとき').check()

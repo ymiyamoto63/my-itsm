@@ -3,10 +3,10 @@ package com.example.backend.configuration.asset.web;
 import com.example.backend.configuration.asset.application.SupportingAssets;
 import com.example.backend.configuration.asset.domain.AssetId;
 import com.example.backend.configuration.asset.domain.AssetRef;
-import com.example.backend.configuration.servicecatalog.domain.ItService;
-import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
+import com.example.backend.configuration.servicecatalog.domain.CatalogEntry;
 import com.example.backend.configuration.servicecatalog.domain.ServiceTier;
 import com.example.backend.platform.identity.application.SignedInUser;
+import com.example.backend.platform.itservice.domain.ItServiceId;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
@@ -34,7 +34,7 @@ class ServiceAssetController {
 
     record SupportedService(UUID id, String name, ServiceTier tier) {
 
-        static SupportedService of(ItService service) {
+        static SupportedService of(CatalogEntry service) {
             return new SupportedService(service.id().value(), service.name(), service.tier());
         }
     }
@@ -45,14 +45,14 @@ class ServiceAssetController {
         this.supporting = supporting;
     }
 
-    @GetMapping("/api/services/{id}/assets")
+    @GetMapping("/api/service-catalog/{id}/assets")
     List<SupportingAsset> assetsOf(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable UUID id) {
         return supporting.assetsOf(signedIn.user(), new ItServiceId(id)).stream()
                 .map(SupportingAsset::of)
                 .toList();
     }
 
-    @PutMapping("/api/services/{id}/assets")
+    @PutMapping("/api/service-catalog/{id}/assets")
     List<SupportingAsset> link(
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable UUID id,

@@ -30,10 +30,12 @@ test('an agent downloads the narrowed queue as a CSV file', async ({ page, reque
   expect(csv).toContain(`"${summary}"`)
 })
 
-test('an agent downloads the report of a support desk as a CSV file', async ({ page, signIn }) => {
+test('an agent downloads the report of a service as a CSV file', async ({ page, signIn }) => {
   await signIn('agent', '')
   await page.getByRole('link', { name: 'レポート' }).click()
-  await page.getByLabel('サポート窓口').selectOption({ label: 'ネットワーク (NET)' })
+  await page
+    .getByRole('combobox', { name: /^サービス/ })
+    .selectOption({ label: 'ネットワーク (NET)' })
   await page.getByRole('button', { name: '直近 7 日' }).click()
 
   const download = page.waitForEvent('download')

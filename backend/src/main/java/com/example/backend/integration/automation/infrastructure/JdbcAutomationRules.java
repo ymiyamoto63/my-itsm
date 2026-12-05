@@ -12,10 +12,10 @@ import com.example.backend.integration.automation.domain.RuleRun;
 import com.example.backend.integration.automation.domain.Trigger;
 import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.supportdesk.domain.RequestTypeId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
-import com.example.backend.platform.supportdesk.domain.WorkCategory;
+import com.example.backend.platform.itservice.domain.ItServiceId;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.itservice.domain.RequestTypeId;
+import com.example.backend.platform.itservice.domain.WorkCategory;
 import com.example.backend.platform.team.domain.TeamId;
 import com.example.backend.platform.workflow.domain.StatusId;
 import com.example.backend.servicedesk.request.domain.Label;
@@ -50,10 +50,10 @@ class JdbcAutomationRules implements AutomationRules {
     private static final TypeReference<List<ActionRow>> ACTION_ROWS = new TypeReference<>() {};
     private static final int RECENT_RUNS = 20;
     private static final String REQUESTS_OF_RULE = """
-            SELECT p.key AS support_desk_key, r.number
+            SELECT p.key AS service_key, r.number
               FROM automation_rules rule
-              JOIN service_requests r ON r.support_desk_id = rule.support_desk_id
-              JOIN support_desks p ON p.id = r.support_desk_id
+              JOIN service_requests r ON r.service_id = rule.service_id
+              JOIN services p ON p.id = r.service_id
               JOIN workflow_statuses status ON status.id = r.status_id
              WHERE rule.id = :rule
             """;
@@ -112,24 +112,24 @@ class JdbcAutomationRules implements AutomationRules {
     private record ChatRow(ChatService service, String url, String message) implements ActionRow {}
 
     @Override
-    public List<AutomationRule> findBySupportDesk(SupportDeskId supportDesk) {
+    public List<AutomationRule> findByItService(ItServiceId itService) {
         return jdbc.sql("SELECT " + COLUMNS
-                        + " FROM automation_rules WHERE support_desk_id = :supportDesk ORDER BY created_at")
-                .param("supportDesk", supportDesk.value())
+                        + " FROM automation_rules WHERE service_id = :itService ORDER BY created_at")
+                .param("itService", itService.value())
                 .query(this::rule)
                 .list();
     }
 
     @Override
-    public List<AutomationRule> findEnabled(SupportDeskKey supportDesk, Trigger trigger) {
+    public List<AutomationRule> findEnabled(ItServiceKey itService, Trigger trigger) {
         return jdbc.sql("SELECT " + COLUMNS + """
                          FROM automation_rules
                         WHERE enabled AND fires_on = :trigger
-                          AND support_desk_id = (SELECT id FROM support_desks WHERE key = :supportDesk)
+                          AND service_id = (SELECT id FROM services WHERE key = :itService)
                         ORDER BY created_at
                         """)
                 .param("trigger", trigger.name())
-                .param("supportDesk", supportDesk.value())
+                .param("itService", itService.value())
                 .query(this::rule)
                 .list();
     }
@@ -171,27 +171,26 @@ class JdbcAutomationRules implements AutomationRules {
     }
 
     private static RequestKey requestKey(ResultSet rs, int row) throws SQLException {
-        return new RequestKey(new SupportDeskKey(rs.getString("support_desk_key")), rs.getInt("number"));
+        return new RequestKey(new ItServiceKey(rs.getString("service_key")), rs.getInt("number"));
     }
 
     @Override
-    public Optional<AutomationRule> find(SupportDeskId supportDesk, RuleId id) {
-        return jdbc.sql("SELECT " + COLUMNS
-                        + " FROM automation_rules WHERE support_desk_id = :supportDesk AND id = :id")
-                .param("supportDesk", supportDesk.value())
+    public Optional<AutomationRule> find(ItServiceId itService, RuleId id) {
+        return jdbc.sql("SELECT " + COLUMNS + " FROM automation_rules WHERE service_id = :itService AND id = :id")
+                .param("itService", itService.value())
                 .param("id", id.value())
                 .query(this::rule)
                 .optional();
     }
 
     @Override
-    public AutomationRule insert(SupportDeskId supportDesk, RuleDraft draft) {
+    public AutomationRule insert(ItServiceId itService, RuleDraft draft) {
         return jdbc.sql("""
-                        INSERT INTO automation_rules (support_desk_id, name, enabled, fires_on, wait_minutes, conditions, actions)
-                        VALUES (:supportDesk, :name, :enabled, :trigger, :wait,
+                        INSERT INTO automation_rules (service_id, name, enabled, fires_on, wait_minutes, conditions, actions)
+                        VALUES (:itService, :name, :enabled, :trigger, :wait,
                                 CAST(:conditions AS jsonb), CAST(:actions AS jsonb))
                         RETURNING\s""" + COLUMNS)
-                .param("supportDesk", supportDesk.value())
+                .param("itService", itService.value())
                 .params(draftParams(draft))
                 .param("wait", draft.delay() == null ? null : draft.delay().toMinutes(), Types.INTEGER)
                 .query(this::rule)
@@ -199,14 +198,14 @@ class JdbcAutomationRules implements AutomationRules {
     }
 
     @Override
-    public Optional<AutomationRule> update(SupportDeskId supportDesk, RuleId id, RuleDraft draft) {
+    public Optional<AutomationRule> update(ItServiceId itService, RuleId id, RuleDraft draft) {
         return jdbc.sql("""
                         UPDATE automation_rules
                            SET name = :name, enabled = :enabled, fires_on = :trigger, wait_minutes = :wait,
                                conditions = CAST(:conditions AS jsonb), actions = CAST(:actions AS jsonb)
-                         WHERE support_desk_id = :supportDesk AND id = :id
+                         WHERE service_id = :itService AND id = :id
                         RETURNING\s""" + COLUMNS)
-                .param("supportDesk", supportDesk.value())
+                .param("itService", itService.value())
                 .param("id", id.value())
                 .params(draftParams(draft))
                 .param("wait", draft.delay() == null ? null : draft.delay().toMinutes(), Types.INTEGER)
@@ -215,9 +214,9 @@ class JdbcAutomationRules implements AutomationRules {
     }
 
     @Override
-    public void delete(SupportDeskId supportDesk, RuleId id) {
-        jdbc.sql("DELETE FROM automation_rules WHERE support_desk_id = :supportDesk AND id = :id")
-                .param("supportDesk", supportDesk.value())
+    public void delete(ItServiceId itService, RuleId id) {
+        jdbc.sql("DELETE FROM automation_rules WHERE service_id = :itService AND id = :id")
+                .param("itService", itService.value())
                 .param("id", id.value())
                 .update();
     }
@@ -236,10 +235,10 @@ class JdbcAutomationRules implements AutomationRules {
     @Override
     public List<RuleRun> recentRuns(RuleId rule) {
         return jdbc.sql("""
-                        SELECT p.key AS support_desk_key, r.number, run.outcome, run.detail, run.created_at
+                        SELECT p.key AS service_key, r.number, run.outcome, run.detail, run.created_at
                           FROM automation_runs run
                           JOIN service_requests r ON r.id = run.request_id
-                          JOIN support_desks p ON p.id = r.support_desk_id
+                          JOIN services p ON p.id = r.service_id
                          WHERE run.rule_id = :rule
                          ORDER BY run.created_at DESC
                          LIMIT :limit

@@ -3,8 +3,8 @@ package com.example.backend.servicedesk.request.application;
 import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.AccountStatus;
 import com.example.backend.platform.identity.domain.User;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.organization.domain.Memberships;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.servicedesk.request.domain.ActivityRecorded;
 import com.example.backend.servicedesk.request.domain.ApprovalRequested;
 import com.example.backend.servicedesk.request.domain.RequestSubmitted;
@@ -27,12 +27,8 @@ class RequestWatchers {
         this.users = users;
     }
 
-    void add(
-            User viewer,
-            Memberships memberships,
-            Set<SupportDeskKey> closedSupportDesks,
-            RequestChangeListener listener) {
-        watchers.add(new Watcher(viewer, memberships, closedSupportDesks, listener));
+    void add(User viewer, Memberships memberships, Set<ItServiceKey> closedItServices, RequestChangeListener listener) {
+        watchers.add(new Watcher(viewer, memberships, closedItServices, listener));
     }
 
     @TransactionalEventListener
@@ -57,7 +53,7 @@ class RequestWatchers {
     private void notifyWatchers(ServiceRequest request, Predicate<User> seesChange) {
         for (Watcher watcher : currentWatchers()) {
             if (request.isVisibleTo(watcher.viewer, watcher.memberships)
-                    && !watcher.closedSupportDesks.contains(request.key().supportDesk())
+                    && !watcher.closedItServices.contains(request.key().itService())
                     && seesChange.test(watcher.viewer)) {
                 deliver(watcher, request);
             }
@@ -91,17 +87,17 @@ class RequestWatchers {
 
         private final User viewer;
         private final Memberships memberships;
-        private final Set<SupportDeskKey> closedSupportDesks;
+        private final Set<ItServiceKey> closedItServices;
         private final RequestChangeListener listener;
 
         private Watcher(
                 User viewer,
                 Memberships memberships,
-                Set<SupportDeskKey> closedSupportDesks,
+                Set<ItServiceKey> closedItServices,
                 RequestChangeListener listener) {
             this.viewer = viewer;
             this.memberships = memberships;
-            this.closedSupportDesks = closedSupportDesks;
+            this.closedItServices = closedItServices;
             this.listener = listener;
         }
     }

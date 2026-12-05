@@ -3,7 +3,7 @@ import { expect, test } from './fixtures'
 test('an admin edits a request type and previews the portal form', async ({ page, signIn }) => {
   await signIn('admin')
 
-  await page.getByRole('link', { name: 'サポート窓口', exact: true }).click()
+  await page.getByRole('link', { name: 'サービスの設定', exact: true }).click()
   await page.getByRole('link', { name: /ネットワーク/ }).click()
   await page.getByRole('button', { name: /アカウントの申請/ }).click()
 
@@ -17,23 +17,21 @@ test('an admin edits a request type and previews the portal form', async ({ page
 })
 
 test('an agent is kept out of the admin screens', async ({ page, signIn }) => {
-  await signIn('agent', 'admin/support-desks')
+  await signIn('agent', 'admin/services')
 
   await expect(page).toHaveURL(/\/$/)
-  await expect(page.getByRole('link', { name: 'サポート窓口', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'サービスの設定', exact: true })).toHaveCount(0)
 })
 
-test('an admin sets the business hours and holidays of a new support desk', async ({
-  page,
-  signIn,
-}) => {
+test('an admin sets the business hours and holidays of a new service', async ({ page, signIn }) => {
   const key = `CAL${String(Date.now() % 1_000_000)}`
-  await signIn('admin', 'admin/support-desks')
-  await page.getByRole('button', { name: '新しいサポート窓口' }).click()
+  await signIn('admin', 'admin/services')
+  await page.getByRole('button', { name: '新しいサービス' }).click()
   await page.getByLabel('名前').fill('営業時間の確認')
   await page.getByLabel('キー').fill(key)
   await page.getByLabel('主管部').selectOption('ネットワーク部')
   await page.getByRole('button', { name: '作成' }).click()
+  await expect(page).toHaveURL(new RegExp(`/admin/services/${key}$`))
   await page.getByRole('link', { name: '営業時間' }).click()
 
   await expect(page.getByLabel('タイムゾーン')).toHaveValue('Asia/Tokyo')
@@ -54,14 +52,15 @@ test('an admin sets the business hours and holidays of a new support desk', asyn
   await expect(page.getByLabel('休日の名前')).toHaveValue('大晦日')
 })
 
-test('an admin tightens an SLA goal of a new support desk', async ({ page, signIn }) => {
+test('an admin tightens an SLA goal of a new service', async ({ page, signIn }) => {
   const key = `SLA${String(Date.now() % 1_000_000)}`
-  await signIn('admin', 'admin/support-desks')
-  await page.getByRole('button', { name: '新しいサポート窓口' }).click()
+  await signIn('admin', 'admin/services')
+  await page.getByRole('button', { name: '新しいサービス' }).click()
   await page.getByLabel('名前').fill('SLA の確認')
   await page.getByLabel('キー').fill(key)
   await page.getByLabel('主管部').selectOption('ネットワーク部')
   await page.getByRole('button', { name: '作成' }).click()
+  await expect(page).toHaveURL(new RegExp(`/admin/services/${key}$`))
   await page.getByRole('link', { name: 'SLA' }).click()
 
   const goal = page.getByLabel('中 の解決までの目標 (時間)')
@@ -77,8 +76,8 @@ test('an admin tightens an SLA goal of a new support desk', async ({ page, signI
 
 test('an admin gives one request type its own SLA goal', async ({ page, signIn }) => {
   const key = `SLT${String(Date.now() % 1_000_000)}`
-  await signIn('admin', 'admin/support-desks')
-  await page.getByRole('button', { name: '新しいサポート窓口' }).click()
+  await signIn('admin', 'admin/services')
+  await page.getByRole('button', { name: '新しいサービス' }).click()
   await page.getByLabel('名前').fill('種類ごとの SLA')
   await page.getByLabel('キー').fill(key)
   await page.getByLabel('主管部').selectOption('ネットワーク部')
@@ -100,6 +99,6 @@ test('an admin gives one request type its own SLA goal', async ({ page, signIn }
   await page.reload()
   await page.getByLabel('目標を決める対象').selectOption({ label: 'サーバー停止' })
   await expect(goal).toHaveValue('2')
-  await page.getByLabel('目標を決める対象').selectOption({ label: 'サポート窓口全体' })
+  await page.getByLabel('目標を決める対象').selectOption({ label: 'サービス全体' })
   await expect(goal).toHaveValue('16')
 })

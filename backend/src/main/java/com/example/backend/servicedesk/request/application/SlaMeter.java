@@ -1,11 +1,11 @@
 package com.example.backend.servicedesk.request.application;
 
-import com.example.backend.platform.supportdesk.application.BusinessCalendars;
-import com.example.backend.platform.supportdesk.application.SupportDesks;
-import com.example.backend.platform.supportdesk.domain.BusinessCalendar;
-import com.example.backend.platform.supportdesk.domain.RequestTypeId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.application.BusinessCalendars;
+import com.example.backend.platform.itservice.application.ItServices;
+import com.example.backend.platform.itservice.domain.BusinessCalendar;
+import com.example.backend.platform.itservice.domain.ItServiceId;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.servicedesk.request.domain.Activity;
 import com.example.backend.servicedesk.request.domain.PlanSla;
 import com.example.backend.servicedesk.request.domain.RequestId;
@@ -23,26 +23,26 @@ import org.springframework.stereotype.Component;
 @Component
 public class SlaMeter {
 
-    private final SupportDesks supportDesks;
+    private final ItServices itServices;
     private final BusinessCalendars calendars;
-    private final SupportDeskSlaGoals goals;
+    private final ItServiceSlaGoals goals;
     private final RequestActivities activities;
     private final PlanSlas plans;
 
     SlaMeter(
-            SupportDesks supportDesks,
+            ItServices itServices,
             BusinessCalendars calendars,
-            SupportDeskSlaGoals goals,
+            ItServiceSlaGoals goals,
             RequestActivities activities,
             PlanSlas plans) {
-        this.supportDesks = supportDesks;
+        this.itServices = itServices;
         this.calendars = calendars;
         this.goals = goals;
         this.activities = activities;
         this.plans = plans;
     }
 
-    private record SupportDeskSettings(
+    private record ItServiceSettings(
             BusinessCalendar calendar, SlaGoals goals, Map<RequestTypeId, SlaGoals> typeGoals) {
 
         SlaGoals goalsFor(ServiceRequest request) {
@@ -56,26 +56,25 @@ public class SlaMeter {
         List<RequestId> ids = requests.stream().map(ServiceRequest::id).toList();
         Map<RequestId, List<Activity>> histories = activities.findByRequests(ids);
         Map<RequestId, PlanSla> planSlas = plans.findFor(ids);
-        Map<SupportDeskKey, SupportDeskSettings> settings = new HashMap<>();
+        Map<ItServiceKey, ItServiceSettings> settings = new HashMap<>();
         Map<RequestKey, List<SlaClock>> measured = new LinkedHashMap<>();
         for (ServiceRequest request : requests) {
-            SupportDeskSettings supportDesk =
-                    settings.computeIfAbsent(request.key().supportDesk(), this::settingsOf);
+            ItServiceSettings itService = settings.computeIfAbsent(request.key().itService(), this::settingsOf);
             PlanSla plan = planSlas.getOrDefault(request.id(), PlanSla.NONE);
             measured.put(
                     request.key(),
                     SlaClock.measure(
                             request,
                             histories.getOrDefault(request.id(), List.of()),
-                            supportDesk.goalsFor(request).overriddenBy(plan.goals()),
-                            plan.calendarOver(supportDesk.calendar()),
+                            itService.goalsFor(request).overriddenBy(plan.goals()),
+                            plan.calendarOver(itService.calendar()),
                             now));
         }
         return measured;
     }
 
-    private SupportDeskSettings settingsOf(SupportDeskKey key) {
-        SupportDeskId id = supportDesks.findByKey(key).orElseThrow().id();
-        return new SupportDeskSettings(calendars.find(id), goals.find(id), goals.findTypeGoals(id));
+    private ItServiceSettings settingsOf(ItServiceKey key) {
+        ItServiceId id = itServices.findByKey(key).orElseThrow().id();
+        return new ItServiceSettings(calendars.find(id), goals.find(id), goals.findTypeGoals(id));
     }
 }

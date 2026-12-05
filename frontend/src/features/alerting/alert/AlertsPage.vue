@@ -2,7 +2,7 @@
 import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCurrentUser } from '@/features/platform/auth'
-import { useSupportDesks } from '@/features/platform/support-desk'
+import { useItServices } from '@/features/platform/it-service'
 import { PriorityLabel, formatDateTime } from '@/features/service-desk/request'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { cardClass, emptyStateClass, inputClass } from '@/shared/ui/classes'
@@ -12,21 +12,21 @@ import IntegrationEditor from './IntegrationEditor.vue'
 
 const { t } = useI18n()
 const { data: user } = useCurrentUser()
-const supportDesks = useSupportDesks()
-const supportDeskKey = ref('')
+const itServices = useItServices()
+const itServiceKey = ref('')
 const status = ref<AlertStatus>('OPEN')
 
 watch(
-  () => supportDesks.data.value,
+  () => itServices.data.value,
   (loaded) => {
-    if (supportDeskKey.value === '' && loaded && loaded.length > 0) {
-      supportDeskKey.value = loaded[0]?.key ?? ''
+    if (itServiceKey.value === '' && loaded && loaded.length > 0) {
+      itServiceKey.value = loaded[0]?.key ?? ''
     }
   },
   { immediate: true },
 )
 
-const alerts = useAlerts(supportDeskKey, status)
+const alerts = useAlerts(itServiceKey, status)
 </script>
 
 <template>
@@ -34,18 +34,18 @@ const alerts = useAlerts(supportDeskKey, status)
     <h1 class="text-xl font-semibold">{{ t('alert.title') }}</h1>
     <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('alert.lead') }}</p>
 
-    <QueryState :queries="[supportDesks]">
+    <QueryState :queries="[itServices]">
       <div class="mt-6 max-w-xs space-y-1.5">
-        <label for="alert-support-desk" class="block text-sm font-medium">
-          {{ t('alert.supportDesk') }}
+        <label for="alert-it-service" class="block text-sm font-medium">
+          {{ t('alert.itService') }}
         </label>
-        <select id="alert-support-desk" v-model="supportDeskKey" :class="inputClass">
+        <select id="alert-it-service" v-model="itServiceKey" :class="inputClass">
           <option
-            v-for="supportDesk in supportDesks.data.value"
-            :key="supportDesk.key"
-            :value="supportDesk.key"
+            v-for="itService in itServices.data.value"
+            :key="itService.key"
+            :value="itService.key"
           >
-            {{ supportDesk.name }}
+            {{ itService.name }}
           </option>
         </select>
       </div>
@@ -113,16 +113,16 @@ const alerts = useAlerts(supportDeskKey, status)
       </QueryState>
 
       <EscalationEditor
-        v-if="supportDeskKey !== ''"
-        :key="`escalation-${supportDeskKey}`"
-        :support-desk-key="supportDeskKey"
+        v-if="itServiceKey !== ''"
+        :key="`escalation-${itServiceKey}`"
+        :it-service-key="itServiceKey"
         :editable="user?.role === 'ADMIN'"
       />
 
       <IntegrationEditor
-        v-if="user?.role === 'ADMIN' && supportDeskKey !== ''"
-        :key="supportDeskKey"
-        :support-desk-key="supportDeskKey"
+        v-if="user?.role === 'ADMIN' && itServiceKey !== ''"
+        :key="itServiceKey"
+        :it-service-key="itServiceKey"
       />
     </QueryState>
   </section>

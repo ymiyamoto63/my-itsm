@@ -1,7 +1,7 @@
 package com.example.backend.selfservice.announcement.infrastructure;
 
-import com.example.backend.platform.supportdesk.domain.SupportDeskId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.ItServiceId;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.selfservice.announcement.application.Announcements;
 import com.example.backend.selfservice.announcement.domain.Announcement;
 import com.example.backend.selfservice.announcement.domain.AnnouncementDraft;
@@ -25,7 +25,7 @@ class JdbcAnnouncements implements Announcements {
 
     private static final String SELECT = """
             SELECT a.id, p.key, a.title, a.body, a.tone, a.starts_at, a.ends_at
-            FROM announcements a LEFT JOIN support_desks p ON p.id = a.support_desk_id
+            FROM announcements a LEFT JOIN services p ON p.id = a.service_id
             """;
     private static final String ORDER = " ORDER BY a.starts_at DESC, a.id DESC";
 
@@ -41,9 +41,9 @@ class JdbcAnnouncements implements Announcements {
     }
 
     @Override
-    public List<Announcement> findFor(@Nullable SupportDeskId supportDesk) {
-        return jdbc.sql(SELECT + " WHERE a.support_desk_id IS NULL OR a.support_desk_id = :supportDesk" + ORDER)
-                .param("supportDesk", supportDesk == null ? null : supportDesk.value(), Types.OTHER)
+    public List<Announcement> findFor(@Nullable ItServiceId itService) {
+        return jdbc.sql(SELECT + " WHERE a.service_id IS NULL OR a.service_id = :itService" + ORDER)
+                .param("itService", itService == null ? null : itService.value(), Types.OTHER)
                 .query(JdbcAnnouncements::map)
                 .list();
     }
@@ -64,23 +64,23 @@ class JdbcAnnouncements implements Announcements {
     }
 
     @Override
-    public Announcement insert(@Nullable SupportDeskId supportDesk, AnnouncementDraft draft) {
+    public Announcement insert(@Nullable ItServiceId itService, AnnouncementDraft draft) {
         UUID id = written(jdbc.sql("""
-                        INSERT INTO announcements (support_desk_id, title, body, tone, starts_at, ends_at)
-                        VALUES (:supportDesk, :title, :body, :tone, :startsAt, :endsAt)
+                        INSERT INTO announcements (service_id, title, body, tone, starts_at, ends_at)
+                        VALUES (:itService, :title, :body, :tone, :startsAt, :endsAt)
                         RETURNING id
-                        """), supportDesk, draft).query(UUID.class).single();
+                        """), itService, draft).query(UUID.class).single();
         return find(new AnnouncementId(id)).orElseThrow();
     }
 
     @Override
-    public Announcement update(AnnouncementId id, @Nullable SupportDeskId supportDesk, AnnouncementDraft draft) {
+    public Announcement update(AnnouncementId id, @Nullable ItServiceId itService, AnnouncementDraft draft) {
         written(jdbc.sql("""
                         UPDATE announcements
-                        SET support_desk_id = :supportDesk, title = :title, body = :body, tone = :tone,
+                        SET service_id = :itService, title = :title, body = :body, tone = :tone,
                             starts_at = :startsAt, ends_at = :endsAt
                         WHERE id = :id
-                        """), supportDesk, draft).param("id", id.value()).update();
+                        """), itService, draft).param("id", id.value()).update();
         return find(id).orElseThrow();
     }
 
@@ -92,10 +92,10 @@ class JdbcAnnouncements implements Announcements {
     }
 
     private static JdbcClient.StatementSpec written(
-            JdbcClient.StatementSpec statement, @Nullable SupportDeskId supportDesk, AnnouncementDraft draft) {
+            JdbcClient.StatementSpec statement, @Nullable ItServiceId itService, AnnouncementDraft draft) {
         Instant endsAt = draft.endsAt();
         return statement
-                .param("supportDesk", supportDesk == null ? null : supportDesk.value(), Types.OTHER)
+                .param("itService", itService == null ? null : itService.value(), Types.OTHER)
                 .param("title", draft.title())
                 .param("body", draft.body())
                 .param("tone", draft.tone().name())
@@ -112,7 +112,7 @@ class JdbcAnnouncements implements Announcements {
         return new Announcement(
                 new AnnouncementId(rs.getObject("id", UUID.class)),
                 new AnnouncementDraft(
-                        key == null ? null : new SupportDeskKey(key),
+                        key == null ? null : new ItServiceKey(key),
                         rs.getString("title"),
                         rs.getString("body"),
                         Tone.valueOf(rs.getString("tone")),

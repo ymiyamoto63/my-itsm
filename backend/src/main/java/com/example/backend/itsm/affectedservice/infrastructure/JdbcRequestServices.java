@@ -1,8 +1,8 @@
 package com.example.backend.itsm.affectedservice.infrastructure;
 
-import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
 import com.example.backend.itsm.affectedservice.application.RequestServices;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.ItServiceId;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.servicedesk.request.domain.RequestId;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import java.sql.ResultSet;
@@ -24,7 +24,7 @@ class JdbcRequestServices implements RequestServices {
             SELECT p.key, r.number, rs.service_id
             FROM request_services rs
             JOIN service_requests r ON r.id = rs.request_id
-            JOIN support_desks p ON p.id = r.support_desk_id
+            JOIN services p ON p.id = r.service_id
             """;
 
     private final JdbcClient jdbc;
@@ -76,6 +76,6 @@ class JdbcRequestServices implements RequestServices {
     }
 
     private static RequestKey key(ResultSet rs, int row) throws SQLException {
-        return new RequestKey(new SupportDeskKey(rs.getString("key")), rs.getInt("number"));
+        return new RequestKey(new ItServiceKey(rs.getString("key")), rs.getInt("number"));
     }
 }

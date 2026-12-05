@@ -1,7 +1,7 @@
 package com.example.backend.platform.workflow.web;
 
 import com.example.backend.platform.identity.application.SignedInUser;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.workflow.application.Workflows;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -20,16 +20,16 @@ class WorkflowController {
         this.workflows = workflows;
     }
 
-    @GetMapping("/api/support-desks/{key}/workflow")
+    @GetMapping("/api/services/{key}/workflow")
     WorkflowBody workflow(@PathVariable String key) {
-        return WorkflowBody.of(workflows.get(new SupportDeskKey(key)));
+        return WorkflowBody.of(workflows.get(new ItServiceKey(key)));
     }
 
-    @PutMapping("/api/support-desks/{key}/workflow")
+    @PutMapping("/api/services/{key}/workflow")
     WorkflowBody update(
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @Valid @RequestBody WorkflowBody body) {
-        return WorkflowBody.of(workflows.update(new SupportDeskKey(key), body.toDraft(), signedIn.user()));
+        return WorkflowBody.of(workflows.update(new ItServiceKey(key), body.toDraft(), signedIn.user()));
     }
 }

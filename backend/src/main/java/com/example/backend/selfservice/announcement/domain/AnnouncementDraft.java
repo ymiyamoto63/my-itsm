@@ -1,13 +1,13 @@
 package com.example.backend.selfservice.announcement.domain;
 
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.Text;
 import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
 public record AnnouncementDraft(
-        @Nullable SupportDeskKey supportDesk,
+        @Nullable ItServiceKey itService,
         String title,
         String body,
         Tone tone,

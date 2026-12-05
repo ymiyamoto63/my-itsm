@@ -11,7 +11,7 @@ test('an admin connects a monitoring tool and staff handle its alerts', async ({
     .getByRole('navigation', { name: 'メインメニュー' })
     .getByRole('link', { name: 'アラート' })
     .click()
-  await page.getByLabel('サポート窓口').selectOption({ label: 'ネットワーク' })
+  await page.getByRole('combobox', { name: /^サービス/ }).selectOption({ label: 'ネットワーク' })
   const integrations = page.getByRole('region', { name: '受け口' })
   await integrations.getByLabel('名前').fill(`Prometheus ${stamp}`)
   await integrations.getByRole('button', { name: '受け口を作る' }).click()
@@ -34,7 +34,7 @@ test('an admin connects a monitoring tool and staff handle its alerts', async ({
   const open = page.getByRole('list', { name: '未対応' })
   const row = open.getByRole('listitem').filter({ hasText: `DB の接続数が上限 ${stamp}` })
   await page.reload()
-  await page.getByLabel('サポート窓口').selectOption({ label: 'ネットワーク' })
+  await page.getByRole('combobox', { name: /^サービス/ }).selectOption({ label: 'ネットワーク' })
   await expect(row).toContainText('2 回')
   await expect(row).toContainText('最高')
   await row.getByRole('link').click()
@@ -62,7 +62,7 @@ test('an admin connects a monitoring tool and staff handle its alerts', async ({
   await expect(page.getByRole('heading', { name: `DB の接続数が上限 ${stamp}` })).toBeVisible()
 
   await page.goto('alerts')
-  await page.getByLabel('サポート窓口').selectOption({ label: 'ネットワーク' })
+  await page.getByRole('combobox', { name: /^サービス/ }).selectOption({ label: 'ネットワーク' })
   page.once('dialog', (dialog) => dialog.accept())
   await integrations.getByRole('button', { name: `削除: Prometheus ${stamp}` }).click()
   await expect(
@@ -72,7 +72,7 @@ test('an admin connects a monitoring tool and staff handle its alerts', async ({
 
 test('agents see alerts but cannot manage the integrations', async ({ page, signIn }) => {
   await signIn('agent', 'alerts')
-  await page.getByLabel('サポート窓口').selectOption({ label: 'ネットワーク' })
+  await page.getByRole('combobox', { name: /^サービス/ }).selectOption({ label: 'ネットワーク' })
   await page.getByRole('button', { name: '確認済み' }).click()
   await expect(
     page.getByRole('list', { name: '確認済み' }).getByText('コアスイッチの CPU 使用率が高い'),

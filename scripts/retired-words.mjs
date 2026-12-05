@@ -7,11 +7,19 @@ export const RETIRED = [
   { pattern: /OperatorOnly|運営者/, concept: '運営者 (フェーズ 31 で廃止。提供する会社は 1 つ)' },
   {
     pattern: /サービスプロジェクト|ヘルプデスク|プロジェクト(?!ー)/,
-    concept: 'サポート窓口の古い呼び名 (2026-12-05 に「サポート窓口」に統一)',
+    concept: 'サービスの古い呼び名 (2026-12-05 に「サポート窓口」、さらに「サービス」に統一)',
   },
   {
     pattern: /service_?projects?|help_?desk|project_?(key|id|agents?|admin|settings?)\b|\/projects\b/i,
-    concept: 'サポート窓口の古い識別子 (2026-12-05 に support desk に改名)',
+    concept: 'サービスの古い識別子 (2026-12-05 に support desk、さらに service に改名)',
+  },
+  {
+    pattern: /サポート窓口/,
+    concept: 'サービスの古い呼び名 (フェーズ 35 でサービスとまとめ、「サービス」に統一)',
+  },
+  {
+    pattern: /support[\s_-]?desks?|supportdesk/i,
+    concept: 'サービスの古い識別子 (フェーズ 35 で service に改名)',
   },
 ]
 

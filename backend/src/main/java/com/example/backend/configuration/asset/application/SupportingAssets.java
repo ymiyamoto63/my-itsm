@@ -2,10 +2,10 @@ package com.example.backend.configuration.asset.application;
 
 import com.example.backend.configuration.asset.domain.AssetId;
 import com.example.backend.configuration.asset.domain.AssetRef;
-import com.example.backend.configuration.servicecatalog.application.ItServices;
-import com.example.backend.configuration.servicecatalog.domain.ItService;
-import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
+import com.example.backend.configuration.servicecatalog.application.CatalogEntries;
+import com.example.backend.configuration.servicecatalog.domain.CatalogEntry;
 import com.example.backend.platform.identity.domain.User;
+import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
@@ -23,11 +23,11 @@ public class SupportingAssets {
     public static final int MAX_PER_SERVICE = 100;
 
     private final ServiceAssets links;
-    private final ItServices services;
+    private final CatalogEntries services;
     private final Assets assets;
     private final VisibleAssets visible;
 
-    public SupportingAssets(ServiceAssets links, ItServices services, Assets assets, VisibleAssets visible) {
+    public SupportingAssets(ServiceAssets links, CatalogEntries services, Assets assets, VisibleAssets visible) {
         this.links = links;
         this.services = services;
         this.assets = assets;
@@ -59,7 +59,7 @@ public class SupportingAssets {
     }
 
     @Transactional(readOnly = true)
-    public List<ItService> servicesOf(User viewer, AssetId asset) {
+    public List<CatalogEntry> servicesOf(User viewer, AssetId asset) {
         return services.findByIds(
                 links.findServicesOf(visible.get(viewer, asset).id()));
     }

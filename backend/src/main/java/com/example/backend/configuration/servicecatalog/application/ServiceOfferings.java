@@ -1,9 +1,8 @@
 package com.example.backend.configuration.servicecatalog.application;
 
+import com.example.backend.configuration.servicecatalog.domain.CatalogEntry;
+import com.example.backend.configuration.servicecatalog.domain.CatalogEntryChanged;
 import com.example.backend.configuration.servicecatalog.domain.CatalogPlan;
-import com.example.backend.configuration.servicecatalog.domain.ItService;
-import com.example.backend.configuration.servicecatalog.domain.ItServiceChanged;
-import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOffering;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOption;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOptionDraft;
@@ -12,6 +11,7 @@ import com.example.backend.configuration.servicecatalog.domain.ServicePlan;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanDraft;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
 import com.example.backend.platform.identity.domain.User;
+import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.ConflictException;
 import com.example.backend.shared.domain.InvalidInputException;
@@ -27,14 +27,14 @@ import org.springframework.transaction.annotation.Transactional;
 @StaffOnly
 public class ServiceOfferings {
 
-    private final ItServices services;
+    private final CatalogEntries services;
     private final ServicePlans plans;
     private final ServiceOptions options;
     private final ServiceStewards stewards;
     private final ApplicationEventPublisher events;
 
     public ServiceOfferings(
-            ItServices services,
+            CatalogEntries services,
             ServicePlans plans,
             ServiceOptions options,
             ServiceStewards stewards,
@@ -59,7 +59,7 @@ public class ServiceOfferings {
 
     @Transactional
     public ServiceOffering addPlan(ItServiceId id, ServicePlanDraft draft, User actor) {
-        ItService service = existing(id);
+        CatalogEntry service = existing(id);
         stewards.check(actor, service);
         ServiceOffering before = offering(id);
         if (before.plans().size() >= ServiceOffering.MAX_PLANS) {
@@ -81,7 +81,7 @@ public class ServiceOfferings {
     @Transactional
     public ServiceOffering changePlan(ServicePlanId id, ServicePlanDraft draft, User actor) {
         ServicePlan plan = existing(id);
-        ItService service = existing(plan.service());
+        CatalogEntry service = existing(plan.service());
         stewards.check(actor, service);
         ServiceOffering offering = offering(plan.service());
         offered(offering, draft);
@@ -101,7 +101,7 @@ public class ServiceOfferings {
     @Transactional
     public ServiceOffering deletePlan(ServicePlanId id, User actor) {
         ServicePlan plan = existing(id);
-        ItService service = existing(plan.service());
+        CatalogEntry service = existing(plan.service());
         stewards.check(actor, service);
         if (offering(plan.service()).plans().size() == 1) {
             throw new ConflictException("a service keeps at least one plan");
@@ -117,7 +117,7 @@ public class ServiceOfferings {
 
     @Transactional
     public ServiceOffering reorderPlans(ItServiceId id, List<ServicePlanId> lowestFirst, User actor) {
-        ItService service = existing(id);
+        CatalogEntry service = existing(id);
         stewards.check(actor, service);
         ServiceOffering before = offering(id);
         List<ServicePlanId> current =
@@ -128,7 +128,7 @@ public class ServiceOfferings {
         plans.reorder(lowestFirst);
         ServiceOffering after = offering(id);
         if (!after.lineup().equals(before.lineup())) {
-            events.publishEvent(new ItServiceChanged(
+            events.publishEvent(new CatalogEntryChanged(
                     actor, service.name(), List.of(new SettingChange("planOrder", before.lineup(), after.lineup()))));
         }
         return after;
@@ -136,7 +136,7 @@ public class ServiceOfferings {
 
     @Transactional
     public ServiceOffering addOption(ItServiceId id, ServiceOptionDraft draft, User actor) {
-        ItService service = existing(id);
+        CatalogEntry service = existing(id);
         stewards.check(actor, service);
         if (offering(id).options().size() >= ServiceOffering.MAX_OPTIONS) {
             throw new InvalidInputException("a service has at most " + ServiceOffering.MAX_OPTIONS + " options");
@@ -155,7 +155,7 @@ public class ServiceOfferings {
     @Transactional
     public ServiceOffering changeOption(ServiceOptionId id, ServiceOptionDraft draft, User actor) {
         ServiceOption option = existing(id);
-        ItService service = existing(option.service());
+        CatalogEntry service = existing(option.service());
         stewards.check(actor, service);
         options.update(id, draft);
         ServiceOptionDraft before = option.draft();
@@ -171,7 +171,7 @@ public class ServiceOfferings {
     @Transactional
     public ServiceOffering deleteOption(ServiceOptionId id, User actor) {
         ServiceOption option = existing(id);
-        ItService service = existing(option.service());
+        CatalogEntry service = existing(option.service());
         stewards.check(actor, service);
         options.delete(id);
         publish(
@@ -192,11 +192,11 @@ public class ServiceOfferings {
         return new ServiceOffering(plans.findByService(service), options.findByService(service));
     }
 
-    private void publish(User actor, ItService service, String item, List<SettingChange> changes) {
-        events.publishEvent(new ItServiceChanged(actor, service.name() + " / " + item, changes));
+    private void publish(User actor, CatalogEntry service, String item, List<SettingChange> changes) {
+        events.publishEvent(new CatalogEntryChanged(actor, service.name() + " / " + item, changes));
     }
 
-    private ItService existing(ItServiceId id) {
+    private CatalogEntry existing(ItServiceId id) {
         return services.find(id).orElseThrow(() -> new NotFoundException("no service " + id.value()));
     }
 

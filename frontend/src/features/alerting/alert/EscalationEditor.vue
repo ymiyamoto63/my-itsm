@@ -21,12 +21,12 @@ import {
 } from './api'
 import { draftOf, nextStep, problemsOf } from './escalation-draft'
 
-const props = defineProps<{ supportDeskKey: string; editable: boolean }>()
+const props = defineProps<{ itServiceKey: string; editable: boolean }>()
 
 const { t } = useI18n()
-const escalation = useEscalation(() => props.supportDeskKey)
+const escalation = useEscalation(() => props.itServiceKey)
 const staff = useStaff()
-const save = useSaveEscalation(() => props.supportDeskKey)
+const save = useSaveEscalation(() => props.itServiceKey)
 const steps = ref<EscalationStepBody[]>([])
 const saved = ref(false)
 

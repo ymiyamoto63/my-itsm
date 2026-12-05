@@ -129,7 +129,7 @@ class ServiceAssetApiTest extends ApiTest {
     }
 
     private static String assetsOf(String service) {
-        return "/api/services/" + service + "/assets";
+        return "/api/service-catalog/" + service + "/assets";
     }
 
     private static String servicesOf(String asset) {

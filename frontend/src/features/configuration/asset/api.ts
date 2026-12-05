@@ -45,7 +45,7 @@ const supportedServiceSchema = z.object({
   tier: z.enum(['TIER_1', 'TIER_2', 'TIER_3', 'TIER_4']),
 })
 
-const serviceAssetsPath = (id: string) => `/api/services/${encodeURIComponent(id)}/assets`
+const serviceAssetsPath = (id: string) => `/api/service-catalog/${encodeURIComponent(id)}/assets`
 
 export interface AssetInput {
   typeId: string

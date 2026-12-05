@@ -1,7 +1,7 @@
 package com.example.backend.integration.automation.domain;
 
-import com.example.backend.platform.supportdesk.domain.RequestTypeId;
-import com.example.backend.platform.supportdesk.domain.WorkCategory;
+import com.example.backend.platform.itservice.domain.RequestTypeId;
+import com.example.backend.platform.itservice.domain.WorkCategory;
 import com.example.backend.platform.workflow.domain.StatusId;
 import com.example.backend.servicedesk.request.domain.Labels;
 import com.example.backend.servicedesk.request.domain.Priority;

@@ -54,7 +54,7 @@ export const contractMessages = {
       noContract: '報告者はこのサービスを契約していません。',
       contracts: '報告者の契約',
       appliedPlan: 'SLA のプラン: {name}',
-      noPlan: 'プランの SLA は効いていません。依頼タイプとサポート窓口の目標で測ります。',
+      noPlan: 'プランの SLA は効いていません。依頼タイプとサービスの目標で測ります。',
       applied: '適用中',
     },
   },

@@ -1,7 +1,7 @@
 package com.example.backend.analytics.report.domain;
 
 import com.example.backend.itsm.change.domain.ChangeResult;
-import com.example.backend.platform.supportdesk.domain.WorkCategory;
+import com.example.backend.platform.itservice.domain.WorkCategory;
 import com.example.backend.servicedesk.request.domain.RequestId;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import java.util.List;

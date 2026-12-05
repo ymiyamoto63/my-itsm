@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import type { WorkCategory } from '@/features/platform/support-desk'
+import type { WorkCategory } from '@/features/platform/it-service'
 
 defineProps<{ category: WorkCategory }>()
 

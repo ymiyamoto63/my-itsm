@@ -1,11 +1,11 @@
 package com.example.backend.itsm.affectedservice.web;
 
-import com.example.backend.configuration.servicecatalog.domain.ItService;
-import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
+import com.example.backend.configuration.servicecatalog.domain.CatalogEntry;
 import com.example.backend.itsm.affectedservice.application.AffectedServices;
 import com.example.backend.platform.identity.application.SignedInUser;
 import com.example.backend.platform.identity.domain.Participant;
-import com.example.backend.platform.supportdesk.domain.WorkCategory;
+import com.example.backend.platform.itservice.domain.ItServiceId;
+import com.example.backend.platform.itservice.domain.WorkCategory;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.servicedesk.request.domain.Priority;
 import com.example.backend.servicedesk.request.domain.RequestKey;
@@ -38,7 +38,7 @@ class AffectedServiceController {
 
     record LinkedService(UUID id, String name, List<String> owners) {
 
-        static LinkedService of(ItService service) {
+        static LinkedService of(CatalogEntry service) {
             return new LinkedService(
                     service.id().value(),
                     service.name(),
@@ -97,14 +97,14 @@ class AffectedServiceController {
                 .toList();
     }
 
-    @GetMapping("/api/services/{id}/open-requests")
+    @GetMapping("/api/service-catalog/{id}/open-requests")
     List<AffectedRequest> openRequests(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable UUID id) {
         return affected.openRequestsAffecting(signedIn.user(), new ItServiceId(id)).stream()
                 .map(AffectedRequest::of)
                 .toList();
     }
 
-    @GetMapping("/api/services/open-request-counts")
+    @GetMapping("/api/service-catalog/open-request-counts")
     Map<UUID, Integer> openRequestCounts() {
         return affected.openRequestCounts().entrySet().stream()
                 .collect(Collectors.toMap(entry -> entry.getKey().value(), Map.Entry::getValue));

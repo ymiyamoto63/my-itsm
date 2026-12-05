@@ -1,13 +1,13 @@
 package com.example.backend.configuration.servicecatalog.web;
 
 import com.example.backend.configuration.servicecatalog.application.ServiceOfferings;
-import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOffering;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOptionDraft;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOptionId;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanDraft;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
 import com.example.backend.platform.identity.application.SignedInUser;
+import com.example.backend.platform.itservice.domain.ItServiceId;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -96,12 +96,12 @@ class ServiceOfferingController {
                 .toList();
     }
 
-    @GetMapping("/api/services/{id}/offering")
+    @GetMapping("/api/service-catalog/{id}/offering")
     OfferingResponse offering(@PathVariable UUID id) {
         return OfferingResponse.of(offerings.of(new ItServiceId(id)));
     }
 
-    @PostMapping("/api/services/{id}/plans")
+    @PostMapping("/api/service-catalog/{id}/plans")
     @ResponseStatus(HttpStatus.CREATED)
     OfferingResponse addPlan(
             @AuthenticationPrincipal SignedInUser signedIn, @PathVariable UUID id, @Valid @RequestBody PlanBody body) {
@@ -119,7 +119,7 @@ class ServiceOfferingController {
         return OfferingResponse.of(offerings.deletePlan(new ServicePlanId(id), signedIn.user()));
     }
 
-    @PutMapping("/api/services/{id}/plan-order")
+    @PutMapping("/api/service-catalog/{id}/plan-order")
     OfferingResponse reorderPlans(
             @AuthenticationPrincipal SignedInUser signedIn, @PathVariable UUID id, @Valid @RequestBody OrderBody body) {
         return OfferingResponse.of(offerings.reorderPlans(
@@ -128,7 +128,7 @@ class ServiceOfferingController {
                 signedIn.user()));
     }
 
-    @PostMapping("/api/services/{id}/options")
+    @PostMapping("/api/service-catalog/{id}/options")
     @ResponseStatus(HttpStatus.CREATED)
     OfferingResponse addOption(
             @AuthenticationPrincipal SignedInUser signedIn,

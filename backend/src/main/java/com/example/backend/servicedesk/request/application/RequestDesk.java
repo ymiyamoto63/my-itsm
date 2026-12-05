@@ -2,8 +2,8 @@ package com.example.backend.servicedesk.request.application;
 
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.supportdesk.application.AgentScope;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.application.AgentScope;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.team.domain.TeamId;
 import com.example.backend.platform.workflow.domain.StatusId;
 import com.example.backend.servicedesk.request.domain.Activity;
@@ -61,9 +61,9 @@ public class RequestDesk {
 
     @Transactional(readOnly = true)
     public List<ServiceRequest> queue(User viewer, QueueFilter filter) {
-        Set<SupportDeskKey> closed = scope.closedTo(viewer);
+        Set<ItServiceKey> closed = scope.closedTo(viewer);
         List<ServiceRequest> found = requests.findQueue(filter, viewer.id()).stream()
-                .filter(request -> !closed.contains(request.key().supportDesk()))
+                .filter(request -> !closed.contains(request.key().itService()))
                 .toList();
         if (filter.sla() != SlaCondition.ANY) {
             Map<RequestKey, List<SlaClock>> clocks = meter.measure(found);
@@ -126,9 +126,9 @@ public class RequestDesk {
         if (!to.isAfter(from) || Duration.between(from, to).compareTo(LONGEST_SCHEDULE) > 0) {
             throw new InvalidInputException("a schedule spans up to 92 days");
         }
-        Set<SupportDeskKey> closed = scope.closedTo(viewer);
+        Set<ItServiceKey> closed = scope.closedTo(viewer);
         return ScheduledChange.of(requests.findChangesPlannedBetween(from, to).stream()
-                .filter(request -> !closed.contains(request.key().supportDesk()))
+                .filter(request -> !closed.contains(request.key().itService()))
                 .toList());
     }
 

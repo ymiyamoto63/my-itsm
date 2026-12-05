@@ -91,7 +91,7 @@ function useDepartmentMutation<T>(mutationFn: (input: T) => Promise<unknown>) {
     onSuccess: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ['departments'] }),
-        queryClient.invalidateQueries({ queryKey: ['supportDesks'] }),
+        queryClient.invalidateQueries({ queryKey: ['itServices'] }),
       ]),
   })
 }

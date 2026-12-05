@@ -1,6 +1,6 @@
 package com.example.backend.servicedesk.replytemplate.infrastructure;
 
-import com.example.backend.platform.supportdesk.domain.SupportDeskId;
+import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.servicedesk.replytemplate.application.ReplyTemplates;
 import com.example.backend.servicedesk.replytemplate.domain.ReplyTemplate;
 import com.example.backend.servicedesk.replytemplate.domain.ReplyTemplateDraft;
@@ -25,31 +25,30 @@ class JdbcReplyTemplates implements ReplyTemplates {
     }
 
     @Override
-    public List<ReplyTemplate> findBySupportDesk(SupportDeskId supportDesk) {
-        return jdbc.sql(
-                        "SELECT id, name, body FROM reply_templates WHERE support_desk_id = :supportDesk ORDER BY name, id")
-                .param("supportDesk", supportDesk.value())
+    public List<ReplyTemplate> findByItService(ItServiceId itService) {
+        return jdbc.sql("SELECT id, name, body FROM reply_templates WHERE service_id = :itService ORDER BY name, id")
+                .param("itService", itService.value())
                 .query(JdbcReplyTemplates::map)
                 .list();
     }
 
     @Override
-    public int countBySupportDesk(SupportDeskId supportDesk) {
-        return jdbc.sql("SELECT count(*) FROM reply_templates WHERE support_desk_id = :supportDesk")
-                .param("supportDesk", supportDesk.value())
+    public int countByItService(ItServiceId itService) {
+        return jdbc.sql("SELECT count(*) FROM reply_templates WHERE service_id = :itService")
+                .param("itService", itService.value())
                 .query(Integer.class)
                 .single();
     }
 
     @Override
-    public ReplyTemplate insert(SupportDeskId supportDesk, ReplyTemplateDraft draft) {
+    public ReplyTemplate insert(ItServiceId itService, ReplyTemplateDraft draft) {
         try {
             return jdbc.sql("""
-                            INSERT INTO reply_templates (support_desk_id, name, body)
-                            VALUES (:supportDesk, :name, :body)
+                            INSERT INTO reply_templates (service_id, name, body)
+                            VALUES (:itService, :name, :body)
                             RETURNING id, name, body
                             """)
-                    .param("supportDesk", supportDesk.value())
+                    .param("itService", itService.value())
                     .param("name", draft.name())
                     .param("body", draft.body())
                     .query(JdbcReplyTemplates::map)
@@ -60,15 +59,15 @@ class JdbcReplyTemplates implements ReplyTemplates {
     }
 
     @Override
-    public Optional<ReplyTemplate> update(SupportDeskId supportDesk, ReplyTemplateId id, ReplyTemplateDraft draft) {
+    public Optional<ReplyTemplate> update(ItServiceId itService, ReplyTemplateId id, ReplyTemplateDraft draft) {
         try {
             return jdbc.sql("""
                             UPDATE reply_templates SET name = :name, body = :body
-                            WHERE id = :id AND support_desk_id = :supportDesk
+                            WHERE id = :id AND service_id = :itService
                             RETURNING id, name, body
                             """)
                     .param("id", id.value())
-                    .param("supportDesk", supportDesk.value())
+                    .param("itService", itService.value())
                     .param("name", draft.name())
                     .param("body", draft.body())
                     .query(JdbcReplyTemplates::map)
@@ -79,10 +78,10 @@ class JdbcReplyTemplates implements ReplyTemplates {
     }
 
     @Override
-    public boolean delete(SupportDeskId supportDesk, ReplyTemplateId id) {
-        return jdbc.sql("DELETE FROM reply_templates WHERE id = :id AND support_desk_id = :supportDesk")
+    public boolean delete(ItServiceId itService, ReplyTemplateId id) {
+        return jdbc.sql("DELETE FROM reply_templates WHERE id = :id AND service_id = :itService")
                         .param("id", id.value())
-                        .param("supportDesk", supportDesk.value())
+                        .param("itService", itService.value())
                         .update()
                 > 0;
     }

@@ -1,10 +1,10 @@
 package com.example.backend.servicedesk.request.application;
 
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.supportdesk.application.SupportDeskAdministration;
-import com.example.backend.platform.supportdesk.domain.RequestType;
-import com.example.backend.platform.supportdesk.domain.RequestTypeId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.application.ItServiceAdministration;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.itservice.domain.RequestType;
+import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.servicedesk.request.domain.Actor;
 import com.example.backend.servicedesk.request.domain.Priority;
 import com.example.backend.servicedesk.request.domain.RequestContent;
@@ -19,19 +19,19 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class RequestRaising {
 
-    private final SupportDeskAdministration supportDesks;
+    private final ItServiceAdministration itServices;
     private final ServiceRequests requests;
     private final RequestChanges changes;
     private final StatusChanges statusChanges;
     private final ApplicationEventPublisher events;
 
     public RequestRaising(
-            SupportDeskAdministration supportDesks,
+            ItServiceAdministration itServices,
             ServiceRequests requests,
             RequestChanges changes,
             StatusChanges statusChanges,
             ApplicationEventPublisher events) {
-        this.supportDesks = supportDesks;
+        this.itServices = itServices;
         this.requests = requests;
         this.changes = changes;
         this.statusChanges = statusChanges;
@@ -42,14 +42,14 @@ public class RequestRaising {
     @Transactional
     public ServiceRequest raise(
             User actor,
-            SupportDeskKey supportDesk,
+            ItServiceKey itService,
             RequestTypeId typeId,
             String summary,
             String details,
             Priority priority) {
-        RequestType type = supportDesks.getRequestType(supportDesk, typeId);
+        RequestType type = itServices.getRequestType(itService, typeId);
         ServiceRequest opened = requests.open(
-                supportDesks.getSupportDesk(supportDesk),
+                itServices.getItService(itService),
                 type,
                 new RequestContent(summary, details, List.of()),
                 actor.id(),

@@ -1,7 +1,7 @@
 package com.example.backend.servicedesk.slagoal.infrastructure;
 
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskId;
+import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.servicedesk.request.application.PlanSlas;
 import com.example.backend.servicedesk.request.domain.PlanSla;
 import com.example.backend.servicedesk.request.domain.Priority;
@@ -26,7 +26,7 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JdbcPlanSlaStore implements PlanSlaStore, PlanSlas, PlanMetricTargets {
 
-    private static final String PLANS_OF_SUPPORT_DESK = """
+    private static final String PLANS_OF_SERVICE = """
             SELECT p.id FROM service_plans p WHERE p.service_id = :key
             """;
 
@@ -50,25 +50,25 @@ class JdbcPlanSlaStore implements PlanSlaStore, PlanSlas, PlanMetricTargets {
     }
 
     @Override
-    public List<PlanSlaEntry> findBySupportDesk(SupportDeskId supportDesk) {
+    public List<PlanSlaEntry> findByItService(ItServiceId itService) {
         List<PlanRow> plans = jdbc.sql("""
                         SELECT p.id, p.name AS plan_name, s.name AS service_name,
                                coalesce(c.around_the_clock, false) AS around_the_clock
                         FROM service_plans p
-                        JOIN support_desks s ON s.id = p.service_id
+                        JOIN services s ON s.id = p.service_id
                         LEFT JOIN plan_sla_calendars c ON c.plan_id = p.id
-                        WHERE s.id = :supportDesk
+                        WHERE s.id = :itService
                         ORDER BY lower(s.name), p.position
                         """)
-                .param("supportDesk", supportDesk.value())
+                .param("itService", itService.value())
                 .query((rs, rowNum) -> new PlanRow(
                         rs.getObject("id", UUID.class),
                         rs.getString("plan_name"),
                         rs.getString("service_name"),
                         rs.getBoolean("around_the_clock")))
                 .list();
-        Map<UUID, SlaGoals> goals = goals(PLANS_OF_SUPPORT_DESK, supportDesk.value());
-        Map<UUID, PlanMetricGoals> metricGoals = metricGoals(PLANS_OF_SUPPORT_DESK, supportDesk.value());
+        Map<UUID, SlaGoals> goals = goals(PLANS_OF_SERVICE, itService.value());
+        Map<UUID, PlanMetricGoals> metricGoals = metricGoals(PLANS_OF_SERVICE, itService.value());
         return plans.stream()
                 .map(plan -> new PlanSlaEntry(
                         new ServicePlanId(plan.plan()),

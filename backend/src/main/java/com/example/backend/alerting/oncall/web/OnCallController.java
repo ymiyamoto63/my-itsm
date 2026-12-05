@@ -8,7 +8,7 @@ import com.example.backend.alerting.oncall.domain.OnCallShift;
 import com.example.backend.platform.identity.application.SignedInUser;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
@@ -30,7 +30,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/support-desks/{key}/on-call")
+@RequestMapping("/api/services/{key}/on-call")
 class OnCallController {
 
     record OverrideBody(
@@ -110,7 +110,7 @@ class OnCallController {
 
     @GetMapping
     ScheduleResponse get(@PathVariable String key) {
-        return ScheduleResponse.of(schedules.schedule(new SupportDeskKey(key)));
+        return ScheduleResponse.of(schedules.schedule(new ItServiceKey(key)));
     }
 
     @PutMapping
@@ -118,12 +118,12 @@ class OnCallController {
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @Valid @RequestBody RotationBody body) {
-        return ScheduleResponse.of(schedules.save(new SupportDeskKey(key), body.toPlan(), signedIn.user()));
+        return ScheduleResponse.of(schedules.save(new ItServiceKey(key), body.toPlan(), signedIn.user()));
     }
 
     @DeleteMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key) {
-        schedules.delete(new SupportDeskKey(key), signedIn.user());
+        schedules.delete(new ItServiceKey(key), signedIn.user());
     }
 }

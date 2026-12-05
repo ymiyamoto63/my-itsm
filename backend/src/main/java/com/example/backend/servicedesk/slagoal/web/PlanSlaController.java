@@ -2,7 +2,7 @@ package com.example.backend.servicedesk.slagoal.web;
 
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
 import com.example.backend.platform.identity.application.SignedInUser;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.servicedesk.request.domain.Priority;
 import com.example.backend.servicedesk.request.domain.SlaGoal;
 import com.example.backend.servicedesk.request.domain.SlaGoals;
@@ -98,18 +98,18 @@ class PlanSlaController {
         this.book = book;
     }
 
-    @GetMapping("/api/support-desks/{key}/plan-slas")
+    @GetMapping("/api/services/{key}/plan-slas")
     List<EntryResponse> list(@PathVariable String key) {
-        return book.of(new SupportDeskKey(key)).stream().map(EntryResponse::of).toList();
+        return book.of(new ItServiceKey(key)).stream().map(EntryResponse::of).toList();
     }
 
-    @PutMapping("/api/support-desks/{key}/plan-slas/{planId}")
+    @PutMapping("/api/services/{key}/plan-slas/{planId}")
     EntryResponse update(
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @PathVariable UUID planId,
             @Valid @RequestBody SettingsBody body) {
         return EntryResponse.of(
-                book.update(new SupportDeskKey(key), new ServicePlanId(planId), body.toSettings(), signedIn.user()));
+                book.update(new ItServiceKey(key), new ServicePlanId(planId), body.toSettings(), signedIn.user()));
     }
 }

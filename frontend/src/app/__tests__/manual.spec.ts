@@ -48,8 +48,8 @@ describe('manual', () => {
   })
 
   it('keeps the admin settings out of the agent manual', () => {
-    expect(manualRoutes('AGENT')).not.toContain('admin-support-desks')
-    expect(manualRoutes('ADMIN')).toContain('admin-support-desks')
+    expect(manualRoutes('AGENT')).not.toContain('admin-services')
+    expect(manualRoutes('ADMIN')).toContain('admin-services')
   })
 
   it('narrows the manual to the sections holding every searched word', () => {

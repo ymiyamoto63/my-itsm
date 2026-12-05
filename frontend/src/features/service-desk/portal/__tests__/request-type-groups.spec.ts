@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { RequestType } from '@/features/platform/support-desk'
+import type { RequestType } from '@/features/platform/it-service'
 import { activeGroup, groupRequestTypes } from '../request-type-groups'
 
 function type(name: string, group: string): RequestType {
@@ -39,10 +39,10 @@ describe('groupRequestTypes', () => {
 describe('activeGroup', () => {
   const groups = groupRequestTypes([type('PC の故障', '機器'), type('相談', '')])
 
-  it('keeps the chosen group only while the support desk has it', () => {
+  it('keeps the chosen group only while the service has it', () => {
     expect(activeGroup(groups, '機器')).toBe('機器')
     expect(activeGroup(groups, '')).toBe('')
     expect(activeGroup(groups, null)).toBeNull()
-    expect(activeGroup(groups, '別のサポート窓口のグループ')).toBeNull()
+    expect(activeGroup(groups, '別のサービスのグループ')).toBeNull()
   })
 })

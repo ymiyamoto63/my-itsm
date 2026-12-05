@@ -7,21 +7,21 @@ import {
   useAssignRequestTypeOption,
   useRequestTypeOption,
   useServiceOffering,
-  useSupportDeskService,
+  useItServiceService,
 } from './api'
 
-const props = defineProps<{ supportDeskKey: string; requestTypeId: string }>()
+const props = defineProps<{ itServiceKey: string; requestTypeId: string }>()
 
 const { t } = useI18n()
 const current = useRequestTypeOption(
-  () => props.supportDeskKey,
+  () => props.itServiceKey,
   () => props.requestTypeId,
 )
-const service = useSupportDeskService(() => props.supportDeskKey)
+const service = useItServiceService(() => props.itServiceKey)
 const offering = useServiceOffering(() => service.data.value?.id ?? '')
 const options = computed(() => offering.data.value?.options ?? [])
 const assign = useAssignRequestTypeOption(
-  () => props.supportDeskKey,
+  () => props.itServiceKey,
   () => props.requestTypeId,
 )
 const optionId = ref('')

@@ -9,7 +9,7 @@ async function openUnassignedQueue(page: Page) {
   await loaded
 }
 
-test('only members of the owning department handle a support desk', async ({ page, signIn }) => {
+test('only members of the owning department handle a service', async ({ page, signIn }) => {
   const key = `PAG${String(Date.now() % 1_000_000)}`
   const department = `運用部 ${key}`
   const summary = `監視の通知が届かない ${key}`
@@ -19,8 +19,8 @@ test('only members of the owning department handle a support desk', async ({ pag
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('heading', { name: department })).toBeVisible()
 
-  await page.goto('admin/support-desks')
-  await page.getByRole('button', { name: '新しいサポート窓口' }).click()
+  await page.goto('admin/services')
+  await page.getByRole('button', { name: '新しいサービス' }).click()
   await page.getByLabel('名前').fill(`運用 ${key}`)
   await page.getByLabel('キー').fill(key)
   await page.getByLabel('主管部').selectOption(department)

@@ -1,6 +1,6 @@
 package com.example.backend.itsm.affectedservice.application;
 
-import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
+import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.servicedesk.request.domain.RequestId;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import java.util.List;

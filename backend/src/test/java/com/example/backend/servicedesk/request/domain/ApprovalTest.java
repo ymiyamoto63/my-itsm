@@ -7,8 +7,8 @@ import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.organization.domain.Memberships;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.platform.workflow.domain.WorkflowStatus;
 import java.time.Instant;
@@ -41,7 +41,7 @@ class ApprovalTest {
     @Test
     void approversSeeTheRequestTheyDecideOn() {
         ServiceRequest request = TestRequests.request(
-                new RequestKey(new SupportDeskKey("IT"), 1),
+                new RequestKey(new ItServiceKey("IT"), 1),
                 TestRequests.status(StatusCategory.WAITING_FOR_SUPPORT),
                 Priority.MEDIUM,
                 Participant.of(customer("reporter")),

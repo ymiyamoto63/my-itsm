@@ -1,6 +1,6 @@
 package com.example.backend.platform.workflow.application;
 
-import com.example.backend.platform.supportdesk.domain.SupportDeskCreated;
+import com.example.backend.platform.itservice.domain.ItServiceCreated;
 import com.example.backend.platform.workflow.domain.WorkflowDraft;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -8,14 +8,14 @@ import org.springframework.stereotype.Component;
 @Component
 class StandardWorkflow {
 
-    private final SupportDeskWorkflows workflows;
+    private final ItServiceWorkflows workflows;
 
-    StandardWorkflow(SupportDeskWorkflows workflows) {
+    StandardWorkflow(ItServiceWorkflows workflows) {
         this.workflows = workflows;
     }
 
     @EventListener
-    void give(SupportDeskCreated event) {
-        workflows.save(event.supportDesk().id(), WorkflowDraft.standard());
+    void give(ItServiceCreated event) {
+        workflows.save(event.itService().id(), WorkflowDraft.standard());
     }
 }

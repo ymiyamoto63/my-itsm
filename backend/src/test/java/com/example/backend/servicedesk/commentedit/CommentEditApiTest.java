@@ -29,18 +29,18 @@ class CommentEditApiTest extends ApiTest {
         agent = signedIn("edit.agent@example.com", "担当者", "AGENT");
         other = signedIn("edit.other@example.com", "別の担当者", "AGENT");
         alice = signedIn("edit.alice@example.com", "アリス", "CUSTOMER");
-        String supportDesk = "CE" + RUNS.incrementAndGet();
-        assertThat(post("/api/support-desks", Map.of("key", supportDesk, "name", "編集", "description", ""), admin))
+        String itService = "CE" + RUNS.incrementAndGet();
+        assertThat(post("/api/services", Map.of("key", itService, "name", "編集", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         String typeId = read(
                 post(
-                        "/api/support-desks/" + supportDesk + "/request-types",
+                        "/api/services/" + itService + "/request-types",
                         Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                         admin),
                 "$.id");
         key = read(
                 post(
-                        "/api/support-desks/" + supportDesk + "/requests",
+                        "/api/services/" + itService + "/requests",
                         Map.of("requestTypeId", typeId, "summary", "困っています", "details", "", "answers", Map.of()),
                         alice),
                 "$.key");

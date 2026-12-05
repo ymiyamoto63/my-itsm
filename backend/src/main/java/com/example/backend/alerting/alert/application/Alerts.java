@@ -7,7 +7,7 @@ import com.example.backend.alerting.alert.domain.AlertStatus;
 import com.example.backend.alerting.alert.domain.DueEscalation;
 import com.example.backend.alerting.alert.domain.IncomingAlert;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskId;
+import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.servicedesk.request.domain.RequestId;
 import java.time.Instant;
 import java.util.List;
@@ -22,7 +22,7 @@ public interface Alerts {
 
     Optional<Alert> closeFromSource(AlertIntegrationId integration, String alias);
 
-    List<Alert> findBySupportDesk(SupportDeskId supportDesk, AlertStatus status, int limit);
+    List<Alert> findByItService(ItServiceId itService, AlertStatus status, int limit);
 
     Optional<Alert> find(AlertId id);
 

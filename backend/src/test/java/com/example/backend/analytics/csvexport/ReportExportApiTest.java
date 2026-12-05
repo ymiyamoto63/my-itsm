@@ -23,22 +23,22 @@ class ReportExportApiTest extends ApiTest {
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
-    private String supportDesk = "";
+    private String itService = "";
 
     @BeforeEach
     void setUp() {
         admin = signedIn("report-export.admin@example.com", "管理者", "ADMIN");
         agent = signedIn("report-export.agent@example.com", "担当者", "AGENT");
         alice = signedIn("report-export.alice@example.com", "アリス", "CUSTOMER");
-        supportDesk = "RE" + RUNS.incrementAndGet();
-        assertThat(post("/api/support-desks", Map.of("key", supportDesk, "name", "集計の書き出し", "description", ""), admin))
+        itService = "RE" + RUNS.incrementAndGet();
+        assertThat(post("/api/services", Map.of("key", itService, "name", "集計の書き出し", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
     }
 
     @Test
     void staffDownloadTheReportOfAPeriodAsRowsOfCounts() {
         assertThat(put(
-                        "/api/support-desks/" + supportDesk + "/sla-metrics",
+                        "/api/services/" + itService + "/sla-metrics",
                         Map.of(
                                 "metrics",
                                 List.of(Map.of(
@@ -67,11 +67,11 @@ class ReportExportApiTest extends ApiTest {
         String today = LocalDate.now(ZoneId.of("Asia/Tokyo")).toString();
 
         MvcTestResult result =
-                get("/api/support-desks/" + supportDesk + "/report/export?from=" + today + "&to=" + today, agent);
+                get("/api/services/" + itService + "/report/export?from=" + today + "&to=" + today, agent);
 
         assertThat(result).hasStatusOk().hasContentType("text/csv;charset=UTF-8");
         assertThat(result.getResponse().getHeader("Content-Disposition"))
-                .isEqualTo("attachment; filename=\"report-" + supportDesk + ".csv\"");
+                .isEqualTo("attachment; filename=\"report-" + itService + ".csv\"");
         List<String> lines = lines(result);
         assertThat(lines.get(0)).isEqualTo(CsvTable.BYTE_ORDER_MARK + "\"集計\",\"項目\",\"件数\"");
         assertThat(lines)
@@ -102,20 +102,19 @@ class ReportExportApiTest extends ApiTest {
                 .anyMatch(line -> line.startsWith("\"SLA の違反\",\"解決\","))
                 .hasSize(32);
 
-        assertThat(lines(get("/api/support-desks/" + supportDesk + "/report/export?days=7", agent)))
+        assertThat(lines(get("/api/services/" + itService + "/report/export?days=7", agent)))
                 .filteredOn(line -> line.startsWith("\"作成\""))
                 .hasSize(7);
     }
 
     @Test
     void onlyStaffDownloadTheReportAndAPeriodIsRequired() {
-        assertThat(get("/api/support-desks/" + supportDesk + "/report/export?days=7", alice))
+        assertThat(get("/api/services/" + itService + "/report/export?days=7", alice))
                 .hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(get("/api/support-desks/" + supportDesk + "/report/export", agent))
+        assertThat(get("/api/services/" + itService + "/report/export", agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(get("/api/services/" + itService + "/report/export?from=2026-11-01", agent))
                 .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(get("/api/support-desks/" + supportDesk + "/report/export?from=2026-11-01", agent))
-                .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(get("/api/support-desks/NOPE/report/export?days=7", agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/services/NOPE/report/export?days=7", agent)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     private static List<String> lines(MvcTestResult result) {
@@ -126,7 +125,7 @@ class ReportExportApiTest extends ApiTest {
     private String type(String name, String category) {
         return read(
                 post(
-                        "/api/support-desks/" + supportDesk + "/request-types",
+                        "/api/services/" + itService + "/request-types",
                         Map.of("name", name, "description", "", "workCategory", category, "fields", List.of()),
                         admin),
                 "$.id");
@@ -134,7 +133,7 @@ class ReportExportApiTest extends ApiTest {
 
     private String submit(String typeId) {
         MvcTestResult created = post(
-                "/api/support-desks/" + supportDesk + "/requests",
+                "/api/services/" + itService + "/requests",
                 Map.of("requestTypeId", typeId, "summary", "困っています", "details", "", "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);

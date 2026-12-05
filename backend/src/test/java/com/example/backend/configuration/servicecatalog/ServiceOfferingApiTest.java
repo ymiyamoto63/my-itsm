@@ -65,8 +65,10 @@ class ServiceOfferingApiTest extends ApiTest {
         String archive = option(service, "アーカイブ復元", "削除したメールを 1 年前まで戻す");
         String storage = option(service, "大容量", "");
 
-        MvcTestResult added =
-                post("/api/services/" + service + "/plans", plan("プレミアム", "24 時間受付", List.of(storage, archive)), admin);
+        MvcTestResult added = post(
+                "/api/service-catalog/" + service + "/plans",
+                plan("プレミアム", "24 時間受付", List.of(storage, archive)),
+                admin);
 
         assertThat(added).hasStatus(HttpStatus.CREATED);
         assertThat(readAll(added, "$.plans[*].name")).containsExactly("標準", "プレミアム");
@@ -76,13 +78,13 @@ class ServiceOfferingApiTest extends ApiTest {
         assertThat(JsonPath.<String>read(body(added), "$.plans[1].description")).isEqualTo("24 時間受付");
         assertThat(JsonPath.<String>read(body(added), "$.options[0].description"))
                 .isEqualTo("削除したメールを 1 年前まで戻す");
-        assertThat(post("/api/services/" + service + "/plans", plan("ゴールド", "", List.of()), agent))
+        assertThat(post("/api/service-catalog/" + service + "/plans", plan("ゴールド", "", List.of()), agent))
                 .hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(post("/api/services/" + service + "/options", optionBody("別", ""), agent))
+        assertThat(post("/api/service-catalog/" + service + "/options", optionBody("別", ""), agent))
                 .hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(post("/api/services/" + UUID.randomUUID() + "/plans", plan("ゴールド", "", List.of()), admin))
+        assertThat(post("/api/service-catalog/" + UUID.randomUUID() + "/plans", plan("ゴールド", "", List.of()), admin))
                 .hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(post("/api/services/" + UUID.randomUUID() + "/options", optionBody("別", ""), admin))
+        assertThat(post("/api/service-catalog/" + UUID.randomUUID() + "/options", optionBody("別", ""), admin))
                 .hasStatus(HttpStatus.NOT_FOUND);
     }
 
@@ -118,39 +120,39 @@ class ServiceOfferingApiTest extends ApiTest {
         String own = option(service, "アーカイブ復元", "");
         String premium = addPlan(service, "プレミアム", List.of());
 
-        assertThat(post("/api/services/" + service + "/plans", plan("ぷれみあむ", "", List.of(foreign)), admin))
+        assertThat(post("/api/service-catalog/" + service + "/plans", plan("ぷれみあむ", "", List.of(foreign)), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(put("/api/service-plans/" + premium, plan("プレミアム", "", List.of(foreign)), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(post("/api/services/" + service + "/plans", plan("標準", "", List.of()), admin))
+        assertThat(post("/api/service-catalog/" + service + "/plans", plan("標準", "", List.of()), admin))
                 .hasStatus(HttpStatus.CONFLICT);
         assertThat(put("/api/service-plans/" + premium, plan("標準", "", List.of()), admin))
                 .hasStatus(HttpStatus.CONFLICT);
-        assertThat(post("/api/services/" + service + "/options", optionBody("アーカイブ復元", ""), admin))
+        assertThat(post("/api/service-catalog/" + service + "/options", optionBody("アーカイブ復元", ""), admin))
                 .hasStatus(HttpStatus.CONFLICT);
         String storage = option(service, "Storage", "");
         assertThat(put("/api/service-options/" + storage, optionBody("ストレージ", ""), admin))
                 .hasStatusOk();
         assertThat(put("/api/service-options/" + storage, optionBody("アーカイブ復元", ""), admin))
                 .hasStatus(HttpStatus.CONFLICT);
-        assertThat(post("/api/services/" + other + "/plans", plan("プレミアム", "", List.of(foreign)), admin))
+        assertThat(post("/api/service-catalog/" + other + "/plans", plan("プレミアム", "", List.of(foreign)), admin))
                 .hasStatus(HttpStatus.CREATED);
-        assertThat(post("/api/services/" + service + "/plans", plan("", "", List.of(own)), admin))
+        assertThat(post("/api/service-catalog/" + service + "/plans", plan("", "", List.of(own)), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(post(
-                        "/api/services/" + service + "/plans",
+                        "/api/service-catalog/" + service + "/plans",
                         plan("あ".repeat(ServicePlanDraft.NAME_LIMIT + 1), "", List.of()),
                         admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(post(
-                        "/api/services/" + service + "/plans",
+                        "/api/service-catalog/" + service + "/plans",
                         plan("ゴールド", "あ".repeat(ServicePlanDraft.DESCRIPTION_LIMIT + 1), List.of()),
                         admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(post("/api/services/" + service + "/options", optionBody(" ", ""), admin))
+        assertThat(post("/api/service-catalog/" + service + "/options", optionBody(" ", ""), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(post(
-                        "/api/services/" + service + "/options",
+                        "/api/service-catalog/" + service + "/options",
                         optionBody("い", "あ".repeat(ServiceOptionDraft.DESCRIPTION_LIMIT + 1)),
                         admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
@@ -209,9 +211,9 @@ class ServiceOfferingApiTest extends ApiTest {
         IntStream.range(1, ServiceOffering.MAX_PLANS).forEach(n -> addPlan(service, "プラン" + n, List.of()));
         IntStream.range(0, ServiceOffering.MAX_OPTIONS).forEach(n -> option(service, "オプション" + n, ""));
 
-        assertThat(post("/api/services/" + service + "/plans", plan("もう一つ", "", List.of()), admin))
+        assertThat(post("/api/service-catalog/" + service + "/plans", plan("もう一つ", "", List.of()), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(post("/api/services/" + service + "/options", optionBody("もう一つ", ""), admin))
+        assertThat(post("/api/service-catalog/" + service + "/options", optionBody("もう一つ", ""), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
     }
 
@@ -271,11 +273,11 @@ class ServiceOfferingApiTest extends ApiTest {
     }
 
     private static String offeringOf(String service) {
-        return "/api/services/" + service + "/offering";
+        return "/api/service-catalog/" + service + "/offering";
     }
 
     private static String orderOf(String service) {
-        return "/api/services/" + service + "/plan-order";
+        return "/api/service-catalog/" + service + "/plan-order";
     }
 
     private List<String> planIds(String service) {
@@ -283,14 +285,15 @@ class ServiceOfferingApiTest extends ApiTest {
     }
 
     private String addPlan(String service, String name, List<String> options) {
-        MvcTestResult added = post("/api/services/" + service + "/plans", plan(name, "", options), admin);
+        MvcTestResult added = post("/api/service-catalog/" + service + "/plans", plan(name, "", options), admin);
         assertThat(added).hasStatus(HttpStatus.CREATED);
         return JsonPath.<List<String>>read(body(added), "$.plans[?(@.name == '" + name + "')].id")
                 .getFirst();
     }
 
     private String option(String service, String name, String description) {
-        MvcTestResult added = post("/api/services/" + service + "/options", optionBody(name, description), admin);
+        MvcTestResult added =
+                post("/api/service-catalog/" + service + "/options", optionBody(name, description), admin);
         assertThat(added).hasStatus(HttpStatus.CREATED);
         return JsonPath.<List<String>>read(body(added), "$.options[?(@.name == '" + name + "')].id")
                 .getFirst();

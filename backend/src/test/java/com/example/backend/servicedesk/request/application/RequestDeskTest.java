@@ -12,8 +12,8 @@ import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
-import com.example.backend.platform.supportdesk.domain.WorkCategory;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.itservice.domain.WorkCategory;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.platform.workflow.domain.WorkflowStatus;
 import com.example.backend.servicedesk.request.domain.Labels;
@@ -52,7 +52,7 @@ class RequestDeskTest {
     @Test
     void statusChangedBySomeoneElseInTheMeantimeIsAConflict() {
         User agent = new User(new UserId(UUID.randomUUID()), new EmailAddress("agent@example.com"), "担当者", Role.AGENT);
-        RequestKey key = new RequestKey(new SupportDeskKey("IT"), 1);
+        RequestKey key = new RequestKey(new ItServiceKey("IT"), 1);
         WorkflowStatus waiting = TestRequests.status(StatusCategory.WAITING_FOR_SUPPORT);
         WorkflowStatus inProgress = TestRequests.status(StatusCategory.IN_PROGRESS);
         ServiceRequest request = new ServiceRequest(

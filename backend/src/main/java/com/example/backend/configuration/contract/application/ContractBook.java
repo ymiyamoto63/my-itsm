@@ -7,13 +7,13 @@ import com.example.backend.configuration.contract.domain.ContractOption;
 import com.example.backend.configuration.contract.domain.ContractParty;
 import com.example.backend.configuration.contract.domain.ContractPeriod;
 import com.example.backend.configuration.contract.domain.ContractTerms;
-import com.example.backend.configuration.servicecatalog.application.ItServices;
+import com.example.backend.configuration.servicecatalog.application.CatalogEntries;
 import com.example.backend.configuration.servicecatalog.application.ServiceOfferings;
-import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOffering;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOptionId;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
 import com.example.backend.platform.identity.domain.User;
+import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.organization.application.CustomerCompanies;
 import com.example.backend.platform.organization.application.Organizations;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
@@ -37,7 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class ContractBook {
 
     private final Contracts contracts;
-    private final ItServices services;
+    private final CatalogEntries services;
     private final ServiceOfferings offerings;
     private final CustomerCompanies companies;
     private final Organizations organizations;
@@ -45,7 +45,7 @@ public class ContractBook {
 
     public ContractBook(
             Contracts contracts,
-            ItServices services,
+            CatalogEntries services,
             ServiceOfferings offerings,
             CustomerCompanies companies,
             Organizations organizations,

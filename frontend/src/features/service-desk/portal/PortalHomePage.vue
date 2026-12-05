@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { AnnouncementBanner } from '@/features/self-service/announcement'
 import { useCurrentUser } from '@/features/platform/auth'
 import { HelpCenterSearch } from '@/features/self-service/help-center'
-import { useSupportDesks } from '@/features/platform/support-desk'
+import { useItServices } from '@/features/platform/it-service'
 import { useMyRequests } from '@/features/service-desk/request'
 import { cardClass, emptyStateClass } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
@@ -13,7 +13,7 @@ import RequestList from './RequestList.vue'
 
 const { t } = useI18n()
 const { data: user } = useCurrentUser()
-const supportDesks = useSupportDesks()
+const itServices = useItServices()
 const requests = useMyRequests()
 const recent = computed(() => {
   const viewer = user.value
@@ -24,27 +24,27 @@ const recent = computed(() => {
 
 <template>
   <section class="mx-auto max-w-5xl px-6 py-10">
-    <AnnouncementBanner :support-desk-key="null" class="mb-6" />
+    <AnnouncementBanner :it-service-key="null" class="mb-6" />
     <h1 class="text-2xl font-bold">{{ t('portal.greeting', { name: user?.displayName }) }}</h1>
     <p class="mt-1 text-slate-500 dark:text-slate-400">{{ t('portal.lead') }}</p>
     <HelpCenterSearch />
 
-    <QueryState :queries="[supportDesks]">
-      <p v-if="supportDesks.data.value?.length === 0" :class="emptyStateClass">
-        {{ t('portal.noSupportDesks') }}
+    <QueryState :queries="[itServices]">
+      <p v-if="itServices.data.value?.length === 0" :class="emptyStateClass">
+        {{ t('portal.noItServices') }}
       </p>
       <ul v-else class="mt-6 grid gap-4 sm:grid-cols-2">
-        <li v-for="supportDesk in supportDesks.data.value" :key="supportDesk.id">
+        <li v-for="itService in itServices.data.value" :key="itService.id">
           <RouterLink
-            :to="{ name: 'portal-support-desk', params: { supportDeskKey: supportDesk.key } }"
+            :to="{ name: 'portal-it-service', params: { itServiceKey: itService.key } }"
             :class="[
               cardClass,
               'block h-full p-5 transition hover:border-brand-500/60 hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand-600',
             ]"
           >
-            <p class="font-semibold">{{ supportDesk.name }}</p>
+            <p class="font-semibold">{{ itService.name }}</p>
             <p class="mt-1 line-clamp-2 text-sm text-slate-500 dark:text-slate-400">
-              {{ supportDesk.description }}
+              {{ itService.description }}
             </p>
           </RouterLink>
         </li>

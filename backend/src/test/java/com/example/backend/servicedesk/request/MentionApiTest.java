@@ -22,7 +22,7 @@ class MentionApiTest extends ApiTest {
     private RequestPostProcessor alice;
     private RequestPostProcessor admin;
     private String run = "";
-    private String supportDeskKey = "";
+    private String itServiceKey = "";
     private String typeId = "";
 
     @BeforeEach
@@ -31,12 +31,12 @@ class MentionApiTest extends ApiTest {
         admin = signedIn(email("admin"), "管理 太郎", "ADMIN");
         agent = signedIn(email("agent"), "担当 花子", "AGENT");
         alice = signedIn(email("alice"), "アリス", "CUSTOMER");
-        supportDeskKey = "MN" + RUNS.get();
-        assertThat(post("/api/support-desks", Map.of("key", supportDeskKey, "name", "メンション", "description", ""), admin))
+        itServiceKey = "MN" + RUNS.get();
+        assertThat(post("/api/services", Map.of("key", itServiceKey, "name", "メンション", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         typeId = read(
                 post(
-                        "/api/support-desks/" + supportDeskKey + "/request-types",
+                        "/api/services/" + itServiceKey + "/request-types",
                         Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                         admin),
                 "$.id");
@@ -99,7 +99,7 @@ class MentionApiTest extends ApiTest {
 
     private String submit() {
         MvcTestResult created = post(
-                "/api/support-desks/" + supportDeskKey + "/requests",
+                "/api/services/" + itServiceKey + "/requests",
                 Map.of("requestTypeId", typeId, "summary", "困っています", "details", "", "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);

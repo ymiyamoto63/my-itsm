@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { authMessages } from '@/features/platform/auth'
-import { supportDeskAdminMessages } from '@/features/platform/support-desk-admin'
+import { itServiceAdminMessages } from '@/features/platform/it-service-admin'
 import { requestMessages } from '@/features/service-desk/request'
 import { glossaryFor } from '../glossary'
 import { glossaryCategoryIds } from '../glossary-messages'
@@ -28,7 +28,7 @@ describe('glossary', () => {
     ['role', authMessages.role],
     ['status category', requestMessages.request.category],
     ['work category', requestMessages.request.workCategory],
-    ['supportDesk settings tab', supportDeskAdminMessages.supportDeskAdmin.sections],
+    ['itService settings tab', itServiceAdminMessages.itServiceAdmin.sections],
   ])('explains every %s the screens show', (_, labels) => {
     expect(Object.values(labels).filter((label) => !names.includes(label))).toEqual([])
   })

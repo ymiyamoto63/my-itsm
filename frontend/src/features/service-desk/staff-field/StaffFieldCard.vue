@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CHECKED, checkedValue, choicesOf, toggledChoice } from '@/features/platform/support-desk'
+import { CHECKED, checkedValue, choicesOf, toggledChoice } from '@/features/platform/it-service'
 import { useStaff } from '@/features/service-desk/request'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { cardClass, inputClass } from '@/shared/ui/classes'

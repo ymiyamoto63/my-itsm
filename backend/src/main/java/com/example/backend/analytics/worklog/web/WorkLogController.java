@@ -7,7 +7,7 @@ import com.example.backend.analytics.worklog.domain.WorkLogDraft;
 import com.example.backend.analytics.worklog.domain.WorkLogId;
 import com.example.backend.analytics.worklog.domain.WorkReport;
 import com.example.backend.platform.identity.application.SignedInUser;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -115,8 +115,8 @@ class WorkLogController {
         book.delete(signedIn.user(), new WorkLogId(id));
     }
 
-    @GetMapping("/api/support-desks/{key}/work-report")
+    @GetMapping("/api/services/{key}/work-report")
     ReportResponse report(@PathVariable String key, @RequestParam LocalDate from, @RequestParam LocalDate to) {
-        return ReportResponse.of(book.report(new SupportDeskKey(key), new ReportPeriod(from, to)));
+        return ReportResponse.of(book.report(new ItServiceKey(key), new ReportPeriod(from, to)));
     }
 }

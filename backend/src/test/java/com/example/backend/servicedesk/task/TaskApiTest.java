@@ -23,7 +23,7 @@ class TaskApiTest extends ApiTest {
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
     private int run;
-    private String supportDeskKey = "";
+    private String itServiceKey = "";
     private String typeId = "";
     private String network = "";
 
@@ -34,14 +34,14 @@ class TaskApiTest extends ApiTest {
         agent = signedIn("task.agent@example.com", "担当 花子", "AGENT");
         signedIn("task.network@example.com", "ネットワーク 太郎", "AGENT");
         alice = signedIn("task.alice@example.com", "アリス", "CUSTOMER");
-        supportDeskKey = "TK" + run;
-        typeId = supportDesk(supportDeskKey, admin);
-        network = team(supportDeskKey, "ネットワーク", List.of(idOf("task.network@example.com")), admin);
+        itServiceKey = "TK" + run;
+        typeId = itService(itServiceKey, admin);
+        network = team(itServiceKey, "ネットワーク", List.of(idOf("task.network@example.com")), admin);
     }
 
     @Test
     void agentsSplitARequestIntoTasksForTeams() {
-        String key = submit(supportDeskKey, typeId, alice);
+        String key = submit(itServiceKey, typeId, alice);
 
         MvcTestResult added = add(key, "  回線を開通する  ", network, idOf("task.network@example.com"), agent);
         assertThat(added)
@@ -81,9 +81,9 @@ class TaskApiTest extends ApiTest {
 
     @Test
     void aTaskGoesToATeamAndAnAgentOfTheRequest() {
-        String key = submit(supportDeskKey, typeId, alice);
+        String key = submit(itServiceKey, typeId, alice);
         String elsewhere = "TKX" + run;
-        supportDesk(elsewhere, admin);
+        itService(elsewhere, admin);
         String otherTeam = team(elsewhere, "よそのチーム", List.of(), admin);
 
         assertThat(add(key, " ", null, null, agent)).hasStatus(HttpStatus.BAD_REQUEST);
@@ -94,7 +94,7 @@ class TaskApiTest extends ApiTest {
 
         signedIn("task.outsider." + run + "@example.com", "担当外", "AGENT");
         handOnlyTo(elsewhere, List.of("task.outsider." + run + "@example.com"), admin);
-        handOnlyTo(supportDeskKey, List.of("task.agent@example.com", "task.network@example.com"), admin);
+        handOnlyTo(itServiceKey, List.of("task.agent@example.com", "task.network@example.com"), admin);
         assertThat(add(key, "回線", null, idOf("task.outsider." + run + "@example.com"), agent))
                 .hasStatus(HttpStatus.BAD_REQUEST);
 
@@ -106,11 +106,11 @@ class TaskApiTest extends ApiTest {
     }
 
     @Test
-    void aTaskCanBeFinishedAfterItsAssigneeLeavesTheSupportDesk() {
-        String key = submit(supportDeskKey, typeId, alice);
+    void aTaskCanBeFinishedAfterItsAssigneeLeavesTheItService() {
+        String key = submit(itServiceKey, typeId, alice);
         String taro = idOf("task.network@example.com");
         String task = read(add(key, "回線", network, taro, agent), "$.id");
-        handOnlyTo(supportDeskKey, List.of("task.agent@example.com"), admin);
+        handOnlyTo(itServiceKey, List.of("task.agent@example.com"), admin);
 
         assertThat(change(key, task, "回線", network, taro, "DONE", agent))
                 .hasStatusOk()
@@ -123,14 +123,14 @@ class TaskApiTest extends ApiTest {
 
     @Test
     void aRequestHoldsALimitedNumberOfTasks() {
-        String key = submit(supportDeskKey, typeId, alice);
+        String key = submit(itServiceKey, typeId, alice);
         for (int i = 1; i < TaskBoard.MAX_PER_REQUEST; i++) {
             jdbc.sql("""
                             INSERT INTO request_tasks (request_id, title, status, created_by)
                             SELECT r.id, 'タスク', 'TODO', u.id
-                            FROM service_requests r JOIN support_desks p ON p.id = r.support_desk_id, users u
+                            FROM service_requests r JOIN services p ON p.id = r.service_id, users u
                             WHERE p.key = :key AND u.email = 'task.agent@example.com'
-                            """).param("key", supportDeskKey).update();
+                            """).param("key", itServiceKey).update();
         }
         assertThat(add(key, "最後", null, null, agent)).hasStatus(HttpStatus.CREATED);
         assertThat(add(key, "多すぎる", null, null, agent)).hasStatus(HttpStatus.BAD_REQUEST);
@@ -138,22 +138,22 @@ class TaskApiTest extends ApiTest {
 
     @Test
     void onlyStaffWhoHandleTheRequestSeeItsTasks() {
-        String key = submit(supportDeskKey, typeId, alice);
+        String key = submit(itServiceKey, typeId, alice);
         String task = read(add(key, "回線", network, null, agent), "$.id");
 
         assertThat(get(tasksPath(key), alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(add(key, "回線", null, null, alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(change(key, task, "回線", null, null, "DONE", alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(delete(taskPath(key, task), alice)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(get(tasksPath(supportDeskKey + "-999"), agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get(tasksPath(itServiceKey + "-999"), agent)).hasStatus(HttpStatus.NOT_FOUND);
 
-        String other = submit(supportDeskKey, typeId, alice);
+        String other = submit(itServiceKey, typeId, alice);
         assertThat(change(other, task, "回線", null, null, "DONE", agent)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(delete(taskPath(other, task), agent)).hasStatus(HttpStatus.NOT_FOUND);
 
         String outsider = "task.closed." + run + "@example.com";
         RequestPostProcessor closed = signedIn(outsider, "担当外", "AGENT");
-        handOnlyTo(supportDeskKey, List.of("task.agent@example.com"), admin);
+        handOnlyTo(itServiceKey, List.of("task.agent@example.com"), admin);
         assertThat(get(tasksPath(key), closed)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(add(key, "回線", null, null, closed)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(change(key, task, "回線", null, null, "DONE", closed)).hasStatus(HttpStatus.NOT_FOUND);
@@ -165,8 +165,8 @@ class TaskApiTest extends ApiTest {
     void staffSeeTheirOwnTasksAndTheirTeamsTasks() {
         String member = "task.member." + run + "@example.com";
         RequestPostProcessor teamMember = signedIn(member, "チームの " + run, "AGENT");
-        String team = team(supportDeskKey, "回線 " + run, List.of(idOf(member)), admin);
-        String key = submit(supportDeskKey, typeId, alice);
+        String team = team(itServiceKey, "回線 " + run, List.of(idOf(member)), admin);
+        String key = submit(itServiceKey, typeId, alice);
         String mine = read(add(key, "自分の作業", null, idOf(member), agent), "$.id");
         add(key, "チームの作業", team, null, agent);
         add(key, "よそのチームの作業", network, null, agent);
@@ -190,7 +190,7 @@ class TaskApiTest extends ApiTest {
         assertThat(get("/api/tasks?view=ALL", teamMember)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(get("/api/tasks?view=MINE", alice)).hasStatus(HttpStatus.FORBIDDEN);
 
-        handOnlyTo(supportDeskKey, List.of("task.agent@example.com"), admin);
+        handOnlyTo(itServiceKey, List.of("task.agent@example.com"), admin);
         assertThat(get("/api/tasks?view=MINE", teamMember)).bodyJson().isEqualTo("[]");
         assertThat(get("/api/tasks?view=TEAMS", teamMember)).bodyJson().isEqualTo("[]");
         assertThat(get("/api/tasks?view=DONE", teamMember)).bodyJson().isEqualTo("[]");
@@ -200,7 +200,7 @@ class TaskApiTest extends ApiTest {
     void theAssigneeHearsOfANewTaskUnlessTheyTookItThemselves() {
         String assignee = "task.mail." + run + "@example.com";
         RequestPostProcessor them = signedIn(assignee, "通知の " + run, "AGENT");
-        String key = submit(supportDeskKey, typeId, alice);
+        String key = submit(itServiceKey, typeId, alice);
 
         String task = read(add(key, "回線を開通する", null, idOf(assignee), agent), "$.id");
         assertThat(mailpit.receivedBy(assignee)).singleElement().satisfies(mail -> {
@@ -219,12 +219,12 @@ class TaskApiTest extends ApiTest {
         assertThat(mailpit.receivedBy(assignee)).hasSize(2);
     }
 
-    private String supportDesk(String key, RequestPostProcessor as) {
-        assertThat(post("/api/support-desks", Map.of("key", key, "name", "タスク", "description", ""), as))
+    private String itService(String key, RequestPostProcessor as) {
+        assertThat(post("/api/services", Map.of("key", key, "name", "タスク", "description", ""), as))
                 .hasStatus(HttpStatus.CREATED);
         return read(
                 post(
-                        "/api/support-desks/" + key + "/request-types",
+                        "/api/services/" + key + "/request-types",
                         Map.of(
                                 "name",
                                 "入社の準備",
@@ -241,7 +241,7 @@ class TaskApiTest extends ApiTest {
     private String team(String key, String name, List<String> members, RequestPostProcessor as) {
         return read(
                 post(
-                        "/api/support-desks/" + key + "/teams",
+                        "/api/services/" + key + "/teams",
                         Map.of("name", name, "memberIds", members, "assignment", "MANUAL", "requestTypeIds", List.of()),
                         as),
                 "$.id");
@@ -250,7 +250,7 @@ class TaskApiTest extends ApiTest {
     private String submit(String key, String type, RequestPostProcessor as) {
         return read(
                 post(
-                        "/api/support-desks/" + key + "/requests",
+                        "/api/services/" + key + "/requests",
                         Map.of("requestTypeId", type, "summary", "新入社員の準備", "details", "", "answers", Map.of()),
                         as),
                 "$.key");

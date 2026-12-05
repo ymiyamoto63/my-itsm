@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.supportdesk.domain.BusinessCalendar;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.BusinessCalendar;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.servicedesk.request.domain.Activity;
 import com.example.backend.servicedesk.request.domain.ActivityChange;
@@ -98,7 +98,7 @@ class ResponseSpeedTest {
 
     private static ServiceRequest request(int number, StatusCategory status, Instant created) {
         return TestRequests.request(
-                new RequestKey(new SupportDeskKey("IT"), number),
+                new RequestKey(new ItServiceKey("IT"), number),
                 TestRequests.status(status),
                 Priority.MEDIUM,
                 REPORTER,

@@ -1,7 +1,7 @@
 package com.example.backend.selfservice.announcement.web;
 
 import com.example.backend.platform.identity.application.SignedInUser;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.selfservice.announcement.application.AnnouncementBoard;
 import com.example.backend.selfservice.announcement.domain.Announcement;
 import com.example.backend.selfservice.announcement.domain.AnnouncementDraft;
@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 class AnnouncementController {
 
     record AnnouncementBody(
-            @Nullable String supportDeskKey,
+            @Nullable String itServiceKey,
             @NotNull String title,
             @NotNull String body,
             @NotNull Tone tone,
@@ -38,18 +38,13 @@ class AnnouncementController {
 
         AnnouncementDraft toDraft() {
             return new AnnouncementDraft(
-                    supportDeskKey == null ? null : new SupportDeskKey(supportDeskKey),
-                    title,
-                    body,
-                    tone,
-                    startsAt,
-                    endsAt);
+                    itServiceKey == null ? null : new ItServiceKey(itServiceKey), title, body, tone, startsAt, endsAt);
         }
     }
 
     record AnnouncementResponse(
             UUID id,
-            @Nullable String supportDeskKey,
+            @Nullable String itServiceKey,
             String title,
             String body,
             Tone tone,
@@ -58,10 +53,10 @@ class AnnouncementController {
 
         static AnnouncementResponse of(Announcement announcement) {
             AnnouncementDraft draft = announcement.draft();
-            SupportDeskKey supportDesk = draft.supportDesk();
+            ItServiceKey itService = draft.itService();
             return new AnnouncementResponse(
                     announcement.id().value(),
-                    supportDesk == null ? null : supportDesk.value(),
+                    itService == null ? null : itService.value(),
                     draft.title(),
                     draft.body(),
                     draft.tone(),
@@ -82,8 +77,8 @@ class AnnouncementController {
     }
 
     @GetMapping("/api/announcements/current")
-    List<AnnouncementResponse> current(@RequestParam(required = false) @Nullable String supportDesk) {
-        return board.shownNow(supportDesk == null ? null : new SupportDeskKey(supportDesk)).stream()
+    List<AnnouncementResponse> current(@RequestParam(required = false) @Nullable String itService) {
+        return board.shownNow(itService == null ? null : new ItServiceKey(itService)).stream()
                 .map(AnnouncementResponse::of)
                 .toList();
     }

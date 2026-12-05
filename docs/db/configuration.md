@@ -6,7 +6,7 @@
 
 ## サービスと契約
 
-サービス (サポート窓口、`support_desks`) ごとのプランとオプション、顧客企業ごとの契約。依頼タイプが必要とするオプションもここで決める。
+サービス (サービス、`services`) ごとのプランとオプション、顧客企業ごとの契約。依頼タイプが必要とするオプションもここで決める。
 
 ```mermaid
 erDiagram
@@ -18,20 +18,20 @@ erDiagram
     request_type_options["依頼タイプの必要なオプション"]
     customer_companies["顧客企業 [platform]"]
     organizations["組織 [platform]"]
-    support_desks["サポート窓口 [platform]"]
+    services["サービス [platform]"]
     request_types["依頼タイプ [platform]"]
     contracts ||--o{ contract_options : "契約"
     service_options ||--o{ contract_options : "オプション"
     customer_companies |o--o{ contracts : "顧客企業"
     organizations |o--o{ contracts : "組織"
     service_plans ||--o{ contracts : "プラン"
-    support_desks ||--o{ contracts : "サービス"
+    services ||--o{ contracts : "サービス"
     service_options ||--o{ request_type_options : "必要なオプション"
     request_types ||--o| request_type_options : "依頼タイプ"
-    support_desks ||--o{ service_options : "サービス"
+    services ||--o{ service_options : "サービス"
     service_options ||--o{ service_plan_options : "オプション"
     service_plans ||--o{ service_plan_options : "プラン"
-    support_desks ||--o{ service_plans : "サービス"
+    services ||--o{ service_plans : "サービス"
 ```
 
 ### プラン (`service_plans`)
@@ -41,7 +41,7 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | プラン ID | `id` | |
-| サービス | `service_id` | サービス (サポート窓口)。サービスを作ると「標準」のプランが 1 つできる。サービスを消すとプランも消える |
+| サービス | `service_id` | サービス (サービス)。サービスを作ると「標準」のプランが 1 つできる。サービスを消すとプランも消える |
 | 名前 | `name` | サービスの中で、大文字と小文字を区別せずに一意 |
 | 説明 | `description` | |
 | 順位 | `position` | サービスの中の並び。0 が最下位で、大きいほど上位 |
@@ -53,7 +53,7 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | オプション ID | `id` | |
-| サービス | `service_id` | サービス (サポート窓口)。サービスを消すとオプションも消える |
+| サービス | `service_id` | サービス (サービス)。サービスを消すとオプションも消える |
 | 名前 | `name` | サービスの中で、大文字と小文字を区別せずに一意 |
 | 説明 | `description` | |
 
@@ -73,7 +73,7 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | 契約 ID | `id` | |
-| サービス | `service_id` | 契約するサービス (サポート窓口)。このアプリのサービス (システム管理部が主管部のサービス) のほかは、契約が有効なお客様だけが使える。サービスを消すと契約も消える |
+| サービス | `service_id` | 契約するサービス (サービス)。このアプリのサービス (システム管理部が主管部のサービス) のほかは、契約が有効なお客様だけが使える。サービスを消すと契約も消える |
 | 顧客企業 | `company_id` | 契約先が顧客企業のとき。顧客企業と組織のどちらか 1 つだけを持つ。顧客企業を消すと契約も消える |
 | 組織 | `organization_id` | 契約先が組織のとき。組織を消すと契約も消える |
 | 開始日 | `starts_on` | |
@@ -109,13 +109,13 @@ erDiagram
     asset_relations["資産の関係"]
     service_assets["サービスを支える資産"]
     users["利用者 [platform]"]
-    support_desks["サポート窓口 [platform]"]
+    services["サービス [platform]"]
     assets ||--o{ asset_relations : "依存元の資産"
     assets ||--o{ asset_relations : "依存先の資産"
     users |o--o{ assets : "持ち主"
     asset_types ||--o{ assets : "種類"
     assets ||--o{ service_assets : "資産"
-    support_desks ||--o{ service_assets : "サービス"
+    services ||--o{ service_assets : "サービス"
 ```
 
 ### 資産の種類 (`asset_types`)
@@ -157,7 +157,7 @@ erDiagram
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| サービス | `service_id` | サービス (サポート窓口)。サービスを消すと関連も消える |
+| サービス | `service_id` | サービス (サービス)。サービスを消すと関連も消える |
 | 資産 | `asset_id` | 資産を消すと関連も消える |
 
 ## 物理設計
@@ -197,7 +197,7 @@ erDiagram
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
-| `service_plans_service_id_fkey` | 外部キー | [`support_desks`](platform.md#support_desks) [platform] | `FOREIGN KEY (service_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
+| `service_plans_service_id_fkey` | 外部キー | [`services`](platform.md#services) [platform] | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
 | `service_plans_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
 索引
@@ -222,7 +222,7 @@ erDiagram
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
-| `service_options_service_id_fkey` | 外部キー | [`support_desks`](platform.md#support_desks) [platform] | `FOREIGN KEY (service_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
+| `service_options_service_id_fkey` | 外部キー | [`services`](platform.md#services) [platform] | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
 | `service_options_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
 索引
@@ -279,7 +279,7 @@ erDiagram
 | `contracts_company_id_fkey` | 外部キー | [`customer_companies`](platform.md#customer_companies) [platform] | `FOREIGN KEY (company_id) REFERENCES customer_companies(id) ON DELETE CASCADE` |
 | `contracts_organization_id_fkey` | 外部キー | [`organizations`](platform.md#organizations) [platform] | `FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE` |
 | `contracts_plan_id_fkey` | 外部キー | [`service_plans`](#service_plans) | `FOREIGN KEY (plan_id) REFERENCES service_plans(id)` |
-| `contracts_service_id_fkey` | 外部キー | [`support_desks`](platform.md#support_desks) [platform] | `FOREIGN KEY (service_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
+| `contracts_service_id_fkey` | 外部キー | [`services`](platform.md#services) [platform] | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
 | `contracts_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
 索引
@@ -443,7 +443,7 @@ erDiagram
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
 | `service_assets_asset_id_fkey` | 外部キー | [`assets`](#assets) | `FOREIGN KEY (asset_id) REFERENCES assets(id) ON DELETE CASCADE` |
-| `service_assets_service_id_fkey` | 外部キー | [`support_desks`](platform.md#support_desks) [platform] | `FOREIGN KEY (service_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
+| `service_assets_service_id_fkey` | 外部キー | [`services`](platform.md#services) [platform] | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
 | `service_assets_pkey` | 主キー |  | `PRIMARY KEY (service_id, asset_id)` |
 
 索引

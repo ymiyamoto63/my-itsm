@@ -1,7 +1,7 @@
 package com.example.backend.servicedesk.task.application;
 
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.servicedesk.request.domain.RequestId;
 import com.example.backend.servicedesk.task.domain.RequestTask;
 import com.example.backend.servicedesk.task.domain.TaskDraft;
@@ -18,7 +18,7 @@ public interface RequestTasks {
 
     List<RequestTask> findFor(RequestId request);
 
-    List<TaskEntry> findFor(UserId user, TaskView view, Set<SupportDeskKey> closed, int limit);
+    List<TaskEntry> findFor(UserId user, TaskView view, Set<ItServiceKey> closed, int limit);
 
     int countFor(RequestId request);
 

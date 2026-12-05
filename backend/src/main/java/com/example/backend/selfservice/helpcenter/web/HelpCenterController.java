@@ -1,7 +1,7 @@
 package com.example.backend.selfservice.helpcenter.web;
 
 import com.example.backend.platform.identity.application.SignedInUser;
-import com.example.backend.platform.supportdesk.domain.SupportDesk;
+import com.example.backend.platform.itservice.domain.ItService;
 import com.example.backend.selfservice.helpcenter.application.HelpCenter;
 import com.example.backend.selfservice.helpcenter.domain.HelpCenterResults;
 import com.example.backend.shared.domain.SearchTerms;
@@ -15,12 +15,11 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class HelpCenterController {
 
-    record SupportDeskSummary(String key, String name) {}
+    record ItServiceSummary(String key, String name) {}
 
-    record RequestTypeResponse(
-            SupportDeskSummary supportDesk, UUID id, String name, String description, String group) {}
+    record RequestTypeResponse(ItServiceSummary itService, UUID id, String name, String description, String group) {}
 
-    record ArticleResponse(SupportDeskSummary supportDesk, UUID id, String title, String body) {}
+    record ArticleResponse(ItServiceSummary itService, UUID id, String title, String body) {}
 
     record SearchResponse(List<RequestTypeResponse> requestTypes, List<ArticleResponse> articles) {
 
@@ -28,7 +27,7 @@ class HelpCenterController {
             return new SearchResponse(
                     results.requestTypes().stream()
                             .map(found -> new RequestTypeResponse(
-                                    supportDesk(found.supportDesk()),
+                                    itService(found.itService()),
                                     found.type().id().value(),
                                     found.type().name(),
                                     found.type().description(),
@@ -36,16 +35,16 @@ class HelpCenterController {
                             .toList(),
                     results.articles().stream()
                             .map(found -> new ArticleResponse(
-                                    supportDesk(found.supportDesk()),
+                                    itService(found.itService()),
                                     found.article().id().value(),
                                     found.article().title(),
                                     found.article().body()))
                             .toList());
         }
 
-        private static SupportDeskSummary supportDesk(SupportDesk supportDesk) {
-            return new SupportDeskSummary(
-                    supportDesk.key().value(), supportDesk.details().name());
+        private static ItServiceSummary itService(ItService itService) {
+            return new ItServiceSummary(
+                    itService.key().value(), itService.details().name());
         }
     }
 

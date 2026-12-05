@@ -9,12 +9,12 @@ import com.example.backend.integration.automation.domain.RuleRun;
 import com.example.backend.platform.identity.application.StaffDirectory;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.supportdesk.application.AgentScope;
-import com.example.backend.platform.supportdesk.application.SupportDeskAdministration;
-import com.example.backend.platform.supportdesk.domain.RequestType;
-import com.example.backend.platform.supportdesk.domain.RequestTypeId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.application.AgentScope;
+import com.example.backend.platform.itservice.application.ItServiceAdministration;
+import com.example.backend.platform.itservice.domain.ItServiceId;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.itservice.domain.RequestType;
+import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.platform.team.application.TeamDirectory;
 import com.example.backend.platform.team.domain.TeamId;
 import com.example.backend.platform.workflow.application.Workflows;
@@ -37,7 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 @AdminOnly
 public class RuleAdministration {
 
-    private final SupportDeskAdministration supportDesks;
+    private final ItServiceAdministration itServices;
     private final Workflows workflows;
     private final StaffDirectory staff;
     private final TeamDirectory teams;
@@ -46,14 +46,14 @@ public class RuleAdministration {
     private final ApplicationEventPublisher events;
 
     public RuleAdministration(
-            SupportDeskAdministration supportDesks,
+            ItServiceAdministration itServices,
             Workflows workflows,
             StaffDirectory staff,
             TeamDirectory teams,
             AgentScope scope,
             AutomationRules rules,
             ApplicationEventPublisher events) {
-        this.supportDesks = supportDesks;
+        this.itServices = itServices;
         this.workflows = workflows;
         this.staff = staff;
         this.teams = teams;
@@ -63,23 +63,23 @@ public class RuleAdministration {
     }
 
     @Transactional(readOnly = true)
-    public List<AutomationRule> list(SupportDeskKey key) {
-        return rules.findBySupportDesk(supportDeskId(key));
+    public List<AutomationRule> list(ItServiceKey key) {
+        return rules.findByItService(itServiceId(key));
     }
 
     @Transactional
-    public AutomationRule create(SupportDeskKey key, RuleDraft draft, User actor) {
+    public AutomationRule create(ItServiceKey key, RuleDraft draft, User actor) {
         check(key, draft);
-        AutomationRule created = rules.insert(supportDeskId(key), draft);
+        AutomationRule created = rules.insert(itServiceId(key), draft);
         events.publishEvent(new AutomationRuleChanged(actor, key, created.name(), ChangeKind.CREATED, List.of()));
         return created;
     }
 
     @Transactional
-    public AutomationRule update(SupportDeskKey key, RuleId id, RuleDraft draft, User actor) {
+    public AutomationRule update(ItServiceKey key, RuleId id, RuleDraft draft, User actor) {
         check(key, draft);
         AutomationRule before = get(key, id);
-        AutomationRule after = rules.update(supportDeskId(key), id, draft).orElseThrow();
+        AutomationRule after = rules.update(itServiceId(key), id, draft).orElseThrow();
         if (!before.equals(after)) {
             events.publishEvent(new AutomationRuleChanged(
                     actor,
@@ -99,22 +99,22 @@ public class RuleAdministration {
     }
 
     @Transactional
-    public void delete(SupportDeskKey key, RuleId id, User actor) {
+    public void delete(ItServiceKey key, RuleId id, User actor) {
         AutomationRule rule = get(key, id);
-        rules.delete(supportDeskId(key), id);
+        rules.delete(itServiceId(key), id);
         events.publishEvent(new AutomationRuleChanged(actor, key, rule.name(), ChangeKind.DELETED, List.of()));
     }
 
-    private AutomationRule get(SupportDeskKey key, RuleId id) {
-        return rules.find(supportDeskId(key), id).orElseThrow(() -> notFound(id));
+    private AutomationRule get(ItServiceKey key, RuleId id) {
+        return rules.find(itServiceId(key), id).orElseThrow(() -> notFound(id));
     }
 
     @Transactional(readOnly = true)
-    public List<RuleRun> runs(SupportDeskKey key, RuleId id) {
+    public List<RuleRun> runs(ItServiceKey key, RuleId id) {
         return rules.recentRuns(get(key, id).id());
     }
 
-    private void check(SupportDeskKey key, RuleDraft draft) {
+    private void check(ItServiceKey key, RuleDraft draft) {
         Set<StatusId> named = new HashSet<>(draft.conditions().statuses());
         for (RuleAction action : draft.actions()) {
             switch (action) {
@@ -128,7 +128,7 @@ public class RuleAdministration {
                     }
                 }
                 case RuleAction.HandOver(TeamId team) -> {
-                    var _ = teams.inSupportDesk(key, team);
+                    var _ = teams.inItService(key, team);
                 }
                 default -> {}
             }
@@ -136,17 +136,17 @@ public class RuleAdministration {
         Set<StatusId> statuses =
                 workflows.get(key).statuses().stream().map(WorkflowStatus::id).collect(Collectors.toSet());
         if (!statuses.containsAll(named)) {
-            throw new InvalidInputException("a rule may name only statuses of the supportDesk's workflow");
+            throw new InvalidInputException("a rule may name only statuses of the itService's workflow");
         }
         Set<RequestTypeId> requestTypes =
-                supportDesks.listRequestTypes(key).stream().map(RequestType::id).collect(Collectors.toSet());
+                itServices.listRequestTypes(key).stream().map(RequestType::id).collect(Collectors.toSet());
         if (!requestTypes.containsAll(draft.conditions().requestTypes())) {
-            throw new InvalidInputException("a rule may name only request types of the supportDesk");
+            throw new InvalidInputException("a rule may name only request types of the itService");
         }
     }
 
-    private SupportDeskId supportDeskId(SupportDeskKey key) {
-        return supportDesks.getSupportDesk(key).id();
+    private ItServiceId itServiceId(ItServiceKey key) {
+        return itServices.getItService(key).id();
     }
 
     private static NotFoundException notFound(RuleId id) {

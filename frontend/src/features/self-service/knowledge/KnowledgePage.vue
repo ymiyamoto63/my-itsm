@@ -2,22 +2,22 @@
 import { watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { useSupportDesks } from '@/features/platform/support-desk'
+import { useItServices } from '@/features/platform/it-service'
 import QueryState from '@/shared/ui/QueryState.vue'
-import SupportDeskArticles from './SupportDeskArticles.vue'
+import ItServiceArticles from './ItServiceArticles.vue'
 
-const props = defineProps<{ supportDeskKey?: string }>()
+const props = defineProps<{ itServiceKey?: string }>()
 
 const { t } = useI18n()
 const router = useRouter()
-const supportDesks = useSupportDesks()
+const itServices = useItServices()
 
 watch(
-  () => supportDesks.data.value,
+  () => itServices.data.value,
   async (all) => {
     const first = all?.[0]
-    if ((props.supportDeskKey ?? '') === '' && first !== undefined) {
-      await router.replace({ name: 'knowledge', params: { supportDeskKey: first.key } })
+    if ((props.itServiceKey ?? '') === '' && first !== undefined) {
+      await router.replace({ name: 'knowledge', params: { itServiceKey: first.key } })
     }
   },
   { immediate: true },
@@ -31,28 +31,28 @@ watch(
       {{ t('knowledge.lead') }}
     </p>
 
-    <QueryState :queries="[supportDesks]">
+    <QueryState :queries="[itServices]">
       <nav
-        :aria-label="t('knowledge.supportDesks')"
+        :aria-label="t('knowledge.itServices')"
         class="mt-6 flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-800"
       >
         <RouterLink
-          v-for="supportDesk in supportDesks.data.value"
-          :key="supportDesk.key"
-          :to="{ name: 'knowledge', params: { supportDeskKey: supportDesk.key } }"
-          :aria-current="supportDesk.key === props.supportDeskKey ? 'page' : undefined"
+          v-for="itService in itServices.data.value"
+          :key="itService.key"
+          :to="{ name: 'knowledge', params: { itServiceKey: itService.key } }"
+          :aria-current="itService.key === props.itServiceKey ? 'page' : undefined"
           class="-mb-px border-b-2 px-3 py-2 text-sm font-medium transition"
           :class="
-            supportDesk.key === props.supportDeskKey
+            itService.key === props.itServiceKey
               ? 'border-brand-600 text-brand-700 dark:text-brand-100'
               : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
           "
         >
-          {{ supportDesk.name }}
+          {{ itService.name }}
         </RouterLink>
       </nav>
 
-      <SupportDeskArticles v-if="supportDeskKey" :support-desk-key="supportDeskKey" />
+      <ItServiceArticles v-if="itServiceKey" :it-service-key="itServiceKey" />
     </QueryState>
   </section>
 </template>

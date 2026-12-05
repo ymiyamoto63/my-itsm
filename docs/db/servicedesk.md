@@ -21,10 +21,10 @@ erDiagram
     contracts["契約 [configuration]"]
     service_plans["プラン [configuration]"]
     request_types["依頼タイプ [platform]"]
+    services["サービス [platform]"]
     customer_companies["顧客企業 [platform]"]
     organizations["組織 [platform]"]
     workflow_statuses["ステータス [platform]"]
-    support_desks["サポート窓口 [platform]"]
     teams["チーム [platform]"]
     request_activity ||--o{ activity_mentions : "コメント"
     users ||--o{ activity_mentions : "利用者"
@@ -46,10 +46,10 @@ erDiagram
     service_requests |o--o{ service_requests : "原因の問題"
     users ||--o{ service_requests : "報告者"
     request_types |o--o{ service_requests : "依頼タイプ"
+    services ||--o{ service_requests : "サービス"
     customer_companies |o--o{ service_requests : "共有先の顧客企業"
     organizations |o--o{ service_requests : "共有先の組織"
     workflow_statuses ||--o{ service_requests : "ステータス"
-    support_desks ||--o{ service_requests : "サポート窓口"
     teams |o--o{ service_requests : "担当チーム"
 ```
 
@@ -58,8 +58,8 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | 依頼 ID | `id` | |
-| サポート窓口 | `support_desk_id` | |
-| 番号 | `number` | サポート窓口の中で一意の連番。キーと合わせて `SD-12` のように見せる |
+| サービス | `service_id` | |
+| 番号 | `number` | サービスの中で一意の連番。キーと合わせて `SD-12` のように見せる |
 | 依頼タイプ | `request_type_id` | 依頼タイプを消すと空になる |
 | 依頼タイプ名 | `request_type_name` | 依頼を作ったときの依頼タイプの名前。依頼タイプを消しても残る |
 | 要約 | `summary` | |
@@ -72,7 +72,7 @@ erDiagram
 | 更新日時 | `updated_at` | |
 | 共有先の組織 | `shared_with` | この組織のメンバーにも依頼を見せる。組織を消すと空になる |
 | 共有先の顧客企業 | `shared_with_company` | この顧客企業のすべての組織のメンバーにも依頼を見せる。共有先の組織とどちらか一方だけ。企業を消すと空になる |
-| ステータス | `status_id` | 同じサポート窓口のステータス |
+| ステータス | `status_id` | 同じサービスのステータス |
 | 作業の分類 | `work_category` | 依頼を作ったときの依頼タイプの分類 |
 | 原因の問題 | `problem_id` | インシデントだけが持つ、原因として結び付けた問題の依頼 |
 | 変更のリスク | `change_risk` | 変更だけが持つ。`LOW`・`MEDIUM`・`HIGH` |
@@ -219,7 +219,7 @@ erDiagram
     users["利用者 [platform]"]
     teams["チーム [platform]"]
     request_types["依頼タイプ [platform]"]
-    support_desks["サポート窓口 [platform]"]
+    services["サービス [platform]"]
     service_requests ||--o| request_assessments : "依頼"
     users |o--o{ request_tasks : "担当者"
     users |o--o{ request_tasks : "作った人"
@@ -229,18 +229,18 @@ erDiagram
     teams |o--o{ request_type_tasks : "チーム"
     staff_fields ||--o{ staff_field_values : "フィールド"
     service_requests ||--o{ staff_field_values : "依頼"
-    support_desks ||--o{ staff_fields : "サポート窓口"
+    services ||--o{ staff_fields : "サービス"
 ```
 
 ### エージェント用フィールド (`staff_fields`)
 
-エージェントだけが見て入力する、サポート窓口ごとの項目。
+エージェントだけが見て入力する、サービスごとの項目。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | フィールド ID | `id` | |
-| サポート窓口 | `support_desk_id` | |
-| ラベル | `label` | サポート窓口の中で一意 |
+| サービス | `service_id` | |
+| ラベル | `label` | サービスの中で一意 |
 | 種類 | `kind` | 依頼タイプのフィールドと同じ種類 |
 | 選択肢 | `options` | |
 | 表示順 | `position` | |
@@ -265,7 +265,7 @@ erDiagram
 | 依頼タイプ | `request_type_id` | 依頼タイプを消すと一緒に消える |
 | 表示順 | `position` | 依頼タイプの中で一意。この順にタスクを作る |
 | タイトル | `title` | 200 文字まで |
-| チーム | `team_id` | 依頼タイプと同じサポート窓口のチーム。チームを消すと空になる |
+| チーム | `team_id` | 依頼タイプと同じサービスのチーム。チームを消すと空になる |
 
 ### 依頼のタスク (`request_tasks`)
 
@@ -276,7 +276,7 @@ erDiagram
 | タスク ID | `id` | |
 | 依頼 | `request_id` | |
 | タイトル | `title` | 200 文字まで |
-| チーム | `team_id` | 依頼と同じサポート窓口のチーム。チームを消すと空になる |
+| チーム | `team_id` | 依頼と同じサービスのチーム。チームを消すと空になる |
 | 担当者 | `assignee_id` | 依頼を扱えるエージェントか管理者 |
 | 状態 | `status` | 未着手 (`TODO`)・作業中 (`IN_PROGRESS`)・完了 (`DONE`) |
 | 作った人 | `created_by` | タスクのひな形から作ったタスクは空 |
@@ -295,11 +295,11 @@ erDiagram
 
 ## SLA
 
-SLA の目標は、サポート窓口の既定・依頼タイプごと・サービスのプランごと・独自の指標で持つ。依頼にはプラン > 依頼タイプ > サポート窓口の順に、指標と優先度の組ごとに効く。時間は [基盤](platform.md) の営業時間だけを数える。ただし、24 時間 365 日で測るプランの依頼は、すべての時間を数える。
+SLA の目標は、サービスの既定・依頼タイプごと・サービスのプランごと・独自の指標で持つ。依頼にはプラン > 依頼タイプ > サービスの順に、指標と優先度の組ごとに効く。時間は [基盤](platform.md) の営業時間だけを数える。ただし、24 時間 365 日で測るプランの依頼は、すべての時間を数える。
 
 ```mermaid
 erDiagram
-    support_desk_sla_goals["サポート窓口の SLA 目標"]
+    service_sla_goals["サービスの SLA 目標"]
     request_type_sla_goals["依頼タイプの SLA 目標"]
     plan_sla_calendars["プランの SLA を測る時間"]
     plan_sla_goals["プランの SLA 目標"]
@@ -308,30 +308,30 @@ erDiagram
     sla_metric_goals["SLA の指標の目標"]
     service_plans["プラン [configuration]"]
     request_types["依頼タイプ [platform]"]
-    support_desks["サポート窓口 [platform]"]
+    services["サービス [platform]"]
     service_plans ||--o| plan_sla_calendars : "プラン"
     service_plans ||--o{ plan_sla_goals : "プラン"
     service_plans ||--o{ plan_sla_metric_goals : "プラン"
     request_types ||--o{ request_type_sla_goals : "依頼タイプ"
+    services ||--o{ service_sla_goals : "サービス"
     sla_metrics ||--o{ sla_metric_goals : "指標"
-    support_desks ||--o{ sla_metrics : "サポート窓口"
-    support_desks ||--o{ support_desk_sla_goals : "サポート窓口"
+    services ||--o{ sla_metrics : "サービス"
 ```
 
-### サポート窓口の SLA 目標 (`support_desk_sla_goals`)
+### サービスの SLA 目標 (`service_sla_goals`)
 
 初回応答と解決までの時間の、優先度ごとの既定の目標。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| サポート窓口 | `support_desk_id` | |
+| サービス | `service_id` | |
 | 指標 | `metric` | `FIRST_RESPONSE` (初回応答) か `RESOLUTION` (解決) |
 | 優先度 | `priority` | |
 | 目標の分 | `target_minutes` | 営業時間で数える。1 から 60000 |
 
 ### 依頼タイプの SLA 目標 (`request_type_sla_goals`)
 
-依頼タイプごとに、サポート窓口の既定を上書きする目標。
+依頼タイプごとに、サービスの既定を上書きする目標。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
@@ -342,7 +342,7 @@ erDiagram
 
 ### プランの SLA を測る時間 (`plan_sla_calendars`)
 
-サービスのプランの依頼を、どの時間で測るか。行が無いプランは、サポート窓口の営業時間で測る。
+サービスのプランの依頼を、どの時間で測るか。行が無いプランは、サービスの営業時間で測る。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
@@ -351,7 +351,7 @@ erDiagram
 
 ### プランの SLA 目標 (`plan_sla_goals`)
 
-サービスのプランごとに、依頼タイプとサポート窓口の目標を上書きする目標。
+サービスのプランごとに、依頼タイプとサービスの目標を上書きする目標。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
@@ -362,7 +362,7 @@ erDiagram
 
 ### プランの独自の指標の目標 (`plan_sla_metric_goals`)
 
-サービスのプランごとに、独自の SLA の指標の目標を上書きする。指標は名前で指す (指標を保存し直すと ID が変わるため)。名前の指標がサポート窓口に無ければ効かない。
+サービスのプランごとに、独自の SLA の指標の目標を上書きする。指標は名前で指す (指標を保存し直すと ID が変わるため)。名前の指標がサービスに無ければ効かない。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
@@ -378,8 +378,8 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | 指標 ID | `id` | |
-| サポート窓口 | `support_desk_id` | |
-| 名前 | `name` | サポート窓口の中で一意 |
+| サービス | `service_id` | |
+| 名前 | `name` | サービスの中で一意 |
 | 開始の条件 | `starts_on` | `REQUEST_CREATED` (依頼の作成) か `WORK_STARTED` (対応の開始) |
 | 停止の条件 | `stops_on` | `FIRST_REPLY` (最初の返信)・`WORK_STARTED`・`RESOLVED` (解決) |
 | 一時停止するステータス分類 | `paused_in` | この分類のステータスにいる間は数えない |
@@ -439,10 +439,10 @@ erDiagram
     reply_templates["返信の定型文"]
     saved_queue_filters["保存フィルター"]
     satisfaction_ratings["満足度の評価"]
-    support_desks["サポート窓口 [platform]"]
+    services["サービス [platform]"]
     service_requests["依頼"]
     users["利用者 [platform]"]
-    support_desks ||--o{ reply_templates : "サポート窓口"
+    services ||--o{ reply_templates : "サービス"
     service_requests ||--o| satisfaction_ratings : "依頼"
     users ||--o{ saved_queue_filters : "持ち主"
 ```
@@ -454,8 +454,8 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | 定型文 ID | `id` | |
-| サポート窓口 | `support_desk_id` | |
-| 名前 | `name` | サポート窓口の中で一意 |
+| サービス | `service_id` | |
+| 名前 | `name` | サービスの中で一意 |
 | 本文 | `body` | |
 
 ### 保存フィルター (`saved_queue_filters`)
@@ -468,7 +468,7 @@ erDiagram
 | 持ち主 | `owner_id` | |
 | 名前 | `name` | 持ち主の中で一意 |
 | 共有 | `shared` | |
-| サポート窓口のキー | `support_desk_keys` | |
+| サービスのキー | `service_keys` | |
 | 依頼タイプ | `request_type_ids` | |
 | ステータス分類 | `statuses` | |
 | 優先度 | `priorities` | |
@@ -520,7 +520,7 @@ erDiagram
 | [`request_type_tasks`](#request_type_tasks) | 依頼タイプのタスクのひな形 | エージェント用フィールドとタスク | `V80__add_task_templates.sql` |
 | [`request_tasks`](#request_tasks) | 依頼のタスク | エージェント用フィールドとタスク | `V79__create_request_tasks.sql` |
 | [`request_assessments`](#request_assessments) | 依頼の影響度と緊急度 | エージェント用フィールドとタスク | `V83__create_request_assessments.sql` |
-| [`support_desk_sla_goals`](#support_desk_sla_goals) | サポート窓口の SLA 目標 | SLA | `V98__rename_projects_to_support_desks.sql` |
+| [`service_sla_goals`](#service_sla_goals) | サービスの SLA 目標 | SLA | `V105__rename_support_desks_to_services.sql` |
 | [`request_type_sla_goals`](#request_type_sla_goals) | 依頼タイプの SLA 目標 | SLA | `V60__create_request_type_sla_goals.sql` |
 | [`plan_sla_calendars`](#plan_sla_calendars) | プランの SLA を測る時間 | SLA | `V96__apply_plan_service_levels.sql` |
 | [`plan_sla_goals`](#plan_sla_goals) | プランの SLA 目標 | SLA | `V96__apply_plan_service_levels.sql` |
@@ -542,7 +542,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | 依頼 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `support_desk_id` | サポート窓口 | `uuid` | NOT NULL |  | FK |
+| 2 | `service_id` | サービス | `uuid` | NOT NULL |  | FK |
 | 3 | `number` | 番号 | `integer` | NOT NULL |  |  |
 | 4 | `request_type_id` | 依頼タイプ | `uuid` | NULL |  | FK |
 | 5 | `request_type_name` | 依頼タイプ名 | `text` | NOT NULL |  |  |
@@ -585,11 +585,11 @@ erDiagram
 | `service_requests_plan_id_fkey` | 外部キー | [`service_plans`](configuration.md#service_plans) [configuration] | `FOREIGN KEY (plan_id) REFERENCES service_plans(id) ON DELETE SET NULL` |
 | `service_requests_problem_id_fkey` | 外部キー | [`service_requests`](#service_requests) | `FOREIGN KEY (problem_id) REFERENCES service_requests(id) ON DELETE SET NULL (problem_id)` |
 | `service_requests_reporter_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (reporter_id) REFERENCES users(id)` |
-| `service_requests_request_type_in_same_support_desk` | 外部キー | [`request_types`](platform.md#request_types) [platform] | `FOREIGN KEY (request_type_id, support_desk_id) REFERENCES request_types(id, support_desk_id) ON DELETE SET NULL (request_type_id)` |
+| `service_requests_request_type_in_same_service` | 外部キー | [`request_types`](platform.md#request_types) [platform] | `FOREIGN KEY (request_type_id, service_id) REFERENCES request_types(id, service_id) ON DELETE SET NULL (request_type_id)` |
+| `service_requests_service_id_fkey` | 外部キー | [`services`](platform.md#services) [platform] | `FOREIGN KEY (service_id) REFERENCES services(id)` |
 | `service_requests_shared_with_company_fkey` | 外部キー | [`customer_companies`](platform.md#customer_companies) [platform] | `FOREIGN KEY (shared_with_company) REFERENCES customer_companies(id) ON DELETE SET NULL` |
 | `service_requests_shared_with_fkey` | 外部キー | [`organizations`](platform.md#organizations) [platform] | `FOREIGN KEY (shared_with) REFERENCES organizations(id) ON DELETE SET NULL (shared_with)` |
-| `service_requests_status_in_same_support_desk` | 外部キー | [`workflow_statuses`](platform.md#workflow_statuses) [platform] | `FOREIGN KEY (status_id, support_desk_id) REFERENCES workflow_statuses(id, support_desk_id)` |
-| `service_requests_support_desk_id_fkey` | 外部キー | [`support_desks`](platform.md#support_desks) [platform] | `FOREIGN KEY (support_desk_id) REFERENCES support_desks(id)` |
+| `service_requests_status_in_same_service` | 外部キー | [`workflow_statuses`](platform.md#workflow_statuses) [platform] | `FOREIGN KEY (status_id, service_id) REFERENCES workflow_statuses(id, service_id)` |
 | `service_requests_team_id_fkey` | 外部キー | [`teams`](platform.md#teams) [platform] | `FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE SET NULL (team_id)` |
 | `service_requests_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
@@ -604,11 +604,11 @@ erDiagram
 | `service_requests_planned_start` |  |  | `btree (planned_start) WHERE (planned_start IS NOT NULL)` |
 | `service_requests_problem_id_idx` |  |  | `btree (problem_id)` |
 | `service_requests_reporter` |  |  | `btree (reporter_id, created_at DESC)` |
-| `service_requests_request_type_in_same_support_desk_idx` |  |  | `btree (request_type_id, support_desk_id)` |
+| `service_requests_request_type_in_same_service_idx` |  |  | `btree (request_type_id, service_id)` |
+| `service_requests_service_number_key` | 一意 |  | `btree (service_id, number)` |
 | `service_requests_shared_with` |  |  | `btree (shared_with, updated_at DESC)` |
 | `service_requests_shared_with_company` |  |  | `btree (shared_with_company)` |
-| `service_requests_status` |  |  | `btree (status_id, support_desk_id, updated_at DESC)` |
-| `service_requests_support_desk_number_key` | 一意 |  | `btree (support_desk_id, number)` |
+| `service_requests_status` |  |  | `btree (status_id, service_id, updated_at DESC)` |
 | `service_requests_team_id_idx` |  |  | `btree (team_id)` |
 
 #### request_activity
@@ -873,7 +873,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | フィールド ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `support_desk_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, UQ |
+| 2 | `service_id` | サービス | `uuid` | NOT NULL |  | FK, UQ |
 | 3 | `label` | ラベル | `text` | NOT NULL |  | UQ |
 | 4 | `kind` | 種類 | `text` | NOT NULL |  |  |
 | 5 | `options` | 選択肢 | `text[]` | NOT NULL | `'{}'::text[]` |  |
@@ -884,16 +884,16 @@ erDiagram
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
 | `staff_fields_kind_is_known` | 検査 |  | `CHECK ((kind = ANY (ARRAY['SHORT_TEXT'::text, 'LONG_TEXT'::text, 'SELECT'::text, 'MULTI_SELECT'::text, 'DATE'::text, 'NUMBER'::text, 'CHECKBOX'::text, 'USER'::text])))` |
-| `staff_fields_support_desk_id_fkey` | 外部キー | [`support_desks`](platform.md#support_desks) [platform] | `FOREIGN KEY (support_desk_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
+| `staff_fields_service_id_fkey` | 外部キー | [`services`](platform.md#services) [platform] | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
 | `staff_fields_pkey` | 主キー |  | `PRIMARY KEY (id)` |
-| `staff_fields_support_desk_id_label_key` | 一意 |  | `UNIQUE (support_desk_id, label) DEFERRABLE INITIALLY DEFERRED` |
+| `staff_fields_service_id_label_key` | 一意 |  | `UNIQUE (service_id, label) DEFERRABLE INITIALLY DEFERRED` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `staff_fields_pkey` | 一意 | 制約 | `btree (id)` |
-| `staff_fields_support_desk_id_label_key` | 一意 | 制約 | `btree (support_desk_id, label)` |
+| `staff_fields_service_id_label_key` | 一意 | 制約 | `btree (service_id, label)` |
 
 #### staff_field_values
 
@@ -1016,13 +1016,13 @@ erDiagram
 
 ### SLA の表
 
-#### support_desk_sla_goals
+#### service_sla_goals
 
-論理名: サポート窓口の SLA 目標 / 主題領域: SLA / 作成したマイグレーション: `V98__rename_projects_to_support_desks.sql`
+論理名: サービスの SLA 目標 / 主題領域: SLA / 作成したマイグレーション: `V105__rename_support_desks_to_services.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `support_desk_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, PK |
+| 1 | `service_id` | サービス | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `metric` | 指標 | `text` | NOT NULL |  | PK |
 | 3 | `priority` | 優先度 | `text` | NOT NULL |  | PK |
 | 4 | `target_minutes` | 目標の分 | `integer` | NOT NULL |  |  |
@@ -1031,17 +1031,17 @@ erDiagram
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
-| `support_desk_sla_goals_metric_is_known` | 検査 |  | `CHECK ((metric = ANY (ARRAY['FIRST_RESPONSE'::text, 'RESOLUTION'::text])))` |
-| `support_desk_sla_goals_priority_is_known` | 検査 |  | `CHECK ((priority = ANY (ARRAY['HIGHEST'::text, 'HIGH'::text, 'MEDIUM'::text, 'LOW'::text, 'LOWEST'::text])))` |
-| `support_desk_sla_goals_target_fits` | 検査 |  | `CHECK (((target_minutes >= 1) AND (target_minutes <= 60000)))` |
-| `support_desk_sla_goals_support_desk_id_fkey` | 外部キー | [`support_desks`](platform.md#support_desks) [platform] | `FOREIGN KEY (support_desk_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
-| `support_desk_sla_goals_pkey` | 主キー |  | `PRIMARY KEY (support_desk_id, metric, priority)` |
+| `service_sla_goals_metric_is_known` | 検査 |  | `CHECK ((metric = ANY (ARRAY['FIRST_RESPONSE'::text, 'RESOLUTION'::text])))` |
+| `service_sla_goals_priority_is_known` | 検査 |  | `CHECK ((priority = ANY (ARRAY['HIGHEST'::text, 'HIGH'::text, 'MEDIUM'::text, 'LOW'::text, 'LOWEST'::text])))` |
+| `service_sla_goals_target_fits` | 検査 |  | `CHECK (((target_minutes >= 1) AND (target_minutes <= 60000)))` |
+| `service_sla_goals_service_id_fkey` | 外部キー | [`services`](platform.md#services) [platform] | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
+| `service_sla_goals_pkey` | 主キー |  | `PRIMARY KEY (service_id, metric, priority)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `support_desk_sla_goals_pkey` | 一意 | 制約 | `btree (support_desk_id, metric, priority)` |
+| `service_sla_goals_pkey` | 一意 | 制約 | `btree (service_id, metric, priority)` |
 
 #### request_type_sla_goals
 
@@ -1152,7 +1152,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | 指標 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `support_desk_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, UQ |
+| 2 | `service_id` | サービス | `uuid` | NOT NULL |  | FK, UQ |
 | 3 | `name` | 名前 | `text` | NOT NULL |  | UQ |
 | 4 | `starts_on` | 開始の条件 | `text` | NOT NULL |  |  |
 | 5 | `stops_on` | 停止の条件 | `text` | NOT NULL |  |  |
@@ -1166,16 +1166,16 @@ erDiagram
 | `sla_metrics_paused_in_is_known` | 検査 |  | `CHECK ((paused_in <@ ARRAY['WAITING_FOR_SUPPORT'::text, 'IN_PROGRESS'::text, 'WAITING_FOR_CUSTOMER'::text, 'RESOLVED'::text, 'CLOSED'::text]))` |
 | `sla_metrics_starts_on_is_known` | 検査 |  | `CHECK ((starts_on = ANY (ARRAY['REQUEST_CREATED'::text, 'WORK_STARTED'::text])))` |
 | `sla_metrics_stops_on_is_known` | 検査 |  | `CHECK ((stops_on = ANY (ARRAY['FIRST_REPLY'::text, 'WORK_STARTED'::text, 'RESOLVED'::text])))` |
-| `sla_metrics_support_desk_id_fkey` | 外部キー | [`support_desks`](platform.md#support_desks) [platform] | `FOREIGN KEY (support_desk_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
+| `sla_metrics_service_id_fkey` | 外部キー | [`services`](platform.md#services) [platform] | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
 | `sla_metrics_pkey` | 主キー |  | `PRIMARY KEY (id)` |
-| `sla_metrics_support_desk_id_name_key` | 一意 |  | `UNIQUE (support_desk_id, name)` |
+| `sla_metrics_service_id_name_key` | 一意 |  | `UNIQUE (service_id, name)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `sla_metrics_pkey` | 一意 | 制約 | `btree (id)` |
-| `sla_metrics_support_desk_id_name_key` | 一意 | 制約 | `btree (support_desk_id, name)` |
+| `sla_metrics_service_id_name_key` | 一意 | 制約 | `btree (service_id, name)` |
 
 #### sla_metric_goals
 
@@ -1261,7 +1261,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | 定型文 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `support_desk_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, UQ |
+| 2 | `service_id` | サービス | `uuid` | NOT NULL |  | FK, UQ |
 | 3 | `name` | 名前 | `text` | NOT NULL |  | UQ |
 | 4 | `body` | 本文 | `text` | NOT NULL |  |  |
 
@@ -1269,16 +1269,16 @@ erDiagram
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
-| `reply_templates_support_desk_id_fkey` | 外部キー | [`support_desks`](platform.md#support_desks) [platform] | `FOREIGN KEY (support_desk_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
+| `reply_templates_service_id_fkey` | 外部キー | [`services`](platform.md#services) [platform] | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
 | `reply_templates_pkey` | 主キー |  | `PRIMARY KEY (id)` |
-| `reply_templates_support_desk_id_name_key` | 一意 |  | `UNIQUE (support_desk_id, name)` |
+| `reply_templates_service_id_name_key` | 一意 |  | `UNIQUE (service_id, name)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `reply_templates_pkey` | 一意 | 制約 | `btree (id)` |
-| `reply_templates_support_desk_id_name_key` | 一意 | 制約 | `btree (support_desk_id, name)` |
+| `reply_templates_service_id_name_key` | 一意 | 制約 | `btree (service_id, name)` |
 
 #### saved_queue_filters
 
@@ -1290,7 +1290,7 @@ erDiagram
 | 2 | `owner_id` | 持ち主 | `uuid` | NOT NULL |  | FK |
 | 3 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 4 | `shared` | 共有 | `boolean` | NOT NULL |  |  |
-| 5 | `support_desk_keys` | サポート窓口のキー | `text[]` | NOT NULL |  |  |
+| 5 | `service_keys` | サービスのキー | `text[]` | NOT NULL |  |  |
 | 6 | `request_type_ids` | 依頼タイプ | `uuid[]` | NOT NULL |  |  |
 | 7 | `statuses` | ステータス分類 | `text[]` | NOT NULL |  |  |
 | 8 | `priorities` | 優先度 | `text[]` | NOT NULL |  |  |

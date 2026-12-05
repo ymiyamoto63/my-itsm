@@ -1,22 +1,22 @@
 package com.example.backend.configuration.servicecatalog.application;
 
-import com.example.backend.configuration.servicecatalog.domain.ItService;
+import com.example.backend.configuration.servicecatalog.domain.CatalogEntry;
 import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.supportdesk.application.SupportDeskHandlers;
+import com.example.backend.platform.itservice.application.ItServiceHandlers;
 import com.example.backend.shared.domain.ForbiddenException;
 import org.springframework.stereotype.Component;
 
 @Component
 class ServiceStewards {
 
-    private final SupportDeskHandlers handlers;
+    private final ItServiceHandlers handlers;
 
-    ServiceStewards(SupportDeskHandlers handlers) {
+    ServiceStewards(ItServiceHandlers handlers) {
         this.handlers = handlers;
     }
 
-    void check(User actor, ItService service) {
+    void check(User actor, CatalogEntry service) {
         if (actor.role() == Role.ADMIN) {
             return;
         }

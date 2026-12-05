@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { handlersOf, useDepartments } from '@/features/platform/department'
-import { useSupportDesk } from '@/features/platform/support-desk'
+import { useItService } from '@/features/platform/it-service'
 import { useStaff } from '@/features/service-desk/request'
 import {
   cardClass,
@@ -23,17 +23,17 @@ import {
   problemsOf,
 } from './rotation-draft'
 
-const props = defineProps<{ supportDeskKey: string; rotation: Rotation | null }>()
+const props = defineProps<{ itServiceKey: string; rotation: Rotation | null }>()
 
 const { t } = useI18n()
 const staff = useStaff()
 const departments = useDepartments()
-const supportDesk = useSupportDesk(() => props.supportDeskKey)
+const itService = useItService(() => props.itServiceKey)
 const handlers = computed(() =>
-  handlersOf(departments.data.value ?? [], supportDesk.data.value?.departmentId),
+  handlersOf(departments.data.value ?? [], itService.data.value?.departmentId),
 )
-const save = useSaveOnCall(() => props.supportDeskKey)
-const remove = useDeleteOnCall(() => props.supportDeskKey)
+const save = useSaveOnCall(() => props.itServiceKey)
+const remove = useDeleteOnCall(() => props.itServiceKey)
 
 const draft = ref(draftOf(props.rotation, nextMorning(new Date())))
 const saved = ref(false)

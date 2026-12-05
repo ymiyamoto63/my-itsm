@@ -4,7 +4,7 @@ import com.example.backend.configuration.asset.application.ImpactAnalysis;
 import com.example.backend.configuration.asset.domain.AssetId;
 import com.example.backend.configuration.asset.domain.Impact;
 import com.example.backend.configuration.asset.domain.ImpactedAsset;
-import com.example.backend.configuration.servicecatalog.domain.ItService;
+import com.example.backend.configuration.servicecatalog.domain.CatalogEntry;
 import com.example.backend.configuration.servicecatalog.domain.ServiceTier;
 import com.example.backend.platform.identity.application.SignedInUser;
 import java.util.List;
@@ -30,7 +30,7 @@ class ImpactController {
 
     record AffectedService(UUID id, String name, ServiceTier tier) {
 
-        static AffectedService of(ItService service) {
+        static AffectedService of(CatalogEntry service) {
             return new AffectedService(service.id().value(), service.name(), service.tier());
         }
     }

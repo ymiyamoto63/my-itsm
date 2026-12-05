@@ -40,7 +40,7 @@ SELECT s.id, a.id
 FROM (VALUES
     ('CLD', 'STORAGE-01'),
     ('NET', 'VPN-GW-01')
-) AS l (support_desk_key, asset_name)
-JOIN support_desks s ON s.key = l.support_desk_key
+) AS l (service_key, asset_name)
+JOIN services s ON s.key = l.service_key
 JOIN assets a ON a.name = l.asset_name
 ON CONFLICT DO NOTHING;

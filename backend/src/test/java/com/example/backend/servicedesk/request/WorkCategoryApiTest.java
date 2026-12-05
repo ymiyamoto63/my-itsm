@@ -21,7 +21,7 @@ class WorkCategoryApiTest extends ApiTest {
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
-    private String supportDeskKey = "";
+    private String itServiceKey = "";
     private String incidentType = "";
     private String problemType = "";
     private String serviceType = "";
@@ -31,15 +31,15 @@ class WorkCategoryApiTest extends ApiTest {
         admin = signedIn("itsm.admin@example.com", "管理者", "ADMIN");
         agent = signedIn("itsm.agent@example.com", "担当者", "AGENT");
         alice = signedIn("itsm.alice@example.com", "アリス", "CUSTOMER");
-        supportDeskKey = createSupportDesk();
-        incidentType = createType(supportDeskKey, "障害", "INCIDENT");
-        problemType = createType(supportDeskKey, "問題", "PROBLEM");
-        serviceType = createType(supportDeskKey, "相談", "SERVICE_REQUEST");
+        itServiceKey = createItService();
+        incidentType = createType(itServiceKey, "障害", "INCIDENT");
+        problemType = createType(itServiceKey, "問題", "PROBLEM");
+        serviceType = createType(itServiceKey, "相談", "SERVICE_REQUEST");
     }
 
     @Test
     void adminsSetTheWorkCategoryOfARequestType() {
-        String uri = "/api/support-desks/" + supportDeskKey + "/request-types/" + serviceType;
+        String uri = "/api/services/" + itServiceKey + "/request-types/" + serviceType;
 
         assertThat(get(uri, admin)).bodyJson().extractingPath("$.workCategory").isEqualTo("SERVICE_REQUEST");
         assertThat(put(uri, requestType("相談", "CHANGE"), admin))
@@ -52,7 +52,7 @@ class WorkCategoryApiTest extends ApiTest {
 
     @Test
     void customersAreNotOfferedProblemTypes() {
-        String types = "/api/support-desks/" + supportDeskKey + "/request-types";
+        String types = "/api/services/" + itServiceKey + "/request-types";
 
         assertThat(readAll(get(types, alice), "$[*].name")).containsExactly("障害", "相談");
         assertThat(readAll(get(types, agent), "$[*].name")).containsExactly("障害", "問題", "相談");
@@ -71,7 +71,7 @@ class WorkCategoryApiTest extends ApiTest {
         String question = key(submit(serviceType, alice));
 
         assertThat(put(
-                        "/api/support-desks/" + supportDeskKey + "/request-types/" + incidentType,
+                        "/api/services/" + itServiceKey + "/request-types/" + incidentType,
                         requestType("障害", "SERVICE_REQUEST"),
                         admin))
                 .hasStatusOk();
@@ -80,9 +80,9 @@ class WorkCategoryApiTest extends ApiTest {
                 .bodyJson()
                 .extractingPath("$.workCategory")
                 .isEqualTo("INCIDENT");
-        assertThat(queue("supportDesk=" + supportDeskKey + "&workCategory=INCIDENT"))
+        assertThat(queue("itService=" + itServiceKey + "&workCategory=INCIDENT"))
                 .containsExactly(incident);
-        assertThat(queue("supportDesk=" + supportDeskKey + "&workCategory=SERVICE_REQUEST&workCategory=INCIDENT"))
+        assertThat(queue("itService=" + itServiceKey + "&workCategory=SERVICE_REQUEST&workCategory=INCIDENT"))
                 .containsExactlyInAnyOrder(incident, question);
     }
 
@@ -126,17 +126,17 @@ class WorkCategoryApiTest extends ApiTest {
     }
 
     @Test
-    void onlyIncidentsLinkAndOnlyToProblemsOfTheirSupportDesk() {
+    void onlyIncidentsLinkAndOnlyToProblemsOfTheirItService() {
         String problem = key(submit(problemType, agent));
         String incident = key(submit(incidentType, alice));
         String question = key(submit(serviceType, alice));
-        String otherSupportDesk = createSupportDesk();
-        String foreignProblem = key(submit(otherSupportDesk, createType(otherSupportDesk, "問題", "PROBLEM"), agent));
+        String otherItService = createItService();
+        String foreignProblem = key(submit(otherItService, createType(otherItService, "問題", "PROBLEM"), agent));
 
         assertThat(link(question, problem, agent)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(link(incident, question, agent)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(link(incident, foreignProblem, agent)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(link(incident, supportDeskKey + "-999", agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(link(incident, itServiceKey + "-999", agent)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(link(incident, problem, alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get("/api/requests/" + problem + "/incidents", alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get("/api/requests/" + incident, agent))
@@ -145,16 +145,16 @@ class WorkCategoryApiTest extends ApiTest {
                 .isNull();
     }
 
-    private String createSupportDesk() {
+    private String createItService() {
         String key = "ITSM" + KEYS.incrementAndGet();
-        assertThat(post("/api/support-desks", Map.of("key", key, "name", "ITSM " + key, "description", ""), admin))
+        assertThat(post("/api/services", Map.of("key", key, "name", "ITSM " + key, "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         return key;
     }
 
-    private String createType(String supportDesk, String name, String category) {
+    private String createType(String itService, String name, String category) {
         MvcTestResult created =
-                post("/api/support-desks/" + supportDesk + "/request-types", requestType(name, category), admin);
+                post("/api/services/" + itService + "/request-types", requestType(name, category), admin);
         assertThat(created).hasStatus(HttpStatus.CREATED);
         return read(created, "$.id");
     }
@@ -164,12 +164,12 @@ class WorkCategoryApiTest extends ApiTest {
     }
 
     private MvcTestResult submit(String typeId, RequestPostProcessor as) {
-        return submit(supportDeskKey, typeId, as);
+        return submit(itServiceKey, typeId, as);
     }
 
-    private MvcTestResult submit(String supportDesk, String typeId, RequestPostProcessor as) {
+    private MvcTestResult submit(String itService, String typeId, RequestPostProcessor as) {
         return post(
-                "/api/support-desks/" + supportDesk + "/requests",
+                "/api/services/" + itService + "/requests",
                 Map.of("requestTypeId", typeId, "summary", "メールが送れない", "details", "", "answers", Map.of()),
                 as);
     }

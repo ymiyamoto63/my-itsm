@@ -5,8 +5,8 @@ import com.example.backend.integration.notification.domain.CustomerNoticeChanged
 import com.example.backend.integration.notification.domain.CustomerTemplates;
 import com.example.backend.integration.notification.domain.NoticeTemplate;
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.supportdesk.application.SupportDesks;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.application.ItServices;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
@@ -19,44 +19,43 @@ import org.springframework.transaction.annotation.Transactional;
 @AdminOnly
 public class CustomerNoticeSettings {
 
-    private final SupportDesks supportDesks;
+    private final ItServices itServices;
     private final CustomerNoticeTemplates templates;
     private final ApplicationEventPublisher events;
 
     public CustomerNoticeSettings(
-            SupportDesks supportDesks, CustomerNoticeTemplates templates, ApplicationEventPublisher events) {
-        this.supportDesks = supportDesks;
+            ItServices itServices, CustomerNoticeTemplates templates, ApplicationEventPublisher events) {
+        this.itServices = itServices;
         this.templates = templates;
         this.events = events;
     }
 
     @Transactional(readOnly = true)
-    public CustomerTemplates of(SupportDeskKey supportDesk) {
-        return templates.find(existing(supportDesk));
+    public CustomerTemplates of(ItServiceKey itService) {
+        return templates.find(existing(itService));
     }
 
     @Transactional
-    public CustomerTemplates update(
-            SupportDeskKey supportDesk, CustomerEvent event, NoticeTemplate template, User actor) {
-        NoticeTemplate before = templates.find(existing(supportDesk)).of(event);
-        templates.save(supportDesk, event, template.checkedFor(event));
-        record(actor, supportDesk, event, false, before, template);
-        return templates.find(supportDesk);
+    public CustomerTemplates update(ItServiceKey itService, CustomerEvent event, NoticeTemplate template, User actor) {
+        NoticeTemplate before = templates.find(existing(itService)).of(event);
+        templates.save(itService, event, template.checkedFor(event));
+        record(actor, itService, event, false, before, template);
+        return templates.find(itService);
     }
 
     @Transactional
-    public CustomerTemplates reset(SupportDeskKey supportDesk, CustomerEvent event, User actor) {
-        CustomerTemplates current = templates.find(existing(supportDesk));
-        templates.reset(supportDesk, event);
+    public CustomerTemplates reset(ItServiceKey itService, CustomerEvent event, User actor) {
+        CustomerTemplates current = templates.find(existing(itService));
+        templates.reset(itService, event);
         if (current.isCustomized(event)) {
-            record(actor, supportDesk, event, true, current.of(event), event.standard());
+            record(actor, itService, event, true, current.of(event), event.standard());
         }
-        return templates.find(supportDesk);
+        return templates.find(itService);
     }
 
     private void record(
             User actor,
-            SupportDeskKey supportDesk,
+            ItServiceKey itService,
             CustomerEvent event,
             boolean reset,
             NoticeTemplate before,
@@ -66,14 +65,14 @@ public class CustomerNoticeSettings {
                 new SettingChange("subject", before.subject(), after.subject()),
                 new SettingChange("body", before.body(), after.body()));
         if (!changes.isEmpty()) {
-            events.publishEvent(new CustomerNoticeChanged(actor, supportDesk, event, reset, changes));
+            events.publishEvent(new CustomerNoticeChanged(actor, itService, event, reset, changes));
         }
     }
 
-    private SupportDeskKey existing(SupportDeskKey supportDesk) {
-        return supportDesks
-                .findByKey(supportDesk)
-                .map(found -> supportDesk)
-                .orElseThrow(() -> new NotFoundException("no supportDesk " + supportDesk.value()));
+    private ItServiceKey existing(ItServiceKey itService) {
+        return itServices
+                .findByKey(itService)
+                .map(found -> itService)
+                .orElseThrow(() -> new NotFoundException("no itService " + itService.value()));
     }
 }

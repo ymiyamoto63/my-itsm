@@ -1,7 +1,7 @@
 package com.example.backend.servicedesk.request.application;
 
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.supportdesk.application.AgentScope;
+import com.example.backend.platform.itservice.application.AgentScope;
 import com.example.backend.servicedesk.request.domain.Activity;
 import com.example.backend.servicedesk.request.domain.ActivityChange;
 import com.example.backend.servicedesk.request.domain.Attachment;
@@ -61,7 +61,7 @@ public class RequestAttachments {
 
     private boolean isVisible(StoredAttachment stored, User viewer) {
         RequestKey request = stored.request();
-        if (request == null || !scope.handles(viewer, request.supportDesk())) {
+        if (request == null || !scope.handles(viewer, request.itService())) {
             return false;
         }
         if (stored.onTheRequest()) {

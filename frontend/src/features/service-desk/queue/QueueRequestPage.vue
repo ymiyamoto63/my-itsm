@@ -45,7 +45,7 @@ const changes = useQueue(() =>
   request.data.value?.workCategory === 'PROBLEM'
     ? {
         ...emptyFilter(),
-        supportDesks: [request.data.value.supportDeskKey],
+        itServices: [request.data.value.itServiceKey],
         workCategories: ['CHANGE'],
       }
     : null,
@@ -77,7 +77,7 @@ const changeOptions = computed(() =>
           <TasksCard
             :key="`tasks-${request.data.value.key}`"
             :request-key="request.data.value.key"
-            :support-desk-key="request.data.value.supportDeskKey"
+            :it-service-key="request.data.value.itServiceKey"
           />
           <section>
             <h2 class="mb-3 text-sm font-semibold">{{ t('request.activity.title') }}</h2>
@@ -152,15 +152,15 @@ const changeOptions = computed(() =>
           />
           <WorkLogCard
             :request-key="request.data.value.key"
-            :support-desk-key="request.data.value.supportDeskKey"
+            :it-service-key="request.data.value.itServiceKey"
           />
           <ReplyTemplateFinder
             :request-key="request.data.value.key"
-            :support-desk-key="request.data.value.supportDeskKey"
+            :it-service-key="request.data.value.itServiceKey"
             @pick="(body) => composer?.insert(body)"
           />
           <ArticleFinder
-            :support-desk-key="request.data.value.supportDeskKey"
+            :it-service-key="request.data.value.itServiceKey"
             @pick="(reference) => composer?.insert(reference)"
           />
           <CapturedArticles

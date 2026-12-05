@@ -16,11 +16,11 @@
       "name": "依頼フォームロジックテスト",
       "description": "missingOf の必須判定と、toAnswers の整形 (トリム、空欄と対象外項目の除外) を検査する。"
     },
-    "frontend/src/features/platform/support-desk-admin/__tests__/request-type-draft.spec.ts": {
+    "frontend/src/features/platform/it-service-admin/__tests__/request-type-draft.spec.ts": {
       "name": "下書きロジックテスト",
       "description": "項目 ID の往復、選択肢の整形、新規項目の ID 省略、項目の移動、保存を妨げる問題の判定を検査する。"
     },
-    "frontend/src/features/platform/support-desk-admin/__tests__/RequestTypeEditor.spec.ts": {
+    "frontend/src/features/platform/it-service-admin/__tests__/RequestTypeEditor.spec.ts": {
       "name": "リクエストタイプ編集テスト",
       "description": "新規作成からプレビュー・保存までの流れと、選択肢が空の間は保存できないことを検査する。"
     },

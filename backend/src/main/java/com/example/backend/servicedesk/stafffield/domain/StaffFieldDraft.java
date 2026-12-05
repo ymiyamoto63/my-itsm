@@ -1,7 +1,7 @@
 package com.example.backend.servicedesk.stafffield.domain;
 
-import com.example.backend.platform.supportdesk.domain.FieldDefinition;
-import com.example.backend.platform.supportdesk.domain.FieldKind;
+import com.example.backend.platform.itservice.domain.FieldDefinition;
+import com.example.backend.platform.itservice.domain.FieldKind;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 

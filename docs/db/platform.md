@@ -1,6 +1,6 @@
 # 基盤 (`platform`)
 
-ほかのすべてのドメインが使う、利用者、顧客企業と組織、主管部、サポート窓口、依頼タイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、department、supportDesk、team、workflow、branding) が持つ。
+ほかのすべてのドメインが使う、利用者、顧客企業と組織、主管部、サービス、依頼タイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、department、itService、team、workflow、branding) が持つ。
 
 前半の主題領域の節が論理設計 (実体・属性・関連) で、後半の「物理設計」の節が表・列・制約・索引。サービスデスク全体の方針とドメインの一覧は [DB の設計書](README.md) にある。
 
@@ -122,7 +122,7 @@ erDiagram
 
 ## 主管部
 
-サービスを提供する自社の部門。サポート窓口ごとに 1 つを選び、所属するスタッフがその窓口を扱う。1 人が複数の主管部に所属できる。
+サービスを提供する自社の部門。サービスごとに 1 つを選び、所属するスタッフがそのサービスを扱う。1 人が複数の主管部に所属できる。
 
 ```mermaid
 erDiagram
@@ -149,22 +149,22 @@ erDiagram
 | 所属者 | `user_id` | エージェントか管理者 |
 | ロール | `role` | `LEAD` (責任者)、`REGULAR` (社員)、`CONTRACT` (派遣・外部委託)。責任者は自部門の所属者とロールを変えられる |
 
-## サポート窓口
+## サービス
 
-依頼を受け付けて対応する単位。サポート窓口ごとにポータル、依頼タイプ、ワークフロー、SLA などを持つ。
+依頼を受け付けて対応する単位。サービスごとにポータル、依頼タイプ、ワークフロー、SLA などを持つ。
 
 ```mermaid
 erDiagram
-    support_desks["サポート窓口"]
+    services["サービス"]
     departments["主管部"]
-    departments ||--o{ support_desks : "主管部"
+    departments ||--o{ services : "主管部"
 ```
 
-### サポート窓口 (`support_desks`)
+### サービス (`services`)
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| サポート窓口 ID | `id` | |
+| サービス ID | `id` | |
 | キー | `key` | 依頼の番号の前に付ける英大文字と数字 (2-10 文字)。一意 |
 | 名前 | `name` | |
 | 説明 | `description` | |
@@ -172,7 +172,7 @@ erDiagram
 | 依頼の採番カウンター | `request_counter` | 最後に採番した依頼の番号 |
 | ポータルの挨拶文 | `portal_greeting` | お客様のポータルの先頭に出す文 |
 | ポータルの色 | `portal_color` | ポータルのテーマ色 |
-| 主管部 | `department_id` | サポート窓口を扱う自社の部門。所属者 (と管理者) だけが窓口を扱う。主管部がシステム管理部の窓口 (このアプリのサービス) は、契約がなくてもすべてのお客様が使える。ほかの窓口は契約が有効なお客様だけが使える |
+| 主管部 | `department_id` | サービスを扱う自社の部門。所属者 (と管理者) だけがサービスを扱う。主管部がシステム管理部のサービス (このアプリのサービス) は、契約がなくてもすべてのお客様が使える。ほかのサービスは契約が有効なお客様だけが使える |
 | 重要度 | `tier` | サービスとしての重要度。`TIER_1` (最も重要) から `TIER_4` |
 
 ## 依頼タイプとフィールド
@@ -183,9 +183,9 @@ erDiagram
 erDiagram
     request_types["依頼タイプ"]
     request_type_fields["依頼タイプのフィールド"]
-    support_desks["サポート窓口"]
+    services["サービス"]
     request_types ||--o{ request_type_fields : "依頼タイプ"
-    support_desks ||--o{ request_types : "サポート窓口"
+    services ||--o{ request_types : "サービス"
 ```
 
 ### 依頼タイプ (`request_types`)
@@ -193,8 +193,8 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | 依頼タイプ ID | `id` | |
-| サポート窓口 | `support_desk_id` | |
-| 名前 | `name` | サポート窓口の中で一意 |
+| サービス | `service_id` | |
+| 名前 | `name` | サービスの中で一意 |
 | 説明 | `description` | |
 | 表示順 | `position` | |
 | 作業の分類 | `work_category` | `SERVICE_REQUEST`・`INCIDENT`・`PROBLEM`・`CHANGE`。この依頼タイプで作った依頼の分類になる |
@@ -219,7 +219,7 @@ erDiagram
 
 ## ワークフロー
 
-サポート窓口ごとの依頼のステータスと、ステータス間の遷移。承認が必要なステータスには承認者を決める。依頼ごとの承認の進み具合は [サービスデスク](servicedesk.md) にある。
+サービスごとの依頼のステータスと、ステータス間の遷移。承認が必要なステータスには承認者を決める。依頼ごとの承認の進み具合は [サービスデスク](servicedesk.md) にある。
 
 ```mermaid
 erDiagram
@@ -227,12 +227,12 @@ erDiagram
     workflow_transitions["ステータスの遷移"]
     workflow_status_approvers["ステータスの承認者"]
     users["利用者"]
-    support_desks["サポート窓口"]
+    services["サービス"]
     workflow_statuses ||--o{ workflow_status_approvers : "ステータス"
     users ||--o{ workflow_status_approvers : "承認者"
     workflow_statuses |o--o{ workflow_statuses : "承認したときのステータス"
     workflow_statuses |o--o{ workflow_statuses : "却下したときのステータス"
-    support_desks ||--o{ workflow_statuses : "サポート窓口"
+    services ||--o{ workflow_statuses : "サービス"
     workflow_statuses ||--o{ workflow_transitions : "遷移元"
     workflow_statuses ||--o{ workflow_transitions : "遷移先"
 ```
@@ -242,12 +242,12 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | ステータス ID | `id` | |
-| サポート窓口 | `support_desk_id` | |
-| 名前 | `name` | サポート窓口の中で大文字と小文字を区別せずに一意 |
+| サービス | `service_id` | |
+| 名前 | `name` | サービスの中で大文字と小文字を区別せずに一意 |
 | 分類 | `category` | `WAITING_FOR_SUPPORT`・`IN_PROGRESS`・`WAITING_FOR_CUSTOMER`・`RESOLVED`・`CLOSED`。SLA やキューの絞り込みはこの分類で判断する |
 | 表示順 | `position` | |
-| 初期ステータス | `initial` | 依頼を作ったときのステータス。サポート窓口に 1 つだけで、分類は `WAITING_FOR_SUPPORT` |
-| 承認したときのステータス | `approved_status_id` | 承認が必要なステータスだけが持つ。同じサポート窓口の別のステータス |
+| 初期ステータス | `initial` | 依頼を作ったときのステータス。サービスに 1 つだけで、分類は `WAITING_FOR_SUPPORT` |
+| 承認したときのステータス | `approved_status_id` | 承認が必要なステータスだけが持つ。同じサービスの別のステータス |
 | 却下したときのステータス | `declined_status_id` | 承認したときのステータスと必ず組で持つ |
 | 承認の対象 | `approval_scope` | `EVERY_REQUEST` (すべての依頼) か `HIGH_RISK_CHANGES` (リスクが高い変更だけ) |
 | 必要な承認の数 | `approvals_needed` | 1 から承認者の人数まで。承認を求めないステータスは 1 |
@@ -258,7 +258,7 @@ erDiagram
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| サポート窓口 | `support_desk_id` | 遷移元と遷移先が同じサポート窓口であることを保証する |
+| サービス | `service_id` | 遷移元と遷移先が同じサービスであることを保証する |
 | 遷移元 | `from_status_id` | |
 | 遷移先 | `to_status_id` | 遷移元と異なる |
 
@@ -273,7 +273,7 @@ erDiagram
 
 ## チーム
 
-サポート窓口の中でエージェントをまとめ、依頼を割り当てる単位。
+サービスの中でエージェントをまとめ、依頼を割り当てる単位。
 
 ```mermaid
 erDiagram
@@ -282,13 +282,13 @@ erDiagram
     request_type_teams["依頼タイプの担当チーム"]
     request_types["依頼タイプ"]
     users["利用者"]
-    support_desks["サポート窓口"]
+    services["サービス"]
     request_types ||--o| request_type_teams : "依頼タイプ"
     teams ||--o{ request_type_teams : "チーム"
     teams ||--o{ team_members : "チーム"
     users ||--o{ team_members : "メンバー"
     users |o--o{ teams : "最後に割り当てた人"
-    support_desks ||--o{ teams : "サポート窓口"
+    services ||--o{ teams : "サービス"
 ```
 
 ### チーム (`teams`)
@@ -296,8 +296,8 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | チーム ID | `id` | |
-| サポート窓口 | `support_desk_id` | |
-| 名前 | `name` | サポート窓口の中で一意 |
+| サービス | `service_id` | |
+| 名前 | `name` | サービスの中で一意 |
 | 割り当て方 | `assignment` | `MANUAL` (手動)・`ROUND_ROBIN` (順番)・`FEWEST_OPEN` (未解決が最も少ない人) |
 | 最後に割り当てた人 | `last_assigned_id` | 順番の割り当てで次の人を決めるのに使う |
 
@@ -319,76 +319,76 @@ erDiagram
 
 ## 営業時間
 
-SLA の時間は営業時間だけを数える。営業時間はサポート窓口の営業カレンダーで決まる。SLA の目標は [サービスデスク](servicedesk.md) にある。
+SLA の時間は営業時間だけを数える。営業時間はサービスの営業カレンダーで決まる。SLA の目標は [サービスデスク](servicedesk.md) にある。
 
 ```mermaid
 erDiagram
-    support_desk_calendars["営業カレンダー"]
-    support_desk_working_hours["営業時間"]
-    support_desk_holidays["祝日"]
-    support_desks["サポート窓口"]
-    support_desks ||--o| support_desk_calendars : "サポート窓口"
-    support_desk_calendars ||--o{ support_desk_holidays : "サポート窓口"
-    support_desk_calendars ||--o{ support_desk_working_hours : "サポート窓口"
+    service_calendars["営業カレンダー"]
+    service_working_hours["営業時間"]
+    service_holidays["祝日"]
+    services["サービス"]
+    services ||--o| service_calendars : "サービス"
+    service_calendars ||--o{ service_holidays : "サービス"
+    service_calendars ||--o{ service_working_hours : "サービス"
 ```
 
-### 営業カレンダー (`support_desk_calendars`)
+### 営業カレンダー (`service_calendars`)
 
-サポート窓口ごとに 1 つ。
+サービスごとに 1 つ。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| サポート窓口 | `support_desk_id` | |
+| サービス | `service_id` | |
 | タイムゾーン | `time_zone` | 営業時間と祝日を解釈するタイムゾーン (`Asia/Tokyo` など) |
 
-### 営業時間 (`support_desk_working_hours`)
+### 営業時間 (`service_working_hours`)
 
 曜日ごとの営業時間。行のない曜日は休み。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| サポート窓口 | `support_desk_id` | |
+| サービス | `service_id` | |
 | 曜日 | `day_of_week` | `MONDAY` から `SUNDAY` |
 | 開始時刻 | `start_time` | |
 | 終了時刻 | `end_time` | 開始時刻より後 |
 
-### 祝日 (`support_desk_holidays`)
+### 祝日 (`service_holidays`)
 
 営業時間に数えない日。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| サポート窓口 | `support_desk_id` | |
+| サービス | `service_id` | |
 | 日付 | `date` | |
 | 名前 | `name` | |
 
 ## 受付チャネルの設定
 
-ポータル以外から依頼を受け付ける受け口の、サポート窓口ごとの設定。メールと Webhook がある。受け付けた記録は [自動化と連携](integration.md) にある。
+ポータル以外から依頼を受け付ける受け口の、サービスごとの設定。メールと Webhook がある。受け付けた記録は [自動化と連携](integration.md) にある。
 
 ```mermaid
 erDiagram
-    support_desk_email_channels["メールの受け口"]
+    service_email_channels["メールの受け口"]
     request_webhooks["依頼の Webhook"]
     users["利用者"]
     request_types["依頼タイプ"]
-    support_desks["サポート窓口"]
+    services["サービス"]
     users ||--o{ request_webhooks : "報告者"
     request_types ||--o{ request_webhooks : "依頼タイプ"
-    support_desks ||--o{ request_webhooks : "サポート窓口"
-    request_types ||--o| support_desk_email_channels : "依頼タイプ"
-    support_desks ||--o| support_desk_email_channels : "サポート窓口"
+    services ||--o{ request_webhooks : "サービス"
+    request_types ||--o| service_email_channels : "依頼タイプ"
+    services ||--o| service_email_channels : "サービス"
 ```
 
-### メールの受け口 (`support_desk_email_channels`)
+### メールの受け口 (`service_email_channels`)
 
-サポート窓口ごとに 1 つまで。このアドレスに届いたメールから、決めた依頼タイプの依頼を作る。
+サービスごとに 1 つまで。このアドレスに届いたメールから、決めた依頼タイプの依頼を作る。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| サポート窓口 | `support_desk_id` | |
+| サービス | `service_id` | |
 | アドレス | `address` | 小文字で持ち、一意 |
-| 依頼タイプ | `request_type_id` | 同じサポート窓口の依頼タイプ |
+| 依頼タイプ | `request_type_id` | 同じサービスの依頼タイプ |
 
 ### 依頼の Webhook (`request_webhooks`)
 
@@ -397,8 +397,8 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | Webhook ID | `id` | |
-| サポート窓口 | `support_desk_id` | |
-| 依頼タイプ | `request_type_id` | 同じサポート窓口の依頼タイプ |
+| サービス | `service_id` | |
+| 依頼タイプ | `request_type_id` | 同じサービスの依頼タイプ |
 | 名前 | `name` | |
 | トークンのハッシュ | `token_hash` | 一意 |
 | 報告者 | `reporter_id` | 作った依頼の報告者にする利用者 |
@@ -424,7 +424,7 @@ erDiagram
 | [`logos`](#logos) | ロゴ | 利用者と組織 | `V86__serve_every_customer_from_one_service_desk.sql` |
 | [`departments`](#departments) | 主管部 | 主管部 | `V99__add_departments.sql` |
 | [`department_members`](#department_members) | 主管部の所属者 | 主管部 | `V99__add_departments.sql` |
-| [`support_desks`](#support_desks) | サポート窓口 | サポート窓口 | `V98__rename_projects_to_support_desks.sql` |
+| [`services`](#services) | サービス | サービス | `V105__rename_support_desks_to_services.sql` |
 | [`request_types`](#request_types) | 依頼タイプ | 依頼タイプとフィールド | `V3__create_service_projects.sql` |
 | [`request_type_fields`](#request_type_fields) | 依頼タイプのフィールド | 依頼タイプとフィールド | `V3__create_service_projects.sql` |
 | [`workflow_statuses`](#workflow_statuses) | ステータス | ワークフロー | `V12__create_workflows.sql` |
@@ -433,10 +433,10 @@ erDiagram
 | [`teams`](#teams) | チーム | チーム | `V47__create_teams.sql` |
 | [`team_members`](#team_members) | チームのメンバー | チーム | `V47__create_teams.sql` |
 | [`request_type_teams`](#request_type_teams) | 依頼タイプの担当チーム | チーム | `V49__create_request_type_teams.sql` |
-| [`support_desk_calendars`](#support_desk_calendars) | 営業カレンダー | 営業時間 | `V98__rename_projects_to_support_desks.sql` |
-| [`support_desk_working_hours`](#support_desk_working_hours) | 営業時間 | 営業時間 | `V98__rename_projects_to_support_desks.sql` |
-| [`support_desk_holidays`](#support_desk_holidays) | 祝日 | 営業時間 | `V98__rename_projects_to_support_desks.sql` |
-| [`support_desk_email_channels`](#support_desk_email_channels) | メールの受け口 | 受付チャネルの設定 | `V98__rename_projects_to_support_desks.sql` |
+| [`service_calendars`](#service_calendars) | 営業カレンダー | 営業時間 | `V105__rename_support_desks_to_services.sql` |
+| [`service_working_hours`](#service_working_hours) | 営業時間 | 営業時間 | `V105__rename_support_desks_to_services.sql` |
+| [`service_holidays`](#service_holidays) | 祝日 | 営業時間 | `V105__rename_support_desks_to_services.sql` |
+| [`service_email_channels`](#service_email_channels) | メールの受け口 | 受付チャネルの設定 | `V105__rename_support_desks_to_services.sql` |
 | [`request_webhooks`](#request_webhooks) | 依頼の Webhook | 受付チャネルの設定 | `V34__create_request_webhooks.sql` |
 
 ### 利用者と組織 の表
@@ -715,15 +715,15 @@ erDiagram
 | `department_members_pkey` | 一意 | 制約 | `btree (department_id, user_id)` |
 | `department_members_user` |  |  | `btree (user_id)` |
 
-### サポート窓口 の表
+### サービス の表
 
-#### support_desks
+#### services
 
-論理名: サポート窓口 / 主題領域: サポート窓口 / 作成したマイグレーション: `V98__rename_projects_to_support_desks.sql`
+論理名: サービス / 主題領域: サービス / 作成したマイグレーション: `V105__rename_support_desks_to_services.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | サポート窓口 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 1 | `id` | サービス ID | `uuid` | NOT NULL | `uuidv7()` | PK |
 | 2 | `key` | キー | `text` | NOT NULL |  |  |
 | 3 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 4 | `description` | 説明 | `text` | NOT NULL | `''::text` |  |
@@ -738,19 +738,19 @@ erDiagram
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
-| `support_desks_key_shape` | 検査 |  | `CHECK ((key ~ '^[A-Z][A-Z0-9]{1,9}$'::text))` |
-| `support_desks_portal_color_is_known` | 検査 |  | `CHECK ((portal_color = ANY (ARRAY['BLUE'::text, 'TEAL'::text, 'GREEN'::text, 'VIOLET'::text, 'ROSE'::text, 'AMBER'::text])))` |
-| `support_desks_tier_is_known` | 検査 |  | `CHECK ((tier = ANY (ARRAY['TIER_1'::text, 'TIER_2'::text, 'TIER_3'::text, 'TIER_4'::text])))` |
-| `support_desks_department_id_fkey` | 外部キー | [`departments`](#departments) | `FOREIGN KEY (department_id) REFERENCES departments(id)` |
-| `support_desks_pkey` | 主キー |  | `PRIMARY KEY (id)` |
+| `services_key_shape` | 検査 |  | `CHECK ((key ~ '^[A-Z][A-Z0-9]{1,9}$'::text))` |
+| `services_portal_color_is_known` | 検査 |  | `CHECK ((portal_color = ANY (ARRAY['BLUE'::text, 'TEAL'::text, 'GREEN'::text, 'VIOLET'::text, 'ROSE'::text, 'AMBER'::text])))` |
+| `services_tier_is_known` | 検査 |  | `CHECK ((tier = ANY (ARRAY['TIER_1'::text, 'TIER_2'::text, 'TIER_3'::text, 'TIER_4'::text])))` |
+| `services_department_id_fkey` | 外部キー | [`departments`](#departments) | `FOREIGN KEY (department_id) REFERENCES departments(id)` |
+| `services_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `support_desks_department` |  |  | `btree (department_id)` |
-| `support_desks_key_key` | 一意 |  | `btree (key)` |
-| `support_desks_pkey` | 一意 | 制約 | `btree (id)` |
+| `services_department` |  |  | `btree (department_id)` |
+| `services_key_key` | 一意 |  | `btree (key)` |
+| `services_pkey` | 一意 | 制約 | `btree (id)` |
 
 ### 依頼タイプとフィールド の表
 
@@ -761,7 +761,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | 依頼タイプ ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `support_desk_id` | サポート窓口 | `uuid` | NOT NULL |  | FK |
+| 2 | `service_id` | サービス | `uuid` | NOT NULL |  | FK |
 | 3 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 4 | `description` | 説明 | `text` | NOT NULL | `''::text` |  |
 | 5 | `position` | 表示順 | `integer` | NOT NULL |  |  |
@@ -775,16 +775,16 @@ erDiagram
 | --- | --- | --- | --- |
 | `request_types_standard_change_is_a_change` | 検査 |  | `CHECK (((NOT standard_change) OR (work_category = 'CHANGE'::text)))` |
 | `request_types_work_category_is_known` | 検査 |  | `CHECK ((work_category = ANY (ARRAY['SERVICE_REQUEST'::text, 'INCIDENT'::text, 'PROBLEM'::text, 'CHANGE'::text])))` |
-| `request_types_support_desk_id_fkey` | 外部キー | [`support_desks`](#support_desks) | `FOREIGN KEY (support_desk_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
+| `request_types_service_id_fkey` | 外部キー | [`services`](#services) | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
 | `request_types_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `request_types_id_support_desk_key` | 一意 |  | `btree (id, support_desk_id)` |
+| `request_types_id_service_key` | 一意 |  | `btree (id, service_id)` |
 | `request_types_pkey` | 一意 | 制約 | `btree (id)` |
-| `request_types_support_desk_name_key` | 一意 |  | `btree (support_desk_id, name)` |
+| `request_types_service_name_key` | 一意 |  | `btree (service_id, name)` |
 
 #### request_type_fields
 
@@ -829,7 +829,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | ステータス ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `support_desk_id` | サポート窓口 | `uuid` | NOT NULL |  | FK |
+| 2 | `service_id` | サービス | `uuid` | NOT NULL |  | FK |
 | 3 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 4 | `category` | 分類 | `text` | NOT NULL |  |  |
 | 5 | `position` | 表示順 | `integer` | NOT NULL |  |  |
@@ -849,20 +849,20 @@ erDiagram
 | `workflow_statuses_approvals_needed_in_range` | 検査 |  | `CHECK (((approvals_needed >= 1) AND (approvals_needed <= 10)))` |
 | `workflow_statuses_category_is_known` | 検査 |  | `CHECK ((category = ANY (ARRAY['WAITING_FOR_SUPPORT'::text, 'IN_PROGRESS'::text, 'WAITING_FOR_CUSTOMER'::text, 'RESOLVED'::text, 'CLOSED'::text])))` |
 | `workflow_statuses_initial_waits_for_support` | 検査 |  | `CHECK (((NOT initial) OR (category = 'WAITING_FOR_SUPPORT'::text)))` |
-| `workflow_statuses_approved_in_same_support_desk` | 外部キー | [`workflow_statuses`](#workflow_statuses) | `FOREIGN KEY (approved_status_id, support_desk_id) REFERENCES workflow_statuses(id, support_desk_id)` |
-| `workflow_statuses_declined_in_same_support_desk` | 外部キー | [`workflow_statuses`](#workflow_statuses) | `FOREIGN KEY (declined_status_id, support_desk_id) REFERENCES workflow_statuses(id, support_desk_id)` |
-| `workflow_statuses_support_desk_id_fkey` | 外部キー | [`support_desks`](#support_desks) | `FOREIGN KEY (support_desk_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
+| `workflow_statuses_approved_in_same_service` | 外部キー | [`workflow_statuses`](#workflow_statuses) | `FOREIGN KEY (approved_status_id, service_id) REFERENCES workflow_statuses(id, service_id)` |
+| `workflow_statuses_declined_in_same_service` | 外部キー | [`workflow_statuses`](#workflow_statuses) | `FOREIGN KEY (declined_status_id, service_id) REFERENCES workflow_statuses(id, service_id)` |
+| `workflow_statuses_service_id_fkey` | 外部キー | [`services`](#services) | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
 | `workflow_statuses_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `workflow_statuses_approved_in_same_support_desk_idx` |  |  | `btree (approved_status_id, support_desk_id)` |
-| `workflow_statuses_declined_in_same_support_desk_idx` |  |  | `btree (declined_status_id, support_desk_id)` |
-| `workflow_statuses_id_support_desk_key` | 一意 | 制約 | `btree (id, support_desk_id)` |
-| `workflow_statuses_initial_key` | 一意 |  | `btree (support_desk_id) WHERE initial` |
-| `workflow_statuses_name_key` | 一意 |  | `btree (support_desk_id, lower(name))` |
+| `workflow_statuses_approved_in_same_service_idx` |  |  | `btree (approved_status_id, service_id)` |
+| `workflow_statuses_declined_in_same_service_idx` |  |  | `btree (declined_status_id, service_id)` |
+| `workflow_statuses_id_service_key` | 一意 | 制約 | `btree (id, service_id)` |
+| `workflow_statuses_initial_key` | 一意 |  | `btree (service_id) WHERE initial` |
+| `workflow_statuses_name_key` | 一意 |  | `btree (service_id, lower(name))` |
 | `workflow_statuses_pkey` | 一意 | 制約 | `btree (id)` |
 
 #### workflow_transitions
@@ -871,7 +871,7 @@ erDiagram
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `support_desk_id` | サポート窓口 | `uuid` | NOT NULL |  | FK |
+| 1 | `service_id` | サービス | `uuid` | NOT NULL |  | FK |
 | 2 | `from_status_id` | 遷移元 | `uuid` | NOT NULL |  | FK, PK |
 | 3 | `to_status_id` | 遷移先 | `uuid` | NOT NULL |  | FK, PK |
 
@@ -880,18 +880,18 @@ erDiagram
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
 | `workflow_transitions_move_somewhere` | 検査 |  | `CHECK ((from_status_id <> to_status_id))` |
-| `workflow_transitions_from_status_id_support_desk_id_fkey` | 外部キー | [`workflow_statuses`](#workflow_statuses) | `FOREIGN KEY (from_status_id, support_desk_id) REFERENCES workflow_statuses(id, support_desk_id) ON DELETE CASCADE` |
-| `workflow_transitions_to_status_id_support_desk_id_fkey` | 外部キー | [`workflow_statuses`](#workflow_statuses) | `FOREIGN KEY (to_status_id, support_desk_id) REFERENCES workflow_statuses(id, support_desk_id) ON DELETE CASCADE` |
+| `workflow_transitions_from_status_id_service_id_fkey` | 外部キー | [`workflow_statuses`](#workflow_statuses) | `FOREIGN KEY (from_status_id, service_id) REFERENCES workflow_statuses(id, service_id) ON DELETE CASCADE` |
+| `workflow_transitions_to_status_id_service_id_fkey` | 外部キー | [`workflow_statuses`](#workflow_statuses) | `FOREIGN KEY (to_status_id, service_id) REFERENCES workflow_statuses(id, service_id) ON DELETE CASCADE` |
 | `workflow_transitions_pkey` | 主キー |  | `PRIMARY KEY (from_status_id, to_status_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `workflow_transitions_from_status_id_support_desk_id_idx` |  |  | `btree (from_status_id, support_desk_id)` |
+| `workflow_transitions_from_status_id_service_id_idx` |  |  | `btree (from_status_id, service_id)` |
 | `workflow_transitions_pkey` | 一意 | 制約 | `btree (from_status_id, to_status_id)` |
-| `workflow_transitions_support_desk` |  |  | `btree (support_desk_id)` |
-| `workflow_transitions_to_status_id_support_desk_id_idx` |  |  | `btree (to_status_id, support_desk_id)` |
+| `workflow_transitions_service` |  |  | `btree (service_id)` |
+| `workflow_transitions_to_status_id_service_id_idx` |  |  | `btree (to_status_id, service_id)` |
 
 #### workflow_status_approvers
 
@@ -926,7 +926,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | チーム ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `support_desk_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, UQ |
+| 2 | `service_id` | サービス | `uuid` | NOT NULL |  | FK, UQ |
 | 3 | `name` | 名前 | `text` | NOT NULL |  | UQ |
 | 4 | `assignment` | 割り当て方 | `text` | NOT NULL | `'MANUAL'::text` |  |
 | 5 | `last_assigned_id` | 最後に割り当てた人 | `uuid` | NULL |  | FK |
@@ -937,9 +937,9 @@ erDiagram
 | --- | --- | --- | --- |
 | `teams_assignment_is_known` | 検査 |  | `CHECK ((assignment = ANY (ARRAY['MANUAL'::text, 'ROUND_ROBIN'::text, 'FEWEST_OPEN'::text])))` |
 | `teams_last_assigned_id_fkey` | 外部キー | [`users`](#users) | `FOREIGN KEY (last_assigned_id) REFERENCES users(id) ON DELETE SET NULL (last_assigned_id)` |
-| `teams_support_desk_id_fkey` | 外部キー | [`support_desks`](#support_desks) | `FOREIGN KEY (support_desk_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
+| `teams_service_id_fkey` | 外部キー | [`services`](#services) | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
 | `teams_pkey` | 主キー |  | `PRIMARY KEY (id)` |
-| `teams_support_desk_id_name_key` | 一意 |  | `UNIQUE (support_desk_id, name)` |
+| `teams_service_id_name_key` | 一意 |  | `UNIQUE (service_id, name)` |
 
 索引
 
@@ -947,7 +947,7 @@ erDiagram
 | --- | --- | --- | --- |
 | `teams_last_assigned_id_idx` |  |  | `btree (last_assigned_id)` |
 | `teams_pkey` | 一意 | 制約 | `btree (id)` |
-| `teams_support_desk_id_name_key` | 一意 | 制約 | `btree (support_desk_id, name)` |
+| `teams_service_id_name_key` | 一意 | 制約 | `btree (service_id, name)` |
 
 #### team_members
 
@@ -999,35 +999,35 @@ erDiagram
 
 ### 営業時間 の表
 
-#### support_desk_calendars
+#### service_calendars
 
-論理名: 営業カレンダー / 主題領域: 営業時間 / 作成したマイグレーション: `V98__rename_projects_to_support_desks.sql`
+論理名: 営業カレンダー / 主題領域: 営業時間 / 作成したマイグレーション: `V105__rename_support_desks_to_services.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `support_desk_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, PK |
+| 1 | `service_id` | サービス | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `time_zone` | タイムゾーン | `text` | NOT NULL |  |  |
 
 制約
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
-| `support_desk_calendars_support_desk_id_fkey` | 外部キー | [`support_desks`](#support_desks) | `FOREIGN KEY (support_desk_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
-| `support_desk_calendars_pkey` | 主キー |  | `PRIMARY KEY (support_desk_id)` |
+| `service_calendars_service_id_fkey` | 外部キー | [`services`](#services) | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
+| `service_calendars_pkey` | 主キー |  | `PRIMARY KEY (service_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `support_desk_calendars_pkey` | 一意 | 制約 | `btree (support_desk_id)` |
+| `service_calendars_pkey` | 一意 | 制約 | `btree (service_id)` |
 
-#### support_desk_working_hours
+#### service_working_hours
 
-論理名: 営業時間 / 主題領域: 営業時間 / 作成したマイグレーション: `V98__rename_projects_to_support_desks.sql`
+論理名: 営業時間 / 主題領域: 営業時間 / 作成したマイグレーション: `V105__rename_support_desks_to_services.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `support_desk_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, PK |
+| 1 | `service_id` | サービス | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `day_of_week` | 曜日 | `text` | NOT NULL |  | PK |
 | 3 | `start_time` | 開始時刻 | `time without time zone` | NOT NULL |  |  |
 | 4 | `end_time` | 終了時刻 | `time without time zone` | NOT NULL |  |  |
@@ -1036,24 +1036,24 @@ erDiagram
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
-| `support_desk_working_hours_day_of_week_is_known` | 検査 |  | `CHECK ((day_of_week = ANY (ARRAY['MONDAY'::text, 'TUESDAY'::text, 'WEDNESDAY'::text, 'THURSDAY'::text, 'FRIDAY'::text, 'SATURDAY'::text, 'SUNDAY'::text])))` |
-| `support_desk_working_hours_start_before_end` | 検査 |  | `CHECK ((start_time < end_time))` |
-| `support_desk_working_hours_support_desk_id_fkey` | 外部キー | [`support_desk_calendars`](#support_desk_calendars) | `FOREIGN KEY (support_desk_id) REFERENCES support_desk_calendars(support_desk_id) ON DELETE CASCADE` |
-| `support_desk_working_hours_pkey` | 主キー |  | `PRIMARY KEY (support_desk_id, day_of_week)` |
+| `service_working_hours_day_of_week_is_known` | 検査 |  | `CHECK ((day_of_week = ANY (ARRAY['MONDAY'::text, 'TUESDAY'::text, 'WEDNESDAY'::text, 'THURSDAY'::text, 'FRIDAY'::text, 'SATURDAY'::text, 'SUNDAY'::text])))` |
+| `service_working_hours_start_before_end` | 検査 |  | `CHECK ((start_time < end_time))` |
+| `service_working_hours_service_id_fkey` | 外部キー | [`service_calendars`](#service_calendars) | `FOREIGN KEY (service_id) REFERENCES service_calendars(service_id) ON DELETE CASCADE` |
+| `service_working_hours_pkey` | 主キー |  | `PRIMARY KEY (service_id, day_of_week)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `support_desk_working_hours_pkey` | 一意 | 制約 | `btree (support_desk_id, day_of_week)` |
+| `service_working_hours_pkey` | 一意 | 制約 | `btree (service_id, day_of_week)` |
 
-#### support_desk_holidays
+#### service_holidays
 
-論理名: 祝日 / 主題領域: 営業時間 / 作成したマイグレーション: `V98__rename_projects_to_support_desks.sql`
+論理名: 祝日 / 主題領域: 営業時間 / 作成したマイグレーション: `V105__rename_support_desks_to_services.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `support_desk_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, PK |
+| 1 | `service_id` | サービス | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `date` | 日付 | `date` | NOT NULL |  | PK |
 | 3 | `name` | 名前 | `text` | NOT NULL |  |  |
 
@@ -1061,24 +1061,24 @@ erDiagram
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
-| `support_desk_holidays_support_desk_id_fkey` | 外部キー | [`support_desk_calendars`](#support_desk_calendars) | `FOREIGN KEY (support_desk_id) REFERENCES support_desk_calendars(support_desk_id) ON DELETE CASCADE` |
-| `support_desk_holidays_pkey` | 主キー |  | `PRIMARY KEY (support_desk_id, date)` |
+| `service_holidays_service_id_fkey` | 外部キー | [`service_calendars`](#service_calendars) | `FOREIGN KEY (service_id) REFERENCES service_calendars(service_id) ON DELETE CASCADE` |
+| `service_holidays_pkey` | 主キー |  | `PRIMARY KEY (service_id, date)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `support_desk_holidays_pkey` | 一意 | 制約 | `btree (support_desk_id, date)` |
+| `service_holidays_pkey` | 一意 | 制約 | `btree (service_id, date)` |
 
 ### 受付チャネルの設定 の表
 
-#### support_desk_email_channels
+#### service_email_channels
 
-論理名: メールの受け口 / 主題領域: 受付チャネルの設定 / 作成したマイグレーション: `V98__rename_projects_to_support_desks.sql`
+論理名: メールの受け口 / 主題領域: 受付チャネルの設定 / 作成したマイグレーション: `V105__rename_support_desks_to_services.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `support_desk_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, PK |
+| 1 | `service_id` | サービス | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `address` | アドレス | `text` | NOT NULL |  |  |
 | 3 | `request_type_id` | 依頼タイプ | `uuid` | NOT NULL |  | FK |
 
@@ -1086,18 +1086,18 @@ erDiagram
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
-| `support_desk_email_channels_address_is_lowercase` | 検査 |  | `CHECK ((address = lower(address)))` |
-| `support_desk_email_channels_request_type_in_same_support_desk` | 外部キー | [`request_types`](#request_types) | `FOREIGN KEY (request_type_id, support_desk_id) REFERENCES request_types(id, support_desk_id)` |
-| `support_desk_email_channels_support_desk_id_fkey` | 外部キー | [`support_desks`](#support_desks) | `FOREIGN KEY (support_desk_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
-| `support_desk_email_channels_pkey` | 主キー |  | `PRIMARY KEY (support_desk_id)` |
+| `service_email_channels_address_is_lowercase` | 検査 |  | `CHECK ((address = lower(address)))` |
+| `service_email_channels_request_type_in_same_service` | 外部キー | [`request_types`](#request_types) | `FOREIGN KEY (request_type_id, service_id) REFERENCES request_types(id, service_id)` |
+| `service_email_channels_service_id_fkey` | 外部キー | [`services`](#services) | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
+| `service_email_channels_pkey` | 主キー |  | `PRIMARY KEY (service_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `support_desk_email_channels_address_key` | 一意 |  | `btree (address)` |
-| `support_desk_email_channels_pkey` | 一意 | 制約 | `btree (support_desk_id)` |
-| `support_desk_email_channels_request_type_in_same_desk_idx` |  |  | `btree (request_type_id, support_desk_id)` |
+| `service_email_channels_address_key` | 一意 |  | `btree (address)` |
+| `service_email_channels_pkey` | 一意 | 制約 | `btree (service_id)` |
+| `service_email_channels_request_type_in_same_desk_idx` |  |  | `btree (request_type_id, service_id)` |
 
 #### request_webhooks
 
@@ -1106,7 +1106,7 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | Webhook ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `support_desk_id` | サポート窓口 | `uuid` | NOT NULL |  | FK |
+| 2 | `service_id` | サービス | `uuid` | NOT NULL |  | FK |
 | 3 | `request_type_id` | 依頼タイプ | `uuid` | NOT NULL |  | FK |
 | 4 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 5 | `token_hash` | トークンのハッシュ | `text` | NOT NULL |  | UQ |
@@ -1119,8 +1119,8 @@ erDiagram
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
 | `request_webhooks_reporter_id_fkey` | 外部キー | [`users`](#users) | `FOREIGN KEY (reporter_id) REFERENCES users(id)` |
-| `request_webhooks_request_type_in_same_support_desk` | 外部キー | [`request_types`](#request_types) | `FOREIGN KEY (request_type_id, support_desk_id) REFERENCES request_types(id, support_desk_id)` |
-| `request_webhooks_support_desk_id_fkey` | 外部キー | [`support_desks`](#support_desks) | `FOREIGN KEY (support_desk_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
+| `request_webhooks_request_type_in_same_service` | 外部キー | [`request_types`](#request_types) | `FOREIGN KEY (request_type_id, service_id) REFERENCES request_types(id, service_id)` |
+| `request_webhooks_service_id_fkey` | 外部キー | [`services`](#services) | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
 | `request_webhooks_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 | `request_webhooks_token_hash_key` | 一意 |  | `UNIQUE (token_hash)` |
 
@@ -1130,6 +1130,6 @@ erDiagram
 | --- | --- | --- | --- |
 | `request_webhooks_pkey` | 一意 | 制約 | `btree (id)` |
 | `request_webhooks_reporter_id_idx` |  |  | `btree (reporter_id)` |
-| `request_webhooks_request_type_in_same_support_desk_idx` |  |  | `btree (request_type_id, support_desk_id)` |
-| `request_webhooks_support_desk_id_idx` |  |  | `btree (support_desk_id)` |
+| `request_webhooks_request_type_in_same_service_idx` |  |  | `btree (request_type_id, service_id)` |
+| `request_webhooks_service_id_idx` |  |  | `btree (service_id)` |
 | `request_webhooks_token_hash_key` | 一意 | 制約 | `btree (token_hash)` |

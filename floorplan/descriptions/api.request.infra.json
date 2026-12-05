@@ -6,7 +6,7 @@
     },
     "backend/src/main/java/com/example/backend/servicedesk/request/infrastructure/JdbcServiceRequests.java": {
       "name": "依頼の JDBC 実装",
-      "description": "JdbcClient で service_requests を読み書きし、起票時にサポート窓口の採番カウンタを進め、一覧は更新日時の新しい順、ステータス更新は旧値を条件にする。"
+      "description": "JdbcClient で service_requests を読み書きし、起票時にサービスの採番カウンタを進め、一覧は更新日時の新しい順、ステータス更新は旧値を条件にする。"
     }
   }
 }

@@ -2,9 +2,9 @@ import { expect, test } from './fixtures'
 
 test('an admin rewords and turns off what customers receive', async ({ page, signIn }) => {
   const key = `CN${String(Date.now() % 1_000_000)}`
-  await signIn('admin', 'admin/support-desks')
-  await page.getByRole('button', { name: '新しいサポート窓口' }).click()
-  await page.getByLabel('名前').fill('通知のサポート窓口')
+  await signIn('admin', 'admin/services')
+  await page.getByRole('button', { name: '新しいサービス' }).click()
+  await page.getByLabel('名前').fill('通知のサービス')
   await page.getByLabel('キー').fill(key)
   await page.getByLabel('主管部').selectOption('ネットワーク部')
   await page.getByRole('button', { name: '作成' }).click()

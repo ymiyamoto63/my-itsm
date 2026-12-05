@@ -1,8 +1,8 @@
 package com.example.backend.platform.team.application;
 
 import com.example.backend.platform.department.domain.DepartmentChanged;
-import com.example.backend.platform.supportdesk.domain.SupportDeskSetting;
-import com.example.backend.platform.supportdesk.domain.SupportDeskSettingChanged;
+import com.example.backend.platform.itservice.domain.ItServiceSetting;
+import com.example.backend.platform.itservice.domain.ItServiceSettingChanged;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
@@ -21,8 +21,8 @@ class DepartmentMembership {
     }
 
     @EventListener
-    void supportDeskChanged(SupportDeskSettingChanged change) {
-        if (change.setting() == SupportDeskSetting.DETAILS) {
+    void itServiceChanged(ItServiceSettingChanged change) {
+        if (change.setting() == ItServiceSetting.DETAILS) {
             teams.removeMembersOutsideDepartments();
         }
     }

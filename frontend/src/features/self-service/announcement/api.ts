@@ -8,7 +8,7 @@ export type Tone = (typeof tones)[number]
 
 const announcementSchema = z.object({
   id: z.uuid(),
-  supportDeskKey: z.string().nullable(),
+  itServiceKey: z.string().nullable(),
   title: z.string(),
   body: z.string(),
   tone: z.enum(tones),
@@ -23,16 +23,16 @@ export type AnnouncementBody = Omit<Announcement, 'id'>
 export const TITLE_LIMIT = 100
 export const BODY_LIMIT = 2_000
 
-export function useCurrentAnnouncements(supportDeskKey: MaybeRefOrGetter<string | null>) {
+export function useCurrentAnnouncements(itServiceKey: MaybeRefOrGetter<string | null>) {
   return useQuery(() => {
-    const key = toValue(supportDeskKey)
+    const key = toValue(itServiceKey)
     return {
       queryKey: ['announcements', 'current', key],
       queryFn: () =>
         getJson(
           key === null
             ? '/api/announcements/current'
-            : `/api/announcements/current?${new URLSearchParams({ supportDesk: key }).toString()}`,
+            : `/api/announcements/current?${new URLSearchParams({ itService: key }).toString()}`,
           announcementsSchema,
         ),
     }

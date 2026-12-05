@@ -7,7 +7,7 @@ import com.example.backend.alerting.alert.domain.EscalationTarget;
 import com.example.backend.platform.identity.application.SignedInUser;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/support-desks/{key}/escalation")
+@RequestMapping("/api/services/{key}/escalation")
 class EscalationController {
 
     record StepBody(
@@ -75,7 +75,7 @@ class EscalationController {
 
     @GetMapping
     EscalationResponse get(@PathVariable String key) {
-        return EscalationResponse.of(settings.escalation(new SupportDeskKey(key)));
+        return EscalationResponse.of(settings.escalation(new ItServiceKey(key)));
     }
 
     @PutMapping
@@ -83,6 +83,6 @@ class EscalationController {
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @Valid @RequestBody EscalationBody body) {
-        return EscalationResponse.of(settings.save(new SupportDeskKey(key), body.toPolicy(), signedIn.user()));
+        return EscalationResponse.of(settings.save(new ItServiceKey(key), body.toPolicy(), signedIn.user()));
     }
 }

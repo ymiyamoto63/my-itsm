@@ -1,4 +1,4 @@
-import type { SupportDeskReport } from './api'
+import type { ItServiceReport } from './api'
 
 export interface ReportSummary {
   created: number
@@ -17,21 +17,21 @@ export function achievement(result: { met: number; breached: number } | undefine
   return result.met / (result.met + result.breached)
 }
 
-export function firstContactRate(report: SupportDeskReport) {
+export function firstContactRate(report: ItServiceReport) {
   const { resolved, resolvedAtFirstContact } = report.firstContact
   return achievement({ met: resolvedAtFirstContact, breached: resolved - resolvedAtFirstContact })
 }
 
-export function changeSuccessRate(report: SupportDeskReport) {
+export function changeSuccessRate(report: ItServiceReport) {
   const { succeeded, partlySucceeded, failed } = report.changes
   return achievement({ met: succeeded, breached: partlySucceeded + failed })
 }
 
-function rate(report: SupportDeskReport, metric: SupportDeskReport['sla'][number]['metric']) {
+function rate(report: ItServiceReport, metric: ItServiceReport['sla'][number]['metric']) {
   return achievement(report.sla.find((entry) => entry.metric === metric))
 }
 
-export function summarize(report: SupportDeskReport): ReportSummary {
+export function summarize(report: ItServiceReport): ReportSummary {
   const ratingCount = report.ratings.reduce((sum, count) => sum + count, 0)
   const ratingSum = report.ratings.reduce((sum, count, index) => sum + count * (index + 1), 0)
   return {

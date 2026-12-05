@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRequestTypes } from '@/features/platform/support-desk'
+import { useRequestTypes } from '@/features/platform/it-service'
 import { PriorityLabel, formatDateTime } from '@/features/service-desk/request'
 import QueryState from '@/shared/ui/QueryState.vue'
 import {
@@ -17,8 +17,8 @@ const props = defineProps<{ id: string }>()
 const { t } = useI18n()
 const alert = useAlert(() => props.id)
 const action = useAlertAction(() => props.id)
-const supportDesk = computed(() => alert.data.value?.supportDesk ?? '')
-const requestTypes = useRequestTypes(supportDesk)
+const itService = computed(() => alert.data.value?.itService ?? '')
+const requestTypes = useRequestTypes(itService)
 const requestTypeId = ref('')
 
 function run(chosen: AlertAction) {

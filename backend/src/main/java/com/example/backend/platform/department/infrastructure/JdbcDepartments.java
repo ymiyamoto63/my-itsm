@@ -86,7 +86,7 @@ class JdbcDepartments implements Departments {
                     .param("id", id.value())
                     .update();
         } catch (DataIntegrityViolationException e) {
-            throw new ConflictException("department " + id.value() + " still owns support desks");
+            throw new ConflictException("department " + id.value() + " still owns services");
         }
     }
 

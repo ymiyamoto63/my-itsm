@@ -2,11 +2,11 @@ package com.example.backend.configuration.servicecatalog.infrastructure;
 
 import com.example.backend.configuration.servicecatalog.application.ServicePlans;
 import com.example.backend.configuration.servicecatalog.domain.CatalogPlan;
-import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOptionId;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlan;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanDraft;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
+import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.shared.domain.ConflictException;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -49,7 +49,7 @@ class JdbcServicePlans implements ServicePlans {
         return jdbc.sql("""
                         SELECT p.id, p.name, s.name AS service_name
                         FROM service_plans p
-                        JOIN support_desks s ON s.id = p.service_id
+                        JOIN services s ON s.id = p.service_id
                         ORDER BY lower(s.name), p.position
                         """)
                 .query((rs, rowNum) -> new CatalogPlan(

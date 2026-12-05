@@ -20,7 +20,7 @@ class ArticleCaptureApiTest extends ApiTest {
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
-    private String supportDesk = "";
+    private String itService = "";
     private String typeId = "";
 
     @BeforeEach
@@ -28,15 +28,12 @@ class ArticleCaptureApiTest extends ApiTest {
         admin = signedIn("capture.admin@example.com", "管理者", "ADMIN");
         agent = signedIn("capture.agent@example.com", "担当 花子", "AGENT");
         alice = signedIn("capture.alice@example.com", "アリス", "CUSTOMER");
-        supportDesk = "KC" + RUNS.incrementAndGet();
-        assertThat(post(
-                        "/api/support-desks",
-                        Map.of("key", supportDesk, "name", "記事 " + supportDesk, "description", ""),
-                        admin))
+        itService = "KC" + RUNS.incrementAndGet();
+        assertThat(post("/api/services", Map.of("key", itService, "name", "記事 " + itService, "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         typeId = read(
                 post(
-                        "/api/support-desks/" + supportDesk + "/request-types",
+                        "/api/services/" + itService + "/request-types",
                         Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
                         admin),
                 "$.id");
@@ -58,26 +55,25 @@ class ArticleCaptureApiTest extends ApiTest {
                 .bodyJson()
                 .isLenientlyEqualTo("{\"title\": \"VPN に繋がらない\", \"published\": false}");
         String id = read(created, "$.id");
-        String body = read(get("/api/support-desks/" + supportDesk + "/articles/" + id, agent), "$.body");
+        String body = read(get("/api/services/" + itService + "/articles/" + id, agent), "$.body");
         assertThat(body)
                 .startsWith("依頼 " + key + " から作った下書きです。")
                 .contains("## 症状\n在宅で VPN のアプリがタイムアウトする")
                 .contains("## 対応\n証明書を入れ直すと繋がります")
                 .doesNotContain("社内のメモ")
                 .doesNotContain("ありがとうございました");
-        assertThat(get("/api/support-desks/" + supportDesk + "/articles/" + id, alice))
-                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/services/" + itService + "/articles/" + id, alice)).hasStatus(HttpStatus.NOT_FOUND);
 
         assertThat(readAll(get(path(key), agent), "$[*].id")).containsExactly(id);
         assertThat(put(
-                        "/api/support-desks/" + supportDesk + "/articles/" + id,
+                        "/api/services/" + itService + "/articles/" + id,
                         Map.of("title", "VPN の証明書", "body", "入れ直す", "published", true),
                         agent))
                 .hasStatusOk();
         assertThat(get(path(key), agent))
                 .bodyJson()
                 .isLenientlyEqualTo("[{\"title\": \"VPN の証明書\", \"published\": true}]");
-        assertThat(delete("/api/support-desks/" + supportDesk + "/articles/" + id, agent))
+        assertThat(delete("/api/services/" + itService + "/articles/" + id, agent))
                 .hasStatus(HttpStatus.NO_CONTENT);
         assertThat(readAll(get(path(key), agent), "$[*].id")).isEmpty();
     }
@@ -91,7 +87,7 @@ class ArticleCaptureApiTest extends ApiTest {
         MvcTestResult created = post(path(key), Map.of(), agent);
 
         assertThat(created).hasStatus(HttpStatus.CREATED);
-        String article = "/api/support-desks/" + supportDesk + "/articles/" + read(created, "$.id");
+        String article = "/api/services/" + itService + "/articles/" + read(created, "$.id");
         assertThat(read(get(article, agent), "$.title")).isEqualTo("要".repeat(119) + "…");
         assertThat(read(get(article, agent), "$.body"))
                 .contains("## 症状\n" + "詳".repeat(8_999) + "…\n")
@@ -105,7 +101,7 @@ class ArticleCaptureApiTest extends ApiTest {
 
         String id = read(post(path(key), Map.of(), agent), "$.id");
 
-        assertThat(read(get("/api/support-desks/" + supportDesk + "/articles/" + id, agent), "$.body"))
+        assertThat(read(get("/api/services/" + itService + "/articles/" + id, agent), "$.body"))
                 .contains("## 症状\nプリンターが詰まる")
                 .contains("## 対応\nここに対応の手順を書いてください。");
     }
@@ -117,8 +113,8 @@ class ArticleCaptureApiTest extends ApiTest {
         assertThat(transition(key, "RESOLVED", agent)).hasStatusOk();
         assertThat(post(path(key), Map.of(), alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get(path(key), alice)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(post(path(supportDesk + "-999"), Map.of(), agent)).hasStatus(HttpStatus.NOT_FOUND);
-        handOnlyTo(supportDesk, List.of("capture.agent@example.com"), admin);
+        assertThat(post(path(itService + "-999"), Map.of(), agent)).hasStatus(HttpStatus.NOT_FOUND);
+        handOnlyTo(itService, List.of("capture.agent@example.com"), admin);
         RequestPostProcessor outsider = signedIn("capture.outsider@example.com", "別の担当", "AGENT");
         assertThat(post(path(key), Map.of(), outsider)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(get(path(key), outsider)).hasStatus(HttpStatus.NOT_FOUND);
@@ -140,7 +136,7 @@ class ArticleCaptureApiTest extends ApiTest {
 
     private String submit(String summary, String details) {
         MvcTestResult created = post(
-                "/api/support-desks/" + supportDesk + "/requests",
+                "/api/services/" + itService + "/requests",
                 Map.of("requestTypeId", typeId, "summary", summary, "details", details, "answers", Map.of()),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);

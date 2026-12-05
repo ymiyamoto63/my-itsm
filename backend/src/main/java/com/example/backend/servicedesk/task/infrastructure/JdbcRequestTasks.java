@@ -2,7 +2,7 @@ package com.example.backend.servicedesk.task.infrastructure;
 
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.team.domain.TeamId;
 import com.example.backend.platform.team.domain.TeamRef;
 import com.example.backend.servicedesk.request.domain.RequestId;
@@ -41,10 +41,10 @@ class JdbcRequestTasks implements RequestTasks {
             """;
     private static final String SELECT = COLUMNS + "FROM request_tasks t\n" + PEOPLE_AND_TEAM;
     private static final String LISTED = COLUMNS + """
-            , p.key AS support_desk_key, r.number, r.summary
+            , p.key AS service_key, r.number, r.summary
             FROM request_tasks t
             JOIN service_requests r ON r.id = t.request_id
-            JOIN support_desks p ON p.id = r.support_desk_id
+            JOIN services p ON p.id = r.service_id
             """ + PEOPLE_AND_TEAM;
 
     private final JdbcClient jdbc;
@@ -62,7 +62,7 @@ class JdbcRequestTasks implements RequestTasks {
     }
 
     @Override
-    public List<TaskEntry> findFor(UserId user, TaskView view, Set<SupportDeskKey> closed, int limit) {
+    public List<TaskEntry> findFor(UserId user, TaskView view, Set<ItServiceKey> closed, int limit) {
         String condition = switch (view) {
             case MINE -> "t.assignee_id = :user AND t.status <> 'DONE'";
             case TEAMS ->
@@ -75,11 +75,11 @@ class JdbcRequestTasks implements RequestTasks {
         return jdbc.sql(LISTED + " WHERE " + condition + " AND p.key <> ALL(:closed) ORDER BY " + order
                         + " LIMIT :limit")
                 .param("user", user.value())
-                .param("closed", closed.stream().map(SupportDeskKey::value).toArray(String[]::new))
+                .param("closed", closed.stream().map(ItServiceKey::value).toArray(String[]::new))
                 .param("limit", limit)
                 .query((rs, row) -> new TaskEntry(
                         map(rs, row),
-                        new RequestKey(new SupportDeskKey(rs.getString("support_desk_key")), rs.getInt("number")),
+                        new RequestKey(new ItServiceKey(rs.getString("service_key")), rs.getInt("number")),
                         rs.getString("summary")))
                 .list();
     }

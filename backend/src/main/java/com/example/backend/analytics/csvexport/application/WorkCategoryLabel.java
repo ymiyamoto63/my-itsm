@@ -1,6 +1,6 @@
 package com.example.backend.analytics.csvexport.application;
 
-import com.example.backend.platform.supportdesk.domain.WorkCategory;
+import com.example.backend.platform.itservice.domain.WorkCategory;
 
 final class WorkCategoryLabel {
 

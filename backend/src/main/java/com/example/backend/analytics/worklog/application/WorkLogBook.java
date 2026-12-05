@@ -6,9 +6,9 @@ import com.example.backend.analytics.worklog.domain.WorkLogDraft;
 import com.example.backend.analytics.worklog.domain.WorkLogId;
 import com.example.backend.analytics.worklog.domain.WorkReport;
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.supportdesk.application.SupportDesks;
-import com.example.backend.platform.supportdesk.domain.SupportDeskId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.application.ItServices;
+import com.example.backend.platform.itservice.domain.ItServiceId;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.servicedesk.request.application.RequestChanges;
 import com.example.backend.servicedesk.request.domain.RequestId;
 import com.example.backend.servicedesk.request.domain.RequestKey;
@@ -26,12 +26,12 @@ public class WorkLogBook {
 
     public static final int MAX_PER_REQUEST = 1_000;
 
-    private final SupportDesks supportDesks;
+    private final ItServices itServices;
     private final RequestChanges requests;
     private final WorkLogs logs;
 
-    public WorkLogBook(SupportDesks supportDesks, RequestChanges requests, WorkLogs logs) {
-        this.supportDesks = supportDesks;
+    public WorkLogBook(ItServices itServices, RequestChanges requests, WorkLogs logs) {
+        this.itServices = itServices;
         this.requests = requests;
         this.logs = logs;
     }
@@ -63,12 +63,12 @@ public class WorkLogBook {
     }
 
     @Transactional(readOnly = true)
-    public WorkReport report(SupportDeskKey key, ReportPeriod period) {
-        SupportDeskId supportDesk = supportDesks
+    public WorkReport report(ItServiceKey key, ReportPeriod period) {
+        ItServiceId itService = itServices
                 .findByKey(key)
-                .orElseThrow(() -> new NotFoundException("no supportDesk " + key.value()))
+                .orElseThrow(() -> new NotFoundException("no itService " + key.value()))
                 .id();
-        return logs.report(supportDesk, period);
+        return logs.report(itService, period);
     }
 
     private void changeable(User user, WorkLogId id) {

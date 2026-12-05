@@ -6,12 +6,12 @@ import ArticleFeedback from './ArticleFeedback.vue'
 import { useArticleSuggestions } from './api'
 import { useDebounced } from '@/shared/ui/debounced'
 
-const props = defineProps<{ supportDeskKey: string; text: string }>()
+const props = defineProps<{ itServiceKey: string; text: string }>()
 const emit = defineEmits<{ solved: [] }>()
 
 const { t } = useI18n()
 const text = useDebounced(toRef(props, 'text'), 400)
-const suggestions = useArticleSuggestions(() => props.supportDeskKey, text)
+const suggestions = useArticleSuggestions(() => props.itServiceKey, text)
 const dismissed = ref(new Set<string>())
 const shown = computed(() =>
   (suggestions.data.value ?? []).filter((article) => !dismissed.value.has(article.id)),
@@ -63,7 +63,7 @@ function rated(id: string, helpful: boolean) {
           </p>
           <ArticleFeedback
             class="mt-3"
-            :support-desk-key="supportDeskKey"
+            :it-service-key="itServiceKey"
             :article-id="article.id"
             @rated="(helpful) => rated(article.id, helpful)"
           >

@@ -24,7 +24,7 @@ test('agents see the service and the reporter contract of a request', async ({ p
 })
 
 test('a request type needs an option of the service', async ({ page, signIn }) => {
-  await signIn('admin', 'admin/support-desks/CLD')
+  await signIn('admin', 'admin/services/CLD')
   await page.getByRole('button', { name: /バックアップからの復元/ }).click()
   const typeOption = page.getByRole('region', { name: '必要なオプション' })
   await expect(
@@ -36,7 +36,7 @@ test('the plan of the reporter contract sets the SLA of a new request', async ({
   page,
   signIn,
 }) => {
-  await signIn('admin', 'admin/support-desks/CLD?section=sla')
+  await signIn('admin', 'admin/services/CLD?section=sla')
   await page.getByLabel('目標を決める対象').selectOption({ label: 'クラウド基盤 の プレミアム' })
   await expect(page.getByRole('radio', { name: '24 時間 365 日' })).toBeChecked()
   const goal = page.getByLabel('中 の解決までの目標 (時間)')

@@ -1,8 +1,8 @@
 package com.example.backend.integration.intake.infrastructure;
 
 import com.example.backend.integration.intake.application.WebhookAlerts;
-import com.example.backend.platform.supportdesk.domain.RequestWebhookId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.itservice.domain.RequestWebhookId;
 import com.example.backend.servicedesk.request.domain.RequestId;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import java.util.Optional;
@@ -24,12 +24,12 @@ class JdbcWebhookAlerts implements WebhookAlerts {
                         SELECT p.key, r.number
                         FROM webhook_alerts a
                         JOIN service_requests r ON r.id = a.request_id
-                        JOIN support_desks p ON p.id = r.support_desk_id
+                        JOIN services p ON p.id = r.service_id
                         WHERE a.webhook_id = :webhook AND a.alert_key = :key
                         """)
                 .param("webhook", webhook.value())
                 .param("key", key)
-                .query((rs, rowNum) -> new RequestKey(new SupportDeskKey(rs.getString("key")), rs.getInt("number")))
+                .query((rs, rowNum) -> new RequestKey(new ItServiceKey(rs.getString("key")), rs.getInt("number")))
                 .optional();
     }
 

@@ -1,7 +1,7 @@
 package com.example.backend.integration.intake.domain;
 
 import com.example.backend.platform.identity.domain.EmailAddress;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.servicedesk.request.domain.FileUpload;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import java.util.ArrayList;
@@ -29,11 +29,11 @@ public record InboundMail(
         files = List.copyOf(files);
     }
 
-    public Optional<RequestKey> referencedRequestIn(SupportDeskKey supportDesk) {
+    public Optional<RequestKey> referencedRequestIn(ItServiceKey itService) {
         Matcher matcher = REQUEST_KEY.matcher(subject);
         while (matcher.find()) {
             RequestKey key = RequestKey.parse(matcher.group(1));
-            if (key.supportDesk().equals(supportDesk)) {
+            if (key.itService().equals(itService)) {
                 return Optional.of(key);
             }
         }

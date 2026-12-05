@@ -6,7 +6,7 @@ import com.example.backend.itsm.majorincident.domain.Review;
 import com.example.backend.itsm.majorincident.domain.ReviewDraft;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.servicedesk.request.domain.RequestId;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import java.sql.ResultSet;
@@ -30,7 +30,7 @@ class JdbcMajorIncidents implements MajorIncidents {
                    v.id AS reviewed_by, v.display_name AS reviewed_by_name
             FROM major_incidents m
             JOIN service_requests r ON r.id = m.request_id
-            JOIN support_desks p ON p.id = r.support_desk_id
+            JOIN services p ON p.id = r.service_id
             JOIN users d ON d.id = m.declared_by
             LEFT JOIN users v ON v.id = m.reviewed_by
             """;
@@ -50,11 +50,11 @@ class JdbcMajorIncidents implements MajorIncidents {
     }
 
     @Override
-    public List<MajorIncident> findLatest(Set<SupportDeskKey> hidden, int limit) {
+    public List<MajorIncident> findLatest(Set<ItServiceKey> hidden, int limit) {
         return jdbc.sql(
                         SELECT
                                 + " WHERE NOT (p.key = ANY(:hidden)) ORDER BY m.declared_at DESC, m.request_id DESC LIMIT :limit")
-                .param("hidden", hidden.stream().map(SupportDeskKey::value).toArray(String[]::new))
+                .param("hidden", hidden.stream().map(ItServiceKey::value).toArray(String[]::new))
                 .param("limit", limit)
                 .query(JdbcMajorIncidents::map)
                 .list();
@@ -98,7 +98,7 @@ class JdbcMajorIncidents implements MajorIncidents {
     private static MajorIncident map(ResultSet rs, int row) throws SQLException {
         OffsetDateTime reviewedAt = rs.getObject("reviewed_at", OffsetDateTime.class);
         return new MajorIncident(
-                new RequestKey(new SupportDeskKey(rs.getString("key")), rs.getInt("number")),
+                new RequestKey(new ItServiceKey(rs.getString("key")), rs.getInt("number")),
                 new Participant(new UserId(rs.getObject("declared_by", UUID.class)), rs.getString("declared_by_name")),
                 rs.getObject("declared_at", OffsetDateTime.class).toInstant(),
                 reviewedAt == null

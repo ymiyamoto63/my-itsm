@@ -1,6 +1,6 @@
 package com.example.backend.servicedesk.link.infrastructure;
 
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.platform.workflow.domain.StatusId;
 import com.example.backend.platform.workflow.domain.WorkflowStatus;
@@ -27,7 +27,7 @@ class JdbcRequestLinks implements RequestLinks {
     @Override
     public List<RequestLink> findFor(RequestId request) {
         return jdbc.sql("""
-                        SELECT l.id, l.kind, l.direction, p.key AS support_desk_key, r.number, r.summary,
+                        SELECT l.id, l.kind, l.direction, p.key AS service_key, r.number, r.summary,
                                s.id AS status_id, s.name AS status_name, s.category AS status_category
                         FROM (SELECT id, kind, 'OUTWARD' AS direction, to_id AS other_id, created_at
                               FROM request_links WHERE from_id = :request
@@ -35,7 +35,7 @@ class JdbcRequestLinks implements RequestLinks {
                               SELECT id, kind, 'INWARD', from_id, created_at
                               FROM request_links WHERE to_id = :request) l
                         JOIN service_requests r ON r.id = l.other_id
-                        JOIN support_desks p ON p.id = r.support_desk_id
+                        JOIN services p ON p.id = r.service_id
                         JOIN workflow_statuses s ON s.id = r.status_id
                         ORDER BY l.created_at, l.id
                         """)
@@ -45,8 +45,7 @@ class JdbcRequestLinks implements RequestLinks {
                         LinkKind.valueOf(rs.getString("kind")),
                         RequestLink.Direction.valueOf(rs.getString("direction")),
                         new RequestLink.Linked(
-                                new RequestKey(
-                                        new SupportDeskKey(rs.getString("support_desk_key")), rs.getInt("number")),
+                                new RequestKey(new ItServiceKey(rs.getString("service_key")), rs.getInt("number")),
                                 rs.getString("summary"),
                                 new WorkflowStatus(
                                         new StatusId(rs.getObject("status_id", UUID.class)),

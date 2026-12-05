@@ -3,7 +3,7 @@ package com.example.backend.integration.automation.web;
 import com.example.backend.integration.automation.application.RuleAdministration;
 import com.example.backend.integration.automation.domain.RuleId;
 import com.example.backend.platform.identity.application.SignedInUser;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -22,7 +22,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/support-desks/{key}/automation/rules")
+@RequestMapping("/api/services/{key}/automation/rules")
 class RuleController {
 
     private final RuleAdministration rules;
@@ -33,9 +33,7 @@ class RuleController {
 
     @GetMapping
     List<RuleResponse> list(@PathVariable String key) {
-        return rules.list(new SupportDeskKey(key)).stream()
-                .map(RuleResponse::of)
-                .toList();
+        return rules.list(new ItServiceKey(key)).stream().map(RuleResponse::of).toList();
     }
 
     @PostMapping
@@ -43,8 +41,8 @@ class RuleController {
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @Valid @RequestBody RuleBody body) {
-        RuleResponse created = RuleResponse.of(rules.create(new SupportDeskKey(key), body.toDraft(), signedIn.user()));
-        return ResponseEntity.created(URI.create("/api/support-desks/" + key + "/automation/rules/" + created.id()))
+        RuleResponse created = RuleResponse.of(rules.create(new ItServiceKey(key), body.toDraft(), signedIn.user()));
+        return ResponseEntity.created(URI.create("/api/services/" + key + "/automation/rules/" + created.id()))
                 .body(created);
     }
 
@@ -54,18 +52,18 @@ class RuleController {
             @PathVariable String key,
             @PathVariable UUID id,
             @Valid @RequestBody RuleBody body) {
-        return RuleResponse.of(rules.update(new SupportDeskKey(key), new RuleId(id), body.toDraft(), signedIn.user()));
+        return RuleResponse.of(rules.update(new ItServiceKey(key), new RuleId(id), body.toDraft(), signedIn.user()));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key, @PathVariable UUID id) {
-        rules.delete(new SupportDeskKey(key), new RuleId(id), signedIn.user());
+        rules.delete(new ItServiceKey(key), new RuleId(id), signedIn.user());
     }
 
     @GetMapping("/{id}/runs")
     List<RunResponse> runs(@PathVariable String key, @PathVariable UUID id) {
-        return rules.runs(new SupportDeskKey(key), new RuleId(id)).stream()
+        return rules.runs(new ItServiceKey(key), new RuleId(id)).stream()
                 .map(RunResponse::of)
                 .toList();
     }

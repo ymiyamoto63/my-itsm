@@ -3,10 +3,10 @@ package com.example.backend.servicedesk.savedfilter.infrastructure;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.itservice.domain.RequestTypeId;
+import com.example.backend.platform.itservice.domain.WorkCategory;
 import com.example.backend.platform.organization.domain.OrganizationId;
-import com.example.backend.platform.supportdesk.domain.RequestTypeId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
-import com.example.backend.platform.supportdesk.domain.WorkCategory;
 import com.example.backend.platform.team.domain.TeamId;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.servicedesk.request.domain.AssigneeFilter;
@@ -43,7 +43,7 @@ class JdbcSavedFilters implements SavedFilters {
 
     private static final String SELECT = """
             SELECT f.id, f.owner_id, owner.display_name AS owner_name, f.name, f.shared,
-                   f.support_desk_keys, f.request_type_ids, f.work_categories, f.statuses, f.priorities,
+                   f.service_keys, f.request_type_ids, f.work_categories, f.statuses, f.priorities,
                    f.assignee_me, f.assignee_unassigned, f.assignee_ids, f.team_ids, f.organization_ids, f.plan_ids, f.sla, f.labels, f.search_text,
                    f.reporter_text, f.created_within_days, f.not_updated_for_days, f.queue_order
             FROM saved_queue_filters f
@@ -77,11 +77,11 @@ class JdbcSavedFilters implements SavedFilters {
         try {
             return withDraft(jdbc.sql("""
                                     INSERT INTO saved_queue_filters (
-                                        owner_id, name, shared, support_desk_keys, request_type_ids, work_categories, statuses, priorities,
+                                        owner_id, name, shared, service_keys, request_type_ids, work_categories, statuses, priorities,
                                         assignee_me, assignee_unassigned, assignee_ids, team_ids, organization_ids, plan_ids, sla, labels, search_text,
                                         reporter_text, created_within_days, not_updated_for_days, queue_order)
                                     VALUES (
-                                        :owner, :name, :shared, :supportDesks, :types, :categories, :statuses, :priorities,
+                                        :owner, :name, :shared, :itServices, :types, :categories, :statuses, :priorities,
                                         :me, :unassigned, :assignees, :teams, :organizations, :plans, :sla, :labels, :text,
                                         :reporter, :createdWithin, :notUpdatedFor, :order)
                                     RETURNING id
@@ -99,7 +99,7 @@ class JdbcSavedFilters implements SavedFilters {
         try {
             withDraft(jdbc.sql("""
                                     UPDATE saved_queue_filters
-                                    SET name = :name, shared = :shared, support_desk_keys = :supportDesks,
+                                    SET name = :name, shared = :shared, service_keys = :itServices,
                                         request_type_ids = :types, work_categories = :categories,
                                         statuses = :statuses, priorities = :priorities,
                                         assignee_me = :me, assignee_unassigned = :unassigned,
@@ -126,10 +126,8 @@ class JdbcSavedFilters implements SavedFilters {
                 .param("name", draft.name())
                 .param("shared", draft.shared())
                 .param(
-                        "supportDesks",
-                        filter.supportDesks().stream()
-                                .map(SupportDeskKey::value)
-                                .toArray(String[]::new))
+                        "itServices",
+                        filter.itServices().stream().map(ItServiceKey::value).toArray(String[]::new))
                 .param(
                         "types",
                         filter.requestTypes().stream().map(RequestTypeId::value).toArray(UUID[]::new))
@@ -180,7 +178,7 @@ class JdbcSavedFilters implements SavedFilters {
 
     private static SavedFilter map(ResultSet rs) throws SQLException {
         QueueFilter filter = new QueueFilter(
-                values(rs.getArray("support_desk_keys"), String.class, SupportDeskKey::new),
+                values(rs.getArray("service_keys"), String.class, ItServiceKey::new),
                 values(rs.getArray("request_type_ids"), UUID.class, RequestTypeId::new),
                 values(rs.getArray("work_categories"), String.class, WorkCategory::valueOf),
                 values(rs.getArray("statuses"), String.class, StatusCategory::valueOf),

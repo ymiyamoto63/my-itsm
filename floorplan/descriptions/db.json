@@ -1,8 +1,8 @@
 {
   "files": {
-    "backend/src/main/resources/db/dev/R__dev_support_desks.sql": {
-      "name": "開発用サポート窓口シード",
-      "description": "IT と GA の 2 サポート窓口、3 つのリクエストタイプ、そのフォーム項目を冪等に投入する開発用 repeatable マイグレーション。"
+    "backend/src/main/resources/db/dev/R__dev_services.sql": {
+      "name": "開発用サービスシード",
+      "description": "IT と GA の 2 サービス、3 つのリクエストタイプ、そのフォーム項目を冪等に投入する開発用 repeatable マイグレーション。"
     },
     "backend/src/main/resources/db/dev/R__dev_users.sql": {
       "name": "開発用ユーザーシード",
@@ -17,12 +17,12 @@
       "description": "uuidv7 の ID、小文字メール、表示名、パスワードハッシュ、ロールを持つ users を作り、メールを一意にする。"
     },
     "backend/src/main/resources/db/migration/V3__create_service_projects.sql": {
-      "name": "サポート窓口関連テーブル作成",
-      "description": "support_desks、request_types、request_type_fields を作り、キー形式、一意制約、項目種別と選択肢の整合を CHECK で守る。"
+      "name": "サービス関連テーブル作成",
+      "description": "services、request_types、request_type_fields を作り、キー形式、一意制約、項目種別と選択肢の整合を CHECK で守る。"
     },
     "backend/src/main/resources/db/migration/V4__create_service_requests.sql": {
       "name": "service_requests テーブル作成",
-      "description": "依頼テーブルを作り、サポート窓口の request_counter 列を足して、サポート窓口内で一意な番号とステータス制約を持たせる。"
+      "description": "依頼テーブルを作り、サービスの request_counter 列を足して、サービス内で一意な番号とステータス制約を持たせる。"
     },
     "backend/src/main/resources/db/migration/V5__add_request_handling.sql": {
       "name": "依頼対応列と履歴テーブル",

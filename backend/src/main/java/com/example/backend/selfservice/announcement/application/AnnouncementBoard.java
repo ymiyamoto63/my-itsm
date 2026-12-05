@@ -1,9 +1,9 @@
 package com.example.backend.selfservice.announcement.application;
 
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.supportdesk.application.SupportDesks;
-import com.example.backend.platform.supportdesk.domain.SupportDeskId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
+import com.example.backend.platform.itservice.application.ItServices;
+import com.example.backend.platform.itservice.domain.ItServiceId;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.selfservice.announcement.domain.Announcement;
 import com.example.backend.selfservice.announcement.domain.AnnouncementChanged;
 import com.example.backend.selfservice.announcement.domain.AnnouncementDraft;
@@ -27,12 +27,12 @@ public class AnnouncementBoard {
 
     public static final int MAX_ANNOUNCEMENTS = 200;
 
-    private final SupportDesks supportDesks;
+    private final ItServices itServices;
     private final Announcements announcements;
     private final ApplicationEventPublisher events;
 
-    public AnnouncementBoard(SupportDesks supportDesks, Announcements announcements, ApplicationEventPublisher events) {
-        this.supportDesks = supportDesks;
+    public AnnouncementBoard(ItServices itServices, Announcements announcements, ApplicationEventPublisher events) {
+        this.itServices = itServices;
         this.announcements = announcements;
         this.events = events;
     }
@@ -44,9 +44,9 @@ public class AnnouncementBoard {
 
     @SignedIn
     @Transactional(readOnly = true)
-    public List<Announcement> shownNow(@Nullable SupportDeskKey supportDesk) {
+    public List<Announcement> shownNow(@Nullable ItServiceKey itService) {
         Instant now = Instant.now();
-        return announcements.findFor(supportDesk == null ? null : supportDeskId(supportDesk)).stream()
+        return announcements.findFor(itService == null ? null : itServiceId(itService)).stream()
                 .filter(announcement -> announcement.isShownAt(now))
                 .toList();
     }
@@ -96,8 +96,8 @@ public class AnnouncementBoard {
     }
 
     private static String scopeName(AnnouncementDraft draft) {
-        SupportDeskKey supportDesk = draft.supportDesk();
-        return supportDesk == null ? "ヘルプセンター全体" : supportDesk.value();
+        ItServiceKey itService = draft.itService();
+        return itService == null ? "ヘルプセンター全体" : itService.value();
     }
 
     private static String period(AnnouncementDraft draft) {
@@ -109,15 +109,15 @@ public class AnnouncementBoard {
         events.publishEvent(new AnnouncementChanged(actor, announcement.draft().title(), kind, changes));
     }
 
-    private @Nullable SupportDeskId scope(AnnouncementDraft draft) {
-        SupportDeskKey supportDesk = draft.supportDesk();
-        return supportDesk == null ? null : supportDeskId(supportDesk);
+    private @Nullable ItServiceId scope(AnnouncementDraft draft) {
+        ItServiceKey itService = draft.itService();
+        return itService == null ? null : itServiceId(itService);
     }
 
-    private SupportDeskId supportDeskId(SupportDeskKey key) {
-        return supportDesks
+    private ItServiceId itServiceId(ItServiceKey key) {
+        return itServices
                 .findByKey(key)
-                .orElseThrow(() -> new NotFoundException("no supportDesk " + key.value()))
+                .orElseThrow(() -> new NotFoundException("no itService " + key.value()))
                 .id();
     }
 

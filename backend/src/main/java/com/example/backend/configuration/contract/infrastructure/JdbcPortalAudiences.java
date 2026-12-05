@@ -1,13 +1,13 @@
 package com.example.backend.configuration.contract.infrastructure;
 
 import com.example.backend.platform.identity.domain.UserId;
+import com.example.backend.platform.itservice.application.ItServices;
+import com.example.backend.platform.itservice.application.PortalAudiences;
+import com.example.backend.platform.itservice.domain.CustomerReach;
+import com.example.backend.platform.itservice.domain.ItServiceId;
+import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.platform.organization.domain.OrganizationId;
-import com.example.backend.platform.supportdesk.application.PortalAudiences;
-import com.example.backend.platform.supportdesk.application.SupportDesks;
-import com.example.backend.platform.supportdesk.domain.CustomerReach;
-import com.example.backend.platform.supportdesk.domain.RequestTypeId;
-import com.example.backend.platform.supportdesk.domain.SupportDeskId;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -25,9 +25,9 @@ class JdbcPortalAudiences implements PortalAudiences {
 
     private static final String CONTRACTED = """
             WITH contracted AS (
-                SELECT c.service_id AS support_desk_id, o.id AS organization_id
+                SELECT c.service_id AS service_id, o.id AS organization_id
                 FROM contracts c
-                LEFT JOIN support_desk_calendars cal ON cal.support_desk_id = c.service_id
+                LEFT JOIN service_calendars cal ON cal.service_id = c.service_id
                 JOIN organizations o ON o.id = c.organization_id OR o.company_id = c.company_id
                 WHERE
 """ + EFFECTIVE + """
@@ -36,102 +36,102 @@ class JdbcPortalAudiences implements PortalAudiences {
 
     private static final String HANDLED = """
             , handled AS (
-                SELECT p.id FROM support_desks p WHERE p.id = ANY(:handled)
+                SELECT p.id FROM services p WHERE p.id = ANY(:handled)
             )
             """;
 
     private final JdbcClient jdbc;
-    private final SupportDesks supportDesks;
+    private final ItServices itServices;
 
-    JdbcPortalAudiences(JdbcClient jdbc, SupportDesks supportDesks) {
+    JdbcPortalAudiences(JdbcClient jdbc, ItServices itServices) {
         this.jdbc = jdbc;
-        this.supportDesks = supportDesks;
+        this.itServices = itServices;
     }
 
     @Override
-    public Set<SupportDeskId> admitting(UserId customer) {
-        Set<SupportDeskId> admitted = new HashSet<>(supportDesks.openToEveryone());
+    public Set<ItServiceId> admitting(UserId customer) {
+        Set<ItServiceId> admitted = new HashSet<>(itServices.openToEveryone());
         admitted.addAll(jdbc.sql(CONTRACTED + """
-                        SELECT c.support_desk_id FROM contracted c
+                        SELECT c.service_id FROM contracted c
                         JOIN organization_members m ON m.organization_id = c.organization_id
                         WHERE m.user_id = :customer
                         """)
                 .param("customer", customer.value())
-                .query((rs, rowNum) -> new SupportDeskId(rs.getObject("support_desk_id", UUID.class)))
+                .query((rs, rowNum) -> new ItServiceId(rs.getObject("service_id", UUID.class)))
                 .list());
         return Set.copyOf(admitted);
     }
 
     @Override
-    public boolean admitsOrganization(SupportDeskId supportDesk, OrganizationId organization) {
-        return supportDesks.openToEveryone().contains(supportDesk)
+    public boolean admitsOrganization(ItServiceId itService, OrganizationId organization) {
+        return itServices.openToEveryone().contains(itService)
                 || jdbc.sql(CONTRACTED + """
                                 SELECT EXISTS (
                                     SELECT 1 FROM contracted c
-                                    WHERE c.support_desk_id = :supportDesk AND c.organization_id = :organization
+                                    WHERE c.service_id = :itService AND c.organization_id = :organization
                                 )
                                 """)
-                        .param("supportDesk", supportDesk.value())
+                        .param("itService", itService.value())
                         .param("organization", organization.value())
                         .query(Boolean.class)
                         .single();
     }
 
     @Override
-    public boolean admitsCompany(SupportDeskId supportDesk, CustomerCompanyId company) {
-        return supportDesks.openToEveryone().contains(supportDesk)
+    public boolean admitsCompany(ItServiceId itService, CustomerCompanyId company) {
+        return itServices.openToEveryone().contains(itService)
                 || jdbc.sql("""
                                 SELECT EXISTS (
                                     SELECT 1 FROM contracts c
-                                    LEFT JOIN support_desk_calendars cal ON cal.support_desk_id = c.service_id
-                                    WHERE c.service_id = :supportDesk AND c.company_id = :company AND
+                                    LEFT JOIN service_calendars cal ON cal.service_id = c.service_id
+                                    WHERE c.service_id = :itService AND c.company_id = :company AND
 """ + EFFECTIVE + """
                                 )
                                 """)
-                        .param("supportDesk", supportDesk.value())
+                        .param("itService", itService.value())
                         .param("company", company.value())
                         .query(Boolean.class)
                         .single();
     }
 
     @Override
-    public CustomerReach reachOf(Set<SupportDeskId> handled) {
-        if (supportDesks.openToEveryone().stream().anyMatch(handled::contains)) {
+    public CustomerReach reachOf(Set<ItServiceId> handled) {
+        if (itServices.openToEveryone().stream().anyMatch(handled::contains)) {
             return CustomerReach.EVERYONE;
         }
         List<OrganizationId> organizations = jdbc.sql(CONTRACTED + HANDLED + """
-                        SELECT DISTINCT c.organization_id FROM contracted c JOIN handled h ON h.id = c.support_desk_id
+                        SELECT DISTINCT c.organization_id FROM contracted c JOIN handled h ON h.id = c.service_id
                         """)
-                .param("handled", handled.stream().map(SupportDeskId::value).toArray(UUID[]::new))
+                .param("handled", handled.stream().map(ItServiceId::value).toArray(UUID[]::new))
                 .query((rs, rowNum) -> new OrganizationId(rs.getObject("organization_id", UUID.class)))
                 .list();
         List<UserId> customers = jdbc.sql(CONTRACTED + HANDLED + """
                         SELECT DISTINCT m.user_id FROM contracted c
-                        JOIN handled h ON h.id = c.support_desk_id
+                        JOIN handled h ON h.id = c.service_id
                         JOIN organization_members m ON m.organization_id = c.organization_id
                         """)
-                .param("handled", handled.stream().map(SupportDeskId::value).toArray(UUID[]::new))
+                .param("handled", handled.stream().map(ItServiceId::value).toArray(UUID[]::new))
                 .query((rs, rowNum) -> new UserId(rs.getObject("user_id", UUID.class)))
                 .list();
         return new CustomerReach(false, new HashSet<>(customers), new HashSet<>(organizations));
     }
 
     @Override
-    public Set<RequestTypeId> withheldFrom(UserId customer, SupportDeskId supportDesk) {
-        if (supportDesks.openToEveryone().contains(supportDesk)) {
+    public Set<RequestTypeId> withheldFrom(UserId customer, ItServiceId itService) {
+        if (itServices.openToEveryone().contains(itService)) {
             return Set.of();
         }
         return Set.copyOf(jdbc.sql("""
                         SELECT ro.request_type_id
                         FROM request_type_options ro
                         JOIN request_types t ON t.id = ro.request_type_id
-                        LEFT JOIN support_desk_calendars cal ON cal.support_desk_id = t.support_desk_id
-                        WHERE t.support_desk_id = :supportDesk
+                        LEFT JOIN service_calendars cal ON cal.service_id = t.service_id
+                        WHERE t.service_id = :itService
                           AND NOT EXISTS (
                               SELECT 1 FROM contracts c
                               JOIN organizations o ON o.id = c.organization_id OR o.company_id = c.company_id
                               JOIN organization_members m ON m.organization_id = o.id AND m.user_id = :customer
-                              WHERE c.service_id = t.support_desk_id
+                              WHERE c.service_id = t.service_id
                                 AND
 """ + EFFECTIVE + """
                                 AND (EXISTS (
@@ -145,7 +145,7 @@ class JdbcPortalAudiences implements PortalAudiences {
                           )
                         """)
                 .param("customer", customer.value())
-                .param("supportDesk", supportDesk.value())
+                .param("itService", itService.value())
                 .query((rs, rowNum) -> new RequestTypeId(rs.getObject("request_type_id", UUID.class)))
                 .list());
     }

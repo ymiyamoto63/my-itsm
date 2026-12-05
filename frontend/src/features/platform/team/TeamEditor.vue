@@ -19,11 +19,11 @@ import {
 } from './api'
 import TeamForm from './TeamForm.vue'
 
-const props = defineProps<{ supportDeskKey: string }>()
+const props = defineProps<{ itServiceKey: string }>()
 
 const { t } = useI18n()
-const teams = useTeams(() => props.supportDeskKey)
-const create = useCreateTeam(() => props.supportDeskKey)
+const teams = useTeams(() => props.itServiceKey)
+const create = useCreateTeam(() => props.itServiceKey)
 const change = useChangeTeam()
 const deletion = useDeleteTeam()
 const adding = ref(false)
@@ -74,7 +74,7 @@ function removeTeam(team: Team) {
       <template v-if="teams.data.value">
         <div v-if="adding" :class="[cardClass, 'p-5']">
           <TeamForm
-            :support-desk-key="supportDeskKey"
+            :it-service-key="itServiceKey"
             :initial="{ name: '', memberIds: [], assignment: 'MANUAL', requestTypeIds: [] }"
             :saving="create.isPending.value"
             :error="create.error.value"
@@ -103,7 +103,7 @@ function removeTeam(team: Team) {
                 assignment: team.assignment,
                 requestTypeIds: team.requestTypes.map((type) => type.id),
               }"
-              :support-desk-key="supportDeskKey"
+              :it-service-key="itServiceKey"
               :saving="change.isPending.value"
               :error="change.error.value"
               @save="(body) => save(team.id, body)"

@@ -1,4 +1,4 @@
-import { hasOptions, type FieldKind } from '@/features/platform/support-desk'
+import { hasOptions, type FieldKind } from '@/features/platform/it-service'
 import type { StaffField, StaffFieldBody } from './api'
 
 export interface StaffFieldDraft {
