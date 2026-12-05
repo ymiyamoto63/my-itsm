@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { erDiagram, logicalDesignProblems, parseLogicalDesign, renderPhysicalDesign, withErDiagrams } from './db-docs.mjs'
+import {
+  combineLogicalDesigns,
+  domainFileProblems,
+  DOMAINS,
+  erDiagram,
+  logicalDesignProblems,
+  parseLogicalDesign,
+  renderIndex,
+  renderPhysicalDesign,
+  withErDiagrams,
+} from './db-docs.mjs'
 
 const column = (name, notNull = true, type = 'uuid', defaultValue = null) => ({ name, type, notNull, default: defaultValue, identity: false, generated: false })
 const primaryKey = (table, columns) => ({ name: `${table}_pkey`, kind: 'p', columns, references: null, definition: `PRIMARY KEY (${columns.join(', ')})` })
@@ -46,11 +56,9 @@ const schema = {
   ],
 }
 
-const logicalText = `# 論理設計書
+const platformText = `# 論理設計書: 基盤
 
-## 共通の方針
-
-- 方針
+利用者とグループ。
 
 ## 利用者
 
@@ -62,6 +70,11 @@ const logicalText = `# 論理設計書
 | --- | --- | --- |
 | 利用者 ID | \`id\` | |
 | メールアドレス | \`email\` | 一意 |
+`
+
+const servicedeskText = `# 論理設計書: サービスデスク
+
+依頼とグループ。
 
 ## グループ
 
@@ -74,15 +87,20 @@ const logicalText = `# 論理設計書
 | 名前 | \`name\` | |
 `
 
-test('parses areas, entities and attributes, ignoring sections without entities', () => {
-  const logical = parseLogicalDesign(logicalText)
+const logicalOf = (texts = { platform: platformText, servicedesk: servicedeskText }) =>
+  combineLogicalDesigns(Object.entries(texts).map(([domain, text]) => parseLogicalDesign(text, domain)))
+
+test('parses the domain, its areas, entities and attributes, ignoring sections without entities', () => {
+  const logical = logicalOf()
+  assert.deepEqual(logical.domains[0], { name: 'platform', title: '基盤', summary: '利用者とグループ。', hasTitle: true })
   assert.deepEqual(logical.areas, [
-    { name: '利用者', tables: ['users'] },
-    { name: 'グループ', tables: ['groups'] },
+    { name: '利用者', domain: 'platform', tables: ['users'] },
+    { name: 'グループ', domain: 'servicedesk', tables: ['groups'] },
   ])
   assert.deepEqual(logical.entities[0], {
     name: '利用者',
     table: 'users',
+    domain: 'platform',
     area: '利用者',
     attributes: [
       { name: '利用者 ID', column: 'id' },
@@ -91,60 +109,95 @@ test('parses areas, entities and attributes, ignoring sections without entities'
   })
 })
 
-test('a logical design that covers every table and column has no problems', () => {
-  assert.deepEqual(logicalDesignProblems(schema, parseLogicalDesign(logicalText)), [])
+test('logical designs that cover every table and column in the owner domains have no problems', () => {
+  const owners = new Map([
+    ['users', 'platform.identity'],
+    ['groups', 'servicedesk.request'],
+  ])
+  assert.deepEqual(logicalDesignProblems(schema, logicalOf(), owners), [])
 })
 
-test('reports tables and columns that the logical design misses or invents', () => {
-  const text = logicalText
-    .replace('| 名前 | `name` | |\n', '| 色 | `color` | |\n| 色 | `color` | |\n')
-    .replace('### 利用者 (`users`)', '### 利用者 (`people`)')
-  assert.deepEqual(logicalDesignProblems(schema, parseLogicalDesign(text)), [
-    'docs/db/logical-design.md: 実体 グループ (groups) に列 name の属性がない',
-    'docs/db/logical-design.md: 実体 グループ (groups) の属性 color は表にない列',
-    'docs/db/logical-design.md: 実体 グループ (groups) の属性 color が 2 回以上ある',
-    'docs/db/logical-design.md: 表 users の実体がない。### <論理名> (`users`) の節と属性の表を足す',
-    'docs/db/logical-design.md: 実体 利用者 の表 people はマイグレーションにない',
+test('reports tables and columns that the logical designs miss or invent', () => {
+  const text = servicedeskText.replace('| 名前 | `name` | |\n', '| 色 | `color` | |\n| 色 | `color` | |\n')
+  const logical = logicalOf({ platform: platformText.replace('### 利用者 (`users`)', '### 利用者 (`people`)'), servicedesk: text })
+  assert.deepEqual(logicalDesignProblems(schema, logical, new Map([['users', 'platform.identity']])), [
+    'docs/db/logical/servicedesk.md: 実体 グループ (groups) に列 name の属性がない',
+    'docs/db/logical/servicedesk.md: 実体 グループ (groups) の属性 color は表にない列',
+    'docs/db/logical/servicedesk.md: 実体 グループ (groups) の属性 color が 2 回以上ある',
+    '表 users がどのドメインにもない。docs/db/logical/platform.md に ### <論理名> (`users`) の節と属性の表を足す',
+    'docs/db/logical/platform.md: 実体 利用者 の表 people はマイグレーションにない',
   ])
 })
 
-test('reports entities written twice or outside an area', () => {
-  const text = `### 利用者 (\`users\`)\n\n| 利用者 ID | \`id\` | |\n| メールアドレス | \`email\` | |\n\n${logicalText}`
-  const problems = logicalDesignProblems(schema, parseLogicalDesign(text))
-  assert.ok(problems.includes('docs/db/logical-design.md: 表 users の実体が 2 回以上ある'))
-  assert.ok(problems.includes('docs/db/logical-design.md: 実体 利用者 (users) が主題領域 (## の節) の中にない'))
+test('reports a table that is in no domain without an owner', () => {
+  const problems = logicalDesignProblems(schema, logicalOf({ servicedesk: servicedeskText }))
+  assert.deepEqual(problems, [
+    '表 users がどのドメインにもない。どれかのドメインの論理設計書 (docs/db/logical/<ドメイン>.md) に ### <論理名> (`users`) の節と属性の表を足す',
+  ])
 })
 
-test('draws the relationships of an area with logical names and cardinality', () => {
-  const logical = parseLogicalDesign(logicalText)
+test('reports a table written in a domain other than the group of the feature that inserts its rows', () => {
+  const problems = logicalDesignProblems(schema, logicalOf(), new Map([['groups', 'platform.team']]))
+  assert.deepEqual(problems, [
+    'docs/db/logical/servicedesk.md: 表 groups に行を足す機能 platform.team はグループ platform にある。実体を docs/db/logical/platform.md に移す',
+  ])
+})
+
+test('reports entities written twice, outside an area, or in a file without a title', () => {
+  const stray = `### 利用者 (\`users\`)\n\n| 利用者 ID | \`id\` | |\n| メールアドレス | \`email\` | |\n`
+  const problems = logicalDesignProblems(schema, logicalOf({ platform: platformText, servicedesk: servicedeskText, itsm: stray }))
+  assert.ok(problems.includes('表 users の実体が 2 回以上ある (docs/db/logical/platform.md, docs/db/logical/itsm.md)'))
+  assert.ok(problems.includes('docs/db/logical/itsm.md: 実体 利用者 (users) が主題領域 (## の節) の中にない'))
+  assert.ok(problems.includes('docs/db/logical/itsm.md: 見出し「# 論理設計書: <ドメインの名前>」がない'))
+})
+
+test('requires one logical design per backend group and nothing else', () => {
+  assert.deepEqual(domainFileProblems(DOMAINS, DOMAINS), [])
+  assert.deepEqual(domainFileProblems([...DOMAINS.filter((domain) => domain !== 'itsm'), 'billing'], [...DOMAINS.filter((domain) => domain !== 'alerting'), 'misc']), [
+    'バックエンドのグループ billing がドメインにない。scripts/db-docs.mjs の DOMAINS と docs/db/logical/billing.md を足す',
+    'ドメイン itsm はバックエンドのグループにない。scripts/db-docs.mjs の DOMAINS から消す',
+    'docs/db/logical/alerting.md がない。ドメイン alerting の論理設計書を足す',
+    'docs/db/logical/misc.md はドメインではない。表をドメインの論理設計書に移す',
+  ])
+})
+
+test('draws the relationships of an area and marks tables of other domains', () => {
+  const logical = logicalOf()
   assert.equal(
     erDiagram(logical.areas[1], schema, logical),
-    ['erDiagram', '    groups["グループ"]', '    users["利用者"]', '    users |o--o{ groups : "持ち主"'].join('\n'),
+    ['erDiagram', '    groups["グループ"]', '    users["利用者 [platform]"]', '    users |o--o{ groups : "持ち主"'].join('\n'),
   )
 })
 
-test('inserts the ER diagrams before the first entity and replaces them on later runs', () => {
-  const logical = parseLogicalDesign(logicalText)
-  const once = withErDiagrams(logicalText, schema, logical)
-  assert.match(once, /利用者の節。\n\n```mermaid\nerDiagram\n {4}users\["利用者"\]\n```\n\n### 利用者/)
+test('inserts the ER diagrams of the domain before the first entity and replaces them on later runs', () => {
+  const logical = logicalOf()
+  const once = withErDiagrams(servicedeskText, schema, logical, 'servicedesk')
   assert.match(once, /## グループ\n\n```mermaid\nerDiagram\n[\s\S]*?```\n\n### グループ/)
-  assert.equal(withErDiagrams(once, schema, logical), once)
+  assert.equal(withErDiagrams(once, schema, logical, 'servicedesk'), once)
   const stale = once.replace('users |o--o{ groups : "持ち主"', 'users ||--o{ groups : "古い"')
-  assert.equal(withErDiagrams(stale, schema, parseLogicalDesign(stale)), once)
+  assert.equal(withErDiagrams(stale, schema, logical, 'servicedesk'), once)
+  assert.match(withErDiagrams(platformText, schema, logical, 'platform'), /利用者の節。\n\n```mermaid\nerDiagram\n {4}users\["利用者"\]\n```\n\n### 利用者/)
 })
 
-test('renders every table with logical names, keys, constraints and indexes', () => {
-  const physical = renderPhysicalDesign(schema, parseLogicalDesign(logicalText), 'postgres:18.7-alpine')
-  assert.match(physical, /\| 最新のマイグレーション \| `V3__create_groups.sql` \|/)
+test('renders the tables of one domain with logical names, keys, constraints, references and indexes', () => {
+  const physical = renderPhysicalDesign(schema, logicalOf(), 'servicedesk')
+  assert.match(physical, /^# 物理設計書: サービスデスク\n/)
   assert.match(physical, /\| \[`groups`\]\(#groups\) \| グループ \| グループ \| `V3__create_groups.sql` \|/)
   assert.match(physical, /\| 1 \| `id` \| グループ ID \| `uuid` \| NOT NULL \| `uuidv7\(\)` \| PK \|/)
   assert.match(physical, /\| 2 \| `owner_id` \| 持ち主 \| `uuid` \| NULL \| {2}\| FK \|/)
-  assert.match(physical, /\| `groups_name_shape` \| 検査 \| `CHECK \(\(name ~ '\^\(a\\\|b\)\$'::text\)\)` \|/)
+  assert.match(physical, /\| `groups_owner_id_fkey` \| 外部キー \| \[`users`\]\(platform\.md#users\) \[platform\] \| `FOREIGN KEY/)
+  assert.match(physical, /\| `groups_name_shape` \| 検査 \| {2}\| `CHECK \(\(name ~ '\^\(a\\\|b\)\$'::text\)\)` \|/)
   assert.match(physical, /\| `groups_pkey` \| 一意 \| 制約 \| `btree \(id\)` \|/)
-  assert.ok(physical.indexOf('## 利用者') < physical.indexOf('## グループ'))
+  assert.doesNotMatch(physical, /### users/)
 })
 
-test('lists tables missing from the logical design in their own section', () => {
-  const physical = renderPhysicalDesign(schema, parseLogicalDesign(''), 'postgres:18.7-alpine')
-  assert.match(physical, /## 論理設計書にない表\n\n### groups\n\n論理名: \(論理設計書にない\)/)
+test('keeps the handwritten part of the index and regenerates the domains, references and tables', () => {
+  const handwritten = '# DB の設計書\n\n方針。\n'
+  const once = renderIndex(handwritten, schema, logicalOf(), 'postgres:18.7-alpine')
+  assert.ok(once.startsWith('# DB の設計書\n\n方針。\n\n## ドメインの一覧\n'))
+  assert.match(once, /\| 基盤 \(`platform`\) \| 利用者とグループ。 \| 1 \| \[logical\/platform\.md\]\(logical\/platform\.md\) \|/)
+  assert.match(once, / {4}servicedesk -->\|1\| platform\n/)
+  assert.match(once, /\| 最新のマイグレーション \| `V3__create_groups.sql` \|/)
+  assert.match(once, /\| \[`groups`\]\(physical\/servicedesk\.md#groups\) \| グループ \| `servicedesk` \| グループ \| `V3__create_groups.sql` \|/)
+  assert.equal(renderIndex(once, schema, logicalOf(), 'postgres:18.7-alpine'), once)
 })

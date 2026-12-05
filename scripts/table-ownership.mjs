@@ -11,9 +11,22 @@ function featureOf(path) {
   return FEATURE_SOURCE.exec(path)?.[1].replace('/', '.') ?? null
 }
 
+export function tableOwners(sources, tables) {
+  const owners = new Map()
+  for (const { path, text } of sources) {
+    const feature = featureOf(path)
+    if (feature === null || feature === 'shared') continue
+    for (const match of text.matchAll(TABLE_REFERENCE)) {
+      const table = match[2].toLowerCase()
+      if (tables.has(table) && /^insert/i.test(match[1])) owners.set(table, [...new Set([...(owners.get(table) ?? []), feature])].sort())
+    }
+  }
+  return owners
+}
+
 export function tableOwnershipProblems(sources, tables) {
   const imports = new Map()
-  const inserts = new Map()
+  const inserts = tableOwners(sources, tables)
   const references = []
   const problems = []
   for (const { path, text } of sources) {
@@ -29,17 +42,16 @@ export function tableOwnershipProblems(sources, tables) {
       const table = match[2].toLowerCase()
       if (!tables.has(table)) continue
       references.push({ feature, table, path })
-      if (/^insert/i.test(match[1])) inserts.set(table, new Set([...(inserts.get(table) ?? []), feature]))
     }
   }
   for (const [table, owners] of [...inserts].sort(([a], [b]) => a.localeCompare(b))) {
-    if (owners.size > 1) problems.push(`表 ${table} に複数の機能 (${[...owners].sort().join(', ')}) が行を足している。持ち主の機能を 1 つにする`)
+    if (owners.length > 1) problems.push(`表 ${table} に複数の機能 (${owners.join(', ')}) が行を足している。持ち主の機能を 1 つにする`)
   }
   const reported = new Set()
   for (const { feature, table, path } of references) {
     const owners = inserts.get(table)
-    if (owners === undefined || owners.has(feature)) continue
-    const owner = [...owners][0]
+    if (owners === undefined || owners.includes(feature)) continue
+    const owner = owners[0]
     const key = `${feature} ${table}`
     if (imports.get(feature)?.has(owner) || reported.has(key)) continue
     reported.add(key)
