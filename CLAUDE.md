@@ -11,22 +11,10 @@ ITSM (IT サービスマネジメント) のサービスデスク。主要な IT
 - バックエンド: `cd backend && ./mvnw spotless:apply verify` (JDK 25 とテスト用の Docker が必要)
 - バックエンドのミューテーションテストはコミットや PR ごとには流さない (重いため。ユーザーの指示、2026-12-03)。フェーズの完了時の点検で、CI を手動で起動 (`gh api -X POST repos/<owner>/<repo>/actions/workflows/ci.yml/dispatches -f ref=<ブランチ>`) してすべてのクラスを解析し、生き残りと時間切れ (`TIMED_OUT`) を 0 にしてから次のフェーズに進む。途中で確かめたい PR は、ラベル `mutation-testing` を付けると、その PR で変わった機能だけを解析する。手元では `cd backend && ../scripts/fail-on-warnings.sh ./mvnw test-compile pitest:mutationCoverage`
 - フロントエンド: `cd frontend && npm run format && ../scripts/fail-on-warnings.sh npm run check` (ビルドまで含む。Node.js は `.node-version` のバージョン)
-- コメントの検査: `node scripts/check-no-comments.mjs`
-- マイグレーションの検査: `node scripts/check-migrations.mjs` (main で適用済みのファイルの変更・削除と、番号の重複・後戻りを検出する)
-- ロードマップの検査: `node scripts/check-roadmap.mjs` (表で完了の小フェーズと「進行中・予定の作業」のチェックの食い違いを検出する)
-- 列挙の検査: `node scripts/check-enum-sync.mjs` (バックエンドの enum を写したフロントエンドの一覧に、足りない値がないかを検出する)
-- アップロードの上限の検査: `node scripts/check-upload-limits.mjs` (ファイルやバイト列を受け取るエンドポイントに、nginx の `client_max_body_size` を設定し忘れていないかを検出する)
-- 監査ログの項目名の検査: `node scripts/check-audit-fields.mjs` (バックエンドが記録する変更の項目に、画面の表示名がないかを検出する)
-- CI の検査: `node scripts/check-ci-workflow.mjs` (`CI passed` がすべてのジョブを待つこと、`scripts/check-*.mjs` を CI が実行し CLAUDE.md と README.md に書いてあること、Maven を使うジョブが `backend` の後に動き、`backend` が保存したキャッシュを同じキーで戻すことを検査する)
-- 表の持ち主の検査: `node scripts/check-table-ownership.mjs` (機能の SQL が、Java で依存していない機能の表を使っていないか、1 つの表に複数の機能が行を足していないかを検出する)
-- 開発用データの順序の検査: `node scripts/check-dev-data-order.mjs` (開発用データのファイルが、後から流れるファイルの足す表を使っていないかを検出する)
-- 画面の幅の検査の対象: `node scripts/check-layout-pages.mjs` (サインインして引数なしで開ける画面が、すべて `frontend/e2e/layout.spec.ts` の幅の検査で開かれているかを検出する)
-- 見えない文字の検査: `node scripts/check-invisible-characters.mjs` (BOM やゼロ幅の文字がソースにそのまま入っていないかを検出する。フォーマッターが `\uFEFF` などのエスケープを文字に置き換えるので、文字コードから組み立てる)
-- 廃止した仕組みの語の検査: `node scripts/check-retired-words.mjs` (フェーズ 31 で外した、顧客企業ごとにサービスデスクを分ける仕組みの語と、「サービス」に統一する前の呼び名が、コード・設定・ドキュメントに戻っていないかを検出する。語の一覧は `scripts/retired-words.mjs`。適用済みのマイグレーションとロードマップの記録は対象外)
-- 製品名の検査: `node scripts/check-product-names.mjs` (ほかの製品やその会社の名前がリポジトリに入っていないかを検出する。語の一覧はスクリプトに base64 で持つ。lock ファイルは対象外)
-- マニュアルの更新の検査: `node scripts/check-manual.mjs` (main との差分で、画面やメニューを変えたり、ロードマップの小フェーズを完了にしたりしたのに、マニュアル (`frontend/src/app/manual-messages.ts`) を変えていないものを検出する)
-- マニュアルの画面の名前の検査: `node scripts/check-manual-labels.mjs` (マニュアルが「」で囲んだ名前が、どれかの画面の文言にあるかを検出する。`(会社名)` のような括弧は `{name}` のような差し込みにも合う。例や画面に無い言葉は「」で囲まない)
-- DB の設計書の検査: `node scripts/check-db-docs.mjs` (Docker が必要。マイグレーションを適用した DB と `docs/db/` のドメインごとの設計書 (論理設計と物理設計) が食い違っていないか、どのドメインにも無い表や、行を足す機能のグループと違うドメインに書いた表がないかを検出する。表や列を足したら、その表に行を足す機能のグループの設計書 (`docs/db/<グループ>.md`) の論理設計に実体と属性を書き、`--write` で物理設計の節・ER 図・目次 (`docs/db/README.md`) を作り直す)
+- リポジトリ全体の検査 (内容は docs/architecture.md の「リポジトリ全体のチェック」): `node scripts/check-no-comments.mjs`、`node scripts/check-migrations.mjs`、`node scripts/check-roadmap.mjs`、`node scripts/check-enum-sync.mjs`、`node scripts/check-upload-limits.mjs`、`node scripts/check-audit-fields.mjs`、`node scripts/check-ci-workflow.mjs`、`node scripts/check-table-ownership.mjs`、`node scripts/check-dev-data-order.mjs`、`node scripts/check-layout-pages.mjs`、`node scripts/check-invisible-characters.mjs`、`node scripts/check-retired-words.mjs`、`node scripts/check-product-names.mjs`、`node scripts/check-manual.mjs`、`node scripts/check-manual-labels.mjs`、`node scripts/check-db-docs.mjs`
+- 表や列を足したら、その表に行を足す機能のグループの設計書 (`docs/db/<グループ>.md`) の論理設計に実体と属性を書き、`node scripts/check-db-docs.mjs --write` (Docker が必要) で物理設計の節・ER 図・目次 (`docs/db/README.md`) を作り直す
+- BOM やゼロ幅の文字は文字コードから組み立てる (フォーマッターが `\uFEFF` などのエスケープを文字に置き換え、`check-invisible-characters.mjs` が落ちる)
+- マニュアルでは、例や画面に無い言葉を「」で囲まない (`check-manual-labels.mjs` が落ちる)
 - 画面に関わる変更は E2E も: `cd frontend && npm run e2e` (README.md の手順)
 - 警告も失敗として扱う。CI は `scripts/fail-on-warnings.sh` で出力に警告があれば落ちるので、手元でも警告を消してからコミットする
 
@@ -62,7 +50,7 @@ ITSM (IT サービスマネジメント) のサービスデスク。主要な IT
 
 - `floorplan/` に [floorplan](https://github.com/haydenschmitty/floorplan) で作ったアーキテクチャ図を置く。リポジトリに入れるのは手で書く元データ (`floorplan/architecture.json` と `floorplan/descriptions/*.json`) だけで、生成物 (`index.html`、`graph.json` など) は入れない。floorplan は自分のフォルダを丸ごと無視するので、元データは `git add -f` で追加する。
 - 図はユーザーが明示的に頼んだときだけ作り直す。アーキテクチャが変わっても、頼まれていなければ図は更新しないし、図が古いことを理由に作業を止めない。CI も図の鮮度を検査しない。
-- floorplan のプラグインは常には入れない。作り直すときだけ `claude plugin marketplace add haydenschmitty/floorplan && claude plugin install floorplan@floorplan` で入れて「floorplan を更新して」と頼み、最後に `node scripts/check-floorplan.mjs` で、すべてのファイルとエンドポイントが部品に入り説明があることを確かめる。
+- 図を作り直す手順は floorplan-update スキルに従う。
 
 ## コメント
 
