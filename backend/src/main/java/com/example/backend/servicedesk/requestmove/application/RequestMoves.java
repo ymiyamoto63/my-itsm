@@ -24,7 +24,6 @@ import com.example.backend.shared.application.SignedIn;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
-import java.util.Comparator;
 import java.util.List;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -76,7 +75,6 @@ public class RequestMoves {
         User reporter = reporterOf(request);
         return itServices.findAll().stream()
                 .filter(itService -> !itService.key().equals(key.itService()))
-                .sorted(Comparator.comparing(itService -> itService.details().name()))
                 .map(itService -> new Destination(
                         itService,
                         administration.listRequestTypes(itService.key()).stream()
