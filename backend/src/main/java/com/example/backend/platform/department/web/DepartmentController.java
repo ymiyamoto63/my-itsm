@@ -56,12 +56,13 @@ class DepartmentController {
         }
     }
 
-    record DepartmentResponse(UUID id, String name, List<MemberResponse> members) {
+    record DepartmentResponse(UUID id, String name, boolean administersSystem, List<MemberResponse> members) {
 
         static DepartmentResponse of(Department department) {
             return new DepartmentResponse(
                     department.id().value(),
                     department.name(),
+                    department.administersSystem(),
                     department.members().stream().map(MemberResponse::of).toList());
         }
     }

@@ -61,10 +61,18 @@ function submit() {
           {{ t('userAdmin.invite.role') }}
         </label>
         <select id="invite-role" v-model="role" :class="inputClass">
-          <option v-for="choice in roles" :key="choice" :value="choice">
+          <option
+            v-for="choice in roles"
+            :key="choice"
+            :value="choice"
+            :disabled="choice === 'ADMIN'"
+          >
             {{ t(`role.${choice}`) }}
           </option>
         </select>
+        <p class="text-xs text-slate-500 dark:text-slate-400">
+          {{ t('userAdmin.adminsHint') }}
+        </p>
       </div>
       <button
         type="submit"

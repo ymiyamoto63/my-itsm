@@ -105,6 +105,14 @@ class JdbcUsers implements Users {
     }
 
     @Override
+    public void changeRoles(Set<UserId> ids, Role role) {
+        jdbc.sql("UPDATE users SET role = :role WHERE id = ANY(:ids)")
+                .param("role", role.name())
+                .param("ids", ids.stream().map(UserId::value).toArray(UUID[]::new))
+                .update();
+    }
+
+    @Override
     public User insert(EmailAddress email, String displayName, Role role) {
         UUID id = jdbc.sql("""
                         INSERT INTO users (email, display_name, role)

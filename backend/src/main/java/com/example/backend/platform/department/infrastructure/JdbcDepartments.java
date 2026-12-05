@@ -24,9 +24,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JdbcDepartments implements Departments {
 
-    private static final String SELECT = "SELECT d.id, d.name FROM departments d";
+    private static final String SELECT = "SELECT d.id, d.name, d.administers_system FROM departments d";
 
-    private record Row(UUID id, String name) {}
+    private record Row(UUID id, String name, boolean administersSystem) {}
 
     private final JdbcClient jdbc;
 
@@ -134,12 +134,15 @@ class JdbcDepartments implements Departments {
                         Map.Entry::getKey, Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
         return rows.stream()
                 .map(row -> new Department(
-                        new DepartmentId(row.id()), row.name(), members.getOrDefault(row.id(), List.of())))
+                        new DepartmentId(row.id()),
+                        row.name(),
+                        row.administersSystem(),
+                        members.getOrDefault(row.id(), List.of())))
                 .toList();
     }
 
     private static Row row(ResultSet rs) throws SQLException {
-        return new Row(rs.getObject("id", UUID.class), rs.getString("name"));
+        return new Row(rs.getObject("id", UUID.class), rs.getString("name"), rs.getBoolean("administers_system"));
     }
 
     private static ConflictException nameTaken(DepartmentDraft draft) {

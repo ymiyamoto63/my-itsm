@@ -6,7 +6,9 @@ FROM (VALUES
     ('ネットワーク部', 'agent@example.com', 'LEAD'),
     ('クラウド部', 'agent@example.com', 'REGULAR'),
     ('クラウド部', 'admin@example.com', 'LEAD'),
-    ('セキュリティ部', 'agent@example.com', 'CONTRACT')
+    ('セキュリティ部', 'agent@example.com', 'CONTRACT'),
+    ('システム管理部', 'admin@example.com', 'LEAD'),
+    ('システム管理部', 'agent@example.com', 'REGULAR')
 ) AS m (department, email, role)
 JOIN departments d ON d.name = m.department
 JOIN users u ON u.email = m.email

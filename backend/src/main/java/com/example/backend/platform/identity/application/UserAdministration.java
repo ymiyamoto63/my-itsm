@@ -38,6 +38,9 @@ public class UserAdministration {
         this.events = events;
     }
 
+    private static final String ADMINS_COME_FROM_THE_SYSTEM_DEPARTMENT =
+            "admins are the leads of the system department; change them there";
+
     @Transactional(readOnly = true)
     public List<UserAccount> search(String text, @Nullable Role role) {
         return users.search(text.strip(), role, SEARCH_LIMIT);
@@ -46,6 +49,9 @@ public class UserAdministration {
     @Transactional
     public Invitation invite(EmailAddress email, String displayName, Role role, User inviter) {
         String name = Text.required(displayName, "displayName", DISPLAY_NAME_LIMIT);
+        if (role == Role.ADMIN) {
+            throw new InvalidInputException(ADMINS_COME_FROM_THE_SYSTEM_DEPARTMENT);
+        }
         if (users.findAccountByEmail(email).isPresent()) {
             throw new ConflictException("a user with " + email.value() + " already exists");
         }
@@ -68,6 +74,10 @@ public class UserAdministration {
         String name = Text.required(displayName, "displayName", DISPLAY_NAME_LIMIT);
         if (account.user().id().equals(actor.id()) && (role != account.user().role() || !active)) {
             throw new InvalidInputException("you cannot change your own role or deactivate yourself");
+        }
+        Role before = account.user().role();
+        if ((role != before && (role == Role.ADMIN || before == Role.ADMIN)) || (before == Role.ADMIN && !active)) {
+            throw new InvalidInputException(ADMINS_COME_FROM_THE_SYSTEM_DEPARTMENT);
         }
         users.update(id, name, role);
         users.setDeactivated(id, !active);
