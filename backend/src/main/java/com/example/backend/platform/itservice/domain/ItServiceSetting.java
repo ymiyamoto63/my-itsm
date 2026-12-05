@@ -3,7 +3,6 @@ package com.example.backend.platform.itservice.domain;
 public enum ItServiceSetting {
     DETAILS,
     PORTAL,
-    CALENDAR,
     REQUEST_TYPE_CREATED,
     REQUEST_TYPE_CHANGED,
     REQUEST_TYPE_DELETED,

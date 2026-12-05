@@ -10,7 +10,7 @@ import {
   secondaryButtonClass,
 } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
-import { useBusinessCalendar, useSaveBusinessCalendar } from '@/features/platform/it-service'
+import { useDepartmentCalendar, useSaveDepartmentCalendar } from './api'
 import {
   draftFrom,
   newHoliday,
@@ -20,11 +20,11 @@ import {
   type BusinessCalendarDraft,
 } from './business-calendar-draft'
 
-const props = defineProps<{ itServiceKey: string }>()
+const props = defineProps<{ departmentId: string }>()
 
 const { t } = useI18n()
-const calendar = useBusinessCalendar(() => props.itServiceKey)
-const save = useSaveBusinessCalendar(() => props.itServiceKey)
+const calendar = useDepartmentCalendar(() => props.departmentId)
+const save = useSaveDepartmentCalendar(() => props.departmentId)
 
 const draft = ref<BusinessCalendarDraft | null>(null)
 const baseline = ref('')
@@ -64,7 +64,7 @@ function submit() {
     <form v-if="draft" class="max-w-3xl space-y-6" @submit.prevent="submit">
       <div :class="[cardClass, 'space-y-1.5 p-5']">
         <label for="calendar-zone" class="block text-sm font-medium">
-          {{ t('itServiceAdmin.calendar.timeZone') }}
+          {{ t('department.calendar.timeZone') }}
         </label>
         <div class="sm:max-w-xs">
           <select id="calendar-zone" v-model="draft.timeZone" :class="inputClass">
@@ -72,13 +72,13 @@ function submit() {
           </select>
         </div>
         <p class="text-sm text-slate-500 dark:text-slate-400">
-          {{ t('itServiceAdmin.calendar.lead') }}
+          {{ t('department.calendar.lead') }}
         </p>
       </div>
 
       <fieldset :class="[cardClass, 'p-5']">
-        <legend class="sr-only">{{ t('itServiceAdmin.calendar.workingHours') }}</legend>
-        <h3 class="font-semibold">{{ t('itServiceAdmin.calendar.workingHours') }}</h3>
+        <legend class="sr-only">{{ t('department.calendar.workingHours') }}</legend>
+        <h3 class="font-semibold">{{ t('department.calendar.workingHours') }}</h3>
         <ul class="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
           <li
             v-for="day in draft.days"
@@ -92,14 +92,14 @@ function submit() {
                 type="checkbox"
                 class="size-4 rounded border-slate-300 accent-brand-600"
               />
-              {{ t(`itServiceAdmin.calendar.days.${day.day}`) }}
+              {{ t(`department.calendar.days.${day.day}`) }}
             </label>
             <template v-if="day.open">
               <div class="w-32">
                 <input
                   v-model="day.start"
                   type="time"
-                  :aria-label="t('itServiceAdmin.calendar.start')"
+                  :aria-label="t('department.calendar.start')"
                   :class="inputClass"
                 />
               </div>
@@ -108,13 +108,13 @@ function submit() {
                 <input
                   v-model="day.end"
                   type="time"
-                  :aria-label="t('itServiceAdmin.calendar.end')"
+                  :aria-label="t('department.calendar.end')"
                   :class="inputClass"
                 />
               </div>
             </template>
             <span v-else class="text-sm text-slate-500 dark:text-slate-400">
-              {{ t('itServiceAdmin.calendar.closed') }}
+              {{ t('department.calendar.closed') }}
             </span>
           </li>
         </ul>
@@ -123,9 +123,9 @@ function submit() {
       <div :class="[cardClass, 'p-5']">
         <div class="flex items-start justify-between gap-4">
           <div>
-            <h3 class="font-semibold">{{ t('itServiceAdmin.calendar.holidays') }}</h3>
+            <h3 class="font-semibold">{{ t('department.calendar.holidays') }}</h3>
             <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              {{ t('itServiceAdmin.calendar.holidaysLead') }}
+              {{ t('department.calendar.holidaysLead') }}
             </p>
           </div>
           <button
@@ -133,7 +133,7 @@ function submit() {
             :class="[secondaryButtonClass, 'shrink-0']"
             @click="draft.holidays.push(newHoliday())"
           >
-            {{ t('itServiceAdmin.calendar.addHoliday') }}
+            {{ t('department.calendar.addHoliday') }}
           </button>
         </div>
         <ul class="mt-4 space-y-2">
@@ -147,15 +147,15 @@ function submit() {
               <input
                 v-model="holiday.date"
                 type="date"
-                :aria-label="t('itServiceAdmin.calendar.holidayDate')"
+                :aria-label="t('department.calendar.holidayDate')"
                 :class="inputClass"
               />
             </div>
             <div class="min-w-40 flex-1">
               <input
                 v-model="holiday.name"
-                :aria-label="t('itServiceAdmin.calendar.holidayName')"
-                :placeholder="t('itServiceAdmin.calendar.holidayName')"
+                :aria-label="t('department.calendar.holidayName')"
+                :placeholder="t('department.calendar.holidayName')"
                 :class="inputClass"
               />
             </div>
@@ -164,7 +164,7 @@ function submit() {
               :class="[quietButtonClass, 'text-red-600 dark:text-red-400']"
               @click="draft.holidays.splice(index, 1)"
             >
-              {{ t('itServiceAdmin.calendar.removeHoliday') }}
+              {{ t('department.calendar.removeHoliday') }}
             </button>
           </li>
         </ul>
@@ -182,14 +182,14 @@ function submit() {
           role="status"
           class="text-sm text-emerald-700 dark:text-emerald-400"
         >
-          {{ t('itServiceAdmin.calendar.saved') }}
+          {{ t('department.calendar.saved') }}
         </span>
         <ul
           v-if="dirty && problems.length > 0"
           class="w-full text-sm text-red-600 dark:text-red-400"
         >
           <li v-for="problem in problems" :key="problem">
-            {{ t(`itServiceAdmin.calendar.problems.${problem}`) }}
+            {{ t(`department.calendar.problems.${problem}`) }}
           </li>
         </ul>
         <p v-if="saveError" role="alert" class="w-full text-sm text-red-600 dark:text-red-400">

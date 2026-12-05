@@ -1,4 +1,4 @@
-import { daysOfWeek, type BusinessCalendar, type DayOfWeek } from '@/features/platform/it-service'
+import { daysOfWeek, type BusinessCalendar, type DayOfWeek } from './api'
 
 export interface DayDraft {
   day: DayOfWeek

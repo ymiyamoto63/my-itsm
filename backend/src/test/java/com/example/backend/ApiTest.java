@@ -212,10 +212,7 @@ public abstract class ApiTest {
                 .optional()
                 .orElse(null);
         if (department != null) {
-            UUID contracted = jdbc.sql("INSERT INTO departments (name) VALUES (:name) RETURNING id")
-                    .param("name", "契約制の主管部 " + itServiceKey + " " + System.nanoTime())
-                    .query(UUID.class)
-                    .single();
+            UUID contracted = insertDepartment("契約制の主管部 " + itServiceKey + " " + System.nanoTime());
             jdbc.sql("""
                             INSERT INTO department_members (department_id, user_id, role)
                             SELECT :contracted, user_id, role FROM department_members WHERE department_id = :department
@@ -228,6 +225,35 @@ public abstract class ApiTest {
                     .param("key", itServiceKey)
                     .update();
         }
+    }
+
+    private UUID insertDepartment(String name) {
+        UUID department = jdbc.sql("INSERT INTO departments (name) VALUES (:name) RETURNING id")
+                .param("name", name)
+                .query(UUID.class)
+                .single();
+        jdbc.sql("INSERT INTO department_calendars (department_id, time_zone) VALUES (:department, 'Asia/Tokyo')")
+                .param("department", department)
+                .update();
+        jdbc.sql("""
+                        INSERT INTO department_working_hours (department_id, day_of_week, start_time, end_time)
+                        SELECT :department, day, TIME '09:00', TIME '18:00'
+                        FROM unnest(ARRAY['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY']) AS day
+                        """).param("department", department).update();
+        return department;
+    }
+
+    protected String calendarOf(String itServiceKey) {
+        if (isOpen(itServiceKey)) {
+            requireContracts(itServiceKey);
+            contractEveryCustomer(itServiceKey);
+        }
+        return "/api/departments/"
+                + jdbc.sql("SELECT department_id FROM services WHERE key = :key")
+                        .param("key", itServiceKey)
+                        .query(UUID.class)
+                        .single()
+                + "/calendar";
     }
 
     protected void openToEveryone(String itServiceKey) {
@@ -322,10 +348,7 @@ public abstract class ApiTest {
 
     protected void handOnlyTo(String itServiceKey, List<String> agentEmails, RequestPostProcessor admin) {
         boolean open = isOpen(itServiceKey);
-        UUID department = jdbc.sql("INSERT INTO departments (name) VALUES (:name) RETURNING id")
-                .param("name", "限られた主管部 " + UUID.randomUUID())
-                .query(UUID.class)
-                .single();
+        UUID department = insertDepartment("限られた主管部 " + UUID.randomUUID());
         for (String email : agentEmails) {
             jdbc.sql(
                             "INSERT INTO department_members (department_id, user_id, role) SELECT :department, id, 'REGULAR' FROM users WHERE email = :email")

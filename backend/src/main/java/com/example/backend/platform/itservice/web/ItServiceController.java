@@ -72,20 +72,6 @@ class ItServiceController {
                 administration.updatePortal(new ItServiceKey(key), request.toLook(), signedIn.user()), signedIn.user());
     }
 
-    @GetMapping("/{key}/calendar")
-    CalendarResponse calendar(@PathVariable String key) {
-        return CalendarResponse.of(administration.getCalendar(new ItServiceKey(key)));
-    }
-
-    @PutMapping("/{key}/calendar")
-    CalendarResponse updateCalendar(
-            @AuthenticationPrincipal SignedInUser signedIn,
-            @PathVariable String key,
-            @Valid @RequestBody CalendarRequest request) {
-        return CalendarResponse.of(
-                administration.updateCalendar(new ItServiceKey(key), request.toCalendar(), signedIn.user()));
-    }
-
     @GetMapping("/{key}/email-channel")
     EmailChannelResponse emailChannel(@PathVariable String key) {
         return EmailChannelResponse.of(administration.getEmailChannel(new ItServiceKey(key)));

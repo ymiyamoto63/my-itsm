@@ -151,12 +151,13 @@ class QueueFilterApiTest extends ApiTest {
         String suffix = itService.toLowerCase(Locale.ROOT);
         RequestPostProcessor bob = signedIn("bob." + suffix + "@example.com", "ボブ", "CUSTOMER");
         RequestPostProcessor carol = signedIn("carol." + suffix + "@example.com", "キャロル", "CUSTOMER");
+        RequestPostProcessor dave = signedIn("dave." + suffix + "@example.com", "デイブ", "CUSTOMER");
         String industries = organization("A 工業 " + itService);
         String trading = organization("B 商事 " + itService);
         join(trading, "bob." + suffix + "@example.com");
         join(trading, "carol." + suffix + "@example.com");
         join(industries, "carol." + suffix + "@example.com");
-        String alices = submit(itService, typeA);
+        String daves = submitAs(itService, typeA, dave);
         String bobs = submitAs(itService, typeA, bob);
         String carols = submitAs(itService, typeA, carol);
         String scope = "itService=" + itService;
@@ -167,7 +168,7 @@ class QueueFilterApiTest extends ApiTest {
                 .isEqualTo(List.of(
                         Map.of("id", industries, "name", "A 工業 " + itService),
                         Map.of("id", trading, "name", "B 商事 " + itService)));
-        assertThat(get("/api/requests/" + alices, agent))
+        assertThat(get("/api/requests/" + daves, agent))
                 .bodyJson()
                 .extractingPath("$.reporterOrganizations")
                 .isEqualTo(List.of());
@@ -180,7 +181,7 @@ class QueueFilterApiTest extends ApiTest {
         assertThat(queue(scope + "&organization=" + industries + "&organization=" + trading, agent))
                 .containsExactlyInAnyOrder(bobs, carols);
         assertThat(queue(scope + "&organization=" + UUID.randomUUID(), agent)).isEmpty();
-        assertThat(queue(scope + "&order=ORGANIZATION", agent)).containsExactly(carols, bobs, alices);
+        assertThat(queue(scope + "&order=ORGANIZATION", agent)).containsExactly(carols, bobs, daves);
         assertThat(mvc.get().uri("/api/queue?organization=x").with(agent)).hasStatus(HttpStatus.BAD_REQUEST);
     }
 
@@ -367,7 +368,7 @@ class QueueFilterApiTest extends ApiTest {
                 .map(day -> Map.of("day", day.name(), "start", "00:00", "end", "23:59:59"))
                 .toList();
         assertThat(put(
-                        "/api/services/" + key + "/calendar",
+                        calendarOf(key),
                         Map.of("timeZone", "UTC", "workingHours", everyDay, "holidays", List.of()),
                         admin))
                 .hasStatusOk();

@@ -1,3 +1,4 @@
+import { toValue, type MaybeRefOrGetter } from 'vue'
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { z } from 'zod'
 import { getJson, remove, sendJson } from '@/shared/api/http'
@@ -19,6 +20,54 @@ const departmentSchema = z.object({
 })
 
 export type Department = z.infer<typeof departmentSchema>
+
+export const daysOfWeek = [
+  'MONDAY',
+  'TUESDAY',
+  'WEDNESDAY',
+  'THURSDAY',
+  'FRIDAY',
+  'SATURDAY',
+  'SUNDAY',
+] as const
+export type DayOfWeek = (typeof daysOfWeek)[number]
+
+const calendarSchema = z.object({
+  timeZone: z.string(),
+  workingHours: z.array(
+    z.object({ day: z.enum(daysOfWeek), start: z.iso.time(), end: z.iso.time() }),
+  ),
+  holidays: z.array(z.object({ date: z.iso.date(), name: z.string() })),
+})
+
+export type BusinessCalendar = z.infer<typeof calendarSchema>
+
+function calendarQuery(id: string) {
+  return queryOptions({
+    queryKey: ['departments', id, 'calendar'],
+    queryFn: () => getJson(`/api/departments/${encodeURIComponent(id)}/calendar`, calendarSchema),
+  })
+}
+
+export function useDepartmentCalendar(id: MaybeRefOrGetter<string>) {
+  return useQuery(() => calendarQuery(toValue(id)))
+}
+
+export function useSaveDepartmentCalendar(id: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: BusinessCalendar) =>
+      sendJson(
+        'PUT',
+        `/api/departments/${encodeURIComponent(toValue(id))}/calendar`,
+        input,
+        calendarSchema,
+      ),
+    onSuccess: (calendar) => {
+      queryClient.setQueryData(calendarQuery(toValue(id)).queryKey, calendar)
+    },
+  })
+}
 export interface DepartmentBody {
   name: string
   members: { userId: string; role: DepartmentRole }[]

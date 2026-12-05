@@ -319,46 +319,46 @@ erDiagram
 
 ## 営業時間
 
-SLA の時間は営業時間だけを数える。営業時間はサービスの営業カレンダーで決まる。SLA の目標は [サービスデスク](servicedesk.md) にある。
+SLA の時間は営業時間だけを数える。営業時間は主管部の営業カレンダーで決まり、主管部のすべてのサービスで共通。SLA の目標は [サービスデスク](servicedesk.md) にある。
 
 ```mermaid
 erDiagram
-    service_calendars["営業カレンダー"]
-    service_working_hours["営業時間"]
-    service_holidays["祝日"]
-    services["サービス"]
-    services ||--o| service_calendars : "サービス"
-    service_calendars ||--o{ service_holidays : "サービス"
-    service_calendars ||--o{ service_working_hours : "サービス"
+    department_calendars["営業カレンダー"]
+    department_working_hours["営業時間"]
+    department_holidays["休日"]
+    departments["主管部"]
+    departments ||--o| department_calendars : "主管部"
+    department_calendars ||--o{ department_holidays : "主管部"
+    department_calendars ||--o{ department_working_hours : "主管部"
 ```
 
-### 営業カレンダー (`service_calendars`)
+### 営業カレンダー (`department_calendars`)
 
-サービスごとに 1 つ。
+主管部ごとに 1 つ。主管部を作ると、平日 9 時から 18 時 (日本時間) で作られる。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| サービス | `service_id` | |
-| タイムゾーン | `time_zone` | 営業時間と祝日を解釈するタイムゾーン (`Asia/Tokyo` など) |
+| 主管部 | `department_id` | |
+| タイムゾーン | `time_zone` | 営業時間と休日を解釈するタイムゾーン (`Asia/Tokyo` など)。契約の有効期間の今日もこのタイムゾーンで決める |
 
-### 営業時間 (`service_working_hours`)
+### 営業時間 (`department_working_hours`)
 
 曜日ごとの営業時間。行のない曜日は休み。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| サービス | `service_id` | |
+| 主管部 | `department_id` | |
 | 曜日 | `day_of_week` | `MONDAY` から `SUNDAY` |
 | 開始時刻 | `start_time` | |
 | 終了時刻 | `end_time` | 開始時刻より後 |
 
-### 祝日 (`service_holidays`)
+### 休日 (`department_holidays`)
 
 営業時間に数えない日。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| サービス | `service_id` | |
+| 主管部 | `department_id` | |
 | 日付 | `date` | |
 | 名前 | `name` | |
 
@@ -433,9 +433,9 @@ erDiagram
 | [`teams`](#teams) | チーム | チーム | `V47__create_teams.sql` |
 | [`team_members`](#team_members) | チームのメンバー | チーム | `V47__create_teams.sql` |
 | [`request_type_teams`](#request_type_teams) | 依頼タイプの担当チーム | チーム | `V49__create_request_type_teams.sql` |
-| [`service_calendars`](#service_calendars) | 営業カレンダー | 営業時間 | `V105__rename_support_desks_to_services.sql` |
-| [`service_working_hours`](#service_working_hours) | 営業時間 | 営業時間 | `V105__rename_support_desks_to_services.sql` |
-| [`service_holidays`](#service_holidays) | 祝日 | 営業時間 | `V105__rename_support_desks_to_services.sql` |
+| [`department_calendars`](#department_calendars) | 営業カレンダー | 営業時間 | `V106__move_business_calendars_to_departments.sql` |
+| [`department_working_hours`](#department_working_hours) | 営業時間 | 営業時間 | `V106__move_business_calendars_to_departments.sql` |
+| [`department_holidays`](#department_holidays) | 休日 | 営業時間 | `V106__move_business_calendars_to_departments.sql` |
 | [`service_email_channels`](#service_email_channels) | メールの受け口 | 受付チャネルの設定 | `V105__rename_support_desks_to_services.sql` |
 | [`request_webhooks`](#request_webhooks) | 依頼の Webhook | 受付チャネルの設定 | `V34__create_request_webhooks.sql` |
 
@@ -999,35 +999,35 @@ erDiagram
 
 ### 営業時間 の表
 
-#### service_calendars
+#### department_calendars
 
-論理名: 営業カレンダー / 主題領域: 営業時間 / 作成したマイグレーション: `V105__rename_support_desks_to_services.sql`
+論理名: 営業カレンダー / 主題領域: 営業時間 / 作成したマイグレーション: `V106__move_business_calendars_to_departments.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `service_id` | サービス | `uuid` | NOT NULL |  | FK, PK |
+| 1 | `department_id` | 主管部 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `time_zone` | タイムゾーン | `text` | NOT NULL |  |  |
 
 制約
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
-| `service_calendars_service_id_fkey` | 外部キー | [`services`](#services) | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
-| `service_calendars_pkey` | 主キー |  | `PRIMARY KEY (service_id)` |
+| `department_calendars_department_id_fkey` | 外部キー | [`departments`](#departments) | `FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE CASCADE` |
+| `department_calendars_pkey` | 主キー |  | `PRIMARY KEY (department_id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `service_calendars_pkey` | 一意 | 制約 | `btree (service_id)` |
+| `department_calendars_pkey` | 一意 | 制約 | `btree (department_id)` |
 
-#### service_working_hours
+#### department_working_hours
 
-論理名: 営業時間 / 主題領域: 営業時間 / 作成したマイグレーション: `V105__rename_support_desks_to_services.sql`
+論理名: 営業時間 / 主題領域: 営業時間 / 作成したマイグレーション: `V106__move_business_calendars_to_departments.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `service_id` | サービス | `uuid` | NOT NULL |  | FK, PK |
+| 1 | `department_id` | 主管部 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `day_of_week` | 曜日 | `text` | NOT NULL |  | PK |
 | 3 | `start_time` | 開始時刻 | `time without time zone` | NOT NULL |  |  |
 | 4 | `end_time` | 終了時刻 | `time without time zone` | NOT NULL |  |  |
@@ -1036,24 +1036,24 @@ erDiagram
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
-| `service_working_hours_day_of_week_is_known` | 検査 |  | `CHECK ((day_of_week = ANY (ARRAY['MONDAY'::text, 'TUESDAY'::text, 'WEDNESDAY'::text, 'THURSDAY'::text, 'FRIDAY'::text, 'SATURDAY'::text, 'SUNDAY'::text])))` |
-| `service_working_hours_start_before_end` | 検査 |  | `CHECK ((start_time < end_time))` |
-| `service_working_hours_service_id_fkey` | 外部キー | [`service_calendars`](#service_calendars) | `FOREIGN KEY (service_id) REFERENCES service_calendars(service_id) ON DELETE CASCADE` |
-| `service_working_hours_pkey` | 主キー |  | `PRIMARY KEY (service_id, day_of_week)` |
+| `department_working_hours_day_of_week_is_known` | 検査 |  | `CHECK ((day_of_week = ANY (ARRAY['MONDAY'::text, 'TUESDAY'::text, 'WEDNESDAY'::text, 'THURSDAY'::text, 'FRIDAY'::text, 'SATURDAY'::text, 'SUNDAY'::text])))` |
+| `department_working_hours_start_before_end` | 検査 |  | `CHECK ((start_time < end_time))` |
+| `department_working_hours_department_id_fkey` | 外部キー | [`department_calendars`](#department_calendars) | `FOREIGN KEY (department_id) REFERENCES department_calendars(department_id) ON DELETE CASCADE` |
+| `department_working_hours_pkey` | 主キー |  | `PRIMARY KEY (department_id, day_of_week)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `service_working_hours_pkey` | 一意 | 制約 | `btree (service_id, day_of_week)` |
+| `department_working_hours_pkey` | 一意 | 制約 | `btree (department_id, day_of_week)` |
 
-#### service_holidays
+#### department_holidays
 
-論理名: 祝日 / 主題領域: 営業時間 / 作成したマイグレーション: `V105__rename_support_desks_to_services.sql`
+論理名: 休日 / 主題領域: 営業時間 / 作成したマイグレーション: `V106__move_business_calendars_to_departments.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `service_id` | サービス | `uuid` | NOT NULL |  | FK, PK |
+| 1 | `department_id` | 主管部 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `date` | 日付 | `date` | NOT NULL |  | PK |
 | 3 | `name` | 名前 | `text` | NOT NULL |  |  |
 
@@ -1061,14 +1061,14 @@ erDiagram
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
-| `service_holidays_service_id_fkey` | 外部キー | [`service_calendars`](#service_calendars) | `FOREIGN KEY (service_id) REFERENCES service_calendars(service_id) ON DELETE CASCADE` |
-| `service_holidays_pkey` | 主キー |  | `PRIMARY KEY (service_id, date)` |
+| `department_holidays_department_id_fkey` | 外部キー | [`department_calendars`](#department_calendars) | `FOREIGN KEY (department_id) REFERENCES department_calendars(department_id) ON DELETE CASCADE` |
+| `department_holidays_pkey` | 主キー |  | `PRIMARY KEY (department_id, date)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
-| `service_holidays_pkey` | 一意 | 制約 | `btree (service_id, date)` |
+| `department_holidays_pkey` | 一意 | 制約 | `btree (department_id, date)` |
 
 ### 受付チャネルの設定 の表
 

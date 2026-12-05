@@ -202,10 +202,11 @@ class ReportApiTest extends ApiTest {
 
     @Test
     void theLastDaysEndTodayInTheTimeZoneOfTheItService() {
+        var _ = calendarOf(itServiceKey);
         for (String zone : List.of("Pacific/Kiritimati", "Pacific/Pago_Pago")) {
             jdbc.sql("""
-                            UPDATE service_calendars SET time_zone = :zone
-                            WHERE service_id = (SELECT id FROM services WHERE key = :key)
+                            UPDATE department_calendars SET time_zone = :zone
+                            WHERE department_id = (SELECT department_id FROM services WHERE key = :key)
                             """).param("zone", zone).param("key", itServiceKey).update();
             LocalDate local = LocalDate.now(ZoneId.of(zone));
 

@@ -10,6 +10,7 @@ import com.example.backend.configuration.contract.domain.ContractPlan;
 import com.example.backend.configuration.contract.domain.ContractTerms;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOptionId;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
+import com.example.backend.platform.department.domain.BusinessCalendar;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
@@ -27,6 +28,9 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 class JdbcContracts implements Contracts {
+
+    private static final String STANDARD_ZONE =
+            BusinessCalendar.standard().zone().getId();
 
     private static final String SELECT = """
             SELECT c.id, c.service_id, s.name AS service_name, c.starts_on, c.ends_on,
@@ -91,12 +95,14 @@ class JdbcContracts implements Contracts {
                         FROM contracts c
                         JOIN service_plans p ON p.id = c.plan_id
                         JOIN services s ON s.id = c.service_id
-                        LEFT JOIN service_calendars cal ON cal.service_id = s.id
+                        LEFT JOIN department_calendars cal ON cal.department_id = s.department_id
                         WHERE c.service_id = :service
-                          AND c.starts_on <= (now() AT TIME ZONE coalesce(cal.time_zone, 'Asia/Tokyo'))::date
+                          AND c.starts_on <= (now() AT TIME ZONE coalesce(cal.time_zone, '{standardZone}'))::date
                           AND (c.ends_on IS NULL
-                               OR c.ends_on >= (now() AT TIME ZONE coalesce(cal.time_zone, 'Asia/Tokyo'))::date)
-                          AND""" + APPLYING + " ORDER BY p.position DESC, c.starts_on DESC, c.id LIMIT 1")
+                               OR c.ends_on >= (now() AT TIME ZONE coalesce(cal.time_zone, '{standardZone}'))::date)
+                          AND""".replace("{standardZone}", STANDARD_ZONE)
+                        + APPLYING
+                        + " ORDER BY p.position DESC, c.starts_on DESC, c.id LIMIT 1")
                 .param("service", service.value())
                 .param("customer", customer.value())
                 .query((rs, rowNum) -> new ContractId(rs.getObject("id", UUID.class)))

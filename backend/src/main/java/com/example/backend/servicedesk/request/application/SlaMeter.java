@@ -1,8 +1,8 @@
 package com.example.backend.servicedesk.request.application;
 
+import com.example.backend.platform.department.domain.BusinessCalendar;
 import com.example.backend.platform.itservice.application.BusinessCalendars;
 import com.example.backend.platform.itservice.application.ItServices;
-import com.example.backend.platform.itservice.domain.BusinessCalendar;
 import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.itservice.domain.RequestTypeId;

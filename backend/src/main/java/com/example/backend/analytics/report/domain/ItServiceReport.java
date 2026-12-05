@@ -1,8 +1,8 @@
 package com.example.backend.analytics.report.domain;
 
 import com.example.backend.itsm.change.domain.ChangeResult;
+import com.example.backend.platform.department.domain.BusinessCalendar;
 import com.example.backend.platform.identity.domain.Participant;
-import com.example.backend.platform.itservice.domain.BusinessCalendar;
 import com.example.backend.platform.itservice.domain.WorkCategory;
 import com.example.backend.servicedesk.request.domain.Activity;
 import com.example.backend.servicedesk.request.domain.ActivityChange;
