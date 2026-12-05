@@ -30,8 +30,6 @@ public interface Users {
 
     void update(UserId id, String displayName, Role role);
 
-    void changeRoles(Set<UserId> ids, Role role);
-
     void setDeactivated(UserId id, boolean deactivated);
 
     void setPasswordHash(UserId id, String passwordHash);

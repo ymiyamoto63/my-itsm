@@ -63,8 +63,16 @@ public abstract class ApiTest {
                         """)
                 .param("email", email)
                 .param("name", displayName)
-                .param("role", role)
+                .param("role", role.equals("ADMIN") ? "AGENT" : role)
                 .update();
+        if (role.equals("ADMIN")) {
+            jdbc.sql("""
+                            INSERT INTO department_members (department_id, user_id, role)
+                            SELECT d.id, u.id, 'LEAD' FROM departments d, users u
+                            WHERE d.administers_system AND u.email = :email
+                            ON CONFLICT DO NOTHING
+                            """).param("email", email).update();
+        }
         if (!role.equals("CUSTOMER")) {
             jdbc.sql("""
                             INSERT INTO department_members (department_id, user_id, role)

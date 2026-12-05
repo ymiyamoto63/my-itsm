@@ -17,7 +17,6 @@ import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
 import java.util.List;
-import java.util.Set;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
@@ -75,12 +74,6 @@ public class DepartmentAdministration {
             administrable(draft);
         }
         Department after = departments.update(id, draft);
-        if (before.administersSystem()) {
-            Set<UserId> leadsBefore = leads(before);
-            Set<UserId> leadsAfter = leads(after);
-            users.changeRoles(without(leadsAfter, leadsBefore), Role.ADMIN);
-            users.changeRoles(without(leadsBefore, leadsAfter), Role.AGENT);
-        }
         List<SettingChange> changes = changes(before, after);
         if (!changes.isEmpty()) {
             publish(actor, after.name(), DepartmentChanged.Kind.CHANGED, changes);
@@ -105,17 +98,6 @@ public class DepartmentAdministration {
         if (!draft.members().containsValue(DepartmentRole.LEAD)) {
             throw new InvalidInputException("the system department needs at least one admin");
         }
-    }
-
-    private static Set<UserId> without(Set<UserId> all, Set<UserId> removed) {
-        return all.stream().filter(user -> !removed.contains(user)).collect(Collectors.toSet());
-    }
-
-    private static Set<UserId> leads(Department department) {
-        return department.members().stream()
-                .filter(member -> member.role() == DepartmentRole.LEAD)
-                .map(member -> member.person().id())
-                .collect(Collectors.toSet());
     }
 
     private void staffOnly(DepartmentDraft draft) {

@@ -197,7 +197,7 @@ class DepartmentApiTest extends ApiTest {
         String name = read(get("/api/departments/" + system, admin), "$.name");
 
         assertThat(save(system, name, withLead, admin)).hasStatusOk();
-        assertThat(roleOf(promoted)).isEqualTo("ADMIN");
+        assertThat(roleOf(email)).isEqualTo("ADMIN");
         assertThat(put("/api/users/" + promoted, Map.of("displayName", "x", "role", "AGENT", "active", true), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
         List<Map<String, String>> contracted = new ArrayList<>(kept);
@@ -213,16 +213,13 @@ class DepartmentApiTest extends ApiTest {
             withRegular.add(member(idOf("department.admin@example.com"), "LEAD"));
         }
         assertThat(save(system, name, withRegular, admin)).hasStatusOk();
-        assertThat(roleOf(promoted)).isEqualTo("AGENT");
+        assertThat(roleOf(email)).isEqualTo("AGENT");
         assertThat(post("/api/users", Map.of("email", "x" + email, "displayName", "x", "role", "ADMIN"), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
     }
 
-    private String roleOf(String userId) {
-        return jdbc.sql("SELECT role FROM users WHERE id = :id")
-                .param("id", UUID.fromString(userId))
-                .query(String.class)
-                .single();
+    private String roleOf(String email) {
+        return readAll(get("/api/users?q=" + email, admin), "$[*].role").getFirst();
     }
 
     private static Map<String, String> member(String userId, String role) {
