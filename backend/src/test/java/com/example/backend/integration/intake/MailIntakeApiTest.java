@@ -222,11 +222,7 @@ class MailIntakeApiTest extends ApiTest {
     @Test
     void onlyThoseTheSupportDeskServesOpenRequestsByMail() {
         openPortalOnlyTo(supportDeskKey, List.of(customerEmail), List.of(), admin);
-        assertThat(put(
-                        "/api/support-desks/" + supportDeskKey + "/agents",
-                        Map.of("access", "LISTED", "agentIds", List.of()),
-                        admin))
-                .hasStatusOk();
+        handOnlyTo(supportDeskKey, List.of(), admin);
 
         MvcTestResult outsider = receive(mail(otherEmail, address, "部外の相談", ""));
         assertThat(read(outsider, "$.outcome")).isEqualTo("NOT_ADMITTED");

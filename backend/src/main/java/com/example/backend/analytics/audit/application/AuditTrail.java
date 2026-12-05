@@ -7,6 +7,7 @@ import com.example.backend.configuration.servicecatalog.domain.ItServiceChanged;
 import com.example.backend.integration.automation.domain.AutomationRuleChanged;
 import com.example.backend.integration.notification.domain.CustomerNoticeChanged;
 import com.example.backend.platform.branding.domain.BrandingChanged;
+import com.example.backend.platform.department.domain.DepartmentChanged;
 import com.example.backend.platform.identity.domain.AccountChanged;
 import com.example.backend.platform.identity.domain.InvitationIssued;
 import com.example.backend.platform.identity.domain.SignUpPolicyChanged;
@@ -108,7 +109,6 @@ class AuditTrail {
                     case STAFF_FIELDS_CHANGED -> AuditAction.STAFF_FIELDS_CHANGED;
                     case SLA_METRICS_CHANGED -> AuditAction.SLA_METRICS_CHANGED;
                     case PORTAL_ACCESS -> AuditAction.PORTAL_ACCESS_CHANGED;
-                    case AGENTS -> AuditAction.SUPPORT_DESK_AGENTS_CHANGED;
                 },
                 requestType == null ? supportDesk : supportDesk + " / " + requestType,
                 change.changes());
@@ -124,6 +124,19 @@ class AuditTrail {
                     case DELETED -> AuditAction.CUSTOMER_COMPANY_DELETED;
                 },
                 change.company(),
+                change.changes());
+    }
+
+    @EventListener
+    void departmentChanged(DepartmentChanged change) {
+        log.record(
+                change.actor(),
+                switch (change.kind()) {
+                    case CREATED -> AuditAction.DEPARTMENT_CREATED;
+                    case CHANGED -> AuditAction.DEPARTMENT_CHANGED;
+                    case DELETED -> AuditAction.DEPARTMENT_DELETED;
+                },
+                change.department(),
                 change.changes());
     }
 

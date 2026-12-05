@@ -29,6 +29,7 @@ test('an admin sets the portal look and a field shown for one option', async ({ 
   await page.getByRole('button', { name: '新しいサポート窓口' }).click()
   await page.getByLabel('名前').fill('見た目の確認')
   await page.getByLabel('キー').fill(key)
+  await page.getByLabel('主管部').selectOption('ネットワーク部')
   await page.getByRole('button', { name: '作成' }).click()
 
   await page.getByRole('link', { name: 'ポータル' }).click()

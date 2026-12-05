@@ -14,6 +14,7 @@ const supportDeskSchema = z.object({
   key: z.string(),
   name: z.string(),
   description: z.string(),
+  departmentId: z.uuid().nullable(),
   portal: z.object({
     greeting: z.string(),
     color: z.enum(['BLUE', 'TEAL', 'GREEN', 'VIOLET', 'ROSE', 'AMBER']),
@@ -111,6 +112,7 @@ export interface SupportDeskInput {
   key: string
   name: string
   description: string
+  departmentId: string
 }
 
 export interface RequestTypeInput {

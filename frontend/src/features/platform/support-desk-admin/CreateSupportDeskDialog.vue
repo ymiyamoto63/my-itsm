@@ -19,6 +19,7 @@ import {
   secondaryButtonClass,
 } from '@/shared/ui/classes'
 import { useCreateSupportDesk, type SupportDesk } from '@/features/platform/support-desk'
+import DepartmentSelect from './DepartmentSelect.vue'
 
 const emit = defineEmits<{ created: [supportDesk: SupportDesk] }>()
 
@@ -27,11 +28,16 @@ const open = ref(false)
 const key = ref('')
 const name = ref('')
 const description = ref('')
+const departmentId = ref('')
 const createSupportDesk = useCreateSupportDesk()
 
 const keyIsValid = computed(() => /^[A-Z][A-Z0-9]{1,9}$/.test(key.value))
 const canSubmit = computed(
-  () => keyIsValid.value && name.value.trim() !== '' && !createSupportDesk.isPending.value,
+  () =>
+    keyIsValid.value &&
+    name.value.trim() !== '' &&
+    departmentId.value !== '' &&
+    !createSupportDesk.isPending.value,
 )
 const errorMessage = computed(() => {
   const error = createSupportDesk.error.value
@@ -47,13 +53,19 @@ function normalizeKey(event: Event) {
 
 function submit() {
   createSupportDesk.mutate(
-    { key: key.value, name: name.value.trim(), description: description.value.trim() },
+    {
+      key: key.value,
+      name: name.value.trim(),
+      description: description.value.trim(),
+      departmentId: departmentId.value,
+    },
     {
       onSuccess: (supportDesk) => {
         open.value = false
         key.value = ''
         name.value = ''
         description.value = ''
+        departmentId.value = ''
         emit('created', supportDesk)
       },
     },
@@ -103,6 +115,7 @@ function submit() {
               {{ t('supportDeskAdmin.keyHint') }}
             </p>
           </div>
+          <DepartmentSelect id="support-desk-department" v-model="departmentId" />
           <div class="space-y-1.5">
             <label for="support-desk-description" class="block text-sm font-medium">
               {{ t('supportDeskAdmin.description') }}

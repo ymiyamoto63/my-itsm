@@ -5,7 +5,7 @@ import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.supportdesk.application.SupportDeskAgentLists;
+import com.example.backend.platform.supportdesk.application.SupportDeskHandlers;
 import com.example.backend.platform.supportdesk.domain.SupportDeskKey;
 import com.example.backend.platform.supportdesk.domain.WorkCategory;
 import com.example.backend.platform.team.application.TeamDirectory;
@@ -45,7 +45,7 @@ public class RequestChanges {
     private final StatusChanges statusChanges;
     private final Users users;
     private final TeamDirectory teams;
-    private final SupportDeskAgentLists supportDeskAgents;
+    private final SupportDeskHandlers supportDeskAgents;
     private final List<UnfinishedWork> unfinished;
 
     RequestChanges(
@@ -54,7 +54,7 @@ public class RequestChanges {
             StatusChanges statusChanges,
             Users users,
             TeamDirectory teams,
-            SupportDeskAgentLists supportDeskAgents,
+            SupportDeskHandlers supportDeskAgents,
             List<UnfinishedWork> unfinished) {
         this.requests = requests;
         this.history = history;

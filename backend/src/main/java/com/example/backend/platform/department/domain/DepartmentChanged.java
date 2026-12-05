@@ -1,0 +1,14 @@
+package com.example.backend.platform.department.domain;
+
+import com.example.backend.platform.identity.domain.User;
+import com.example.backend.shared.domain.SettingChange;
+import java.util.List;
+
+public record DepartmentChanged(User actor, String department, Kind kind, List<SettingChange> changes) {
+
+    public enum Kind {
+        CREATED,
+        CHANGED,
+        DELETED
+    }
+}

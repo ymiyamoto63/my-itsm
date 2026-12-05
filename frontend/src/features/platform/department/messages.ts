@@ -1,0 +1,27 @@
+export const departmentMessages = {
+  department: {
+    nav: '主管部',
+    title: '主管部',
+    lead: 'サービスを提供する自社の部門です。サポート窓口ごとに 1 つの主管部を選び、主管部に所属するエージェントがその窓口を扱います。1 人が複数の主管部に所属できます。',
+    empty: 'まだ主管部がありません。',
+    add: '主管部を追加',
+    name: '主管部の名前',
+    head: '部門長',
+    noHead: '決めない',
+    members: '所属者',
+    membersHint:
+      '所属者だけが、この主管部のサポート窓口の依頼を見て対応できます。管理者はいつでも扱えます。',
+    noMembers: '所属者はいません',
+    headOf: '部門長: {name}',
+    save: '保存',
+    saving: '保存中…',
+    cancel: 'やめる',
+    edit: '編集',
+    editLabel: '{name} を編集',
+    delete: '削除',
+    deleteLabel: '{name} を削除',
+    deleteConfirm: '主管部「{name}」を削除しますか。',
+    inUse: '同じ名前の主管部があるか、この主管部のサポート窓口が残っています。',
+    failed: '保存できませんでした。',
+  },
+}

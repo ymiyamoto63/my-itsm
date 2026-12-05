@@ -6,6 +6,7 @@ test('an admin rewords and turns off what customers receive', async ({ page, sig
   await page.getByRole('button', { name: '新しいサポート窓口' }).click()
   await page.getByLabel('名前').fill('通知のサポート窓口')
   await page.getByLabel('キー').fill(key)
+  await page.getByLabel('主管部').selectOption('ネットワーク部')
   await page.getByRole('button', { name: '作成' }).click()
   await page.getByRole('link', { name: 'お客様への通知' }).click()
 

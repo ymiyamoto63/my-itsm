@@ -1,9 +1,13 @@
 SET LOCAL ROLE "${appDatabaseUser}";
 
-INSERT INTO support_desks (key, name, description) VALUES
-    ('NET', 'ネットワーク サポート窓口', '回線、VPN、ネットワークの監視に関する問い合わせを受け付けます。'),
-    ('CLD', 'クラウド サポート窓口', 'クラウド基盤とバックアップに関する問い合わせを受け付けます。'),
-    ('SEC', 'セキュリティ サポート窓口', 'ウイルス対策と脆弱性診断に関する問い合わせを受け付けます。')
+INSERT INTO support_desks (key, name, description, department_id)
+SELECT d.key, d.name, d.description, m.id
+FROM (VALUES
+    ('NET', 'ネットワーク サポート窓口', '回線、VPN、ネットワークの監視に関する問い合わせを受け付けます。', 'ネットワーク部'),
+    ('CLD', 'クラウド サポート窓口', 'クラウド基盤とバックアップに関する問い合わせを受け付けます。', 'クラウド部'),
+    ('SEC', 'セキュリティ サポート窓口', 'ウイルス対策と脆弱性診断に関する問い合わせを受け付けます。', 'セキュリティ部')
+) AS d (key, name, description, department)
+JOIN departments m ON m.name = d.department
 ON CONFLICT (key) DO NOTHING;
 
 UPDATE support_desks

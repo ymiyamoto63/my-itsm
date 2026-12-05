@@ -9,6 +9,7 @@ test('an admin adds staff fields, an agent fills them in and the customer never 
   await page.getByRole('button', { name: '新しいサポート窓口' }).click()
   await page.getByLabel('名前').fill('スタッフ用の項目のサポート窓口')
   await page.getByLabel('キー').fill(key)
+  await page.getByLabel('主管部').selectOption('ネットワーク部')
   await page.getByRole('button', { name: '作成' }).click()
   await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()
   await page.getByLabel('リクエストタイプ名').fill('契約の相談')

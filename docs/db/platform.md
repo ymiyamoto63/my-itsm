@@ -1,6 +1,6 @@
 # 基盤 (`platform`)
 
-ほかのすべてのドメインが使う、利用者、顧客企業と組織、サポート窓口、依頼タイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、supportDesk、team、workflow、branding) が持つ。
+ほかのすべてのドメインが使う、利用者、顧客企業と組織、主管部、サポート窓口、依頼タイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、department、supportDesk、team、workflow、branding) が持つ。
 
 前半の主題領域の節が論理設計 (実体・属性・関連) で、後半の「物理設計」の節が表・列・制約・索引。サービスデスク全体の方針とドメインの一覧は [DB の設計書](README.md) にある。
 
@@ -120,6 +120,35 @@ erDiagram
 | 画像 | `image` | PNG・JPEG・GIF・WebP |
 | 更新日時 | `updated_at` | 画面が画像を読み直すために使う |
 
+## 主管部
+
+サービスを提供する自社の部門。サポート窓口ごとに 1 つを選び、所属するスタッフがその窓口を扱う。1 人が複数の主管部に所属できる。
+
+```mermaid
+erDiagram
+    departments["主管部"]
+    department_members["主管部の所属者"]
+    users["利用者"]
+    departments ||--o{ department_members : "主管部"
+    users ||--o{ department_members : "所属者"
+    users |o--o{ departments : "部門長"
+```
+
+### 主管部 (`departments`)
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 主管部 ID | `id` | |
+| 名前 | `name` | 大文字と小文字を区別せず一意 |
+| 部門長 | `head_id` | 所属者から選ぶ。表示のためのもの |
+
+### 主管部の所属者 (`department_members`)
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 主管部 | `department_id` | |
+| 所属者 | `user_id` | エージェントか管理者 |
+
 ## サポート窓口
 
 依頼を受け付けて対応する単位。サポート窓口ごとにポータル、依頼タイプ、ワークフロー、SLA などを持つ。
@@ -127,10 +156,8 @@ erDiagram
 ```mermaid
 erDiagram
     support_desks["サポート窓口"]
-    support_desk_agents["サポート窓口のエージェント"]
-    users["利用者"]
-    support_desks ||--o{ support_desk_agents : "サポート窓口"
-    users ||--o{ support_desk_agents : "エージェント"
+    departments["主管部"]
+    departments ||--o{ support_desks : "主管部"
 ```
 
 ### サポート窓口 (`support_desks`)
@@ -146,16 +173,7 @@ erDiagram
 | ポータルの挨拶文 | `portal_greeting` | お客様のポータルの先頭に出す文 |
 | ポータルの色 | `portal_color` | ポータルのテーマ色 |
 | ポータルの利用範囲 | `portal_access` | `EVERYONE` (すべてのお客様) か `CONTRACTED` (扱うサービスの契約が有効なお客様だけ) |
-| エージェントの利用範囲 | `agent_access` | `ALL_AGENTS` (すべてのエージェント) か `LISTED` (指定したエージェントだけ) |
-
-### サポート窓口のエージェント (`support_desk_agents`)
-
-エージェントの利用範囲が `LISTED` のサポート窓口で、扱ってよいエージェント。
-
-| 属性 | 列 | 説明 |
-| --- | --- | --- |
-| サポート窓口 | `support_desk_id` | |
-| エージェント | `user_id` | |
+| 主管部 | `department_id` | サポート窓口を扱う自社の部門。所属者 (と管理者) だけが窓口を扱う |
 
 ## 依頼タイプとフィールド
 
@@ -404,8 +422,9 @@ erDiagram
 | [`sign_up_settings`](#sign_up_settings) | お客様の登録の設定 | 利用者と組織 | `V76__add_tenant_name_and_logo.sql` |
 | [`branding`](#branding) | サービスデスクの設定 | 利用者と組織 | `V86__serve_every_customer_from_one_service_desk.sql` |
 | [`logos`](#logos) | ロゴ | 利用者と組織 | `V86__serve_every_customer_from_one_service_desk.sql` |
+| [`departments`](#departments) | 主管部 | 主管部 | `V72__add_service_accounts.sql` |
+| [`department_members`](#department_members) | 主管部の所属者 | 主管部 | `V99__add_departments.sql` |
 | [`support_desks`](#support_desks) | サポート窓口 | サポート窓口 | `V98__rename_projects_to_support_desks.sql` |
-| [`support_desk_agents`](#support_desk_agents) | サポート窓口のエージェント | サポート窓口 | `V98__rename_projects_to_support_desks.sql` |
 | [`request_types`](#request_types) | 依頼タイプ | 依頼タイプとフィールド | `V3__create_service_projects.sql` |
 | [`request_type_fields`](#request_type_fields) | 依頼タイプのフィールド | 依頼タイプとフィールド | `V3__create_service_projects.sql` |
 | [`workflow_statuses`](#workflow_statuses) | ステータス | ワークフロー | `V12__create_workflows.sql` |
@@ -644,6 +663,57 @@ erDiagram
 | --- | --- | --- | --- |
 | `logos_pkey` | 一意 | 制約 | `btree (id)` |
 
+### 主管部 の表
+
+#### departments
+
+論理名: 主管部 / 主題領域: 主管部 / 作成したマイグレーション: `V72__add_service_accounts.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `id` | 主管部 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 2 | `name` | 名前 | `text` | NOT NULL |  |  |
+| 3 | `head_id` | 部門長 | `uuid` | NULL |  | FK |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `departments_head_id_fkey` | 外部キー | [`users`](#users) | `FOREIGN KEY (head_id) REFERENCES users(id) ON DELETE SET NULL` |
+| `departments_pkey` | 主キー |  | `PRIMARY KEY (id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `departments_head` |  |  | `btree (head_id)` |
+| `departments_name_key` | 一意 |  | `btree (lower(name))` |
+| `departments_pkey` | 一意 | 制約 | `btree (id)` |
+
+#### department_members
+
+論理名: 主管部の所属者 / 主題領域: 主管部 / 作成したマイグレーション: `V99__add_departments.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `department_id` | 主管部 | `uuid` | NOT NULL |  | FK, PK |
+| 2 | `user_id` | 所属者 | `uuid` | NOT NULL |  | FK, PK |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `department_members_department_id_fkey` | 外部キー | [`departments`](#departments) | `FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE CASCADE` |
+| `department_members_user_id_fkey` | 外部キー | [`users`](#users) | `FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE` |
+| `department_members_pkey` | 主キー |  | `PRIMARY KEY (department_id, user_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `department_members_pkey` | 一意 | 制約 | `btree (department_id, user_id)` |
+| `department_members_user` |  |  | `btree (user_id)` |
+
 ### サポート窓口 の表
 
 #### support_desks
@@ -661,48 +731,25 @@ erDiagram
 | 7 | `portal_greeting` | ポータルの挨拶文 | `text` | NOT NULL | `''::text` |  |
 | 8 | `portal_color` | ポータルの色 | `text` | NOT NULL | `'BLUE'::text` |  |
 | 9 | `portal_access` | ポータルの利用範囲 | `text` | NOT NULL | `'EVERYONE'::text` |  |
-| 10 | `agent_access` | エージェントの利用範囲 | `text` | NOT NULL | `'ALL_AGENTS'::text` |  |
+| 10 | `department_id` | 主管部 | `uuid` | NOT NULL |  | FK |
 
 制約
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
-| `support_desks_agent_access_is_known` | 検査 |  | `CHECK ((agent_access = ANY (ARRAY['ALL_AGENTS'::text, 'LISTED'::text])))` |
 | `support_desks_key_shape` | 検査 |  | `CHECK ((key ~ '^[A-Z][A-Z0-9]{1,9}$'::text))` |
 | `support_desks_portal_access_is_known` | 検査 |  | `CHECK ((portal_access = ANY (ARRAY['EVERYONE'::text, 'CONTRACTED'::text])))` |
 | `support_desks_portal_color_is_known` | 検査 |  | `CHECK ((portal_color = ANY (ARRAY['BLUE'::text, 'TEAL'::text, 'GREEN'::text, 'VIOLET'::text, 'ROSE'::text, 'AMBER'::text])))` |
+| `support_desks_department_id_fkey` | 外部キー | [`departments`](#departments) | `FOREIGN KEY (department_id) REFERENCES departments(id)` |
 | `support_desks_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `support_desks_department` |  |  | `btree (department_id)` |
 | `support_desks_key_key` | 一意 |  | `btree (key)` |
 | `support_desks_pkey` | 一意 | 制約 | `btree (id)` |
-
-#### support_desk_agents
-
-論理名: サポート窓口のエージェント / 主題領域: サポート窓口 / 作成したマイグレーション: `V98__rename_projects_to_support_desks.sql`
-
-| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
-| ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `support_desk_id` | サポート窓口 | `uuid` | NOT NULL |  | FK, PK |
-| 2 | `user_id` | エージェント | `uuid` | NOT NULL |  | FK, PK |
-
-制約
-
-| 名前 | 種類 | 参照先 | 定義 |
-| --- | --- | --- | --- |
-| `support_desk_agents_support_desk_id_fkey` | 外部キー | [`support_desks`](#support_desks) | `FOREIGN KEY (support_desk_id) REFERENCES support_desks(id) ON DELETE CASCADE` |
-| `support_desk_agents_user_id_fkey` | 外部キー | [`users`](#users) | `FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE` |
-| `support_desk_agents_pkey` | 主キー |  | `PRIMARY KEY (support_desk_id, user_id)` |
-
-索引
-
-| 名前 | 一意 | 制約の索引 | 定義 |
-| --- | --- | --- | --- |
-| `support_desk_agents_pkey` | 一意 | 制約 | `btree (support_desk_id, user_id)` |
-| `support_desk_agents_user_id_idx` |  |  | `btree (user_id)` |
 
 ### 依頼タイプとフィールド の表
 

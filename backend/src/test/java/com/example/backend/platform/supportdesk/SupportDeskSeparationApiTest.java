@@ -45,7 +45,9 @@ class SupportDeskSeparationApiTest extends ApiTest {
         customerA = signedIn(customer("a"), "顧客 A の人", "CUSTOMER");
         customerB = signedIn(customer("b"), "顧客 B の人", "CUSTOMER");
         customerC = signedIn(customer("c"), "顧客 C の人", "CUSTOMER");
-        jdbc.sql("UPDATE support_desks SET agent_access = 'LISTED'").update();
+        jdbc.sql(
+                        "DELETE FROM department_members WHERE user_id IN (SELECT id FROM users WHERE email LIKE 'separation.agent-%')")
+                .update();
 
         organizationA = organization("顧客 A " + run, customer("a"));
         organizationB = organization("顧客 B " + run, customer("b"));
@@ -310,11 +312,7 @@ class SupportDeskSeparationApiTest extends ApiTest {
                         admin))
                 .hasStatus(HttpStatus.CREATED);
         openPortalOnlyTo(key, List.of(), List.of(organizations), admin);
-        assertThat(put(
-                        "/api/support-desks/" + key + "/agents",
-                        Map.of("access", "LISTED", "agentIds", List.of(idOf(agent))),
-                        admin))
-                .hasStatusOk();
+        handOnlyTo(key, List.of(agent), admin);
         return key;
     }
 

@@ -34,9 +34,7 @@ class JdbcPortalAudiences implements PortalAudiences {
 
     private static final String HANDLED = """
             , handled AS (
-                SELECT p.id, p.portal_access FROM support_desks p
-                WHERE p.agent_access = 'ALL_AGENTS'
-                   OR EXISTS (SELECT 1 FROM support_desk_agents a WHERE a.support_desk_id = p.id AND a.user_id = :agent)
+                SELECT p.id, p.portal_access FROM support_desks p WHERE p.id = ANY(:handled)
             )
             """;
 
@@ -113,10 +111,10 @@ class JdbcPortalAudiences implements PortalAudiences {
     }
 
     @Override
-    public CustomerReach reachOf(UserId agent) {
+    public CustomerReach reachOf(Set<SupportDeskId> handled) {
         boolean everyone = jdbc.sql(
                         CONTRACTED + HANDLED + "SELECT EXISTS (SELECT 1 FROM handled WHERE portal_access = 'EVERYONE')")
-                .param("agent", agent.value())
+                .param("handled", handled.stream().map(SupportDeskId::value).toArray(UUID[]::new))
                 .query(Boolean.class)
                 .single();
         if (everyone) {
@@ -125,7 +123,7 @@ class JdbcPortalAudiences implements PortalAudiences {
         List<OrganizationId> organizations = jdbc.sql(CONTRACTED + HANDLED + """
                         SELECT DISTINCT c.organization_id FROM contracted c JOIN handled h ON h.id = c.support_desk_id
                         """)
-                .param("agent", agent.value())
+                .param("handled", handled.stream().map(SupportDeskId::value).toArray(UUID[]::new))
                 .query((rs, rowNum) -> new OrganizationId(rs.getObject("organization_id", UUID.class)))
                 .list();
         List<UserId> customers = jdbc.sql(CONTRACTED + HANDLED + """
@@ -133,7 +131,7 @@ class JdbcPortalAudiences implements PortalAudiences {
                         JOIN handled h ON h.id = c.support_desk_id
                         JOIN organization_members m ON m.organization_id = c.organization_id
                         """)
-                .param("agent", agent.value())
+                .param("handled", handled.stream().map(SupportDeskId::value).toArray(UUID[]::new))
                 .query((rs, rowNum) -> new UserId(rs.getObject("user_id", UUID.class)))
                 .list();
         return new CustomerReach(false, new HashSet<>(customers), new HashSet<>(organizations));
