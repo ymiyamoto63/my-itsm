@@ -15,6 +15,7 @@ import {
   type StatusCategory,
 } from '@/features/service-desk/request'
 import { useOrganizations } from '@/features/platform/organization'
+import { useCatalogPlans } from '@/features/configuration/service-catalog'
 import { useTeamsOf } from '@/features/platform/team'
 import { inlineInputClass, quietButtonClass } from '@/shared/ui/classes'
 import { useDebounced } from '@/shared/ui/debounced'
@@ -39,6 +40,7 @@ const staff = useStaff()
 const requestTypes = useRequestTypesOf(() => filter.value.projects)
 const teams = useTeamsOf(() => filter.value.projects)
 const organizations = useOrganizations()
+const plans = useCatalogPlans()
 
 const ME = 'me'
 const NOBODY = 'none'
@@ -79,6 +81,12 @@ const organizationOptions = computed(() =>
   (organizations.data.value ?? []).map((organization) => ({
     value: organization.id,
     label: organization.name,
+  })),
+)
+const planOptions = computed(() =>
+  (plans.data.value ?? []).map((plan) => ({
+    value: plan.id,
+    label: t('queue.filter.planOption', { service: plan.serviceName, plan: plan.name }),
   })),
 )
 const labels = useLabelSuggestions('')
@@ -164,6 +172,12 @@ const selectedOrganizations = computed({
   get: () => filter.value.organizations,
   set: (values: string[]) => {
     update({ organizations: values })
+  },
+})
+const selectedPlans = computed({
+  get: () => filter.value.plans,
+  set: (values: string[]) => {
+    update({ plans: values })
   },
 })
 const selectedLabels = computed({
@@ -278,6 +292,12 @@ const isEmpty = computed(() => sameFilter(filter.value, emptyFilter()))
       :label="t('queue.filter.organization')"
       :options="organizationOptions"
       :empty-hint="t('queue.filter.noOrganizations')"
+    />
+    <FilterMenu
+      v-model="selectedPlans"
+      :label="t('queue.filter.plan')"
+      :options="planOptions"
+      :empty-hint="t('queue.filter.noPlans')"
     />
     <FilterMenu
       v-model="selectedLabels"

@@ -45,6 +45,7 @@ const savedFilterSchema = z.object({
     assignees: z.object({ me: z.boolean(), unassigned: z.boolean(), users: z.array(z.string()) }),
     teams: z.array(z.string()),
     organizations: z.array(z.string()),
+    plans: z.array(z.string()),
     sla: z.enum(slaConditions),
     labels: z.array(z.string()),
     text: z.string(),

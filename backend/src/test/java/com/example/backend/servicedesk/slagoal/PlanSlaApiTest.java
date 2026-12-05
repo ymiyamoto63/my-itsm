@@ -224,6 +224,34 @@ class PlanSlaApiTest extends ApiTest {
                 """);
     }
 
+    @Test
+    void agentsNarrowTheQueueByThePlanOfTheRequests() {
+        String contract = contract(Map.of(
+                "serviceId", service, "organizationId", organization, "startsOn", "2000-01-01", "planId", premium));
+        String onPremium = submit();
+        assertThat(put(
+                        "/api/contracts/" + contract + "/terms",
+                        Map.of("planId", standard, "optionIds", List.of()),
+                        admin))
+                .hasStatusOk();
+        String onStandard = submit();
+
+        assertThat(readAll(get("/api/queue?project=" + desk + "&plan=" + premium, agent), "$[*].key"))
+                .containsExactly(onPremium);
+        assertThat(readAll(get("/api/queue?project=" + desk + "&plan=" + standard, agent), "$[*].key"))
+                .containsExactly(onStandard);
+        assertThat(readAll(
+                        get("/api/queue?project=" + desk + "&plan=" + standard + "&plan=" + premium, agent),
+                        "$[*].key"))
+                .containsExactlyInAnyOrder(onPremium, onStandard);
+        assertThat(readAll(get("/api/queue?project=" + desk + "&plan=" + UUID.randomUUID(), agent), "$[*].key"))
+                .isEmpty();
+
+        assertThat(readAll(get("/api/service-plans", agent), "$[?(@.serviceName == 'メール " + desk + "')].name"))
+                .containsExactly("標準", "プレミアム");
+        assertThat(get("/api/service-plans", customer)).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
     private void defineMetric() {
         assertThat(put(
                         "/api/projects/" + desk + "/sla-metrics",

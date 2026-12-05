@@ -1,5 +1,6 @@
 package com.example.backend.configuration.servicecatalog.application;
 
+import com.example.backend.configuration.servicecatalog.domain.CatalogPlan;
 import com.example.backend.configuration.servicecatalog.domain.ItService;
 import com.example.backend.configuration.servicecatalog.domain.ItServiceChanged;
 import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
@@ -45,6 +46,12 @@ public class ServiceOfferings {
     public ServiceOffering of(ItServiceId service) {
         var _ = existing(service);
         return offering(service);
+    }
+
+    @StaffOnly
+    @Transactional(readOnly = true)
+    public List<CatalogPlan> allPlans() {
+        return plans.findAll();
     }
 
     @Transactional

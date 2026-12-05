@@ -415,6 +415,7 @@ class QueueFilterApiTest extends ApiTest {
                 Map.entry("teams", List.of("019a0000-0000-7000-8000-000000000001")),
                 Map.entry(
                         "organizations", text.isEmpty() ? List.of() : List.of("019a0000-0000-7000-8000-000000000002")),
+                Map.entry("plans", text.isEmpty() ? List.of() : List.of("019a0000-0000-7000-8000-000000000003")),
                 Map.entry("sla", sla),
                 Map.entry("labels", List.of("network")),
                 Map.entry("text", text),

@@ -69,9 +69,9 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V96__apply_plan_service_levels.sql` |
+| 最新のマイグレーション | `V97__filter_queues_by_plan.sql` |
 | 表の数 | 84 |
-| 列の数 | 427 |
+| 列の数 | 428 |
 | 外部キーの数 | 145 |
 
 ## 表の一覧
