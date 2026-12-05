@@ -116,6 +116,7 @@ export function useDeleteContract() {
 
 const typeServiceSchema = z.object({
   service: z.object({ id: z.uuid(), name: z.string() }).nullable(),
+  option: z.object({ id: z.uuid(), name: z.string() }).nullable(),
 })
 
 function typeServicePath(projectKey: string, typeId: string) {
@@ -139,11 +140,11 @@ export function useAssignRequestTypeService(
 ) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (serviceId: string | null) =>
+    mutationFn: (body: { serviceId: string | null; optionId: string | null }) =>
       sendJson(
         'PUT',
         typeServicePath(toValue(projectKey), toValue(typeId)),
-        { serviceId },
+        body,
         typeServiceSchema,
       ),
     onSuccess: (saved) => {

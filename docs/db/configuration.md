@@ -28,6 +28,7 @@ erDiagram
     organizations |o--o{ contracts : "組織"
     service_plans ||--o{ contracts : "プラン"
     services ||--o{ contracts : "サービス"
+    service_options |o--o{ request_type_services : "必要なオプション"
     request_types ||--o| request_type_services : "依頼タイプ"
     services ||--o{ request_type_services : "サービス"
     services ||--o{ service_options : "サービス"
@@ -114,6 +115,7 @@ erDiagram
 | --- | --- | --- |
 | 依頼タイプ | `request_type_id` | 依頼タイプを消すと消える |
 | サービス | `service_id` | サービスを消すと消える |
+| 必要なオプション | `option_id` | このサービスのオプション。空でなければ、契約でこのオプションが効くお客様 (プランが含むか、契約で足した) にだけ依頼タイプを出す。依頼タイプが必要としているオプションは消せない |
 
 ## 資産
 
@@ -373,11 +375,13 @@ erDiagram
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `request_type_id` | 依頼タイプ | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `service_id` | サービス | `uuid` | NOT NULL |  | FK |
+| 3 | `option_id` | 必要なオプション | `uuid` | NULL |  | FK |
 
 制約
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
+| `request_type_services_option_id_fkey` | 外部キー | [`service_options`](#service_options) | `FOREIGN KEY (option_id) REFERENCES service_options(id)` |
 | `request_type_services_request_type_id_fkey` | 外部キー | [`request_types`](platform.md#request_types) [platform] | `FOREIGN KEY (request_type_id) REFERENCES request_types(id) ON DELETE CASCADE` |
 | `request_type_services_service_id_fkey` | 外部キー | [`services`](#services) | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
 | `request_type_services_pkey` | 主キー |  | `PRIMARY KEY (request_type_id)` |
@@ -386,6 +390,7 @@ erDiagram
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `request_type_services_option` |  |  | `btree (option_id)` |
 | `request_type_services_pkey` | 一意 | 制約 | `btree (request_type_id)` |
 | `request_type_services_service` |  |  | `btree (service_id)` |
 

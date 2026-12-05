@@ -118,7 +118,7 @@ public abstract class ApiTest {
         return post("/api/requests/" + key + "/transitions", Map.of("statusId", statusId), as);
     }
 
-    protected void openPortalOnlyTo(
+    protected String openPortalOnlyTo(
             String projectKey, List<String> customerEmails, List<String> organizationIds, RequestPostProcessor admin) {
         expect(put("/api/projects/" + projectKey + "/portal-access", Map.of("access", "CONTRACTED"), admin));
         String stamp = projectKey + " " + System.nanoTime();
@@ -143,6 +143,7 @@ public abstract class ApiTest {
                     Map.of("serviceId", service, "organizationId", organization, "startsOn", "2000-01-01"),
                     admin));
         }
+        return service;
     }
 
     private static MvcTestResult expect(MvcTestResult result) {
