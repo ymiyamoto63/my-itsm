@@ -1,6 +1,6 @@
 # 基盤 (`platform`)
 
-ほかのすべてのドメインが使う、利用者、顧客企業と組織、主管部、サービス、依頼タイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、department、itService、team、workflow、branding) が持つ。
+ほかのすべてのドメインが使う、利用者、顧客企業と組織、主管部、サービス、リクエストタイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、department、itService、team、workflow、branding) が持つ。
 
 前半の主題領域の節が論理設計 (実体・属性・関連) で、後半の「物理設計」の節が表・列・制約・索引。サービスデスク全体の方針とドメインの一覧は [DB の設計書](README.md) にある。
 
@@ -151,7 +151,7 @@ erDiagram
 
 ## サービス
 
-依頼を受け付けて対応する単位。サービスごとにポータル、依頼タイプ、ワークフロー、SLA などを持つ。
+依頼を受け付けて対応する単位。サービスごとにポータル、リクエストタイプ、ワークフロー、SLA などを持つ。
 
 ```mermaid
 erDiagram
@@ -175,40 +175,40 @@ erDiagram
 | 主管部 | `department_id` | サービスを扱う自社の部門。所属者 (と管理者) だけがサービスを扱う。主管部がシステム管理部のサービス (このアプリのサービス) は、契約がなくてもすべてのお客様が使える。ほかのサービスは契約が有効なお客様だけが使える |
 | 重要度 | `tier` | サービスとしての重要度。`TIER_1` (最も重要) から `TIER_4` |
 
-## 依頼タイプとフィールド
+## リクエストタイプとフィールド
 
 お客様がポータルで選ぶ依頼の種類と、その入力項目。
 
 ```mermaid
 erDiagram
-    request_types["依頼タイプ"]
-    request_type_fields["依頼タイプのフィールド"]
+    request_types["リクエストタイプ"]
+    request_type_fields["リクエストタイプのフィールド"]
     services["サービス"]
-    request_types ||--o{ request_type_fields : "依頼タイプ"
+    request_types ||--o{ request_type_fields : "リクエストタイプ"
     services ||--o{ request_types : "サービス"
 ```
 
-### 依頼タイプ (`request_types`)
+### リクエストタイプ (`request_types`)
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| 依頼タイプ ID | `id` | |
+| リクエストタイプ ID | `id` | |
 | サービス | `service_id` | |
 | 名前 | `name` | サービスの中で一意 |
 | 説明 | `description` | |
 | 表示順 | `position` | |
-| 作業の分類 | `work_category` | `SERVICE_REQUEST`・`INCIDENT`・`PROBLEM`・`CHANGE`。この依頼タイプで作った依頼の分類になる |
-| グループ名 | `group_name` | ポータルで依頼タイプをまとめて見せる見出し。空ならグループなし |
-| 標準の変更 | `standard_change` | 事前に承認済みの変更。この依頼タイプの依頼は、ワークフローの承認の手順で承認を待たずに進む。作業の分類が `CHANGE` のときだけ真にできる |
+| 作業の分類 | `work_category` | `SERVICE_REQUEST`・`INCIDENT`・`PROBLEM`・`CHANGE`。このリクエストタイプで作った依頼の分類になる |
+| グループ名 | `group_name` | ポータルでリクエストタイプをまとめて見せる見出し。空ならグループなし |
+| 標準の変更 | `standard_change` | 事前に承認済みの変更。このリクエストタイプの依頼は、ワークフローの承認の手順で承認を待たずに進む。作業の分類が `CHANGE` のときだけ真にできる |
 
-### 依頼タイプのフィールド (`request_type_fields`)
+### リクエストタイプのフィールド (`request_type_fields`)
 
 お客様が依頼を出すときに入力する項目。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | フィールド ID | `id` | |
-| 依頼タイプ | `request_type_id` | |
+| リクエストタイプ | `request_type_id` | |
 | ラベル | `label` | |
 | 種類 | `kind` | 短いテキスト・長いテキスト・単一選択・複数選択・日付・数値・チェックボックス・利用者 |
 | 必須 | `required` | |
@@ -279,11 +279,11 @@ erDiagram
 erDiagram
     teams["チーム"]
     team_members["チームのメンバー"]
-    request_type_teams["依頼タイプの担当チーム"]
-    request_types["依頼タイプ"]
+    request_type_teams["リクエストタイプの担当チーム"]
+    request_types["リクエストタイプ"]
     users["利用者"]
     departments["主管部"]
-    request_types ||--o| request_type_teams : "依頼タイプ"
+    request_types ||--o| request_type_teams : "リクエストタイプ"
     teams ||--o{ request_type_teams : "チーム"
     teams ||--o{ team_members : "チーム"
     users ||--o{ team_members : "メンバー"
@@ -308,13 +308,13 @@ erDiagram
 | チーム | `team_id` | |
 | メンバー | `user_id` | |
 
-### 依頼タイプの担当チーム (`request_type_teams`)
+### リクエストタイプの担当チーム (`request_type_teams`)
 
-その依頼タイプで作った依頼を自動で割り当てるチーム。依頼タイプごとに 1 つまで。
+そのリクエストタイプで作った依頼を自動で割り当てるチーム。リクエストタイプごとに 1 つまで。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| 依頼タイプ | `request_type_id` | チームの主管部のサービスの依頼タイプだけ。サービスを別の主管部に移すと外れる |
+| リクエストタイプ | `request_type_id` | チームの主管部のサービスのリクエストタイプだけ。サービスを別の主管部に移すと外れる |
 | チーム | `team_id` | |
 
 ## 営業時間
@@ -371,24 +371,24 @@ erDiagram
     service_email_channels["メールの受け口"]
     request_webhooks["依頼の Webhook"]
     users["利用者"]
-    request_types["依頼タイプ"]
+    request_types["リクエストタイプ"]
     services["サービス"]
     users ||--o{ request_webhooks : "報告者"
-    request_types ||--o{ request_webhooks : "依頼タイプ"
+    request_types ||--o{ request_webhooks : "リクエストタイプ"
     services ||--o{ request_webhooks : "サービス"
-    request_types ||--o| service_email_channels : "依頼タイプ"
+    request_types ||--o| service_email_channels : "リクエストタイプ"
     services ||--o| service_email_channels : "サービス"
 ```
 
 ### メールの受け口 (`service_email_channels`)
 
-サービスごとに 1 つまで。このアドレスに届いたメールから、決めた依頼タイプの依頼を作る。
+サービスごとに 1 つまで。このアドレスに届いたメールから、決めたリクエストタイプの依頼を作る。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | サービス | `service_id` | |
 | アドレス | `address` | 小文字で持ち、一意 |
-| 依頼タイプ | `request_type_id` | 同じサービスの依頼タイプ |
+| リクエストタイプ | `request_type_id` | 同じサービスのリクエストタイプ |
 
 ### 依頼の Webhook (`request_webhooks`)
 
@@ -398,7 +398,7 @@ erDiagram
 | --- | --- | --- |
 | Webhook ID | `id` | |
 | サービス | `service_id` | |
-| 依頼タイプ | `request_type_id` | 同じサービスの依頼タイプ |
+| リクエストタイプ | `request_type_id` | 同じサービスのリクエストタイプ |
 | 名前 | `name` | |
 | トークンのハッシュ | `token_hash` | 一意 |
 | 報告者 | `reporter_id` | 作った依頼の報告者にする利用者 |
@@ -425,14 +425,14 @@ erDiagram
 | [`departments`](#departments) | 主管部 | 主管部 | `V99__add_departments.sql` |
 | [`department_members`](#department_members) | 主管部の所属者 | 主管部 | `V99__add_departments.sql` |
 | [`services`](#services) | サービス | サービス | `V105__rename_support_desks_to_services.sql` |
-| [`request_types`](#request_types) | 依頼タイプ | 依頼タイプとフィールド | `V3__create_service_projects.sql` |
-| [`request_type_fields`](#request_type_fields) | 依頼タイプのフィールド | 依頼タイプとフィールド | `V3__create_service_projects.sql` |
+| [`request_types`](#request_types) | リクエストタイプ | リクエストタイプとフィールド | `V3__create_service_projects.sql` |
+| [`request_type_fields`](#request_type_fields) | リクエストタイプのフィールド | リクエストタイプとフィールド | `V3__create_service_projects.sql` |
 | [`workflow_statuses`](#workflow_statuses) | ステータス | ワークフロー | `V12__create_workflows.sql` |
 | [`workflow_transitions`](#workflow_transitions) | ステータスの遷移 | ワークフロー | `V12__create_workflows.sql` |
 | [`workflow_status_approvers`](#workflow_status_approvers) | ステータスの承認者 | ワークフロー | `V13__create_approvals.sql` |
 | [`teams`](#teams) | チーム | チーム | `V47__create_teams.sql` |
 | [`team_members`](#team_members) | チームのメンバー | チーム | `V47__create_teams.sql` |
-| [`request_type_teams`](#request_type_teams) | 依頼タイプの担当チーム | チーム | `V49__create_request_type_teams.sql` |
+| [`request_type_teams`](#request_type_teams) | リクエストタイプの担当チーム | チーム | `V49__create_request_type_teams.sql` |
 | [`department_calendars`](#department_calendars) | 営業カレンダー | 営業時間 | `V106__move_business_calendars_to_departments.sql` |
 | [`department_working_hours`](#department_working_hours) | 営業時間 | 営業時間 | `V106__move_business_calendars_to_departments.sql` |
 | [`department_holidays`](#department_holidays) | 休日 | 営業時間 | `V106__move_business_calendars_to_departments.sql` |
@@ -752,15 +752,15 @@ erDiagram
 | `services_key_key` | 一意 |  | `btree (key)` |
 | `services_pkey` | 一意 | 制約 | `btree (id)` |
 
-### 依頼タイプとフィールド の表
+### リクエストタイプとフィールド の表
 
 #### request_types
 
-論理名: 依頼タイプ / 主題領域: 依頼タイプとフィールド / 作成したマイグレーション: `V3__create_service_projects.sql`
+論理名: リクエストタイプ / 主題領域: リクエストタイプとフィールド / 作成したマイグレーション: `V3__create_service_projects.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `id` | 依頼タイプ ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 1 | `id` | リクエストタイプ ID | `uuid` | NOT NULL | `uuidv7()` | PK |
 | 2 | `service_id` | サービス | `uuid` | NOT NULL |  | FK |
 | 3 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 4 | `description` | 説明 | `text` | NOT NULL | `''::text` |  |
@@ -788,12 +788,12 @@ erDiagram
 
 #### request_type_fields
 
-論理名: 依頼タイプのフィールド / 主題領域: 依頼タイプとフィールド / 作成したマイグレーション: `V3__create_service_projects.sql`
+論理名: リクエストタイプのフィールド / 主題領域: リクエストタイプとフィールド / 作成したマイグレーション: `V3__create_service_projects.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | フィールド ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `request_type_id` | 依頼タイプ | `uuid` | NOT NULL |  | FK |
+| 2 | `request_type_id` | リクエストタイプ | `uuid` | NOT NULL |  | FK |
 | 3 | `label` | ラベル | `text` | NOT NULL |  |  |
 | 4 | `kind` | 種類 | `text` | NOT NULL |  |  |
 | 5 | `required` | 必須 | `boolean` | NOT NULL |  |  |
@@ -975,11 +975,11 @@ erDiagram
 
 #### request_type_teams
 
-論理名: 依頼タイプの担当チーム / 主題領域: チーム / 作成したマイグレーション: `V49__create_request_type_teams.sql`
+論理名: リクエストタイプの担当チーム / 主題領域: チーム / 作成したマイグレーション: `V49__create_request_type_teams.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `request_type_id` | 依頼タイプ | `uuid` | NOT NULL |  | FK, PK |
+| 1 | `request_type_id` | リクエストタイプ | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `team_id` | チーム | `uuid` | NOT NULL |  | FK |
 
 制約
@@ -1080,7 +1080,7 @@ erDiagram
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `service_id` | サービス | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `address` | アドレス | `text` | NOT NULL |  |  |
-| 3 | `request_type_id` | 依頼タイプ | `uuid` | NOT NULL |  | FK |
+| 3 | `request_type_id` | リクエストタイプ | `uuid` | NOT NULL |  | FK |
 
 制約
 
@@ -1107,7 +1107,7 @@ erDiagram
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | Webhook ID | `uuid` | NOT NULL | `uuidv7()` | PK |
 | 2 | `service_id` | サービス | `uuid` | NOT NULL |  | FK |
-| 3 | `request_type_id` | 依頼タイプ | `uuid` | NOT NULL |  | FK |
+| 3 | `request_type_id` | リクエストタイプ | `uuid` | NOT NULL |  | FK |
 | 4 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 5 | `token_hash` | トークンのハッシュ | `text` | NOT NULL |  | UQ |
 | 6 | `reporter_id` | 報告者 | `uuid` | NOT NULL |  | FK |

@@ -332,7 +332,7 @@ export const itServiceAdminMessages = {
         'このリクエストタイプだけの目標です。空欄の組み合わせは、サービスの目標 (薄い字) に従います。',
       scope: '目標を決める対象',
       itServiceScope: 'サービス全体',
-      typeScopes: '依頼タイプ',
+      typeScopes: 'リクエストタイプ',
       planScopes: 'サービスのプラン',
       planOption: '{service} の {plan}',
       priority: '優先度',
@@ -347,7 +347,7 @@ export const itServiceAdminMessages = {
       },
     },
     planSla: {
-      lead: 'このプランを契約したお客様の依頼だけに効く目標です。空欄の組み合わせは、依頼タイプとサービスの目標 (薄い字) に従います。プランは依頼を受け付けたときに決まり、後で契約を変えても変わりません。',
+      lead: 'このプランを契約したお客様の依頼だけに効く目標です。空欄の組み合わせは、リクエストタイプとサービスの目標 (薄い字) に従います。プランは依頼を受け付けたときに決まり、後で契約を変えても変わりません。',
       calendar: 'SLA を測る時間',
       calendars: {
         SERVICE: '主管部の営業時間',
