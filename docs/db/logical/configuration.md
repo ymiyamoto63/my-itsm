@@ -15,14 +15,18 @@ erDiagram
     service_options["オプション"]
     service_plan_options["プランが含むオプション"]
     contracts["契約"]
+    contract_options["契約で足したオプション"]
     request_type_services["依頼タイプの受け付けるサービス"]
     customer_companies["顧客企業 [platform]"]
     organizations["組織 [platform]"]
     request_types["依頼タイプ [platform]"]
     service_projects["サービスプロジェクト [platform]"]
     users["利用者 [platform]"]
+    contracts ||--o{ contract_options : "契約"
+    service_options ||--o{ contract_options : "オプション"
     customer_companies |o--o{ contracts : "顧客企業"
     organizations |o--o{ contracts : "組織"
+    service_plans ||--o{ contracts : "プラン"
     services ||--o{ contracts : "サービス"
     request_types ||--o| request_type_services : "依頼タイプ"
     services ||--o{ request_type_services : "サービス"
@@ -91,6 +95,16 @@ erDiagram
 | 組織 | `organization_id` | 契約先が組織のとき。組織を消すと契約も消える |
 | 開始日 | `starts_on` | |
 | 終了日 | `ends_on` | 開始日より前にはできない。空なら無期限 |
+| プラン | `plan_id` | 契約のサービスのプラン。契約で選ばれているプランは消せない |
+
+### 契約で足したオプション (`contract_options`)
+
+契約に、プランが含むものとは別に足したオプション。契約で効くオプションは、プランが含むものとこれを合わせたもの。契約のサービスのオプションだけを足せる。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 契約 | `contract_id` | 契約を消すと消える |
+| オプション | `option_id` | 契約で足されているオプションは消せない |
 
 ### 依頼タイプの受け付けるサービス (`request_type_services`)
 

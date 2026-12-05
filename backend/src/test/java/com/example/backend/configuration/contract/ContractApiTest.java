@@ -179,7 +179,13 @@ class ContractApiTest extends ApiTest {
                                 "CONTRACT_CHANGED",
                                 "changes",
                                 List.of(change("2026-04-01 〜 ", "2026-04-01 〜 2026-09-30"))),
-                        Map.of("action", "CONTRACT_CREATED", "changes", List.of(change("", "2026-04-01 〜 "))));
+                        Map.of(
+                                "action",
+                                "CONTRACT_CREATED",
+                                "changes",
+                                List.of(
+                                        change("", "2026-04-01 〜 "),
+                                        Map.of("field", "plan", "before", "", "after", "標準"))));
     }
 
     private static Map<String, String> change(String before, String after) {

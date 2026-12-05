@@ -4,6 +4,7 @@ import { emptyStateClass } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { useServiceContracts } from './api'
 import ContractPeriod from './ContractPeriod.vue'
+import ContractTermsSummary from './ContractTermsSummary.vue'
 
 const props = defineProps<{ serviceId: string }>()
 
@@ -29,6 +30,7 @@ const contracts = useServiceContracts(() => props.serviceId)
             <span class="text-xs text-slate-500 dark:text-slate-400">
               ({{ t(`contract.kinds.${contract.party.kind}`) }})
             </span>
+            <ContractTermsSummary :contract="contract" />
           </span>
           <ContractPeriod :period="contract" />
         </li>

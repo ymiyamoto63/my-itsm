@@ -6,16 +6,24 @@ import com.example.backend.configuration.contract.domain.Contract;
 import com.example.backend.configuration.contract.domain.ContractId;
 import com.example.backend.configuration.contract.domain.ContractParty;
 import com.example.backend.configuration.contract.domain.ContractPeriod;
+import com.example.backend.configuration.contract.domain.ContractPlan;
+import com.example.backend.configuration.contract.domain.ContractTerms;
 import com.example.backend.configuration.servicecatalog.domain.ItServiceId;
+import com.example.backend.configuration.servicecatalog.domain.ServiceOffering;
+import com.example.backend.configuration.servicecatalog.domain.ServiceOptionId;
+import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
 import com.example.backend.platform.identity.application.SignedInUser;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.shared.domain.InvalidInputException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.net.URI;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -44,7 +52,26 @@ class ContractController {
             @Nullable UUID companyId,
             @Nullable UUID organizationId,
             @NotNull LocalDate startsOn,
-            @Nullable LocalDate endsOn) {}
+            @Nullable LocalDate endsOn,
+            @Nullable UUID planId,
+
+            @Nullable @Size(max = ServiceOffering.MAX_OPTIONS)
+            List<@NotNull UUID> optionIds) {}
+
+    record TermsBody(
+            @NotNull UUID planId,
+
+            @NotNull @Size(max = ServiceOffering.MAX_OPTIONS)
+            List<@NotNull UUID> optionIds) {
+
+        ContractTerms toTerms() {
+            return new ContractTerms(new ServicePlanId(planId), options(optionIds));
+        }
+    }
+
+    record PlanRef(UUID id, String name, String description) {}
+
+    record OptionRef(UUID id, String name, String description, boolean added) {}
 
     record ServiceRef(UUID id, String name) {}
 
@@ -55,16 +82,24 @@ class ContractController {
             ServiceRef service,
             PartyRef party,
             LocalDate startsOn,
-            @Nullable LocalDate endsOn) {
+            @Nullable LocalDate endsOn,
+            PlanRef plan,
+            List<OptionRef> options) {
 
         static ContractResponse of(Contract contract) {
             ContractParty party = contract.party();
+            ContractPlan plan = contract.plan();
             return new ContractResponse(
                     contract.id().value(),
                     new ServiceRef(contract.service().value(), contract.serviceName()),
                     new PartyRef(party.kind(), party.id(), party.name()),
                     contract.period().startsOn(),
-                    contract.period().endsOn());
+                    contract.period().endsOn(),
+                    new PlanRef(plan.id().value(), plan.name(), plan.description()),
+                    contract.options().stream()
+                            .map(option -> new OptionRef(
+                                    option.id().value(), option.name(), option.description(), option.added()))
+                            .toList());
         }
     }
 
@@ -110,6 +145,8 @@ class ContractController {
                 company != null ? ContractParty.Kind.COMPANY : ContractParty.Kind.ORGANIZATION,
                 company != null ? company : organization,
                 new ContractPeriod(body.startsOn(), body.endsOn()),
+                body.planId() == null ? null : new ServicePlanId(body.planId()),
+                options(body.optionIds() == null ? List.of() : body.optionIds()),
                 signedIn.user()));
         return ResponseEntity.created(URI.create("/api/contracts/" + created.id()))
                 .body(created);
@@ -121,6 +158,16 @@ class ContractController {
             @PathVariable UUID id,
             @Valid @RequestBody PeriodBody body) {
         return ContractResponse.of(book.changePeriod(new ContractId(id), body.toPeriod(), signedIn.user()));
+    }
+
+    @PutMapping("/api/contracts/{id}/terms")
+    ContractResponse changeTerms(
+            @AuthenticationPrincipal SignedInUser signedIn, @PathVariable UUID id, @Valid @RequestBody TermsBody body) {
+        return ContractResponse.of(book.changeTerms(new ContractId(id), body.toTerms(), signedIn.user()));
+    }
+
+    private static Set<ServiceOptionId> options(List<UUID> ids) {
+        return ids.stream().map(ServiceOptionId::new).collect(Collectors.toSet());
     }
 
     @DeleteMapping("/api/contracts/{id}")

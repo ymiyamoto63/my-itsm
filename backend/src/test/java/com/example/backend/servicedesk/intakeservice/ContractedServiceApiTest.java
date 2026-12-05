@@ -128,7 +128,8 @@ class ContractedServiceApiTest extends ApiTest {
                 .isStrictlyEqualTo("""
                 {"service": {"id": "%s", "name": "%s"},
                  "contracts": [{"party": {"kind": "ORGANIZATION", "name": "契約先 %s"},
-                                "startsOn": "2000-01-01", "endsOn": null}]}""".formatted(mail, name("メール"), desk));
+                                "startsOn": "2000-01-01", "endsOn": null,
+                                "plan": "標準", "options": []}]}""".formatted(mail, name("メール"), desk));
         assertThat(get("/api/requests/" + general + "/intake", agent))
                 .bodyJson()
                 .isStrictlyEqualTo("""

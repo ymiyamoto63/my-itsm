@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { cardClass, emptyStateClass } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
 import ContractPeriod from './ContractPeriod.vue'
+import ContractTermsSummary from './ContractTermsSummary.vue'
 import { useMyContracts } from './api'
 
 const { t } = useI18n()
@@ -37,6 +38,7 @@ const contracts = useMyContracts()
                   : contract.party.name
               }}
             </p>
+            <ContractTermsSummary :contract="contract" detailed class="mt-1" />
           </div>
           <ContractPeriod :period="contract" class="text-sm" />
         </li>

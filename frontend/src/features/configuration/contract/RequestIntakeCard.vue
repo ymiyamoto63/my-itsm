@@ -42,6 +42,12 @@ const intake = useRequestIntake(() => props.requestKey)
                 }}
               </p>
               <ContractPeriod :period="contract" />
+              <p class="text-xs text-slate-600 dark:text-slate-300">
+                {{ t('contract.planOf', { name: contract.plan }) }}
+                <template v-if="contract.options.length > 0">
+                  ・{{ t('contract.optionsOf', { names: contract.options.join('、') }) }}
+                </template>
+              </p>
             </li>
           </ul>
         </template>

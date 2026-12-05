@@ -11,6 +11,7 @@
 | [`service_options`](#service_options) | オプション | サービスと契約 | `V93__offer_plans_and_options.sql` |
 | [`service_plan_options`](#service_plan_options) | プランが含むオプション | サービスと契約 | `V93__offer_plans_and_options.sql` |
 | [`contracts`](#contracts) | 契約 | サービスと契約 | `V89__add_contracts.sql` |
+| [`contract_options`](#contract_options) | 契約で足したオプション | サービスと契約 | `V94__choose_plans_in_contracts.sql` |
 | [`request_type_services`](#request_type_services) | 依頼タイプの受け付けるサービス | サービスと契約 | `V91__tie_request_types_to_services.sql` |
 | [`asset_types`](#asset_types) | 資産の種類 | 資産 | `V20__create_assets.sql` |
 | [`assets`](#assets) | 資産 | 資産 | `V20__create_assets.sql` |
@@ -137,6 +138,7 @@
 | 4 | `organization_id` | 組織 | `uuid` | NULL |  | FK |
 | 5 | `starts_on` | 開始日 | `date` | NOT NULL |  |  |
 | 6 | `ends_on` | 終了日 | `date` | NULL |  |  |
+| 7 | `plan_id` | プラン | `uuid` | NOT NULL |  | FK |
 
 制約
 
@@ -146,6 +148,7 @@
 | `contracts_period_is_ordered` | 検査 |  | `CHECK (((ends_on IS NULL) OR (ends_on >= starts_on)))` |
 | `contracts_company_id_fkey` | 外部キー | [`customer_companies`](platform.md#customer_companies) [platform] | `FOREIGN KEY (company_id) REFERENCES customer_companies(id) ON DELETE CASCADE` |
 | `contracts_organization_id_fkey` | 外部キー | [`organizations`](platform.md#organizations) [platform] | `FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE` |
+| `contracts_plan_id_fkey` | 外部キー | [`service_plans`](#service_plans) | `FOREIGN KEY (plan_id) REFERENCES service_plans(id)` |
 | `contracts_service_id_fkey` | 外部キー | [`services`](#services) | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
 | `contracts_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
@@ -156,7 +159,32 @@
 | `contracts_company` |  |  | `btree (company_id)` |
 | `contracts_organization` |  |  | `btree (organization_id)` |
 | `contracts_pkey` | 一意 | 制約 | `btree (id)` |
+| `contracts_plan` |  |  | `btree (plan_id)` |
 | `contracts_service` |  |  | `btree (service_id)` |
+
+### contract_options
+
+論理名: 契約で足したオプション / 主題領域: サービスと契約 / 作成したマイグレーション: `V94__choose_plans_in_contracts.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `contract_id` | 契約 | `uuid` | NOT NULL |  | FK, PK |
+| 2 | `option_id` | オプション | `uuid` | NOT NULL |  | FK, PK |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `contract_options_contract_id_fkey` | 外部キー | [`contracts`](#contracts) | `FOREIGN KEY (contract_id) REFERENCES contracts(id) ON DELETE CASCADE` |
+| `contract_options_option_id_fkey` | 外部キー | [`service_options`](#service_options) | `FOREIGN KEY (option_id) REFERENCES service_options(id)` |
+| `contract_options_pkey` | 主キー |  | `PRIMARY KEY (contract_id, option_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `contract_options_option` |  |  | `btree (option_id)` |
+| `contract_options_pkey` | 一意 | 制約 | `btree (contract_id, option_id)` |
 
 ### request_type_services
 
