@@ -17,7 +17,7 @@ const teamSchema = z.object({
   name: z.string(),
   members: z.array(z.object({ id: z.uuid(), displayName: z.string() })),
   assignment: z.enum(assignmentMethods),
-  requestTypes: z.array(z.object({ id: z.uuid(), name: z.string() })),
+  requestTypes: z.array(z.object({ id: z.uuid(), name: z.string(), itServiceName: z.string() })),
 })
 const teamsSchema = z.array(teamSchema)
 
@@ -53,6 +53,15 @@ export function useTeamsOf(itServiceKeys: MaybeRefOrGetter<string[]>) {
   })
 }
 
+export function useDepartmentTeams(departmentId: MaybeRefOrGetter<string>) {
+  return useQuery(() =>
+    queryOptions({
+      queryKey: ['teams', 'department', toValue(departmentId)],
+      queryFn: () => getJson(`/api/departments/${toValue(departmentId)}/teams`, teamsSchema),
+    }),
+  )
+}
+
 function useTeamMutation<T>(mutationFn: (input: T) => Promise<unknown>) {
   const queryClient = useQueryClient()
   return useMutation({
@@ -65,14 +74,9 @@ function useTeamMutation<T>(mutationFn: (input: T) => Promise<unknown>) {
   })
 }
 
-export function useCreateTeam(itServiceKey: MaybeRefOrGetter<string>) {
+export function useCreateTeam(departmentId: MaybeRefOrGetter<string>) {
   return useTeamMutation((body: TeamBody) =>
-    sendJson(
-      'POST',
-      `/api/services/${encodeURIComponent(toValue(itServiceKey))}/teams`,
-      body,
-      teamSchema,
-    ),
+    sendJson('POST', `/api/departments/${toValue(departmentId)}/teams`, body, teamSchema),
   )
 }
 

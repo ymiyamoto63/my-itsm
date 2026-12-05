@@ -165,6 +165,7 @@ class TaskApiTest extends ApiTest {
     void staffSeeTheirOwnTasksAndTheirTeamsTasks() {
         String member = "task.member." + run + "@example.com";
         RequestPostProcessor teamMember = signedIn(member, "チームの " + run, "AGENT");
+        setDepartmentRole(itServiceKey, member, "REGULAR");
         String team = team(itServiceKey, "回線 " + run, List.of(idOf(member)), admin);
         String key = submit(itServiceKey, typeId, alice);
         String mine = read(add(key, "自分の作業", null, idOf(member), agent), "$.id");
@@ -200,6 +201,7 @@ class TaskApiTest extends ApiTest {
     void theAssigneeHearsOfANewTaskUnlessTheyTookItThemselves() {
         String assignee = "task.mail." + run + "@example.com";
         RequestPostProcessor them = signedIn(assignee, "通知の " + run, "AGENT");
+        setDepartmentRole(itServiceKey, assignee, "REGULAR");
         String key = submit(itServiceKey, typeId, alice);
 
         String task = read(add(key, "回線を開通する", null, idOf(assignee), agent), "$.id");
@@ -241,7 +243,7 @@ class TaskApiTest extends ApiTest {
     private String team(String key, String name, List<String> members, RequestPostProcessor as) {
         return read(
                 post(
-                        "/api/services/" + key + "/teams",
+                        teamsOf(key),
                         Map.of("name", name, "memberIds", members, "assignment", "MANUAL", "requestTypeIds", List.of()),
                         as),
                 "$.id");

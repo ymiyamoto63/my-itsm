@@ -17,7 +17,6 @@ import {
   type RequestType,
 } from '@/features/platform/it-service'
 import { StaffFieldEditor } from '@/features/service-desk/staff-field'
-import { TeamEditor } from '@/features/platform/team'
 import DepartmentSelect from './DepartmentSelect.vue'
 import AutomationRules from './AutomationRules.vue'
 import CustomerNoticesEditor from './CustomerNoticesEditor.vue'
@@ -63,7 +62,6 @@ const scopedPlan = computed(() =>
 const sections = [
   'requestTypes',
   'workflow',
-  'teams',
   'staffFields',
   'sla',
   'portal',
@@ -199,10 +197,6 @@ function saveSettings() {
 
         <div v-if="section === 'workflow'" class="mt-6">
           <WorkflowEditor :it-service-key="itService.data.value.key" />
-        </div>
-
-        <div v-else-if="section === 'teams'" class="mt-6">
-          <TeamEditor :it-service-key="itService.data.value.key" />
         </div>
 
         <div v-else-if="section === 'staffFields'" class="mt-6">

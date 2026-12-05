@@ -176,7 +176,7 @@ class TaskTemplateApiTest extends ApiTest {
     private String team(String key, String name, RequestPostProcessor as) {
         return read(
                 post(
-                        "/api/services/" + key + "/teams",
+                        teamsOf(key),
                         Map.of(
                                 "name",
                                 name,

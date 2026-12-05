@@ -10,6 +10,9 @@ public record DepartmentChanged(User actor, String department, Kind kind, List<S
         CREATED,
         CHANGED,
         DELETED,
-        CALENDAR_CHANGED
+        CALENDAR_CHANGED,
+        TEAM_CREATED,
+        TEAM_CHANGED,
+        TEAM_DELETED
     }
 }

@@ -1,7 +1,7 @@
 package com.example.backend.platform.team.application;
 
+import com.example.backend.platform.department.domain.DepartmentId;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.platform.team.domain.Rotation;
 import com.example.backend.platform.team.domain.Team;
@@ -13,13 +13,13 @@ import java.util.Optional;
 
 public interface Teams {
 
-    List<Team> findByItService(ItServiceId itService);
+    List<Team> findByDepartment(DepartmentId department);
 
     Optional<Team> findById(TeamId id);
 
-    int countByItService(ItServiceId itService);
+    int countByDepartment(DepartmentId department);
 
-    Team insert(ItServiceId itService, TeamDraft draft);
+    Team insert(DepartmentId department, TeamDraft draft);
 
     Team update(TeamId id, TeamDraft draft);
 
@@ -32,4 +32,6 @@ public interface Teams {
     void recordAssignment(TeamId id, UserId assignee);
 
     void removeMembersOutsideDepartments();
+
+    void releaseRequestTypesOfOtherDepartments();
 }

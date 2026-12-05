@@ -273,7 +273,7 @@ erDiagram
 
 ## チーム
 
-サービスの中でエージェントをまとめ、依頼を割り当てる単位。
+主管部の中でエージェントをまとめ、依頼を割り当てる単位。主管部のすべてのサービスで使う。
 
 ```mermaid
 erDiagram
@@ -282,13 +282,13 @@ erDiagram
     request_type_teams["依頼タイプの担当チーム"]
     request_types["依頼タイプ"]
     users["利用者"]
-    services["サービス"]
+    departments["主管部"]
     request_types ||--o| request_type_teams : "依頼タイプ"
     teams ||--o{ request_type_teams : "チーム"
     teams ||--o{ team_members : "チーム"
     users ||--o{ team_members : "メンバー"
+    departments ||--o{ teams : "主管部"
     users |o--o{ teams : "最後に割り当てた人"
-    services ||--o{ teams : "サービス"
 ```
 
 ### チーム (`teams`)
@@ -296,8 +296,8 @@ erDiagram
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | チーム ID | `id` | |
-| サービス | `service_id` | |
-| 名前 | `name` | サービスの中で一意 |
+| 主管部 | `department_id` | チームを持つ主管部。主管部のすべてのサービスの依頼に付けられる |
+| 名前 | `name` | 主管部の中で一意 |
 | 割り当て方 | `assignment` | `MANUAL` (手動)・`ROUND_ROBIN` (順番)・`FEWEST_OPEN` (未解決が最も少ない人) |
 | 最後に割り当てた人 | `last_assigned_id` | 順番の割り当てで次の人を決めるのに使う |
 
@@ -314,7 +314,7 @@ erDiagram
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
-| 依頼タイプ | `request_type_id` | |
+| 依頼タイプ | `request_type_id` | チームの主管部のサービスの依頼タイプだけ。サービスを別の主管部に移すと外れる |
 | チーム | `team_id` | |
 
 ## 営業時間
@@ -926,28 +926,28 @@ erDiagram
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | チーム ID | `uuid` | NOT NULL | `uuidv7()` | PK |
-| 2 | `service_id` | サービス | `uuid` | NOT NULL |  | FK, UQ |
-| 3 | `name` | 名前 | `text` | NOT NULL |  | UQ |
-| 4 | `assignment` | 割り当て方 | `text` | NOT NULL | `'MANUAL'::text` |  |
-| 5 | `last_assigned_id` | 最後に割り当てた人 | `uuid` | NULL |  | FK |
+| 2 | `name` | 名前 | `text` | NOT NULL |  | UQ |
+| 3 | `assignment` | 割り当て方 | `text` | NOT NULL | `'MANUAL'::text` |  |
+| 4 | `last_assigned_id` | 最後に割り当てた人 | `uuid` | NULL |  | FK |
+| 5 | `department_id` | 主管部 | `uuid` | NOT NULL |  | FK, UQ |
 
 制約
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
 | `teams_assignment_is_known` | 検査 |  | `CHECK ((assignment = ANY (ARRAY['MANUAL'::text, 'ROUND_ROBIN'::text, 'FEWEST_OPEN'::text])))` |
+| `teams_department_id_fkey` | 外部キー | [`departments`](#departments) | `FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE CASCADE` |
 | `teams_last_assigned_id_fkey` | 外部キー | [`users`](#users) | `FOREIGN KEY (last_assigned_id) REFERENCES users(id) ON DELETE SET NULL (last_assigned_id)` |
-| `teams_service_id_fkey` | 外部キー | [`services`](#services) | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
 | `teams_pkey` | 主キー |  | `PRIMARY KEY (id)` |
-| `teams_service_id_name_key` | 一意 |  | `UNIQUE (service_id, name)` |
+| `teams_department_id_name_key` | 一意 |  | `UNIQUE (department_id, name)` |
 
 索引
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `teams_department_id_name_key` | 一意 | 制約 | `btree (department_id, name)` |
 | `teams_last_assigned_id_idx` |  |  | `btree (last_assigned_id)` |
 | `teams_pkey` | 一意 | 制約 | `btree (id)` |
-| `teams_service_id_name_key` | 一意 | 制約 | `btree (service_id, name)` |
 
 #### team_members
 

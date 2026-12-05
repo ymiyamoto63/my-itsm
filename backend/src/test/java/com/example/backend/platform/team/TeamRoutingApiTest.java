@@ -95,16 +95,21 @@ class TeamRoutingApiTest extends ApiTest {
         assertThat(readAll(get("/api/services/" + itServiceKey + "/teams", agent), "$[*].name"))
                 .containsExactly("回線", "基盤");
 
-        MvcTestResult log = get("/api/audit-log?area=SERVICES", admin);
+        MvcTestResult log = get("/api/audit-log?area=USERS", admin);
+        String department = jdbc.sql(
+                        "SELECT d.name FROM services s JOIN departments d ON d.id = s.department_id WHERE s.key = :key")
+                .param("key", itServiceKey)
+                .query(String.class)
+                .single();
         assertThat(JsonPath.<List<Map<String, String>>>read(
                         body(log),
-                        "$.entries[?(@.subject == '" + itServiceKey + "')].changes[?(@.field == 'requestTypes')]"))
-                .contains(Map.of("field", "requestTypes", "before", "", "after", "アカウント、ネットワーク"));
+                        "$.entries[?(@.subject == '" + department + "')].changes[?(@.field == 'requestTypes')]"))
+                .contains(Map.of("field", "requestTypes", "before", "", "after", "振り分け: アカウント、振り分け: ネットワーク"));
     }
 
     private MvcTestResult team(String name, List<String> types, String assignment) {
         return post(
-                "/api/services/" + itServiceKey + "/teams",
+                teamsOf(itServiceKey),
                 Map.of(
                         "name",
                         name,

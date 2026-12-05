@@ -11,8 +11,6 @@ public interface ItServiceHandlers {
 
     Set<ItServiceId> handledBy(UserId agent);
 
-    boolean belongsToDepartmentOf(UserId staff, ItServiceKey itService);
-
     boolean leadsDepartmentOf(UserId staff, ItServiceKey itService);
 
     boolean approvesFor(UserId staff, ItServiceKey itService);
