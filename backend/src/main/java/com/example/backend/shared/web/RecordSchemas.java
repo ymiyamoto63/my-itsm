@@ -1,10 +1,13 @@
 package com.example.backend.shared.web;
 
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverter;
 import io.swagger.v3.core.converter.ModelConverterContext;
 import io.swagger.v3.core.util.Json;
 import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.media.StringSchema;
 import java.lang.reflect.RecordComponent;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
@@ -26,7 +29,9 @@ class RecordSchemas implements ModelConverter {
         var schema = chain.next().resolve(type, context, chain);
         Class<?> raw = Json.mapper().constructType(type.getType()).getRawClass();
         if (schema != null && raw.isRecord()) {
-            describe(model(schema, context), raw.getRecordComponents());
+            Schema<?> model = model(schema, context);
+            describe(model, raw.getRecordComponents());
+            discriminate(model, raw);
         }
         return schema;
     }
@@ -50,8 +55,24 @@ class RecordSchemas implements ModelConverter {
         }
     }
 
+    private static void discriminate(Schema<?> model, Class<?> raw) {
+        for (Class<?> parent : raw.getInterfaces()) {
+            JsonTypeInfo info = parent.getAnnotation(JsonTypeInfo.class);
+            JsonSubTypes subtypes = parent.getAnnotation(JsonSubTypes.class);
+            if (info == null || subtypes == null) {
+                continue;
+            }
+            for (JsonSubTypes.Type subtype : subtypes.value()) {
+                if (subtype.value().equals(raw)) {
+                    model.addProperty(info.property(), new StringSchema()._enum(List.of(subtype.name())));
+                    model.addRequiredItem(info.property());
+                }
+            }
+        }
+    }
+
     private static Schema<?> nullable(Schema<?> property) {
-        if (property.get$ref() != null) {
+        if (property.get$ref() != null || property.getEnum() != null) {
             Schema<Object> isNull = new Schema<>();
             return new Schema<>().anyOf(List.of(property, isNull.types(Set.of(NULL))));
         }

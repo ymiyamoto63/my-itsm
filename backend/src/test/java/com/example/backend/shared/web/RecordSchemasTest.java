@@ -2,10 +2,13 @@ package com.example.backend.shared.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverters;
 import io.swagger.v3.oas.models.media.Schema;
 import jakarta.validation.constraints.NotNull;
+import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
@@ -14,13 +17,27 @@ class RecordSchemasTest {
 
     record Child(String name) {}
 
+    enum Size {
+        SMALL,
+        LARGE
+    }
+
     record Parent(
             String name,
             int count,
             @NotNull String checked,
             @Nullable String note,
+            @Nullable Size size,
             @Nullable Child child,
             Child kid) {}
+
+    @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "kind")
+    @JsonSubTypes({@JsonSubTypes.Type(value = Circle.class, name = "CIRCLE")})
+    sealed interface Shape permits Circle {}
+
+    record Circle(int radius) implements Shape {}
+
+    record Drawing(Shape shape) {}
 
     static final class NotARecord {
         public String name = "";
@@ -58,12 +75,24 @@ class RecordSchemasTest {
         assertThat(child.getAnyOf()).hasSize(2);
         assertThat(anyOf(child, 0).get$ref()).isEqualTo("#/components/schemas/Child");
         assertThat(anyOf(child, 1).getTypes()).containsExactly("null");
+        Schema<?> size = property(parent, "size");
+        assertThat(List.<Object>copyOf(anyOf(size, 0).getEnum())).containsExactly("SMALL", "LARGE");
+        assertThat(anyOf(size, 1).getTypes()).containsExactly("null");
         assertThat(property(parent, "kid").get$ref()).isEqualTo("#/components/schemas/Child");
     }
 
     @Test
     void aRecordReachedThroughAnotherIsDescribedToo() {
         assertThat(schemaOf(Parent.class, "Child").getRequired()).containsExactly("name");
+    }
+
+    @Test
+    void aSubtypeSaysWhichNameItIsSentUnder() {
+        Schema<?> circle = schemaOf(Drawing.class, "Circle");
+
+        assertThat(circle.getRequired()).contains("kind");
+        Schema<?> own = circle.getAllOf().get(1);
+        assertThat(List.<Object>copyOf(property(own, "kind").getEnum())).containsExactly("CIRCLE");
     }
 
     @Test
