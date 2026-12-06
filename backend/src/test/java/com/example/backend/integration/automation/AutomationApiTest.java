@@ -414,6 +414,8 @@ class AutomationApiTest extends ApiTest {
         assertThat(post(rules, idle, admin)).hasStatus(HttpStatus.BAD_REQUEST);
         idle.put("waitMinutes", 30 * 24 * 60 + 1);
         assertThat(post(rules, idle, admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        idle.put("waitMinutes", Long.MAX_VALUE);
+        assertThat(post(rules, idle, admin)).hasStatus(HttpStatus.BAD_REQUEST);
         Map<String, Object> instant = rule("即時", "STATUS_CHANGED", conditions(), comment("x"));
         instant.put("waitMinutes", 60);
         assertThat(post(rules, instant, admin)).hasStatus(HttpStatus.BAD_REQUEST);

@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class ServiceAssetController {
 
-    record AssetsBody(@NotNull Set<UUID> assetIds) {}
+    record AssetsBody(@NotNull Set<@NotNull UUID> assetIds) {}
 
     record SupportingAsset(UUID id, String name, String typeName) {
 

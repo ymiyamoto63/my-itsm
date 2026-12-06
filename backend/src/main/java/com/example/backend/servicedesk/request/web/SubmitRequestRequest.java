@@ -14,7 +14,7 @@ record SubmitRequestRequest(
         @NotNull String details,
         @NotNull Map<UUID, @NotNull String> answers,
         @Nullable UUID sharedWith,
-        @Nullable List<UUID> attachmentIds) {
+        @Nullable List<@NotNull UUID> attachmentIds) {
 
     Map<FieldId, String> values() {
         return answers.entrySet().stream()

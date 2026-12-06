@@ -73,6 +73,8 @@ compose と `spring-boot:test-run` は `dev` プロファイルで起動し、�
 | `customer2@example.com` | お客様 (組織での共有を試すための 2 人目) |
 | `customer3@example.com` | お客様 (別の会社の人として、ほかの組織の依頼が見えないことを試す) |
 
+管理者 (`admin@example.com`) の API トークン `mitsm_dev-admin-api-token` も投入します (`Authorization: Bearer` で送る)。
+
 開発用データには、顧客企業の組織として「サンプル商事」(`customer@example.com` と `customer2@example.com`) と「サンプル工業」(`customer3@example.com`) があります。
 
 サービスは「ネットワーク」(キー `NET`)、「クラウド基盤」(`CLD`)、「セキュリティ」(`SEC`) と、主管部「システム管理部」の「このシステムへの問い合わせ」(`SYS`) の 4 つです。依頼の多くの例はネットワークにあります。
@@ -133,6 +135,17 @@ cd frontend && npx playwright install chromium && npm run e2e
 ```
 
 E2E は、ブラウザのコンソールにエラーや警告が出たり、API が 4xx / 5xx を返したりすると失敗します。別の URL に対して実行するときは `E2E_BASE_URL` を指定します。
+
+API のファジング ([Schemathesis](https://schemathesis.readthedocs.io/)。`dev` プロファイルだけが出す API の仕様 `/api/openapi.json` から、想定外の値を含む要求を作って送り、500 が返ると失敗します。CI は E2E の後に実行します):
+
+```bash
+pipx run --spec schemathesis==4.35.0 st run http://localhost:8080/api/openapi.json \
+  --header "Authorization: Bearer mitsm_dev-admin-api-token" \
+  --checks not_a_server_error --max-examples 20 --workers 4 --seed 1 \
+  --exclude-path /api/updates --exclude-path /api/inbound-mail
+```
+
+失敗した要求は、出力の `curl` で再現できます。
 
 ## 品質チェック
 

@@ -41,8 +41,8 @@ class OnCallController {
     record RotationBody(
             @NotNull LocalDateTime firstHandoff,
             int shiftDays,
-            @NotNull List<UUID> memberIds,
-            @NotNull List<@Valid OverrideBody> overrides) {
+            @NotNull List<@NotNull UUID> memberIds,
+            @NotNull List<@NotNull @Valid OverrideBody> overrides) {
 
         OnCallPlan toPlan() {
             return new OnCallPlan(

@@ -16,6 +16,7 @@ ITSM (IT サービスマネジメント) のサービスデスク。主要な IT
 - BOM やゼロ幅の文字は文字コードから組み立てる (フォーマッターが `\uFEFF` などのエスケープを文字に置き換え、`check-invisible-characters.mjs` が落ちる)
 - マニュアルでは、例や画面に無い言葉を「」で囲まない (`check-manual-labels.mjs` が落ちる)
 - 画面に関わる変更は E2E も: `cd frontend && npm run e2e` (README.md の手順)
+- API を足したり、本文の形を変えたりしたら、API のファジングも (README.md の手順。CI は E2E の後に実行する)
 - 警告も失敗として扱う。CI は `scripts/fail-on-warnings.sh` で出力に警告があれば落ちるので、手元でも警告を消してからコミットする
 
 ## ルール

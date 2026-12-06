@@ -14,7 +14,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 record BulkRequest(
-        @NotNull List<String> keys, @NotNull @Valid Change change) {
+        @NotNull List<@NotNull String> keys, @NotNull @Valid Change change) {
 
     List<RequestKey> requestKeys() {
         return keys.stream().map(RequestKey::parse).toList();
