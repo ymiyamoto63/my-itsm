@@ -2534,6 +2534,7 @@ SLA の目標が優先度ごとの 1 組しかなく、障害と問い合わせ�
 - 変更: (1) 仕様を `docs/openapi.json` に置き、バックエンドの出すものと一致することを `ApiDescriptionTest` で確かめる。(2) 仕様から TS の型 (`frontend/src/shared/api/api-types.ts`) を作るスクリプト (`scripts/api-types.mjs`。外部の生成ツールは TypeScript 6 に対応していないので使わない) と、型が仕様から作ったものと一致するかの検査 (`scripts/check-api-types.mjs`)。(3) 画面の API の呼び出しを、仕様のパス (`/api/requests/{key}`) と `{ path, query }` を渡す形にし、本文を操作の本文の型で、zod のスキーマを応答の型で検査する (`src/shared/api/contract.ts`)。本文の無い POST・PUT は `sendForJson`、ダウンロードのリンクは `linkTo`。
 - 見つけたもの: 資産の種類の応答で id が null になりうるとされていた (本文と応答が同じ record。応答の record を分けた)。承認の段の必要な人数が null になりうる (省くと 1) とされていた (必須にした)。トリアージの応答の影響度・緊急度・優先度が列挙でなく文字列だった。種類で分かれる型の `type` が文字列だった (1 で直した)。キューと CSV 出力のクエリが仕様で 1 つの引数 `query` になっていた (`@ParameterObject` を付けた)。依頼のお知らせの本文で、サービスのキーが null になりうる型のまま送っていた (依頼のサービスを入れて送る)。
 - 再発防止: 型の検査そのもの。クエリの引数をまとめた record に `@ParameterObject` を付け忘れると、型を作るときに失敗する (スクリプトのテストで確かめた)。型の食い違いの判定は `contract.spec.ts` の型のテストで確かめ、判定を変えると落ちることも確かめた。
+- CI で見つかったもの: `RecordSchemasTest` が、springdoc が JVM 全体で切り替える型名の付け方 (`springdoc.use-fqn`) に左右され、Spring のテストの後に動くと落ちた (テストの順は乱数で決まる)。テストが自分の型名の付け方で型を作るようにした。順に左右されることはテストの順の乱数化で見つかったので、新しい検査は足さない。
 
 ## private のリポジトリ向けに CI を削る (2026-12-07)
 
