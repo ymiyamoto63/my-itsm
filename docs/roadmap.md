@@ -2283,7 +2283,7 @@ SLA の目標が優先度ごとの 1 組しかなく、障害と問い合わせ�
 - 見つけた不具合: お客様が、使えない (契約していない) サービスのお知らせを `GET /api/announcements/current?itService=<キー>` で読めた (`AnnouncementBoard.shownNow` が閲覧者を見ていなかった)。サービスのお知らせは `getItServiceFor` で、お客様が使えるサービスに限った。`AnnouncementApiTest` に契約外のお客様は 404 になるテストを足し、直す前のコードで落ちる (200) ことを確かめた。
 - 決定論的なチェック:
   - `CustomerReachableUseCasesTest`: application 層の `@Service` の public なメソッドのうち、web や infrastructure から呼ばれ、`@Anyone` か `@SignedIn` で守るもの (ログインしていない人やお客様が呼べるもの) を、何で見える範囲を絞るかの理由付きの一覧と突き合わせる。新しい処理をお客様に開くと、一覧に理由を書くまで落ちる (今回の不具合はこの一覧を作る見直しで見つけた)。ほかの application の処理からだけ呼ぶものは、呼ぶ側の権限で守られるので一覧に入れない。
-  - CodeQL (Java、TypeScript、GitHub Actions) を CI の `codeql` ジョブで動かし、警告が 1 件でもあれば `scripts/fail-on-codeql-alerts.mjs` が落とす。結果はリポジトリの Security のタブにも載る。
+  - CodeQL (Java、TypeScript、GitHub Actions) を CI の `codeql` ジョブで動かし、結果をリポジトリの Security のタブに載せる。開いたままの (却下していない) 警告が 1 件でもあれば、`scripts/fail-on-codeql-alerts.mjs` が落とす。pull request では CodeQL が変えた行の警告だけを報告するので新しく足した問題で落ち、main への push ではすべての開いた警告で落ちる。誤検知は理由を付けて Security のタブで却下する。
   - OSV-Scanner (`scripts/osv-scanner.sh` が版とハッシュを固定して取る): repository ジョブで Maven の依存 (推移的な依存を含む)、E2E ジョブでビルドした Docker イメージ (OS のパッケージと、イメージの中の jar) に既知の脆弱性があれば落とす。元のイメージ (Alpine、JRE、nginx) には直った版のある脆弱性が残っていたので、Dockerfile で `apk upgrade` する。
 - 受け入れたこと: npm の依存は OSV-Scanner で調べない (既存の `npm audit` で調べている。OSV のデータでは vue-i18n の 11.4.24 が誤って影響ありとされていた)。開発用の postgres と mailpit のイメージは自分でビルドしないので調べない。Dependabot のセキュリティ更新と脆弱性のアラートは、リポジトリの設定でユーザーが有効にする。Trivy は 2026 年 3 月に GitHub Action が乗っ取られた (CVE-2026-33634) ので使わない。ZAP と zizmor はユーザーの判断で入れない。
 

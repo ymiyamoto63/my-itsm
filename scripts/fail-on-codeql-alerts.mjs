@@ -1,10 +1,6 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
 import { alertsOf } from './codeql-alerts.mjs'
 
-const directory = process.argv[2]
-const alerts = readdirSync(directory)
-  .filter((name) => name.endsWith('.sarif'))
-  .flatMap((name) => alertsOf(JSON.parse(readFileSync(join(directory, name), 'utf8'))))
+const alerts = alertsOf(JSON.parse(readFileSync(0, 'utf8')), process.argv[2])
 for (const alert of alerts) console.error(alert)
 process.exit(alerts.length > 0 ? 1 : 0)
