@@ -173,7 +173,7 @@ jobs:
           docker buildx create --use --driver docker-container
           save=()
           if [ "$SAVE_LAYERS" = true ]; then save=(--set "*.cache-to=type=local,dest=$LAYERS-new,mode=max"); fi
-          docker buildx bake --file compose.yaml --load backend web \
+          docker buildx bake --allow="fs=$RUNNER_TEMP" --file compose.yaml --load backend web \
             --set backend.tags=my-itsm-backend:latest --set web.tags=my-itsm-web:latest \
             --set "*.cache-from=type=local,src=$LAYERS" "${save[@]}"
           if [ "$SAVE_LAYERS" = true ]; then rm -rf "$LAYERS" && mv "$LAYERS-new" "$LAYERS"; fi
