@@ -66,6 +66,11 @@ class OrganizationApiTest extends ApiTest {
     @Test
     void onlyAdminsManageOrganizationsAndStaffListThem() {
         String id = read(create(name), "$.id");
+        assertThat(post(
+                        "/api/services",
+                        Map.of("key", uniqueItServiceKey(), "name", "誰でも使える " + name, "description", ""),
+                        admin))
+                .hasStatus(HttpStatus.CREATED);
 
         assertThat(get("/api/organizations", alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(readAll(get("/api/organizations", agent), "$[*].id")).contains(id);
