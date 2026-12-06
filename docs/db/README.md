@@ -28,7 +28,7 @@ my-itsm が保存するデータの設計書。表をドメインに分け、ド
 | 構成 (`configuration`) | 提供しているサービスと顧客企業との契約、依頼に結び付ける資産 (PC やライセンスなど)。バックエンドの `configuration` グループの機能 (servicecatalog、contract、asset) が持つ。 | 10 | [configuration.md](configuration.md) |
 | セルフサービス (`selfservice`) | お客様が自分で解決するための記事と、ポータルに出すお知らせ。バックエンドの `selfservice` グループの機能 (knowledge、helpcenter、announcement) が持つ。 | 5 | [selfservice.md](selfservice.md) |
 | サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、sla など) が持つ。 | 25 | [servicedesk.md](servicedesk.md) |
-| ITSM (`itsm`) | 重大インシデント・問題・変更として扱う依頼に付ける記録と、依頼の影響するサービス。バックエンドの `itsm` グループの機能 (majorincident、problem、change、affectedservice) が持つ。 | 4 | [itsm.md](itsm.md) |
+| ITSM (`itsm`) | 重大インシデント・問題・変更として扱う依頼に付ける記録と、依頼の影響するサービス。バックエンドの `itsm` グループの機能 (majorincident、problem、change、affectedservice、requestannouncement) が持つ。 | 5 | [itsm.md](itsm.md) |
 | 当番とアラート (`alerting`) | 監視ツールからのアラートを受け、オンコールの当番に知らせ、応答がなければエスカレーションする。バックエンドの `alerting` グループの機能 (alert、oncall) が持つ。 | 7 | [alerting.md](alerting.md) |
 | 自動化と連携 (`integration`) | メールや Webhook による依頼の受付、お客様への通知、自動化のルール。バックエンドの `integration` グループの機能 (intake、notification、automation) が持つ。 | 4 | [integration.md](integration.md) |
 | 分析と監査 (`analytics`) | 作業時間の記録と、管理者の設定変更の監査ログ。バックエンドの `analytics` グループの機能 (worklog、audit) が持つ。 | 2 | [analytics.md](analytics.md) |
@@ -53,7 +53,8 @@ flowchart LR
     servicedesk -->|5| configuration
     servicedesk -->|1| selfservice
     itsm -->|3| platform
-    itsm -->|4| servicedesk
+    itsm -->|1| selfservice
+    itsm -->|5| servicedesk
     alerting -->|10| platform
     alerting -->|1| servicedesk
     integration -->|2| platform
@@ -68,10 +69,10 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V115__notify_announcements.sql` |
-| 表の数 | 82 |
-| 列の数 | 419 |
-| 外部キーの数 | 144 |
+| 最新のマイグレーション | `V116__add_request_announcements.sql` |
+| 表の数 | 83 |
+| 列の数 | 421 |
+| 外部キーの数 | 146 |
 
 ## 表の一覧
 
@@ -120,6 +121,7 @@ flowchart LR
 | [`received_mails`](integration.md#received_mails) | 受信済みのメール | `integration` | 受付チャネル | `V9__create_email_channels.sql` |
 | [`reply_templates`](servicedesk.md#reply_templates) | 返信の定型文 | `servicedesk` | 対応の支援 | `V43__create_reply_templates.sql` |
 | [`request_activity`](servicedesk.md#request_activity) | 依頼の履歴 | `servicedesk` | 依頼 | `V5__add_request_handling.sql` |
+| [`request_announcements`](itsm.md#request_announcements) | 依頼のお知らせ | `itsm` | 依頼のお知らせ | `V116__add_request_announcements.sql` |
 | [`request_approval_approvers`](servicedesk.md#request_approval_approvers) | 依頼の承認者 | `servicedesk` | 承認 | `V13__create_approvals.sql` |
 | [`request_approvals`](servicedesk.md#request_approvals) | 依頼の承認 | `servicedesk` | 承認 | `V13__create_approvals.sql` |
 | [`request_articles`](servicedesk.md#request_articles) | 依頼から作った記事 | `servicedesk` | 依頼とほかの情報の結び付き | `V85__create_request_articles.sql` |

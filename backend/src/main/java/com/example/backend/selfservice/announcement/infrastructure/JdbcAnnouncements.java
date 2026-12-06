@@ -68,6 +68,14 @@ class JdbcAnnouncements implements Announcements {
     }
 
     @Override
+    public List<Announcement> findByIds(Collection<AnnouncementId> ids) {
+        return jdbc.sql(SELECT + " WHERE a.id = ANY(:ids)" + ORDER)
+                .param("ids", ids.stream().map(AnnouncementId::value).toArray(UUID[]::new))
+                .query(JdbcAnnouncements::map)
+                .list();
+    }
+
+    @Override
     public int count() {
         return jdbc.sql("SELECT count(*) FROM announcements")
                 .query(Integer.class)

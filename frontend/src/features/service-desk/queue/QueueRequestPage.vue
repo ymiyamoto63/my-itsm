@@ -20,6 +20,7 @@ import { ApproverCard } from '@/features/service-desk/approver'
 import { ChangeRecordCard } from '@/features/itsm/change'
 import { MajorIncidentCard } from '@/features/itsm/major-incident'
 import { ProblemRecordCard } from '@/features/itsm/problem'
+import { RequestAnnouncementsCard } from '@/features/itsm/request-announcement'
 import { ReplyTemplateFinder } from '@/features/service-desk/reply-template'
 import { RequestServices } from '@/features/configuration/service-catalog'
 import { StaffFieldCard } from '@/features/service-desk/staff-field'
@@ -117,6 +118,14 @@ const composer = ref<InstanceType<typeof CommentComposer>>()
             v-if="request.data.value.workCategory === 'CHANGE'"
             :change-key="request.data.value.key"
             :resolved="!isOpen(request.data.value.status.category)"
+          />
+          <RequestAnnouncementsCard
+            v-if="
+              request.data.value.workCategory === 'INCIDENT' ||
+              request.data.value.workCategory === 'CHANGE'
+            "
+            :request="request.data.value"
+            :admin="user.data.value?.role === 'ADMIN'"
           />
           <ProblemRecordCard
             v-if="request.data.value.workCategory === 'PROBLEM'"

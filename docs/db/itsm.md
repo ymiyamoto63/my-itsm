@@ -1,6 +1,6 @@
 # ITSM (`itsm`)
 
-重大インシデント・問題・変更として扱う依頼に付ける記録と、依頼の影響するサービス。バックエンドの `itsm` グループの機能 (majorincident、problem、change、affectedservice) が持つ。
+重大インシデント・問題・変更として扱う依頼に付ける記録と、依頼の影響するサービス。バックエンドの `itsm` グループの機能 (majorincident、problem、change、affectedservice、requestannouncement) が持つ。
 
 前半の主題領域の節が論理設計 (実体・属性・関連) で、後半の「物理設計」の節が表・列・制約・索引。サービスデスク全体の方針とドメインの一覧は [DB の設計書](README.md) にある。
 
@@ -81,6 +81,28 @@ erDiagram
 | 依頼 | `request_id` | |
 | サービス | `service_id` | |
 
+## 依頼のお知らせ
+
+障害や変更の依頼から作った、お客様へのお知らせ。
+
+```mermaid
+erDiagram
+    request_announcements["依頼のお知らせ"]
+    announcements["お知らせ [selfservice]"]
+    service_requests["依頼 [servicedesk]"]
+    announcements ||--o{ request_announcements : "お知らせ"
+    service_requests ||--o{ request_announcements : "依頼"
+```
+
+### 依頼のお知らせ (`request_announcements`)
+
+インシデントか変更の依頼と、そこから作ったお知らせの多対多の関連。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 依頼 | `request_id` | |
+| お知らせ | `announcement_id` | |
+
 ## 物理設計
 
 この節は `node scripts/check-db-docs.mjs --write` が、Flyway のマイグレーションを使い捨ての PostgreSQL に適用し、そのカタログから生成する。手で編集しない。表と列の論理名は前半の論理設計から取る。CI はマイグレーションとこの節が食い違うと失敗する。ほかのドメインの表への参照には `[ドメイン]` を付ける。DBMS とすべての表の一覧は [DB の設計書](README.md) にある。
@@ -93,6 +115,7 @@ erDiagram
 | [`problem_records`](#problem_records) | 問題の記録 | 重大インシデント・問題・変更 | `V66__create_problem_records.sql` |
 | [`change_records`](#change_records) | 変更の記録 | 重大インシデント・問題・変更 | `V69__add_change_records.sql` |
 | [`request_services`](#request_services) | 依頼の影響するサービス | 影響するサービス | `V54__create_request_services.sql` |
+| [`request_announcements`](#request_announcements) | 依頼のお知らせ | 依頼のお知らせ | `V116__add_request_announcements.sql` |
 
 ### 重大インシデント・問題・変更 の表
 
@@ -206,3 +229,29 @@ erDiagram
 | --- | --- | --- | --- |
 | `request_services_pkey` | 一意 | 制約 | `btree (request_id, service_id)` |
 | `request_services_service_id_idx` |  |  | `btree (service_id)` |
+
+### 依頼のお知らせ の表
+
+#### request_announcements
+
+論理名: 依頼のお知らせ / 主題領域: 依頼のお知らせ / 作成したマイグレーション: `V116__add_request_announcements.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `request_id` | 依頼 | `uuid` | NOT NULL |  | FK, PK |
+| 2 | `announcement_id` | お知らせ | `uuid` | NOT NULL |  | FK, PK |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `request_announcements_announcement_id_fkey` | 外部キー | [`announcements`](selfservice.md#announcements) [selfservice] | `FOREIGN KEY (announcement_id) REFERENCES announcements(id) ON DELETE CASCADE` |
+| `request_announcements_request_id_fkey` | 外部キー | [`service_requests`](servicedesk.md#service_requests) [servicedesk] | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
+| `request_announcements_pkey` | 主キー |  | `PRIMARY KEY (request_id, announcement_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `request_announcements_announcement` |  |  | `btree (announcement_id)` |
+| `request_announcements_pkey` | 一意 | 制約 | `btree (request_id, announcement_id)` |
