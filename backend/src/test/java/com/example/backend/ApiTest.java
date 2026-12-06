@@ -30,7 +30,7 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import tools.jackson.databind.json.JsonMapper;
 
-@Import({TestcontainersConfiguration.class, Mailpit.class})
+@Import({TestcontainersConfiguration.class, Mailpit.class, UnmappedRequests.class})
 @SpringBootTest(
         properties = {
             "app.inbound-mail.token=" + ApiTest.INBOUND_MAIL_TOKEN,

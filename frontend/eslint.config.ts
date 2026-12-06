@@ -2,6 +2,8 @@ import { globalIgnores } from 'eslint/config'
 import { defineConfigWithVueTs, vueTsConfigs } from '@vue/eslint-config-typescript'
 import pluginVue from 'eslint-plugin-vue'
 import skipFormatting from '@vue/eslint-config-prettier/skip-formatting'
+import vitest from '@vitest/eslint-plugin'
+import playwright from 'eslint-plugin-playwright'
 
 const staleQueryClient = {
   selector: "CallExpression[callee.property.name='clear'][callee.object.name=/[qQ]ueryClient$/]",
@@ -66,6 +68,36 @@ export default defineConfigWithVueTs(
             'Writing HTML from strings lets text that people typed run as script. Render it with Vue templates, which escape it.',
         })),
       ],
+    },
+  },
+
+  {
+    name: 'app/unit-test-rules',
+    files: ['src/**/__tests__/**/*.ts'],
+    plugins: { vitest },
+    rules: {
+      ...Object.fromEntries(
+        Object.keys(vitest.configs.recommended.rules).map((rule) => [rule, 'error']),
+      ),
+    },
+  },
+
+  {
+    name: 'app/e2e-test-rules',
+    files: ['e2e/**/*.ts'],
+    plugins: { playwright },
+    rules: {
+      'playwright/expect-expect': 'error',
+      'playwright/missing-playwright-await': 'error',
+      'playwright/no-conditional-expect': 'error',
+      'playwright/no-focused-test': 'error',
+      'playwright/no-identical-title': 'error',
+      'playwright/no-skipped-test': 'error',
+      'playwright/no-standalone-expect': 'error',
+      'playwright/no-unnecessary-assertions': 'error',
+      'playwright/no-useless-not': 'error',
+      'playwright/valid-expect': 'error',
+      'playwright/valid-expect-in-promise': 'error',
     },
   },
 
