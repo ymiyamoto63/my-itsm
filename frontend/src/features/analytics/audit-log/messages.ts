@@ -72,6 +72,7 @@ export const auditLogMessages = {
       SLA_METRICS_CHANGED: 'SLA の指標を変更',
     },
     fields: {
+      customers: '見せる顧客',
       displayName: '表示名',
       role: 'ロール',
       active: 'ログイン',

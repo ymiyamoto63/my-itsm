@@ -12,11 +12,12 @@ import {
   useAnnouncements,
   useDeleteAnnouncement,
   useSaveAnnouncement,
-  type Announcement,
+  type ManagedAnnouncement as Announcement,
   type AnnouncementBody,
 } from './api'
 import { formatPeriod } from './announcement-time'
 import AnnouncementForm from './AnnouncementForm.vue'
+import { useCustomerNames } from './customer-names'
 
 const MAX_ANNOUNCEMENTS = 200
 
@@ -24,6 +25,7 @@ const { t } = useI18n()
 const announcements = useAnnouncements()
 const save = useSaveAnnouncement()
 const deletion = useDeleteAnnouncement()
+const customerNames = useCustomerNames()
 const editing = ref<string | null>(null)
 const adding = ref(false)
 const full = computed(() => (announcements.data.value?.length ?? 0) >= MAX_ANNOUNCEMENTS)
@@ -31,6 +33,7 @@ const full = computed(() => (announcements.data.value?.length ?? 0) >= MAX_ANNOU
 function blank(): AnnouncementBody {
   return {
     itServiceKey: null,
+    customers: [],
     title: '',
     body: '',
     tone: 'INFO',
@@ -130,6 +133,18 @@ function removeAnnouncement(announcement: Announcement) {
                 {{ announcement.itServiceKey ?? t('announcement.everywhere') }} ·
                 {{ formatPeriod(announcement.startsAt, announcement.endsAt) }} ·
                 {{ t(`announcement.states.${state(announcement)}`) }}
+              </p>
+              <p
+                v-if="announcement.customers.length > 0"
+                class="mt-1 text-xs text-slate-500 dark:text-slate-400"
+              >
+                {{
+                  t('announcement.customersOnly', {
+                    names: announcement.customers
+                      .map((customer) => customerNames.nameOf(customer.id))
+                      .join('、'),
+                  })
+                }}
               </p>
             </div>
             <button

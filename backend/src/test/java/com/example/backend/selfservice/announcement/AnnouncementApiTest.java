@@ -11,6 +11,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
@@ -131,6 +132,63 @@ class AnnouncementApiTest extends ApiTest {
     }
 
     @Test
+    void anAnnouncementNamingCustomersIsShownOnlyToTheirMembers() {
+        RequestPostProcessor bob = signedIn("news.bob@example.com", "ボブ", "CUSTOMER");
+        String suffix = " " + UUID.randomUUID();
+        String organizationA = organization("お知らせの組織 A" + suffix, "news.alice@example.com");
+        String organizationB = organization("お知らせの組織 B" + suffix, "news.bob@example.com");
+        String companyB = jdbc.sql("SELECT company_id::text FROM organizations WHERE id = :id::uuid")
+                .param("id", organizationB)
+                .query(String.class)
+                .single();
+        Map<String, Object> forA =
+                body(itServiceKey, stamp + " A だけ", "OUTAGE", now.minus(1, ChronoUnit.MINUTES), null);
+        forA.put("customers", List.of(Map.of("kind", "ORGANIZATION", "id", organizationA)));
+        Map<String, Object> forB =
+                body(itServiceKey, stamp + " B の企業", "MAINTENANCE", now.minus(1, ChronoUnit.MINUTES), null);
+        forB.put("customers", List.of(Map.of("kind", "COMPANY", "id", companyB)));
+
+        assertThat(readAll(create(forA), "$.customers[*].id")).containsExactly(organizationA);
+        create(forB);
+
+        String current = "/api/announcements/current?itService=" + itServiceKey;
+        assertThat(mine(get(current, alice))).containsExactly(stamp + " A だけ");
+        assertThat(mine(get(current, bob))).containsExactly(stamp + " B の企業");
+        assertThat(mine(get(current, agent))).containsExactlyInAnyOrder(stamp + " A だけ", stamp + " B の企業");
+        String condition = "$.services[?(@.itServiceKey == '" + itServiceKey + "')].condition";
+        assertThat(readAll(get("/api/service-status", alice), condition)).containsExactly("OUTAGE");
+        assertThat(readAll(get("/api/service-status", bob), condition)).containsExactly("MAINTENANCE");
+        assertThat(body(get(current, alice))).doesNotContain(organizationA);
+    }
+
+    @Test
+    void theCustomersOfAnAnnouncementAreChecked() {
+        Map<String, Object> unknown = body(itServiceKey, stamp, "OUTAGE", now, null);
+        unknown.put(
+                "customers",
+                List.of(Map.of("kind", "ORGANIZATION", "id", UUID.randomUUID().toString())));
+        assertThat(create(unknown)).hasStatus(HttpStatus.BAD_REQUEST);
+
+        String organizationName = "お知らせの組織 " + UUID.randomUUID();
+        String organization = organization(organizationName, "news.alice@example.com");
+        Map<String, Object> everywhere = body(null, stamp, "OUTAGE", now, null);
+        everywhere.put("customers", List.of(Map.of("kind", "ORGANIZATION", "id", organization)));
+        assertThat(create(everywhere)).hasStatus(HttpStatus.BAD_REQUEST);
+
+        Map<String, Object> named = body(itServiceKey, stamp, "OUTAGE", now, null);
+        named.put("customers", List.of(Map.of("kind", "ORGANIZATION", "id", organization)));
+        String id = read(create(named), "$.id");
+        named.put("customers", List.of());
+        assertThat(put("/api/announcements/" + id, named, admin)).hasStatusOk();
+
+        MvcTestResult log = get("/api/audit-log?area=HELP_CENTER", admin);
+        assertThat(JsonPath.<List<Map<String, String>>>read(
+                        body(log),
+                        "$.entries[?(@.subject == '" + stamp + "' && @.action == 'ANNOUNCEMENT_CHANGED')].changes[*]"))
+                .contains(Map.of("field", "customers", "before", organizationName, "after", ""));
+    }
+
+    @Test
     void adminsChangeAndDeleteAnnouncementsAndTheChangesAreAudited() {
         Instant start = Instant.parse("2026-12-01T00:00:00Z");
         String id = read(create(body(null, stamp, "MAINTENANCE", start, null)), "$.id");
@@ -213,6 +271,13 @@ class AnnouncementApiTest extends ApiTest {
                     .param("stamp", stamp)
                     .update();
         }
+    }
+
+    private String organization(String name, String member) {
+        String id = read(post("/api/organizations", Map.of("name", name), admin), "$.id");
+        assertThat(post("/api/organizations/" + id + "/members", Map.of("email", member), admin))
+                .hasStatus(HttpStatus.CREATED);
+        return id;
     }
 
     private MvcTestResult create(Map<String, Object> body) {

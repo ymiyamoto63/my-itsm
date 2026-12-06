@@ -2,10 +2,15 @@ package com.example.backend.selfservice.announcement.application;
 
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.itservice.application.ItServiceAdministration;
+import com.example.backend.platform.itservice.application.ItServiceReach;
 import com.example.backend.platform.itservice.application.ItServices;
 import com.example.backend.platform.itservice.domain.ItService;
 import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.organization.application.Organizations;
+import com.example.backend.platform.organization.domain.CustomerScope;
+import com.example.backend.platform.organization.domain.CustomerScopeId;
+import com.example.backend.platform.organization.domain.Memberships;
 import com.example.backend.selfservice.announcement.domain.Announcement;
 import com.example.backend.selfservice.announcement.domain.AnnouncementChanged;
 import com.example.backend.selfservice.announcement.domain.AnnouncementDraft;
@@ -21,8 +26,10 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
@@ -40,14 +47,20 @@ public class AnnouncementBoard {
     private final Announcements announcements;
     private final ApplicationEventPublisher events;
     private final Clock clock;
+    private final ItServiceReach reach;
+    private final Organizations organizations;
 
     public AnnouncementBoard(
             ItServices itServices,
             ItServiceAdministration administration,
             Announcements announcements,
             ApplicationEventPublisher events,
-            Clock clock) {
+            Clock clock,
+            ItServiceReach reach,
+            Organizations organizations) {
         this.clock = clock;
+        this.reach = reach;
+        this.organizations = organizations;
         this.itServices = itServices;
         this.administration = administration;
         this.announcements = announcements;
@@ -72,6 +85,7 @@ public class AnnouncementBoard {
                                         .id()))
                 .stream()
                 .filter(announcement -> announcement.isShownAt(now))
+                .filter(audienceOf(viewer))
                 .toList();
     }
 
@@ -81,7 +95,9 @@ public class AnnouncementBoard {
         Instant now = clock.instant();
         List<ItService> usable = administration.listItServicesFor(viewer);
         List<Announcement> found =
-                announcements.findFor(usable.stream().map(ItService::id).collect(Collectors.toSet()));
+                announcements.findFor(usable.stream().map(ItService::id).collect(Collectors.toSet())).stream()
+                        .filter(audienceOf(viewer))
+                        .toList();
         return new StatusPage(
                 shownAt(now, found, null),
                 usable.stream()
@@ -101,6 +117,40 @@ public class AnnouncementBoard {
                         .toList());
     }
 
+    private Predicate<Announcement> audienceOf(User viewer) {
+        if (viewer.role().isStaff()) {
+            return announcement -> true;
+        }
+        Memberships memberships = organizations.membershipsOf(viewer.id());
+        return announcement -> announcement.isFor(memberships);
+    }
+
+    private Map<CustomerScopeId, CustomerScope> knownCustomers(User actor) {
+        return reach.customerScopesOf(actor).stream()
+                .collect(Collectors.toMap(CustomerScope::ref, scope -> scope, (first, second) -> first));
+    }
+
+    private List<CustomerScope> customersOf(User actor, AnnouncementDraft draft) {
+        Map<CustomerScopeId, CustomerScope> known = knownCustomers(actor);
+        return draft.customers().stream()
+                .map(customer -> {
+                    CustomerScope scope = known.get(customer);
+                    if (scope == null) {
+                        throw new InvalidInputException("no customer " + customer.id());
+                    }
+                    return scope;
+                })
+                .toList();
+    }
+
+    private List<CustomerScope> namesOf(User actor, AnnouncementDraft draft) {
+        Map<CustomerScopeId, CustomerScope> known = knownCustomers(actor);
+        return draft.customers().stream()
+                .map(known::get)
+                .filter(Objects::nonNull)
+                .toList();
+    }
+
     private static List<Announcement> shownAt(Instant now, List<Announcement> found, @Nullable ItServiceKey itService) {
         return found.stream()
                 .filter(announcement ->
@@ -114,16 +164,19 @@ public class AnnouncementBoard {
         if (announcements.count() >= MAX_ANNOUNCEMENTS) {
             throw new InvalidInputException("there are at most " + MAX_ANNOUNCEMENTS + " announcements");
         }
+        List<CustomerScope> customers = customersOf(actor, draft);
         Announcement created = announcements.insert(scope(draft), draft);
-        publish(actor, created, AnnouncementChanged.Kind.CREATED, changes(null, draft));
+        publish(actor, created, AnnouncementChanged.Kind.CREATED, changes(null, List.of(), draft, customers));
         return created;
     }
 
     @Transactional
     public Announcement change(AnnouncementId id, AnnouncementDraft draft, User actor) {
         Announcement before = existing(id);
+        List<CustomerScope> customers = customersOf(actor, draft);
+        List<CustomerScope> customersBefore = namesOf(actor, before.draft());
         Announcement after = announcements.update(id, scope(draft), draft);
-        List<SettingChange> changes = changes(before.draft(), draft);
+        List<SettingChange> changes = changes(before.draft(), customersBefore, draft, customers);
         if (!changes.isEmpty()) {
             publish(actor, after, AnnouncementChanged.Kind.CHANGED, changes);
         }
@@ -141,7 +194,11 @@ public class AnnouncementBoard {
                 List.of(new SettingChange("title", announcement.draft().title(), "")));
     }
 
-    private static List<SettingChange> changes(@Nullable AnnouncementDraft before, AnnouncementDraft after) {
+    private static List<SettingChange> changes(
+            @Nullable AnnouncementDraft before,
+            List<CustomerScope> customersBefore,
+            AnnouncementDraft after,
+            List<CustomerScope> customersAfter) {
         return SettingChange.differences(
                 new SettingChange("title", before == null ? "" : before.title(), after.title()),
                 new SettingChange("body", before == null ? "" : before.body(), after.body()),
@@ -150,7 +207,12 @@ public class AnnouncementBoard {
                         before == null ? "" : before.tone().name(),
                         after.tone().name()),
                 new SettingChange("scope", before == null ? "" : scopeName(before), scopeName(after)),
+                new SettingChange("customers", namesOf(customersBefore), namesOf(customersAfter)),
                 new SettingChange("period", before == null ? "" : period(before), period(after)));
+    }
+
+    private static String namesOf(List<CustomerScope> customers) {
+        return customers.stream().map(CustomerScope::name).collect(Collectors.joining(", "));
     }
 
     private static String scopeName(AnnouncementDraft draft) {

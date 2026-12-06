@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { AssetCustomerPicker } from '@/features/configuration/asset'
 import { useItServices } from '@/features/platform/it-service'
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
 import { BODY_LIMIT, TITLE_LIMIT, tones, type AnnouncementBody } from './api'
 import { fromLocalInput, toLocalInput } from './announcement-time'
+import { useCustomerNames } from './customer-names'
 
 const props = defineProps<{ initial: AnnouncementBody; saving: boolean; failed: boolean }>()
 const emit = defineEmits<{ save: [body: AnnouncementBody]; cancel: [] }>()
@@ -15,6 +17,12 @@ const title = ref(props.initial.title)
 const body = ref(props.initial.body)
 const tone = ref(props.initial.tone)
 const scope = ref(props.initial.itServiceKey ?? '')
+const customerNames = useCustomerNames()
+const customers = ref(props.initial.customers.map((customer) => customer.id))
+
+function addCustomer(customer: { id: string }) {
+  if (!customers.value.includes(customer.id)) customers.value = [...customers.value, customer.id]
+}
 const startsAt = ref(toLocalInput(props.initial.startsAt))
 const endsAt = ref(props.initial.endsAt === null ? '' : toLocalInput(props.initial.endsAt))
 const endsBeforeStart = computed(
@@ -28,6 +36,12 @@ function submit() {
   if (!canSave.value) return
   emit('save', {
     itServiceKey: scope.value === '' ? null : scope.value,
+    customers:
+      scope.value === ''
+        ? []
+        : customerNames.choices.value
+            .filter((choice) => customers.value.includes(choice.id))
+            .map((choice) => ({ kind: choice.kind, id: choice.id })),
     title: title.value.trim(),
     body: body.value.trim(),
     tone: tone.value,
@@ -101,6 +115,20 @@ function submit() {
         <input id="announcement-ends" v-model="endsAt" type="datetime-local" :class="inputClass" />
       </div>
     </div>
+    <fieldset v-if="scope !== ''" class="space-y-2">
+      <legend class="text-xs font-medium">{{ t('announcement.customers') }}</legend>
+      <div class="max-h-48 space-y-1 overflow-y-auto">
+        <label
+          v-for="choice in customerNames.choices.value"
+          :key="choice.id"
+          class="flex items-center gap-2 text-sm"
+        >
+          <input v-model="customers" type="checkbox" :value="choice.id" />
+          {{ choice.label }}
+        </label>
+      </div>
+      <AssetCustomerPicker @pick="addCustomer" />
+    </fieldset>
     <p v-if="endsBeforeStart" class="text-sm text-amber-700 dark:text-amber-300">
       {{ t('announcement.endsBeforeStart') }}
     </p>

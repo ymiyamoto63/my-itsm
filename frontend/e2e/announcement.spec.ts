@@ -45,3 +45,41 @@ test('an admin posts an outage notice that customers see until it is removed', a
   await page.getByRole('button', { name: `${title} を削除` }).click()
   await expect(page.getByRole('heading', { name: title })).toHaveCount(0)
 })
+
+test('an outage notice shows only to the customers it names', async ({ page, signIn }) => {
+  const title = `回線の障害 ${String(Date.now())}`
+  await signIn('admin', 'admin/announcements')
+  await page.getByRole('button', { name: 'お知らせを追加' }).click()
+  await page.getByLabel('見出し').fill(title)
+  await page.getByLabel('種類').selectOption({ label: '障害' })
+  await page.getByLabel('出す場所').selectOption({ label: 'ネットワーク' })
+  await page.getByRole('checkbox', { name: 'サンプル工業 / サンプル工業', exact: true }).check()
+  await page.getByRole('button', { name: '保存' }).click()
+  const item = page.getByRole('listitem').filter({ hasText: title })
+  await expect(item).toContainText('見せる顧客: サンプル工業 / サンプル工業')
+  await signOut(page)
+
+  await signIn('customer', 'status')
+  await expect(page.getByRole('listitem', { name: 'ネットワーク' })).not.toContainText(title)
+  await signOut(page)
+
+  await signIn('admin', 'admin/announcements')
+  await page.getByRole('button', { name: `${title} を編集` }).click()
+  await page.getByLabel('資産から顧客を足す').fill('PC-0001')
+  await page.getByRole('button', { name: 'PC-0001 の顧客を足す' }).click()
+  await expect(
+    page.getByRole('checkbox', { name: 'サンプル商事 / サンプル商事', exact: true }),
+  ).toBeChecked()
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(item).toContainText('サンプル商事 / サンプル商事')
+  await signOut(page)
+
+  await signIn('customer', 'status')
+  await expect(page.getByRole('listitem', { name: 'ネットワーク' })).toContainText(title)
+  await signOut(page)
+
+  await signIn('admin', 'admin/announcements')
+  page.once('dialog', (dialog) => dialog.accept())
+  await page.getByRole('button', { name: `${title} を削除` }).click()
+  await expect(page.getByRole('heading', { name: title })).toHaveCount(0)
+})

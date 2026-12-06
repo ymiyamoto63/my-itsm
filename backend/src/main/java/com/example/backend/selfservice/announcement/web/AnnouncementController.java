@@ -2,6 +2,8 @@ package com.example.backend.selfservice.announcement.web;
 
 import com.example.backend.platform.identity.application.SignedInUser;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.organization.domain.CustomerScope;
+import com.example.backend.platform.organization.domain.CustomerScopeId;
 import com.example.backend.selfservice.announcement.application.AnnouncementBoard;
 import com.example.backend.selfservice.announcement.domain.Announcement;
 import com.example.backend.selfservice.announcement.domain.AnnouncementDraft;
@@ -33,6 +35,7 @@ class AnnouncementController {
 
     record AnnouncementBody(
             @Nullable String itServiceKey,
+            @Nullable List<@NotNull @Valid Customer> customers,
             @NotNull String title,
             @NotNull String body,
             @NotNull Tone tone,
@@ -41,7 +44,52 @@ class AnnouncementController {
 
         AnnouncementDraft toDraft() {
             return new AnnouncementDraft(
-                    itServiceKey == null ? null : new ItServiceKey(itServiceKey), title, body, tone, startsAt, endsAt);
+                    itServiceKey == null ? null : new ItServiceKey(itServiceKey),
+                    customers == null
+                            ? List.of()
+                            : customers.stream().map(Customer::ref).toList(),
+                    title,
+                    body,
+                    tone,
+                    startsAt,
+                    endsAt);
+        }
+    }
+
+    record Customer(
+            @NotNull CustomerScope.Kind kind, @NotNull UUID id) {
+
+        static Customer of(CustomerScopeId customer) {
+            return new Customer(customer.kind(), customer.id());
+        }
+
+        CustomerScopeId ref() {
+            return new CustomerScopeId(kind, id);
+        }
+    }
+
+    record ManagedAnnouncementResponse(
+            UUID id,
+            @Nullable String itServiceKey,
+            List<Customer> customers,
+            String title,
+            String body,
+            Tone tone,
+            Instant startsAt,
+            @Nullable Instant endsAt) {
+
+        static ManagedAnnouncementResponse of(Announcement announcement) {
+            AnnouncementDraft draft = announcement.draft();
+            ItServiceKey itService = draft.itService();
+            return new ManagedAnnouncementResponse(
+                    announcement.id().value(),
+                    itService == null ? null : itService.value(),
+                    draft.customers().stream().map(Customer::of).toList(),
+                    draft.title(),
+                    draft.body(),
+                    draft.tone(),
+                    draft.startsAt(),
+                    draft.endsAt());
         }
     }
 
@@ -101,8 +149,8 @@ class AnnouncementController {
     }
 
     @GetMapping("/api/announcements")
-    List<AnnouncementResponse> list() {
-        return board.list().stream().map(AnnouncementResponse::of).toList();
+    List<ManagedAnnouncementResponse> list() {
+        return board.list().stream().map(ManagedAnnouncementResponse::of).toList();
     }
 
     @GetMapping("/api/announcements/current")
@@ -121,17 +169,17 @@ class AnnouncementController {
 
     @PostMapping("/api/announcements")
     @ResponseStatus(HttpStatus.CREATED)
-    AnnouncementResponse create(
+    ManagedAnnouncementResponse create(
             @AuthenticationPrincipal SignedInUser signedIn, @Valid @RequestBody AnnouncementBody body) {
-        return AnnouncementResponse.of(board.create(body.toDraft(), signedIn.user()));
+        return ManagedAnnouncementResponse.of(board.create(body.toDraft(), signedIn.user()));
     }
 
     @PutMapping("/api/announcements/{id}")
-    AnnouncementResponse change(
+    ManagedAnnouncementResponse change(
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable UUID id,
             @Valid @RequestBody AnnouncementBody body) {
-        return AnnouncementResponse.of(board.change(new AnnouncementId(id), body.toDraft(), signedIn.user()));
+        return ManagedAnnouncementResponse.of(board.change(new AnnouncementId(id), body.toDraft(), signedIn.user()));
     }
 
     @DeleteMapping("/api/announcements/{id}")

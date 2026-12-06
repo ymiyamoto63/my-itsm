@@ -19,6 +19,13 @@ export const assetMessages = {
     customer: '顧客',
     ownCompany: '自社の資産 (顧客なし)',
     wholeCompany: '{name} (企業全体)',
+    customerPicker: {
+      label: '資産から顧客を足す',
+      placeholder: '機器や回線の名前で探す',
+      add: 'この資産の顧客を足す',
+      addLabel: '{name} の顧客を足す',
+      none: '顧客のある資産が見つかりません。',
+    },
     mine: {
       nav: '資産',
       title: '資産',

@@ -60,7 +60,13 @@ erDiagram
 ```mermaid
 erDiagram
     announcements["お知らせ"]
+    announcement_customers["お知らせの顧客"]
+    customer_companies["顧客企業 [platform]"]
+    organizations["組織 [platform]"]
     services["サービス [platform]"]
+    announcements ||--o{ announcement_customers : "お知らせ"
+    customer_companies |o--o{ announcement_customers : "顧客企業"
+    organizations |o--o{ announcement_customers : "組織"
     services |o--o{ announcements : "サービス"
 ```
 
@@ -78,6 +84,16 @@ erDiagram
 | 表示の開始日時 | `starts_at` | |
 | 表示の終了日時 | `ends_at` | 空なら終わりなし。開始より後 |
 
+### お知らせの顧客 (`announcement_customers`)
+
+サービスのお知らせを見せる顧客企業か組織。無ければ、そのサービスを使えるすべてのお客様に見せる。サービスの稼働状況も、見せる顧客のメンバーにだけ影響する。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| お知らせ | `announcement_id` | |
+| 顧客企業 | `company_id` | 企業全体に見せるとき。組織とどちらか一方 |
+| 組織 | `organization_id` | 組織に見せるとき。顧客企業とどちらか一方 |
+
 ## 物理設計
 
 この節は `node scripts/check-db-docs.mjs --write` が、Flyway のマイグレーションを使い捨ての PostgreSQL に適用し、そのカタログから生成する。手で編集しない。表と列の論理名は前半の論理設計から取る。CI はマイグレーションとこの節が食い違うと失敗する。ほかのドメインの表への参照には `[ドメイン]` を付ける。DBMS とすべての表の一覧は [DB の設計書](README.md) にある。
@@ -90,6 +106,7 @@ erDiagram
 | [`article_feedback`](#article_feedback) | 記事の評価 | ナレッジ | `V15__create_article_feedback.sql` |
 | [`article_thumbnails`](#article_thumbnails) | 記事のサムネイル | ナレッジ | `V21__create_article_thumbnails.sql` |
 | [`announcements`](#announcements) | お知らせ | お知らせ | `V52__create_announcements.sql` |
+| [`announcement_customers`](#announcement_customers) | お知らせの顧客 | お知らせ | `V114__add_announcement_customers.sql` |
 
 ### ナレッジ の表
 
@@ -200,3 +217,30 @@ erDiagram
 | --- | --- | --- | --- |
 | `announcements_pkey` | 一意 | 制約 | `btree (id)` |
 | `announcements_service_id_idx` |  |  | `btree (service_id)` |
+
+#### announcement_customers
+
+論理名: お知らせの顧客 / 主題領域: お知らせ / 作成したマイグレーション: `V114__add_announcement_customers.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `announcement_id` | お知らせ | `uuid` | NOT NULL |  | FK |
+| 2 | `company_id` | 顧客企業 | `uuid` | NULL |  | FK |
+| 3 | `organization_id` | 組織 | `uuid` | NULL |  | FK |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `announcement_customers_customer_is_one` | 検査 |  | `CHECK ((num_nonnulls(company_id, organization_id) = 1))` |
+| `announcement_customers_announcement_id_fkey` | 外部キー | [`announcements`](#announcements) | `FOREIGN KEY (announcement_id) REFERENCES announcements(id) ON DELETE CASCADE` |
+| `announcement_customers_company_id_fkey` | 外部キー | [`customer_companies`](platform.md#customer_companies) [platform] | `FOREIGN KEY (company_id) REFERENCES customer_companies(id) ON DELETE CASCADE` |
+| `announcement_customers_organization_id_fkey` | 外部キー | [`organizations`](platform.md#organizations) [platform] | `FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `announcement_customers_company` |  |  | `btree (company_id)` |
+| `announcement_customers_key` | 一意 |  | `btree (announcement_id, COALESCE(company_id, organization_id))` |
+| `announcement_customers_organization` |  |  | `btree (organization_id)` |

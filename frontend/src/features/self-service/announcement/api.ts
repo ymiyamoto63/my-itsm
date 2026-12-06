@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
+import { customerScopeKinds } from '@/features/platform/it-service'
 import { getJson, remove, sendJson } from '@/shared/api/http'
 
 export const tones = ['INFO', 'MAINTENANCE', 'OUTAGE'] as const
@@ -16,6 +17,9 @@ const announcementSchema = z.object({
   endsAt: z.iso.datetime({ offset: true }).nullable(),
 })
 const announcementsSchema = z.array(announcementSchema)
+const managedAnnouncementSchema = announcementSchema.extend({
+  customers: z.array(z.object({ kind: z.enum(customerScopeKinds), id: z.uuid() })),
+})
 
 const serviceConditions = ['OPERATIONAL', 'MAINTENANCE', 'OUTAGE'] as const
 export type ServiceCondition = (typeof serviceConditions)[number]
@@ -32,8 +36,8 @@ const statusPageSchema = z.object({
   services: z.array(serviceStatusSchema),
 })
 
-export type Announcement = z.infer<typeof announcementSchema>
-export type AnnouncementBody = Omit<Announcement, 'id'>
+export type ManagedAnnouncement = z.infer<typeof managedAnnouncementSchema>
+export type AnnouncementBody = Omit<ManagedAnnouncement, 'id'>
 
 export const TITLE_LIMIT = 100
 export const BODY_LIMIT = 2_000
@@ -65,7 +69,7 @@ export function useServiceStatus() {
 export function useAnnouncements() {
   return useQuery({
     queryKey: ['announcements', 'all'],
-    queryFn: () => getJson('/api/announcements', announcementsSchema),
+    queryFn: () => getJson('/api/announcements', z.array(managedAnnouncementSchema)),
   })
 }
 
@@ -80,8 +84,8 @@ function useAnnouncementMutation<T>(mutationFn: (input: T) => Promise<unknown>) 
 export function useSaveAnnouncement() {
   return useAnnouncementMutation(({ id, body }: { id: string | null; body: AnnouncementBody }) =>
     id === null
-      ? sendJson('POST', '/api/announcements', body, announcementSchema)
-      : sendJson('PUT', `/api/announcements/${id}`, body, announcementSchema),
+      ? sendJson('POST', '/api/announcements', body, managedAnnouncementSchema)
+      : sendJson('PUT', `/api/announcements/${id}`, body, managedAnnouncementSchema),
   )
 }
 
