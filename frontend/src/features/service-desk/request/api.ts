@@ -2,7 +2,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/v
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { fieldKinds, customerScopeKinds, workCategories } from '@/features/platform/it-service'
-import { getJson, getOptionalJson, putJson, remove, sendJson } from '@/shared/api/http'
+import { getJson, getOptionalJson, putJson, remove, sendForJson, sendJson } from '@/shared/api/http'
 import { attachmentSchema } from './attachments'
 
 export const statusCategories = [
@@ -152,8 +152,6 @@ export interface RequestInput {
   assetIds: string[]
 }
 
-const requestPath = (key: string) => `/api/requests/${encodeURIComponent(key)}`
-
 const myRequestsQuery = queryOptions({
   queryKey: ['requests', 'mine'],
   queryFn: () => getJson('/api/requests/mine', z.array(requestSchema)),
@@ -167,14 +165,15 @@ const approvalsQuery = queryOptions({
 function requestQuery(key: string) {
   return queryOptions({
     queryKey: ['requests', key],
-    queryFn: () => getJson(requestPath(key), requestSchema),
+    queryFn: () => getJson('/api/requests/{key}', requestSchema, { path: { key } }),
   })
 }
 
 function activityQuery(key: string) {
   return queryOptions({
     queryKey: ['requests', key, 'activity'],
-    queryFn: () => getJson(`${requestPath(key)}/activity`, z.array(activitySchema)),
+    queryFn: () =>
+      getJson('/api/requests/{key}/activity', z.array(activitySchema), { path: { key } }),
   })
 }
 
@@ -187,11 +186,7 @@ export type ScheduledChange = z.infer<typeof scheduledChangeSchema>
 function changeScheduleQuery(from: string, to: string) {
   return queryOptions({
     queryKey: ['changes', from, to],
-    queryFn: () =>
-      getJson(
-        `/api/changes?${new URLSearchParams({ from, to }).toString()}`,
-        z.array(scheduledChangeSchema),
-      ),
+    queryFn: () => getJson('/api/changes', z.array(scheduledChangeSchema), { query: { from, to } }),
   })
 }
 
@@ -204,7 +199,8 @@ const satisfactionSchema = z.object({
 function satisfactionQuery(key: string) {
   return queryOptions({
     queryKey: ['requests', key, 'satisfaction'],
-    queryFn: () => getOptionalJson(`${requestPath(key)}/satisfaction`, satisfactionSchema),
+    queryFn: () =>
+      getOptionalJson('/api/requests/{key}/satisfaction', satisfactionSchema, { path: { key } }),
   })
 }
 
@@ -226,7 +222,9 @@ export function useDecideApproval(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (decision: ApprovalDecision) =>
-      sendJson('POST', `${requestPath(toValue(key))}/approval`, { decision }, requestSchema),
+      sendJson('POST', '/api/requests/{key}/approval', { decision }, requestSchema, {
+        path: { key: toValue(key) },
+      }),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['requests'] }),
   })
 }
@@ -238,7 +236,8 @@ export function useRequest(key: MaybeRefOrGetter<string>) {
 function requestAttachmentsQuery(key: string) {
   return queryOptions({
     queryKey: ['requests', key, 'attachments'],
-    queryFn: () => getJson(`${requestPath(key)}/attachments`, z.array(attachmentSchema)),
+    queryFn: () =>
+      getJson('/api/requests/{key}/attachments', z.array(attachmentSchema), { path: { key } }),
   })
 }
 
@@ -278,7 +277,9 @@ export function useRate(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (rating: Rating) =>
-      sendJson('PUT', `${requestPath(toValue(key))}/satisfaction`, rating, satisfactionSchema),
+      sendJson('PUT', '/api/requests/{key}/satisfaction', rating, satisfactionSchema, {
+        path: { key: toValue(key) },
+      }),
     onSuccess: (saved) => {
       queryClient.setQueryData(satisfactionQuery(toValue(key)).queryKey, saved)
     },
@@ -289,12 +290,9 @@ export function useAddParticipant(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (email: string) =>
-      sendJson(
-        'POST',
-        `${requestPath(toValue(key))}/participants`,
-        { email },
-        z.array(participantSchema),
-      ),
+      sendJson('POST', '/api/requests/{key}/participants', { email }, z.array(participantSchema), {
+        path: { key: toValue(key) },
+      }),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: requestQuery(toValue(key)).queryKey }),
   })
@@ -304,7 +302,7 @@ export function useRemoveParticipant(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (userId: string) =>
-      remove(`${requestPath(toValue(key))}/participants/${encodeURIComponent(userId)}`),
+      remove('/api/requests/{key}/participants/{userId}', { path: { key: toValue(key), userId } }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['requests'] })
     },
@@ -319,12 +317,9 @@ export function useSubmitRequest(itServiceKey: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: RequestInput) =>
-      sendJson(
-        'POST',
-        `/api/services/${encodeURIComponent(toValue(itServiceKey))}/requests`,
-        input,
-        requestSchema,
-      ),
+      sendJson('POST', '/api/services/{itServiceKey}/requests', input, requestSchema, {
+        path: { itServiceKey: toValue(itServiceKey) },
+      }),
     onSuccess: (request) => {
       queryClient.setQueryData(requestQuery(request.key).queryKey, request)
       return Promise.all([
@@ -339,7 +334,9 @@ export function useShareRequest(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (sharedWith: string | null) =>
-      sendJson('PUT', `${requestPath(toValue(key))}/sharing`, { sharedWith }, requestSchema),
+      sendJson('PUT', '/api/requests/{key}/sharing', { sharedWith }, requestSchema, {
+        path: { key: toValue(key) },
+      }),
     onSuccess: (request) => {
       queryClient.setQueryData(requestQuery(request.key).queryKey, request)
       return queryClient.invalidateQueries({ queryKey: myRequestsQuery.queryKey })
@@ -360,30 +357,43 @@ function sendChange(key: string, change: RequestChange) {
     case 'status':
       return sendJson(
         'POST',
-        `${requestPath(key)}/transitions`,
+        '/api/requests/{key}/transitions',
         { statusId: change.statusId },
         requestSchema,
+        { path: { key } },
       )
     case 'assignee':
       return sendJson(
         'PUT',
-        `${requestPath(key)}/assignee`,
+        '/api/requests/{key}/assignee',
         { assigneeId: change.assigneeId },
         requestSchema,
+        { path: { key } },
       )
     case 'team':
-      return sendJson('PUT', `${requestPath(key)}/team`, { teamId: change.teamId }, requestSchema)
+      return sendJson('PUT', '/api/requests/{key}/team', { teamId: change.teamId }, requestSchema, {
+        path: { key },
+      })
     case 'priority':
       return sendJson(
         'PUT',
-        `${requestPath(key)}/priority`,
+        '/api/requests/{key}/priority',
         { priority: change.priority },
         requestSchema,
+        { path: { key } },
       )
     case 'changePlan':
-      return sendJson('PUT', `${requestPath(key)}/change-plan`, change.plan, requestSchema)
+      return sendJson('PUT', '/api/requests/{key}/change-plan', change.plan, requestSchema, {
+        path: { key },
+      })
     case 'labels':
-      return sendJson('PUT', `${requestPath(key)}/labels`, { labels: change.labels }, requestSchema)
+      return sendJson(
+        'PUT',
+        '/api/requests/{key}/labels',
+        { labels: change.labels },
+        requestSchema,
+        { path: { key } },
+      )
   }
 }
 
@@ -429,12 +439,13 @@ export type CommentAuthor = 'staff' | 'reporter'
 
 function sendComment(key: string, author: CommentAuthor, comment: CommentInput) {
   return author === 'staff'
-    ? sendJson('POST', `${requestPath(key)}/comments`, comment, activitySchema)
+    ? sendJson('POST', '/api/requests/{key}/comments', comment, activitySchema, { path: { key } })
     : sendJson(
         'POST',
-        `${requestPath(key)}/replies`,
+        '/api/requests/{key}/replies',
         { body: comment.body, attachmentIds: comment.attachmentIds },
         activitySchema,
+        { path: { key } },
       )
 }
 
@@ -446,15 +457,11 @@ export function useComment(key: MaybeRefOrGetter<string>, author: CommentAuthor)
   })
 }
 
-function commentPath(key: string, id: string) {
-  return `${requestPath(key)}/comments/${encodeURIComponent(id)}`
-}
-
 export function useEditComment(key: MaybeRefOrGetter<string>) {
   const refresh = useRefreshAfterChange(key)
   return useMutation({
     mutationFn: ({ id, body }: { id: string; body: string }) =>
-      putJson(commentPath(toValue(key), id), { body }),
+      putJson('/api/requests/{key}/comments/{id}', { body }, { path: { key: toValue(key), id } }),
     onSettled: refresh,
   })
 }
@@ -462,7 +469,8 @@ export function useEditComment(key: MaybeRefOrGetter<string>) {
 export function useDeleteComment(key: MaybeRefOrGetter<string>) {
   const refresh = useRefreshAfterChange(key)
   return useMutation({
-    mutationFn: (id: string) => remove(commentPath(toValue(key), id)),
+    mutationFn: (id: string) =>
+      remove('/api/requests/{key}/comments/{id}', { path: { key: toValue(key), id } }),
     onSettled: refresh,
   })
 }
@@ -471,7 +479,9 @@ export function useReporterAction(key: MaybeRefOrGetter<string>) {
   const refresh = useRefreshAfterChange(key)
   return useMutation({
     mutationFn: (action: 'resolve' | 'reopen') =>
-      sendJson('POST', `${requestPath(toValue(key))}/${action}`, {}, requestSchema),
+      sendForJson('POST', `/api/requests/{key}/${action}`, requestSchema, {
+        path: { key: toValue(key) },
+      }),
     onSettled: refresh,
   })
 }
@@ -490,7 +500,10 @@ export function useMoveDestinations(
 ) {
   return useQuery({
     queryKey: computed(() => ['requests', toValue(key), 'destinations']),
-    queryFn: () => getJson(`${requestPath(toValue(key))}/destinations`, z.array(destinationSchema)),
+    queryFn: () =>
+      getJson('/api/requests/{key}/destinations', z.array(destinationSchema), {
+        path: { key: toValue(key) },
+      }),
     enabled,
   })
 }
@@ -502,7 +515,9 @@ export function useMoveRequest(
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (destination: { itServiceKey: string; requestTypeId: string }) =>
-      sendJson('POST', `${requestPath(toValue(key))}/move`, destination, keySchema),
+      sendJson('POST', '/api/requests/{key}/move', destination, keySchema, {
+        path: { key: toValue(key) },
+      }),
     onSuccess: async (moved) => {
       await openMoved(moved.key)
       return Promise.all([
@@ -514,5 +529,5 @@ export function useMoveRequest(
 }
 
 export async function currentKeyOf(key: string): Promise<string> {
-  return (await getJson(`/api/request-keys/${encodeURIComponent(key)}`, keySchema)).key
+  return (await getJson('/api/request-keys/{givenKey}', keySchema, { path: { givenKey: key } })).key
 }

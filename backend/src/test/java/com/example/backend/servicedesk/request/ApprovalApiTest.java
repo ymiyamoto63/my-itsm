@@ -434,6 +434,8 @@ class ApprovalApiTest extends ApiTest {
                                 Map.of(
                                         "approvers",
                                         List.of(Map.of("email", "nobody@example.com")),
+                                        "needed",
+                                        1,
                                         "approved",
                                         1,
                                         "declined",
@@ -459,6 +461,8 @@ class ApprovalApiTest extends ApiTest {
                                 Map.of(
                                         "approvers",
                                         List.of(Map.of("email", "not an address")),
+                                        "needed",
+                                        1,
                                         "approved",
                                         1,
                                         "declined",

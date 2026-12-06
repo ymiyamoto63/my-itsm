@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -31,7 +32,7 @@ class QueueController {
     }
 
     @GetMapping("/api/queue")
-    List<RequestResponse> queue(@AuthenticationPrincipal SignedInUser signedIn, QueueQuery query) {
+    List<RequestResponse> queue(@AuthenticationPrincipal SignedInUser signedIn, @ParameterObject QueueQuery query) {
         return desk.queue(signedIn.user(), query.toFilter()).stream()
                 .map(request -> RequestResponse.of(request, signedIn.user()))
                 .toList();

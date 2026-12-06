@@ -45,7 +45,7 @@ export type BusinessCalendar = z.infer<typeof calendarSchema>
 function calendarQuery(id: string) {
   return queryOptions({
     queryKey: ['departments', id, 'calendar'],
-    queryFn: () => getJson(`/api/departments/${encodeURIComponent(id)}/calendar`, calendarSchema),
+    queryFn: () => getJson('/api/departments/{id}/calendar', calendarSchema, { path: { id } }),
   })
 }
 
@@ -57,12 +57,9 @@ export function useSaveDepartmentCalendar(id: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: BusinessCalendar) =>
-      sendJson(
-        'PUT',
-        `/api/departments/${encodeURIComponent(toValue(id))}/calendar`,
-        input,
-        calendarSchema,
-      ),
+      sendJson('PUT', '/api/departments/{id}/calendar', input, calendarSchema, {
+        path: { id: toValue(id) },
+      }),
     onSuccess: (calendar) => {
       queryClient.setQueryData(calendarQuery(toValue(id)).queryKey, calendar)
     },
@@ -153,12 +150,12 @@ export function useCreateDepartment() {
 
 export function useChangeDepartment() {
   return useDepartmentMutation(({ id, ...body }: DepartmentBody & { id: string }) =>
-    sendJson('PUT', `/api/departments/${id}`, body, departmentSchema),
+    sendJson('PUT', '/api/departments/{id}', body, departmentSchema, { path: { id } }),
   )
 }
 
 export function useDeleteDepartment() {
-  return useDepartmentMutation((id: string) => remove(`/api/departments/${id}`))
+  return useDepartmentMutation((id: string) => remove('/api/departments/{id}', { path: { id } }))
 }
 
 export function canManage(department: Department, user: { id: string; role: string }): boolean {

@@ -1,4 +1,5 @@
 import type { LocationQuery, LocationQueryRaw } from 'vue-router'
+import type { QueryOf } from '@/shared/api/contract'
 import { workCategories, type WorkCategory } from '@/features/platform/it-service'
 import {
   priorities,
@@ -130,7 +131,7 @@ export function filterFromQuery(query: LocationQuery): QueueFilter {
   }
 }
 
-export function filterToQuery(filter: QueueFilter): LocationQueryRaw {
+export function filterToApiQuery(filter: QueueFilter): QueryOf<'GET', '/api/queue'> {
   return {
     itService: [...filter.itServices].sort(),
     requestType: [...filter.requestTypes].sort(),
@@ -145,14 +146,32 @@ export function filterToQuery(filter: QueueFilter): LocationQueryRaw {
     team: [...filter.teams].sort(),
     organization: [...filter.organizations].sort(),
     plan: [...filter.plans].sort(),
-    sla: filter.sla === 'ANY' ? [] : [filter.sla],
+    sla: filter.sla === 'ANY' ? undefined : filter.sla,
     label: [...filter.labels].sort(),
-    text: filter.text.trim() === '' ? [] : [filter.text.trim()],
-    reporter: filter.reporter.trim() === '' ? [] : [filter.reporter.trim()],
-    createdWithinDays: filter.createdWithinDays === null ? [] : [String(filter.createdWithinDays)],
-    notUpdatedForDays: filter.notUpdatedForDays === null ? [] : [String(filter.notUpdatedForDays)],
-    order: filter.order === 'RECENTLY_UPDATED' ? [] : [filter.order],
+    text: filter.text.trim() === '' ? undefined : filter.text.trim(),
+    reporter: filter.reporter.trim() === '' ? undefined : filter.reporter.trim(),
+    createdWithinDays: filter.createdWithinDays ?? undefined,
+    notUpdatedForDays: filter.notUpdatedForDays ?? undefined,
+    order: filter.order === 'RECENTLY_UPDATED' ? undefined : filter.order,
   }
+}
+
+export function filterToQuery(filter: QueueFilter): LocationQueryRaw {
+  const query = filterToApiQuery(filter)
+  return Object.fromEntries(
+    Object.keys(query).map((key) => {
+      const value: string | number | readonly string[] | null | undefined =
+        query[key as keyof typeof query]
+      return [
+        key,
+        value === undefined || value === null
+          ? []
+          : typeof value === 'object'
+            ? [...value]
+            : [String(value)],
+      ]
+    }),
+  )
 }
 
 export function toSearchParams(filter: QueueFilter): string {

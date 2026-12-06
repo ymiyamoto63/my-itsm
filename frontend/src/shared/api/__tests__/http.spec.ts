@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import { getJson, getOptionalJson, HttpError, post, sendFile, sendJson } from '../http'
+import { getJson, getOptionalJson, HttpError, linkTo, sendFile, sendJson, signOut } from '../http'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -22,7 +22,7 @@ describe('http', () => {
     document.cookie = 'XSRF-TOKEN=abc%3D123'
     const fetchMock = stubFetch(new Response(null, { status: 204 }))
 
-    await post('/api/auth/logout')
+    await signOut()
 
     expect(sentHeaders(fetchMock).get('X-XSRF-TOKEN')).toBe('abc=123')
   })
@@ -45,9 +45,9 @@ describe('http', () => {
 
   it('does not send the CSRF header on reads', async () => {
     document.cookie = 'XSRF-TOKEN=abc'
-    const fetchMock = stubFetch(Response.json({ id: 1 }))
+    const fetchMock = stubFetch(Response.json({ open: true }))
 
-    await getJson('/api/thing', z.object({ id: z.number() }))
+    await getJson('/api/sign-up', z.object({ open: z.boolean() }))
 
     expect(sentHeaders(fetchMock).has('X-XSRF-TOKEN')).toBe(false)
   })
@@ -55,19 +55,44 @@ describe('http', () => {
   it('throws HttpError with the status on a failed response', async () => {
     stubFetch(new Response(null, { status: 401 }))
 
-    await expect(getJson('/api/thing', z.unknown())).rejects.toEqual(new HttpError(401))
+    await expect(getJson('/api/sign-up', z.unknown())).rejects.toEqual(new HttpError(401))
   })
 
   it('reads no content as null', async () => {
     stubFetch(new Response(null, { status: 204 }))
 
-    await expect(getOptionalJson('/api/thing', z.object({ id: z.number() }))).resolves.toBeNull()
+    await expect(
+      getOptionalJson('/api/sign-up', z.object({ open: z.boolean() })),
+    ).resolves.toBeNull()
   })
 
   it('rejects a response that does not match the schema', async () => {
-    stubFetch(Response.json({ id: 'not a number' }))
+    stubFetch(Response.json({ open: 'yes' }))
 
-    await expect(getJson('/api/thing', z.object({ id: z.number() }))).rejects.toThrow()
+    await expect(getJson('/api/sign-up', z.object({ open: z.boolean() }))).rejects.toThrow()
+  })
+})
+
+describe('API addresses', () => {
+  it('fills the path parameters, encoded, and repeats a list in the query', () => {
+    expect(
+      linkTo('/api/services/{key}/report/export', {
+        path: { key: 'A/B' },
+        query: { from: '2026-01-01', to: undefined },
+      }),
+    ).toBe('/api/services/A%2FB/report/export?from=2026-01-01')
+    expect(linkTo('/api/sla', { query: { requests: ['A-1', 'A-2'] } })).toBe(
+      '/api/sla?requests=A-1&requests=A-2',
+    )
+    expect(linkTo('/api/announcements/current')).toBe('/api/announcements/current')
+  })
+
+  it('sends the filled address', async () => {
+    const fetchMock = stubFetch(Response.json([]))
+
+    await getJson('/api/tasks', z.array(z.unknown()), { query: { view: 'MINE' } })
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/tasks?view=MINE')
   })
 })
 
@@ -86,7 +111,14 @@ describe('http errors', () => {
         ),
     )
 
-    await expect(sendJson('POST', '/api/services', {}, z.unknown())).rejects.toMatchObject({
+    await expect(
+      sendJson(
+        'POST',
+        '/api/services',
+        { key: 'NET', name: 'ネットワーク', description: '', departmentId: 'd' },
+        z.unknown(),
+      ),
+    ).rejects.toMatchObject({
       status: 409,
       detail: 'itService key is already used',
     })

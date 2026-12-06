@@ -10,7 +10,7 @@ const setupSchema = z.object({ email: z.string(), displayName: z.string() })
 function setupQuery(token: string) {
   return queryOptions({
     queryKey: ['account-setup', token],
-    queryFn: () => getJson(`/api/account-setup/${encodeURIComponent(token)}`, setupSchema),
+    queryFn: () => getJson('/api/account-setup/{token}', setupSchema, { path: { token } }),
     retry: false,
   })
 }
@@ -22,7 +22,7 @@ export function useAccountSetup(token: MaybeRefOrGetter<string>) {
 export function useSetPassword() {
   return useMutation({
     mutationFn: ({ token, password }: { token: string; password: string }) =>
-      postJson(`/api/account-setup/${encodeURIComponent(token)}`, { password }),
+      postJson('/api/account-setup/{token}', { password }, { path: { token } }),
   })
 }
 

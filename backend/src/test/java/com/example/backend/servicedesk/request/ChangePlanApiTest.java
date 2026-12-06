@@ -158,6 +158,8 @@ class ChangePlanApiTest extends ApiTest {
                         Map.of(
                                 "approvers",
                                 List.of(Map.of("email", managerEmail)),
+                                "needed",
+                                1,
                                 "approved",
                                 approved,
                                 "declined",

@@ -19,7 +19,9 @@ function itServiceTemplatesQuery(itServiceKey: string) {
   return queryOptions({
     queryKey: ['reply-templates', itServiceKey],
     queryFn: () =>
-      getJson(`/api/services/${encodeURIComponent(itServiceKey)}/reply-templates`, templatesSchema),
+      getJson('/api/services/{key}/reply-templates', templatesSchema, {
+        path: { key: itServiceKey },
+      }),
     enabled: itServiceKey !== '',
   })
 }
@@ -32,10 +34,9 @@ export function useRequestTemplates(requestKey: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: ['reply-templates', 'for', toValue(requestKey)],
     queryFn: () =>
-      getJson(
-        `/api/requests/${encodeURIComponent(toValue(requestKey))}/reply-templates`,
-        templatesSchema,
-      ),
+      getJson('/api/requests/{key}/reply-templates', templatesSchema, {
+        path: { key: toValue(requestKey) },
+      }),
   }))
 }
 
@@ -49,25 +50,24 @@ function useTemplateMutation<T>(mutationFn: (input: T) => Promise<unknown>) {
 
 export function useCreateTemplate(itServiceKey: MaybeRefOrGetter<string>) {
   return useTemplateMutation((body: TemplateBody) =>
-    sendJson(
-      'POST',
-      `/api/services/${encodeURIComponent(toValue(itServiceKey))}/reply-templates`,
-      body,
-      templateSchema,
-    ),
+    sendJson('POST', '/api/services/{key}/reply-templates', body, templateSchema, {
+      path: { key: toValue(itServiceKey) },
+    }),
   )
-}
-
-function templatePath(itServiceKey: MaybeRefOrGetter<string>, id: string) {
-  return `/api/services/${encodeURIComponent(toValue(itServiceKey))}/reply-templates/${id}`
 }
 
 export function useChangeTemplate(itServiceKey: MaybeRefOrGetter<string>) {
   return useTemplateMutation(({ id, ...body }: TemplateBody & { id: string }) =>
-    sendJson('PUT', templatePath(itServiceKey, id), body, templateSchema),
+    sendJson('PUT', '/api/services/{key}/reply-templates/{id}', body, templateSchema, {
+      path: { key: toValue(itServiceKey), id },
+    }),
   )
 }
 
 export function useDeleteTemplate(itServiceKey: MaybeRefOrGetter<string>) {
-  return useTemplateMutation((id: string) => remove(templatePath(itServiceKey, id)))
+  return useTemplateMutation((id: string) =>
+    remove('/api/services/{key}/reply-templates/{id}', {
+      path: { key: toValue(itServiceKey), id },
+    }),
+  )
 }

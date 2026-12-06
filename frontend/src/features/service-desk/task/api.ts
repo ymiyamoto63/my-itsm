@@ -42,20 +42,20 @@ export interface TaskChange extends TaskInput {
   status: TaskStatus
 }
 
-const tasksPath = (key: string) => `/api/requests/${encodeURIComponent(key)}/tasks`
 const tasksKey = (key: string) => ['tasks', key]
 
 export function useRequestTasks(key: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: tasksKey(toValue(key)),
-    queryFn: () => getJson(tasksPath(toValue(key)), z.array(taskSchema)),
+    queryFn: () =>
+      getJson('/api/requests/{key}/tasks', z.array(taskSchema), { path: { key: toValue(key) } }),
   }))
 }
 
 export function useTaskList(view: MaybeRefOrGetter<TaskView>) {
   return useQuery(() => ({
     queryKey: ['tasks', 'list', toValue(view)],
-    queryFn: () => getJson(`/api/tasks?view=${toValue(view)}`, z.array(entrySchema)),
+    queryFn: () => getJson('/api/tasks', z.array(entrySchema), { query: { view: toValue(view) } }),
   }))
 }
 
@@ -65,9 +65,6 @@ export type TaskTemplate = z.infer<typeof templateSchema>
 
 export const TEMPLATE_LIMIT = 20
 
-const templatesPath = (itServiceKey: string, typeId: string) =>
-  `/api/services/${encodeURIComponent(itServiceKey)}/request-types/${typeId}/tasks`
-
 export function useTaskTemplates(
   itServiceKey: MaybeRefOrGetter<string>,
   typeId: MaybeRefOrGetter<string>,
@@ -75,7 +72,9 @@ export function useTaskTemplates(
   return useQuery(() => ({
     queryKey: ['task-templates', toValue(itServiceKey), toValue(typeId)],
     queryFn: () =>
-      getJson(templatesPath(toValue(itServiceKey), toValue(typeId)), z.array(templateSchema)),
+      getJson('/api/services/{key}/request-types/{typeId}/tasks', z.array(templateSchema), {
+        path: { key: toValue(itServiceKey), typeId: toValue(typeId) },
+      }),
   }))
 }
 
@@ -88,9 +87,10 @@ export function useSaveTaskTemplates(
     mutationFn: (tasks: TaskTemplate[]) =>
       sendJson(
         'PUT',
-        templatesPath(toValue(itServiceKey), toValue(typeId)),
+        '/api/services/{key}/request-types/{typeId}/tasks',
         { tasks },
         z.array(templateSchema),
+        { path: { key: toValue(itServiceKey), typeId: toValue(typeId) } },
       ),
     onSuccess: (saved) => {
       queryClient.setQueryData(['task-templates', toValue(itServiceKey), toValue(typeId)], saved)
@@ -108,18 +108,24 @@ function useTaskMutation<T>(mutationFn: (input: T) => Promise<unknown>) {
 
 export function useAddTask(key: MaybeRefOrGetter<string>) {
   return useTaskMutation((input: TaskInput) =>
-    sendJson('POST', tasksPath(toValue(key)), input, taskSchema),
+    sendJson('POST', '/api/requests/{key}/tasks', input, taskSchema, {
+      path: { key: toValue(key) },
+    }),
   )
 }
 
 export function useChangeTask(key: MaybeRefOrGetter<string>) {
   return useTaskMutation(({ id, ...body }: TaskChange) =>
-    sendJson('PUT', `${tasksPath(toValue(key))}/${id}`, body, taskSchema),
+    sendJson('PUT', '/api/requests/{key}/tasks/{id}', body, taskSchema, {
+      path: { key: toValue(key), id },
+    }),
   )
 }
 
 export function useRemoveTask(key: MaybeRefOrGetter<string>) {
-  return useTaskMutation((id: string) => remove(`${tasksPath(toValue(key))}/${id}`))
+  return useTaskMutation((id: string) =>
+    remove('/api/requests/{key}/tasks/{id}', { path: { key: toValue(key), id } }),
+  )
 }
 
 export function changeOf(task: RequestTask): TaskChange {

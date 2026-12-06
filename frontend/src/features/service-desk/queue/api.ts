@@ -9,14 +9,23 @@ import {
   type Priority,
 } from '@/features/service-desk/request'
 import { getJson, remove, sendJson } from '@/shared/api/http'
-import { queueOrders, slaConditions, toSearchParams, type QueueFilter } from './queue-filter'
+import {
+  filterToApiQuery,
+  queueOrders,
+  slaConditions,
+  toSearchParams,
+  type QueueFilter,
+} from './queue-filter'
 
 export const QUEUE_LIMIT = 200
 
-function queueQuery(search: string) {
+function queueQuery(filter: QueueFilter | null) {
   return queryOptions({
-    queryKey: ['queue', 'list', search],
-    queryFn: () => getJson(`/api/queue?${search}`, z.array(requestSchema)),
+    queryKey: ['queue', 'list', filter === null ? '' : toSearchParams(filter)],
+    queryFn: () =>
+      getJson('/api/queue', z.array(requestSchema), {
+        query: filter === null ? {} : filterToApiQuery(filter),
+      }),
   })
 }
 
@@ -24,7 +33,7 @@ export function useQueue(filter: MaybeRefOrGetter<QueueFilter | null>) {
   return useQuery(() => {
     const current = toValue(filter)
     return {
-      ...queueQuery(current === null ? '' : toSearchParams(current)),
+      ...queueQuery(current),
       enabled: current !== null,
     }
   })
@@ -73,7 +82,7 @@ export function useSaveFilter() {
     mutationFn: ({ id, input }: { id: string | null; input: SavedFilterInput }) =>
       id === null
         ? sendJson('POST', '/api/queue/filters', input, savedFilterSchema)
-        : sendJson('PUT', `/api/queue/filters/${encodeURIComponent(id)}`, input, savedFilterSchema),
+        : sendJson('PUT', '/api/queue/filters/{id}', input, savedFilterSchema, { path: { id } }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: savedFiltersQuery.queryKey }),
   })
 }
@@ -81,7 +90,7 @@ export function useSaveFilter() {
 export function useDeleteFilter() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (id: string) => remove(`/api/queue/filters/${encodeURIComponent(id)}`),
+    mutationFn: (id: string) => remove('/api/queue/filters/{id}', { path: { id } }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: savedFiltersQuery.queryKey }),
   })
 }
@@ -106,10 +115,7 @@ export function useSla(keys: MaybeRefOrGetter<string[]>) {
     return {
       queryKey: ['queue', 'sla', requests],
       queryFn: async () => {
-        const measured = await getJson(
-          `/api/sla?requests=${requests.map(encodeURIComponent).join(',')}`,
-          slaSchema,
-        )
+        const measured = await getJson('/api/sla', slaSchema, { query: { requests } })
         return new Map(measured.map((entry) => [entry.request, entry.clocks]))
       },
       enabled: requests.length > 0,
@@ -131,12 +137,13 @@ const requestLinkSchema = z.object({
 })
 export type RequestLink = z.infer<typeof requestLinkSchema>
 
-const linksPath = (key: string) => `/api/requests/${encodeURIComponent(key)}/links`
-
 export function useRequestLinks(key: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: ['requests', toValue(key), 'links'],
-    queryFn: () => getJson(linksPath(toValue(key)), z.array(requestLinkSchema)),
+    queryFn: () =>
+      getJson('/api/requests/{key}/links', z.array(requestLinkSchema), {
+        path: { key: toValue(key) },
+      }),
   }))
 }
 
@@ -153,9 +160,10 @@ export function useLinkRequests() {
     mutationFn: (link: NewLink) =>
       sendJson(
         'POST',
-        linksPath(link.from),
+        '/api/requests/{key}/links',
         { kind: link.kind, target: link.to, closeAsDuplicate: link.closeAsDuplicate },
         z.array(requestLinkSchema),
+        { path: { key: link.from } },
       ),
     onSuccess: (_, link) =>
       Promise.all(
@@ -170,7 +178,7 @@ export function useUnlinkRequests(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (link: RequestLink) =>
-      remove(`${linksPath(toValue(key))}/${encodeURIComponent(link.id)}`),
+      remove('/api/requests/{key}/links/{id}', { path: { key: toValue(key), id: link.id } }),
     onSuccess: (_, link) =>
       Promise.all(
         [toValue(key), link.key].map((each) =>
@@ -190,10 +198,7 @@ export function useLabelSuggestions(prefix: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: ['labels', toValue(prefix)],
     queryFn: () =>
-      getJson(
-        `/api/labels?${new URLSearchParams({ prefix: toValue(prefix) }).toString()}`,
-        z.array(z.string()),
-      ),
+      getJson('/api/labels', z.array(z.string()), { query: { prefix: toValue(prefix) } }),
     staleTime: 30_000,
   }))
 }

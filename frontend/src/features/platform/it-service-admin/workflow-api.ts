@@ -29,14 +29,10 @@ const workflowSchema = z.object({
 })
 export type Workflow = z.infer<typeof workflowSchema>
 
-function workflowPath(key: string) {
-  return `/api/services/${encodeURIComponent(key)}/workflow`
-}
-
 function workflowQuery(key: string) {
   return queryOptions({
     queryKey: ['itServices', key, 'workflow'],
-    queryFn: () => getJson(workflowPath(key), workflowSchema),
+    queryFn: () => getJson('/api/services/{key}/workflow', workflowSchema, { path: { key } }),
   })
 }
 
@@ -48,7 +44,9 @@ export function useSaveWorkflow(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: Workflow) =>
-      sendJson('PUT', workflowPath(toValue(key)), input, workflowSchema),
+      sendJson('PUT', '/api/services/{key}/workflow', input, workflowSchema, {
+        path: { key: toValue(key) },
+      }),
     onSuccess: (workflow) => {
       queryClient.setQueryData(workflowQuery(toValue(key)).queryKey, workflow)
       return Promise.all([

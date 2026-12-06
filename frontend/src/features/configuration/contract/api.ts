@@ -38,10 +38,9 @@ export function useCompanyContracts(companyId: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: ['contracts', 'company', toValue(companyId)],
     queryFn: () =>
-      getJson(
-        `/api/customer-companies/${encodeURIComponent(toValue(companyId))}/contracts`,
-        z.array(contractSchema),
-      ),
+      getJson('/api/customer-companies/{id}/contracts', z.array(contractSchema), {
+        path: { id: toValue(companyId) },
+      }),
   }))
 }
 
@@ -49,10 +48,9 @@ export function useServiceContracts(serviceId: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: ['contracts', 'service', toValue(serviceId)],
     queryFn: () =>
-      getJson(
-        `/api/service-catalog/${encodeURIComponent(toValue(serviceId))}/contracts`,
-        z.array(contractSchema),
-      ),
+      getJson('/api/service-catalog/{id}/contracts', z.array(contractSchema), {
+        path: { id: toValue(serviceId) },
+      }),
   }))
 }
 
@@ -80,13 +78,13 @@ export function useCreateContract() {
 
 export function useChangeContract() {
   return useContractMutation(({ id, period }: { id: string; period: Period }) =>
-    sendJson('PUT', `/api/contracts/${encodeURIComponent(id)}`, period, contractSchema),
+    sendJson('PUT', '/api/contracts/{id}', period, contractSchema, { path: { id } }),
   )
 }
 
 export function useChangeTerms() {
   return useContractMutation(({ id, terms }: { id: string; terms: Terms }) =>
-    sendJson('PUT', `/api/contracts/${encodeURIComponent(id)}/terms`, terms, contractSchema),
+    sendJson('PUT', '/api/contracts/{id}/terms', terms, contractSchema, { path: { id } }),
   )
 }
 
@@ -106,25 +104,20 @@ export function useServiceOffering(serviceId: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: ['services', toValue(serviceId), 'offering'],
     queryFn: () =>
-      getJson(
-        `/api/service-catalog/${encodeURIComponent(toValue(serviceId))}/offering`,
-        offeringSchema,
-      ),
+      getJson('/api/service-catalog/{id}/offering', offeringSchema, {
+        path: { id: toValue(serviceId) },
+      }),
     enabled: toValue(serviceId) !== '',
   }))
 }
 
 export function useDeleteContract() {
-  return useContractMutation((id: string) => remove(`/api/contracts/${encodeURIComponent(id)}`))
+  return useContractMutation((id: string) => remove('/api/contracts/{id}', { path: { id } }))
 }
 
 const typeOptionSchema = z.object({
   option: z.object({ id: z.uuid(), name: z.string() }).nullable(),
 })
-
-function typeOptionPath(itServiceKey: string, typeId: string) {
-  return `/api/services/${encodeURIComponent(itServiceKey)}/request-types/${encodeURIComponent(typeId)}/option`
-}
 
 export function useRequestTypeOption(
   itServiceKey: MaybeRefOrGetter<string>,
@@ -133,7 +126,9 @@ export function useRequestTypeOption(
   return useQuery(() => ({
     queryKey: ['request-type-option', toValue(itServiceKey), toValue(typeId)],
     queryFn: () =>
-      getJson(typeOptionPath(toValue(itServiceKey), toValue(typeId)), typeOptionSchema),
+      getJson('/api/services/{key}/request-types/{typeId}/option', typeOptionSchema, {
+        path: { key: toValue(itServiceKey), typeId: toValue(typeId) },
+      }),
   }))
 }
 
@@ -144,12 +139,9 @@ export function useAssignRequestTypeOption(
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (body: { optionId: string | null }) =>
-      sendJson(
-        'PUT',
-        typeOptionPath(toValue(itServiceKey), toValue(typeId)),
-        body,
-        typeOptionSchema,
-      ),
+      sendJson('PUT', '/api/services/{key}/request-types/{typeId}/option', body, typeOptionSchema, {
+        path: { key: toValue(itServiceKey), typeId: toValue(typeId) },
+      }),
     onSuccess: (saved) => {
       queryClient.setQueryData(
         ['request-type-option', toValue(itServiceKey), toValue(typeId)],
@@ -188,7 +180,7 @@ export function useRequestIntake(requestKey: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: ['requests', toValue(requestKey), 'intake'],
     queryFn: () =>
-      getJson(`/api/requests/${encodeURIComponent(toValue(requestKey))}/intake`, intakeSchema),
+      getJson('/api/requests/{key}/intake', intakeSchema, { path: { key: toValue(requestKey) } }),
   }))
 }
 

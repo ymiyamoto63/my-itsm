@@ -37,14 +37,11 @@ export interface RotationBody {
   overrides: { userId: string; startsAt: string; endsAt: string }[]
 }
 
-function onCallPath(departmentId: string) {
-  return `/api/departments/${departmentId}/on-call`
-}
-
 function onCallQuery(departmentId: string) {
   return queryOptions({
     queryKey: ['departments', departmentId, 'on-call'],
-    queryFn: () => getJson(onCallPath(departmentId), scheduleSchema),
+    queryFn: () =>
+      getJson('/api/departments/{id}/on-call', scheduleSchema, { path: { id: departmentId } }),
     enabled: departmentId !== '',
     refetchInterval: 60 * 1000,
   })
@@ -58,7 +55,9 @@ export function useSaveOnCall(departmentId: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (body: RotationBody) =>
-      sendJson('PUT', onCallPath(toValue(departmentId)), body, scheduleSchema),
+      sendJson('PUT', '/api/departments/{id}/on-call', body, scheduleSchema, {
+        path: { id: toValue(departmentId) },
+      }),
     onSuccess: (saved) => {
       queryClient.setQueryData(onCallQuery(toValue(departmentId)).queryKey, saved)
     },
@@ -68,7 +67,8 @@ export function useSaveOnCall(departmentId: MaybeRefOrGetter<string>) {
 export function useDeleteOnCall(departmentId: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: () => remove(onCallPath(toValue(departmentId))),
+    mutationFn: () =>
+      remove('/api/departments/{id}/on-call', { path: { id: toValue(departmentId) } }),
     onSuccess: () => queryClient.invalidateQueries(onCallQuery(toValue(departmentId))),
   })
 }

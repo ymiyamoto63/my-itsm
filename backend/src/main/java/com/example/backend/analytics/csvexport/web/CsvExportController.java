@@ -12,6 +12,7 @@ import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import org.jspecify.annotations.Nullable;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -38,7 +39,7 @@ class CsvExportController {
     @GetMapping("/api/queue/export")
     ResponseEntity<String> queue(
             @AuthenticationPrincipal SignedInUser signedIn,
-            QueueQuery query,
+            @ParameterObject QueueQuery query,
             @RequestParam(defaultValue = "UTC") String zone) {
         return csv(
                 "queue.csv",

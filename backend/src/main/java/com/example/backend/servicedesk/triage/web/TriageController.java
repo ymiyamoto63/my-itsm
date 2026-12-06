@@ -1,6 +1,7 @@
 package com.example.backend.servicedesk.triage.web;
 
 import com.example.backend.platform.identity.application.SignedInUser;
+import com.example.backend.servicedesk.request.domain.Priority;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.servicedesk.triage.application.Triage;
 import com.example.backend.servicedesk.triage.domain.Assessment;
@@ -23,17 +24,14 @@ class TriageController {
             @NotNull ImpactLevel impact, @NotNull Urgency urgency) {}
 
     record AssessmentResponse(
-            @Nullable String impact,
-            @Nullable String urgency,
-            @Nullable String priority) {
+            @Nullable ImpactLevel impact,
+            @Nullable Urgency urgency,
+            @Nullable Priority priority) {
 
         static AssessmentResponse of(@Nullable Assessment assessment) {
             return assessment == null
                     ? new AssessmentResponse(null, null, null)
-                    : new AssessmentResponse(
-                            assessment.impact().name(),
-                            assessment.urgency().name(),
-                            assessment.priority().name());
+                    : new AssessmentResponse(assessment.impact(), assessment.urgency(), assessment.priority());
         }
     }
 

@@ -70,8 +70,6 @@ const supportedServiceSchema = z.object({
   tier: z.enum(['TIER_1', 'TIER_2', 'TIER_3', 'TIER_4']),
 })
 
-const serviceAssetsPath = (id: string) => `/api/service-catalog/${encodeURIComponent(id)}/assets`
-
 export interface AssetInput {
   typeId: string
   name: string
@@ -95,41 +93,39 @@ export interface AssetSearch {
   typeId: string | null
 }
 
-const assetPath = (id: string) => `/api/assets/${encodeURIComponent(id)}`
-const requestAssetsPath = (key: string) => `/api/requests/${encodeURIComponent(key)}/assets`
-
 const assetTypesQuery = queryOptions({
   queryKey: ['asset-types'],
   queryFn: () => getJson('/api/asset-types', z.array(assetTypeSchema)),
 })
 
 function assetsQuery(search: AssetSearch) {
-  const params = new URLSearchParams({ q: search.query })
-  if (search.typeId !== null) params.set('type', search.typeId)
   return queryOptions({
     queryKey: ['assets', 'search', search.query, search.typeId],
-    queryFn: () => getJson(`/api/assets?${params.toString()}`, z.array(assetSchema)),
+    queryFn: () =>
+      getJson('/api/assets', z.array(assetSchema), {
+        query: { q: search.query, type: search.typeId ?? undefined },
+      }),
   })
 }
 
 function assetQuery(id: string) {
   return queryOptions({
     queryKey: ['assets', id],
-    queryFn: () => getJson(assetPath(id), assetSchema),
+    queryFn: () => getJson('/api/assets/{id}', assetSchema, { path: { id } }),
   })
 }
 
 function assetRequestsQuery(id: string) {
   return queryOptions({
     queryKey: ['assets', id, 'requests'],
-    queryFn: () => getJson(`${assetPath(id)}/requests`, z.array(requestSchema)),
+    queryFn: () => getJson('/api/assets/{id}/requests', z.array(requestSchema), { path: { id } }),
   })
 }
 
 function assetRelationsQuery(id: string) {
   return queryOptions({
     queryKey: ['assets', id, 'relations'],
-    queryFn: () => getJson(`${assetPath(id)}/relations`, z.array(relationSchema)),
+    queryFn: () => getJson('/api/assets/{id}/relations', z.array(relationSchema), { path: { id } }),
   })
 }
 
@@ -142,14 +138,15 @@ const impactSchema = z.object({
 export function useAssetImpact(id: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: ['assets', toValue(id), 'impact'],
-    queryFn: () => getJson(`${assetPath(toValue(id))}/impact`, impactSchema),
+    queryFn: () => getJson('/api/assets/{id}/impact', impactSchema, { path: { id: toValue(id) } }),
   }))
 }
 
 function requestAssetsQuery(key: string) {
   return queryOptions({
     queryKey: ['assets', 'of-request', key],
-    queryFn: () => getJson(requestAssetsPath(key), z.array(linkedAssetSchema)),
+    queryFn: () =>
+      getJson('/api/requests/{key}/assets', z.array(linkedAssetSchema), { path: { key } }),
   })
 }
 
@@ -179,7 +176,9 @@ export function useAssetRelations(id: MaybeRefOrGetter<string>) {
 export function useRelateAsset(id: MaybeRefOrGetter<string>) {
   return useInvalidating(
     (input: { targetId: string; kind: AssetRelationKind }) =>
-      sendJson('POST', `${assetPath(toValue(id))}/relations`, input, relationSchema),
+      sendJson('POST', '/api/assets/{id}/relations', input, relationSchema, {
+        path: { id: toValue(id) },
+      }),
     'assets',
   )
 }
@@ -187,7 +186,7 @@ export function useRelateAsset(id: MaybeRefOrGetter<string>) {
 export function useUnrelateAsset(id: MaybeRefOrGetter<string>) {
   return useInvalidating(
     (relationId: string) =>
-      remove(`${assetPath(toValue(id))}/relations/${encodeURIComponent(relationId)}`),
+      remove('/api/assets/{id}/relations/{relationId}', { path: { id: toValue(id), relationId } }),
     'assets',
   )
 }
@@ -195,14 +194,20 @@ export function useUnrelateAsset(id: MaybeRefOrGetter<string>) {
 export function useAssetServices(id: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: ['assets', toValue(id), 'services'],
-    queryFn: () => getJson(`${assetPath(toValue(id))}/services`, z.array(supportedServiceSchema)),
+    queryFn: () =>
+      getJson('/api/assets/{id}/services', z.array(supportedServiceSchema), {
+        path: { id: toValue(id) },
+      }),
   }))
 }
 
 export function useServiceAssets(serviceId: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: ['assets', 'of-service', toValue(serviceId)],
-    queryFn: () => getJson(serviceAssetsPath(toValue(serviceId)), z.array(linkedAssetSchema)),
+    queryFn: () =>
+      getJson('/api/service-catalog/{id}/assets', z.array(linkedAssetSchema), {
+        path: { id: toValue(serviceId) },
+      }),
   }))
 }
 
@@ -211,9 +216,10 @@ export function useLinkServiceAssets(serviceId: MaybeRefOrGetter<string>) {
     (assetIds: string[]) =>
       sendJson(
         'PUT',
-        serviceAssetsPath(toValue(serviceId)),
+        '/api/service-catalog/{id}/assets',
         { assetIds },
         z.array(linkedAssetSchema),
+        { path: { id: toValue(serviceId) } },
       ),
     'assets',
   )
@@ -236,19 +242,21 @@ export function useSaveAsset() {
     ({ id, input }: { id: string | null; input: AssetInput }) =>
       id === null
         ? sendJson('POST', '/api/assets', input, assetSchema)
-        : sendJson('PUT', assetPath(id), input, assetSchema),
+        : sendJson('PUT', '/api/assets/{id}', input, assetSchema, { path: { id } }),
     'assets',
   )
 }
 
 export function useDeleteAsset() {
-  return useInvalidating((id: string) => remove(assetPath(id)), 'assets')
+  return useInvalidating((id: string) => remove('/api/assets/{id}', { path: { id } }), 'assets')
 }
 
 export function useLinkAssets(key: MaybeRefOrGetter<string>) {
   return useInvalidating(
     (assetIds: string[]) =>
-      sendJson('PUT', requestAssetsPath(toValue(key)), { assetIds }, z.array(linkedAssetSchema)),
+      sendJson('PUT', '/api/requests/{key}/assets', { assetIds }, z.array(linkedAssetSchema), {
+        path: { key: toValue(key) },
+      }),
     'assets',
   )
 }
@@ -258,14 +266,14 @@ export function useSaveAssetType() {
     ({ id, input }: { id: string | null; input: AssetTypeInput }) =>
       id === null
         ? sendJson('POST', '/api/asset-types', input, assetTypeSchema)
-        : sendJson('PUT', `/api/asset-types/${encodeURIComponent(id)}`, input, assetTypeSchema),
+        : sendJson('PUT', '/api/asset-types/{id}', input, assetTypeSchema, { path: { id } }),
     'asset-types',
   )
 }
 
 export function useDeleteAssetType() {
   return useInvalidating(
-    (id: string) => remove(`/api/asset-types/${encodeURIComponent(id)}`),
+    (id: string) => remove('/api/asset-types/{id}', { path: { id } }),
     'asset-types',
   )
 }

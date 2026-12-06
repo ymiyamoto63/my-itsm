@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
-import { tones, type AnnouncementBody } from '@/features/self-service/announcement'
+import { tones } from '@/features/self-service/announcement'
+import type { BodyOf } from '@/shared/api/contract'
 import { getJson, sendJson } from '@/shared/api/http'
 
 const requestAnnouncementSchema = z.object({
@@ -13,20 +14,23 @@ const requestAnnouncementSchema = z.object({
   notifiedAt: z.iso.datetime({ offset: true }).nullable(),
 })
 
-const path = (key: string) => `/api/requests/${encodeURIComponent(key)}/announcements`
-
 export function useRequestAnnouncements(key: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: ['announcements', 'of-request', toValue(key)],
-    queryFn: () => getJson(path(toValue(key)), z.array(requestAnnouncementSchema)),
+    queryFn: () =>
+      getJson('/api/requests/{key}/announcements', z.array(requestAnnouncementSchema), {
+        path: { key: toValue(key) },
+      }),
   }))
 }
 
 export function useAnnounceRequest(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (body: AnnouncementBody) =>
-      sendJson('POST', path(toValue(key)), body, requestAnnouncementSchema),
+    mutationFn: (body: BodyOf<'POST', '/api/requests/{key}/announcements'>) =>
+      sendJson('POST', '/api/requests/{key}/announcements', body, requestAnnouncementSchema, {
+        path: { key: toValue(key) },
+      }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['announcements'] }),
   })
 }

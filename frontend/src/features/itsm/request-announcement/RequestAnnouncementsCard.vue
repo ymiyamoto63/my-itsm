@@ -28,7 +28,10 @@ const initial = computed<AnnouncementBody>(() => ({
 }))
 
 function save(body: AnnouncementBody) {
-  announce.mutate(body, { onSuccess: () => (writing.value = false) })
+  announce.mutate(
+    { ...body, itServiceKey: props.request.itServiceKey },
+    { onSuccess: () => (writing.value = false) },
+  )
 }
 </script>
 

@@ -125,7 +125,7 @@ const itServicesQuery = queryOptions({
 function itServiceQuery(key: string) {
   return queryOptions({
     queryKey: ['itServices', key],
-    queryFn: () => getJson(`/api/services/${encodeURIComponent(key)}`, itServiceSchema),
+    queryFn: () => getJson('/api/services/{key}', itServiceSchema, { path: { key } }),
   })
 }
 
@@ -133,7 +133,7 @@ function requestTypesQuery(key: string) {
   return queryOptions({
     queryKey: ['itServices', key, 'request-types'],
     queryFn: () =>
-      getJson(`/api/services/${encodeURIComponent(key)}/request-types`, z.array(requestTypeSchema)),
+      getJson('/api/services/{key}/request-types', z.array(requestTypeSchema), { path: { key } }),
     enabled: key !== '',
   })
 }
@@ -160,10 +160,9 @@ export function useSharingTargets(key: MaybeRefOrGetter<string>) {
     queryOptions({
       queryKey: ['itServices', toValue(key), 'sharing-targets'],
       queryFn: () =>
-        getJson(
-          `/api/services/${encodeURIComponent(toValue(key))}/sharing-targets`,
-          z.array(customerScopeSchema),
-        ),
+        getJson('/api/services/{key}/sharing-targets', z.array(customerScopeSchema), {
+          path: { key: toValue(key) },
+        }),
     }),
   )
 }
@@ -204,7 +203,9 @@ export function useUpdateItService(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: Omit<ItServiceInput, 'key'>) =>
-      sendJson('PUT', `/api/services/${encodeURIComponent(toValue(key))}`, input, itServiceSchema),
+      sendJson('PUT', '/api/services/{key}', input, itServiceSchema, {
+        path: { key: toValue(key) },
+      }),
     onSuccess: (itService) => {
       queryClient.setQueryData(itServiceQuery(itService.key).queryKey, itService)
       return queryClient.invalidateQueries({ queryKey: itServicesQuery.queryKey, exact: true })
@@ -216,12 +217,9 @@ export function useUpdatePortal(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: ItService['portal']) =>
-      sendJson(
-        'PUT',
-        `/api/services/${encodeURIComponent(toValue(key))}/portal`,
-        input,
-        itServiceSchema,
-      ),
+      sendJson('PUT', '/api/services/{key}/portal', input, itServiceSchema, {
+        path: { key: toValue(key) },
+      }),
     onSuccess: (itService) => {
       queryClient.setQueryData(itServiceQuery(itService.key).queryKey, itService)
       return queryClient.invalidateQueries({ queryKey: itServicesQuery.queryKey, exact: true })
@@ -233,10 +231,14 @@ export function useSaveRequestType(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, input }: { id: string | null; input: RequestTypeInput }) => {
-      const base = `/api/services/${encodeURIComponent(toValue(key))}/request-types`
+      const itServiceKey = toValue(key)
       return id === null
-        ? sendJson('POST', base, input, requestTypeSchema)
-        : sendJson('PUT', `${base}/${id}`, input, requestTypeSchema)
+        ? sendJson('POST', '/api/services/{key}/request-types', input, requestTypeSchema, {
+            path: { key: itServiceKey },
+          })
+        : sendJson('PUT', '/api/services/{key}/request-types/{id}', input, requestTypeSchema, {
+            path: { key: itServiceKey, id },
+          })
     },
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: requestTypesQuery(toValue(key)).queryKey }),
@@ -247,7 +249,7 @@ export function useDeleteRequestType(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: string) =>
-      remove(`/api/services/${encodeURIComponent(toValue(key))}/request-types/${id}`),
+      remove('/api/services/{key}/request-types/{id}', { path: { key: toValue(key), id } }),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: requestTypesQuery(toValue(key)).queryKey }),
   })

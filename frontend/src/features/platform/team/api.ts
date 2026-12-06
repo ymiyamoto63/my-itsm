@@ -35,7 +35,8 @@ export const MAX_TEAMS = 50
 function teamsQuery(itServiceKey: string) {
   return queryOptions({
     queryKey: ['teams', itServiceKey],
-    queryFn: () => getJson(`/api/services/${encodeURIComponent(itServiceKey)}/teams`, teamsSchema),
+    queryFn: () =>
+      getJson('/api/services/{key}/teams', teamsSchema, { path: { key: itServiceKey } }),
   })
 }
 
@@ -57,7 +58,10 @@ export function useDepartmentTeams(departmentId: MaybeRefOrGetter<string>) {
   return useQuery(() =>
     queryOptions({
       queryKey: ['teams', 'department', toValue(departmentId)],
-      queryFn: () => getJson(`/api/departments/${toValue(departmentId)}/teams`, teamsSchema),
+      queryFn: () =>
+        getJson('/api/departments/{id}/teams', teamsSchema, {
+          path: { id: toValue(departmentId) },
+        }),
     }),
   )
 }
@@ -76,16 +80,18 @@ function useTeamMutation<T>(mutationFn: (input: T) => Promise<unknown>) {
 
 export function useCreateTeam(departmentId: MaybeRefOrGetter<string>) {
   return useTeamMutation((body: TeamBody) =>
-    sendJson('POST', `/api/departments/${toValue(departmentId)}/teams`, body, teamSchema),
+    sendJson('POST', '/api/departments/{id}/teams', body, teamSchema, {
+      path: { id: toValue(departmentId) },
+    }),
   )
 }
 
 export function useChangeTeam() {
   return useTeamMutation(({ id, ...body }: TeamBody & { id: string }) =>
-    sendJson('PUT', `/api/teams/${id}`, body, teamSchema),
+    sendJson('PUT', '/api/teams/{id}', body, teamSchema, { path: { id } }),
   )
 }
 
 export function useDeleteTeam() {
-  return useTeamMutation((id: string) => remove(`/api/teams/${id}`))
+  return useTeamMutation((id: string) => remove('/api/teams/{id}', { path: { id } }))
 }
