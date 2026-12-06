@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverterContextImpl;
 import io.swagger.v3.core.jackson.ModelResolver;
@@ -41,6 +42,8 @@ class RecordSchemasTest {
     record Circle(int radius) implements Shape {}
 
     record Drawing(Shape shape) {}
+
+    record Labelled(String label, @JsonUnwrapped Child child) {}
 
     static final class NotARecord {
         public String name = "";
@@ -96,6 +99,13 @@ class RecordSchemasTest {
         assertThat(circle.getRequired()).contains("kind");
         Schema<?> own = circle.getAllOf().get(1);
         assertThat(List.<Object>copyOf(property(own, "kind").getEnum())).containsExactly("CIRCLE");
+    }
+
+    @Test
+    void anUnwrappedComponentIsNotRequiredUnderItsOwnName() {
+        Schema<?> labelled = schemaOf(Labelled.class, "Labelled");
+
+        assertThat(labelled.getRequired()).containsExactlyInAnyOrder("label", "name");
     }
 
     @Test
