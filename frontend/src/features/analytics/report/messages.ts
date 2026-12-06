@@ -59,6 +59,12 @@ export const reportMessages = {
       rating: '★ {average} ({count} 件)',
       noContracts: 'この期間に効いている契約はありません。',
       noCompanies: '担当する顧客企業がありません。',
+      mine: {
+        nav: '月次レポート',
+        title: '月次レポート',
+        lead: 'あなたの会社と組織の契約ごとに、月の依頼の件数、SLA の達成率、満足度を見ます。',
+        period: '{from} から {to} まで',
+      },
     },
   },
 }

@@ -66,6 +66,7 @@ class CustomerReachableUseCasesTest {
             Map.entry("KnowledgeBase.suggest", "getItServiceFor に加え、公開した記事だけ"),
             Map.entry("KnowledgeBase.thumbnail", "read で見える記事だけ"),
             Map.entry("MyContracts.of", "自分に当たる契約だけ"),
+            Map.entry("CustomerReports.mine", "自分に当たる契約の件数と達成率だけで、依頼の中身やほかのお客様の名前は返さない"),
             Map.entry("ParticipantRoster.add", "RequestPortal.get で見える依頼のうち、報告者かスタッフだけ"),
             Map.entry("ParticipantRoster.remove", "RequestPortal.get で見える依頼。ほかの人を外すのは報告者かスタッフだけ"),
             Map.entry("RequestAttachments.download", "アップロードした本人か、RequestPortal で見える依頼とコメントの添付だけ"),

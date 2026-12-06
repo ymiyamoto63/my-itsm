@@ -34,7 +34,9 @@ class ClosedItServiceListingTest extends ApiTest {
             "/api/sla",
             "?requests=" + SERVICE + "-1," + SERVICE + "-2," + SERVICE + "-3," + SERVICE + "-4",
             "/api/tasks",
-            "?view=MINE");
+            "?view=MINE",
+            "/api/customer-reports/mine",
+            "?from=2099-06-01&to=2099-06-30");
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")

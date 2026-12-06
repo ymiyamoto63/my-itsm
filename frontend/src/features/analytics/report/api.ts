@@ -107,3 +107,17 @@ export function useCustomerReport(query: MaybeRefOrGetter<CustomerReportQuery | 
     }
   })
 }
+
+export function useMyCustomerReport(period: MaybeRefOrGetter<{ from: string; to: string }>) {
+  return useQuery(() => {
+    const current = toValue(period)
+    return {
+      queryKey: ['report', 'mine', current],
+      queryFn: () =>
+        getJson(
+          `/api/customer-reports/mine?${new URLSearchParams(current).toString()}`,
+          customerReportSchema,
+        ),
+    }
+  })
+}

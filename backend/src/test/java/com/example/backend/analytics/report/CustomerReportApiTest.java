@@ -112,6 +112,35 @@ class CustomerReportApiTest extends ApiTest {
     }
 
     @Test
+    void customersSeeTheReportOfTheContractsThatApplyToThem() {
+        submit(createType());
+        String companyWide = createService("企業の契約 " + itServiceKey, "TIER_3", admin);
+        assertThat(post(
+                        "/api/contracts",
+                        Map.of("serviceId", companyWide, "companyId", company, "startsOn", "2000-01-01"),
+                        admin))
+                .hasStatus(HttpStatus.CREATED);
+        RequestPostProcessor bob = signedIn("customer-report.bob@example.com", "ボブ", "CUSTOMER");
+        String elsewhere =
+                read(post("/api/organizations", Map.of("name", "ほかの企業 " + UUID.randomUUID()), admin), "$.id");
+        assertThat(post(
+                        "/api/organizations/" + elsewhere + "/members",
+                        Map.of("email", "customer-report.bob@example.com"),
+                        admin))
+                .hasStatus(HttpStatus.CREATED);
+
+        MvcTestResult mine = mine(today, today, alice);
+        assertThat(mine).hasStatusOk();
+        assertThat(readAll(mine, "$.contracts[*].serviceName")).contains("回線 " + itServiceKey, "企業の契約 " + itServiceKey);
+        assertThat(numbers(mine, "$.contracts[?(@.serviceName == '回線 " + itServiceKey + "')].created"))
+                .containsExactly(1);
+        assertThat(readAll(mine(today, today, bob), "$.contracts[*].serviceName"))
+                .doesNotContain("回線 " + itServiceKey, "企業の契約 " + itServiceKey);
+        assertThat(readAll(mine(today, today, admin), "$.contracts[*]")).isEmpty();
+        assertThat(mine(today, today.minusDays(1), alice)).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void theReportNeedsAKnownCompanyAndAValidPeriod() {
         assertThat(report(today, today, alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get(
@@ -129,6 +158,10 @@ class CustomerReportApiTest extends ApiTest {
 
     private static List<Integer> numbers(MvcTestResult result, String path) {
         return JsonPath.read(body(result), path);
+    }
+
+    private MvcTestResult mine(LocalDate from, LocalDate to, RequestPostProcessor as) {
+        return get("/api/customer-reports/mine?from=" + from + "&to=" + to, as);
     }
 
     private MvcTestResult report(LocalDate from, LocalDate to, RequestPostProcessor as) {
