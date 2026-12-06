@@ -4,6 +4,7 @@ import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.selfservice.announcement.domain.Announcement;
 import com.example.backend.selfservice.announcement.domain.AnnouncementDraft;
 import com.example.backend.selfservice.announcement.domain.AnnouncementId;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -12,7 +13,7 @@ public interface Announcements {
 
     List<Announcement> findAll();
 
-    List<Announcement> findFor(@Nullable ItServiceId itService);
+    List<Announcement> findFor(Collection<ItServiceId> itServices);
 
     Optional<Announcement> find(AnnouncementId id);
 

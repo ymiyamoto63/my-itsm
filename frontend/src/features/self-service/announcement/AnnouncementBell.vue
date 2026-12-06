@@ -5,14 +5,26 @@ import { z } from 'zod'
 import { PopoverContent, PopoverPortal, PopoverRoot, PopoverTrigger } from 'reka-ui'
 import AppIcon from '@/shared/ui/AppIcon.vue'
 import { cardClass } from '@/shared/ui/classes'
-import { useCurrentAnnouncements } from './api'
+import { useServiceStatus } from './api'
 import { readStored, writeStored } from '@/shared/ui/stored'
 
 const { t } = useI18n()
-const announcements = useCurrentAnnouncements(null)
+const status = useServiceStatus()
 const seenKey = 'announcements.seen'
 const seen = ref(readStored(seenKey, z.array(z.string()), []))
-const current = computed(() => announcements.data.value ?? [])
+const current = computed(() => {
+  const page = status.data.value
+  if (!page) return []
+  return [
+    ...page.general.map((announcement) => ({ ...announcement, itServiceName: null })),
+    ...page.services.flatMap((service) =>
+      service.current.map((announcement) => ({
+        ...announcement,
+        itServiceName: service.itServiceName,
+      })),
+    ),
+  ]
+})
 const unseen = computed(() => current.value.filter((each) => !seen.value.includes(each.id)).length)
 
 function markSeen(open: boolean) {
@@ -52,6 +64,9 @@ function markSeen(open: boolean) {
           <li v-for="announcement in current" :key="announcement.id" class="text-sm">
             <p class="text-xs text-slate-500 dark:text-slate-400">
               {{ t(`announcement.tones.${announcement.tone}`) }}
+              <template v-if="announcement.itServiceName">
+                · {{ announcement.itServiceName }}
+              </template>
             </p>
             <p class="font-medium">{{ announcement.title }}</p>
             <p
@@ -62,6 +77,12 @@ function markSeen(open: boolean) {
             </p>
           </li>
         </ul>
+        <RouterLink
+          :to="{ name: 'service-status' }"
+          class="mt-3 block text-sm font-medium text-brand-700 hover:underline dark:text-brand-300"
+        >
+          {{ t('announcement.status.seeAll') }}
+        </RouterLink>
       </PopoverContent>
     </PopoverPortal>
   </PopoverRoot>

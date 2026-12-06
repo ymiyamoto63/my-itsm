@@ -31,5 +31,17 @@ export const announcementMessages = {
     endsBeforeStart: '出し終える日時は、出し始める日時より後にしてください。',
     failed: '保存できませんでした。',
     banner: 'お知らせ',
+    status: {
+      nav: '稼働状況',
+      title: 'サービスの稼働状況',
+      lead: '使えるサービスのいまの状態と、これから {days} 日のうちに予定しているメンテナンスや作業です。',
+      general: '全体のお知らせ',
+      services: 'サービス',
+      noServices: '使えるサービスがありません。',
+      conditions: { OPERATIONAL: '正常', MAINTENANCE: 'メンテナンス中', OUTAGE: '障害' },
+      upcoming: '予定',
+      summary: '{count} 件のサービスで障害かメンテナンスが起きています。',
+      seeAll: '稼働状況を見る',
+    },
   },
 }

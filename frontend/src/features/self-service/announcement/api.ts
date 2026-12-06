@@ -17,11 +17,27 @@ const announcementSchema = z.object({
 })
 const announcementsSchema = z.array(announcementSchema)
 
+const serviceConditions = ['OPERATIONAL', 'MAINTENANCE', 'OUTAGE'] as const
+export type ServiceCondition = (typeof serviceConditions)[number]
+
+const serviceStatusSchema = z.object({
+  itServiceKey: z.string(),
+  itServiceName: z.string(),
+  condition: z.enum(serviceConditions),
+  current: announcementsSchema,
+  upcoming: announcementsSchema,
+})
+const statusPageSchema = z.object({
+  general: announcementsSchema,
+  services: z.array(serviceStatusSchema),
+})
+
 export type Announcement = z.infer<typeof announcementSchema>
 export type AnnouncementBody = Omit<Announcement, 'id'>
 
 export const TITLE_LIMIT = 100
 export const BODY_LIMIT = 2_000
+export const UPCOMING_DAYS = 30
 
 export function useCurrentAnnouncements(itServiceKey: MaybeRefOrGetter<string | null>) {
   return useQuery(() => {
@@ -36,6 +52,13 @@ export function useCurrentAnnouncements(itServiceKey: MaybeRefOrGetter<string | 
           announcementsSchema,
         ),
     }
+  })
+}
+
+export function useServiceStatus() {
+  return useQuery({
+    queryKey: ['announcements', 'status'],
+    queryFn: () => getJson('/api/service-status', statusPageSchema),
   })
 }
 

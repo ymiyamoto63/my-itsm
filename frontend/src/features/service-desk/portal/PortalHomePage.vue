@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { AnnouncementBanner } from '@/features/self-service/announcement'
+import { AnnouncementBanner, ServiceStatusSummary } from '@/features/self-service/announcement'
 import { useCurrentUser } from '@/features/platform/auth'
 import { HelpCenterSearch } from '@/features/self-service/help-center'
 import { useItServices } from '@/features/platform/it-service'
@@ -25,6 +25,7 @@ const recent = computed(() => {
 <template>
   <section class="mx-auto max-w-5xl px-6 py-10">
     <AnnouncementBanner :it-service-key="null" class="mb-6" />
+    <ServiceStatusSummary class="mb-6" />
     <h1 class="text-2xl font-bold">{{ t('portal.greeting', { name: user?.displayName }) }}</h1>
     <p class="mt-1 text-slate-500 dark:text-slate-400">{{ t('portal.lead') }}</p>
     <HelpCenterSearch />

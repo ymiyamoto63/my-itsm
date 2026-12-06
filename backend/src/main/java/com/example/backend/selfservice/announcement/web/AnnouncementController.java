@@ -6,6 +6,9 @@ import com.example.backend.selfservice.announcement.application.AnnouncementBoar
 import com.example.backend.selfservice.announcement.domain.Announcement;
 import com.example.backend.selfservice.announcement.domain.AnnouncementDraft;
 import com.example.backend.selfservice.announcement.domain.AnnouncementId;
+import com.example.backend.selfservice.announcement.domain.ServiceCondition;
+import com.example.backend.selfservice.announcement.domain.ServiceStatus;
+import com.example.backend.selfservice.announcement.domain.StatusPage;
 import com.example.backend.selfservice.announcement.domain.Tone;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -65,6 +68,32 @@ class AnnouncementController {
         }
     }
 
+    record ServiceStatusResponse(
+            String itServiceKey,
+            String itServiceName,
+            ServiceCondition condition,
+            List<AnnouncementResponse> current,
+            List<AnnouncementResponse> upcoming) {
+
+        static ServiceStatusResponse of(ServiceStatus status) {
+            return new ServiceStatusResponse(
+                    status.key().value(),
+                    status.name(),
+                    status.condition(),
+                    status.current().stream().map(AnnouncementResponse::of).toList(),
+                    status.upcoming().stream().map(AnnouncementResponse::of).toList());
+        }
+    }
+
+    record StatusPageResponse(List<AnnouncementResponse> general, List<ServiceStatusResponse> services) {
+
+        static StatusPageResponse of(StatusPage page) {
+            return new StatusPageResponse(
+                    page.general().stream().map(AnnouncementResponse::of).toList(),
+                    page.services().stream().map(ServiceStatusResponse::of).toList());
+        }
+    }
+
     private final AnnouncementBoard board;
 
     AnnouncementController(AnnouncementBoard board) {
@@ -83,6 +112,11 @@ class AnnouncementController {
         return board.shownNow(signedIn.user(), itService == null ? null : new ItServiceKey(itService)).stream()
                 .map(AnnouncementResponse::of)
                 .toList();
+    }
+
+    @GetMapping("/api/service-status")
+    StatusPageResponse status(@AuthenticationPrincipal SignedInUser signedIn) {
+        return StatusPageResponse.of(board.statusPage(signedIn.user()));
     }
 
     @PostMapping("/api/announcements")

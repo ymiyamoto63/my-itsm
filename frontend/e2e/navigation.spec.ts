@@ -33,6 +33,7 @@ test('customers see a short menu', async ({ page, signIn }) => {
     '依頼の状況',
     '契約',
     '資産',
+    '稼働状況',
     'マニュアル',
     '用語集',
   ])

@@ -7,6 +7,7 @@ export type NavRoute =
   | 'approvals'
   | 'my-contracts'
   | 'my-assets'
+  | 'service-status'
   | 'queue'
   | 'tasks'
   | 'major-incidents'
@@ -61,6 +62,12 @@ const groupsOf = (t: Translate): { label: string; entries: NavEntry[] }[] => [
         audience: 'customer',
       },
       { route: 'my-assets', label: t('asset.mine.nav'), icon: 'box', audience: 'customer' },
+      {
+        route: 'service-status',
+        label: t('announcement.status.nav'),
+        icon: 'activity',
+        audience: 'everyone',
+      },
     ],
   },
   {
