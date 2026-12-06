@@ -20,7 +20,7 @@ import org.jspecify.annotations.Nullable;
 record WorkflowBody(
         @NotNull List<@NotNull @Valid Status> statuses,
         int initial,
-        @NotNull List<@NotNull Transition> transitions) {
+        @NotNull List<@NotNull @Valid Transition> transitions) {
 
     record Status(
             @Nullable UUID id,
@@ -29,7 +29,7 @@ record WorkflowBody(
             @Valid @Nullable Approval approval) {}
 
     record Approval(
-            @NotNull List<@NotNull Approver> approvers,
+            @NotNull List<@NotNull @Valid Approver> approvers,
             @Nullable Integer needed,
             int approved,
             int declined,

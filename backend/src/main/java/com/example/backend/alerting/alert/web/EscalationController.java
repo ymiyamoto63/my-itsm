@@ -32,7 +32,7 @@ class EscalationController {
             @NotNull EscalationTarget target,
             @Nullable UUID userId) {}
 
-    record EscalationBody(@NotNull List<@Valid StepBody> steps) {
+    record EscalationBody(@NotNull List<@NotNull @Valid StepBody> steps) {
 
         EscalationPolicy toPolicy() {
             return new EscalationPolicy(steps.stream()

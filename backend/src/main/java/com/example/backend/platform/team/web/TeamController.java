@@ -32,9 +32,9 @@ class TeamController {
 
     record TeamBody(
             @NotNull String name,
-            @NotNull Set<UUID> memberIds,
+            @NotNull Set<@NotNull UUID> memberIds,
             @NotNull AssignmentMethod assignment,
-            @NotNull Set<UUID> requestTypeIds) {
+            @NotNull Set<@NotNull UUID> requestTypeIds) {
 
         TeamDraft toDraft() {
             return new TeamDraft(
