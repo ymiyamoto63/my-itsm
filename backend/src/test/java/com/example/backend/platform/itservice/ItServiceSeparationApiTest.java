@@ -273,6 +273,8 @@ class ItServiceSeparationApiTest extends ApiTest {
         MvcTestResult submitted = submitWithAssets(deskA, customerA, List.of(ofA, ofCompany));
         assertThat(submitted).hasStatus(HttpStatus.CREATED);
         String key = read(submitted, "$.key");
+        assertThat(readAll(get("/api/requests/" + key + "/assets", customerA), "$[*].id"))
+                .containsExactlyInAnyOrder(ofA, ofCompany);
         assertThat(put(
                         "/api/requests/" + key + "/assets",
                         Map.of("assetIds", List.of(ofA, ofCompany, ownAsset)),
