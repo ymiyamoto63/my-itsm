@@ -62,6 +62,7 @@ const pages = [
   '/tasks',
   '/changes',
   '/reports',
+  '/customer-reports',
   '/work-report',
   '/assets',
   '/services',

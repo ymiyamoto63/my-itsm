@@ -1,7 +1,7 @@
 import { queryOptions, useQuery } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
-import { workCategories } from '@/features/platform/it-service'
+import { customerScopeKinds, workCategories } from '@/features/platform/it-service'
 import { getJson } from '@/shared/api/http'
 
 const reportSchema = z.object({
@@ -65,6 +65,45 @@ export function useReport(query: MaybeRefOrGetter<ReportQuery | null>) {
     return {
       ...reportQuery(current ?? { itServiceKey: '', period: { days: 1 } }),
       enabled: current !== null,
+    }
+  })
+}
+
+const customerReportSchema = z.object({
+  from: z.iso.date(),
+  to: z.iso.date(),
+  contracts: z.array(
+    z.object({
+      id: z.uuid(),
+      serviceName: z.string(),
+      party: z.object({ kind: z.enum(customerScopeKinds), id: z.uuid(), name: z.string() }),
+      planName: z.string(),
+      created: z.number(),
+      resolved: z.number(),
+      sla: z.array(z.object({ metric: z.string(), met: z.number(), breached: z.number() })),
+      ratings: z.array(z.number()).length(5),
+    }),
+  ),
+})
+export type CustomerReport = z.infer<typeof customerReportSchema>
+
+export interface CustomerReportQuery {
+  companyId: string
+  from: string
+  to: string
+}
+
+export function useCustomerReport(query: MaybeRefOrGetter<CustomerReportQuery | null>) {
+  return useQuery(() => {
+    const current = toValue(query) ?? { companyId: '', from: '', to: '' }
+    return {
+      queryKey: ['report', 'customer', current],
+      queryFn: () =>
+        getJson(
+          `/api/customer-companies/${encodeURIComponent(current.companyId)}/report?${new URLSearchParams({ from: current.from, to: current.to }).toString()}`,
+          customerReportSchema,
+        ),
+      enabled: toValue(query) !== null,
     }
   })
 }

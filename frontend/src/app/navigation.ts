@@ -21,6 +21,7 @@ export type NavRoute =
   | 'knowledge'
   | 'reply-templates'
   | 'reports'
+  | 'customer-reports'
   | 'work-report'
   | 'admin-organizations'
   | 'admin-users'
@@ -116,6 +117,12 @@ const groupsOf = (t: Translate): { label: string; entries: NavEntry[] }[] => [
     label: t('nav.groups.insights'),
     entries: [
       { route: 'reports', label: t('report.nav'), icon: 'chart', audience: 'staff' },
+      {
+        route: 'customer-reports',
+        label: t('report.customer.nav'),
+        icon: 'scroll',
+        audience: 'staff',
+      },
       { route: 'work-report', label: t('workLog.nav'), icon: 'clock', audience: 'staff' },
     ],
   },

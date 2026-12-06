@@ -1,5 +1,6 @@
 package com.example.backend.servicedesk.request.application;
 
+import com.example.backend.configuration.contract.domain.ContractId;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.ItService;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
@@ -70,4 +71,6 @@ public interface ServiceRequests {
     List<ServiceRequest> findChangesPlannedBetween(Instant from, Instant to);
 
     List<ServiceRequest> findActiveInItServiceBetween(ItServiceKey itService, Instant from, Instant to);
+
+    List<ServiceRequest> findCreatedUnderContract(ContractId contract, Instant from, Instant to);
 }
