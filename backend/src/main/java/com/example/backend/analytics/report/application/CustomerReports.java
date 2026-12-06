@@ -22,6 +22,7 @@ import com.example.backend.servicedesk.request.domain.RequestId;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import com.example.backend.servicedesk.satisfaction.application.Satisfactions;
 import com.example.backend.servicedesk.sla.application.SlaMeter;
+import com.example.backend.shared.application.SignedIn;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.NotFoundException;
 import java.time.ZoneId;
@@ -77,12 +78,25 @@ public class CustomerReports {
             throw new NotFoundException("no customer company " + company.value());
         }
         Predicate<ItServiceId> shown = shownTo(viewer);
+        return reportOf(
+                contracts.findByCompany(company).stream()
+                        .filter(contract -> shown.test(contract.service()))
+                        .toList(),
+                period);
+    }
+
+    @SignedIn
+    @Transactional(readOnly = true)
+    public CustomerReport mine(ReportPeriod period, User viewer) {
+        return reportOf(contracts.findApplyingTo(viewer.id()), period);
+    }
+
+    private CustomerReport reportOf(List<Contract> found, ReportPeriod period) {
         Map<ItServiceId, ItService> services =
                 itServices.findAll().stream().collect(Collectors.toMap(ItService::id, Function.identity()));
         return new CustomerReport(
                 period,
-                contracts.findByCompany(company).stream()
-                        .filter(contract -> shown.test(contract.service()))
+                found.stream()
                         .filter(contract -> contract.period().overlaps(period.first(), period.last()))
                         .map(contract ->
                                 reportOf(contract, Objects.requireNonNull(services.get(contract.service())), period))

@@ -32,6 +32,15 @@ test('staff count the requests of a customer company by contract for the month',
   await page.getByLabel('止まっている業務').fill('拠点からの通信')
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
+  await page.goto('my-report')
+  await page.getByLabel('月').fill(tokyoMonth)
+  await expect(
+    page
+      .getByRole('table', { name: '契約ごと' })
+      .getByRole('row')
+      .filter({ hasText: 'ネットワーク' })
+      .first(),
+  ).toBeVisible()
   await signOut(page)
 
   await signIn('admin', 'customer-reports')

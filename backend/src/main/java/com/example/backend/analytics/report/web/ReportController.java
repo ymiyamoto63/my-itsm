@@ -45,4 +45,10 @@ class ReportController {
         return CustomerReportResponse.of(
                 customerReports.report(new CustomerCompanyId(id), new ReportPeriod(from, to), signedIn.user()));
     }
+
+    @GetMapping("/api/customer-reports/mine")
+    CustomerReportResponse myReport(
+            @AuthenticationPrincipal SignedInUser signedIn, @RequestParam LocalDate from, @RequestParam LocalDate to) {
+        return CustomerReportResponse.of(customerReports.mine(new ReportPeriod(from, to), signedIn.user()));
+    }
 }

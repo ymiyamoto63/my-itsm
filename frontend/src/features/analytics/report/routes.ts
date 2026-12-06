@@ -1,6 +1,7 @@
 import type { RouteRecordRaw } from 'vue-router'
 import { staffRoles } from '@/features/platform/auth'
 import CustomerReportPage from './CustomerReportPage.vue'
+import MyReportPage from './MyReportPage.vue'
 import ReportPage from './ReportPage.vue'
 
 export const reportRoutes: RouteRecordRaw[] = [
@@ -16,4 +17,5 @@ export const reportRoutes: RouteRecordRaw[] = [
     component: CustomerReportPage,
     meta: { roles: staffRoles },
   },
+  { path: '/my-report', name: 'my-report', component: MyReportPage },
 ]
