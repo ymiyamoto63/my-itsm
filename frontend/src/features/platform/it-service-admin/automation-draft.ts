@@ -136,8 +136,11 @@ export function isComplete(rule: RuleInput): boolean {
 
 export function trimmed(rule: RuleInput): RuleInput {
   return {
-    ...rule,
     name: rule.name.trim(),
+    enabled: rule.enabled,
+    trigger: rule.trigger,
+    waitMinutes: rule.waitMinutes,
+    conditions: rule.conditions,
     actions: rule.actions.map(trimmedAction),
   }
 }

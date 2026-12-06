@@ -52,6 +52,11 @@ describe('automation rule drafts', () => {
     ).toEqual([{ type: 'REMOVE_LABEL', label: '至急' }])
   })
 
+  it('sends only what a rule is made of, not the id of the rule being edited', () => {
+    const saved = { ...newRule(), id: 'rule-1', name: ' 受付 ' }
+    expect(trimmed(saved)).toEqual({ ...newRule(), name: '受付' })
+  })
+
   it('toggles a condition value in and out', () => {
     expect(toggle(['HIGH'], 'LOW')).toEqual(['HIGH', 'LOW'])
     expect(toggle(['HIGH', 'LOW'], 'HIGH')).toEqual(['LOW'])
