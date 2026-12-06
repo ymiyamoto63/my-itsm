@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.example.backend.ApiTest;
 import java.util.Arrays;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -31,6 +32,27 @@ class MalformedInputApiTest extends ApiTest {
     @Test
     void aListThatHoldsNullIsRejected() {
         assertThat(post("/api/departments", Map.of("name", "空の所属者", "members", Arrays.asList((Object) null)), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void datesOutsideFourDigitYearsAreRejectedInQueriesAndBodies() {
+        assertThat(get("/api/changes?from=+10000-01-01T00:00:00Z&to=+10000-01-02T00:00:00Z", admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(get("/api/changes?from=0000-12-31T00:00:00Z&to=0001-01-02T00:00:00Z", admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(get("/api/changes?from=9999-12-30T00:00:00Z&to=9999-12-31T00:00:00Z", admin))
+                .hasStatusOk();
+        assertThat(post(
+                        "/api/contracts",
+                        Map.of(
+                                "serviceId",
+                                UUID.randomUUID().toString(),
+                                "companyId",
+                                UUID.randomUUID().toString(),
+                                "startsOn",
+                                "+999999999-12-31"),
+                        admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
     }
 

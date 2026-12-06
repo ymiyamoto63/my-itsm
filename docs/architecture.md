@@ -150,6 +150,7 @@ src/
 | Frontend | `npm ci`、`npm audit`、`npm run check` (format、lint、型チェック、import ルール、未使用コード、テスト、ビルド) |
 | End-to-end | main への push と手動の起動で動かす。pull request では、ラベル `full-ci` を付けたときだけ動かす (フェーズ 41 までの簡略化。ユーザーの指示、2026-12-06)。3 つのジョブに分けて並列に動かす。どれもイメージをビルドして (依存の層は前の実行のものを Actions のキャッシュから使い、バックエンドの依存は `backend` ジョブの Maven のキャッシュから読む) compose で全体を起動する。2 つのジョブは Playwright の E2E を半分ずつ (`--shard`) 実行し、その後でバックエンドと nginx のログに警告やエラーがないことを確かめる。残りの 1 つは、ビルドしたイメージに既知の脆弱性が無いことを OSV-Scanner で、起動時のログに警告やエラーがないことを確かめてから、API のファジング (Schemathesis) で 500 が返らないことを確かめる (ファジングの不正な要求で出る警告はログの検査の対象にしない) |
 | CodeQL | End-to-end と同じく、main への push と手動の起動、ラベル `full-ci` を付けた pull request で動かす。Java、TypeScript、GitHub Actions を CodeQL で解析し、リポジトリの Security のタブで開いたままの警告が 1 件でもあれば失敗 (`scripts/fail-on-codeql-alerts.mjs`)。pull request では変えた行の警告だけが対象。誤検知は理由を付けて Security のタブで却下する |
+| Main is green | pull request で、ラベル `full-ci` が無いときに動かす。main への push の最後に終わった CI が落ちていれば失敗 (`scripts/fail-on-red-main.mjs`)。E2E を PR で動かさない間に、main の失敗を見落として次の PR をマージしないため。直す PR は `full-ci` を付けて E2E まで流す |
 | CI passed | 上のジョブがすべて成功したときだけ成功。ブランチ保護の必須チェックにはこれを1つ指定する |
 
 Backend、Backend mutation testing、Frontend のジョブは、コマンドを `scripts/fail-on-warnings.sh` 経由で実行し、出力に警告があれば失敗します。End-to-end は、ブラウザのコンソールの警告を `e2e/fixtures.ts` で、サーバーのログの警告を `scripts/fail-on-warnings.sh` で検出します。
