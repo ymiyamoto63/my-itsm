@@ -10,6 +10,8 @@ public interface RequestApprovals {
 
     void open(RequestId request, StatusId status, ApprovalStep step);
 
+    void lock(RequestId request);
+
     void approve(RequestId request, UserId approver, Instant at);
 
     void addApprover(RequestId request, UserId approver);

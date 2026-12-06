@@ -7,7 +7,10 @@ import com.example.backend.Mailpit.ReceivedMail;
 import com.jayway.jsonpath.JsonPath;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -171,6 +174,58 @@ class ApprovalApiTest extends ApiTest {
                 .bodyJson()
                 .extractingPath("$.status.category")
                 .isEqualTo("RESOLVED");
+    }
+
+    @Test
+    void approversDecidingAtOnceStillLetTheRequestThrough() {
+        assertThat(askForApprovalOnArrival(itServiceKey, List.of(managerEmail, agentEmail), "EVERY_REQUEST", 2, admin))
+                .isEqualTo(200);
+        for (int attempt = 0; attempt < 10; attempt++) {
+            String key = read(submit(), "$.key");
+
+            atOnce(() -> decide(key, "APPROVED", manager), () -> decide(key, "APPROVED", agent));
+
+            assertThat(get("/api/requests/" + key, agent))
+                    .bodyJson()
+                    .extractingPath("$.status.name")
+                    .isEqualTo("対応中");
+        }
+    }
+
+    @Test
+    void removingApproversAtOnceKeepsEnoughToApprove() {
+        assertThat(askForApprovalOnArrival(itServiceKey, List.of(managerEmail, agentEmail), "EVERY_REQUEST", 2, admin))
+                .isEqualTo(200);
+        String extraEmail = "approval" + RUNS.get() + ".third@example.com";
+        signedIn(extraEmail, "係長", "CUSTOMER");
+        for (int attempt = 0; attempt < 10; attempt++) {
+            String key = read(submit(), "$.key");
+            assertThat(addApprover(key, extraEmail, agent)).hasStatusOk();
+            List<String> ids = readAll(get("/api/requests/" + key, agent), "$.approval.approvers[*].id");
+            String uri = "/api/requests/" + key + "/approval/approvers/";
+
+            atOnce(() -> delete(uri + ids.get(0), agent), () -> delete(uri + ids.get(1), agent));
+
+            assertThat(readAll(get("/api/requests/" + key, agent), "$.approval.approvers[*].id"))
+                    .hasSize(2);
+        }
+    }
+
+    private static void atOnce(Supplier<MvcTestResult> first, Supplier<MvcTestResult> second) {
+        CountDownLatch start = new CountDownLatch(1);
+        List<CompletableFuture<MvcTestResult>> runs = List.of(first, second).stream()
+                .map(call -> CompletableFuture.supplyAsync(() -> {
+                    try {
+                        start.await();
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        throw new IllegalStateException(e);
+                    }
+                    return call.get();
+                }))
+                .toList();
+        start.countDown();
+        runs.forEach(CompletableFuture::join);
     }
 
     @Test
