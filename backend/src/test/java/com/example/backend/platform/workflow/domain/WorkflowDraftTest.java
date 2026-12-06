@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
@@ -50,33 +51,37 @@ class WorkflowDraftTest {
     @Test
     void holdsOneToTwentyStatuses() {
         assertInvalid(() -> new WorkflowDraft(List.of(), 0, Set.of()));
-        assertThat(new WorkflowDraft(statuses(20), 0, Set.of()).statuses()).hasSize(20);
-        assertInvalid(() -> new WorkflowDraft(statuses(21), 0, Set.of()));
+        assertThat(new WorkflowDraft(statuses(20), 0, toResolution(statuses(20))).statuses())
+                .hasSize(20);
+        assertInvalid(() -> new WorkflowDraft(statuses(21), 0, toResolution(statuses(21))));
     }
 
     @Test
     void statusesAppearOnce() {
         assertInvalid(() -> new WorkflowDraft(
-                List.of(WAITING, RESOLVED, new StatusDraft(null, "解決", StatusCategory.CLOSED)), 0, Set.of()));
+                List.of(WAITING, RESOLVED, new StatusDraft(null, "解決", StatusCategory.CLOSED)),
+                0,
+                Set.of(new TransitionDraft(0, 1))));
         assertInvalid(() -> new WorkflowDraft(
                 List.of(WAITING, RESOLVED, new StatusDraft(null, "Done", StatusCategory.CLOSED), upper("Done")),
                 0,
-                Set.of()));
+                Set.of(new TransitionDraft(0, 1), new TransitionDraft(3, 1))));
         StatusId id = new StatusId(UUID.randomUUID());
         assertInvalid(() -> new WorkflowDraft(
                 List.of(
                         new StatusDraft(id, "受付", StatusCategory.WAITING_FOR_SUPPORT),
                         new StatusDraft(id, "解決", StatusCategory.RESOLVED)),
                 0,
-                Set.of()));
+                Set.of(new TransitionDraft(0, 1))));
     }
 
     @Test
     void requestsStartInAStatusWaitingForSupport() {
-        assertInvalid(() -> new WorkflowDraft(List.of(WAITING, RESOLVED), -1, Set.of()));
-        assertInvalid(() -> new WorkflowDraft(List.of(WAITING, RESOLVED), 2, Set.of()));
-        assertInvalid(() -> new WorkflowDraft(List.of(WAITING, RESOLVED), 1, Set.of()));
-        assertThat(new WorkflowDraft(List.of(RESOLVED, WAITING), 1, Set.of()).initial())
+        Set<TransitionDraft> resolving = Set.of(new TransitionDraft(0, 1));
+        assertInvalid(() -> new WorkflowDraft(List.of(WAITING, RESOLVED), -1, resolving));
+        assertInvalid(() -> new WorkflowDraft(List.of(WAITING, RESOLVED), 2, resolving));
+        assertInvalid(() -> new WorkflowDraft(List.of(WAITING, RESOLVED), 1, resolving));
+        assertThat(new WorkflowDraft(List.of(RESOLVED, WAITING), 1, Set.of(new TransitionDraft(1, 0))).initial())
                 .isEqualTo(1);
     }
 
@@ -94,8 +99,9 @@ class WorkflowDraftTest {
         assertInvalid(() -> new WorkflowDraft(statuses, 0, Set.of(new TransitionDraft(0, -1))));
         assertInvalid(() -> new WorkflowDraft(statuses, 0, Set.of(new TransitionDraft(0, 3))));
         assertInvalid(() -> new WorkflowDraft(statuses, 0, Set.of(new TransitionDraft(1, 1))));
-        assertThat(new WorkflowDraft(statuses, 0, Set.of(new TransitionDraft(1, 2))).transitions())
-                .containsExactly(new TransitionDraft(1, 2));
+        assertThat(new WorkflowDraft(statuses, 0, Set.of(new TransitionDraft(0, 1), new TransitionDraft(1, 2)))
+                        .transitions())
+                .containsExactlyInAnyOrder(new TransitionDraft(0, 1), new TransitionDraft(1, 2));
     }
 
     @Test
@@ -148,7 +154,52 @@ class WorkflowDraftTest {
                                 StatusCategory.CLOSED,
                                 new ApprovalDraft(List.of(email("a")), 1, 0, 1, ApprovalScope.EVERY_REQUEST))),
                 0,
-                Set.of()));
+                Set.of(new TransitionDraft(0, 1))));
+    }
+
+    @Test
+    void everyOpenStatusLeadsToAResolvedStatus() {
+        StatusDraft working = new StatusDraft(null, "対応中", StatusCategory.IN_PROGRESS);
+        StatusDraft waiting = new StatusDraft(null, "返信待ち", StatusCategory.WAITING_FOR_CUSTOMER);
+        List<StatusDraft> statuses = List.of(WAITING, working, waiting, RESOLVED, CLOSED);
+
+        assertThatThrownBy(() -> new WorkflowDraft(
+                        statuses,
+                        0,
+                        Set.of(new TransitionDraft(0, 1), new TransitionDraft(1, 2), new TransitionDraft(2, 1))))
+                .isInstanceOf(InvalidInputException.class)
+                .hasMessage("受付, 対応中, 返信待ち cannot lead to a resolved status");
+        assertThatThrownBy(() -> new WorkflowDraft(
+                        statuses,
+                        0,
+                        Set.of(new TransitionDraft(0, 3), new TransitionDraft(1, 2), new TransitionDraft(2, 1))))
+                .hasMessage("対応中, 返信待ち cannot lead to a resolved status");
+        assertThat(new WorkflowDraft(
+                                statuses,
+                                0,
+                                Set.of(
+                                        new TransitionDraft(0, 1),
+                                        new TransitionDraft(1, 2),
+                                        new TransitionDraft(2, 3),
+                                        new TransitionDraft(3, 4)))
+                        .statuses())
+                .hasSize(5);
+        assertThat(new WorkflowDraft(List.of(WAITING, RESOLVED, CLOSED), 0, Set.of(new TransitionDraft(0, 2)))
+                        .statuses())
+                .hasSize(3);
+    }
+
+    @Test
+    void anApprovalLeadsWhereItSends() {
+        assertThat(new WorkflowDraft(List.of(asking(1, 2), RESOLVED, CLOSED), 0, Set.of()).statuses())
+                .hasSize(3);
+        StatusDraft working = new StatusDraft(null, "対応中", StatusCategory.IN_PROGRESS);
+        assertThatThrownBy(() -> new WorkflowDraft(
+                        List.of(asking(1, 1), working, RESOLVED), 0, Set.of(new TransitionDraft(1, 0))))
+                .hasMessage("承認待ち, 対応中 cannot lead to a resolved status");
+        assertThat(new WorkflowDraft(List.of(asking(1, 2), working, RESOLVED), 0, Set.of(new TransitionDraft(1, 0)))
+                        .statuses())
+                .hasSize(3);
     }
 
     private static StatusDraft asking(int approved, int declined) {
@@ -171,6 +222,13 @@ class WorkflowDraftTest {
 
     private static StatusDraft upper(String name) {
         return new StatusDraft(null, name.toUpperCase(java.util.Locale.ROOT), StatusCategory.IN_PROGRESS);
+    }
+
+    private static Set<TransitionDraft> toResolution(List<StatusDraft> statuses) {
+        return IntStream.range(0, statuses.size())
+                .filter(index -> statuses.get(index).category().isOpen())
+                .mapToObj(index -> new TransitionDraft(index, 1))
+                .collect(Collectors.toSet());
     }
 
     private static List<StatusDraft> statuses(int count) {

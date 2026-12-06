@@ -326,7 +326,8 @@ class AuditLogApiTest extends ApiTest {
         Map<String, Object> first = new HashMap<>(statuses.getFirst());
         first.put("name", "受付");
         renamed.set(0, first);
-        Map<String, Object> changedWorkflow = Map.of("statuses", renamed, "initial", 0, "transitions", List.of());
+        Map<String, Object> changedWorkflow = Map.of(
+                "statuses", renamed, "initial", 0, "transitions", JsonPath.read(body(workflow), "$.transitions"));
         put(itService + "/workflow", changedWorkflow, admin);
         put(itService + "/workflow", changedWorkflow, admin);
         List<Map<String, Object>> metrics = JsonPath.read(body(get(itService + "/sla-metrics", admin)), "$.metrics[*]");
