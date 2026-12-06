@@ -24,6 +24,7 @@ import { majorIncidentMessages } from '@/features/itsm/major-incident'
 import { problemMessages } from '@/features/itsm/problem'
 import { approverMessages } from '@/features/service-desk/approver'
 import { changeMessages } from '@/features/itsm/change'
+import { requestAnnouncementMessages } from '@/features/itsm/request-announcement'
 import { taskMessages } from '@/features/service-desk/task'
 import { triageMessages } from '@/features/service-desk/triage'
 import { onBehalfMessages } from '@/features/service-desk/on-behalf'
@@ -63,6 +64,7 @@ export const i18n = createI18n({
       ...problemMessages,
       ...approverMessages,
       ...changeMessages,
+      ...requestAnnouncementMessages,
       ...taskMessages,
       ...triageMessages,
       ...onBehalfMessages,

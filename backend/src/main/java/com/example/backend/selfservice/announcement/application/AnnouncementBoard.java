@@ -22,11 +22,13 @@ import com.example.backend.selfservice.announcement.domain.ServiceStatus;
 import com.example.backend.selfservice.announcement.domain.StatusPage;
 import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.application.SignedIn;
+import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -163,6 +165,12 @@ public class AnnouncementBoard {
                         Objects.equals(itService, announcement.draft().itService()))
                 .filter(announcement -> announcement.isShownAt(now))
                 .toList();
+    }
+
+    @StaffOnly
+    @Transactional(readOnly = true)
+    public List<Announcement> listed(Collection<AnnouncementId> ids) {
+        return announcements.findByIds(ids);
     }
 
     @Transactional

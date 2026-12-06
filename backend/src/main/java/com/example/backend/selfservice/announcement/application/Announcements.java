@@ -18,6 +18,8 @@ public interface Announcements {
 
     Optional<Announcement> find(AnnouncementId id);
 
+    List<Announcement> findByIds(Collection<AnnouncementId> ids);
+
     int count();
 
     Announcement insert(@Nullable ItServiceId itService, AnnouncementDraft draft);
