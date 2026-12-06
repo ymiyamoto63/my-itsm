@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.backend.ApiTest;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -55,6 +56,14 @@ class MalformedInputApiTest extends ApiTest {
                                 "+999999999-12-31"),
                         admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void aPropertyThatTheApiDoesNotKnowIsRejected() {
+        assertThat(post("/api/departments", Map.of("name", "知らない項目", "members", List.of(), "member", "x"), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post("/api/departments", Map.of("name", "知っている項目だけ", "members", List.of()), admin))
+                .hasStatus(HttpStatus.CREATED);
     }
 
     @Test

@@ -63,6 +63,15 @@ class WebhookApiTest extends ApiTest {
     }
 
     @Test
+    void anOutsideToolMaySendFieldsThatTheWebhookDoesNotUse() {
+        String url = read(createWebhook(itServiceKey, "監視ツール", typeId), "$.url");
+        Map<String, Object> body = submission("余分な項目つき", "");
+        body.put("host", "db-01");
+
+        assertThat(send(url, body)).hasStatus(HttpStatus.CREATED);
+    }
+
+    @Test
     void everySubmissionOpensANewRequest() {
         String url = read(createWebhook(itServiceKey, "監視ツール", typeId), "$.url");
 
