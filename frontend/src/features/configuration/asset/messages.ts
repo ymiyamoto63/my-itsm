@@ -2,11 +2,11 @@ export const assetMessages = {
   asset: {
     nav: '資産',
     title: '資産',
-    lead: 'PC やライセンスなど、会社の資産と利用者を管理します。依頼に結び付けると、資産ごとに過去の依頼をたどれます。',
+    lead: 'お客様の機器・回線・クラウドの契約や自社の PC など、資産と、その顧客・利用者を管理します。依頼に結び付けると、資産ごとに過去の依頼をたどれます。',
     add: '資産を追加',
     new: '新しい資産',
     search: '資産を検索',
-    searchPlaceholder: '名前・利用者・属性の値で検索',
+    searchPlaceholder: '名前・顧客・利用者・属性の値で検索',
     allTypes: 'すべての種類',
     list: '資産の一覧',
     empty: '条件に合う資産はありません。',
@@ -16,6 +16,11 @@ export const assetMessages = {
     noTypesAdmin: '資産の種類がまだありません。下の「資産の種類」で作ってください。',
     type: '種類',
     name: '名前',
+    customer: '顧客',
+    ownCompany: '自社の資産 (顧客なし)',
+    wholeCompany: '{name} (企業全体)',
+    customerHint:
+      '顧客企業を選ぶとその企業のすべての組織の、組織を選ぶとその組織の資産になります。選べるのは担当するお客様の企業と組織だけです。',
     owner: '利用者のメールアドレス',
     ownerPlaceholder: "user{'@'}example.com",
     ownerHint: '空欄にすると利用者なしになります。登録済みの利用者だけを指定できます。',
@@ -25,8 +30,9 @@ export const assetMessages = {
     delete: '削除する',
     deleteConfirm:
       '資産「{name}」を削除しますか? 依頼やサービスとの結び付きと、資産の関係も外れます。',
-    nameTaken: '同じ種類に同じ名前の資産があります。',
-    invalid: '入力を確かめてください。利用者は登録済みのメールアドレスで指定します。',
+    nameTaken: '同じ顧客の同じ種類に、同じ名前の資産があります。',
+    invalid:
+      '入力を確かめてください。利用者は登録済みのメールアドレスで指定し、顧客を選んだときはその顧客の組織に入っている人にします。',
     failed: '保存できませんでした。',
     requests: {
       title: '結び付いた依頼',

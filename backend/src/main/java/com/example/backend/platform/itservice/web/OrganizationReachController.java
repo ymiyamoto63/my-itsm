@@ -3,8 +3,8 @@ package com.example.backend.platform.itservice.web;
 import com.example.backend.platform.identity.application.SignedInUser;
 import com.example.backend.platform.itservice.application.ItServiceReach;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.organization.domain.CustomerScope;
 import com.example.backend.platform.organization.domain.Organization;
-import com.example.backend.platform.organization.domain.SharingTarget;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -35,8 +35,13 @@ class OrganizationReachController {
                 .toList();
     }
 
+    @GetMapping("/api/customer-scopes")
+    List<CustomerScope> customerScopes(@AuthenticationPrincipal SignedInUser signedIn) {
+        return reach.customerScopesOf(signedIn.user());
+    }
+
     @GetMapping("/api/services/{key}/sharing-targets")
-    List<SharingTarget> sharable(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key) {
+    List<CustomerScope> sharable(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key) {
         return reach.sharableBy(signedIn.user(), new ItServiceKey(key));
     }
 }

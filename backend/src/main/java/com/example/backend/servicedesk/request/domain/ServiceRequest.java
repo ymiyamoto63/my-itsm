@@ -4,9 +4,9 @@ import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.platform.itservice.domain.WorkCategory;
+import com.example.backend.platform.organization.domain.CustomerScope;
 import com.example.backend.platform.organization.domain.Memberships;
 import com.example.backend.platform.organization.domain.Organization;
-import com.example.backend.platform.organization.domain.SharingTarget;
 import com.example.backend.platform.team.domain.TeamRef;
 import com.example.backend.platform.workflow.domain.ApprovalScope;
 import com.example.backend.platform.workflow.domain.ReporterAction;
@@ -31,7 +31,7 @@ public record ServiceRequest(
         List<Organization> reporterOrganizations,
         @Nullable Participant assignee,
         @Nullable TeamRef team,
-        @Nullable SharingTarget sharedWith,
+        @Nullable CustomerScope sharedWith,
         List<Participant> participants,
         @Nullable PendingApproval approval,
         @Nullable ChangePlan changePlan,
@@ -56,7 +56,7 @@ public record ServiceRequest(
         return viewer.role().isStaff()
                 || isReportedBy(viewer)
                 || participates(viewer)
-                || (sharedWith != null && memberships.include(sharedWith))
+                || (sharedWith != null && memberships.include(sharedWith.ref()))
                 || (approval != null && approval.involves(viewer));
     }
 

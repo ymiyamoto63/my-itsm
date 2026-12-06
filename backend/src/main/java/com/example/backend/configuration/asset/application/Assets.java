@@ -6,6 +6,7 @@ import com.example.backend.configuration.asset.domain.AssetId;
 import com.example.backend.configuration.asset.domain.AssetTypeId;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.CustomerReach;
+import com.example.backend.platform.organization.domain.CustomerScopeId;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -20,9 +21,20 @@ public interface Assets {
 
     List<Asset> findByIds(Collection<AssetId> ids);
 
-    AssetId insert(AssetTypeId type, String name, @Nullable UserId owner, List<AssetAttribute> attributes);
+    AssetId insert(
+            AssetTypeId type,
+            String name,
+            @Nullable UserId owner,
+            @Nullable CustomerScopeId customer,
+            List<AssetAttribute> attributes);
 
-    void update(AssetId id, AssetTypeId type, String name, @Nullable UserId owner, List<AssetAttribute> attributes);
+    void update(
+            AssetId id,
+            AssetTypeId type,
+            String name,
+            @Nullable UserId owner,
+            @Nullable CustomerScopeId customer,
+            List<AssetAttribute> attributes);
 
     void delete(AssetId id);
 

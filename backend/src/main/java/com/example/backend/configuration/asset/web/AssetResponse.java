@@ -2,6 +2,7 @@ package com.example.backend.configuration.asset.web;
 
 import com.example.backend.configuration.asset.domain.Asset;
 import com.example.backend.configuration.asset.domain.AssetAttribute;
+import com.example.backend.platform.organization.domain.CustomerScope;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -12,6 +13,7 @@ record AssetResponse(
         Type type,
         String name,
         @Nullable Owner owner,
+        @Nullable CustomerScope customer,
         List<AssetAttribute> attributes,
         Instant createdAt,
         Instant updatedAt) {
@@ -31,6 +33,7 @@ record AssetResponse(
                                 asset.owner().id().value(),
                                 asset.owner().displayName(),
                                 asset.owner().email()),
+                asset.customer(),
                 asset.attributes(),
                 asset.createdAt(),
                 asset.updatedAt());

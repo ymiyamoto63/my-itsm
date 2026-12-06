@@ -28,8 +28,8 @@ class AssetDraftTest {
 
     @Test
     void anAssetKeepsTheFilledAttributesOfItsTypeInTheTypesOrder() {
-        AssetDraft draft =
-                new AssetDraft(LAPTOP.id(), "PC-1", null, Map.of("購入日", "2030-04-01", "シリアル番号", " SN-1 ", "OS", " "));
+        AssetDraft draft = new AssetDraft(
+                LAPTOP.id(), "PC-1", null, null, Map.of("購入日", "2030-04-01", "シリアル番号", " SN-1 ", "OS", " "));
 
         assertThat(draft.attributesOf(LAPTOP))
                 .containsExactly(new AssetAttribute("シリアル番号", "SN-1"), new AssetAttribute("購入日", "2030-04-01"));
@@ -37,14 +37,14 @@ class AssetDraftTest {
 
     @Test
     void anAssetOnlyHasAttributesOfItsTypeWithShortValues() {
-        assertThatThrownBy(() -> new AssetDraft(LAPTOP.id(), "PC-1", null, Map.of("色", "黒")).attributesOf(LAPTOP))
+        assertThatThrownBy(() -> new AssetDraft(LAPTOP.id(), "PC-1", null, null, Map.of("色", "黒")).attributesOf(LAPTOP))
                 .isInstanceOf(InvalidInputException.class);
-        assertThat(new AssetDraft(LAPTOP.id(), "PC-1", null, Map.of("OS", "a".repeat(200))).attributesOf(LAPTOP))
+        assertThat(new AssetDraft(LAPTOP.id(), "PC-1", null, null, Map.of("OS", "a".repeat(200))).attributesOf(LAPTOP))
                 .hasSize(1);
-        assertThatThrownBy(() ->
-                        new AssetDraft(LAPTOP.id(), "PC-1", null, Map.of("OS", "a".repeat(201))).attributesOf(LAPTOP))
+        assertThatThrownBy(() -> new AssetDraft(LAPTOP.id(), "PC-1", null, null, Map.of("OS", "a".repeat(201)))
+                        .attributesOf(LAPTOP))
                 .isInstanceOf(InvalidInputException.class);
-        assertThatThrownBy(() -> new AssetDraft(LAPTOP.id(), " ", null, Map.of()))
+        assertThatThrownBy(() -> new AssetDraft(LAPTOP.id(), " ", null, null, Map.of()))
                 .isInstanceOf(InvalidInputException.class);
     }
 

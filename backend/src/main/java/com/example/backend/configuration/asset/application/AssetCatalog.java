@@ -12,9 +12,12 @@ import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.CustomerReach;
+import com.example.backend.platform.organization.application.Organizations;
+import com.example.backend.platform.organization.domain.CustomerScopeId;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.util.List;
+import java.util.Locale;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,12 +32,15 @@ public class AssetCatalog {
     private final AssetTypes types;
     private final Users users;
     private final VisibleAssets visible;
+    private final Organizations organizations;
 
-    public AssetCatalog(Assets assets, AssetTypes types, Users users, VisibleAssets visible) {
+    public AssetCatalog(
+            Assets assets, AssetTypes types, Users users, VisibleAssets visible, Organizations organizations) {
         this.assets = assets;
         this.types = types;
         this.users = users;
         this.visible = visible;
+        this.organizations = organizations;
     }
 
     @Transactional(readOnly = true)
@@ -55,7 +61,11 @@ public class AssetCatalog {
     @Transactional
     public Asset create(User viewer, AssetDraft draft) {
         AssetType type = typeOf(draft);
-        return get(viewer, assets.insert(type.id(), draft.name(), ownerOf(viewer, draft), draft.attributesOf(type)));
+        CustomerScopeId customer = customerOf(viewer, draft);
+        return get(
+                viewer,
+                assets.insert(
+                        type.id(), draft.name(), ownerOf(viewer, draft, customer), customer, draft.attributesOf(type)));
     }
 
     @Transactional
@@ -63,7 +73,8 @@ public class AssetCatalog {
         var _ = visible.get(viewer, id);
         AssetType type = typeOf(draft);
         List<AssetAttribute> attributes = draft.attributesOf(type);
-        assets.update(id, type.id(), draft.name(), ownerOf(viewer, draft), attributes);
+        CustomerScopeId customer = customerOf(viewer, draft);
+        assets.update(id, type.id(), draft.name(), ownerOf(viewer, draft, customer), customer, attributes);
         return get(viewer, id);
     }
 
@@ -78,16 +89,34 @@ public class AssetCatalog {
                         "no asset type " + draft.typeId().value()));
     }
 
-    private @Nullable UserId ownerOf(User viewer, AssetDraft draft) {
+    private @Nullable UserId ownerOf(User viewer, AssetDraft draft, @Nullable CustomerScopeId customer) {
         EmailAddress owner = draft.owner();
         if (owner == null) {
             return null;
         }
         CustomerReach reach = visible.reachOf(viewer);
-        return users.findAccountByEmail(owner)
+        User user = users.findAccountByEmail(owner)
                 .map(UserAccount::user)
-                .filter(user -> user.role().isStaff() || reach.reaches(user.id()))
-                .orElseThrow(() -> new InvalidInputException("no user " + owner.value()))
-                .id();
+                .filter(found -> found.role().isStaff() || reach.reaches(found.id()))
+                .orElseThrow(() -> new InvalidInputException("no user " + owner.value()));
+        if (customer != null
+                && !user.role().isStaff()
+                && !organizations.membershipsOf(user.id()).include(customer)) {
+            throw new InvalidInputException(owner.value() + " does not belong to the asset's customer");
+        }
+        return user.id();
+    }
+
+    private @Nullable CustomerScopeId customerOf(User viewer, AssetDraft draft) {
+        CustomerScopeId customer = draft.customer();
+        if (customer == null) {
+            return null;
+        }
+        if (visible.customerScopesOf(viewer).stream()
+                .noneMatch(scope -> scope.ref().equals(customer))) {
+            throw new InvalidInputException(
+                    "no " + customer.kind().name().toLowerCase(Locale.ROOT) + " " + customer.id());
+        }
+        return customer;
     }
 }

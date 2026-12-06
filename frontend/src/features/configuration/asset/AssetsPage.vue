@@ -95,6 +95,7 @@ function startCreating() {
                     <span class="block text-sm font-medium">{{ asset.name }}</span>
                     <span class="block text-xs text-slate-500">
                       {{ asset.type.name }}
+                      <template v-if="asset.customer"> · {{ asset.customer.name }}</template>
                       <template v-if="asset.owner"> · {{ asset.owner.displayName }}</template>
                     </span>
                   </button>

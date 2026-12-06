@@ -47,7 +47,7 @@ flowchart LR
     alerting["当番とアラート (alerting)"]
     integration["自動化と連携 (integration)"]
     analytics["分析と監査 (analytics)"]
-    configuration -->|8| platform
+    configuration -->|10| platform
     selfservice -->|3| platform
     servicedesk -->|29| platform
     servicedesk -->|5| configuration
@@ -68,10 +68,10 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V112__merge_sla_goals_into_metrics.sql` |
+| 最新のマイグレーション | `V113__add_asset_customers.sql` |
 | 表の数 | 81 |
-| 列の数 | 413 |
-| 外部キーの数 | 139 |
+| 列の数 | 415 |
+| 外部キーの数 | 141 |
 
 ## 表の一覧
 

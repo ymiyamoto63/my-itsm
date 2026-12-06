@@ -4,7 +4,6 @@ import com.example.backend.configuration.contract.application.Contracts;
 import com.example.backend.configuration.contract.domain.Contract;
 import com.example.backend.configuration.contract.domain.ContractId;
 import com.example.backend.configuration.contract.domain.ContractOption;
-import com.example.backend.configuration.contract.domain.ContractParty;
 import com.example.backend.configuration.contract.domain.ContractPeriod;
 import com.example.backend.configuration.contract.domain.ContractPlan;
 import com.example.backend.configuration.contract.domain.ContractTerms;
@@ -14,6 +13,7 @@ import com.example.backend.platform.department.domain.BusinessCalendar;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
+import com.example.backend.platform.organization.domain.CustomerScope;
 import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -133,15 +133,15 @@ class JdbcContracts implements Contracts {
 
     @Override
     public ContractId insert(
-            ItServiceId service, ContractParty.Kind party, UUID partyId, ContractPeriod period, ContractTerms terms) {
+            ItServiceId service, CustomerScope.Kind party, UUID partyId, ContractPeriod period, ContractTerms terms) {
         UUID id = jdbc.sql("""
                         INSERT INTO contracts (service_id, company_id, organization_id, starts_on, ends_on, plan_id)
                         VALUES (:service, :company, :organization, :startsOn, :endsOn, :plan)
                         RETURNING id
                         """)
                 .param("service", service.value())
-                .param("company", party == ContractParty.Kind.COMPANY ? partyId : null)
-                .param("organization", party == ContractParty.Kind.ORGANIZATION ? partyId : null)
+                .param("company", party == CustomerScope.Kind.COMPANY ? partyId : null)
+                .param("organization", party == CustomerScope.Kind.ORGANIZATION ? partyId : null)
                 .param("startsOn", period.startsOn())
                 .param("endsOn", period.endsOn())
                 .param("plan", terms.plan().value())
@@ -233,8 +233,8 @@ class JdbcContracts implements Contracts {
                 new ContractId(rs.getObject("id", UUID.class)),
                 new ItServiceId(rs.getObject("service_id", UUID.class)),
                 rs.getString("service_name"),
-                new ContractParty(
-                        ContractParty.Kind.valueOf(rs.getString("party_kind")),
+                new CustomerScope(
+                        CustomerScope.Kind.valueOf(rs.getString("party_kind")),
                         rs.getObject("party_id", UUID.class),
                         rs.getString("party_name")),
                 new ContractPeriod(

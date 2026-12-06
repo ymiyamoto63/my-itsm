@@ -146,14 +146,14 @@ export function useItService(key: MaybeRefOrGetter<string>) {
   return useQuery(() => itServiceQuery(toValue(key)))
 }
 
-export const sharingKinds = ['ORGANIZATION', 'COMPANY'] as const
+export const customerScopeKinds = ['ORGANIZATION', 'COMPANY'] as const
 
-const sharingTargetSchema = z.object({
-  kind: z.enum(sharingKinds),
+const customerScopeSchema = z.object({
+  kind: z.enum(customerScopeKinds),
   id: z.uuid(),
   name: z.string(),
 })
-export type SharingTarget = z.infer<typeof sharingTargetSchema>
+export type CustomerScope = z.infer<typeof customerScopeSchema>
 
 export function useSharingTargets(key: MaybeRefOrGetter<string>) {
   return useQuery(() =>
@@ -162,10 +162,19 @@ export function useSharingTargets(key: MaybeRefOrGetter<string>) {
       queryFn: () =>
         getJson(
           `/api/services/${encodeURIComponent(toValue(key))}/sharing-targets`,
-          z.array(sharingTargetSchema),
+          z.array(customerScopeSchema),
         ),
     }),
   )
+}
+
+const customerScopesQuery = queryOptions({
+  queryKey: ['customer-scopes'],
+  queryFn: () => getJson('/api/customer-scopes', z.array(customerScopeSchema)),
+})
+
+export function useCustomerScopes() {
+  return useQuery(customerScopesQuery)
 }
 
 export function useRequestTypes(key: MaybeRefOrGetter<string>) {

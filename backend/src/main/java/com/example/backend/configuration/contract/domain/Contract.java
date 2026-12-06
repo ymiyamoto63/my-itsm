@@ -1,13 +1,14 @@
 package com.example.backend.configuration.contract.domain;
 
 import com.example.backend.platform.itservice.domain.ItServiceId;
+import com.example.backend.platform.organization.domain.CustomerScope;
 import java.util.List;
 
 public record Contract(
         ContractId id,
         ItServiceId service,
         String serviceName,
-        ContractParty party,
+        CustomerScope party,
         ContractPeriod period,
         ContractPlan plan,
         List<ContractOption> options) {

@@ -36,6 +36,8 @@ class AssetApiTest extends ApiTest {
         agent = signedIn("asset.agent@example.com", "担当者", "AGENT");
         alice = signedIn(aliceEmail, "アリス", "CUSTOMER");
         laptops = createType("ノート PC " + run, List.of("シリアル番号", "OS"));
+        assertThat(post("/api/services", Map.of("key", "AS" + run, "name", "資産 " + run, "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
     }
 
     @Test
@@ -109,6 +111,33 @@ class AssetApiTest extends ApiTest {
         assertThat(search("q=090-" + run)).containsExactly(phone);
         assertThat(search("type=" + laptops)).containsExactly(laptop);
         assertThat(get("/api/assets", alice)).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void assetNamesAreUniqueWithinEachCustomer() {
+        String first = read(post("/api/organizations", Map.of("name", "資産の組織 1-" + run), admin), "$.id");
+        String second = read(post("/api/organizations", Map.of("name", "資産の組織 2-" + run), admin), "$.id");
+
+        assertThat(post("/api/assets", customerAsset("ルーター " + run, first), agent))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(post("/api/assets", customerAsset("ルーター " + run, second), agent))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(createAsset(laptops, "ルーター " + run, null, Map.of())).hasStatus(HttpStatus.CREATED);
+        assertThat(post("/api/assets", customerAsset("るーたー " + run, first), agent))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(post("/api/assets", customerAsset("ルーター " + run, first), agent))
+                .hasStatus(HttpStatus.CONFLICT);
+        assertThat(createAsset(laptops, "ルーター " + run, null, Map.of())).hasStatus(HttpStatus.CONFLICT);
+        assertThat(post("/api/assets", customerAsset("RT-" + run, first), agent))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(post("/api/assets", customerAsset("rt-" + run, first), agent))
+                .hasStatus(HttpStatus.CONFLICT);
+    }
+
+    private Map<String, @Nullable Object> customerAsset(String name, String organization) {
+        Map<String, @Nullable Object> body = asset(laptops, name, null, Map.of());
+        body.put("customer", Map.of("kind", "ORGANIZATION", "id", organization));
+        return body;
     }
 
     @Test
@@ -214,8 +243,6 @@ class AssetApiTest extends ApiTest {
 
     private String submitRequest() {
         String itService = "AS" + run;
-        assertThat(post("/api/services", Map.of("key", itService, "name", "資産 " + run, "description", ""), admin))
-                .hasStatus(HttpStatus.CREATED);
         String typeId = read(
                 post(
                         "/api/services/" + itService + "/request-types",

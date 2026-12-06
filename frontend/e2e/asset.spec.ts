@@ -18,6 +18,7 @@ test('an agent records an asset and ties it to a request about it', async ({ pag
   const editor = page.getByRole('form', { name: '新しい資産' })
   await editor.getByLabel('種類').selectOption({ label: 'ノート PC' })
   await editor.getByLabel('名前').fill(assetName)
+  await editor.getByLabel('顧客').selectOption({ label: 'サンプル商事 / サンプル商事' })
   await editor.getByLabel('利用者のメールアドレス').fill('customer@example.com')
   await editor.getByLabel('シリアル番号').fill(`SN-${stamp}`)
   await editor.getByRole('button', { name: '追加する' }).click()
@@ -25,6 +26,9 @@ test('an agent records an asset and ties it to a request about it', async ({ pag
   await expect(page.getByRole('form', { name: assetName }).getByLabel('名前')).toHaveValue(
     assetName,
   )
+  await expect(
+    page.getByRole('form', { name: assetName }).getByLabel('顧客').locator('option:checked'),
+  ).toHaveText('サンプル商事 / サンプル商事')
 
   await page.goto(`queue/${key}`)
   const card = page.getByRole('region', { name: '結び付いた資産' })

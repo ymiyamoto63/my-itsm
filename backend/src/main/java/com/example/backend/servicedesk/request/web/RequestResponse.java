@@ -3,7 +3,7 @@ package com.example.backend.servicedesk.request.web;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.itservice.domain.FieldKind;
 import com.example.backend.platform.itservice.domain.WorkCategory;
-import com.example.backend.platform.organization.domain.SharingTarget;
+import com.example.backend.platform.organization.domain.CustomerScope;
 import com.example.backend.platform.workflow.domain.ReporterAction;
 import com.example.backend.servicedesk.request.domain.ChangeRisk;
 import com.example.backend.servicedesk.request.domain.Priority;
@@ -29,7 +29,7 @@ record RequestResponse(
         List<OrganizationRef> reporterOrganizations,
         @Nullable ParticipantResponse assignee,
         @Nullable Team team,
-        @Nullable SharingTarget sharedWith,
+        @Nullable CustomerScope sharedWith,
         List<ParticipantResponse> participants,
         @Nullable Approval approval,
         @Nullable ChangePlanResponse changePlan,

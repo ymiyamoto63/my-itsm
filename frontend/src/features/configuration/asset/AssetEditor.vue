@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useCustomerScopes, type CustomerScope } from '@/features/platform/it-service'
 import { HttpError } from '@/shared/api/http'
 import {
   cardClass,
@@ -16,6 +17,7 @@ const emit = defineEmits<{ saved: [asset: Asset]; deleted: [] }>()
 
 const { t } = useI18n()
 const save = useSaveAsset()
+const scopes = useCustomerScopes()
 const deleteAsset = useDeleteAsset()
 
 const draft = ref(emptyAssetDraft(props.types))
@@ -26,6 +28,30 @@ watch(
   },
   { immediate: true },
 )
+
+const customerChoices = computed(() => {
+  let company = ''
+  return (scopes.data.value ?? []).map((scope: CustomerScope) => {
+    if (scope.kind === 'COMPANY') company = scope.name
+    return {
+      value: `${scope.kind}:${scope.id}`,
+      label:
+        scope.kind === 'COMPANY'
+          ? t('asset.wholeCompany', { name: scope.name })
+          : `${company} / ${scope.name}`,
+    }
+  })
+})
+
+const customer = computed({
+  get: () =>
+    draft.value.customer === null ? '' : `${draft.value.customer.kind}:${draft.value.customer.id}`,
+  set: (value: string) => {
+    const [kind, id] = value.split(':')
+    draft.value.customer =
+      (kind === 'COMPANY' || kind === 'ORGANIZATION') && id !== undefined ? { kind, id } : null
+  },
+})
 
 const type = computed(() => props.types.find((candidate) => candidate.id === draft.value.typeId))
 const error = computed(() => {
@@ -79,6 +105,24 @@ function removeAsset() {
       <div class="space-y-1.5">
         <label for="asset-name" class="block text-sm font-medium">{{ t('asset.name') }}</label>
         <input id="asset-name" v-model="draft.name" :class="inputClass" required maxlength="100" />
+      </div>
+      <div class="space-y-1.5 sm:col-span-2">
+        <label for="asset-customer" class="block text-sm font-medium">
+          {{ t('asset.customer') }}
+        </label>
+        <select id="asset-customer" v-model="customer" :class="inputClass">
+          <option value="">{{ t('asset.ownCompany') }}</option>
+          <option
+            v-if="draft.customer !== null && !customerChoices.some((c) => c.value === customer)"
+            :value="customer"
+          >
+            {{ asset?.customer?.name ?? '' }}
+          </option>
+          <option v-for="choice in customerChoices" :key="choice.value" :value="choice.value">
+            {{ choice.label }}
+          </option>
+        </select>
+        <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('asset.customerHint') }}</p>
       </div>
       <div class="space-y-1.5 sm:col-span-2">
         <label for="asset-owner" class="block text-sm font-medium">{{ t('asset.owner') }}</label>

@@ -1,7 +1,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
-import { fieldKinds, sharingKinds, workCategories } from '@/features/platform/it-service'
+import { fieldKinds, customerScopeKinds, workCategories } from '@/features/platform/it-service'
 import { getJson, getOptionalJson, putJson, remove, sendJson } from '@/shared/api/http'
 import { attachmentSchema } from './attachments'
 
@@ -63,7 +63,9 @@ export const requestSchema = z.object({
   reporterOrganizations: z.array(z.object({ id: z.uuid(), name: z.string() })),
   assignee: participantSchema.nullable(),
   team: z.object({ id: z.uuid(), name: z.string() }).nullable(),
-  sharedWith: z.object({ kind: z.enum(sharingKinds), id: z.uuid(), name: z.string() }).nullable(),
+  sharedWith: z
+    .object({ kind: z.enum(customerScopeKinds), id: z.uuid(), name: z.string() })
+    .nullable(),
   participants: z.array(participantSchema),
   approval: z
     .object({

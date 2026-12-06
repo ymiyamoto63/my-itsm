@@ -23,6 +23,7 @@ const asset: Asset = {
     displayName: 'アリス',
     email: 'alice@example.com',
   },
+  customer: { kind: 'ORGANIZATION', id: '00000000-0000-4000-8000-000000000004', name: '本社' },
   attributes: [{ name: 'OS', value: 'Windows' }],
   createdAt: '2030-04-01T00:00:00Z',
   updatedAt: '2030-04-01T00:00:00Z',
@@ -34,6 +35,7 @@ describe('asset drafts', () => {
       typeId: laptop.id,
       name: '',
       owner: '',
+      customer: null,
       values: {},
     })
     expect(emptyAssetDraft([]).typeId).toBe('')
@@ -45,6 +47,7 @@ describe('asset drafts', () => {
       typeId: laptop.id,
       name: 'PC-1',
       owner: 'alice@example.com',
+      customer: { kind: 'ORGANIZATION', id: '00000000-0000-4000-8000-000000000004' },
       values: { OS: 'Windows' },
     })
     draft.values = { OS: ' macOS ', シリアル番号: ' ', 色: '黒' }
@@ -55,6 +58,7 @@ describe('asset drafts', () => {
       typeId: laptop.id,
       name: 'PC-2',
       owner: null,
+      customer: { kind: 'ORGANIZATION', id: '00000000-0000-4000-8000-000000000004' },
       attributes: { OS: 'macOS' },
     })
     expect(assetInputFrom(draft, undefined).attributes).toEqual({})

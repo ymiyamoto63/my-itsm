@@ -4,7 +4,6 @@ import com.example.backend.configuration.contract.domain.Contract;
 import com.example.backend.configuration.contract.domain.ContractChanged;
 import com.example.backend.configuration.contract.domain.ContractId;
 import com.example.backend.configuration.contract.domain.ContractOption;
-import com.example.backend.configuration.contract.domain.ContractParty;
 import com.example.backend.configuration.contract.domain.ContractPeriod;
 import com.example.backend.configuration.contract.domain.ContractTerms;
 import com.example.backend.configuration.servicecatalog.application.CatalogEntries;
@@ -17,6 +16,7 @@ import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.organization.application.CustomerCompanies;
 import com.example.backend.platform.organization.application.Organizations;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
+import com.example.backend.platform.organization.domain.CustomerScope;
 import com.example.backend.platform.organization.domain.OrganizationId;
 import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.domain.InvalidInputException;
@@ -77,7 +77,7 @@ public class ContractBook {
     @Transactional
     public Contract create(
             ItServiceId service,
-            ContractParty.Kind party,
+            CustomerScope.Kind party,
             UUID partyId,
             ContractPeriod period,
             @Nullable ServicePlanId plan,

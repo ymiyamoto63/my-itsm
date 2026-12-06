@@ -4,7 +4,7 @@ import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.ItService;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.itservice.domain.RequestType;
-import com.example.backend.platform.organization.domain.SharingTarget;
+import com.example.backend.platform.organization.domain.CustomerScope;
 import com.example.backend.platform.team.domain.TeamId;
 import com.example.backend.platform.workflow.domain.StatusId;
 import com.example.backend.servicedesk.request.domain.ChangePlan;
@@ -31,7 +31,7 @@ public interface ServiceRequests {
             RequestType type,
             RequestContent content,
             UserId reporter,
-            @Nullable SharingTarget sharedWith);
+            @Nullable CustomerScope sharedWith);
 
     Optional<ServiceRequest> findByKey(RequestKey key);
 
@@ -53,7 +53,7 @@ public interface ServiceRequests {
 
     void assignTeam(RequestId id, @Nullable TeamId team);
 
-    void share(RequestId id, @Nullable SharingTarget target);
+    void share(RequestId id, @Nullable CustomerScope target);
 
     Map<UserId, Integer> openCountsByAssignee(Set<UserId> people);
 
