@@ -162,6 +162,9 @@ function deleteWebhook(webhook: Webhook) {
             </button>
           </li>
         </ul>
+        <p v-if="remove.isError.value" role="alert" class="text-sm text-red-600 dark:text-red-400">
+          {{ t('common.deleteFailed') }}
+        </p>
       </div>
     </div>
   </QueryState>

@@ -48,7 +48,8 @@ function failure(error: Error | null): string | null {
     : t('serviceCatalog.failed')
 }
 
-const deleteError = computed(() => {
+const listError = computed(() => {
+  if (reorder.isError.value) return t('serviceCatalog.failed')
   const error = deletePlan.error.value ?? deleteOption.error.value
   if (error === null) return null
   if (!(error instanceof HttpError) || error.status !== 409) return t('serviceCatalog.failed')
@@ -101,6 +102,8 @@ function submitOption(id: string | null, body: PlanBody) {
 }
 
 function move(index: number, step: -1 | 1) {
+  deletePlan.reset()
+  deleteOption.reset()
   reorder.mutate(
     moved(
       plans.value.map((plan) => plan.id),
@@ -113,6 +116,7 @@ function move(index: number, step: -1 | 1) {
 function removePlan(plan: Plan) {
   if (!window.confirm(t('serviceCatalog.offering.deletePlanConfirm', { name: plan.name }))) return
   deleteOption.reset()
+  reorder.reset()
   deletePlan.mutate(plan.id)
 }
 
@@ -120,6 +124,7 @@ function removeOption(option: ServiceOption) {
   if (!window.confirm(t('serviceCatalog.offering.deleteOptionConfirm', { name: option.name })))
     return
   deletePlan.reset()
+  reorder.reset()
   deleteOption.mutate(option.id)
 }
 </script>
@@ -308,8 +313,8 @@ function removeOption(option: ServiceOption) {
           </button>
         </div>
       </section>
-      <p v-if="deleteError" role="alert" class="text-sm text-red-600 dark:text-red-400">
-        {{ deleteError }}
+      <p v-if="listError" role="alert" class="text-sm text-red-600 dark:text-red-400">
+        {{ listError }}
       </p>
     </div>
   </QueryState>

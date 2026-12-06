@@ -113,6 +113,9 @@ function revokeToken(token: ApiToken) {
             </button>
           </li>
         </ul>
+        <p v-if="revoke.isError.value" role="alert" class="text-sm text-red-600 dark:text-red-400">
+          {{ t('account.tokens.revokeFailed') }}
+        </p>
       </template>
     </QueryState>
   </section>

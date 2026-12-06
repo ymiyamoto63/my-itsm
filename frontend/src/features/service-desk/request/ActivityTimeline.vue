@@ -38,6 +38,12 @@ function startEditing(id: string, body: string) {
   editingId.value = id
   draft.value = body
   deletingId.value = null
+  editComment.reset()
+}
+
+function startDeleting(id: string) {
+  deletingId.value = id
+  deleteComment.reset()
 }
 
 function saveEdit(id: string) {
@@ -176,7 +182,7 @@ function describe(activity: Activity): string {
               v-if="canDelete(activity) && deletingId !== activity.change.id"
               type="button"
               :class="quietButtonClass"
-              @click="deletingId = activity.change.id"
+              @click="startDeleting(activity.change.id)"
             >
               {{ t('request.activity.delete') }}
             </button>
@@ -191,6 +197,13 @@ function describe(activity: Activity): string {
             </button>
           </span>
         </header>
+        <p
+          v-if="deletingId === activity.change.id && deleteComment.isError.value"
+          role="alert"
+          class="mt-1.5 text-sm text-red-600 dark:text-red-400"
+        >
+          {{ t('common.deleteFailed') }}
+        </p>
         <p
           v-if="activity.change.deleted"
           class="mt-1.5 text-sm text-slate-500 italic dark:text-slate-400"
@@ -220,6 +233,13 @@ function describe(activity: Activity): string {
               {{ t('request.activity.cancel') }}
             </button>
           </div>
+          <p
+            v-if="editComment.isError.value"
+            role="alert"
+            class="text-sm text-red-600 dark:text-red-400"
+          >
+            {{ t('common.saveFailed') }}
+          </p>
         </form>
         <p
           v-else-if="activity.change.body !== ''"

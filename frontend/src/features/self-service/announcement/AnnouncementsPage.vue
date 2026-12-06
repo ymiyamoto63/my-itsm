@@ -171,6 +171,13 @@ function removeAnnouncement(announcement: Announcement) {
               >
                 {{ t('announcement.mailed', { count: mailed.recipients }) }}
               </p>
+              <p
+                v-if="mailing.isError.value && mailing.variables.value === announcement.id"
+                role="alert"
+                class="mt-1 text-sm text-red-600 dark:text-red-400"
+              >
+                {{ t('announcement.mailFailed') }}
+              </p>
             </div>
             <button
               v-if="announcement.itServiceKey"
@@ -202,6 +209,9 @@ function removeAnnouncement(announcement: Announcement) {
           </div>
         </li>
       </ul>
+      <p v-if="deletion.isError.value" role="alert" class="text-sm text-red-600 dark:text-red-400">
+        {{ t('common.deleteFailed') }}
+      </p>
     </QueryState>
   </section>
 </template>

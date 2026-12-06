@@ -137,6 +137,9 @@ function remove(id: string) {
           </template>
         </li>
       </ul>
+      <p v-if="deletion.isError.value" role="alert" class="text-sm text-red-600 dark:text-red-400">
+        {{ t('common.deleteFailed') }}
+      </p>
     </div>
   </QueryState>
 </template>

@@ -134,6 +134,9 @@ function deleteIntegration(integration: Integration) {
             </button>
           </li>
         </ul>
+        <p v-if="remove.isError.value" role="alert" class="text-sm text-red-600 dark:text-red-400">
+          {{ t('common.deleteFailed') }}
+        </p>
 
         <div class="space-y-2">
           <h3 class="text-sm font-semibold">{{ t('alert.integrations.howTitle') }}</h3>
