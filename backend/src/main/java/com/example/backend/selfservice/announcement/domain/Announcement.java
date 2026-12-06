@@ -1,5 +1,6 @@
 package com.example.backend.selfservice.announcement.domain;
 
+import com.example.backend.platform.organization.domain.Memberships;
 import java.time.Duration;
 import java.time.Instant;
 
@@ -10,6 +11,10 @@ public record Announcement(AnnouncementId id, AnnouncementDraft draft) {
     public boolean isShownAt(Instant now) {
         Instant endsAt = draft.endsAt();
         return !draft.startsAt().isAfter(now) && (endsAt == null || endsAt.isAfter(now));
+    }
+
+    public boolean isFor(Memberships memberships) {
+        return draft.customers().isEmpty() || draft.customers().stream().anyMatch(memberships::include);
     }
 
     public boolean isUpcomingAt(Instant now) {

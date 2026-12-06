@@ -42,8 +42,9 @@ class CustomerReachableUseCasesTest {
             Map.entry("AccountSettings.changePassword", "自分のパスワードだけ"),
             Map.entry("AccountSettings.rename", "自分の表示名だけ"),
             Map.entry("AgentScope.handles", "渡した人がサービスを扱うかを返すだけ"),
-            Map.entry("AnnouncementBoard.shownNow", "サービスのお知らせは getItServiceFor で、お客様が使えるサービスに限る"),
-            Map.entry("AnnouncementBoard.statusPage", "サービスは listItServicesFor で、お客様が使えるサービスに限る"),
+            Map.entry(
+                    "AnnouncementBoard.shownNow", "サービスのお知らせは getItServiceFor で、お客様が使えるサービスに限り、見せる顧客が決まっていればそのメンバーに限る"),
+            Map.entry("AnnouncementBoard.statusPage", "サービスは listItServicesFor で、お客様が使えるサービスに限り、お知らせは見せる顧客のメンバーに限る"),
             Map.entry("ApiTokenSettings.issue", "自分のトークンだけ"),
             Map.entry("ApiTokenSettings.list", "自分のトークンだけ"),
             Map.entry("ApiTokenSettings.revoke", "自分のトークンだけ"),

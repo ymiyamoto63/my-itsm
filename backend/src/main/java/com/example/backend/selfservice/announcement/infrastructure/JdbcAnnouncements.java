@@ -2,6 +2,8 @@ package com.example.backend.selfservice.announcement.infrastructure;
 
 import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.organization.domain.CustomerScope;
+import com.example.backend.platform.organization.domain.CustomerScopeId;
 import com.example.backend.selfservice.announcement.application.Announcements;
 import com.example.backend.selfservice.announcement.domain.Announcement;
 import com.example.backend.selfservice.announcement.domain.AnnouncementDraft;
@@ -13,6 +15,7 @@ import java.sql.Types;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -25,7 +28,14 @@ import org.springframework.stereotype.Repository;
 class JdbcAnnouncements implements Announcements {
 
     private static final String SELECT = """
-            SELECT a.id, p.key, a.title, a.body, a.tone, a.starts_at, a.ends_at
+            SELECT a.id, p.key, a.title, a.body, a.tone, a.starts_at, a.ends_at,
+                   ARRAY(
+                       SELECT CASE WHEN c.company_id IS NULL
+                                   THEN 'ORGANIZATION:' || c.organization_id
+                                   ELSE 'COMPANY:' || c.company_id END
+                       FROM announcement_customers c
+                       WHERE c.announcement_id = a.id
+                       ORDER BY 1) AS customers
             FROM announcements a LEFT JOIN services p ON p.id = a.service_id
             """;
     private static final String ORDER = " ORDER BY a.starts_at DESC, a.id DESC";
@@ -71,6 +81,7 @@ class JdbcAnnouncements implements Announcements {
                         VALUES (:itService, :title, :body, :tone, :startsAt, :endsAt)
                         RETURNING id
                         """), itService, draft).query(UUID.class).single();
+        replaceCustomers(id, draft);
         return find(new AnnouncementId(id)).orElseThrow();
     }
 
@@ -82,6 +93,7 @@ class JdbcAnnouncements implements Announcements {
                             starts_at = :startsAt, ends_at = :endsAt
                         WHERE id = :id
                         """), itService, draft).param("id", id.value()).update();
+        replaceCustomers(id.value(), draft);
         return find(id).orElseThrow();
     }
 
@@ -90,6 +102,32 @@ class JdbcAnnouncements implements Announcements {
         jdbc.sql("DELETE FROM announcements WHERE id = :id")
                 .param("id", id.value())
                 .update();
+    }
+
+    private void replaceCustomers(UUID announcement, AnnouncementDraft draft) {
+        jdbc.sql("DELETE FROM announcement_customers WHERE announcement_id = :announcement")
+                .param("announcement", announcement)
+                .update();
+        for (CustomerScopeId customer : draft.customers()) {
+            jdbc.sql("""
+                            INSERT INTO announcement_customers (announcement_id, company_id, organization_id)
+                            VALUES (:announcement, :company, :organization)
+                            """)
+                    .param("announcement", announcement)
+                    .param("company", customer.kind() == CustomerScope.Kind.COMPANY ? customer.id() : null, Types.OTHER)
+                    .param(
+                            "organization",
+                            customer.kind() == CustomerScope.Kind.ORGANIZATION ? customer.id() : null,
+                            Types.OTHER)
+                    .update();
+        }
+    }
+
+    private static List<CustomerScopeId> customersOf(ResultSet rs) throws SQLException {
+        return Arrays.stream((String[]) rs.getArray("customers").getArray())
+                .map(customer -> customer.split(":", 2))
+                .map(parts -> new CustomerScopeId(CustomerScope.Kind.valueOf(parts[0]), UUID.fromString(parts[1])))
+                .toList();
     }
 
     private static JdbcClient.StatementSpec written(
@@ -114,6 +152,7 @@ class JdbcAnnouncements implements Announcements {
                 new AnnouncementId(rs.getObject("id", UUID.class)),
                 new AnnouncementDraft(
                         key == null ? null : new ItServiceKey(key),
+                        customersOf(rs),
                         rs.getString("title"),
                         rs.getString("body"),
                         Tone.valueOf(rs.getString("tone")),
