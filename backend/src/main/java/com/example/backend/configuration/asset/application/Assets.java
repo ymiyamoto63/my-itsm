@@ -7,6 +7,7 @@ import com.example.backend.configuration.asset.domain.AssetTypeId;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.CustomerReach;
 import com.example.backend.platform.organization.domain.CustomerScopeId;
+import com.example.backend.platform.organization.domain.Memberships;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -37,6 +38,8 @@ public interface Assets {
             List<AssetAttribute> attributes);
 
     void delete(AssetId id);
+
+    List<Asset> findHeldBy(UserId user, Memberships memberships);
 
     Set<AssetId> hiddenAmong(Collection<AssetId> ids, CustomerReach reach);
 }

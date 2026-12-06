@@ -1,8 +1,10 @@
 package com.example.backend.servicedesk.request.web;
 
+import com.example.backend.configuration.asset.domain.Asset;
 import com.example.backend.configuration.asset.domain.AssetId;
 import com.example.backend.platform.identity.application.SignedInUser;
 import com.example.backend.servicedesk.request.application.AssetLinks;
+import com.example.backend.servicedesk.request.application.RequestPortal;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -18,16 +20,20 @@ import org.springframework.web.bind.annotation.RestController;
 class AssetLinkController {
 
     private final AssetLinks links;
+    private final RequestPortal portal;
 
-    AssetLinkController(AssetLinks links) {
+    AssetLinkController(AssetLinks links, RequestPortal portal) {
         this.links = links;
+        this.portal = portal;
     }
 
     @GetMapping("/api/requests/{key}/assets")
     List<LinkedAssetResponse> assets(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key) {
-        return links.assetsOf(signedIn.user(), RequestKey.parse(key)).stream()
-                .map(LinkedAssetResponse::of)
-                .toList();
+        RequestKey requestKey = RequestKey.parse(key);
+        List<Asset> assets = signedIn.user().role().isStaff()
+                ? links.assetsOf(signedIn.user(), requestKey)
+                : portal.assetsOf(signedIn.user(), requestKey);
+        return assets.stream().map(LinkedAssetResponse::of).toList();
     }
 
     @PutMapping("/api/requests/{key}/assets")

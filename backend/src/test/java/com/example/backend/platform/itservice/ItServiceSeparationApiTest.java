@@ -114,7 +114,7 @@ class ItServiceSeparationApiTest extends ApiTest {
 
     @Test
     void aCompanyContractServesEveryOrganizationOfTheCompany() {
-        String company = read(post("/api/customer-companies", Map.of("name", "顧客企業 " + run), admin), "$.id");
+        String company = read(post("/api/customer-companies", Map.of("name", "分離の顧客企業 " + run), admin), "$.id");
         RequestPostProcessor headCustomer = signedIn(customer("head"), "本社の人", "CUSTOMER");
         RequestPostProcessor branchCustomer = signedIn(customer("branch"), "支店の人", "CUSTOMER");
         String head = organization("本社 " + run, company, customer("head"));
@@ -245,6 +245,49 @@ class ItServiceSeparationApiTest extends ApiTest {
                 .hasStatus(HttpStatus.CREATED);
         assertThat(post("/api/assets", customerAssetBody("無い組織の機器", "ORGANIZATION", MISSING), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void customersSeeTheAssetsOfTheirCompaniesOrganizationsAndOwnAndPickThemInARequest() {
+        String company = read(post("/api/customer-companies", Map.of("name", "お客様の資産の企業 " + run), admin), "$.id");
+        organization("お客様の資産の本社 " + run, company, customer("a"));
+        String ofA = customerAsset("A の機器", "ORGANIZATION", organizationA, admin);
+        String ofC = customerAsset("C の機器", "ORGANIZATION", organizationC, admin);
+        String ofCompany = customerAsset("企業の機器", "COMPANY", company, admin);
+        String usedByA = asset("A の人の PC", customer("a"));
+        String ownAsset = asset("自社のサーバー", null);
+
+        assertThat(readAll(get("/api/assets/mine", customerA), "$[*].id"))
+                .contains(ofA, ofCompany, usedByA)
+                .doesNotContain(ofC, ownAsset);
+        assertThat(readAll(get("/api/assets/mine", customerC), "$[*].id"))
+                .contains(ofC)
+                .doesNotContain(ofA, ofCompany, usedByA);
+        assertThat(get("/api/assets/mine", customerA))
+                .bodyJson()
+                .extractingPath("$[?(@.id == '" + usedByA + "')].userName")
+                .isEqualTo(List.of("顧客 A の人"));
+
+        assertThat(submitWithAssets(deskA, customerA, List.of(ofC))).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(submitWithAssets(deskA, customerA, List.of(ownAsset))).hasStatus(HttpStatus.BAD_REQUEST);
+        MvcTestResult submitted = submitWithAssets(deskA, customerA, List.of(ofA, ofCompany));
+        assertThat(submitted).hasStatus(HttpStatus.CREATED);
+        String key = read(submitted, "$.key");
+        assertThat(put(
+                        "/api/requests/" + key + "/assets",
+                        Map.of("assetIds", List.of(ofA, ofCompany, ownAsset)),
+                        admin))
+                .hasStatusOk();
+
+        assertThat(readAll(get("/api/requests/" + key + "/assets", customerA), "$[*].id"))
+                .containsExactlyInAnyOrder(ofA, ofCompany);
+        assertThat(readAll(get("/api/requests/" + key + "/assets", agentA), "$[*].id"))
+                .containsExactlyInAnyOrder(ofA, ownAsset);
+        assertThat(readAll(get("/api/requests/" + key + "/assets", admin), "$[*].id"))
+                .containsExactlyInAnyOrder(ofA, ofCompany, ownAsset);
+        assertThat(get("/api/requests/" + key + "/assets", customerC)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(put("/api/requests/" + key + "/assets", Map.of("assetIds", List.of(ofA)), customerA))
+                .hasStatus(HttpStatus.FORBIDDEN);
     }
 
     @Test
@@ -397,6 +440,24 @@ class ItServiceSeparationApiTest extends ApiTest {
                 as);
         assertThat(created).hasStatus(HttpStatus.CREATED);
         return read(created, "$.key");
+    }
+
+    private MvcTestResult submitWithAssets(String desk, RequestPostProcessor as, List<String> assets) {
+        String type = read(get("/api/services/" + desk + "/request-types", as), "$[0].id");
+        return post(
+                "/api/services/" + desk + "/requests",
+                Map.of(
+                        "requestTypeId",
+                        type,
+                        "summary",
+                        "機器が動かない",
+                        "details",
+                        "",
+                        "answers",
+                        Map.of(),
+                        "assetIds",
+                        assets),
+                as);
     }
 
     private String asset(String name, @Nullable String owner) {

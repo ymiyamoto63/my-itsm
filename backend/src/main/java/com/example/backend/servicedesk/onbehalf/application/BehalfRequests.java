@@ -16,6 +16,7 @@ import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -55,6 +56,6 @@ public class BehalfRequests {
                 .filter(account -> account.user().role() == Role.CUSTOMER && !account.deactivated())
                 .map(UserAccount::user)
                 .orElseThrow(() -> new InvalidInputException("a request can be raised only for an active customer"));
-        return portal.submit(customer, itService, type, summary, details, values, null, List.of());
+        return portal.submit(customer, itService, type, summary, details, values, null, List.of(), Set.of());
     }
 }

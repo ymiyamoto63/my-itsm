@@ -17,6 +17,7 @@ import { readStored, writeStored } from '@/shared/ui/stored'
 import { defaultSharing } from './my-requests'
 import RequestForm from './RequestForm.vue'
 import SharingChoice from './SharingChoice.vue'
+import { AssetChoice } from '@/features/configuration/asset'
 import { emptyValues, fieldsOf, missingOf, toAnswers } from './request-form'
 
 const props = defineProps<{ itServiceKey: string; requestTypeId: string }>()
@@ -29,6 +30,7 @@ const submit = useSubmitRequest(() => props.itServiceKey)
 const targets = useSharingTargets(() => props.itServiceKey)
 const lastSharedWithKey = 'portal.lastSharedWith'
 const sharedWith = ref<string | null>(null)
+const assetIds = ref<string[]>([])
 let sharingDefaulted = false
 watch(
   () => targets.data.value,
@@ -72,6 +74,7 @@ function send() {
       answers: toAnswers(fields.value, values.value),
       sharedWith: sharedWith.value,
       attachmentIds: attachments.ids.value,
+      assetIds: assetIds.value,
     },
     {
       onSuccess: (request) => {
@@ -145,6 +148,7 @@ function send() {
             </div>
             <AttachmentDraftList :attachments="attachments" class="mt-2" />
           </div>
+          <AssetChoice v-model="assetIds" class="mt-5" />
           <fieldset v-if="targets.data.value?.length" class="mt-5 space-y-2">
             <legend class="text-sm font-medium">{{ t('portal.shareWith') }}</legend>
             <SharingChoice v-model="sharedWith" name="share-with" :targets="targets.data.value" />

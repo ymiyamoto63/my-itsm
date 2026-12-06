@@ -46,7 +46,8 @@ class RequestController {
                         request.details(),
                         request.values(),
                         request.sharedWith(),
-                        AttachmentResponse.idsOf(request.attachmentIds())),
+                        AttachmentResponse.idsOf(request.attachmentIds()),
+                        request.assets()),
                 signedIn.user());
         return ResponseEntity.created(URI.create("/api/requests/" + created.key()))
                 .body(created);

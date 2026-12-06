@@ -17,6 +17,7 @@ import { useCurrentUser } from '@/features/platform/auth'
 import { secondaryButtonClass } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
 import SharingCard from './SharingCard.vue'
+import { ReporterAssets } from '@/features/configuration/asset'
 
 const props = defineProps<{ requestKey: string }>()
 
@@ -93,6 +94,7 @@ if (submitted) {
           </button>
         </div>
         <SharingCard v-if="isReporter" class="mt-6" :request="request.data.value" />
+        <ReporterAssets class="mt-6" :request-key="request.data.value.key" />
         <ParticipantsCard
           v-if="user.data.value && (isReporter || request.data.value.participants.length > 0)"
           class="mt-6"

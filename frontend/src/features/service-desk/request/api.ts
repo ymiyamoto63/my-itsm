@@ -149,6 +149,7 @@ export interface RequestInput {
   answers: Record<string, string>
   sharedWith: string | null
   attachmentIds: string[]
+  assetIds: string[]
 }
 
 const requestPath = (key: string) => `/api/requests/${encodeURIComponent(key)}`

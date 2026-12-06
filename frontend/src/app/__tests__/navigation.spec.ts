@@ -44,6 +44,7 @@ describe('navigation', () => {
       'home',
       'my-requests',
       'my-contracts',
+      'my-assets',
       'manual',
       'glossary',
     ])

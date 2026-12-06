@@ -26,6 +26,27 @@ const assetSchema = z.object({
 })
 export type Asset = z.infer<typeof assetSchema>
 
+const myAssetSchema = z.object({
+  id: z.uuid(),
+  typeName: z.string(),
+  name: z.string(),
+  customer: z
+    .object({ kind: z.enum(customerScopeKinds), id: z.uuid(), name: z.string() })
+    .nullable(),
+  userName: z.string().nullable(),
+  attributes: z.array(z.object({ name: z.string(), value: z.string() })),
+})
+export type MyAsset = z.infer<typeof myAssetSchema>
+
+const myAssetsQuery = queryOptions({
+  queryKey: ['assets', 'mine'],
+  queryFn: () => getJson('/api/assets/mine', z.array(myAssetSchema)),
+})
+
+export function useMyAssets() {
+  return useQuery(myAssetsQuery)
+}
+
 const linkedAssetSchema = z.object({ id: z.uuid(), name: z.string(), typeName: z.string() })
 
 export const assetRelationKinds = ['DEPENDS_ON', 'RUNS_ON', 'PART_OF'] as const

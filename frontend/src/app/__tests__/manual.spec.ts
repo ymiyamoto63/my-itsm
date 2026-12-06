@@ -42,6 +42,7 @@ describe('manual', () => {
       'my-requests',
       'approvals',
       'my-contracts',
+      'my-assets',
       'manual',
       'glossary',
     ])
