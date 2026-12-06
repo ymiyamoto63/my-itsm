@@ -27,6 +27,8 @@ class ItServiceSeparationApiTest extends ApiTest {
     private RequestPostProcessor agentB;
     private RequestPostProcessor customerA;
     private RequestPostProcessor customerB;
+    private static final String MISSING = "00000000-0000-0000-0000-000000000000";
+
     private RequestPostProcessor customerC;
     private int run;
     private String deskA = "";
@@ -206,6 +208,56 @@ class ItServiceSeparationApiTest extends ApiTest {
     }
 
     @Test
+    void agentsSeeOnlyTheAssetsOfCustomerCompaniesAndOrganizationsTheyServe() {
+        String company = read(post("/api/customer-companies", Map.of("name", "資産の企業 " + run), admin), "$.id");
+        signedIn(customer("asset-head"), "資産の本社の人", "CUSTOMER");
+        String head = organization("資産の本社 " + run, company, customer("asset-head"));
+        contract(service(deskA), Map.of("organizationId", head), "2000-01-01", null);
+        assertThat(readAll(get("/api/customer-scopes", agentA), "$[*].id"))
+                .contains(company, head, organizationA)
+                .doesNotContain(organizationC);
+        assertThat(readAll(get("/api/customer-scopes", agentB), "$[*].id"))
+                .contains(organizationC)
+                .doesNotContain(company, head, organizationA);
+        assertThat(get("/api/customer-scopes", customerA)).hasStatus(HttpStatus.FORBIDDEN);
+        String ofA = customerAsset("A の機器", "ORGANIZATION", organizationA, admin);
+        String ofC = customerAsset("C の機器", "ORGANIZATION", organizationC, admin);
+        String ofCompany = customerAsset("企業の機器", "COMPANY", company, admin);
+
+        assertThat(readAll(get("/api/assets?q=" + token(), agentA), "$[*].id"))
+                .contains(ofA, ofCompany)
+                .doesNotContain(ofC);
+        assertThat(readAll(get("/api/assets?q=" + token(), agentB), "$[*].id"))
+                .contains(ofC)
+                .doesNotContain(ofA, ofCompany);
+        assertThat(get("/api/assets/" + ofCompany, agentA))
+                .bodyJson()
+                .extractingPath("$.customer.name")
+                .isEqualTo("資産の企業 " + run);
+        assertThat(get("/api/assets/" + ofC, agentA)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/assets/" + ofCompany, agentB)).hasStatus(HttpStatus.NOT_FOUND);
+
+        assertThat(post("/api/assets", customerAssetBody("C の新しい機器", "ORGANIZATION", organizationC), agentA))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post("/api/assets", customerAssetBody("企業の新しい機器", "COMPANY", company), agentB))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post("/api/assets", customerAssetBody("企業の新しい機器", "COMPANY", company), agentA))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(post("/api/assets", customerAssetBody("無い組織の機器", "ORGANIZATION", MISSING), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void theUserOfACustomerAssetBelongsToTheCustomer() {
+        Map<String, @Nullable Object> usedByA = customerAssetBody("A の人の端末", "ORGANIZATION", organizationA);
+        usedByA.put("owner", customer("a"));
+        assertThat(post("/api/assets", usedByA, admin)).hasStatus(HttpStatus.CREATED);
+        Map<String, @Nullable Object> usedByC = customerAssetBody("C の人の端末", "ORGANIZATION", organizationA);
+        usedByC.put("owner", customer("c"));
+        assertThat(post("/api/assets", usedByC, admin)).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
     void relationsAndImpactLeaveOutAssetsOfOtherCustomers() {
         String server = asset("共用サーバー", null);
         String ownedByA = asset("A の端末", customer("a"));
@@ -359,6 +411,18 @@ class ItServiceSeparationApiTest extends ApiTest {
         body.put("name", name);
         body.put("owner", owner);
         body.put("attributes", Map.of());
+        return body;
+    }
+
+    private String customerAsset(String name, String kind, String customerId, RequestPostProcessor by) {
+        MvcTestResult created = post("/api/assets", customerAssetBody(name, kind, customerId), by);
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        return read(created, "$.id");
+    }
+
+    private Map<String, @Nullable Object> customerAssetBody(String name, String kind, String customerId) {
+        Map<String, @Nullable Object> body = assetBody(name + " " + token(), null);
+        body.put("customer", Map.of("kind", kind, "id", customerId));
         return body;
     }
 

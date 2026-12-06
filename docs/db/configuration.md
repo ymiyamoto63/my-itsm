@@ -100,7 +100,7 @@ erDiagram
 
 ## 資産
 
-組織の資産と、その種類・関係・支えるサービス。
+お客様と自社の資産と、その種類・関係・支えるサービス。
 
 ```mermaid
 erDiagram
@@ -108,11 +108,15 @@ erDiagram
     assets["資産"]
     asset_relations["資産の関係"]
     service_assets["サービスを支える資産"]
+    customer_companies["顧客企業 [platform]"]
+    organizations["組織 [platform]"]
     users["利用者 [platform]"]
     services["サービス [platform]"]
     assets ||--o{ asset_relations : "依存元の資産"
     assets ||--o{ asset_relations : "依存先の資産"
-    users |o--o{ assets : "持ち主"
+    customer_companies |o--o{ assets : "顧客企業"
+    organizations |o--o{ assets : "組織"
+    users |o--o{ assets : "利用者"
     asset_types ||--o{ assets : "種類"
     assets ||--o{ service_assets : "資産"
     services ||--o{ service_assets : "サービス"
@@ -133,8 +137,10 @@ erDiagram
 | --- | --- | --- |
 | 資産 ID | `id` | |
 | 種類 | `type_id` | 資産のある種類は消せない |
-| 名前 | `name` | 種類の中で大文字と小文字を区別せずに一意 |
-| 持ち主 | `owner_id` | 利用者を消すと空になる |
+| 名前 | `name` | 同じ顧客 (顧客の無い資産どうしを含む) の同じ種類の中で、大文字と小文字を区別せずに一意 |
+| 利用者 | `owner_id` | 利用者を消すと空になる。顧客があるときは、その顧客の組織に入っているお客様かスタッフ |
+| 顧客企業 | `company_id` | 資産を持つ顧客企業。企業を消すと資産も消える |
+| 組織 | `organization_id` | 資産を持つ組織。組織を消すと資産も消える。顧客企業と組織は多くとも一方 (どちらも空なら自社の資産) |
 | 属性 | `attributes` | 種類の属性名ごとの値 (名前と値の組の配列) |
 | 作成日時 | `created_at` | |
 | 更新日時 | `updated_at` | |
@@ -376,16 +382,21 @@ erDiagram
 | 1 | `id` | 資産 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
 | 2 | `type_id` | 種類 | `uuid` | NOT NULL |  | FK |
 | 3 | `name` | 名前 | `text` | NOT NULL |  |  |
-| 4 | `owner_id` | 持ち主 | `uuid` | NULL |  | FK |
+| 4 | `owner_id` | 利用者 | `uuid` | NULL |  | FK |
 | 5 | `attributes` | 属性 | `jsonb` | NOT NULL | `'[]'::jsonb` |  |
 | 6 | `created_at` | 作成日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
 | 7 | `updated_at` | 更新日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
+| 8 | `company_id` | 顧客企業 | `uuid` | NULL |  | FK |
+| 9 | `organization_id` | 組織 | `uuid` | NULL |  | FK |
 
 制約
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
 | `assets_attributes_is_array` | 検査 |  | `CHECK ((jsonb_typeof(attributes) = 'array'::text))` |
+| `assets_customer_is_one` | 検査 |  | `CHECK ((num_nonnulls(company_id, organization_id) <= 1))` |
+| `assets_company_id_fkey` | 外部キー | [`customer_companies`](platform.md#customer_companies) [platform] | `FOREIGN KEY (company_id) REFERENCES customer_companies(id) ON DELETE CASCADE` |
+| `assets_organization_id_fkey` | 外部キー | [`organizations`](platform.md#organizations) [platform] | `FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE` |
 | `assets_owner_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE SET NULL (owner_id)` |
 | `assets_type_id_fkey` | 外部キー | [`asset_types`](#asset_types) | `FOREIGN KEY (type_id) REFERENCES asset_types(id)` |
 | `assets_pkey` | 主キー |  | `PRIMARY KEY (id)` |
@@ -394,9 +405,11 @@ erDiagram
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `assets_company` |  |  | `btree (company_id)` |
+| `assets_organization` |  |  | `btree (organization_id)` |
 | `assets_owner_id_idx` |  |  | `btree (owner_id)` |
 | `assets_pkey` | 一意 | 制約 | `btree (id)` |
-| `assets_type_name_key` | 一意 |  | `btree (type_id, lower(name))` |
+| `assets_type_customer_name_key` | 一意 |  | `btree (type_id, COALESCE(company_id, organization_id), lower(name)) NULLS NOT DISTINCT` |
 
 #### asset_relations
 

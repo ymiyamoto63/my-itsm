@@ -4,7 +4,6 @@ import com.example.backend.configuration.contract.application.ContractBook;
 import com.example.backend.configuration.contract.application.MyContracts;
 import com.example.backend.configuration.contract.domain.Contract;
 import com.example.backend.configuration.contract.domain.ContractId;
-import com.example.backend.configuration.contract.domain.ContractParty;
 import com.example.backend.configuration.contract.domain.ContractPeriod;
 import com.example.backend.configuration.contract.domain.ContractPlan;
 import com.example.backend.configuration.contract.domain.ContractTerms;
@@ -14,6 +13,7 @@ import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
 import com.example.backend.platform.identity.application.SignedInUser;
 import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
+import com.example.backend.platform.organization.domain.CustomerScope;
 import com.example.backend.shared.domain.InvalidInputException;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -75,7 +75,7 @@ class ContractController {
 
     record ServiceRef(UUID id, String name) {}
 
-    record PartyRef(ContractParty.Kind kind, UUID id, String name) {}
+    record PartyRef(CustomerScope.Kind kind, UUID id, String name) {}
 
     record ContractResponse(
             UUID id,
@@ -87,7 +87,7 @@ class ContractController {
             List<OptionRef> options) {
 
         static ContractResponse of(Contract contract) {
-            ContractParty party = contract.party();
+            CustomerScope party = contract.party();
             ContractPlan plan = contract.plan();
             return new ContractResponse(
                     contract.id().value(),
@@ -142,7 +142,7 @@ class ContractController {
         }
         ContractResponse created = ContractResponse.of(book.create(
                 new ItServiceId(body.serviceId()),
-                company != null ? ContractParty.Kind.COMPANY : ContractParty.Kind.ORGANIZATION,
+                company != null ? CustomerScope.Kind.COMPANY : CustomerScope.Kind.ORGANIZATION,
                 company != null ? company : organization,
                 new ContractPeriod(body.startsOn(), body.endsOn()),
                 body.planId() == null ? null : new ServicePlanId(body.planId()),

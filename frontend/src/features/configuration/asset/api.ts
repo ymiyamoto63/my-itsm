@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
+import { customerScopeKinds } from '@/features/platform/it-service'
 import { requestSchema } from '@/features/service-desk/request'
 import { getJson, remove, sendJson } from '@/shared/api/http'
 
@@ -16,6 +17,9 @@ const assetSchema = z.object({
   type: z.object({ id: z.uuid(), name: z.string() }),
   name: z.string(),
   owner: z.object({ id: z.uuid(), displayName: z.string(), email: z.string() }).nullable(),
+  customer: z
+    .object({ kind: z.enum(customerScopeKinds), id: z.uuid(), name: z.string() })
+    .nullable(),
   attributes: z.array(z.object({ name: z.string(), value: z.string() })),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
@@ -51,7 +55,13 @@ export interface AssetInput {
   typeId: string
   name: string
   owner: string | null
+  customer: AssetCustomer | null
   attributes: Record<string, string>
+}
+
+export interface AssetCustomer {
+  kind: (typeof customerScopeKinds)[number]
+  id: string
 }
 
 export interface AssetTypeInput {

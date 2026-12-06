@@ -8,7 +8,7 @@ import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.itservice.domain.RequestType;
 import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.platform.organization.application.Organizations;
-import com.example.backend.platform.organization.domain.SharingTarget;
+import com.example.backend.platform.organization.domain.CustomerScope;
 import com.example.backend.platform.workflow.application.ItServiceWorkflows;
 import com.example.backend.platform.workflow.domain.ReporterAction;
 import com.example.backend.servicedesk.request.domain.Activity;
@@ -83,7 +83,7 @@ public class RequestPortal {
         RequestType type = itServices.getRequestTypeFor(reporter, itServiceKey, typeId);
         List<Attachment> files = attachments.claim(reporter, attachmentIds);
         RequestContent content = RequestContent.fill(type, summary, details, values);
-        SharingTarget target = sharingTarget(reporter, itServiceKey, sharedWith);
+        CustomerScope target = sharingTarget(reporter, itServiceKey, sharedWith);
         ServiceRequest submitted =
                 requests.open(itServices.getItService(itServiceKey), type, content, reporter.id(), target);
         attachments.attachToRequest(submitted.id(), files);
@@ -102,7 +102,7 @@ public class RequestPortal {
         return get(reporter, key);
     }
 
-    private @Nullable SharingTarget sharingTarget(User reporter, ItServiceKey itService, @Nullable UUID sharedWith) {
+    private @Nullable CustomerScope sharingTarget(User reporter, ItServiceKey itService, @Nullable UUID sharedWith) {
         if (sharedWith == null) {
             return null;
         }

@@ -8,10 +8,11 @@ import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.platform.organization.application.CustomerCompanies;
 import com.example.backend.platform.organization.application.Organizations;
+import com.example.backend.platform.organization.domain.CustomerCompany;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
+import com.example.backend.platform.organization.domain.CustomerScope;
 import com.example.backend.platform.organization.domain.Organization;
 import com.example.backend.platform.organization.domain.OrganizationId;
-import com.example.backend.platform.organization.domain.SharingTarget;
 import com.example.backend.shared.application.MailGatewayOnly;
 import com.example.backend.shared.application.SignedIn;
 import com.example.backend.shared.application.StaffOnly;
@@ -53,23 +54,23 @@ public class ItServiceReach {
     }
 
     @Transactional(readOnly = true)
-    public List<SharingTarget> sharableBy(User viewer, ItServiceKey key) {
+    public List<CustomerScope> sharableBy(User viewer, ItServiceKey key) {
         ItService itService = administration.getItServiceFor(viewer, key);
-        List<SharingTarget> targets = new ArrayList<>();
+        List<CustomerScope> targets = new ArrayList<>();
         organizations.findByMember(viewer.id()).stream()
                 .filter(organization -> audiences.admitsOrganization(itService.id(), organization.id()))
-                .map(SharingTarget::of)
+                .map(CustomerScope::of)
                 .forEach(targets::add);
         companies.findByMember(viewer.id()).stream()
                 .filter(company -> company.organizations().size() > 1)
                 .filter(company -> audiences.admitsCompany(itService.id(), company.id()))
-                .map(SharingTarget::of)
+                .map(CustomerScope::of)
                 .forEach(targets::add);
         return targets;
     }
 
     @Transactional(readOnly = true)
-    public Optional<SharingTarget> sharable(User viewer, ItServiceKey key, UUID target) {
+    public Optional<CustomerScope> sharable(User viewer, ItServiceKey key, UUID target) {
         return sharableBy(viewer, key).stream()
                 .filter(candidate -> candidate.id().equals(target))
                 .findFirst();
@@ -88,6 +89,23 @@ public class ItServiceReach {
         return organizations.findAll().stream()
                 .filter(organization -> reach.reachesOrganization(organization.id()))
                 .toList();
+    }
+
+    @StaffOnly
+    @Transactional(readOnly = true)
+    public List<CustomerScope> customerScopesOf(User staff) {
+        CustomerReach reach = customersOf(staff);
+        List<CustomerScope> scopes = new ArrayList<>();
+        for (CustomerCompany company : companies.findAll()) {
+            List<Organization> served = company.organizations().stream()
+                    .filter(organization -> reach.reachesOrganization(organization.id()))
+                    .toList();
+            if (reach.everyone() || !served.isEmpty()) {
+                scopes.add(CustomerScope.of(company));
+            }
+            served.stream().map(CustomerScope::of).forEach(scopes::add);
+        }
+        return scopes;
     }
 
     @Transactional(readOnly = true)
@@ -124,7 +142,7 @@ public class ItServiceReach {
 
     @StaffOnly
     @Transactional(readOnly = true)
-    public boolean admitsSharing(ItService itService, SharingTarget target) {
+    public boolean admitsSharing(ItService itService, CustomerScope target) {
         return switch (target.kind()) {
             case ORGANIZATION -> audiences.admitsOrganization(itService.id(), new OrganizationId(target.id()));
             case COMPANY -> audiences.admitsCompany(itService.id(), new CustomerCompanyId(target.id()));

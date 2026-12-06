@@ -3,7 +3,7 @@ package com.example.backend.servicedesk.intakeservice.web;
 import com.example.backend.configuration.contract.domain.Contract;
 import com.example.backend.configuration.contract.domain.ContractId;
 import com.example.backend.configuration.contract.domain.ContractOption;
-import com.example.backend.configuration.contract.domain.ContractParty;
+import com.example.backend.platform.organization.domain.CustomerScope;
 import com.example.backend.servicedesk.intakeservice.application.RequestIntake;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import java.time.LocalDate;
@@ -20,7 +20,7 @@ class IntakeServiceController {
 
     record ServiceRef(UUID id, String name) {}
 
-    record PartyRef(ContractParty.Kind kind, String name) {}
+    record PartyRef(CustomerScope.Kind kind, String name) {}
 
     record ContractResponse(
             PartyRef party,

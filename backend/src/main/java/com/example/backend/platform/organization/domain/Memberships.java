@@ -11,7 +11,7 @@ public record Memberships(Set<OrganizationId> organizations, Set<CustomerCompany
         companies = Set.copyOf(companies);
     }
 
-    public boolean include(SharingTarget target) {
+    public boolean include(CustomerScopeId target) {
         return switch (target.kind()) {
             case ORGANIZATION -> organizations.contains(new OrganizationId(target.id()));
             case COMPANY -> companies.contains(new CustomerCompanyId(target.id()));

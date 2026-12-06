@@ -1,14 +1,15 @@
-import type { Asset, AssetInput, AssetType, AssetTypeInput } from './api'
+import type { Asset, AssetCustomer, AssetInput, AssetType, AssetTypeInput } from './api'
 
 export interface AssetDraft {
   typeId: string
   name: string
   owner: string
+  customer: AssetCustomer | null
   values: Record<string, string>
 }
 
 export function emptyAssetDraft(types: AssetType[]): AssetDraft {
-  return { typeId: types[0]?.id ?? '', name: '', owner: '', values: {} }
+  return { typeId: types[0]?.id ?? '', name: '', owner: '', customer: null, values: {} }
 }
 
 export function assetDraftFrom(asset: Asset): AssetDraft {
@@ -16,6 +17,7 @@ export function assetDraftFrom(asset: Asset): AssetDraft {
     typeId: asset.type.id,
     name: asset.name,
     owner: asset.owner?.email ?? '',
+    customer: asset.customer === null ? null : { kind: asset.customer.kind, id: asset.customer.id },
     values: Object.fromEntries(
       asset.attributes.map((attribute) => [attribute.name, attribute.value]),
     ),
@@ -28,6 +30,7 @@ export function assetInputFrom(draft: AssetDraft, type: AssetType | undefined): 
     typeId: draft.typeId,
     name: draft.name.trim(),
     owner: draft.owner.trim() === '' ? null : draft.owner.trim(),
+    customer: draft.customer,
     attributes: Object.fromEntries(
       attributes.flatMap((attribute) => {
         const value = draft.values[attribute]?.trim() ?? ''

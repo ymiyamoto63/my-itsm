@@ -1,6 +1,7 @@
 package com.example.backend.configuration.asset.domain;
 
 import com.example.backend.platform.identity.domain.EmailAddress;
+import com.example.backend.platform.organization.domain.CustomerScopeId;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.Text;
 import java.util.List;
@@ -8,7 +9,11 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 public record AssetDraft(
-        AssetTypeId typeId, String name, @Nullable EmailAddress owner, Map<String, String> values) {
+        AssetTypeId typeId,
+        String name,
+        @Nullable EmailAddress owner,
+        @Nullable CustomerScopeId customer,
+        Map<String, String> values) {
 
     public AssetDraft {
         name = Text.required(name, "name", 100);

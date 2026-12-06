@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import type { SharingTarget } from '@/features/platform/it-service'
+import type { CustomerScope } from '@/features/platform/it-service'
 import { useSharingName } from '@/features/service-desk/request'
 import AppIcon from '@/shared/ui/AppIcon.vue'
 
 defineProps<{
-  targets: readonly SharingTarget[]
+  targets: readonly CustomerScope[]
   name: string
   disabled?: boolean
 }>()

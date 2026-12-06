@@ -10,9 +10,9 @@ import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.itservice.domain.RequestType;
 import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.platform.itservice.domain.WorkCategory;
+import com.example.backend.platform.organization.domain.CustomerScope;
 import com.example.backend.platform.organization.domain.Organization;
 import com.example.backend.platform.organization.domain.OrganizationId;
-import com.example.backend.platform.organization.domain.SharingTarget;
 import com.example.backend.platform.team.domain.TeamId;
 import com.example.backend.platform.team.domain.TeamRef;
 import com.example.backend.platform.workflow.domain.StatusCategory;
@@ -169,7 +169,7 @@ class JdbcServiceRequests implements ServiceRequests {
             RequestType type,
             RequestContent content,
             UserId reporter,
-            @Nullable SharingTarget sharedWith) {
+            @Nullable CustomerScope sharedWith) {
         UUID id = jdbc.sql("""
                         WITH allocated AS (
                             UPDATE services SET request_counter = request_counter + 1
@@ -200,8 +200,8 @@ class JdbcServiceRequests implements ServiceRequests {
                                         answer.fieldId().value(), answer.label(), answer.kind(), answer.value()))
                                 .toList()))
                 .param("reporter", reporter.value())
-                .param("sharedWith", idOf(sharedWith, SharingTarget.Kind.ORGANIZATION), Types.OTHER)
-                .param("sharedWithCompany", idOf(sharedWith, SharingTarget.Kind.COMPANY), Types.OTHER)
+                .param("sharedWith", idOf(sharedWith, CustomerScope.Kind.ORGANIZATION), Types.OTHER)
+                .param("sharedWithCompany", idOf(sharedWith, CustomerScope.Kind.COMPANY), Types.OTHER)
                 .query(UUID.class)
                 .single();
         return jdbc.sql(SELECT + "WHERE r.id = :id")
@@ -469,7 +469,7 @@ class JdbcServiceRequests implements ServiceRequests {
     }
 
     @Override
-    public void share(RequestId id, @Nullable SharingTarget target) {
+    public void share(RequestId id, @Nullable CustomerScope target) {
         jdbc.sql("""
                         UPDATE service_requests
                         SET shared_with = :organization, shared_with_company = :company, updated_at = :now
@@ -477,12 +477,12 @@ class JdbcServiceRequests implements ServiceRequests {
                         """)
                 .param("now", OffsetDateTime.now(clock))
                 .param("id", id.value())
-                .param("organization", idOf(target, SharingTarget.Kind.ORGANIZATION), Types.OTHER)
-                .param("company", idOf(target, SharingTarget.Kind.COMPANY), Types.OTHER)
+                .param("organization", idOf(target, CustomerScope.Kind.ORGANIZATION), Types.OTHER)
+                .param("company", idOf(target, CustomerScope.Kind.COMPANY), Types.OTHER)
                 .update();
     }
 
-    private static @Nullable UUID idOf(@Nullable SharingTarget target, SharingTarget.Kind kind) {
+    private static @Nullable UUID idOf(@Nullable CustomerScope target, CustomerScope.Kind kind) {
         return target != null && target.kind() == kind ? target.id() : null;
     }
 
@@ -625,11 +625,11 @@ class JdbcServiceRequests implements ServiceRequests {
                 assigneeId == null ? null : new Participant(new UserId(assigneeId), rs.getString("assignee_name")),
                 teamId == null ? null : new TeamRef(new TeamId(teamId), rs.getString("team_name")),
                 sharedWith != null
-                        ? new SharingTarget(
-                                SharingTarget.Kind.ORGANIZATION, sharedWith, rs.getString("shared_with_name"))
+                        ? new CustomerScope(
+                                CustomerScope.Kind.ORGANIZATION, sharedWith, rs.getString("shared_with_name"))
                         : sharedWithCompany != null
-                                ? new SharingTarget(
-                                        SharingTarget.Kind.COMPANY,
+                                ? new CustomerScope(
+                                        CustomerScope.Kind.COMPANY,
                                         sharedWithCompany,
                                         rs.getString("shared_with_company_name"))
                                 : null,
