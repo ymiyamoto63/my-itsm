@@ -51,6 +51,7 @@ public class Approvals {
 
     @Transactional
     public ServiceRequest decide(User approver, RequestKey key, ApprovalDecision decision) {
+        approvals.lock(portal.get(approver, key).id());
         ServiceRequest request = portal.get(approver, key);
         PendingApproval approval = request.approval();
         if (approval == null) {
