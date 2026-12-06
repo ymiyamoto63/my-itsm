@@ -108,9 +108,7 @@ public class RequestPortal {
         ServiceRequest submitted =
                 requests.open(itServices.getItService(itServiceKey), type, content, reporter.id(), target);
         attachments.attachToRequest(submitted.id(), files);
-        if (!assetIds.isEmpty()) {
-            assetLinks.replace(submitted.id(), assetIds);
-        }
+        assetLinks.replace(submitted.id(), assetIds);
         events.publishEvent(new RequestSubmitted(submitted));
         statusChanges.arrived(submitted, Actor.of(reporter));
         return get(reporter, submitted.key());
