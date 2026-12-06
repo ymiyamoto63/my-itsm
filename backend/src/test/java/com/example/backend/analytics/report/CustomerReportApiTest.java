@@ -55,6 +55,7 @@ class CustomerReportApiTest extends ApiTest {
         String type = createType();
         String resolved = submit(type);
         submit(type);
+        submit(type);
         assertThat(transition(resolved, "RESOLVED", admin)).hasStatusOk();
         assertThat(put("/api/requests/" + resolved + "/satisfaction", Map.of("rating", 4, "comment", ""), alice))
                 .hasStatusOk();
@@ -77,12 +78,12 @@ class CustomerReportApiTest extends ApiTest {
         assertThat(read(report, "$.from")).isEqualTo(today.minusDays(1).toString());
         assertThat(readAll(report, "$.contracts[*].serviceName")).containsExactly("回線 " + itServiceKey);
         assertThat(readAll(report, "$.contracts[*].party.id")).containsExactly(organization);
-        assertThat(number(report, "$.contracts[0].created")).isEqualTo(2);
+        assertThat(number(report, "$.contracts[0].created")).isEqualTo(3);
         assertThat(number(report, "$.contracts[0].resolved")).isEqualTo(1);
         assertThat(numbers(report, "$.contracts[0].ratings")).containsExactly(0, 0, 0, 1, 0);
         assertThat(readAll(report, "$.contracts[0].sla[*].metric")).isNotEmpty();
         assertThat(number(report, "$.contracts[0].sla[0].met") + number(report, "$.contracts[0].sla[0].breached"))
-                .isLessThanOrEqualTo(2);
+                .isLessThanOrEqualTo(3);
 
         assertThat(number(report(today.plusDays(1), today.plusDays(3), admin), "$.contracts[0].created"))
                 .isZero();
