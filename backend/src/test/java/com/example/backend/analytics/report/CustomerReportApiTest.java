@@ -150,6 +150,11 @@ class CustomerReportApiTest extends ApiTest {
         assertThat(report(today, today.minusDays(1), admin)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(report(today.minusDays(92), today, admin)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(report(today.minusDays(91), today, admin)).hasStatusOk();
+        LocalDate far = LocalDate.of(10000, 1, 1);
+        assertThat(report(far, far, admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(mine(far, far, alice)).hasStatus(HttpStatus.BAD_REQUEST);
+        LocalDate last = LocalDate.of(9999, 12, 31);
+        assertThat(mine(last, last, alice)).hasStatusOk();
     }
 
     private static int number(MvcTestResult result, String path) {

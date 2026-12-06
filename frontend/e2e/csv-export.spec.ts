@@ -32,7 +32,7 @@ test('an agent downloads the narrowed queue as a CSV file', async ({ page, reque
 
 test('an agent downloads the report of a service as a CSV file', async ({ page, signIn }) => {
   await signIn('agent', '')
-  await page.getByRole('link', { name: 'レポート' }).click()
+  await page.getByRole('link', { name: 'レポート', exact: true }).click()
   await page
     .getByRole('combobox', { name: /^サービス/ })
     .selectOption({ label: 'ネットワーク (NET)' })

@@ -10,7 +10,7 @@ test('an agent reads the report of the requests of a service', async ({ page, si
   await signOut(page)
 
   await signIn('agent', '')
-  await page.getByRole('link', { name: 'レポート' }).click()
+  await page.getByRole('link', { name: 'レポート', exact: true }).click()
   await page
     .getByRole('combobox', { name: /^サービス/ })
     .selectOption({ label: 'ネットワーク (NET)' })

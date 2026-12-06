@@ -33,6 +33,7 @@ test('customers see a short menu', async ({ page, signIn }) => {
     '依頼の状況',
     '契約',
     '資産',
+    '月次レポート',
     '稼働状況',
     'マニュアル',
     '用語集',
@@ -75,7 +76,7 @@ test('the manual explains only the menu items the reader can use', async ({ page
   await expect(page.getByRole('heading', { name: 'キュー', level: 3 })).toHaveCount(0)
 
   await page.getByRole('searchbox', { name: 'マニュアルを検索' }).fill('満足度')
-  await expect(page.getByRole('heading', { level: 3 })).toHaveText(['依頼の状況'])
+  await expect(page.getByRole('heading', { level: 3 })).toHaveText(['依頼の状況', '月次レポート'])
   await page
     .getByRole('article', { name: '依頼の状況' })
     .getByRole('link', { name: /この画面を開く/ })

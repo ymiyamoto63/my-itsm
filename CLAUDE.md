@@ -8,7 +8,7 @@ ITSM (IT サービスマネジメント) のサービスデスク。主要な IT
 
 ## コミット前に必ず通すこと
 
-- CI の簡略化 (ユーザーの指示、2026-12-06。フェーズ 41 の完了まで): pull request の CI は E2E・API のファジング・イメージの脆弱性の検査・CodeQL を動かさず、main への push で動かす (PR にラベル `full-ci` を付けると動く)。手元の E2E は、画面を大きく変えたときだけ、変えた画面の spec に絞って流す。マージした後は main の CI の結果を確かめ、落ちていたら次の PR より先に直す。ミューテーションテストはフェーズごとに流さず、フェーズ 41 の完了時の点検で流す。フェーズ 41 を終えたら、この簡略化を戻すかユーザーに確かめる
+- CI の簡略化 (ユーザーの指示、2026-12-06。フェーズ 41 の完了まで): pull request の CI は E2E・API のファジング・イメージの脆弱性の検査・CodeQL を動かさず、main への push で動かす (PR にラベル `full-ci` を付けると動く)。手元の E2E は、画面を大きく変えたときだけ、変えた画面の spec に絞って流す。マージした後は main の CI の結果を確かめ、落ちていたら次の PR より先に直す (main の最後の CI が落ちていると、`full-ci` の付いていない PR は `main-green` のジョブで落ちる)。ミューテーションテストはフェーズごとに流さず、フェーズ 41 の完了時の点検で流す。フェーズ 41 を終えたら、この簡略化を戻すかユーザーに確かめる
 - バックエンド: `cd backend && ./mvnw spotless:apply verify` (JDK 25 とテスト用の Docker が必要)
 - バックエンドのミューテーションテストはコミットや PR ごとには流さない (重いため。ユーザーの指示、2026-12-03)。フェーズの完了時の点検で、CI を手動で起動 (`gh api -X POST repos/<owner>/<repo>/actions/workflows/ci.yml/dispatches -f ref=<ブランチ>`) してすべてのクラスを解析し、生き残りと時間切れ (`TIMED_OUT`) を 0 にしてから次のフェーズに進む。途中で確かめたい PR は、ラベル `mutation-testing` を付けると、その PR で変わった機能だけを解析する。手元では `cd backend && ../scripts/fail-on-warnings.sh ./mvnw test-compile pitest:mutationCoverage`
 - フロントエンド: `cd frontend && npm run format && ../scripts/fail-on-warnings.sh npm run check` (ビルドまで含む。Node.js は `.node-version` のバージョン)
