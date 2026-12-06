@@ -14,6 +14,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -52,10 +53,18 @@ public abstract class ApiTest {
     protected JsonMapper json;
 
     @Autowired
+    protected TestClock time;
+
+    @Autowired
     private ItServiceWorkflows workflows;
 
     @Autowired
     private UserDetailsService accounts;
+
+    @BeforeEach
+    void startAtTheSystemTime() {
+        time.reset();
+    }
 
     protected RequestPostProcessor signedIn(String email, String displayName, String role) {
         jdbc.sql("""

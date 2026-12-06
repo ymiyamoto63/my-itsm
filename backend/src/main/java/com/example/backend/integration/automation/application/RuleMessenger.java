@@ -13,7 +13,7 @@ import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import com.example.backend.shared.application.SiteLinks;
-import java.time.Instant;
+import java.time.Clock;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
 
@@ -24,8 +24,10 @@ class RuleMessenger {
     private final Outbox outbox;
     private final Webhooks webhooks;
     private final SiteLinks site;
+    private final Clock clock;
 
-    RuleMessenger(Users users, Outbox outbox, Webhooks webhooks, SiteLinks site) {
+    RuleMessenger(Users users, Outbox outbox, Webhooks webhooks, SiteLinks site, Clock clock) {
+        this.clock = clock;
         this.users = users;
         this.outbox = outbox;
         this.webhooks = webhooks;
@@ -45,7 +47,7 @@ class RuleMessenger {
     }
 
     void call(AutomationRule rule, Trigger trigger, ServiceRequest request, RuleAction.CallWebhook webhook) {
-        webhooks.post(webhook.url(), WebhookEvent.of(rule, trigger, request, site.link(""), Instant.now()));
+        webhooks.post(webhook.url(), WebhookEvent.of(rule, trigger, request, site.link(""), clock.instant()));
     }
 
     void chat(AutomationRule rule, Trigger trigger, ServiceRequest request, RuleAction.PostToChat chat) {
@@ -54,7 +56,7 @@ class RuleMessenger {
                 ChatPayload.of(
                         chat.service(),
                         chat.message(),
-                        WebhookEvent.of(rule, trigger, request, site.link(""), Instant.now())));
+                        WebhookEvent.of(rule, trigger, request, site.link(""), clock.instant())));
     }
 
     private Optional<EmailAddress> recipientOf(ServiceRequest request, RuleAction.Notify notify) {

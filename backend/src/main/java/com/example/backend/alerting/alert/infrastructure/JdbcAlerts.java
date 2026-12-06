@@ -18,6 +18,7 @@ import com.example.backend.servicedesk.request.domain.RequestId;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -42,9 +43,11 @@ class JdbcAlerts implements Alerts {
             """;
 
     private final JdbcClient jdbc;
+    private final Clock clock;
 
-    JdbcAlerts(JdbcClient jdbc) {
+    JdbcAlerts(JdbcClient jdbc, Clock clock) {
         this.jdbc = jdbc;
+        this.clock = clock;
     }
 
     @Override
@@ -54,9 +57,10 @@ class JdbcAlerts implements Alerts {
                         INSERT INTO alerts (service_id, integration_id, alias, message, description, priority, responder_id)
                         VALUES (:itService, :integration, :alias, :message, :description, :priority, :responder)
                         ON CONFLICT (integration_id, alias) WHERE status <> 'CLOSED'
-                        DO UPDATE SET occurrences = alerts.occurrences + 1, last_occurred_at = now()
+                        DO UPDATE SET occurrences = alerts.occurrences + 1, last_occurred_at = :now
                         RETURNING id, xmax = 0 AS created
                         """)
+                .param("now", OffsetDateTime.now(clock))
                 .param("itService", target.itService().value())
                 .param("integration", target.integration().value())
                 .param("alias", incoming.alias().orElse(null))
@@ -72,10 +76,11 @@ class JdbcAlerts implements Alerts {
     @Override
     public Optional<Alert> closeFromSource(AlertIntegrationId integration, String alias) {
         return jdbc.sql("""
-                        UPDATE alerts SET status = 'CLOSED', closed_at = now()
+                        UPDATE alerts SET status = 'CLOSED', closed_at = :now
                         WHERE integration_id = :integration AND alias = :alias AND status <> 'CLOSED'
                         RETURNING id
                         """)
+                .param("now", OffsetDateTime.now(clock))
                 .param("integration", integration.value())
                 .param("alias", alias)
                 .query(UUID.class)
@@ -108,17 +113,27 @@ class JdbcAlerts implements Alerts {
     @Override
     public boolean acknowledge(AlertId id, UserId by) {
         return jdbc.sql("""
-                        UPDATE alerts SET status = 'ACKNOWLEDGED', acknowledged_by = :by, acknowledged_at = now()
+                        UPDATE alerts SET status = 'ACKNOWLEDGED', acknowledged_by = :by, acknowledged_at = :now
                         WHERE id = :id AND status = 'OPEN'
-                        """).param("id", id.value()).param("by", by.value()).update() == 1;
+                        """)
+                        .param("now", OffsetDateTime.now(clock))
+                        .param("id", id.value())
+                        .param("by", by.value())
+                        .update()
+                == 1;
     }
 
     @Override
     public boolean close(AlertId id, UserId by) {
         return jdbc.sql("""
-                        UPDATE alerts SET status = 'CLOSED', closed_by = :by, closed_at = now()
+                        UPDATE alerts SET status = 'CLOSED', closed_by = :by, closed_at = :now
                         WHERE id = :id AND status <> 'CLOSED'
-                        """).param("id", id.value()).param("by", by.value()).update() == 1;
+                        """)
+                        .param("now", OffsetDateTime.now(clock))
+                        .param("id", id.value())
+                        .param("by", by.value())
+                        .update()
+                == 1;
     }
 
     @Override

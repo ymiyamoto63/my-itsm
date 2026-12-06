@@ -2,6 +2,7 @@ package com.example.backend;
 
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
 import org.springframework.test.context.DynamicPropertyRegistrar;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
@@ -16,6 +17,12 @@ public class TestcontainersConfiguration {
 
     static final String APP_DATABASE_USER = "app_user";
     static final String APP_DATABASE_PASSWORD = "app_user";
+
+    @Bean
+    @Primary
+    TestClock testClock() {
+        return new TestClock();
+    }
 
     @Bean
     PostgreSQLContainer postgresContainer() {
