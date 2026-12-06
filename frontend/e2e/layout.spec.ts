@@ -1,4 +1,5 @@
-import { type Locator, type Page } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import { type APIRequestContext, type Locator, type Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 
 function wrappedLabels(items: Locator) {
@@ -97,11 +98,7 @@ function stickyWithContentBelow(page: Page) {
   )
 }
 
-test('nothing sticks over the content that follows it on a wide screen', async ({
-  page,
-  request,
-  signIn,
-}) => {
+async function pagesWithArguments(page: Page, request: APIRequestContext) {
   const stamp = String(Date.now())
   const mailed = await request.post('api/inbound-mail', {
     headers: { Authorization: 'Bearer dev-inbound-mail-token', 'Content-Type': 'message/rfc822' },
@@ -115,23 +112,54 @@ test('nothing sticks over the content that follows it on a wide screen', async (
     ].join('\r\n'),
   })
   expect(mailed.ok()).toBe(true)
-  await page.setViewportSize({ width: 1280, height: 720 })
-  await signIn('admin', '')
   const found = (await (await page.request.get(`api/queue?text=${stamp}`)).json()) as {
     key: string
   }[]
   const portalForm = await page.request.get('api/services/NET/request-types')
   const requestTypes = (await portalForm.json()) as { id: string }[]
-  const covering: string[] = []
   const requestPages = found.map((each) => `/queue/${each.key}`)
   const formPages = requestTypes.slice(0, 1).map((type) => `/portal/NET/${type.id}`)
   expect(requestPages).toHaveLength(1)
-  for (const path of [...pages, ...requestPages, ...formPages]) {
+  expect(formPages).toHaveLength(1)
+  return [...requestPages, ...formPages]
+}
+
+test('nothing sticks over the content that follows it on a wide screen', async ({
+  page,
+  request,
+  signIn,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await signIn('admin', '')
+  const covering: string[] = []
+  for (const path of [...pages, ...(await pagesWithArguments(page, request))]) {
     await page.goto(path.slice(1))
     await page.waitForLoadState('networkidle')
     for (const element of await stickyWithContentBelow(page)) covering.push(`${path}: ${element}`)
   }
   expect(covering).toEqual([])
+})
+
+const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
+
+async function accessibilityViolations(page: Page, path: string) {
+  const results = await new AxeBuilder({ page }).withTags(wcag).analyze()
+  return results.violations.flatMap((violation) =>
+    violation.nodes.map((node) => `${path}: ${violation.id} ${node.target.join(' ')}`),
+  )
+}
+
+test('no page breaks the accessibility rules of WCAG 2.2 AA', async ({ page, request, signIn }) => {
+  await page.goto('')
+  await expect(page.getByRole('button', { name: 'ログイン' })).toBeVisible()
+  const violations = await accessibilityViolations(page, '/signin')
+  await signIn('admin', '')
+  for (const path of [...pages, ...(await pagesWithArguments(page, request))]) {
+    await page.goto(path.slice(1))
+    await page.waitForLoadState('networkidle')
+    violations.push(...(await accessibilityViolations(page, path)))
+  }
+  expect(violations).toEqual([])
 })
 
 test('every page fits a 390px screen without scrolling sideways', async ({ page, signIn }) => {

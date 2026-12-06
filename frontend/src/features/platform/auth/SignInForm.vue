@@ -41,7 +41,6 @@ function submit() {
         type="email"
         autocomplete="username"
         required
-        autofocus
         class="block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-xs outline-none transition focus:border-brand-500 focus:ring-3 focus:ring-brand-500/20 dark:border-slate-700 dark:bg-slate-900"
       />
     </div>

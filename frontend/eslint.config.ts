@@ -4,6 +4,7 @@ import pluginVue from 'eslint-plugin-vue'
 import skipFormatting from '@vue/eslint-config-prettier/skip-formatting'
 import vitest from '@vitest/eslint-plugin'
 import playwright from 'eslint-plugin-playwright'
+import vuejsAccessibility from 'eslint-plugin-vuejs-accessibility'
 
 const staleQueryClient = {
   selector: "CallExpression[callee.property.name='clear'][callee.object.name=/[qQ]ueryClient$/]",
@@ -22,6 +23,7 @@ export default defineConfigWithVueTs(
   globalIgnores(['**/dist/**', '**/coverage/**']),
 
   pluginVue.configs['flat/recommended'],
+  vuejsAccessibility.configs['flat/recommended'],
   vueTsConfigs.strictTypeChecked,
   vueTsConfigs.stylisticTypeChecked,
 
@@ -40,6 +42,10 @@ export default defineConfigWithVueTs(
       'vue/no-unused-refs': 'error',
       'vue/no-useless-v-bind': 'error',
       'vue/prefer-true-attribute-shorthand': 'error',
+      'vuejs-accessibility/label-has-for': [
+        'error',
+        { required: { some: ['nesting', 'id'] }, allowChildren: true },
+      ],
     },
   },
 

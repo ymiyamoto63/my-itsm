@@ -130,6 +130,7 @@ function send() {
           </p>
           <RequestForm v-model="values" class="mt-6" :fields="fields" :missing="missing" />
           <div
+            role="presentation"
             :class="[
               'mt-5 rounded-lg border border-dashed p-3',
               dragging
