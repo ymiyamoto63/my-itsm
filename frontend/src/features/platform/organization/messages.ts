@@ -10,7 +10,7 @@ export const organizationMessages = {
     rename: '名前を変更',
     delete: '組織を削除',
     deleteConfirm:
-      '「{name}」を削除しますか? 共有されていた依頼は、送った本人だけが見られるようになります。',
+      '「{name}」を削除しますか? 共有されていた依頼は、送った本人だけが見られるようになります。この組織の契約と資産も削除します。',
     members: 'メンバー',
     noMembers: 'まだメンバーがいません。',
     memberEmail: 'お客様のメールアドレス',
@@ -26,7 +26,7 @@ export const organizationMessages = {
       sameName: '同じ名前の顧客企業を作る',
       move: '顧客企業を移す',
       delete: '企業を削除',
-      deleteConfirm: '顧客企業「{name}」を削除しますか?',
+      deleteConfirm: '顧客企業「{name}」を削除しますか? この企業全体の契約と資産も削除します。',
       notEmpty:
         'この企業には {count} 個の組織があります。組織を別の企業に移すか削除すると、企業を削除できます。',
       empty: 'この企業にはまだ組織がありません。',

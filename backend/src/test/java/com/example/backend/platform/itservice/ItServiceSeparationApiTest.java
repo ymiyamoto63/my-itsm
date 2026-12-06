@@ -298,6 +298,19 @@ class ItServiceSeparationApiTest extends ApiTest {
         Map<String, @Nullable Object> usedByC = customerAssetBody("C の人の端末", "ORGANIZATION", organizationA);
         usedByC.put("owner", customer("c"));
         assertThat(post("/api/assets", usedByC, admin)).hasStatus(HttpStatus.BAD_REQUEST);
+
+        Map<String, @Nullable Object> keptBody = customerAssetBody("A の人が残した端末", "ORGANIZATION", organizationA);
+        keptBody.put("owner", customer("a"));
+        String kept = read(post("/api/assets", keptBody, admin), "$.id");
+        String customerAId = jdbc.sql("SELECT id::text FROM users WHERE email = :email")
+                .param("email", customer("a"))
+                .query(String.class)
+                .single();
+        assertThat(delete("/api/organizations/" + organizationA + "/members/" + customerAId, admin))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(put("/api/assets/" + kept, keptBody, admin)).hasStatusOk();
+        assertThat(put("/api/assets/" + kept, customerAssetBodyFor(keptBody, organizationB), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
     }
 
     @Test
@@ -479,6 +492,13 @@ class ItServiceSeparationApiTest extends ApiTest {
         MvcTestResult created = post("/api/assets", customerAssetBody(name, kind, customerId), by);
         assertThat(created).hasStatus(HttpStatus.CREATED);
         return read(created, "$.id");
+    }
+
+    private static Map<String, @Nullable Object> customerAssetBodyFor(
+            Map<String, @Nullable Object> body, String organization) {
+        Map<String, @Nullable Object> moved = new HashMap<>(body);
+        moved.put("customer", Map.of("kind", "ORGANIZATION", "id", organization));
+        return moved;
     }
 
     private Map<String, @Nullable Object> customerAssetBody(String name, String kind, String customerId) {
