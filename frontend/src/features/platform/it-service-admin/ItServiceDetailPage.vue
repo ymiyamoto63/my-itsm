@@ -225,6 +225,13 @@ function saveSettings() {
           >
             {{ t('common.save') }}
           </button>
+          <p
+            v-if="updateItService.isError.value"
+            role="alert"
+            class="text-sm text-red-600 dark:text-red-400"
+          >
+            {{ t('common.saveFailed') }}
+          </p>
         </form>
 
         <nav
@@ -285,6 +292,13 @@ function saveSettings() {
                   </option>
                 </select>
                 <template v-else>{{ t(`serviceCatalog.tiers.${entry.tier}`) }}</template>
+                <p
+                  v-if="changeTier.isError.value"
+                  role="alert"
+                  class="mt-1 text-sm text-red-600 dark:text-red-400"
+                >
+                  {{ t('common.saveFailed') }}
+                </p>
               </dd>
             </div>
           </dl>

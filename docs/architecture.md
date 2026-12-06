@@ -104,6 +104,7 @@ src/
 - **vue-tsc**: 型チェック (`noUncheckedIndexedAccess` 有効)。
 - **knip**: 使われていないファイル、export、依存パッケージ。
 - **文言のテスト** (`src/app/__tests__/messages.spec.ts`): コードが参照する i18n キーがすべて定義されていること、定義したキーがすべて使われていること。`` t(`prefix.${x}`) `` のような動的なキーは、その接頭辞で始まるキーを使用中とみなす。
+- **変更の失敗の表示のテスト** (`src/app/__tests__/mutation-failures.spec.ts`): 画面 (`.vue`) で使う変更の composable (`useMutation` を呼ぶもの、それを呼ぶもの) の戻り値ごとに、`.error`・`.isError` を参照するか、すべての `mutate` の呼び出しに `onError` を渡していなければ失敗する。保存や削除が失敗しても画面に何も出ず、成功したように見えるのを防ぐ。
 - **npm**: `.npmrc` の `engine-strict` で Node.js のバージョン違いを拒否。依存のインストールスクリプトは `package.json` の `allowScripts` で明示的に許可したものだけ。CI で `npm audit` (low 以上で失敗)。
 
 ## E2E
