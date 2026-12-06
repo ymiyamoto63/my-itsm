@@ -11,11 +11,12 @@ import {
 import {
   useAnnouncements,
   useDeleteAnnouncement,
+  useMailAnnouncement,
   useSaveAnnouncement,
   type ManagedAnnouncement as Announcement,
   type AnnouncementBody,
 } from './api'
-import { formatPeriod } from './announcement-time'
+import { formatInstant, formatPeriod } from './announcement-time'
 import AnnouncementForm from './AnnouncementForm.vue'
 import { useCustomerNames } from './customer-names'
 
@@ -26,6 +27,17 @@ const announcements = useAnnouncements()
 const save = useSaveAnnouncement()
 const deletion = useDeleteAnnouncement()
 const customerNames = useCustomerNames()
+const mailing = useMailAnnouncement()
+const mailed = ref<{ id: string; recipients: number } | null>(null)
+
+function mailAnnouncement(announcement: Announcement) {
+  if (!window.confirm(t('announcement.mailConfirm', { title: announcement.title }))) return
+  mailing.mutate(announcement.id, {
+    onSuccess: (result) => {
+      mailed.value = { id: announcement.id, recipients: result.recipients }
+    },
+  })
+}
 const editing = ref<string | null>(null)
 const adding = ref(false)
 const full = computed(() => (announcements.data.value?.length ?? 0) >= MAX_ANNOUNCEMENTS)
@@ -146,7 +158,30 @@ function removeAnnouncement(announcement: Announcement) {
                   })
                 }}
               </p>
+              <p
+                v-if="announcement.notifiedAt"
+                class="mt-1 text-xs text-slate-500 dark:text-slate-400"
+              >
+                {{ t('announcement.notifiedAt', { at: formatInstant(announcement.notifiedAt) }) }}
+              </p>
+              <p
+                v-if="mailed?.id === announcement.id"
+                role="status"
+                class="mt-1 text-sm text-emerald-700 dark:text-emerald-300"
+              >
+                {{ t('announcement.mailed', { count: mailed.recipients }) }}
+              </p>
             </div>
+            <button
+              v-if="announcement.itServiceKey"
+              type="button"
+              :class="quietButtonClass"
+              :disabled="mailing.isPending.value"
+              :aria-label="t('announcement.mailLabel', { title: announcement.title })"
+              @click="mailAnnouncement(announcement)"
+            >
+              {{ t('announcement.mail') }}
+            </button>
             <button
               type="button"
               :class="quietButtonClass"

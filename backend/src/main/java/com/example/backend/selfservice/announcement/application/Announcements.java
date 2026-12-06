@@ -4,6 +4,7 @@ import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.selfservice.announcement.domain.Announcement;
 import com.example.backend.selfservice.announcement.domain.AnnouncementDraft;
 import com.example.backend.selfservice.announcement.domain.AnnouncementId;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -22,6 +23,8 @@ public interface Announcements {
     Announcement insert(@Nullable ItServiceId itService, AnnouncementDraft draft);
 
     Announcement update(AnnouncementId id, @Nullable ItServiceId itService, AnnouncementDraft draft);
+
+    void markNotified(AnnouncementId id, Instant at);
 
     void delete(AnnouncementId id);
 }

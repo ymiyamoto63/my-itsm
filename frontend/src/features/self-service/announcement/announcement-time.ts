@@ -18,7 +18,7 @@ export function fromLocalInput(local: string): string {
   return new Date(local).toISOString()
 }
 
-function formatInstant(instant: string): string {
+export function formatInstant(instant: string): string {
   return shown.format(new Date(instant))
 }
 

@@ -19,6 +19,7 @@ const announcementSchema = z.object({
 const announcementsSchema = z.array(announcementSchema)
 const managedAnnouncementSchema = announcementSchema.extend({
   customers: z.array(z.object({ kind: z.enum(customerScopeKinds), id: z.uuid() })),
+  notifiedAt: z.iso.datetime({ offset: true }).nullable(),
 })
 
 const serviceConditions = ['OPERATIONAL', 'MAINTENANCE', 'OUTAGE'] as const
@@ -37,7 +38,7 @@ const statusPageSchema = z.object({
 })
 
 export type ManagedAnnouncement = z.infer<typeof managedAnnouncementSchema>
-export type AnnouncementBody = Omit<ManagedAnnouncement, 'id'>
+export type AnnouncementBody = Omit<ManagedAnnouncement, 'id' | 'notifiedAt'>
 
 export const TITLE_LIMIT = 100
 export const BODY_LIMIT = 2_000
@@ -73,7 +74,7 @@ export function useAnnouncements() {
   })
 }
 
-function useAnnouncementMutation<T>(mutationFn: (input: T) => Promise<unknown>) {
+function useAnnouncementMutation<T, R>(mutationFn: (input: T) => Promise<R>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn,
@@ -86,6 +87,12 @@ export function useSaveAnnouncement() {
     id === null
       ? sendJson('POST', '/api/announcements', body, managedAnnouncementSchema)
       : sendJson('PUT', `/api/announcements/${id}`, body, managedAnnouncementSchema),
+  )
+}
+
+export function useMailAnnouncement() {
+  return useAnnouncementMutation((id: string) =>
+    sendJson('POST', `/api/announcements/${id}/mail`, {}, z.object({ recipients: z.number() })),
   )
 }
 

@@ -3,8 +3,12 @@ package com.example.backend.selfservice.announcement.domain;
 import com.example.backend.platform.organization.domain.Memberships;
 import java.time.Duration;
 import java.time.Instant;
+import org.jspecify.annotations.Nullable;
 
-public record Announcement(AnnouncementId id, AnnouncementDraft draft) {
+public record Announcement(
+        AnnouncementId id,
+        AnnouncementDraft draft,
+        @Nullable Instant notifiedAt) {
 
     public static final Duration UPCOMING = Duration.ofDays(30);
 

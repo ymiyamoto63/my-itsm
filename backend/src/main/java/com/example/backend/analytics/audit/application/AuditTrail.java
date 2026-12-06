@@ -215,6 +215,7 @@ class AuditTrail {
                     case CREATED -> AuditAction.ANNOUNCEMENT_CREATED;
                     case CHANGED -> AuditAction.ANNOUNCEMENT_CHANGED;
                     case DELETED -> AuditAction.ANNOUNCEMENT_DELETED;
+                    case NOTIFIED -> AuditAction.ANNOUNCEMENT_NOTIFIED;
                 },
                 change.title(),
                 change.changes());

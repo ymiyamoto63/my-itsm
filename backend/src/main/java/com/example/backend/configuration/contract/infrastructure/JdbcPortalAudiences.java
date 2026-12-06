@@ -71,6 +71,23 @@ class JdbcPortalAudiences implements PortalAudiences {
     }
 
     @Override
+    public Set<UserId> customersOf(ItServiceId itService) {
+        String customers = itServices.openToEveryone().contains(itService)
+                ? "SELECT u.id FROM users u WHERE u.role = 'CUSTOMER' AND u.deactivated_at IS NULL"
+                : CONTRACTED + """
+                        SELECT DISTINCT u.id FROM contracted c
+                        JOIN organization_members m ON m.organization_id = c.organization_id
+                        JOIN users u ON u.id = m.user_id
+                        WHERE c.service_id = :itService AND u.role = 'CUSTOMER' AND u.deactivated_at IS NULL
+                        """;
+        return Set.copyOf(jdbc.sql(customers)
+                .param("now", OffsetDateTime.now(clock))
+                .param("itService", itService.value())
+                .query((rs, rowNum) -> new UserId(rs.getObject("id", UUID.class)))
+                .list());
+    }
+
+    @Override
     public boolean admitsOrganization(ItServiceId itService, OrganizationId organization) {
         return itServices.openToEveryone().contains(itService)
                 || jdbc.sql(CONTRACTED + """
