@@ -149,12 +149,28 @@ async function accessibilityViolations(page: Page, path: string) {
   )
 }
 
-test('no page breaks the accessibility rules of WCAG 2.2 AA', async ({ page, request, signIn }) => {
+test('the sign-in page follows the accessibility rules of WCAG 2.2 AA', async ({ page }) => {
   await page.goto('')
   await expect(page.getByRole('button', { name: 'ログイン' })).toBeVisible()
-  const violations = await accessibilityViolations(page, '/signin')
+  expect(await accessibilityViolations(page, '/signin')).toEqual([])
+})
+
+for (const path of new Set(pages)) {
+  test(`${path} follows the accessibility rules of WCAG 2.2 AA`, async ({ page, signIn }) => {
+    await signIn('admin', path.slice(1))
+    await page.waitForLoadState('networkidle')
+    expect(await accessibilityViolations(page, path)).toEqual([])
+  })
+}
+
+test('a request and a request form follow the accessibility rules of WCAG 2.2 AA', async ({
+  page,
+  request,
+  signIn,
+}) => {
   await signIn('admin', '')
-  for (const path of [...pages, ...(await pagesWithArguments(page, request))]) {
+  const violations: string[] = []
+  for (const path of await pagesWithArguments(page, request)) {
     await page.goto(path.slice(1))
     await page.waitForLoadState('networkidle')
     violations.push(...(await accessibilityViolations(page, path)))

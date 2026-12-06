@@ -45,7 +45,6 @@ async function signOutAndLeave() {
     </p>
     <DropdownMenuRoot :modal="false">
       <DropdownMenuTrigger
-        :aria-label="t('nav.userMenu')"
         class="flex items-center gap-2 rounded-full py-1 pr-1 pl-1 text-sm leading-8 transition hover:bg-slate-100 sm:pr-3 dark:hover:bg-slate-800"
       >
         <span
@@ -58,6 +57,7 @@ async function signOutAndLeave() {
           class="hidden max-w-40 truncate font-medium text-slate-700 sm:inline dark:text-slate-200"
           >{{ user.displayName }}</span
         >
+        <span class="sr-only">{{ t('nav.userMenu') }}</span>
       </DropdownMenuTrigger>
       <DropdownMenuPortal>
         <DropdownMenuContent

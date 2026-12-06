@@ -179,7 +179,7 @@ function send() {
           'block w-full resize-y border-0 px-4 py-3 text-sm outline-none',
           internal ? 'bg-amber-50 dark:bg-amber-500/10' : 'bg-transparent',
         ]"
-        :aria-controls="author === 'staff' ? mentionList : undefined"
+        :aria-controls="mentionMenu?.open ? mentionList : undefined"
         @keydown="keydown"
         @input="trackCaret"
         @click="trackCaret"
