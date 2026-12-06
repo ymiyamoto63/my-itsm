@@ -16,6 +16,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -485,5 +488,22 @@ public abstract class ApiTest {
 
     protected static String body(MvcTestResult result) {
         return new String(result.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
+    }
+
+    protected static List<Integer> atOnce(Supplier<MvcTestResult> first, Supplier<MvcTestResult> second) {
+        CountDownLatch start = new CountDownLatch(1);
+        List<CompletableFuture<MvcTestResult>> runs = List.of(first, second).stream()
+                .map(call -> CompletableFuture.supplyAsync(() -> {
+                    try {
+                        start.await();
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        throw new IllegalStateException(e);
+                    }
+                    return call.get();
+                }))
+                .toList();
+        start.countDown();
+        return runs.stream().map(run -> run.join().getResponse().getStatus()).toList();
     }
 }

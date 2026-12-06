@@ -88,6 +88,32 @@ class RequestLinkApiTest extends ApiTest {
     }
 
     @Test
+    void aRequestIsNotClosedInFavourOfOneAlreadyResolved() {
+        String first = submit("プリンターが動かない");
+        String second = submit("印刷できない");
+        String third = submit("印刷が止まる");
+        link(first, "DUPLICATES", second, true);
+        link(second, "DUPLICATES", third, true);
+
+        assertThat(link(third, "DUPLICATES", first, true)).hasStatus(HttpStatus.CONFLICT);
+        assertThat(read(get("/api/requests/" + third, alice), "$.status.category"))
+                .isEqualTo("WAITING_FOR_SUPPORT");
+        assertThat(link(third, "DUPLICATES", first, false)).hasStatus(HttpStatus.OK);
+    }
+
+    @Test
+    void twoRequestsClosedAsEachOthersDuplicateAtOnceLeaveOneOpen() {
+        String first = submit("プリンターが動かない");
+        String second = submit("印刷できない");
+
+        assertThat(atOnce(() -> link(first, "DUPLICATES", second, true), () -> link(second, "DUPLICATES", first, true)))
+                .containsExactlyInAnyOrder(200, 409);
+        assertThat(List.of(first, second))
+                .extracting(key -> read(get("/api/requests/" + key, alice), "$.status.category"))
+                .containsExactlyInAnyOrder("RESOLVED", "WAITING_FOR_SUPPORT");
+    }
+
+    @Test
     void aLinkIsRemovedFromEitherSide() {
         String printer = submit("プリンターが動かない");
         String network = submit("ネットワークが遅い");

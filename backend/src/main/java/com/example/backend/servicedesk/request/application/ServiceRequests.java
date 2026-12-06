@@ -36,6 +36,8 @@ public interface ServiceRequests {
 
     Optional<ServiceRequest> findByKey(RequestKey key);
 
+    void lock(Set<RequestId> ids);
+
     Optional<RequestKey> findMovedFrom(RequestKey old);
 
     ServiceRequest move(RequestId id, ItService to, RequestType type);
