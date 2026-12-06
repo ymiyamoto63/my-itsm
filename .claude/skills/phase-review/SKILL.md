@@ -40,4 +40,5 @@ description: フェーズを終えたとき、次のフェーズに進む前に�
 - スタッフの対応を数える処理 (SLA の指標の「スタッフが最初に返信したとき」、レポートの MTTA・一次解決率など) が、報告者以外の誰か (参加者や組織のお客様) ではなく、スタッフの返信だけを数えている。テストのコメントが報告者と担当者だけだと、この違いを見落とす
 - このフェーズでモデルを変えた PR の見直しの記録 (`docs/model-review.md`) が、実際に全体を見ている。重なった概念、要らない実体、複雑さ、呼び名の揺れが、記録に書いたまま残っていない。`scripts/check-model-review.mjs` は記録の 5 つの行と変更の名前があることしか確かめず、見直しの中身は確かめない
 - このフェーズで足した、表をまたぐ整合 (依頼のチームが依頼のサービスの主管部のものであるなど) が `backend/src/test/java/com/example/backend/DatabaseInvariants.java` にあり、それを破る変更で落ちる API テストがある。不変条件はテストが作った形のデータでしか確かめられないので、そのデータを作るテストが無いと素通りする
+- Dependabot の PR が開いたまま残っていない (CI が通れば自動でマージされるので、残っているのは CI が落ちたもの。原因を直すか、見送る理由と再開の条件を docs/roadmap.md に書いて `.github/dependabot.yml` で無視する)。Dependabot はメジャーの更新を出さないので、`npm outdated` (frontend)、`./mvnw versions:display-dependency-updates versions:display-plugin-updates` (backend)、Docker イメージと GitHub Actions の新しい版を確かめ、上げられるものは上げる。docs/roadmap.md に書いた見送りの再開の条件が満たされていないか
 - その他、全体を見て気になる点

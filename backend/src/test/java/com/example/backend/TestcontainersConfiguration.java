@@ -7,7 +7,6 @@ import org.springframework.test.context.DynamicPropertyRegistrar;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.postgresql.PostgreSQLContainer;
-import org.testcontainers.utility.DockerImageName;
 
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
@@ -26,7 +25,7 @@ public class TestcontainersConfiguration {
 
     @Bean
     PostgreSQLContainer postgresContainer() {
-        return new PostgreSQLContainer(DockerImageName.parse("postgres:18.7-alpine"));
+        return new PostgreSQLContainer(ComposeImages.of("postgres"));
     }
 
     @Bean
@@ -42,7 +41,7 @@ public class TestcontainersConfiguration {
 
     @Bean
     GenericContainer<?> mailpitContainer() {
-        return new GenericContainer<>(DockerImageName.parse("axllent/mailpit:v1.29.7"))
+        return new GenericContainer<>(ComposeImages.of("axllent/mailpit"))
                 .withExposedPorts(SMTP_PORT, MAILPIT_API_PORT)
                 .withEnv("MP_SMTP_DISABLE_RDNS", "true")
                 .waitingFor(Wait.forHttp("/livez").forPort(MAILPIT_API_PORT));
