@@ -5,6 +5,7 @@ import com.example.backend.alerting.alert.domain.AlertId;
 import com.example.backend.alerting.alert.domain.IncomingAlert;
 import com.example.backend.alerting.alert.domain.IntakeOutcome;
 import com.example.backend.platform.identity.domain.SecretToken;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.Optional;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class AlertIntakeController {
 
+    @JsonIgnoreProperties(ignoreUnknown = true)
     record AlertBody(
             @NotNull String summary,
             @Nullable String details,

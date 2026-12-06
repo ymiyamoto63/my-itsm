@@ -50,6 +50,15 @@ class AlertApiTest extends ApiTest {
     }
 
     @Test
+    void aMonitoringToolMaySendFieldsThatTheIntakeDoesNotUse() {
+        putOnCall(agentId);
+        Map<String, Object> body = alert("余分な項目つき", null, null, null);
+        body.put("tags", List.of("db"));
+
+        assertThat(send(body)).hasStatus(HttpStatus.CREATED);
+    }
+
+    @Test
     void anAlertGoesToWhoIsOnCallAndRepeatsAreCounted() {
         putOnCall(agentId);
         assertThat(url).startsWith(SITE_URL + "api/alert-intake/");

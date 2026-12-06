@@ -136,12 +136,12 @@ cd frontend && npx playwright install chromium && npm run e2e
 
 E2E は、ブラウザのコンソールにエラーや警告が出たり、API が 4xx / 5xx を返したりすると失敗します。別の URL に対して実行するときは `E2E_BASE_URL` を指定します。
 
-API のファジング ([Schemathesis](https://schemathesis.readthedocs.io/)。`dev` プロファイルだけが出す API の仕様 `/api/openapi.json` から、想定外の値を含む要求を作って送り、500 が返ると失敗します。CI は E2E の後に実行します):
+API のファジング ([Schemathesis](https://schemathesis.readthedocs.io/)。`dev` プロファイルだけが出す API の仕様 `/api/openapi.json` から、想定外の値を含む要求を作って送り、500 が返るか、応答が仕様と食い違う (必須の項目が無い、null にならない項目が null など) と失敗します。CI は E2E の後に実行します):
 
 ```bash
 pipx run --spec schemathesis==4.35.0 st run http://localhost:8080/api/openapi.json \
   --header "Authorization: Bearer mitsm_dev-admin-api-token" \
-  --checks not_a_server_error --max-examples 20 --workers 4 --seed 1 \
+  --checks not_a_server_error,response_schema_conformance --max-examples 20 --workers 4 --seed 1 \
   --exclude-path /api/updates --exclude-path /api/inbound-mail
 ```
 

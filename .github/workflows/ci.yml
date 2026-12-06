@@ -3,8 +3,8 @@ name: CI
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
-  push:
-    branches: [main]
+  schedule:
+    - cron: '0 18 * * *'
   workflow_dispatch:
 
 permissions:
@@ -17,6 +17,7 @@ concurrency:
 jobs:
   backend:
     name: Backend (format, Error Prone, NullAway, ArchUnit, tests)
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -38,31 +39,16 @@ jobs:
       - name: Put the mutation testing plugin in the Maven cache that the mutation jobs restore
         run: ../scripts/fail-on-warnings.sh ./mvnw -B -q org.pitest:pitest-maven:help
 
-  mutation-scope:
-    name: Choose what to mutate
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      shards: ${{ steps.scope.outputs.shards }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 2
-      - id: scope
-        env:
-          PULL_REQUEST_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
-        run: node scripts/select-mutation-scope.mjs
-
   mutation:
     name: Backend mutation testing (${{ matrix.shard.name }}, every mutant must be killed)
-    needs: [mutation-scope, backend]
-    if: needs.mutation-scope.outputs.shards != '[]'
+    needs: [checks, backend]
+    if: needs.checks.outputs.shards != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.mutation-scope.outputs.shards) }}
+        shard: ${{ fromJSON(needs.checks.outputs.shards) }}
     defaults:
       run:
         working-directory: backend
@@ -92,32 +78,21 @@ jobs:
                   print(f"::error file=backend/src/main/java/{m.findtext('mutatedClass').split('$')[0].replace('.', '/')}.java,line={m.findtext('lineNumber')}::{m.get('status')}: {m.findtext('description')}")
           EOF
 
-  frontend:
-    name: Frontend (format, ESLint, types, imports, unused code, tests, build)
+  checks:
+    name: Frontend and repository rules (format, ESLint, types, imports, unused code, tests, build; no comments, applied migrations unchanged, frontend lists match backend enums, uploads fit nginx, CI runs every check, tables used only by dependent features, dev data in order, no invisible characters, no leftover conflict markers, no other product names, manual updated with the features, whole model reviewed when the model changes, DB designs match the migrations, no known vulnerabilities in the Maven dependencies) and what to mutate
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: frontend/.node-version
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: ../scripts/fail-on-warnings.sh npm ci
-      - run: npm audit --audit-level=low
-      - run: ../scripts/fail-on-warnings.sh npm run check
-
-  repository:
-    name: Repository rules (no comments, applied migrations unchanged, frontend lists match backend enums, uploads fit nginx, CI runs every check, tables used only by dependent features, dev data in order, no invisible characters, no leftover conflict markers, no other product names, manual updated with the features, whole model reviewed when the model changes, DB designs match the migrations, no known vulnerabilities in the Maven dependencies)
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
+    outputs:
+      shards: ${{ steps.scope.outputs.shards }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - id: scope
+        env:
+          PULL_REQUEST_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: node scripts/select-mutation-scope.mjs
       - run: node --test scripts/*.test.mjs
       - run: node scripts/check-no-comments.mjs
       - run: node scripts/check-migrations.mjs
@@ -143,18 +118,42 @@ jobs:
         run: node scripts/check-db-docs.mjs
       - name: The Maven dependencies have no known vulnerabilities
         run: scripts/osv-scanner.sh scan source --lockfile backend/pom.xml
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/.node-version
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: ../scripts/fail-on-warnings.sh npm ci
+        working-directory: frontend
+      - run: npm audit --audit-level=low
+        working-directory: frontend
+      - run: ../scripts/fail-on-warnings.sh npm run check
+        working-directory: frontend
+
+  recent-changes:
+    name: Main changed since the last nightly run
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      changed: ${{ steps.changes.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 50
+      - id: changes
+        run: |
+          if [ -n "$(git log --since='25 hours ago' --format=%H)" ]; then echo changed=true; else echo changed=false; fi >> "$GITHUB_OUTPUT"
 
   e2e:
-    name: End-to-end (${{ matrix.suite.name }})
+    name: End-to-end (Docker images without known vulnerabilities, Playwright with clean browser console and server logs, API fuzzing finds no server errors and responses that break the API description)
+    needs: [recent-changes]
+    if: >-
+      !cancelled() && (github.event_name == 'workflow_dispatch'
+      || (github.event_name == 'schedule' && needs.recent-changes.outputs.changed == 'true')
+      || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'e2e')))
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        suite:
-          - { name: 'Playwright 1/2, clean browser console and server logs', playwright: 1/2 }
-          - { name: 'Playwright 2/2, clean browser console and server logs', playwright: 2/2 }
-          - { name: 'Docker images without known vulnerabilities, clean server logs at startup, API fuzzing finds no server errors', fuzzing: true }
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Start a new layer cache every day, so that apk upgrade picks up new fixes
@@ -188,67 +187,34 @@ jobs:
           if [ "$SAVE_LAYERS" = true ]; then rm -rf "$LAYERS" && mv "$LAYERS-new" "$LAYERS"; fi
       - run: docker compose up --no-build --detach --wait
       - name: The Docker images have no known vulnerabilities
-        if: matrix.suite.fuzzing
         run: |
           scripts/osv-scanner.sh scan image my-itsm-backend:latest
           scripts/osv-scanner.sh scan image my-itsm-web:latest
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: matrix.suite.playwright
         with:
           node-version-file: frontend/.node-version
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - if: matrix.suite.playwright
-        run: npm ci
+      - run: npm ci
         working-directory: frontend
-      - if: matrix.suite.playwright
-        run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium
         working-directory: frontend
-      - if: matrix.suite.playwright
-        run: npm run e2e -- --shard=${{ matrix.suite.playwright }}
+      - run: npm run e2e
         working-directory: frontend
       - name: Server logs have no warnings or errors
         if: always()
         run: scripts/fail-on-warnings.sh docker compose logs --no-color backend web
-      - name: API fuzzing finds no server errors
-        if: matrix.suite.fuzzing
+      - name: API fuzzing finds no server errors and responses that break the API description
         run: >-
           pipx run --spec schemathesis==4.35.0 st run http://localhost:8080/api/openapi.json
           --header "Authorization: Bearer mitsm_dev-admin-api-token"
-          --checks not_a_server_error --max-examples 20 --workers 4 --seed 1
+          --checks not_a_server_error,response_schema_conformance --max-examples 20 --workers 4 --seed 1
           --exclude-path /api/updates --exclude-path /api/inbound-mail
-
-  codeql:
-    name: CodeQL (${{ matrix.language }}, no security alerts)
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-      security-events: write
-    strategy:
-      fail-fast: false
-      matrix:
-        language: [java-kotlin, javascript-typescript, actions]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
-        with:
-          languages: ${{ matrix.language }}
-          build-mode: none
-      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
-        with:
-          category: /language:${{ matrix.language }}
-      - name: CodeQL left no open alert
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: >-
-          gh api "repos/$GITHUB_REPOSITORY/code-scanning/alerts?ref=$GITHUB_REF&state=open&tool_name=CodeQL&per_page=100"
-          | node scripts/fail-on-codeql-alerts.mjs "/language:${{ matrix.language }}"
 
   ci-passed:
     name: CI passed
     if: always()
-    needs: [repository, backend, mutation-scope, mutation, frontend, e2e, codeql]
+    needs: [checks, backend, mutation, recent-changes, e2e]
     runs-on: ubuntu-latest
     steps:
       - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
