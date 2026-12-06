@@ -67,7 +67,7 @@ services:
           action: rebuild
 
   tunnel:
-    image: cloudflare/cloudflared:2026.11.2
+    image: cloudflare/cloudflared:2026.12.0
     profiles: ["demo"]
     command: ["tunnel", "--no-autoupdate", "--url", "http://web:80"]
     depends_on:
