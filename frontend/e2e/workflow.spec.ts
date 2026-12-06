@@ -17,10 +17,14 @@ test('requests of a service follow the workflow its admin draws', async ({ page,
   await page.getByLabel('1 番目のステータス名').fill('受付')
   await page.getByRole('button', { name: 'ステータスを追加' }).click()
   await page.getByLabel('6 番目のステータス名').fill('承認待ち')
+  const deadEnd = page.getByText('解決済みに行き着きません: 承認待ち')
+  await expect(deadEnd).toBeVisible()
+  await expect(page.getByRole('button', { name: '保存' })).toBeDisabled()
   for (const target of ['対応中', 'お客様の返信待ち', '解決済み', '承認待ち']) {
     await page.getByRole('button', { name: `「受付」から「${target}」に移れる` }).click()
   }
   await page.getByRole('button', { name: '「承認待ち」から「対応中」に移れる' }).click()
+  await expect(deadEnd).toBeHidden()
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('status')).toHaveText('保存しました')
   await page.reload()

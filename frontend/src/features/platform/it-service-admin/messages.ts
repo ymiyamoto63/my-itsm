@@ -117,6 +117,8 @@ export const itServiceAdminMessages = {
         initialMustWaitForSupport:
           '最初のステータスには、分類がサポート待ちのものを選んでください。',
         noResolvedStatus: '分類が解決済みのステータスが 1 つは必要です。',
+        cannotReachResolution:
+          '次のステータスからは、移り先や承認の行き先をたどっても解決済みに行き着きません: {names}',
         approvalWithoutApprovers: '承認を求めるステータスには、承認者を 1 人以上入れてください。',
         tooManyApprovers: '承認者は {approvers} 人までです。',
         neededOutOfRange: '必要な承認の数は、1 から承認者の人数までにしてください。',

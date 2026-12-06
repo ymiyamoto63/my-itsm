@@ -3,10 +3,12 @@ package com.example.backend.platform.workflow.domain;
 import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.Text;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 
 public record WorkflowDraft(List<StatusDraft> statuses, int initial, Set<TransitionDraft> transitions) {
@@ -84,6 +86,10 @@ public record WorkflowDraft(List<StatusDraft> statuses, int initial, Set<Transit
                 throw new InvalidInputException("a closed status cannot move anywhere");
             }
         }
+        List<String> stuck = stuck(statuses, transitions);
+        if (!stuck.isEmpty()) {
+            throw new InvalidInputException(String.join(", ", stuck) + " cannot lead to a resolved status");
+        }
     }
 
     public static WorkflowDraft standard() {
@@ -119,6 +125,35 @@ public record WorkflowDraft(List<StatusDraft> statuses, int initial, Set<Transit
         for (int outcome : List.of(approval.approved(), approval.declined())) {
             if (!isIndex(outcome, statuses) || outcome == index) {
                 throw new InvalidInputException("an approval must move the request to another status");
+            }
+        }
+    }
+
+    private static List<String> stuck(List<StatusDraft> statuses, Set<TransitionDraft> transitions) {
+        List<TransitionDraft> moves = new ArrayList<>(transitions);
+        for (int index = 0; index < statuses.size(); index++) {
+            ApprovalDraft approval = statuses.get(index).approval();
+            if (approval != null) {
+                moves.add(new TransitionDraft(index, approval.approved()));
+                moves.add(new TransitionDraft(index, approval.declined()));
+            }
+        }
+        Set<Integer> resolvable = new HashSet<>();
+        for (int index = 0; index < statuses.size(); index++) {
+            if (!statuses.get(index).category().isOpen() && resolvable.add(index)) {
+                reachBack(index, moves, resolvable);
+            }
+        }
+        return IntStream.range(0, statuses.size())
+                .filter(index -> !resolvable.contains(index))
+                .mapToObj(index -> statuses.get(index).name())
+                .toList();
+    }
+
+    private static void reachBack(int to, List<TransitionDraft> moves, Set<Integer> reached) {
+        for (TransitionDraft move : moves) {
+            if (move.to() == to && reached.add(move.from())) {
+                reachBack(move.from(), moves, reached);
             }
         }
     }

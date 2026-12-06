@@ -7,6 +7,7 @@ import {
   removeStatus,
   toggleTransition,
   toInput,
+  unresolvableStatuses,
 } from '../workflow-draft'
 import type { Workflow } from '../workflow-api'
 
@@ -106,10 +107,31 @@ describe('workflow draft', () => {
   it('limits the number of statuses', () => {
     const draft = draftFrom(stored)
     for (let index = 0; index < 16; index += 1) addStatus(draft, `状態 ${String(index)}`)
+    for (const status of draft.statuses.slice(4)) toggleTransition(status, ids.resolved)
     expect(problemsOf(draft)).toEqual([])
 
     addStatus(draft, '多すぎる')
+    for (const status of draft.statuses.slice(-1)) toggleTransition(status, ids.resolved)
     expect(problemsOf(draft)).toEqual(['tooManyStatuses'])
+  })
+
+  it('names the statuses from which no path leads to a resolved status', () => {
+    const draft = draftFrom(stored)
+    const [waiting, working] = draft.statuses
+    if (waiting === undefined || working === undefined) throw new Error('missing status')
+    toggleTransition(working, ids.resolved)
+    toggleTransition(working, ids.waiting)
+
+    expect(problemsOf(draft)).toEqual(['cannotReachResolution'])
+    expect(unresolvableStatuses(draft)).toEqual(['サポート待ち', '対応中'])
+
+    askForApproval(working, true)
+    if (working.approval === null) throw new Error('missing approval')
+    working.approval.approvers = 'boss@example.com'
+    working.approval.approved = ids.waiting
+    working.approval.declined = ids.resolved
+    expect(problemsOf(draft)).toEqual([])
+    expect(unresolvableStatuses(draft)).toEqual([])
   })
 
   it('asks the listed people for approval and remembers where requests go next', () => {
@@ -168,6 +190,8 @@ describe('workflow draft', () => {
     expect(problemsOf(draft)).toEqual(['approvalWithoutOutcome'])
     expect(toInput(draft).statuses[2]?.approval).toBeNull()
     askForApproval(waiting, false)
+    expect(problemsOf(draft)).toEqual(['cannotReachResolution'])
+    toggleTransition(waiting, ids.resolved)
     expect(problemsOf(draft)).toEqual([])
   })
 
