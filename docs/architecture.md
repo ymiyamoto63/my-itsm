@@ -157,4 +157,4 @@ src/
 
 Backend、Backend mutation testing、Frontend のジョブは、コマンドを `scripts/fail-on-warnings.sh` 経由で実行し、出力に警告があれば失敗します。End-to-end は、ブラウザのコンソールの警告を `e2e/fixtures.ts` で、サーバーのログの警告を `scripts/fail-on-warnings.sh` で検出します。
 
-依存パッケージ、GitHub Actions、Docker イメージの更新は Dependabot が毎週 PR を作ります。
+依存パッケージ、GitHub Actions、Docker イメージの更新は Dependabot が毎週 PR を作ります。メジャーの更新は出しません (フェーズの完了時の点検で確かめます)。Dependabot の PR は、`CI passed` が通ると `.github/workflows/dependabot-auto-merge.yml` が自動でマージします。テストの Testcontainers は compose.yaml と同じイメージを使います (`ComposeImages` が compose.yaml から読みます)。

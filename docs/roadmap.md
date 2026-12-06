@@ -2499,6 +2499,17 @@ SLA の目標が優先度ごとの 1 組しかなく、障害と問い合わせ�
   - ESLint: Vitest のテストに @vitest/eslint-plugin の recommended を、E2E に eslint-plugin-playwright のテストの正しさに関わる規則 (`expect-expect`・`missing-playwright-await`・`no-conditional-expect`・`no-skipped-test`・`no-unnecessary-assertions` など) を、エラーとして足した。今のテストは違反 0 件。
 - 受け入れたこと: ドメインのテストの 81 か所は、入力を拒むことを例外の型だけで確かめ、文言を見ていない (別の理由で拒まれても通る)。ミューテーションテストが生き残り 0 を求めるので、検査を外せばどこかのテストが落ちる。文言をすべてに足す手間に見合わないので直さない。E2E の `on-call.spec.ts` は、前の実行が残した当番のメンバーと交代を条件付きで消してから始める (状態に左右されない準備で、アサーションではない)。Vitest の `if (x === undefined) throw` は型を絞るための形なので、`no-conditional-in-test` は入れない。`layout.spec.ts` の `networkidle` は正しさではなく待ち方の好みなので、`no-networkidle` は入れない。
 
+## 依存関係の更新を止めない (2026-12-06)
+
+- 背景: 品質を上げる施策の検討 (ユーザーが上位の施策を選んだ) で、Dependabot の PR が 6 件、最も古いもので 11/28 から開いたままで、これまでに 1 件も取り込まれていないことが分かった。脆弱性の修正も同じ経路で届くので、溜まると古い依存が残る。
+- 取り込んだもの: actions/setup-node 7.2.0、Mailpit 1.34.1、vue-i18n 11.4.25、vue-router 5.6.0、@playwright/test 1.65.2、@vitejs/plugin-vue 6.1.1、eslint-plugin-vue 10.13.0、knip 6.50.0、vite 8.4.1。
+- 見送ったもの (再開の条件):
+  - TypeScript 7: typescript-eslint が 6.1 未満しか受け付けず、`npm ci` が警告を出す。typescript-eslint が 7 に対応したら上げる。
+  - PostgreSQL 19: Flyway が 18 までしか確かめておらず、起動時に警告を出す。Flyway が 19 に対応したら上げる。
+  - Maven 3.10: 依存の POM が宣言するリポジトリ (認証の要る flyway-community-db-support など) から接頭辞の一覧 (`.meta/prefixes.txt`) を取ろうとして 401 の警告を出す。警告を出さずに使える方法が分かったら上げる (`.github/dependabot.yml` で 3.10 以上を無視している)。
+- 仕組み: (1) Dependabot はメジャーの更新を出さない (`.github/dependabot.yml` の `ignore`)。メジャーは互換性の確認が要り、上の 3 つのように周りの対応を待つことが多いため、フェーズの完了時の点検で確かめる (phase-review に項目を足した)。(2) Dependabot の PR は、`CI passed` が通ったら自動でマージする (`.github/workflows/dependabot-auto-merge.yml`、`gh pr merge --auto --squash`)。CI が落ちた PR は開いたまま残る。GitHub の設定「Allow auto-merge」を有効にする必要がある (ユーザーが設定する)。Actions のトークンでマージするので、main への push の CI は動かない (pull request の CI が同じ検査をすべて流している)。
+- 再発防止: Dependabot は compose.yaml のイメージを上げても、テストの Testcontainers が持つイメージの名前は上げないので、テストと Docker の構成で別の版が動いていた (Mailpit)。テストは compose.yaml からイメージを読むようにした (`ComposeImages`、`ComposeImagesTest`)。同じ値を 2 か所に持たないので、検査のスクリプトは足していない。開いたままの Dependabot の PR は機械では止められない (CI の失敗で残るのは正しい動き) ので、phase-review の項目にした。
+
 ## 進行中・予定の作業
 
 - [x] フェーズ 1-1 (PR #4)
