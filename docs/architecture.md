@@ -66,6 +66,7 @@ com.example.backend
 - **DB の不変条件** (`DatabaseInvariants`): API テスト (`ApiTest`) の各テストの後に、表をまたぐ整合 (依頼・タスク・テンプレートのチームが依頼のサービスの主管部のチームであること、スタッフ用の項目の値・依頼の契約とプラン・契約のプランとオプションが同じサービスのものであること、承認待ちの承認が依頼の今のステータスにあり、まだ承認が足りず、承認者が足りること) を破った行を SQL で探し、そのテストの前に無かった行があれば失敗する。テストは操作をするだけで、どの操作の後でも成り立つべきことはここでまとめて確かめる。1 行で決まる条件は CHECK 制約、ほかの表の行を指す条件は外部キーで守り、ここには書かない。
 - **要求の本文の要素** (`RequestBodyElementsTest`): コントローラの `@RequestBody` の型をたどり、リストや Map の要素に `@NotNull` が、入れ子の record に `@Valid` が無ければ失敗する。無いと `[null]` を送られたときにコントローラが NPE で 500 を返し、入れ子の項目の検査が動かない (API のファジングで見つけた)。
 - **NUL 文字の拒否**: PostgreSQL の文字列は NUL 文字 (U+0000) を持てず、そのまま SQL に渡すと 500 になる。JSON の文字列は `TextWithoutNul` (Jackson のモジュール) が、クエリ文字列は `NulInQueryFilter` が 400 で拒む。壊れた multipart の本文と、読めないクエリの引数も `ApiExceptionHandler` が 400 にする。
+- **テストの順序のランダム化**: JUnit はテストのクラスとメソッドを毎回ランダムな順で実行する (`src/test/resources/junit-platform.properties` の `MethodOrderer$Random` と `ClassOrderer$Random`)。前のテストが残したデータや状態に頼るテストを見つけるため。失敗した順序は、ログに出る乱数の種を `-Djunit.jupiter.execution.order.random.seed=<種>` に渡すと再現できる。
 - **SQL の時刻** (`SqlClockTest`): `src/main/java` の SQL に `now()`、`current_timestamp`、`current_date` など DB の時計を読む関数があれば失敗する。SQL も `:now` に `OffsetDateTime.now(clock)` を渡し、テストが進めた時刻で動くようにする。列の既定値 (`DEFAULT now()`) は、行を足した時刻を残すだけなので対象外。
 - **ミューテーションテスト** (PIT): `./mvnw test-compile pitest:mutationCoverage`。コードを少しずつ書き換えた版 (ミュータント) を作り、テストが失敗するかを確かめる。生き残ったミュータントが 1 つでもあれば失敗する (`maxSurviving` 0。`mutationThreshold` 100 だけでは割合が丸められ、ミュータントが 200 を超えると 1 つの生き残りを見逃すため併用する)。レポートは `target/pit-reports/index.html`。
   - 所要時間の大半は、クラスごとに起動するテスト用の JVM (minion) で Spring のコンテキストとコンテナを立ち上げる時間 (手元で 1 クラスあたり約 10 秒)。すべてを解析すると CI でおよそ 30 分かかるので、ジョブの制限時間は 60 分にしている。
@@ -99,6 +100,7 @@ src/
 
 - **Prettier**: フォーマット。`npm run format` で自動修正。
 - **ESLint**: typescript-eslint の strict-type-checked と stylistic-type-checked、eslint-plugin-vue の recommended。警告も 0 件でなければ失敗。`QueryClient.clear()` は禁止 (表示中の `useQuery` がキャッシュから切り離され、ログアウト後も前の利用者の情報を表示し続けるため。`removeQueries` を使う)。
+- **テストの順序のランダム化**: Vitest はテストを毎回ランダムな順で実行する (`vitest.config.ts` の `sequence.shuffle`)。失敗した順序は、出力の乱数の種を `npx vitest run --sequence.seed=<種>` に渡すと再現できる。
 - **vue-tsc**: 型チェック (`noUncheckedIndexedAccess` 有効)。
 - **knip**: 使われていないファイル、export、依存パッケージ。
 - **文言のテスト** (`src/app/__tests__/messages.spec.ts`): コードが参照する i18n キーがすべて定義されていること、定義したキーがすべて使われていること。`` t(`prefix.${x}`) `` のような動的なキーは、その接頭辞で始まるキーを使用中とみなす。
