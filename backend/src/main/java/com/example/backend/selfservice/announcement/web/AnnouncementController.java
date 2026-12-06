@@ -77,8 +77,10 @@ class AnnouncementController {
     }
 
     @GetMapping("/api/announcements/current")
-    List<AnnouncementResponse> current(@RequestParam(required = false) @Nullable String itService) {
-        return board.shownNow(itService == null ? null : new ItServiceKey(itService)).stream()
+    List<AnnouncementResponse> current(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @RequestParam(required = false) @Nullable String itService) {
+        return board.shownNow(signedIn.user(), itService == null ? null : new ItServiceKey(itService)).stream()
                 .map(AnnouncementResponse::of)
                 .toList();
     }

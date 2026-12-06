@@ -1,0 +1,128 @@
+package com.example.backend;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.example.backend.shared.application.AdminOnly;
+import com.example.backend.shared.application.Anyone;
+import com.example.backend.shared.application.MailGatewayOnly;
+import com.example.backend.shared.application.SignedIn;
+import com.example.backend.shared.application.StaffOnly;
+import com.tngtech.archunit.core.domain.JavaMethod;
+import com.tngtech.archunit.core.domain.JavaModifier;
+import com.tngtech.archunit.core.domain.properties.CanBeAnnotated;
+import com.tngtech.archunit.core.importer.ClassFileImporter;
+import com.tngtech.archunit.core.importer.ImportOption;
+import java.lang.annotation.Annotation;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
+import org.junit.jupiter.api.Test;
+import org.springframework.stereotype.Service;
+
+class CustomerReachableUseCasesTest {
+
+    private static final List<Class<? extends Annotation>> ACCESS_ANNOTATIONS =
+            List.of(AdminOnly.class, StaffOnly.class, SignedIn.class, MailGatewayOnly.class, Anyone.class);
+
+    private static final Map<String, String> REVIEWED_FOR_ANYONE = Map.ofEntries(
+            Map.entry("AlertIntake.receive", "監視ツールからの受け口。推測できない秘密の URL で連携を特定する"),
+            Map.entry("ApiTokenSignIn.authenticate", "API トークンでのログイン。ハッシュで突き合わせ、失効と期限を確かめる"),
+            Map.entry("CustomerSignUp.isOpen", "登録を受け付けているかだけを返す"),
+            Map.entry("CustomerSignUp.signUp", "お客様の登録。アドレスの有無を答えない"),
+            Map.entry("PasswordSetup.complete", "1 回だけ使える期限付きのトークンでパスワードを決める"),
+            Map.entry("PasswordSetup.find", "トークンが有効かと、そのアカウントのアドレスだけを返す"),
+            Map.entry("PasswordSetup.requestReset", "再設定のメールを送る。アドレスの有無を答えない"),
+            Map.entry("ServiceDeskBranding.current", "ログインの画面に出す名前と色"),
+            Map.entry("ServiceDeskBranding.logo", "ログインの画面に出すロゴ"),
+            Map.entry("WebhookIntake.receive", "外部からの受け口。推測できない秘密の URL で Webhook を特定する"));
+
+    private static final Map<String, String> REVIEWED_FOR_SIGNED_IN = Map.ofEntries(
+            Map.entry("AccountSettings.changePassword", "自分のパスワードだけ"),
+            Map.entry("AccountSettings.rename", "自分の表示名だけ"),
+            Map.entry("AgentScope.handles", "渡した人がサービスを扱うかを返すだけ"),
+            Map.entry("AnnouncementBoard.shownNow", "サービスのお知らせは getItServiceFor で、お客様が使えるサービスに限る"),
+            Map.entry("ApiTokenSettings.issue", "自分のトークンだけ"),
+            Map.entry("ApiTokenSettings.list", "自分のトークンだけ"),
+            Map.entry("ApiTokenSettings.revoke", "自分のトークンだけ"),
+            Map.entry("Approvals.awaiting", "自分が承認者の依頼だけ"),
+            Map.entry("Approvals.decide", "RequestPortal.get で見える依頼のうち、自分が承認者のものだけ"),
+            Map.entry("CustomerOrganizations.mine", "自分が属する組織だけ"),
+            Map.entry("CustomerOrganizations.myCompanies", "自分が属する会社だけ"),
+            Map.entry("HelpCenter.search", "listItServicesFor と KnowledgeBase.search で、使えるサービスの公開した記事だけ"),
+            Map.entry("ItServiceAdministration.getItServiceFor", "お客様は契約などで使えるサービスだけ"),
+            Map.entry("ItServiceAdministration.getRequestTypeFor", "getItServiceFor に加え、お客様に出さないリクエストタイプを除く"),
+            Map.entry("ItServiceAdministration.listItServicesFor", "お客様は使えるサービス、エージェントは扱うサービスだけ"),
+            Map.entry("ItServiceAdministration.listRequestTypesFor", "getRequestTypeFor と同じ絞り込み"),
+            Map.entry("ItServiceAdministration.manages", "自分がサービスを管理するかを返すだけ"),
+            Map.entry("ItServiceReach.sharableBy", "getItServiceFor に加え、自分が属する組織と会社だけ"),
+            Map.entry("KnowledgeBase.rate", "read で見える記事だけ"),
+            Map.entry("KnowledgeBase.read", "getItServiceFor に加え、お客様は公開した記事だけ"),
+            Map.entry("KnowledgeBase.search", "read と同じ絞り込み"),
+            Map.entry("KnowledgeBase.suggest", "getItServiceFor に加え、公開した記事だけ"),
+            Map.entry("KnowledgeBase.thumbnail", "read で見える記事だけ"),
+            Map.entry("MyContracts.of", "自分に当たる契約だけ"),
+            Map.entry("ParticipantRoster.add", "RequestPortal.get で見える依頼のうち、報告者かスタッフだけ"),
+            Map.entry("ParticipantRoster.remove", "RequestPortal.get で見える依頼。ほかの人を外すのは報告者かスタッフだけ"),
+            Map.entry("RequestAttachments.download", "アップロードした本人か、RequestPortal で見える依頼とコメントの添付だけ"),
+            Map.entry("RequestAttachments.ofRequest", "RequestPortal.get で見える依頼だけ"),
+            Map.entry("RequestAttachments.preview", "download と同じ絞り込み"),
+            Map.entry("RequestAttachments.upload", "まだ依頼に付けていない自分の添付として保存する"),
+            Map.entry("RequestMoves.currentKeyOf", "移した先の依頼が RequestPortal で見えるときだけ"),
+            Map.entry("RequestPortal.activity", "get で見える依頼の、お客様に見せる活動だけ"),
+            Map.entry("RequestPortal.get", "ServiceRequest.isVisibleTo (報告者・参加者・組織の共有・承認者・スタッフ)"),
+            Map.entry("RequestPortal.listMine", "findVisibleToCustomer が get と同じ範囲に絞る"),
+            Map.entry("RequestPortal.reopen", "get で見える依頼のうち、mayTake で許した人だけ"),
+            Map.entry("RequestPortal.reply", "get で見える依頼のうち、mayTake で許した人だけ"),
+            Map.entry("RequestPortal.resolve", "get で見える依頼のうち、mayTake で許した人だけ"),
+            Map.entry("RequestPortal.share", "get で見える依頼の報告者だけ。共有先は自分の組織と会社だけ"),
+            Map.entry("RequestPortal.submit", "getRequestTypeFor で使えるリクエストタイプだけ。共有先は自分の組織と会社だけ"),
+            Map.entry("RequestUpdates.watch", "RequestWatchers が見える依頼の変更だけを送る"),
+            Map.entry("SatisfactionSurvey.of", "RequestPortal.get で見える依頼。お客様は報告者だけ"),
+            Map.entry("SatisfactionSurvey.rate", "RequestPortal.get で見える依頼の報告者だけ"));
+
+    private static final List<JavaMethod> USE_CASES = new ClassFileImporter()
+                    .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+                    .importPackages(ArchitectureTest.ROOT)
+                    .stream()
+                    .filter(owner -> owner.getPackageName().contains(".application"))
+                    .filter(owner -> owner.isAnnotatedWith(Service.class))
+                    .flatMap(owner -> owner.getMethods().stream())
+                    .filter(method -> method.getModifiers().contains(JavaModifier.PUBLIC))
+                    .filter(method -> !method.getModifiers().contains(JavaModifier.SYNTHETIC))
+                    .toList();
+
+    @Test
+    void everyUseCaseOpenToPeopleWhoAreNotSignedInIsReviewed() {
+        assertThat(useCasesGuardedBy(Anyone.class)).isEqualTo(new TreeSet<>(REVIEWED_FOR_ANYONE.keySet()));
+    }
+
+    @Test
+    void everyUseCaseOpenToCustomersIsReviewedForWhatTheyMaySee() {
+        assertThat(useCasesGuardedBy(SignedIn.class)).isEqualTo(new TreeSet<>(REVIEWED_FOR_SIGNED_IN.keySet()));
+    }
+
+    private static Set<String> useCasesGuardedBy(Class<? extends Annotation> guard) {
+        Set<String> names = new TreeSet<>();
+        for (JavaMethod method : USE_CASES) {
+            if (guardOf(method).equals(Optional.of(guard)) && isEntryPoint(method)) {
+                names.add(method.getOwner().getSimpleName() + "." + method.getName());
+            }
+        }
+        return names;
+    }
+
+    private static boolean isEntryPoint(JavaMethod method) {
+        return method.getCallsOfSelf().stream()
+                .anyMatch(call -> !call.getOriginOwner().getPackageName().contains(".application"));
+    }
+
+    private static Optional<Class<? extends Annotation>> guardOf(JavaMethod method) {
+        return declaredGuard(method).or(() -> declaredGuard(method.getOwner()));
+    }
+
+    private static Optional<Class<? extends Annotation>> declaredGuard(CanBeAnnotated element) {
+        return ACCESS_ANNOTATIONS.stream().filter(element::isAnnotatedWith).findFirst();
+    }
+}

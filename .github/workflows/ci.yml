@@ -111,7 +111,7 @@ jobs:
       - run: ../scripts/fail-on-warnings.sh npm run check
 
   repository:
-    name: Repository rules (no comments, applied migrations unchanged, frontend lists match backend enums, uploads fit nginx, CI runs every check, tables used only by dependent features, dev data in order, no invisible characters, no other product names, manual updated with the features, whole model reviewed when the model changes, DB designs match the migrations)
+    name: Repository rules (no comments, applied migrations unchanged, frontend lists match backend enums, uploads fit nginx, CI runs every check, tables used only by dependent features, dev data in order, no invisible characters, no other product names, manual updated with the features, whole model reviewed when the model changes, DB designs match the migrations, no known vulnerabilities in the Maven dependencies)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -140,14 +140,20 @@ jobs:
         run: node scripts/write-db-design.mjs "$RUNNER_TEMP/db.html"
       - name: The logical and physical DB designs match the migrations
         run: node scripts/check-db-docs.mjs
+      - name: The Maven dependencies have no known vulnerabilities
+        run: scripts/osv-scanner.sh scan source --lockfile backend/pom.xml
 
   e2e:
-    name: End-to-end (Docker images, Playwright, clean browser console and server logs)
+    name: End-to-end (Docker images without known vulnerabilities, Playwright, clean browser console and server logs)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: docker compose up --build --detach --wait
+      - name: The Docker images have no known vulnerabilities
+        run: |
+          scripts/osv-scanner.sh scan image my-itsm-backend
+          scripts/osv-scanner.sh scan image my-itsm-web
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: frontend/.node-version
@@ -163,10 +169,34 @@ jobs:
         if: always()
         run: scripts/fail-on-warnings.sh docker compose logs --no-color backend web
 
+  codeql:
+    name: CodeQL (${{ matrix.language }}, no security alerts)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [java-kotlin, javascript-typescript, actions]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        with:
+          category: /language:${{ matrix.language }}
+          output: ${{ runner.temp }}/codeql
+      - name: CodeQL found nothing
+        run: node scripts/fail-on-codeql-alerts.mjs "$RUNNER_TEMP/codeql"
+
   ci-passed:
     name: CI passed
     if: always()
-    needs: [repository, backend, mutation-scope, mutation, frontend, e2e]
+    needs: [repository, backend, mutation-scope, mutation, frontend, e2e, codeql]
     runs-on: ubuntu-latest
     steps:
       - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')

@@ -1,6 +1,7 @@
 package com.example.backend.selfservice.announcement.application;
 
 import com.example.backend.platform.identity.domain.User;
+import com.example.backend.platform.itservice.application.ItServiceAdministration;
 import com.example.backend.platform.itservice.application.ItServices;
 import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
@@ -28,11 +29,17 @@ public class AnnouncementBoard {
     public static final int MAX_ANNOUNCEMENTS = 200;
 
     private final ItServices itServices;
+    private final ItServiceAdministration administration;
     private final Announcements announcements;
     private final ApplicationEventPublisher events;
 
-    public AnnouncementBoard(ItServices itServices, Announcements announcements, ApplicationEventPublisher events) {
+    public AnnouncementBoard(
+            ItServices itServices,
+            ItServiceAdministration administration,
+            Announcements announcements,
+            ApplicationEventPublisher events) {
         this.itServices = itServices;
+        this.administration = administration;
         this.announcements = announcements;
         this.events = events;
     }
@@ -44,9 +51,16 @@ public class AnnouncementBoard {
 
     @SignedIn
     @Transactional(readOnly = true)
-    public List<Announcement> shownNow(@Nullable ItServiceKey itService) {
+    public List<Announcement> shownNow(User viewer, @Nullable ItServiceKey itService) {
         Instant now = Instant.now();
-        return announcements.findFor(itService == null ? null : itServiceId(itService)).stream()
+        return announcements
+                .findFor(
+                        itService == null
+                                ? null
+                                : administration
+                                        .getItServiceFor(viewer, itService)
+                                        .id())
+                .stream()
                 .filter(announcement -> announcement.isShownAt(now))
                 .toList();
     }

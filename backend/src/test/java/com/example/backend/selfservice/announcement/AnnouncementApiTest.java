@@ -74,6 +74,18 @@ class AnnouncementApiTest extends ApiTest {
     }
 
     @Test
+    void customersDoNotSeeTheAnnouncementsOfAItServiceTheyCannotUse() {
+        signedIn("news.bob@example.com", "ボブ", "CUSTOMER");
+        openPortalOnlyTo(otherKey, List.of("news.bob@example.com"), List.of(), admin);
+        create(body(otherKey, stamp + " 契約先だけ", "OUTAGE", now.minus(1, ChronoUnit.MINUTES), null));
+
+        assertThat(get("/api/announcements/current?itService=" + otherKey, alice))
+                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(mine(get("/api/announcements/current?itService=" + otherKey, agent)))
+                .containsExactly(stamp + " 契約先だけ");
+    }
+
+    @Test
     void adminsChangeAndDeleteAnnouncementsAndTheChangesAreAudited() {
         Instant start = Instant.parse("2026-12-01T00:00:00Z");
         String id = read(create(body(null, stamp, "MAINTENANCE", start, null)), "$.id");
