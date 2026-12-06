@@ -17,7 +17,9 @@ import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -49,9 +51,11 @@ class JdbcContracts implements Contracts {
             + " lower(s.name), c.starts_on DESC";
 
     private final JdbcClient jdbc;
+    private final Clock clock;
 
-    JdbcContracts(JdbcClient jdbc) {
+    JdbcContracts(JdbcClient jdbc, Clock clock) {
         this.jdbc = jdbc;
+        this.clock = clock;
     }
 
     @Override
@@ -97,12 +101,13 @@ class JdbcContracts implements Contracts {
                         JOIN services s ON s.id = c.service_id
                         LEFT JOIN department_calendars cal ON cal.department_id = s.department_id
                         WHERE c.service_id = :service
-                          AND c.starts_on <= (now() AT TIME ZONE coalesce(cal.time_zone, '{standardZone}'))::date
+                          AND c.starts_on <= (:now AT TIME ZONE coalesce(cal.time_zone, '{standardZone}'))::date
                           AND (c.ends_on IS NULL
-                               OR c.ends_on >= (now() AT TIME ZONE coalesce(cal.time_zone, '{standardZone}'))::date)
+                               OR c.ends_on >= (:now AT TIME ZONE coalesce(cal.time_zone, '{standardZone}'))::date)
                           AND""".replace("{standardZone}", STANDARD_ZONE)
                         + APPLYING
                         + " ORDER BY p.position DESC, c.starts_on DESC, c.id LIMIT 1")
+                .param("now", OffsetDateTime.now(clock))
                 .param("service", service.value())
                 .param("customer", customer.value())
                 .query((rs, rowNum) -> new ContractId(rs.getObject("id", UUID.class)))

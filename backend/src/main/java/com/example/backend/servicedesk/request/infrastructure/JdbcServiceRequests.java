@@ -37,6 +37,7 @@ import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -138,10 +139,12 @@ class JdbcServiceRequests implements ServiceRequests {
 
     private final JdbcClient jdbc;
     private final JsonMapper json;
+    private final Clock clock;
 
-    JdbcServiceRequests(JdbcClient jdbc, JsonMapper json) {
+    JdbcServiceRequests(JdbcClient jdbc, JsonMapper json, Clock clock) {
         this.jdbc = jdbc;
         this.json = json;
+        this.clock = clock;
     }
 
     private record AnswerRow(
@@ -252,11 +255,12 @@ class JdbcServiceRequests implements ServiceRequests {
                             change_risk = CASE WHEN :category = 'CHANGE' THEN r.change_risk END,
                             planned_start = CASE WHEN :category = 'CHANGE' THEN r.planned_start END,
                             planned_end = CASE WHEN :category = 'CHANGE' THEN r.planned_end END,
-                            contract_id = NULL, plan_id = NULL, updated_at = now()
+                            contract_id = NULL, plan_id = NULL, updated_at = :now
                         FROM allocated
                         JOIN workflow_statuses initial ON initial.service_id = :to AND initial.initial
                         WHERE r.id = :id
                         """)
+                .param("now", OffsetDateTime.now(clock))
                 .param("id", id.value())
                 .param("to", to.id().value())
                 .param("type", type.id().value())
@@ -341,10 +345,11 @@ class JdbcServiceRequests implements ServiceRequests {
                           AND (cardinality(:labels) = 0
                                OR EXISTS (SELECT 1 FROM request_labels l WHERE l.request_id = r.id AND l.label = ANY(:labels)))
                           AND (CAST(:createdWithin AS int) IS NULL
-                               OR r.created_at >= now() - make_interval(days => CAST(:createdWithin AS int)))
+                               OR r.created_at >= :now - make_interval(days => CAST(:createdWithin AS int)))
                           AND (CAST(:notUpdatedFor AS int) IS NULL
-                               OR r.updated_at <= now() - make_interval(days => CAST(:notUpdatedFor AS int)))
+                               OR r.updated_at <= :now - make_interval(days => CAST(:notUpdatedFor AS int)))
                         """ + matchesEveryTerm + reporterMatchesEveryTerm + orderBy(filter.order()))
+                .param("now", OffsetDateTime.now(clock))
                 .param(
                         "itServices",
                         filter.itServices().stream().map(ItServiceKey::value).toArray(String[]::new))
@@ -436,7 +441,8 @@ class JdbcServiceRequests implements ServiceRequests {
     @Override
     public boolean changeStatus(RequestId id, StatusId from, StatusId to) {
         return jdbc.sql(
-                                "UPDATE service_requests SET status_id = :to, updated_at = now() WHERE id = :id AND status_id = :from")
+                                "UPDATE service_requests SET status_id = :to, updated_at = :now WHERE id = :id AND status_id = :from")
+                        .param("now", OffsetDateTime.now(clock))
                         .param("id", id.value())
                         .param("from", from.value())
                         .param("to", to.value())
@@ -446,7 +452,8 @@ class JdbcServiceRequests implements ServiceRequests {
 
     @Override
     public void assign(RequestId id, @Nullable UserId assignee) {
-        jdbc.sql("UPDATE service_requests SET assignee_id = :assignee, updated_at = now() WHERE id = :id")
+        jdbc.sql("UPDATE service_requests SET assignee_id = :assignee, updated_at = :now WHERE id = :id")
+                .param("now", OffsetDateTime.now(clock))
                 .param("id", id.value())
                 .param("assignee", assignee == null ? null : assignee.value(), Types.OTHER)
                 .update();
@@ -454,7 +461,8 @@ class JdbcServiceRequests implements ServiceRequests {
 
     @Override
     public void assignTeam(RequestId id, @Nullable TeamId team) {
-        jdbc.sql("UPDATE service_requests SET team_id = :team, updated_at = now() WHERE id = :id")
+        jdbc.sql("UPDATE service_requests SET team_id = :team, updated_at = :now WHERE id = :id")
+                .param("now", OffsetDateTime.now(clock))
                 .param("id", id.value())
                 .param("team", team == null ? null : team.value(), Types.OTHER)
                 .update();
@@ -464,9 +472,10 @@ class JdbcServiceRequests implements ServiceRequests {
     public void share(RequestId id, @Nullable SharingTarget target) {
         jdbc.sql("""
                         UPDATE service_requests
-                        SET shared_with = :organization, shared_with_company = :company, updated_at = now()
+                        SET shared_with = :organization, shared_with_company = :company, updated_at = :now
                         WHERE id = :id
                         """)
+                .param("now", OffsetDateTime.now(clock))
                 .param("id", id.value())
                 .param("organization", idOf(target, SharingTarget.Kind.ORGANIZATION), Types.OTHER)
                 .param("company", idOf(target, SharingTarget.Kind.COMPANY), Types.OTHER)
@@ -525,7 +534,8 @@ class JdbcServiceRequests implements ServiceRequests {
 
     @Override
     public void changePriority(RequestId id, Priority priority) {
-        jdbc.sql("UPDATE service_requests SET priority = :priority, updated_at = now() WHERE id = :id")
+        jdbc.sql("UPDATE service_requests SET priority = :priority, updated_at = :now WHERE id = :id")
+                .param("now", OffsetDateTime.now(clock))
                 .param("id", id.value())
                 .param("priority", priority.name())
                 .update();
@@ -533,7 +543,8 @@ class JdbcServiceRequests implements ServiceRequests {
 
     @Override
     public void touch(RequestId id) {
-        jdbc.sql("UPDATE service_requests SET updated_at = now() WHERE id = :id")
+        jdbc.sql("UPDATE service_requests SET updated_at = :now WHERE id = :id")
+                .param("now", OffsetDateTime.now(clock))
                 .param("id", id.value())
                 .update();
     }
@@ -542,9 +553,10 @@ class JdbcServiceRequests implements ServiceRequests {
     public void planChange(RequestId change, ChangePlan plan) {
         jdbc.sql("""
                         UPDATE service_requests
-                        SET change_risk = :risk, planned_start = :start, planned_end = :end, updated_at = now()
+                        SET change_risk = :risk, planned_start = :start, planned_end = :end, updated_at = :now
                         WHERE id = :id
                         """)
+                .param("now", OffsetDateTime.now(clock))
                 .param("id", change.value())
                 .param("risk", plan.risk().name())
                 .param("start", OffsetDateTime.ofInstant(plan.start(), ZoneOffset.UTC))

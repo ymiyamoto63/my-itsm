@@ -20,7 +20,7 @@ import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
-import java.time.Instant;
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -44,6 +44,7 @@ public class MajorIncidentDesk {
     private final AffectedServices affectedServices;
     private final Users users;
     private final ApplicationEventPublisher events;
+    private final Clock clock;
 
     public MajorIncidentDesk(
             RequestChanges changes,
@@ -52,7 +53,9 @@ public class MajorIncidentDesk {
             AgentScope scope,
             AffectedServices affectedServices,
             Users users,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            Clock clock) {
+        this.clock = clock;
         this.changes = changes;
         this.requests = requests;
         this.incidents = incidents;
@@ -88,7 +91,7 @@ public class MajorIncidentDesk {
         if (!request.status().category().isOpen()) {
             throw new InvalidInputException("a resolved incident cannot be declared major");
         }
-        incidents.declare(request.id(), actor.id(), Instant.now());
+        incidents.declare(request.id(), actor.id(), clock.instant());
         announce(request, actor);
         return incidents.find(request.id()).orElseThrow();
     }
@@ -129,7 +132,7 @@ public class MajorIncidentDesk {
         if (request.status().category().isOpen()) {
             throw new InvalidInputException("a major incident is reviewed after it is resolved");
         }
-        incidents.review(request.id(), draft, actor.id(), Instant.now());
+        incidents.review(request.id(), draft, actor.id(), clock.instant());
         return incidents.find(request.id()).orElseThrow();
     }
 

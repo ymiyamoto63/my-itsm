@@ -12,7 +12,7 @@ import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import com.example.backend.shared.application.SignedIn;
 import com.example.backend.shared.domain.ConflictException;
 import com.example.backend.shared.domain.ForbiddenException;
-import java.time.Instant;
+import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
@@ -28,6 +28,7 @@ public class Approvals {
     private final StatusChanges statusChanges;
     private final RequestApprovals approvals;
     private final ItServiceReach reach;
+    private final Clock clock;
 
     public Approvals(
             ServiceRequests requests,
@@ -35,7 +36,9 @@ public class Approvals {
             RequestHistory history,
             StatusChanges statusChanges,
             RequestApprovals approvals,
-            ItServiceReach reach) {
+            ItServiceReach reach,
+            Clock clock) {
+        this.clock = clock;
         this.requests = requests;
         this.portal = portal;
         this.history = history;
@@ -69,7 +72,7 @@ public class Approvals {
         if (outcome.isPresent()) {
             statusChanges.move(request, actor, outcome.get());
         } else {
-            approvals.approve(request.id(), approver.id(), Instant.now());
+            approvals.approve(request.id(), approver.id(), clock.instant());
         }
         return requests.findByKey(key).orElseThrow();
     }

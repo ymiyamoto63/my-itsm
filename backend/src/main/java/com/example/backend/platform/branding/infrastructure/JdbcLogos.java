@@ -2,6 +2,7 @@ package com.example.backend.platform.branding.infrastructure;
 
 import com.example.backend.platform.branding.application.Logos;
 import com.example.backend.platform.branding.domain.Logo;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.Optional;
@@ -12,9 +13,11 @@ import org.springframework.stereotype.Repository;
 class JdbcLogos implements Logos {
 
     private final JdbcClient jdbc;
+    private final Clock clock;
 
-    JdbcLogos(JdbcClient jdbc) {
+    JdbcLogos(JdbcClient jdbc, Clock clock) {
         this.jdbc = jdbc;
+        this.clock = clock;
     }
 
     @Override
@@ -36,8 +39,11 @@ class JdbcLogos implements Logos {
     public void save(Logo logo) {
         jdbc.sql("""
                         INSERT INTO logos (image) VALUES (:image)
-                        ON CONFLICT (id) DO UPDATE SET image = EXCLUDED.image, updated_at = now()
-                        """).param("image", logo.image()).update();
+                        ON CONFLICT (id) DO UPDATE SET image = EXCLUDED.image, updated_at = :now
+                        """)
+                .param("now", OffsetDateTime.now(clock))
+                .param("image", logo.image())
+                .update();
     }
 
     @Override

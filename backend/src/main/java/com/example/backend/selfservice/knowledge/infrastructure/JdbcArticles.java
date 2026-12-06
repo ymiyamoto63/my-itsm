@@ -11,6 +11,7 @@ import com.example.backend.selfservice.knowledge.domain.Thumbnail;
 import com.example.backend.shared.domain.SearchTerms;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -31,9 +32,11 @@ class JdbcArticles implements Articles {
             """;
 
     private final JdbcClient jdbc;
+    private final Clock clock;
 
-    JdbcArticles(JdbcClient jdbc) {
+    JdbcArticles(JdbcClient jdbc, Clock clock) {
         this.jdbc = jdbc;
+        this.clock = clock;
     }
 
     @Override
@@ -88,9 +91,10 @@ class JdbcArticles implements Articles {
     public Optional<Article> update(ItServiceId itService, ArticleId id, ArticleDraft draft) {
         return jdbc.sql("""
                         UPDATE articles
-                        SET title = :title, body = :body, published = :published, updated_at = now()
+                        SET title = :title, body = :body, published = :published, updated_at = :now
                         WHERE service_id = :itService AND id = :id
                         RETURNING\s""" + COLUMNS)
+                .param("now", OffsetDateTime.now(clock))
                 .param("itService", itService.value())
                 .param("id", id.value())
                 .param("title", draft.title())
@@ -121,8 +125,12 @@ class JdbcArticles implements Articles {
     public void setThumbnail(ArticleId id, Thumbnail thumbnail) {
         jdbc.sql("""
                         INSERT INTO article_thumbnails (article_id, image) VALUES (:id, :image)
-                        ON CONFLICT (article_id) DO UPDATE SET image = :image, updated_at = now()
-                        """).param("id", id.value()).param("image", thumbnail.image()).update();
+                        ON CONFLICT (article_id) DO UPDATE SET image = :image, updated_at = :now
+                        """)
+                .param("now", OffsetDateTime.now(clock))
+                .param("id", id.value())
+                .param("image", thumbnail.image())
+                .update();
     }
 
     @Override
@@ -137,8 +145,9 @@ class JdbcArticles implements Articles {
         jdbc.sql("""
                         INSERT INTO article_feedback (article_id, user_id, helpful)
                         VALUES (:article, :rater, :helpful)
-                        ON CONFLICT (article_id, user_id) DO UPDATE SET helpful = :helpful, updated_at = now()
+                        ON CONFLICT (article_id, user_id) DO UPDATE SET helpful = :helpful, updated_at = :now
                         """)
+                .param("now", OffsetDateTime.now(clock))
                 .param("article", id.value())
                 .param("rater", rater.value())
                 .param("helpful", helpful)

@@ -16,6 +16,7 @@ import com.example.backend.servicedesk.task.domain.TaskStatus;
 import com.example.backend.servicedesk.task.domain.TaskView;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -48,9 +49,11 @@ class JdbcRequestTasks implements RequestTasks {
             """ + PEOPLE_AND_TEAM;
 
     private final JdbcClient jdbc;
+    private final Clock clock;
 
-    JdbcRequestTasks(JdbcClient jdbc) {
+    JdbcRequestTasks(JdbcClient jdbc, Clock clock) {
         this.jdbc = jdbc;
+        this.clock = clock;
     }
 
     @Override
@@ -132,10 +135,11 @@ class JdbcRequestTasks implements RequestTasks {
                         SET title = :title, team_id = :team, assignee_id = :assignee, status = :status,
                             completed_at = CASE
                                 WHEN :status <> 'DONE' THEN NULL
-                                ELSE coalesce(completed_at, now())
+                                ELSE coalesce(completed_at, :now)
                             END
                         WHERE id = :id
                         """)
+                .param("now", OffsetDateTime.now(clock))
                 .param("id", id.value())
                 .param("title", draft.title())
                 .param("team", teamOf(draft))

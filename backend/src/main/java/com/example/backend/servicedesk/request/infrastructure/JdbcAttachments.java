@@ -10,6 +10,8 @@ import com.example.backend.servicedesk.request.domain.RequestId;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -20,9 +22,11 @@ import org.springframework.stereotype.Repository;
 class JdbcAttachments implements Attachments {
 
     private final JdbcClient jdbc;
+    private final Clock clock;
 
-    JdbcAttachments(JdbcClient jdbc) {
+    JdbcAttachments(JdbcClient jdbc, Clock clock) {
         this.jdbc = jdbc;
+        this.clock = clock;
     }
 
     @Override
@@ -44,8 +48,11 @@ class JdbcAttachments implements Attachments {
     public void deleteStalePending(UserId uploader) {
         jdbc.sql("""
                         DELETE FROM attachments
-                        WHERE uploader_id = :uploader AND activity_id IS NULL AND request_id IS NULL AND uploaded_at < now() - interval '1 day'
-                        """).param("uploader", uploader.value()).update();
+                        WHERE uploader_id = :uploader AND activity_id IS NULL AND request_id IS NULL AND uploaded_at < :now - interval '1 day'
+                        """)
+                .param("now", OffsetDateTime.now(clock))
+                .param("uploader", uploader.value())
+                .update();
     }
 
     @Override

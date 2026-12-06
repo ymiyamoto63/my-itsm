@@ -10,6 +10,7 @@ import com.example.backend.platform.itservice.domain.RequestWebhook;
 import com.example.backend.platform.itservice.domain.RequestWebhookId;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -23,9 +24,11 @@ class JdbcRequestWebhooks implements RequestWebhooks {
     private static final String COLUMNS = "id, name, request_type_id, created_at, last_received_at";
 
     private final JdbcClient jdbc;
+    private final Clock clock;
 
-    JdbcRequestWebhooks(JdbcClient jdbc) {
+    JdbcRequestWebhooks(JdbcClient jdbc, Clock clock) {
         this.jdbc = jdbc;
+        this.clock = clock;
     }
 
     @Override
@@ -72,11 +75,12 @@ class JdbcRequestWebhooks implements RequestWebhooks {
     @Override
     public Optional<Target> receive(SecretToken presented) {
         return jdbc.sql("""
-                        UPDATE request_webhooks w SET last_received_at = now()
+                        UPDATE request_webhooks w SET last_received_at = :now
                         FROM services p
                         WHERE w.token_hash = :hash AND p.id = w.service_id
                         RETURNING w.id, p.key, w.request_type_id, w.reporter_id
                         """)
+                .param("now", OffsetDateTime.now(clock))
                 .param("hash", presented.hash())
                 .query((rs, rowNum) -> new Target(
                         new RequestWebhookId(rs.getObject("id", UUID.class)),

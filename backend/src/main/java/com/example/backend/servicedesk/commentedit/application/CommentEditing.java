@@ -11,7 +11,7 @@ import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.ForbiddenException;
 import com.example.backend.shared.domain.NotFoundException;
-import java.time.Instant;
+import java.time.Clock;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,8 +21,10 @@ public class CommentEditing {
 
     private final RequestChanges changes;
     private final RequestActivities activities;
+    private final Clock clock;
 
-    public CommentEditing(RequestChanges changes, RequestActivities activities) {
+    public CommentEditing(RequestChanges changes, RequestActivities activities, Clock clock) {
+        this.clock = clock;
         this.changes = changes;
         this.activities = activities;
     }
@@ -33,7 +35,7 @@ public class CommentEditing {
         if (!isAuthor(editor, activity)) {
             throw new ForbiddenException("only the author can edit a comment");
         }
-        activities.replaceComment(id, comment(activity).edited(body, Instant.now()));
+        activities.replaceComment(id, comment(activity).edited(body, clock.instant()));
     }
 
     @Transactional

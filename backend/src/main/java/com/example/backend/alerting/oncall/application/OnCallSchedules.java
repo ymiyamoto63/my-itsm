@@ -21,7 +21,7 @@ import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
-import java.time.Instant;
+import java.time.Clock;
 import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -49,6 +49,7 @@ public class OnCallSchedules {
     private final Users users;
     private final ApplicationEventPublisher events;
     private final DepartmentLeads leads;
+    private final Clock clock;
 
     public OnCallSchedules(
             ItServices itServices,
@@ -57,7 +58,9 @@ public class OnCallSchedules {
             OnCallRotations rotations,
             Users users,
             ApplicationEventPublisher events,
-            DepartmentLeads leads) {
+            DepartmentLeads leads,
+            Clock clock) {
+        this.clock = clock;
         this.leads = leads;
         this.itServices = itServices;
         this.departments = departments;
@@ -78,14 +81,14 @@ public class OnCallSchedules {
     @Anyone
     @Transactional(readOnly = true)
     public Optional<UserId> onCallNow(ItServiceKey key) {
-        return inRotation(key, (rotation, zone) -> rotation.onCallAt(Instant.now(), zone));
+        return inRotation(key, (rotation, zone) -> rotation.onCallAt(clock.instant(), zone));
     }
 
     @Anyone
     @Transactional(readOnly = true)
     public Optional<UserId> onCallNext(ItServiceKey key) {
         return inRotation(key, (rotation, zone) -> {
-            List<OnCallShift> shifts = rotation.timeline(Instant.now(), 2, zone);
+            List<OnCallShift> shifts = rotation.timeline(clock.instant(), 2, zone);
             return Optional.ofNullable(shifts.getLast().user());
         });
     }
@@ -155,7 +158,7 @@ public class OnCallSchedules {
             return new OnCallSchedule(null, zone, List.of(), Map.of());
         }
         return new OnCallSchedule(
-                rotation, zone, rotation.timeline(Instant.now(), SHOWN_SHIFTS, zone), peopleOf(rotation));
+                rotation, zone, rotation.timeline(clock.instant(), SHOWN_SHIFTS, zone), peopleOf(rotation));
     }
 
     private Map<UserId, User> peopleOf(OnCallRotation rotation) {

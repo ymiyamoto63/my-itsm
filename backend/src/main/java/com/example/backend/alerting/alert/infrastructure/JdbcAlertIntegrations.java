@@ -8,6 +8,7 @@ import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -21,9 +22,11 @@ class JdbcAlertIntegrations implements AlertIntegrations {
     private static final String COLUMNS = "id, name, created_at, last_received_at";
 
     private final JdbcClient jdbc;
+    private final Clock clock;
 
-    JdbcAlertIntegrations(JdbcClient jdbc) {
+    JdbcAlertIntegrations(JdbcClient jdbc, Clock clock) {
         this.jdbc = jdbc;
+        this.clock = clock;
     }
 
     @Override
@@ -60,11 +63,12 @@ class JdbcAlertIntegrations implements AlertIntegrations {
     @Override
     public Optional<Target> receive(SecretToken presented) {
         return jdbc.sql("""
-                        UPDATE alert_integrations i SET last_received_at = now()
+                        UPDATE alert_integrations i SET last_received_at = :now
                         FROM services p
                         WHERE i.token_hash = :hash AND p.id = i.service_id
                         RETURNING i.id, p.id AS service_id, p.key
                         """)
+                .param("now", OffsetDateTime.now(clock))
                 .param("hash", presented.hash())
                 .query((rs, rowNum) -> new Target(
                         new AlertIntegrationId(rs.getObject("id", UUID.class)),
