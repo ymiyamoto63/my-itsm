@@ -77,6 +77,30 @@ class RequestMoveApiTest extends ApiTest {
     }
 
     @Test
+    void aMoveToAnotherDepartmentLeavesTheFormerTeamBehind() {
+        String team = read(
+                post(
+                        teamsOf(from),
+                        Map.of(
+                                "name",
+                                "移動元の班",
+                                "memberIds",
+                                List.of(idOf("move.admin@example.com")),
+                                "assignment",
+                                "MANUAL",
+                                "requestTypeIds",
+                                List.of()),
+                        admin),
+                "$.id");
+        assertThat(get(teamsOf(to), admin)).hasStatusOk();
+        assertThat(departmentNameOf(to)).isNotEqualTo(departmentNameOf(from));
+        assertThat(put("/api/requests/" + key + "/team", Map.of("teamId", team), agent))
+                .hasStatusOk();
+
+        assertThat(move(key, to, toType, agent)).hasStatusOk();
+    }
+
+    @Test
     void anyKeyOfARequestLeadsThoseWhoMaySeeItToItsCurrentKey() {
         String newKey = read(move(key, to, toType, agent), "$.key");
 

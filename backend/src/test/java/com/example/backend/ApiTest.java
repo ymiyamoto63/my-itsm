@@ -1,5 +1,6 @@
 package com.example.backend;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
@@ -13,7 +14,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -61,9 +64,21 @@ public abstract class ApiTest {
     @Autowired
     private UserDetailsService accounts;
 
+    private Set<String> brokenBefore = Set.of();
+
     @BeforeEach
     void startAtTheSystemTime() {
         time.reset();
+    }
+
+    @BeforeEach
+    void noteRowsBrokenBefore() {
+        brokenBefore = DatabaseInvariants.brokenIn(jdbc);
+    }
+
+    @AfterEach
+    void leaveTheDatabaseConsistent() {
+        assertThat(DatabaseInvariants.brokenIn(jdbc)).isSubsetOf(brokenBefore);
     }
 
     protected RequestPostProcessor signedIn(String email, String displayName, String role) {
