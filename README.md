@@ -165,6 +165,7 @@ node scripts/check-table-ownership.mjs
 node scripts/check-dev-data-order.mjs
 node scripts/check-layout-pages.mjs
 node scripts/check-invisible-characters.mjs
+node scripts/check-conflict-markers.mjs
 node scripts/check-retired-words.mjs
 node scripts/check-product-names.mjs
 node scripts/check-manual.mjs

@@ -125,6 +125,7 @@ src/
 - **開発用データの順序の検査** (`scripts/check-dev-data-order.mjs`): 開発用データの `R__dev_*.sql` が、名前の順で後に流れるファイルが行を足す表を使っていれば失敗する。判定の処理は `scripts/dev-data-order.mjs`。
 - **画面の幅の検査の対象** (`scripts/check-layout-pages.mjs`): ログインして引数なしで開ける画面が、すべて `frontend/e2e/layout.spec.ts` で開かれていなければ失敗する。画面は `frontend/src/app/router.ts` と各機能の `routes.ts` から読む。判定の処理は `scripts/layout-pages.mjs` にあり、テストはすべての `routes.ts` を読めているかも確かめる (ディレクトリの構成を変えたときに検査が素通りにならないように)。
 - **見えない文字の検査** (`scripts/check-invisible-characters.mjs`): BOM やゼロ幅の文字がソースにそのまま入っていれば失敗する。判定の処理は `scripts/invisible-characters.mjs`。
+- **衝突の印の検査** (`scripts/check-conflict-markers.mjs`): main をマージして衝突を解いたときに、`<<<<<<<`・`|||||||`・`>>>>>>>` で始まる行が残っていれば失敗する (Markdown の見出しの下線と区別できない `=======` は見ない)。判定の処理は `scripts/conflict-markers.mjs` にあり、`scripts/conflict-markers.test.mjs` で検査する。
 - **廃止した仕組みの語の検査** (`scripts/check-retired-words.mjs`): フェーズ 31 で外した、顧客企業ごとにサービスデスクを分ける仕組みの語と、「サービス」に統一する前の呼び名 (`scripts/retired-words.mjs`) が残っていれば失敗する。適用済みのマイグレーションとロードマップの記録は対象外。
 - **製品名の検査** (`scripts/check-product-names.mjs`): ほかの製品やその会社の名前 (スクリプトに base64 で持つ) がリポジトリにあれば失敗する。lock ファイルは対象外。
 - **マニュアルの更新の検査** (`scripts/check-manual.mjs`): main との差分で、画面やメニューを変えたり、ロードマップの小フェーズを完了にしたりしたのに、マニュアル (`frontend/src/app/manual-messages.ts`) を変えていなければ失敗する。ファイルの移動と import の書き換えだけの変更は、画面の変更とみなさない。判定の処理は `scripts/manual.mjs`。
@@ -143,11 +144,12 @@ src/
 
 | ジョブ | 内容 |
 | --- | --- |
-| Repository rules | `scripts/check-*.mjs` (頼まれたときだけ使う `check-floorplan.mjs` を除く) と、それらの検査スクリプトのテスト。DB 設計のページが生成できること |
+| Repository rules | `scripts/check-*.mjs` (頼まれたときだけ使う `check-floorplan.mjs` を除く) と、それらの検査スクリプトのテスト。DB 設計のページが生成できること。Maven の依存に既知の脆弱性が無いこと (OSV-Scanner) |
 | Backend | `./mvnw verify` (Spotless、Error Prone、NullAway、ArchUnit、Testcontainers を使うテスト) |
 | Choose what to mutate / Backend mutation testing | `backend` の後に、`./mvnw test-compile pitest:mutationCoverage` を機能ごと (大きな機能はレイヤーごと) のジョブで並列に実行する。手動で起動したときはすべての機能、ラベル `mutation-testing` を付けた pull request では変わったクラスを含む機能だけを解析し、それ以外 (ふだんの pull request と main への push) では解析しない。失敗したときは生き残ったミュータントの場所を注釈で表示 |
 | Frontend | `npm ci`、`npm audit`、`npm run check` (format、lint、型チェック、import ルール、未使用コード、テスト、ビルド) |
-| End-to-end | `docker compose up --build` で全体を起動し、Playwright の E2E を実行。バックエンドと nginx のログに警告やエラーがないことを確認し、最後に API のファジング (Schemathesis) で 500 が返らないことを確かめる |
+| End-to-end | `docker compose up --build` で全体を起動し、ビルドしたイメージに既知の脆弱性が無いことを OSV-Scanner で確かめてから、Playwright の E2E を実行。バックエンドと nginx のログに警告やエラーがないことを確認し、最後に API のファジング (Schemathesis) で 500 が返らないことを確かめる |
+| CodeQL | Java、TypeScript、GitHub Actions を CodeQL で解析し、リポジトリの Security のタブで開いたままの警告が 1 件でもあれば失敗 (`scripts/fail-on-codeql-alerts.mjs`)。pull request では変えた行の警告だけが対象。誤検知は理由を付けて Security のタブで却下する |
 | CI passed | 上のジョブがすべて成功したときだけ成功。ブランチ保護の必須チェックにはこれを1つ指定する |
 
 Backend、Backend mutation testing、Frontend のジョブは、コマンドを `scripts/fail-on-warnings.sh` 経由で実行し、出力に警告があれば失敗します。End-to-end は、ブラウザのコンソールの警告を `e2e/fixtures.ts` で、サーバーのログの警告を `scripts/fail-on-warnings.sh` で検出します。
