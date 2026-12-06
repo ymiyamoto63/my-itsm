@@ -32,6 +32,7 @@ test('customers see a short menu', async ({ page, signIn }) => {
     'ヘルプセンター',
     '依頼の状況',
     '契約',
+    '資産',
     'マニュアル',
     '用語集',
   ])
