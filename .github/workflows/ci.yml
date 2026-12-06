@@ -165,16 +165,25 @@ jobs:
         with:
           path: ${{ runner.temp }}/docker-layers
           key: docker-layers-${{ steps.today.outputs.date }}-${{ hashFiles('backend/Dockerfile', 'backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties', 'frontend/Dockerfile', 'frontend/package-lock.json') }}
+      - name: Reuse the Maven cache of the backend job, so that the image build does not download from Maven Central
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
       - name: Build the Docker images, reusing the dependency layers of earlier runs
         env:
           LAYERS: ${{ runner.temp }}/docker-layers
           SAVE_LAYERS: ${{ steps.layers.outputs.cache-hit != 'true' }}
         run: |
           docker buildx create --use --driver docker-container
+          mkdir -p ~/.m2
           save=()
           if [ "$SAVE_LAYERS" = true ]; then save=(--set "*.cache-to=type=local,dest=$LAYERS-new,mode=max"); fi
-          docker buildx bake --allow="fs=$RUNNER_TEMP" --file compose.yaml --load backend web \
+          docker buildx bake --allow="fs=$RUNNER_TEMP" --allow="fs.read=$HOME/.m2" --file compose.yaml --load backend web \
             --set backend.tags=my-itsm-backend:latest --set web.tags=my-itsm-web:latest \
+            --set "backend.contexts.maven-cache=$HOME/.m2" \
             --set "*.cache-from=type=local,src=$LAYERS" "${save[@]}"
           if [ "$SAVE_LAYERS" = true ]; then rm -rf "$LAYERS" && mv "$LAYERS-new" "$LAYERS"; fi
       - run: docker compose up --no-build --detach --wait
