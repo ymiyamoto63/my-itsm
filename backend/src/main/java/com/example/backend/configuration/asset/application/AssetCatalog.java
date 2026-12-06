@@ -65,16 +65,20 @@ public class AssetCatalog {
         return get(
                 viewer,
                 assets.insert(
-                        type.id(), draft.name(), ownerOf(viewer, draft, customer), customer, draft.attributesOf(type)));
+                        type.id(),
+                        draft.name(),
+                        ownerOf(viewer, draft, customer, null),
+                        customer,
+                        draft.attributesOf(type)));
     }
 
     @Transactional
     public Asset update(User viewer, AssetId id, AssetDraft draft) {
-        var _ = visible.get(viewer, id);
+        Asset existing = visible.get(viewer, id);
         AssetType type = typeOf(draft);
         List<AssetAttribute> attributes = draft.attributesOf(type);
         CustomerScopeId customer = customerOf(viewer, draft);
-        assets.update(id, type.id(), draft.name(), ownerOf(viewer, draft, customer), customer, attributes);
+        assets.update(id, type.id(), draft.name(), ownerOf(viewer, draft, customer, existing), customer, attributes);
         return get(viewer, id);
     }
 
@@ -89,7 +93,8 @@ public class AssetCatalog {
                         "no asset type " + draft.typeId().value()));
     }
 
-    private @Nullable UserId ownerOf(User viewer, AssetDraft draft, @Nullable CustomerScopeId customer) {
+    private @Nullable UserId ownerOf(
+            User viewer, AssetDraft draft, @Nullable CustomerScopeId customer, @Nullable Asset existing) {
         EmailAddress owner = draft.owner();
         if (owner == null) {
             return null;
@@ -101,10 +106,19 @@ public class AssetCatalog {
                 .orElseThrow(() -> new InvalidInputException("no user " + owner.value()));
         if (customer != null
                 && !user.role().isStaff()
+                && !keeps(existing, user.id(), customer)
                 && !organizations.membershipsOf(user.id()).include(customer)) {
             throw new InvalidInputException(owner.value() + " does not belong to the asset's customer");
         }
         return user.id();
+    }
+
+    private static boolean keeps(@Nullable Asset existing, UserId owner, CustomerScopeId customer) {
+        return existing != null
+                && existing.owner() != null
+                && existing.owner().id().equals(owner)
+                && existing.customer() != null
+                && existing.customer().ref().equals(customer);
     }
 
     private @Nullable CustomerScopeId customerOf(User viewer, AssetDraft draft) {
