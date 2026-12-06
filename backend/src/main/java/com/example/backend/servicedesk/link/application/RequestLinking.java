@@ -68,6 +68,13 @@ public class RequestLinking {
             throw new InvalidInputException(
                     kind + " does not link " + request.workCategory() + " to " + other.workCategory());
         }
+        if (closeAsDuplicate) {
+            changes.lock(request, other);
+            other = changes.get(otherKey);
+            if (!other.status().category().isOpen()) {
+                throw new ConflictException(otherKey.value() + " is already resolved");
+            }
+        }
         if (links.linked(request.id(), other.id())) {
             throw new ConflictException(key.value() + " is already linked to " + otherKey.value());
         }

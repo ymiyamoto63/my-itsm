@@ -29,6 +29,7 @@ import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
@@ -67,6 +68,10 @@ public class RequestChanges {
 
     public ServiceRequest get(RequestKey key) {
         return requests.findByKey(key).orElseThrow(() -> new NotFoundException("no request " + key.value()));
+    }
+
+    public void lock(ServiceRequest first, ServiceRequest second) {
+        requests.lock(Set.of(first.id(), second.id()));
     }
 
     public void moveTo(RequestKey key, Actor actor, StatusId to) {

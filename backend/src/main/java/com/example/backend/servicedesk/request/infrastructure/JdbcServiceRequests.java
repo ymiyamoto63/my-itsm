@@ -221,6 +221,14 @@ class JdbcServiceRequests implements ServiceRequests {
     }
 
     @Override
+    public void lock(Set<RequestId> ids) {
+        jdbc.sql("SELECT id FROM service_requests WHERE id = ANY(:ids) ORDER BY id FOR UPDATE")
+                .param("ids", ids.stream().map(RequestId::value).toArray(UUID[]::new))
+                .query(UUID.class)
+                .list();
+    }
+
+    @Override
     public Optional<RequestKey> findMovedFrom(RequestKey old) {
         return jdbc.sql("""
                         SELECT current_service.key, r.number

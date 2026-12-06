@@ -7,10 +7,7 @@ import com.example.backend.Mailpit.ReceivedMail;
 import com.jayway.jsonpath.JsonPath;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
-import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -223,23 +220,6 @@ class ApprovalApiTest extends ApiTest {
 
             assertThat(statuses).containsExactlyInAnyOrder(200, 400);
         }
-    }
-
-    private static List<Integer> atOnce(Supplier<MvcTestResult> first, Supplier<MvcTestResult> second) {
-        CountDownLatch start = new CountDownLatch(1);
-        List<CompletableFuture<MvcTestResult>> runs = List.of(first, second).stream()
-                .map(call -> CompletableFuture.supplyAsync(() -> {
-                    try {
-                        start.await();
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                        throw new IllegalStateException(e);
-                    }
-                    return call.get();
-                }))
-                .toList();
-        start.countDown();
-        return runs.stream().map(run -> run.join().getResponse().getStatus()).toList();
     }
 
     @Test
