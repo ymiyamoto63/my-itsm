@@ -140,23 +140,22 @@ public record WorkflowDraft(List<StatusDraft> statuses, int initial, Set<Transit
         }
         Set<Integer> resolvable = new HashSet<>();
         for (int index = 0; index < statuses.size(); index++) {
-            if (!statuses.get(index).category().isOpen()) {
-                resolvable.add(index);
+            if (!statuses.get(index).category().isOpen() && resolvable.add(index)) {
+                reachBack(index, moves, resolvable);
             }
         }
-        boolean grew;
-        do {
-            grew = false;
-            for (TransitionDraft move : moves) {
-                if (resolvable.contains(move.to()) && resolvable.add(move.from())) {
-                    grew = true;
-                }
-            }
-        } while (grew);
         return IntStream.range(0, statuses.size())
                 .filter(index -> !resolvable.contains(index))
                 .mapToObj(index -> statuses.get(index).name())
                 .toList();
+    }
+
+    private static void reachBack(int to, List<TransitionDraft> moves, Set<Integer> reached) {
+        for (TransitionDraft move : moves) {
+            if (move.to() == to && reached.add(move.from())) {
+                reachBack(move.from(), moves, reached);
+            }
+        }
     }
 
     private static boolean isIndex(int index, List<StatusDraft> statuses) {

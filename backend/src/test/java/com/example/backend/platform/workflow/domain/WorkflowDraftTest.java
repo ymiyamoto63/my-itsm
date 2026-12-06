@@ -28,6 +28,11 @@ class WorkflowDraftTest {
                 List.of(WAITING, RESOLVED, CLOSED), 0, Set.of(new TransitionDraft(0, 1), new TransitionDraft(1, 2)));
 
         assertThat(draft.statuses()).extracting(StatusDraft::name).containsExactly("受付", "解決", "完了");
+        List<StatusDraft> stored = List.of(
+                new StatusDraft(new StatusId(UUID.randomUUID()), "受付", StatusCategory.WAITING_FOR_SUPPORT),
+                new StatusDraft(new StatusId(UUID.randomUUID()), "解決", StatusCategory.RESOLVED));
+        assertThat(new WorkflowDraft(stored, 0, Set.of(new TransitionDraft(0, 1))).statuses())
+                .isEqualTo(stored);
     }
 
     @Test
@@ -87,7 +92,7 @@ class WorkflowDraftTest {
 
     @Test
     void needsAResolvedStatus() {
-        assertInvalid(() -> new WorkflowDraft(List.of(WAITING, CLOSED), 0, Set.of()));
+        assertInvalid(() -> new WorkflowDraft(List.of(WAITING, CLOSED), 0, Set.of(new TransitionDraft(0, 1))));
     }
 
     @Test
