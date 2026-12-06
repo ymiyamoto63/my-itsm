@@ -23,6 +23,21 @@ test('an admin posts an outage notice that customers see until it is removed', a
   await expect(banner).toContainText('復旧まで、急ぎの依頼は電話でお知らせください。')
   await page.goto('portal/CLD')
   await expect(page.getByRole('heading', { name: title })).toHaveCount(0)
+
+  await page.goto('status')
+  const network = page
+    .getByRole('region', { name: 'サービス', exact: true })
+    .getByRole('listitem', { name: 'ネットワーク' })
+  await expect(network).toContainText('障害')
+  await expect(network).toContainText(title)
+  await page.goto('')
+  await expect(page.getByRole('region', { name: 'サービスの稼働状況' })).toContainText(
+    'ネットワーク',
+  )
+  await page.getByRole('button', { name: /^お知らせ/ }).click()
+  await expect(page.getByRole('dialog')).toContainText(`障害 · ネットワーク`)
+  await expect(page.getByRole('dialog')).toContainText(title)
+  await page.keyboard.press('Escape')
   await signOut(page)
 
   await signIn('admin', 'admin/announcements')

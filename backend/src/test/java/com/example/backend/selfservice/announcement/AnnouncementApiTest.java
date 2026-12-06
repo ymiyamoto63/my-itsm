@@ -86,6 +86,51 @@ class AnnouncementApiTest extends ApiTest {
     }
 
     @Test
+    void theStatusPageShowsTheConditionAndTheComingWorkOfTheItServicesTheViewerCanUse() {
+        create(body(null, stamp + " 全体", "INFO", now.minus(1, ChronoUnit.HOURS), null));
+        create(body(itServiceKey, stamp + " 作業中", "MAINTENANCE", now.minus(1, ChronoUnit.MINUTES), null));
+        create(body(itServiceKey, stamp + " 案内", "INFO", now.minus(1, ChronoUnit.MINUTES), null));
+        create(body(itServiceKey, stamp + " 来月", "MAINTENANCE", now.plus(31, ChronoUnit.DAYS), null));
+        create(body(itServiceKey, stamp + " 来週", "MAINTENANCE", now.plus(7, ChronoUnit.DAYS), null));
+        create(body(itServiceKey, stamp + " 明日", "OUTAGE", now.plus(1, ChronoUnit.DAYS), null));
+        create(body(itServiceKey, stamp + " 明日の案内", "INFO", now.plus(1, ChronoUnit.DAYS), null));
+        create(body(otherKey, stamp + " 停止", "OUTAGE", now.minus(1, ChronoUnit.MINUTES), null));
+        create(body(otherKey, stamp + " 作業", "MAINTENANCE", now.minus(1, ChronoUnit.MINUTES), null));
+
+        MvcTestResult page = get("/api/service-status", alice);
+
+        assertThat(page).hasStatusOk();
+        assertThat(readAll(page, "$.general[*].title")).contains(stamp + " 全体");
+        String service = "$.services[?(@.itServiceKey == '" + itServiceKey + "')]";
+        assertThat(readAll(page, service + ".condition")).containsExactly("MAINTENANCE");
+        assertThat(readAll(page, service + ".itServiceName")).containsExactly("サービス");
+        assertThat(readAll(page, service + ".current[*].title"))
+                .containsExactlyInAnyOrder(stamp + " 作業中", stamp + " 案内");
+        assertThat(readAll(page, service + ".upcoming[*].title")).containsExactly(stamp + " 明日", stamp + " 来週");
+        assertThat(readAll(page, "$.services[?(@.itServiceKey == '" + otherKey + "')].condition"))
+                .containsExactly("OUTAGE");
+        List<String> keys = readAll(page, "$.services[*].itServiceKey");
+        assertThat(keys.indexOf(otherKey)).isLessThan(keys.indexOf(itServiceKey));
+        assertThat(get("/api/service-status", anonymous())).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void theStatusPageLeavesOutTheItServicesTheViewerCannotUse() {
+        signedIn("news.bob@example.com", "ボブ", "CUSTOMER");
+        openPortalOnlyTo(otherKey, List.of("news.bob@example.com"), List.of(), admin);
+
+        assertThat(readAll(get("/api/service-status", alice), "$.services[*].itServiceKey"))
+                .contains(itServiceKey)
+                .doesNotContain(otherKey);
+        assertThat(readAll(get("/api/service-status", agent), "$.services[*].itServiceKey"))
+                .contains(itServiceKey, otherKey);
+        assertThat(readAll(
+                        get("/api/service-status", alice),
+                        "$.services[?(@.itServiceKey == '" + itServiceKey + "')].condition"))
+                .containsExactly("OPERATIONAL");
+    }
+
+    @Test
     void adminsChangeAndDeleteAnnouncementsAndTheChangesAreAudited() {
         Instant start = Instant.parse("2026-12-01T00:00:00Z");
         String id = read(create(body(null, stamp, "MAINTENANCE", start, null)), "$.id");

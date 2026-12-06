@@ -13,6 +13,7 @@ import java.sql.Types;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -41,9 +42,9 @@ class JdbcAnnouncements implements Announcements {
     }
 
     @Override
-    public List<Announcement> findFor(@Nullable ItServiceId itService) {
-        return jdbc.sql(SELECT + " WHERE a.service_id IS NULL OR a.service_id = :itService" + ORDER)
-                .param("itService", itService == null ? null : itService.value(), Types.OTHER)
+    public List<Announcement> findFor(Collection<ItServiceId> itServices) {
+        return jdbc.sql(SELECT + " WHERE a.service_id IS NULL OR a.service_id = ANY(:itServices)" + ORDER)
+                .param("itServices", itServices.stream().map(ItServiceId::value).toArray(UUID[]::new))
                 .query(JdbcAnnouncements::map)
                 .list();
     }

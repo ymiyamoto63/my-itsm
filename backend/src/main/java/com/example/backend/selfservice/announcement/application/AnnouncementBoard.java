@@ -3,12 +3,15 @@ package com.example.backend.selfservice.announcement.application;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.itservice.application.ItServiceAdministration;
 import com.example.backend.platform.itservice.application.ItServices;
+import com.example.backend.platform.itservice.domain.ItService;
 import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.selfservice.announcement.domain.Announcement;
 import com.example.backend.selfservice.announcement.domain.AnnouncementChanged;
 import com.example.backend.selfservice.announcement.domain.AnnouncementDraft;
 import com.example.backend.selfservice.announcement.domain.AnnouncementId;
+import com.example.backend.selfservice.announcement.domain.ServiceStatus;
+import com.example.backend.selfservice.announcement.domain.StatusPage;
 import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.application.SignedIn;
 import com.example.backend.shared.domain.InvalidInputException;
@@ -16,8 +19,11 @@ import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -60,11 +66,45 @@ public class AnnouncementBoard {
         return announcements
                 .findFor(
                         itService == null
-                                ? null
-                                : administration
+                                ? Set.of()
+                                : Set.of(administration
                                         .getItServiceFor(viewer, itService)
-                                        .id())
+                                        .id()))
                 .stream()
+                .filter(announcement -> announcement.isShownAt(now))
+                .toList();
+    }
+
+    @SignedIn
+    @Transactional(readOnly = true)
+    public StatusPage statusPage(User viewer) {
+        Instant now = clock.instant();
+        List<ItService> usable = administration.listItServicesFor(viewer);
+        List<Announcement> found =
+                announcements.findFor(usable.stream().map(ItService::id).collect(Collectors.toSet()));
+        return new StatusPage(
+                shownAt(now, found, null),
+                usable.stream()
+                        .map(itService -> new ServiceStatus(
+                                itService.key(),
+                                itService.details().name(),
+                                shownAt(now, found, itService.key()),
+                                found.stream()
+                                        .filter(announcement -> itService
+                                                .key()
+                                                .equals(announcement.draft().itService()))
+                                        .filter(announcement -> announcement.isUpcomingAt(now))
+                                        .sorted(Comparator.comparing(announcement ->
+                                                announcement.draft().startsAt()))
+                                        .toList()))
+                        .sorted(Comparator.comparing(ServiceStatus::condition).reversed())
+                        .toList());
+    }
+
+    private static List<Announcement> shownAt(Instant now, List<Announcement> found, @Nullable ItServiceKey itService) {
+        return found.stream()
+                .filter(announcement ->
+                        Objects.equals(itService, announcement.draft().itService()))
                 .filter(announcement -> announcement.isShownAt(now))
                 .toList();
     }

@@ -1,19 +1,12 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { useCurrentAnnouncements, type Tone } from './api'
+import { useCurrentAnnouncements } from './api'
+import { toneClass } from './tone-classes'
 
 const props = defineProps<{ itServiceKey: string | null }>()
 
 const { t } = useI18n()
 const announcements = useCurrentAnnouncements(() => props.itServiceKey)
-
-const toneClass: Record<Tone, string> = {
-  INFO: 'border-brand-200 bg-brand-50 text-brand-900 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-100',
-  MAINTENANCE:
-    'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100',
-  OUTAGE:
-    'border-red-200 bg-red-50 text-red-900 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-100',
-}
 </script>
 
 <template>
