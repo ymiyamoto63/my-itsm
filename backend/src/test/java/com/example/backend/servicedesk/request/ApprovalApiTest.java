@@ -211,7 +211,21 @@ class ApprovalApiTest extends ApiTest {
         }
     }
 
-    private static void atOnce(Supplier<MvcTestResult> first, Supplier<MvcTestResult> second) {
+    @Test
+    void addingTheSameApproverAtOnceAddsThemOnce() {
+        String extraEmail = "approval" + RUNS.get() + ".twice@example.com";
+        signedIn(extraEmail, "係長", "CUSTOMER");
+        for (int attempt = 0; attempt < 10; attempt++) {
+            String key = read(submit(), "$.key");
+
+            List<Integer> statuses =
+                    atOnce(() -> addApprover(key, extraEmail, agent), () -> addApprover(key, extraEmail, agent));
+
+            assertThat(statuses).containsExactlyInAnyOrder(200, 400);
+        }
+    }
+
+    private static List<Integer> atOnce(Supplier<MvcTestResult> first, Supplier<MvcTestResult> second) {
         CountDownLatch start = new CountDownLatch(1);
         List<CompletableFuture<MvcTestResult>> runs = List.of(first, second).stream()
                 .map(call -> CompletableFuture.supplyAsync(() -> {
@@ -225,7 +239,7 @@ class ApprovalApiTest extends ApiTest {
                 }))
                 .toList();
         start.countDown();
-        runs.forEach(CompletableFuture::join);
+        return runs.stream().map(run -> run.join().getResponse().getStatus()).toList();
     }
 
     @Test
