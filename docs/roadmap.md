@@ -2526,6 +2526,14 @@ SLA の目標が優先度ごとの 1 組しかなく、障害と問い合わせ�
 - 見つけたもの: 型の名前が単純名だったため、別の機能の同じ名前の record (`Person`、`EntryResponse`、`CreatedResponse` など) が仕様の中で 1 つに混ざり、14 の操作で応答が仕様と食い違っていた (依頼の履歴の `Person` に、ほかの `Person` には無い `type` が必須とされていたなど)。完全修飾名にして、ファジングの応答の検査がすべて通ることを確かめた。
 - 再発防止: ファジングが応答を仕様で検査するので、名前の衝突や `@Nullable` の付け忘れ (null を返すのに必須と書かれる) は CI で落ちる。仕様と応答の検査が落ちることは、手元で完全修飾名にする前の仕様で確かめた。
 
+## private のリポジトリ向けに CI を削る (2026-12-07)
+
+- 背景: ユーザーがリポジトリを private にした。private では CodeQL のコードスキャンが有料 (GitHub Advanced Security) になり、Actions は月 2,000 分の無料枠になる。直前の CI は 1 回に約 30 分 (ジョブの分の合計) かかり、2 日で約 100 回動いていたので、1 日ほどで枠が尽きる。ユーザーが「CI を大きく削る。将来もとに戻せるよう記憶しておく」を選んだ。
+- 変更: (1) CodeQL のジョブを外した (`scripts/fail-on-codeql-alerts.mjs` と `scripts/codeql-alerts.mjs` は戻すときのために残す)。(2) main への push で CI を動かさず、毎晩 (日本時間 3 時、直近 25 時間に main が変わったときだけ) E2E を動かす。(3) PR では E2E を動かさない (ラベル `e2e` で動く)。(4) E2E の 3 つのジョブ (Playwright の 2 つの分割、イメージの検査とファジング) を 1 つにまとめ、Frontend、Repository rules、Choose what to mutate を 1 つのジョブにまとめた (ジョブごとに分を切り上げて数えるため)。(5) Dependabot を毎週から毎月にし、種類ごとに 1 つの PR にまとめた。PR 1 回の CI は約 12 分の見込み。
+- 戻す手順 (public に戻したとき): `.github/workflows/ci.yml` と `.github/dependabot.yml` をコミット 371fc66 のものに戻す (ただし、その後に足した変更は残す。たとえば Schemathesis の `--checks not_a_server_error,response_schema_conformance`)。docs/architecture.md の「CI」の節と CLAUDE.md の「PR の進め方」の private の項目を消す。ジョブの名前が変わるので、ブランチ保護の必須チェック `CI passed` はそのままでよい。
+- 受け入れたこと: PR で E2E と CodeQL が動かないので、画面の不具合は最長で 1 晩遅れて見つかる。マージ前に毎晩の実行を確かめるルールで補う (CLAUDE.md)。毎晩の実行は main の Maven のキャッシュが無い (PR のキャッシュは main から読めない) ので、イメージのビルドが Maven Central から取る。フェーズの完了時のミューテーションテストの全体の実行は 1 回で約 240 分かかる。
+- 再発防止: 対象外 (リポジトリの設定の変更に合わせた CI の構成の変更で、誤りではない)。
+
 ## 進行中・予定の作業
 
 - [x] フェーズ 1-1 (PR #4)

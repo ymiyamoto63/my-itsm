@@ -145,18 +145,17 @@ src/
 
 ## CI
 
-`.github/workflows/ci.yml` が pull request と main への push で動きます。ミューテーションテストを含めてすべてを解析するときは、手動で起動します (`workflow_dispatch`)。
+`.github/workflows/ci.yml` が pull request と、毎晩 (日本時間 3 時、main がその日に変わったときだけ) 動きます。ミューテーションテストと E2E を含めてすべてを解析するときは、手動で起動します (`workflow_dispatch`)。リポジトリが private で Actions の無料枠 (月 2,000 分) に収めるため、pull request では E2E を動かさず、CodeQL は外しています (private では有料。2026-12-07 のユーザーの指示)。public に戻すときの手順は docs/roadmap.md の「private のリポジトリ向けに CI を削る」。
 
 | ジョブ | 内容 |
 | --- | --- |
-| Repository rules | `scripts/check-*.mjs` (頼まれたときだけ使う `check-floorplan.mjs` を除く) と、それらの検査スクリプトのテスト。DB 設計のページが生成できること。Maven の依存に既知の脆弱性が無いこと (OSV-Scanner) |
-| Backend | `./mvnw verify` (Spotless、Error Prone、NullAway、ArchUnit、Testcontainers を使うテスト) |
-| Choose what to mutate / Backend mutation testing | `backend` の後に、`./mvnw test-compile pitest:mutationCoverage` を最大 16 のジョブで並列に実行する。機能 (大きい機能や時間のかかる機能はレイヤー) を、記録した実行時間で釣り合うようにジョブに詰める。手動で起動したときはすべての機能、ラベル `mutation-testing` を付けた pull request では変わったクラスを含む機能だけを解析し、それ以外 (ふだんの pull request と main への push) では解析しない。失敗したときは生き残ったミュータントの場所を注釈で表示 |
-| Frontend | `npm ci`、`npm audit`、`npm run check` (format、lint、型チェック、import ルール、未使用コード、テスト、ビルド) |
-| End-to-end | 3 つのジョブに分けて並列に動かす。どれもイメージをビルドして (依存の層は前の実行のものを Actions のキャッシュから使い、バックエンドの依存は `backend` ジョブの Maven のキャッシュから読む) compose で全体を起動する。2 つのジョブは Playwright の E2E を半分ずつ (`--shard`) 実行し、その後でバックエンドと nginx のログに警告やエラーがないことを確かめる。残りの 1 つは、ビルドしたイメージに既知の脆弱性が無いことを OSV-Scanner で、起動時のログに警告やエラーがないことを確かめてから、API のファジング (Schemathesis) で 500 が返らないことと、応答が API の仕様に合うことを確かめる (ファジングの不正な要求で出る警告はログの検査の対象にしない) |
-| CodeQL | Java、TypeScript、GitHub Actions を CodeQL で解析し、リポジトリの Security のタブで開いたままの警告が 1 件でもあれば失敗 (`scripts/fail-on-codeql-alerts.mjs`)。pull request では変えた行の警告だけが対象。誤検知は理由を付けて Security のタブで却下する |
-| CI passed | 上のジョブがすべて成功したときだけ成功。ブランチ保護の必須チェックにはこれを1つ指定する |
+| Frontend and repository rules | `scripts/check-*.mjs` (頼まれたときだけ使う `check-floorplan.mjs` を除く) と、それらの検査スクリプトのテスト。DB 設計のページが生成できること。Maven の依存に既知の脆弱性が無いこと (OSV-Scanner)。`npm ci`、`npm audit`、`npm run check` (format、lint、型チェック、import ルール、未使用コード、テスト、ビルド)。ミューテーションテストで解析する範囲を選ぶ。毎晩の実行では動かさない |
+| Backend | `./mvnw verify` (Spotless、Error Prone、NullAway、ArchUnit、Testcontainers を使うテスト)。毎晩の実行では動かさない |
+| Backend mutation testing | `backend` の後に、`./mvnw test-compile pitest:mutationCoverage` を最大 16 のジョブで並列に実行する。機能 (大きい機能や時間のかかる機能はレイヤー) を、記録した実行時間で釣り合うようにジョブに詰める。手動で起動したときはすべての機能、ラベル `mutation-testing` を付けた pull request では変わったクラスを含む機能だけを解析し、それ以外では解析しない。失敗したときは生き残ったミュータントの場所を注釈で表示 |
+| Main changed since the last nightly run | 毎晩の実行で、直近 25 時間に main へのコミットがあるかを調べる。無ければ E2E を動かさない |
+| End-to-end | 毎晩の実行、手動の起動、ラベル `e2e` を付けた pull request で動く。イメージをビルドして (依存の層は前の実行のものを Actions のキャッシュから使い、バックエンドの依存は Maven のキャッシュから読む) compose で全体を起動し、イメージに既知の脆弱性が無いことを OSV-Scanner で確かめる。Playwright の E2E を実行し、バックエンドと nginx のログに警告やエラーがないことを確かめてから、API のファジング (Schemathesis) で 500 が返らないことと、応答が API の仕様に合うことを確かめる (ファジングの不正な要求で出る警告はログの検査の対象にしない) |
+| CI passed | 上のジョブがすべて成功 (または対象外で飛ばされた) ときだけ成功。ブランチ保護の必須チェックにはこれを1つ指定する |
 
-Backend、Backend mutation testing、Frontend のジョブは、コマンドを `scripts/fail-on-warnings.sh` 経由で実行し、出力に警告があれば失敗します。End-to-end は、ブラウザのコンソールの警告を `e2e/fixtures.ts` で、サーバーのログの警告を `scripts/fail-on-warnings.sh` で検出します。
+Backend、Backend mutation testing、Frontend and repository rules のジョブは、コマンドを `scripts/fail-on-warnings.sh` 経由で実行し、出力に警告があれば失敗します。End-to-end は、ブラウザのコンソールの警告を `e2e/fixtures.ts` で、サーバーのログの警告を `scripts/fail-on-warnings.sh` で検出します。
 
-依存パッケージ、GitHub Actions、Docker イメージの更新は Dependabot が毎週 PR を作ります。メジャーの更新は出しません (フェーズの完了時の点検で確かめます)。Dependabot の PR は、`CI passed` が通ると `.github/workflows/dependabot-auto-merge.yml` が自動でマージします。テストの Testcontainers は compose.yaml と同じイメージを使います (`ComposeImages` が compose.yaml から読みます)。
+依存パッケージ、GitHub Actions、Docker イメージの更新は Dependabot が毎月、種類ごとに 1 つの PR にまとめて作ります。メジャーの更新は出しません (フェーズの完了時の点検で確かめます)。Dependabot の PR は、`CI passed` が通ると `.github/workflows/dependabot-auto-merge.yml` が自動でマージします。テストの Testcontainers は compose.yaml と同じイメージを使います (`ComposeImages` が compose.yaml から読みます)。
