@@ -197,11 +197,12 @@ class AssetApiTest extends ApiTest {
     }
 
     @Test
-    void customersCannotSeeOrChangeTheAssetsOfARequest() {
+    void customersCannotChangeTheAssetsOfARequestNorSeeTheRequestsOfAnAsset() {
         String asset = read(createAsset(laptops, "PC-300", aliceEmail, Map.of()), "$.id");
         String request = submitRequest();
 
-        assertThat(get("/api/requests/" + request + "/assets", alice)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(readAll(get("/api/requests/" + request + "/assets", alice), "$[*].name"))
+                .isEmpty();
         assertThat(link(request, List.of(asset), alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get("/api/assets/" + asset + "/requests", alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(link("IT-999999", List.of(asset), agent)).hasStatus(HttpStatus.NOT_FOUND);

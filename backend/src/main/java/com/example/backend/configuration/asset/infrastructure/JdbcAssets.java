@@ -8,8 +8,10 @@ import com.example.backend.configuration.asset.domain.AssetOwner;
 import com.example.backend.configuration.asset.domain.AssetTypeId;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.CustomerReach;
+import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.platform.organization.domain.CustomerScope;
 import com.example.backend.platform.organization.domain.CustomerScopeId;
+import com.example.backend.platform.organization.domain.Memberships;
 import com.example.backend.platform.organization.domain.OrganizationId;
 import com.example.backend.shared.domain.ConflictException;
 import java.sql.ResultSet;
@@ -160,6 +162,29 @@ class JdbcAssets implements Assets {
         } catch (DuplicateKeyException e) {
             throw nameTaken(name);
         }
+    }
+
+    @Override
+    public List<Asset> findHeldBy(UserId user, Memberships memberships) {
+        return jdbc.sql(SELECT + """
+                        WHERE a.owner_id = :user
+                           OR a.organization_id = ANY(:organizations)
+                           OR a.company_id = ANY(:companies)
+                        ORDER BY lower(COALESCE(company.name, organization.name, '')), lower(t.name), lower(a.name)
+                        """)
+                .param("user", user.value())
+                .param(
+                        "organizations",
+                        memberships.organizations().stream()
+                                .map(OrganizationId::value)
+                                .toArray(UUID[]::new))
+                .param(
+                        "companies",
+                        memberships.companies().stream()
+                                .map(CustomerCompanyId::value)
+                                .toArray(UUID[]::new))
+                .query(this::asset)
+                .list();
     }
 
     @Override

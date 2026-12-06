@@ -1,4 +1,6 @@
 export { assetMessages } from './messages'
 export { assetRoutes } from './routes'
+export { default as AssetChoice } from './AssetChoice.vue'
+export { default as ReporterAssets } from './ReporterAssets.vue'
 export { default as RequestAssets } from './RequestAssets.vue'
 export { default as ServiceAssets } from './ServiceAssets.vue'

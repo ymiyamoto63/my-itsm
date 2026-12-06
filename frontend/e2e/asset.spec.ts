@@ -148,3 +148,27 @@ test('a failing server shows its impact and suggests the services a request affe
   await expect(affected.getByRole('button', { name: '+ クラウド基盤 を付ける' })).toHaveCount(0)
   await expect(affected.getByRole('button', { name: '+ ネットワーク を付ける' })).toBeVisible()
 })
+
+test('a customer sees the assets of their company and picks one in a request', async ({
+  page,
+  signIn,
+}) => {
+  const summary = `ファイアウォールが落ちた ${String(Date.now())}`
+  await signIn('customer', 'my-assets')
+  const office = page.getByRole('region', { name: 'サンプル商事', exact: true })
+  await expect(office.getByText('FW-01')).toBeVisible()
+  await expect(office.getByText('UTM-200')).toBeVisible()
+  await expect(
+    page.getByRole('region', { name: 'サンプル商事 (企業全体)' }).getByText('ウイルス対策ソフト'),
+  ).toBeVisible()
+  await expect(page.getByText('UTM-100')).toHaveCount(0)
+
+  await page.goto('portal/NET')
+  await page.getByRole('link', { name: /通信の障害/ }).click()
+  await page.getByLabel('要約').fill(summary)
+  await page.getByLabel('影響の大きさ').selectOption('自分だけ')
+  await page.getByRole('group', { name: '関係する資産' }).getByLabel(/FW-01/).check()
+  await page.getByRole('button', { name: '送信' }).click()
+  await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
+  await expect(page.getByRole('region', { name: '関係する資産' }).getByText('FW-01')).toBeVisible()
+})

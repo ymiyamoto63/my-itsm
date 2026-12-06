@@ -1,5 +1,9 @@
 package com.example.backend.servicedesk.request.application;
 
+import com.example.backend.configuration.asset.application.Assets;
+import com.example.backend.configuration.asset.application.CustomerAssets;
+import com.example.backend.configuration.asset.domain.Asset;
+import com.example.backend.configuration.asset.domain.AssetId;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.itservice.application.ItServiceAdministration;
 import com.example.backend.platform.itservice.application.ItServiceReach;
@@ -26,6 +30,7 @@ import com.example.backend.shared.domain.NotFoundException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
@@ -46,6 +51,9 @@ public class RequestPortal {
     private final ItServiceWorkflows workflows;
     private final PendingAttachments attachments;
     private final ItServiceReach reach;
+    private final CustomerAssets customerAssets;
+    private final Assets assets;
+    private final RequestAssets assetLinks;
 
     public RequestPortal(
             ItServiceAdministration itServices,
@@ -57,7 +65,10 @@ public class RequestPortal {
             Organizations organizations,
             ItServiceWorkflows workflows,
             PendingAttachments attachments,
-            ItServiceReach reach) {
+            ItServiceReach reach,
+            CustomerAssets customerAssets,
+            Assets assets,
+            RequestAssets assetLinks) {
         this.itServices = itServices;
         this.requests = requests;
         this.activities = activities;
@@ -68,6 +79,9 @@ public class RequestPortal {
         this.workflows = workflows;
         this.attachments = attachments;
         this.reach = reach;
+        this.customerAssets = customerAssets;
+        this.assets = assets;
+        this.assetLinks = assetLinks;
     }
 
     @Transactional
@@ -79,14 +93,24 @@ public class RequestPortal {
             String details,
             Map<FieldId, String> values,
             @Nullable UUID sharedWith,
-            List<AttachmentId> attachmentIds) {
+            List<AttachmentId> attachmentIds,
+            Set<AssetId> assetIds) {
         RequestType type = itServices.getRequestTypeFor(reporter, itServiceKey, typeId);
+        if (assetIds.size() > AssetLinks.MAX_ASSETS) {
+            throw new InvalidInputException("a request uses at most " + AssetLinks.MAX_ASSETS + " assets");
+        }
+        if (!customerAssets.idsOfMine(reporter).containsAll(assetIds)) {
+            throw new InvalidInputException("some of the assets are not the reporter's");
+        }
         List<Attachment> files = attachments.claim(reporter, attachmentIds);
         RequestContent content = RequestContent.fill(type, summary, details, values);
         CustomerScope target = sharingTarget(reporter, itServiceKey, sharedWith);
         ServiceRequest submitted =
                 requests.open(itServices.getItService(itServiceKey), type, content, reporter.id(), target);
         attachments.attachToRequest(submitted.id(), files);
+        if (!assetIds.isEmpty()) {
+            assetLinks.replace(submitted.id(), assetIds);
+        }
         events.publishEvent(new RequestSubmitted(submitted));
         statusChanges.arrived(submitted, Actor.of(reporter));
         return get(reporter, submitted.key());
@@ -130,6 +154,15 @@ public class RequestPortal {
     private Optional<ServiceRequest> visible(User viewer, RequestKey key) {
         return requests.findByKey(key)
                 .filter(request -> request.isVisibleTo(viewer, organizations.membershipsOf(viewer.id())));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Asset> assetsOf(User viewer, RequestKey key) {
+        ServiceRequest request = get(viewer, key);
+        Set<AssetId> mine = customerAssets.idsOfMine(viewer);
+        return assets.findByIds(assetLinks.findAssetsOf(request.id())).stream()
+                .filter(asset -> mine.contains(asset.id()))
+                .toList();
     }
 
     @Transactional(readOnly = true)
