@@ -5,6 +5,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
+import com.example.backend.platform.identity.domain.SetupPurpose;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -120,9 +122,9 @@ class UserAdministrationApiTest extends ApiTest {
     @Test
     void expiredLinksAndLinksOfDeactivatedUsersDoNotWork() {
         String expired = tokenOf(read(invite(email, "期限 五郎", "CUSTOMER"), "$.link"));
-        jdbc.sql("UPDATE password_setup_tokens SET expires_at = now() WHERE user_id = :id")
-                .param("id", java.util.UUID.fromString(idOf(email)))
-                .update();
+        time.advance(SetupPurpose.INVITATION.validity().minusSeconds(1));
+        assertThat(get("/api/account-setup/" + expired, anonymous())).hasStatusOk();
+        time.advance(Duration.ofSeconds(1));
         assertThat(get("/api/account-setup/" + expired, anonymous())).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(setPassword(expired, PASSWORD)).hasStatus(HttpStatus.NOT_FOUND);
 

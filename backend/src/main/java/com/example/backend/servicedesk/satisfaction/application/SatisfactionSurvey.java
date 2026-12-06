@@ -8,7 +8,7 @@ import com.example.backend.servicedesk.satisfaction.domain.Satisfaction;
 import com.example.backend.shared.application.SignedIn;
 import com.example.backend.shared.domain.ConflictException;
 import com.example.backend.shared.domain.ForbiddenException;
-import java.time.Instant;
+import java.time.Clock;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,8 +19,10 @@ public class SatisfactionSurvey {
 
     private final RequestPortal portal;
     private final Satisfactions satisfactions;
+    private final Clock clock;
 
-    public SatisfactionSurvey(RequestPortal portal, Satisfactions satisfactions) {
+    public SatisfactionSurvey(RequestPortal portal, Satisfactions satisfactions, Clock clock) {
+        this.clock = clock;
         this.portal = portal;
         this.satisfactions = satisfactions;
     }
@@ -43,7 +45,7 @@ public class SatisfactionSurvey {
         if (request.status().category().isOpen()) {
             throw new ConflictException(key.value() + " is not resolved yet");
         }
-        Satisfaction satisfaction = new Satisfaction(rating, comment, Instant.now());
+        Satisfaction satisfaction = new Satisfaction(rating, comment, clock.instant());
         satisfactions.save(request.id(), satisfaction);
         return satisfaction;
     }

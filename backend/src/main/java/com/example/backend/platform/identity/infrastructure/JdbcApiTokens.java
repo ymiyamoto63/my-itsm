@@ -7,6 +7,7 @@ import com.example.backend.platform.identity.domain.SecretToken;
 import com.example.backend.platform.identity.domain.UserId;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -18,9 +19,11 @@ import org.springframework.stereotype.Repository;
 class JdbcApiTokens implements ApiTokens {
 
     private final JdbcClient jdbc;
+    private final Clock clock;
 
-    JdbcApiTokens(JdbcClient jdbc) {
+    JdbcApiTokens(JdbcClient jdbc, Clock clock) {
         this.jdbc = jdbc;
+        this.clock = clock;
     }
 
     @Override
@@ -58,7 +61,8 @@ class JdbcApiTokens implements ApiTokens {
 
     @Override
     public Optional<UserId> use(SecretToken presented) {
-        return jdbc.sql("UPDATE api_tokens SET last_used_at = now() WHERE token_hash = :hash RETURNING user_id")
+        return jdbc.sql("UPDATE api_tokens SET last_used_at = :now WHERE token_hash = :hash RETURNING user_id")
+                .param("now", OffsetDateTime.now(clock))
                 .param("hash", presented.hash())
                 .query(UUID.class)
                 .optional()

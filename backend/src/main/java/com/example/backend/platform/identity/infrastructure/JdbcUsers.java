@@ -9,6 +9,8 @@ import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -27,10 +29,12 @@ class JdbcUsers implements Users {
 
     private final JdbcClient jdbc;
     private final Administrators administrators;
+    private final Clock clock;
 
-    JdbcUsers(JdbcClient jdbc, Administrators administrators) {
+    JdbcUsers(JdbcClient jdbc, Administrators administrators, Clock clock) {
         this.jdbc = jdbc;
         this.administrators = administrators;
+        this.clock = clock;
     }
 
     private JdbcClient.StatementSpec select(String condition) {
@@ -146,9 +150,13 @@ class JdbcUsers implements Users {
     public void setDeactivated(UserId id, boolean deactivated) {
         jdbc.sql("""
                         UPDATE users
-                        SET deactivated_at = CASE WHEN :deactivated THEN coalesce(deactivated_at, now()) END
+                        SET deactivated_at = CASE WHEN :deactivated THEN coalesce(deactivated_at, :now) END
                         WHERE id = :id
-                        """).param("id", id.value()).param("deactivated", deactivated).update();
+                        """)
+                .param("now", OffsetDateTime.now(clock))
+                .param("id", id.value())
+                .param("deactivated", deactivated)
+                .update();
     }
 
     @Override

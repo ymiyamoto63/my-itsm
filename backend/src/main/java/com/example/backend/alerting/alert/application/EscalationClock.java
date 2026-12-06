@@ -7,7 +7,7 @@ import com.example.backend.alerting.alert.domain.EscalationStep;
 import com.example.backend.alerting.oncall.application.OnCallSchedules;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
-import java.time.Instant;
+import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.context.ApplicationEventPublisher;
@@ -23,13 +23,16 @@ public class EscalationClock {
     private final Recipients recipients;
     private final ApplicationEventPublisher events;
     private final TransactionTemplate transactions;
+    private final Clock clock;
 
     EscalationClock(
             Alerts alerts,
             OnCallSchedules onCall,
             Recipients recipients,
             ApplicationEventPublisher events,
-            TransactionTemplate transactions) {
+            TransactionTemplate transactions,
+            Clock clock) {
+        this.clock = clock;
         this.alerts = alerts;
         this.onCall = onCall;
         this.recipients = recipients;
@@ -43,7 +46,7 @@ public class EscalationClock {
     }
 
     private void escalateDue() {
-        for (DueEscalation due : alerts.claimDueEscalations(Instant.now())) {
+        for (DueEscalation due : alerts.claimDueEscalations(clock.instant())) {
             Alert alert = alerts.find(due.alert()).orElseThrow();
             events.publishEvent(new AlertEscalated(alert, due.step(), recipientsOf(due.step(), due.itService())));
         }

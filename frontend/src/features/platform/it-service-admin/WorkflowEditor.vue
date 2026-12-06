@@ -21,6 +21,7 @@ import {
   MAX_NAME_LENGTH,
   MAX_STATUSES,
   problemsOf,
+  unresolvableStatuses,
   removeStatus,
   toggleTransition,
   toInput,
@@ -50,6 +51,7 @@ const dirty = computed(
   () => draft.value !== null && JSON.stringify(toInput(draft.value)) !== baseline.value,
 )
 const problems = computed(() => (draft.value === null ? [] : problemsOf(draft.value)))
+const unresolvable = computed(() => (draft.value === null ? [] : unresolvableStatuses(draft.value)))
 const canSave = computed(() => dirty.value && problems.value.length === 0 && !save.isPending.value)
 const saveError = computed(() => {
   const error = save.error.value
@@ -319,6 +321,7 @@ function submit() {
               t(`itServiceAdmin.workflow.problems.${problem}`, {
                 max: MAX_STATUSES,
                 approvers: MAX_APPROVERS,
+                names: unresolvable.join('、'),
               })
             }}
           </li>

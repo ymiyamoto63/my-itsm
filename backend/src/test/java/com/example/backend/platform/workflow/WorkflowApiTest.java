@@ -85,7 +85,7 @@ class WorkflowApiTest extends ApiTest {
                 "initial",
                 0,
                 "transitions",
-                List.of(transition(0, 5), transition(5, 3), transition(3, 4)));
+                List.of(transition(0, 5), transition(1, 3), transition(2, 3), transition(5, 3), transition(3, 4)));
 
         MvcTestResult updated = put(uri(), body, admin);
 
@@ -125,7 +125,7 @@ class WorkflowApiTest extends ApiTest {
                 .hasStatus(HttpStatus.CREATED);
         List<Map<String, @Nullable Object>> foreign =
                 statusesOf(get("/api/services/" + otherItService + "/workflow", admin));
-        Map<String, Object> stolen = Map.of("statuses", foreign, "initial", 0, "transitions", List.of());
+        Map<String, Object> stolen = Map.of("statuses", foreign, "initial", 0, "transitions", toResolution());
         assertThat(put(uri(), stolen, admin)).hasStatus(HttpStatus.BAD_REQUEST);
 
         assertThat(get(uri(), admin))
@@ -140,7 +140,7 @@ class WorkflowApiTest extends ApiTest {
         List<Map<String, @Nullable Object>> statuses = statusesOf(get(uri(), admin));
         List<Map<String, @Nullable Object>> withoutWaiting = new ArrayList<>(statuses.subList(1, 5));
         withoutWaiting.addFirst(status(null, "新しい受付", "WAITING_FOR_SUPPORT"));
-        Map<String, Object> body = Map.of("statuses", withoutWaiting, "initial", 0, "transitions", List.of());
+        Map<String, Object> body = Map.of("statuses", withoutWaiting, "initial", 0, "transitions", toResolution());
 
         assertThat(put(uri(), body, admin)).hasStatus(HttpStatus.CONFLICT);
         assertThat(readAll(get(uri(), admin), "$.statuses[*].name")).contains("サポート待ち");
@@ -151,13 +151,13 @@ class WorkflowApiTest extends ApiTest {
         List<Map<String, @Nullable Object>> statuses = statusesOf(get(uri(), admin));
         statuses.get(1).put("name", "お客様の返信待ち");
         statuses.get(2).put("name", "対応中");
-        Map<String, Object> body = Map.of("statuses", statuses, "initial", 0, "transitions", List.of());
+        Map<String, Object> body = Map.of("statuses", statuses, "initial", 0, "transitions", toResolution());
 
         MvcTestResult updated = put(uri(), body, admin);
 
         assertThat(updated).hasStatusOk();
         assertThat(readAll(updated, "$.statuses[*].name")).containsExactly("サポート待ち", "お客様の返信待ち", "対応中", "解決済み", "完了");
-        assertThat(updated).bodyJson().extractingPath("$.transitions").isEqualTo(List.of());
+        assertThat(updated).bodyJson().extractingPath("$.transitions").isEqualTo(toResolution());
     }
 
     private String uri() {
@@ -165,7 +165,7 @@ class WorkflowApiTest extends ApiTest {
     }
 
     private Map<String, Object> standardBody() {
-        return Map.of("statuses", statusesOf(get(uri(), admin)), "initial", 0, "transitions", List.of());
+        return Map.of("statuses", statusesOf(get(uri(), admin)), "initial", 0, "transitions", toResolution());
     }
 
     private List<Map<String, @Nullable Object>> statusesOf(MvcTestResult workflow) {
@@ -185,6 +185,10 @@ class WorkflowApiTest extends ApiTest {
         status.put("name", name);
         status.put("category", category);
         return status;
+    }
+
+    private static List<Map<String, Integer>> toResolution() {
+        return List.of(transition(0, 3), transition(1, 3), transition(2, 3));
     }
 
     private static Map<String, Integer> transition(int from, int to) {

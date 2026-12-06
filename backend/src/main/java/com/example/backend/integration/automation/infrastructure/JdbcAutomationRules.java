@@ -29,6 +29,7 @@ import java.net.URI;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
@@ -60,10 +61,12 @@ class JdbcAutomationRules implements AutomationRules {
 
     private final JdbcClient jdbc;
     private final JsonMapper json;
+    private final Clock clock;
 
-    JdbcAutomationRules(JdbcClient jdbc, JsonMapper json) {
+    JdbcAutomationRules(JdbcClient jdbc, JsonMapper json, Clock clock) {
         this.jdbc = jdbc;
         this.json = json;
+        this.clock = clock;
     }
 
     private record ConditionsRow(
@@ -146,12 +149,13 @@ class JdbcAutomationRules implements AutomationRules {
     public List<RequestKey> idleRequests(AutomationRule rule) {
         return jdbc.sql(REQUESTS_OF_RULE + """
                            AND status.category <> 'CLOSED'
-                           AND r.updated_at <= now() - make_interval(mins => rule.wait_minutes)
+                           AND r.updated_at <= :now - make_interval(mins => rule.wait_minutes)
                            AND NOT EXISTS (SELECT 1 FROM automation_runs run
                                             WHERE run.rule_id = rule.id AND run.request_id = r.id
                                               AND run.created_at >= r.updated_at)
                          ORDER BY r.updated_at
                         """)
+                .param("now", OffsetDateTime.now(clock))
                 .param("rule", rule.id().value())
                 .query(JdbcAutomationRules::requestKey)
                 .list();

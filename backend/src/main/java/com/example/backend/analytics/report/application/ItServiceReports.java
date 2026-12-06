@@ -18,6 +18,7 @@ import com.example.backend.servicedesk.satisfaction.application.Satisfactions;
 import com.example.backend.servicedesk.sla.application.SlaMeter;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.NotFoundException;
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
@@ -36,6 +37,7 @@ public class ItServiceReports {
     private final SlaMeter meter;
     private final Satisfactions satisfactions;
     private final ChangeDesk changeDesk;
+    private final Clock clock;
 
     public ItServiceReports(
             ItServices itServices,
@@ -44,7 +46,9 @@ public class ItServiceReports {
             RequestActivities activities,
             SlaMeter meter,
             Satisfactions satisfactions,
-            ChangeDesk changeDesk) {
+            ChangeDesk changeDesk,
+            Clock clock) {
+        this.clock = clock;
         this.itServices = itServices;
         this.calendars = calendars;
         this.requests = requests;
@@ -61,7 +65,7 @@ public class ItServiceReports {
         BusinessCalendar calendar = calendars.find(itService.id());
         ZoneId zone = calendar.zone();
         ReportPeriod period = switch (range) {
-            case ReportRange.Recent recent -> ReportPeriod.lastDays(recent.days(), LocalDate.now(zone));
+            case ReportRange.Recent recent -> ReportPeriod.lastDays(recent.days(), LocalDate.now(clock.withZone(zone)));
             case ReportRange.Between between -> between.period();
         };
         List<ServiceRequest> found = requests.findActiveInItServiceBetween(key, period.start(zone), period.end(zone));

@@ -14,6 +14,7 @@ import com.example.backend.shared.application.SignedIn;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
@@ -32,12 +33,15 @@ public class AnnouncementBoard {
     private final ItServiceAdministration administration;
     private final Announcements announcements;
     private final ApplicationEventPublisher events;
+    private final Clock clock;
 
     public AnnouncementBoard(
             ItServices itServices,
             ItServiceAdministration administration,
             Announcements announcements,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            Clock clock) {
+        this.clock = clock;
         this.itServices = itServices;
         this.administration = administration;
         this.announcements = announcements;
@@ -52,7 +56,7 @@ public class AnnouncementBoard {
     @SignedIn
     @Transactional(readOnly = true)
     public List<Announcement> shownNow(User viewer, @Nullable ItServiceKey itService) {
-        Instant now = Instant.now();
+        Instant now = clock.instant();
         return announcements
                 .findFor(
                         itService == null

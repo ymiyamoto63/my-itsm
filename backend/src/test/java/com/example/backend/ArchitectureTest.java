@@ -10,7 +10,9 @@ import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_
 import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_USE_JAVA_UTIL_LOGGING;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
+import com.example.backend.shared.application.ClockConfiguration;
 import com.google.errorprone.annotations.CheckReturnValue;
+import com.tngtech.archunit.core.domain.AccessTarget;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaModifier;
@@ -25,8 +27,10 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
 import com.tngtech.archunit.library.dependencies.SliceAssignment;
 import com.tngtech.archunit.library.dependencies.SliceIdentifier;
 import java.lang.annotation.Annotation;
+import java.time.Clock;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -260,6 +264,13 @@ class ArchitectureTest {
             .because("use java.time types");
 
     @ArchTest
+    static final ArchRule timeComesFromTheClock = noClasses()
+            .that()
+            .doNotHaveFullyQualifiedName(ClockConfiguration.class.getName())
+            .should(readTheSystemClock())
+            .because("a test can set the time only through the Clock bean, so code must not read the system clock");
+
+    @ArchTest
     static final ArchRule noPublicFieldsOutsideConstants =
             noClasses().should(havePublicMutableFields()).because("expose state through methods or records");
 
@@ -273,6 +284,30 @@ class ArchitectureTest {
             return Optional.of(segments[0]);
         }
         return Optional.of(segments[0] + "." + segments[1]);
+    }
+
+    private static ArchCondition<JavaClass> readTheSystemClock() {
+        return new ArchCondition<>("read the system clock") {
+            @Override
+            public void check(JavaClass origin, ConditionEvents events) {
+                origin.getMethodCallsFromSelf().stream()
+                        .filter(call -> readsTheSystemClock(call.getTarget()))
+                        .forEach(call -> events.add(SimpleConditionEvent.satisfied(call, call.getDescription())));
+            }
+        };
+    }
+
+    private static boolean readsTheSystemClock(AccessTarget.MethodCallTarget target) {
+        String owner = target.getOwner().getName();
+        String name = target.getName();
+        List<String> parameters =
+                target.getRawParameterTypes().stream().map(JavaClass::getName).toList();
+        boolean now = owner.startsWith("java.time.")
+                && name.equals("now")
+                && !parameters.equals(List.of(Clock.class.getName()));
+        boolean systemClock = owner.equals(Clock.class.getName()) && name.startsWith("system");
+        boolean systemTime = owner.equals(System.class.getName()) && name.equals("currentTimeMillis");
+        return now || systemClock || systemTime;
     }
 
     private static ArchCondition<JavaClass> onlyBeAccessedFromTheirOwnFeature() {

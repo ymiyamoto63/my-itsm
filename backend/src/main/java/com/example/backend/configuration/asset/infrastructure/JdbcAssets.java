@@ -11,6 +11,7 @@ import com.example.backend.platform.itservice.domain.CustomerReach;
 import com.example.backend.shared.domain.ConflictException;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -39,10 +40,12 @@ class JdbcAssets implements Assets {
 
     private final JdbcClient jdbc;
     private final JsonMapper json;
+    private final Clock clock;
 
-    JdbcAssets(JdbcClient jdbc, JsonMapper json) {
+    JdbcAssets(JdbcClient jdbc, JsonMapper json, Clock clock) {
         this.jdbc = jdbc;
         this.json = json;
+        this.clock = clock;
     }
 
     @Override
@@ -110,9 +113,10 @@ class JdbcAssets implements Assets {
             jdbc.sql("""
                             UPDATE assets
                             SET type_id = :type, name = :name, owner_id = :owner,
-                                attributes = CAST(:attributes AS jsonb), updated_at = now()
+                                attributes = CAST(:attributes AS jsonb), updated_at = :now
                             WHERE id = :id
                             """)
+                    .param("now", OffsetDateTime.now(clock))
                     .param("id", id.value())
                     .param("type", type.value())
                     .param("name", name)

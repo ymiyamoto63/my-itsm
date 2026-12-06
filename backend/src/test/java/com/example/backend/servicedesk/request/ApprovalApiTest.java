@@ -403,7 +403,16 @@ class ApprovalApiTest extends ApiTest {
         MvcTestResult workflow = get(uri, admin);
         List<Map<String, Object>> statuses = JsonPath.read(body(workflow), "$.statuses");
         statuses.getFirst().put("approval", null);
-        assertThat(put(uri, Map.of("statuses", statuses, "initial", 0, "transitions", List.of()), admin))
+        assertThat(put(
+                        uri,
+                        Map.of(
+                                "statuses",
+                                statuses,
+                                "initial",
+                                0,
+                                "transitions",
+                                JsonPath.read(body(workflow), "$.transitions")),
+                        admin))
                 .hasStatusOk();
 
         MvcTestResult approved = decide(key, "APPROVED", manager);

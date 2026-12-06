@@ -9,6 +9,8 @@ import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.platform.organization.domain.OrganizationId;
+import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -21,8 +23,8 @@ class JdbcPortalAudiences implements PortalAudiences {
 
     private static final String EFFECTIVE =
             """
-            c.starts_on <= (now() AT TIME ZONE coalesce(cal.time_zone, '{standardZone}'))::date
-            AND (c.ends_on IS NULL OR c.ends_on >= (now() AT TIME ZONE coalesce(cal.time_zone, '{standardZone}'))::date)
+            c.starts_on <= (:now AT TIME ZONE coalesce(cal.time_zone, '{standardZone}'))::date
+            AND (c.ends_on IS NULL OR c.ends_on >= (:now AT TIME ZONE coalesce(cal.time_zone, '{standardZone}'))::date)
             """.replace("{standardZone}", BusinessCalendar.standard().zone().getId());
 
     private static final String CONTRACTED = """
@@ -45,10 +47,12 @@ class JdbcPortalAudiences implements PortalAudiences {
 
     private final JdbcClient jdbc;
     private final ItServices itServices;
+    private final Clock clock;
 
-    JdbcPortalAudiences(JdbcClient jdbc, ItServices itServices) {
+    JdbcPortalAudiences(JdbcClient jdbc, ItServices itServices, Clock clock) {
         this.jdbc = jdbc;
         this.itServices = itServices;
+        this.clock = clock;
     }
 
     @Override
@@ -59,6 +63,7 @@ class JdbcPortalAudiences implements PortalAudiences {
                         JOIN organization_members m ON m.organization_id = c.organization_id
                         WHERE m.user_id = :customer
                         """)
+                .param("now", OffsetDateTime.now(clock))
                 .param("customer", customer.value())
                 .query((rs, rowNum) -> new ItServiceId(rs.getObject("service_id", UUID.class)))
                 .list());
@@ -74,6 +79,7 @@ class JdbcPortalAudiences implements PortalAudiences {
                                     WHERE c.service_id = :itService AND c.organization_id = :organization
                                 )
                                 """)
+                        .param("now", OffsetDateTime.now(clock))
                         .param("itService", itService.value())
                         .param("organization", organization.value())
                         .query(Boolean.class)
@@ -92,6 +98,7 @@ class JdbcPortalAudiences implements PortalAudiences {
 """ + EFFECTIVE + """
                                 )
                                 """)
+                        .param("now", OffsetDateTime.now(clock))
                         .param("itService", itService.value())
                         .param("company", company.value())
                         .query(Boolean.class)
@@ -106,6 +113,7 @@ class JdbcPortalAudiences implements PortalAudiences {
         List<OrganizationId> organizations = jdbc.sql(CONTRACTED + HANDLED + """
                         SELECT DISTINCT c.organization_id FROM contracted c JOIN handled h ON h.id = c.service_id
                         """)
+                .param("now", OffsetDateTime.now(clock))
                 .param("handled", handled.stream().map(ItServiceId::value).toArray(UUID[]::new))
                 .query((rs, rowNum) -> new OrganizationId(rs.getObject("organization_id", UUID.class)))
                 .list();
@@ -114,6 +122,7 @@ class JdbcPortalAudiences implements PortalAudiences {
                         JOIN handled h ON h.id = c.service_id
                         JOIN organization_members m ON m.organization_id = c.organization_id
                         """)
+                .param("now", OffsetDateTime.now(clock))
                 .param("handled", handled.stream().map(ItServiceId::value).toArray(UUID[]::new))
                 .query((rs, rowNum) -> new UserId(rs.getObject("user_id", UUID.class)))
                 .list();
@@ -149,6 +158,7 @@ class JdbcPortalAudiences implements PortalAudiences {
                                      ))
                           )
                         """)
+                .param("now", OffsetDateTime.now(clock))
                 .param("customer", customer.value())
                 .param("itService", itService.value())
                 .query((rs, rowNum) -> new RequestTypeId(rs.getObject("request_type_id", UUID.class)))

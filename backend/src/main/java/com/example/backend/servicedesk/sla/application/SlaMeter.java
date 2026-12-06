@@ -17,6 +17,7 @@ import com.example.backend.servicedesk.sla.domain.MetricGoals;
 import com.example.backend.servicedesk.sla.domain.PlanSla;
 import com.example.backend.servicedesk.sla.domain.SlaMetric;
 import com.example.backend.servicedesk.sla.domain.SlaReadings;
+import java.time.Clock;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -34,13 +35,16 @@ public class SlaMeter implements SlaClocks {
     private final SlaMetrics metrics;
     private final RequestActivities activities;
     private final PlanSlaStore plans;
+    private final Clock clock;
 
     SlaMeter(
             ItServices itServices,
             BusinessCalendars calendars,
             SlaMetrics metrics,
             RequestActivities activities,
-            PlanSlaStore plans) {
+            PlanSlaStore plans,
+            Clock clock) {
+        this.clock = clock;
         this.itServices = itServices;
         this.calendars = calendars;
         this.metrics = metrics;
@@ -65,7 +69,7 @@ public class SlaMeter implements SlaClocks {
 
     @Override
     public Map<RequestKey, List<SlaClock>> measure(List<ServiceRequest> requests) {
-        Instant now = Instant.now();
+        Instant now = clock.instant();
         List<RequestId> ids = requests.stream().map(ServiceRequest::id).toList();
         Map<RequestId, List<Activity>> histories = activities.findByRequests(ids);
         Map<RequestId, PlanSla> planSlas = plans.findFor(ids);
@@ -89,7 +93,7 @@ public class SlaMeter implements SlaClocks {
         Settings settings = settingsOf(key);
         Map<RequestId, PlanSla> planSlas =
                 plans.findFor(requests.stream().map(ServiceRequest::id).toList());
-        Instant now = Instant.now();
+        Instant now = clock.instant();
         return new SlaReadings(
                 settings.metrics().stream().map(SlaMetric::name).toList(),
                 requests.stream()

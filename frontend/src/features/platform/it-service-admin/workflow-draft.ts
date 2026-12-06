@@ -33,6 +33,7 @@ export type WorkflowProblem =
   | 'duplicateName'
   | 'initialMustWaitForSupport'
   | 'noResolvedStatus'
+  | 'cannotReachResolution'
   | 'approvalWithoutApprovers'
   | 'tooManyApprovers'
   | 'neededOutOfRange'
@@ -109,6 +110,7 @@ export function problemsOf(draft: WorkflowDraft): WorkflowProblem[] {
   if (initial?.category !== 'WAITING_FOR_SUPPORT') problems.push('initialMustWaitForSupport')
   if (!draft.statuses.some((status) => status.category === 'RESOLVED'))
     problems.push('noResolvedStatus')
+  else if (unresolvableStatuses(draft).length > 0) problems.push('cannotReachResolution')
   const keys = new Set(draft.statuses.map((status) => status.key))
   const approvals = draft.statuses.flatMap((status) =>
     status.approval !== null && canMove(status) ? [status.approval] : [],
@@ -147,6 +149,37 @@ export function askForApproval(status: StatusDraft, ask: boolean): void {
   status.approval = ask
     ? { approvers: '', needed: 1, approved: '', declined: '', scope: 'EVERY_REQUEST' }
     : null
+}
+
+export function unresolvableStatuses(draft: WorkflowDraft): string[] {
+  const moves = draft.statuses.flatMap((status) =>
+    canMove(status)
+      ? [
+          ...status.next,
+          ...(status.approval === null ? [] : [status.approval.approved, status.approval.declined]),
+        ].map((to) => ({ from: status.key, to }))
+      : [],
+  )
+  const resolvable = new Set(
+    draft.statuses.filter((status) => !isOpen(status)).map((status) => status.key),
+  )
+  let grew = true
+  while (grew) {
+    grew = false
+    for (const move of moves) {
+      if (resolvable.has(move.to) && !resolvable.has(move.from)) {
+        resolvable.add(move.from)
+        grew = true
+      }
+    }
+  }
+  return draft.statuses
+    .filter((status) => !resolvable.has(status.key))
+    .map((status) => status.name.trim())
+}
+
+function isOpen(status: StatusDraft): boolean {
+  return status.category !== 'RESOLVED' && status.category !== 'CLOSED'
 }
 
 export function canMove(status: StatusDraft): boolean {
