@@ -18,4 +18,16 @@ class ContractPeriodTest {
         assertThatThrownBy(() -> new ContractPeriod(APRIL, APRIL.minusDays(1)))
                 .isInstanceOf(InvalidInputException.class);
     }
+
+    @Test
+    void aContractOverlapsAReportPeriodThatShares1DayOrMore() {
+        ContractPeriod april = new ContractPeriod(APRIL, APRIL.plusDays(29));
+        LocalDate may = APRIL.plusDays(30);
+        assertThat(april.overlaps(APRIL.minusDays(1), APRIL)).isTrue();
+        assertThat(april.overlaps(APRIL.minusDays(2), APRIL.minusDays(1))).isFalse();
+        assertThat(april.overlaps(may.minusDays(1), may)).isTrue();
+        assertThat(april.overlaps(may, may.plusDays(1))).isFalse();
+        assertThat(new ContractPeriod(APRIL, null).overlaps(may, may.plusDays(365)))
+                .isTrue();
+    }
 }

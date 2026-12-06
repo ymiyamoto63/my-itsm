@@ -108,7 +108,7 @@ public record ItServiceReport(
                 .collect(Collectors.groupingBy(at -> LocalDate.ofInstant(at, zone), Collectors.counting()));
     }
 
-    private static List<SlaResult> slaOf(List<ServiceRequest> created, SlaReadings readings) {
+    static List<SlaResult> slaOf(List<ServiceRequest> created, SlaReadings readings) {
         List<SlaClock> measured = created.stream()
                 .flatMap(request -> readings.of(request.key()).stream())
                 .toList();
@@ -125,7 +125,7 @@ public record ItServiceReport(
                 .toList();
     }
 
-    private static List<Integer> ratingsOf(List<ServiceRequest> created, Map<RequestId, Satisfaction> satisfactions) {
+    static List<Integer> ratingsOf(List<ServiceRequest> created, Map<RequestId, Satisfaction> satisfactions) {
         Map<Integer, Long> counts = created.stream()
                 .flatMap(request -> Optional.ofNullable(satisfactions.get(request.id())).stream())
                 .collect(Collectors.groupingBy(Satisfaction::rating, Collectors.counting()));

@@ -12,6 +12,10 @@ public record ContractPeriod(LocalDate startsOn, @Nullable LocalDate endsOn) {
         }
     }
 
+    public boolean overlaps(LocalDate first, LocalDate last) {
+        return !startsOn.isAfter(last) && (endsOn == null || !endsOn.isBefore(first));
+    }
+
     public String text() {
         return startsOn + " 〜 " + (endsOn == null ? "" : endsOn);
     }

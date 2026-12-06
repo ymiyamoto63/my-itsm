@@ -1,5 +1,6 @@
 package com.example.backend.servicedesk.request.infrastructure;
 
+import com.example.backend.configuration.contract.domain.ContractId;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
@@ -583,6 +584,19 @@ class JdbcServiceRequests implements ServiceRequests {
                         ORDER BY r.created_at, r.id
                         """)
                 .param("itService", itService.value())
+                .param("from", OffsetDateTime.ofInstant(from, ZoneOffset.UTC))
+                .param("to", OffsetDateTime.ofInstant(to, ZoneOffset.UTC))
+                .query(this::map)
+                .list();
+    }
+
+    @Override
+    public List<ServiceRequest> findCreatedUnderContract(ContractId contract, Instant from, Instant to) {
+        return jdbc.sql(SELECT + """
+                        WHERE r.contract_id = :contract AND r.created_at >= :from AND r.created_at < :to
+                        ORDER BY r.created_at, r.id
+                        """)
+                .param("contract", contract.value())
                 .param("from", OffsetDateTime.ofInstant(from, ZoneOffset.UTC))
                 .param("to", OffsetDateTime.ofInstant(to, ZoneOffset.UTC))
                 .query(this::map)
