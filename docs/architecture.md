@@ -145,12 +145,8 @@ src/
 | Backend | `./mvnw verify` (Spotless、Error Prone、NullAway、ArchUnit、Testcontainers を使うテスト) |
 | Choose what to mutate / Backend mutation testing | `backend` の後に、`./mvnw test-compile pitest:mutationCoverage` を機能ごと (大きな機能はレイヤーごと) のジョブで並列に実行する。手動で起動したときはすべての機能、ラベル `mutation-testing` を付けた pull request では変わったクラスを含む機能だけを解析し、それ以外 (ふだんの pull request と main への push) では解析しない。失敗したときは生き残ったミュータントの場所を注釈で表示 |
 | Frontend | `npm ci`、`npm audit`、`npm run check` (format、lint、型チェック、import ルール、未使用コード、テスト、ビルド) |
-<<<<<<< HEAD
-| End-to-end | `docker compose up --build` で全体を起動し、ビルドしたイメージに既知の脆弱性が無いことを OSV-Scanner で確かめてから、Playwright の E2E を実行。最後にバックエンドと nginx のログに警告やエラーがないことを確認 |
+| End-to-end | `docker compose up --build` で全体を起動し、ビルドしたイメージに既知の脆弱性が無いことを OSV-Scanner で確かめてから、Playwright の E2E を実行。バックエンドと nginx のログに警告やエラーがないことを確認し、最後に API のファジング (Schemathesis) で 500 が返らないことを確かめる |
 | CodeQL | Java、TypeScript、GitHub Actions を CodeQL で解析し、リポジトリの Security のタブで開いたままの警告が 1 件でもあれば失敗 (`scripts/fail-on-codeql-alerts.mjs`)。pull request では変えた行の警告だけが対象。誤検知は理由を付けて Security のタブで却下する |
-=======
-| End-to-end | `docker compose up --build` で全体を起動し、Playwright の E2E を実行。バックエンドと nginx のログに警告やエラーがないことを確認し、最後に API のファジング (Schemathesis) で 500 が返らないことを確かめる |
->>>>>>> origin/main
 | CI passed | 上のジョブがすべて成功したときだけ成功。ブランチ保護の必須チェックにはこれを1つ指定する |
 
 Backend、Backend mutation testing、Frontend のジョブは、コマンドを `scripts/fail-on-warnings.sh` 経由で実行し、出力に警告があれば失敗します。End-to-end は、ブラウザのコンソールの警告を `e2e/fixtures.ts` で、サーバーのログの警告を `scripts/fail-on-warnings.sh` で検出します。
