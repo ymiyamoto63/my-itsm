@@ -6,6 +6,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import com.example.backend.ApiTest;
 import com.example.backend.platform.organization.EndpointSweep.Endpoint;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -115,6 +117,50 @@ class CustomerLeakTest extends ApiTest {
                 "/api/requests/" + ids.get("request") + "/comments",
                 Map.of("body", MARK, "internal", false, "attachmentIds", List.of(ids.get("attachment"))),
                 admin));
+        fillTheContract(admin, customer, assetType);
+    }
+
+    private void fillTheContract(RequestPostProcessor admin, RequestPostProcessor customer, String assetType) {
+        String organization = ids.get("organization");
+        ids.put(
+                "company",
+                jdbc.sql("SELECT company_id::text FROM organizations WHERE id = :id::uuid")
+                        .param("id", organization)
+                        .query(String.class)
+                        .single());
+        ids.put(
+                "contract",
+                read(
+                        created(post(
+                                "/api/contracts",
+                                Map.of(
+                                        "serviceId",
+                                        serviceIdOf(SERVICE),
+                                        "organizationId",
+                                        organization,
+                                        "startsOn",
+                                        "2000-01-01"),
+                                admin)),
+                        "$.id"));
+        Map<String, @Nullable Object> announcement = new HashMap<>();
+        announcement.put("itServiceKey", SERVICE);
+        announcement.put("title", MARK);
+        announcement.put("body", MARK);
+        announcement.put("tone", "OUTAGE");
+        announcement.put("startsAt", Instant.now().minus(Duration.ofHours(1)).toString());
+        announcement.put("endsAt", null);
+        announcement.put("customers", List.of(Map.of("kind", "ORGANIZATION", "id", organization)));
+        ids.put("announcement", read(created(post("/api/announcements", announcement, admin)), "$.id"));
+        Map<String, @Nullable Object> asset = new HashMap<>();
+        asset.put("typeId", assetType);
+        asset.put("name", MARK + "-003");
+        asset.put("owner", null);
+        asset.put("attributes", Map.of());
+        asset.put("customer", Map.of("kind", "ORGANIZATION", "id", organization));
+        ids.put("customer-asset", read(created(post("/api/assets", asset, admin)), "$.id"));
+        String rated = submit(typeId, customer);
+        ok(transition(rated, "RESOLVED", admin));
+        ok(put("/api/requests/" + rated + "/satisfaction", Map.of("rating", 2, "comment", MARK), customer));
     }
 
     private String fingerprint(RequestPostProcessor admin) {
@@ -146,6 +192,9 @@ class CustomerLeakTest extends ApiTest {
             case "tasks" -> ids.getOrDefault("task", "");
             case "relations" -> ids.getOrDefault("relation", "");
             case "organizations" -> ids.getOrDefault("organization", "");
+            case "customer-companies" -> ids.getOrDefault("company", "");
+            case "contracts" -> ids.getOrDefault("contract", "");
+            case "announcements" -> ids.getOrDefault("announcement", "");
             default -> UUID.randomUUID().toString();
         };
     }
