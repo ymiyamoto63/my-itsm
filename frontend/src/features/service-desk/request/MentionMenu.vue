@@ -51,6 +51,7 @@ defineExpose({ open, move, choose, dismiss })
       v-for="(person, position) in candidates"
       :key="person.id"
       role="option"
+      tabindex="-1"
       :aria-selected="position === active"
       :class="[
         'cursor-pointer px-3 py-1.5',

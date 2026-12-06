@@ -42,7 +42,6 @@ function submit() {
               v-model="email"
               type="email"
               autocomplete="username"
-              autofocus
               :class="inputClass"
             />
           </div>

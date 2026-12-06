@@ -28,14 +28,22 @@ onUnmounted(() => {
     aria-modal="true"
     :aria-label="attachment.fileName"
     class="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-slate-950/85 p-4"
-    @click.self="emit('close')"
   >
+    <button
+      type="button"
+      tabindex="-1"
+      :aria-label="t('request.activity.closeImage')"
+      class="absolute inset-0 cursor-default"
+      @click="emit('close')"
+    />
     <img
       :src="previewUrl(attachment)"
       :alt="attachment.fileName"
-      class="max-h-[80vh] max-w-full rounded-lg bg-white object-contain shadow-2xl"
+      class="relative max-h-[80vh] max-w-full rounded-lg bg-white object-contain shadow-2xl"
     />
-    <div class="flex max-w-full flex-wrap items-center justify-center gap-3 text-sm text-white">
+    <div
+      class="relative flex max-w-full flex-wrap items-center justify-center gap-3 text-sm text-white"
+    >
       <span class="truncate font-medium">{{ attachment.fileName }}</span>
       <span class="text-slate-300">{{ formatSize(attachment.size) }}</span>
       <a

@@ -19,16 +19,16 @@ function isActive(name: string) {
 
 <template>
   <nav :aria-label="t('nav.main')" class="flex flex-col gap-3 text-sm">
-    <div v-for="group in groups" :key="group.label">
+    <div v-for="group in groups" :key="group.label" role="group" :aria-label="group.label">
       <p
         v-if="!collapsed"
         aria-hidden="true"
-        class="px-3 pb-1 text-xs font-semibold tracking-wide text-slate-400 dark:text-slate-500"
+        class="px-3 pb-1 text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400"
       >
         {{ group.label }}
       </p>
       <hr v-else class="mx-3 mb-2 border-slate-200 dark:border-slate-800" />
-      <ul role="group" :aria-label="group.label" class="flex flex-col gap-0.5">
+      <ul class="flex flex-col gap-0.5">
         <li v-for="item in group.items" :key="item.route">
           <RouterLink
             :to="{ name: item.route }"

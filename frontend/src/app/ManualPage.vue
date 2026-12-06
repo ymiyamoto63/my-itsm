@@ -36,7 +36,7 @@ const { setOpen: openAssistant } = useAssistantPanel()
     >
       <ul class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
         <li v-if="everywhere.length > 0">
-          <p class="text-xs font-semibold text-slate-400 dark:text-slate-500">
+          <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">
             {{ t('manual.everywhereLabel') }}
           </p>
           <ul class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
@@ -48,7 +48,7 @@ const { setOpen: openAssistant } = useAssistantPanel()
           </ul>
         </li>
         <li v-for="group in groups" :key="group.label">
-          <p class="text-xs font-semibold text-slate-400 dark:text-slate-500">{{ group.label }}</p>
+          <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">{{ group.label }}</p>
           <ul class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
             <li v-for="item in group.items" :key="item.route">
               <a :href="`#manual-${item.route}`" class="text-brand-600 hover:underline">{{

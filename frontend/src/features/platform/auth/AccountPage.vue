@@ -104,7 +104,14 @@ function savePassword() {
 
     <form :class="[cardClass, 'space-y-4 p-5']" novalidate @submit.prevent="savePassword">
       <h2 class="text-base font-semibold">{{ t('account.password') }}</h2>
-      <input type="email" autocomplete="username" :value="user.email" hidden readonly />
+      <input
+        type="email"
+        autocomplete="username"
+        :aria-label="t('account.email')"
+        :value="user.email"
+        hidden
+        readonly
+      />
       <div class="space-y-1.5">
         <label for="current-password" class="block text-sm font-medium">
           {{ t('account.currentPassword') }}

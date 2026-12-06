@@ -160,7 +160,6 @@ const countClass = 'rounded-full bg-slate-200/70 px-1.5 text-xs tabular-nums dar
         role="tablist"
         :aria-label="t('portal.views.label')"
         class="mt-6 flex gap-6 border-b border-slate-200 dark:border-slate-800"
-        @keydown="moveTab"
       >
         <button
           v-for="option in requestViews"
@@ -177,6 +176,7 @@ const countClass = 'rounded-full bg-slate-200/70 px-1.5 text-xs tabular-nums dar
               ? 'border-brand-600 font-semibold text-slate-900 dark:border-brand-400 dark:text-white'
               : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
           "
+          @keydown="moveTab"
           @click="choose({ view: option, org: null })"
         >
           <AppIcon :name="option === 'mine' ? 'user' : 'building'" />
