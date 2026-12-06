@@ -162,6 +162,12 @@ jobs:
       - name: Server logs have no warnings or errors
         if: always()
         run: scripts/fail-on-warnings.sh docker compose logs --no-color backend web
+      - name: API fuzzing finds no server errors
+        run: >-
+          pipx run --spec schemathesis==4.35.0 st run http://localhost:8080/api/openapi.json
+          --header "Authorization: Bearer mitsm_dev-admin-api-token"
+          --checks not_a_server_error --max-examples 20 --workers 4 --seed 1
+          --exclude-path /api/updates --exclude-path /api/inbound-mail
 
   ci-passed:
     name: CI passed

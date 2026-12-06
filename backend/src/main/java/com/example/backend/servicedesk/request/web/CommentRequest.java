@@ -9,8 +9,8 @@ import org.jspecify.annotations.Nullable;
 record CommentRequest(
         @NotNull String body,
         boolean internal,
-        @Nullable List<UUID> attachmentIds,
-        @Nullable List<UUID> mentionIds) {
+        @Nullable List<@NotNull UUID> attachmentIds,
+        @Nullable List<@NotNull UUID> mentionIds) {
 
     List<UserId> mentioned() {
         return mentionIds == null

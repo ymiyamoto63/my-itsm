@@ -35,7 +35,7 @@ class DepartmentController {
 
     record MemberBody(@NotNull UUID userId, @NotNull DepartmentRole role) {}
 
-    record DepartmentBody(@NotNull String name, @NotNull List<@Valid MemberBody> members) {
+    record DepartmentBody(@NotNull String name, @NotNull List<@NotNull @Valid MemberBody> members) {
 
         DepartmentDraft toDraft() {
             Map<UserId, DepartmentRole> roles = new HashMap<>();

@@ -34,7 +34,7 @@ record RuleBody(
         @NotNull String name,
         @NotNull Boolean enabled,
         @NotNull Trigger trigger,
-        @Nullable Long waitMinutes,
+        @Nullable Integer waitMinutes,
         @NotNull @Valid ConditionsBody conditions,
         @NotNull List<@NotNull @Valid ActionBody> actions) {
 
@@ -95,7 +95,7 @@ record RuleBody(
                 rule.name(),
                 rule.enabled(),
                 rule.trigger(),
-                rule.delay() == null ? null : rule.delay().toMinutes(),
+                rule.delay() == null ? null : Math.toIntExact(rule.delay().toMinutes()),
                 new ConditionsBody(
                         conditions.requestTypes().stream()
                                 .map(RequestTypeId::value)
