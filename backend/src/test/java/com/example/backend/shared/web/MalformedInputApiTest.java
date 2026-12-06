@@ -1,6 +1,7 @@
 package com.example.backend.shared.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.example.backend.ApiTest;
 import java.util.Arrays;
@@ -58,6 +59,8 @@ class MalformedInputApiTest extends ApiTest {
 
     @Test
     void theApiDescriptionForFuzzingIsServedOnlyInDevelopment() {
-        assertThat(get("/api/openapi.json", admin)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThatThrownBy(() -> get("/api/openapi.json", admin))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageStartingWith("no endpoint serves GET /api/openapi.json");
     }
 }

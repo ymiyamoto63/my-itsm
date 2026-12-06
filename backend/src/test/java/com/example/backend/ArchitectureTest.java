@@ -84,7 +84,6 @@ class ArchitectureTest {
             .should()
             .dependOnClassesThat()
             .resideInAnyPackage("org.springframework..", "jakarta.servlet..", "java.sql..", "javax.sql..")
-            .allowEmptyShould(true)
             .because("the domain model must stay testable without Spring, HTTP or a database");
 
     @ArchTest
@@ -170,16 +169,14 @@ class ArchitectureTest {
             .should()
             .resideInAPackage(WEB)
             .andShould()
-            .haveSimpleNameEndingWith("Controller")
-            .allowEmptyShould(true);
+            .haveSimpleNameEndingWith("Controller");
 
     @ArchTest
     static final ArchRule repositoriesLiveInInfrastructure = classes()
             .that()
             .areAnnotatedWith("org.springframework.stereotype.Repository")
             .should()
-            .resideInAPackage(INFRASTRUCTURE)
-            .allowEmptyShould(true);
+            .resideInAPackage(INFRASTRUCTURE);
 
     @ArchTest
     static final ArchRule featuresLiveInAGroup = classes()
@@ -195,7 +192,7 @@ class ArchitectureTest {
 
     @ArchTest
     static final ArchRule groupsAreFreeOfCycles =
-            slices().matching(ROOT + ".(*)..").should().beFreeOfCycles().allowEmptyShould(true);
+            slices().matching(ROOT + ".(*)..").should().beFreeOfCycles();
 
     @ArchTest
     static final ArchRule featuresAreFreeOfCycles = slices().assignedFrom(new SliceAssignment() {
@@ -210,15 +207,13 @@ class ArchitectureTest {
                 }
             })
             .should()
-            .beFreeOfCycles()
-            .allowEmptyShould(true);
+            .beFreeOfCycles();
 
     @ArchTest
     static final ArchRule featuresTalkThroughApplicationOrDomain = classes()
             .that()
             .resideInAnyPackage(WEB, INFRASTRUCTURE)
             .should(onlyBeAccessedFromTheirOwnFeature())
-            .allowEmptyShould(true)
             .because("another feature may use only the application and domain layers of a feature");
 
     @ArchTest
@@ -235,11 +230,10 @@ class ArchitectureTest {
             .that()
             .resideInAPackage(ROOT + ".shared..")
             .should(dependOnAFeatureOtherThanShared())
-            .allowEmptyShould(true)
             .because("shared code is reused by every feature, so it cannot know about any of them");
 
     @ArchTest
-    static final ArchRule noFieldInjection = NO_CLASSES_SHOULD_USE_FIELD_INJECTION.allowEmptyShould(true);
+    static final ArchRule noFieldInjection = NO_CLASSES_SHOULD_USE_FIELD_INJECTION;
 
     @ArchTest
     static final ArchRule noStandardStreams = NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS;

@@ -2484,6 +2484,19 @@ SLA の目標が優先度ごとの 1 組しかなく、障害と問い合わせ�
 - 再発防止: `src/app/__tests__/mutation-failures.spec.ts` が、画面で使う変更の composable の戻り値ごとに、失敗の表示 (`.error`・`.isError`) か、すべての呼び出しの `onError` があることを確かめる (作業の記録の削除の表示を外すと落ちることを確かめた)。
 - 受け入れたこと: メールの通知は、1 人への送信が失敗するとその通知の残りの宛先に送らない。SMTP の接続先が止まったときはどの宛先にも送れないので、宛先ごとに切り離しても効き目が小さい。送り直しを含む送信の待ち行列は、本番に向けた準備の検討で扱う。お知らせのメールの「N 人に送りました」は、送信を頼んだ人数で、届いた人数ではない。
 
+## 不正なテストの点検 (2026-12-06)
+
+- 背景: ユーザーの依頼「前提条件の誤りや、必ず通るアサーションなど、不正なテストがないか確認」。バックエンド (JUnit・ArchUnit・jqwik)、フロントエンド (Vitest)、E2E (Playwright)、`scripts/*.test.mjs` のすべてを、アサーションの無いテスト、終わっていない `assertThat(...)`、飛ばすテスト (`assume*`・`@Disabled`・`.skip`)、例外の握りつぶし、空の集まりに対する `allMatch` などの必ず通る形、ほかのテストのデータへの依存、条件付きのアサーション、`await` の付け忘れ、再実行 (retries) で調べた。
+- 見つけたもの:
+  - `ArchitectureTest` の 9 つの規則が `allowEmptyShould(true)` で、対象のクラスが 0 個でも通っていた (パッケージの改名で対象が消えても気づけない)。外した。今はどの規則も対象のクラスを持つ。
+  - API テストは、URL を書き誤っても Spring が 404 を返すので、「見せてはいけないものは 404」を確かめるテストが通ってしまう形だった。今のテストには書き誤りは無く、唯一の該当 (`MalformedInputApiTest` の、開発環境の外では API の説明を出さないこと) は意図どおりなので、存在しないことを明示して確かめる形にした。
+  - ほかには見つからなかった (アサーションの無いテスト・飛ばすテスト・握りつぶし・終わっていないアサーションは 0 件。Playwright は `retries: 0` と `forbidOnly`)。
+- 足したチェック (どれも元の誤りで落ちることを確かめた):
+  - `TestRulesTest` (`PropertyTestRulesTest` を改名): `allowEmptyShould` の呼び出しと、JUnit の `Assumptions`・`@Disabled`・`org.junit.jupiter.api.condition` を禁止する。
+  - `UnmappedRequests`: API テストの要求がどのコントローラにも届かずに 404、または 405 になったら失敗する。
+  - ESLint: Vitest のテストに @vitest/eslint-plugin の recommended を、E2E に eslint-plugin-playwright のテストの正しさに関わる規則 (`expect-expect`・`missing-playwright-await`・`no-conditional-expect`・`no-skipped-test`・`no-unnecessary-assertions` など) を、エラーとして足した。今のテストは違反 0 件。
+- 受け入れたこと: ドメインのテストの 81 か所は、入力を拒むことを例外の型だけで確かめ、文言を見ていない (別の理由で拒まれても通る)。ミューテーションテストが生き残り 0 を求めるので、検査を外せばどこかのテストが落ちる。文言をすべてに足す手間に見合わないので直さない。E2E の `on-call.spec.ts` は、前の実行が残した当番のメンバーと交代を条件付きで消してから始める (状態に左右されない準備で、アサーションではない)。Vitest の `if (x === undefined) throw` は型を絞るための形なので、`no-conditional-in-test` は入れない。`layout.spec.ts` の `networkidle` は正しさではなく待ち方の好みなので、`no-networkidle` は入れない。
+
 ## 進行中・予定の作業
 
 - [x] フェーズ 1-1 (PR #4)

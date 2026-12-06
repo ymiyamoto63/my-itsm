@@ -62,7 +62,9 @@ com.example.backend
 - **NullAway** (JSpecify): `com.example.backend` 配下はすべて非 null が既定。null になりうる値には `org.jspecify.annotations.Nullable` を付ける。
 - **テスト用の JVM**: Mockito のエージェントは `-javaagent` で起動時に読み込み、`-XX:-EnableDynamicAgentLoading` で実行中のエージェントの読み込みを禁止する (JDK が将来禁止する動作で、警告が出るため)。Mockito がブートクラスパスに追加することによる CDS の警告を避けるため `-Xshare:off`。Testcontainers が使う JNA にネイティブアクセスを許可するため `--enable-native-access=ALL-UNNAMED`。
 - **DB スキーマのテスト** (`DatabaseSchemaTest`): マイグレーションを適用した DB を調べ、すべての外部キーにその列で始まる索引があること、名前が `_is_known` で終わる CHECK 制約の値が対応する Java の enum (履歴の種類は `ActivityChange` の実装) と一致することを検査する。`_is_known` の制約を増やしたらテストの対応表に足す。
-- **性質テスト** (jqwik、`*PropertyTest`): 例を 1 つずつ書く代わりに、どの入力でも成り立つ性質を書き、jqwik が作る入力 (既定で 1 つの性質につき 200 通り、`src/test/resources/junit-platform.properties`) で確かめる。対象は計算の込み入ったドメイン: 営業時間 (区間を分けて足しても合計が同じ、経過時間を超えない、夏時間の地域を含む)、SLA の経過時間 (時刻が進んでも減らない、動いている時計は 1 分ごとに 1 分進み、止まった時計は進まない)、当番表 (期間を隙間も重なりもなく覆い、各時刻の当番と一致する)。CI で毎回同じ入力を試すように、`@Property` には `seed` を必ず書く (`PropertyTestRulesTest` が検査する)。失敗した入力は縮めて (shrinking) 報告される。
+- **性質テスト** (jqwik、`*PropertyTest`): 例を 1 つずつ書く代わりに、どの入力でも成り立つ性質を書き、jqwik が作る入力 (既定で 1 つの性質につき 200 通り、`src/test/resources/junit-platform.properties`) で確かめる。対象は計算の込み入ったドメイン: 営業時間 (区間を分けて足しても合計が同じ、経過時間を超えない、夏時間の地域を含む)、SLA の経過時間 (時刻が進んでも減らない、動いている時計は 1 分ごとに 1 分進み、止まった時計は進まない)、当番表 (期間を隙間も重なりもなく覆い、各時刻の当番と一致する)。CI で毎回同じ入力を試すように、`@Property` には `seed` を必ず書く (`TestRulesTest` が検査する)。失敗した入力は縮めて (shrinking) 報告される。
+- **テストのテスト** (`TestRulesTest`、ArchUnit): テストのクラスが ArchUnit の `allowEmptyShould` (対象のクラスが 0 個でも通す) を使うこと、JUnit の `Assumptions`・`@Disabled`・`org.junit.jupiter.api.condition` (条件付きで飛ばす) を使うことを禁止する。パッケージの改名で対象が消えた規則や、飛ばされたテストが、何も確かめずに成功するのを防ぐ。
+- **存在しない URL の検出** (`UnmappedRequests`): API テスト (`ApiTest`) の MockMvc が、どのコントローラにも届かずに 404 になった要求と、405 になった要求で失敗する。「見せてはいけないものは 404」を確かめるテストが、URL の書き誤りでも通ってしまうのを防ぐ。
 - **DB の不変条件** (`DatabaseInvariants`): API テスト (`ApiTest`) の各テストの後に、表をまたぐ整合 (依頼・タスク・テンプレートのチームが依頼のサービスの主管部のチームであること、スタッフ用の項目の値・依頼の契約とプラン・契約のプランとオプションが同じサービスのものであること、承認待ちの承認が依頼の今のステータスにあり、まだ承認が足りず、承認者が足りること) を破った行を SQL で探し、そのテストの前に無かった行があれば失敗する。テストは操作をするだけで、どの操作の後でも成り立つべきことはここでまとめて確かめる。1 行で決まる条件は CHECK 制約、ほかの表の行を指す条件は外部キーで守り、ここには書かない。
 - **要求の本文の要素** (`RequestBodyElementsTest`): コントローラの `@RequestBody` の型をたどり、リストや Map の要素に `@NotNull` が、入れ子の record に `@Valid` が無ければ失敗する。無いと `[null]` を送られたときにコントローラが NPE で 500 を返し、入れ子の項目の検査が動かない (API のファジングで見つけた)。
 - **NUL 文字の拒否**: PostgreSQL の文字列は NUL 文字 (U+0000) を持てず、そのまま SQL に渡すと 500 になる。JSON の文字列は `TextWithoutNul` (Jackson のモジュール) が、クエリ文字列は `NulInQueryFilter` が 400 で拒む。壊れた multipart の本文と、読めないクエリの引数も `ApiExceptionHandler` が 400 にする。
@@ -99,7 +101,7 @@ src/
 ## フロントエンドのその他のチェック
 
 - **Prettier**: フォーマット。`npm run format` で自動修正。
-- **ESLint**: typescript-eslint の strict-type-checked と stylistic-type-checked、eslint-plugin-vue の recommended。警告も 0 件でなければ失敗。`QueryClient.clear()` は禁止 (表示中の `useQuery` がキャッシュから切り離され、ログアウト後も前の利用者の情報を表示し続けるため。`removeQueries` を使う)。
+- **ESLint**: typescript-eslint の strict-type-checked と stylistic-type-checked、eslint-plugin-vue の recommended。警告も 0 件でなければ失敗。テストのファイルには @vitest/eslint-plugin の recommended (アサーションの無いテスト、条件付きのアサーション、飛ばしたテストなどを検出) を、E2E には eslint-plugin-playwright のうちテストの正しさに関わる規則 (アサーションの無いテスト、`await` の付け忘れ、条件付きのアサーション、飛ばしたテスト、必ず通るアサーションなど) を、どれもエラーとして使う。`QueryClient.clear()` は禁止 (表示中の `useQuery` がキャッシュから切り離され、ログアウト後も前の利用者の情報を表示し続けるため。`removeQueries` を使う)。
 - **テストの順序のランダム化**: Vitest はテストを毎回ランダムな順で実行する (`vitest.config.ts` の `sequence.shuffle`)。失敗した順序は、出力の乱数の種を `npx vitest run --sequence.seed=<種>` に渡すと再現できる。
 - **vue-tsc**: 型チェック (`noUncheckedIndexedAccess` 有効)。
 - **knip**: 使われていないファイル、export、依存パッケージ。
