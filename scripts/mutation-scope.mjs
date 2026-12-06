@@ -67,19 +67,64 @@ export function targetClassesArgument(classes) {
     .join(',')
 }
 
-function splitByLayer(group, mainClasses) {
-  if (!group.endsWith('.*')) return [group]
-  const prefix = group.slice(0, -'*'.length)
-  const members = mainClasses.filter((name) => name.startsWith(prefix))
-  if (members.length <= MOST_CLASSES_IN_ONE_SHARD) return [group]
-  return [...new Set(members.map((name) => featureOf(name, 1)))].sort()
+export const MOST_SHARDS = 16
+export const LONGEST_UNIT_SECONDS = 600
+export const SHARD_OVERHEAD_SECONDS = 200
+export const SECONDS_PER_CLASS = 15
+
+const shortName = (group) => group.replace(/^com\.example\.backend\./, '').replace(/\.\*$/, '')
+const membersOf = (group, mainClasses) =>
+  group.endsWith('.*') ? mainClasses.filter((name) => name.startsWith(group.slice(0, -'*'.length))) : [group]
+
+function secondsOf(group, mainClasses, durations) {
+  const recorded = durations[shortName(group)]
+  if (recorded !== undefined) return recorded
+  return membersOf(group, mainClasses).length * SECONDS_PER_CLASS
 }
 
-export function mutationShards(result, mainClassPaths) {
+function splitLongUnit(group, mainClasses, durations) {
+  if (!group.endsWith('.*')) return [{ group, seconds: secondsOf(group, mainClasses, durations) }]
+  const members = membersOf(group, mainClasses)
+  const seconds = secondsOf(group, mainClasses, durations)
+  if (members.length <= MOST_CLASSES_IN_ONE_SHARD && seconds <= LONGEST_UNIT_SECONDS) return [{ group, seconds }]
+  const layers = [...new Set(members.map((name) => featureOf(name, 1)))].sort()
+  if (layers.length === 1) return [{ group, seconds }]
+  return layers.map((layer) => {
+    const recorded = durations[shortName(layer)]
+    const share = membersOf(layer, mainClasses).length / members.length
+    return { group: layer, seconds: recorded ?? seconds * share }
+  })
+}
+
+function pack(units) {
+  const ordered = [...units].sort((a, b) => b.seconds - a.seconds || a.group.localeCompare(b.group))
+  const bins = Array.from({ length: Math.min(MOST_SHARDS, ordered.length) }, () => ({ groups: [], seconds: 0 }))
+  for (const unit of ordered) {
+    const lightest = bins.reduce((best, bin) => (bin.seconds < best.seconds ? bin : best))
+    lightest.groups.push(unit.group)
+    lightest.seconds += unit.seconds
+  }
+  return bins.map((bin) => bin.groups.sort())
+}
+
+export function mutationShards(result, mainClassPaths, durations = {}) {
   if (result.scope === 'skip') return []
   const mainClasses = mainClassPaths.map((path) => classOf(path, MAIN_SOURCES)).filter(isMutated)
   const groups = result.scope === 'full' ? [...new Set(mainClasses.map((name) => featureOf(name)))].sort() : result.classes
-  return groups
-    .flatMap((group) => splitByLayer(group, mainClasses))
-    .map((group) => ({ name: group.replace(/^com\.example\.backend\./, '').replace(/\.\*$/, ''), targetClasses: targetClassesArgument([group]) }))
+  const units = groups.flatMap((group) => splitLongUnit(group, mainClasses, durations))
+  return pack(units)
+    .map((shard) => ({ name: shard.map(shortName).join(' + '), targetClasses: targetClassesArgument(shard) }))
+    .sort((a, b) => (a.name < b.name ? -1 : 1))
+}
+
+export function unitSecondsOfShard(shardName, stepSeconds, mainClassPaths) {
+  const mainClasses = mainClassPaths.map((path) => classOf(path, MAIN_SOURCES)).filter(isMutated)
+  const units = shardName.split(' + ')
+  const sizes = units.map((unit) => {
+    const full = `com.example.backend.${unit}`
+    return Math.max(1, mainClasses.filter((name) => name === full || name.startsWith(`${full}.`)).length)
+  })
+  const total = sizes.reduce((sum, size) => sum + size, 0)
+  const work = Math.max(0, stepSeconds - SHARD_OVERHEAD_SECONDS)
+  return Object.fromEntries(units.map((unit, index) => [unit, Math.round((work * sizes[index]) / total)]))
 }

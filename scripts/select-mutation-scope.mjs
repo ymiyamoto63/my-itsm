@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, existsSync } from 'node:fs'
+import { appendFileSync, existsSync, readFileSync } from 'node:fs'
 import { MAIN_SOURCES, mutationShards, requestedMutationScope } from './mutation-scope.mjs'
 
 const git = (...args) =>
@@ -15,7 +15,8 @@ const result = requestedMutationScope({
 })
 
 const mainClassPaths = git('ls-files', '-z', '--', MAIN_SOURCES).filter((path) => path.endsWith('.java'))
-const shards = mutationShards(result, mainClassPaths)
+const durations = JSON.parse(readFileSync(new URL('mutation-durations.json', import.meta.url), 'utf8'))
+const shards = mutationShards(result, mainClassPaths, durations)
 const summary = [
   `Mutation testing: ${result.scope} (${result.reason})`,
   ...shards.map((shard) => `- ${shard.name}`),

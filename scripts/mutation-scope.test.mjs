@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { existsSync } from 'node:fs'
-import { CLASS_THAT_ALWAYS_HAS_MUTANTS, MOST_CLASSES_IN_ONE_SHARD, MUTATION_LABEL, excludedClassPatterns, isMutated, mutationScope, mutationShards, requestedMutationScope, targetClassesArgument } from './mutation-scope.mjs'
+import { CLASS_THAT_ALWAYS_HAS_MUTANTS, LONGEST_UNIT_SECONDS, MOST_CLASSES_IN_ONE_SHARD, MOST_SHARDS, MUTATION_LABEL, SHARD_OVERHEAD_SECONDS, excludedClassPatterns, isMutated, mutationScope, mutationShards, requestedMutationScope, targetClassesArgument, unitSecondsOfShard } from './mutation-scope.mjs'
 
 const MAIN = 'backend/src/main/java/com/example/backend/'
 const TEST = 'backend/src/test/java/com/example/backend/'
@@ -104,7 +104,49 @@ test('splits a feature with too many classes for one shard into one shard per la
   ]
   assert.deepEqual(mutationShards(scopeOf([`${MAIN}servicedesk/request/web/W.java`]), sources), expected)
   assert.deepEqual(mutationShards({ scope: 'full' }, sources), [{ name: 'platform.identity', targetClasses: `${always},com.example.backend.platform.identity.*` }, ...expected])
-  assert.deepEqual(mutationShards({ scope: 'full' }, sources.slice(2)).map((shard) => shard.name), ['platform.identity', 'servicedesk.request'])
+  assert.deepEqual(mutationShards({ scope: 'full' }, sources.slice(2), { 'servicedesk.request': LONGEST_UNIT_SECONDS }).map((shard) => shard.name), ['platform.identity', 'servicedesk.request'])
+})
+
+test('splits a feature that took too long into one shard per layer, sharing its recorded time by class count', () => {
+  const sources = [`${MAIN}platform/identity/domain/User.java`, `${MAIN}platform/identity/web/A.java`, `${MAIN}platform/identity/web/B.java`, `${MAIN}shared/domain/Text.java`]
+  assert.deepEqual(
+    mutationShards({ scope: 'full' }, sources, { 'platform.identity': LONGEST_UNIT_SECONDS + 1 }).map((shard) => shard.name),
+    ['platform.identity.domain', 'platform.identity.web', 'shared'],
+  )
+  assert.deepEqual(
+    mutationShards({ scope: 'full' }, sources, { 'platform.identity': LONGEST_UNIT_SECONDS }).map((shard) => shard.name),
+    ['platform.identity', 'shared'],
+  )
+})
+
+test('packs the units into at most the shard limit, putting the longest ones first into the least loaded shard', () => {
+  const features = Array.from({ length: MOST_SHARDS + 2 }, (_, index) => `f${String(index).padStart(2, '0')}`)
+  const sources = features.map((feature) => `${MAIN}platform/${feature}/A.java`)
+  const durations = Object.fromEntries(features.map((feature, index) => [`platform.${feature}`, index < MOST_SHARDS ? 100 + index : 1]))
+  const shards = mutationShards({ scope: 'full' }, sources, durations)
+  assert.equal(shards.length, MOST_SHARDS)
+  assert.deepEqual(
+    shards.filter((shard) => shard.name.includes(' + ')).map((shard) => shard.name),
+    ['platform.f00 + platform.f16', 'platform.f01 + platform.f17'],
+  )
+  assert.equal(
+    shards.find((shard) => shard.name === 'platform.f00 + platform.f16')?.targetClasses,
+    `${CLASS_THAT_ALWAYS_HAS_MUTANTS},${CLASS_THAT_ALWAYS_HAS_MUTANTS}$*,com.example.backend.platform.f00.*,com.example.backend.platform.f16.*`,
+  )
+})
+
+test('keeps one shard per feature while there are no more features than the shard limit', () => {
+  const sources = [`${MAIN}platform/a/A.java`, `${MAIN}platform/b/B.java`]
+  assert.deepEqual(
+    mutationShards({ scope: 'full' }, sources, { 'platform.a': 1, 'platform.b': 1000 }).map((shard) => shard.name),
+    ['platform.a', 'platform.b'],
+  )
+})
+
+test('shares the time of a shard without its fixed overhead among its units by class count', () => {
+  const sources = [`${MAIN}platform/a/A.java`, `${MAIN}platform/b/B.java`, `${MAIN}platform/b/C.java`, `${MAIN}servicedesk/request/Root.java`]
+  assert.deepEqual(unitSecondsOfShard('platform.a + platform.b', SHARD_OVERHEAD_SECONDS + 300, sources), { 'platform.a': 100, 'platform.b': 200 })
+  assert.deepEqual(unitSecondsOfShard('servicedesk.request.Root', SHARD_OVERHEAD_SECONDS - 10, sources), { 'servicedesk.request.Root': 0 })
 })
 
 test('mutates only when started by hand or asked for by a label on the pull request', () => {
