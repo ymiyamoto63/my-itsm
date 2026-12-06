@@ -154,6 +154,7 @@ function removeTeam(team: Team) {
                 type="button"
                 :class="quietButtonClass"
                 :aria-label="t('team.deleteLabel', { name: team.name })"
+                :disabled="deletion.isPending.value"
                 @click="removeTeam(team)"
               >
                 {{ t('team.delete') }}
@@ -161,6 +162,13 @@ function removeTeam(team: Team) {
             </div>
           </li>
         </ul>
+        <p
+          v-if="deletion.isError.value"
+          role="alert"
+          class="text-sm text-red-600 dark:text-red-400"
+        >
+          {{ t('common.deleteFailed') }}
+        </p>
       </template>
     </QueryState>
   </section>

@@ -232,6 +232,20 @@ const emptyMessage = computed(() =>
           <a v-if="exportHref !== null" :href="exportHref" download :class="quietButtonClass">
             {{ t('queue.exportCsv') }}
           </a>
+          <p
+            v-if="saveFilter.isError.value"
+            role="alert"
+            class="w-full text-sm text-red-600 dark:text-red-400"
+          >
+            {{ t('common.saveFailed') }}
+          </p>
+          <p
+            v-if="deleteFilter.isError.value"
+            role="alert"
+            class="w-full text-sm text-red-600 dark:text-red-400"
+          >
+            {{ t('common.deleteFailed') }}
+          </p>
         </div>
 
         <BulkBar :selected="selected" @clear="chosen = new Set()" />

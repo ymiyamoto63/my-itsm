@@ -9,6 +9,7 @@ export const authMessages = {
     invalidCredentials: 'メールアドレスまたはパスワードが正しくありません。',
     unexpectedError: 'ログインできませんでした。時間をおいてもう一度お試しください。',
     signOut: 'ログアウト',
+    signOutFailed: 'ログアウトできませんでした。時間をおいてもう一度お試しください。',
     devAccounts: '開発用アカウント (パスワードはすべて password)',
     forgot: 'パスワードを忘れたとき',
     signUp: 'アカウントを作る',
@@ -75,6 +76,7 @@ export const authMessages = {
       lastUsedAt: '最後に使った日時: {date}',
       neverUsed: 'まだ使われていません',
       revoke: '取り消す',
+      revokeFailed: '取り消せませんでした。',
       revokeConfirm:
         'トークン「{name}」を取り消しますか? このトークンを使っている連携は動かなくなります。',
       limit: 'トークンは {count} 個までです。使っていないものを取り消してください。',

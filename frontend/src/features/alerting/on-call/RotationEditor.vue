@@ -303,10 +303,18 @@ function deleteRotation() {
         v-if="rotation"
         type="button"
         :class="[quietButtonClass, 'ml-auto text-red-600']"
+        :disabled="remove.isPending.value"
         @click="deleteRotation"
       >
         {{ t('onCall.delete') }}
       </button>
+      <p
+        v-if="remove.isError.value"
+        role="alert"
+        class="w-full text-sm text-red-600 dark:text-red-400"
+      >
+        {{ t('common.deleteFailed') }}
+      </p>
     </div>
   </form>
 </template>

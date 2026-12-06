@@ -146,7 +146,6 @@ jobs:
 
   e2e:
     name: End-to-end (${{ matrix.suite.name }})
-    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -221,7 +220,6 @@ jobs:
 
   codeql:
     name: CodeQL (${{ matrix.language }}, no security alerts)
-    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -247,27 +245,10 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/code-scanning/alerts?ref=$GITHUB_REF&state=open&tool_name=CodeQL&per_page=100"
           | node scripts/fail-on-codeql-alerts.mjs "/language:${{ matrix.language }}"
 
-  main-green:
-    name: Main is green, or this pull request runs the full CI to fix it
-    if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'full-ci')
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: The latest finished run of main passed
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: >-
-          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=completed&per_page=20"
-          | node scripts/fail-on-red-main.mjs
-
   ci-passed:
     name: CI passed
     if: always()
-    needs: [repository, backend, mutation-scope, mutation, frontend, e2e, codeql, main-green]
+    needs: [repository, backend, mutation-scope, mutation, frontend, e2e, codeql]
     runs-on: ubuntu-latest
     steps:
       - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')

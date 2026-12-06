@@ -30,6 +30,7 @@ export const sharedMessages = {
     loading: '読み込み中…',
     loadFailed: '読み込めませんでした。',
     saveFailed: '保存できませんでした。',
+    deleteFailed: '削除できませんでした。',
     unsaved: '未保存の変更があります',
     copy: 'コピー',
     copied: 'コピーしました',

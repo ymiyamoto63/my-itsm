@@ -267,6 +267,13 @@ function conditionsOf(rule: AutomationRule): string[] {
           </article>
         </li>
       </ul>
+      <p
+        v-if="deleteRule.isError.value"
+        role="alert"
+        class="text-sm text-red-600 dark:text-red-400"
+      >
+        {{ t('common.deleteFailed') }}
+      </p>
     </div>
   </QueryState>
 </template>

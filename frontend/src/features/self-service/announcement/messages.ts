@@ -35,6 +35,7 @@ export const announcementMessages = {
     mailLabel: '{title} をメールで知らせる',
     mailConfirm: 'お知らせ「{title}」を、見せるお客様にメールで送りますか。',
     mailed: '{count} 人にメールで送りました。',
+    mailFailed: 'メールを送れませんでした。',
     notifiedAt: 'メールで知らせた日時: {at}',
     endsBeforeStart: '出し終える日時は、出し始める日時より後にしてください。',
     failed: '保存できませんでした。',
