@@ -60,7 +60,6 @@ class RequestAnnouncementController {
 
     record AnnouncementResponse(
             UUID id,
-            @Nullable String itServiceKey,
             String title,
             Tone tone,
             Instant startsAt,
@@ -68,10 +67,8 @@ class RequestAnnouncementController {
             @Nullable Instant notifiedAt) {
 
         static AnnouncementResponse of(Announcement announcement) {
-            ItServiceKey itService = announcement.draft().itService();
             return new AnnouncementResponse(
                     announcement.id().value(),
-                    itService == null ? null : itService.value(),
                     announcement.draft().title(),
                     announcement.draft().tone(),
                     announcement.draft().startsAt(),

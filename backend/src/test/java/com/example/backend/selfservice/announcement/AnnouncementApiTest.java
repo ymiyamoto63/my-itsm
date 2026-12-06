@@ -176,16 +176,21 @@ class AnnouncementApiTest extends ApiTest {
         assertThat(create(everywhere)).hasStatus(HttpStatus.BAD_REQUEST);
 
         Map<String, Object> named = body(itServiceKey, stamp, "OUTAGE", now, null);
-        named.put("customers", List.of(Map.of("kind", "ORGANIZATION", "id", organization)));
         String id = read(create(named), "$.id");
+        named.put("customers", List.of(Map.of("kind", "ORGANIZATION", "id", organization)));
+        assertThat(readAll(put("/api/announcements/" + id, named, admin), "$.customers[*].id"))
+                .containsExactly(organization);
         named.put("customers", List.of());
-        assertThat(put("/api/announcements/" + id, named, admin)).hasStatusOk();
+        assertThat(readAll(put("/api/announcements/" + id, named, admin), "$.customers[*].id"))
+                .isEmpty();
 
         MvcTestResult log = get("/api/audit-log?area=HELP_CENTER", admin);
         assertThat(JsonPath.<List<Map<String, String>>>read(
                         body(log),
                         "$.entries[?(@.subject == '" + stamp + "' && @.action == 'ANNOUNCEMENT_CHANGED')].changes[*]"))
-                .contains(Map.of("field", "customers", "before", organizationName, "after", ""));
+                .contains(
+                        Map.of("field", "customers", "before", "", "after", organizationName),
+                        Map.of("field", "customers", "before", organizationName, "after", ""));
     }
 
     @Test

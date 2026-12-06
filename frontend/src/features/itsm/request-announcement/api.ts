@@ -6,7 +6,6 @@ import { getJson, sendJson } from '@/shared/api/http'
 
 const requestAnnouncementSchema = z.object({
   id: z.uuid(),
-  itServiceKey: z.string().nullable(),
   title: z.string(),
   tone: z.enum(tones),
   startsAt: z.iso.datetime({ offset: true }),

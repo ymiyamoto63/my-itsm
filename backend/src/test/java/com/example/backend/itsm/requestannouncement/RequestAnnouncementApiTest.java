@@ -39,7 +39,10 @@ class RequestAnnouncementApiTest extends ApiTest {
         String incident = submit("INCIDENT", "回線が切れた");
         String change = submit("CHANGE", "回線を切り替える");
 
-        MvcTestResult announced = post("/api/requests/" + incident + "/announcements", body("OUTAGE"), admin);
+        String organization = read(post("/api/organizations", Map.of("name", "回線の顧客 " + run), admin), "$.id");
+        Map<String, Object> outage = body("OUTAGE");
+        outage.put("customers", List.of(Map.of("kind", "ORGANIZATION", "id", organization)));
+        MvcTestResult announced = post("/api/requests/" + incident + "/announcements", outage, admin);
         assertThat(announced).hasStatus(HttpStatus.CREATED);
         assertThat(post("/api/requests/" + change + "/announcements", body("MAINTENANCE"), admin))
                 .hasStatus(HttpStatus.CREATED);
@@ -52,8 +55,14 @@ class RequestAnnouncementApiTest extends ApiTest {
                 .containsExactly("MAINTENANCE");
         assertThat(readAll(get("/api/announcements", admin), "$[?(@.id == '" + read(announced, "$.id") + "')].title"))
                 .containsExactly("回線の障害 " + run);
-        assertThat(readAll(get("/api/announcements/current?itService=" + itService, alice), "$[*].title"))
-                .contains("回線の障害 " + run);
+        assertThat(readAll(
+                        get("/api/announcements", admin),
+                        "$[?(@.id == '" + read(announced, "$.id") + "')].customers[*].id"))
+                .containsExactly(organization);
+        assertThat(readAll(
+                        get("/api/announcements/current?itService=" + itService, alice),
+                        "$[?(@.title == '回線の障害 " + run + "')].tone"))
+                .containsExactly("MAINTENANCE");
     }
 
     @Test

@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
@@ -135,7 +136,7 @@ public class AnnouncementBoard {
 
     private Map<CustomerScopeId, CustomerScope> knownCustomers(User actor) {
         return reach.customerScopesOf(actor).stream()
-                .collect(Collectors.toMap(CustomerScope::ref, scope -> scope, (first, second) -> first));
+                .collect(Collectors.toMap(CustomerScope::ref, Function.identity()));
     }
 
     private List<CustomerScope> customersOf(User actor, AnnouncementDraft draft) {
