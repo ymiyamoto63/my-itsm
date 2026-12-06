@@ -28,7 +28,7 @@ import org.springframework.stereotype.Repository;
 class JdbcAnnouncements implements Announcements {
 
     private static final String SELECT = """
-            SELECT a.id, p.key, a.title, a.body, a.tone, a.starts_at, a.ends_at,
+            SELECT a.id, p.key, a.title, a.body, a.tone, a.starts_at, a.ends_at, a.notified_at,
                    ARRAY(
                        SELECT CASE WHEN c.company_id IS NULL
                                    THEN 'ORGANIZATION:' || c.organization_id
@@ -98,6 +98,14 @@ class JdbcAnnouncements implements Announcements {
     }
 
     @Override
+    public void markNotified(AnnouncementId id, Instant at) {
+        jdbc.sql("UPDATE announcements SET notified_at = :at WHERE id = :id")
+                .param("at", OffsetDateTime.ofInstant(at, ZoneOffset.UTC))
+                .param("id", id.value())
+                .update();
+    }
+
+    @Override
     public void delete(AnnouncementId id) {
         jdbc.sql("DELETE FROM announcements WHERE id = :id")
                 .param("id", id.value())
@@ -148,6 +156,7 @@ class JdbcAnnouncements implements Announcements {
     private static Announcement map(ResultSet rs, int row) throws SQLException {
         String key = rs.getString("key");
         OffsetDateTime endsAt = rs.getObject("ends_at", OffsetDateTime.class);
+        OffsetDateTime notifiedAt = rs.getObject("notified_at", OffsetDateTime.class);
         return new Announcement(
                 new AnnouncementId(rs.getObject("id", UUID.class)),
                 new AnnouncementDraft(
@@ -157,6 +166,7 @@ class JdbcAnnouncements implements Announcements {
                         rs.getString("body"),
                         Tone.valueOf(rs.getString("tone")),
                         rs.getObject("starts_at", OffsetDateTime.class).toInstant(),
-                        endsAt == null ? null : endsAt.toInstant()));
+                        endsAt == null ? null : endsAt.toInstant()),
+                notifiedAt == null ? null : notifiedAt.toInstant());
     }
 }

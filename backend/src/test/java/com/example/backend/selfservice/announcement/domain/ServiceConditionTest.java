@@ -50,6 +50,7 @@ class ServiceConditionTest {
     private static Announcement announcement(Tone tone, Instant startsAt) {
         return new Announcement(
                 new AnnouncementId(UUID.randomUUID()),
-                new AnnouncementDraft(null, List.of(), "件名", "", tone, startsAt, null));
+                new AnnouncementDraft(null, List.of(), "件名", "", tone, startsAt, null),
+                null);
     }
 }

@@ -61,6 +61,7 @@ export const auditLogMessages = {
       ANNOUNCEMENT_CREATED: 'お知らせを追加',
       ANNOUNCEMENT_CHANGED: 'お知らせを変更',
       ANNOUNCEMENT_DELETED: 'お知らせを削除',
+      ANNOUNCEMENT_NOTIFIED: 'お知らせをメールで送信',
       SERVICE_CHANGED: 'サービスを変更',
       CONTRACT_CREATED: '契約を追加',
       CONTRACT_CHANGED: '契約を変更',
@@ -73,6 +74,7 @@ export const auditLogMessages = {
     },
     fields: {
       customers: '見せる顧客',
+      recipients: '送った人数',
       displayName: '表示名',
       role: 'ロール',
       active: 'ログイン',

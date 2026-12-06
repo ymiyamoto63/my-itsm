@@ -9,6 +9,7 @@ public record AnnouncementChanged(User actor, String title, Kind kind, List<Sett
     public enum Kind {
         CREATED,
         CHANGED,
-        DELETED
+        DELETED,
+        NOTIFIED
     }
 }

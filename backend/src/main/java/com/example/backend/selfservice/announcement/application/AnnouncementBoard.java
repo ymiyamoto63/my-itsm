@@ -1,9 +1,11 @@
 package com.example.backend.selfservice.announcement.application;
 
 import com.example.backend.platform.identity.domain.User;
+import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.application.ItServiceAdministration;
 import com.example.backend.platform.itservice.application.ItServiceReach;
 import com.example.backend.platform.itservice.application.ItServices;
+import com.example.backend.platform.itservice.application.PortalAudiences;
 import com.example.backend.platform.itservice.domain.ItService;
 import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
@@ -15,6 +17,7 @@ import com.example.backend.selfservice.announcement.domain.Announcement;
 import com.example.backend.selfservice.announcement.domain.AnnouncementChanged;
 import com.example.backend.selfservice.announcement.domain.AnnouncementDraft;
 import com.example.backend.selfservice.announcement.domain.AnnouncementId;
+import com.example.backend.selfservice.announcement.domain.AnnouncementMailed;
 import com.example.backend.selfservice.announcement.domain.ServiceStatus;
 import com.example.backend.selfservice.announcement.domain.StatusPage;
 import com.example.backend.shared.application.AdminOnly;
@@ -49,6 +52,7 @@ public class AnnouncementBoard {
     private final Clock clock;
     private final ItServiceReach reach;
     private final Organizations organizations;
+    private final PortalAudiences audiences;
 
     public AnnouncementBoard(
             ItServices itServices,
@@ -57,7 +61,9 @@ public class AnnouncementBoard {
             ApplicationEventPublisher events,
             Clock clock,
             ItServiceReach reach,
-            Organizations organizations) {
+            Organizations organizations,
+            PortalAudiences audiences) {
+        this.audiences = audiences;
         this.clock = clock;
         this.reach = reach;
         this.organizations = organizations;
@@ -181,6 +187,31 @@ public class AnnouncementBoard {
             publish(actor, after, AnnouncementChanged.Kind.CHANGED, changes);
         }
         return after;
+    }
+
+    @Transactional
+    public int mail(AnnouncementId id, User actor) {
+        Announcement announcement = existing(id);
+        ItServiceKey key = announcement.draft().itService();
+        if (key == null) {
+            throw new InvalidInputException("only an announcement of a service is mailed");
+        }
+        ItService itService = itServices.findByKey(key).orElseThrow();
+        Set<UserId> customers = audiences.customersOf(itService.id());
+        Set<UserId> recipients = announcement.draft().customers().isEmpty()
+                ? customers
+                : customers.stream()
+                        .filter(customer -> announcement.isFor(organizations.membershipsOf(customer)))
+                        .collect(Collectors.toSet());
+        announcements.markNotified(id, clock.instant());
+        publish(
+                actor,
+                announcement,
+                AnnouncementChanged.Kind.NOTIFIED,
+                List.of(new SettingChange("recipients", "", recipients.size() + " 人")));
+        events.publishEvent(
+                new AnnouncementMailed(announcement.draft(), itService.details().name(), recipients));
+        return recipients.size();
     }
 
     @Transactional

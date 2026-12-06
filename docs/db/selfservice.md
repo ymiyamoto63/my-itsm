@@ -83,6 +83,7 @@ erDiagram
 | 種類 | `tone` | `INFO` (お知らせ)・`MAINTENANCE` (保守)・`OUTAGE` (障害) |
 | 表示の開始日時 | `starts_at` | |
 | 表示の終了日時 | `ends_at` | 空なら終わりなし。開始より後 |
+| メールで知らせた日時 | `notified_at` | 最後にお客様へメールで送った日時。空なら送っていない |
 
 ### お知らせの顧客 (`announcement_customers`)
 
@@ -201,6 +202,7 @@ erDiagram
 | 5 | `tone` | 種類 | `text` | NOT NULL |  |  |
 | 6 | `starts_at` | 表示の開始日時 | `timestamp with time zone` | NOT NULL |  |  |
 | 7 | `ends_at` | 表示の終了日時 | `timestamp with time zone` | NULL |  |  |
+| 8 | `notified_at` | メールで知らせた日時 | `timestamp with time zone` | NULL |  |  |
 
 制約
 

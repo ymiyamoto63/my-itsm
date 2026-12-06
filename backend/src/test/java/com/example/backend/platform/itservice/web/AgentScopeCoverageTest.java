@@ -25,6 +25,7 @@ class AgentScopeCoverageTest extends ApiTest {
             Map.entry("/api/alerts/{id}/close", "AlertDesk がアラートのサービスを AgentScope で確かめる"),
             Map.entry("/api/alerts/{id}/request", "AlertDesk がアラートのサービスを AgentScope で確かめる"),
             Map.entry("/api/announcements/{id}", "管理者だけ"),
+            Map.entry("/api/announcements/{id}/mail", "管理者だけ"),
             Map.entry("/api/asset-types/{id}", "管理者だけ"),
             Map.entry("/api/assets/{id}", "資産はサービスに属さない"),
             Map.entry("/api/assets/{id}/requests", "AssetLinks が担当外のサービスの依頼を除く"),

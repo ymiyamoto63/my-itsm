@@ -83,3 +83,26 @@ test('an outage notice shows only to the customers it names', async ({ page, sig
   await page.getByRole('button', { name: `${title} を削除` }).click()
   await expect(page.getByRole('heading', { name: title })).toHaveCount(0)
 })
+
+test('an admin mails a maintenance notice to the customers of the service', async ({
+  page,
+  signIn,
+}) => {
+  const title = `メールで知らせる工事 ${String(Date.now())}`
+  await signIn('admin', 'admin/announcements')
+  await page.getByRole('button', { name: 'お知らせを追加' }).click()
+  await page.getByLabel('見出し').fill(title)
+  await page.getByLabel('種類').selectOption({ label: 'メンテナンス' })
+  await page.getByLabel('出す場所').selectOption({ label: 'ネットワーク' })
+  await page.getByRole('button', { name: '保存' }).click()
+  const item = page.getByRole('listitem').filter({ hasText: title })
+
+  page.once('dialog', (dialog) => dialog.accept())
+  await item.getByRole('button', { name: `${title} をメールで知らせる` }).click()
+  await expect(item.getByRole('status')).toContainText(/\d+ 人にメールで送りました。/)
+  await expect(item).toContainText('メールで知らせた日時')
+
+  page.once('dialog', (dialog) => dialog.accept())
+  await page.getByRole('button', { name: `${title} を削除` }).click()
+  await expect(page.getByRole('heading', { name: title })).toHaveCount(0)
+})

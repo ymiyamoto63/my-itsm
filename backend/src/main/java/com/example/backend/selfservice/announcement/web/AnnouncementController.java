@@ -76,7 +76,8 @@ class AnnouncementController {
             String body,
             Tone tone,
             Instant startsAt,
-            @Nullable Instant endsAt) {
+            @Nullable Instant endsAt,
+            @Nullable Instant notifiedAt) {
 
         static ManagedAnnouncementResponse of(Announcement announcement) {
             AnnouncementDraft draft = announcement.draft();
@@ -89,9 +90,12 @@ class AnnouncementController {
                     draft.body(),
                     draft.tone(),
                     draft.startsAt(),
-                    draft.endsAt());
+                    draft.endsAt(),
+                    announcement.notifiedAt());
         }
     }
+
+    record MailResponse(int recipients) {}
 
     record AnnouncementResponse(
             UUID id,
@@ -180,6 +184,11 @@ class AnnouncementController {
             @PathVariable UUID id,
             @Valid @RequestBody AnnouncementBody body) {
         return ManagedAnnouncementResponse.of(board.change(new AnnouncementId(id), body.toDraft(), signedIn.user()));
+    }
+
+    @PostMapping("/api/announcements/{id}/mail")
+    MailResponse mail(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable UUID id) {
+        return new MailResponse(board.mail(new AnnouncementId(id), signedIn.user()));
     }
 
     @DeleteMapping("/api/announcements/{id}")
