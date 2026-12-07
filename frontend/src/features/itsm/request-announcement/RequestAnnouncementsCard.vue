@@ -7,7 +7,7 @@ import {
   type AnnouncementBody,
 } from '@/features/self-service/announcement'
 import type { ServiceRequest } from '@/features/service-desk/request'
-import { cardClass, secondaryButtonClass } from '@/shared/ui/classes'
+import { secondaryButtonClass } from '@/shared/ui/classes'
 import { useAnnounceRequest, useRequestAnnouncements } from './api'
 
 const props = defineProps<{ request: ServiceRequest; admin: boolean }>()
@@ -33,16 +33,16 @@ function save(body: AnnouncementBody) {
     { onSuccess: () => (writing.value = false) },
   )
 }
+import SideCard from '@/shared/ui/SideCard.vue'
 </script>
 
 <template>
-  <section :class="[cardClass, 'space-y-3 p-5']" :aria-label="t('requestAnnouncement.title')">
-    <div>
-      <h2 class="text-sm font-semibold">{{ t('requestAnnouncement.title') }}</h2>
-      <p class="mt-1 text-xs text-muted">
-        {{ t('requestAnnouncement.lead') }}
-      </p>
-    </div>
+  <SideCard
+    :title="t('requestAnnouncement.title')"
+    :lead="t('requestAnnouncement.lead')"
+    fold-id="announcements"
+    :summary="t('common.count', { count: announcements.data.value?.length ?? 0 })"
+  >
     <ul v-if="announcements.data.value?.length" class="space-y-2 text-sm">
       <li v-for="announcement in announcements.data.value" :key="announcement.id">
         <p class="font-medium">
@@ -93,5 +93,5 @@ function save(body: AnnouncementBody) {
         </RouterLink>
       </div>
     </template>
-  </section>
+  </SideCard>
 </template>

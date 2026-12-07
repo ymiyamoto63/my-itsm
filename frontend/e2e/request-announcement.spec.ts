@@ -1,4 +1,4 @@
-import { expect, signOut, test, confirmIn } from './fixtures'
+import { expect, signOut, test, confirmIn, openSection } from './fixtures'
 
 test('an admin announces an outage from the incident and customers see it on the status page', async ({
   page,
@@ -17,6 +17,7 @@ test('an admin announces an outage from the incident and customers see it on the
 
   await signIn('admin', `queue/${key}`)
   const card = page.getByRole('region', { name: 'お客様へのお知らせ' })
+  await openSection(page, 'お客様へのお知らせ')
   await expect(card).toContainText('まだお知らせを出していません。')
   await card.getByRole('button', { name: 'お知らせを作る' }).click()
   await expect(card.getByLabel('見出し')).toHaveValue(summary)

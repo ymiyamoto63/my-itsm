@@ -1,4 +1,4 @@
-import { createService, expect, signOut, test } from './fixtures'
+import { createService, expect, signOut, test, openSection } from './fixtures'
 
 test('an agent marks the services a request affects and sees it from the service', async ({
   page,
@@ -28,6 +28,7 @@ test('an agent marks the services a request affects and sees it from the service
 
   await signIn('agent', `queue/${key}`)
   const card = page.getByRole('region', { name: '影響するサービス' })
+  await openSection(page, '影響するサービス')
   await card.getByLabel('サービスを付ける').selectOption({ label: service })
   await expect(card.getByText(service)).toBeVisible()
   await expect(card.getByText('(責任者: エージェント 花子)')).toBeVisible()

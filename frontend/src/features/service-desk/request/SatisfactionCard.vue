@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { cardClass, inputClass, primaryButtonClass } from '@/shared/ui/classes'
+import { inputClass, primaryButtonClass } from '@/shared/ui/classes'
 import { useRate, useSatisfaction } from './api'
 import { formatDateTime } from './format'
 
@@ -40,11 +40,11 @@ function send() {
     },
   )
 }
+import SideCard from '@/shared/ui/SideCard.vue'
 </script>
 
 <template>
-  <section :class="[cardClass, 'space-y-3 p-5']" :aria-label="t('request.satisfaction.title')">
-    <h2 class="text-sm font-semibold">{{ t('request.satisfaction.title') }}</h2>
+  <SideCard :title="t('request.satisfaction.title')" fold-id="satisfaction">
     <template v-if="canRate">
       <p class="text-sm text-secondary">{{ t('request.satisfaction.ask') }}</p>
       <div
@@ -123,5 +123,5 @@ function send() {
     <p v-else-if="satisfaction.isSuccess.value" class="text-sm text-muted">
       {{ t('request.satisfaction.none') }}
     </p>
-  </section>
+  </SideCard>
 </template>

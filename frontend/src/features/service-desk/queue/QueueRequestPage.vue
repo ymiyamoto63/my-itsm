@@ -34,6 +34,8 @@ import LinksCard from './LinksCard.vue'
 import MoveRequestCard from './MoveRequestCard.vue'
 import RequestControls from './RequestControls.vue'
 import AppPage from '@/shared/ui/AppPage.vue'
+import { secondaryButtonClass } from '@/shared/ui/classes'
+import { provideFolding } from '@/shared/ui/folding'
 
 const props = defineProps<{ requestKey: string }>()
 
@@ -53,6 +55,20 @@ watch(
   },
 )
 const composer = ref<InstanceType<typeof CommentComposer>>()
+provideFolding('queue-request')
+
+const replyTools = ['templates', 'articles'] as const
+type ReplyTool = (typeof replyTools)[number]
+const openTool = ref<ReplyTool | null>(null)
+
+function toggleTool(tool: ReplyTool) {
+  openTool.value = openTool.value === tool ? null : tool
+}
+
+function insert(text: string) {
+  composer.value?.insert(text)
+  openTool.value = null
+}
 </script>
 
 <template>
@@ -93,12 +109,43 @@ const composer = ref<InstanceType<typeof CommentComposer>>()
               "
             />
           </section>
-          <CommentComposer ref="composer" :request-key="requestKey" author="staff" />
+          <div class="space-y-3">
+            <div
+              role="toolbar"
+              :aria-label="t('queue.replyTools.label')"
+              class="flex flex-wrap gap-2"
+            >
+              <button
+                v-for="tool in replyTools"
+                :key="tool"
+                type="button"
+                :class="[
+                  secondaryButtonClass,
+                  openTool === tool ? 'border-primary text-primary-strong' : '',
+                ]"
+                :aria-expanded="openTool === tool"
+                @click="toggleTool(tool)"
+              >
+                {{ t(`queue.replyTools.${tool}`) }}
+              </button>
+            </div>
+            <ReplyTemplateFinder
+              v-if="openTool === 'templates'"
+              :request-key="request.data.value.key"
+              :it-service-key="request.data.value.itServiceKey"
+              @pick="insert"
+            />
+            <ArticleFinder
+              v-if="openTool === 'articles'"
+              :it-service-key="request.data.value.itServiceKey"
+              @pick="insert"
+            />
+            <CommentComposer ref="composer" :request-key="requestKey" author="staff" />
+          </div>
         </div>
-        <div class="space-y-6">
+        <div class="flex flex-col gap-3">
           <RequestControls :request="request.data.value" />
           <AssessmentCard :key="`assessment-${requestKey}`" :request="request.data.value" />
-          <RequestIntakeCard :request-key="requestKey" />
           <ApproverCard :request="request.data.value" />
           <MajorIncidentCard
             v-if="request.data.value.workCategory === 'INCIDENT'"
@@ -113,37 +160,11 @@ const composer = ref<InstanceType<typeof CommentComposer>>()
             :change-key="request.data.value.key"
             :resolved="!isOpen(request.data.value.status.category)"
           />
-          <RequestAnnouncementsCard
-            v-if="
-              request.data.value.workCategory === 'INCIDENT' ||
-              request.data.value.workCategory === 'CHANGE'
-            "
-            :request="request.data.value"
-            :admin="user.data.value?.role === 'ADMIN'"
-          />
           <ProblemRecordCard
             v-if="request.data.value.workCategory === 'PROBLEM'"
             :problem-key="request.data.value.key"
           />
           <LinksCard :request="request.data.value" />
-          <MoveRequestCard
-            :key="`move-${request.data.value.key}`"
-            :request="request.data.value"
-            :failed="move.isError.value"
-            @move="(destination) => move.mutate(destination)"
-          />
-          <ParticipantsCard
-            v-if="user.data.value"
-            :request="request.data.value"
-            can-manage
-            :viewer-id="user.data.value.id"
-          />
-          <SatisfactionCard
-            v-if="!isOpen(request.data.value.status.category)"
-            :request-key="request.data.value.key"
-            :can-rate="false"
-          />
-          <StaffFieldCard :request-key="request.data.value.key" />
           <RequestAssets
             :key="`assets-${request.data.value.key}`"
             :request-key="request.data.value.key"
@@ -152,22 +173,40 @@ const composer = ref<InstanceType<typeof CommentComposer>>()
             :key="`services-${request.data.value.key}`"
             :request-key="request.data.value.key"
           />
+          <ParticipantsCard
+            v-if="user.data.value"
+            :request="request.data.value"
+            can-manage
+            :viewer-id="user.data.value.id"
+          />
+          <StaffFieldCard :request-key="request.data.value.key" />
           <WorkLogCard
             :request-key="request.data.value.key"
             :it-service-key="request.data.value.itServiceKey"
           />
-          <ReplyTemplateFinder
-            :request-key="request.data.value.key"
-            :it-service-key="request.data.value.itServiceKey"
-            @pick="(body) => composer?.insert(body)"
+          <RequestIntakeCard :request-key="requestKey" />
+          <RequestAnnouncementsCard
+            v-if="
+              request.data.value.workCategory === 'INCIDENT' ||
+              request.data.value.workCategory === 'CHANGE'
+            "
+            :request="request.data.value"
+            :admin="user.data.value?.role === 'ADMIN'"
           />
-          <ArticleFinder
-            :it-service-key="request.data.value.itServiceKey"
-            @pick="(reference) => composer?.insert(reference)"
+          <SatisfactionCard
+            v-if="!isOpen(request.data.value.status.category)"
+            :request-key="request.data.value.key"
+            :can-rate="false"
           />
           <CapturedArticles
             :key="`captured-${request.data.value.key}`"
             :request="request.data.value"
+          />
+          <MoveRequestCard
+            :key="`move-${request.data.value.key}`"
+            :request="request.data.value"
+            :failed="move.isError.value"
+            @move="(destination) => move.mutate(destination)"
           />
         </div>
       </div>
