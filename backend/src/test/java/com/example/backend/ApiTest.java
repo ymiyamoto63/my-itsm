@@ -5,6 +5,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 
 import com.example.backend.integration.assistant.ScriptedAssistantAgent;
+import com.example.backend.integration.assistant.ScriptedAssistantFiles;
 import com.example.backend.platform.workflow.application.ItServiceWorkflows;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.jayway.jsonpath.JsonPath;
@@ -34,7 +35,13 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import tools.jackson.databind.json.JsonMapper;
 
-@Import({TestcontainersConfiguration.class, Mailpit.class, UnmappedRequests.class, ScriptedAssistantAgent.class})
+@Import({
+    TestcontainersConfiguration.class,
+    Mailpit.class,
+    UnmappedRequests.class,
+    ScriptedAssistantAgent.class,
+    ScriptedAssistantFiles.class
+})
 @SpringBootTest(
         properties = {
             "app.inbound-mail.token=" + ApiTest.INBOUND_MAIL_TOKEN,

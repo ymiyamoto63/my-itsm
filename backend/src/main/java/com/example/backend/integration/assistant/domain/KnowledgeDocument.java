@@ -1,8 +1,13 @@
 package com.example.backend.integration.assistant.domain;
 
+import com.example.backend.platform.department.domain.DepartmentId;
 import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.selfservice.knowledge.domain.Article;
+import com.example.backend.servicedesk.request.domain.Activity;
+import com.example.backend.servicedesk.request.domain.ActivityChange;
+import com.example.backend.servicedesk.request.domain.Actor;
+import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -27,6 +32,40 @@ public record KnowledgeDocument(
 
     public static String idOf(Article article) {
         return "ARTICLE:" + article.id().value();
+    }
+
+    public static KnowledgeDocument ofResolved(ServiceRequest request, List<Activity> activities, DepartmentId owner) {
+        StringBuilder body = new StringBuilder()
+                .append("種類: ")
+                .append(request.requestTypeName())
+                .append("\n状態: ")
+                .append(request.status().name())
+                .append("\n\n")
+                .append(request.content().details());
+        for (Activity activity : activities) {
+            if (activity.change() instanceof ActivityChange.Commented comment && !comment.deleted()) {
+                body.append("\n\n")
+                        .append(speakerOf(activity.actor()))
+                        .append(comment.internal() ? " (社内メモ)" : "")
+                        .append(": ")
+                        .append(comment.body());
+            }
+        }
+        String title = request.key().value() + " " + request.content().summary();
+        return new KnowledgeDocument(
+                "REQUEST:" + request.id().value(),
+                title,
+                "/requests/" + request.key().value(),
+                Set.of(AudienceKey.department(owner)),
+                true,
+                chunksOf(title, body.toString()));
+    }
+
+    private static String speakerOf(Actor actor) {
+        return switch (actor) {
+            case Actor.Person person -> person.staff() ? "担当者" : "お客様";
+            case Actor.Rule rule -> "自動化ルール " + rule.name();
+        };
     }
 
     public static KnowledgeDocument of(

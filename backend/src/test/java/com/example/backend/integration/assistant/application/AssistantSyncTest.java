@@ -7,6 +7,7 @@ import com.example.backend.integration.assistant.domain.AudienceKey;
 import com.example.backend.integration.assistant.domain.Entitlement;
 import com.example.backend.integration.assistant.domain.KnowledgeDocument;
 import com.example.backend.integration.assistant.domain.SyncPlan;
+import com.example.backend.platform.department.domain.DepartmentId;
 import com.example.backend.platform.identity.domain.UserId;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -105,13 +106,158 @@ class AssistantSyncTest extends ApiTest {
             }
         }
         assertThat(keysOf(entitlements, idOf("sync.agent@example.com")))
-                .containsExactlyInAnyOrder(AudienceKey.PUBLIC, AudienceKey.STAFF);
+                .contains(AudienceKey.PUBLIC, AudienceKey.STAFF)
+                .allSatisfy(key -> assertThat(key.equals(AudienceKey.PUBLIC)
+                                || key.equals(AudienceKey.STAFF)
+                                || key.value().startsWith("DEPT:"))
+                        .isTrue());
         assertThat(validTo(entitlements, idOf(email("bob")), "SERVICE:")).isEqualTo(LocalDate.of(2999, 12, 31));
         assertThat(validTo(entitlements, idOf(email("alice")), "SERVICE:")).isNull();
         String openService = "SERVICE:" + serviceIdOf(openKey);
         assertThat(entitlements)
                 .extracting(entitlement -> entitlement.key().value())
                 .doesNotContain(openService);
+    }
+
+    @Test
+    void resolvedRequestsReachExactlyTheStaffWhoCanOpenThem() {
+        String department = jdbc.sql("INSERT INTO departments (name) VALUES (:name) RETURNING id")
+                .param("name", "同期の主管部 " + stamp)
+                .query(UUID.class)
+                .single()
+                .toString();
+        RequestPostProcessor contractor = departmentMember("contractor", "CONTRACT", department);
+        Map<String, RequestPostProcessor> staff = Map.of(
+                "admin",
+                admin,
+                "agent",
+                agent,
+                "member",
+                departmentMember("member", "REGULAR", department),
+                "contractor",
+                departmentMember("contractor", "CONTRACT", department));
+        String ownKey = resolvedRequest(department);
+        String systemKey = resolvedRequest(null);
+        String unresolvedKey = read(submit(openService(), "対応中"), "$.key");
+
+        List<KnowledgeDocument> documents = sources.documents();
+        List<Entitlement> entitlements = sources.entitlements();
+        assertThat(ids(documents)).doesNotContain("REQUEST:" + idOfRequest(unresolvedKey));
+        for (Map.Entry<String, RequestPostProcessor> person : staff.entrySet()) {
+            Set<AudienceKey> keys = keysOf(entitlements, userOf(person.getKey()));
+            for (String key : List.of(ownKey, systemKey)) {
+                KnowledgeDocument document = documents.stream()
+                        .filter(candidate -> candidate.id().equals("REQUEST:" + idOfRequest(key)))
+                        .findFirst()
+                        .orElseThrow();
+                boolean assistantSees = document.audience().stream().anyMatch(keys::contains);
+                boolean screenShows = get("/api/requests/" + key, person.getValue())
+                                .getResponse()
+                                .getStatus()
+                        == HttpStatus.OK.value();
+                assertThat(assistantSees)
+                        .as("%s reading %s", person.getKey(), key)
+                        .isEqualTo(screenShows);
+            }
+        }
+        KnowledgeDocument own = documents.stream()
+                .filter(candidate -> candidate.id().equals("REQUEST:" + idOfRequest(ownKey)))
+                .findFirst()
+                .orElseThrow();
+        assertThat(String.join("\n", own.chunks())).contains("社内だけのメモ " + stamp).contains("解決済みの依頼 " + stamp);
+        assertThat(own.path()).isEqualTo("/requests/" + ownKey);
+        assertThat(get("/api/requests/" + ownKey, agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/requests/" + ownKey, contractor)).hasStatusOk();
+        assertThat(keysOf(entitlements, userOf("contractor")))
+                .contains(AudienceKey.department(departmentId(department)));
+    }
+
+    private RequestPostProcessor departmentMember(String name, String role, String department) {
+        RequestPostProcessor member = signedIn(userEmail(name), name, "AGENT");
+        jdbc.sql("DELETE FROM department_members WHERE user_id = CAST(:user AS uuid)")
+                .param("user", idOf(userEmail(name)))
+                .update();
+        jdbc.sql("""
+                        INSERT INTO department_members (department_id, user_id, role)
+                        VALUES (CAST(:department AS uuid), CAST(:user AS uuid), :role)
+                        """)
+                .param("department", department)
+                .param("user", idOf(userEmail(name)))
+                .param("role", role)
+                .update();
+        return member;
+    }
+
+    private String userOf(String name) {
+        return switch (name) {
+            case "admin" -> idOf("sync.admin@example.com");
+            case "agent" -> idOf("sync.agent@example.com");
+            default -> idOf(userEmail(name));
+        };
+    }
+
+    private String userEmail(String name) {
+        return "sync.staff." + name + "." + stamp + "@example.com";
+    }
+
+    private String resolvedRequest(@Nullable String department) {
+        String service = openService();
+        String key = read(submit(service, "解決済みの依頼 " + stamp), "$.key");
+        assertThat(post(
+                        "/api/requests/" + key + "/comments",
+                        Map.of("body", "社内だけのメモ " + stamp, "internal", true, "attachmentIds", List.of()),
+                        admin))
+                .hasStatus(HttpStatus.CREATED);
+        RequestPostProcessor alice = signedIn(email("alice"), "alice", "CUSTOMER");
+        assertThat(post("/api/requests/" + key + "/resolve", Map.of(), alice)).hasStatusOk();
+        if (department != null) {
+            jdbc.sql("UPDATE services SET department_id = CAST(:department AS uuid) WHERE key = :key")
+                    .param("department", department)
+                    .param("key", service)
+                    .update();
+        }
+        return key;
+    }
+
+    private String openService() {
+        String key = uniqueItServiceKey();
+        assertThat(post("/api/services", Map.of("key", key, "name", "依頼の同期", "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+        return key;
+    }
+
+    private MvcTestResult submit(String service, String summary) {
+        String type = read(
+                post(
+                        "/api/services/" + service + "/request-types",
+                        Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
+                        admin),
+                "$.id");
+        return post(
+                "/api/services/" + service + "/requests",
+                Map.of(
+                        "requestTypeId",
+                        type,
+                        "summary",
+                        summary,
+                        "details",
+                        "詳しく",
+                        "answers",
+                        Map.of(),
+                        "attachmentIds",
+                        List.of()),
+                signedIn(email("alice"), "alice", "CUSTOMER"));
+    }
+
+    private String idOfRequest(String key) {
+        return jdbc.sql("""
+                        SELECT r.id FROM service_requests r JOIN services s ON s.id = r.service_id
+                        WHERE s.key || '-' || r.number = :key
+                        """).param("key", key).query(UUID.class).single().toString();
+    }
+
+    private static DepartmentId departmentId(String department) {
+        return new DepartmentId(UUID.fromString(department));
     }
 
     @Test

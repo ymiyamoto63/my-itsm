@@ -5,7 +5,7 @@ export const assistantMessages = {
     close: 'AI アシスタントを閉じる',
     newConversation: '新しい会話',
     notConnected: 'AI はまだ接続されていません。いまは決まった返事だけを返します。',
-    citations: '参考にした記事',
+    citations: '参考にした情報',
     lead: '困っていることや、してほしいことを書いてください。',
     starters: 'たとえば',
     prompts: {

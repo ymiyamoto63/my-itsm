@@ -72,7 +72,7 @@ describe('AssistantPanel', () => {
     expect(wrapper.find('[role="note"]').exists()).toBe(false)
   })
 
-  it('shows the answer as it streams in and links the cited articles', async () => {
+  it('shows the answer as it streams in and links the cited articles and files', async () => {
     let finish: () => void = () => undefined
     const replier: AssistantReplier = (_question, onText) => {
       onText('証明書を')
@@ -81,7 +81,10 @@ describe('AssistantPanel', () => {
           resolve({
             kind: 'answer',
             text: '証明書を入れ直してください [1]',
-            citations: [{ n: 1, title: '社外から VPN', path: '/portal/NET/articles/1' }],
+            citations: [
+              { n: 1, title: '社外から VPN', path: '/portal/NET/articles/1' },
+              { n: 2, title: '手順書.pdf', path: `/api/assistant/files/${'ab'.repeat(32)}` },
+            ],
           })
         }
       })
@@ -95,9 +98,14 @@ describe('AssistantPanel', () => {
 
     finish()
     await flushPromises()
-    const link = wrapper.get('nav[aria-label="参考にした記事"] a')
-    expect(link.text()).toBe('[1] 社外から VPN')
-    expect(link.attributes('href')).toBe('/portal/NET/articles/1')
+    const [article, file] = wrapper.findAll('nav[aria-label="参考にした情報"] a')
+    expect(article?.text()).toBe('[1] 社外から VPN')
+    expect(article?.attributes('href')).toBe('/portal/NET/articles/1')
+    expect(article?.attributes('target')).toBeUndefined()
+    expect(file?.text()).toBe('[2] 手順書.pdf')
+    expect(file?.attributes('href')).toBe(`/api/assistant/files/${'ab'.repeat(32)}`)
+    expect(file?.attributes('target')).toBe('_blank')
+    expect(file?.attributes('rel')).toBe('noopener noreferrer')
   })
 
   it('offers staff the handling prompts', async () => {
