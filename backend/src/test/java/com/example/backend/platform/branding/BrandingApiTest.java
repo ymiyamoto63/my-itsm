@@ -83,6 +83,27 @@ class BrandingApiTest extends ApiTest {
     }
 
     @Test
+    void administratorsChooseTheBrandColorThatEveryoneSees() {
+        put("/api/settings/branding/color", Map.of("color", "INDIGO"), admin);
+        int before = actionsOf(adminEmail).size();
+        assertThat(put("/api/settings/branding/color", Map.of("color", "TEAL"), admin))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.color")
+                .isEqualTo("TEAL");
+        put("/api/settings/branding/color", Map.of("color", "TEAL"), admin);
+
+        assertThat(read(get("/api/branding", anonymous()), "$.color")).isEqualTo("TEAL");
+        assertThat(actionsOf(adminEmail)).hasSize(before + 1).first().isEqualTo("BRAND_COLOR_CHANGED");
+        assertThat(put("/api/settings/branding/color", Map.of("color", "PINK"), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put("/api/settings/branding/color", Map.of("color", "ROSE"), agent))
+                .hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(put("/api/settings/branding/color", Map.of("color", "INDIGO"), admin))
+                .hasStatusOk();
+    }
+
+    @Test
     void theLogoIsShownToAnyone() {
         MvcTestResult set = upload(PNG, admin);
 

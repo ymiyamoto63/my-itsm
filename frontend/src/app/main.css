@@ -20,6 +20,13 @@
   --color-brand-500: oklch(58% 0.19 265);
   --color-brand-600: oklch(51% 0.2 265);
   --color-brand-700: oklch(45% 0.19 265);
+  --color-swatch-indigo: oklch(51% 0.2 265);
+  --color-swatch-blue: var(--color-blue-600);
+  --color-swatch-teal: var(--color-teal-700);
+  --color-swatch-green: var(--color-green-700);
+  --color-swatch-violet: var(--color-violet-600);
+  --color-swatch-rose: var(--color-rose-600);
+  --color-swatch-slate: var(--color-slate-600);
   --color-primary: light-dark(var(--color-brand-600), var(--color-brand-300));
   --color-primary-strong: light-dark(var(--color-brand-700), var(--color-brand-100));
   --color-primary-soft: light-dark(
@@ -31,6 +38,7 @@
     oklch(from var(--color-brand-500) l c h / 40%)
   );
   --color-primary-solid: var(--color-brand-600);
+  --color-primary-deep: var(--color-brand-700);
   --color-service-blue: light-dark(var(--color-blue-600), var(--color-blue-400));
   --color-service-teal: light-dark(var(--color-teal-600), var(--color-teal-400));
   --color-service-green: light-dark(var(--color-green-600), var(--color-green-400));
@@ -102,6 +110,66 @@
     oklch(from var(--color-violet-500) l c h / 30%)
   );
   --color-success-solid: light-dark(var(--color-emerald-500), var(--color-emerald-400));
+}
+
+:root[data-brand='BLUE'] {
+  --color-brand-50: var(--color-blue-50);
+  --color-brand-100: var(--color-blue-100);
+  --color-brand-200: var(--color-blue-200);
+  --color-brand-300: var(--color-blue-300);
+  --color-brand-500: var(--color-blue-500);
+  --color-brand-600: var(--color-blue-600);
+  --color-brand-700: var(--color-blue-700);
+}
+
+:root[data-brand='TEAL'] {
+  --color-brand-50: var(--color-teal-50);
+  --color-brand-100: var(--color-teal-100);
+  --color-brand-200: var(--color-teal-200);
+  --color-brand-300: var(--color-teal-300);
+  --color-brand-500: var(--color-teal-600);
+  --color-brand-600: var(--color-teal-700);
+  --color-brand-700: var(--color-teal-800);
+}
+
+:root[data-brand='GREEN'] {
+  --color-brand-50: var(--color-green-50);
+  --color-brand-100: var(--color-green-100);
+  --color-brand-200: var(--color-green-200);
+  --color-brand-300: var(--color-green-300);
+  --color-brand-500: var(--color-green-600);
+  --color-brand-600: var(--color-green-700);
+  --color-brand-700: var(--color-green-800);
+}
+
+:root[data-brand='VIOLET'] {
+  --color-brand-50: var(--color-violet-50);
+  --color-brand-100: var(--color-violet-100);
+  --color-brand-200: var(--color-violet-200);
+  --color-brand-300: var(--color-violet-300);
+  --color-brand-500: var(--color-violet-500);
+  --color-brand-600: var(--color-violet-600);
+  --color-brand-700: var(--color-violet-700);
+}
+
+:root[data-brand='ROSE'] {
+  --color-brand-50: var(--color-rose-50);
+  --color-brand-100: var(--color-rose-100);
+  --color-brand-200: var(--color-rose-200);
+  --color-brand-300: var(--color-rose-300);
+  --color-brand-500: var(--color-rose-500);
+  --color-brand-600: var(--color-rose-600);
+  --color-brand-700: var(--color-rose-700);
+}
+
+:root[data-brand='SLATE'] {
+  --color-brand-50: var(--color-slate-50);
+  --color-brand-100: var(--color-slate-100);
+  --color-brand-200: var(--color-slate-200);
+  --color-brand-300: var(--color-slate-300);
+  --color-brand-500: var(--color-slate-500);
+  --color-brand-600: var(--color-slate-600);
+  --color-brand-700: var(--color-slate-700);
 }
 
 @layer base {

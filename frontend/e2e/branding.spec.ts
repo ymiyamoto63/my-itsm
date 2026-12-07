@@ -1,3 +1,5 @@
+import AxeBuilder from '@axe-core/playwright'
+import type { Page } from '@playwright/test'
 import { expect, signOut, test } from './fixtures'
 
 const png = Buffer.from(
@@ -30,3 +32,43 @@ test('an admin names the service desk and sets its logo', async ({ page, signIn 
   await signOut(page)
   await expect(page.getByText(name)).toBeVisible()
 })
+
+const brandColors = ['青', '青緑', '緑', '紫', '赤', '灰', '藍']
+
+test('every brand color keeps the sign-in page and the help center readable', async ({
+  page,
+  signIn,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await signIn('admin', 'admin/branding')
+  const violations: string[] = []
+  for (const color of brandColors) {
+    await page.goto('admin/branding')
+    await page.getByText(color, { exact: true }).click()
+    await expect(page.getByRole('status')).toHaveText('ブランドの色を保存しました')
+    await page.goto('')
+    await expect(page.locator('[data-test="help-center-hero"]')).toBeVisible()
+    violations.push(...(await contrastViolations(page, `${color} /`)))
+  }
+  await expect(page.locator('html')).not.toHaveAttribute('data-brand')
+
+  await page.goto('admin/branding')
+  await page.getByText('青緑', { exact: true }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-brand', 'TEAL')
+  await signOut(page)
+  await expect(page.locator('[data-test="sign-in-brand"]')).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('data-brand', 'TEAL')
+  violations.push(...(await contrastViolations(page, '青緑 /signin')))
+  await signIn('admin', 'admin/branding')
+  await page.getByText('藍', { exact: true }).click()
+  await expect(page.getByRole('status')).toHaveText('ブランドの色を保存しました')
+
+  expect(violations).toEqual([])
+})
+
+async function contrastViolations(page: Page, where: string) {
+  const results = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()
+  return results.violations.flatMap((violation) =>
+    violation.nodes.map((node) => `${where}: ${node.target.join(' ')}`),
+  )
+}

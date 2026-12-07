@@ -28,9 +28,18 @@ const recent = computed(() => {
   <AppPage>
     <AnnouncementBanner :it-service-key="null" class="mb-6" />
     <ServiceStatusSummary class="mb-6" />
-    <h1 class="text-2xl font-bold">{{ t('portal.greeting', { name: user?.displayName }) }}</h1>
-    <p class="mt-1 text-muted">{{ t('portal.lead') }}</p>
-    <HelpCenterSearch />
+    <div
+      class="overflow-hidden rounded-2xl bg-primary-deep px-6 pt-8 pb-20 text-on-accent sm:px-10"
+      data-test="help-center-hero"
+    >
+      <h1 class="text-2xl font-bold sm:text-3xl">
+        {{ t('portal.greeting', { name: user?.displayName }) }}
+      </h1>
+      <p class="mt-2 text-on-accent/85">{{ t('portal.lead') }}</p>
+    </div>
+    <div class="relative -mt-20 px-4 sm:px-8">
+      <HelpCenterSearch />
+    </div>
 
     <QueryState :queries="[itServices]">
       <EmptyState

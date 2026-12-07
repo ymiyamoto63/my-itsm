@@ -11,6 +11,7 @@ import com.example.backend.integration.automation.domain.RuleRun;
 import com.example.backend.integration.automation.domain.Trigger;
 import com.example.backend.integration.notification.domain.CustomerEvent;
 import com.example.backend.itsm.change.domain.ChangeResult;
+import com.example.backend.platform.branding.domain.BrandColor;
 import com.example.backend.platform.department.domain.DepartmentRole;
 import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.itservice.domain.FieldKind;
@@ -86,6 +87,7 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("customer_notice_templates_event_is_known", namesOf(CustomerEvent.values())),
             Map.entry("services_portal_color_is_known", namesOf(PortalColor.values())),
             Map.entry("services_portal_icon_is_known", namesOf(PortalIcon.values())),
+            Map.entry("branding_color_is_known", namesOf(BrandColor.values())),
             Map.entry("alerts_priority_is_known", namesOf(Priority.values())),
             Map.entry("alerts_status_is_known", namesOf(AlertStatus.values())),
             Map.entry("escalation_steps_target_is_known", namesOf(EscalationTarget.values())),

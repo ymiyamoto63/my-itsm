@@ -1,5 +1,6 @@
 package com.example.backend.platform.branding.application;
 
+import com.example.backend.platform.branding.domain.BrandColor;
 import com.example.backend.platform.branding.domain.Branding;
 import com.example.backend.platform.branding.domain.BrandingChanged;
 import com.example.backend.platform.branding.domain.DeskName;
@@ -20,11 +21,13 @@ import org.springframework.transaction.annotation.Transactional;
 public class ServiceDeskBranding {
 
     private final DeskNames names;
+    private final BrandColors colors;
     private final Logos logos;
     private final ApplicationEventPublisher events;
 
-    public ServiceDeskBranding(DeskNames names, Logos logos, ApplicationEventPublisher events) {
+    public ServiceDeskBranding(DeskNames names, BrandColors colors, Logos logos, ApplicationEventPublisher events) {
         this.names = names;
+        this.colors = colors;
         this.logos = logos;
         this.events = events;
     }
@@ -32,7 +35,7 @@ public class ServiceDeskBranding {
     @Anyone
     @Transactional(readOnly = true)
     public Branding current() {
-        return new Branding(names.current(), logos.updatedAt().orElse(null));
+        return new Branding(names.current(), colors.current(), logos.updatedAt().orElse(null));
     }
 
     @Anyone
@@ -52,6 +55,19 @@ public class ServiceDeskBranding {
                     actor,
                     BrandingChanged.Kind.RENAMED,
                     List.of(new SettingChange("name", previous.value(), renamed.value()))));
+        }
+        return current();
+    }
+
+    @Transactional
+    public Branding recolor(BrandColor color, User actor) {
+        BrandColor previous = colors.current();
+        if (previous != color) {
+            colors.change(color);
+            events.publishEvent(new BrandingChanged(
+                    actor,
+                    BrandingChanged.Kind.RECOLORED,
+                    List.of(new SettingChange("brandColor", previous.name(), color.name()))));
         }
         return current();
     }
