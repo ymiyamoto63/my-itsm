@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { inlineInputClass, inputClass } from '@/shared/ui/classes'
+import { inlineInputClass, inputClass, tableHeadClass } from '@/shared/ui/classes'
 import { useDebounced } from '@/shared/ui/debounced'
 import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
@@ -63,7 +63,7 @@ const selected = computed(() =>
           <div class="min-w-0">
             <EmptyState v-if="accounts.data.value?.length === 0" :message="t('userAdmin.none')" />
             <table v-else class="w-full text-left text-sm wrap-anywhere">
-              <thead class="text-xs text-muted">
+              <thead :class="tableHeadClass">
                 <tr>
                   <th class="px-3 py-2 font-medium">{{ t('userAdmin.columns.name') }}</th>
                   <th class="px-3 py-2 font-medium">{{ t('userAdmin.columns.email') }}</th>

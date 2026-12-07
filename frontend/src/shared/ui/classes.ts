@@ -13,3 +13,5 @@ export const quietButtonClass =
   'inline-flex items-center justify-center rounded-md px-2 py-1 text-sm text-secondary transition hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-40'
 
 export const cardClass = 'rounded-2xl border border-line bg-surface shadow-sm'
+
+export const tableHeadClass = 'bg-sunken/60 text-left text-xs text-secondary'

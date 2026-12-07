@@ -10,6 +10,7 @@ import {
   inputClass,
   quietButtonClass,
   secondaryButtonClass,
+  tableHeadClass,
 } from '@/shared/ui/classes'
 import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
@@ -342,7 +343,7 @@ const tileClass = [cardClass, 'p-4']
             <section :class="[cardClass, 'p-5']" :aria-label="t('report.byAssignee')">
               <h2 class="text-sm font-semibold">{{ t('report.byAssignee') }}</h2>
               <table class="mt-3 w-full text-sm">
-                <thead class="text-xs text-muted">
+                <thead :class="tableHeadClass">
                   <tr>
                     <th class="text-left font-normal"></th>
                     <th class="text-right font-normal">{{ t('report.total') }}</th>

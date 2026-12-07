@@ -3,13 +3,16 @@ import { ServiceMarkFor } from '@/features/platform/it-service'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
+import { PriorityLabel, StatusBadge, WorkCategoryBadge } from '@/features/service-desk/request'
+import PersonAvatar from '@/shared/ui/PersonAvatar.vue'
+import RelativeTime from '@/shared/ui/RelativeTime.vue'
 import {
-  formatDateTime,
-  PriorityLabel,
-  StatusBadge,
-  WorkCategoryBadge,
-} from '@/features/service-desk/request'
-import { cardClass, inputClass, quietButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
+  cardClass,
+  inputClass,
+  quietButtonClass,
+  secondaryButtonClass,
+  tableHeadClass,
+} from '@/shared/ui/classes'
 import { linkTo } from '@/shared/api/http'
 import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
@@ -276,7 +279,7 @@ const emptyMessage = computed(() =>
           <EmptyState v-if="queue.data.value?.length === 0" class="mt-6" :message="emptyMessage" />
           <div v-else :class="[cardClass, 'mt-6 overflow-x-auto']">
             <table class="w-full text-left text-sm">
-              <thead class="text-xs text-muted">
+              <thead :class="tableHeadClass">
                 <tr class="border-b border-line">
                   <th scope="col" class="w-10 py-2.5 pl-4">
                     <input
@@ -357,10 +360,13 @@ const emptyMessage = computed(() =>
                     </ul>
                   </td>
                   <td class="px-4 py-3 whitespace-nowrap">
-                    {{ request.reporter.displayName }}
+                    <span class="flex items-center gap-2">
+                      <PersonAvatar :name="request.reporter.displayName" />
+                      {{ request.reporter.displayName }}
+                    </span>
                     <span
                       v-if="request.reporterOrganizations.length > 0"
-                      class="block max-w-48 truncate text-xs text-muted"
+                      class="block max-w-48 truncate pl-8 text-xs text-muted"
                       data-test="reporter-organizations"
                       :title="
                         request.reporterOrganizations
@@ -379,7 +385,10 @@ const emptyMessage = computed(() =>
                     <PriorityLabel :priority="request.priority" />
                   </td>
                   <td class="px-4 py-3 whitespace-nowrap">
-                    <span v-if="request.assignee">{{ request.assignee.displayName }}</span>
+                    <span v-if="request.assignee" class="flex items-center gap-2">
+                      <PersonAvatar :name="request.assignee.displayName" />
+                      {{ request.assignee.displayName }}
+                    </span>
                     <span v-else class="text-faint">{{ t('queue.unassigned') }}</span>
                   </td>
                   <td class="px-4 py-3 whitespace-nowrap">
@@ -393,7 +402,7 @@ const emptyMessage = computed(() =>
                     />
                   </td>
                   <td class="px-4 py-3 text-xs whitespace-nowrap text-muted">
-                    {{ formatDateTime(request.updatedAt) }}
+                    <RelativeTime :at="request.updatedAt" />
                   </td>
                 </tr>
               </tbody>

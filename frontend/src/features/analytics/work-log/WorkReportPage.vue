@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useServiceChoice } from '@/features/platform/department'
 import { useItServices } from '@/features/platform/it-service'
-import { cardClass, inputClass } from '@/shared/ui/classes'
+import { cardClass, inputClass, tableHeadClass } from '@/shared/ui/classes'
 import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { REPORTED_REQUESTS, useWorkReport } from './api'
@@ -96,7 +96,7 @@ const report = useWorkReport(() =>
             <section :class="[cardClass, 'p-4']" aria-labelledby="work-by-person">
               <h2 id="work-by-person" class="text-sm font-semibold">{{ t('workLog.byPerson') }}</h2>
               <table class="mt-2 w-full text-sm">
-                <thead class="text-left text-xs text-muted">
+                <thead :class="tableHeadClass">
                   <tr>
                     <th class="py-1 font-medium">{{ t('workLog.person') }}</th>
                     <th class="py-1 text-right font-medium">{{ t('workLog.duration') }}</th>
@@ -117,7 +117,7 @@ const report = useWorkReport(() =>
                 {{ t('workLog.byRequest', { count: REPORTED_REQUESTS }) }}
               </h2>
               <table class="mt-2 w-full text-sm">
-                <thead class="text-left text-xs text-muted">
+                <thead :class="tableHeadClass">
                   <tr>
                     <th class="py-1 font-medium">{{ t('workLog.request') }}</th>
                     <th class="py-1 text-right font-medium">{{ t('workLog.duration') }}</th>
