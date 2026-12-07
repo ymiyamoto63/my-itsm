@@ -1,13 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import {
-  formatDateTime,
-  StatusBadge,
-  useSharingName,
-  type ServiceRequest,
-} from '@/features/service-desk/request'
+import { StatusBadge, useSharingName, type ServiceRequest } from '@/features/service-desk/request'
 import { ServiceMarkFor } from '@/features/platform/it-service'
 import AppIcon from '@/shared/ui/AppIcon.vue'
+import RelativeTime from '@/shared/ui/RelativeTime.vue'
 
 defineProps<{ requests: ServiceRequest[]; viewerId?: string }>()
 
@@ -34,7 +30,7 @@ const sharingName = useSharingName()
               {{
                 request.reporter.id === viewerId ? t('portal.you') : request.reporter.displayName
               }}
-              · {{ request.requestTypeName }} · {{ formatDateTime(request.createdAt) }}
+              · {{ request.requestTypeName }} · <RelativeTime :at="request.createdAt" />
             </span>
             <span
               v-if="request.sharedWith"

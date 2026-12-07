@@ -31,4 +31,12 @@ describe('shared classes', () => {
 
     expect(conflicts).toEqual([])
   })
+
+  it('give every list table the same header band', () => {
+    const styledHeads = sources.flatMap(([file, source]) =>
+      [...source.matchAll(/<thead\s+class="[^"]*"/g)].map((match) => `${file}: ${match[0]}`),
+    )
+
+    expect(styledHeads).toEqual([])
+  })
 })

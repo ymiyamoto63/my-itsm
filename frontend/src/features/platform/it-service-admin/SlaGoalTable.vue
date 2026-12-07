@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { PriorityLabel, priorities, type Priority } from '@/features/service-desk/request'
-import { inputClass } from '@/shared/ui/classes'
+import { inputClass, tableHeadClass } from '@/shared/ui/classes'
 import type { SlaMetric } from './sla-metrics-api'
 import { hoursOf, isValidHours, type GoalsDraft, type HoursByPriority } from './sla-goals-draft'
 
@@ -25,7 +25,7 @@ function placeholder(metric: SlaMetric, priority: Priority): string {
 
 <template>
   <table class="w-full text-left text-sm">
-    <thead class="text-xs text-muted">
+    <thead :class="tableHeadClass">
       <tr>
         <th scope="col" class="py-2 pr-4 font-medium">{{ t('itServiceAdmin.sla.priority') }}</th>
         <th
