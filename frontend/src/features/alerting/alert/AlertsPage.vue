@@ -1,33 +1,25 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCurrentUser } from '@/features/platform/auth'
-import { canManage, useDepartments } from '@/features/platform/department'
+import { canManage, useDepartments, useServiceChoice } from '@/features/platform/department'
 import { useItServices } from '@/features/platform/it-service'
 import { PriorityLabel, formatDateTime } from '@/features/service-desk/request'
 import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { cardClass, inputClass } from '@/shared/ui/classes'
-import { alertStatuses, useAlerts, type AlertStatus } from './api'
+import { alertStatuses, useAlerts, useOpenAlertCounts, type AlertStatus } from './api'
 import EscalationEditor from './EscalationEditor.vue'
 import IntegrationEditor from './IntegrationEditor.vue'
 import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const { data: user } = useCurrentUser()
-const itServices = useItServices()
-const itServiceKey = ref('')
+const allServices = useItServices()
+const serviceKeys = computed(() => (allServices.data.value ?? []).map((service) => service.key))
+const openAlerts = useOpenAlertCounts(serviceKeys)
+const { itServiceKey, itServices } = useServiceChoice('alerts', openAlerts)
 const status = ref<AlertStatus>('OPEN')
-
-watch(
-  () => itServices.data.value,
-  (loaded) => {
-    if (itServiceKey.value === '' && loaded && loaded.length > 0) {
-      itServiceKey.value = loaded[0]?.key ?? ''
-    }
-  },
-  { immediate: true },
-)
 
 const alerts = useAlerts(itServiceKey, status)
 const departments = useDepartments()
@@ -57,7 +49,14 @@ const managesItService = computed(
             :key="itService.key"
             :value="itService.key"
           >
-            {{ itService.name }}
+            {{
+              openAlerts(itService.key) > 0
+                ? t('alert.serviceWithOpen', {
+                    name: itService.name,
+                    count: openAlerts(itService.key),
+                  })
+                : itService.name
+            }}
           </option>
         </select>
       </div>
