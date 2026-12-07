@@ -39,7 +39,7 @@ test('an agent picks the impact and urgency and the priority follows', async ({
     'true',
   )
 
-  const priority = page.getByLabel('優先度', { exact: true })
+  const priority = page.getByRole('button', { name: '優先度', exact: true })
   await priority.focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('option', { name: '最高', exact: true })).toBeFocused()
@@ -48,6 +48,7 @@ test('an agent picks the impact and urgency and the priority follows', async ({
     await expect(page.getByRole('option', { name: next, exact: true })).toBeFocused()
   }
   await page.keyboard.press('Enter')
+  await expect(page.getByRole('listbox')).toBeHidden()
   await expect(priority).toHaveText('低')
   await expect(
     card.getByText('優先度をあとから手で変えたので、マスの優先度と違います。'),

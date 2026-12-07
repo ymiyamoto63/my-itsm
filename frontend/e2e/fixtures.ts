@@ -57,6 +57,7 @@ export async function openSection(page: Page, name: string) {
 export async function choose(field: Locator, option: string) {
   await field.click()
   await field.page().getByRole('option', { name: option, exact: true }).click()
+  await expect(field.page().getByRole('listbox')).toBeHidden()
   await expect(field).toContainText(option)
 }
 
