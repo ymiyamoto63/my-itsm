@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { cardClass } from '@/shared/ui/classes'
+import { cardClass, tableHeadClass } from '@/shared/ui/classes'
 import type { CustomerReport } from './api'
 import { ratingAverage, totalsOf } from './customer-report'
 import { achievement } from './report-summary'
@@ -70,7 +70,7 @@ const cellClass = 'px-3 py-2 align-top'
       </div>
       <div :class="[cardClass, 'mt-6 overflow-x-auto']">
         <table class="w-full text-sm" :aria-label="t('report.customer.byContract')">
-          <thead class="text-left text-xs text-muted">
+          <thead :class="tableHeadClass">
             <tr>
               <th :class="[cellClass, 'font-normal']">{{ t('report.customer.service') }}</th>
               <th :class="[cellClass, 'font-normal']">{{ t('report.customer.party') }}</th>
