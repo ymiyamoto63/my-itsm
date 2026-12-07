@@ -159,9 +159,7 @@ function startOver() {
                   <p class="text-xs font-semibold text-faint">{{ t('assistant.citations') }}</p>
                   <ol class="mt-1 space-y-1">
                     <li v-for="citation in turn.reply.citations" :key="citation.n" class="text-xs">
-                      <RouterLink
-                        :to="citation.path"
-                        class="text-brand-700 underline dark:text-brand-300"
+                      <RouterLink :to="citation.path" class="text-primary-strong underline"
                         >[{{ citation.n }}] {{ citation.title }}</RouterLink
                       >
                     </li>
