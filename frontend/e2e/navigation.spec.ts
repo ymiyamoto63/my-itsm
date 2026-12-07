@@ -105,3 +105,26 @@ test('the glossary explains the words by business domain', async ({ page, signIn
   await expect(page.getByRole('term')).toHaveText([/満足度/])
   await expect(page.getByRole('definition')).toContainText(['5 段階'])
 })
+
+test('staff see where they are and search requests from the header', async ({ page, signIn }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await signIn('admin', 'assets')
+  await expect(page.getByRole('navigation', { name: '今いる場所' })).toHaveText(
+    /変更と資産\s*\/\s*資産/,
+  )
+
+  await page.keyboard.press('/')
+  await expect(page.getByRole('searchbox', { name: '依頼を検索' })).toBeFocused()
+  await page.keyboard.type('NET-1')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/queue\?text=NET-1$/)
+  await expect(page.getByRole('navigation', { name: '今いる場所' })).toHaveText(
+    /サービスデスク\s*\/\s*キュー/,
+  )
+})
+
+test('customers have no request search in the header', async ({ page, signIn }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await signIn('customer')
+  await expect(page.getByRole('searchbox', { name: '依頼を検索' })).toHaveCount(0)
+})

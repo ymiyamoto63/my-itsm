@@ -1,20 +1,13 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/shared/ui/AppIcon.vue'
+import { useActiveRoute } from './active-route'
 import type { NavGroup } from './navigation'
 
 defineProps<{ groups: NavGroup[]; collapsed: boolean }>()
 
 const { t } = useI18n()
-const route = useRoute()
-const router = useRouter()
-
-function isActive(name: string) {
-  if (route.name === name) return true
-  const path = router.resolve({ name }).path
-  return path !== '/' && route.path.startsWith(`${path}/`)
-}
+const isActive = useActiveRoute()
 </script>
 
 <template>
@@ -37,7 +30,7 @@ function isActive(name: string) {
             class="relative flex items-center gap-3 rounded-lg px-3 py-1.5 whitespace-nowrap transition"
             :class="[
               isActive(item.route)
-                ? 'bg-primary-soft font-semibold text-primary-strong'
+                ? 'bg-primary-soft font-semibold text-primary-strong before:absolute before:inset-y-1.5 before:-left-2 before:w-1 before:rounded-r-full before:bg-primary-solid'
                 : 'text-secondary hover:bg-sunken hover:text-ink',
               collapsed ? 'justify-center' : '',
             ]"
