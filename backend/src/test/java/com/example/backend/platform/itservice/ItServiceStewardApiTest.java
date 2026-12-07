@@ -74,7 +74,7 @@ class ItServiceStewardApiTest extends ApiTest {
         String before = body(get(department, admin));
 
         assertThat(get(service, outsider)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(put(service + "/portal", Map.of("greeting", "よそ", "color", "BLUE"), outsider))
+        assertThat(put(service + "/portal", Map.of("greeting", "よそ", "color", "BLUE", "icon", "HEADSET"), outsider))
                 .hasStatus(HttpStatus.NOT_FOUND);
         assertThat(post(service + "/request-types", requestType("よそ"), outsider))
                 .hasStatus(HttpStatus.NOT_FOUND);
@@ -115,9 +115,10 @@ class ItServiceStewardApiTest extends ApiTest {
         assertThat(get(goals, member)).hasStatusOk();
 
         String portal = "/api/services/" + itServiceKey + "/portal";
-        assertThat(put(portal, Map.of("greeting", "ようこそ", "color", "BLUE"), lead))
+        assertThat(put(portal, Map.of("greeting", "ようこそ", "color", "BLUE", "icon", "HEADSET"), lead))
                 .hasStatusOk();
-        assertThat(put(portal, Map.of("greeting", "", "color", "BLUE"), member)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(put(portal, Map.of("greeting", "", "color", "BLUE", "icon", "HEADSET"), member))
+                .hasStatus(HttpStatus.FORBIDDEN);
     }
 
     @Test

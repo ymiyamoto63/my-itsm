@@ -147,7 +147,7 @@ erDiagram
 | [`automation_runs`](#automation_runs) | 自動化の実行記録 | 自動化 | `V16__create_automation_rules.sql` |
 | [`assistant_synced_documents`](#assistant_synced_documents) | 送った文書 | AI アシスタントの同期 | `V118__add_assistant_sync.sql` |
 | [`assistant_synced_entitlements`](#assistant_synced_entitlements) | 送った見てよい鍵 | AI アシスタントの同期 | `V118__add_assistant_sync.sql` |
-| [`assistant_settings`](#assistant_settings) | AI アシスタントの設定 | AI アシスタントの設定 | `V119__add_assistant_settings.sql` |
+| [`assistant_settings`](#assistant_settings) | AI アシスタントの設定 | AI アシスタントの設定 | `V120__add_assistant_settings.sql` |
 
 ### 受付チャネル の表
 
@@ -316,7 +316,7 @@ erDiagram
 
 #### assistant_settings
 
-論理名: AI アシスタントの設定 / 主題領域: AI アシスタントの設定 / 作成したマイグレーション: `V119__add_assistant_settings.sql`
+論理名: AI アシスタントの設定 / 主題領域: AI アシスタントの設定 / 作成したマイグレーション: `V120__add_assistant_settings.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |

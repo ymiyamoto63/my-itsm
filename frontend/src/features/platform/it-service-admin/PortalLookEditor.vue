@@ -4,11 +4,16 @@ import { useI18n } from 'vue-i18n'
 import {
   PortalBanner,
   portalColors,
+  portalIcons,
+  serviceColorClass,
+  serviceIconName,
   useUpdatePortal,
   type PortalColor,
+  type PortalIcon,
   type ItService,
 } from '@/features/platform/it-service'
 import { HttpError } from '@/shared/api/http'
+import AppIcon from '@/shared/ui/AppIcon.vue'
 import { cardClass, inputClass, primaryButtonClass } from '@/shared/ui/classes'
 
 const props = defineProps<{ itService: ItService }>()
@@ -17,12 +22,14 @@ const { t } = useI18n()
 const save = useUpdatePortal(() => props.itService.key)
 const greeting = ref('')
 const color = ref<PortalColor>('BLUE')
+const icon = ref<PortalIcon>('HEADSET')
 
 watch(
   () => props.itService.portal,
   (portal) => {
     greeting.value = portal.greeting
     color.value = portal.color
+    icon.value = portal.icon
   },
   { immediate: true },
 )
@@ -30,11 +37,12 @@ watch(
 const dirty = computed(
   () =>
     greeting.value.trim() !== props.itService.portal.greeting ||
-    color.value !== props.itService.portal.color,
+    color.value !== props.itService.portal.color ||
+    icon.value !== props.itService.portal.icon,
 )
 const preview = computed(() => ({
   ...props.itService,
-  portal: { greeting: greeting.value.trim(), color: color.value },
+  portal: { greeting: greeting.value.trim(), color: color.value, icon: icon.value },
 }))
 const saveError = computed(() => {
   const error = save.error.value
@@ -48,7 +56,7 @@ const saveError = computed(() => {
 <template>
   <form
     class="grid max-w-5xl gap-6 lg:grid-cols-2"
-    @submit.prevent="save.mutate({ greeting: greeting.trim(), color })"
+    @submit.prevent="save.mutate({ greeting: greeting.trim(), color, icon })"
   >
     <div :class="[cardClass, 'space-y-5 p-5']">
       <p class="text-sm text-muted">
@@ -82,7 +90,25 @@ const saveError = computed(() => {
               :value="option"
               class="sr-only"
             />
+            <span
+              aria-hidden="true"
+              :class="['size-3 rounded-full', serviceColorClass[option].solid]"
+            />
             {{ t(`itServiceAdmin.portal.colors.${option}`) }}
+          </label>
+        </div>
+      </fieldset>
+      <fieldset class="space-y-2">
+        <legend class="text-sm font-medium">{{ t('itServiceAdmin.portal.icon') }}</legend>
+        <div class="flex flex-wrap gap-2">
+          <label
+            v-for="option in portalIcons"
+            :key="option"
+            class="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-1.5 text-sm ring-1 ring-line has-checked:ring-2 has-checked:ring-primary"
+          >
+            <input v-model="icon" type="radio" name="portal-icon" :value="option" class="sr-only" />
+            <AppIcon :name="serviceIconName[option]" />
+            {{ t(`itServiceAdmin.portal.icons.${option}`) }}
           </label>
         </div>
       </fieldset>

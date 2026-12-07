@@ -10984,9 +10984,13 @@
           },
           "greeting" : {
             "type" : "string"
+          },
+          "icon" : {
+            "type" : "string",
+            "enum" : [ "HEADSET", "NETWORK", "CLOUD", "SHIELD", "SERVER", "MONITOR", "KEY", "MAIL", "DATABASE", "PHONE" ]
           }
         },
-        "required" : [ "color", "greeting" ]
+        "required" : [ "color", "greeting", "icon" ]
       },
       "com.example.backend.platform.itservice.web.OrganizationReachController.OrganizationRef" : {
         "type" : "object",
@@ -11010,9 +11014,13 @@
           },
           "greeting" : {
             "type" : "string"
+          },
+          "icon" : {
+            "type" : "string",
+            "enum" : [ "HEADSET", "NETWORK", "CLOUD", "SHIELD", "SERVER", "MONITOR", "KEY", "MAIL", "DATABASE", "PHONE" ]
           }
         },
-        "required" : [ "color", "greeting" ]
+        "required" : [ "color", "greeting", "icon" ]
       },
       "com.example.backend.platform.itservice.web.RequestTypeRequest" : {
         "type" : "object",

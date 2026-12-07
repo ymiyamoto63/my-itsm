@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { AnnouncementBanner, ServiceStatusSummary } from '@/features/self-service/announcement'
 import { useCurrentUser } from '@/features/platform/auth'
 import { HelpCenterSearch } from '@/features/self-service/help-center'
-import { useItServices } from '@/features/platform/it-service'
+import { ServiceMark, useItServices } from '@/features/platform/it-service'
 import { useMyRequests } from '@/features/service-desk/request'
 import { cardClass } from '@/shared/ui/classes'
 import EmptyState from '@/shared/ui/EmptyState.vue'
@@ -47,10 +47,15 @@ const recent = computed(() => {
               'block h-full p-5 transition hover:border-primary/60 hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary',
             ]"
           >
-            <p class="font-semibold">{{ itService.name }}</p>
-            <p class="mt-1 line-clamp-2 text-sm text-muted">
-              {{ itService.description }}
-            </p>
+            <div class="flex items-start gap-3">
+              <ServiceMark :look="itService.portal" />
+              <div class="min-w-0">
+                <p class="font-semibold">{{ itService.name }}</p>
+                <p class="mt-1 line-clamp-2 text-sm text-muted">
+                  {{ itService.description }}
+                </p>
+              </div>
+            </div>
           </RouterLink>
         </li>
       </ul>

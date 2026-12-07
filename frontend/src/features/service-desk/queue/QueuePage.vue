@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ServiceMarkFor } from '@/features/platform/it-service'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
@@ -326,7 +327,10 @@ const emptyMessage = computed(() =>
                     />
                   </td>
                   <td class="px-4 py-3 font-mono text-xs whitespace-nowrap text-muted">
-                    {{ request.key }}
+                    <span class="flex items-center gap-2">
+                      <ServiceMarkFor :it-service-key="request.itServiceKey" size="sm" />
+                      {{ request.key }}
+                    </span>
                   </td>
                   <td class="max-w-md px-4 py-3">
                     <RouterLink

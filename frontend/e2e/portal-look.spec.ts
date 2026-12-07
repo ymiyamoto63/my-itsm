@@ -21,6 +21,7 @@ test('a customer answers only the questions their earlier choice calls for', asy
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
   await expect(page.getByText('受注の連絡')).toBeVisible()
+  await expect(page.locator('[data-test="service-mark"]')).toHaveAttribute('data-icon', 'NETWORK')
 })
 
 test('an admin sets the portal look and a field shown for one option', async ({ page, signIn }) => {
@@ -37,6 +38,8 @@ test('an admin sets the portal look and a field shown for one option', async ({ 
   await page.getByText('緑', { exact: true }).click()
   const banner = page.locator('[data-test="portal-banner"]')
   await expect(banner).toHaveAttribute('data-color', 'GREEN')
+  await page.getByText('クラウド', { exact: true }).click()
+  await expect(banner.locator('[data-test="service-mark"]')).toHaveAttribute('data-icon', 'CLOUD')
   await expect(banner).toContainText('急ぎは内線 5678 へ')
   const look = page.locator('form').filter({ has: page.getByLabel('案内文') })
   await look.getByRole('button', { name: '保存' }).click()
@@ -58,6 +61,9 @@ test('an admin sets the portal look and a field shown for one option', async ({ 
 
   await page.goto(`portal/${key}`)
   await expect(page.locator('[data-test="portal-banner"]')).toHaveAttribute('data-color', 'GREEN')
+  await expect(
+    page.locator('[data-test="portal-banner"] [data-test="service-mark"]'),
+  ).toHaveAttribute('data-icon', 'CLOUD')
   await page.getByRole('link', { name: /PC の相談/ }).click()
   await expect(page.getByLabel('macOS のバージョン')).toHaveCount(0)
   await page.getByLabel('OS').selectOption('Mac')

@@ -69,9 +69,9 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V119__add_assistant_settings.sql` |
+| 最新のマイグレーション | `V120__add_assistant_settings.sql` |
 | 表の数 | 87 |
-| 列の数 | 434 |
+| 列の数 | 435 |
 | 外部キーの数 | 149 |
 
 ## 表の一覧
@@ -92,7 +92,7 @@ flowchart LR
 | [`asset_relations`](configuration.md#asset_relations) | 資産の関係 | `configuration` | 資産 | `V81__create_asset_relations.sql` |
 | [`asset_types`](configuration.md#asset_types) | 資産の種類 | `configuration` | 資産 | `V20__create_assets.sql` |
 | [`assets`](configuration.md#assets) | 資産 | `configuration` | 資産 | `V20__create_assets.sql` |
-| [`assistant_settings`](integration.md#assistant_settings) | AI アシスタントの設定 | `integration` | AI アシスタントの設定 | `V119__add_assistant_settings.sql` |
+| [`assistant_settings`](integration.md#assistant_settings) | AI アシスタントの設定 | `integration` | AI アシスタントの設定 | `V120__add_assistant_settings.sql` |
 | [`assistant_synced_documents`](integration.md#assistant_synced_documents) | 送った文書 | `integration` | AI アシスタントの同期 | `V118__add_assistant_sync.sql` |
 | [`assistant_synced_entitlements`](integration.md#assistant_synced_entitlements) | 送った見てよい鍵 | `integration` | AI アシスタントの同期 | `V118__add_assistant_sync.sql` |
 | [`attachments`](servicedesk.md#attachments) | 添付ファイル | `servicedesk` | 依頼 | `V35__create_attachments.sql` |

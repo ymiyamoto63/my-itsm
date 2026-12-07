@@ -811,6 +811,7 @@ interface Schemas {
   "com.example.backend.platform.itservice.web.ItServiceResponse.Portal": {
     color: "BLUE" | "TEAL" | "GREEN" | "VIOLET" | "ROSE" | "AMBER"
     greeting: string
+    icon: "HEADSET" | "NETWORK" | "CLOUD" | "SHIELD" | "SERVER" | "MONITOR" | "KEY" | "MAIL" | "DATABASE" | "PHONE"
   }
   "com.example.backend.platform.itservice.web.OrganizationReachController.OrganizationRef": {
     id: string
@@ -819,6 +820,7 @@ interface Schemas {
   "com.example.backend.platform.itservice.web.PortalRequest": {
     color: "BLUE" | "TEAL" | "GREEN" | "VIOLET" | "ROSE" | "AMBER"
     greeting: string
+    icon: "HEADSET" | "NETWORK" | "CLOUD" | "SHIELD" | "SERVER" | "MONITOR" | "KEY" | "MAIL" | "DATABASE" | "PHONE"
   }
   "com.example.backend.platform.itservice.web.RequestTypeRequest": {
     description: string
