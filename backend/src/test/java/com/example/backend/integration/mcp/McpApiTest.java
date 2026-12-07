@@ -1,0 +1,203 @@
+package com.example.backend.integration.mcp;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.example.backend.ApiTest;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import tools.jackson.databind.JsonNode;
+
+class McpApiTest extends ApiTest {
+
+    private RequestPostProcessor admin;
+    private RequestPostProcessor agent;
+    private RequestPostProcessor alice;
+    private String stamp = "";
+    private String itServiceKey = "";
+    private String requestKey = "";
+
+    @BeforeEach
+    void setUp() {
+        stamp = UUID.randomUUID().toString().substring(0, 8);
+        admin = signedIn("mcp.admin@example.com", "管理者", "ADMIN");
+        agent = signedIn("mcp.agent." + stamp + "@example.com", "担当者", "AGENT");
+        alice = signedIn("mcp.alice." + stamp + "@example.com", "アリス", "CUSTOMER");
+        itServiceKey = uniqueItServiceKey();
+        assertThat(post("/api/services", Map.of("key", itServiceKey, "name", "相談", "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+        String type = read(
+                post(
+                        "/api/services/" + itServiceKey + "/request-types",
+                        Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
+                        admin),
+                "$.id");
+        requestKey = read(
+                post(
+                        "/api/services/" + itServiceKey + "/requests",
+                        Map.of(
+                                "requestTypeId",
+                                type,
+                                "summary",
+                                "VPN が切れる " + stamp,
+                                "details",
+                                "社外から使えない",
+                                "answers",
+                                Map.of(),
+                                "attachmentIds",
+                                List.of()),
+                        alice),
+                "$.key");
+        comment("証明書を入れ直してください", false);
+        comment("社内だけのメモ " + stamp, true);
+    }
+
+    @Test
+    void listsTheReadOnlyTools() {
+        JsonNode tools =
+                call(tokenOf(alice), "tools/list", Map.of()).path("result").path("tools");
+
+        assertThat(tools.findValuesAsString("name"))
+                .containsExactlyInAnyOrder("search_articles", "get_request", "list_my_requests");
+        tools.forEach(
+                tool -> assertThat(tool.path("annotations").path("readOnlyHint").asBoolean())
+                        .isTrue());
+    }
+
+    @Test
+    void readsARequestAsTheTokensOwner() {
+        String customer = tokenOf(alice);
+        String staff = tokenOf(agent);
+
+        JsonNode asCustomer = tool(customer, "get_request", Map.of("key", requestKey));
+        assertThat(asCustomer.path("isError").asBoolean()).isFalse();
+        assertThat(textOf(asCustomer))
+                .contains("VPN が切れる " + stamp)
+                .contains("証明書を入れ直してください")
+                .doesNotContain("社内だけのメモ");
+        assertThat(textOf(tool(staff, "get_request", Map.of("key", requestKey))))
+                .contains("社内だけのメモ " + stamp);
+        assertThat(textOf(tool(customer, "list_my_requests", Map.of()))).contains(requestKey);
+
+        RequestPostProcessor bob = signedIn("mcp.bob." + stamp + "@example.com", "ボブ", "CUSTOMER");
+        JsonNode asStranger = tool(tokenOf(bob), "get_request", Map.of("key", requestKey));
+        assertThat(asStranger.path("isError").asBoolean()).isTrue();
+        assertThat(textOf(asStranger)).doesNotContain("VPN が切れる");
+        assertThat(textOf(tool(tokenOf(bob), "list_my_requests", Map.of()))).doesNotContain(requestKey);
+    }
+
+    @Test
+    void hidesTheRequestsOfServicesTheAgentDoesNotHandle() {
+        String department = jdbc.sql("INSERT INTO departments (name) VALUES (:name) RETURNING id")
+                .param("name", "MCP の主管部 " + stamp)
+                .query(UUID.class)
+                .single()
+                .toString();
+        jdbc.sql("UPDATE services SET department_id = CAST(:department AS uuid) WHERE key = :key")
+                .param("department", department)
+                .param("key", itServiceKey)
+                .update();
+        assertThat(get("/api/requests/" + requestKey, agent)).hasStatus(HttpStatus.NOT_FOUND);
+
+        JsonNode outside = tool(tokenOf(agent), "get_request", Map.of("key", requestKey));
+        assertThat(outside.path("isError").asBoolean()).isTrue();
+        assertThat(textOf(outside)).doesNotContain("VPN が切れる");
+        assertThat(textOf(tool(tokenOf(admin), "get_request", Map.of("key", requestKey))))
+                .contains("VPN が切れる " + stamp);
+    }
+
+    @Test
+    void findsOnlyTheArticlesTheOwnerMayRead() {
+        article("一般公開の VPN の手順", "PUBLIC");
+        article("担当者だけの VPN の手順", "STAFF");
+
+        assertThat(textOf(tool(tokenOf(alice), "search_articles", Map.of("query", stamp))))
+                .contains("一般公開の VPN の手順")
+                .doesNotContain("担当者だけ");
+        assertThat(textOf(tool(tokenOf(agent), "search_articles", Map.of("query", stamp))))
+                .contains("一般公開の VPN の手順")
+                .contains("担当者だけの VPN の手順");
+    }
+
+    @Test
+    void refusesCallsWithoutAToken() {
+        assertThat(mvc.post()
+                        .uri("/api/mcp")
+                        .header(HttpHeaders.ACCEPT, "application/json, text/event-stream")
+                        .contentType("application/json")
+                        .content(body("tools/list", Map.of())))
+                .hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(mvc.post()
+                        .uri("/api/mcp")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer mitsm_unknown")
+                        .header(HttpHeaders.ACCEPT, "application/json, text/event-stream")
+                        .contentType("application/json")
+                        .content(body("tools/list", Map.of())))
+                .hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    private JsonNode tool(String token, String name, Map<String, Object> arguments) {
+        return call(token, "tools/call", Map.of("name", name, "arguments", arguments))
+                .path("result");
+    }
+
+    private JsonNode call(String token, String method, Map<String, Object> params) {
+        MvcTestResult result = mvc.post()
+                .uri("/api/mcp")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .header(HttpHeaders.ACCEPT, "application/json, text/event-stream")
+                .contentType("application/json")
+                .content(body(method, params))
+                .exchange();
+        assertThat(result).hasStatusOk();
+        return json.readTree(result.getResponse().getContentAsByteArray());
+    }
+
+    private String body(String method, Map<String, Object> params) {
+        return json.writeValueAsString(Map.of("jsonrpc", "2.0", "id", 1, "method", method, "params", params));
+    }
+
+    private static String textOf(JsonNode result) {
+        StringBuilder text = new StringBuilder();
+        result.path("content")
+                .forEach(content -> text.append(content.path("text").asString()));
+        return text.toString();
+    }
+
+    private String tokenOf(RequestPostProcessor owner) {
+        return read(post("/api/account/tokens", Map.of("name", "MCP"), owner), "$.secret");
+    }
+
+    private void comment(String body, boolean internal) {
+        assertThat(post(
+                        "/api/requests/" + requestKey + "/comments",
+                        Map.of("body", body, "internal", internal, "attachmentIds", List.of()),
+                        agent))
+                .hasStatus(HttpStatus.CREATED);
+    }
+
+    private void article(String title, String audience) {
+        assertThat(post(
+                        "/api/services/" + itServiceKey + "/articles",
+                        Map.of(
+                                "title",
+                                stamp + " " + title,
+                                "body",
+                                "本文 " + StandardCharsets.UTF_8.name(),
+                                "published",
+                                true,
+                                "audience",
+                                audience,
+                                "customers",
+                                List.of()),
+                        agent))
+                .hasStatus(HttpStatus.CREATED);
+    }
+}
