@@ -39,7 +39,7 @@ const { setOpen: openAssistant } = useAssistantPanel()
             </p>
             <ul class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
               <li v-for="item in everywhere" :key="item.feature">
-                <a :href="`#manual-${item.feature}`" class="text-brand-600 hover:underline">{{
+                <a :href="`#manual-${item.feature}`" class="text-primary hover:underline">{{
                   item.label
                 }}</a>
               </li>
@@ -51,7 +51,7 @@ const { setOpen: openAssistant } = useAssistantPanel()
             </p>
             <ul class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
               <li v-for="item in group.items" :key="item.route">
-                <a :href="`#manual-${item.route}`" class="text-brand-600 hover:underline">{{
+                <a :href="`#manual-${item.route}`" class="text-primary hover:underline">{{
                   item.label
                 }}</a>
               </li>
@@ -84,7 +84,7 @@ const { setOpen: openAssistant } = useAssistantPanel()
             </h3>
             <button
               type="button"
-              class="text-sm text-brand-600 hover:underline"
+              class="text-sm text-primary hover:underline"
               :aria-label="`${item.label}: ${t('manual.open')}`"
               @click="openAssistant(true)"
             >
@@ -120,7 +120,7 @@ const { setOpen: openAssistant } = useAssistantPanel()
             </h3>
             <RouterLink
               :to="{ name: item.route }"
-              class="text-sm text-brand-600 hover:underline"
+              class="text-sm text-primary hover:underline"
               :aria-label="`${item.label}: ${t('manual.open')}`"
             >
               {{ t('manual.open') }}

@@ -44,7 +44,7 @@ const recent = computed(() => {
             :to="{ name: 'portal-it-service', params: { itServiceKey: itService.key } }"
             :class="[
               cardClass,
-              'block h-full p-5 transition hover:border-brand-500/60 hover:shadow-md focus-visible:outline-2 focus-visible:outline-brand-600',
+              'block h-full p-5 transition hover:border-primary/60 hover:shadow-md focus-visible:outline-2 focus-visible:outline-primary',
             ]"
           >
             <p class="font-semibold">{{ itService.name }}</p>
@@ -59,7 +59,7 @@ const recent = computed(() => {
     <div v-if="user && recent.length > 0" class="mt-12">
       <div class="flex items-baseline justify-between">
         <h2 class="text-lg font-semibold">{{ t('portal.recentRequests') }}</h2>
-        <RouterLink :to="{ name: 'my-requests' }" class="text-sm text-brand-600 hover:underline">
+        <RouterLink :to="{ name: 'my-requests' }" class="text-sm text-primary hover:underline">
           {{ t('portal.allRequests') }}
         </RouterLink>
       </div>

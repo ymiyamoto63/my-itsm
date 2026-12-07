@@ -74,7 +74,7 @@ const iconButtonClass =
     >
       <RouterLink
         to="/"
-        class="flex h-14 shrink-0 items-center gap-2 px-5 text-sm font-semibold text-brand-600"
+        class="flex h-14 shrink-0 items-center gap-2 px-5 text-sm font-semibold text-primary"
       >
         <BrandMark />
         <span :class="['truncate', collapsed ? 'sr-only' : '']"><ServiceDeskName /></span>
@@ -109,7 +109,7 @@ const iconButtonClass =
               >
                 <div class="flex h-14 shrink-0 items-center justify-between px-4">
                   <DialogTitle
-                    class="flex min-w-0 items-center gap-2 text-sm font-semibold text-brand-600"
+                    class="flex min-w-0 items-center gap-2 text-sm font-semibold text-primary"
                     ><BrandMark /><span class="truncate"><ServiceDeskName /></span
                   ></DialogTitle>
                   <button
@@ -130,7 +130,7 @@ const iconButtonClass =
           </DialogRoot>
           <RouterLink
             to="/"
-            class="min-w-0 truncate text-sm font-semibold whitespace-nowrap text-brand-600 lg:hidden"
+            class="min-w-0 truncate text-sm font-semibold whitespace-nowrap text-primary lg:hidden"
             ><ServiceDeskName
           /></RouterLink>
           <div class="flex-1" />

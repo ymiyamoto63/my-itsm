@@ -81,11 +81,7 @@ async function revokeToken(token: ApiToken) {
     <p v-if="issue.error.value" role="alert" class="text-sm text-danger">
       {{ t('account.tokens.failed') }}
     </p>
-    <div
-      v-if="issued"
-      role="status"
-      class="space-y-2 rounded-lg bg-brand-50 p-3 text-sm dark:bg-brand-500/10"
-    >
+    <div v-if="issued" role="status" class="space-y-2 rounded-lg bg-primary-soft p-3 text-sm">
       <p>{{ t('account.tokens.issued', { name: issued.name }) }}</p>
       <CopyField :value="issued.secret" :label="t('account.tokens.secret')" />
     </div>

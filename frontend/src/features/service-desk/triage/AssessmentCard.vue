@@ -67,7 +67,7 @@ function choose(impact: Level, urgency: Level) {
                 class="w-full rounded-md border px-1 py-1.5 transition disabled:opacity-50"
                 :class="
                   isChosen(impact, urgency)
-                    ? 'border-brand-600 bg-brand-600 font-semibold text-on-accent'
+                    ? 'border-primary bg-primary-solid font-semibold text-on-accent'
                     : 'border-line hover:bg-sunken'
                 "
                 :aria-pressed="isChosen(impact, urgency)"

@@ -69,7 +69,7 @@ function save(id: string, body: WorkLogBody) {
       </h2>
       <RouterLink
         :to="{ name: 'work-report', params: { itServiceKey } }"
-        class="text-xs text-brand-700 hover:underline dark:text-brand-100"
+        class="text-xs text-primary-strong hover:underline"
       >
         {{ t('workLog.card.report') }}
       </RouterLink>

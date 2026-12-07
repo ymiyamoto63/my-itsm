@@ -82,7 +82,7 @@ async function removeType() {
         v-for="type in types"
         :key="type.id"
         type="button"
-        :class="[secondaryButtonClass, type.id === selectedId ? 'ring-2 ring-brand-500' : '']"
+        :class="[secondaryButtonClass, type.id === selectedId ? 'ring-2 ring-primary' : '']"
         @click="selectedId = type.id"
       >
         {{ type.name }}

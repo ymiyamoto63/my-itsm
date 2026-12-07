@@ -8,8 +8,10 @@ import App from './app/App.vue'
 import { createAppRouter } from './app/router'
 import { createAppQueryClient } from './app/query-client'
 import { i18n } from './app/i18n'
+import { applyStoredTheme } from './app/theme'
 
 z.config({ jitless: true })
+applyStoredTheme()
 
 const queryClient = createAppQueryClient()
 

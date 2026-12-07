@@ -15,10 +15,8 @@ const { t } = useI18n()
 const sharingName = useSharingName()
 
 const optionClass = (selected: boolean) => [
-  'relative flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-brand-500/30 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60',
-  selected
-    ? 'border-brand-500 bg-brand-50 dark:border-brand-400 dark:bg-brand-500/10'
-    : 'border-line hover:bg-sunken/50',
+  'relative flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-primary/30 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60',
+  selected ? 'border-primary bg-primary-soft' : 'border-line hover:bg-sunken/50',
 ]
 </script>
 
@@ -37,10 +35,7 @@ const optionClass = (selected: boolean) => [
         :value="target.id"
         :disabled="disabled"
       />
-      <span
-        class="mt-0.5 text-brand-600 dark:text-brand-300"
-        :class="sharedWith === target.id ? '' : 'opacity-60'"
-      >
+      <span class="mt-0.5 text-primary" :class="sharedWith === target.id ? '' : 'opacity-60'">
         <AppIcon name="building" />
       </span>
       <span class="min-w-0">

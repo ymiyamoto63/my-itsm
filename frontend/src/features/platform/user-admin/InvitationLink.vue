@@ -9,7 +9,7 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <div role="status" class="space-y-2 rounded-lg bg-brand-50 p-3 text-sm dark:bg-brand-500/10">
+  <div role="status" class="space-y-2 rounded-lg bg-primary-soft p-3 text-sm">
     <p>{{ t('userAdmin.invite.sent', { name: invitation.user.displayName }) }}</p>
     <CopyField :value="invitation.link" :label="t('userAdmin.invite.link')" />
   </div>

@@ -57,7 +57,7 @@ const report = useWorkReport(() =>
           class="-mb-px border-b-2 px-3 py-2 text-sm font-medium transition"
           :class="
             itService.key === props.itServiceKey
-              ? 'border-brand-600 text-brand-700 dark:text-brand-100'
+              ? 'border-primary text-primary-strong'
               : 'border-transparent text-muted hover:text-ink-soft'
           "
         >
@@ -128,7 +128,7 @@ const report = useWorkReport(() =>
                     <td class="py-1.5">
                       <RouterLink
                         :to="{ name: 'queue-request', params: { requestKey: row.key } }"
-                        class="text-brand-700 hover:underline dark:text-brand-100"
+                        class="text-primary-strong hover:underline"
                       >
                         {{ row.key }} {{ row.summary }}
                       </RouterLink>

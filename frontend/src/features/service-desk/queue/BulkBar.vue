@@ -73,7 +73,7 @@ function apply() {
       v-if="selected.length > 0"
       role="region"
       :aria-label="t('queue.bulk.title')"
-      class="mt-4 flex flex-wrap items-center gap-2 rounded-xl bg-brand-50 p-3 ring-1 ring-brand-200 dark:bg-brand-500/10 dark:ring-brand-500/30"
+      class="mt-4 flex flex-wrap items-center gap-2 rounded-xl bg-primary-soft p-3 ring-1 ring-primary-line"
     >
       <span class="text-sm font-semibold">
         {{ t('queue.bulk.selected', { count: selected.length }) }}

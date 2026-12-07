@@ -30,7 +30,7 @@ onBeforeUnmount(() => {
     aria-keyshortcuts="Control+J Meta+J"
     :title="`${t('assistant.title')} (Ctrl+J / ⌘J)`"
     class="flex size-9 items-center justify-center rounded-full text-secondary transition hover:bg-sunken"
-    :class="open ? 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300' : ''"
+    :class="open ? 'bg-primary-soft text-primary-strong' : ''"
     @click="toggle"
   >
     <AppIcon name="sparkles" />

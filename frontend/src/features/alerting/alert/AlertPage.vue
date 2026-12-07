@@ -71,7 +71,7 @@ function run(chosen: AlertAction) {
             <dd>
               <RouterLink
                 :to="{ name: 'queue-request', params: { requestKey: alert.data.value.request } }"
-                class="font-medium text-brand-700 hover:underline dark:text-brand-300"
+                class="font-medium text-primary-strong hover:underline"
               >
                 {{ alert.data.value.request }}
               </RouterLink>

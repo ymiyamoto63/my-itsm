@@ -45,14 +45,12 @@ const hasArticles = computed(
           :to="{ name: 'portal-article', params: { itServiceKey, articleId: article.id } }"
           :class="[
             cardClass,
-            'group block h-full overflow-hidden transition hover:border-brand-500/40 hover:shadow-md',
+            'group block h-full overflow-hidden transition hover:border-primary/40 hover:shadow-md',
           ]"
         >
           <ArticleThumbnail :src="thumbnailUrl(itServiceKey, article)" />
           <span class="block px-4 pt-3 pb-4">
-            <span
-              class="block font-medium group-hover:text-brand-700 dark:group-hover:text-brand-100"
-            >
+            <span class="block font-medium group-hover:text-primary-strong">
               {{ article.title }}
             </span>
             <span class="mt-1 line-clamp-2 text-sm text-muted">

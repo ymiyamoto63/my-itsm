@@ -32,7 +32,7 @@ const matching = computed(() => {
       </h2>
       <RouterLink
         :to="{ name: 'reply-templates', params: { itServiceKey } }"
-        class="text-xs text-brand-700 hover:underline dark:text-brand-100"
+        class="text-xs text-primary-strong hover:underline"
       >
         {{ t('replyTemplate.finder.manage') }}
       </RouterLink>

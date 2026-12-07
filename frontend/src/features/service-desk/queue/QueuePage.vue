@@ -158,7 +158,7 @@ const emptyMessage = computed(() =>
               :class="[
                 'block rounded-lg px-3 py-2 transition',
                 isActivePreset(view)
-                  ? 'bg-surface font-semibold text-brand-700 shadow-xs ring-1 ring-line dark:text-brand-100'
+                  ? 'bg-surface font-semibold text-primary-strong shadow-xs ring-1 ring-line'
                   : 'text-secondary hover:bg-surface',
               ]"
             >
@@ -182,7 +182,7 @@ const emptyMessage = computed(() =>
                 :class="[
                   'block rounded-lg px-3 py-2 transition',
                   savedId === saved.id
-                    ? 'bg-surface font-semibold text-brand-700 shadow-xs ring-1 ring-line dark:text-brand-100'
+                    ? 'bg-surface font-semibold text-primary-strong shadow-xs ring-1 ring-line'
                     : 'text-secondary hover:bg-surface',
                 ]"
               >
@@ -298,7 +298,7 @@ const emptyMessage = computed(() =>
                   <td class="max-w-md px-4 py-3">
                     <RouterLink
                       :to="{ name: 'queue-request', params: { requestKey: request.key } }"
-                      class="block truncate font-medium hover:text-brand-700 hover:underline dark:hover:text-brand-100"
+                      class="block truncate font-medium hover:text-primary-strong hover:underline"
                     >
                       {{ request.summary }}
                     </RouterLink>

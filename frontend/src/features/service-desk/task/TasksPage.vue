@@ -27,7 +27,7 @@ const tasks = useTaskList(view)
         class="-mb-px border-b-2 px-3 py-2 text-sm font-medium transition"
         :class="
           candidate === view
-            ? 'border-brand-600 text-brand-700 dark:text-brand-100'
+            ? 'border-primary text-primary-strong'
             : 'border-transparent text-muted hover:text-ink-soft'
         "
       >
@@ -55,7 +55,7 @@ const tasks = useTaskList(view)
           </span>
           <RouterLink
             :to="`/queue/${entry.requestKey}`"
-            class="basis-full truncate text-xs text-brand-600 hover:underline"
+            class="basis-full truncate text-xs text-primary hover:underline"
           >
             {{ entry.requestKey }} {{ entry.requestSummary }}
           </RouterLink>

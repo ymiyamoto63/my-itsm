@@ -73,7 +73,7 @@ const saveError = computed(() => {
           <label
             v-for="option in portalColors"
             :key="option"
-            class="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-1.5 text-sm ring-1 ring-line has-checked:ring-2 has-checked:ring-brand-600"
+            class="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-1.5 text-sm ring-1 ring-line has-checked:ring-2 has-checked:ring-primary"
           >
             <input
               v-model="color"

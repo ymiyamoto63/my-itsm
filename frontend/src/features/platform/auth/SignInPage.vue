@@ -37,7 +37,7 @@ async function goToRequestedPage() {
   <main class="flex min-h-dvh items-center justify-center px-4 py-12">
     <div class="w-full max-w-sm">
       <div class="mb-8 text-center">
-        <p class="text-sm font-semibold tracking-wide text-brand-600"><ServiceDeskName /></p>
+        <p class="text-sm font-semibold tracking-wide text-primary"><ServiceDeskName /></p>
         <h1 class="mt-2 text-2xl font-bold">{{ t('auth.title') }}</h1>
         <p class="mt-1 text-sm text-muted">{{ t('auth.subtitle') }}</p>
       </div>
@@ -45,13 +45,13 @@ async function goToRequestedPage() {
         <SignInForm @signed-in="goToRequestedPage" />
       </div>
       <p class="mt-4 flex justify-center gap-4 text-sm">
-        <RouterLink :to="{ name: 'password-reset' }" class="text-brand-600 hover:underline">
+        <RouterLink :to="{ name: 'password-reset' }" class="text-primary hover:underline">
           {{ t('auth.forgot') }}
         </RouterLink>
         <RouterLink
           v-if="signUpPolicy.data.value?.open"
           :to="{ name: 'sign-up' }"
-          class="text-brand-600 hover:underline"
+          class="text-primary hover:underline"
         >
           {{ t('auth.signUp') }}
         </RouterLink>

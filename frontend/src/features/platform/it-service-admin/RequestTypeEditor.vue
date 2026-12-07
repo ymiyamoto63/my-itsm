@@ -282,7 +282,7 @@ async function remove() {
                   v-model="field.required"
                   type="checkbox"
                   data-test="field-required"
-                  class="size-4 rounded border-line-strong accent-brand-600"
+                  class="size-4 rounded border-line-strong accent-primary"
                 />
                 {{ t('itServiceAdmin.required') }}
               </label>

@@ -49,7 +49,7 @@ function make() {
         <li v-for="article in captured.data.value" :key="article.id">
           <button
             type="button"
-            class="text-left text-sm text-brand-700 hover:underline dark:text-brand-100"
+            class="text-left text-sm text-primary-strong hover:underline"
             @click="open(article.id)"
           >
             {{ article.title }}

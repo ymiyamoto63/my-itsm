@@ -150,33 +150,58 @@ async function accessibilityViolations(page: Page, path: string) {
   )
 }
 
-test('the sign-in page follows the accessibility rules of WCAG 2.2 AA', async ({ page }) => {
-  await page.goto('')
-  await expect(page.getByRole('button', { name: 'ログイン' })).toBeVisible()
-  expect(await accessibilityViolations(page, '/signin')).toEqual([])
-})
+for (const colorScheme of ['light', 'dark'] as const) {
+  test.describe(`in the ${colorScheme} theme`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.emulateMedia({ colorScheme })
+    })
 
-for (const path of new Set(pages)) {
-  test(`${path} follows the accessibility rules of WCAG 2.2 AA`, async ({ page, signIn }) => {
-    await signIn('admin', path.slice(1))
-    await page.waitForLoadState('networkidle')
-    expect(await accessibilityViolations(page, path)).toEqual([])
+    test('the sign-in page follows the accessibility rules of WCAG 2.2 AA', async ({ page }) => {
+      await page.goto('')
+      await expect(page.getByRole('button', { name: 'ログイン' })).toBeVisible()
+      expect(await accessibilityViolations(page, '/signin')).toEqual([])
+    })
+
+    for (const path of new Set(pages)) {
+      test(`${path} follows the accessibility rules of WCAG 2.2 AA`, async ({ page, signIn }) => {
+        await signIn('admin', path.slice(1))
+        await page.waitForLoadState('networkidle')
+        expect(await accessibilityViolations(page, path)).toEqual([])
+      })
+    }
+
+    test('a request and a request form follow the accessibility rules of WCAG 2.2 AA', async ({
+      page,
+      request,
+      signIn,
+    }) => {
+      await signIn('admin', '')
+      const violations: string[] = []
+      for (const path of await pagesWithArguments(page, request)) {
+        await page.goto(path.slice(1))
+        await page.waitForLoadState('networkidle')
+        violations.push(...(await accessibilityViolations(page, path)))
+      }
+      expect(violations).toEqual([])
+    })
   })
 }
 
-test('a request and a request form follow the accessibility rules of WCAG 2.2 AA', async ({
-  page,
-  request,
-  signIn,
-}) => {
+test('the chosen theme overrides the system and stays after a reload', async ({ page, signIn }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
   await signIn('admin', '')
-  const violations: string[] = []
-  for (const path of await pagesWithArguments(page, request)) {
-    await page.goto(path.slice(1))
-    await page.waitForLoadState('networkidle')
-    violations.push(...(await accessibilityViolations(page, path)))
-  }
-  expect(violations).toEqual([])
+  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+  const light = await background()
+  await page.getByRole('button', { name: 'ユーザーメニュー' }).click()
+  await page.getByRole('menuitemradio', { name: 'ダーク' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  expect(await background()).not.toBe(light)
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await page.getByRole('button', { name: 'ユーザーメニュー' }).click()
+  await page.getByRole('menuitemradio', { name: 'システムに合わせる' }).click()
+  await expect(page.locator('html')).not.toHaveAttribute('data-theme')
+  expect(await background()).toBe(light)
 })
 
 test('every page fits a 390px screen without scrolling sideways', async ({ page, signIn }) => {

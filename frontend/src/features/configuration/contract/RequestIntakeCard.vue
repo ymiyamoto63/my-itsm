@@ -42,7 +42,7 @@ const intake = useRequestIntake(() => props.requestKey)
               }}
               <span
                 v-if="contract.applied"
-                class="rounded-full bg-brand-50 px-2 py-0.5 font-medium text-brand-700 dark:bg-brand-500/15 dark:text-brand-100"
+                class="rounded-full bg-primary-soft px-2 py-0.5 font-medium text-primary-strong"
               >
                 {{ t('contract.intake.applied') }}
               </span>
