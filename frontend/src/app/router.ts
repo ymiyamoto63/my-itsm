@@ -1,7 +1,7 @@
 import type { QueryClient } from '@tanstack/vue-query'
 import { createRouter, createWebHistory, type RouterHistory } from 'vue-router'
 import { assetRoutes } from '@/features/configuration/asset'
-import { authRoutes, currentUserQuery, type Role } from '@/features/platform/auth'
+import { authRoutes, currentUserQuery, homeRouteOf, type Role } from '@/features/platform/auth'
 import { knowledgeRoutes } from '@/features/self-service/knowledge'
 import { alertRoutes } from '@/features/alerting/alert'
 import { onCallRoutes } from '@/features/alerting/on-call'
@@ -22,6 +22,7 @@ import { onBehalfRoutes } from '@/features/service-desk/on-behalf'
 import { auditLogRoutes } from '@/features/analytics/audit-log'
 import { userAdminRoutes } from '@/features/platform/user-admin'
 import { brandingRoutes } from '@/features/platform/branding'
+import { myWorkRoutes } from '@/features/analytics/my-work'
 import GlossaryPage from './GlossaryPage.vue'
 import ManualPage from './ManualPage.vue'
 
@@ -41,6 +42,7 @@ export function createAppRouter(
     routes: [
       ...authRoutes,
       ...portalRoutes,
+      ...myWorkRoutes,
       ...queueRoutes,
       ...knowledgeRoutes,
       ...replyTemplateRoutes,
@@ -69,13 +71,16 @@ export function createAppRouter(
   router.beforeEach(async (to) => {
     const user = await queryClient.query({ ...currentUserQuery, staleTime: 'static' })
     if (user === null) {
-      return to.meta.public === true ? true : { name: 'sign-in', query: { redirect: to.fullPath } }
+      if (to.meta.public === true) return true
+      return to.fullPath === '/'
+        ? { name: 'sign-in' }
+        : { name: 'sign-in', query: { redirect: to.fullPath } }
     }
     if (to.name === 'sign-in') {
-      return { name: 'home' }
+      return { name: homeRouteOf(user.role) }
     }
     if (to.meta.roles !== undefined && !to.meta.roles.includes(user.role)) {
-      return { name: 'home' }
+      return { name: homeRouteOf(user.role) }
     }
     return true
   })

@@ -1,3 +1,6 @@
 export { queueMessages } from './messages'
 export { queueRoutes } from './routes'
 export { useDurationText } from './duration-text'
+export { QUEUE_LIMIT, useQueueView, useSla } from './api'
+export { mostUrgent, remainingMinutes } from './sla-clock'
+export { default as SlaBadge } from './SlaBadge.vue'

@@ -11,10 +11,12 @@ import {
 import { getJson, remove, sendJson } from '@/shared/api/http'
 import {
   filterToApiQuery,
+  presetFilter,
   queueOrders,
   slaConditions,
   toSearchParams,
   type QueueFilter,
+  type QueueView,
 } from './queue-filter'
 
 export const QUEUE_LIMIT = 200
@@ -27,6 +29,10 @@ function queueQuery(filter: QueueFilter | null) {
         query: filter === null ? {} : filterToApiQuery(filter),
       }),
   })
+}
+
+export function useQueueView(view: QueueView) {
+  return useQuery(queueQuery(presetFilter(view)))
 }
 
 export function useQueue(filter: MaybeRefOrGetter<QueueFilter | null>) {
