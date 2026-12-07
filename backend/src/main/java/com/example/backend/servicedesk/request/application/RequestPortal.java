@@ -4,8 +4,10 @@ import com.example.backend.configuration.asset.application.Assets;
 import com.example.backend.configuration.asset.application.CustomerAssets;
 import com.example.backend.configuration.asset.domain.Asset;
 import com.example.backend.configuration.asset.domain.AssetId;
+import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.itservice.application.ItServiceAdministration;
+import com.example.backend.platform.itservice.application.ItServiceHandlers;
 import com.example.backend.platform.itservice.application.ItServiceReach;
 import com.example.backend.platform.itservice.domain.FieldId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
@@ -54,6 +56,7 @@ public class RequestPortal {
     private final CustomerAssets customerAssets;
     private final Assets assets;
     private final RequestAssets assetLinks;
+    private final ItServiceHandlers handlers;
 
     public RequestPortal(
             ItServiceAdministration itServices,
@@ -68,7 +71,8 @@ public class RequestPortal {
             ItServiceReach reach,
             CustomerAssets customerAssets,
             Assets assets,
-            RequestAssets assetLinks) {
+            RequestAssets assetLinks,
+            ItServiceHandlers handlers) {
         this.itServices = itServices;
         this.requests = requests;
         this.activities = activities;
@@ -82,6 +86,7 @@ public class RequestPortal {
         this.customerAssets = customerAssets;
         this.assets = assets;
         this.assetLinks = assetLinks;
+        this.handlers = handlers;
     }
 
     @Transactional
@@ -150,6 +155,9 @@ public class RequestPortal {
     }
 
     private Optional<ServiceRequest> visible(User viewer, RequestKey key) {
+        if (viewer.role() == Role.AGENT && handlers.closedTo(viewer.id()).contains(key.itService())) {
+            return Optional.empty();
+        }
         return requests.findByKey(key)
                 .filter(request -> request.isVisibleTo(viewer, organizations.membershipsOf(viewer.id())));
     }

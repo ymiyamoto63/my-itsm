@@ -9,9 +9,11 @@ import com.example.backend.integration.assistant.domain.KnowledgeDocument;
 import com.example.backend.integration.assistant.domain.SyncPlan;
 import com.example.backend.platform.department.domain.DepartmentId;
 import com.example.backend.platform.identity.domain.UserId;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -106,10 +108,9 @@ class AssistantSyncTest extends ApiTest {
             }
         }
         assertThat(keysOf(entitlements, idOf("sync.agent@example.com")))
-                .contains(AudienceKey.PUBLIC, AudienceKey.STAFF)
-                .allSatisfy(key -> assertThat(key.equals(AudienceKey.PUBLIC)
-                                || key.equals(AudienceKey.STAFF)
-                                || key.value().startsWith("DEPT:"))
+                .contains(AudienceKey.PUBLIC, new AudienceKey("DEPT:" + testDepartment()))
+                .allSatisfy(key -> assertThat(
+                                key.equals(AudienceKey.PUBLIC) || key.value().startsWith("DEPT:"))
                         .isTrue());
         assertThat(validTo(entitlements, idOf(email("bob")), "SERVICE:")).isEqualTo(LocalDate.of(2999, 12, 31));
         assertThat(validTo(entitlements, idOf(email("alice")), "SERVICE:")).isNull();
@@ -120,7 +121,7 @@ class AssistantSyncTest extends ApiTest {
     }
 
     @Test
-    void resolvedRequestsReachExactlyTheStaffWhoCanOpenThem() {
+    void articlesAndResolvedRequestsReachExactlyTheStaffWhoCanOpenThem() {
         String department = jdbc.sql("INSERT INTO departments (name) VALUES (:name) RETURNING id")
                 .param("name", "同期の主管部 " + stamp)
                 .query(UUID.class)
@@ -135,9 +136,24 @@ class AssistantSyncTest extends ApiTest {
                 "member",
                 departmentMember("member", "REGULAR", department),
                 "contractor",
-                departmentMember("contractor", "CONTRACT", department));
-        String ownKey = resolvedRequest(department);
-        String systemKey = resolvedRequest(null);
+                contractor);
+        String ownService = openService();
+        String systemService = openService();
+        Map<String, String> screens = new HashMap<>();
+        for (String service : List.of(ownService, systemService)) {
+            String path = "/api/services/" + service + "/articles";
+            for (String audience : List.of("PUBLIC", "CONTRACTED", "STAFF")) {
+                String article = staffArticle(path, audience);
+                screens.put("ARTICLE:" + article, path + "/" + article);
+            }
+            String key = resolvedRequest(service);
+            screens.put("REQUEST:" + idOfRequest(key), "/api/requests/" + key);
+        }
+        jdbc.sql("UPDATE services SET department_id = CAST(:department AS uuid) WHERE key = :key")
+                .param("department", department)
+                .param("key", ownService)
+                .update();
+        String ownKey = ownService + "-1";
         String unresolvedKey = read(submit(openService(), "対応中"), "$.key");
 
         List<KnowledgeDocument> documents = sources.documents();
@@ -145,20 +161,20 @@ class AssistantSyncTest extends ApiTest {
         assertThat(ids(documents)).doesNotContain("REQUEST:" + idOfRequest(unresolvedKey));
         for (Map.Entry<String, RequestPostProcessor> person : staff.entrySet()) {
             Set<AudienceKey> keys = keysOf(entitlements, userOf(person.getKey()));
-            for (String key : List.of(ownKey, systemKey)) {
+            screens.forEach((id, screen) -> {
                 KnowledgeDocument document = documents.stream()
-                        .filter(candidate -> candidate.id().equals("REQUEST:" + idOfRequest(key)))
+                        .filter(candidate -> candidate.id().equals(id))
                         .findFirst()
                         .orElseThrow();
-                boolean assistantSees = document.audience().stream().anyMatch(keys::contains);
-                boolean screenShows = get("/api/requests/" + key, person.getValue())
-                                .getResponse()
-                                .getStatus()
-                        == HttpStatus.OK.value();
+                boolean assistantSees =
+                        document.published() && document.audience().stream().anyMatch(keys::contains);
+                boolean screenShows =
+                        get(screen, person.getValue()).getResponse().getStatus() == HttpStatus.OK.value()
+                                || helpCenterFinds(person.getValue(), id);
                 assertThat(assistantSees)
-                        .as("%s reading %s", person.getKey(), key)
+                        .as("%s reading %s %s %s", person.getKey(), screen, document.audience(), keys)
                         .isEqualTo(screenShows);
-            }
+            });
         }
         KnowledgeDocument own = documents.stream()
                 .filter(candidate -> candidate.id().equals("REQUEST:" + idOfRequest(ownKey)))
@@ -200,8 +216,44 @@ class AssistantSyncTest extends ApiTest {
         return "sync.staff." + name + "." + stamp + "@example.com";
     }
 
-    private String resolvedRequest(@Nullable String department) {
-        String service = openService();
+    private boolean helpCenterFinds(RequestPostProcessor viewer, String document) {
+        return document.startsWith("ARTICLE:")
+                && new String(
+                                get("/api/help-center/search?q=" + stamp, viewer)
+                                        .getResponse()
+                                        .getContentAsByteArray(),
+                                StandardCharsets.UTF_8)
+                        .contains(document.substring("ARTICLE:".length()));
+    }
+
+    private String departmentOf(String service) {
+        return jdbc.sql("SELECT department_id FROM services WHERE key = :key")
+                .param("key", service)
+                .query(UUID.class)
+                .single()
+                .toString();
+    }
+
+    private String staffArticle(String path, String audience) {
+        MvcTestResult written = post(
+                path,
+                Map.of(
+                        "title",
+                        stamp + " " + audience,
+                        "body",
+                        "本文",
+                        "published",
+                        true,
+                        "audience",
+                        audience,
+                        "customers",
+                        List.of()),
+                admin);
+        assertThat(written).hasStatus(HttpStatus.CREATED);
+        return read(written, "$.id");
+    }
+
+    private String resolvedRequest(String service) {
         String key = read(submit(service, "解決済みの依頼 " + stamp), "$.key");
         assertThat(post(
                         "/api/requests/" + key + "/comments",
@@ -210,12 +262,6 @@ class AssistantSyncTest extends ApiTest {
                 .hasStatus(HttpStatus.CREATED);
         RequestPostProcessor alice = signedIn(email("alice"), "alice", "CUSTOMER");
         assertThat(post("/api/requests/" + key + "/resolve", Map.of(), alice)).hasStatusOk();
-        if (department != null) {
-            jdbc.sql("UPDATE services SET department_id = CAST(:department AS uuid) WHERE key = :key")
-                    .param("department", department)
-                    .param("key", service)
-                    .update();
-        }
         return key;
     }
 
@@ -294,7 +340,8 @@ class AssistantSyncTest extends ApiTest {
         sync.synchronize();
         SyncPlan second = store.last();
         assertThat(ids(second.changedDocuments())).containsExactly("ARTICLE:" + article);
-        assertThat(second.changedDocuments().getFirst().audience()).containsExactly(AudienceKey.STAFF);
+        assertThat(second.changedDocuments().getFirst().audience())
+                .containsExactly(new AudienceKey("DEPT:" + departmentOf(itServiceKey)));
         assertThat(second.revoked()).extracting(Entitlement::endUser).containsOnly(new UserId(UUID.fromString(alice)));
         assertThat(keysOf(second.revoked(), alice)).isNotEmpty().doesNotContain(AudienceKey.PUBLIC);
         assertThat(second.granted()).isEmpty();

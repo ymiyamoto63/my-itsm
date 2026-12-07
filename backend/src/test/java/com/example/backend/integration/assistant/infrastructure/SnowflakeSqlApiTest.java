@@ -73,9 +73,14 @@ class SnowflakeSqlApiTest {
     @Test
     void narrowsBeforeItWidens() {
         KnowledgeDocument document = new KnowledgeDocument(
-                "ARTICLE:1", "VPN", "/portal/NET/articles/1", Set.of(AudienceKey.STAFF), true, List.of("一", "二"));
+                "ARTICLE:1",
+                "VPN",
+                "/portal/NET/articles/1",
+                Set.of(new AudienceKey("DEPT:d1")),
+                true,
+                List.of("一", "二"));
         Entitlement granted = new Entitlement(ALICE, new AudienceKey("SERVICE:net"), LocalDate.of(2027, 3, 31));
-        Entitlement revoked = new Entitlement(ALICE, AudienceKey.STAFF, null);
+        Entitlement revoked = new Entitlement(ALICE, new AudienceKey("DEPT:d1"), null);
 
         api("myorg-myaccount")
                 .apply(new SyncPlan(List.of(revoked), List.of("ARTICLE:0"), List.of(document), List.of(granted)));
@@ -91,9 +96,9 @@ class SnowflakeSqlApiTest {
                         "INSERT KNOWLEDGE.DOCUMENT_CHUNKS",
                         "INSERT KNOWLEDGE.DOCUMENT_CHUNKS",
                         "MERGE SECURITY.ENTITLEMENTS");
-        assertThat(binding(0, "3")).isEqualTo("STAFF");
+        assertThat(binding(0, "3")).isEqualTo("DEPT:d1");
         assertThat(binding(0, "2")).isEqualTo("ITSM_APP");
-        assertThat(binding(3, "5")).isEqualTo("[\"STAFF\"]");
+        assertThat(binding(3, "5")).isEqualTo("[\"DEPT:d1\"]");
         assertThat(statements.get(3).path("bindings").path("6").path("type").asString())
                 .isEqualTo("BOOLEAN");
         assertThat(binding(6, "2")).isEqualTo("2");

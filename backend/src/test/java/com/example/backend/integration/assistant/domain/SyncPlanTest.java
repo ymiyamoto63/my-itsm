@@ -16,7 +16,7 @@ class SyncPlanTest {
     private static final KnowledgeDocument KEPT = document("ARTICLE:kept", "本文");
     private static final KnowledgeDocument CHANGED = document("ARTICLE:changed", "新しい本文");
     private static final Entitlement PUBLIC = new Entitlement(USER, AudienceKey.PUBLIC, null);
-    private static final Entitlement STAFF = new Entitlement(USER, AudienceKey.STAFF, null);
+    private static final Entitlement DEPARTMENT = new Entitlement(USER, new AudienceKey("DEPT:d1"), null);
 
     @Test
     void sendsOnlyTheDifference() {
@@ -31,9 +31,9 @@ class SyncPlanTest {
                         document(CHANGED.id(), "古い本文").digest(),
                         "ARTICLE:removed",
                         "digest"),
-                List.of(PUBLIC, STAFF, new Entitlement(USER, extended.key(), LocalDate.of(2027, 3, 31))));
+                List.of(PUBLIC, DEPARTMENT, new Entitlement(USER, extended.key(), LocalDate.of(2027, 3, 31))));
 
-        assertThat(plan.revoked()).containsExactly(STAFF);
+        assertThat(plan.revoked()).containsExactly(DEPARTMENT);
         assertThat(plan.removedDocuments()).containsExactly("ARTICLE:removed");
         assertThat(plan.changedDocuments()).containsExactly(CHANGED);
         assertThat(plan.granted()).containsExactly(extended);

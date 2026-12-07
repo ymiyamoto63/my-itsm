@@ -68,7 +68,11 @@ public class AssistantSources {
         List<KnowledgeDocument> documents = new ArrayList<>(all.stream()
                 .flatMap(itService -> articles.search(itService.id(), SearchTerms.none()).stream()
                         .map(article -> KnowledgeDocument.of(
-                                itService.id(), itService.key(), openToEveryone.contains(itService.id()), article)))
+                                itService.id(),
+                                itService.key(),
+                                openToEveryone.contains(itService.id()),
+                                itService.details().department(),
+                                article)))
                 .toList());
         List<ServiceRequest> resolved = requests.findResolved();
         Map<RequestId, List<Activity>> history = activities.findByRequests(

@@ -8,7 +8,7 @@ import com.example.backend.platform.organization.domain.CustomerScopeId;
 public record AudienceKey(String value) {
 
     public static final AudienceKey PUBLIC = new AudienceKey("PUBLIC");
-    public static final AudienceKey STAFF = new AudienceKey("STAFF");
+    public static final AudienceKey CUSTOMERS = new AudienceKey("CUSTOMERS");
 
     public static AudienceKey department(DepartmentId department) {
         return new AudienceKey("DEPT:" + department.value());

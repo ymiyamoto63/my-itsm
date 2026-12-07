@@ -197,6 +197,25 @@ class AssistantApiTest extends ApiTest {
     }
 
     @Test
+    void anAgentCannotReadTheScreenOfAServiceTheyDoNotHandle() {
+        agentScript.answerWith(new ScriptedAssistantAgent.Script(List.of("…"), List.of(), false));
+        String key = submit();
+        String department = jdbc.sql("INSERT INTO departments (name) VALUES (:name) RETURNING id")
+                .param("name", "担当外の主管部 " + stamp)
+                .query(UUID.class)
+                .single()
+                .toString();
+        jdbc.sql("UPDATE services SET department_id = CAST(:department AS uuid) WHERE key = :key")
+                .param("department", department)
+                .param("key", itServiceKey)
+                .update();
+        assertThat(get("/api/requests/" + key, agent)).hasStatus(HttpStatus.NOT_FOUND);
+
+        assertThat(ask("要約して", Map.of("kind", "REQUEST", "key", key), agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(agentScript.runs()).isEmpty();
+    }
+
+    @Test
     void aScreenTheAskerCannotSeeIsNotFound() {
         agentScript.answerWith(new ScriptedAssistantAgent.Script(List.of("…"), List.of(), false));
         String key = submit();
