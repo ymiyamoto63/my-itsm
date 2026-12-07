@@ -11,6 +11,8 @@ import java.net.URI;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -61,9 +63,13 @@ class OAuthClientController {
         return RegisteredClient.of(registration.register(body.clientName(), body.redirectUris()));
     }
 
-    @ExceptionHandler(InvalidInputException.class)
+    @ExceptionHandler({
+        InvalidInputException.class,
+        HttpMessageNotReadableException.class,
+        MethodArgumentNotValidException.class
+    })
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    RegistrationError rejected(InvalidInputException exception) {
+    RegistrationError rejected(Exception exception) {
         return new RegistrationError("invalid_client_metadata", exception.getMessage());
     }
 }

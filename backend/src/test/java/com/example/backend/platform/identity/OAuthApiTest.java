@@ -139,6 +139,24 @@ class OAuthApiTest extends ApiTest {
                 .isLenientlyEqualTo("""
                         {"error": "invalid_client_metadata"}
                         """);
+        assertThat(mvc.post()
+                        .uri("/api/oauth/clients")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"client_name\": 1, \"redirect_uris\": \"x\"}"))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson()
+                .isLenientlyEqualTo("""
+                        {"error": "invalid_client_metadata"}
+                        """);
+        assertThat(mvc.post()
+                        .uri("/api/oauth/clients")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson()
+                .isLenientlyEqualTo("""
+                        {"error": "invalid_client_metadata"}
+                        """);
         String client = register("Claude Code", REDIRECT);
 
         assertThat(get("/api/oauth/authorizations?" + authorizeQuery(client, "https://evil.example/cb"), agent))
