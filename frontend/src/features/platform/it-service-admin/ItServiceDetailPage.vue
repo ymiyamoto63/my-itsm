@@ -4,11 +4,11 @@ import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import {
   cardClass,
-  emptyStateClass,
   inputClass,
   primaryButtonClass,
   secondaryButtonClass,
 } from '@/shared/ui/classes'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { ServiceAssets } from '@/features/configuration/asset'
 import {
@@ -44,6 +44,7 @@ import SlaScopePicker from './SlaScopePicker.vue'
 import TypeSlaEditor from './TypeSlaEditor.vue'
 import WebhookEditor from './WebhookEditor.vue'
 import WorkflowEditor from './WorkflowEditor.vue'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const props = defineProps<{ itServiceKey: string }>()
 
@@ -162,14 +163,7 @@ function saveSettings() {
 </script>
 
 <template>
-  <section class="mx-auto max-w-7xl px-6 py-8">
-    <RouterLink
-      :to="{ name: 'services' }"
-      class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400"
-    >
-      ← {{ t('serviceCatalog.title') }}
-    </RouterLink>
-
+  <AppPage width="wide" :back="{ to: { name: 'services' }, label: t('serviceCatalog.title') }">
     <QueryState :queries="[itService]" :not-found="t('itServiceAdmin.notFound')">
       <template v-if="itService.data.value">
         <header class="mt-3 flex flex-wrap items-start justify-between gap-4">
@@ -411,7 +405,7 @@ function saveSettings() {
               :class="[secondaryButtonClass, 'mt-3 w-full']"
               @click="select(NEW)"
             >
-              + {{ t('itServiceAdmin.newRequestType') }}
+              {{ t('itServiceAdmin.newRequestType') }}
             </button>
           </nav>
 
@@ -437,11 +431,9 @@ function saveSettings() {
               :request-type-id="selected.id"
             />
           </div>
-          <p v-else :class="[emptyStateClass, 'mt-0']">
-            {{ t('itServiceAdmin.pickRequestType') }}
-          </p>
+          <EmptyState v-else :message="t('itServiceAdmin.pickRequestType')" />
         </div>
       </template>
     </QueryState>
-  </section>
+  </AppPage>
 </template>

@@ -5,12 +5,8 @@ import { handlersOf, useDepartments } from '@/features/platform/department'
 import { useRequestTypes, useItService } from '@/features/platform/it-service'
 import { useStaff } from '@/features/service-desk/request'
 import { useTeams } from '@/features/platform/team'
-import {
-  cardClass,
-  emptyStateClass,
-  primaryButtonClass,
-  quietButtonClass,
-} from '@/shared/ui/classes'
+import { cardClass, primaryButtonClass, quietButtonClass } from '@/shared/ui/classes'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import AutomationRuleEditor from './AutomationRuleEditor.vue'
 import {
@@ -169,9 +165,11 @@ function conditionsOf(rule: AutomationRule): string[] {
         @done="editing = null"
       />
 
-      <p v-if="rules.data.value?.length === 0 && editing !== NEW" :class="emptyStateClass">
-        {{ t('itServiceAdmin.automation.noRules') }}
-      </p>
+      <EmptyState
+        v-if="rules.data.value?.length === 0 && editing !== NEW"
+        class="mt-6"
+        :message="t('itServiceAdmin.automation.noRules')"
+      />
 
       <ul class="space-y-3">
         <li v-for="rule in rules.data.value" :key="rule.id">

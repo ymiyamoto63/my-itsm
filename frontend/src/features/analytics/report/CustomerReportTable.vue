@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { cardClass, emptyStateClass } from '@/shared/ui/classes'
+import { cardClass } from '@/shared/ui/classes'
 import type { CustomerReport } from './api'
 import { ratingAverage, totalsOf } from './customer-report'
 import { achievement } from './report-summary'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 
 const props = defineProps<{ report: CustomerReport }>()
 
@@ -30,9 +31,11 @@ const cellClass = 'px-3 py-2 align-top'
 
 <template>
   <div>
-    <p v-if="report.contracts.length === 0" :class="emptyStateClass">
-      {{ t('report.customer.noContracts') }}
-    </p>
+    <EmptyState
+      v-if="report.contracts.length === 0"
+      class="mt-6"
+      :message="t('report.customer.noContracts')"
+    />
     <template v-else>
       <div class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
         <div :class="[cardClass, 'p-4']" role="group" :aria-label="t('report.customer.created')">

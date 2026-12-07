@@ -3,12 +3,12 @@ import { expect, signOut, test } from './fixtures'
 test('requests of a service follow the workflow its admin draws', async ({ page, signIn }) => {
   const key = `WF${String(Date.now() % 1_000_000)}`
   await signIn('admin', 'services')
-  await page.getByRole('button', { name: '新しいサービス' }).click()
+  await page.getByRole('button', { name: 'サービスを追加' }).click()
   await page.getByLabel('名前').fill('承認つきのサービス')
   await page.getByLabel('キー').fill(key)
   await page.getByLabel('主管部').selectOption('システム管理部')
   await page.getByRole('button', { name: '作成' }).click()
-  await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()
+  await page.getByRole('button', { name: /リクエストタイプを追加/ }).click()
   await page.getByLabel('リクエストタイプ名').fill('備品の購入')
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('button', { name: /備品の購入/ })).toBeVisible()

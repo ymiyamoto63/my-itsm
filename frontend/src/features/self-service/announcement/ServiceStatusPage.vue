@@ -1,23 +1,22 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { cardClass, emptyStateClass } from '@/shared/ui/classes'
+import { cardClass } from '@/shared/ui/classes'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { formatPeriod } from './announcement-time'
 import { UPCOMING_DAYS, useServiceStatus } from './api'
 import { conditionClass, toneClass } from './tone-classes'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const status = useServiceStatus()
 </script>
 
 <template>
-  <section class="mx-auto max-w-5xl px-6 py-10">
-    <h1 class="text-2xl font-bold">{{ t('announcement.status.title') }}</h1>
-    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-      {{ t('announcement.status.lead', { days: UPCOMING_DAYS }) }}
-    </p>
-
-    <QueryState :queries="[status]">
+  <AppPage
+    :title="t('announcement.status.title')"
+    :lead="t('announcement.status.lead', { days: UPCOMING_DAYS })"
+    ><QueryState :queries="[status]">
       <section
         v-if="status.data.value && status.data.value.general.length > 0"
         :aria-label="t('announcement.status.general')"
@@ -42,9 +41,11 @@ const status = useServiceStatus()
         <h2 class="text-sm font-semibold text-slate-600 dark:text-slate-300">
           {{ t('announcement.status.services') }}
         </h2>
-        <p v-if="status.data.value?.services.length === 0" :class="emptyStateClass">
-          {{ t('announcement.status.noServices') }}
-        </p>
+        <EmptyState
+          v-if="status.data.value?.services.length === 0"
+          class="mt-6"
+          :message="t('announcement.status.noServices')"
+        />
         <ul v-else :class="[cardClass, 'divide-y divide-slate-100 dark:divide-slate-800']">
           <li
             v-for="service in status.data.value?.services"
@@ -96,5 +97,5 @@ const status = useServiceStatus()
         </ul>
       </section>
     </QueryState>
-  </section>
+  </AppPage>
 </template>

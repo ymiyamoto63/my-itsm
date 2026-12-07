@@ -6,12 +6,12 @@ test('an admin adds staff fields, an agent fills them in and the customer never 
 }) => {
   const key = `SF${String(Date.now() % 1_000_000)}`
   await signIn('admin', 'services')
-  await page.getByRole('button', { name: '新しいサービス' }).click()
+  await page.getByRole('button', { name: 'サービスを追加' }).click()
   await page.getByLabel('名前').fill('スタッフ用の項目のサービス')
   await page.getByLabel('キー').fill(key)
   await page.getByLabel('主管部').selectOption('システム管理部')
   await page.getByRole('button', { name: '作成' }).click()
-  await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()
+  await page.getByRole('button', { name: /リクエストタイプを追加/ }).click()
   await page.getByLabel('リクエストタイプ名').fill('契約の相談')
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('button', { name: /契約の相談/ })).toBeVisible()

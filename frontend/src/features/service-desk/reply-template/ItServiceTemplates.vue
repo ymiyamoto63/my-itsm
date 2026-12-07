@@ -1,13 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
-import {
-  cardClass,
-  emptyStateClass,
-  primaryButtonClass,
-  quietButtonClass,
-} from '@/shared/ui/classes'
+import { cardClass, primaryButtonClass, quietButtonClass } from '@/shared/ui/classes'
 import {
   useChangeTemplate,
   useCreateTemplate,
@@ -85,9 +81,11 @@ function remove(id: string) {
         {{ t('replyTemplate.add') }}
       </button>
 
-      <p v-if="templates.data.value.length === 0 && !adding" :class="emptyStateClass">
-        {{ t('replyTemplate.empty') }}
-      </p>
+      <EmptyState
+        v-if="templates.data.value.length === 0 && !adding"
+        class="mt-6"
+        :message="t('replyTemplate.empty')"
+      />
       <ul v-else class="space-y-3">
         <li v-for="template in templates.data.value" :key="template.id" :class="[cardClass, 'p-5']">
           <TemplateForm

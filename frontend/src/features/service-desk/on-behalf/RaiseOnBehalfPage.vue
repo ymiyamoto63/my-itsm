@@ -12,6 +12,7 @@ import {
 import { useItServices, useRequestTypes } from '@/features/platform/it-service'
 import { cardClass, inputClass, primaryButtonClass, quietButtonClass } from '@/shared/ui/classes'
 import { useCustomers, useRaiseOnBehalf, type Customer } from './api'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -64,11 +65,8 @@ function send() {
 </script>
 
 <template>
-  <section class="mx-auto max-w-3xl px-6 py-8">
-    <h1 class="text-2xl font-bold">{{ t('onBehalf.title') }}</h1>
-    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('onBehalf.lead') }}</p>
-
-    <form :class="[cardClass, 'mt-6 space-y-5 p-6']" novalidate @submit.prevent="send">
+  <AppPage width="narrow" :title="t('onBehalf.title')" :lead="t('onBehalf.lead')"
+    ><form :class="[cardClass, 'mt-6 space-y-5 p-6']" novalidate @submit.prevent="send">
       <div class="grid gap-4 sm:grid-cols-2">
         <label class="block text-sm">
           <span class="font-medium">{{ t('onBehalf.itService') }}</span>
@@ -152,5 +150,5 @@ function send() {
         </button>
       </div>
     </form>
-  </section>
+  </AppPage>
 </template>

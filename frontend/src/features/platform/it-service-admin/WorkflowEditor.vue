@@ -295,7 +295,7 @@ function submit() {
         :disabled="draft.statuses.length >= MAX_STATUSES"
         @click="add"
       >
-        + {{ t('itServiceAdmin.workflow.add') }}
+        {{ t('itServiceAdmin.workflow.add') }}
       </button>
 
       <div class="flex flex-wrap items-center gap-3">

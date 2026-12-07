@@ -6,12 +6,12 @@ test('a customer answers date, number and checkbox fields and sees them in the r
 }) => {
   const key = `FK${String(Date.now() % 1_000_000)}`
   await signIn('admin', 'services')
-  await page.getByRole('button', { name: '新しいサービス' }).click()
+  await page.getByRole('button', { name: 'サービスを追加' }).click()
   await page.getByLabel('名前').fill('貸し出しのサービス')
   await page.getByLabel('キー').fill(key)
   await page.getByLabel('主管部').selectOption('システム管理部')
   await page.getByRole('button', { name: '作成' }).click()
-  await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()
+  await page.getByRole('button', { name: /リクエストタイプを追加/ }).click()
   await page.getByLabel('リクエストタイプ名').fill('PC の貸し出し')
   const rows = page.locator('[data-test="field-row"]')
   const fields = [
@@ -52,12 +52,12 @@ test('a customer picks several sites and answers the question one of them calls 
 }) => {
   const key = `MS${String(Date.now() % 1_000_000)}`
   await signIn('admin', 'services')
-  await page.getByRole('button', { name: '新しいサービス' }).click()
+  await page.getByRole('button', { name: 'サービスを追加' }).click()
   await page.getByLabel('名前').fill('拠点のサービス')
   await page.getByLabel('キー').fill(key)
   await page.getByLabel('主管部').selectOption('システム管理部')
   await page.getByRole('button', { name: '作成' }).click()
-  await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()
+  await page.getByRole('button', { name: /リクエストタイプを追加/ }).click()
   await page.getByLabel('リクエストタイプ名').fill('停電の報告')
   const rows = page.locator('[data-test="field-row"]')
   await page.getByRole('button', { name: '項目を追加' }).click()
@@ -95,7 +95,7 @@ test('a user field is offered for staff fields but not for the portal form', asy
   signIn,
 }) => {
   await signIn('admin', 'services/NET?section=requestTypes')
-  await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()
+  await page.getByRole('button', { name: /リクエストタイプを追加/ }).click()
   await page.getByRole('button', { name: '項目を追加' }).click()
   const kind = page.locator('[data-test="field-row"]').first().locator('[data-test="field-kind"]')
   await expect(kind.getByRole('option', { name: '日付' })).toHaveCount(1)

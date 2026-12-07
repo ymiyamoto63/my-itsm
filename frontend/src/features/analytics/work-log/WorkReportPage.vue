@@ -3,10 +3,12 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useItServices } from '@/features/platform/it-service'
-import { cardClass, emptyStateClass, inputClass } from '@/shared/ui/classes'
+import { cardClass, inputClass } from '@/shared/ui/classes'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { REPORTED_REQUESTS, useWorkReport } from './api'
 import { formatDuration, localDate, monthStart, periodIsValid } from './work-time'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const props = defineProps<{ itServiceKey?: string }>()
 
@@ -37,11 +39,8 @@ const report = useWorkReport(() =>
 </script>
 
 <template>
-  <section class="mx-auto max-w-4xl px-6 py-10">
-    <h1 class="text-2xl font-bold">{{ t('workLog.title') }}</h1>
-    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('workLog.lead') }}</p>
-
-    <QueryState :queries="[itServices]">
+  <AppPage :title="t('workLog.title')" :lead="t('workLog.lead')"
+    ><QueryState :queries="[itServices]">
       <nav
         :aria-label="t('workLog.itServices')"
         class="mt-6 flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-800"
@@ -84,9 +83,11 @@ const report = useWorkReport(() =>
               {{ formatDuration(report.data.value.totalMinutes) }}
             </p>
           </div>
-          <p v-if="report.data.value.people.length === 0" :class="emptyStateClass">
-            {{ t('workLog.none') }}
-          </p>
+          <EmptyState
+            v-if="report.data.value.people.length === 0"
+            class="mt-6"
+            :message="t('workLog.none')"
+          />
           <div v-else class="mt-6 grid gap-6 md:grid-cols-2">
             <section :class="[cardClass, 'p-4']" aria-labelledby="work-by-person">
               <h2 id="work-by-person" class="text-sm font-semibold">{{ t('workLog.byPerson') }}</h2>
@@ -137,5 +138,5 @@ const report = useWorkReport(() =>
         </template>
       </QueryState>
     </QueryState>
-  </section>
+  </AppPage>
 </template>

@@ -3,7 +3,8 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { formatDateTime } from '@/features/service-desk/request'
-import { emptyStateClass, secondaryButtonClass } from '@/shared/ui/classes'
+import { secondaryButtonClass } from '@/shared/ui/classes'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { thumbnailUrl, useArticles, type Article } from './api'
 import ArticleThumbnail from './ArticleThumbnail.vue'
@@ -35,11 +36,13 @@ async function select(id: string | undefined) {
     <div class="mt-6 grid gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
       <div>
         <button type="button" :class="[secondaryButtonClass, 'w-full']" @click="select(NEW)">
-          + {{ t('knowledge.new') }}
+          {{ t('knowledge.new') }}
         </button>
-        <p v-if="articles.data.value?.length === 0" :class="[emptyStateClass, 'mt-3 p-6']">
-          {{ t('knowledge.none') }}
-        </p>
+        <EmptyState
+          v-if="articles.data.value?.length === 0"
+          class="mt-3"
+          :message="t('knowledge.none')"
+        />
         <ul v-else class="mt-3 space-y-1" :aria-label="t('knowledge.articles')">
           <li v-for="article in articles.data.value" :key="article.id">
             <button
@@ -98,7 +101,7 @@ async function select(id: string | undefined) {
         @saved="(article) => select(article.id)"
         @deleted="select(undefined)"
       />
-      <p v-else :class="[emptyStateClass, 'mt-0']">{{ t('knowledge.pick') }}</p>
+      <EmptyState v-else :message="t('knowledge.pick')" />
     </div>
   </QueryState>
 </template>

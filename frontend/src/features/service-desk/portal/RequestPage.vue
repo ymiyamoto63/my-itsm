@@ -18,6 +18,7 @@ import { secondaryButtonClass } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
 import SharingCard from './SharingCard.vue'
 import { ReporterAssets } from '@/features/configuration/asset'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const props = defineProps<{ requestKey: string }>()
 
@@ -45,14 +46,7 @@ if (submitted) {
 </script>
 
 <template>
-  <section class="mx-auto max-w-3xl px-6 py-8">
-    <RouterLink
-      :to="{ name: 'my-requests' }"
-      class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400"
-    >
-      ← {{ t('portal.myRequests') }}
-    </RouterLink>
-
+  <AppPage width="narrow" :back="{ to: { name: 'my-requests' }, label: t('portal.myRequests') }">
     <p
       v-if="submitted"
       role="status"
@@ -122,5 +116,5 @@ if (submitted) {
         </p>
       </template>
     </QueryState>
-  </section>
+  </AppPage>
 </template>

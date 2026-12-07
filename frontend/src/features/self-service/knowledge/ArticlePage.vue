@@ -6,6 +6,7 @@ import QueryState from '@/shared/ui/QueryState.vue'
 import { thumbnailUrl, useArticle } from './api'
 import ArticleThumbnail from './ArticleThumbnail.vue'
 import ArticleFeedback from './ArticleFeedback.vue'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const props = defineProps<{ itServiceKey: string; articleId: string }>()
 
@@ -18,13 +19,13 @@ const article = useArticle(
 </script>
 
 <template>
-  <section class="mx-auto max-w-3xl px-6 py-8">
-    <RouterLink
-      :to="{ name: 'portal-it-service', params: { itServiceKey } }"
-      class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400"
-    >
-      ← {{ t('knowledge.backToItService') }}
-    </RouterLink>
+  <AppPage
+    width="narrow"
+    :back="{
+      to: { name: 'portal-it-service', params: { itServiceKey } },
+      label: t('knowledge.backToItService'),
+    }"
+  >
     <QueryState :queries="[article]" :not-found="t('knowledge.articleNotFound')">
       <article v-if="article.data.value" class="mt-3">
         <ArticleThumbnail
@@ -49,5 +50,5 @@ const article = useArticle(
         </div>
       </article>
     </QueryState>
-  </section>
+  </AppPage>
 </template>

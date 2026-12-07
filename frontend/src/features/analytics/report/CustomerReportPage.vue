@@ -2,16 +2,13 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCustomerScopes } from '@/features/platform/it-service'
-import {
-  emptyStateClass,
-  inlineInputClass,
-  inputClass,
-  quietButtonClass,
-} from '@/shared/ui/classes'
+import { inlineInputClass, inputClass, quietButtonClass } from '@/shared/ui/classes'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { useCustomerReport } from './api'
 import { currentMonth, monthPeriod } from './customer-report'
 import CustomerReportTable from './CustomerReportTable.vue'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const scopes = useCustomerScopes()
@@ -44,14 +41,13 @@ function print() {
 </script>
 
 <template>
-  <section class="mx-auto max-w-5xl px-6 py-8">
-    <h1 class="text-xl font-semibold">{{ t('report.customer.title') }}</h1>
-    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('report.customer.lead') }}</p>
-
-    <QueryState :queries="[scopes]">
-      <p v-if="companies.length === 0" :class="emptyStateClass">
-        {{ t('report.customer.noCompanies') }}
-      </p>
+  <AppPage :title="t('report.customer.title')" :lead="t('report.customer.lead')"
+    ><QueryState :queries="[scopes]">
+      <EmptyState
+        v-if="companies.length === 0"
+        class="mt-6"
+        :message="t('report.customer.noCompanies')"
+      />
       <template v-else>
         <div class="mt-6 flex flex-wrap items-end gap-3 print:hidden">
           <label class="text-sm">
@@ -88,5 +84,5 @@ function print() {
         </QueryState>
       </template>
     </QueryState>
-  </section>
+  </AppPage>
 </template>

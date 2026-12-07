@@ -14,7 +14,7 @@ test('an agent records an asset and ties it to a request about it', async ({ pag
   const key = page.url().split('/').at(-1) ?? ''
 
   await page.getByRole('link', { name: '資産', exact: true }).click()
-  await page.getByRole('button', { name: '+ 資産を追加' }).click()
+  await page.getByRole('button', { name: '資産を追加' }).click()
   const editor = page.getByRole('form', { name: '新しい資産' })
   await editor.getByLabel('種類').selectOption({ label: 'ノート PC' })
   await editor.getByLabel('名前').fill(assetName)
@@ -47,7 +47,7 @@ test('an agent records what a server runs on and sees it from both sides', async
 }) => {
   const name = `APP-${String(Date.now())}`
   await signIn('agent', 'assets')
-  await page.getByRole('button', { name: '+ 資産を追加' }).click()
+  await page.getByRole('button', { name: '資産を追加' }).click()
   const editor = page.getByRole('form', { name: '新しい資産' })
   await editor.getByLabel('種類').selectOption({ label: 'サーバー' })
   await editor.getByLabel('名前').fill(name)
@@ -75,7 +75,7 @@ test('an agent records what a server runs on and sees it from both sides', async
 test('an agent records the servers a service rests on', async ({ page, signIn }) => {
   const name = `PORTAL-${String(Date.now())}`
   await signIn('agent', 'assets')
-  await page.getByRole('button', { name: '+ 資産を追加' }).click()
+  await page.getByRole('button', { name: '資産を追加' }).click()
   const editor = page.getByRole('form', { name: '新しい資産' })
   await editor.getByLabel('種類').selectOption({ label: 'サーバー' })
   await editor.getByLabel('名前').fill(name)

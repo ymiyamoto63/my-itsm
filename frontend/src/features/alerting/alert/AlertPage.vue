@@ -11,6 +11,7 @@ import {
   secondaryButtonClass,
 } from '@/shared/ui/classes'
 import { useAlert, useAlertAction, type AlertAction } from './api'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const props = defineProps<{ id: string }>()
 
@@ -27,13 +28,7 @@ function run(chosen: AlertAction) {
 </script>
 
 <template>
-  <section class="mx-auto max-w-3xl px-6 py-8">
-    <RouterLink
-      :to="{ name: 'alerts' }"
-      class="text-sm text-brand-700 hover:underline dark:text-brand-300"
-    >
-      ← {{ t('alert.back') }}
-    </RouterLink>
+  <AppPage width="narrow" :back="{ to: { name: 'alerts' }, label: t('alert.back') }">
     <QueryState :queries="[alert]" :not-found="t('alert.notFound')">
       <article v-if="alert.data.value" class="mt-4 space-y-6">
         <header class="space-y-2">
@@ -158,5 +153,5 @@ function run(chosen: AlertAction) {
         </p>
       </article>
     </QueryState>
-  </section>
+  </AppPage>
 </template>

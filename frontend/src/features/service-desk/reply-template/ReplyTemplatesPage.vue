@@ -6,6 +6,7 @@ import { useItServices } from '@/features/platform/it-service'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { placeholders } from './placeholders'
 import ItServiceTemplates from './ItServiceTemplates.vue'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const props = defineProps<{ itServiceKey?: string }>()
 
@@ -26,12 +27,12 @@ watch(
 </script>
 
 <template>
-  <section class="mx-auto max-w-4xl px-6 py-10">
-    <h1 class="text-2xl font-bold">{{ t('replyTemplate.title') }}</h1>
-    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('replyTemplate.lead') }}</p>
-    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-      {{ t('replyTemplate.placeholders', { list: placeholders.join('・') }) }}
-    </p>
+  <AppPage :title="t('replyTemplate.title')" :lead="t('replyTemplate.lead')">
+    <template #lead>
+      <p class="mt-1 max-w-3xl text-sm text-slate-500 dark:text-slate-400">
+        {{ t('replyTemplate.placeholders', { list: placeholders.join('・') }) }}
+      </p>
+    </template>
 
     <QueryState :queries="[itServices]">
       <nav
@@ -56,5 +57,5 @@ watch(
 
       <ItServiceTemplates v-if="itServiceKey" :key="itServiceKey" :it-service-key="itServiceKey" />
     </QueryState>
-  </section>
+  </AppPage>
 </template>
