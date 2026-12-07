@@ -1,4 +1,4 @@
-import { expect, signOut, test } from './fixtures'
+import { expect, signOut, test, openSection } from './fixtures'
 
 test('an agent moves a request to the right service and the old link follows it', async ({
   page,
@@ -16,6 +16,7 @@ test('an agent moves a request to the right service and the old link follows it'
 
   await signIn('agent', `queue/${oldKey}`)
   const card = page.getByRole('region', { name: 'ほかのサービスへ移す' })
+  await openSection(page, 'ほかのサービスへ移す')
   await card.getByRole('button', { name: '移す先を選ぶ' }).click()
   await card.getByLabel('移す先のサービス').selectOption({ label: 'ネットワーク' })
   await card.getByLabel('移す先のリクエストタイプ').selectOption({ label: '通信の障害' })

@@ -195,6 +195,11 @@ export const queueMessages = {
       },
     },
     back: 'キューに戻る',
+    replyTools: {
+      label: '返信に入れる',
+      templates: 'テンプレート',
+      articles: '記事を挿入',
+    },
     status: 'ステータス',
     moveTo: '次のステータス',
     noNextStatus: 'この依頼はこれ以上進められません。',

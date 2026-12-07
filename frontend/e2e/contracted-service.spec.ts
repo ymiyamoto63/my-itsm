@@ -1,4 +1,4 @@
-import { expect, signOut, test } from './fixtures'
+import { expect, signOut, test, openSection } from './fixtures'
 
 test('agents see the service and the reporter contract of a request', async ({ page, signIn }) => {
   const summary = `ポータルのアカウント ${String(Date.now())}`
@@ -14,6 +14,7 @@ test('agents see the service and the reporter contract of a request', async ({ p
 
   await signIn('agent', `queue/${key}`)
   const intake = page.getByRole('region', { name: '受け付けたサービス' })
+  await openSection(page, '受け付けたサービス')
   await expect(intake).toContainText('ネットワーク')
   const contract = intake.getByRole('list', { name: '報告者の契約' }).getByRole('listitem')
   await expect(contract).toContainText('サンプル商事 (企業全体)')
@@ -56,6 +57,7 @@ test('the plan of the reporter contract sets the SLA of a new request', async ({
 
   await signIn('agent', `queue/${key}`)
   const intake = page.getByRole('region', { name: '受け付けたサービス' })
+  await openSection(page, '受け付けたサービス')
   await expect(intake).toContainText('SLA のプラン: プレミアム')
   await expect(intake.getByRole('listitem').filter({ hasText: '適用中' })).toContainText(
     'プラン: プレミアム',

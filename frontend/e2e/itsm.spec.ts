@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, test, openSection } from './fixtures'
 
 test('an agent ties incidents to the problem behind them', async ({ page, signIn, browser }) => {
   const stamp = String(Date.now())
@@ -31,6 +31,7 @@ test('an agent ties incidents to the problem behind them', async ({ page, signIn
   await agent.goto(`queue?view=custom&itService=NET&workCategory=INCIDENT`)
   await agent.getByRole('link', { name: incidentSummary }).click()
   const links = agent.getByRole('region', { name: '関連する依頼' })
+  await openSection(agent, '関連する依頼')
   await links.getByLabel('関係').selectOption({ label: '原因の問題 (問題を指定)' })
   await links.getByLabel('依頼のキー').fill(problem)
   await links.getByRole('button', { name: '関連付ける' }).click()
@@ -140,6 +141,7 @@ test('an agent finds a known error and the change that fixes it', async ({ page,
   await record.getByRole('button', { name: '保存' }).click()
   await expect(record.getByText('保存しました。')).toBeVisible()
   const links = page.getByRole('region', { name: '関連する依頼' })
+  await openSection(page, '関連する依頼')
   await links.getByLabel('関係').selectOption({ label: '恒久対策の変更 (変更を指定)' })
   await links.getByLabel('依頼のキー').fill(change)
   await links.getByRole('button', { name: '関連付ける' }).click()

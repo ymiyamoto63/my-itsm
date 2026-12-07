@@ -3,8 +3,9 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { isOpen, type ServiceRequest } from '@/features/service-desk/request'
-import { cardClass, secondaryButtonClass } from '@/shared/ui/classes'
+import { secondaryButtonClass } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
+import SideCard from '@/shared/ui/SideCard.vue'
 import { MAX_CAPTURED, useCaptureArticle, useCapturedArticles } from './api'
 
 const props = defineProps<{ request: ServiceRequest }>()
@@ -37,15 +38,14 @@ function make() {
 </script>
 
 <template>
-  <section :class="[cardClass, 'p-4']" :aria-labelledby="`captured-${request.key}`">
-    <h2 :id="`captured-${request.key}`" class="text-sm font-semibold">
-      {{ t('knowledge.capture.title') }}
-    </h2>
-    <p class="mt-1 text-xs text-muted">
-      {{ resolved ? t('knowledge.capture.lead') : t('knowledge.capture.notResolved') }}
-    </p>
+  <SideCard
+    :title="t('knowledge.capture.title')"
+    :lead="resolved ? t('knowledge.capture.lead') : t('knowledge.capture.notResolved')"
+    fold-id="captured"
+    :summary="t('common.count', { count: captured.data.value?.length ?? 0 })"
+  >
     <QueryState :queries="[captured]">
-      <ul v-if="captured.data.value && captured.data.value.length > 0" class="mt-2 space-y-1">
+      <ul v-if="captured.data.value && captured.data.value.length > 0" class="space-y-1">
         <li v-for="article in captured.data.value" :key="article.id">
           <button
             type="button"
@@ -75,5 +75,5 @@ function make() {
     <p v-if="capture.isError.value" role="alert" class="mt-2 text-xs text-danger">
       {{ t('knowledge.capture.failed') }}
     </p>
-  </section>
+  </SideCard>
 </template>

@@ -2,12 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useMoveDestinations, type ServiceRequest } from '@/features/service-desk/request'
-import {
-  cardClass,
-  inputClass,
-  primaryButtonClass,
-  secondaryButtonClass,
-} from '@/shared/ui/classes'
+import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
 
 const props = defineProps<{ request: ServiceRequest; failed: boolean }>()
 const emit = defineEmits<{ move: [destination: { itServiceKey: string; requestTypeId: string }] }>()
@@ -30,17 +25,14 @@ watch(itServiceKey, () => {
 function submit() {
   emit('move', { itServiceKey: itServiceKey.value, requestTypeId: requestTypeId.value })
 }
+import SideCard from '@/shared/ui/SideCard.vue'
 </script>
 
 <template>
-  <section :class="[cardClass, 'space-y-3 p-5']" :aria-label="t('queue.move.title')">
-    <div class="flex items-center justify-between gap-2">
-      <h2 class="text-sm font-semibold">{{ t('queue.move.title') }}</h2>
-      <button v-if="!opened" type="button" :class="secondaryButtonClass" @click="opened = true">
-        {{ t('queue.move.open') }}
-      </button>
-    </div>
-    <p class="text-xs text-muted">{{ t('queue.move.lead') }}</p>
+  <SideCard :title="t('queue.move.title')" :lead="t('queue.move.lead')" fold-id="move">
+    <button v-if="!opened" type="button" :class="secondaryButtonClass" @click="opened = true">
+      {{ t('queue.move.open') }}
+    </button>
     <form v-if="opened" class="space-y-3" @submit.prevent="submit">
       <p v-if="destinations.data.value?.length === 0" class="text-sm text-muted">
         {{ t('queue.move.none') }}
@@ -92,5 +84,5 @@ function submit() {
     <p v-if="failed" role="alert" class="text-sm text-danger">
       {{ t('queue.move.failed') }}
     </p>
-  </section>
+  </SideCard>
 </template>
