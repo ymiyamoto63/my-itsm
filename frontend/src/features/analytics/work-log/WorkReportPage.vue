@@ -8,6 +8,7 @@ import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { REPORTED_REQUESTS, useWorkReport } from './api'
 import { formatDuration, localDate, monthStart, periodIsValid } from './work-time'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const props = defineProps<{ itServiceKey?: string }>()
 
@@ -35,7 +36,6 @@ const report = useWorkReport(() =>
     ? { itServiceKey: props.itServiceKey, from: from.value, to: to.value }
     : null,
 )
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

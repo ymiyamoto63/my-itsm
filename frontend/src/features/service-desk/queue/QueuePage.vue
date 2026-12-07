@@ -37,6 +37,7 @@ import {
   type QueueFilter,
   type QueueView,
 } from './queue-filter'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -137,7 +138,6 @@ const emptyMessage = computed(() =>
     ? t(`queue.empty.${preset.value}`)
     : t('queue.empty.FILTERED'),
 )
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

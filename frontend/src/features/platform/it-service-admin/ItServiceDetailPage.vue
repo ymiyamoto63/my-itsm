@@ -44,6 +44,7 @@ import SlaScopePicker from './SlaScopePicker.vue'
 import TypeSlaEditor from './TypeSlaEditor.vue'
 import WebhookEditor from './WebhookEditor.vue'
 import WorkflowEditor from './WorkflowEditor.vue'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const props = defineProps<{ itServiceKey: string }>()
 
@@ -159,7 +160,6 @@ function saveSettings() {
     },
   )
 }
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

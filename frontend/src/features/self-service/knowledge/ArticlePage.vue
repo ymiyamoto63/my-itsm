@@ -6,6 +6,7 @@ import QueryState from '@/shared/ui/QueryState.vue'
 import { thumbnailUrl, useArticle } from './api'
 import ArticleThumbnail from './ArticleThumbnail.vue'
 import ArticleFeedback from './ArticleFeedback.vue'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const props = defineProps<{ itServiceKey: string; articleId: string }>()
 
@@ -15,7 +16,6 @@ const article = useArticle(
   () => props.itServiceKey,
   () => props.articleId,
 )
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

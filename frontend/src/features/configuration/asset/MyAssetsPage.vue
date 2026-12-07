@@ -5,6 +5,7 @@ import { cardClass } from '@/shared/ui/classes'
 import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { useMyAssets, type MyAsset } from './api'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const assets = useMyAssets()
@@ -25,7 +26,6 @@ const groups = computed(() => {
   }
   return [...byHolder.values()]
 })
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

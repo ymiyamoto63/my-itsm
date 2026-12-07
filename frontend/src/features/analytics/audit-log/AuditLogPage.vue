@@ -7,6 +7,7 @@ import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { auditAreas, useAuditLog, type AuditArea } from './api'
 import { describeChange } from './audit-entry'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const area = ref<AuditArea | ''>('')
@@ -16,7 +17,6 @@ const choices = computed(() => [
   { value: '' as const, label: t('auditLog.areas.all') },
   ...auditAreas.map((value) => ({ value, label: t(`auditLog.areas.${value}`) })),
 ])
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

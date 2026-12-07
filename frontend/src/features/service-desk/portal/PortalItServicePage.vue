@@ -8,6 +8,7 @@ import { cardClass } from '@/shared/ui/classes'
 import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { activeGroup, groupRequestTypes } from './request-type-groups'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const props = defineProps<{ itServiceKey: string }>()
 
@@ -34,7 +35,6 @@ function chipClass(pressed: boolean) {
       : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800',
   ]
 }
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

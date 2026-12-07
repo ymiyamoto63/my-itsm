@@ -3,11 +3,11 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { cardClass, inputClass } from '@/shared/ui/classes'
 import { glossaryFor } from './glossary'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const query = ref('')
 const groups = computed(() => glossaryFor(query.value))
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

@@ -8,6 +8,7 @@ import QueryState from '@/shared/ui/QueryState.vue'
 import { useCustomerReport } from './api'
 import { currentMonth, monthPeriod } from './customer-report'
 import CustomerReportTable from './CustomerReportTable.vue'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const scopes = useCustomerScopes()
@@ -37,7 +38,6 @@ const report = useCustomerReport(query)
 function print() {
   window.print()
 }
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

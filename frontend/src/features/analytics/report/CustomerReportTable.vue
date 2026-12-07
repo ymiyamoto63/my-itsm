@@ -5,6 +5,7 @@ import { cardClass } from '@/shared/ui/classes'
 import type { CustomerReport } from './api'
 import { ratingAverage, totalsOf } from './customer-report'
 import { achievement } from './report-summary'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 
 const props = defineProps<{ report: CustomerReport }>()
 
@@ -26,7 +27,6 @@ function ratingLabel(ratings: number[]) {
 }
 
 const cellClass = 'px-3 py-2 align-top'
-import EmptyState from '@/shared/ui/EmptyState.vue'
 </script>
 
 <template>

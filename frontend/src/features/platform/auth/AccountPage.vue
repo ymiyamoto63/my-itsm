@@ -6,6 +6,7 @@ import { cardClass, inputClass, primaryButtonClass } from '@/shared/ui/classes'
 import ApiTokensPanel from './ApiTokensPanel.vue'
 import { passwordMinLength, passwordProblem, useChangePassword } from './account-setup'
 import { useCurrentUser, useRename } from './current-user'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const { data: user } = useCurrentUser()
@@ -61,7 +62,6 @@ function savePassword() {
     },
   )
 }
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

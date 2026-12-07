@@ -21,6 +21,7 @@ import {
 } from './api'
 import BusinessCalendarEditor from './BusinessCalendarEditor.vue'
 import DepartmentForm from './DepartmentForm.vue'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const departments = useDepartments()
@@ -100,7 +101,6 @@ function removeDepartment(department: Department) {
   if (!window.confirm(t('department.deleteConfirm', { name: department.name }))) return
   deletion.mutate(department.id)
 }
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

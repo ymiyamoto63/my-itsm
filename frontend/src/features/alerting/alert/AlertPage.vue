@@ -11,6 +11,7 @@ import {
   secondaryButtonClass,
 } from '@/shared/ui/classes'
 import { useAlert, useAlertAction, type AlertAction } from './api'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const props = defineProps<{ id: string }>()
 
@@ -24,7 +25,6 @@ const requestTypeId = ref('')
 function run(chosen: AlertAction) {
   action.mutate(chosen)
 }
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

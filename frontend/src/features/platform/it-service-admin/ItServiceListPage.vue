@@ -15,6 +15,7 @@ import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { cardClass, inputClass } from '@/shared/ui/classes'
 import CreateItServiceDialog from './CreateItServiceDialog.vue'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -40,7 +41,6 @@ async function openCreated(itService: ItService) {
     query: { section: 'requestTypes' },
   })
 }
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

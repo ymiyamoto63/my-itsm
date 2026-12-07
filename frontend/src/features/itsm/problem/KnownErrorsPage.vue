@@ -7,12 +7,12 @@ import QueryState from '@/shared/ui/QueryState.vue'
 import { cardClass, inputClass } from '@/shared/ui/classes'
 import { useDebounced } from '@/shared/ui/debounced'
 import { useKnownErrors } from './api'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const search = ref('')
 const debounced = useDebounced(search)
 const knownErrors = useKnownErrors(() => debounced.value.trim())
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

@@ -11,6 +11,7 @@ import { cardClass, inputClass } from '@/shared/ui/classes'
 import { alertStatuses, useAlerts, type AlertStatus } from './api'
 import EscalationEditor from './EscalationEditor.vue'
 import IntegrationEditor from './IntegrationEditor.vue'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const { data: user } = useCurrentUser()
@@ -41,7 +42,6 @@ const managesItService = computed(
     itServices.data.value?.find((itService) => itService.key === itServiceKey.value)?.manageable ===
     true,
 )
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

@@ -6,10 +6,10 @@ import QueryState from '@/shared/ui/QueryState.vue'
 import { formatPeriod } from './announcement-time'
 import { UPCOMING_DAYS, useServiceStatus } from './api'
 import { conditionClass, toneClass } from './tone-classes'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const status = useServiceStatus()
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

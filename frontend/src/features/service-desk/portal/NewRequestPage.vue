@@ -19,6 +19,7 @@ import RequestForm from './RequestForm.vue'
 import SharingChoice from './SharingChoice.vue'
 import { AssetChoice } from '@/features/configuration/asset'
 import { emptyValues, fieldsOf, missingOf, toAnswers } from './request-form'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const props = defineProps<{ itServiceKey: string; requestTypeId: string }>()
 
@@ -88,7 +89,6 @@ function send() {
     },
   )
 }
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

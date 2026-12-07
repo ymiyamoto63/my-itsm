@@ -6,6 +6,7 @@ import { useItServices } from '@/features/platform/it-service'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { placeholders } from './placeholders'
 import ItServiceTemplates from './ItServiceTemplates.vue'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const props = defineProps<{ itServiceKey?: string }>()
 
@@ -23,7 +24,6 @@ watch(
   },
   { immediate: true },
 )
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

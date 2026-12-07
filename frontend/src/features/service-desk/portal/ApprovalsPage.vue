@@ -5,10 +5,10 @@ import { cardClass } from '@/shared/ui/classes'
 import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import RequestList from './RequestList.vue'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const approvals = useApprovals()
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

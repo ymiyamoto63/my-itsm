@@ -6,6 +6,7 @@ import { cardClass } from '@/shared/ui/classes'
 import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { taskViews, useTaskList, type TaskView } from './api'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -13,7 +14,6 @@ const view = computed<TaskView>(
   () => taskViews.find((candidate) => candidate.toLowerCase() === route.query.view) ?? 'MINE',
 )
 const tasks = useTaskList(view)
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

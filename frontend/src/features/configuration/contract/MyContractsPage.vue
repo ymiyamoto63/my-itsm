@@ -6,10 +6,10 @@ import QueryState from '@/shared/ui/QueryState.vue'
 import ContractPeriod from './ContractPeriod.vue'
 import ContractTermsSummary from './ContractTermsSummary.vue'
 import { useMyContracts } from './api'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const contracts = useMyContracts()
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

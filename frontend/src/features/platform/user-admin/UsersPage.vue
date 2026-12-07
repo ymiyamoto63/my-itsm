@@ -10,6 +10,7 @@ import { searchLimit } from './account-draft'
 import AccountEditor from './AccountEditor.vue'
 import InviteForm from './InviteForm.vue'
 import SignUpSetting from './SignUpSetting.vue'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const roles: Account['role'][] = ['CUSTOMER', 'AGENT', 'ADMIN']
 const statusClasses: Record<Account['status'], string> = {
@@ -27,7 +28,6 @@ const selectedId = ref<string>()
 const selected = computed(() =>
   accounts.data.value?.find((account) => account.id === selectedId.value),
 )
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

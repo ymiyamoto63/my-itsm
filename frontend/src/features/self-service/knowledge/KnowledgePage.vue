@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import { useItServices } from '@/features/platform/it-service'
 import QueryState from '@/shared/ui/QueryState.vue'
 import ItServiceArticles from './ItServiceArticles.vue'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const props = defineProps<{ itServiceKey?: string }>()
 
@@ -22,7 +23,6 @@ watch(
   },
   { immediate: true },
 )
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

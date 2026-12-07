@@ -10,6 +10,7 @@ import {
 import QueryState from '@/shared/ui/QueryState.vue'
 import { logoUrl, useBranding, useRemoveLogo, useRename, useSetLogo } from './api'
 import { logoProblem, logoTypes, type LogoProblem } from './logo-file'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const nameLimit = 100
 
@@ -42,7 +43,6 @@ function pickLogo(event: Event) {
   pickProblem.value = logoProblem(file)
   if (pickProblem.value === null) setLogo.mutate(file)
 }
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

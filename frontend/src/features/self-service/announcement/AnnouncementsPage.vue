@@ -15,6 +15,7 @@ import {
 import { formatInstant, formatPeriod } from './announcement-time'
 import AnnouncementForm from './AnnouncementForm.vue'
 import { useCustomerNames } from './customer-names'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const MAX_ANNOUNCEMENTS = 200
 
@@ -85,7 +86,6 @@ function removeAnnouncement(announcement: Announcement) {
   if (!window.confirm(t('announcement.deleteConfirm', { title: announcement.title }))) return
   deletion.mutate(announcement.id)
 }
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

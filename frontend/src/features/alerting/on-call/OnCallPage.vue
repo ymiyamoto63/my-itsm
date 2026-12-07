@@ -8,6 +8,7 @@ import QueryState from '@/shared/ui/QueryState.vue'
 import { cardClass, inputClass } from '@/shared/ui/classes'
 import { useOnCall } from './api'
 import RotationEditor from './RotationEditor.vue'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const { data: user } = useCurrentUser()
@@ -57,7 +58,6 @@ const upcoming = computed(() => schedule.data.value?.timeline.slice(1) ?? [])
 function time(instant: string) {
   return timeFormat.value.format(new Date(instant))
 }
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

@@ -6,6 +6,7 @@ import { useCurrentUser } from '@/features/platform/auth'
 import AppIcon from '@/shared/ui/AppIcon.vue'
 import { cardClass, inputClass } from '@/shared/ui/classes'
 import { everywhereManual, manualFor } from './manual'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const { data: user } = useCurrentUser()
@@ -14,7 +15,6 @@ const query = ref('')
 const groups = computed(() => (user.value ? manualFor(user.value.role, query.value) : []))
 const everywhere = computed(() => everywhereManual(query.value))
 const { setOpen: openAssistant } = useAssistantPanel()
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

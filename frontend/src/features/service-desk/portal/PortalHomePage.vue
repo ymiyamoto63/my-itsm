@@ -11,6 +11,7 @@ import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { involves } from './my-requests'
 import RequestList from './RequestList.vue'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const { data: user } = useCurrentUser()
@@ -21,7 +22,6 @@ const recent = computed(() => {
   if (viewer === undefined || viewer === null) return []
   return (requests.data.value ?? []).filter((request) => involves(request, viewer.id)).slice(0, 5)
 })
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

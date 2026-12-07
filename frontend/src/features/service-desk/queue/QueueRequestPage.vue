@@ -33,6 +33,7 @@ import ChangePlanCard from './ChangePlanCard.vue'
 import LinksCard from './LinksCard.vue'
 import MoveRequestCard from './MoveRequestCard.vue'
 import RequestControls from './RequestControls.vue'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const props = defineProps<{ requestKey: string }>()
 
@@ -52,7 +53,6 @@ watch(
   },
 )
 const composer = ref<InstanceType<typeof CommentComposer>>()
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

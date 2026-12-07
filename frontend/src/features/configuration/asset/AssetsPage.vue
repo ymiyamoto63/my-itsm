@@ -14,6 +14,7 @@ import AssetRelations from './AssetRelations.vue'
 import AssetRequests from './AssetRequests.vue'
 import AssetServices from './AssetServices.vue'
 import AssetTypesPanel from './AssetTypesPanel.vue'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const props = defineProps<{ assetId?: string }>()
 
@@ -39,7 +40,6 @@ function startCreating() {
   creating.value = true
   void router.push({ name: 'assets' })
 }
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

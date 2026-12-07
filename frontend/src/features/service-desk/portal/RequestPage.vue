@@ -18,6 +18,7 @@ import { secondaryButtonClass } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
 import SharingCard from './SharingCard.vue'
 import { ReporterAssets } from '@/features/configuration/asset'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const props = defineProps<{ requestKey: string }>()
 
@@ -42,7 +43,6 @@ const submitted = historyState?.submitted === true
 if (submitted) {
   window.history.replaceState({ ...historyState, submitted: false }, '')
 }
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

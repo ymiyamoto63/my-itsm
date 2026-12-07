@@ -11,6 +11,7 @@ import { cardClass, secondaryButtonClass } from '@/shared/ui/classes'
 import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { addDays, dayOf, scheduleWindow, SCHEDULE_DAYS, startOfDay } from './change-window'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 
@@ -54,7 +55,6 @@ const range = computed(() =>
 function move(days: number) {
   first.value = addDays(first.value, days)
 }
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

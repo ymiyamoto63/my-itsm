@@ -12,6 +12,7 @@ import {
 import { useItServices, useRequestTypes } from '@/features/platform/it-service'
 import { cardClass, inputClass, primaryButtonClass, quietButtonClass } from '@/shared/ui/classes'
 import { useCustomers, useRaiseOnBehalf, type Customer } from './api'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -61,7 +62,6 @@ function send() {
     },
   )
 }
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

@@ -22,6 +22,7 @@ import {
   type Viewer,
 } from './my-requests'
 import RequestList from './RequestList.vue'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -149,7 +150,6 @@ const chipClass = (selected: boolean) => [
     : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800/50',
 ]
 const countClass = 'rounded-full bg-slate-200/70 px-1.5 text-xs tabular-nums dark:bg-slate-700'
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

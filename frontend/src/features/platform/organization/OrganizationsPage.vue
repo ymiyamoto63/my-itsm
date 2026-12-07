@@ -8,6 +8,7 @@ import QueryState from '@/shared/ui/QueryState.vue'
 import { useCreateCompany, useCreateOrganization, useCustomerCompanies } from './api'
 import CompanyDetails from './CompanyDetails.vue'
 import OrganizationDetails from './OrganizationDetails.vue'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 interface Selection {
   kind: 'company' | 'organization'
@@ -85,7 +86,6 @@ function addOrganization() {
 function deselect() {
   selection.value = undefined
 }
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>

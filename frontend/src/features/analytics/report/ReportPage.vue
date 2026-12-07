@@ -15,6 +15,7 @@ import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { reportExportUrl, useReport } from './api'
 import { achievement, changeSuccessRate, firstContactRate, summarize } from './report-summary'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const MAX_DAYS = 92
 const DAY = 24 * 60 * 60 * 1000
@@ -112,7 +113,6 @@ function rateLabel(result: { met: number; breached: number }) {
 }
 
 const tileClass = [cardClass, 'p-4']
-import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>
