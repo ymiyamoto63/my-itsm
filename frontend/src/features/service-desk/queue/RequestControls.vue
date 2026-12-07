@@ -5,6 +5,7 @@ import { useCurrentUser } from '@/features/platform/auth'
 import {
   isOpen,
   priorities,
+  PriorityLabel,
   StatusBadge,
   useChangeRequest,
   useStaff,
@@ -14,7 +15,9 @@ import {
 import { useRequestTasks } from '@/features/service-desk/task'
 import { useTeams } from '@/features/platform/team'
 import { HttpError } from '@/shared/api/http'
-import { cardClass, inputClass, secondaryButtonClass } from '@/shared/ui/classes'
+import ChoiceField, { type Choice } from '@/shared/ui/ChoiceField.vue'
+import PersonAvatar from '@/shared/ui/PersonAvatar.vue'
+import { cardClass, secondaryButtonClass } from '@/shared/ui/classes'
 import LabelEditor from './LabelEditor.vue'
 import SlaPanel from './SlaPanel.vue'
 
@@ -40,21 +43,22 @@ function assign(assigneeId: string | null) {
   change.mutate({ kind: 'assignee', assigneeId })
 }
 
-function onAssigneeChange(event: Event) {
-  const value = (event.target as HTMLSelectElement).value
-  assign(value === '' ? null : value)
-}
+const assignees = computed<Choice<string>[]>(() => [
+  { value: null, label: t('queue.unassigned') },
+  ...(staff.data.value ?? []).map((member) => ({ value: member.id, label: member.displayName })),
+])
 
-function onTeamChange(event: Event) {
-  const value = (event.target as HTMLSelectElement).value
-  change.mutate({ kind: 'team', teamId: value === '' ? null : value })
-}
+const teamChoices = computed<Choice<string>[]>(() => [
+  { value: null, label: t('queue.noTeam') },
+  ...(teams.data.value ?? []).map((team) => ({ value: team.id, label: team.name })),
+])
 
-function onPriorityChange(event: Event) {
-  change.mutate({
-    kind: 'priority',
-    priority: (event.target as HTMLSelectElement).value as Priority,
-  })
+const priorityChoices = computed<Choice<Priority>[]>(() =>
+  priorities.map((priority) => ({ value: priority, label: t(`request.priority.${priority}`) })),
+)
+
+function changePriority(priority: Priority | null) {
+  if (priority !== null) change.mutate({ kind: 'priority', priority })
 }
 </script>
 
@@ -97,18 +101,22 @@ function onPriorityChange(event: Event) {
       <label for="assignee" class="text-xs font-medium text-muted">
         {{ t('queue.assignee') }}
       </label>
-      <select
-        id="assignee"
-        :class="[inputClass, 'mt-1.5']"
-        :value="request.assignee?.id ?? ''"
-        :disabled="change.isPending.value"
-        @change="onAssigneeChange"
-      >
-        <option value="">{{ t('queue.unassigned') }}</option>
-        <option v-for="member in staff.data.value" :key="member.id" :value="member.id">
-          {{ member.displayName }}
-        </option>
-      </select>
+      <div class="mt-1">
+        <ChoiceField
+          id="assignee"
+          :model-value="request.assignee?.id ?? null"
+          :choices="assignees"
+          :disabled="change.isPending.value"
+          @update:model-value="assign"
+        >
+          <template #choice="{ choice }">
+            <PersonAvatar v-if="choice.value !== null" :name="choice.label" />
+            <span :class="['truncate', choice.value === null && 'text-muted']">{{
+              choice.label
+            }}</span>
+          </template>
+        </ChoiceField>
+      </div>
       <button
         v-if="me && request.assignee?.id !== me.id"
         type="button"
@@ -124,35 +132,40 @@ function onPriorityChange(event: Event) {
       <label for="team" class="text-xs font-medium text-muted">
         {{ t('queue.team') }}
       </label>
-      <select
-        id="team"
-        :class="[inputClass, 'mt-1.5']"
-        :value="request.team?.id ?? ''"
-        :disabled="change.isPending.value"
-        @change="onTeamChange"
-      >
-        <option value="">{{ t('queue.noTeam') }}</option>
-        <option v-for="team in teams.data.value" :key="team.id" :value="team.id">
-          {{ team.name }}
-        </option>
-      </select>
+      <div class="mt-1">
+        <ChoiceField
+          id="team"
+          :model-value="request.team?.id ?? null"
+          :choices="teamChoices"
+          :disabled="change.isPending.value"
+          @update:model-value="(teamId) => change.mutate({ kind: 'team', teamId })"
+        >
+          <template #choice="{ choice }">
+            <span :class="['truncate', choice.value === null && 'text-muted']">{{
+              choice.label
+            }}</span>
+          </template>
+        </ChoiceField>
+      </div>
     </div>
 
     <div>
       <label for="priority" class="text-xs font-medium text-muted">
         {{ t('queue.priority') }}
       </label>
-      <select
-        id="priority"
-        :class="[inputClass, 'mt-1.5']"
-        :value="request.priority"
-        :disabled="change.isPending.value"
-        @change="onPriorityChange"
-      >
-        <option v-for="priority in priorities" :key="priority" :value="priority">
-          {{ t(`request.priority.${priority}`) }}
-        </option>
-      </select>
+      <div class="mt-1">
+        <ChoiceField
+          id="priority"
+          :model-value="request.priority"
+          :choices="priorityChoices"
+          :disabled="change.isPending.value"
+          @update:model-value="changePriority"
+        >
+          <template #choice="{ choice }">
+            <PriorityLabel v-if="choice.value !== null" :priority="choice.value" />
+          </template>
+        </ChoiceField>
+      </div>
     </div>
 
     <LabelEditor

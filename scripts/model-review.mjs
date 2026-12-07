@@ -94,16 +94,21 @@ export function reviewEntries(log) {
 }
 
 export function modelReviewProblems(changed, logBefore, logAfter) {
-  if (changed.length === 0) return []
   const before = reviewEntries(logBefore)
-  const added = [...reviewEntries(logAfter)].filter(([heading]) => !before.has(heading))
+  const after = reviewEntries(logAfter)
+  const removed = [...before.keys()]
+    .filter((heading) => !after.has(heading))
+    .map((heading) => `${MODEL_REVIEW} lost the entry "${heading}": keep every past entry (a merge may have dropped it)`)
+  if (changed.length === 0) return removed
+  const added = [...after].filter(([heading]) => !before.has(heading))
   if (added.length === 0) {
     return [
+      ...removed,
       `the model changes (${changed.join(', ')}), but ${MODEL_REVIEW} has no new entry: review the whole model (the model-review skill) and record it`,
     ]
   }
   const text = added.map(([heading, body]) => `${heading}\n${body}`).join('\n')
-  const problems = []
+  const problems = [...removed]
   for (const item of REVIEW_ITEMS) {
     if (!new RegExp(`^- ${item}: *\\S`, 'm').test(text)) {
       problems.push(`the new entry in ${MODEL_REVIEW} has no "- ${item}: ..." line: record what the review found about it`)

@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { createI18n } from 'vue-i18n'
 import { taskMessages } from '../messages'
+import ChoiceField from '@/shared/ui/ChoiceField.vue'
 import TasksCard from '../TasksCard.vue'
 
 afterEach(() => {
@@ -54,6 +55,18 @@ function mountCard() {
   return { wrapper, fetchMock }
 }
 
+function propsOf(field: { props: () => unknown }) {
+  return field.props() as { label?: string; modelValue?: string | null }
+}
+
+function fieldLabelled(wrapper: ReturnType<typeof mountCard>['wrapper'], label: string) {
+  const field = wrapper
+    .findAllComponents(ChoiceField)
+    .find((candidate) => propsOf(candidate).label === label)
+  if (field === undefined) throw new Error(`no field labelled ${label}`)
+  return field
+}
+
 describe('TasksCard', () => {
   it('shows how many tasks are done', async () => {
     const { wrapper } = mountCard()
@@ -67,7 +80,7 @@ describe('TasksCard', () => {
     const { wrapper, fetchMock } = mountCard()
     await flushPromises()
 
-    await wrapper.get('select[aria-label="タスク「回線を開通する」の状態"]').setValue('DONE')
+    fieldLabelled(wrapper, 'タスク「回線を開通する」の状態').vm.$emit('update:modelValue', 'DONE')
     await flushPromises()
 
     const [path, init] = fetchMock.mock.calls.find(([, sent]) => sent?.method === 'PUT') ?? []
@@ -84,10 +97,8 @@ describe('TasksCard', () => {
     const { wrapper } = mountCard()
     await flushPromises()
 
-    const select = wrapper.get<HTMLSelectElement>(
-      'select[aria-label="タスク「PC を用意する」の担当者"]',
-    )
-    expect(select.element.value).toBe(former.id)
-    expect(select.text()).toContain('異動した 太郎')
+    const field = fieldLabelled(wrapper, 'タスク「PC を用意する」の担当者')
+    expect(propsOf(field).modelValue).toBe(former.id)
+    expect(field.text()).toContain('異動した 太郎')
   })
 })

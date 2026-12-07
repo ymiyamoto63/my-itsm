@@ -3,13 +3,8 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStaff } from '@/features/service-desk/request'
 import { useTeams } from '@/features/platform/team'
-import {
-  cardClass,
-  inlineInputClass,
-  inputClass,
-  quietButtonClass,
-  secondaryButtonClass,
-} from '@/shared/ui/classes'
+import { cardClass, inputClass, quietButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
+import ChoiceField, { type Choice } from '@/shared/ui/ChoiceField.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import {
   changeOf,
@@ -33,28 +28,42 @@ const adding = useAddTask(() => props.requestKey)
 const changing = useChangeTask(() => props.requestKey)
 const removing = useRemoveTask(() => props.requestKey)
 const title = ref('')
-const teamId = ref('')
-const assigneeId = ref('')
+const teamId = ref<string | null>(null)
+const assigneeId = ref<string | null>(null)
 
 const done = computed(() => (tasks.data.value ?? []).filter((task) => task.status === 'DONE'))
 const failed = computed(
   () => adding.isError.value || changing.isError.value || removing.isError.value,
 )
 
-function assigneeChoices(task: RequestTask): { id: string; displayName: string }[] {
+const statusChoices = computed<Choice<RequestTask['status']>[]>(() =>
+  taskStatuses.map((status) => ({ value: status, label: t(`task.statuses.${status}`) })),
+)
+
+const teamChoices = computed<Choice<string>[]>(() => [
+  { value: null, label: t('task.card.noTeam') },
+  ...(teams.data.value ?? []).map((team) => ({ value: team.id, label: team.name })),
+])
+
+function peopleChoices(people: readonly { id: string; displayName: string }[]): Choice<string>[] {
+  return [
+    { value: null, label: t('task.card.noAssignee') },
+    ...people.map((person) => ({ value: person.id, label: person.displayName })),
+  ]
+}
+
+const staffChoices = computed(() => peopleChoices(staff.data.value ?? []))
+
+function assigneeChoices(task: RequestTask): Choice<string>[] {
   const people = staff.data.value ?? []
   const current = task.assignee
   return current === null || people.some((person) => person.id === current.id)
-    ? people
-    : [current, ...people]
+    ? staffChoices.value
+    : peopleChoices([current, ...people])
 }
 
-function optional(value: string): string | null {
-  return value === '' ? null : value
-}
-
-function selected(event: Event): string {
-  return (event.target as HTMLSelectElement).value
+function changeStatus(task: RequestTask, status: RequestTask['status'] | null) {
+  if (status !== null) change(task, { status })
 }
 
 function change(task: RequestTask, patch: Partial<TaskChange>) {
@@ -66,14 +75,14 @@ function add() {
   adding.mutate(
     {
       title: title.value.trim(),
-      teamId: optional(teamId.value),
-      assigneeId: optional(assigneeId.value),
+      teamId: teamId.value,
+      assigneeId: assigneeId.value,
     },
     {
       onSuccess: () => {
         title.value = ''
-        teamId.value = ''
-        assigneeId.value = ''
+        teamId.value = null
+        assigneeId.value = null
       },
     },
   )
@@ -114,41 +123,30 @@ function add() {
             </button>
           </div>
           <div class="flex flex-wrap gap-2">
-            <select
-              :class="[inlineInputClass, 'py-1']"
-              :value="task.status"
-              :aria-label="t('task.card.statusLabel', { title: task.title })"
+            <ChoiceField
+              compact
+              :model-value="task.status"
+              :choices="statusChoices"
+              :label="t('task.card.statusLabel', { title: task.title })"
               :disabled="changing.isPending.value"
-              @change="change(task, { status: selected($event) as RequestTask['status'] })"
-            >
-              <option v-for="status in taskStatuses" :key="status" :value="status">
-                {{ t(`task.statuses.${status}`) }}
-              </option>
-            </select>
-            <select
-              :class="[inlineInputClass, 'py-1']"
-              :value="task.team?.id ?? ''"
-              :aria-label="t('task.card.teamLabel', { title: task.title })"
+              @update:model-value="(status) => changeStatus(task, status)"
+            />
+            <ChoiceField
+              compact
+              :model-value="task.team?.id ?? null"
+              :choices="teamChoices"
+              :label="t('task.card.teamLabel', { title: task.title })"
               :disabled="changing.isPending.value"
-              @change="change(task, { teamId: optional(selected($event)) })"
-            >
-              <option value="">{{ t('task.card.noTeam') }}</option>
-              <option v-for="team in teams.data.value ?? []" :key="team.id" :value="team.id">
-                {{ team.name }}
-              </option>
-            </select>
-            <select
-              :class="[inlineInputClass, 'py-1']"
-              :value="task.assignee?.id ?? ''"
-              :aria-label="t('task.card.assigneeLabel', { title: task.title })"
+              @update:model-value="(teamId) => change(task, { teamId })"
+            />
+            <ChoiceField
+              compact
+              :model-value="task.assignee?.id ?? null"
+              :choices="assigneeChoices(task)"
+              :label="t('task.card.assigneeLabel', { title: task.title })"
               :disabled="changing.isPending.value"
-              @change="change(task, { assigneeId: optional(selected($event)) })"
-            >
-              <option value="">{{ t('task.card.noAssignee') }}</option>
-              <option v-for="person in assigneeChoices(task)" :key="person.id" :value="person.id">
-                {{ person.displayName }}
-              </option>
-            </select>
+              @update:model-value="(assigneeId) => change(task, { assigneeId })"
+            />
           </div>
         </li>
       </ul>
@@ -160,22 +158,18 @@ function add() {
         <input v-model="title" :class="[inputClass, 'mt-1']" :maxlength="TITLE_LIMIT" />
       </label>
       <div class="flex flex-wrap gap-2">
-        <select v-model="teamId" :class="inlineInputClass" :aria-label="t('task.card.newTeam')">
-          <option value="">{{ t('task.card.noTeam') }}</option>
-          <option v-for="team in teams.data.value ?? []" :key="team.id" :value="team.id">
-            {{ team.name }}
-          </option>
-        </select>
-        <select
+        <ChoiceField
+          v-model="teamId"
+          compact
+          :choices="teamChoices"
+          :label="t('task.card.newTeam')"
+        />
+        <ChoiceField
           v-model="assigneeId"
-          :class="inlineInputClass"
-          :aria-label="t('task.card.newAssignee')"
-        >
-          <option value="">{{ t('task.card.noAssignee') }}</option>
-          <option v-for="person in staff.data.value ?? []" :key="person.id" :value="person.id">
-            {{ person.displayName }}
-          </option>
-        </select>
+          compact
+          :choices="staffChoices"
+          :label="t('task.card.newAssignee')"
+        />
         <button
           type="submit"
           :class="secondaryButtonClass"

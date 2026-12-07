@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { choose, expect, test } from './fixtures'
 
 test('an agent works a request and the customer sees only the public reply', async ({
   page,
@@ -29,8 +29,8 @@ test('an agent works a request and the customer sees only the public reply', asy
   await expect(firstResponse.locator('[data-test="sla-badge"]')).toContainText('残り')
 
   await agent.getByRole('button', { name: '自分に割り当てる' }).click()
-  await expect(agent.getByLabel('担当者', { exact: true })).toHaveValue(/.+/)
-  await agent.getByLabel('優先度').selectOption('HIGH')
+  await expect(agent.getByLabel('担当者', { exact: true })).not.toHaveText('未割り当て')
+  await choose(agent.getByLabel('優先度', { exact: true }), '高')
   await expect(agent.getByText('優先度を「中」から「高」に変更しました')).toBeVisible()
   await agent.getByRole('button', { name: '対応中' }).click()
   await expect(

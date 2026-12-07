@@ -30,16 +30,25 @@ test('an agent picks the impact and urgency and the priority follows', async ({
 
   await card.getByRole('button', { name: '影響度 高・緊急度 中: 高' }).click()
   await expect(card.getByText('影響度 高・緊急度 中 で、優先度は 高 です。')).toBeVisible()
-  await expect(page.getByLabel('優先度', { exact: true })).toHaveValue('HIGH')
+  await expect(page.getByLabel('優先度', { exact: true })).toHaveText('高')
 
   await card.getByRole('button', { name: '影響度 高・緊急度 高: 最高' }).click()
-  await expect(page.getByLabel('優先度', { exact: true })).toHaveValue('HIGHEST')
+  await expect(page.getByLabel('優先度', { exact: true })).toHaveText('最高')
   await expect(card.getByRole('button', { name: '影響度 高・緊急度 高: 最高' })).toHaveAttribute(
     'aria-pressed',
     'true',
   )
 
-  await page.getByLabel('優先度', { exact: true }).selectOption('LOW')
+  const priority = page.getByLabel('優先度', { exact: true })
+  await priority.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('option', { name: '最高', exact: true })).toBeFocused()
+  for (const next of ['高', '中', '低']) {
+    await page.keyboard.press('ArrowDown')
+    await expect(page.getByRole('option', { name: next, exact: true })).toBeFocused()
+  }
+  await page.keyboard.press('Enter')
+  await expect(priority).toHaveText('低')
   await expect(
     card.getByText('優先度をあとから手で変えたので、マスの優先度と違います。'),
   ).toBeVisible()

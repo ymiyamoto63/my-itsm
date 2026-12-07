@@ -1,4 +1,4 @@
-import { expect, signOut, test } from './fixtures'
+import { choose, expect, signOut, test } from './fixtures'
 
 test('an automation rule answers and assigns new requests', async ({ page, signIn }) => {
   const key = `AU${String(Date.now() % 1_000_000)}`
@@ -122,14 +122,14 @@ test('a rule notes priority changes on requests with its label', async ({ page, 
   await signOut(page)
 
   await signIn('agent', `queue/${requestKey}`)
-  await page.getByLabel('優先度').selectOption('HIGH')
+  await choose(page.getByLabel('優先度', { exact: true }), '高')
   await expect(page.getByText('優先度を「中」から「高」に変更しました')).toBeVisible()
   await expect(page.getByText('優先度が変わったので見直してください')).toHaveCount(0)
   const labels = page.getByLabel('ラベル', { exact: true })
   await labels.fill('至急')
   await labels.press('Enter')
   await expect(page.getByText('ラベルを「至急」にしました')).toBeVisible()
-  await page.getByLabel('優先度').selectOption('HIGHEST')
+  await choose(page.getByLabel('優先度', { exact: true }), '最高')
   await expect(page.getByText('優先度が変わったので見直してください')).toBeVisible()
 })
 
@@ -175,7 +175,7 @@ test('a rule labels a request and hands it to a team', async ({ page, request, s
   await labels.fill(route)
   await labels.press('Enter')
   await expect(page.getByText(`ラベルを「${route}」にしました`)).toBeVisible()
-  await page.getByLabel('優先度').selectOption('HIGH')
+  await choose(page.getByLabel('優先度', { exact: true }), '高')
   await expect(
     page.getByText(`自動化ルール「${ruleName}」が担当チームを アカウント にしました`),
   ).toBeVisible()

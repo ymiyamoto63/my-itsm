@@ -1,4 +1,4 @@
-import { expect, signOut, test } from './fixtures'
+import { choose, expect, signOut, test } from './fixtures'
 
 test('an agent splits a request into tasks for teams and completes them', async ({
   page,
@@ -28,16 +28,16 @@ test('an agent splits a request into tasks for teams and completes them', async 
   await expect(card.getByText('タスクはまだありません。')).toBeVisible()
 
   await card.getByLabel('新しいタスク', { exact: true }).fill('アカウントを作る')
-  await card.getByLabel('新しいタスクのチーム').selectOption({ label: 'アカウント' })
-  await card.getByLabel('新しいタスクの担当者').selectOption({ label: 'エージェント 花子' })
+  await choose(card.getByLabel('新しいタスクのチーム'), 'アカウント')
+  await choose(card.getByLabel('新しいタスクの担当者'), 'エージェント 花子')
   await card.getByRole('button', { name: 'タスクを追加' }).click()
   await expect(card.getByText('0 / 1 完了')).toBeVisible()
   await card.getByLabel('新しいタスク', { exact: true }).fill('PC を用意する')
   await card.getByRole('button', { name: 'タスクを追加' }).click()
   await expect(card.getByText('0 / 2 完了')).toBeVisible()
-  await expect(card.getByLabel('タスク「アカウントを作る」のチーム')).toHaveValue(/.+/)
+  await expect(card.getByLabel('タスク「アカウントを作る」のチーム')).not.toHaveText('チームなし')
 
-  await card.getByLabel('タスク「アカウントを作る」の状態').selectOption({ label: '完了' })
+  await choose(card.getByLabel('タスク「アカウントを作る」の状態'), '完了')
   await expect(card.getByText('1 / 2 完了')).toBeVisible()
 
   await card.getByRole('button', { name: 'タスク「PC を用意する」を削除' }).click()
@@ -45,7 +45,7 @@ test('an agent splits a request into tasks for teams and completes them', async 
   await page.reload()
   await expect(
     page.getByRole('region', { name: 'タスク' }).getByLabel('タスク「アカウントを作る」の状態'),
-  ).toHaveValue('DONE')
+  ).toHaveText('完了')
 })
 
 test('an agent finds the tasks given to them and to their team', async ({
@@ -74,11 +74,11 @@ test('an agent finds the tasks given to them and to their team', async ({
   await page.getByRole('link', { name: summary }).click()
   const card = page.getByRole('region', { name: 'タスク' })
   await card.getByLabel('新しいタスク', { exact: true }).fill(`自分の作業 ${stamp}`)
-  await card.getByLabel('新しいタスクの担当者').selectOption({ label: 'エージェント 花子' })
+  await choose(card.getByLabel('新しいタスクの担当者'), 'エージェント 花子')
   await card.getByRole('button', { name: 'タスクを追加' }).click()
   await expect(card.getByText('0 / 1 完了')).toBeVisible()
   await card.getByLabel('新しいタスク', { exact: true }).fill(`チームの作業 ${stamp}`)
-  await card.getByLabel('新しいタスクのチーム').selectOption({ label: '回線' })
+  await choose(card.getByLabel('新しいタスクのチーム'), '回線')
   await card.getByRole('button', { name: 'タスクを追加' }).click()
   await expect(card.getByText('0 / 2 完了')).toBeVisible()
 
@@ -140,7 +140,7 @@ test('a request type starts each request with its tasks, and they hold off the r
     page.getByText('完了していないタスクがあるため、解決やクローズにはできません。'),
   ).toBeVisible()
 
-  await card.getByLabel('タスク「アカウントを作る」の状態').selectOption({ label: '完了' })
+  await choose(card.getByLabel('タスク「アカウントを作る」の状態'), '完了')
   await expect(card.getByText('1 / 1 完了')).toBeVisible()
   await page.getByRole('button', { name: '解決済み' }).click()
   await expect(page.getByRole('button', { name: '解決済み' })).toHaveCount(0)
