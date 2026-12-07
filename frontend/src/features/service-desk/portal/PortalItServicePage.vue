@@ -44,7 +44,7 @@ function chipClass(pressed: boolean) {
       ← {{ t('portal.helpCenter') }}
     </RouterLink>
 
-    <QueryState :queries="[itService, requestTypes]">
+    <QueryState :queries="[itService, requestTypes]" :not-found="t('portal.itServiceNotFound')">
       <template v-if="itService.data.value">
         <PortalBanner :it-service="itService.data.value" class="mt-3" />
         <AnnouncementBanner :it-service-key="itServiceKey" class="mt-4" />

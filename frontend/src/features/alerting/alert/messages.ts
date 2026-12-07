@@ -1,5 +1,6 @@
 export const alertMessages = {
   alert: {
+    notFound: 'このアラートは見つかりませんでした。',
     nav: 'アラート',
     title: 'アラート',
     lead: '監視ツールから届いたアラートです。届くと、いまの当番にメールで知らせます。',

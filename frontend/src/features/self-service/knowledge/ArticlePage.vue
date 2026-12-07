@@ -25,7 +25,7 @@ const article = useArticle(
     >
       ← {{ t('knowledge.backToItService') }}
     </RouterLink>
-    <QueryState :queries="[article]">
+    <QueryState :queries="[article]" :not-found="t('knowledge.articleNotFound')">
       <article v-if="article.data.value" class="mt-3">
         <ArticleThumbnail
           :src="thumbnailUrl(itServiceKey, article.data.value)"

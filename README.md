@@ -68,7 +68,9 @@ compose と `spring-boot:test-run` は `dev` プロファイルで起動し、�
 | メールアドレス | ロール |
 | --- | --- |
 | `admin@example.com` | 管理者 |
-| `agent@example.com` | エージェント |
+| `agent@example.com` | エージェント (ネットワーク部の責任者で、ほかの主管部にも所属する) |
+| `cloud@example.com` | エージェント (クラウド部の社員だけ。ほかの主管部のサービスが見えないことを試す) |
+| `security@example.com` | エージェント (セキュリティ部の責任者だけ。自部門のサービスだけ設定を変えられることを試す) |
 | `customer@example.com` | お客様 |
 | `customer2@example.com` | お客様 (組織での共有を試すための 2 人目) |
 | `customer3@example.com` | お客様 (別の会社の人として、ほかの組織の依頼が見えないことを試す) |

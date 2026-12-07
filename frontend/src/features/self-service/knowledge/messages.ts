@@ -1,5 +1,6 @@
 export const knowledgeMessages = {
   knowledge: {
+    articleNotFound: 'この記事は見つかりませんでした。',
     nav: 'ナレッジ',
     title: 'ナレッジ',
     lead: 'よくある質問の答えを記事にまとめます。公開した記事は、お客様がポータルで読めます。',

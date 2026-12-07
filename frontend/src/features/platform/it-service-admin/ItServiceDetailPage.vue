@@ -170,7 +170,7 @@ function saveSettings() {
       ← {{ t('serviceCatalog.title') }}
     </RouterLink>
 
-    <QueryState :queries="[itService]">
+    <QueryState :queries="[itService]" :not-found="t('itServiceAdmin.notFound')">
       <template v-if="itService.data.value">
         <header class="mt-3 flex flex-wrap items-start justify-between gap-4">
           <div>

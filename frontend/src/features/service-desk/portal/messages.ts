@@ -1,5 +1,6 @@
 export const portalMessages = {
   portal: {
+    itServiceNotFound: 'このサービスは見つかりませんでした。',
     greeting: 'こんにちは、{name} さん',
     lead: 'どのサービスに依頼しますか?',
     noItServices: 'まだ依頼を受け付けているサービスがありません。',

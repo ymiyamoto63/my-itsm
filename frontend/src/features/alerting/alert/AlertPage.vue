@@ -34,7 +34,7 @@ function run(chosen: AlertAction) {
     >
       ← {{ t('alert.back') }}
     </RouterLink>
-    <QueryState :queries="[alert]">
+    <QueryState :queries="[alert]" :not-found="t('alert.notFound')">
       <article v-if="alert.data.value" class="mt-4 space-y-6">
         <header class="space-y-2">
           <p class="flex flex-wrap items-center gap-2 text-sm">
