@@ -8,7 +8,6 @@ import {
   SelectPortal,
   SelectRoot,
   SelectTrigger,
-  SelectViewport,
 } from 'reka-ui'
 import AppIcon from './AppIcon.vue'
 import { cardClass } from './classes'
@@ -78,26 +77,24 @@ function choose(key: unknown) {
         :side-offset="4"
         :class="[
           cardClass,
-          'z-30 max-h-72 min-w-(--reka-select-trigger-width) overflow-hidden p-1',
+          'z-30 max-h-72 min-w-(--reka-select-trigger-width) overflow-y-auto p-1',
         ]"
       >
-        <SelectViewport>
-          <SelectItem
-            v-for="choice in choices"
-            :key="keyOf(choice.value)"
-            :value="keyOf(choice.value)"
-            class="flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm text-ink outline-none select-none data-highlighted:bg-sunken"
-          >
-            <SelectItemText as-child>
-              <span class="flex min-w-0 flex-1 items-center gap-2 truncate">
-                <slot name="choice" :choice="choice">{{ choice.label }}</slot>
-              </span>
-            </SelectItemText>
-            <SelectItemIndicator class="text-primary [&>svg]:size-4">
-              <AppIcon name="tick" />
-            </SelectItemIndicator>
-          </SelectItem>
-        </SelectViewport>
+        <SelectItem
+          v-for="choice in choices"
+          :key="keyOf(choice.value)"
+          :value="keyOf(choice.value)"
+          class="flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm text-ink outline-none select-none data-highlighted:bg-sunken"
+        >
+          <SelectItemText as-child>
+            <span class="flex min-w-0 flex-1 items-center gap-2 truncate">
+              <slot name="choice" :choice="choice">{{ choice.label }}</slot>
+            </span>
+          </SelectItemText>
+          <SelectItemIndicator class="text-primary [&>svg]:size-4">
+            <AppIcon name="tick" />
+          </SelectItemIndicator>
+        </SelectItem>
       </SelectContent>
     </SelectPortal>
   </SelectRoot>

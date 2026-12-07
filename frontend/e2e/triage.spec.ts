@@ -1,4 +1,4 @@
-import { choose, expect, test, openSection } from './fixtures'
+import { expect, test, openSection } from './fixtures'
 
 test('an agent picks the impact and urgency and the priority follows', async ({
   page,
@@ -39,7 +39,16 @@ test('an agent picks the impact and urgency and the priority follows', async ({
     'true',
   )
 
-  await choose(page.getByLabel('優先度', { exact: true }), '低')
+  const priority = page.getByLabel('優先度', { exact: true })
+  await priority.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('option', { name: '最高', exact: true })).toBeFocused()
+  for (const next of ['高', '中', '低']) {
+    await page.keyboard.press('ArrowDown')
+    await expect(page.getByRole('option', { name: next, exact: true })).toBeFocused()
+  }
+  await page.keyboard.press('Enter')
+  await expect(priority).toHaveText('低')
   await expect(
     card.getByText('優先度をあとから手で変えたので、マスの優先度と違います。'),
   ).toBeVisible()
