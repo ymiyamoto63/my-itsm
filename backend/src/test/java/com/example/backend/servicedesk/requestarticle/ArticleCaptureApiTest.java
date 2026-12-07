@@ -67,7 +67,17 @@ class ArticleCaptureApiTest extends ApiTest {
         assertThat(readAll(get(path(key), agent), "$[*].id")).containsExactly(id);
         assertThat(put(
                         "/api/services/" + itService + "/articles/" + id,
-                        Map.of("title", "VPN の証明書", "body", "入れ直す", "published", true),
+                        Map.of(
+                                "title",
+                                "VPN の証明書",
+                                "body",
+                                "入れ直す",
+                                "published",
+                                true,
+                                "audience",
+                                "CONTRACTED",
+                                "customers",
+                                List.of()),
                         agent))
                 .hasStatusOk();
         assertThat(get(path(key), agent))

@@ -9,11 +9,19 @@ import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { getJson, putBlob, putJson, remove, sendForJson, sendJson } from '@/shared/api/http'
 
+export const audiences = ['PUBLIC', 'CONTRACTED', 'CUSTOMERS', 'STAFF'] as const
+type ArticleAudience = (typeof audiences)[number]
+
+const articleCustomerSchema = z.object({ kind: z.enum(['COMPANY', 'ORGANIZATION']), id: z.uuid() })
+export type ArticleCustomer = z.infer<typeof articleCustomerSchema>
+
 const articleSchema = z.object({
   id: z.uuid(),
   title: z.string(),
   body: z.string(),
   published: z.boolean(),
+  audience: z.enum(audiences),
+  customers: z.array(articleCustomerSchema),
   updatedAt: z.iso.datetime(),
   helpful: z.number().int(),
   unhelpful: z.number().int(),
@@ -26,6 +34,8 @@ export interface ArticleInput {
   title: string
   body: string
   published: boolean
+  audience: ArticleAudience
+  customers: ArticleCustomer[]
 }
 
 export type ThumbnailChange =
