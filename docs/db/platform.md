@@ -13,6 +13,8 @@ erDiagram
     users["利用者"]
     password_setup_tokens["パスワード設定トークン"]
     api_tokens["API トークン"]
+    oauth_clients["MCP のクライアント"]
+    oauth_codes["認可コード"]
     customer_companies["顧客企業"]
     organizations["組織"]
     organization_members["組織のメンバー"]
@@ -20,6 +22,8 @@ erDiagram
     branding["サービスデスクの設定"]
     logos["ロゴ"]
     users ||--o{ api_tokens : "利用者"
+    oauth_clients ||--o{ oauth_codes : "クライアント"
+    users ||--o{ oauth_codes : "利用者"
     organizations ||--o{ organization_members : "組織"
     users ||--o{ organization_members : "利用者"
     customer_companies ||--o{ organizations : "顧客企業"
@@ -62,6 +66,29 @@ erDiagram
 | トークンのハッシュ | `token_hash` | 一意 |
 | 作成日時 | `created_at` | |
 | 最後に使った日時 | `last_used_at` | 一度も使っていなければ空 |
+
+### MCP のクライアント (`oauth_clients`)
+
+利用者の権限で MCP サーバーを使うエージェント (Claude Code、Copilot Studio など)。エージェントが自分で登録する (OAuth の動的クライアント登録)。登録だけでは何の権限も持たない。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| クライアント ID | `id` | 推測できない文字列 |
+| 名前 | `name` | 許可の画面と API トークンの名前に出す。登録で名前が無ければ「名前のないアプリ」 |
+| 戻り先 | `redirect_uris` | 許可の結果を返してよい URI。https、手元のアドレス、アプリ固有のスキームに限る |
+
+### 認可コード (`oauth_codes`)
+
+利用者がアプリの接続を許可したときに作る、1 回だけ使える 5 分のコード。エージェントがこれを API トークンと交換する。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| コードのハッシュ | `code_hash` | |
+| クライアント | `client_id` | コードを渡したクライアント。ほかのクライアントは交換できない |
+| 利用者 | `user_id` | 許可した利用者。交換で作る API トークンの持ち主 |
+| 戻り先 | `redirect_uri` | コードを返した URI。交換のときに同じものを求める |
+| PKCE のチャレンジ | `code_challenge` | 検証子の SHA-256。交換のときに検証子と突き合わせる |
+| 有効期限 | `expires_at` | |
 
 ### 顧客企業 (`customer_companies`)
 
@@ -418,6 +445,8 @@ erDiagram
 | [`users`](#users) | 利用者 | 利用者と組織 | `V2__create_users.sql` |
 | [`password_setup_tokens`](#password_setup_tokens) | パスワード設定トークン | 利用者と組織 | `V29__add_account_management.sql` |
 | [`api_tokens`](#api_tokens) | API トークン | 利用者と組織 | `V33__create_api_tokens.sql` |
+| [`oauth_clients`](#oauth_clients) | MCP のクライアント | 利用者と組織 | `V122__create_oauth_clients.sql` |
+| [`oauth_codes`](#oauth_codes) | 認可コード | 利用者と組織 | `V122__create_oauth_clients.sql` |
 | [`customer_companies`](#customer_companies) | 顧客企業 | 利用者と組織 | `V88__add_customer_companies.sql` |
 | [`organizations`](#organizations) | 組織 | 利用者と組織 | `V11__create_organizations.sql` |
 | [`organization_members`](#organization_members) | 組織のメンバー | 利用者と組織 | `V11__create_organizations.sql` |
@@ -524,6 +553,57 @@ erDiagram
 | `api_tokens_pkey` | 一意 | 制約 | `btree (id)` |
 | `api_tokens_token_hash_key` | 一意 | 制約 | `btree (token_hash)` |
 | `api_tokens_user_id_idx` |  |  | `btree (user_id)` |
+
+#### oauth_clients
+
+論理名: MCP のクライアント / 主題領域: 利用者と組織 / 作成したマイグレーション: `V122__create_oauth_clients.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `id` | クライアント ID | `text` | NOT NULL |  | PK |
+| 2 | `name` | 名前 | `text` | NOT NULL |  |  |
+| 3 | `redirect_uris` | 戻り先 | `text[]` | NOT NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `oauth_clients_pkey` | 主キー |  | `PRIMARY KEY (id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `oauth_clients_pkey` | 一意 | 制約 | `btree (id)` |
+
+#### oauth_codes
+
+論理名: 認可コード / 主題領域: 利用者と組織 / 作成したマイグレーション: `V122__create_oauth_clients.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `code_hash` | コードのハッシュ | `text` | NOT NULL |  | PK |
+| 2 | `client_id` | クライアント | `text` | NOT NULL |  | FK |
+| 3 | `user_id` | 利用者 | `uuid` | NOT NULL |  | FK |
+| 4 | `redirect_uri` | 戻り先 | `text` | NOT NULL |  |  |
+| 5 | `code_challenge` | PKCE のチャレンジ | `text` | NOT NULL |  |  |
+| 6 | `expires_at` | 有効期限 | `timestamp with time zone` | NOT NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `oauth_codes_client_id_fkey` | 外部キー | [`oauth_clients`](#oauth_clients) | `FOREIGN KEY (client_id) REFERENCES oauth_clients(id) ON DELETE CASCADE` |
+| `oauth_codes_user_id_fkey` | 外部キー | [`users`](#users) | `FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE` |
+| `oauth_codes_pkey` | 主キー |  | `PRIMARY KEY (code_hash)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `oauth_codes_client_id_idx` |  |  | `btree (client_id)` |
+| `oauth_codes_pkey` | 一意 | 制約 | `btree (code_hash)` |
+| `oauth_codes_user_id_idx` |  |  | `btree (user_id)` |
 
 #### customer_companies
 

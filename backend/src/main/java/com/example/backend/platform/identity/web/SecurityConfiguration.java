@@ -3,10 +3,12 @@ package com.example.backend.platform.identity.web;
 import com.example.backend.platform.identity.application.ApiTokenSignIn;
 import com.example.backend.platform.identity.application.Users;
 import jakarta.servlet.DispatcherType;
+import java.net.URI;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -40,7 +42,11 @@ class SecurityConfiguration {
     @Bean
     @Order(2)
     SecurityFilterChain webhookFilterChain(HttpSecurity http) {
-        return http.securityMatcher("/api/webhooks/*", "/api/alert-intake/*")
+        return http.securityMatcher(
+                        "/api/webhooks/*",
+                        "/api/alert-intake/*",
+                        OAuthDiscoveryController.TOKEN,
+                        OAuthDiscoveryController.REGISTRATION)
                 .authorizeHttpRequests(requests -> requests.anyRequest().permitAll())
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -49,7 +55,13 @@ class SecurityConfiguration {
 
     @Bean
     @Order(3)
-    SecurityFilterChain apiTokenFilterChain(HttpSecurity http, ApiTokenSignIn signIn) {
+    SecurityFilterChain apiTokenFilterChain(
+            HttpSecurity http, ApiTokenSignIn signIn, @Value("${app.base-url}") URI baseUrl) {
+        var unauthorized = new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED);
+        String challenge = "Bearer resource_metadata=\""
+                + baseUrl.resolve("/")
+                        .resolve(OAuthDiscoveryController.RESOURCE_METADATA.substring(1) + ApiTokenAuthentication.TOOLS)
+                + "\"";
         return http.securityMatcher(ApiTokenAuthentication.BEARER_REQUESTS)
                 .authorizeHttpRequests(requests -> requests.requestMatchers("/api/account/**", "/api/auth/**")
                         .denyAll()
@@ -58,8 +70,12 @@ class SecurityConfiguration {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .addFilterBefore(new ApiTokenAuthentication(signIn), AnonymousAuthenticationFilter.class)
-                .exceptionHandling(exceptions ->
-                        exceptions.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                .exceptionHandling(exceptions -> exceptions.authenticationEntryPoint((request, response, exception) -> {
+                    if (request.getRequestURI().equals(ApiTokenAuthentication.TOOLS)) {
+                        response.setHeader(HttpHeaders.WWW_AUTHENTICATE, challenge);
+                    }
+                    unauthorized.commence(request, response, exception);
+                }))
                 .build();
     }
 
@@ -79,7 +95,10 @@ class SecurityConfiguration {
                                 "/api/branding/logo",
                                 "/api/account-setup/*",
                                 "/api/password-reset",
-                                "/api/sign-up")
+                                "/api/sign-up",
+                                OAuthDiscoveryController.RESOURCE_METADATA,
+                                OAuthDiscoveryController.RESOURCE_METADATA + ApiTokenAuthentication.TOOLS,
+                                OAuthDiscoveryController.SERVER_METADATA)
                         .permitAll()
                         .requestMatchers("/api/**")
                         .authenticated()

@@ -9,7 +9,13 @@ import { createAppRouter } from '../router'
 const t = (key: string) => i18n.global.t(key)
 const routes = createAppRouter(new QueryClient(), createMemoryHistory()).getRoutes()
 const roles: Role[] = ['CUSTOMER', 'AGENT', 'ADMIN']
-const reachedFromElsewhere = ['account', 'account-setup', 'password-reset', 'raise-on-behalf']
+const reachedFromElsewhere = [
+  'account',
+  'account-setup',
+  'password-reset',
+  'raise-on-behalf',
+  'app-authorization',
+]
 
 function routeNames(role: Role, awaitingApprovals = 0) {
   return navigationFor(t, role, awaitingApprovals).flatMap((group) =>

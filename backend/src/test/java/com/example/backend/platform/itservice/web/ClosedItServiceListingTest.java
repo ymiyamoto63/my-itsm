@@ -36,7 +36,10 @@ class ClosedItServiceListingTest extends ApiTest {
             "/api/tasks",
             "?view=MINE",
             "/api/customer-reports/mine",
-            "?from=2099-06-01&to=2099-06-30");
+            "?from=2099-06-01&to=2099-06-30",
+            "/api/oauth/authorizations",
+            "?client_id=unknown&redirect_uri=https://example.com/cb&response_type=code&code_challenge=x"
+                    + "&code_challenge_method=S256");
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
