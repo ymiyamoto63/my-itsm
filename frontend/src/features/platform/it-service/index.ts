@@ -1,4 +1,7 @@
 export { default as PortalBanner } from './PortalBanner.vue'
+export { default as ServiceMark } from './ServiceMark.vue'
+export { default as ServiceMarkFor } from './ServiceMarkFor.vue'
+export { serviceColorClass, serviceIconName } from './service-look'
 export {
   CHECKED,
   checkedValue,
@@ -20,10 +23,12 @@ export {
   useUpdatePortal,
   useUpdateItService,
   portalColors,
+  portalIcons,
   workCategories,
   type CustomerScope,
   type FieldKind,
   type PortalColor,
+  type PortalIcon,
   type ItService,
   type RequestType,
   type RequestTypeInput,

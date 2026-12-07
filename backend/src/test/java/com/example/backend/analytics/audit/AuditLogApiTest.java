@@ -84,7 +84,7 @@ class AuditLogApiTest extends ApiTest {
         Map<String, Object> details = Map.of("name", "監査のサービス", "description", "");
         put(itService, details, admin);
         put(itService, details, admin);
-        Map<String, Object> portal = Map.of("greeting", "ようこそ", "color", "GREEN");
+        Map<String, Object> portal = Map.of("greeting", "ようこそ", "color", "GREEN", "icon", "CLOUD");
         put(itService + "/portal", portal, admin);
         put(itService + "/portal", portal, admin);
         String typeId = read(post(itService + "/request-types", requestType("質問", List.of("内容")), admin), "$.id");
@@ -146,7 +146,10 @@ class AuditLogApiTest extends ApiTest {
                                 "subject",
                                 key,
                                 "changes",
-                                List.of(change("greeting", "", "ようこそ"), change("color", "BLUE", "GREEN"))),
+                                List.of(
+                                        change("greeting", "", "ようこそ"),
+                                        change("color", "BLUE", "GREEN"),
+                                        change("icon", "HEADSET", "CLOUD"))),
                         Map.of(
                                 "action",
                                 "SERVICE_DETAILS_CHANGED",

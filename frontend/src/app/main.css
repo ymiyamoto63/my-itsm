@@ -31,6 +31,12 @@
     oklch(from var(--color-brand-500) l c h / 40%)
   );
   --color-primary-solid: var(--color-brand-600);
+  --color-service-blue: light-dark(var(--color-blue-600), var(--color-blue-400));
+  --color-service-teal: light-dark(var(--color-teal-600), var(--color-teal-400));
+  --color-service-green: light-dark(var(--color-green-600), var(--color-green-400));
+  --color-service-violet: light-dark(var(--color-violet-600), var(--color-violet-400));
+  --color-service-rose: light-dark(var(--color-rose-600), var(--color-rose-400));
+  --color-service-amber: light-dark(var(--color-amber-600), var(--color-amber-400));
   --color-canvas: light-dark(var(--color-slate-50), var(--color-slate-950));
   --color-surface: light-dark(var(--color-white), var(--color-slate-900));
   --color-sunken: light-dark(var(--color-slate-100), var(--color-slate-800));

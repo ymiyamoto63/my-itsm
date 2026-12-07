@@ -165,7 +165,7 @@ export const itServiceAdminMessages = {
         'Webhook「{name}」を削除しますか? この URL に送られても依頼を作らなくなります。',
     },
     portal: {
-      lead: 'お客様がポータルでこのサービスを開いたときの見出しを決めます。',
+      lead: 'お客様がポータルでこのサービスを開いたときの見出しと、サービスの印 (色とアイコン) を決めます。印はヘルプセンター・キュー・依頼の画面でも、サービスを見分けるのに使います。',
       greeting: '案内文',
       greetingPlaceholder:
         '例: 平日 9 時から 18 時まで受け付けています。急ぎの障害は内線 1234 へ。',
@@ -177,6 +177,19 @@ export const itServiceAdminMessages = {
         VIOLET: '紫',
         ROSE: '赤',
         AMBER: '黄',
+      },
+      icon: 'アイコン',
+      icons: {
+        HEADSET: 'ヘッドセット',
+        NETWORK: 'ネットワーク',
+        CLOUD: 'クラウド',
+        SHIELD: '盾',
+        SERVER: 'サーバー',
+        MONITOR: 'モニター',
+        KEY: '鍵',
+        MAIL: 'メール',
+        DATABASE: 'データベース',
+        PHONE: '電話',
       },
       preview: 'プレビュー',
       saved: 'ポータルの見た目を保存しました',

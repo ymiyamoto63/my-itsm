@@ -168,7 +168,11 @@ public class ItServiceAdministration {
                         new SettingChange(
                                 "color",
                                 current.portal().color().name(),
-                                portal.color().name())));
+                                portal.color().name()),
+                        new SettingChange(
+                                "icon",
+                                current.portal().icon().name(),
+                                portal.icon().name())));
         return updated;
     }
 

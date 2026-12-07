@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { ServiceMarkFor } from '@/features/platform/it-service'
 import { cardClass } from '@/shared/ui/classes'
 import { useRequestAttachments, type ServiceRequest } from './api'
 import AttachmentLinks from './AttachmentLinks.vue'
@@ -21,6 +22,7 @@ const attachments = useRequestAttachments(() => props.request.key)
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div class="min-w-0">
         <p class="flex items-center gap-2 font-mono text-xs text-muted">
+          <ServiceMarkFor :it-service-key="request.itServiceKey" size="sm" />
           {{ request.key }}
           <WorkCategoryBadge
             v-if="request.workCategory !== 'SERVICE_REQUEST'"

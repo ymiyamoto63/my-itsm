@@ -171,7 +171,8 @@ erDiagram
 | 作成日時 | `created_at` | |
 | 依頼の採番カウンター | `request_counter` | 最後に採番した依頼の番号 |
 | ポータルの挨拶文 | `portal_greeting` | お客様のポータルの先頭に出す文 |
-| ポータルの色 | `portal_color` | ポータルのテーマ色 |
+| ポータルの色 | `portal_color` | ポータルのテーマ色。サービスの印として、ヘルプセンター・キュー・依頼の見出しにも出す |
+| ポータルのアイコン | `portal_icon` | サービスの印として、ヘルプセンター・キュー・依頼の見出しに色と並べて出す絵 |
 | 主管部 | `department_id` | サービスを扱う自社の部門。所属者 (と管理者) だけがサービスを扱う。主管部がシステム管理部のサービス (このアプリのサービス) は、契約がなくてもすべてのお客様が使える。ほかのサービスは契約が有効なお客様だけが使える |
 | 重要度 | `tier` | サービスとしての重要度。`TIER_1` (最も重要) から `TIER_4` |
 
@@ -733,6 +734,7 @@ erDiagram
 | 8 | `portal_color` | ポータルの色 | `text` | NOT NULL | `'BLUE'::text` |  |
 | 9 | `department_id` | 主管部 | `uuid` | NOT NULL |  | FK |
 | 10 | `tier` | 重要度 | `text` | NOT NULL | `'TIER_3'::text` |  |
+| 11 | `portal_icon` | ポータルのアイコン | `text` | NOT NULL | `'HEADSET'::text` |  |
 
 制約
 
@@ -740,6 +742,7 @@ erDiagram
 | --- | --- | --- | --- |
 | `services_key_shape` | 検査 |  | `CHECK ((key ~ '^[A-Z][A-Z0-9]{1,9}$'::text))` |
 | `services_portal_color_is_known` | 検査 |  | `CHECK ((portal_color = ANY (ARRAY['BLUE'::text, 'TEAL'::text, 'GREEN'::text, 'VIOLET'::text, 'ROSE'::text, 'AMBER'::text])))` |
+| `services_portal_icon_is_known` | 検査 |  | `CHECK ((portal_icon = ANY (ARRAY['HEADSET'::text, 'NETWORK'::text, 'CLOUD'::text, 'SHIELD'::text, 'SERVER'::text, 'MONITOR'::text, 'KEY'::text, 'MAIL'::text, 'DATABASE'::text, 'PHONE'::text])))` |
 | `services_tier_is_known` | 検査 |  | `CHECK ((tier = ANY (ARRAY['TIER_1'::text, 'TIER_2'::text, 'TIER_3'::text, 'TIER_4'::text])))` |
 | `services_department_id_fkey` | 外部キー | [`departments`](#departments) | `FOREIGN KEY (department_id) REFERENCES departments(id)` |
 | `services_pkey` | 主キー |  | `PRIMARY KEY (id)` |

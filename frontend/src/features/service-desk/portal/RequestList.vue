@@ -6,6 +6,7 @@ import {
   useSharingName,
   type ServiceRequest,
 } from '@/features/service-desk/request'
+import { ServiceMarkFor } from '@/features/platform/it-service'
 import AppIcon from '@/shared/ui/AppIcon.vue'
 
 defineProps<{ requests: ServiceRequest[]; viewerId?: string }>()
@@ -21,7 +22,8 @@ const sharingName = useSharingName()
         :to="{ name: 'request', params: { requestKey: request.key } }"
         class="flex items-center gap-4 px-5 py-3.5 transition hover:bg-sunken/50"
       >
-        <span class="hidden w-20 shrink-0 font-mono text-xs text-muted sm:block">
+        <span class="hidden w-28 shrink-0 items-center gap-2 font-mono text-xs text-muted sm:flex">
+          <ServiceMarkFor :it-service-key="request.itServiceKey" size="sm" />
           {{ request.key }}
         </span>
         <span class="min-w-0 flex-1">
