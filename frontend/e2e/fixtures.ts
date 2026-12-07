@@ -1,4 +1,4 @@
-import { expect, test as base, type Page } from '@playwright/test'
+import { expect, test as base, type Locator, type Page } from '@playwright/test'
 
 type Account = 'admin' | 'agent' | 'cloud' | 'security' | 'customer' | 'customer3'
 
@@ -52,6 +52,12 @@ export async function openSection(page: Page, name: string) {
   if ((await toggle.count()) === 0) return
   if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click()
   await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+}
+
+export async function choose(field: Locator, option: string) {
+  await field.click()
+  await field.page().getByRole('option', { name: option, exact: true }).click()
+  await expect(field).toContainText(option)
 }
 
 export async function openReplyTool(page: Page, name: 'テンプレート' | '記事を挿入') {

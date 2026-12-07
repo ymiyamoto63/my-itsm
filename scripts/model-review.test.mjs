@@ -83,3 +83,11 @@ test('the new entry covers every review item and names every change', () => {
 test('needs nothing when the model does not change', () => {
   assert.deepEqual(modelReviewProblems([], '', ''), [])
 })
+
+test('a change must keep every past entry, even when it changes no model', () => {
+  const log = `${entry('V113').replace('拠点を足す', '拠点を移す')}${entry('V112')}`
+  const lost = modelReviewProblems([], log, entry('V112'))
+  assert.equal(lost.length, 1)
+  assert.match(lost[0], /lost the entry "2026-12-06 拠点を移す"/)
+  assert.deepEqual(modelReviewProblems([], log, log), [])
+})

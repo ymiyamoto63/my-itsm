@@ -1,4 +1,4 @@
-import { expect, signOut, test, openSection } from './fixtures'
+import { choose, expect, signOut, test, openSection } from './fixtures'
 
 test('an admin adds staff fields, an agent fills them in and the customer never sees them', async ({
   page,
@@ -62,7 +62,7 @@ test('an admin adds staff fields, an agent fills them in and the customer never 
   await card.getByLabel('契約番号').blur()
   await saved
   saved = answered()
-  await card.getByLabel('影響度').selectOption('高')
+  await choose(card.getByLabel('影響度'), '高')
   await saved
   saved = answered()
   await card.getByLabel('上長に確認済み').check()
@@ -74,18 +74,18 @@ test('an admin adds staff fields, an agent fills them in and the customer never 
   await card.getByRole('group', { name: '関わるチーム' }).getByLabel('法務').check()
   await saved
   saved = answered()
-  await card.getByLabel('二次対応').selectOption({ label: '管理者 太郎' })
+  await choose(card.getByLabel('二次対応'), '管理者 太郎')
   await saved
   await page.reload()
   await expect(card.getByLabel('契約番号')).toHaveValue('C-2026-001')
-  await expect(card.getByLabel('影響度')).toHaveValue('高')
+  await expect(card.getByLabel('影響度')).toHaveText('高')
   await expect(card.getByLabel('上長に確認済み')).toBeChecked()
   await expect(card.getByRole('group', { name: '関わるチーム' }).getByLabel('法務')).toBeChecked()
   await expect(card.getByRole('group', { name: '関わるチーム' }).getByLabel('営業')).toBeChecked()
   await expect(
     card.getByRole('group', { name: '関わるチーム' }).getByLabel('経理'),
   ).not.toBeChecked()
-  await expect(card.getByLabel('二次対応').locator('option:checked')).toHaveText('管理者 太郎')
+  await expect(card.getByLabel('二次対応')).toContainText('管理者 太郎')
   await signOut(page)
 
   await signIn('customer', `requests/${requestKey}`)

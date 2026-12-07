@@ -1,4 +1,4 @@
-import { expect, test, openSection } from './fixtures'
+import { choose, expect, test, openSection } from './fixtures'
 
 test('an agent picks the impact and urgency and the priority follows', async ({
   page,
@@ -30,16 +30,16 @@ test('an agent picks the impact and urgency and the priority follows', async ({
 
   await card.getByRole('button', { name: '影響度 高・緊急度 中: 高' }).click()
   await expect(card.getByText('影響度 高・緊急度 中 で、優先度は 高 です。')).toBeVisible()
-  await expect(page.getByLabel('優先度', { exact: true })).toHaveValue('HIGH')
+  await expect(page.getByLabel('優先度', { exact: true })).toHaveText('高')
 
   await card.getByRole('button', { name: '影響度 高・緊急度 高: 最高' }).click()
-  await expect(page.getByLabel('優先度', { exact: true })).toHaveValue('HIGHEST')
+  await expect(page.getByLabel('優先度', { exact: true })).toHaveText('最高')
   await expect(card.getByRole('button', { name: '影響度 高・緊急度 高: 最高' })).toHaveAttribute(
     'aria-pressed',
     'true',
   )
 
-  await page.getByLabel('優先度', { exact: true }).selectOption('LOW')
+  await choose(page.getByLabel('優先度', { exact: true }), '低')
   await expect(
     card.getByText('優先度をあとから手で変えたので、マスの優先度と違います。'),
   ).toBeVisible()

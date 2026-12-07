@@ -3,6 +3,8 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CHECKED, checkedValue, choicesOf, toggledChoice } from '@/features/platform/it-service'
 import { useStaff } from '@/features/service-desk/request'
+import ChoiceField, { type Choice } from '@/shared/ui/ChoiceField.vue'
+import PersonAvatar from '@/shared/ui/PersonAvatar.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import SideCard from '@/shared/ui/SideCard.vue'
 import { inputClass } from '@/shared/ui/classes'
@@ -27,6 +29,25 @@ const staff = useStaff()
 
 function isListed(id: string) {
   return (staff.data.value ?? []).some((person) => person.id === id)
+}
+
+function optionChoices(field: StaffAnswer): Choice<string>[] {
+  return [
+    { value: null, label: t('staffField.card.unset') },
+    ...field.options.map((option) => ({ value: option, label: option })),
+  ]
+}
+
+function personChoices(field: StaffAnswer): Choice<string>[] {
+  const unknown =
+    field.value !== '' && !isListed(field.value)
+      ? [{ value: field.value, label: t('staffField.card.unknownUser') }]
+      : []
+  return [
+    { value: null, label: t('staffField.card.unset') },
+    ...unknown,
+    ...(staff.data.value ?? []).map((person) => ({ value: person.id, label: person.displayName })),
+  ]
 }
 
 function save(field: StaffAnswer, event: Event) {
@@ -69,18 +90,19 @@ function store(field: StaffAnswer, value: string) {
           <label :for="`staff-field-${field.id}`" class="block text-xs font-medium">
             {{ field.label }}
           </label>
-          <select
+          <ChoiceField
             v-if="field.kind === 'SELECT'"
             :id="`staff-field-${field.id}`"
-            :value="field.value"
-            :class="inputClass"
-            @change="save(field, $event)"
+            :model-value="field.value === '' ? null : field.value"
+            :choices="optionChoices(field)"
+            @update:model-value="(value) => store(field, value ?? '')"
           >
-            <option value="">{{ t('staffField.card.unset') }}</option>
-            <option v-for="option in field.options" :key="option" :value="option">
-              {{ option }}
-            </option>
-          </select>
+            <template #choice="{ choice }">
+              <span :class="['truncate', choice.value === null && 'text-muted']">{{
+                choice.label
+              }}</span>
+            </template>
+          </ChoiceField>
           <textarea
             v-else-if="field.kind === 'LONG_TEXT'"
             :id="`staff-field-${field.id}`"
@@ -90,21 +112,20 @@ function store(field: StaffAnswer, value: string) {
             :class="inputClass"
             @change="save(field, $event)"
           />
-          <select
+          <ChoiceField
             v-else-if="field.kind === 'USER'"
             :id="`staff-field-${field.id}`"
-            :value="field.value"
-            :class="inputClass"
-            @change="save(field, $event)"
+            :model-value="field.value === '' ? null : field.value"
+            :choices="personChoices(field)"
+            @update:model-value="(value) => store(field, value ?? '')"
           >
-            <option value="">{{ t('staffField.card.unset') }}</option>
-            <option v-if="field.value && !isListed(field.value)" :value="field.value">
-              {{ t('staffField.card.unknownUser') }}
-            </option>
-            <option v-for="person in staff.data.value" :key="person.id" :value="person.id">
-              {{ person.displayName }}
-            </option>
-          </select>
+            <template #choice="{ choice }">
+              <PersonAvatar v-if="choice.value !== null" :name="choice.label" />
+              <span :class="['truncate', choice.value === null && 'text-muted']">{{
+                choice.label
+              }}</span>
+            </template>
+          </ChoiceField>
           <div
             v-else-if="field.kind === 'MULTI_SELECT'"
             :id="`staff-field-${field.id}`"

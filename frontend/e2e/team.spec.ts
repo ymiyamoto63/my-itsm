@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, signOut, test } from './fixtures'
+import { choose, expect, signOut, test } from './fixtures'
 
 async function openTeams(page: Page, department: string) {
   await page.goto('departments')
@@ -49,11 +49,9 @@ test('an admin forms a team, an agent hands a request to it and narrows the queu
 
   await signIn('agent', 'queue?view=open')
   await page.getByRole('link', { name: summary }).click()
-  await page.getByLabel('担当チーム').selectOption({ label: team })
+  await choose(page.getByLabel('担当チーム'), team)
   await expect(page.getByText(`担当チームを ${team} にしました`)).toBeVisible()
-  await expect(page.getByLabel('担当者', { exact: true }).locator('option:checked')).toHaveText(
-    'エージェント 花子',
-  )
+  await expect(page.getByLabel('担当者', { exact: true })).toContainText('エージェント 花子')
 
   await page.goto('queue?view=open')
   const filters = page.getByRole('group', { name: '絞り込み' })
@@ -103,8 +101,6 @@ test('a request of a type a team handles arrives with that team and a member as 
   await signOut(page)
 
   await signIn('agent', `queue/${requestKey}`)
-  await expect(page.getByLabel('担当チーム').locator('option:checked')).toHaveText(team)
-  await expect(page.getByLabel('担当者', { exact: true }).locator('option:checked')).toHaveText(
-    'エージェント 花子',
-  )
+  await expect(page.getByLabel('担当チーム')).toHaveText(team)
+  await expect(page.getByLabel('担当者', { exact: true })).toContainText('エージェント 花子')
 })
