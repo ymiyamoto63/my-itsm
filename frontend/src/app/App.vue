@@ -28,7 +28,9 @@ import AppIcon from '@/shared/ui/AppIcon.vue'
 import ConfirmHost from '@/shared/ui/ConfirmHost.vue'
 import ToastHost from '@/shared/ui/ToastHost.vue'
 import { readStored, writeStored } from '@/shared/ui/stored'
+import HeaderSearch from './HeaderSearch.vue'
 import MainNav from './MainNav.vue'
+import { useCurrentPlace } from './active-route'
 import { navigationFor } from './navigation'
 import UserMenu from './UserMenu.vue'
 
@@ -48,6 +50,8 @@ const approvals = useApprovals(signedIn)
 const groups = computed(() =>
   user.value ? navigationFor(t, user.value.role, approvals.data.value?.length ?? 0) : [],
 )
+
+const place = useCurrentPlace(() => groups.value)
 
 const collapsedKey = 'nav.collapsed'
 const collapsed = ref(readStored(collapsedKey, z.boolean(), false))
@@ -137,7 +141,17 @@ const iconButtonClass =
             class="min-w-0 truncate text-sm font-semibold whitespace-nowrap text-primary lg:hidden"
             ><ServiceDeskName
           /></RouterLink>
+          <nav
+            v-if="place"
+            :aria-label="t('nav.place')"
+            class="hidden min-w-0 items-center gap-1.5 text-sm lg:flex"
+          >
+            <span class="text-muted">{{ place.group }}</span>
+            <span aria-hidden="true" class="text-faint">/</span>
+            <span class="truncate font-medium text-ink-soft">{{ place.item }}</span>
+          </nav>
           <div class="flex-1" />
+          <HeaderSearch v-if="user && isStaff(user.role)" />
           <template v-if="user">
             <AssistantButton v-if="assistant?.enabled" />
             <AnnouncementBell />
