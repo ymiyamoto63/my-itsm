@@ -83,6 +83,7 @@ export const auditLogMessages = {
       description: '説明',
       greeting: '案内文',
       color: '色',
+      icon: 'アイコン',
       zone: 'タイムゾーン',
       holidays: '休日',
       workCategory: '作業の種類',

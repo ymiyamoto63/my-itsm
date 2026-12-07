@@ -12,6 +12,7 @@ const translatedValues: Record<string, (value: string, t: Translate) => string> 
   enabled: (value, t) => t(`auditLog.values.enabled.${value}`),
   customerSignUp: (value, t) => t(`auditLog.values.customerSignUp.${value}`),
   color: (value, t) => t(`itServiceAdmin.portal.colors.${value}`),
+  icon: (value, t) => t(`itServiceAdmin.portal.icons.${value}`),
   workCategory: (value, t) => t(`request.workCategory.${value}`),
   holidays: (value, t) => t('auditLog.values.holidays', { count: value }),
   notice: (value, t) => t(`itServiceAdmin.notices.events.${value}.title`),

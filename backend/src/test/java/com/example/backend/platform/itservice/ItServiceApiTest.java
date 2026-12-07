@@ -208,29 +208,44 @@ class ItServiceApiTest extends ApiTest {
     }
 
     @Test
-    void adminSetsThePortalGreetingAndColorWithoutTouchingTheDetails() {
+    void adminSetsThePortalGreetingColorAndIconWithoutTouchingTheDetails() {
         String key = createItService();
 
         assertThat(read(get("/api/services/" + key, agent), "$.portal.color")).isEqualTo("BLUE");
+        assertThat(read(get("/api/services/" + key, agent), "$.portal.icon")).isEqualTo("HEADSET");
         assertThat(read(get("/api/services/" + key, agent), "$.portal.greeting"))
                 .isEmpty();
-        MvcTestResult updated =
-                put("/api/services/" + key + "/portal", Map.of("greeting", " 困ったらここから ", "color", "TEAL"), admin);
+        MvcTestResult updated = put(
+                "/api/services/" + key + "/portal",
+                Map.of("greeting", " 困ったらここから ", "color", "TEAL", "icon", "CLOUD"),
+                admin);
         assertThat(read(updated, "$.portal.greeting")).isEqualTo("困ったらここから");
         assertThat(read(updated, "$.name")).isEqualTo("テスト");
         assertThat(put("/api/services/" + key, Map.of("name", "改名", "description", ""), admin))
                 .hasStatusOk();
         assertThat(read(get("/api/services/" + key, agent), "$.portal.color")).isEqualTo("TEAL");
-        assertThat(put("/api/services/" + key + "/portal", Map.of("greeting", "", "color", "BLACK"), admin))
+        assertThat(read(get("/api/services/" + key, agent), "$.portal.icon")).isEqualTo("CLOUD");
+        assertThat(put(
+                        "/api/services/" + key + "/portal",
+                        Map.of("greeting", "", "color", "TEAL", "icon", "ROCKET"),
+                        admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(put(
                         "/api/services/" + key + "/portal",
-                        Map.of("greeting", "あ".repeat(1001), "color", "TEAL"),
+                        Map.of("greeting", "", "color", "BLACK", "icon", "HEADSET"),
                         admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(put("/api/services/" + key + "/portal", Map.of("greeting", "", "color", "TEAL"), agent))
+        assertThat(put(
+                        "/api/services/" + key + "/portal",
+                        Map.of("greeting", "あ".repeat(1001), "color", "TEAL", "icon", "HEADSET"),
+                        admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put(
+                        "/api/services/" + key + "/portal",
+                        Map.of("greeting", "", "color", "TEAL", "icon", "HEADSET"),
+                        agent))
                 .hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(put("/api/services/NOPE/portal", Map.of("greeting", "", "color", "TEAL"), admin))
+        assertThat(put("/api/services/NOPE/portal", Map.of("greeting", "", "color", "TEAL", "icon", "HEADSET"), admin))
                 .hasStatus(HttpStatus.NOT_FOUND);
     }
 

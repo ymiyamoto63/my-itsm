@@ -19,11 +19,26 @@ const itServiceSchema = z.object({
   portal: z.object({
     greeting: z.string(),
     color: z.enum(['BLUE', 'TEAL', 'GREEN', 'VIOLET', 'ROSE', 'AMBER']),
+    icon: z.enum([
+      'HEADSET',
+      'NETWORK',
+      'CLOUD',
+      'SHIELD',
+      'SERVER',
+      'MONITOR',
+      'KEY',
+      'MAIL',
+      'DATABASE',
+      'PHONE',
+    ]),
   }),
 })
 
 export const portalColors = itServiceSchema.shape.portal.shape.color.options
 export type PortalColor = (typeof portalColors)[number]
+export const portalIcons = itServiceSchema.shape.portal.shape.icon.options
+export type PortalIcon = (typeof portalIcons)[number]
+export type ServiceLook = Pick<ItService['portal'], 'color' | 'icon'>
 
 export const workCategories = ['SERVICE_REQUEST', 'INCIDENT', 'PROBLEM', 'CHANGE'] as const
 export type WorkCategory = (typeof workCategories)[number]

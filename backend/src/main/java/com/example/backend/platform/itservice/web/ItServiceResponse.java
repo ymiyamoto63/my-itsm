@@ -3,6 +3,7 @@ package com.example.backend.platform.itservice.web;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.itservice.domain.ItService;
 import com.example.backend.platform.itservice.domain.PortalColor;
+import com.example.backend.platform.itservice.domain.PortalIcon;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -15,7 +16,7 @@ record ItServiceResponse(
         boolean manageable,
         Portal portal) {
 
-    record Portal(String greeting, PortalColor color) {}
+    record Portal(String greeting, PortalColor color, PortalIcon icon) {}
 
     static ItServiceResponse of(ItService itService, User viewer, boolean manageable) {
         return new ItServiceResponse(
@@ -25,6 +26,9 @@ record ItServiceResponse(
                 itService.details().description(),
                 viewer.role().isStaff() ? itService.details().department().value() : null,
                 manageable,
-                new Portal(itService.portal().greeting(), itService.portal().color()));
+                new Portal(
+                        itService.portal().greeting(),
+                        itService.portal().color(),
+                        itService.portal().icon()));
     }
 }

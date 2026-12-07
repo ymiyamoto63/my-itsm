@@ -15,6 +15,7 @@ import com.example.backend.platform.department.domain.DepartmentRole;
 import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.itservice.domain.FieldKind;
 import com.example.backend.platform.itservice.domain.PortalColor;
+import com.example.backend.platform.itservice.domain.PortalIcon;
 import com.example.backend.platform.itservice.domain.WorkCategory;
 import com.example.backend.platform.team.domain.AssignmentMethod;
 import com.example.backend.platform.workflow.domain.ApprovalScope;
@@ -84,6 +85,7 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("asset_relations_kind_is_known", namesOf(AssetRelationKind.values())),
             Map.entry("customer_notice_templates_event_is_known", namesOf(CustomerEvent.values())),
             Map.entry("services_portal_color_is_known", namesOf(PortalColor.values())),
+            Map.entry("services_portal_icon_is_known", namesOf(PortalIcon.values())),
             Map.entry("alerts_priority_is_known", namesOf(Priority.values())),
             Map.entry("alerts_status_is_known", namesOf(AlertStatus.values())),
             Map.entry("escalation_steps_target_is_known", namesOf(EscalationTarget.values())),
