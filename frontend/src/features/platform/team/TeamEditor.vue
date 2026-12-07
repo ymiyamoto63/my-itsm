@@ -14,6 +14,8 @@ import {
   type TeamBody,
 } from './api'
 import TeamForm from './TeamForm.vue'
+import { confirmAction } from '@/shared/ui/confirm'
+import { notify } from '@/shared/ui/toast'
 
 const props = defineProps<{
   departmentId: string
@@ -60,9 +62,18 @@ function save(id: string, body: TeamBody) {
   )
 }
 
-function removeTeam(team: Team) {
-  if (!window.confirm(t('team.deleteConfirm', { name: team.name }))) return
-  deletion.mutate(team.id)
+async function removeTeam(team: Team) {
+  const confirmed = await confirmAction({
+    message: t('team.deleteConfirm', { name: team.name }),
+    action: t('common.delete'),
+    destructive: true,
+  })
+  if (!confirmed) return
+  deletion.mutate(team.id, {
+    onSuccess: () => {
+      notify(t('common.deleted', { name: team.name }))
+    },
+  })
 }
 </script>
 

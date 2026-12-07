@@ -12,6 +12,8 @@ import {
   useIntegrations,
   type Integration,
 } from './api'
+import { confirmAction } from '@/shared/ui/confirm'
+import { notify } from '@/shared/ui/toast'
 
 const props = defineProps<{ itServiceKey: string }>()
 
@@ -47,9 +49,18 @@ function submit() {
   )
 }
 
-function deleteIntegration(integration: Integration) {
-  if (!window.confirm(t('alert.integrations.deleteConfirm', { name: integration.name }))) return
-  remove.mutate(integration.id)
+async function deleteIntegration(integration: Integration) {
+  const confirmed = await confirmAction({
+    message: t('alert.integrations.deleteConfirm', { name: integration.name }),
+    action: t('common.delete'),
+    destructive: true,
+  })
+  if (!confirmed) return
+  remove.mutate(integration.id, {
+    onSuccess: () => {
+      notify(t('common.deleted', { name: integration.name }))
+    },
+  })
 }
 </script>
 

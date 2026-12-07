@@ -1,5 +1,5 @@
 import { request } from '@playwright/test'
-import { expect, openAccount, test } from './fixtures'
+import { expect, openAccount, test, confirmIn } from './fixtures'
 
 test('a user issues an API token, calls the API with it, and revokes it', async ({
   page,
@@ -40,8 +40,8 @@ test('a user issues an API token, calls the API with it, and revokes it', async 
   await user.reload()
   await expect(panel.getByText(/最後に使った日時:/)).toBeVisible()
 
-  user.once('dialog', (dialog) => dialog.accept())
   await panel.getByRole('button', { name: '取り消す: 監視ツール' }).click()
+  await confirmIn(user, '取り消す')
   await expect(panel.getByText('まだトークンはありません。')).toBeVisible()
   expect((await api.get('api/requests/mine')).status()).toBe(401)
 

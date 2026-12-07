@@ -1,5 +1,5 @@
 import { request } from '@playwright/test'
-import { expect, test } from './fixtures'
+import { expect, test, confirmIn } from './fixtures'
 
 test('an outside tool opens a request through a service webhook', async ({ page, signIn }) => {
   const stamp = String(Date.now())
@@ -30,7 +30,8 @@ test('an outside tool opens a request through a service webhook', async ({ page,
   await expect(page.getByText('db-01 の /var が 98%')).toBeVisible()
 
   await page.goto('services/NET?section=webhooks')
-  page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: `削除: 監視 ${stamp}` }).click()
+  await confirmIn(page, '削除')
+  await expect(page.getByText(`監視 ${stamp} を削除しました`)).toBeVisible()
   await expect(page.getByRole('listitem').filter({ hasText: `監視 ${stamp}` })).toHaveCount(0)
 })

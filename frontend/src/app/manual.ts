@@ -27,8 +27,9 @@ interface EverywhereEntry {
   steps: string[]
 }
 
-const everywhereFeatures: { feature: EverywhereFeature; labelKey: string; icon: IconName }[] = [
-  { feature: 'assistant', labelKey: 'assistant.title', icon: 'sparkles' },
+const everywhereFeatures: { feature: EverywhereFeature; label: () => string; icon: IconName }[] = [
+  { feature: 'assistant', label: () => i18n.global.t('assistant.title'), icon: 'sparkles' },
+  { feature: 'feedback', label: () => i18n.global.t('manual.feedbackTitle'), icon: 'check' },
 ]
 
 function stepsAt(key: string) {
@@ -72,9 +73,9 @@ export function everywhereManual(query: string): EverywhereEntry[] {
   const { t } = i18n.global
   const group = t('manual.everywhereLabel')
   return everywhereFeatures
-    .map(({ feature, labelKey, icon }) => ({
+    .map(({ feature, label, icon }) => ({
       feature,
-      label: t(labelKey),
+      label: label(),
       icon,
       summary: t(`manual.everywhere.${feature}.summary`),
       steps: stepsAt(`manual.everywhere.${feature}.steps`),

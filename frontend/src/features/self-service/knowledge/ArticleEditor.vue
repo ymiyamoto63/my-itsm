@@ -23,6 +23,8 @@ import {
 import ArticleThumbnail from './ArticleThumbnail.vue'
 import { useCustomerNames } from './customer-names'
 import { thumbnailProblem, thumbnailTypes, type ThumbnailProblem } from './thumbnail'
+import { confirmAction } from '@/shared/ui/confirm'
+import { notify } from '@/shared/ui/toast'
 
 const props = defineProps<{ itServiceKey: string; article: Article | null }>()
 const emit = defineEmits<{ saved: [article: Article]; deleted: [] }>()
@@ -144,13 +146,18 @@ function submit() {
   )
 }
 
-function removeArticle() {
+async function removeArticle() {
   const article = props.article
-  if (article === null || !window.confirm(t('knowledge.deleteConfirm', { title: article.title }))) {
-    return
-  }
+  if (article === null) return
+  const confirmed = await confirmAction({
+    message: t('knowledge.deleteConfirm', { title: article.title }),
+    action: t('common.delete'),
+    destructive: true,
+  })
+  if (!confirmed) return
   deleteArticle.mutate(article.id, {
     onSuccess: () => {
+      notify(t('common.deleted', { name: article.title }))
       emit('deleted')
     },
   })

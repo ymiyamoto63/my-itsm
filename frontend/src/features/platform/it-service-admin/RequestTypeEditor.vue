@@ -31,6 +31,8 @@ import {
   type FieldDraft,
   type RequestTypeDraft,
 } from './request-type-draft'
+import { confirmAction } from '@/shared/ui/confirm'
+import { notify } from '@/shared/ui/toast'
 
 const props = defineProps<{
   itServiceKey: string
@@ -103,11 +105,18 @@ function submit() {
   )
 }
 
-function remove() {
-  const id = props.requestType?.id
-  if (id === undefined || !window.confirm(t('itServiceAdmin.confirmDelete'))) return
-  deleteType.mutate(id, {
+async function remove() {
+  const requestType = props.requestType
+  if (requestType === null) return
+  const confirmed = await confirmAction({
+    message: t('itServiceAdmin.confirmDelete'),
+    action: t('common.delete'),
+    destructive: true,
+  })
+  if (!confirmed) return
+  deleteType.mutate(requestType.id, {
     onSuccess: () => {
+      notify(t('common.deleted', { name: requestType.name }))
       emit('deleted')
     },
   })

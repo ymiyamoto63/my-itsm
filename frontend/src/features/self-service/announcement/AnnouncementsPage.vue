@@ -16,6 +16,8 @@ import { formatInstant, formatPeriod } from './announcement-time'
 import AnnouncementForm from './AnnouncementForm.vue'
 import { useCustomerNames } from './customer-names'
 import AppPage from '@/shared/ui/AppPage.vue'
+import { confirmAction } from '@/shared/ui/confirm'
+import { notify } from '@/shared/ui/toast'
 
 const MAX_ANNOUNCEMENTS = 200
 
@@ -27,8 +29,12 @@ const customerNames = useCustomerNames()
 const mailing = useMailAnnouncement()
 const mailed = ref<{ id: string; recipients: number } | null>(null)
 
-function mailAnnouncement(announcement: Announcement) {
-  if (!window.confirm(t('announcement.mailConfirm', { title: announcement.title }))) return
+async function mailAnnouncement(announcement: Announcement) {
+  const confirmed = await confirmAction({
+    message: t('announcement.mailConfirm', { title: announcement.title }),
+    action: t('announcement.mail'),
+  })
+  if (!confirmed) return
   mailing.mutate(announcement.id, {
     onSuccess: (result) => {
       mailed.value = { id: announcement.id, recipients: result.recipients }
@@ -82,9 +88,18 @@ function submit(id: string | null, body: AnnouncementBody) {
   )
 }
 
-function removeAnnouncement(announcement: Announcement) {
-  if (!window.confirm(t('announcement.deleteConfirm', { title: announcement.title }))) return
-  deletion.mutate(announcement.id)
+async function removeAnnouncement(announcement: Announcement) {
+  const confirmed = await confirmAction({
+    message: t('announcement.deleteConfirm', { title: announcement.title }),
+    action: t('common.delete'),
+    destructive: true,
+  })
+  if (!confirmed) return
+  deletion.mutate(announcement.id, {
+    onSuccess: () => {
+      notify(t('common.deleted', { name: announcement.title }))
+    },
+  })
 }
 </script>
 

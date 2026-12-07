@@ -1,4 +1,4 @@
-import { expect, signOut, test } from './fixtures'
+import { expect, signOut, test, confirmIn } from './fixtures'
 
 test('an admin announces an outage from the incident and customers see it on the status page', async ({
   page,
@@ -30,7 +30,7 @@ test('an admin announces an outage from the incident and customers see it on the
   await signOut(page)
 
   await signIn('admin', 'admin/announcements')
-  page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: `${summary} を削除` }).click()
+  await confirmIn(page, '削除')
   await expect(page.getByRole('heading', { name: summary })).toHaveCount(0)
 })

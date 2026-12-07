@@ -13,6 +13,8 @@ import {
   useWebhooks,
   type Webhook,
 } from './webhook-api'
+import { confirmAction } from '@/shared/ui/confirm'
+import { notify } from '@/shared/ui/toast'
 
 const props = defineProps<{ itServiceKey: string }>()
 
@@ -51,9 +53,18 @@ function submit() {
   )
 }
 
-function deleteWebhook(webhook: Webhook) {
-  if (!window.confirm(t('itServiceAdmin.webhooks.deleteConfirm', { name: webhook.name }))) return
-  remove.mutate(webhook.id)
+async function deleteWebhook(webhook: Webhook) {
+  const confirmed = await confirmAction({
+    message: t('itServiceAdmin.webhooks.deleteConfirm', { name: webhook.name }),
+    action: t('common.delete'),
+    destructive: true,
+  })
+  if (!confirmed) return
+  remove.mutate(webhook.id, {
+    onSuccess: () => {
+      notify(t('common.deleted', { name: webhook.name }))
+    },
+  })
 }
 </script>
 

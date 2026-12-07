@@ -10,6 +10,8 @@ import {
 } from '@/shared/ui/classes'
 import { useDeleteAssetType, useSaveAssetType, type AssetType } from './api'
 import { assetTypeInputFrom } from './asset-draft'
+import { confirmAction } from '@/shared/ui/confirm'
+import { notify } from '@/shared/ui/toast'
 
 const props = defineProps<{ types: AssetType[] }>()
 
@@ -51,12 +53,18 @@ function submit() {
   )
 }
 
-function removeType() {
+async function removeType() {
   const type = selected.value
-  if (type === undefined || !window.confirm(t('asset.types.deleteConfirm', { name: type.name })))
-    return
+  if (type === undefined) return
+  const confirmed = await confirmAction({
+    message: t('asset.types.deleteConfirm', { name: type.name }),
+    action: t('common.delete'),
+    destructive: true,
+  })
+  if (!confirmed) return
   deleteType.mutate(type.id, {
     onSuccess: () => {
+      notify(t('common.deleted', { name: type.name }))
       selectedId.value = null
     },
   })

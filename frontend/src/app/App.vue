@@ -24,6 +24,8 @@ import { isStaff, useCurrentUser } from '@/features/platform/auth'
 import { MajorIncidentBanner } from '@/features/itsm/major-incident'
 import { useApprovals, useRequestUpdates } from '@/features/service-desk/request'
 import AppIcon from '@/shared/ui/AppIcon.vue'
+import ConfirmHost from '@/shared/ui/ConfirmHost.vue'
+import ToastHost from '@/shared/ui/ToastHost.vue'
 import { readStored, writeStored } from '@/shared/ui/stored'
 import MainNav from './MainNav.vue'
 import { navigationFor } from './navigation'
@@ -145,5 +147,7 @@ const iconButtonClass =
       </main>
     </div>
     <AssistantPanel v-if="user && assistantOpen" :role="user.role" />
+    <ConfirmHost />
+    <ToastHost />
   </div>
 </template>

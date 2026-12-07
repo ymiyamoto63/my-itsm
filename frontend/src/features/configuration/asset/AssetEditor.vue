@@ -11,6 +11,8 @@ import {
 } from '@/shared/ui/classes'
 import { useDeleteAsset, useSaveAsset, type Asset, type AssetType } from './api'
 import { assetDraftFrom, assetInputFrom, emptyAssetDraft } from './asset-draft'
+import { confirmAction } from '@/shared/ui/confirm'
+import { notify } from '@/shared/ui/toast'
 
 const props = defineProps<{ asset: Asset | null; types: AssetType[] }>()
 const emit = defineEmits<{ saved: [asset: Asset]; deleted: [] }>()
@@ -75,11 +77,18 @@ function submit() {
   )
 }
 
-function removeAsset() {
+async function removeAsset() {
   const asset = props.asset
-  if (asset === null || !window.confirm(t('asset.deleteConfirm', { name: asset.name }))) return
+  if (asset === null) return
+  const confirmed = await confirmAction({
+    message: t('asset.deleteConfirm', { name: asset.name }),
+    action: t('common.delete'),
+    destructive: true,
+  })
+  if (!confirmed) return
   deleteAsset.mutate(asset.id, {
     onSuccess: () => {
+      notify(t('common.deleted', { name: asset.name }))
       emit('deleted')
     },
   })

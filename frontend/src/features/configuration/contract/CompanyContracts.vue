@@ -26,6 +26,8 @@ import { localToday } from './contract-state'
 import ContractPeriod from './ContractPeriod.vue'
 import ContractTermsFields from './ContractTermsFields.vue'
 import ContractTermsSummary from './ContractTermsSummary.vue'
+import { confirmAction } from '@/shared/ui/confirm'
+import { notify } from '@/shared/ui/toast'
 
 const props = defineProps<{
   companyId: string
@@ -141,9 +143,18 @@ function save(contract: Contract) {
   )
 }
 
-function remove(contract: Contract) {
-  if (!window.confirm(t('contract.deleteConfirm', { name: contract.service.name }))) return
-  deletion.mutate(contract.id)
+async function remove(contract: Contract) {
+  const confirmed = await confirmAction({
+    message: t('contract.deleteConfirm', { name: contract.service.name }),
+    action: t('common.delete'),
+    destructive: true,
+  })
+  if (!confirmed) return
+  deletion.mutate(contract.id, {
+    onSuccess: () => {
+      notify(t('common.deleted', { name: contract.service.name }))
+    },
+  })
 }
 </script>
 

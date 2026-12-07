@@ -21,6 +21,8 @@ import {
   nextMorning,
   problemsOf,
 } from './rotation-draft'
+import { confirmAction } from '@/shared/ui/confirm'
+import { notify } from '@/shared/ui/toast'
 
 const props = defineProps<{ departmentId: string; rotation: Rotation | null }>()
 
@@ -105,10 +107,16 @@ function submit() {
   })
 }
 
-function deleteRotation() {
-  if (!window.confirm(t('onCall.deleteConfirm'))) return
+async function deleteRotation() {
+  const confirmed = await confirmAction({
+    message: t('onCall.deleteConfirm'),
+    action: t('common.delete'),
+    destructive: true,
+  })
+  if (!confirmed) return
   remove.mutate(undefined, {
     onSuccess: () => {
+      notify(t('onCall.deleted'))
       draft.value = draftOf(null, nextMorning(new Date()))
     },
   })

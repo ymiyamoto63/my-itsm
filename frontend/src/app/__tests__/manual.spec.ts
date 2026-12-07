@@ -63,7 +63,7 @@ describe('manual', () => {
   })
 
   it('explains the features usable on every screen, found by search too', () => {
-    expect(everywhereManual('').map((entry) => entry.feature)).toEqual(['assistant'])
+    expect(everywhereManual('').map((entry) => entry.feature)).toEqual(['assistant', 'feedback'])
     expect(
       everywhereManual('').every((entry) => entry.summary !== '' && entry.steps.length > 0),
     ).toBe(true)
