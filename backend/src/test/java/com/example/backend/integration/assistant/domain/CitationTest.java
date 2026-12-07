@@ -27,4 +27,14 @@ class CitationTest {
         assertThat(Citation.of("根拠はありません", RESULTS)).isEmpty();
         assertThat(Citation.of("[1]", List.of())).isEmpty();
     }
+
+    @Test
+    void aNumberTheSearchReturnedTwiceCitesTheFirstResult() {
+        assertThat(Citation.of(
+                        "[1]",
+                        List.of(
+                                new SearchResult(1, "ARTICLE:1", "VPN", "/portal/NET/articles/1"),
+                                new SearchResult(1, "ARTICLE:9", "あとの記事", "/portal/NET/articles/9"))))
+                .containsExactly(new Citation(1, "VPN", "/portal/NET/articles/1"));
+    }
 }

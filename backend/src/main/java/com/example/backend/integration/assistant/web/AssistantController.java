@@ -83,7 +83,6 @@ class AssistantController {
                                 ? null
                                 : new ScreenContext(context.kind(), context.key(), context.itService())));
         SseEmitter emitter = new SseEmitter(ANSWER_TIMEOUT.toMillis());
-        emitter.onTimeout(emitter::complete);
         Thread.startVirtualThread(DelegatingSecurityContextRunnable.create(() -> answer(conversation, emitter), null));
         return emitter;
     }

@@ -68,6 +68,11 @@ class KnowledgeDocumentTest {
         assertThat(KnowledgeDocument.chunksOf("題", "い".repeat(KnowledgeDocument.CHUNK_LENGTH + 1)))
                 .containsExactly("題\n\n" + "い".repeat(KnowledgeDocument.CHUNK_LENGTH), "題\n\nい");
         assertThat(KnowledgeDocument.chunksOf("題", "")).containsExactly("題\n\n");
+        String half = "え".repeat((KnowledgeDocument.CHUNK_LENGTH - 2) / 2);
+        assertThat(KnowledgeDocument.chunksOf("題", half + "\n\n" + half))
+                .containsExactly("題\n\n" + half + "\n\n" + half);
+        assertThat(KnowledgeDocument.chunksOf("題", half + "\n\n" + half + "え"))
+                .containsExactly("題\n\n" + half, "題\n\n" + half + "え");
     }
 
     @Test
