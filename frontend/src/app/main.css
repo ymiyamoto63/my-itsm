@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 @theme {
-  --font-sans: 'Inter', 'Hiragino Sans', 'Noto Sans JP', system-ui, sans-serif;
+  --font-sans: 'Inter Variable', 'Noto Sans JP Variable', system-ui, sans-serif;
   --color-brand-50: oklch(97% 0.02 265);
   --color-brand-100: oklch(93% 0.04 265);
   --color-brand-500: oklch(58% 0.19 265);
@@ -15,6 +15,10 @@
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100;
+    @apply bg-slate-50 text-slate-900 tabular-nums antialiased dark:bg-slate-950 dark:text-slate-100;
+  }
+
+  :where(h1, h2, h3) {
+    font-feature-settings: 'palt';
   }
 }
