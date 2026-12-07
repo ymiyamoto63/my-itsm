@@ -104,6 +104,7 @@ function changePriority(priority: Priority | null) {
       <div class="mt-1">
         <ChoiceField
           id="assignee"
+          :label="t('queue.assignee')"
           :model-value="request.assignee?.id ?? null"
           :choices="assignees"
           :disabled="change.isPending.value"
@@ -135,6 +136,7 @@ function changePriority(priority: Priority | null) {
       <div class="mt-1">
         <ChoiceField
           id="team"
+          :label="t('queue.team')"
           :model-value="request.team?.id ?? null"
           :choices="teamChoices"
           :disabled="change.isPending.value"
@@ -156,6 +158,7 @@ function changePriority(priority: Priority | null) {
       <div class="mt-1">
         <ChoiceField
           id="priority"
+          :label="t('queue.priority')"
           :model-value="request.priority"
           :choices="priorityChoices"
           :disabled="change.isPending.value"
