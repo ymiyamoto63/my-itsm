@@ -165,7 +165,7 @@ test('articles show their thumbnail, or the default image without one', async ({
 test('an article for named customers reaches only those customers', async ({ page, signIn }) => {
   const title = `本社の無線の設定 ${String(Date.now())}`
   await signIn('agent', 'knowledge/NET')
-  await page.getByRole('button', { name: /新しい記事/ }).click()
+  await page.getByRole('button', { name: /記事を追加/ }).click()
   await page.getByLabel('タイトル').fill(title)
   await page.getByLabel('本文').fill('本社では専用の SSID を使ってください。')
   await page.getByRole('radio', { name: /指定した顧客/ }).check()
