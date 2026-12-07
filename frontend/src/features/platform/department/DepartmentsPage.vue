@@ -22,6 +22,8 @@ import {
 import BusinessCalendarEditor from './BusinessCalendarEditor.vue'
 import DepartmentForm from './DepartmentForm.vue'
 import AppPage from '@/shared/ui/AppPage.vue'
+import { confirmAction } from '@/shared/ui/confirm'
+import { notify } from '@/shared/ui/toast'
 
 const { t } = useI18n()
 const departments = useDepartments()
@@ -97,9 +99,18 @@ function save(id: string, body: DepartmentBody) {
   )
 }
 
-function removeDepartment(department: Department) {
-  if (!window.confirm(t('department.deleteConfirm', { name: department.name }))) return
-  deletion.mutate(department.id)
+async function removeDepartment(department: Department) {
+  const confirmed = await confirmAction({
+    message: t('department.deleteConfirm', { name: department.name }),
+    action: t('common.delete'),
+    destructive: true,
+  })
+  if (!confirmed) return
+  deletion.mutate(department.id, {
+    onSuccess: () => {
+      notify(t('common.deleted', { name: department.name }))
+    },
+  })
 }
 </script>
 

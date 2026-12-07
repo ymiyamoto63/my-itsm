@@ -17,6 +17,7 @@ import {
   useReviewMajorIncident,
   useWithdrawMajorIncident,
 } from './api'
+import { confirmAction } from '@/shared/ui/confirm'
 
 const props = defineProps<{ request: ServiceRequest }>()
 
@@ -48,12 +49,21 @@ watch(
   { immediate: true },
 )
 
-function startDeclaring() {
-  if (window.confirm(t('majorIncident.card.declareConfirm'))) declare.mutate(undefined)
+async function startDeclaring() {
+  const confirmed = await confirmAction({
+    message: t('majorIncident.card.declareConfirm'),
+    action: t('majorIncident.card.declare'),
+  })
+  if (confirmed) declare.mutate(undefined)
 }
 
-function startWithdrawing() {
-  if (window.confirm(t('majorIncident.card.withdrawConfirm'))) withdraw.mutate(undefined)
+async function startWithdrawing() {
+  const confirmed = await confirmAction({
+    message: t('majorIncident.card.withdrawConfirm'),
+    action: t('majorIncident.card.withdraw'),
+    destructive: true,
+  })
+  if (confirmed) withdraw.mutate(undefined)
 }
 
 function save() {

@@ -12,6 +12,8 @@ import {
   useIssueApiToken,
   useRevokeApiToken,
 } from './api-tokens'
+import { confirmAction } from '@/shared/ui/confirm'
+import { notify } from '@/shared/ui/toast'
 
 const { t } = useI18n()
 const tokens = useApiTokens()
@@ -32,9 +34,18 @@ function submit() {
   })
 }
 
-function revokeToken(token: ApiToken) {
-  if (!window.confirm(t('account.tokens.revokeConfirm', { name: token.name }))) return
-  revoke.mutate(token.id)
+async function revokeToken(token: ApiToken) {
+  const confirmed = await confirmAction({
+    message: t('account.tokens.revokeConfirm', { name: token.name }),
+    action: t('account.tokens.revoke'),
+    destructive: true,
+  })
+  if (!confirmed) return
+  revoke.mutate(token.id, {
+    onSuccess: () => {
+      notify(t('account.tokens.revoked', { name: token.name }))
+    },
+  })
 }
 </script>
 

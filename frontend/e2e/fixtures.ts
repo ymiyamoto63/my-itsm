@@ -40,6 +40,11 @@ export function userMenu(page: Page) {
   return page.getByRole('button', { name: 'ユーザーメニュー' })
 }
 
+export async function confirmIn(page: Page, action: string) {
+  await page.getByRole('alertdialog').getByRole('button', { name: action, exact: true }).click()
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+}
+
 export async function openAccount(page: Page) {
   await userMenu(page).click()
   await page.getByRole('menuitem', { name: 'アカウント設定' }).click()
