@@ -1,3 +1,5 @@
+import '@fontsource-variable/inter'
+import '@fontsource-variable/noto-sans-jp'
 import './app/main.css'
 import { createApp } from 'vue'
 import { z } from 'zod'
