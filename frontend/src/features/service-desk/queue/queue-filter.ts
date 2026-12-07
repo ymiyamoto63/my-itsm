@@ -75,6 +75,30 @@ export function emptyFilter(): QueueFilter {
   }
 }
 
+export function activeConditionCount(filter: QueueFilter): number {
+  const lists = [
+    filter.itServices,
+    filter.requestTypes,
+    filter.workCategories,
+    filter.statuses,
+    filter.priorities,
+    filter.teams,
+    filter.organizations,
+    filter.plans,
+    filter.labels,
+  ]
+  const assigned =
+    filter.assignees.me || filter.assignees.unassigned || filter.assignees.users.length > 0
+  return [
+    ...lists.map((values) => values.length > 0),
+    assigned,
+    filter.sla !== 'ANY',
+    filter.reporter !== '',
+    filter.createdWithinDays !== null,
+    filter.notUpdatedForDays !== null,
+  ].filter(Boolean).length
+}
+
 export function presetFilter(view: QueueView): QueueFilter {
   const base = emptyFilter()
   switch (view) {

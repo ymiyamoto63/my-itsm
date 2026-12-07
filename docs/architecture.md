@@ -21,7 +21,7 @@ com.example.backend
 | グループ | 内容 | バックエンドの機能 | フロントエンドの機能 |
 | --- | --- | --- | --- |
 | `analytics` | 分析と監査、スタッフの仕事のまとめ | report, csvexport, worklog, audit | report, work-log, audit-log, my-work |
-| `integration` | 自動化と連携 | automation, notification, intake | (画面はサービスの画面の設定のタブにある) |
+| `integration` | 自動化と連携、AI アシスタントの同期 | automation, notification, intake, assistant | (画面はサービスの画面の設定のタブにある) |
 | `alerting` | 当番とアラート | oncall, alert | on-call, alert |
 | `itsm` | 変更・問題・重大インシデント・お客様へのお知らせ | change, problem, majorincident, affectedservice, requestannouncement | change, problem, major-incident, request-announcement |
 | `servicedesk` / `service-desk` | 依頼の受付と対応 | request, requestmove, approver, commentedit, onbehalf, replytemplate, stafffield, task, triage, routing, bulk, link, savedfilter, requestarticle, satisfaction, sla, intakeservice | request, queue, portal, approver, on-behalf, reply-template, staff-field, task, triage |
