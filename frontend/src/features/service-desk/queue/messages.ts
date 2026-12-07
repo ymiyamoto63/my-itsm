@@ -188,6 +188,7 @@ export const queueMessages = {
       hoursAndMinutes: '{hours}時間{minutes}分',
       tone: {
         running: '残り {duration}',
+        atRisk: '残り {duration}',
         paused: '停止中 (残り {duration})',
         met: '達成',
         breached: '{duration} 超過',

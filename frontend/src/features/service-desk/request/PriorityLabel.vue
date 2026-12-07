@@ -6,26 +6,30 @@ defineProps<{ priority: Priority }>()
 
 const { t } = useI18n()
 
-const tone: Record<Priority, string> = {
-  HIGHEST: 'text-danger',
-  HIGH: 'text-orange-600 dark:text-orange-400',
-  MEDIUM: 'text-secondary',
-  LOW: 'text-sky-600 dark:text-sky-400',
-  LOWEST: 'text-faint',
+const bars: Record<Priority, { filled: number; tone: string }> = {
+  HIGHEST: { filled: 4, tone: 'bg-danger-solid' },
+  HIGH: { filled: 3, tone: 'bg-warning-solid' },
+  MEDIUM: { filled: 2, tone: 'bg-secondary' },
+  LOW: { filled: 1, tone: 'bg-faint' },
+  LOWEST: { filled: 0, tone: 'bg-faint' },
 }
 
-const mark: Record<Priority, string> = {
-  HIGHEST: '⇈',
-  HIGH: '↑',
-  MEDIUM: '＝',
-  LOW: '↓',
-  LOWEST: '⇊',
-}
+const heights = ['h-1', 'h-1.5', 'h-2', 'h-2.5']
 </script>
 
 <template>
-  <span :class="[tone[priority], 'inline-flex items-center gap-1 text-xs font-medium']">
-    <span aria-hidden="true">{{ mark[priority] }}</span>
+  <span class="inline-flex items-center gap-1.5 text-xs font-medium text-secondary">
+    <span aria-hidden="true" class="inline-flex items-end gap-px">
+      <span
+        v-for="(height, index) in heights"
+        :key="height"
+        :class="[
+          height,
+          index < bars[priority].filled ? bars[priority].tone : 'bg-sunken-strong',
+          'w-[3px] rounded-[1px]',
+        ]"
+      />
+    </span>
     {{ t(`request.priority.${priority}`) }}
   </span>
 </template>

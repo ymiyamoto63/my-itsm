@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SlaClock } from '../api'
-import { hoursAndMinutes, mostUrgent, remainingMinutes, toneOf } from '../sla-clock'
+import { elapsedShare, hoursAndMinutes, mostUrgent, remainingMinutes, toneOf } from '../sla-clock'
 
 function clock(overrides: Partial<SlaClock>): SlaClock {
   return {
@@ -25,6 +25,21 @@ describe('SLA clocks', () => {
     expect(toneOf(clock({ phase: 'STOPPED', elapsedMinutes: 240 }))).toBe('met')
     expect(toneOf(clock({ phase: 'STOPPED', elapsedMinutes: 241 }))).toBe('breached')
     expect(toneOf(clock({ phase: 'PAUSED', elapsedMinutes: 241 }))).toBe('breached')
+  })
+
+  it('warns once a running clock has a quarter of its goal or less left', () => {
+    expect(toneOf(clock({ elapsedMinutes: 179 }))).toBe('running')
+    expect(toneOf(clock({ elapsedMinutes: 180 }))).toBe('atRisk')
+    expect(toneOf(clock({ elapsedMinutes: 240 }))).toBe('atRisk')
+    expect(toneOf(clock({ phase: 'PAUSED', elapsedMinutes: 200 }))).toBe('paused')
+  })
+
+  it('measures how much of the goal has passed, between none and all of it', () => {
+    expect(elapsedShare(clock({}))).toBe(0.25)
+    expect(elapsedShare(clock({ elapsedMinutes: 0 }))).toBe(0)
+    expect(elapsedShare(clock({ elapsedMinutes: 480 }))).toBe(1)
+    expect(elapsedShare(clock({ elapsedMinutes: -5 }))).toBe(0)
+    expect(elapsedShare(clock({ goalMinutes: 0, elapsedMinutes: 0 }))).toBe(1)
   })
 
   it('picks the unstopped clock with the least time left', () => {
