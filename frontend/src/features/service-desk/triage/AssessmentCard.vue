@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { ServiceRequest } from '@/features/service-desk/request'
 import QueryState from '@/shared/ui/QueryState.vue'
-import { cardClass } from '@/shared/ui/classes'
+import SideCard from '@/shared/ui/SideCard.vue'
 import { levels, priorityOf, useAssess, useAssessment, type Level } from './api'
 
 const props = defineProps<{ request: ServiceRequest }>()
@@ -36,16 +36,26 @@ function choose(impact: Level, urgency: Level) {
 </script>
 
 <template>
-  <section :class="[cardClass, 'p-4']" :aria-labelledby="`triage-${request.key}`">
-    <div class="flex items-baseline justify-between gap-2">
-      <h2 :id="`triage-${request.key}`" class="text-sm font-semibold">{{ t('triage.title') }}</h2>
+  <SideCard
+    :title="t('triage.title')"
+    :lead="t('triage.hint')"
+    fold-id="assessment"
+    :summary="
+      chosen
+        ? t('triage.short', {
+            impact: levelText(chosen.impact),
+            urgency: levelText(chosen.urgency),
+          })
+        : t('triage.unsetShort')
+    "
+  >
+    <template #actions>
       <span v-if="assess.isPending.value" class="text-xs text-muted">
         {{ t('triage.saving') }}
       </span>
-    </div>
-    <p class="mt-1 text-xs text-muted">{{ t('triage.hint') }}</p>
+    </template>
     <QueryState :queries="[assessment]">
-      <table class="mt-3 w-full table-fixed border-separate border-spacing-1 text-xs">
+      <table class="w-full table-fixed border-separate border-spacing-1 text-xs">
         <thead>
           <tr>
             <th scope="col" class="text-left font-medium text-muted">
@@ -109,5 +119,5 @@ function choose(impact: Level, urgency: Level) {
         {{ t('triage.failed') }}
       </p>
     </QueryState>
-  </section>
+  </SideCard>
 </template>

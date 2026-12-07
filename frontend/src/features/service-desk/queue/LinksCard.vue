@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ProblemWorkaround } from '@/features/itsm/problem'
 import { isOpen, StatusBadge, type ServiceRequest } from '@/features/service-desk/request'
-import { cardClass, inputClass, quietButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
+import { inputClass, quietButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
 import {
   useLinkRequests,
   useRequestLinks,
@@ -62,14 +62,16 @@ function submit() {
     },
   })
 }
+import SideCard from '@/shared/ui/SideCard.vue'
 </script>
 
 <template>
-  <section :class="[cardClass, 'space-y-3 p-5']" :aria-label="t('queue.links.title')">
-    <div>
-      <h2 class="text-sm font-semibold">{{ t('queue.links.title') }}</h2>
-      <p class="mt-1 text-xs text-muted">{{ t('queue.links.lead') }}</p>
-    </div>
+  <SideCard
+    :title="t('queue.links.title')"
+    :lead="t('queue.links.lead')"
+    fold-id="links"
+    :summary="t('common.count', { count: links.data.value?.length ?? 0 })"
+  >
     <ul v-if="links.data.value && links.data.value.length > 0" class="space-y-2">
       <li v-for="link in links.data.value" :key="link.id" class="flex items-start gap-2 text-sm">
         <div class="min-w-0 flex-1">
@@ -134,5 +136,5 @@ function submit() {
     >
       {{ t('queue.links.failed') }}
     </p>
-  </section>
+  </SideCard>
 </template>

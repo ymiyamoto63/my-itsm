@@ -37,5 +37,6 @@ export const sharedMessages = {
     close: '閉じる',
     confirmTitle: '確認',
     deleted: '{name} を削除しました',
+    count: '{count} 件',
   },
 }

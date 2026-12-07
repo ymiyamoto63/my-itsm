@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { cardClass, quietButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
+import { quietButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
+import SideCard from '@/shared/ui/SideCard.vue'
 import {
   useChangeWorkLog,
   useDeleteWorkLog,
@@ -62,21 +63,22 @@ function save(id: string, body: WorkLogBody) {
 </script>
 
 <template>
-  <section :class="[cardClass, 'p-4']" :aria-labelledby="`work-logs-${requestKey}`">
-    <div class="flex items-baseline justify-between gap-2">
-      <h2 :id="`work-logs-${requestKey}`" class="text-sm font-semibold">
-        {{ t('workLog.card.title') }}
-      </h2>
+  <SideCard
+    :title="t('workLog.card.title')"
+    fold-id="work-logs"
+    :summary="logs.data.value ? formatDuration(logs.data.value.totalMinutes) : ''"
+  >
+    <template #actions>
       <RouterLink
         :to="{ name: 'work-report', params: { itServiceKey } }"
         class="text-xs text-brand-700 hover:underline dark:text-brand-100"
       >
         {{ t('workLog.card.report') }}
       </RouterLink>
-    </div>
+    </template>
     <QueryState :queries="[logs]">
       <template v-if="logs.data.value">
-        <p class="mt-2 text-lg font-semibold">
+        <p class="text-lg font-semibold">
           {{ t('workLog.card.total', { duration: formatDuration(logs.data.value.totalMinutes) }) }}
         </p>
         <p v-if="logs.data.value.entries.length === 0 && !adding" class="mt-1 text-sm text-muted">
@@ -155,5 +157,5 @@ function save(id: string, body: WorkLogBody) {
         </button>
       </template>
     </QueryState>
-  </section>
+  </SideCard>
 </template>

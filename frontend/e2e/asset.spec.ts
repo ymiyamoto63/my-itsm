@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, test, openSection } from './fixtures'
 
 test('an agent records an asset and ties it to a request about it', async ({ page, signIn }) => {
   const stamp = String(Date.now())
@@ -32,6 +32,7 @@ test('an agent records an asset and ties it to a request about it', async ({ pag
 
   await page.goto(`queue/${key}`)
   const card = page.getByRole('region', { name: '結び付いた資産' })
+  await openSection(page, '結び付いた資産')
   await card.getByLabel('資産を探して結び付ける').fill(`SN-${stamp}`)
   await card.getByRole('button', { name: new RegExp(`${assetName} を結び付ける`) }).click()
   await card.getByRole('link', { name: new RegExp(assetName) }).click()
@@ -140,9 +141,11 @@ test('a failing server shows its impact and suggests the services a request affe
   await page.goto('queue?view=open')
   await page.getByRole('link', { name: summary }).click()
   const assets = page.getByRole('region', { name: '結び付いた資産' })
+  await openSection(page, '結び付いた資産')
   await assets.getByLabel('資産を探して結び付ける').fill('VM-HOST-01')
   await assets.getByRole('button', { name: /VM-HOST-01 を結び付ける/ }).click()
   const affected = page.getByRole('region', { name: '影響するサービス' })
+  await openSection(page, '影響するサービス')
   await affected.getByRole('button', { name: '+ クラウド基盤 を付ける' }).click()
   await expect(affected.getByRole('button', { name: 'クラウド基盤 を外す' })).toBeVisible()
   await expect(affected.getByRole('button', { name: '+ クラウド基盤 を付ける' })).toHaveCount(0)

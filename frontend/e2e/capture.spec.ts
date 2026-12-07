@@ -1,4 +1,4 @@
-import { expect, signOut, test } from './fixtures'
+import { expect, signOut, test, openSection } from './fixtures'
 
 test('an agent turns a resolved request into a draft article', async ({ page, signIn }) => {
   const summary = `共有フォルダが開けない ${String(Date.now())}`
@@ -13,6 +13,7 @@ test('an agent turns a resolved request into a draft article', async ({ page, si
 
   await signIn('agent', `queue/${key}`)
   const card = page.getByRole('region', { name: 'ナレッジにする' })
+  await openSection(page, 'ナレッジにする')
   await expect(card).toContainText('依頼を解決すると、この依頼から記事の下書きを作れます。')
   await expect(card.getByRole('button', { name: 'この依頼から記事を作る' })).toHaveCount(0)
 

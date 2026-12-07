@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, test, openSection } from './fixtures'
 
 test('a customer adds a colleague who follows and answers the request', async ({
   page,
@@ -16,6 +16,7 @@ test('a customer adds a colleague who follows and answers the request', async ({
   const key = page.url().split('/').at(-1) ?? ''
 
   const card = page.getByRole('region', { name: '参加者' })
+  await openSection(page, '参加者')
   await expect(card.getByText('参加者はいません。')).toBeVisible()
   await card.getByLabel('参加者のメールアドレス').fill('customer2@example.com')
   await card.getByRole('button', { name: '加える' }).click()

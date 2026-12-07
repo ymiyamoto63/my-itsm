@@ -1,4 +1,4 @@
-import { expect, signOut, test } from './fixtures'
+import { expect, signOut, test, openSection } from './fixtures'
 
 test('an admin adds staff fields, an agent fills them in and the customer never sees them', async ({
   page,
@@ -51,6 +51,7 @@ test('an admin adds staff fields, an agent fills them in and the customer never 
 
   await signIn('agent', `queue/${requestKey}`)
   const card = page.getByRole('region', { name: 'スタッフ用の項目' })
+  await openSection(page, 'スタッフ用の項目')
   const answered = () =>
     page.waitForResponse(
       (response) =>

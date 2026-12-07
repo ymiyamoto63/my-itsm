@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, test, openSection } from './fixtures'
 
 test('an agent picks the impact and urgency and the priority follows', async ({
   page,
@@ -25,6 +25,7 @@ test('an agent picks the impact and urgency and the priority follows', async ({
   await signIn('agent', 'queue?view=open')
   await page.getByRole('link', { name: summary }).click()
   const card = page.getByRole('region', { name: '影響度と緊急度' })
+  await openSection(page, '影響度と緊急度')
   await expect(card.getByText('まだ決めていません。')).toBeVisible()
 
   await card.getByRole('button', { name: '影響度 高・緊急度 中: 高' }).click()

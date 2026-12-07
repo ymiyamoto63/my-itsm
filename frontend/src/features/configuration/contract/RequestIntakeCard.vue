@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { cardClass } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
+import SideCard from '@/shared/ui/SideCard.vue'
 import ContractPeriod from './ContractPeriod.vue'
 import { useRequestIntake } from './api'
 
@@ -12,13 +12,14 @@ const intake = useRequestIntake(() => props.requestKey)
 </script>
 
 <template>
-  <section :class="[cardClass, 'p-4']" :aria-labelledby="`intake-${requestKey}`">
-    <h2 :id="`intake-${requestKey}`" class="text-sm font-semibold">
-      {{ t('contract.intake.title') }}
-    </h2>
+  <SideCard
+    :title="t('contract.intake.title')"
+    fold-id="intake"
+    :summary="intake.data.value?.appliedPlan ?? ''"
+  >
     <QueryState :queries="[intake]">
       <template v-if="intake.data.value">
-        <p class="mt-2 text-sm font-medium">{{ intake.data.value.service.name }}</p>
+        <p class="text-sm font-medium">{{ intake.data.value.service.name }}</p>
         <p
           v-if="intake.data.value.appliedPlan !== null"
           class="mt-1 text-sm text-ink-soft"
@@ -58,5 +59,5 @@ const intake = useRequestIntake(() => props.requestKey)
         </ul>
       </template>
     </QueryState>
-  </section>
+  </SideCard>
 </template>
