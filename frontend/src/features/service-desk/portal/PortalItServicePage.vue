@@ -4,7 +4,8 @@ import { useI18n } from 'vue-i18n'
 import { AnnouncementBanner } from '@/features/self-service/announcement'
 import { PublishedArticles } from '@/features/self-service/knowledge'
 import { PortalBanner, useItService, useRequestTypes } from '@/features/platform/it-service'
-import { cardClass, emptyStateClass } from '@/shared/ui/classes'
+import { cardClass } from '@/shared/ui/classes'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { activeGroup, groupRequestTypes } from './request-type-groups'
 
@@ -33,17 +34,11 @@ function chipClass(pressed: boolean) {
       : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800',
   ]
 }
+import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>
-  <section class="mx-auto max-w-3xl px-6 py-8">
-    <RouterLink
-      :to="{ name: 'home' }"
-      class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400"
-    >
-      ← {{ t('portal.helpCenter') }}
-    </RouterLink>
-
+  <AppPage width="narrow" :back="{ to: { name: 'home' }, label: t('portal.helpCenter') }">
     <QueryState :queries="[itService, requestTypes]" :not-found="t('portal.itServiceNotFound')">
       <template v-if="itService.data.value">
         <PortalBanner :it-service="itService.data.value" class="mt-3" />
@@ -52,9 +47,7 @@ function chipClass(pressed: boolean) {
         <h2 class="mt-8 text-sm font-semibold text-slate-500 dark:text-slate-400">
           {{ t('portal.pickRequestType') }}
         </h2>
-        <p v-if="groups.length === 0" :class="[emptyStateClass, 'mt-3']">
-          {{ t('portal.noRequestTypes') }}
-        </p>
+        <EmptyState v-if="groups.length === 0" class="mt-3" :message="t('portal.noRequestTypes')" />
         <template v-else>
           <div
             v-if="grouped"
@@ -117,5 +110,5 @@ function chipClass(pressed: boolean) {
         <PublishedArticles :it-service-key="itServiceKey" class="mt-10" />
       </template>
     </QueryState>
-  </section>
+  </AppPage>
 </template>

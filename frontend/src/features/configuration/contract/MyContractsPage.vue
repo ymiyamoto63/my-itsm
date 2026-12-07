@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { cardClass, emptyStateClass } from '@/shared/ui/classes'
+import { cardClass } from '@/shared/ui/classes'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import ContractPeriod from './ContractPeriod.vue'
 import ContractTermsSummary from './ContractTermsSummary.vue'
@@ -8,17 +9,17 @@ import { useMyContracts } from './api'
 
 const { t } = useI18n()
 const contracts = useMyContracts()
+import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>
-  <section class="mx-auto max-w-5xl px-6 py-10">
-    <h1 class="text-2xl font-bold">{{ t('contract.mine.title') }}</h1>
-    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('contract.mine.lead') }}</p>
-
-    <QueryState :queries="[contracts]">
-      <p v-if="contracts.data.value?.length === 0" :class="emptyStateClass">
-        {{ t('contract.mine.empty') }}
-      </p>
+  <AppPage :title="t('contract.mine.title')" :lead="t('contract.mine.lead')"
+    ><QueryState :queries="[contracts]">
+      <EmptyState
+        v-if="contracts.data.value?.length === 0"
+        class="mt-6"
+        :message="t('contract.mine.empty')"
+      />
       <ul
         v-else-if="contracts.data.value"
         :aria-label="t('contract.mine.title')"
@@ -44,5 +45,5 @@ const contracts = useMyContracts()
         </li>
       </ul>
     </QueryState>
-  </section>
+  </AppPage>
 </template>

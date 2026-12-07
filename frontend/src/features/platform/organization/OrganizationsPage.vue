@@ -2,12 +2,8 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { HttpError } from '@/shared/api/http'
-import {
-  emptyStateClass,
-  inputClass,
-  primaryButtonClass,
-  secondaryButtonClass,
-} from '@/shared/ui/classes'
+import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { useCreateCompany, useCreateOrganization, useCustomerCompanies } from './api'
 import CompanyDetails from './CompanyDetails.vue'
@@ -89,15 +85,12 @@ function addOrganization() {
 function deselect() {
   selection.value = undefined
 }
+import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>
-  <section class="mx-auto max-w-7xl px-6 py-10">
-    <h1 class="text-2xl font-bold">{{ t('organization.title') }}</h1>
-    <p class="mt-1 max-w-3xl text-sm text-slate-500 dark:text-slate-400">
-      {{ t('organization.lead') }}
-    </p>
-    <p v-if="error" role="alert" class="mt-4 text-sm text-red-600 dark:text-red-400">
+  <AppPage width="wide" :title="t('organization.title')" :lead="t('organization.lead')"
+    ><p v-if="error" role="alert" class="mt-4 text-sm text-red-600 dark:text-red-400">
       {{ error }}
     </p>
 
@@ -150,9 +143,11 @@ function deselect() {
               {{ t('organization.company.create') }}
             </button>
           </form>
-          <p v-if="companies.data.value?.length === 0" :class="emptyStateClass">
-            {{ t('organization.none') }}
-          </p>
+          <EmptyState
+            v-if="companies.data.value?.length === 0"
+            class="mt-6"
+            :message="t('organization.none')"
+          />
           <nav v-else :aria-label="t('organization.title')">
             <ul class="space-y-3 text-sm">
               <li v-for="company in companies.data.value" :key="company.id">
@@ -213,8 +208,8 @@ function deselect() {
           @deleted="deselect"
           @failed="failure = $event"
         />
-        <p v-else :class="[emptyStateClass, 'mt-0']">{{ t('organization.pick') }}</p>
+        <EmptyState v-else :message="t('organization.pick')" />
       </div>
     </QueryState>
-  </section>
+  </AppPage>
 </template>

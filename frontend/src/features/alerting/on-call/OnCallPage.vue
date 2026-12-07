@@ -3,8 +3,9 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCurrentUser } from '@/features/platform/auth'
 import { canManage, useDepartments } from '@/features/platform/department'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
-import { cardClass, emptyStateClass, inputClass } from '@/shared/ui/classes'
+import { cardClass, inputClass } from '@/shared/ui/classes'
 import { useOnCall } from './api'
 import RotationEditor from './RotationEditor.vue'
 
@@ -56,14 +57,12 @@ const upcoming = computed(() => schedule.data.value?.timeline.slice(1) ?? [])
 function time(instant: string) {
   return timeFormat.value.format(new Date(instant))
 }
+import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>
-  <section class="mx-auto max-w-4xl px-6 py-8">
-    <h1 class="text-xl font-semibold">{{ t('onCall.title') }}</h1>
-    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('onCall.lead') }}</p>
-
-    <QueryState :queries="[departments]">
+  <AppPage :title="t('onCall.title')" :lead="t('onCall.lead')"
+    ><QueryState :queries="[departments]">
       <div class="mt-6 max-w-xs space-y-1.5">
         <label for="on-call-department" class="block text-sm font-medium">
           {{ t('onCall.department') }}
@@ -130,10 +129,13 @@ function time(instant: string) {
               </ol>
             </div>
           </template>
-          <div v-else :class="emptyStateClass">
-            {{ t('onCall.noRotation') }}
-            <template v-if="!manages">{{ t('onCall.askAdmin') }}</template>
-          </div>
+          <EmptyState
+            v-else
+            class="mt-6"
+            :message="
+              manages ? t('onCall.noRotation') : `${t('onCall.noRotation')} ${t('onCall.askAdmin')}`
+            "
+          />
 
           <RotationEditor
             v-if="manages"
@@ -144,5 +146,5 @@ function time(instant: string) {
         </div>
       </QueryState>
     </QueryState>
-  </section>
+  </AppPage>
 </template>

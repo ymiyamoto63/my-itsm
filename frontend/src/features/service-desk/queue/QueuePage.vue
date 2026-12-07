@@ -8,13 +8,9 @@ import {
   StatusBadge,
   WorkCategoryBadge,
 } from '@/features/service-desk/request'
-import {
-  cardClass,
-  emptyStateClass,
-  quietButtonClass,
-  secondaryButtonClass,
-} from '@/shared/ui/classes'
+import { cardClass, quietButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
 import { linkTo } from '@/shared/api/http'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import {
   QUEUE_LIMIT,
@@ -141,17 +137,16 @@ const emptyMessage = computed(() =>
     ? t(`queue.empty.${preset.value}`)
     : t('queue.empty.FILTERED'),
 )
+import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>
-  <section class="mx-auto max-w-7xl px-6 py-10">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="text-2xl font-bold">{{ t('queue.title') }}</h1>
+  <AppPage width="wide" :title="t('queue.title')" :lead="t('queue.lead')">
+    <template #actions>
       <RouterLink :to="{ name: 'raise-on-behalf' }" :class="secondaryButtonClass">
         {{ t('onBehalf.open') }}
       </RouterLink>
-    </div>
-    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('queue.lead') }}</p>
+    </template>
 
     <div class="mt-6 grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
       <nav :aria-label="t('queue.views.title')" class="space-y-4 text-sm">
@@ -255,9 +250,7 @@ const emptyMessage = computed(() =>
         <BulkBar :selected="selected" @clear="chosen = new Set()" />
 
         <QueryState :queries="[savedFilters, queue]">
-          <p v-if="queue.data.value?.length === 0" :class="emptyStateClass">
-            {{ emptyMessage }}
-          </p>
+          <EmptyState v-if="queue.data.value?.length === 0" class="mt-6" :message="emptyMessage" />
           <div v-else :class="[cardClass, 'mt-6 overflow-x-auto']">
             <table class="w-full text-left text-sm">
               <thead class="text-xs text-slate-500 dark:text-slate-400">
@@ -391,5 +384,5 @@ const emptyMessage = computed(() =>
         </QueryState>
       </div>
     </div>
-  </section>
+  </AppPage>
 </template>

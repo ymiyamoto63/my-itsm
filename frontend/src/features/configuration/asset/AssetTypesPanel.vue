@@ -80,7 +80,7 @@ function removeType() {
         {{ type.name }}
       </button>
       <button type="button" :class="secondaryButtonClass" @click="selectedId = null">
-        + {{ t('asset.types.add') }}
+        {{ t('asset.types.add') }}
       </button>
     </div>
     <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="submit">

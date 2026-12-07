@@ -74,12 +74,12 @@ test('a request of a type a team handles arrives with that team and a member as 
   const key = `TR${String(Date.now() % 1_000_000)}`
   const team = `回線 ${key}`
   await signIn('admin', 'services')
-  await page.getByRole('button', { name: '新しいサービス' }).click()
+  await page.getByRole('button', { name: 'サービスを追加' }).click()
   await page.getByLabel('名前').fill(`振り分け ${key}`)
   await page.getByLabel('キー').fill(key)
   await page.getByLabel('主管部').selectOption('システム管理部')
   await page.getByRole('button', { name: '作成' }).click()
-  await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()
+  await page.getByRole('button', { name: /リクエストタイプを追加/ }).click()
   await page.getByLabel('リクエストタイプ名').fill('回線の不調')
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('button', { name: /回線の不調/ })).toBeVisible()

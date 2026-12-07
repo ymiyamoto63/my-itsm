@@ -61,120 +61,121 @@ function savePassword() {
     },
   )
 }
+import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>
-  <section v-if="user" class="mx-auto max-w-2xl space-y-6 px-6 py-10">
-    <h1 class="text-2xl font-bold">{{ t('account.title') }}</h1>
+  <AppPage v-if="user" width="narrow" :title="t('account.title')">
+    <div class="mt-6 space-y-6">
+      <form :class="[cardClass, 'space-y-4 p-5']" @submit.prevent="saveName">
+        <h2 class="text-base font-semibold">{{ t('account.profile') }}</h2>
+        <div class="space-y-1.5">
+          <label for="account-email" class="block text-sm font-medium">{{
+            t('account.email')
+          }}</label>
+          <input id="account-email" :value="user.email" readonly :class="inputClass" />
+        </div>
+        <div class="space-y-1.5">
+          <label for="account-display-name" class="block text-sm font-medium">
+            {{ t('account.displayName') }}
+          </label>
+          <input id="account-display-name" v-model="displayName" :class="inputClass" />
+        </div>
+        <p v-if="rename.error.value" role="alert" class="text-sm text-red-600 dark:text-red-400">
+          {{ t('account.failed') }}
+        </p>
+        <div class="flex items-center gap-3">
+          <button
+            type="submit"
+            :class="primaryButtonClass"
+            :disabled="
+              displayName.trim() === '' ||
+              displayName.trim() === user.displayName ||
+              rename.isPending.value
+            "
+          >
+            {{ t('account.rename') }}
+          </button>
+          <p v-if="renamed" role="status" class="text-sm text-slate-600 dark:text-slate-300">
+            {{ t('account.renamed') }}
+          </p>
+        </div>
+      </form>
 
-    <form :class="[cardClass, 'space-y-4 p-5']" @submit.prevent="saveName">
-      <h2 class="text-base font-semibold">{{ t('account.profile') }}</h2>
-      <div class="space-y-1.5">
-        <label for="account-email" class="block text-sm font-medium">{{
-          t('account.email')
-        }}</label>
-        <input id="account-email" :value="user.email" readonly :class="inputClass" />
-      </div>
-      <div class="space-y-1.5">
-        <label for="account-display-name" class="block text-sm font-medium">
-          {{ t('account.displayName') }}
-        </label>
-        <input id="account-display-name" v-model="displayName" :class="inputClass" />
-      </div>
-      <p v-if="rename.error.value" role="alert" class="text-sm text-red-600 dark:text-red-400">
-        {{ t('account.failed') }}
-      </p>
-      <div class="flex items-center gap-3">
-        <button
-          type="submit"
-          :class="primaryButtonClass"
-          :disabled="
-            displayName.trim() === '' ||
-            displayName.trim() === user.displayName ||
-            rename.isPending.value
-          "
+      <form :class="[cardClass, 'space-y-4 p-5']" novalidate @submit.prevent="savePassword">
+        <h2 class="text-base font-semibold">{{ t('account.password') }}</h2>
+        <input
+          type="email"
+          autocomplete="username"
+          :aria-label="t('account.email')"
+          :value="user.email"
+          hidden
+          readonly
+        />
+        <div class="space-y-1.5">
+          <label for="current-password" class="block text-sm font-medium">
+            {{ t('account.currentPassword') }}
+          </label>
+          <input
+            id="current-password"
+            v-model="currentPassword"
+            type="password"
+            autocomplete="current-password"
+            :class="inputClass"
+          />
+        </div>
+        <div class="space-y-1.5">
+          <label for="account-new-password" class="block text-sm font-medium">
+            {{ t('account.newPassword') }}
+          </label>
+          <input
+            id="account-new-password"
+            v-model="password"
+            type="password"
+            autocomplete="new-password"
+            :class="inputClass"
+          />
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            {{ t('accountSetup.rule', { count: passwordMinLength }) }}
+          </p>
+        </div>
+        <div class="space-y-1.5">
+          <label for="account-confirm-password" class="block text-sm font-medium">
+            {{ t('account.confirmation') }}
+          </label>
+          <input
+            id="account-confirm-password"
+            v-model="confirmation"
+            type="password"
+            autocomplete="new-password"
+            :class="inputClass"
+          />
+        </div>
+        <p
+          v-if="touched && problem !== null"
+          role="alert"
+          class="text-sm text-red-600 dark:text-red-400"
         >
-          {{ t('account.rename') }}
-        </button>
-        <p v-if="renamed" role="status" class="text-sm text-slate-600 dark:text-slate-300">
-          {{ t('account.renamed') }}
+          {{ t(`accountSetup.problems.${problem}`, { count: passwordMinLength }) }}
         </p>
-      </div>
-    </form>
+        <p v-else-if="passwordError" role="alert" class="text-sm text-red-600 dark:text-red-400">
+          {{ passwordError }}
+        </p>
+        <div class="flex items-center gap-3">
+          <button
+            type="submit"
+            :class="primaryButtonClass"
+            :disabled="currentPassword === '' || changePassword.isPending.value"
+          >
+            {{ t('account.changePassword') }}
+          </button>
+          <p v-if="changed" role="status" class="text-sm text-slate-600 dark:text-slate-300">
+            {{ t('account.changed') }}
+          </p>
+        </div>
+      </form>
 
-    <form :class="[cardClass, 'space-y-4 p-5']" novalidate @submit.prevent="savePassword">
-      <h2 class="text-base font-semibold">{{ t('account.password') }}</h2>
-      <input
-        type="email"
-        autocomplete="username"
-        :aria-label="t('account.email')"
-        :value="user.email"
-        hidden
-        readonly
-      />
-      <div class="space-y-1.5">
-        <label for="current-password" class="block text-sm font-medium">
-          {{ t('account.currentPassword') }}
-        </label>
-        <input
-          id="current-password"
-          v-model="currentPassword"
-          type="password"
-          autocomplete="current-password"
-          :class="inputClass"
-        />
-      </div>
-      <div class="space-y-1.5">
-        <label for="account-new-password" class="block text-sm font-medium">
-          {{ t('account.newPassword') }}
-        </label>
-        <input
-          id="account-new-password"
-          v-model="password"
-          type="password"
-          autocomplete="new-password"
-          :class="inputClass"
-        />
-        <p class="text-xs text-slate-500 dark:text-slate-400">
-          {{ t('accountSetup.rule', { count: passwordMinLength }) }}
-        </p>
-      </div>
-      <div class="space-y-1.5">
-        <label for="account-confirm-password" class="block text-sm font-medium">
-          {{ t('account.confirmation') }}
-        </label>
-        <input
-          id="account-confirm-password"
-          v-model="confirmation"
-          type="password"
-          autocomplete="new-password"
-          :class="inputClass"
-        />
-      </div>
-      <p
-        v-if="touched && problem !== null"
-        role="alert"
-        class="text-sm text-red-600 dark:text-red-400"
-      >
-        {{ t(`accountSetup.problems.${problem}`, { count: passwordMinLength }) }}
-      </p>
-      <p v-else-if="passwordError" role="alert" class="text-sm text-red-600 dark:text-red-400">
-        {{ passwordError }}
-      </p>
-      <div class="flex items-center gap-3">
-        <button
-          type="submit"
-          :class="primaryButtonClass"
-          :disabled="currentPassword === '' || changePassword.isPending.value"
-        >
-          {{ t('account.changePassword') }}
-        </button>
-        <p v-if="changed" role="status" class="text-sm text-slate-600 dark:text-slate-300">
-          {{ t('account.changed') }}
-        </p>
-      </div>
-    </form>
-
-    <ApiTokensPanel />
-  </section>
+      <ApiTokensPanel />
+    </div>
+  </AppPage>
 </template>

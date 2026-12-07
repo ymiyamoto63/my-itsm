@@ -6,12 +6,12 @@ import { useDurationText } from '@/features/service-desk/queue'
 import { WorkCategoryBadge } from '@/features/service-desk/request'
 import {
   cardClass,
-  emptyStateClass,
   inlineInputClass,
   inputClass,
   quietButtonClass,
   secondaryButtonClass,
 } from '@/shared/ui/classes'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { reportExportUrl, useReport } from './api'
 import { achievement, changeSuccessRate, firstContactRate, summarize } from './report-summary'
@@ -112,16 +112,16 @@ function rateLabel(result: { met: number; breached: number }) {
 }
 
 const tileClass = [cardClass, 'p-4']
+import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>
-  <section class="mx-auto max-w-5xl px-6 py-8">
-    <h1 class="text-xl font-semibold">{{ t('report.title') }}</h1>
-    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('report.lead') }}</p>
-
-    <p v-if="itServices.data.value?.length === 0" :class="emptyStateClass">
-      {{ t('report.noItServices') }}
-    </p>
+  <AppPage :title="t('report.title')" :lead="t('report.lead')"
+    ><EmptyState
+      v-if="itServices.data.value?.length === 0"
+      class="mt-6"
+      :message="t('report.noItServices')"
+    />
     <template v-else>
       <div class="mt-6 flex flex-wrap items-end gap-3">
         <label class="text-sm">
@@ -348,7 +348,7 @@ const tileClass = [cardClass, 'p-4']
             </div>
           </section>
 
-          <p v-if="summary.created === 0" :class="emptyStateClass">{{ t('report.nothing') }}</p>
+          <EmptyState v-if="summary.created === 0" class="mt-6" :message="t('report.nothing')" />
           <div v-else class="mt-6 grid gap-6 md:grid-cols-3">
             <section :class="[cardClass, 'p-5']" :aria-label="t('report.byAssignee')">
               <h2 class="text-sm font-semibold">{{ t('report.byAssignee') }}</h2>
@@ -399,5 +399,5 @@ const tileClass = [cardClass, 'p-4']
         </template>
       </QueryState>
     </template>
-  </section>
+  </AppPage>
 </template>

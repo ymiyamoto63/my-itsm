@@ -6,7 +6,7 @@ test('customers read the articles agents publish', async ({ page, signIn }) => {
   await signIn('agent')
   await page.getByRole('link', { name: 'ナレッジ' }).click()
   await page.getByRole('link', { name: 'ネットワーク' }).click()
-  await page.getByRole('button', { name: /新しい記事/ }).click()
+  await page.getByRole('button', { name: /記事を追加/ }).click()
   await page.getByLabel('タイトル').fill(title)
   await page
     .getByLabel('本文')
@@ -117,7 +117,7 @@ test('articles show their thumbnail, or the default image without one', async ({
 }) => {
   const title = `プリンターの紙詰まり ${String(Date.now())}`
   await signIn('agent', 'knowledge/NET')
-  await page.getByRole('button', { name: /新しい記事/ }).click()
+  await page.getByRole('button', { name: /記事を追加/ }).click()
   await page.getByLabel('タイトル').fill(title)
   await page.getByLabel('本文').fill('トレイを開けて紙を取り除いてください。')
   const preview = page.getByTestId('thumbnail-preview')

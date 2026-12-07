@@ -22,16 +22,12 @@ watch(
   },
   { immediate: true },
 )
+import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>
-  <section class="mx-auto max-w-7xl px-6 py-10">
-    <h1 class="text-2xl font-bold">{{ t('knowledge.title') }}</h1>
-    <p class="mt-1 max-w-3xl text-sm text-slate-500 dark:text-slate-400">
-      {{ t('knowledge.lead') }}
-    </p>
-
-    <QueryState :queries="[itServices]">
+  <AppPage width="wide" :title="t('knowledge.title')" :lead="t('knowledge.lead')"
+    ><QueryState :queries="[itServices]">
       <nav
         :aria-label="t('knowledge.itServices')"
         class="mt-6 flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-800"
@@ -54,5 +50,5 @@ watch(
 
       <ItServiceArticles v-if="itServiceKey" :it-service-key="itServiceKey" />
     </QueryState>
-  </section>
+  </AppPage>
 </template>

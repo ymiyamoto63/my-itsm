@@ -5,8 +5,9 @@ import { useCurrentUser } from '@/features/platform/auth'
 import { canManage, useDepartments } from '@/features/platform/department'
 import { useItServices } from '@/features/platform/it-service'
 import { PriorityLabel, formatDateTime } from '@/features/service-desk/request'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
-import { cardClass, emptyStateClass, inputClass } from '@/shared/ui/classes'
+import { cardClass, inputClass } from '@/shared/ui/classes'
 import { alertStatuses, useAlerts, type AlertStatus } from './api'
 import EscalationEditor from './EscalationEditor.vue'
 import IntegrationEditor from './IntegrationEditor.vue'
@@ -40,14 +41,12 @@ const managesItService = computed(
     itServices.data.value?.find((itService) => itService.key === itServiceKey.value)?.manageable ===
     true,
 )
+import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>
-  <section class="mx-auto max-w-4xl px-6 py-8">
-    <h1 class="text-xl font-semibold">{{ t('alert.title') }}</h1>
-    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('alert.lead') }}</p>
-
-    <QueryState :queries="[itServices]">
+  <AppPage :title="t('alert.title')" :lead="t('alert.lead')"
+    ><QueryState :queries="[itServices]">
       <div class="mt-6 max-w-xs space-y-1.5">
         <label for="alert-it-service" class="block text-sm font-medium">
           {{ t('alert.itService') }}
@@ -86,9 +85,11 @@ const managesItService = computed(
       </div>
 
       <QueryState :queries="[alerts]">
-        <div v-if="alerts.data.value?.length === 0" :class="emptyStateClass">
-          {{ t(`alert.none.${status}`) }}
-        </div>
+        <EmptyState
+          v-if="alerts.data.value?.length === 0"
+          class="mt-6"
+          :message="t(`alert.none.${status}`)"
+        />
         <ul v-else :aria-label="t(`alert.status.${status}`)" class="mt-4 space-y-2">
           <li v-for="alert in alerts.data.value" :key="alert.id">
             <RouterLink
@@ -139,5 +140,5 @@ const managesItService = computed(
         :it-service-key="itServiceKey"
       />
     </QueryState>
-  </section>
+  </AppPage>
 </template>

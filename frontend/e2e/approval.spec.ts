@@ -4,12 +4,12 @@ test('a request goes through once enough approvers approve it', async ({ page, s
   const key = `AP${String(Date.now() % 1_000_000)}`
   const summary = `ノート PC を買いたい ${String(Date.now())}`
   await signIn('admin', 'services')
-  await page.getByRole('button', { name: '新しいサービス' }).click()
+  await page.getByRole('button', { name: 'サービスを追加' }).click()
   await page.getByLabel('名前').fill('購買')
   await page.getByLabel('キー').fill(key)
   await page.getByLabel('主管部').selectOption('システム管理部')
   await page.getByRole('button', { name: '作成' }).click()
-  await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()
+  await page.getByRole('button', { name: /リクエストタイプを追加/ }).click()
   await page.getByLabel('リクエストタイプ名').fill('購入の申請')
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('button', { name: /購入の申請/ })).toBeVisible()

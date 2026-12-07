@@ -15,16 +15,17 @@ const article = useArticle(
   () => props.itServiceKey,
   () => props.articleId,
 )
+import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>
-  <section class="mx-auto max-w-3xl px-6 py-8">
-    <RouterLink
-      :to="{ name: 'portal-it-service', params: { itServiceKey } }"
-      class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400"
-    >
-      ← {{ t('knowledge.backToItService') }}
-    </RouterLink>
+  <AppPage
+    width="narrow"
+    :back="{
+      to: { name: 'portal-it-service', params: { itServiceKey } },
+      label: t('knowledge.backToItService'),
+    }"
+  >
     <QueryState :queries="[article]" :not-found="t('knowledge.articleNotFound')">
       <article v-if="article.data.value" class="mt-3">
         <ArticleThumbnail
@@ -49,5 +50,5 @@ const article = useArticle(
         </div>
       </article>
     </QueryState>
-  </section>
+  </AppPage>
 </template>

@@ -3,13 +3,13 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { HttpError } from '@/shared/api/http'
 import {
-  emptyStateClass,
   inlineInputClass,
   inputClass,
   primaryButtonClass,
   quietButtonClass,
   secondaryButtonClass,
 } from '@/shared/ui/classes'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import {
   type Contract,
@@ -153,9 +153,7 @@ function remove(contract: Contract) {
     <p class="text-sm text-slate-500 dark:text-slate-400">{{ t('contract.lead') }}</p>
     <p v-if="error" role="alert" class="text-sm text-red-600 dark:text-red-400">{{ error }}</p>
     <QueryState :queries="[contracts]">
-      <p v-if="contracts.data.value?.length === 0" :class="[emptyStateClass, 'mt-0']">
-        {{ t('contract.none') }}
-      </p>
+      <EmptyState v-if="contracts.data.value?.length === 0" :message="t('contract.none')" />
       <ul v-else class="divide-y divide-slate-200 text-sm dark:divide-slate-700">
         <li v-for="contract in contracts.data.value" :key="contract.id" class="space-y-2 py-2">
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1">

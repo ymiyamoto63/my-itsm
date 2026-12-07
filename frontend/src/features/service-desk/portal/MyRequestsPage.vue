@@ -6,7 +6,8 @@ import { useCurrentUser } from '@/features/platform/auth'
 import { useMyCompanies, useMyOrganizations } from '@/features/platform/organization'
 import { useMyRequests, useSharingName } from '@/features/service-desk/request'
 import AppIcon from '@/shared/ui/AppIcon.vue'
-import { cardClass, emptyStateClass, inlineInputClass, quietButtonClass } from '@/shared/ui/classes'
+import { cardClass, inlineInputClass, quietButtonClass } from '@/shared/ui/classes'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import {
   countIn,
@@ -148,13 +149,12 @@ const chipClass = (selected: boolean) => [
     : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800/50',
 ]
 const countClass = 'rounded-full bg-slate-200/70 px-1.5 text-xs tabular-nums dark:bg-slate-700'
+import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>
-  <section class="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-    <h1 class="text-2xl font-bold">{{ t('portal.myRequests') }}</h1>
-
-    <QueryState :queries="[requests, organizations, companies]">
+  <AppPage :title="t('portal.myRequests')"
+    ><QueryState :queries="[requests, organizations, companies]">
       <div
         v-if="hasOrganizations"
         role="tablist"
@@ -194,7 +194,7 @@ const countClass = 'rounded-full bg-slate-200/70 px-1.5 text-xs tabular-nums dar
           {{ t(`portal.viewLead.${view}`) }}
         </p>
 
-        <p v-if="viewIsEmpty" :class="emptyStateClass">{{ t(`portal.viewEmpty.${view}`) }}</p>
+        <EmptyState v-if="viewIsEmpty" class="mt-6" :message="t(`portal.viewEmpty.${view}`)" />
         <template v-else>
           <div class="mt-4 flex flex-wrap items-center gap-3">
             <label class="relative min-w-0 flex-1 basis-60">
@@ -263,17 +263,16 @@ const countClass = 'rounded-full bg-slate-200/70 px-1.5 text-xs tabular-nums dar
             </button>
           </div>
 
-          <div v-if="shown.length === 0" :class="[emptyStateClass, 'space-y-3']">
-            <p>{{ t('portal.noMatch') }}</p>
+          <EmptyState v-if="shown.length === 0" class="mt-6" :message="t('portal.noMatch')">
             <button type="button" :class="quietButtonClass" @click="clearFilters">
               {{ t('portal.clearFilters') }}
             </button>
-          </div>
+          </EmptyState>
           <div v-else-if="user" :class="[cardClass, 'mt-4 overflow-hidden']">
             <RequestList :requests="shown" :viewer-id="user.id" />
           </div>
         </template>
       </div>
     </QueryState>
-  </section>
+  </AppPage>
 </template>

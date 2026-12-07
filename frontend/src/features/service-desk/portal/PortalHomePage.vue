@@ -6,7 +6,8 @@ import { useCurrentUser } from '@/features/platform/auth'
 import { HelpCenterSearch } from '@/features/self-service/help-center'
 import { useItServices } from '@/features/platform/it-service'
 import { useMyRequests } from '@/features/service-desk/request'
-import { cardClass, emptyStateClass } from '@/shared/ui/classes'
+import { cardClass } from '@/shared/ui/classes'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { involves } from './my-requests'
 import RequestList from './RequestList.vue'
@@ -20,10 +21,11 @@ const recent = computed(() => {
   if (viewer === undefined || viewer === null) return []
   return (requests.data.value ?? []).filter((request) => involves(request, viewer.id)).slice(0, 5)
 })
+import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>
-  <section class="mx-auto max-w-5xl px-6 py-10">
+  <AppPage>
     <AnnouncementBanner :it-service-key="null" class="mb-6" />
     <ServiceStatusSummary class="mb-6" />
     <h1 class="text-2xl font-bold">{{ t('portal.greeting', { name: user?.displayName }) }}</h1>
@@ -31,9 +33,11 @@ const recent = computed(() => {
     <HelpCenterSearch />
 
     <QueryState :queries="[itServices]">
-      <p v-if="itServices.data.value?.length === 0" :class="emptyStateClass">
-        {{ t('portal.noItServices') }}
-      </p>
+      <EmptyState
+        v-if="itServices.data.value?.length === 0"
+        class="mt-6"
+        :message="t('portal.noItServices')"
+      />
       <ul v-else class="mt-6 grid gap-4 sm:grid-cols-2">
         <li v-for="itService in itServices.data.value" :key="itService.id">
           <RouterLink
@@ -63,5 +67,5 @@ const recent = computed(() => {
         <RequestList :requests="recent" :viewer-id="user.id" />
       </div>
     </div>
-  </section>
+  </AppPage>
 </template>

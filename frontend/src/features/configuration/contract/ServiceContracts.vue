@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { emptyStateClass } from '@/shared/ui/classes'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { useServiceContracts } from './api'
 import ContractPeriod from './ContractPeriod.vue'
@@ -14,9 +14,7 @@ const contracts = useServiceContracts(() => props.serviceId)
 
 <template>
   <QueryState :queries="[contracts]">
-    <p v-if="contracts.data.value?.length === 0" :class="[emptyStateClass, 'mt-0']">
-      {{ t('contract.noneOfService') }}
-    </p>
+    <EmptyState v-if="contracts.data.value?.length === 0" :message="t('contract.noneOfService')" />
     <div v-else>
       <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('contract.ofService') }}</p>
       <ul class="mt-1 divide-y divide-slate-200 text-sm dark:divide-slate-700">

@@ -2,7 +2,8 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { cardClass, emptyStateClass } from '@/shared/ui/classes'
+import { cardClass } from '@/shared/ui/classes'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { taskViews, useTaskList, type TaskView } from './api'
 
@@ -12,14 +13,12 @@ const view = computed<TaskView>(
   () => taskViews.find((candidate) => candidate.toLowerCase() === route.query.view) ?? 'MINE',
 )
 const tasks = useTaskList(view)
+import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>
-  <section class="mx-auto max-w-4xl px-6 py-10">
-    <h1 class="text-2xl font-bold">{{ t('task.page.title') }}</h1>
-    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('task.page.lead') }}</p>
-
-    <nav
+  <AppPage :title="t('task.page.title')" :lead="t('task.page.lead')"
+    ><nav
       :aria-label="t('task.page.views')"
       class="mt-6 flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-800"
     >
@@ -40,9 +39,11 @@ const tasks = useTaskList(view)
     </nav>
 
     <QueryState :queries="[tasks]">
-      <p v-if="tasks.data.value?.length === 0" :class="emptyStateClass">
-        {{ t(`task.page.empty.${view}`) }}
-      </p>
+      <EmptyState
+        v-if="tasks.data.value?.length === 0"
+        class="mt-6"
+        :message="t(`task.page.empty.${view}`)"
+      />
       <ul v-else :class="[cardClass, 'mt-6 divide-y divide-slate-200 dark:divide-slate-800']">
         <li
           v-for="entry in tasks.data.value"
@@ -64,5 +65,5 @@ const tasks = useTaskList(view)
         </li>
       </ul>
     </QueryState>
-  </section>
+  </AppPage>
 </template>

@@ -1,13 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
-import {
-  cardClass,
-  emptyStateClass,
-  primaryButtonClass,
-  quietButtonClass,
-} from '@/shared/ui/classes'
+import { cardClass, primaryButtonClass, quietButtonClass } from '@/shared/ui/classes'
 import {
   MAX_TEAMS,
   useChangeTeam,
@@ -94,9 +90,11 @@ function removeTeam(team: Team) {
             {{ t('team.full', { count: MAX_TEAMS }) }}
           </p>
         </template>
-        <p v-if="teams.data.value.length === 0 && !adding" :class="emptyStateClass">
-          {{ t('team.empty') }}
-        </p>
+        <EmptyState
+          v-if="teams.data.value.length === 0 && !adding"
+          class="mt-6"
+          :message="t('team.empty')"
+        />
         <ul class="space-y-3">
           <li v-for="team in teams.data.value" :key="team.id" :class="[cardClass, 'p-5']">
             <TeamForm

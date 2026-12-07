@@ -7,7 +7,8 @@ import {
   useChangeSchedule,
   type ScheduledChange,
 } from '@/features/service-desk/request'
-import { cardClass, emptyStateClass, secondaryButtonClass } from '@/shared/ui/classes'
+import { cardClass, secondaryButtonClass } from '@/shared/ui/classes'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { addDays, dayOf, scheduleWindow, SCHEDULE_DAYS, startOfDay } from './change-window'
 
@@ -53,14 +54,12 @@ const range = computed(() =>
 function move(days: number) {
   first.value = addDays(first.value, days)
 }
+import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>
-  <section class="mx-auto max-w-4xl px-6 py-8">
-    <h1 class="text-xl font-semibold">{{ t('queue.schedule.title') }}</h1>
-    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('queue.schedule.lead') }}</p>
-
-    <div class="mt-6 flex flex-wrap items-center gap-2">
+  <AppPage :title="t('queue.schedule.title')" :lead="t('queue.schedule.lead')"
+    ><div class="mt-6 flex flex-wrap items-center gap-2">
       <button type="button" :class="secondaryButtonClass" @click="move(-SCHEDULE_DAYS)">
         ← {{ t('queue.schedule.previous') }}
       </button>
@@ -74,7 +73,7 @@ function move(days: number) {
     </div>
 
     <QueryState :queries="[schedule]">
-      <p v-if="days.length === 0" :class="emptyStateClass">{{ t('queue.schedule.empty') }}</p>
+      <EmptyState v-if="days.length === 0" class="mt-6" :message="t('queue.schedule.empty')" />
       <div v-else class="mt-6 space-y-6">
         <section
           v-for="day in days"
@@ -116,5 +115,5 @@ function move(days: number) {
         </section>
       </div>
     </QueryState>
-  </section>
+  </AppPage>
 </template>

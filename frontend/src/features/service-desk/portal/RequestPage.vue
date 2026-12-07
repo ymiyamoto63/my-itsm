@@ -42,17 +42,11 @@ const submitted = historyState?.submitted === true
 if (submitted) {
   window.history.replaceState({ ...historyState, submitted: false }, '')
 }
+import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>
-  <section class="mx-auto max-w-3xl px-6 py-8">
-    <RouterLink
-      :to="{ name: 'my-requests' }"
-      class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400"
-    >
-      ← {{ t('portal.myRequests') }}
-    </RouterLink>
-
+  <AppPage width="narrow" :back="{ to: { name: 'my-requests' }, label: t('portal.myRequests') }">
     <p
       v-if="submitted"
       role="status"
@@ -122,5 +116,5 @@ if (submitted) {
         </p>
       </template>
     </QueryState>
-  </section>
+  </AppPage>
 </template>

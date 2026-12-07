@@ -3,8 +3,9 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useCurrentUser } from '@/features/platform/auth'
-import { cardClass, emptyStateClass, inputClass, primaryButtonClass } from '@/shared/ui/classes'
+import { cardClass, inputClass, primaryButtonClass } from '@/shared/ui/classes'
 import { useDebounced } from '@/shared/ui/debounced'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { useAsset, useAssets, useAssetTypes } from './api'
 import AssetEditor from './AssetEditor.vue'
@@ -38,29 +39,28 @@ function startCreating() {
   creating.value = true
   void router.push({ name: 'assets' })
 }
+import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>
-  <section class="mx-auto max-w-7xl px-6 py-8">
-    <div class="flex flex-wrap items-end justify-between gap-4">
-      <div>
-        <h1 class="text-xl font-semibold">{{ t('asset.title') }}</h1>
-        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('asset.lead') }}</p>
-      </div>
+  <AppPage width="wide" :title="t('asset.title')" :lead="t('asset.lead')">
+    <template #actions>
       <button
         type="button"
         :class="primaryButtonClass"
         :disabled="(types.data.value ?? []).length === 0"
         @click="startCreating"
       >
-        + {{ t('asset.add') }}
+        {{ t('asset.add') }}
       </button>
-    </div>
+    </template>
 
     <QueryState :queries="[types]">
-      <p v-if="types.data.value?.length === 0" :class="[emptyStateClass, 'mt-6']">
-        {{ user.data.value?.role === 'ADMIN' ? t('asset.noTypesAdmin') : t('asset.noTypes') }}
-      </p>
+      <EmptyState
+        v-if="types.data.value?.length === 0"
+        class="mt-6"
+        :message="user.data.value?.role === 'ADMIN' ? t('asset.noTypesAdmin') : t('asset.noTypes')"
+      />
       <div class="mt-6 grid items-start gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
         <div :class="[cardClass, 'space-y-3 p-4']">
           <input
@@ -127,7 +127,7 @@ function startCreating() {
               </template>
             </QueryState>
           </template>
-          <p v-else :class="emptyStateClass">{{ t('asset.pick') }}</p>
+          <EmptyState v-else class="mt-6" :message="t('asset.pick')" />
           <AssetTypesPanel
             v-if="user.data.value?.role === 'ADMIN' && types.data.value"
             :types="types.data.value"
@@ -135,5 +135,5 @@ function startCreating() {
         </div>
       </div>
     </QueryState>
-  </section>
+  </AppPage>
 </template>

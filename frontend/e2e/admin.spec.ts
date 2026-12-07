@@ -59,7 +59,7 @@ test('an admin sets the business hours and holidays of a new department', async 
 test('an admin tightens an SLA goal of a new service', async ({ page, signIn }) => {
   const key = `SLA${String(Date.now() % 1_000_000)}`
   await signIn('admin', 'services')
-  await page.getByRole('button', { name: '新しいサービス' }).click()
+  await page.getByRole('button', { name: 'サービスを追加' }).click()
   await page.getByLabel('名前').fill('SLA の確認')
   await page.getByLabel('キー').fill(key)
   await page.getByLabel('主管部').selectOption('ネットワーク部')
@@ -81,12 +81,12 @@ test('an admin tightens an SLA goal of a new service', async ({ page, signIn }) 
 test('an admin gives one request type its own SLA goal', async ({ page, signIn }) => {
   const key = `SLT${String(Date.now() % 1_000_000)}`
   await signIn('admin', 'services')
-  await page.getByRole('button', { name: '新しいサービス' }).click()
+  await page.getByRole('button', { name: 'サービスを追加' }).click()
   await page.getByLabel('名前').fill('種類ごとの SLA')
   await page.getByLabel('キー').fill(key)
   await page.getByLabel('主管部').selectOption('ネットワーク部')
   await page.getByRole('button', { name: '作成' }).click()
-  await page.getByRole('button', { name: /新しいリクエストタイプ/ }).click()
+  await page.getByRole('button', { name: /リクエストタイプを追加/ }).click()
   await page.getByLabel('リクエストタイプ名').fill('サーバー停止')
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('button', { name: /サーバー停止/ })).toBeVisible()

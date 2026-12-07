@@ -88,17 +88,16 @@ function send() {
     },
   )
 }
+import AppPage from '@/shared/ui/AppPage.vue'
 </script>
 
 <template>
-  <section class="mx-auto max-w-5xl px-6 py-8">
-    <RouterLink
-      :to="{ name: 'portal-it-service', params: { itServiceKey } }"
-      class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400"
-    >
-      ← {{ itService.data.value?.name ?? t('portal.back') }}
-    </RouterLink>
-
+  <AppPage
+    :back="{
+      to: { name: 'portal-it-service', params: { itServiceKey } },
+      label: itService.data.value?.name ?? t('portal.back'),
+    }"
+  >
     <QueryState :queries="[requestTypes]" :not-found="t('portal.itServiceNotFound')">
       <p v-if="requestType === undefined" role="alert" class="mt-6 text-sm text-red-600">
         {{ t('portal.requestTypeNotFound') }}
@@ -186,5 +185,5 @@ function send() {
         />
       </div>
     </QueryState>
-  </section>
+  </AppPage>
 </template>
