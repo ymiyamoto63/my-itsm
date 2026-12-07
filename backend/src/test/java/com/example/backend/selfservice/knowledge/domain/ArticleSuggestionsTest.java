@@ -56,8 +56,16 @@ class ArticleSuggestionsTest {
 
     @Test
     void suggestsAtMostThreePublishedArticles() {
-        Article draft =
-                new Article(new ArticleId(UUID.randomUUID()), "VPN 下書き", "", false, NOW, new Feedback(0, 0), null);
+        Article draft = new Article(
+                new ArticleId(UUID.randomUUID()),
+                "VPN 下書き",
+                "",
+                false,
+                ArticleAudience.CONTRACTED,
+                List.of(),
+                NOW,
+                new Feedback(0, 0),
+                null);
         List<Article> many = List.of(
                 draft,
                 article("VPN 1", "", 1),
@@ -82,6 +90,8 @@ class ArticleSuggestionsTest {
                 title,
                 body,
                 true,
+                ArticleAudience.CONTRACTED,
+                List.of(),
                 NOW.minusSeconds(3600L * hoursAgo),
                 new Feedback(0, 0),
                 null);

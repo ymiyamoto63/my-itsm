@@ -101,7 +101,17 @@ class HelpCenterApiTest extends ApiTest {
     private void article(String key, String title, String body, boolean published) {
         assertThat(post(
                         "/api/services/" + key + "/articles",
-                        Map.of("title", title, "body", body, "published", published),
+                        Map.of(
+                                "title",
+                                title,
+                                "body",
+                                body,
+                                "published",
+                                published,
+                                "audience",
+                                "CONTRACTED",
+                                "customers",
+                                List.of()),
                         agent))
                 .hasStatus(HttpStatus.CREATED);
     }

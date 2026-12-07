@@ -73,6 +73,7 @@ async function select(id: string | undefined) {
                     >
                       {{ article.published ? t('knowledge.published') : t('knowledge.draft') }}
                     </span>
+                    <span>{{ t(`knowledge.audience.${article.audience}`) }}</span>
                     {{ formatDateTime(article.updatedAt) }}
                     <span v-if="article.helpful + article.unhelpful > 0">
                       {{

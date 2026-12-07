@@ -2,8 +2,11 @@ package com.example.backend.selfservice.knowledge.infrastructure;
 
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.ItServiceId;
+import com.example.backend.platform.organization.domain.CustomerScope;
+import com.example.backend.platform.organization.domain.CustomerScopeId;
 import com.example.backend.selfservice.knowledge.application.Articles;
 import com.example.backend.selfservice.knowledge.domain.Article;
+import com.example.backend.selfservice.knowledge.domain.ArticleAudience;
 import com.example.backend.selfservice.knowledge.domain.ArticleDraft;
 import com.example.backend.selfservice.knowledge.domain.ArticleId;
 import com.example.backend.selfservice.knowledge.domain.Feedback;
@@ -11,8 +14,10 @@ import com.example.backend.selfservice.knowledge.domain.Thumbnail;
 import com.example.backend.shared.domain.SearchTerms;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Types;
 import java.time.Clock;
 import java.time.OffsetDateTime;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -25,7 +30,14 @@ import org.springframework.stereotype.Repository;
 class JdbcArticles implements Articles {
 
     private static final String COLUMNS = """
-            id, title, body, published, updated_at,
+            id, title, body, published, audience, updated_at,
+            ARRAY(
+                SELECT CASE WHEN c.company_id IS NULL
+                            THEN 'ORGANIZATION:' || c.organization_id
+                            ELSE 'COMPANY:' || c.company_id END
+                FROM article_customers c
+                WHERE c.article_id = articles.id
+                ORDER BY 1) AS customers,
             (SELECT count(*) FROM article_feedback f WHERE f.article_id = articles.id AND f.helpful) AS helpful,
             (SELECT count(*) FROM article_feedback f WHERE f.article_id = articles.id AND NOT f.helpful) AS unhelpful,
             (SELECT t.updated_at FROM article_thumbnails t WHERE t.article_id = articles.id) AS thumbnail_updated_at
@@ -77,31 +89,59 @@ class JdbcArticles implements Articles {
 
     @Override
     public Article insert(ItServiceId itService, ArticleDraft draft) {
-        return jdbc.sql("INSERT INTO articles (service_id, title, body, published)"
-                        + " VALUES (:itService, :title, :body, :published) RETURNING " + COLUMNS)
+        UUID id = jdbc.sql("INSERT INTO articles (service_id, title, body, published, audience)"
+                        + " VALUES (:itService, :title, :body, :published, :audience) RETURNING id")
                 .param("itService", itService.value())
                 .param("title", draft.title())
                 .param("body", draft.body())
                 .param("published", draft.published())
-                .query(JdbcArticles::article)
+                .param("audience", draft.audience().name())
+                .query(UUID.class)
                 .single();
+        replaceCustomers(id, draft);
+        return find(itService, new ArticleId(id)).orElseThrow();
     }
 
     @Override
     public Optional<Article> update(ItServiceId itService, ArticleId id, ArticleDraft draft) {
-        return jdbc.sql("""
+        int updated = jdbc.sql("""
                         UPDATE articles
-                        SET title = :title, body = :body, published = :published, updated_at = :now
+                        SET title = :title, body = :body, published = :published, audience = :audience,
+                            updated_at = :now
                         WHERE service_id = :itService AND id = :id
-                        RETURNING\s""" + COLUMNS)
+                        """)
                 .param("now", OffsetDateTime.now(clock))
                 .param("itService", itService.value())
                 .param("id", id.value())
                 .param("title", draft.title())
                 .param("body", draft.body())
                 .param("published", draft.published())
-                .query(JdbcArticles::article)
-                .optional();
+                .param("audience", draft.audience().name())
+                .update();
+        if (updated == 0) {
+            return Optional.empty();
+        }
+        replaceCustomers(id.value(), draft);
+        return find(itService, id);
+    }
+
+    private void replaceCustomers(UUID article, ArticleDraft draft) {
+        jdbc.sql("DELETE FROM article_customers WHERE article_id = :article")
+                .param("article", article)
+                .update();
+        for (CustomerScopeId customer : draft.customers()) {
+            jdbc.sql("""
+                            INSERT INTO article_customers (article_id, company_id, organization_id)
+                            VALUES (:article, :company, :organization)
+                            """)
+                    .param("article", article)
+                    .param("company", customer.kind() == CustomerScope.Kind.COMPANY ? customer.id() : null, Types.OTHER)
+                    .param(
+                            "organization",
+                            customer.kind() == CustomerScope.Kind.ORGANIZATION ? customer.id() : null,
+                            Types.OTHER)
+                    .update();
+        }
     }
 
     @Override
@@ -154,12 +194,21 @@ class JdbcArticles implements Articles {
                 .update();
     }
 
+    private static List<CustomerScopeId> customersOf(ResultSet rs) throws SQLException {
+        return Arrays.stream((String[]) rs.getArray("customers").getArray())
+                .map(customer -> customer.split(":", 2))
+                .map(parts -> new CustomerScopeId(CustomerScope.Kind.valueOf(parts[0]), UUID.fromString(parts[1])))
+                .toList();
+    }
+
     private static Article article(ResultSet rs, int rowNum) throws SQLException {
         return new Article(
                 new ArticleId(rs.getObject("id", UUID.class)),
                 rs.getString("title"),
                 rs.getString("body"),
                 rs.getBoolean("published"),
+                ArticleAudience.valueOf(rs.getString("audience")),
+                customersOf(rs),
                 rs.getObject("updated_at", OffsetDateTime.class).toInstant(),
                 new Feedback(rs.getInt("helpful"), rs.getInt("unhelpful")),
                 Optional.ofNullable(rs.getObject("thumbnail_updated_at", OffsetDateTime.class))

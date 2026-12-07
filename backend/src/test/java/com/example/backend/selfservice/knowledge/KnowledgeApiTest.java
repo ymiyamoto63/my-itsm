@@ -54,8 +54,20 @@ class KnowledgeApiTest extends ApiTest {
         assertThat(written).bodyJson().extractingPath("$.published").isEqualTo(false);
         Instant writtenAt = Instant.parse(read(written, "$.updatedAt"));
 
-        MvcTestResult rewritten =
-                put(articles + "/" + id, Map.of("title", "VPN", "body", "設定を確認します。", "published", true), agent);
+        MvcTestResult rewritten = put(
+                articles + "/" + id,
+                Map.of(
+                        "title",
+                        "VPN",
+                        "body",
+                        "設定を確認します。",
+                        "published",
+                        true,
+                        "audience",
+                        "CONTRACTED",
+                        "customers",
+                        List.of()),
+                agent);
         assertThat(rewritten)
                 .hasStatusOk()
                 .bodyJson()
@@ -70,7 +82,20 @@ class KnowledgeApiTest extends ApiTest {
         assertThat(delete(articles + "/" + id, agent)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(get(articles + "/" + id, agent)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(delete(articles + "/" + id, agent)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(put(articles + "/" + id, Map.of("title", "x", "body", "x", "published", true), agent))
+        assertThat(put(
+                        articles + "/" + id,
+                        Map.of(
+                                "title",
+                                "x",
+                                "body",
+                                "x",
+                                "published",
+                                true,
+                                "audience",
+                                "CONTRACTED",
+                                "customers",
+                                List.of()),
+                        agent))
                 .hasStatus(HttpStatus.NOT_FOUND);
     }
 
@@ -94,7 +119,20 @@ class KnowledgeApiTest extends ApiTest {
         String other = "/api/services/" + otherKey + "/articles/" + id;
 
         assertThat(get(other, agent)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(put(other, Map.of("title", "x", "body", "x", "published", true), agent))
+        assertThat(put(
+                        other,
+                        Map.of(
+                                "title",
+                                "x",
+                                "body",
+                                "x",
+                                "published",
+                                true,
+                                "audience",
+                                "CONTRACTED",
+                                "customers",
+                                List.of()),
+                        agent))
                 .hasStatus(HttpStatus.NOT_FOUND);
         assertThat(delete(other, agent)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(get(articles + "/" + id, agent)).hasStatusOk();
@@ -104,7 +142,8 @@ class KnowledgeApiTest extends ApiTest {
     @Test
     void onlyStaffWriteArticles() {
         String id = read(write("VPN", "再起動", true), "$.id");
-        Map<String, Object> body = Map.of("title", "x", "body", "x", "published", true);
+        Map<String, Object> body =
+                Map.of("title", "x", "body", "x", "published", true, "audience", "CONTRACTED", "customers", List.of());
 
         assertThat(post(articles, body, alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(put(articles + "/" + id, body, alice)).hasStatus(HttpStatus.FORBIDDEN);
@@ -291,6 +330,19 @@ class KnowledgeApiTest extends ApiTest {
     }
 
     private MvcTestResult write(String title, String body, boolean published) {
-        return post(articles, Map.of("title", title, "body", body, "published", published), agent);
+        return post(
+                articles,
+                Map.of(
+                        "title",
+                        title,
+                        "body",
+                        body,
+                        "published",
+                        published,
+                        "audience",
+                        "CONTRACTED",
+                        "customers",
+                        List.of()),
+                agent);
     }
 }

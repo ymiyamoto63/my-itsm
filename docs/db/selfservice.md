@@ -11,10 +11,16 @@
 ```mermaid
 erDiagram
     articles["記事"]
+    article_customers["記事の顧客"]
     article_feedback["記事の評価"]
     article_thumbnails["記事のサムネイル"]
+    customer_companies["顧客企業 [platform]"]
+    organizations["組織 [platform]"]
     users["利用者 [platform]"]
     services["サービス [platform]"]
+    articles ||--o{ article_customers : "記事"
+    customer_companies |o--o{ article_customers : "顧客企業"
+    organizations |o--o{ article_customers : "組織"
     articles ||--o{ article_feedback : "記事"
     users ||--o{ article_feedback : "利用者"
     articles ||--o| article_thumbnails : "記事"
@@ -30,7 +36,18 @@ erDiagram
 | 題名 | `title` | |
 | 本文 | `body` | |
 | 公開 | `published` | 偽なら下書きで、エージェントだけが見る |
+| 公開範囲 | `audience` | `PUBLIC` (一般公開)・`CONTRACTED` (サービスを契約している顧客)・`CUSTOMERS` (指定した顧客)・`STAFF` (スタッフだけ) |
 | 更新日時 | `updated_at` | |
+
+### 記事の顧客 (`article_customers`)
+
+公開範囲が「指定した顧客」の記事を読める顧客企業か組織。その顧客がサービスを契約している間だけ読める。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 記事 | `article_id` | |
+| 顧客企業 | `company_id` | 企業全体に見せるとき。組織とどちらか一方 |
+| 組織 | `organization_id` | 組織に見せるとき。顧客企業とどちらか一方 |
 
 ### 記事の評価 (`article_feedback`)
 
@@ -104,6 +121,7 @@ erDiagram
 | 表 | 論理名 | 主題領域 | 作成したマイグレーション |
 | --- | --- | --- | --- |
 | [`articles`](#articles) | 記事 | ナレッジ | `V14__create_articles.sql` |
+| [`article_customers`](#article_customers) | 記事の顧客 | ナレッジ | `V117__add_article_audiences.sql` |
 | [`article_feedback`](#article_feedback) | 記事の評価 | ナレッジ | `V15__create_article_feedback.sql` |
 | [`article_thumbnails`](#article_thumbnails) | 記事のサムネイル | ナレッジ | `V21__create_article_thumbnails.sql` |
 | [`announcements`](#announcements) | お知らせ | お知らせ | `V52__create_announcements.sql` |
@@ -123,11 +141,13 @@ erDiagram
 | 4 | `body` | 本文 | `text` | NOT NULL |  |  |
 | 5 | `published` | 公開 | `boolean` | NOT NULL | `false` |  |
 | 6 | `updated_at` | 更新日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
+| 7 | `audience` | 公開範囲 | `text` | NOT NULL | `'CONTRACTED'::text` |  |
 
 制約
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
+| `articles_audience_is_known` | 検査 |  | `CHECK ((audience = ANY (ARRAY['PUBLIC'::text, 'CONTRACTED'::text, 'CUSTOMERS'::text, 'STAFF'::text])))` |
 | `articles_service_id_fkey` | 外部キー | [`services`](platform.md#services) [platform] | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
 | `articles_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
@@ -137,6 +157,33 @@ erDiagram
 | --- | --- | --- | --- |
 | `articles_pkey` | 一意 | 制約 | `btree (id)` |
 | `articles_service` |  |  | `btree (service_id, updated_at DESC)` |
+
+#### article_customers
+
+論理名: 記事の顧客 / 主題領域: ナレッジ / 作成したマイグレーション: `V117__add_article_audiences.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `article_id` | 記事 | `uuid` | NOT NULL |  | FK |
+| 2 | `company_id` | 顧客企業 | `uuid` | NULL |  | FK |
+| 3 | `organization_id` | 組織 | `uuid` | NULL |  | FK |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `article_customers_customer_is_one` | 検査 |  | `CHECK ((num_nonnulls(company_id, organization_id) = 1))` |
+| `article_customers_article_id_fkey` | 外部キー | [`articles`](#articles) | `FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE` |
+| `article_customers_company_id_fkey` | 外部キー | [`customer_companies`](platform.md#customer_companies) [platform] | `FOREIGN KEY (company_id) REFERENCES customer_companies(id) ON DELETE CASCADE` |
+| `article_customers_organization_id_fkey` | 外部キー | [`organizations`](platform.md#organizations) [platform] | `FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `article_customers_company` |  |  | `btree (company_id)` |
+| `article_customers_key` | 一意 |  | `btree (article_id, COALESCE(company_id, organization_id))` |
+| `article_customers_organization` |  |  | `btree (organization_id)` |
 
 #### article_feedback
 
