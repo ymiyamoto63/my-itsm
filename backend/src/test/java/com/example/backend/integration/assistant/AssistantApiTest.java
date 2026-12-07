@@ -18,6 +18,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
@@ -74,6 +75,21 @@ class AssistantApiTest extends ApiTest {
                 .isLenientlyEqualTo("{\"enabled\": true, \"connected\": false}");
 
         MvcTestResult replied = ask("VPN につながらない", null, alice);
+
+        assertThat(replied).hasStatusOk();
+        assertThat(events(replied)).containsExactly("not-connected", "done");
+    }
+
+    @Test
+    void answersToTheEndWhenAskedWithAnApiToken() {
+        String secret = read(post("/api/account/tokens", Map.of("name", "アシスタント"), alice), "$.secret");
+
+        MvcTestResult replied = mvc.post()
+                .uri(REPLIES)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + secret)
+                .contentType("application/json")
+                .content("{\"history\": [], \"text\": \"VPN\", \"context\": null}")
+                .exchange();
 
         assertThat(replied).hasStatusOk();
         assertThat(events(replied)).containsExactly("not-connected", "done");
