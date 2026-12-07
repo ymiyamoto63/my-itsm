@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  activeConditionCount,
   emptyFilter,
   filterFromQuery,
   filterToQuery,
@@ -96,5 +97,22 @@ describe('queue filter', () => {
       true,
     )
     expect(sameFilter({ ...emptyFilter(), text: 'vpn' }, emptyFilter())).toBe(false)
+  })
+
+  it('counts each kind of condition once, leaving out the search words and the order', () => {
+    expect(activeConditionCount(emptyFilter())).toBe(0)
+    expect(activeConditionCount(presetFilter('MINE'))).toBe(2)
+    expect(
+      activeConditionCount({
+        ...emptyFilter(),
+        text: 'VPN',
+        order: 'OLDEST',
+        priorities: ['HIGH', 'HIGHEST'],
+        sla: 'BREACHED',
+        reporter: '顧客',
+        createdWithinDays: 7,
+        notUpdatedForDays: 3,
+      }),
+    ).toBe(5)
   })
 })
