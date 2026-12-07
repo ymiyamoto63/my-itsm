@@ -1,16 +1,17 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { useConversation } from '../conversation'
-import type { AssistantReply } from '../replier'
+import type { AssistantQuestion, AssistantReplier, AssistantReply } from '../replier'
 
 const context = { kind: 'request', key: 'SYS-12' } as const
+const notConnected: AssistantReplier = () => Promise.resolve({ kind: 'not-connected' })
 
 afterEach(() => {
-  useConversation().clear()
+  useConversation(notConnected).clear()
 })
 
 describe('useConversation', () => {
   it('answers a question with the not-connected reply and keeps the context of the question', async () => {
-    const { turns, ask } = useConversation()
+    const { turns, ask } = useConversation(notConnected)
 
     await ask('  VPN につながらない ', context)
 
@@ -21,7 +22,7 @@ describe('useConversation', () => {
   })
 
   it('ignores a blank question', async () => {
-    const { turns, ask } = useConversation()
+    const { turns, ask } = useConversation(notConnected)
 
     await ask('   ', null)
 
@@ -29,9 +30,9 @@ describe('useConversation', () => {
   })
 
   it('keeps the conversation for every user of it until cleared', async () => {
-    await useConversation().ask('こんにちは', null)
+    await useConversation(notConnected).ask('こんにちは', null)
 
-    const { turns, clear } = useConversation()
+    const { turns, clear } = useConversation(notConnected)
     expect(turns.value).toHaveLength(2)
     clear()
     expect(turns.value).toEqual([])
@@ -74,5 +75,35 @@ describe('useConversation', () => {
 
     expect(turns.value).toEqual([])
     expect(waiting.value).toBe(false)
+  })
+
+  it('shows the answer while it streams and sends the earlier answers as history', async () => {
+    const asked: AssistantQuestion[] = []
+    const seen: string[] = []
+    const { turns, ask } = useConversation((question, onText) => {
+      asked.push(question)
+      onText('途中')
+      const last = turns.value.at(-1)
+      if (last?.from === 'assistant' && last.reply.kind === 'answer') seen.push(last.reply.text)
+      return Promise.resolve({
+        kind: 'answer',
+        text: `答え ${String(asked.length)}`,
+        citations: [],
+      })
+    })
+
+    await ask('1 つ目', context)
+    await ask('2 つ目', null)
+
+    expect(seen).toEqual(['途中', '途中'])
+    expect(asked[1]).toEqual({
+      text: '2 つ目',
+      context: null,
+      history: [
+        { from: 'USER', text: '1 つ目' },
+        { from: 'ASSISTANT', text: '答え 1' },
+      ],
+    })
+    expect(turns.value.map((turn) => turn.from)).toEqual(['user', 'assistant', 'user', 'assistant'])
   })
 })

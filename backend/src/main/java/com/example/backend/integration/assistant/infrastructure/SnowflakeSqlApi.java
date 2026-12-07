@@ -25,13 +25,14 @@ import tools.jackson.databind.json.JsonMapper;
 class SnowflakeSqlApi implements AssistantStore {
 
     private static final Duration TIMEOUT = Duration.ofSeconds(60);
-    private static final Duration POLL_INTERVAL = Duration.ofSeconds(1);
-    private static final int MAX_POLLS = 60;
+    static final Duration POLL_INTERVAL = Duration.ofSeconds(1);
+    static final int MAX_POLLS = 60;
     private static final int OK = 200;
     private static final int STILL_RUNNING = 202;
 
     private final JsonMapper json;
     private final Clock clock;
+    private final Pause pause;
     private final String account;
     private final String user;
     private final String privateKey;
@@ -49,6 +50,7 @@ class SnowflakeSqlApi implements AssistantStore {
     SnowflakeSqlApi(
             JsonMapper json,
             Clock clock,
+            Pause pause,
             @Value("${app.assistant.snowflake.account}") String account,
             @Value("${app.assistant.snowflake.user}") String user,
             @Value("${app.assistant.snowflake.private-key}") String privateKey,
@@ -59,6 +61,7 @@ class SnowflakeSqlApi implements AssistantStore {
             @Value("${app.assistant.snowflake.url}") String url) {
         this.json = json;
         this.clock = clock;
+        this.pause = pause;
         this.account = account.strip();
         this.user = user;
         this.privateKey = privateKey;
@@ -158,7 +161,7 @@ class SnowflakeSqlApi implements AssistantStore {
         HttpResponse<String> response = send(HttpRequest.newBuilder(URI.create(url + "/api/v2/statements"))
                 .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body))));
         for (int poll = 0; response.statusCode() == STILL_RUNNING && poll < MAX_POLLS; poll++) {
-            pause();
+            pause.pause(POLL_INTERVAL);
             String handle =
                     json.readTree(response.body()).path("statementHandle").asString();
             response = send(HttpRequest.newBuilder(URI.create(url + "/api/v2/statements/" + handle))
@@ -198,15 +201,6 @@ class SnowflakeSqlApi implements AssistantStore {
         return current;
     }
 
-    private static void pause() {
-        try {
-            Thread.sleep(POLL_INTERVAL);
-        } catch (InterruptedException interrupted) {
-            Thread.currentThread().interrupt();
-            throw new SnowflakeFailedException("the request to Snowflake was interrupted");
-        }
-    }
-
     private static Binding text(String value) {
         return binding("TEXT", value);
     }
@@ -216,11 +210,4 @@ class SnowflakeSqlApi implements AssistantStore {
     }
 
     record Binding(String type, @Nullable String value) {}
-
-    static final class SnowflakeFailedException extends RuntimeException {
-
-        SnowflakeFailedException(String message) {
-            super(message);
-        }
-    }
 }

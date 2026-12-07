@@ -1,5 +1,7 @@
 export { assistantMessages } from './messages'
+export { useAssistantStatus } from './api'
 export { forgetConversationWhenUserChanges } from './conversation'
 export { useAssistantPanel } from './panel'
 export { default as AssistantButton } from './AssistantButton.vue'
 export { default as AssistantPanel } from './AssistantPanel.vue'
+export { default as AssistantSetting } from './AssistantSetting.vue'

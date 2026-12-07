@@ -11,7 +11,7 @@ import { useAssistantPanel } from './panel'
 import type { AssistantReplier } from './replier'
 import { starterPromptsFor, type StarterPrompt } from './starter-prompts'
 
-const props = defineProps<{ role: Role; replier?: AssistantReplier }>()
+const props = defineProps<{ role: Role; connected: boolean; replier?: AssistantReplier }>()
 
 const { t } = useI18n()
 const route = useRoute()
@@ -26,6 +26,10 @@ const log = useTemplateRef<HTMLElement>('log')
 const screenContext = computed(() => contextOf(route))
 const context = computed(() => (dismissedPath.value === route.path ? null : screenContext.value))
 const starters = computed(() => starterPromptsFor(props.role))
+const lastText = computed(() => {
+  const last = turns.value.at(-1)
+  return last?.from === 'assistant' && last.reply.kind === 'answer' ? last.reply.text : ''
+})
 
 watch(
   () => route.path,
@@ -35,7 +39,7 @@ watch(
 )
 
 watch(
-  () => turns.value.length,
+  () => [turns.value.length, lastText.value],
   async () => {
     await nextTick()
     if (log.value) log.value.scrollTop = log.value.scrollHeight
@@ -99,6 +103,7 @@ function startOver() {
         </button>
       </div>
       <p
+        v-if="!connected"
         role="note"
         class="shrink-0 border-b border-warning-line bg-warning-soft px-4 py-2 text-xs text-warning-strong"
       >
@@ -141,12 +146,32 @@ function startOver() {
             </template>
             <template v-else>
               <p class="sr-only">{{ t('assistant.title') }}</p>
-              <p class="max-w-[85%] rounded-2xl rounded-bl-sm bg-sunken px-3 py-2 text-sm">
+              <div
+                v-if="turn.reply.kind === 'answer'"
+                class="max-w-[85%] space-y-2 rounded-2xl rounded-bl-sm bg-sunken px-3 py-2 text-sm"
+              >
+                <p class="whitespace-pre-line">{{ turn.reply.text }}</p>
+                <nav
+                  v-if="turn.reply.citations.length > 0"
+                  :aria-label="t('assistant.citations')"
+                  class="border-t border-line pt-2"
+                >
+                  <p class="text-xs font-semibold text-faint">{{ t('assistant.citations') }}</p>
+                  <ol class="mt-1 space-y-1">
+                    <li v-for="citation in turn.reply.citations" :key="citation.n" class="text-xs">
+                      <RouterLink :to="citation.path" class="text-primary-strong underline"
+                        >[{{ citation.n }}] {{ citation.title }}</RouterLink
+                      >
+                    </li>
+                  </ol>
+                </nav>
+              </div>
+              <p v-else class="max-w-[85%] rounded-2xl rounded-bl-sm bg-sunken px-3 py-2 text-sm">
                 {{ t(`assistant.replies.${turn.reply.kind}`) }}
               </p>
             </template>
           </li>
-          <li v-if="waiting" class="text-sm text-muted" aria-live="polite">
+          <li v-if="waiting && lastText === ''" class="text-sm text-muted" aria-live="polite">
             {{ t('assistant.thinking') }}
           </li>
         </ol>

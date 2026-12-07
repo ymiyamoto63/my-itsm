@@ -1,6 +1,6 @@
 import { readonly, ref, watch } from 'vue'
 import type { AssistantContext } from './context'
-import { notConnectedReplier, type AssistantReplier, type AssistantReply } from './replier'
+import { serverReplier, type AssistantReplier, type AssistantReply, type PastTurn } from './replier'
 
 type AssistantTurn =
   | { id: number; from: 'user'; text: string; context: AssistantContext | null }
@@ -17,18 +17,34 @@ function clear() {
   waiting.value = false
 }
 
-export function useConversation(replier: AssistantReplier = notConnectedReplier) {
+function historyOf(past: AssistantTurn[]): PastTurn[] {
+  return past.flatMap((turn): PastTurn[] => {
+    if (turn.from === 'user') return [{ from: 'USER', text: turn.text }]
+    return turn.reply.kind === 'answer' ? [{ from: 'ASSISTANT', text: turn.reply.text }] : []
+  })
+}
+
+export function useConversation(replier: AssistantReplier = serverReplier) {
   async function ask(text: string, context: AssistantContext | null) {
     const question = text.trim()
     if (question === '' || waiting.value) return
     const asked = generation
+    const history = historyOf(turns.value)
     turns.value.push({ id: ++lastId, from: 'user', text: question, context })
     waiting.value = true
-    const reply = await replier({ text: question, context }).catch((): AssistantReply => ({
-      kind: 'failed',
-    }))
+    const answerId = ++lastId
+    const show = (reply: AssistantReply) => {
+      if (asked !== generation) return
+      const turn: AssistantTurn = { id: answerId, from: 'assistant', reply }
+      const index = turns.value.findIndex((each) => each.id === answerId)
+      if (index === -1) turns.value.push(turn)
+      else turns.value.splice(index, 1, turn)
+    }
+    const reply = await replier({ text: question, context, history }, (partial) => {
+      show({ kind: 'answer', text: partial, citations: [] })
+    }).catch((): AssistantReply => ({ kind: 'failed' }))
     if (asked !== generation) return
-    turns.value.push({ id: ++lastId, from: 'assistant', reply })
+    show(reply)
     waiting.value = false
   }
 

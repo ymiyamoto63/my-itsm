@@ -17,6 +17,7 @@ const entrySchema = z.object({
     'USER_INVITED',
     'ACCOUNT_CHANGED',
     'SIGN_UP_CHANGED',
+    'ASSISTANT_CHANGED',
     'SERVICE_DESK_RENAMED',
     'LOGO_CHANGED',
     'LOGO_REMOVED',

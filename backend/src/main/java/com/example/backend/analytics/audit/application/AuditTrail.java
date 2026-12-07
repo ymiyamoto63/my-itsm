@@ -4,6 +4,7 @@ import com.example.backend.analytics.audit.domain.AuditAction;
 import com.example.backend.configuration.asset.domain.AssetTypeChanged;
 import com.example.backend.configuration.contract.domain.ContractChanged;
 import com.example.backend.configuration.servicecatalog.domain.CatalogEntryChanged;
+import com.example.backend.integration.assistant.domain.AssistantSettingChanged;
 import com.example.backend.integration.automation.domain.AutomationRuleChanged;
 import com.example.backend.integration.notification.domain.CustomerNoticeChanged;
 import com.example.backend.platform.branding.domain.BrandingChanged;
@@ -56,6 +57,16 @@ class AuditTrail {
                 "",
                 List.of(new SettingChange(
                         "customerSignUp", String.valueOf(!change.open()), String.valueOf(change.open()))));
+    }
+
+    @EventListener
+    void assistantChanged(AssistantSettingChanged change) {
+        log.record(
+                change.actor(),
+                AuditAction.ASSISTANT_CHANGED,
+                "",
+                List.of(new SettingChange(
+                        "assistantEnabled", String.valueOf(!change.enabled()), String.valueOf(change.enabled()))));
     }
 
     @EventListener

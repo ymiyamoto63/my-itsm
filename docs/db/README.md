@@ -30,7 +30,7 @@ my-itsm が保存するデータの設計書。表をドメインに分け、ド
 | サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、sla など) が持つ。 | 25 | [servicedesk.md](servicedesk.md) |
 | ITSM (`itsm`) | 重大インシデント・問題・変更として扱う依頼に付ける記録と、依頼の影響するサービス。バックエンドの `itsm` グループの機能 (majorincident、problem、change、affectedservice、requestannouncement) が持つ。 | 5 | [itsm.md](itsm.md) |
 | 当番とアラート (`alerting`) | 監視ツールからのアラートを受け、オンコールの当番に知らせ、応答がなければエスカレーションする。バックエンドの `alerting` グループの機能 (alert、oncall) が持つ。 | 7 | [alerting.md](alerting.md) |
-| 自動化と連携 (`integration`) | メールや Webhook による依頼の受付、お客様への通知、自動化のルール、AI アシスタントへの同期の記録。バックエンドの `integration` グループの機能 (intake、notification、automation、assistant) が持つ。 | 6 | [integration.md](integration.md) |
+| 自動化と連携 (`integration`) | メールや Webhook による依頼の受付、お客様への通知、自動化のルール、AI アシスタントへの同期の記録。バックエンドの `integration` グループの機能 (intake、notification、automation、assistant) が持つ。 | 7 | [integration.md](integration.md) |
 | 分析と監査 (`analytics`) | 作業時間の記録と、管理者の設定変更の監査ログ。バックエンドの `analytics` グループの機能 (worklog、audit) が持つ。 | 2 | [analytics.md](analytics.md) |
 
 ## ドメインの間の参照
@@ -69,9 +69,9 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V119__add_service_icons.sql` |
-| 表の数 | 86 |
-| 列の数 | 433 |
+| 最新のマイグレーション | `V120__add_assistant_settings.sql` |
+| 表の数 | 87 |
+| 列の数 | 435 |
 | 外部キーの数 | 149 |
 
 ## 表の一覧
@@ -92,6 +92,7 @@ flowchart LR
 | [`asset_relations`](configuration.md#asset_relations) | 資産の関係 | `configuration` | 資産 | `V81__create_asset_relations.sql` |
 | [`asset_types`](configuration.md#asset_types) | 資産の種類 | `configuration` | 資産 | `V20__create_assets.sql` |
 | [`assets`](configuration.md#assets) | 資産 | `configuration` | 資産 | `V20__create_assets.sql` |
+| [`assistant_settings`](integration.md#assistant_settings) | AI アシスタントの設定 | `integration` | AI アシスタントの設定 | `V120__add_assistant_settings.sql` |
 | [`assistant_synced_documents`](integration.md#assistant_synced_documents) | 送った文書 | `integration` | AI アシスタントの同期 | `V118__add_assistant_sync.sql` |
 | [`assistant_synced_entitlements`](integration.md#assistant_synced_entitlements) | 送った見てよい鍵 | `integration` | AI アシスタントの同期 | `V118__add_assistant_sync.sql` |
 | [`attachments`](servicedesk.md#attachments) | 添付ファイル | `servicedesk` | 依頼 | `V35__create_attachments.sql` |

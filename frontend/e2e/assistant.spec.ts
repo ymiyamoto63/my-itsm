@@ -42,3 +42,23 @@ test('the assistant panel answers that no AI is connected and forgets the talk a
   await panel.getByRole('button', { name: 'AI アシスタントを閉じる' }).click()
   await expect(panel).toHaveCount(0)
 })
+
+test('an admin can turn the assistant off for everyone and back on', async ({ page, signIn }) => {
+  await signIn('admin', 'admin/users')
+  const setting = page.getByLabel('AI アシスタントを使えるようにする')
+  const button = page.getByRole('button', { name: 'AI アシスタントを開く' })
+  await expect(setting).toBeChecked()
+  await expect(button).toBeVisible()
+
+  await setting.uncheck()
+  await expect(button).toHaveCount(0)
+  await signOut(page)
+  await signIn('customer', 'portal/NET')
+  await expect(page.getByRole('link', { name: /通信の障害/ })).toBeVisible()
+  await expect(button).toHaveCount(0)
+  await signOut(page)
+
+  await signIn('admin', 'admin/users')
+  await page.getByLabel('AI アシスタントを使えるようにする').check()
+  await expect(button).toBeVisible()
+})

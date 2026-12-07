@@ -1,6 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import { getJson, getOptionalJson, HttpError, linkTo, sendFile, sendJson, signOut } from '../http'
+import {
+  getJson,
+  getOptionalJson,
+  HttpError,
+  linkTo,
+  parseServerEvents,
+  sendFile,
+  sendJson,
+  signOut,
+} from '../http'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -121,6 +130,18 @@ describe('http errors', () => {
     ).rejects.toMatchObject({
       status: 409,
       detail: 'itService key is already used',
+    })
+  })
+})
+
+describe('parseServerEvents', () => {
+  it('splits complete events and keeps the unfinished rest', () => {
+    expect(parseServerEvents('event: text\ndata: a\ndata: b\n\ndata:x\r\n\r\nevent: do')).toEqual({
+      events: [
+        { name: 'text', data: 'a\nb' },
+        { name: 'message', data: 'x' },
+      ],
+      rest: 'event: do',
     })
   })
 })

@@ -5,7 +5,11 @@ describe('contextOf', () => {
   it.each([
     ['request', { requestKey: 'SYS-12' }, { kind: 'request', key: 'SYS-12' }],
     ['queue-request', { requestKey: 'NET-3' }, { kind: 'request', key: 'NET-3' }],
-    ['portal-article', { itServiceKey: 'SYS', articleId: 'a1' }, { kind: 'article', key: 'a1' }],
+    [
+      'portal-article',
+      { itServiceKey: 'SYS', articleId: 'a1' },
+      { kind: 'article', key: 'a1', itService: 'SYS' },
+    ],
     ['asset', { assetId: 'x9' }, { kind: 'asset', key: 'x9' }],
     ['alert', { id: 'al1' }, { kind: 'alert', key: 'al1' }],
   ])('makes the %s detail screen the context', (name, params, context) => {

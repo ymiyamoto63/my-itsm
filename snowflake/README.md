@@ -54,8 +54,14 @@ for file in snowflake/setup/*.sql; do snow sql --connection itsm_owner --filenam
 | `app.assistant.snowflake.account` | (空) | アカウントの識別子 (`<組織>-<アカウント>`)。空なら同期しない |
 | `app.assistant.snowflake.private-key` | (空) | `ITSM_SYNC` の秘密鍵 (暗号化していない PKCS#8 の PEM) |
 | `app.assistant.snowflake.user`・`role`・`warehouse`・`database` | `ITSM_SYNC`・`ASSISTANT_SYNC`・`ASSISTANT_WH`・`ITSM_ASSISTANT` | 同期の接続 |
-| `app.assistant.snowflake.app-user` | `ITSM_APP` | 鍵を名乗ってよいサービスユーザー (`ENTITLEMENTS.APP_USER`) |
+| `app.assistant.snowflake.app-user` | `ITSM_APP` | 鍵を名乗ってよいサービスユーザー (`ENTITLEMENTS.APP_USER`)。回答の接続にも使う |
+| `app.assistant.snowflake.app-private-key` | (空) | `ITSM_APP` の秘密鍵 (暗号化していない PKCS#8 の PEM) |
+| `app.assistant.snowflake.app-role`・`agent` | `ASSISTANT_APP`・`AGENT.ASSISTANT` | 回答の接続のロールと、実行するエージェント (`<スキーマ>.<名前>`) |
 | `app.assistant.snowflake.url` | (空) | 接続先を変えるとき。空なら `https://<account>.snowflakecomputing.com` |
+
+## アプリからの回答
+
+AI アシスタントへの質問は、サーバーが Cortex Agent の実行 API (`/api/v2/databases/<database>/schemas/<スキーマ>/agents/<名前>:run`) を `ITSM_APP` のキーペアの JWT とロール `ASSISTANT_APP` で呼ぶ。質問した利用者の ID は、変えられないセッション属性 `end_user_id` として `variables` で渡す。会話の履歴はブラウザが持ち、毎回付けて送る。答えはストリーミング (`text/event-stream`) で受け取り、そのまま画面に流す。答えの中の `[n]` を検索ツールの結果と突き合わせ、結果にあった記事だけを引用として出す。`app.assistant.snowflake.account` が空のときは、Snowflake を呼ばずに「接続されていない」と答える。
 
 ## 権限の守り方
 

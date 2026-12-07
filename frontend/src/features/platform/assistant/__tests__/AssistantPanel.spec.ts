@@ -6,6 +6,7 @@ import type { Role } from '@/features/platform/auth'
 import { useConversation } from '../conversation'
 import { assistantMessages } from '../messages'
 import AssistantPanel from '../AssistantPanel.vue'
+import type { AssistantReplier } from '../replier'
 
 afterEach(() => {
   useConversation().clear()
@@ -13,7 +14,14 @@ afterEach(() => {
 
 const blank = { template: '<div />' }
 
-async function mountPanel(role: Role, path: string) {
+const notConnected: AssistantReplier = () => Promise.resolve({ kind: 'not-connected' })
+
+async function mountPanel(
+  role: Role,
+  path: string,
+  replier: AssistantReplier = notConnected,
+  connected = false,
+) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -23,7 +31,7 @@ async function mountPanel(role: Role, path: string) {
   })
   await router.push(path)
   const wrapper = mount(AssistantPanel, {
-    props: { role },
+    props: { role, connected, replier },
     global: {
       plugins: [
         router,
@@ -56,6 +64,40 @@ describe('AssistantPanel', () => {
     const log = wrapper.get('[role="log"]').text()
     expect(log).toContain('VPN につながらない')
     expect(log).toContain('まだ AI に接続されていないため、お答えできません。')
+  })
+
+  it('hides the not-connected note once the AI is connected', async () => {
+    const { wrapper } = await mountPanel('CUSTOMER', '/', notConnected, true)
+
+    expect(wrapper.find('[role="note"]').exists()).toBe(false)
+  })
+
+  it('shows the answer as it streams in and links the cited articles', async () => {
+    let finish: () => void = () => undefined
+    const replier: AssistantReplier = (_question, onText) => {
+      onText('証明書を')
+      return new Promise((resolve) => {
+        finish = () => {
+          resolve({
+            kind: 'answer',
+            text: '証明書を入れ直してください [1]',
+            citations: [{ n: 1, title: '社外から VPN', path: '/portal/NET/articles/1' }],
+          })
+        }
+      })
+    }
+    const { wrapper } = await mountPanel('CUSTOMER', '/', replier, true)
+
+    await buttonNamed(wrapper, 'VPN につながらない').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[role="log"]').text()).toContain('証明書を')
+    expect(wrapper.get('[role="log"]').text()).not.toContain('考えています')
+
+    finish()
+    await flushPromises()
+    const link = wrapper.get('nav[aria-label="参考にした記事"] a')
+    expect(link.text()).toBe('[1] 社外から VPN')
+    expect(link.attributes('href')).toBe('/portal/NET/articles/1')
   })
 
   it('offers staff the handling prompts', async () => {

@@ -37,13 +37,8 @@ final class SnowflakeJwt {
                             .encodeToString(MessageDigest.getInstance("SHA-256")
                                     .digest(publicKeyOf(privateKey).getEncoded()));
         } catch (GeneralSecurityException | IllegalArgumentException invalid) {
-            throw new IllegalStateException(
-                    "app.assistant.snowflake.private-key is not an unencrypted PKCS#8 RSA key", invalid);
+            throw new IllegalStateException("the Snowflake private key is not an unencrypted PKCS#8 RSA key", invalid);
         }
-    }
-
-    String fingerprint() {
-        return fingerprint;
     }
 
     String tokenAt(Instant now) {
