@@ -20,7 +20,7 @@ com.example.backend
 
 | グループ | 内容 | バックエンドの機能 | フロントエンドの機能 |
 | --- | --- | --- | --- |
-| `analytics` | 分析と監査 | report, csvexport, worklog, audit | report, work-log, audit-log |
+| `analytics` | 分析と監査、スタッフの仕事のまとめ | report, csvexport, worklog, audit | report, work-log, audit-log, my-work |
 | `integration` | 自動化と連携 | automation, notification, intake | (画面はサービスの画面の設定のタブにある) |
 | `alerting` | 当番とアラート | oncall, alert | on-call, alert |
 | `itsm` | 変更・問題・重大インシデント・お客様へのお知らせ | change, problem, majorincident, affectedservice, requestannouncement | change, problem, major-incident, request-announcement |

@@ -2,6 +2,7 @@ export { authMessages } from './messages'
 export { authRoutes } from './routes'
 export {
   currentUserQuery,
+  homeRouteOf,
   isStaff,
   staffRoles,
   useCurrentUser,

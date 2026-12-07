@@ -35,6 +35,7 @@ describe('glossary', () => {
 
   it('explains every item of the menu by its own name', () => {
     const menuTerms = [
+      '自分の仕事',
       'キュー',
       '重大インシデント',
       '既知のエラー',

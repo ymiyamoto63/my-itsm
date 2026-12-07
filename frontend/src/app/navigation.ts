@@ -2,6 +2,7 @@ import type { Role } from '@/features/platform/auth'
 import type { IconName } from '@/shared/ui/icons'
 
 export type NavRoute =
+  | 'my-work'
   | 'home'
   | 'my-requests'
   | 'approvals'
@@ -54,6 +55,7 @@ const groupsOf = (t: Translate): { label: string; entries: NavEntry[] }[] => [
   {
     label: t('nav.groups.mine'),
     entries: [
+      { route: 'my-work', label: t('myWork.nav'), icon: 'briefcase', audience: 'staff' },
       { route: 'home', label: t('nav.helpCenter'), icon: 'home', audience: 'everyone' },
       { route: 'my-requests', label: t('portal.myRequests'), icon: 'inbox', audience: 'everyone' },
       { route: 'approvals', label: t('portal.approvals.nav'), icon: 'check', audience: 'everyone' },
