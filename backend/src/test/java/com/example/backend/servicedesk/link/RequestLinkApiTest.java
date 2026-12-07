@@ -3,11 +3,18 @@ package com.example.backend.servicedesk.link;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.SQLException;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
+import javax.sql.DataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -15,6 +22,9 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 class RequestLinkApiTest extends ApiTest {
 
     private static final AtomicInteger KEYS = new AtomicInteger();
+
+    @Autowired
+    private DataSource dataSource;
 
     private RequestPostProcessor agent;
     private RequestPostProcessor alice;
@@ -111,6 +121,38 @@ class RequestLinkApiTest extends ApiTest {
         assertThat(List.of(first, second))
                 .extracting(key -> read(get("/api/requests/" + key, alice), "$.status.category"))
                 .containsExactlyInAnyOrder("RESOLVED", "WAITING_FOR_SUPPORT");
+    }
+
+    @Test
+    void closingAsADuplicateWaitsForAnotherChangeOfTheOriginal() throws SQLException {
+        String duplicate = submit("プリンターが動かない");
+        String original = submit("印刷できない");
+
+        try (Connection other = dataSource.getConnection()) {
+            other.setAutoCommit(false);
+            try (PreparedStatement hold =
+                    other.prepareStatement("SELECT r.id FROM service_requests r JOIN services p ON p.id = r.service_id"
+                            + " WHERE p.key || '-' || r.number = ? FOR NO KEY UPDATE")) {
+                hold.setString(1, original);
+                hold.executeQuery().close();
+            }
+            CompletableFuture<MvcTestResult> linking =
+                    CompletableFuture.supplyAsync(() -> link(duplicate, "DUPLICATES", original, true));
+            long deadline = System.nanoTime() + Duration.ofSeconds(20).toNanos();
+            while (!linking.isDone() && waitingLocks() == 0 && System.nanoTime() < deadline) {
+                Thread.onSpinWait();
+            }
+
+            assertThat(linking).isNotDone();
+            other.commit();
+            assertThat(linking.join()).hasStatus(HttpStatus.OK);
+        }
+    }
+
+    private int waitingLocks() {
+        return jdbc.sql("SELECT count(*) FROM pg_locks WHERE NOT granted")
+                .query(Integer.class)
+                .single();
     }
 
     @Test
