@@ -1,0 +1,68 @@
+USE ROLE ASSISTANT_ADMIN;
+USE DATABASE ITSM_ASSISTANT;
+
+CREATE OR REPLACE PROCEDURE AGENT.SEARCH_KNOWLEDGE(QUERY VARCHAR)
+RETURNS VARIANT
+LANGUAGE SQL
+EXECUTE AS OWNER
+AS
+$$
+DECLARE
+    end_user VARCHAR DEFAULT SYS_CONTEXT('SNOWFLAKE$SESSION_ATTRIBUTES', 'end_user_id');
+    keys ARRAY;
+    search_filter VARIANT;
+    results ARRAY;
+BEGIN
+    IF (end_user IS NULL OR query IS NULL OR TRIM(query) = '') THEN
+        RETURN OBJECT_CONSTRUCT('results', ARRAY_CONSTRUCT());
+    END IF;
+
+    SELECT ARRAY_AGG(DISTINCT AUDIENCE_KEY)
+    INTO :keys
+    FROM ITSM_ASSISTANT.SECURITY.ENTITLEMENTS
+    WHERE END_USER_ID = :end_user
+      AND APP_USER = CURRENT_USER()
+      AND VALID_FROM <= CURRENT_DATE()
+      AND (VALID_TO IS NULL OR VALID_TO >= CURRENT_DATE());
+
+    IF (keys IS NULL OR ARRAY_SIZE(keys) = 0) THEN
+        RETURN OBJECT_CONSTRUCT('results', ARRAY_CONSTRUCT());
+    END IF;
+
+    SELECT OBJECT_CONSTRUCT('@or', ARRAY_AGG(OBJECT_CONSTRUCT('@contains', OBJECT_CONSTRUCT('AUDIENCE_KEYS', K.VALUE))))
+    INTO :search_filter
+    FROM TABLE(FLATTEN(INPUT => :keys)) K;
+
+    SELECT ARRAY_AGG(OBJECT_CONSTRUCT(
+               'n', N,
+               'document_id', DOCUMENT_ID,
+               'title', TITLE,
+               'path', PATH,
+               'excerpt', EXCERPT)) WITHIN GROUP (ORDER BY N)
+    INTO :results
+    FROM (
+        SELECT ROW_NUMBER() OVER (ORDER BY MIN(HIT.POSITION)) AS N,
+               D.DOCUMENT_ID,
+               D.TITLE,
+               D.PATH,
+               LEFT(MIN_BY(HIT.CHUNK_TEXT, HIT.POSITION), 1500) AS EXCERPT
+        FROM (
+            SELECT SEQ4() AS POSITION, R.DOCUMENT_ID, R.CHUNK_TEXT
+            FROM TABLE(CORTEX_SEARCH_RETRIEVE(
+                service_name => 'ITSM_ASSISTANT.KNOWLEDGE.KNOWLEDGE_SEARCH',
+                query => :query,
+                filter => :search_filter,
+                limit => 20)) R
+            WHERE R.METADATA$ERROR IS NULL
+        ) HIT
+        JOIN ITSM_ASSISTANT.KNOWLEDGE.DOCUMENTS D
+          ON D.DOCUMENT_ID = HIT.DOCUMENT_ID
+         AND D.PUBLISHED
+         AND ARRAYS_OVERLAP(D.AUDIENCE_KEYS, :keys)
+        GROUP BY D.DOCUMENT_ID, D.TITLE, D.PATH
+        QUALIFY N <= 5
+    );
+
+    RETURN OBJECT_CONSTRUCT('results', COALESCE(results, ARRAY_CONSTRUCT()));
+END;
+$$;
