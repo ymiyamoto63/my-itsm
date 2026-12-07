@@ -3,7 +3,7 @@ updates:
   - package-ecosystem: maven
     directory: /backend
     schedule:
-      interval: monthly
+      interval: weekly
     groups:
       maven:
         patterns: ['*']
@@ -15,50 +15,40 @@ updates:
   - package-ecosystem: npm
     directory: /frontend
     schedule:
-      interval: monthly
+      interval: weekly
     groups:
-      npm:
-        patterns: ['*']
+      npm-dev:
+        dependency-type: development
+      npm-prod:
+        dependency-type: production
     ignore:
       - dependency-name: '*'
         update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: monthly
-    groups:
-      github-actions:
-        patterns: ['*']
+      interval: weekly
     ignore:
       - dependency-name: '*'
         update-types: [version-update:semver-major]
   - package-ecosystem: docker
     directories: [/backend, /frontend]
     schedule:
-      interval: monthly
-    groups:
-      docker:
-        patterns: ['*']
+      interval: weekly
     ignore:
       - dependency-name: '*'
         update-types: [version-update:semver-major]
   - package-ecosystem: docker-compose
     directory: /
     schedule:
-      interval: monthly
-    groups:
-      docker-compose:
-        patterns: ['*']
+      interval: weekly
     ignore:
       - dependency-name: '*'
         update-types: [version-update:semver-major]
   - package-ecosystem: devcontainers
     directory: /
     schedule:
-      interval: monthly
-    groups:
-      devcontainers:
-        patterns: ['*']
+      interval: weekly
     ignore:
       - dependency-name: '*'
         update-types: [version-update:semver-major]

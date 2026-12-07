@@ -76,7 +76,6 @@ ITSM (IT サービスマネジメント) のサービスデスク。主要な IT
 
 ## PR の進め方
 
-- リポジトリは private で、Actions の無料枠 (月 2,000 分) に収めるため、PR の CI は E2E を動かさない (2026-12-07 のユーザーの指示。E2E は毎晩 main で動く)。画面に関わる PR は手元で E2E を通し、手元で動かせないときだけラベル `e2e` を付ける。マージの前に、main の最新の毎晩の実行 (`gh api "repos/<owner>/<repo>/actions/workflows/ci.yml/runs?event=schedule&per_page=1"`) が成功していることを確かめ、失敗していれば先に直す。
 - 作業ブランチで PR を作り、CI がすべて通ったら確認なしにマージしてよい (squash)。マージの判断は `CI passed` のチェックで、PR の最新のコミット (head) に対して確かめる。古いコミットの `CI passed` の失敗は、新しいコミットを push して取り消されたもの (cancelled) なので無視してよい。
 - マージ後は main から作業ブランチを作り直して次の作業に進む: `git fetch origin main && git checkout -B <作業ブランチ> origin/main && git push --force-with-lease origin <作業ブランチ>`。
 - ほかのスレッドが同時に main を更新する。PR が衝突したら main をマージして解消する (rebase や force-push はしない)。
