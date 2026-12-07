@@ -9,6 +9,7 @@ import com.example.backend.integration.assistant.domain.ConversationTurn;
 import com.example.backend.integration.assistant.domain.SearchResult;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -27,6 +29,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 class AssistantApiTest extends ApiTest {
 
     private static final String REPLIES = "/api/assistant/replies";
+    private static final Duration STREAM_WAIT = Duration.ofSeconds(10);
     private static final String INTERNAL = "社内メモ: 回線業者に連絡済み";
     private static final String PUBLIC = "お客様への返信: 確認しています";
 
@@ -89,7 +92,7 @@ class AssistantApiTest extends ApiTest {
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + secret)
                 .contentType("application/json")
                 .content("{\"history\": [], \"text\": \"VPN\", \"context\": null}")
-                .exchange();
+                .exchange(STREAM_WAIT);
 
         assertThat(replied).hasStatusOk();
         assertThat(events(replied)).containsExactly("not-connected", "done");
@@ -104,8 +107,7 @@ class AssistantApiTest extends ApiTest {
                         new SearchResult(2, "ARTICLE:2", "使わない記事", "/portal/NET/articles/2")),
                 false));
 
-        MvcTestResult replied = post(
-                REPLIES,
+        MvcTestResult replied = stream(
                 Map.of(
                         "history",
                         List.of(Map.of("from", "USER", "text", "VPN"), Map.of("from", "ASSISTANT", "text", "どこからですか")),
@@ -131,9 +133,10 @@ class AssistantApiTest extends ApiTest {
     @Test
     void staffSendInternalNotesAndAttachmentsWhileCustomersSendOnlyWhatTheySee() {
         agentScript.answerWith(new ScriptedAssistantAgent.Script(List.of("要約です"), List.of(), false));
-        String key = submit();
-        String log = upload("log.txt", "text/plain", "ERROR: tunnel down");
-        String image = upload("screen.png", "image/png", "not really a picture");
+        String form = upload("form.txt", "text/plain", "申請の控え", alice);
+        String key = submit(List.of(form));
+        String log = upload("log.txt", "text/plain", "ERROR: tunnel down", agent);
+        String image = upload("screen.png", "image/png", "not really a picture", agent);
         assertThat(comment(key, INTERNAL, true, List.of(log, image))).hasStatus(HttpStatus.CREATED);
         assertThat(comment(key, PUBLIC, false, List.of())).hasStatus(HttpStatus.CREATED);
         Map<String, Object> request = Map.of("kind", "REQUEST", "key", key);
@@ -147,6 +150,7 @@ class AssistantApiTest extends ApiTest {
                 .contains("本文:\n社外から使えない")
                 .contains("(社内メモ): " + INTERNAL)
                 .contains("担当者: " + PUBLIC)
+                .contains("添付 form.txt:\n申請の控え")
                 .contains("添付 log.txt:\nERROR: tunnel down")
                 .contains("添付 screen.png")
                 .doesNotContain("not really a picture")
@@ -157,6 +161,7 @@ class AssistantApiTest extends ApiTest {
                 .contains("依頼 " + key)
                 .contains(PUBLIC)
                 .doesNotContain(INTERNAL)
+                .doesNotContain("form.txt")
                 .doesNotContain("log.txt")
                 .doesNotContain("tunnel down");
     }
@@ -228,9 +233,9 @@ class AssistantApiTest extends ApiTest {
         assertThat(get("/api/assistant", alice)).bodyJson().isLenientlyEqualTo("{\"enabled\": false}");
         assertThat(ask("VPN", null, alice)).hasStatus(HttpStatus.NOT_FOUND);
         String log = body(get("/api/audit-log?area=USERS", admin));
-        assertThat(JsonPath.<List<Map<String, String>>>read(
-                        log, "$.entries[?(@.action == 'ASSISTANT_CHANGED')].changes[*]"))
-                .contains(Map.of("field", "assistantEnabled", "before", "true", "after", "false"));
+        assertThat(JsonPath.<String>read(log, "$.entries[0].action")).isEqualTo("ASSISTANT_CHANGED");
+        assertThat(JsonPath.<List<Map<String, String>>>read(log, "$.entries[0].changes[*]"))
+                .containsExactly(Map.of("field", "assistantEnabled", "before", "true", "after", "false"));
     }
 
     @Test
@@ -243,7 +248,17 @@ class AssistantApiTest extends ApiTest {
         question.put("history", List.of());
         question.put("text", text);
         question.put("context", context);
-        return post(REPLIES, question, as);
+        return stream(question, as);
+    }
+
+    private MvcTestResult stream(Map<String, Object> question, RequestPostProcessor as) {
+        return mvc.post()
+                .uri(REPLIES)
+                .with(as)
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(question))
+                .exchange(STREAM_WAIT);
     }
 
     private static List<String> events(MvcTestResult result) {
@@ -255,6 +270,10 @@ class AssistantApiTest extends ApiTest {
     }
 
     private String submit() {
+        return submit(List.of());
+    }
+
+    private String submit(List<String> attachmentIds) {
         MvcTestResult created = post(
                 "/api/services/" + itServiceKey + "/requests",
                 Map.of(
@@ -265,19 +284,21 @@ class AssistantApiTest extends ApiTest {
                         "details",
                         "社外から使えない",
                         "answers",
-                        Map.of()),
+                        Map.of(),
+                        "attachmentIds",
+                        attachmentIds),
                 alice);
         assertThat(created).hasStatus(HttpStatus.CREATED);
         return read(created, "$.key");
     }
 
-    private String upload(String name, String type, String content) {
+    private String upload(String name, String type, String content, RequestPostProcessor as) {
         return read(
                 mvc.post()
                         .uri("/api/attachments")
                         .multipart()
                         .file(new MockMultipartFile("file", name, type, content.getBytes(StandardCharsets.UTF_8)))
-                        .with(agent)
+                        .with(as)
                         .with(csrf())
                         .exchange(),
                 "$.id");

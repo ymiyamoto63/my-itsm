@@ -56,7 +56,9 @@ public record KnowledgeDocument(
         List<String> pieces = new ArrayList<>();
         StringBuilder current = new StringBuilder();
         for (String paragraph : PARAGRAPH_BREAK.splitAsStream(body.strip()).toList()) {
-            for (int start = 0; start < paragraph.length(); start += CHUNK_LENGTH) {
+            int parts = Math.ceilDiv(paragraph.length(), CHUNK_LENGTH);
+            for (int index = 0; index < parts; index++) {
+                int start = index * CHUNK_LENGTH;
                 String part = paragraph.substring(start, Math.min(paragraph.length(), start + CHUNK_LENGTH));
                 if (!current.isEmpty() && current.length() + part.length() + 2 > CHUNK_LENGTH) {
                     pieces.add(current.toString());

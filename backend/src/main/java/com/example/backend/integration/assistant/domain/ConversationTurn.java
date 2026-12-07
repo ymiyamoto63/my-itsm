@@ -10,6 +10,6 @@ public record ConversationTurn(Speaker speaker, String text) {
     }
 
     public ConversationTurn {
-        text = text.length() > TEXT_LIMIT ? text.substring(0, TEXT_LIMIT) : text;
+        text = text.substring(0, Math.min(text.length(), TEXT_LIMIT));
     }
 }

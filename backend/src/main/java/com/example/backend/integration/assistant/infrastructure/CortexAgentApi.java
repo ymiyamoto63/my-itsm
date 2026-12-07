@@ -124,23 +124,20 @@ class CortexAgentApi implements AssistantAgent {
 
     private void read(Iterator<String> lines, Listener listener) {
         String event = "message";
-        StringBuilder data = new StringBuilder();
+        List<String> data = new ArrayList<>();
         while (lines.hasNext()) {
             String line = lines.next();
             if (line.isEmpty()) {
-                dispatch(event, data.toString(), listener);
+                dispatch(event, String.join("\n", data), listener);
                 event = "message";
-                data.setLength(0);
+                data.clear();
             } else if (line.startsWith("event:")) {
                 event = line.substring("event:".length()).strip();
             } else if (line.startsWith("data:")) {
-                if (!data.isEmpty()) {
-                    data.append('\n');
-                }
-                data.append(line.substring("data:".length()).strip());
+                data.add(line.substring("data:".length()).strip());
             }
         }
-        dispatch(event, data.toString(), listener);
+        dispatch(event, String.join("\n", data), listener);
     }
 
     private void dispatch(String event, String data, Listener listener) {

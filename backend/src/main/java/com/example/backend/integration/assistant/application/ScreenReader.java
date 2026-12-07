@@ -47,7 +47,7 @@ public class ScreenReader {
             case ASSET -> "資産 " + context.key();
             case ALERT -> "アラート " + context.key();
         };
-        return described.length() > SCREEN_LIMIT ? described.substring(0, SCREEN_LIMIT) : described;
+        return described.substring(0, Math.min(described.length(), SCREEN_LIMIT));
     }
 
     private String request(User viewer, RequestKey key) {
@@ -86,8 +86,7 @@ public class ScreenReader {
             if (isReadable(attachment)) {
                 String content =
                         new String(attachments.download(viewer, attachment.id()).content(), StandardCharsets.UTF_8);
-                text.append(":\n")
-                        .append(content.length() > ATTACHMENT_LIMIT ? content.substring(0, ATTACHMENT_LIMIT) : content);
+                text.append(":\n").append(content, 0, Math.min(content.length(), ATTACHMENT_LIMIT));
             }
         }
         return text.toString();
