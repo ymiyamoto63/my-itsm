@@ -1,0 +1,102 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - backend/**
+      - frontend/**
+      - compose.yaml
+      - deploy/**
+      - .github/workflows/deploy.yml
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy to the server
+    if: vars.DEPLOY_HOST != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: demo
+      url: ${{ steps.target.outputs.base-url }}
+    env:
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+      DEPLOY_SSH_PORT: ${{ vars.DEPLOY_SSH_PORT || '22' }}
+      DEPLOY_KNOWN_HOSTS: ${{ vars.DEPLOY_KNOWN_HOSTS }}
+      APP_BASE_URL: ${{ vars.DEPLOY_BASE_URL || format('http://{0}', vars.DEPLOY_HOST) }}
+      APP_DIR: /opt/my-itsm
+      IMAGE_TAG: ${{ github.sha }}
+    steps:
+      - id: target
+        run: |
+          for name in DEPLOY_USER DEPLOY_KNOWN_HOSTS; do
+            if [ -z "${!name}" ]; then echo "::error::The repository variable $name is not set"; exit 1; fi
+          done
+          if [ -z "$DEPLOY_SSH_KEY" ]; then echo "::error::The repository secret DEPLOY_SSH_KEY is not set"; exit 1; fi
+          echo "base-url=$APP_BASE_URL" >> "$GITHUB_OUTPUT"
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: backend
+          tags: my-itsm-backend:${{ github.sha }}
+          load: true
+          cache-from: type=gha,scope=deploy-backend
+          cache-to: type=gha,scope=deploy-backend,mode=max
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: frontend
+          tags: my-itsm-web:${{ github.sha }}
+          load: true
+          cache-from: type=gha,scope=deploy-web
+          cache-to: type=gha,scope=deploy-web,mode=max
+
+      - run: docker save "my-itsm-backend:$IMAGE_TAG" "my-itsm-web:$IMAGE_TAG" | gzip > images.tar.gz
+
+      - name: Set up SSH
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<CONFIG
+          Host target
+            HostName $DEPLOY_HOST
+            User $DEPLOY_USER
+            Port $DEPLOY_SSH_PORT
+            IdentityFile ~/.ssh/deploy
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+          CONFIG
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+
+      - name: Prepare the server
+        run: |
+          scp deploy/bootstrap.sh target:my-itsm-bootstrap.sh
+          ssh target "sudo bash my-itsm-bootstrap.sh \"\$(id -un)\" $APP_DIR $APP_BASE_URL && rm my-itsm-bootstrap.sh"
+
+      - name: Copy the images and the compose files
+        run: scp compose.yaml images.tar.gz target:"$APP_DIR/" && scp deploy/* target:"$APP_DIR/deploy/"
+
+      - name: Start the new version
+        run: ssh target "sudo bash $APP_DIR/deploy/deploy.sh $IMAGE_TAG"
+
+      - name: Check that the app answers
+        run: curl --fail --silent --show-error --retry 12 --retry-delay 5 --retry-all-errors "$APP_BASE_URL/actuator/health"

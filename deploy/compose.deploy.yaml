@@ -1,0 +1,21 @@
+services:
+  db:
+    restart: unless-stopped
+
+  mailpit:
+    restart: unless-stopped
+
+  backend:
+    image: my-itsm-backend:${IMAGE_TAG:?IMAGE_TAG is not set}
+    pull_policy: never
+    restart: unless-stopped
+    environment:
+      APP_BASE_URL: ${APP_BASE_URL:?APP_BASE_URL is not set}
+      APP_INBOUND_MAIL_TOKEN: ${APP_INBOUND_MAIL_TOKEN:?APP_INBOUND_MAIL_TOKEN is not set}
+
+  web:
+    image: my-itsm-web:${IMAGE_TAG:?IMAGE_TAG is not set}
+    pull_policy: never
+    restart: unless-stopped
+    ports: !override
+      - "${HTTP_PORT:-80}:80"
