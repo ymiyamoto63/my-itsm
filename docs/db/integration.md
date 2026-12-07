@@ -1,6 +1,6 @@
 # 自動化と連携 (`integration`)
 
-メールや Webhook による依頼の受付、お客様への通知、自動化のルール。バックエンドの `integration` グループの機能 (intake、notification、automation) が持つ。
+メールや Webhook による依頼の受付、お客様への通知、自動化のルール、AI アシスタントへの同期の記録。バックエンドの `integration` グループの機能 (intake、notification、automation、assistant) が持つ。
 
 前半の主題領域の節が論理設計 (実体・属性・関連) で、後半の「物理設計」の節が表・列・制約・索引。サービスデスク全体の方針とドメインの一覧は [DB の設計書](README.md) にある。
 
@@ -86,6 +86,37 @@ erDiagram
 | 詳細 | `detail` | 行った操作や失敗の理由 |
 | 実行日時 | `created_at` | |
 
+## AI アシスタントの同期
+
+Snowflake に最後に送った内容の控え。次の同期では、今の記事と見てよい鍵をこの控えと比べ、違う所だけを送る。Snowflake に送れなかったときは控えを変えないので、次の同期で送り直す。
+
+```mermaid
+erDiagram
+    assistant_synced_documents["送った文書"]
+    assistant_synced_entitlements["送った見てよい鍵"]
+```
+
+### 送った文書 (`assistant_synced_documents`)
+
+Snowflake に送った文書 (今は記事) と、その内容の要約値。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 文書 ID | `document_id` | `ARTICLE:<記事 ID>` |
+| 要約値 | `digest` | 題名・画面のパス・公開範囲の鍵・公開・本文から求めた SHA-256 |
+| 送った日時 | `synced_at` | |
+
+### 送った見てよい鍵 (`assistant_synced_entitlements`)
+
+利用者ごとに Snowflake に送った、読める記事を決める鍵。利用者を消しても鍵を取り消せるよう、利用者への外部キーは付けない。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 利用者 | `user_id` | |
+| 鍵 | `audience_key` | `PUBLIC`・`STAFF`・`SERVICE:<サービス ID>`・`SERVICE:<サービス ID>/COMPANY:<顧客企業 ID>`・`SERVICE:<サービス ID>/ORG:<組織 ID>` |
+| 有効期限 | `valid_to` | 契約の終了日。空なら終わりなし。Snowflake はこの日を過ぎた鍵を使わない |
+| 送った日時 | `synced_at` | |
+
 ## 物理設計
 
 この節は `node scripts/check-db-docs.mjs --write` が、Flyway のマイグレーションを使い捨ての PostgreSQL に適用し、そのカタログから生成する。手で編集しない。表と列の論理名は前半の論理設計から取る。CI はマイグレーションとこの節が食い違うと失敗する。ほかのドメインの表への参照には `[ドメイン]` を付ける。DBMS とすべての表の一覧は [DB の設計書](README.md) にある。
@@ -98,6 +129,8 @@ erDiagram
 | [`customer_notice_templates`](#customer_notice_templates) | お客様への通知のテンプレート | お客様への通知 | `V26__create_customer_notice_templates.sql` |
 | [`automation_rules`](#automation_rules) | 自動化のルール | 自動化 | `V16__create_automation_rules.sql` |
 | [`automation_runs`](#automation_runs) | 自動化の実行記録 | 自動化 | `V16__create_automation_rules.sql` |
+| [`assistant_synced_documents`](#assistant_synced_documents) | 送った文書 | AI アシスタントの同期 | `V118__add_assistant_sync.sql` |
+| [`assistant_synced_entitlements`](#assistant_synced_entitlements) | 送った見てよい鍵 | AI アシスタントの同期 | `V118__add_assistant_sync.sql` |
 
 ### 受付チャネル の表
 
@@ -214,3 +247,50 @@ erDiagram
 | `automation_runs_request_id_idx` |  |  | `btree (request_id)` |
 | `automation_runs_rule` |  |  | `btree (rule_id, created_at DESC)` |
 | `automation_runs_rule_request` |  |  | `btree (rule_id, request_id, created_at)` |
+
+### AI アシスタントの同期 の表
+
+#### assistant_synced_documents
+
+論理名: 送った文書 / 主題領域: AI アシスタントの同期 / 作成したマイグレーション: `V118__add_assistant_sync.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `document_id` | 文書 ID | `text` | NOT NULL |  | PK |
+| 2 | `digest` | 要約値 | `text` | NOT NULL |  |  |
+| 3 | `synced_at` | 送った日時 | `timestamp with time zone` | NOT NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `assistant_synced_documents_pkey` | 主キー |  | `PRIMARY KEY (document_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `assistant_synced_documents_pkey` | 一意 | 制約 | `btree (document_id)` |
+
+#### assistant_synced_entitlements
+
+論理名: 送った見てよい鍵 / 主題領域: AI アシスタントの同期 / 作成したマイグレーション: `V118__add_assistant_sync.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `user_id` | 利用者 | `uuid` | NOT NULL |  | PK |
+| 2 | `audience_key` | 鍵 | `text` | NOT NULL |  | PK |
+| 3 | `valid_to` | 有効期限 | `date` | NULL |  |  |
+| 4 | `synced_at` | 送った日時 | `timestamp with time zone` | NOT NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `assistant_synced_entitlements_pkey` | 主キー |  | `PRIMARY KEY (user_id, audience_key)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `assistant_synced_entitlements_pkey` | 一意 | 制約 | `btree (user_id, audience_key)` |

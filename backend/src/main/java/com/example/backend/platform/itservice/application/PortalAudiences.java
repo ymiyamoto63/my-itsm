@@ -6,11 +6,16 @@ import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.platform.organization.domain.OrganizationId;
+import java.time.LocalDate;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 public interface PortalAudiences {
 
     Set<ItServiceId> admitting(UserId customer);
+
+    Map<ItServiceId, Optional<LocalDate>> contractedUntil(UserId customer);
 
     Set<UserId> customersOf(ItServiceId itService);
 

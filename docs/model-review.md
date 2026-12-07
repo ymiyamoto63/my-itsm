@@ -2,6 +2,14 @@
 
 ドメインモデルや DB のモデルを足す・変える・消す PR ごとに、モデル全体を見直した結果を記録する。手順と書き方は `.claude/skills/model-review/SKILL.md`。モデルを変えたのに新しい記録が無いと、`scripts/check-model-review.mjs` が CI を落とす。新しい記録は先頭に足す。
 
+## 2026-12-07 AI アシスタントへの同期 (フェーズ 36-4)
+
+- 変えたもの: V118 で、Snowflake に最後に送った内容の控え `assistant_synced_documents` と `assistant_synced_entitlements` を足した。ドメインに、文書の鍵 `AudienceKey`、Snowflake に送る文書 `KnowledgeDocument`、利用者の見てよい鍵 `Entitlement`、送る差分 `SyncPlan` を足した。`PortalAudiences` に、契約しているサービスとその期限 (`contractedUntil`) を足した。記事が指定した顧客とサービスの組を `NamedAudience` にした
+- 重複した概念: 見てよい鍵は、ポータルで記事を見せる判定 (`Article.isVisibleTo` と `KnowledgeBase` の契約・所属の確認) と同じ規則をもう一度書いたもの。食い違いは、利用者と記事のすべての組で鍵の突き合わせとポータルの答えを比べるテスト (`AssistantSyncTest`) で検出する。特定の顧客の鍵は顧客だけでなくサービスも含めた (`SERVICE:<サービス>/COMPANY:<企業>`)。顧客だけの鍵だと、そのサービスを契約していない顧客にも合ってしまうため
+- 不要な実体: 設計の段階では変更を貯める表 (outbox) と毎晩の突き合わせを別に考えていたが、控えとの差分を定期的に送る 1 つの仕組みにまとめた。記事・契約・所属・利用者など鍵に効く変更は多くの機能にまたがり、それぞれに outbox への書き込みを足すと漏れやすい。控えとの差分なら、どこで変わっても次の同期で拾える
+- 複雑さ: 見てよい鍵は利用者ごとに毎回すべて計算する (利用者の数が少ないうちは十分速い)。有効期限は、そのサービスを使える契約のうち最も遅い終了日にし、個々の企業・組織の契約の終わりは次の同期で反映する
+- 用語: 「見てよい鍵」「公開範囲の鍵」を ADR・Snowflake の説明・DB の論理名でそろえた。スタッフの鍵はサービスごと (`STAFF:<サービス>`) から、全員共通の `STAFF` に改めた (アプリではスタッフがすべての記事を読めるため)
+
 ## 2026-12-07 記事の公開範囲 (フェーズ 36-2)
 
 - 変えたもの: V117 で `articles.audience` (公開範囲) と `article_customers` (記事を読める顧客企業か組織) を足した。ドメインに公開範囲の `ArticleAudience` を足し、`Article` と `ArticleDraft` に公開範囲と顧客 (`CustomerScopeId` の並び) を、`Article` に見る人が読めるかの判定を足した
