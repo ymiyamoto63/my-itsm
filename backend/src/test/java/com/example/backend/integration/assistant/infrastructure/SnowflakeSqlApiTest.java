@@ -18,6 +18,7 @@ import java.security.KeyPairGenerator;
 import java.security.NoSuchAlgorithmException;
 import java.security.Signature;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -43,6 +44,7 @@ class SnowflakeSqlApiTest {
     private final List<JsonNode> statements = new ArrayList<>();
     private final List<String> tokens = new ArrayList<>();
     private final AtomicInteger stillRunning = new AtomicInteger();
+    private final List<Duration> pauses = new ArrayList<>();
     private KeyPair keys;
     private HttpServer server;
     private int failWith;
@@ -139,6 +141,39 @@ class SnowflakeSqlApiTest {
 
         assertThat(statements).hasSize(1);
         assertThat(stillRunning.get()).isZero();
+        assertThat(pauses).containsExactly(SnowflakeSqlApi.POLL_INTERVAL);
+    }
+
+    @Test
+    void doesNotPauseWhenTheStatementFinishesAtOnce() {
+        api("myorg-myaccount")
+                .apply(new SyncPlan(
+                        List.of(new Entitlement(ALICE, AudienceKey.PUBLIC, null)), List.of(), List.of(), List.of()));
+
+        assertThat(pauses).isEmpty();
+    }
+
+    @Test
+    void givesUpOnAStatementThatKeepsRunning() {
+        stillRunning.set(SnowflakeSqlApi.MAX_POLLS + 1);
+
+        assertThatThrownBy(() -> api("myorg-myaccount")
+                        .apply(new SyncPlan(List.of(), List.of("ARTICLE:0"), List.of(), List.of())))
+                .hasMessage("Snowflake answered 202: (no message)");
+        assertThat(pauses).hasSize(SnowflakeSqlApi.MAX_POLLS);
+    }
+
+    @Test
+    void stopsWhenTheThreadIsInterrupted() {
+        SnowflakeSqlApi api = api("myorg-myaccount");
+        SyncPlan plan = new SyncPlan(List.of(), List.of("ARTICLE:0"), List.of(), List.of());
+
+        Thread.currentThread().interrupt();
+        try {
+            assertThatThrownBy(() -> api.apply(plan)).hasMessage("the request to Snowflake was interrupted");
+        } finally {
+            assertThat(Thread.interrupted()).isTrue();
+        }
     }
 
     @Test
@@ -153,13 +188,14 @@ class SnowflakeSqlApiTest {
     @Test
     void refusesAKeyThatIsNotAnRsaPrivateKey() {
         assertThatThrownBy(() -> new SnowflakeJwt("a", "u", "not a key", json))
-                .hasMessageContaining("app.assistant.snowflake.private-key");
+                .hasMessageContaining("Snowflake private key");
     }
 
     private SnowflakeSqlApi api(String account) {
         return new SnowflakeSqlApi(
                 json,
                 Clock.fixed(NOW, ZoneOffset.UTC),
+                new CountingPause(),
                 account,
                 "ITSM_SYNC",
                 pem(),
@@ -212,5 +248,16 @@ class SnowflakeSqlApiTest {
         exchange.sendResponseHeaders(status, bytes.length);
         exchange.getResponseBody().write(bytes);
         exchange.close();
+    }
+
+    private final class CountingPause extends Pause {
+
+        @Override
+        void pause(Duration duration) {
+            if (pauses.size() >= SnowflakeSqlApi.MAX_POLLS) {
+                throw new IllegalStateException("paused too often");
+            }
+            pauses.add(duration);
+        }
     }
 }

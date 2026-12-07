@@ -11,6 +11,7 @@ const translatedValues: Record<string, (value: string, t: Translate) => string> 
   active: (value, t) => t(`auditLog.values.active.${value}`),
   enabled: (value, t) => t(`auditLog.values.enabled.${value}`),
   customerSignUp: (value, t) => t(`auditLog.values.customerSignUp.${value}`),
+  assistantEnabled: (value, t) => t(`auditLog.values.assistantEnabled.${value}`),
   color: (value, t) => t(`itServiceAdmin.portal.colors.${value}`),
   workCategory: (value, t) => t(`request.workCategory.${value}`),
   holidays: (value, t) => t('auditLog.values.holidays', { count: value }),

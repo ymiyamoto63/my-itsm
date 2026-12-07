@@ -7,6 +7,7 @@ public enum AuditAction {
     USER_INVITED(AuditArea.USERS),
     ACCOUNT_CHANGED(AuditArea.USERS),
     SIGN_UP_CHANGED(AuditArea.USERS),
+    ASSISTANT_CHANGED(AuditArea.USERS),
     SERVICE_DESK_RENAMED(AuditArea.USERS),
     LOGO_CHANGED(AuditArea.USERS),
     LOGO_REMOVED(AuditArea.USERS),

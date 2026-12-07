@@ -17,6 +17,7 @@ export const auditLogMessages = {
       USER_INVITED: 'ユーザーを招待',
       ACCOUNT_CHANGED: 'ユーザーを変更',
       SIGN_UP_CHANGED: 'お客様の登録を変更',
+      ASSISTANT_CHANGED: 'AI アシスタントの利用を変更',
       SERVICE_DESK_RENAMED: 'サービスデスクの名前を変更',
       LOGO_CHANGED: 'ロゴを変更',
       LOGO_REMOVED: 'ロゴを削除',
@@ -79,6 +80,7 @@ export const auditLogMessages = {
       role: 'ロール',
       active: 'ログイン',
       customerSignUp: 'お客様の登録',
+      assistantEnabled: 'AI アシスタント',
       name: '名前',
       description: '説明',
       greeting: '案内文',
@@ -138,6 +140,7 @@ export const auditLogMessages = {
       enabled: { true: 'オン', false: 'オフ' },
       active: { true: '許可', false: '停止' },
       customerSignUp: { true: '受け付ける', false: '受け付けない' },
+      assistantEnabled: { true: '使える', false: '使えない' },
     },
   },
 }

@@ -1,0 +1,276 @@
+package com.example.backend.integration.assistant;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+
+import com.example.backend.ApiTest;
+import com.example.backend.integration.assistant.domain.ConversationTurn;
+import com.example.backend.integration.assistant.domain.SearchResult;
+import com.jayway.jsonpath.JsonPath;
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+class AssistantApiTest extends ApiTest {
+
+    private static final String REPLIES = "/api/assistant/replies";
+    private static final String INTERNAL = "社内メモ: 回線業者に連絡済み";
+    private static final String PUBLIC = "お客様への返信: 確認しています";
+
+    @Autowired
+    private ScriptedAssistantAgent agentScript;
+
+    private RequestPostProcessor admin;
+    private RequestPostProcessor agent;
+    private RequestPostProcessor alice;
+    private RequestPostProcessor bob;
+    private String stamp = "";
+    private String itServiceKey = "";
+    private String typeId = "";
+
+    @BeforeEach
+    void setUp() {
+        stamp = UUID.randomUUID().toString().substring(0, 8);
+        admin = signedIn("assistant.admin@example.com", "管理者", "ADMIN");
+        agent = signedIn("assistant.agent." + stamp + "@example.com", "担当者", "AGENT");
+        alice = signedIn("assistant.alice." + stamp + "@example.com", "アリス", "CUSTOMER");
+        bob = signedIn("assistant.bob." + stamp + "@example.com", "ボブ", "CUSTOMER");
+        itServiceKey = uniqueItServiceKey();
+        assertThat(post("/api/services", Map.of("key", itServiceKey, "name", "相談", "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+        typeId = read(
+                post(
+                        "/api/services/" + itServiceKey + "/request-types",
+                        Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
+                        admin),
+                "$.id");
+        assertThat(put("/api/settings/assistant", Map.of("enabled", true), admin))
+                .hasStatusOk();
+    }
+
+    @AfterEach
+    void disconnect() {
+        agentScript.disconnect();
+        assertThat(put("/api/settings/assistant", Map.of("enabled", true), admin))
+                .hasStatusOk();
+    }
+
+    @Test
+    void answersThatNoAiIsConnectedWithoutSnowflake() {
+        assertThat(get("/api/assistant", alice))
+                .bodyJson()
+                .isLenientlyEqualTo("{\"enabled\": true, \"connected\": false}");
+
+        MvcTestResult replied = ask("VPN につながらない", null, alice);
+
+        assertThat(replied).hasStatusOk();
+        assertThat(events(replied)).containsExactly("not-connected", "done");
+    }
+
+    @Test
+    void streamsTheAnswerAndCitesOnlyTheArticlesTheSearchReturned() {
+        agentScript.answerWith(new ScriptedAssistantAgent.Script(
+                List.of("証明書を", "入れ直してください [1][5]"),
+                List.of(
+                        new SearchResult(1, "ARTICLE:1", "社外から VPN", "/portal/NET/articles/1"),
+                        new SearchResult(2, "ARTICLE:2", "使わない記事", "/portal/NET/articles/2")),
+                false));
+
+        MvcTestResult replied = post(
+                REPLIES,
+                Map.of(
+                        "history",
+                        List.of(Map.of("from", "USER", "text", "VPN"), Map.of("from", "ASSISTANT", "text", "どこからですか")),
+                        "text",
+                        "社外から"),
+                alice);
+
+        assertThat(replied).hasStatusOk();
+        assertThat(events(replied)).containsExactly("text", "text", "citations", "done");
+        assertThat(body(replied))
+                .contains("{\"text\":\"証明書を\"}")
+                .contains("[{\"n\":1,\"title\":\"社外から VPN\",\"path\":\"/portal/NET/articles/1\"}]");
+        ScriptedAssistantAgent.Run run = agentScript.runs().getFirst();
+        assertThat(run.endUser().value().toString()).isEqualTo(idOf("assistant.alice." + stamp + "@example.com"));
+        assertThat(run.conversation())
+                .extracting(ConversationTurn::speaker, ConversationTurn::text)
+                .containsExactly(
+                        tuple(ConversationTurn.Speaker.USER, "VPN"),
+                        tuple(ConversationTurn.Speaker.ASSISTANT, "どこからですか"),
+                        tuple(ConversationTurn.Speaker.USER, "社外から"));
+    }
+
+    @Test
+    void staffSendInternalNotesAndAttachmentsWhileCustomersSendOnlyWhatTheySee() {
+        agentScript.answerWith(new ScriptedAssistantAgent.Script(List.of("要約です"), List.of(), false));
+        String key = submit();
+        String log = upload("log.txt", "text/plain", "ERROR: tunnel down");
+        String image = upload("screen.png", "image/png", "not really a picture");
+        assertThat(comment(key, INTERNAL, true, List.of(log, image))).hasStatus(HttpStatus.CREATED);
+        assertThat(comment(key, PUBLIC, false, List.of())).hasStatus(HttpStatus.CREATED);
+        Map<String, Object> request = Map.of("kind", "REQUEST", "key", key);
+
+        assertThat(ask("要約して", request, agent)).hasStatusOk();
+        assertThat(ask("状況は?", request, alice)).hasStatusOk();
+
+        String staffScreen = agentScript.runs().get(0).conversation().getLast().text();
+        assertThat(staffScreen)
+                .contains("依頼 " + key + ": VPN が切れる " + stamp)
+                .contains("本文:\n社外から使えない")
+                .contains("(社内メモ): " + INTERNAL)
+                .contains("担当者: " + PUBLIC)
+                .contains("添付 log.txt:\nERROR: tunnel down")
+                .contains("添付 screen.png")
+                .doesNotContain("not really a picture")
+                .endsWith("質問: 要約して");
+        String customerScreen =
+                agentScript.runs().get(1).conversation().getLast().text();
+        assertThat(customerScreen)
+                .contains("依頼 " + key)
+                .contains(PUBLIC)
+                .doesNotContain(INTERNAL)
+                .doesNotContain("log.txt")
+                .doesNotContain("tunnel down");
+    }
+
+    @Test
+    void aScreenTheAskerCannotSeeIsNotFound() {
+        agentScript.answerWith(new ScriptedAssistantAgent.Script(List.of("…"), List.of(), false));
+        String key = submit();
+
+        assertThat(ask("要約して", Map.of("kind", "REQUEST", "key", key), bob)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(ask(
+                        "要約して",
+                        Map.of("kind", "ARTICLE", "key", UUID.randomUUID().toString(), "itService", itServiceKey),
+                        bob))
+                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(ask("要約して", Map.of("kind", "ARTICLE", "key", "not-an-id", "itService", itServiceKey), bob))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(agentScript.runs()).isEmpty();
+    }
+
+    @Test
+    void anArticleOnTheScreenIsSentWithItsBody() {
+        agentScript.answerWith(new ScriptedAssistantAgent.Script(List.of("…"), List.of(), false));
+        String article = read(
+                post(
+                        "/api/services/" + itServiceKey + "/articles",
+                        Map.of(
+                                "title",
+                                "プリンターの設定 " + stamp,
+                                "body",
+                                "ドライバーを入れます",
+                                "published",
+                                true,
+                                "audience",
+                                "PUBLIC",
+                                "customers",
+                                List.of()),
+                        agent),
+                "$.id");
+
+        assertThat(ask("手順は?", Map.of("kind", "ARTICLE", "key", article, "itService", itServiceKey), bob))
+                .hasStatusOk();
+
+        assertThat(agentScript.runs().getFirst().conversation().getLast().text())
+                .contains("ナレッジの記事: プリンターの設定 " + stamp + "\nドライバーを入れます");
+    }
+
+    @Test
+    void aFailedAnswerEndsTheStreamWithFailed() {
+        agentScript.answerWith(new ScriptedAssistantAgent.Script(List.of("途中まで"), List.of(), true));
+
+        MvcTestResult replied = ask("VPN", null, alice);
+
+        assertThat(events(replied)).containsExactly("text", "failed");
+    }
+
+    @Test
+    void onlyAdminsTurnTheAssistantOffAndThenNobodyCanAsk() {
+        assertThat(put("/api/settings/assistant", Map.of("enabled", false), agent))
+                .hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(put("/api/settings/assistant", Map.of("enabled", false), alice))
+                .hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get("/api/assistant", anonymous())).hasStatus(HttpStatus.UNAUTHORIZED);
+
+        assertThat(put("/api/settings/assistant", Map.of("enabled", false), admin))
+                .bodyJson()
+                .isLenientlyEqualTo("{\"enabled\": false, \"connected\": false}");
+
+        assertThat(get("/api/assistant", alice)).bodyJson().isLenientlyEqualTo("{\"enabled\": false}");
+        assertThat(ask("VPN", null, alice)).hasStatus(HttpStatus.NOT_FOUND);
+        String log = body(get("/api/audit-log?area=USERS", admin));
+        assertThat(JsonPath.<List<Map<String, String>>>read(
+                        log, "$.entries[?(@.action == 'ASSISTANT_CHANGED')].changes[*]"))
+                .contains(Map.of("field", "assistantEnabled", "before", "true", "after", "false"));
+    }
+
+    @Test
+    void refusesAnEmptyQuestion() {
+        assertThat(ask(" ", null, alice)).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    private MvcTestResult ask(String text, @Nullable Map<String, Object> context, RequestPostProcessor as) {
+        Map<String, Object> question = new HashMap<>();
+        question.put("history", List.of());
+        question.put("text", text);
+        question.put("context", context);
+        return post(REPLIES, question, as);
+    }
+
+    private static List<String> events(MvcTestResult result) {
+        return body(result)
+                .lines()
+                .filter(line -> line.startsWith("event:"))
+                .map(line -> line.substring("event:".length()).strip())
+                .toList();
+    }
+
+    private String submit() {
+        MvcTestResult created = post(
+                "/api/services/" + itServiceKey + "/requests",
+                Map.of(
+                        "requestTypeId",
+                        typeId,
+                        "summary",
+                        "VPN が切れる " + stamp,
+                        "details",
+                        "社外から使えない",
+                        "answers",
+                        Map.of()),
+                alice);
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        return read(created, "$.key");
+    }
+
+    private String upload(String name, String type, String content) {
+        return read(
+                mvc.post()
+                        .uri("/api/attachments")
+                        .multipart()
+                        .file(new MockMultipartFile("file", name, type, content.getBytes(StandardCharsets.UTF_8)))
+                        .with(agent)
+                        .with(csrf())
+                        .exchange(),
+                "$.id");
+    }
+
+    private MvcTestResult comment(String key, String body, boolean internal, List<String> attachmentIds) {
+        return post(
+                "/api/requests/" + key + "/comments",
+                Map.of("body", body, "internal", internal, "attachmentIds", attachmentIds),
+                agent);
+    }
+}

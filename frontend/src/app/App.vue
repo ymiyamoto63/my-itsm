@@ -19,6 +19,7 @@ import {
   AssistantPanel,
   forgetConversationWhenUserChanges,
   useAssistantPanel,
+  useAssistantStatus,
 } from '@/features/platform/assistant'
 import { isStaff, useCurrentUser } from '@/features/platform/auth'
 import { MajorIncidentBanner } from '@/features/itsm/major-incident'
@@ -40,6 +41,9 @@ const signedIn = computed(
 useRequestUpdates(() => user.value?.id)
 forgetConversationWhenUserChanges(() => user.value?.id)
 const { open: assistantOpen } = useAssistantPanel()
+const { data: assistant } = useAssistantStatus(
+  () => user.value !== undefined && user.value !== null,
+)
 const approvals = useApprovals(signedIn)
 const groups = computed(() =>
   user.value ? navigationFor(t, user.value.role, approvals.data.value?.length ?? 0) : [],
@@ -135,7 +139,7 @@ const iconButtonClass =
           /></RouterLink>
           <div class="flex-1" />
           <template v-if="user">
-            <AssistantButton />
+            <AssistantButton v-if="assistant?.enabled" />
             <AnnouncementBell />
             <UserMenu :user="user" />
           </template>
@@ -146,7 +150,11 @@ const iconButtonClass =
         <RouterView />
       </main>
     </div>
-    <AssistantPanel v-if="user && assistantOpen" :role="user.role" />
+    <AssistantPanel
+      v-if="user && assistant?.enabled && assistantOpen"
+      :role="user.role"
+      :connected="assistant.connected"
+    />
     <ConfirmHost />
     <ToastHost />
   </div>

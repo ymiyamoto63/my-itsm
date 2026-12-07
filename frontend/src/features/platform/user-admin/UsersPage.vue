@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { AssistantSetting } from '@/features/platform/assistant'
 import { inlineInputClass, inputClass } from '@/shared/ui/classes'
 import { useDebounced } from '@/shared/ui/debounced'
 import EmptyState from '@/shared/ui/EmptyState.vue'
@@ -35,7 +36,10 @@ const selected = computed(() =>
     <div class="mt-6 space-y-6">
       <div class="grid gap-6 lg:grid-cols-[1fr_22rem]">
         <InviteForm />
-        <SignUpSetting />
+        <div class="space-y-6">
+          <SignUpSetting />
+          <AssistantSetting />
+        </div>
       </div>
 
       <div class="flex flex-wrap gap-2">

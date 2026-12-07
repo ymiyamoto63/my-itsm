@@ -36,9 +36,13 @@ async function problemDetail(response: Response): Promise<string | undefined> {
   return parsed.success ? parsed.data.detail : undefined
 }
 
-async function send(path: string, init: RequestInit = {}): Promise<Response> {
+async function send(
+  path: string,
+  init: RequestInit = {},
+  accept = 'application/json',
+): Promise<Response> {
   const headers = new Headers(init.headers)
-  headers.set('Accept', 'application/json')
+  headers.set('Accept', accept)
   const method = init.method ?? 'GET'
   const token = readCsrfToken()
   if (method !== 'GET' && token !== undefined) {
@@ -171,4 +175,44 @@ export async function remove<P extends ApiPath<'DELETE'>>(
   ...[options]: OptionsArgument<'DELETE', P>
 ): Promise<void> {
   await send(urlOf(path, options), { method: 'DELETE' })
+}
+
+export interface ServerEvent {
+  name: string
+  data: string
+}
+
+export function parseServerEvents(text: string): { events: ServerEvent[]; rest: string } {
+  const blocks = text.replaceAll('\r\n', '\n').split('\n\n')
+  const rest = blocks.pop() ?? ''
+  const events = blocks.flatMap((block) => {
+    let name = 'message'
+    const data: string[] = []
+    for (const line of block.split('\n')) {
+      if (line.startsWith('event:')) name = line.slice('event:'.length).trim()
+      else if (line.startsWith('data:')) data.push(line.slice('data:'.length).replace(/^ /, ''))
+    }
+    return block.trim() === '' ? [] : [{ name, data: data.join('\n') }]
+  })
+  return { events, rest }
+}
+
+export async function postForEvents<P extends ApiPath<'POST'>>(
+  path: P,
+  body: BodyOf<'POST', P>,
+  onEvent: (event: ServerEvent) => void,
+  ...[options]: OptionsArgument<'POST', P>
+): Promise<void> {
+  const response = await send(urlOf(path, options), jsonInit('POST', body), 'text/event-stream')
+  if (!response.body) return
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffered = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    buffered += done ? '\n\n' : value
+    const { events, rest } = parseServerEvents(buffered)
+    buffered = rest
+    events.forEach(onEvent)
+    if (done) return
+  }
 }

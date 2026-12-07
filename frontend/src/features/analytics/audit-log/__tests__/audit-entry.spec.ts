@@ -9,6 +9,9 @@ describe('audit entries', () => {
     expect(describeValue('role', 'AGENT', t)).toBe('role.AGENT')
     expect(describeValue('active', 'false', t)).toBe('auditLog.values.active.false')
     expect(describeValue('customerSignUp', 'true', t)).toBe('auditLog.values.customerSignUp.true')
+    expect(describeValue('assistantEnabled', 'false', t)).toBe(
+      'auditLog.values.assistantEnabled.false',
+    )
     expect(describeValue('color', 'GREEN', t)).toBe('itServiceAdmin.portal.colors.GREEN')
     expect(describeValue('workCategory', 'INCIDENT', t)).toBe('request.workCategory.INCIDENT')
     expect(describeValue('holidays', '3', t)).toBe('auditLog.values.holidays({"count":"3"})')

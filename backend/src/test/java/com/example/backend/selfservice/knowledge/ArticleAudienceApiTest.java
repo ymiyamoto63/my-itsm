@@ -127,6 +127,49 @@ class ArticleAudienceApiTest extends ApiTest {
         assertThat(post(articles, article(word, "EVERYONE", List.of()), agent)).hasStatus(HttpStatus.BAD_REQUEST);
     }
 
+    @Test
+    void rewritingTheNamedCustomersHandsTheArticleOver() {
+        String article =
+                write(word + " 引き継ぎ", "CUSTOMERS", List.of(Map.of("kind", "ORGANIZATION", "id", organizationA)));
+
+        assertThat(put(
+                        articles + "/" + article,
+                        article(
+                                word + " 引き継ぎ",
+                                "CUSTOMERS",
+                                List.of(Map.of("kind", "ORGANIZATION", "id", organizationB))),
+                        agent))
+                .hasStatusOk();
+
+        assertThat(get(articles + "/" + article, alice)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get(articles + "/" + article, bob)).hasStatusOk();
+    }
+
+    @Test
+    void aServiceOpenToEveryoneStillNeedsNamedCustomersThatExist() {
+        String openKey = uniqueItServiceKey();
+        assertThat(post("/api/services", Map.of("key", openKey, "name", "誰でも", "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+
+        assertThat(post(
+                        "/api/services/" + openKey + "/articles",
+                        article(
+                                word,
+                                "CUSTOMERS",
+                                List.of(Map.of(
+                                        "kind",
+                                        "ORGANIZATION",
+                                        "id",
+                                        UUID.randomUUID().toString()))),
+                        agent))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post(
+                        "/api/services/" + openKey + "/articles",
+                        article(word, "CUSTOMERS", List.of(Map.of("kind", "ORGANIZATION", "id", organizationA))),
+                        agent))
+                .hasStatus(HttpStatus.CREATED);
+    }
+
     private String write(String title, String audience, List<Map<String, String>> customers) {
         MvcTestResult written = post(articles, article(title, audience, customers), agent);
         assertThat(written).hasStatus(HttpStatus.CREATED);

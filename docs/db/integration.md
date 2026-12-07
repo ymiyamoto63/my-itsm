@@ -117,6 +117,22 @@ Snowflake に送った文書 (今は記事) と、その内容の要約値。
 | 有効期限 | `valid_to` | 契約の終了日。空なら終わりなし。Snowflake はこの日を過ぎた鍵を使わない |
 | 送った日時 | `synced_at` | |
 
+## AI アシスタントの設定
+
+AI アシスタントを使えるかどうか。管理者が「ユーザー」の画面で切り替える。行は 1 つだけ。
+
+```mermaid
+erDiagram
+    assistant_settings["AI アシスタントの設定"]
+```
+
+### AI アシスタントの設定 (`assistant_settings`)
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 行の印 | `id` | 常に true。行を 1 つに限る |
+| 使える | `enabled` | false なら、すべての人の画面から AI アシスタントのボタンが消え、質問は 404 になる |
+
 ## 物理設計
 
 この節は `node scripts/check-db-docs.mjs --write` が、Flyway のマイグレーションを使い捨ての PostgreSQL に適用し、そのカタログから生成する。手で編集しない。表と列の論理名は前半の論理設計から取る。CI はマイグレーションとこの節が食い違うと失敗する。ほかのドメインの表への参照には `[ドメイン]` を付ける。DBMS とすべての表の一覧は [DB の設計書](README.md) にある。
@@ -131,6 +147,7 @@ Snowflake に送った文書 (今は記事) と、その内容の要約値。
 | [`automation_runs`](#automation_runs) | 自動化の実行記録 | 自動化 | `V16__create_automation_rules.sql` |
 | [`assistant_synced_documents`](#assistant_synced_documents) | 送った文書 | AI アシスタントの同期 | `V118__add_assistant_sync.sql` |
 | [`assistant_synced_entitlements`](#assistant_synced_entitlements) | 送った見てよい鍵 | AI アシスタントの同期 | `V118__add_assistant_sync.sql` |
+| [`assistant_settings`](#assistant_settings) | AI アシスタントの設定 | AI アシスタントの設定 | `V119__add_assistant_settings.sql` |
 
 ### 受付チャネル の表
 
@@ -294,3 +311,27 @@ Snowflake に送った文書 (今は記事) と、その内容の要約値。
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `assistant_synced_entitlements_pkey` | 一意 | 制約 | `btree (user_id, audience_key)` |
+
+### AI アシスタントの設定 の表
+
+#### assistant_settings
+
+論理名: AI アシスタントの設定 / 主題領域: AI アシスタントの設定 / 作成したマイグレーション: `V119__add_assistant_settings.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `id` | 行の印 | `boolean` | NOT NULL | `true` | PK |
+| 2 | `enabled` | 使える | `boolean` | NOT NULL | `true` |  |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `assistant_settings_has_one_row` | 検査 |  | `CHECK (id)` |
+| `assistant_settings_pkey` | 主キー |  | `PRIMARY KEY (id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `assistant_settings_pkey` | 一意 | 制約 | `btree (id)` |

@@ -43,6 +43,7 @@ class AssistantSyncTest extends ApiTest {
     private String articles = "";
     private String organizationA = "";
     private String organizationB = "";
+    private String organizationC = "";
 
     @BeforeEach
     void setUp() {
@@ -56,7 +57,8 @@ class AssistantSyncTest extends ApiTest {
                 .hasStatus(HttpStatus.CREATED);
         organizationA = organization("同期の組織 A " + stamp, email("alice"));
         organizationB = organization("同期の組織 B " + stamp, email("bob"));
-        openPortalOnlyTo(itServiceKey, List.of(), List.of(organizationA, organizationB), admin);
+        organizationC = organization("同期の組織 C " + stamp, email("carol"));
+        openPortalOnlyTo(itServiceKey, List.of(), List.of(organizationA, organizationB, organizationC), admin);
         articles = "/api/services/" + itServiceKey + "/articles";
     }
 
@@ -71,6 +73,7 @@ class AssistantSyncTest extends ApiTest {
                 articles + "/" + write("契約者", "CONTRACTED", List.of(), true),
                 articles + "/" + write("A だけ", "CUSTOMERS", List.of(organizationA), true),
                 articles + "/" + write("B だけ", "CUSTOMERS", List.of(organizationB), true),
+                articles + "/" + write("契約の切れた C だけ", "CUSTOMERS", List.of(organizationC), true),
                 articles + "/" + write("スタッフだけ", "STAFF", List.of(), true),
                 articles + "/" + write("下書き", "CONTRACTED", List.of(), false),
                 openArticles + "/" + write(openArticles, "誰でも使える", "CONTRACTED", List.of(), true),
@@ -78,6 +81,11 @@ class AssistantSyncTest extends ApiTest {
         jdbc.sql("UPDATE contracts SET ends_on = DATE '2999-12-31' WHERE organization_id = CAST(:organization AS uuid)")
                 .param("organization", organizationB)
                 .update();
+        jdbc.sql("UPDATE contracts SET ends_on = DATE '2000-01-02' WHERE organization_id = CAST(:organization AS uuid)")
+                .param("organization", organizationC)
+                .update();
+        assertThat(post("/api/organizations/" + organizationA + "/members", Map.of("email", email("carol")), admin))
+                .hasStatus(HttpStatus.CREATED);
 
         List<KnowledgeDocument> documents = sources.documents();
         List<Entitlement> entitlements = sources.entitlements();
@@ -148,6 +156,15 @@ class AssistantSyncTest extends ApiTest {
         assertThat(delete(articles + "/" + article, agent)).hasStatus(HttpStatus.NO_CONTENT);
         sync.synchronize();
         assertThat(store.last().removedDocuments()).containsExactly("ARTICLE:" + article);
+    }
+
+    @Test
+    void sendsTheChangesOnScheduleWhenSnowflakeIsConfigured() {
+        String article = write("定期の同期", "PUBLIC", List.of(), true);
+
+        sync.tick();
+
+        assertThat(ids(store.last().changedDocuments())).contains("ARTICLE:" + article);
     }
 
     @Test

@@ -5,6 +5,7 @@ export const assistantMessages = {
     close: 'AI アシスタントを閉じる',
     newConversation: '新しい会話',
     notConnected: 'AI はまだ接続されていません。いまは決まった返事だけを返します。',
+    citations: '参考にした記事',
     lead: '困っていることや、してほしいことを書いてください。',
     starters: 'たとえば',
     prompts: {
@@ -25,6 +26,13 @@ export const assistantMessages = {
     input: 'AI アシスタントへのメッセージ',
     placeholder: 'メッセージを入力 (Enter で送信、Shift+Enter で改行)',
     send: 'メッセージを送信',
+    setting: {
+      title: 'AI アシスタント',
+      enabled: 'AI アシスタントを使えるようにする',
+      hint: 'オフにすると、すべての人の画面から AI アシスタントのボタンが消えます。',
+      notConnected: 'AI はまだ接続されていません。オンにしても、決まった返事だけを返します。',
+      failed: '設定を保存できませんでした。',
+    },
     context: {
       label: 'この画面',
       request: '依頼 {key}',
