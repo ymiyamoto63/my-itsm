@@ -8,7 +8,7 @@ import {
   StatusBadge,
   WorkCategoryBadge,
 } from '@/features/service-desk/request'
-import { cardClass, quietButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
+import { cardClass, inputClass, quietButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
 import { linkTo } from '@/shared/api/http'
 import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
@@ -133,6 +133,17 @@ function removeSaved() {
   deleteFilter.mutate(current.id, { onSuccess: () => void router.push({ query: {} }) })
 }
 
+const currentView = computed(() => {
+  if (savedId.value !== null) return `saved:${savedId.value}`
+  return isCustom.value ? CUSTOM_VIEW : `view:${preset.value.toLowerCase()}`
+})
+
+function openView(choice: string) {
+  const [kind, value] = choice.split(':')
+  if (kind === 'saved' && value !== undefined) void router.push({ query: { saved: value } })
+  if (kind === 'view' && value !== undefined) void router.push({ query: { view: value } })
+}
+
 const emptyMessage = computed(() =>
   !isCustom.value && savedId.value === null
     ? t(`queue.empty.${preset.value}`)
@@ -148,8 +159,30 @@ const emptyMessage = computed(() =>
       </RouterLink>
     </template>
 
-    <div class="mt-6 grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
-      <nav :aria-label="t('queue.views.title')" class="space-y-4 text-sm">
+    <div class="mt-6 grid gap-4 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-6">
+      <label class="block text-sm lg:hidden">
+        <span class="text-xs font-medium text-muted">{{ t('queue.views.title') }}</span>
+        <select
+          :value="currentView"
+          :class="[inputClass, 'mt-1']"
+          @change="openView(($event.target as HTMLSelectElement).value)"
+        >
+          <option v-for="view in queueViews" :key="view" :value="`view:${view.toLowerCase()}`">
+            {{ t(`queue.views.${view}`) }}
+          </option>
+          <option
+            v-for="saved in savedFilters.data.value"
+            :key="saved.id"
+            :value="`saved:${saved.id}`"
+          >
+            {{ saved.name }}
+          </option>
+          <option v-if="currentView === CUSTOM_VIEW" :value="CUSTOM_VIEW">
+            {{ t('queue.views.custom') }}
+          </option>
+        </select>
+      </label>
+      <nav :aria-label="t('queue.views.title')" class="hidden space-y-4 text-sm lg:block">
         <ul class="space-y-1">
           <li v-for="view in queueViews" :key="view">
             <RouterLink

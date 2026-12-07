@@ -10,6 +10,7 @@ export const queueMessages = {
       UNASSIGNED: '未割り当て',
       OPEN: '未解決すべて',
       DONE: '解決済み',
+      custom: '絞り込みを変えた一覧',
     },
     empty: {
       MINE: '担当している未解決の依頼はありません。',
@@ -117,6 +118,7 @@ export const queueMessages = {
     },
     filter: {
       title: '絞り込み',
+      conditions: '絞り込み ({count})',
       search: '番号・要約・詳細・コメントを検索',
       itService: 'サービス',
       requestType: 'リクエストタイプ',

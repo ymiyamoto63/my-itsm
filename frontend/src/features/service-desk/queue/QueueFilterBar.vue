@@ -17,12 +17,13 @@ import {
 import { useOrganizations } from '@/features/platform/organization'
 import { useCatalogPlans } from '@/features/configuration/service-catalog'
 import { useTeamsOf } from '@/features/platform/team'
-import { inlineInputClass, quietButtonClass } from '@/shared/ui/classes'
+import { inlineInputClass, quietButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
 import { useDebounced } from '@/shared/ui/debounced'
 import { useLabelSuggestions } from './api'
 import FilterMenu from './FilterMenu.vue'
 import {
   createdWithinChoices,
+  activeConditionCount,
   emptyFilter,
   notUpdatedForChoices,
   queueOrders,
@@ -244,6 +245,8 @@ const order = computed({
 })
 
 const isEmpty = computed(() => sameFilter(filter.value, emptyFilter()))
+const conditions = computed(() => activeConditionCount(filter.value))
+const conditionsOpen = ref(false)
 </script>
 
 <template>
@@ -255,92 +258,119 @@ const isEmpty = computed(() => sameFilter(filter.value, emptyFilter()))
       :placeholder="t('queue.filter.search')"
       :class="[inlineInputClass, 'w-full sm:w-72']"
     />
-    <FilterMenu
-      v-model="selectedItServices"
-      :label="t('queue.filter.itService')"
-      :options="itServiceOptions"
-    />
-    <FilterMenu
-      v-model="selectedRequestTypes"
-      :label="t('queue.filter.requestType')"
-      :options="requestTypeOptions"
-      :empty-hint="t('queue.filter.pickItServiceFirst')"
-    />
-    <FilterMenu
-      v-model="selectedWorkCategories"
-      :label="t('queue.filter.workCategory')"
-      :options="workCategoryOptions"
-    />
-    <FilterMenu
-      v-model="selectedStatuses"
-      :label="t('queue.filter.status')"
-      :options="statusOptions"
-    />
-    <FilterMenu
-      v-model="selectedPriorities"
-      :label="t('queue.filter.priority')"
-      :options="priorityOptions"
-    />
-    <FilterMenu
-      v-model="selectedAssignees"
-      :label="t('queue.filter.assignee')"
-      :options="assigneeOptions"
-    />
-    <FilterMenu
-      v-model="selectedTeams"
-      :label="t('queue.filter.team')"
-      :options="teamOptions"
-      :empty-hint="t('queue.filter.pickItServiceFirst')"
-    />
-    <FilterMenu
-      v-model="selectedOrganizations"
-      :label="t('queue.filter.organization')"
-      :options="organizationOptions"
-      :empty-hint="t('queue.filter.noOrganizations')"
-    />
-    <FilterMenu
-      v-model="selectedPlans"
-      :label="t('queue.filter.plan')"
-      :options="planOptions"
-      :empty-hint="t('queue.filter.noPlans')"
-    />
-    <FilterMenu
-      v-model="selectedLabels"
-      :label="t('queue.filter.label')"
-      :options="labelOptions"
-      :empty-hint="t('queue.filter.noLabels')"
-    />
-    <FilterMenu v-model="selectedSla" :label="t('queue.filter.sla')" :options="slaOptions" single />
-    <FilterMenu
-      v-model="selectedCreatedWithin"
-      :label="t('queue.filter.createdWithin')"
-      :options="createdWithinOptions"
-      single
-    />
-    <FilterMenu
-      v-model="selectedNotUpdatedFor"
-      :label="t('queue.filter.notUpdatedFor')"
-      :options="notUpdatedForOptions"
-      single
-    />
-    <input
-      v-model="typedReporter"
-      type="search"
-      :aria-label="t('queue.filter.reporter')"
-      :placeholder="t('queue.filter.reporter')"
-      :class="[inlineInputClass, 'w-full sm:w-56']"
-    />
-    <select
-      v-model="order"
-      :aria-label="t('queue.filter.order')"
-      :class="[inlineInputClass, 'w-full sm:w-auto']"
+    <button
+      type="button"
+      :class="[secondaryButtonClass, 'lg:hidden']"
+      :aria-expanded="conditionsOpen"
+      aria-controls="queue-conditions"
+      @click="conditionsOpen = !conditionsOpen"
     >
-      <option v-for="choice in queueOrders" :key="choice" :value="choice">
-        {{ t(`queue.filter.orders.${choice}`) }}
-      </option>
-    </select>
-    <button v-if="!isEmpty" type="button" :class="quietButtonClass" @click="filter = emptyFilter()">
-      {{ t('queue.filter.clear') }}
+      {{ t('queue.filter.conditions', { count: conditions }) }}
     </button>
+    <div
+      id="queue-conditions"
+      :class="[
+        conditionsOpen ? 'flex' : 'hidden',
+        'w-full flex-wrap items-center gap-2 lg:contents',
+      ]"
+    >
+      <FilterMenu
+        v-model="selectedItServices"
+        :label="t('queue.filter.itService')"
+        :options="itServiceOptions"
+      />
+      <FilterMenu
+        v-model="selectedRequestTypes"
+        :label="t('queue.filter.requestType')"
+        :options="requestTypeOptions"
+        :empty-hint="t('queue.filter.pickItServiceFirst')"
+      />
+      <FilterMenu
+        v-model="selectedWorkCategories"
+        :label="t('queue.filter.workCategory')"
+        :options="workCategoryOptions"
+      />
+      <FilterMenu
+        v-model="selectedStatuses"
+        :label="t('queue.filter.status')"
+        :options="statusOptions"
+      />
+      <FilterMenu
+        v-model="selectedPriorities"
+        :label="t('queue.filter.priority')"
+        :options="priorityOptions"
+      />
+      <FilterMenu
+        v-model="selectedAssignees"
+        :label="t('queue.filter.assignee')"
+        :options="assigneeOptions"
+      />
+      <FilterMenu
+        v-model="selectedTeams"
+        :label="t('queue.filter.team')"
+        :options="teamOptions"
+        :empty-hint="t('queue.filter.pickItServiceFirst')"
+      />
+      <FilterMenu
+        v-model="selectedOrganizations"
+        :label="t('queue.filter.organization')"
+        :options="organizationOptions"
+        :empty-hint="t('queue.filter.noOrganizations')"
+      />
+      <FilterMenu
+        v-model="selectedPlans"
+        :label="t('queue.filter.plan')"
+        :options="planOptions"
+        :empty-hint="t('queue.filter.noPlans')"
+      />
+      <FilterMenu
+        v-model="selectedLabels"
+        :label="t('queue.filter.label')"
+        :options="labelOptions"
+        :empty-hint="t('queue.filter.noLabels')"
+      />
+      <FilterMenu
+        v-model="selectedSla"
+        :label="t('queue.filter.sla')"
+        :options="slaOptions"
+        single
+      />
+      <FilterMenu
+        v-model="selectedCreatedWithin"
+        :label="t('queue.filter.createdWithin')"
+        :options="createdWithinOptions"
+        single
+      />
+      <FilterMenu
+        v-model="selectedNotUpdatedFor"
+        :label="t('queue.filter.notUpdatedFor')"
+        :options="notUpdatedForOptions"
+        single
+      />
+      <input
+        v-model="typedReporter"
+        type="search"
+        :aria-label="t('queue.filter.reporter')"
+        :placeholder="t('queue.filter.reporter')"
+        :class="[inlineInputClass, 'w-full sm:w-56']"
+      />
+      <select
+        v-model="order"
+        :aria-label="t('queue.filter.order')"
+        :class="[inlineInputClass, 'w-full sm:w-auto']"
+      >
+        <option v-for="choice in queueOrders" :key="choice" :value="choice">
+          {{ t(`queue.filter.orders.${choice}`) }}
+        </option>
+      </select>
+      <button
+        v-if="!isEmpty"
+        type="button"
+        :class="quietButtonClass"
+        @click="filter = emptyFilter()"
+      >
+        {{ t('queue.filter.clear') }}
+      </button>
+    </div>
   </div>
 </template>
