@@ -1,5 +1,5 @@
 import { request } from '@playwright/test'
-import { expect, test } from './fixtures'
+import { expect, test, confirmIn } from './fixtures'
 
 test('an admin connects a monitoring tool and staff handle its alerts', async ({
   page,
@@ -63,8 +63,8 @@ test('an admin connects a monitoring tool and staff handle its alerts', async ({
 
   await page.goto('alerts')
   await page.getByRole('combobox', { name: /^サービス/ }).selectOption({ label: 'ネットワーク' })
-  page.once('dialog', (dialog) => dialog.accept())
   await integrations.getByRole('button', { name: `削除: Prometheus ${stamp}` }).click()
+  await confirmIn(page, '削除')
   await expect(
     integrations.getByRole('listitem').filter({ hasText: `Prometheus ${stamp}` }),
   ).toHaveCount(0)

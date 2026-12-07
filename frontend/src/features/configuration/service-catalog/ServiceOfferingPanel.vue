@@ -19,6 +19,8 @@ import {
   type ServiceOption,
 } from './offering-api'
 import OfferingItemForm from './OfferingItemForm.vue'
+import { confirmAction } from '@/shared/ui/confirm'
+import { notify } from '@/shared/ui/toast'
 
 const props = defineProps<{ serviceId: string; serviceName: string; editable: boolean }>()
 
@@ -113,19 +115,36 @@ function move(index: number, step: -1 | 1) {
   )
 }
 
-function removePlan(plan: Plan) {
-  if (!window.confirm(t('serviceCatalog.offering.deletePlanConfirm', { name: plan.name }))) return
+async function removePlan(plan: Plan) {
+  const confirmed = await confirmAction({
+    message: t('serviceCatalog.offering.deletePlanConfirm', { name: plan.name }),
+    action: t('common.delete'),
+    destructive: true,
+  })
+  if (!confirmed) return
   deleteOption.reset()
   reorder.reset()
-  deletePlan.mutate(plan.id)
+  deletePlan.mutate(plan.id, {
+    onSuccess: () => {
+      notify(t('common.deleted', { name: plan.name }))
+    },
+  })
 }
 
-function removeOption(option: ServiceOption) {
-  if (!window.confirm(t('serviceCatalog.offering.deleteOptionConfirm', { name: option.name })))
-    return
+async function removeOption(option: ServiceOption) {
+  const confirmed = await confirmAction({
+    message: t('serviceCatalog.offering.deleteOptionConfirm', { name: option.name }),
+    action: t('common.delete'),
+    destructive: true,
+  })
+  if (!confirmed) return
   deletePlan.reset()
   reorder.reset()
-  deleteOption.mutate(option.id)
+  deleteOption.mutate(option.id, {
+    onSuccess: () => {
+      notify(t('common.deleted', { name: option.name }))
+    },
+  })
 }
 </script>
 

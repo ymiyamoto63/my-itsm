@@ -1,4 +1,4 @@
-import { expect, signOut, test } from './fixtures'
+import { expect, signOut, test, confirmIn } from './fixtures'
 
 test('a customer shares a request with their organization', async ({ page, signIn, browser }) => {
   const organization = `総務部 ${String(Date.now())}`
@@ -160,8 +160,8 @@ test('an admin groups organizations under customer companies', async ({ page, si
   await contracts.getByRole('button', { name: '保存' }).click()
   await expect(contract).toContainText('2026-04-01 〜 2026-04-30')
   await expect(contract.getByText('終了', { exact: true })).toBeVisible()
-  page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: '企業を削除' }).click()
+  await confirmIn(page, '削除')
   await expect(page.getByRole('button', { name: `顧客企業 ${company}`, exact: true })).toHaveCount(
     0,
   )

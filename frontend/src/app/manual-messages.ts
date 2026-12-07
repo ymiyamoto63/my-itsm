@@ -1,6 +1,6 @@
 import type { NavRoute } from './navigation'
 
-export type EverywhereFeature = 'assistant'
+export type EverywhereFeature = 'assistant' | 'feedback'
 
 interface ManualSection {
   summary: string
@@ -320,6 +320,14 @@ const everywhere = {
       '会話は画面を移っても残ります。「新しい会話」で消せます。ブラウザを再読み込みしたときと、サインアウトしたときにも消えます。',
     ],
   },
+  feedback: {
+    summary:
+      '削除や取り消し、お客様へのメールなど、やり直しにくい操作の前には確認の画面が出ます。操作が終わると、画面の右下 (スマートフォンでは下) に結果が短く出ます。',
+    steps: [
+      '確認の画面で、操作の名前のボタン (「削除」など) を押すと進み、「キャンセル」か Esc で何もせずに閉じます。削除のボタンは赤で出ます。',
+      '結果の知らせは 5 秒ほどで消えます。× で先に閉じられます。',
+    ],
+  },
 } satisfies Record<EverywhereFeature, ManualSection>
 
 export const manualMessages = {
@@ -332,6 +340,7 @@ export const manualMessages = {
     noMatch: '「{query}」を含む説明はありません。',
     open: 'この画面を開く',
     everywhereLabel: 'どの画面でも使える機能',
+    feedbackTitle: '確認と結果の知らせ',
     sections,
     everywhere,
   },

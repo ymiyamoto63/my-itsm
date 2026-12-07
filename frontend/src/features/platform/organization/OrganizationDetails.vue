@@ -9,6 +9,8 @@ import {
   useRenameOrganization,
 } from './api'
 import OrganizationMembers from './OrganizationMembers.vue'
+import { confirmAction } from '@/shared/ui/confirm'
+import { notify } from '@/shared/ui/toast'
 
 const props = defineProps<{
   organization: { id: string; name: string }
@@ -55,10 +57,17 @@ function moveToCompany() {
   )
 }
 
-function remove() {
-  if (!window.confirm(t('organization.deleteConfirm', { name: props.organization.name }))) return
+async function remove() {
+  const { name } = props.organization
+  const confirmed = await confirmAction({
+    message: t('organization.deleteConfirm', { name }),
+    action: t('common.delete'),
+    destructive: true,
+  })
+  if (!confirmed) return
   deleteOrganization.mutate(props.organization.id, {
     onSuccess: () => {
+      notify(t('common.deleted', { name }))
       emit('deleted')
     },
     onError: (error) => {
