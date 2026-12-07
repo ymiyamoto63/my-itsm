@@ -1010,13 +1010,21 @@ interface Schemas {
     articles: (Schemas["com.example.backend.selfservice.helpcenter.web.HelpCenterController.ArticleResponse"])[]
     requestTypes: (Schemas["com.example.backend.selfservice.helpcenter.web.HelpCenterController.RequestTypeResponse"])[]
   }
+  "com.example.backend.selfservice.knowledge.web.ArticleCustomer": {
+    id: string
+    kind: "ORGANIZATION" | "COMPANY"
+  }
   "com.example.backend.selfservice.knowledge.web.ArticleRequest": {
+    audience: "PUBLIC" | "CONTRACTED" | "CUSTOMERS" | "STAFF"
     body: string
+    customers: (Schemas["com.example.backend.selfservice.knowledge.web.ArticleCustomer"])[]
     published: boolean
     title: string
   }
   "com.example.backend.selfservice.knowledge.web.ArticleResponse": {
+    audience: "PUBLIC" | "CONTRACTED" | "CUSTOMERS" | "STAFF"
     body: string
+    customers: (Schemas["com.example.backend.selfservice.knowledge.web.ArticleCustomer"])[]
     helpful: number
     id: string
     published: boolean

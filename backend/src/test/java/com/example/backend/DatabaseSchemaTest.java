@@ -20,6 +20,7 @@ import com.example.backend.platform.team.domain.AssignmentMethod;
 import com.example.backend.platform.workflow.domain.ApprovalScope;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.selfservice.announcement.domain.Tone;
+import com.example.backend.selfservice.knowledge.domain.ArticleAudience;
 import com.example.backend.servicedesk.link.domain.LinkKind;
 import com.example.backend.servicedesk.request.domain.ActivityChange;
 import com.example.backend.servicedesk.request.domain.ChangeRisk;
@@ -90,6 +91,7 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("teams_assignment_is_known", namesOf(AssignmentMethod.values())),
             Map.entry("staff_fields_kind_is_known", namesOf(FieldKind.values())),
             Map.entry("announcements_tone_is_known", namesOf(Tone.values())),
+            Map.entry("articles_audience_is_known", namesOf(ArticleAudience.values())),
             Map.entry("change_records_result_is_known", namesOf(ChangeResult.values())),
             Map.entry("request_tasks_status_is_known", namesOf(TaskStatus.values())),
             Map.entry("request_assessments_impact_is_known", namesOf(ImpactLevel.values())),

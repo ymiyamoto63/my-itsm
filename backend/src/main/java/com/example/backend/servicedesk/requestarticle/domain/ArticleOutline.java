@@ -1,5 +1,6 @@
 package com.example.backend.servicedesk.requestarticle.domain;
 
+import com.example.backend.selfservice.knowledge.domain.ArticleAudience;
 import com.example.backend.selfservice.knowledge.domain.ArticleDraft;
 import com.example.backend.servicedesk.request.domain.Activity;
 import com.example.backend.servicedesk.request.domain.ActivityChange;
@@ -32,7 +33,9 @@ public final class ArticleOutline {
                 %s
                 """.formatted(
                         request.key().value(), shortened(symptom, SECTION_LIMIT), shortened(answer, SECTION_LIMIT)),
-                false);
+                false,
+                ArticleAudience.CONTRACTED,
+                List.of());
     }
 
     static Optional<String> lastReply(ServiceRequest request, List<Activity> history) {

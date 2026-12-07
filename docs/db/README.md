@@ -26,7 +26,7 @@ my-itsm が保存するデータの設計書。表をドメインに分け、ド
 | --- | --- | ---: | --- |
 | 基盤 (`platform`) | ほかのすべてのドメインが使う、利用者、顧客企業と組織、主管部、サービス、リクエストタイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、department、itservice、team、workflow、branding) が持つ。 | 25 | [platform.md](platform.md) |
 | 構成 (`configuration`) | 提供しているサービスと顧客企業との契約、依頼に結び付ける資産 (PC やライセンスなど)。バックエンドの `configuration` グループの機能 (servicecatalog、contract、asset) が持つ。 | 10 | [configuration.md](configuration.md) |
-| セルフサービス (`selfservice`) | お客様が自分で解決するための記事と、ポータルに出すお知らせ。バックエンドの `selfservice` グループの機能 (knowledge、helpcenter、announcement) が持つ。 | 5 | [selfservice.md](selfservice.md) |
+| セルフサービス (`selfservice`) | お客様が自分で解決するための記事と、ポータルに出すお知らせ。バックエンドの `selfservice` グループの機能 (knowledge、helpcenter、announcement) が持つ。 | 6 | [selfservice.md](selfservice.md) |
 | サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、sla など) が持つ。 | 25 | [servicedesk.md](servicedesk.md) |
 | ITSM (`itsm`) | 重大インシデント・問題・変更として扱う依頼に付ける記録と、依頼の影響するサービス。バックエンドの `itsm` グループの機能 (majorincident、problem、change、affectedservice、requestannouncement) が持つ。 | 5 | [itsm.md](itsm.md) |
 | 当番とアラート (`alerting`) | 監視ツールからのアラートを受け、オンコールの当番に知らせ、応答がなければエスカレーションする。バックエンドの `alerting` グループの機能 (alert、oncall) が持つ。 | 7 | [alerting.md](alerting.md) |
@@ -48,7 +48,7 @@ flowchart LR
     integration["自動化と連携 (integration)"]
     analytics["分析と監査 (analytics)"]
     configuration -->|10| platform
-    selfservice -->|5| platform
+    selfservice -->|7| platform
     servicedesk -->|29| platform
     servicedesk -->|5| configuration
     servicedesk -->|1| selfservice
@@ -69,10 +69,10 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V116__add_request_announcements.sql` |
-| 表の数 | 83 |
-| 列の数 | 421 |
-| 外部キーの数 | 146 |
+| 最新のマイグレーション | `V117__add_article_audiences.sql` |
+| 表の数 | 84 |
+| 列の数 | 425 |
+| 外部キーの数 | 149 |
 
 ## 表の一覧
 
@@ -85,6 +85,7 @@ flowchart LR
 | [`announcement_customers`](selfservice.md#announcement_customers) | お知らせの顧客 | `selfservice` | お知らせ | `V114__add_announcement_customers.sql` |
 | [`announcements`](selfservice.md#announcements) | お知らせ | `selfservice` | お知らせ | `V52__create_announcements.sql` |
 | [`api_tokens`](platform.md#api_tokens) | API トークン | `platform` | 利用者と組織 | `V33__create_api_tokens.sql` |
+| [`article_customers`](selfservice.md#article_customers) | 記事の顧客 | `selfservice` | ナレッジ | `V117__add_article_audiences.sql` |
 | [`article_feedback`](selfservice.md#article_feedback) | 記事の評価 | `selfservice` | ナレッジ | `V15__create_article_feedback.sql` |
 | [`article_thumbnails`](selfservice.md#article_thumbnails) | 記事のサムネイル | `selfservice` | ナレッジ | `V21__create_article_thumbnails.sql` |
 | [`articles`](selfservice.md#articles) | 記事 | `selfservice` | ナレッジ | `V14__create_articles.sql` |

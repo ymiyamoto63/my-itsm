@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { AssetCustomerPicker } from '@/features/configuration/asset'
 import { HttpError } from '@/shared/api/http'
 import {
   cardClass,
@@ -10,14 +11,17 @@ import {
   secondaryButtonClass,
 } from '@/shared/ui/classes'
 import {
+  audiences,
   thumbnailUrl,
   useDeleteArticle,
   useSaveArticle,
   type Article,
+  type ArticleCustomer,
   type ArticleInput,
   type ThumbnailChange,
 } from './api'
 import ArticleThumbnail from './ArticleThumbnail.vue'
+import { useCustomerNames } from './customer-names'
 import { thumbnailProblem, thumbnailTypes, type ThumbnailProblem } from './thumbnail'
 
 const props = defineProps<{ itServiceKey: string; article: Article | null }>()
@@ -32,10 +36,28 @@ function inputOf(article: Article | null): ArticleInput {
     title: article?.title ?? '',
     body: article?.body ?? '',
     published: article?.published ?? false,
+    audience: article?.audience ?? 'CONTRACTED',
+    customers: article?.customers ?? [],
   }
 }
 
 const input = ref<ArticleInput>(inputOf(props.article))
+const customerNames = useCustomerNames()
+const chosenCustomers = computed({
+  get: () => input.value.customers.map((customer) => customer.id),
+  set: (ids: string[]) => {
+    input.value.customers = customerNames.value
+      .filter((choice) => ids.includes(choice.id))
+      .map((choice) => ({ kind: choice.kind, id: choice.id }))
+  },
+})
+
+function addCustomer(customer: ArticleCustomer) {
+  if (!chosenCustomers.value.includes(customer.id)) {
+    input.value.customers = [...input.value.customers, { kind: customer.kind, id: customer.id }]
+  }
+}
+
 const thumbnail = ref<ThumbnailChange>({ kind: 'keep' })
 const pickedUrl = ref<string | null>(null)
 const pickProblem = ref<ThumbnailProblem | null>(null)
@@ -87,7 +109,13 @@ const changed = computed(
     thumbnail.value.kind !== 'keep' ||
     JSON.stringify(input.value) !== JSON.stringify(inputOf(props.article)),
 )
-const complete = computed(() => input.value.title.trim() !== '' && input.value.body.trim() !== '')
+const missingCustomers = computed(
+  () => input.value.audience === 'CUSTOMERS' && input.value.customers.length === 0,
+)
+const complete = computed(
+  () =>
+    input.value.title.trim() !== '' && input.value.body.trim() !== '' && !missingCustomers.value,
+)
 const error = computed(() => {
   const failure = save.error.value ?? deleteArticle.error.value
   if (failure === null) return null
@@ -100,7 +128,12 @@ function submit() {
   save.mutate(
     {
       id: props.article?.id ?? null,
-      input: { ...input.value, title: input.value.title.trim(), body: input.value.body.trim() },
+      input: {
+        ...input.value,
+        title: input.value.title.trim(),
+        body: input.value.body.trim(),
+        customers: input.value.audience === 'CUSTOMERS' ? input.value.customers : [],
+      },
       thumbnail: thumbnail.value,
     },
     {
@@ -185,6 +218,41 @@ function removeArticle() {
           </p>
         </div>
       </div>
+    </fieldset>
+    <fieldset class="space-y-2">
+      <legend class="block text-sm font-medium">{{ t('knowledge.audience.label') }}</legend>
+      <label v-for="audience in audiences" :key="audience" class="flex items-start gap-2 text-sm">
+        <input
+          v-model="input.audience"
+          type="radio"
+          name="article-audience"
+          :value="audience"
+          class="mt-0.5"
+        />
+        <span>
+          <span class="block font-medium">{{ t(`knowledge.audience.${audience}`) }}</span>
+          <span class="block text-slate-500 dark:text-slate-400">{{
+            t(`knowledge.audience.hint.${audience}`)
+          }}</span>
+        </span>
+      </label>
+    </fieldset>
+    <fieldset v-if="input.audience === 'CUSTOMERS'" class="space-y-2">
+      <legend class="block text-sm font-medium">{{ t('knowledge.customers') }}</legend>
+      <div class="max-h-48 space-y-1 overflow-y-auto">
+        <label
+          v-for="choice in customerNames"
+          :key="choice.id"
+          class="flex items-center gap-2 text-sm"
+        >
+          <input v-model="chosenCustomers" type="checkbox" :value="choice.id" />
+          {{ choice.label }}
+        </label>
+      </div>
+      <AssetCustomerPicker @pick="addCustomer" />
+      <p v-if="missingCustomers" class="text-xs text-amber-700 dark:text-amber-300">
+        {{ t('knowledge.noCustomers') }}
+      </p>
     </fieldset>
     <label class="flex items-start gap-2 text-sm">
       <input v-model="input.published" type="checkbox" class="mt-0.5" />

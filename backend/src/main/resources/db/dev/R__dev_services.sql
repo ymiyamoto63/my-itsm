@@ -92,13 +92,15 @@ JOIN request_types rt ON rt.service_id = p.id AND rt.name = '通信の障害'
 WHERE p.key = 'NET'
 ON CONFLICT (service_id) DO NOTHING;
 
-INSERT INTO articles (service_id, title, body, published)
-SELECT p.id, a.title, a.body, a.published
+INSERT INTO articles (service_id, title, body, published, audience)
+SELECT p.id, a.title, a.body, a.published, a.audience
 FROM (VALUES
-    ('NET', 'VPN につながらないとき', E'まず PC を再起動してください。\n\nそれでもつながらない場合は、VPN アプリを最新の版に更新してから、もう一度ログインしてください。', true),
-    ('NET', 'パスワードを忘れたとき', E'ログイン画面の「パスワードを忘れた」から再設定できます。\n\n再設定のメールが届かない場合は、迷惑メールのフォルダを確認してください。', true),
-    ('NET', '拠点のルーターの設定 (作成中)', '拠点ごとの設定手順をまとめる。', false),
-    ('CLD', 'ディスクがいっぱいになったとき', E'不要なログを消すか、管理画面からディスクを広げてください。\n\n広げられないときは、このサービスに依頼してください。', true)
-) AS a (service_key, title, body, published)
+    ('NET', 'VPN につながらないとき', E'まず PC を再起動してください。\n\nそれでもつながらない場合は、VPN アプリを最新の版に更新してから、もう一度ログインしてください。', true, 'CONTRACTED'),
+    ('NET', 'パスワードを忘れたとき', E'ログイン画面の「パスワードを忘れた」から再設定できます。\n\n再設定のメールが届かない場合は、迷惑メールのフォルダを確認してください。', true, 'PUBLIC'),
+    ('NET', 'サンプル商事の拠点から VPN につなぐとき', E'サンプル商事の拠点では、専用の接続先 vpn-sample.my-itsm.example を使ってください。', true, 'CUSTOMERS'),
+    ('NET', '回線が切れたときの一次切り分け', E'監視の画面で拠点のルーターの状態を確かめてから、回線の事業者に問い合わせてください。', true, 'STAFF'),
+    ('NET', '拠点のルーターの設定 (作成中)', '拠点ごとの設定手順をまとめる。', false, 'CONTRACTED'),
+    ('CLD', 'ディスクがいっぱいになったとき', E'不要なログを消すか、管理画面からディスクを広げてください。\n\n広げられないときは、このサービスに依頼してください。', true, 'CONTRACTED')
+) AS a (service_key, title, body, published, audience)
 JOIN services p ON p.key = a.service_key
 WHERE NOT EXISTS (SELECT 1 FROM articles existing WHERE existing.service_id = p.id);

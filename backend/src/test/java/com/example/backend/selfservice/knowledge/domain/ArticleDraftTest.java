@@ -1,0 +1,41 @@
+package com.example.backend.selfservice.knowledge.domain;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.example.backend.platform.organization.domain.CustomerScope;
+import com.example.backend.platform.organization.domain.CustomerScopeId;
+import com.example.backend.shared.domain.InvalidInputException;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.IntStream;
+import org.junit.jupiter.api.Test;
+
+class ArticleDraftTest {
+
+    private static final CustomerScopeId COMPANY = new CustomerScopeId(CustomerScope.Kind.COMPANY, UUID.randomUUID());
+
+    @Test
+    void onlyArticlesForNamedCustomersNameCustomers() {
+        assertThat(new ArticleDraft("t", "b", true, ArticleAudience.CUSTOMERS, List.of(COMPANY, COMPANY)).customers())
+                .containsExactly(COMPANY);
+        assertThatThrownBy(() -> new ArticleDraft("t", "b", true, ArticleAudience.CUSTOMERS, List.of()))
+                .isInstanceOf(InvalidInputException.class);
+        assertThatThrownBy(() -> new ArticleDraft("t", "b", true, ArticleAudience.CONTRACTED, List.of(COMPANY)))
+                .isInstanceOf(InvalidInputException.class);
+    }
+
+    @Test
+    void customersAreLimited() {
+        List<CustomerScopeId> most = IntStream.range(0, ArticleDraft.MAX_CUSTOMERS)
+                .mapToObj(i -> new CustomerScopeId(CustomerScope.Kind.ORGANIZATION, UUID.randomUUID()))
+                .toList();
+        assertThat(new ArticleDraft("t", "b", true, ArticleAudience.CUSTOMERS, most).customers())
+                .hasSize(ArticleDraft.MAX_CUSTOMERS);
+        List<CustomerScopeId> tooMany = IntStream.rangeClosed(0, ArticleDraft.MAX_CUSTOMERS)
+                .mapToObj(i -> new CustomerScopeId(CustomerScope.Kind.ORGANIZATION, UUID.randomUUID()))
+                .toList();
+        assertThatThrownBy(() -> new ArticleDraft("t", "b", true, ArticleAudience.CUSTOMERS, tooMany))
+                .isInstanceOf(InvalidInputException.class);
+    }
+}
