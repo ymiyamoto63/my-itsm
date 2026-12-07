@@ -57,7 +57,7 @@ function save() {
   <section :class="[cardClass, 'space-y-3 p-5']" :aria-label="t('queue.changePlan.title')">
     <div>
       <h2 class="text-sm font-semibold">{{ t('queue.changePlan.title') }}</h2>
-      <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+      <p class="mt-1 text-xs text-muted">
         {{ t('queue.changePlan.lead', { days: LONGEST_CHANGE_DAYS }) }}
       </p>
     </div>
@@ -84,7 +84,7 @@ function save() {
         </label>
         <input id="change-end" v-model="end" type="datetime-local" :class="inputClass" />
       </div>
-      <p v-if="problem !== null && problem !== 'missing'" class="text-xs text-red-600" role="alert">
+      <p v-if="problem !== null && problem !== 'missing'" class="text-xs text-danger" role="alert">
         {{ t(`queue.changePlan.problems.${problem}`, { days: LONGEST_CHANGE_DAYS }) }}
       </p>
       <button
@@ -94,18 +94,18 @@ function save() {
       >
         {{ t('queue.changePlan.save') }}
       </button>
-      <p v-if="change.isSuccess.value" role="status" class="text-xs text-emerald-700">
+      <p v-if="change.isSuccess.value" role="status" class="text-xs text-success">
         {{ t('queue.changePlan.saved') }}
       </p>
-      <p v-if="change.error.value" role="alert" class="text-sm text-red-600">
+      <p v-if="change.error.value" role="alert" class="text-sm text-danger">
         {{ t('queue.changeFailed') }}
       </p>
     </form>
     <div
       v-if="planned !== null && overlapping.length > 0"
-      class="space-y-2 rounded-lg bg-amber-50 p-3 dark:bg-amber-500/10"
+      class="space-y-2 rounded-lg bg-warning-soft p-3"
     >
-      <p class="text-xs font-medium text-amber-800 dark:text-amber-200">
+      <p class="text-xs font-medium text-warning-strong">
         {{ t('queue.changePlan.overlaps', { count: overlapping.length }) }}
       </p>
       <ul class="space-y-1">
@@ -114,13 +114,13 @@ function save() {
             :to="`/queue/${item.request.key}`"
             class="min-w-0 truncate text-sm hover:underline"
           >
-            <span class="font-mono text-xs text-slate-500">{{ item.request.key }}</span>
+            <span class="font-mono text-xs text-muted">{{ item.request.key }}</span>
             {{ item.request.summary }}
           </RouterLink>
           <StatusBadge :status="item.request.status" />
         </li>
       </ul>
-      <p class="text-xs text-amber-800 dark:text-amber-200">
+      <p class="text-xs text-warning-strong">
         {{
           t('queue.changePlan.overlapHint', {
             from: formatDateTime(planned.from),

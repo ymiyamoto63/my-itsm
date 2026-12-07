@@ -46,13 +46,13 @@ function save() {
         :maxlength="DEPARTMENT_NAME_LIMIT"
         :class="inputClass"
       />
-      <p v-if="!renamable" class="text-xs text-slate-500 dark:text-slate-400">
+      <p v-if="!renamable" class="text-xs text-muted">
         {{ t('department.nameByAdmin') }}
       </p>
     </div>
     <fieldset class="space-y-1.5">
       <legend class="text-sm font-medium">{{ t('department.members') }}</legend>
-      <p class="text-xs text-slate-500 dark:text-slate-400">
+      <p class="text-xs text-muted">
         {{ administersSystem ? t('department.systemHint') : t('department.membersHint') }}
       </p>
       <div class="grid gap-2 sm:grid-cols-2">
@@ -86,7 +86,7 @@ function save() {
         </div>
       </div>
     </fieldset>
-    <p v-if="error" role="alert" class="text-sm text-red-600">
+    <p v-if="error" role="alert" class="text-sm text-danger">
       {{
         error instanceof HttpError && error.status === 409
           ? t('department.inUse')

@@ -75,7 +75,7 @@ async function removeType() {
   <section :class="[cardClass, 'space-y-4 p-5']" :aria-label="t('asset.types.title')">
     <div>
       <h2 class="text-base font-semibold">{{ t('asset.types.title') }}</h2>
-      <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t('asset.types.lead') }}</p>
+      <p class="mt-1 text-xs text-muted">{{ t('asset.types.lead') }}</p>
     </div>
     <div class="flex flex-wrap gap-2">
       <button
@@ -110,7 +110,7 @@ async function removeType() {
           :class="inputClass"
         />
       </div>
-      <p v-if="error" role="alert" class="text-sm text-red-600 sm:col-span-2 dark:text-red-400">
+      <p v-if="error" role="alert" class="text-sm text-danger sm:col-span-2">
         {{ error }}
       </p>
       <div class="flex gap-2 sm:col-span-2">
@@ -124,7 +124,7 @@ async function removeType() {
         <button
           v-if="selected !== undefined"
           type="button"
-          :class="[secondaryButtonClass, 'ml-auto text-red-600']"
+          :class="[secondaryButtonClass, 'ml-auto text-danger']"
           :disabled="deleteType.isPending.value"
           @click="removeType"
         >

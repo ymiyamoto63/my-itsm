@@ -18,28 +18,26 @@ const viewing = ref<Attachment>()
           v-if="attachment.image"
           type="button"
           :aria-label="t('request.activity.viewImage', { name: attachment.fileName })"
-          class="block overflow-hidden rounded-lg border border-slate-200 hover:border-brand-300 dark:border-slate-700"
+          class="block overflow-hidden rounded-lg border border-line hover:border-brand-300"
           @click="viewing = attachment"
         >
           <img
             :src="previewUrl(attachment)"
             :alt="attachment.fileName"
             loading="lazy"
-            class="h-28 max-w-60 bg-slate-50 object-cover dark:bg-slate-800"
+            class="h-28 max-w-60 bg-sunken object-cover"
           />
         </button>
         <a
           v-else
           :href="attachmentUrl(attachment)"
-          class="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs hover:border-brand-300 hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700"
+          class="flex items-center gap-2 rounded-lg border border-line bg-sunken px-2.5 py-1 text-xs hover:border-brand-300 hover:bg-brand-50 dark:hover:bg-sunken-strong"
         >
           <span aria-hidden="true">📎</span>
           <span class="truncate font-medium text-brand-700 dark:text-brand-100">{{
             attachment.fileName
           }}</span>
-          <span class="shrink-0 text-slate-500 dark:text-slate-400">{{
-            formatSize(attachment.size)
-          }}</span>
+          <span class="shrink-0 text-muted">{{ formatSize(attachment.size) }}</span>
         </a>
       </li>
     </ul>

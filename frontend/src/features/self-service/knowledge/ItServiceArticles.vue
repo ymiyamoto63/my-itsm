@@ -47,10 +47,10 @@ async function select(id: string | undefined) {
           <li v-for="article in articles.data.value" :key="article.id">
             <button
               type="button"
-              class="w-full rounded-lg px-3 py-2 text-left text-sm transition hover:bg-white dark:hover:bg-slate-900"
+              class="w-full rounded-lg px-3 py-2 text-left text-sm transition hover:bg-surface"
               :class="
                 article.id === selectedId
-                  ? 'bg-white font-semibold shadow-xs ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800'
+                  ? 'bg-surface font-semibold shadow-xs ring-1 ring-line'
                   : ''
               "
               :aria-current="article.id === selectedId ? 'true' : undefined"
@@ -59,19 +59,19 @@ async function select(id: string | undefined) {
               <span class="flex items-start gap-3">
                 <ArticleThumbnail
                   :src="thumbnailUrl(itServiceKey, article)"
-                  class="mt-0.5 w-14 shrink-0 rounded ring-1 ring-slate-200 dark:ring-slate-800"
+                  class="mt-0.5 w-14 shrink-0 rounded ring-1 ring-line"
                 />
                 <span class="min-w-0">
                   <span class="block">{{ article.title }}</span>
                   <span
-                    class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-normal text-slate-500"
+                    class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-normal text-muted"
                   >
                     <span
                       class="rounded-full px-1.5 py-0.5"
                       :class="
                         article.published
-                          ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-200'
-                          : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                          ? 'bg-success-soft text-success-strong'
+                          : 'bg-sunken text-secondary'
                       "
                     >
                       {{ article.published ? t('knowledge.published') : t('knowledge.draft') }}

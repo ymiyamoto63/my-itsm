@@ -61,23 +61,15 @@ function pickLogo(event: Event) {
             <span>{{ t('branding.name.label') }}</span>
             <input v-model="name" required :maxlength="nameLimit" :class="inputClass" />
           </label>
-          <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('branding.name.hint') }}</p>
+          <p class="text-xs text-muted">{{ t('branding.name.hint') }}</p>
           <div class="flex items-center gap-3">
             <button type="submit" :class="primaryButtonClass" :disabled="rename.isPending.value">
               {{ t('branding.name.save') }}
             </button>
-            <p
-              v-if="rename.isSuccess.value"
-              role="status"
-              class="text-sm text-emerald-700 dark:text-emerald-300"
-            >
+            <p v-if="rename.isSuccess.value" role="status" class="text-sm text-success">
               {{ t('branding.name.saved') }}
             </p>
-            <p
-              v-if="rename.error.value"
-              role="alert"
-              class="text-sm text-red-600 dark:text-red-400"
-            >
+            <p v-if="rename.error.value" role="alert" class="text-sm text-danger">
               {{ t('branding.name.failed') }}
             </p>
           </div>
@@ -91,13 +83,13 @@ function pickLogo(event: Event) {
               v-if="branding.data.value && logoUrl(branding.data.value) !== null"
               :src="logoUrl(branding.data.value) ?? ''"
               :alt="t('branding.logo.current')"
-              class="size-16 rounded-lg border border-slate-200 object-contain dark:border-slate-700"
+              class="size-16 rounded-lg border border-line object-contain"
             />
-            <p v-else class="text-sm text-slate-500 dark:text-slate-400">
+            <p v-else class="text-sm text-muted">
               {{ t('branding.logo.none') }}
             </p>
           </div>
-          <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('branding.logo.hint') }}</p>
+          <p class="text-xs text-muted">{{ t('branding.logo.hint') }}</p>
           <div class="flex flex-wrap items-center gap-3">
             <label :class="[secondaryButtonClass, 'cursor-pointer']">
               {{ t('branding.logo.choose') }}
@@ -119,24 +111,16 @@ function pickLogo(event: Event) {
               {{ t('branding.logo.remove') }}
             </button>
           </div>
-          <p
-            v-if="pickProblem === 'type'"
-            role="alert"
-            class="text-sm text-red-600 dark:text-red-400"
-          >
+          <p v-if="pickProblem === 'type'" role="alert" class="text-sm text-danger">
             {{ t('branding.logo.wrongType') }}
           </p>
-          <p
-            v-if="pickProblem === 'size'"
-            role="alert"
-            class="text-sm text-red-600 dark:text-red-400"
-          >
+          <p v-if="pickProblem === 'size'" role="alert" class="text-sm text-danger">
             {{ t('branding.logo.tooLarge') }}
           </p>
           <p
             v-if="setLogo.error.value || removeLogo.error.value"
             role="alert"
-            class="text-sm text-red-600 dark:text-red-400"
+            class="text-sm text-danger"
           >
             {{ t('branding.logo.failed') }}
           </p>

@@ -40,13 +40,13 @@ function markSeen(open: boolean) {
       :aria-label="
         unseen > 0 ? t('announcement.bellUnseen', { count: unseen }) : t('announcement.bell')
       "
-      class="relative flex size-9 items-center leading-9 justify-center rounded-full text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+      class="relative flex size-9 items-center leading-9 justify-center rounded-full text-secondary transition hover:bg-sunken"
     >
       <AppIcon name="bell" />
       <span
         v-if="unseen > 0"
         aria-hidden="true"
-        class="absolute top-0.5 right-0.5 min-w-4 rounded-full bg-red-600 px-1 text-center text-[10px] leading-4 font-semibold text-white"
+        class="absolute top-0.5 right-0.5 min-w-4 rounded-full bg-danger-solid px-1 text-center text-[10px] leading-4 font-semibold text-on-accent"
         >{{ unseen }}</span
       >
     </PopoverTrigger>
@@ -57,22 +57,19 @@ function markSeen(open: boolean) {
         :class="[cardClass, 'z-30 max-h-96 w-80 max-w-[calc(100vw-2rem)] overflow-y-auto p-3']"
       >
         <p class="text-sm font-semibold">{{ t('announcement.bell') }}</p>
-        <p v-if="current.length === 0" class="mt-2 text-sm text-slate-500 dark:text-slate-400">
+        <p v-if="current.length === 0" class="mt-2 text-sm text-muted">
           {{ t('announcement.none') }}
         </p>
         <ul v-else class="mt-2 space-y-3">
           <li v-for="announcement in current" :key="announcement.id" class="text-sm">
-            <p class="text-xs text-slate-500 dark:text-slate-400">
+            <p class="text-xs text-muted">
               {{ t(`announcement.tones.${announcement.tone}`) }}
               <template v-if="announcement.itServiceName">
                 · {{ announcement.itServiceName }}
               </template>
             </p>
             <p class="font-medium">{{ announcement.title }}</p>
-            <p
-              v-if="announcement.body"
-              class="mt-0.5 whitespace-pre-line text-slate-600 dark:text-slate-300"
-            >
+            <p v-if="announcement.body" class="mt-0.5 whitespace-pre-line text-secondary">
               {{ announcement.body }}
             </p>
           </li>

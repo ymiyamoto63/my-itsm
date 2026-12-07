@@ -158,7 +158,7 @@ async function remove() {
           <datalist id="type-groups">
             <option v-for="group in groups" :key="group" :value="group" />
           </datalist>
-          <p class="text-xs text-slate-500 dark:text-slate-400">
+          <p class="text-xs text-muted">
             {{ t('itServiceAdmin.typeGroupHint') }}
           </p>
         </div>
@@ -175,7 +175,7 @@ async function remove() {
               {{ t(`request.workCategory.${category}`) }}
             </option>
           </select>
-          <p class="text-xs text-slate-500 dark:text-slate-400">
+          <p class="text-xs text-muted">
             {{ t(`itServiceAdmin.workCategoryHint.${draft.workCategory}`) }}
           </p>
           <label v-if="draft.workCategory === 'CHANGE'" class="flex items-start gap-2 pt-1 text-sm">
@@ -187,7 +187,7 @@ async function remove() {
             />
             <span>
               {{ t('itServiceAdmin.standardChange') }}
-              <span class="block text-xs text-slate-500 dark:text-slate-400">
+              <span class="block text-xs text-muted">
                 {{ t('itServiceAdmin.standardChangeHint') }}
               </span>
             </span>
@@ -199,7 +199,7 @@ async function remove() {
         <div class="flex items-start justify-between gap-4">
           <div>
             <h3 class="font-semibold">{{ t('itServiceAdmin.fields') }}</h3>
-            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            <p class="mt-1 text-sm text-muted">
               {{ t('itServiceAdmin.fieldsLead') }}
             </p>
           </div>
@@ -212,7 +212,7 @@ async function remove() {
             v-for="(field, index) in draft.fields"
             :key="field.clientId"
             data-test="field-row"
-            class="rounded-xl border border-slate-200 p-4 dark:border-slate-800"
+            class="rounded-xl border border-line p-4"
           >
             <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
               <div class="space-y-1">
@@ -282,7 +282,7 @@ async function remove() {
                   v-model="field.required"
                   type="checkbox"
                   data-test="field-required"
-                  class="size-4 rounded border-slate-300 accent-brand-600"
+                  class="size-4 rounded border-line-strong accent-brand-600"
                 />
                 {{ t('itServiceAdmin.required') }}
               </label>
@@ -308,7 +308,7 @@ async function remove() {
                 </button>
                 <button
                   type="button"
-                  :class="[quietButtonClass, 'text-red-600 dark:text-red-400']"
+                  :class="[quietButtonClass, 'text-danger ']"
                   @click="removeField(index)"
                 >
                   {{ t('itServiceAdmin.removeField') }}
@@ -320,7 +320,7 @@ async function remove() {
       </div>
 
       <div
-        class="sticky bottom-0 -mx-1 flex flex-wrap items-center gap-3 bg-slate-50/90 px-1 py-3 backdrop-blur dark:bg-slate-950/90"
+        class="sticky bottom-0 -mx-1 flex flex-wrap items-center gap-3 bg-canvas/90 px-1 py-3 backdrop-blur"
       >
         <button type="submit" :class="primaryButtonClass" :disabled="!canSave">
           {{ save.isPending.value ? t('common.saving') : t('common.save') }}
@@ -328,30 +328,27 @@ async function remove() {
         <button
           v-if="requestType !== null"
           type="button"
-          :class="[secondaryButtonClass, 'text-red-600 dark:text-red-400']"
+          :class="[secondaryButtonClass, 'text-danger ']"
           @click="remove"
         >
           {{ t('common.delete') }}
         </button>
-        <span v-if="dirty" class="text-sm text-amber-700 dark:text-amber-400">
+        <span v-if="dirty" class="text-sm text-warning">
           {{ t('common.unsaved') }}
         </span>
-        <ul
-          v-if="dirty && problems.length > 0"
-          class="w-full text-sm text-red-600 dark:text-red-400"
-        >
+        <ul v-if="dirty && problems.length > 0" class="w-full text-sm text-danger">
           <li v-for="problem in problems" :key="problem">
             {{ t(`itServiceAdmin.problems.${problem}`) }}
           </li>
         </ul>
-        <p v-if="saveError" role="alert" class="w-full text-sm text-red-600 dark:text-red-400">
+        <p v-if="saveError" role="alert" class="w-full text-sm text-danger">
           {{ saveError }}
         </p>
       </div>
     </div>
 
     <aside class="xl:sticky xl:top-20 xl:self-start">
-      <p class="mb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+      <p class="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">
         {{ t('itServiceAdmin.preview') }}
       </p>
       <div :class="[cardClass, 'p-5']">

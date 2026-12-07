@@ -22,7 +22,7 @@ const initial = computed(() => Array.from(name.value)[0] ?? '')
   <span
     v-else
     aria-hidden="true"
-    class="flex size-6 shrink-0 items-center justify-center rounded-md bg-brand-600 text-xs text-white"
+    class="flex size-6 shrink-0 items-center justify-center rounded-md bg-brand-600 text-xs text-on-accent"
     >{{ initial }}</span
   >
 </template>

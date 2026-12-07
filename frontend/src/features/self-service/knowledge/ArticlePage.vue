@@ -30,15 +30,15 @@ const article = useArticle(
       <article v-if="article.data.value" class="mt-3">
         <ArticleThumbnail
           :src="thumbnailUrl(itServiceKey, article.data.value)"
-          class="mb-6 rounded-2xl ring-1 ring-slate-200 dark:ring-slate-800"
+          class="mb-6 rounded-2xl ring-1 ring-line"
         />
         <h1 class="text-2xl font-bold">{{ article.data.value.title }}</h1>
-        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        <p class="mt-1 text-sm text-muted">
           {{ t('knowledge.updatedAt', { time: formatDateTime(article.data.value.updatedAt) }) }}
         </p>
         <div class="mt-6 leading-relaxed whitespace-pre-wrap">{{ article.data.value.body }}</div>
-        <div class="mt-10 border-t border-slate-200 pt-5 dark:border-slate-800">
-          <p v-if="rated" role="status" class="text-sm text-slate-600 dark:text-slate-300">
+        <div class="mt-10 border-t border-line pt-5">
+          <p v-if="rated" role="status" class="text-sm text-secondary">
             {{ t('knowledge.feedback.thanks') }}
           </p>
           <ArticleFeedback

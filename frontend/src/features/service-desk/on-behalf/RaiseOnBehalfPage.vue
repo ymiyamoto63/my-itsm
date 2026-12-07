@@ -112,23 +112,20 @@ function send() {
             type="search"
             :aria-label="t('onBehalf.customerSearch')"
             :placeholder="t('onBehalf.customerSearch')"
-            :class="[inputClass, attempted ? 'border-red-500' : '']"
+            :class="[inputClass, attempted ? 'border-danger' : '']"
           />
-          <p
-            v-if="customers.data.value?.length === 0"
-            class="text-sm text-slate-500 dark:text-slate-400"
-          >
+          <p v-if="customers.data.value?.length === 0" class="text-sm text-muted">
             {{ t('onBehalf.noCustomers') }}
           </p>
           <ul class="space-y-1">
             <li v-for="found in customers.data.value" :key="found.id">
               <button
                 type="button"
-                class="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
+                class="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-sunken"
                 @click="customer = found"
               >
                 <span class="font-medium">{{ found.displayName }}</span>
-                <span class="ml-2 text-slate-500 dark:text-slate-400">{{ found.email }}</span>
+                <span class="ml-2 text-muted">{{ found.email }}</span>
               </button>
             </li>
           </ul>
@@ -137,7 +134,7 @@ function send() {
 
       <RequestForm v-if="requestType" v-model="values" :fields="fields" :missing="missing" />
 
-      <p v-if="raise.isError.value" role="alert" class="text-sm text-red-600">
+      <p v-if="raise.isError.value" role="alert" class="text-sm text-danger">
         {{ t('onBehalf.failed') }}
       </p>
       <div class="flex justify-end">

@@ -64,11 +64,11 @@ function submit() {
       <h2 :id="`task-templates-${requestTypeId}`" class="text-sm font-semibold">
         {{ t('task.templates.title') }}
       </h2>
-      <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t('task.templates.lead') }}</p>
+      <p class="mt-1 text-xs text-muted">{{ t('task.templates.lead') }}</p>
     </div>
     <QueryState :queries="[templates]">
       <form class="space-y-2" @submit.prevent="submit">
-        <p v-if="rows.length === 0" class="text-sm text-slate-500 dark:text-slate-400">
+        <p v-if="rows.length === 0" class="text-sm text-muted">
           {{ t('task.templates.empty') }}
         </p>
         <div v-for="(row, index) in rows" :key="index" class="flex flex-wrap items-center gap-2">
@@ -113,10 +113,10 @@ function submit() {
           >
             {{ t('task.templates.save') }}
           </button>
-          <p v-if="save.isSuccess.value" role="status" class="text-sm text-slate-500">
+          <p v-if="save.isSuccess.value" role="status" class="text-sm text-muted">
             {{ t('task.templates.saved') }}
           </p>
-          <p v-if="save.isError.value" role="alert" class="text-sm text-red-600">
+          <p v-if="save.isError.value" role="alert" class="text-sm text-danger">
             {{ t('task.templates.failed') }}
           </p>
         </div>

@@ -27,7 +27,7 @@ onUnmounted(() => {
     role="dialog"
     aria-modal="true"
     :aria-label="attachment.fileName"
-    class="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-slate-950/85 p-4"
+    class="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-scrim/85 p-4"
   >
     <button
       type="button"
@@ -39,23 +39,23 @@ onUnmounted(() => {
     <img
       :src="previewUrl(attachment)"
       :alt="attachment.fileName"
-      class="relative max-h-[80vh] max-w-full rounded-lg bg-white object-contain shadow-2xl"
+      class="relative max-h-[80vh] max-w-full rounded-lg bg-paper object-contain shadow-2xl"
     />
     <div
-      class="relative flex max-w-full flex-wrap items-center justify-center gap-3 text-sm text-white"
+      class="relative flex max-w-full flex-wrap items-center justify-center gap-3 text-sm text-on-accent"
     >
       <span class="truncate font-medium">{{ attachment.fileName }}</span>
-      <span class="text-slate-300">{{ formatSize(attachment.size) }}</span>
+      <span class="text-faint">{{ formatSize(attachment.size) }}</span>
       <a
         :href="attachmentUrl(attachment)"
-        class="rounded-lg bg-white/10 px-3 py-1 hover:bg-white/20"
+        class="rounded-lg bg-paper/10 px-3 py-1 hover:bg-paper/20"
       >
         {{ t('request.activity.download') }}
       </a>
       <button
         ref="closeButton"
         type="button"
-        class="rounded-lg bg-white/10 px-3 py-1 hover:bg-white/20"
+        class="rounded-lg bg-paper/10 px-3 py-1 hover:bg-paper/20"
         @click="emit('close')"
       >
         {{ t('request.activity.closeImage') }}

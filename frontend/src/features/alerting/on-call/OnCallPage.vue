@@ -80,47 +80,44 @@ function time(instant: string) {
 
       <QueryState :queries="[schedule]">
         <div v-if="schedule.data.value" class="mt-6 space-y-6">
-          <p class="text-xs text-slate-500 dark:text-slate-400">
+          <p class="text-xs text-muted">
             {{ t('onCall.zone', { zone: schedule.data.value.zone }) }}
           </p>
           <template v-if="schedule.data.value.rotation">
             <div :class="[cardClass, 'p-5']" role="region" :aria-label="t('onCall.now')">
-              <h2 class="text-sm font-medium text-slate-500 dark:text-slate-400">
+              <h2 class="text-sm font-medium text-muted">
                 {{ t('onCall.now') }}
               </h2>
               <p class="mt-1 flex flex-wrap items-center gap-2 text-2xl font-bold">
                 {{ current?.user?.displayName ?? t('onCall.nobody') }}
                 <span
                   v-if="current?.override"
-                  class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-200"
+                  class="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning-strong"
                 >
                   {{ t('onCall.overrideTag') }}
                 </span>
               </p>
-              <p v-if="current" class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              <p v-if="current" class="mt-1 text-sm text-muted">
                 {{ t('onCall.until', { time: time(current.endsAt) }) }}
               </p>
             </div>
 
             <div :class="[cardClass, 'p-5']">
               <h2 class="text-sm font-semibold">{{ t('onCall.upcoming') }}</h2>
-              <ol
-                :aria-label="t('onCall.upcoming')"
-                class="mt-3 divide-y divide-slate-100 dark:divide-slate-800"
-              >
+              <ol :aria-label="t('onCall.upcoming')" class="mt-3 divide-y divide-line">
                 <li
                   v-for="shift in upcoming"
                   :key="shift.startsAt"
                   class="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
                 >
-                  <span class="text-slate-500 tabular-nums dark:text-slate-400">
+                  <span class="text-muted tabular-nums">
                     {{ time(shift.startsAt) }} – {{ time(shift.endsAt) }}
                   </span>
                   <span class="flex items-center gap-2 font-medium">
                     {{ shift.user?.displayName ?? t('onCall.nobody') }}
                     <span
                       v-if="shift.override"
-                      class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-200"
+                      class="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning-strong"
                     >
                       {{ t('onCall.overrideTag') }}
                     </span>

@@ -20,14 +20,14 @@ const {
     <RouterLink
       v-if="back"
       :to="back.to"
-      class="inline-block text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200"
+      class="inline-block text-sm text-muted hover:text-ink-soft"
     >
       ← {{ back.label }}
     </RouterLink>
     <div v-if="title" class="flex flex-wrap items-start justify-between gap-3">
       <div class="min-w-0">
         <h1 class="text-2xl font-bold break-words">{{ title }}</h1>
-        <p v-if="lead" class="mt-1 max-w-3xl text-sm text-slate-500 dark:text-slate-400">
+        <p v-if="lead" class="mt-1 max-w-3xl text-sm text-muted">
           {{ lead }}
         </p>
         <slot name="lead" />

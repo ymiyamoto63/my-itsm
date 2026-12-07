@@ -71,11 +71,11 @@ function submit() {
     <form class="max-w-3xl space-y-4" @submit.prevent="submit">
       <div>
         <h2 class="text-base font-semibold">{{ t('itServiceAdmin.slaMetrics.title') }}</h2>
-        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        <p class="mt-1 text-sm text-muted">
           {{ t('itServiceAdmin.slaMetrics.lead') }}
         </p>
       </div>
-      <p v-if="drafts.length === 0" class="text-sm text-slate-500 dark:text-slate-400">
+      <p v-if="drafts.length === 0" class="text-sm text-muted">
         {{ t('itServiceAdmin.slaMetrics.empty') }}
       </p>
       <section
@@ -119,7 +119,7 @@ function submit() {
                 v-model="draft.pausedIn"
                 type="checkbox"
                 :value="status"
-                class="size-4 rounded border-slate-300 dark:border-slate-600"
+                class="size-4 rounded border-line-strong"
               />
               {{ t(`request.category.${status}`) }}
             </label>
@@ -160,24 +160,20 @@ function submit() {
         <button type="submit" :class="primaryButtonClass" :disabled="!canSave">
           {{ save.isPending.value ? t('common.saving') : t('common.save') }}
         </button>
-        <span v-if="dirty" class="text-sm text-amber-700 dark:text-amber-400">
+        <span v-if="dirty" class="text-sm text-warning">
           {{ t('common.unsaved') }}
         </span>
-        <span
-          v-else-if="save.isSuccess.value"
-          role="status"
-          class="text-sm text-emerald-700 dark:text-emerald-400"
-        >
+        <span v-else-if="save.isSuccess.value" role="status" class="text-sm text-success">
           {{ t('itServiceAdmin.slaMetrics.saved') }}
         </span>
         <p
           v-for="problem in dirty ? problems : []"
           :key="problem"
-          class="w-full text-sm text-red-600 dark:text-red-400"
+          class="w-full text-sm text-danger"
         >
           {{ t(`itServiceAdmin.slaMetrics.problems.${problem}`) }}
         </p>
-        <p v-if="saveError" role="alert" class="w-full text-sm text-red-600 dark:text-red-400">
+        <p v-if="saveError" role="alert" class="w-full text-sm text-danger">
           {{ saveError }}
         </p>
       </div>

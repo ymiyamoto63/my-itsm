@@ -29,7 +29,7 @@ const recent = computed(() => {
     <AnnouncementBanner :it-service-key="null" class="mb-6" />
     <ServiceStatusSummary class="mb-6" />
     <h1 class="text-2xl font-bold">{{ t('portal.greeting', { name: user?.displayName }) }}</h1>
-    <p class="mt-1 text-slate-500 dark:text-slate-400">{{ t('portal.lead') }}</p>
+    <p class="mt-1 text-muted">{{ t('portal.lead') }}</p>
     <HelpCenterSearch />
 
     <QueryState :queries="[itServices]">
@@ -48,7 +48,7 @@ const recent = computed(() => {
             ]"
           >
             <p class="font-semibold">{{ itService.name }}</p>
-            <p class="mt-1 line-clamp-2 text-sm text-slate-500 dark:text-slate-400">
+            <p class="mt-1 line-clamp-2 text-sm text-muted">
               {{ itService.description }}
             </p>
           </RouterLink>

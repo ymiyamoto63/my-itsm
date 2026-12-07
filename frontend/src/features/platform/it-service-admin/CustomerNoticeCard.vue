@@ -76,7 +76,7 @@ function reset() {
         <h3 class="text-sm font-semibold">
           {{ t(`itServiceAdmin.notices.events.${notice.event}.title`) }}
         </h3>
-        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        <p class="mt-1 text-xs text-muted">
           {{ t(`itServiceAdmin.notices.events.${notice.event}.when`) }}
         </p>
       </div>
@@ -105,17 +105,17 @@ function reset() {
             :class="[inputClass, 'font-mono text-xs']"
           />
         </div>
-        <p class="text-xs text-slate-500 dark:text-slate-400">
+        <p class="text-xs text-muted">
           {{ t('itServiceAdmin.notices.placeholders') }}
           <code
             v-for="name in notice.placeholders"
             :key="name"
-            class="mr-1 rounded bg-slate-100 px-1 py-0.5 dark:bg-slate-800"
+            class="mr-1 rounded bg-sunken px-1 py-0.5"
             :title="t(`itServiceAdmin.notices.placeholder.${name}`)"
             >{{ `\{\{${name}\}\}` }}</code
           >
         </p>
-        <p v-if="unknown.length > 0" role="alert" class="text-sm text-red-600 dark:text-red-400">
+        <p v-if="unknown.length > 0" role="alert" class="text-sm text-danger">
           {{ t('itServiceAdmin.notices.unknown', { names: unknown.join(', ') }) }}
         </p>
       </div>
@@ -124,14 +124,14 @@ function reset() {
         <div
           :aria-label="t('itServiceAdmin.notices.preview')"
           role="figure"
-          class="rounded-lg bg-slate-50 p-3 text-sm ring-1 ring-slate-200 dark:bg-slate-950 dark:ring-slate-800"
+          class="rounded-lg bg-canvas p-3 text-sm ring-1 ring-line"
         >
           <p class="font-semibold">{{ previewSubject }}</p>
           <p class="mt-2 whitespace-pre-wrap">{{ previewBody }}</p>
         </div>
       </div>
     </div>
-    <p v-else class="text-sm text-slate-500 dark:text-slate-400">
+    <p v-else class="text-sm text-muted">
       {{ t('itServiceAdmin.notices.off') }}
     </p>
 
@@ -148,17 +148,13 @@ function reset() {
       >
         {{ t('itServiceAdmin.notices.reset') }}
       </button>
-      <span v-if="dirty" class="text-sm text-amber-700 dark:text-amber-400">
+      <span v-if="dirty" class="text-sm text-warning">
         {{ t('common.unsaved') }}
       </span>
-      <span
-        v-else-if="save.isSuccess.value"
-        role="status"
-        class="text-sm text-emerald-700 dark:text-emerald-400"
-      >
+      <span v-else-if="save.isSuccess.value" role="status" class="text-sm text-success">
         {{ t('itServiceAdmin.notices.saved') }}
       </span>
-      <p v-if="saveError" role="alert" class="w-full text-sm text-red-600 dark:text-red-400">
+      <p v-if="saveError" role="alert" class="w-full text-sm text-danger">
         {{ saveError }}
       </p>
     </div>

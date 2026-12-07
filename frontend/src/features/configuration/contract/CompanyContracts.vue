@@ -161,15 +161,15 @@ async function remove(contract: Contract) {
 <template>
   <section class="space-y-3" :aria-label="t('contract.title')">
     <h2 class="text-base font-semibold">{{ t('contract.title') }}</h2>
-    <p class="text-sm text-slate-500 dark:text-slate-400">{{ t('contract.lead') }}</p>
-    <p v-if="error" role="alert" class="text-sm text-red-600 dark:text-red-400">{{ error }}</p>
+    <p class="text-sm text-muted">{{ t('contract.lead') }}</p>
+    <p v-if="error" role="alert" class="text-sm text-danger">{{ error }}</p>
     <QueryState :queries="[contracts]">
       <EmptyState v-if="contracts.data.value?.length === 0" :message="t('contract.none')" />
-      <ul v-else class="divide-y divide-slate-200 text-sm dark:divide-slate-700">
+      <ul v-else class="divide-y divide-line text-sm">
         <li v-for="contract in contracts.data.value" :key="contract.id" class="space-y-2 py-2">
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span class="font-medium">{{ contract.service.name }}</span>
-            <span class="text-slate-500 dark:text-slate-400">{{ partyLabel(contract) }}</span>
+            <span class="text-muted">{{ partyLabel(contract) }}</span>
             <ContractPeriod :period="contract" class="ml-auto" />
             <button
               type="button"

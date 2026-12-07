@@ -9,7 +9,7 @@ const tone: Record<PortalColor, string> = {
   GREEN: 'bg-green-50 ring-green-200 dark:bg-green-500/10 dark:ring-green-500/30',
   VIOLET: 'bg-violet-50 ring-violet-200 dark:bg-violet-500/10 dark:ring-violet-500/30',
   ROSE: 'bg-rose-50 ring-rose-200 dark:bg-rose-500/10 dark:ring-rose-500/30',
-  AMBER: 'bg-amber-50 ring-amber-200 dark:bg-amber-500/10 dark:ring-amber-500/30',
+  AMBER: 'bg-warning-soft ring-warning-line',
 }
 
 const accent: Record<PortalColor, string> = {
@@ -18,7 +18,7 @@ const accent: Record<PortalColor, string> = {
   GREEN: 'bg-green-600',
   VIOLET: 'bg-violet-600',
   ROSE: 'bg-rose-600',
-  AMBER: 'bg-amber-500',
+  AMBER: 'bg-warning-solid',
 }
 </script>
 
@@ -33,7 +33,7 @@ const accent: Record<PortalColor, string> = {
       aria-hidden="true"
     />
     <h1 class="text-2xl font-bold">{{ itService.name }}</h1>
-    <p v-if="itService.description" class="mt-1 text-slate-600 dark:text-slate-300">
+    <p v-if="itService.description" class="mt-1 text-secondary">
       {{ itService.description }}
     </p>
     <p v-if="itService.portal.greeting" class="mt-4 whitespace-pre-wrap text-sm">

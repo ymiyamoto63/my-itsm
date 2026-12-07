@@ -84,25 +84,22 @@ function add() {
   <section :class="[cardClass, 'space-y-3 p-5']" :aria-labelledby="`tasks-${requestKey}`">
     <div class="flex items-baseline justify-between gap-2">
       <h2 :id="`tasks-${requestKey}`" class="text-sm font-semibold">{{ t('task.card.title') }}</h2>
-      <p
-        v-if="tasks.data.value && tasks.data.value.length > 0"
-        class="text-xs text-slate-500 dark:text-slate-400"
-      >
+      <p v-if="tasks.data.value && tasks.data.value.length > 0" class="text-xs text-muted">
         {{ t('task.card.progress', { done: done.length, total: tasks.data.value.length }) }}
       </p>
     </div>
-    <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('task.card.lead') }}</p>
-    <p v-if="failed" role="alert" class="text-sm text-red-600">{{ t('task.card.failed') }}</p>
+    <p class="text-xs text-muted">{{ t('task.card.lead') }}</p>
+    <p v-if="failed" role="alert" class="text-sm text-danger">{{ t('task.card.failed') }}</p>
     <QueryState :queries="[tasks]">
       <ul
         v-if="tasks.data.value && tasks.data.value.length > 0"
-        class="divide-y divide-slate-200 text-sm dark:divide-slate-800"
+        class="divide-y divide-line text-sm"
       >
         <li v-for="task in tasks.data.value" :key="task.id" class="space-y-2 py-2">
           <div class="flex items-start gap-2">
             <p
               class="min-w-0 flex-1 break-words"
-              :class="{ 'text-slate-400 line-through dark:text-slate-500': task.status === 'DONE' }"
+              :class="{ 'text-faint line-through ': task.status === 'DONE' }"
             >
               {{ task.title }}
             </p>
@@ -155,13 +152,10 @@ function add() {
           </div>
         </li>
       </ul>
-      <p v-else class="text-sm text-slate-500 dark:text-slate-400">{{ t('task.card.empty') }}</p>
+      <p v-else class="text-sm text-muted">{{ t('task.card.empty') }}</p>
     </QueryState>
-    <form
-      class="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-800"
-      @submit.prevent="add"
-    >
-      <label class="block text-xs font-medium text-slate-600 dark:text-slate-300">
+    <form class="space-y-2 border-t border-line pt-3" @submit.prevent="add">
+      <label class="block text-xs font-medium text-secondary">
         {{ t('task.card.newTitle') }}
         <input v-model="title" :class="[inputClass, 'mt-1']" :maxlength="TITLE_LIMIT" />
       </label>

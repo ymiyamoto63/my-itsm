@@ -14,13 +14,13 @@ const { t } = useI18n()
     <div
       v-for="toast in toasts"
       :key="toast.id"
-      class="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-xl bg-slate-900 px-4 py-3 text-sm text-white shadow-lg dark:bg-slate-100 dark:text-slate-900"
+      class="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-xl bg-inverse px-4 py-3 text-sm text-on-inverse shadow-lg"
     >
       <AppIcon name="check" class="size-4 shrink-0" />
       <p class="min-w-0 flex-1">{{ toast.message }}</p>
       <button
         type="button"
-        class="rounded p-1 text-slate-300 hover:text-white dark:text-slate-600 dark:hover:text-slate-900"
+        class="rounded p-1 text-faint hover:text-on-inverse"
         :aria-label="t('common.close')"
         @click="dismiss(toast.id)"
       >

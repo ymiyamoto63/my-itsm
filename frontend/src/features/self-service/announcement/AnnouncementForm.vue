@@ -129,10 +129,10 @@ function submit() {
       </div>
       <AssetCustomerPicker @pick="addCustomer" />
     </fieldset>
-    <p v-if="endsBeforeStart" class="text-sm text-amber-700 dark:text-amber-300">
+    <p v-if="endsBeforeStart" class="text-sm text-warning">
       {{ t('announcement.endsBeforeStart') }}
     </p>
-    <p v-if="failed" role="alert" class="text-sm text-red-600 dark:text-red-400">
+    <p v-if="failed" role="alert" class="text-sm text-danger">
       {{ t('announcement.failed') }}
     </p>
     <div class="flex gap-2">

@@ -35,7 +35,7 @@ function drop(userId: string) {
   <section :class="[cardClass, 'space-y-3 p-5']" :aria-label="t('request.participants.title')">
     <div>
       <h2 class="text-sm font-semibold">{{ t('request.participants.title') }}</h2>
-      <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+      <p class="mt-1 text-xs text-muted">
         {{ t('request.participants.lead') }}
       </p>
     </div>
@@ -67,7 +67,7 @@ function drop(userId: string) {
         </button>
       </li>
     </ul>
-    <p v-else class="text-sm text-slate-500 dark:text-slate-400">
+    <p v-else class="text-sm text-muted">
       {{ t('request.participants.none') }}
     </p>
     <form v-if="canManage" class="flex gap-2" @submit.prevent="submit">
@@ -87,7 +87,7 @@ function drop(userId: string) {
         {{ t('request.participants.add') }}
       </button>
     </form>
-    <p v-if="add.isError.value || removal.isError.value" role="alert" class="text-sm text-red-600">
+    <p v-if="add.isError.value || removal.isError.value" role="alert" class="text-sm text-danger">
       {{ t('request.participants.failed') }}
     </p>
   </section>

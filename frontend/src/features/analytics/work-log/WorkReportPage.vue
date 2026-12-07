@@ -47,7 +47,7 @@ const report = useWorkReport(() =>
     ><QueryState :queries="[itServices]">
       <nav
         :aria-label="t('workLog.itServices')"
-        class="mt-6 flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-800"
+        class="mt-6 flex flex-wrap gap-1 border-b border-line"
       >
         <RouterLink
           v-for="itService in itServices.data.value"
@@ -58,7 +58,7 @@ const report = useWorkReport(() =>
           :class="
             itService.key === props.itServiceKey
               ? 'border-brand-600 text-brand-700 dark:text-brand-100'
-              : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
+              : 'border-transparent text-muted hover:text-ink-soft'
           "
         >
           {{ itService.name }}
@@ -67,22 +67,22 @@ const report = useWorkReport(() =>
 
       <div class="mt-6 flex flex-wrap items-end gap-3">
         <label class="text-sm">
-          <span class="text-slate-600 dark:text-slate-300">{{ t('workLog.from') }}</span>
+          <span class="text-secondary">{{ t('workLog.from') }}</span>
           <input v-model="from" type="date" :class="[inputClass, 'mt-1']" />
         </label>
         <label class="text-sm">
-          <span class="text-slate-600 dark:text-slate-300">{{ t('workLog.to') }}</span>
+          <span class="text-secondary">{{ t('workLog.to') }}</span>
           <input v-model="to" type="date" :class="[inputClass, 'mt-1']" />
         </label>
       </div>
-      <p v-if="!validPeriod" role="alert" class="mt-3 text-sm text-red-600">
+      <p v-if="!validPeriod" role="alert" class="mt-3 text-sm text-danger">
         {{ t('workLog.invalidPeriod') }}
       </p>
 
       <QueryState v-if="itServiceKey && validPeriod" :queries="[report]">
         <template v-if="report.data.value">
           <div :class="[cardClass, 'mt-6 p-4']" role="group" :aria-label="t('workLog.total')">
-            <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('workLog.total') }}</p>
+            <p class="text-xs text-muted">{{ t('workLog.total') }}</p>
             <p class="mt-1 text-2xl font-semibold">
               {{ formatDuration(report.data.value.totalMinutes) }}
             </p>
@@ -96,14 +96,14 @@ const report = useWorkReport(() =>
             <section :class="[cardClass, 'p-4']" aria-labelledby="work-by-person">
               <h2 id="work-by-person" class="text-sm font-semibold">{{ t('workLog.byPerson') }}</h2>
               <table class="mt-2 w-full text-sm">
-                <thead class="text-left text-xs text-slate-500 dark:text-slate-400">
+                <thead class="text-left text-xs text-muted">
                   <tr>
                     <th class="py-1 font-medium">{{ t('workLog.person') }}</th>
                     <th class="py-1 text-right font-medium">{{ t('workLog.duration') }}</th>
                     <th class="py-1 text-right font-medium">{{ t('workLog.entries') }}</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                <tbody class="divide-y divide-line">
                   <tr v-for="row in report.data.value.people" :key="row.person.id">
                     <td class="py-1.5">{{ row.person.displayName }}</td>
                     <td class="py-1.5 text-right">{{ formatDuration(row.minutes) }}</td>
@@ -117,13 +117,13 @@ const report = useWorkReport(() =>
                 {{ t('workLog.byRequest', { count: REPORTED_REQUESTS }) }}
               </h2>
               <table class="mt-2 w-full text-sm">
-                <thead class="text-left text-xs text-slate-500 dark:text-slate-400">
+                <thead class="text-left text-xs text-muted">
                   <tr>
                     <th class="py-1 font-medium">{{ t('workLog.request') }}</th>
                     <th class="py-1 text-right font-medium">{{ t('workLog.duration') }}</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                <tbody class="divide-y divide-line">
                   <tr v-for="row in report.data.value.requests" :key="row.key">
                     <td class="py-1.5">
                       <RouterLink

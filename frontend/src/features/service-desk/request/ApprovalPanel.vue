@@ -20,15 +20,15 @@ const approvedBy = computed(
   <section
     v-if="request.approval"
     :aria-label="t('request.approval.waiting')"
-    class="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm dark:border-amber-500/40 dark:bg-amber-500/10"
+    class="rounded-xl border border-warning-line bg-warning-soft p-4 text-sm"
   >
-    <p class="font-semibold text-amber-900 dark:text-amber-100">
+    <p class="font-semibold text-warning-strong">
       {{ t('request.approval.waiting') }}
     </p>
-    <p class="mt-1 text-amber-900/80 dark:text-amber-100/80">
+    <p class="mt-1 text-warning-strong/80">
       {{ t('request.approval.approvers', { names: approvers }) }}
     </p>
-    <p v-if="request.approval.needed > 1" class="mt-1 text-amber-900/80 dark:text-amber-100/80">
+    <p v-if="request.approval.needed > 1" class="mt-1 text-warning-strong/80">
       {{
         t('request.approval.progress', {
           done: request.approval.approvedBy.length,
@@ -59,7 +59,7 @@ const approvedBy = computed(
           {{ t('request.approval.decline') }}
         </button>
       </div>
-      <p v-if="decide.isError.value" role="alert" class="mt-2 text-red-600">
+      <p v-if="decide.isError.value" role="alert" class="mt-2 text-danger">
         {{ t('request.approval.failed') }}
       </p>
     </template>

@@ -32,26 +32,26 @@ function excerpt(body: string) {
     />
     <p
       v-if="empty"
-      class="mt-3 rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 dark:border-slate-700"
+      class="mt-3 rounded-2xl border border-dashed border-line-strong p-6 text-center text-sm text-muted"
     >
       {{ t('helpCenter.noMatch', { query: query.trim() }) }}
     </p>
     <div v-else-if="results" class="mt-4 grid gap-6 md:grid-cols-2">
       <section v-if="results.requestTypes.length > 0" aria-labelledby="help-center-types">
-        <h2 id="help-center-types" class="text-sm font-semibold text-slate-500 dark:text-slate-400">
+        <h2 id="help-center-types" class="text-sm font-semibold text-muted">
           {{ t('helpCenter.requestTypes') }}
         </h2>
-        <ul :class="[cardClass, 'mt-2 divide-y divide-slate-200 dark:divide-slate-800']">
+        <ul :class="[cardClass, 'mt-2 divide-y divide-line ']">
           <li v-for="type in results.requestTypes" :key="type.id">
             <RouterLink
               :to="{
                 name: 'portal-new-request',
                 params: { itServiceKey: type.itService.key, requestTypeId: type.id },
               }"
-              class="block px-4 py-3 transition first:rounded-t-2xl last:rounded-b-2xl hover:bg-slate-50 dark:hover:bg-slate-800/50"
+              class="block px-4 py-3 transition first:rounded-t-2xl last:rounded-b-2xl hover:bg-sunken/50"
             >
               <span class="block font-medium">{{ type.name }}</span>
-              <span class="block text-xs text-slate-500 dark:text-slate-400">
+              <span class="block text-xs text-muted">
                 {{ type.itService.name }}<template v-if="type.group"> · {{ type.group }}</template>
               </span>
             </RouterLink>
@@ -59,23 +59,20 @@ function excerpt(body: string) {
         </ul>
       </section>
       <section v-if="results.articles.length > 0" aria-labelledby="help-center-articles">
-        <h2
-          id="help-center-articles"
-          class="text-sm font-semibold text-slate-500 dark:text-slate-400"
-        >
+        <h2 id="help-center-articles" class="text-sm font-semibold text-muted">
           {{ t('helpCenter.articles') }}
         </h2>
-        <ul :class="[cardClass, 'mt-2 divide-y divide-slate-200 dark:divide-slate-800']">
+        <ul :class="[cardClass, 'mt-2 divide-y divide-line ']">
           <li v-for="article in results.articles" :key="article.id">
             <RouterLink
               :to="{
                 name: 'portal-article',
                 params: { itServiceKey: article.itService.key, articleId: article.id },
               }"
-              class="block px-4 py-3 transition first:rounded-t-2xl last:rounded-b-2xl hover:bg-slate-50 dark:hover:bg-slate-800/50"
+              class="block px-4 py-3 transition first:rounded-t-2xl last:rounded-b-2xl hover:bg-sunken/50"
             >
               <span class="block font-medium">{{ article.title }}</span>
-              <span class="block text-xs text-slate-500 dark:text-slate-400">
+              <span class="block text-xs text-muted">
                 {{ article.itService.name }} · {{ excerpt(article.body) }}
               </span>
             </RouterLink>

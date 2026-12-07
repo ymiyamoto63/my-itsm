@@ -120,7 +120,7 @@ function send() {
     :class="[
       cardClass,
       'overflow-hidden',
-      internal ? 'border-amber-300 dark:border-amber-500/40' : '',
+      internal ? 'border-warning-line' : '',
       dragging ? 'ring-2 ring-brand-400' : '',
     ]"
     @submit.prevent="send"
@@ -136,7 +136,7 @@ function send() {
         v-if="author === 'staff'"
         role="radiogroup"
         :aria-label="t('request.composer.reply')"
-        class="flex border-b border-slate-200 text-sm dark:border-slate-800"
+        class="flex border-b border-line text-sm"
       >
         <button
           type="button"
@@ -144,7 +144,7 @@ function send() {
           :aria-checked="!internal"
           :class="[
             'px-4 py-2 transition',
-            !internal ? 'font-semibold text-brand-700 dark:text-brand-100' : 'text-slate-500',
+            !internal ? 'font-semibold text-brand-700 dark:text-brand-100' : 'text-muted',
           ]"
           @click="internal = false"
         >
@@ -154,10 +154,7 @@ function send() {
           type="button"
           role="radio"
           :aria-checked="internal"
-          :class="[
-            'px-4 py-2 transition',
-            internal ? 'font-semibold text-amber-700 dark:text-amber-200' : 'text-slate-500',
-          ]"
+          :class="['px-4 py-2 transition', internal ? 'font-semibold text-warning' : 'text-muted']"
           @click="internal = true"
         >
           {{ t('request.composer.internalNote') }}
@@ -177,7 +174,7 @@ function send() {
         "
         :class="[
           'block w-full resize-y border-0 px-4 py-3 text-sm outline-none',
-          internal ? 'bg-amber-50 dark:bg-amber-500/10' : 'bg-transparent',
+          internal ? 'bg-warning-soft' : 'bg-transparent',
         ]"
         :aria-controls="mentionMenu?.open ? mentionList : undefined"
         @keydown="keydown"
@@ -194,12 +191,10 @@ function send() {
         @pick="mention"
       />
       <AttachmentDraftList :attachments="attachments" class="px-4 pb-3" />
-      <div
-        class="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 px-4 py-2.5 dark:border-slate-800"
-      >
+      <div class="flex flex-wrap items-center justify-end gap-3 border-t border-line px-4 py-2.5">
         <AttachButton :attachments="attachments" />
         <span class="mr-auto" />
-        <p v-if="comment.isError.value" role="alert" class="text-sm text-red-600">
+        <p v-if="comment.isError.value" role="alert" class="text-sm text-danger">
           {{ t('request.composer.failed') }}
         </p>
         <button type="submit" :class="primaryButtonClass" :disabled="!canSend">

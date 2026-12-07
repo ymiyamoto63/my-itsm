@@ -15,10 +15,10 @@ const runs = useRuleRuns(
 
 <template>
   <QueryState :queries="[runs]">
-    <p v-if="runs.data.value?.length === 0" class="text-sm text-slate-500 dark:text-slate-400">
+    <p v-if="runs.data.value?.length === 0" class="text-sm text-muted">
       {{ t('itServiceAdmin.automation.noRuns') }}
     </p>
-    <ul v-else class="divide-y divide-slate-100 text-sm dark:divide-slate-800">
+    <ul v-else class="divide-y divide-line text-sm">
       <li
         v-for="(run, position) in runs.data.value"
         :key="position"
@@ -28,8 +28,8 @@ const runs = useRuleRuns(
           :class="[
             'rounded-full px-2 py-0.5 text-xs font-medium',
             run.outcome === 'SUCCEEDED'
-              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200'
-              : 'bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-200',
+              ? 'bg-success-soft text-success-strong'
+              : 'bg-danger-soft text-danger-strong',
           ]"
         >
           {{
@@ -42,8 +42,8 @@ const runs = useRuleRuns(
         >
           {{ run.requestKey }}
         </RouterLink>
-        <time :datetime="run.at" class="text-xs text-slate-500">{{ formatDateTime(run.at) }}</time>
-        <span v-if="run.detail !== ''" class="w-full text-xs text-red-700 dark:text-red-300">
+        <time :datetime="run.at" class="text-xs text-muted">{{ formatDateTime(run.at) }}</time>
+        <span v-if="run.detail !== ''" class="w-full text-xs text-danger">
           {{ run.detail }}
         </span>
       </li>

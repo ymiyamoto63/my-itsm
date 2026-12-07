@@ -84,7 +84,7 @@ function submit() {
 <template>
   <QueryState :queries="[workflow]">
     <form v-if="draft" class="max-w-4xl space-y-6" @submit.prevent="submit">
-      <p class="text-sm text-slate-500 dark:text-slate-400">
+      <p class="text-sm text-muted">
         {{ t('itServiceAdmin.workflow.lead') }}
       </p>
 
@@ -158,12 +158,12 @@ function submit() {
             </div>
           </div>
 
-          <div class="mt-3 border-t border-slate-100 pt-3 dark:border-slate-800">
-            <p v-if="!canMove(status)" class="text-xs text-slate-500 dark:text-slate-400">
+          <div class="mt-3 border-t border-line pt-3">
+            <p v-if="!canMove(status)" class="text-xs text-muted">
               {{ t('itServiceAdmin.workflow.final') }}
             </p>
             <div v-else class="flex flex-wrap items-center gap-2">
-              <span class="text-xs text-slate-500 dark:text-slate-400">
+              <span class="text-xs text-muted">
                 {{ t('itServiceAdmin.workflow.movesTo') }}
               </span>
               <template v-for="target in draft.statuses" :key="target.key">
@@ -180,7 +180,7 @@ function submit() {
                   class="rounded-full transition"
                   :class="
                     status.next.includes(target.key)
-                      ? 'ring-2 ring-brand-500 ring-offset-1 dark:ring-offset-slate-900'
+                      ? 'ring-2 ring-brand-500 ring-offset-1 dark:ring-offset-surface'
                       : 'opacity-40 grayscale hover:opacity-80'
                   "
                   @click="toggleTransition(status, target.key)"
@@ -191,10 +191,7 @@ function submit() {
             </div>
           </div>
 
-          <div
-            v-if="canMove(status)"
-            class="mt-3 border-t border-slate-100 pt-3 dark:border-slate-800"
-          >
+          <div v-if="canMove(status)" class="mt-3 border-t border-line pt-3">
             <label class="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
@@ -280,7 +277,7 @@ function submit() {
                   </option>
                 </select>
               </div>
-              <p class="text-xs text-slate-500 sm:col-span-2 lg:col-span-5 dark:text-slate-400">
+              <p class="text-xs text-muted sm:col-span-2 lg:col-span-5">
                 {{ t('itServiceAdmin.workflow.approvalHint', { max: MAX_APPROVERS }) }}
                 {{ t('itServiceAdmin.workflow.scopeHint') }}
               </p>
@@ -302,20 +299,13 @@ function submit() {
         <button type="submit" :class="primaryButtonClass" :disabled="!canSave">
           {{ save.isPending.value ? t('common.saving') : t('common.save') }}
         </button>
-        <span v-if="dirty" class="text-sm text-amber-700 dark:text-amber-400">
+        <span v-if="dirty" class="text-sm text-warning">
           {{ t('common.unsaved') }}
         </span>
-        <span
-          v-else-if="save.isSuccess.value"
-          role="status"
-          class="text-sm text-emerald-700 dark:text-emerald-400"
-        >
+        <span v-else-if="save.isSuccess.value" role="status" class="text-sm text-success">
           {{ t('itServiceAdmin.workflow.saved') }}
         </span>
-        <ul
-          v-if="problems.length > 0"
-          class="w-full list-inside list-disc text-sm text-red-600 dark:text-red-400"
-        >
+        <ul v-if="problems.length > 0" class="w-full list-inside list-disc text-sm text-danger">
           <li v-for="problem in problems" :key="problem">
             {{
               t(`itServiceAdmin.workflow.problems.${problem}`, {
@@ -326,7 +316,7 @@ function submit() {
             }}
           </li>
         </ul>
-        <p v-if="saveError" role="alert" class="w-full text-sm text-red-600 dark:text-red-400">
+        <p v-if="saveError" role="alert" class="w-full text-sm text-danger">
           {{ saveError }}
         </p>
       </div>

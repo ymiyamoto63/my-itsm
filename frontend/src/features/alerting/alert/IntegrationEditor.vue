@@ -68,7 +68,7 @@ async function deleteIntegration(integration: Integration) {
   <section :class="[cardClass, 'mt-10 space-y-5 p-5']" :aria-label="t('alert.integrations.title')">
     <div>
       <h2 class="text-base font-semibold">{{ t('alert.integrations.title') }}</h2>
-      <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+      <p class="mt-1 text-sm text-muted">
         {{ t('alert.integrations.lead') }}
       </p>
     </div>
@@ -95,10 +95,10 @@ async function deleteIntegration(integration: Integration) {
             {{ t('alert.integrations.create') }}
           </button>
         </form>
-        <p v-if="full" class="text-sm text-slate-600 dark:text-slate-300">
+        <p v-if="full" class="text-sm text-secondary">
           {{ t('alert.integrations.limit', { count: maxIntegrations }) }}
         </p>
-        <p v-if="create.error.value" role="alert" class="text-sm text-red-600 dark:text-red-400">
+        <p v-if="create.error.value" role="alert" class="text-sm text-danger">
           {{ t('common.saveFailed') }}
         </p>
         <div
@@ -110,13 +110,10 @@ async function deleteIntegration(integration: Integration) {
           <CopyField :value="created.url" :label="t('alert.integrations.url')" />
         </div>
 
-        <p
-          v-if="integrations.data.value?.length === 0"
-          class="text-sm text-slate-500 dark:text-slate-400"
-        >
+        <p v-if="integrations.data.value?.length === 0" class="text-sm text-muted">
           {{ t('alert.integrations.none') }}
         </p>
-        <ul v-else class="divide-y divide-slate-200 dark:divide-slate-700">
+        <ul v-else class="divide-y divide-line">
           <li
             v-for="integration in integrations.data.value"
             :key="integration.id"
@@ -124,7 +121,7 @@ async function deleteIntegration(integration: Integration) {
           >
             <div class="min-w-0">
               <p class="truncate text-sm font-medium">{{ integration.name }}</p>
-              <p class="text-xs text-slate-500 dark:text-slate-400">
+              <p class="text-xs text-muted">
                 {{
                   integration.lastReceivedAt === null
                     ? t('alert.integrations.neverReceived')
@@ -145,20 +142,20 @@ async function deleteIntegration(integration: Integration) {
             </button>
           </li>
         </ul>
-        <p v-if="remove.isError.value" role="alert" class="text-sm text-red-600 dark:text-red-400">
+        <p v-if="remove.isError.value" role="alert" class="text-sm text-danger">
           {{ t('common.deleteFailed') }}
         </p>
 
         <div class="space-y-2">
           <h3 class="text-sm font-semibold">{{ t('alert.integrations.howTitle') }}</h3>
-          <ul class="list-disc space-y-1 pl-5 text-sm text-slate-500 dark:text-slate-400">
+          <ul class="list-disc space-y-1 pl-5 text-sm text-muted">
             <li>{{ t('alert.integrations.rules.key') }}</li>
             <li>{{ t('alert.integrations.rules.priority') }}</li>
             <li>{{ t('alert.integrations.rules.resolved') }}</li>
           </ul>
-          <pre
-            class="overflow-x-auto rounded-lg bg-slate-100 p-3 font-mono text-xs dark:bg-slate-800"
-            >{{ example }}</pre>
+          <pre class="overflow-x-auto rounded-lg bg-sunken p-3 font-mono text-xs">{{
+            example
+          }}</pre>
         </div>
       </div>
     </QueryState>

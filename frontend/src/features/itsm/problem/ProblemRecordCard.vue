@@ -44,7 +44,7 @@ function submit() {
   >
     <div>
       <h2 class="text-sm font-semibold">{{ t('problem.record.title') }}</h2>
-      <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t('problem.record.lead') }}</p>
+      <p class="mt-1 text-xs text-muted">{{ t('problem.record.lead') }}</p>
     </div>
     <form class="space-y-3" @submit.prevent="submit">
       <div class="space-y-1">
@@ -75,16 +75,16 @@ function submit() {
         <input v-model="knownError" type="checkbox" class="mt-1" />
         <span>{{ t('problem.record.knownError') }}</span>
       </label>
-      <p v-if="missingWorkaround" class="text-xs text-amber-700 dark:text-amber-300">
+      <p v-if="missingWorkaround" class="text-xs text-warning">
         {{ t('problem.record.knownErrorNeedsWorkaround') }}
       </p>
       <button type="submit" :class="primaryButtonClass" :disabled="!canSave">
         {{ save.isPending.value ? t('problem.record.saving') : t('problem.record.save') }}
       </button>
-      <p v-if="save.isSuccess.value" role="status" class="text-xs text-slate-500">
+      <p v-if="save.isSuccess.value" role="status" class="text-xs text-muted">
         {{ t('problem.record.saved') }}
       </p>
-      <p v-if="save.isError.value" role="alert" class="text-sm text-red-600 dark:text-red-400">
+      <p v-if="save.isError.value" role="alert" class="text-sm text-danger">
         {{ t('problem.record.failed') }}
       </p>
     </form>

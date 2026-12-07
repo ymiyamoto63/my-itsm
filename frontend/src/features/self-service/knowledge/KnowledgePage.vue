@@ -37,7 +37,7 @@ watch(
     ><QueryState :queries="[itServices]">
       <nav
         :aria-label="t('knowledge.itServices')"
-        class="mt-6 flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-800"
+        class="mt-6 flex flex-wrap gap-1 border-b border-line"
       >
         <RouterLink
           v-for="itService in itServices.data.value"
@@ -48,13 +48,13 @@ watch(
           :class="
             itService.key === props.itServiceKey
               ? 'border-brand-600 text-brand-700 dark:text-brand-100'
-              : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
+              : 'border-transparent text-muted hover:text-ink-soft'
           "
         >
           {{ itService.name }}
           <span
             v-if="counts(itService.key) > 0"
-            class="ml-1 rounded-full bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+            class="ml-1 rounded-full bg-sunken px-1.5 py-0.5 text-xs text-secondary"
             >{{ counts(itService.key) }}</span
           >
         </RouterLink>

@@ -80,13 +80,13 @@ function move(days: number) {
           :key="day.label"
           :aria-label="t('queue.schedule.day', { date: day.label })"
         >
-          <h2 class="mb-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
+          <h2 class="mb-2 text-sm font-semibold text-secondary">
             {{ day.label }}
           </h2>
-          <ul :class="[cardClass, 'divide-y divide-slate-100 dark:divide-slate-800']">
+          <ul :class="[cardClass, 'divide-y divide-line ']">
             <li v-for="change in day.changes" :key="change.request.key" class="space-y-1 p-4">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="font-mono text-xs text-slate-500">
+                <span class="font-mono text-xs text-muted">
                   {{ timeFormat.format(new Date(change.request.changePlan?.start ?? '')) }}
                   〜
                   {{ timeFormat.format(new Date(change.request.changePlan?.end ?? '')) }}
@@ -101,13 +101,10 @@ function move(days: number) {
                 :to="`/queue/${change.request.key}`"
                 class="block text-sm font-medium hover:underline"
               >
-                <span class="font-mono text-xs text-slate-500">{{ change.request.key }}</span>
+                <span class="font-mono text-xs text-muted">{{ change.request.key }}</span>
                 {{ change.request.summary }}
               </RouterLink>
-              <p
-                v-if="change.overlaps.length > 0"
-                class="text-xs font-medium text-amber-700 dark:text-amber-300"
-              >
+              <p v-if="change.overlaps.length > 0" class="text-xs font-medium text-warning">
                 ⚠ {{ t('queue.schedule.overlaps', { keys: change.overlaps.join('、') }) }}
               </p>
             </li>

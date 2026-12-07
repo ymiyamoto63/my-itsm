@@ -77,10 +77,7 @@ async function openCreated(itService: ItService) {
             :aria-labelledby="`tier-${group.tier}`"
             class="space-y-2"
           >
-            <h2
-              :id="`tier-${group.tier}`"
-              class="text-sm font-semibold text-slate-500 dark:text-slate-400"
-            >
+            <h2 :id="`tier-${group.tier}`" class="text-sm font-semibold text-muted">
               {{ t(`serviceCatalog.tiers.${group.tier}`) }}
             </h2>
             <ul class="space-y-2">
@@ -92,11 +89,11 @@ async function openCreated(itService: ItService) {
                   >
                     {{ service.name }}
                   </RouterLink>
-                  <span class="ml-1 text-xs font-normal text-slate-500 dark:text-slate-400">
+                  <span class="ml-1 text-xs font-normal text-muted">
                     {{ service.key }}
                   </span>
                 </h3>
-                <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                <p class="mt-0.5 text-xs text-muted">
                   {{
                     service.owners.length > 0
                       ? t('serviceCatalog.ownedBy', {
@@ -107,14 +104,14 @@ async function openCreated(itService: ItService) {
                 </p>
                 <p
                   v-if="service.description"
-                  class="mt-1 text-sm break-words whitespace-pre-line text-slate-600 dark:text-slate-300"
+                  class="mt-1 text-sm break-words whitespace-pre-line text-secondary"
                 >
                   {{ service.description }}
                 </p>
                 <button
                   v-if="openCount(service) > 0"
                   type="button"
-                  class="mt-2 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-900 hover:bg-amber-200 dark:bg-amber-500/15 dark:text-amber-200"
+                  class="mt-2 rounded-full bg-warning-soft px-2.5 py-0.5 text-xs font-medium text-warning-strong hover:bg-warning-line"
                   :aria-expanded="expanded === service.id"
                   @click="toggle(service)"
                 >

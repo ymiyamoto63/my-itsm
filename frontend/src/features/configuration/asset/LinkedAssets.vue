@@ -38,7 +38,7 @@ function save(ids: string[]) {
   <section :class="[cardClass, 'space-y-3 p-5']" :aria-label="t(`asset.${section}.title`)">
     <div>
       <h2 class="text-sm font-semibold">{{ t(`asset.${section}.title`) }}</h2>
-      <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+      <p class="mt-1 text-xs text-muted">
         {{ t(`asset.${section}.lead`) }}
       </p>
     </div>
@@ -46,7 +46,7 @@ function save(ids: string[]) {
       <li v-for="asset in linked" :key="asset.id" class="flex items-center justify-between gap-2">
         <RouterLink :to="`/assets/${asset.id}`" class="min-w-0 truncate text-sm hover:underline">
           <span class="font-medium">{{ asset.name }}</span>
-          <span class="ml-1 text-xs text-slate-500">{{ asset.typeName }}</span>
+          <span class="ml-1 text-xs text-muted">{{ asset.typeName }}</span>
         </RouterLink>
         <button
           type="button"
@@ -59,10 +59,10 @@ function save(ids: string[]) {
         </button>
       </li>
     </ul>
-    <p v-else-if="linked" class="text-sm text-slate-500 dark:text-slate-400">
+    <p v-else-if="linked" class="text-sm text-muted">
       {{ t(`asset.${section}.none`) }}
     </p>
-    <p v-if="full" class="text-sm text-slate-500 dark:text-slate-400">
+    <p v-if="full" class="text-sm text-muted">
       {{ t(`asset.${section}.full`, { count: limit }) }}
     </p>
     <template v-else>
@@ -77,12 +77,12 @@ function save(ids: string[]) {
         <li v-for="asset in candidates" :key="asset.id">
           <button
             type="button"
-            class="w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-800"
+            class="w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-sunken"
             :disabled="pending"
             @click="save([...linkedIds, asset.id])"
           >
             + {{ t(`asset.${section}.add`, { name: asset.name }) }}
-            <span class="text-xs text-slate-500">
+            <span class="text-xs text-muted">
               {{ asset.type.name }}
               <template v-if="asset.owner"> · {{ asset.owner.displayName }}</template>
             </span>
@@ -90,7 +90,7 @@ function save(ids: string[]) {
         </li>
       </ul>
     </template>
-    <p v-if="failed" role="alert" class="text-sm text-red-600">
+    <p v-if="failed" role="alert" class="text-sm text-danger">
       {{ t(`asset.${section}.failed`) }}
     </p>
   </section>

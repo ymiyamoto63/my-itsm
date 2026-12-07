@@ -70,7 +70,7 @@ function submit() {
             {{ t(`role.${choice}`) }}
           </option>
         </select>
-        <p class="text-xs text-slate-500 dark:text-slate-400">
+        <p class="text-xs text-muted">
           {{ t('userAdmin.adminsHint') }}
         </p>
       </div>
@@ -82,7 +82,7 @@ function submit() {
         {{ t('userAdmin.invite.submit') }}
       </button>
     </form>
-    <p v-if="error" role="alert" class="mt-3 text-sm text-red-600 dark:text-red-400">
+    <p v-if="error" role="alert" class="mt-3 text-sm text-danger">
       {{ error }}
     </p>
     <InvitationLink v-if="sent" :invitation="sent" class="mt-4" />

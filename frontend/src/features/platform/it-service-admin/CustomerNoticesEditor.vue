@@ -13,7 +13,7 @@ const notices = useCustomerNotices(() => props.itServiceKey)
 <template>
   <QueryState :queries="[notices]">
     <div class="max-w-5xl space-y-6">
-      <p class="text-sm text-slate-500 dark:text-slate-400">
+      <p class="text-sm text-muted">
         {{ t('itServiceAdmin.notices.lead') }}
       </p>
       <CustomerNoticeCard

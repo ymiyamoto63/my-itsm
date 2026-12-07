@@ -34,7 +34,7 @@ const { setOpen: openAssistant } = useAssistantPanel()
       >
         <ul class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
           <li v-if="everywhere.length > 0">
-            <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <p class="text-xs font-semibold text-muted">
               {{ t('manual.everywhereLabel') }}
             </p>
             <ul class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
@@ -46,7 +46,7 @@ const { setOpen: openAssistant } = useAssistantPanel()
             </ul>
           </li>
           <li v-for="group in groups" :key="group.label">
-            <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <p class="text-xs font-semibold text-muted">
               {{ group.label }}
             </p>
             <ul class="mt-1 flex flex-wrap gap-x-3 gap-y-1">
@@ -59,10 +59,7 @@ const { setOpen: openAssistant } = useAssistantPanel()
           </li>
         </ul>
       </nav>
-      <p
-        v-if="groups.length + everywhere.length === 0"
-        class="text-sm text-slate-500 dark:text-slate-400"
-      >
+      <p v-if="groups.length + everywhere.length === 0" class="text-sm text-muted">
         {{ t('manual.noMatch', { query }) }}
       </p>
       <section
@@ -70,7 +67,7 @@ const { setOpen: openAssistant } = useAssistantPanel()
         :aria-label="t('manual.everywhereLabel')"
         class="space-y-3"
       >
-        <h2 class="text-sm font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+        <h2 class="text-sm font-semibold tracking-wide text-muted">
           {{ t('manual.everywhereLabel') }}
         </h2>
         <article
@@ -95,7 +92,7 @@ const { setOpen: openAssistant } = useAssistantPanel()
             </button>
           </div>
           <p class="text-sm">{{ item.summary }}</p>
-          <ol class="list-decimal space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-300">
+          <ol class="list-decimal space-y-1 pl-5 text-sm text-secondary">
             <li v-for="step in item.steps" :key="step">{{ step }}</li>
           </ol>
         </article>
@@ -106,7 +103,7 @@ const { setOpen: openAssistant } = useAssistantPanel()
         :aria-label="group.label"
         class="space-y-3"
       >
-        <h2 class="text-sm font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+        <h2 class="text-sm font-semibold tracking-wide text-muted">
           {{ group.label }}
         </h2>
         <article
@@ -130,7 +127,7 @@ const { setOpen: openAssistant } = useAssistantPanel()
             </RouterLink>
           </div>
           <p class="text-sm">{{ item.summary }}</p>
-          <ol class="list-decimal space-y-1 pl-5 text-sm text-slate-600 dark:text-slate-300">
+          <ol class="list-decimal space-y-1 pl-5 text-sm text-secondary">
             <li v-for="step in item.steps" :key="step">{{ step }}</li>
           </ol>
         </article>

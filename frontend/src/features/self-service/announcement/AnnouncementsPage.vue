@@ -111,7 +111,7 @@ async function removeAnnouncement(announcement: Announcement) {
       </button>
     </template>
     <div class="mt-6 space-y-4">
-      <p v-if="full" class="text-sm text-slate-500 dark:text-slate-400">
+      <p v-if="full" class="text-sm text-muted">
         {{ t('announcement.full', { count: MAX_ANNOUNCEMENTS }) }}
       </p>
       <div v-if="adding" :class="[cardClass, 'p-5']">
@@ -146,16 +146,13 @@ async function removeAnnouncement(announcement: Announcement) {
             <div v-else class="flex items-start gap-3">
               <div class="min-w-0 flex-1">
                 <h2 class="font-semibold">{{ announcement.title }}</h2>
-                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                <p class="mt-1 text-xs text-muted">
                   {{ t(`announcement.tones.${announcement.tone}`) }} ·
                   {{ announcement.itServiceKey ?? t('announcement.everywhere') }} ·
                   {{ formatPeriod(announcement.startsAt, announcement.endsAt) }} ·
                   {{ t(`announcement.states.${state(announcement)}`) }}
                 </p>
-                <p
-                  v-if="announcement.customers.length > 0"
-                  class="mt-1 text-xs text-slate-500 dark:text-slate-400"
-                >
+                <p v-if="announcement.customers.length > 0" class="mt-1 text-xs text-muted">
                   {{
                     t('announcement.customersOnly', {
                       names: announcement.customers
@@ -164,23 +161,20 @@ async function removeAnnouncement(announcement: Announcement) {
                     })
                   }}
                 </p>
-                <p
-                  v-if="announcement.notifiedAt"
-                  class="mt-1 text-xs text-slate-500 dark:text-slate-400"
-                >
+                <p v-if="announcement.notifiedAt" class="mt-1 text-xs text-muted">
                   {{ t('announcement.notifiedAt', { at: formatInstant(announcement.notifiedAt) }) }}
                 </p>
                 <p
                   v-if="mailed?.id === announcement.id"
                   role="status"
-                  class="mt-1 text-sm text-emerald-700 dark:text-emerald-300"
+                  class="mt-1 text-sm text-success"
                 >
                   {{ t('announcement.mailed', { count: mailed.recipients }) }}
                 </p>
                 <p
                   v-if="mailing.isError.value && mailing.variables.value === announcement.id"
                   role="alert"
-                  class="mt-1 text-sm text-red-600 dark:text-red-400"
+                  class="mt-1 text-sm text-danger"
                 >
                   {{ t('announcement.mailFailed') }}
                 </p>
@@ -215,11 +209,7 @@ async function removeAnnouncement(announcement: Announcement) {
             </div>
           </li>
         </ul>
-        <p
-          v-if="deletion.isError.value"
-          role="alert"
-          class="text-sm text-red-600 dark:text-red-400"
-        >
+        <p v-if="deletion.isError.value" role="alert" class="text-sm text-danger">
           {{ t('common.deleteFailed') }}
         </p>
       </QueryState>

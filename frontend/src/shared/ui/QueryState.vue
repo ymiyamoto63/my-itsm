@@ -22,8 +22,8 @@ const failureMessage = computed(() =>
 </script>
 
 <template>
-  <p v-if="pending" class="mt-6 text-sm text-slate-500">{{ t('common.loading') }}</p>
-  <p v-else-if="failure !== undefined" role="alert" class="mt-6 text-sm text-red-600">
+  <p v-if="pending" class="mt-6 text-sm text-muted">{{ t('common.loading') }}</p>
+  <p v-else-if="failure !== undefined" role="alert" class="mt-6 text-sm text-danger">
     {{ failureMessage }}
   </p>
   <div v-else class="contents"><slot /></div>

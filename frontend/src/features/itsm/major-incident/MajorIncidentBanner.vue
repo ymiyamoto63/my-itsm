@@ -15,7 +15,7 @@ const active = computed(() =>
   <section
     v-if="active.length > 0"
     :aria-label="t('majorIncident.banner')"
-    class="border-b border-red-200 bg-red-50 text-red-900 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-100"
+    class="border-b border-danger-line bg-danger-soft text-danger-strong"
   >
     <div class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1 px-6 py-2 text-sm">
       <RouterLink :to="{ name: 'major-incidents' }" class="font-semibold hover:underline">

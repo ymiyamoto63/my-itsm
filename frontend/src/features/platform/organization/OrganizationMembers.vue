@@ -51,12 +51,12 @@ function add() {
         {{ t('organization.addMember') }}
       </button>
     </form>
-    <p v-if="error" role="alert" class="text-sm text-red-600 dark:text-red-400">{{ error }}</p>
+    <p v-if="error" role="alert" class="text-sm text-danger">{{ error }}</p>
     <QueryState :queries="[members]">
-      <p v-if="members.data.value?.length === 0" class="text-sm text-slate-500 dark:text-slate-400">
+      <p v-if="members.data.value?.length === 0" class="text-sm text-muted">
         {{ t('organization.noMembers') }}
       </p>
-      <ul v-else class="divide-y divide-slate-200 text-sm dark:divide-slate-800">
+      <ul v-else class="divide-y divide-line text-sm">
         <li
           v-for="member in members.data.value"
           :key="member.id"
@@ -64,7 +64,7 @@ function add() {
         >
           <span>
             <span class="font-medium">{{ member.displayName }}</span>
-            <span class="ml-2 text-slate-500 dark:text-slate-400">{{ member.email }}</span>
+            <span class="ml-2 text-muted">{{ member.email }}</span>
           </span>
           <button
             type="button"

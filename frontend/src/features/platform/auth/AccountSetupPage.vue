@@ -45,9 +45,7 @@ async function submit() {
         <p class="text-sm font-semibold tracking-wide text-brand-600"><ServiceDeskName /></p>
         <h1 class="mt-2 text-2xl font-bold">{{ t('accountSetup.title') }}</h1>
       </div>
-      <div
-        class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
-      >
+      <div class="rounded-2xl border border-line bg-surface p-6 shadow-sm">
         <QueryState :queries="[setup]" :not-found="t('accountSetup.invalidLink')">
           <form
             v-if="setup.data.value"
@@ -77,7 +75,7 @@ async function submit() {
                 autocomplete="new-password"
                 :class="inputClass"
               />
-              <p class="text-xs text-slate-500 dark:text-slate-400">
+              <p class="text-xs text-muted">
                 {{ t('accountSetup.rule', { count: passwordMinLength }) }}
               </p>
             </div>
@@ -93,14 +91,10 @@ async function submit() {
                 :class="inputClass"
               />
             </div>
-            <p
-              v-if="touched && problem !== null"
-              role="alert"
-              class="text-sm text-red-600 dark:text-red-400"
-            >
+            <p v-if="touched && problem !== null" role="alert" class="text-sm text-danger">
               {{ t(`accountSetup.problems.${problem}`, { count: passwordMinLength }) }}
             </p>
-            <p v-else-if="failed" role="alert" class="text-sm text-red-600 dark:text-red-400">
+            <p v-else-if="failed" role="alert" class="text-sm text-danger">
               {{ t('accountSetup.failed') }}
             </p>
             <button type="submit" :class="[primaryButtonClass, 'w-full']" :disabled="pending">

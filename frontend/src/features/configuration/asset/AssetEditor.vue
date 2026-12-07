@@ -131,7 +131,7 @@ async function removeAsset() {
             {{ choice.label }}
           </option>
         </select>
-        <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('asset.customerHint') }}</p>
+        <p class="text-xs text-muted">{{ t('asset.customerHint') }}</p>
       </div>
       <div class="space-y-1.5 sm:col-span-2">
         <label for="asset-owner" class="block text-sm font-medium">{{ t('asset.owner') }}</label>
@@ -142,7 +142,7 @@ async function removeAsset() {
           :placeholder="t('asset.ownerPlaceholder')"
           :class="inputClass"
         />
-        <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('asset.ownerHint') }}</p>
+        <p class="text-xs text-muted">{{ t('asset.ownerHint') }}</p>
       </div>
       <div v-for="attribute in type?.attributes ?? []" :key="attribute" class="space-y-1.5">
         <label :for="`asset-attribute-${attribute}`" class="block text-sm font-medium">
@@ -156,7 +156,7 @@ async function removeAsset() {
         />
       </div>
     </div>
-    <p v-if="error" role="alert" class="text-sm text-red-600 dark:text-red-400">{{ error }}</p>
+    <p v-if="error" role="alert" class="text-sm text-danger">{{ error }}</p>
     <div class="flex items-center gap-2">
       <button
         type="submit"
@@ -168,13 +168,13 @@ async function removeAsset() {
       <button
         v-if="asset !== null"
         type="button"
-        :class="[secondaryButtonClass, 'ml-auto text-red-600']"
+        :class="[secondaryButtonClass, 'ml-auto text-danger']"
         :disabled="deleteAsset.isPending.value"
         @click="removeAsset"
       >
         {{ t('asset.delete') }}
       </button>
-      <p v-if="save.isSuccess.value" role="status" class="text-sm text-emerald-700">
+      <p v-if="save.isSuccess.value" role="status" class="text-sm text-success">
         {{ t('asset.saved') }}
       </p>
     </div>

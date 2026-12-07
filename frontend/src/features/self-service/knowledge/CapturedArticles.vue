@@ -41,7 +41,7 @@ function make() {
     <h2 :id="`captured-${request.key}`" class="text-sm font-semibold">
       {{ t('knowledge.capture.title') }}
     </h2>
-    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+    <p class="mt-1 text-xs text-muted">
       {{ resolved ? t('knowledge.capture.lead') : t('knowledge.capture.notResolved') }}
     </p>
     <QueryState :queries="[captured]">
@@ -54,7 +54,7 @@ function make() {
           >
             {{ article.title }}
           </button>
-          <span class="ml-1 text-xs text-slate-500 dark:text-slate-400">
+          <span class="ml-1 text-xs text-muted">
             ({{ article.published ? t('knowledge.published') : t('knowledge.draft') }})
           </span>
         </li>
@@ -69,10 +69,10 @@ function make() {
     >
       {{ t('knowledge.capture.make') }}
     </button>
-    <p v-if="full" class="mt-2 text-xs text-slate-500 dark:text-slate-400">
+    <p v-if="full" class="mt-2 text-xs text-muted">
       {{ t('knowledge.capture.full', { count: MAX_CAPTURED }) }}
     </p>
-    <p v-if="capture.isError.value" role="alert" class="mt-2 text-xs text-red-600">
+    <p v-if="capture.isError.value" role="alert" class="mt-2 text-xs text-danger">
       {{ t('knowledge.capture.failed') }}
     </p>
   </section>

@@ -90,7 +90,7 @@ function deselect() {
 
 <template>
   <AppPage width="wide" :title="t('organization.title')" :lead="t('organization.lead')"
-    ><p v-if="error" role="alert" class="mt-4 text-sm text-red-600 dark:text-red-400">
+    ><p v-if="error" role="alert" class="mt-4 text-sm text-danger">
       {{ error }}
     </p>
 
@@ -153,24 +153,21 @@ function deselect() {
               <li v-for="company in companies.data.value" :key="company.id">
                 <button
                   type="button"
-                  class="w-full rounded-md px-3 py-1.5 text-left text-xs font-semibold tracking-wide text-slate-500 uppercase transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
-                  :class="{ 'bg-slate-100 dark:bg-slate-800': isSelected('company', company.id) }"
+                  class="w-full rounded-md px-3 py-1.5 text-left text-xs font-semibold tracking-wide text-muted uppercase transition hover:bg-sunken"
+                  :class="{ 'bg-sunken ': isSelected('company', company.id) }"
                   :aria-label="t('organization.company.entry', { name: company.name })"
                   :aria-current="isSelected('company', company.id) ? 'true' : undefined"
                   @click="select('company', company.id)"
                 >
                   {{ company.name }}
                 </button>
-                <ul class="mt-1 space-y-1 border-l border-slate-200 pl-2 dark:border-slate-700">
+                <ul class="mt-1 space-y-1 border-l border-line pl-2">
                   <li v-for="organization in company.organizations" :key="organization.id">
                     <button
                       type="button"
-                      class="w-full rounded-md px-3 py-2 text-left transition hover:bg-slate-100 dark:hover:bg-slate-800"
+                      class="w-full rounded-md px-3 py-2 text-left transition hover:bg-sunken"
                       :class="{
-                        'bg-slate-100 font-semibold dark:bg-slate-800': isSelected(
-                          'organization',
-                          organization.id,
-                        ),
+                        'bg-sunken font-semibold': isSelected('organization', organization.id),
                       }"
                       :aria-current="
                         isSelected('organization', organization.id) ? 'true' : undefined
@@ -182,7 +179,7 @@ function deselect() {
                   </li>
                   <li
                     v-if="company.organizations.length === 0"
-                    class="px-3 py-1 text-xs text-slate-400 dark:text-slate-500"
+                    class="px-3 py-1 text-xs text-faint"
                   >
                     {{ t('organization.company.noOrganizations') }}
                   </li>

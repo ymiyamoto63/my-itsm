@@ -18,10 +18,7 @@ const tasks = useTaskList(view)
 
 <template>
   <AppPage :title="t('task.page.title')" :lead="t('task.page.lead')"
-    ><nav
-      :aria-label="t('task.page.views')"
-      class="mt-6 flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-800"
-    >
+    ><nav :aria-label="t('task.page.views')" class="mt-6 flex flex-wrap gap-1 border-b border-line">
       <RouterLink
         v-for="candidate in taskViews"
         :key="candidate"
@@ -31,7 +28,7 @@ const tasks = useTaskList(view)
         :class="
           candidate === view
             ? 'border-brand-600 text-brand-700 dark:text-brand-100'
-            : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
+            : 'border-transparent text-muted hover:text-ink-soft'
         "
       >
         {{ t(`task.page.view.${candidate}`) }}
@@ -44,14 +41,14 @@ const tasks = useTaskList(view)
         class="mt-6"
         :message="t(`task.page.empty.${view}`)"
       />
-      <ul v-else :class="[cardClass, 'mt-6 divide-y divide-slate-200 dark:divide-slate-800']">
+      <ul v-else :class="[cardClass, 'mt-6 divide-y divide-line ']">
         <li
           v-for="entry in tasks.data.value"
           :key="entry.task.id"
           class="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3 text-sm"
         >
           <span class="min-w-0 flex-1 break-words font-medium">{{ entry.task.title }}</span>
-          <span class="text-xs text-slate-500 dark:text-slate-400">
+          <span class="text-xs text-muted">
             {{ t(`task.statuses.${entry.task.status}`) }}
             · {{ entry.task.team?.name ?? t('task.card.noTeam') }} ·
             {{ entry.task.assignee?.displayName ?? t('task.card.noAssignee') }}

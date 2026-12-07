@@ -42,7 +42,7 @@ function answer(helpful: boolean) {
     >
       <slot name="no">{{ t('knowledge.feedback.no') }}</slot>
     </button>
-    <p v-if="rate.isError.value" role="alert" class="w-full text-red-600">
+    <p v-if="rate.isError.value" role="alert" class="w-full text-danger">
       {{ t('common.saveFailed') }}
     </p>
   </div>

@@ -25,8 +25,8 @@ function toggle(event: Event) {
       />
       {{ t('userAdmin.signUp.open') }}
     </label>
-    <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('userAdmin.signUp.hint') }}</p>
-    <p v-if="setSignUp.error.value" role="alert" class="text-sm text-red-600 dark:text-red-400">
+    <p class="text-xs text-muted">{{ t('userAdmin.signUp.hint') }}</p>
+    <p v-if="setSignUp.error.value" role="alert" class="text-sm text-danger">
       {{ t('userAdmin.signUp.failed') }}
     </p>
   </section>

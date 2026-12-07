@@ -80,7 +80,7 @@ function resendInvitation() {
   <section :class="[cardClass, 'space-y-5 p-5']" :aria-label="account.displayName">
     <div>
       <h2 class="text-base font-semibold">{{ account.displayName }}</h2>
-      <p class="text-sm text-slate-500 dark:text-slate-400">{{ account.email }}</p>
+      <p class="text-sm text-muted">{{ account.email }}</p>
     </div>
     <form class="space-y-4" @submit.prevent="save">
       <div class="space-y-1.5">
@@ -108,7 +108,7 @@ function resendInvitation() {
             {{ t(`role.${choice}`) }}
           </option>
         </select>
-        <p class="text-xs text-slate-500 dark:text-slate-400">
+        <p class="text-xs text-muted">
           {{ t('userAdmin.adminsHint') }}
         </p>
       </div>
@@ -121,7 +121,7 @@ function resendInvitation() {
           />
           {{ t('userAdmin.edit.active') }}
         </label>
-        <p class="text-xs text-slate-500 dark:text-slate-400">
+        <p class="text-xs text-muted">
           {{ isSelf ? t('userAdmin.edit.self') : t('userAdmin.edit.activeHint') }}
         </p>
       </div>
@@ -133,17 +133,14 @@ function resendInvitation() {
         >
           {{ t('userAdmin.edit.save') }}
         </button>
-        <p v-if="saved" role="status" class="text-sm text-slate-600 dark:text-slate-300">
+        <p v-if="saved" role="status" class="text-sm text-secondary">
           {{ t('userAdmin.edit.saved') }}
         </p>
       </div>
     </form>
-    <p v-if="error" role="alert" class="text-sm text-red-600 dark:text-red-400">{{ error }}</p>
-    <div
-      v-if="account.status === 'INVITED'"
-      class="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-800"
-    >
-      <p class="text-sm text-slate-600 dark:text-slate-300">{{ t('userAdmin.edit.resendHint') }}</p>
+    <p v-if="error" role="alert" class="text-sm text-danger">{{ error }}</p>
+    <div v-if="account.status === 'INVITED'" class="space-y-3 border-t border-line pt-4">
+      <p class="text-sm text-secondary">{{ t('userAdmin.edit.resendHint') }}</p>
       <button
         type="button"
         :class="secondaryButtonClass"

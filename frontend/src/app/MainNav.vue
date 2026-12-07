@@ -23,11 +23,11 @@ function isActive(name: string) {
       <p
         v-if="!collapsed"
         aria-hidden="true"
-        class="px-3 pb-1 text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400"
+        class="px-3 pb-1 text-xs font-semibold tracking-wide text-muted"
       >
         {{ group.label }}
       </p>
-      <hr v-else class="mx-3 mb-2 border-slate-200 dark:border-slate-800" />
+      <hr v-else class="mx-3 mb-2 border-line" />
       <ul class="flex flex-col gap-0.5">
         <li v-for="item in group.items" :key="item.route">
           <RouterLink
@@ -38,7 +38,7 @@ function isActive(name: string) {
             :class="[
               isActive(item.route)
                 ? 'bg-brand-50 font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-100'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-slate-100',
+                : 'text-secondary hover:bg-sunken hover:text-ink',
               collapsed ? 'justify-center' : '',
             ]"
           >
@@ -47,7 +47,7 @@ function isActive(name: string) {
             <span
               v-if="item.badge !== undefined"
               aria-hidden="true"
-              class="rounded-full bg-brand-600 px-1.5 text-xs leading-5 font-semibold text-white"
+              class="rounded-full bg-brand-600 px-1.5 text-xs leading-5 font-semibold text-on-accent"
               :class="
                 collapsed
                   ? 'absolute top-0.5 right-0.5 min-w-4 px-1 text-center text-[10px] leading-4'

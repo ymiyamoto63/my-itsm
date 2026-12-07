@@ -61,10 +61,10 @@ function save() {
 
 <template>
   <section class="space-y-4">
-    <p class="text-sm text-slate-500 dark:text-slate-400">{{ t('staffField.lead') }}</p>
+    <p class="text-sm text-muted">{{ t('staffField.lead') }}</p>
     <QueryState :queries="[fields]">
       <form :class="[cardClass, 'space-y-4 p-5']" @submit.prevent="save">
-        <p v-if="drafts.length === 0" class="text-sm text-slate-500 dark:text-slate-400">
+        <p v-if="drafts.length === 0" class="text-sm text-muted">
           {{ t('staffField.empty') }}
         </p>
         <ol class="space-y-3">
@@ -72,7 +72,7 @@ function save() {
             v-for="(draft, index) in drafts"
             :key="draft.clientId"
             data-test="staff-field-row"
-            class="rounded-xl border border-slate-200 p-4 dark:border-slate-800"
+            class="rounded-xl border border-line p-4"
           >
             <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto] sm:items-end">
               <div class="space-y-1">
@@ -138,18 +138,18 @@ function save() {
             </div>
           </li>
         </ol>
-        <p v-if="full" class="text-sm text-slate-500 dark:text-slate-400">
+        <p v-if="full" class="text-sm text-muted">
           {{ t('staffField.full', { count: MAX_FIELDS }) }}
         </p>
         <button v-else type="button" :class="secondaryButtonClass" @click="add">
           {{ t('staffField.add') }}
         </button>
-        <ul v-if="problems.length > 0" class="space-y-1 text-sm text-amber-700 dark:text-amber-300">
+        <ul v-if="problems.length > 0" class="space-y-1 text-sm text-warning">
           <li v-for="problem in problems" :key="problem">
             {{ t(`staffField.problems.${problem}`) }}
           </li>
         </ul>
-        <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('staffField.removeHint') }}</p>
+        <p class="text-xs text-muted">{{ t('staffField.removeHint') }}</p>
         <div class="flex items-center gap-3">
           <button
             type="submit"
@@ -158,18 +158,10 @@ function save() {
           >
             {{ replace.isPending.value ? t('staffField.saving') : t('staffField.save') }}
           </button>
-          <p
-            v-if="replace.isSuccess.value"
-            role="status"
-            class="text-sm text-emerald-700 dark:text-emerald-300"
-          >
+          <p v-if="replace.isSuccess.value" role="status" class="text-sm text-success">
             {{ t('staffField.saved') }}
           </p>
-          <p
-            v-if="replace.isError.value"
-            role="alert"
-            class="text-sm text-red-600 dark:text-red-400"
-          >
+          <p v-if="replace.isError.value" role="alert" class="text-sm text-danger">
             {{ t('staffField.failed') }}
           </p>
         </div>

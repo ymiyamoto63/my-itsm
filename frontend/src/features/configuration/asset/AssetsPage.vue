@@ -77,23 +77,20 @@ function startCreating() {
             </option>
           </select>
           <QueryState :queries="[assets]">
-            <p
-              v-if="assets.data.value?.length === 0"
-              class="py-6 text-center text-sm text-slate-500"
-            >
+            <p v-if="assets.data.value?.length === 0" class="py-6 text-center text-sm text-muted">
               {{ t('asset.empty') }}
             </p>
             <nav v-else :aria-label="t('asset.list')">
-              <ul class="divide-y divide-slate-100 dark:divide-slate-800">
+              <ul class="divide-y divide-line">
                 <li v-for="asset in assets.data.value" :key="asset.id">
                   <button
                     type="button"
-                    class="w-full rounded-md px-2 py-2 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800"
-                    :class="{ 'bg-slate-100 dark:bg-slate-800': asset.id === assetId }"
+                    class="w-full rounded-md px-2 py-2 text-left transition hover:bg-sunken"
+                    :class="{ 'bg-sunken ': asset.id === assetId }"
                     @click="open(asset.id)"
                   >
                     <span class="block text-sm font-medium">{{ asset.name }}</span>
-                    <span class="block text-xs text-slate-500">
+                    <span class="block text-xs text-muted">
                       {{ asset.type.name }}
                       <template v-if="asset.customer"> · {{ asset.customer.name }}</template>
                       <template v-if="asset.owner"> · {{ asset.owner.displayName }}</template>

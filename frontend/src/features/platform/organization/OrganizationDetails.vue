@@ -99,7 +99,7 @@ async function remove() {
       </button>
       <button
         type="button"
-        :class="[secondaryButtonClass, 'text-red-700 dark:text-red-400']"
+        :class="[secondaryButtonClass, 'text-danger ']"
         :disabled="deleteOrganization.isPending.value"
         @click="remove"
       >

@@ -130,14 +130,14 @@ function apply() {
       <button type="button" :class="quietButtonClass" @click="emit('clear')">
         {{ t('queue.bulk.clear') }}
       </button>
-      <p v-if="tooMany" class="w-full text-sm text-red-600">
+      <p v-if="tooMany" class="w-full text-sm text-danger">
         {{ t('queue.bulk.tooMany', { count: BULK_LIMIT }) }}
       </p>
-      <p v-if="bulk.isError.value" role="alert" class="w-full text-sm text-red-600">
+      <p v-if="bulk.isError.value" role="alert" class="w-full text-sm text-danger">
         {{ t('queue.bulk.failed') }}
       </p>
     </div>
-    <p v-if="result" role="status" class="mt-3 text-sm text-slate-600 dark:text-slate-300">
+    <p v-if="result" role="status" class="mt-3 text-sm text-secondary">
       {{ t('queue.bulk.done', { count: result.updated }) }}
       <template v-if="result.skipped.length > 0 && result.type === 'LABEL'">
         {{ t('queue.bulk.skippedLabel', { keys: result.skipped.join('、') }) }}

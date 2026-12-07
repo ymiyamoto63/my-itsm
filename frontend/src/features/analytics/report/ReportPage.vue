@@ -114,7 +114,7 @@ const tileClass = [cardClass, 'p-4']
     <template v-else>
       <div class="mt-6 flex flex-wrap items-end gap-3">
         <label class="text-sm">
-          <span class="text-slate-600 dark:text-slate-300">{{ t('report.itService') }}</span>
+          <span class="text-secondary">{{ t('report.itService') }}</span>
           <select v-model="itServiceKey" :class="[inlineInputClass, 'mt-1 block w-56']">
             <option
               v-for="itService in itServices.data.value"
@@ -126,11 +126,11 @@ const tileClass = [cardClass, 'p-4']
           </select>
         </label>
         <label class="text-sm">
-          <span class="text-slate-600 dark:text-slate-300">{{ t('report.from') }}</span>
+          <span class="text-secondary">{{ t('report.from') }}</span>
           <input v-model="from" type="date" :class="[inputClass, 'mt-1']" />
         </label>
         <label class="text-sm">
-          <span class="text-slate-600 dark:text-slate-300">{{ t('report.to') }}</span>
+          <span class="text-secondary">{{ t('report.to') }}</span>
           <input v-model="to" type="date" :class="[inputClass, 'mt-1']" />
         </label>
         <div class="flex gap-2">
@@ -149,7 +149,7 @@ const tileClass = [cardClass, 'p-4']
           {{ t('report.exportCsv') }}
         </a>
       </div>
-      <p v-if="!validPeriod" role="alert" class="mt-3 text-sm text-red-600">
+      <p v-if="!validPeriod" role="alert" class="mt-3 text-sm text-danger">
         {{ t('report.invalidPeriod') }}
       </p>
 
@@ -157,17 +157,17 @@ const tileClass = [cardClass, 'p-4']
         <template v-if="report.data.value && summary">
           <div class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-3">
             <div :class="tileClass" role="group" :aria-label="t('report.created')">
-              <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('report.created') }}</p>
+              <p class="text-xs text-muted">{{ t('report.created') }}</p>
               <p class="mt-1 text-2xl font-semibold">{{ summary.created }}</p>
-              <p class="mt-1 text-xs text-slate-500">{{ t('report.createdHint') }}</p>
+              <p class="mt-1 text-xs text-muted">{{ t('report.createdHint') }}</p>
             </div>
             <div :class="tileClass" role="group" :aria-label="t('report.resolved')">
-              <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('report.resolved') }}</p>
+              <p class="text-xs text-muted">{{ t('report.resolved') }}</p>
               <p class="mt-1 text-2xl font-semibold">{{ summary.resolved }}</p>
-              <p class="mt-1 text-xs text-slate-500">{{ t('report.resolvedHint') }}</p>
+              <p class="mt-1 text-xs text-muted">{{ t('report.resolvedHint') }}</p>
             </div>
             <div :class="tileClass" role="group" :aria-label="t('report.satisfaction')">
-              <p class="text-xs text-slate-500 dark:text-slate-400">
+              <p class="text-xs text-muted">
                 {{ t('report.satisfaction') }}
               </p>
               <p class="mt-1 text-2xl font-semibold">
@@ -175,11 +175,11 @@ const tileClass = [cardClass, 'p-4']
                   t('report.noRatings')
                 }}</template>
                 <template v-else>
-                  <span class="text-amber-400" aria-hidden="true">★</span>
+                  <span class="text-rating" aria-hidden="true">★</span>
                   {{ average.format(summary.averageRating) }}
                 </template>
               </p>
-              <p class="mt-1 text-xs text-slate-500">
+              <p class="mt-1 text-xs text-muted">
                 {{ t('report.satisfactionHint', { count: summary.ratingCount }) }}
               </p>
             </div>
@@ -208,7 +208,7 @@ const tileClass = [cardClass, 'p-4']
                 <span class="truncate">{{ row.metric }}</span>
                 <span class="flex items-baseline gap-3">
                   <span class="text-lg font-semibold tabular-nums">{{ rateLabel(row) }}</span>
-                  <span class="text-xs text-slate-500">{{
+                  <span class="text-xs text-muted">{{
                     t('report.slaHint', { met: row.met, breached: row.breached })
                   }}</span>
                 </span>
@@ -224,35 +224,35 @@ const tileClass = [cardClass, 'p-4']
               {{ t('report.speed') }}
             </h2>
             <div role="group" :aria-label="t('report.meanToRespond')">
-              <p class="text-xs text-slate-500 dark:text-slate-400">
+              <p class="text-xs text-muted">
                 {{ t('report.meanToRespond') }}
               </p>
               <p class="mt-1 text-2xl font-semibold">
                 {{ meanLabel(report.data.value.speed.meanMinutesToRespond) }}
               </p>
-              <p class="mt-1 text-xs text-slate-500">
+              <p class="mt-1 text-xs text-muted">
                 {{ t('report.respondedHint', { count: report.data.value.speed.responded }) }}
               </p>
             </div>
             <div role="group" :aria-label="t('report.meanToResolve')">
-              <p class="text-xs text-slate-500 dark:text-slate-400">
+              <p class="text-xs text-muted">
                 {{ t('report.meanToResolve') }}
               </p>
               <p class="mt-1 text-2xl font-semibold">
                 {{ meanLabel(report.data.value.speed.meanMinutesToResolve) }}
               </p>
-              <p class="mt-1 text-xs text-slate-500">
+              <p class="mt-1 text-xs text-muted">
                 {{ t('report.resolvedSpeedHint', { count: report.data.value.speed.resolved }) }}
               </p>
             </div>
             <div role="group" :aria-label="t('report.firstContact')">
-              <p class="text-xs text-slate-500 dark:text-slate-400">
+              <p class="text-xs text-muted">
                 {{ t('report.firstContact') }}
               </p>
               <p class="mt-1 text-2xl font-semibold">
                 {{ percentLabel(firstContactRate(report.data.value)) }}
               </p>
-              <p class="mt-1 text-xs text-slate-500">
+              <p class="mt-1 text-xs text-muted">
                 {{
                   t('report.firstContactHint', {
                     resolved: report.data.value.firstContact.resolved,
@@ -262,13 +262,13 @@ const tileClass = [cardClass, 'p-4']
               </p>
             </div>
             <div role="group" :aria-label="t('report.changeSuccess')">
-              <p class="text-xs text-slate-500 dark:text-slate-400">
+              <p class="text-xs text-muted">
                 {{ t('report.changeSuccess') }}
               </p>
               <p class="mt-1 text-2xl font-semibold">
                 {{ percentLabel(changeSuccessRate(report.data.value)) }}
               </p>
-              <p class="mt-1 text-xs text-slate-500">
+              <p class="mt-1 text-xs text-muted">
                 {{
                   t('report.changeHint', {
                     changes: report.data.value.changes.changes,
@@ -288,14 +288,14 @@ const tileClass = [cardClass, 'p-4']
           <section :class="[cardClass, 'mt-6 p-5']" :aria-label="t('report.daily')">
             <div class="flex items-center justify-between">
               <h2 class="text-sm font-semibold">{{ t('report.daily') }}</h2>
-              <p class="flex gap-3 text-xs text-slate-500">
+              <p class="flex gap-3 text-xs text-muted">
                 <span
                   ><span class="mr-1 inline-block size-2 rounded-sm bg-brand-500" />{{
                     t('report.created')
                   }}</span
                 >
                 <span
-                  ><span class="mr-1 inline-block size-2 rounded-sm bg-emerald-500" />{{
+                  ><span class="mr-1 inline-block size-2 rounded-sm bg-success-solid" />{{
                     t('report.resolved')
                   }}</span
                 >
@@ -326,12 +326,12 @@ const tileClass = [cardClass, 'p-4']
                   :style="{ height: height(day.created) }"
                 />
                 <span
-                  class="flex-1 rounded-t-sm bg-emerald-500"
+                  class="flex-1 rounded-t-sm bg-success-solid"
                   :style="{ height: height(day.resolved) }"
                 />
               </li>
             </ol>
-            <div class="mt-1 flex justify-between text-xs text-slate-500">
+            <div class="mt-1 flex justify-between text-xs text-muted">
               <span>{{ dayLabel(report.data.value.days[0]?.date ?? from) }}</span>
               <span>{{ dayLabel(report.data.value.days.at(-1)?.date ?? to) }}</span>
             </div>
@@ -342,7 +342,7 @@ const tileClass = [cardClass, 'p-4']
             <section :class="[cardClass, 'p-5']" :aria-label="t('report.byAssignee')">
               <h2 class="text-sm font-semibold">{{ t('report.byAssignee') }}</h2>
               <table class="mt-3 w-full text-sm">
-                <thead class="text-xs text-slate-500">
+                <thead class="text-xs text-muted">
                   <tr>
                     <th class="text-left font-normal"></th>
                     <th class="text-right font-normal">{{ t('report.total') }}</th>

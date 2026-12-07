@@ -58,7 +58,7 @@ function submit() {
   >
     <div>
       <h2 class="text-sm font-semibold">{{ t('change.record.title') }}</h2>
-      <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t('change.record.lead') }}</p>
+      <p class="mt-1 text-xs text-muted">{{ t('change.record.lead') }}</p>
     </div>
     <form class="space-y-3" @submit.prevent="submit">
       <div class="space-y-1">
@@ -68,7 +68,7 @@ function submit() {
         </label>
         <p v-if="standard" class="text-sm">
           {{ t('change.record.types.STANDARD') }}
-          <span class="block text-xs text-slate-500 dark:text-slate-400">
+          <span class="block text-xs text-muted">
             {{ t('change.record.standardNote') }}
           </span>
         </p>
@@ -93,17 +93,17 @@ function submit() {
       <button type="submit" :class="primaryButtonClass" :disabled="save.isPending.value">
         {{ save.isPending.value ? t('change.record.saving') : t('change.record.save') }}
       </button>
-      <p v-if="save.isSuccess.value" role="status" class="text-xs text-slate-500">
+      <p v-if="save.isSuccess.value" role="status" class="text-xs text-muted">
         {{ t('change.record.saved') }}
       </p>
-      <p v-if="save.isError.value" role="alert" class="text-sm text-red-600 dark:text-red-400">
+      <p v-if="save.isError.value" role="alert" class="text-sm text-danger">
         {{ t('change.record.failed') }}
       </p>
     </form>
-    <div class="space-y-3 border-t border-slate-200 pt-3 dark:border-slate-700">
+    <div class="space-y-3 border-t border-line pt-3">
       <div>
         <h3 class="text-sm font-semibold">{{ t('change.review.title') }}</h3>
-        <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        <p class="mt-1 text-xs text-muted">
           {{ resolved ? t('change.review.lead') : t('change.review.notYet') }}
         </p>
       </div>
@@ -130,7 +130,7 @@ function submit() {
             :class="inputClass"
           />
         </div>
-        <p v-if="notesNeeded" class="text-xs text-amber-700 dark:text-amber-300">
+        <p v-if="notesNeeded" class="text-xs text-warning">
           {{ t('change.review.notesNeeded') }}
         </p>
         <button
@@ -140,14 +140,10 @@ function submit() {
         >
           {{ saveReview.isPending.value ? t('change.record.saving') : t('change.review.save') }}
         </button>
-        <p v-if="saveReview.isSuccess.value" role="status" class="text-xs text-slate-500">
+        <p v-if="saveReview.isSuccess.value" role="status" class="text-xs text-muted">
           {{ t('change.record.saved') }}
         </p>
-        <p
-          v-if="saveReview.isError.value"
-          role="alert"
-          class="text-sm text-red-600 dark:text-red-400"
-        >
+        <p v-if="saveReview.isError.value" role="alert" class="text-sm text-danger">
           {{ t('change.record.failed') }}
         </p>
       </form>

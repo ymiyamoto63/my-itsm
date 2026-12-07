@@ -46,12 +46,12 @@ function submit() {
       <h2 :id="`type-option-${requestTypeId}`" class="text-sm font-semibold">
         {{ t('contract.typeOption.title') }}
       </h2>
-      <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+      <p class="mt-1 text-xs text-muted">
         {{ t('contract.typeOption.lead') }}
       </p>
     </div>
     <QueryState :queries="[current, service]">
-      <p v-if="options.length === 0" class="text-xs text-slate-500 dark:text-slate-400">
+      <p v-if="options.length === 0" class="text-xs text-muted">
         {{ t('contract.typeOption.noOptions') }}
       </p>
       <form v-else class="flex flex-wrap items-center gap-2" @submit.prevent="submit">
@@ -68,10 +68,10 @@ function submit() {
         <button type="submit" :class="primaryButtonClass" :disabled="assign.isPending.value">
           {{ t('contract.save') }}
         </button>
-        <p v-if="assign.isSuccess.value" role="status" class="text-sm text-slate-500">
+        <p v-if="assign.isSuccess.value" role="status" class="text-sm text-muted">
           {{ t('contract.typeOption.saved') }}
         </p>
-        <p v-if="assign.isError.value" role="alert" class="text-sm text-red-600">
+        <p v-if="assign.isError.value" role="alert" class="text-sm text-danger">
           {{ t('contract.failed') }}
         </p>
       </form>

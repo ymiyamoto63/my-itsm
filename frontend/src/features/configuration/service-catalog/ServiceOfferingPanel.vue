@@ -150,20 +150,16 @@ async function removeOption(option: ServiceOption) {
 
 <template>
   <QueryState :queries="[offering]">
-    <div class="space-y-4 rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800/50">
+    <div class="space-y-4 rounded-xl bg-sunken/50 p-3 text-sm">
       <section :aria-label="t('serviceCatalog.offering.plansOf', { name: serviceName })">
-        <h4 class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+        <h4 class="text-xs font-semibold text-muted">
           {{ t('serviceCatalog.offering.plans') }}
         </h4>
-        <p class="text-xs text-slate-500 dark:text-slate-400">
+        <p class="text-xs text-muted">
           {{ t('serviceCatalog.offering.plansLead') }}
         </p>
         <ol class="mt-2 space-y-2">
-          <li
-            v-for="(plan, index) in plans"
-            :key="plan.id"
-            class="rounded-lg bg-white p-3 dark:bg-slate-900"
-          >
+          <li v-for="(plan, index) in plans" :key="plan.id" class="rounded-lg bg-surface p-3">
             <OfferingItemForm
               v-if="isEditing('plan', plan.id)"
               :initial="bodyOfPlan(plan)"
@@ -177,18 +173,18 @@ async function removeOption(option: ServiceOption) {
             <div v-else class="flex flex-wrap items-start gap-2">
               <div class="min-w-0 flex-1">
                 <p class="font-medium break-words">
-                  <span class="mr-1 text-xs text-slate-500 dark:text-slate-400">
+                  <span class="mr-1 text-xs text-muted">
                     {{ t('serviceCatalog.offering.rank', { rank: index + 1 }) }}
                   </span>
                   {{ plan.name }}
                 </p>
                 <p
                   v-if="plan.description"
-                  class="mt-0.5 break-words whitespace-pre-line text-slate-600 dark:text-slate-300"
+                  class="mt-0.5 break-words whitespace-pre-line text-secondary"
                 >
                   {{ plan.description }}
                 </p>
-                <p v-if="plan.optionIds.length > 0" class="mt-0.5 text-xs text-slate-500">
+                <p v-if="plan.optionIds.length > 0" class="mt-0.5 text-xs text-muted">
                   {{ t('serviceCatalog.offering.includes', { names: optionNames(plan) }) }}
                 </p>
               </div>
@@ -233,7 +229,7 @@ async function removeOption(option: ServiceOption) {
           </li>
         </ol>
         <div v-if="editable" class="mt-2">
-          <div v-if="isEditing('plan', null)" class="rounded-lg bg-white p-3 dark:bg-slate-900">
+          <div v-if="isEditing('plan', null)" class="rounded-lg bg-surface p-3">
             <OfferingItemForm
               :initial="bodyOfPlan(null)"
               :choices="options"
@@ -255,21 +251,17 @@ async function removeOption(option: ServiceOption) {
         </div>
       </section>
       <section :aria-label="t('serviceCatalog.offering.optionsOf', { name: serviceName })">
-        <h4 class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+        <h4 class="text-xs font-semibold text-muted">
           {{ t('serviceCatalog.offering.options') }}
         </h4>
-        <p class="text-xs text-slate-500 dark:text-slate-400">
+        <p class="text-xs text-muted">
           {{ t('serviceCatalog.offering.optionsLead') }}
         </p>
-        <p v-if="options.length === 0" class="mt-2 text-slate-500 dark:text-slate-400">
+        <p v-if="options.length === 0" class="mt-2 text-muted">
           {{ t('serviceCatalog.offering.noOptions') }}
         </p>
         <ul class="mt-2 space-y-2">
-          <li
-            v-for="option in options"
-            :key="option.id"
-            class="rounded-lg bg-white p-3 dark:bg-slate-900"
-          >
+          <li v-for="option in options" :key="option.id" class="rounded-lg bg-surface p-3">
             <OfferingItemForm
               v-if="isEditing('option', option.id)"
               :initial="bodyOfOption(option)"
@@ -284,7 +276,7 @@ async function removeOption(option: ServiceOption) {
                 <p class="font-medium break-words">{{ option.name }}</p>
                 <p
                   v-if="option.description"
-                  class="mt-0.5 break-words whitespace-pre-line text-slate-600 dark:text-slate-300"
+                  class="mt-0.5 break-words whitespace-pre-line text-secondary"
                 >
                   {{ option.description }}
                 </p>
@@ -312,7 +304,7 @@ async function removeOption(option: ServiceOption) {
           </li>
         </ul>
         <div v-if="editable" class="mt-2">
-          <div v-if="isEditing('option', null)" class="rounded-lg bg-white p-3 dark:bg-slate-900">
+          <div v-if="isEditing('option', null)" class="rounded-lg bg-surface p-3">
             <OfferingItemForm
               :initial="bodyOfOption(null)"
               :taken-names="namesOtherThan(options, null)"
@@ -332,7 +324,7 @@ async function removeOption(option: ServiceOption) {
           </button>
         </div>
       </section>
-      <p v-if="listError" role="alert" class="text-sm text-red-600 dark:text-red-400">
+      <p v-if="listError" role="alert" class="text-sm text-danger">
         {{ listError }}
       </p>
     </div>

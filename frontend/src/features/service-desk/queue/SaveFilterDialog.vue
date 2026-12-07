@@ -61,7 +61,7 @@ function submit() {
   <DialogRoot v-model:open="open">
     <DialogTrigger :class="secondaryButtonClass">{{ t('queue.saved.saveAs') }}</DialogTrigger>
     <DialogPortal>
-      <DialogOverlay class="fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-xs" />
+      <DialogOverlay class="fixed inset-0 z-40 bg-scrim/40 backdrop-blur-xs" />
       <DialogContent
         :class="[
           cardClass,
@@ -69,7 +69,7 @@ function submit() {
         ]"
       >
         <DialogTitle class="text-lg font-semibold">{{ t('queue.saved.saveAs') }}</DialogTitle>
-        <DialogDescription class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        <DialogDescription class="mt-1 text-sm text-muted">
           {{ t('queue.saved.lead') }}
         </DialogDescription>
         <form class="mt-5 space-y-4" @submit.prevent="submit">
@@ -92,7 +92,7 @@ function submit() {
           <p
             v-if="errorMessage"
             role="alert"
-            class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300"
+            class="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger"
           >
             {{ errorMessage }}
           </p>

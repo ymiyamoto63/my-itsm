@@ -37,7 +37,7 @@ const held = computed(() =>
       >
         <span>
           {{ asset.name }}
-          <span class="text-xs text-slate-500 dark:text-slate-400">
+          <span class="text-xs text-muted">
             {{ asset.customer?.name }}
           </span>
         </span>
@@ -51,10 +51,7 @@ const held = computed(() =>
         </button>
       </li>
     </ul>
-    <p
-      v-else-if="query.trim() !== '' && assets.data.value"
-      class="text-xs text-slate-500 dark:text-slate-400"
-    >
+    <p v-else-if="query.trim() !== '' && assets.data.value" class="text-xs text-muted">
       {{ t('asset.customerPicker.none') }}
     </p>
   </div>

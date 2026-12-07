@@ -70,14 +70,14 @@ function submit() {
   <QueryState :queries="[metrics, goals]">
     <form v-if="draft" class="max-w-3xl space-y-6" @submit.prevent="submit">
       <div :class="[cardClass, 'overflow-x-auto p-5']">
-        <p class="text-sm text-slate-500 dark:text-slate-400">
+        <p class="text-sm text-muted">
           {{ t('itServiceAdmin.sla.typeLead') }}
         </p>
-        <p v-if="saved.length === 0" class="mt-4 text-sm text-slate-500 dark:text-slate-400">
+        <p v-if="saved.length === 0" class="mt-4 text-sm text-muted">
           {{ t('itServiceAdmin.sla.noMetrics') }}
         </p>
         <SlaGoalTable v-else v-model="draft" :metrics="saved" class="mt-4" />
-        <p class="mt-3 text-xs text-slate-500 dark:text-slate-400">
+        <p class="mt-3 text-xs text-muted">
           {{ t('itServiceAdmin.sla.hint', { longest: LONGEST_GOAL_HOURS }) }}
         </p>
       </div>
@@ -86,20 +86,16 @@ function submit() {
         <button type="submit" :class="primaryButtonClass" :disabled="!canSave">
           {{ save.isPending.value ? t('common.saving') : t('common.save') }}
         </button>
-        <span v-if="dirty" class="text-sm text-amber-700 dark:text-amber-400">
+        <span v-if="dirty" class="text-sm text-warning">
           {{ t('common.unsaved') }}
         </span>
-        <span
-          v-else-if="save.isSuccess.value"
-          role="status"
-          class="text-sm text-emerald-700 dark:text-emerald-400"
-        >
+        <span v-else-if="save.isSuccess.value" role="status" class="text-sm text-success">
           {{ t('itServiceAdmin.sla.saved') }}
         </span>
-        <p v-if="dirty && !valid" class="w-full text-sm text-red-600 dark:text-red-400">
+        <p v-if="dirty && !valid" class="w-full text-sm text-danger">
           {{ t('itServiceAdmin.sla.invalid', { longest: LONGEST_GOAL_HOURS }) }}
         </p>
-        <p v-if="saveError" role="alert" class="w-full text-sm text-red-600 dark:text-red-400">
+        <p v-if="saveError" role="alert" class="w-full text-sm text-danger">
           {{ saveError }}
         </p>
       </div>
