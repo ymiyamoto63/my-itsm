@@ -21,7 +21,6 @@ public record Entitlement(
     public static List<Entitlement> ofStaff(UserId staff, Collection<DepartmentId> departments) {
         List<Entitlement> entitlements = new ArrayList<>();
         entitlements.add(new Entitlement(staff, AudienceKey.PUBLIC, null));
-        entitlements.add(new Entitlement(staff, AudienceKey.STAFF, null));
         departments.stream()
                 .distinct()
                 .forEach(department ->
@@ -38,6 +37,7 @@ public record Entitlement(
             BiPredicate<ItServiceId, CustomerScopeId> admits) {
         List<Entitlement> entitlements = new ArrayList<>();
         entitlements.add(new Entitlement(customer, AudienceKey.PUBLIC, null));
+        entitlements.add(new Entitlement(customer, AudienceKey.CUSTOMERS, null));
         contractedUntil.forEach((itService, until) ->
                 entitlements.add(new Entitlement(customer, AudienceKey.service(itService), until.orElse(null))));
         named.stream()

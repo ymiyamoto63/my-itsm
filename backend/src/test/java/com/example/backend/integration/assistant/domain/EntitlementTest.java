@@ -30,14 +30,14 @@ class EntitlementTest {
     private static final LocalDate END = LocalDate.of(2027, 3, 31);
 
     @Test
-    void staffReadPublicAndStaffArticlesAndTheirDepartmentsSources() {
+    void staffReadPublicArticlesAndTheirDepartmentsArticlesAndSources() {
         DepartmentId network = new DepartmentId(UUID.randomUUID());
         assertThat(Entitlement.ofStaff(USER, List.of(network, network)))
                 .extracting(Entitlement::key)
-                .containsExactlyInAnyOrder(AudienceKey.PUBLIC, AudienceKey.STAFF, AudienceKey.department(network));
+                .containsExactlyInAnyOrder(AudienceKey.PUBLIC, AudienceKey.department(network));
         assertThat(Entitlement.ofStaff(USER, List.of()))
                 .extracting(Entitlement::key)
-                .containsExactlyInAnyOrder(AudienceKey.PUBLIC, AudienceKey.STAFF);
+                .containsExactly(AudienceKey.PUBLIC);
     }
 
     @Test
@@ -62,6 +62,7 @@ class EntitlementTest {
         assertThat(entitlements)
                 .containsExactlyInAnyOrder(
                         new Entitlement(USER, AudienceKey.PUBLIC, null),
+                        new Entitlement(USER, AudienceKey.CUSTOMERS, null),
                         new Entitlement(USER, AudienceKey.service(NET), END),
                         new Entitlement(USER, AudienceKey.customer(NET, site), END),
                         new Entitlement(USER, AudienceKey.service(CLOUD), null),
@@ -70,7 +71,7 @@ class EntitlementTest {
     }
 
     @Test
-    void customersWithoutAServiceReadOnlyPublicArticles() {
+    void customersWithoutAServiceReadOnlyPublicArticlesAndThoseOfServicesOpenToEveryone() {
         assertThat(Entitlement.ofCustomer(
                         USER,
                         Map.of(),
@@ -79,6 +80,8 @@ class EntitlementTest {
                         List.of(new NamedAudience(
                                 NET, new CustomerScopeId(CustomerScope.Kind.ORGANIZATION, SITE.value()))),
                         (s, c) -> true))
-                .containsExactly(new Entitlement(USER, AudienceKey.PUBLIC, null));
+                .containsExactly(
+                        new Entitlement(USER, AudienceKey.PUBLIC, null),
+                        new Entitlement(USER, AudienceKey.CUSTOMERS, null));
     }
 }

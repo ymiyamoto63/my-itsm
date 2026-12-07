@@ -31,32 +31,34 @@ class KnowledgeDocumentTest {
 
     private static final ItServiceId SERVICE = new ItServiceId(UUID.fromString("00000000-0000-0000-0000-000000000001"));
     private static final ItServiceKey KEY = new ItServiceKey("NET");
+    private static final DepartmentId OWNER = new DepartmentId(UUID.fromString("00000000-0000-0000-0000-0000000000d0"));
+    private static final AudienceKey OWNERS = AudienceKey.department(OWNER);
     private static final CustomerScopeId COMPANY =
             new CustomerScopeId(CustomerScope.Kind.COMPANY, UUID.fromString("00000000-0000-0000-0000-00000000000c"));
     private static final CustomerScopeId ORGANIZATION = new CustomerScopeId(
             CustomerScope.Kind.ORGANIZATION, UUID.fromString("00000000-0000-0000-0000-00000000000a"));
 
     @Test
-    void everyAudienceIsReadableByStaffAndOnlyTheNamedReaders() {
+    void everyAudienceIsReadableByTheOwningDepartmentAndOnlyTheNamedReaders() {
         assertThat(document(ArticleAudience.PUBLIC, List.of()).audience())
-                .containsExactlyInAnyOrder(AudienceKey.PUBLIC, AudienceKey.STAFF);
+                .containsExactlyInAnyOrder(AudienceKey.PUBLIC, OWNERS);
         assertThat(document(ArticleAudience.CONTRACTED, List.of()).audience())
-                .containsExactlyInAnyOrder(AudienceKey.service(SERVICE), AudienceKey.STAFF);
+                .containsExactlyInAnyOrder(AudienceKey.service(SERVICE), OWNERS);
         assertThat(document(ArticleAudience.CUSTOMERS, List.of(COMPANY, ORGANIZATION))
                         .audience())
                 .extracting(AudienceKey::value)
                 .containsExactlyInAnyOrder(
                         "SERVICE:00000000-0000-0000-0000-000000000001/COMPANY:00000000-0000-0000-0000-00000000000c",
                         "SERVICE:00000000-0000-0000-0000-000000000001/ORG:00000000-0000-0000-0000-00000000000a",
-                        "STAFF");
-        assertThat(document(ArticleAudience.STAFF, List.of()).audience()).containsExactly(AudienceKey.STAFF);
+                        "DEPT:00000000-0000-0000-0000-0000000000d0");
+        assertThat(document(ArticleAudience.STAFF, List.of()).audience()).containsExactly(OWNERS);
     }
 
     @Test
-    void contractedArticlesOfAServiceOpenToEveryoneArePublic() {
-        assertThat(KnowledgeDocument.of(SERVICE, KEY, true, article(ArticleAudience.CONTRACTED, List.of(), "本文"))
+    void contractedArticlesOfAServiceOpenToEveryoneAreForEveryCustomer() {
+        assertThat(KnowledgeDocument.of(SERVICE, KEY, true, OWNER, article(ArticleAudience.CONTRACTED, List.of(), "本文"))
                         .audience())
-                .containsExactlyInAnyOrder(AudienceKey.PUBLIC, AudienceKey.STAFF);
+                .containsExactlyInAnyOrder(AudienceKey.CUSTOMERS, OWNERS);
     }
 
     @Test
@@ -113,7 +115,7 @@ class KnowledgeDocumentTest {
     @Test
     void pointsAtTheArticleInThePortal() {
         Article article = article(ArticleAudience.PUBLIC, List.of(), "本文");
-        KnowledgeDocument document = KnowledgeDocument.of(SERVICE, KEY, false, article);
+        KnowledgeDocument document = KnowledgeDocument.of(SERVICE, KEY, false, OWNER, article);
 
         assertThat(document.id()).isEqualTo("ARTICLE:" + article.id().value());
         assertThat(document.path())
@@ -141,22 +143,32 @@ class KnowledgeDocumentTest {
     @Test
     void theDigestChangesWithAnythingTheAssistantReads() {
         Article article = article(ArticleAudience.CONTRACTED, List.of(), "本文");
-        String digest = KnowledgeDocument.of(SERVICE, KEY, false, article).digest();
+        String digest =
+                KnowledgeDocument.of(SERVICE, KEY, false, OWNER, article).digest();
 
-        assertThat(KnowledgeDocument.of(SERVICE, KEY, false, article).digest()).isEqualTo(digest);
-        assertThat(KnowledgeDocument.of(SERVICE, KEY, false, withAudience(article, ArticleAudience.STAFF))
+        assertThat(KnowledgeDocument.of(SERVICE, KEY, false, OWNER, article).digest())
+                .isEqualTo(digest);
+        assertThat(KnowledgeDocument.of(SERVICE, KEY, false, OWNER, withAudience(article, ArticleAudience.STAFF))
                         .digest())
                 .isNotEqualTo(digest);
-        assertThat(KnowledgeDocument.of(SERVICE, KEY, false, withBody(article, "別の本文"))
+        assertThat(KnowledgeDocument.of(
+                                SERVICE,
+                                KEY,
+                                false,
+                                new DepartmentId(UUID.fromString("00000000-0000-0000-0000-0000000000d2")),
+                                article)
                         .digest())
                 .isNotEqualTo(digest);
-        assertThat(KnowledgeDocument.of(SERVICE, new ItServiceKey("CLD"), false, article)
+        assertThat(KnowledgeDocument.of(SERVICE, KEY, false, OWNER, withBody(article, "別の本文"))
+                        .digest())
+                .isNotEqualTo(digest);
+        assertThat(KnowledgeDocument.of(SERVICE, new ItServiceKey("CLD"), false, OWNER, article)
                         .digest())
                 .isNotEqualTo(digest);
     }
 
     private static KnowledgeDocument document(ArticleAudience audience, List<CustomerScopeId> customers) {
-        return KnowledgeDocument.of(SERVICE, KEY, false, article(audience, customers, "本文"));
+        return KnowledgeDocument.of(SERVICE, KEY, false, OWNER, article(audience, customers, "本文"));
     }
 
     private static Article article(ArticleAudience audience, List<CustomerScopeId> customers, String body) {
