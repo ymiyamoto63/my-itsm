@@ -40,27 +40,27 @@ const knownErrors = useKnownErrors(() => debounced.value.trim())
           >
             <div class="flex flex-wrap items-start justify-between gap-2">
               <RouterLink :to="`/queue/${knownError.key}`" class="min-w-0 hover:underline">
-                <span class="font-mono text-xs text-slate-500">{{ knownError.key }}</span>
+                <span class="font-mono text-xs text-muted">{{ knownError.key }}</span>
                 <span class="block font-semibold break-words">{{ knownError.summary }}</span>
               </RouterLink>
               <StatusBadge :status="knownError.status" />
             </div>
             <dl class="grid gap-3 text-sm sm:grid-cols-2">
               <div>
-                <dt class="text-xs font-medium text-slate-500">
+                <dt class="text-xs font-medium text-muted">
                   {{ t('problem.record.workaround') }}
                 </dt>
                 <dd class="break-words whitespace-pre-line">{{ knownError.workaround }}</dd>
               </div>
               <div v-if="knownError.rootCause !== ''">
-                <dt class="text-xs font-medium text-slate-500">
+                <dt class="text-xs font-medium text-muted">
                   {{ t('problem.record.rootCause') }}
                 </dt>
                 <dd class="break-words whitespace-pre-line">{{ knownError.rootCause }}</dd>
               </div>
             </dl>
             <p class="flex flex-wrap items-center gap-2 text-sm">
-              <span class="text-xs font-medium text-slate-500">
+              <span class="text-xs font-medium text-muted">
                 {{ t('problem.knownErrors.fixChange') }}
               </span>
               <template v-if="knownError.fixChange">
@@ -72,7 +72,7 @@ const knownErrors = useKnownErrors(() => debounced.value.trim())
                 </RouterLink>
                 <StatusBadge :status="knownError.fixChange.status" />
               </template>
-              <span v-else class="text-slate-500">{{ t('problem.knownErrors.noFixChange') }}</span>
+              <span v-else class="text-muted">{{ t('problem.knownErrors.noFixChange') }}</span>
             </p>
           </li>
         </ul>

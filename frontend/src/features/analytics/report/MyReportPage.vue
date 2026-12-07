@@ -24,7 +24,7 @@ function print() {
   <AppPage :title="t('report.customer.mine.title')" :lead="t('report.customer.mine.lead')"
     ><div class="mt-6 flex flex-wrap items-end gap-3 print:hidden">
       <label class="text-sm">
-        <span class="text-slate-600 dark:text-slate-300">{{ t('report.customer.month') }}</span>
+        <span class="text-secondary">{{ t('report.customer.month') }}</span>
         <input v-model="month" type="month" :class="[inputClass, 'mt-1']" />
       </label>
       <button type="button" :class="quietButtonClass" @click="print">
@@ -33,7 +33,7 @@ function print() {
     </div>
     <QueryState :queries="[report]">
       <template v-if="report.data.value">
-        <p class="mt-6 text-sm text-slate-600 dark:text-slate-300">
+        <p class="mt-6 text-sm text-secondary">
           {{
             t('report.customer.mine.period', {
               from: report.data.value.from,

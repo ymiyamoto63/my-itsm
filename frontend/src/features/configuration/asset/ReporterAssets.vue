@@ -18,7 +18,7 @@ const linked = useRequestAssets(() => props.requestKey)
     <ul class="mt-2 space-y-1 text-sm">
       <li v-for="asset in linked.data.value" :key="asset.id">
         {{ asset.name }}
-        <span class="text-xs text-slate-500 dark:text-slate-400">{{ asset.typeName }}</span>
+        <span class="text-xs text-muted">{{ asset.typeName }}</span>
       </li>
     </ul>
   </section>

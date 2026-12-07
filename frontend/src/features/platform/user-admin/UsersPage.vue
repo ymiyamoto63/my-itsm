@@ -14,9 +14,9 @@ import AppPage from '@/shared/ui/AppPage.vue'
 
 const roles: Account['role'][] = ['CUSTOMER', 'AGENT', 'ADMIN']
 const statusClasses: Record<Account['status'], string> = {
-  INVITED: 'bg-amber-50 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200',
-  ACTIVE: 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200',
-  DEACTIVATED: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+  INVITED: 'bg-warning-soft text-warning-strong',
+  ACTIVE: 'bg-success-soft text-success-strong',
+  DEACTIVATED: 'bg-sunken text-secondary',
 }
 
 const { t } = useI18n()
@@ -63,7 +63,7 @@ const selected = computed(() =>
           <div class="min-w-0">
             <EmptyState v-if="accounts.data.value?.length === 0" :message="t('userAdmin.none')" />
             <table v-else class="w-full text-left text-sm wrap-anywhere">
-              <thead class="text-xs text-slate-500 dark:text-slate-400">
+              <thead class="text-xs text-muted">
                 <tr>
                   <th class="px-3 py-2 font-medium">{{ t('userAdmin.columns.name') }}</th>
                   <th class="px-3 py-2 font-medium">{{ t('userAdmin.columns.email') }}</th>
@@ -75,8 +75,8 @@ const selected = computed(() =>
                 <tr
                   v-for="account in accounts.data.value"
                   :key="account.id"
-                  class="cursor-pointer border-t border-slate-200 transition hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50"
-                  :class="{ 'bg-slate-100 dark:bg-slate-800': account.id === selectedId }"
+                  class="cursor-pointer border-t border-line transition hover:bg-sunken/50"
+                  :class="{ 'bg-sunken ': account.id === selectedId }"
                   @click="selectedId = account.id"
                 >
                   <td class="px-3 py-2">
@@ -89,7 +89,7 @@ const selected = computed(() =>
                       {{ account.displayName }}
                     </button>
                   </td>
-                  <td class="px-3 py-2 text-slate-600 dark:text-slate-300">{{ account.email }}</td>
+                  <td class="px-3 py-2 text-secondary">{{ account.email }}</td>
                   <td class="px-3 py-2">{{ t(`role.${account.role}`) }}</td>
                   <td class="px-3 py-2">
                     <span
@@ -102,10 +102,7 @@ const selected = computed(() =>
                 </tr>
               </tbody>
             </table>
-            <p
-              v-if="accounts.data.value?.length === searchLimit"
-              class="mt-3 text-xs text-slate-500 dark:text-slate-400"
-            >
+            <p v-if="accounts.data.value?.length === searchLimit" class="mt-3 text-xs text-muted">
               {{ t('userAdmin.limited', { count: searchLimit }) }}
             </p>
           </div>

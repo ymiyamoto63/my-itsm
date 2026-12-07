@@ -12,14 +12,14 @@ const record = useProblemRecord(() => props.problemKey)
   <div
     v-if="record.data.value && record.data.value.workaround !== ''"
     role="note"
-    class="space-y-1 rounded-md bg-slate-50 p-3 text-sm dark:bg-slate-800/60"
+    class="space-y-1 rounded-md bg-sunken/60 p-3 text-sm"
     :aria-label="t('problem.workaround.title', { key: problemKey })"
   >
     <p class="flex items-center gap-2 text-xs font-medium">
       {{ t('problem.workaround.title', { key: problemKey }) }}
       <span
         v-if="record.data.value.knownError"
-        class="rounded bg-amber-100 px-1.5 py-0.5 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200"
+        class="rounded bg-warning-soft px-1.5 py-0.5 text-warning-strong"
       >
         {{ t('problem.workaround.knownError') }}
       </span>

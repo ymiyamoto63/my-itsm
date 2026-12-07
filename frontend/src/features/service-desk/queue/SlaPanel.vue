@@ -13,10 +13,10 @@ const durationText = useDurationText()
 
 <template>
   <div>
-    <h2 class="text-xs font-medium text-slate-500 dark:text-slate-400">
+    <h2 class="text-xs font-medium text-muted">
       {{ t('queue.sla.title') }}
     </h2>
-    <p v-if="sla.isError.value" class="mt-1.5 text-xs text-red-600">{{ t('common.loadFailed') }}</p>
+    <p v-if="sla.isError.value" class="mt-1.5 text-xs text-danger">{{ t('common.loadFailed') }}</p>
     <ul v-else-if="sla.data.value" class="mt-1.5 space-y-2">
       <li
         v-for="clock in sla.data.value.get(requestKey) ?? []"
@@ -25,13 +25,13 @@ const durationText = useDurationText()
       >
         <span>
           {{ clock.metric }}
-          <span class="block text-xs text-slate-500 dark:text-slate-400">
+          <span class="block text-xs text-muted">
             {{ t('queue.sla.goal', { duration: durationText(clock.goalMinutes) }) }}
           </span>
         </span>
         <SlaBadge :clock="clock" />
       </li>
-      <li v-if="(sla.data.value.get(requestKey) ?? []).length === 0" class="text-xs text-slate-500">
+      <li v-if="(sla.data.value.get(requestKey) ?? []).length === 0" class="text-xs text-muted">
         {{ t('queue.sla.none') }}
       </li>
     </ul>

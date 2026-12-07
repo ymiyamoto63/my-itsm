@@ -44,14 +44,14 @@ const matching = computed(() => {
       :placeholder="t('replyTemplate.finder.search')"
       :class="[inputClass, 'mt-3']"
     />
-    <p v-if="matching.length === 0" class="mt-3 text-sm text-slate-500 dark:text-slate-400">
+    <p v-if="matching.length === 0" class="mt-3 text-sm text-muted">
       {{
         typed.trim() === ''
           ? t('replyTemplate.finder.none')
           : t('replyTemplate.finder.noMatch', { query: typed.trim() })
       }}
     </p>
-    <ul v-else class="mt-2 divide-y divide-slate-200 text-sm dark:divide-slate-800">
+    <ul v-else class="mt-2 divide-y divide-line text-sm">
       <li v-for="template in matching" :key="template.id" class="flex items-center gap-2 py-2">
         <span class="min-w-0 flex-1 truncate" :title="template.body">{{ template.name }}</span>
         <button

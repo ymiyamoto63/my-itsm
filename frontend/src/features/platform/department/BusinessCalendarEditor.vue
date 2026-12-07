@@ -71,7 +71,7 @@ function submit() {
             <option v-for="zone in timeZones" :key="zone" :value="zone">{{ zone }}</option>
           </select>
         </div>
-        <p class="text-sm text-slate-500 dark:text-slate-400">
+        <p class="text-sm text-muted">
           {{ t('department.calendar.lead') }}
         </p>
       </div>
@@ -79,7 +79,7 @@ function submit() {
       <fieldset :class="[cardClass, 'p-5']">
         <legend class="sr-only">{{ t('department.calendar.workingHours') }}</legend>
         <h3 class="font-semibold">{{ t('department.calendar.workingHours') }}</h3>
-        <ul class="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
+        <ul class="mt-4 divide-y divide-line">
           <li
             v-for="day in draft.days"
             :key="day.day"
@@ -90,7 +90,7 @@ function submit() {
               <input
                 v-model="day.open"
                 type="checkbox"
-                class="size-4 rounded border-slate-300 accent-brand-600"
+                class="size-4 rounded border-line-strong accent-brand-600"
               />
               {{ t(`department.calendar.days.${day.day}`) }}
             </label>
@@ -103,7 +103,7 @@ function submit() {
                   :class="inputClass"
                 />
               </div>
-              <span class="text-slate-400">〜</span>
+              <span class="text-faint">〜</span>
               <div class="w-32">
                 <input
                   v-model="day.end"
@@ -113,7 +113,7 @@ function submit() {
                 />
               </div>
             </template>
-            <span v-else class="text-sm text-slate-500 dark:text-slate-400">
+            <span v-else class="text-sm text-muted">
               {{ t('department.calendar.closed') }}
             </span>
           </li>
@@ -124,7 +124,7 @@ function submit() {
         <div class="flex items-start justify-between gap-4">
           <div>
             <h3 class="font-semibold">{{ t('department.calendar.holidays') }}</h3>
-            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            <p class="mt-1 text-sm text-muted">
               {{ t('department.calendar.holidaysLead') }}
             </p>
           </div>
@@ -161,7 +161,7 @@ function submit() {
             </div>
             <button
               type="button"
-              :class="[quietButtonClass, 'text-red-600 dark:text-red-400']"
+              :class="[quietButtonClass, 'text-danger ']"
               @click="draft.holidays.splice(index, 1)"
             >
               {{ t('department.calendar.removeHoliday') }}
@@ -174,25 +174,18 @@ function submit() {
         <button type="submit" :class="primaryButtonClass" :disabled="!canSave">
           {{ save.isPending.value ? t('common.saving') : t('common.save') }}
         </button>
-        <span v-if="dirty" class="text-sm text-amber-700 dark:text-amber-400">
+        <span v-if="dirty" class="text-sm text-warning">
           {{ t('common.unsaved') }}
         </span>
-        <span
-          v-else-if="save.isSuccess.value"
-          role="status"
-          class="text-sm text-emerald-700 dark:text-emerald-400"
-        >
+        <span v-else-if="save.isSuccess.value" role="status" class="text-sm text-success">
           {{ t('department.calendar.saved') }}
         </span>
-        <ul
-          v-if="dirty && problems.length > 0"
-          class="w-full text-sm text-red-600 dark:text-red-400"
-        >
+        <ul v-if="dirty && problems.length > 0" class="w-full text-sm text-danger">
           <li v-for="problem in problems" :key="problem">
             {{ t(`department.calendar.problems.${problem}`) }}
           </li>
         </ul>
-        <p v-if="saveError" role="alert" class="w-full text-sm text-red-600 dark:text-red-400">
+        <p v-if="saveError" role="alert" class="w-full text-sm text-danger">
           {{ saveError }}
         </p>
       </div>

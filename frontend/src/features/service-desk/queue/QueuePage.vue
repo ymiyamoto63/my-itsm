@@ -158,8 +158,8 @@ const emptyMessage = computed(() =>
               :class="[
                 'block rounded-lg px-3 py-2 transition',
                 isActivePreset(view)
-                  ? 'bg-white font-semibold text-brand-700 shadow-xs ring-1 ring-slate-200 dark:bg-slate-900 dark:text-brand-100 dark:ring-slate-800'
-                  : 'text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-900',
+                  ? 'bg-surface font-semibold text-brand-700 shadow-xs ring-1 ring-line dark:text-brand-100'
+                  : 'text-secondary hover:bg-surface',
               ]"
             >
               {{ t(`queue.views.${view}`) }}
@@ -167,13 +167,10 @@ const emptyMessage = computed(() =>
           </li>
         </ul>
         <div>
-          <h2 class="px-3 text-xs font-semibold text-slate-500 dark:text-slate-400">
+          <h2 class="px-3 text-xs font-semibold text-muted">
             {{ t('queue.saved.title') }}
           </h2>
-          <p
-            v-if="savedFilters.data.value?.length === 0"
-            class="mt-1 px-3 text-xs text-slate-500 dark:text-slate-400"
-          >
+          <p v-if="savedFilters.data.value?.length === 0" class="mt-1 px-3 text-xs text-muted">
             {{ t('queue.saved.none') }}
           </p>
           <ul class="mt-1 space-y-1">
@@ -185,15 +182,15 @@ const emptyMessage = computed(() =>
                 :class="[
                   'block rounded-lg px-3 py-2 transition',
                   savedId === saved.id
-                    ? 'bg-white font-semibold text-brand-700 shadow-xs ring-1 ring-slate-200 dark:bg-slate-900 dark:text-brand-100 dark:ring-slate-800'
-                    : 'text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-900',
+                    ? 'bg-surface font-semibold text-brand-700 shadow-xs ring-1 ring-line dark:text-brand-100'
+                    : 'text-secondary hover:bg-surface',
                 ]"
               >
                 {{ saved.name }}
-                <span v-if="!saved.mine" class="block text-xs font-normal text-slate-500">
+                <span v-if="!saved.mine" class="block text-xs font-normal text-muted">
                   {{ t('queue.saved.sharedBy', { name: saved.owner.displayName }) }}
                 </span>
-                <span v-else-if="saved.shared" class="block text-xs font-normal text-slate-500">
+                <span v-else-if="saved.shared" class="block text-xs font-normal text-muted">
                   {{ t('queue.saved.sharedByMe') }}
                 </span>
               </RouterLink>
@@ -231,18 +228,10 @@ const emptyMessage = computed(() =>
           <a v-if="exportHref !== null" :href="exportHref" download :class="quietButtonClass">
             {{ t('queue.exportCsv') }}
           </a>
-          <p
-            v-if="saveFilter.isError.value"
-            role="alert"
-            class="w-full text-sm text-red-600 dark:text-red-400"
-          >
+          <p v-if="saveFilter.isError.value" role="alert" class="w-full text-sm text-danger">
             {{ t('common.saveFailed') }}
           </p>
-          <p
-            v-if="deleteFilter.isError.value"
-            role="alert"
-            class="w-full text-sm text-red-600 dark:text-red-400"
-          >
+          <p v-if="deleteFilter.isError.value" role="alert" class="w-full text-sm text-danger">
             {{ t('common.deleteFailed') }}
           </p>
         </div>
@@ -253,8 +242,8 @@ const emptyMessage = computed(() =>
           <EmptyState v-if="queue.data.value?.length === 0" class="mt-6" :message="emptyMessage" />
           <div v-else :class="[cardClass, 'mt-6 overflow-x-auto']">
             <table class="w-full text-left text-sm">
-              <thead class="text-xs text-slate-500 dark:text-slate-400">
-                <tr class="border-b border-slate-200 dark:border-slate-800">
+              <thead class="text-xs text-muted">
+                <tr class="border-b border-line">
                   <th scope="col" class="w-10 py-2.5 pl-4">
                     <input
                       type="checkbox"
@@ -289,11 +278,11 @@ const emptyMessage = computed(() =>
                   </th>
                 </tr>
               </thead>
-              <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+              <tbody class="divide-y divide-line">
                 <tr
                   v-for="request in queue.data.value"
                   :key="request.key"
-                  class="transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                  class="transition hover:bg-sunken/50"
                 >
                   <td class="py-3 pl-4">
                     <input
@@ -303,7 +292,7 @@ const emptyMessage = computed(() =>
                       @change="toggle(request.key)"
                     />
                   </td>
-                  <td class="px-4 py-3 font-mono text-xs whitespace-nowrap text-slate-500">
+                  <td class="px-4 py-3 font-mono text-xs whitespace-nowrap text-muted">
                     {{ request.key }}
                   </td>
                   <td class="max-w-md px-4 py-3">
@@ -313,9 +302,7 @@ const emptyMessage = computed(() =>
                     >
                       {{ request.summary }}
                     </RouterLink>
-                    <span
-                      class="flex items-center gap-1.5 truncate text-xs text-slate-500 dark:text-slate-400"
-                    >
+                    <span class="flex items-center gap-1.5 truncate text-xs text-muted">
                       <WorkCategoryBadge
                         v-if="request.workCategory !== 'SERVICE_REQUEST'"
                         :category="request.workCategory"
@@ -326,7 +313,7 @@ const emptyMessage = computed(() =>
                       <li
                         v-for="label in request.labels"
                         :key="label"
-                        class="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                        class="rounded-full bg-sunken px-2 py-0.5 text-xs text-secondary"
                       >
                         {{ label }}
                       </li>
@@ -336,7 +323,7 @@ const emptyMessage = computed(() =>
                     {{ request.reporter.displayName }}
                     <span
                       v-if="request.reporterOrganizations.length > 0"
-                      class="block max-w-48 truncate text-xs text-slate-500 dark:text-slate-400"
+                      class="block max-w-48 truncate text-xs text-muted"
                       data-test="reporter-organizations"
                       :title="
                         request.reporterOrganizations
@@ -356,7 +343,7 @@ const emptyMessage = computed(() =>
                   </td>
                   <td class="px-4 py-3 whitespace-nowrap">
                     <span v-if="request.assignee">{{ request.assignee.displayName }}</span>
-                    <span v-else class="text-slate-400">{{ t('queue.unassigned') }}</span>
+                    <span v-else class="text-faint">{{ t('queue.unassigned') }}</span>
                   </td>
                   <td class="px-4 py-3 whitespace-nowrap">
                     <StatusBadge :status="request.status" />
@@ -368,17 +355,14 @@ const emptyMessage = computed(() =>
                       :clock="clock"
                     />
                   </td>
-                  <td class="px-4 py-3 text-xs whitespace-nowrap text-slate-500">
+                  <td class="px-4 py-3 text-xs whitespace-nowrap text-muted">
                     {{ formatDateTime(request.updatedAt) }}
                   </td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <p
-            v-if="queue.data.value?.length === QUEUE_LIMIT"
-            class="mt-3 text-sm text-slate-500 dark:text-slate-400"
-          >
+          <p v-if="queue.data.value?.length === QUEUE_LIMIT" class="mt-3 text-sm text-muted">
             {{ t('queue.limited', { count: QUEUE_LIMIT }) }}
           </p>
         </QueryState>

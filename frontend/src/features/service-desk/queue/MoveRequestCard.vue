@@ -40,9 +40,9 @@ function submit() {
         {{ t('queue.move.open') }}
       </button>
     </div>
-    <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('queue.move.lead') }}</p>
+    <p class="text-xs text-muted">{{ t('queue.move.lead') }}</p>
     <form v-if="opened" class="space-y-3" @submit.prevent="submit">
-      <p v-if="destinations.data.value?.length === 0" class="text-sm text-slate-500">
+      <p v-if="destinations.data.value?.length === 0" class="text-sm text-muted">
         {{ t('queue.move.none') }}
       </p>
       <template v-else>
@@ -78,7 +78,7 @@ function submit() {
             </option>
           </select>
         </div>
-        <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('queue.move.effect') }}</p>
+        <p class="text-xs text-muted">{{ t('queue.move.effect') }}</p>
         <div class="flex gap-2">
           <button type="submit" :class="primaryButtonClass" :disabled="requestTypeId === ''">
             {{ t('queue.move.submit') }}
@@ -89,7 +89,7 @@ function submit() {
         </div>
       </template>
     </form>
-    <p v-if="failed" role="alert" class="text-sm text-red-600">
+    <p v-if="failed" role="alert" class="text-sm text-danger">
       {{ t('queue.move.failed') }}
     </p>
   </section>

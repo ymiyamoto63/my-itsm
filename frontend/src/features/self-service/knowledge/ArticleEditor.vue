@@ -182,7 +182,7 @@ function removeArticle() {
       <div class="flex flex-wrap items-center gap-4">
         <ArticleThumbnail
           :src="thumbnailSrc"
-          class="w-48 rounded-lg ring-1 ring-slate-200 dark:ring-slate-800"
+          class="w-48 rounded-lg ring-1 ring-line"
           data-testid="thumbnail-preview"
         />
         <div class="space-y-2">
@@ -210,10 +210,10 @@ function removeArticle() {
               {{ t('knowledge.thumbnail.remove') }}
             </button>
           </div>
-          <p class="text-xs text-slate-500 dark:text-slate-400">
+          <p class="text-xs text-muted">
             {{ t('knowledge.thumbnail.hint') }}
           </p>
-          <p v-if="pickProblem" role="alert" class="text-xs text-red-600 dark:text-red-400">
+          <p v-if="pickProblem" role="alert" class="text-xs text-danger">
             {{ t(`knowledge.thumbnail.problem.${pickProblem}`) }}
           </p>
         </div>
@@ -231,9 +231,7 @@ function removeArticle() {
         />
         <span>
           <span class="block font-medium">{{ t(`knowledge.audience.${audience}`) }}</span>
-          <span class="block text-slate-500 dark:text-slate-400">{{
-            t(`knowledge.audience.hint.${audience}`)
-          }}</span>
+          <span class="block text-muted">{{ t(`knowledge.audience.hint.${audience}`) }}</span>
         </span>
       </label>
     </fieldset>
@@ -250,7 +248,7 @@ function removeArticle() {
         </label>
       </div>
       <AssetCustomerPicker @pick="addCustomer" />
-      <p v-if="missingCustomers" class="text-xs text-amber-700 dark:text-amber-300">
+      <p v-if="missingCustomers" class="text-xs text-warning">
         {{ t('knowledge.noCustomers') }}
       </p>
     </fieldset>
@@ -258,12 +256,10 @@ function removeArticle() {
       <input v-model="input.published" type="checkbox" class="mt-0.5" />
       <span>
         <span class="block font-medium">{{ t('knowledge.publish') }}</span>
-        <span class="block text-slate-500 dark:text-slate-400">{{
-          t('knowledge.publishHint')
-        }}</span>
+        <span class="block text-muted">{{ t('knowledge.publishHint') }}</span>
       </span>
     </label>
-    <p v-if="error" role="alert" class="text-sm text-red-600 dark:text-red-400">{{ error }}</p>
+    <p v-if="error" role="alert" class="text-sm text-danger">{{ error }}</p>
     <div class="flex flex-wrap items-center gap-2">
       <button
         type="submit"
@@ -275,7 +271,7 @@ function removeArticle() {
       <button
         v-if="article !== null"
         type="button"
-        :class="[secondaryButtonClass, 'text-red-700 dark:text-red-400']"
+        :class="[secondaryButtonClass, 'text-danger ']"
         :disabled="deleteArticle.isPending.value"
         @click="removeArticle"
       >

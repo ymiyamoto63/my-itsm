@@ -12,11 +12,9 @@ const { t } = useI18n()
 const toneClass = {
   running:
     'bg-sky-50 text-sky-800 ring-sky-200 dark:bg-sky-500/10 dark:text-sky-200 dark:ring-sky-500/30',
-  paused:
-    'bg-slate-100 text-slate-600 ring-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:ring-slate-700',
-  met: 'bg-emerald-50 text-emerald-800 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-200 dark:ring-emerald-500/30',
-  breached:
-    'bg-red-50 text-red-700 ring-red-200 dark:bg-red-500/10 dark:text-red-200 dark:ring-red-500/30',
+  paused: 'bg-sunken text-secondary ring-line',
+  met: 'bg-success-soft text-success-strong ring-success-line',
+  breached: 'bg-danger-soft text-danger-strong ring-danger-line',
 }
 
 const tone = computed(() => toneOf(props.clock))

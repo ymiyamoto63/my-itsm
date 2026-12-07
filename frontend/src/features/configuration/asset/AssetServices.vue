@@ -14,10 +14,7 @@ const services = useAssetServices(() => props.assetId)
   <section :class="[cardClass, 'space-y-3 p-5']" :aria-label="t('asset.services.title')">
     <h2 class="text-sm font-semibold">{{ t('asset.services.title') }}</h2>
     <QueryState :queries="[services]">
-      <p
-        v-if="services.data.value?.length === 0"
-        class="text-sm text-slate-500 dark:text-slate-400"
-      >
+      <p v-if="services.data.value?.length === 0" class="text-sm text-muted">
         {{ t('asset.services.empty') }}
       </p>
       <ul v-else class="space-y-1">
@@ -29,7 +26,7 @@ const services = useAssetServices(() => props.assetId)
           <RouterLink to="/services" class="min-w-0 truncate font-medium hover:underline">
             {{ service.name }}
           </RouterLink>
-          <span class="shrink-0 text-xs text-slate-500">
+          <span class="shrink-0 text-xs text-muted">
             {{ t(`serviceCatalog.tiers.${service.tier}`) }}
           </span>
         </li>

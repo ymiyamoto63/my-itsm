@@ -139,17 +139,15 @@ function moveTab(event: KeyboardEvent) {
 
 const segmentClass = (selected: boolean) => [
   'inline-flex items-center gap-1.5 rounded-md px-3 py-1 transition',
-  selected
-    ? 'bg-white font-medium shadow-xs dark:bg-slate-700'
-    : 'text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white',
+  selected ? 'bg-surface font-medium shadow-xs' : 'text-secondary hover:text-ink',
 ]
 const chipClass = (selected: boolean) => [
   'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition',
   selected
     ? 'border-brand-500 bg-brand-50 font-medium text-brand-700 dark:border-brand-400 dark:bg-brand-500/15 dark:text-brand-100'
-    : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800/50',
+    : 'border-line text-secondary hover:bg-sunken/50',
 ]
-const countClass = 'rounded-full bg-slate-200/70 px-1.5 text-xs tabular-nums dark:bg-slate-700'
+const countClass = 'rounded-full bg-sunken-strong/70 px-1.5 text-xs tabular-nums'
 </script>
 
 <template>
@@ -159,7 +157,7 @@ const countClass = 'rounded-full bg-slate-200/70 px-1.5 text-xs tabular-nums dar
         v-if="hasOrganizations"
         role="tablist"
         :aria-label="t('portal.views.label')"
-        class="mt-6 flex gap-6 border-b border-slate-200 dark:border-slate-800"
+        class="mt-6 flex gap-6 border-b border-line"
       >
         <button
           v-for="option in requestViews"
@@ -173,8 +171,8 @@ const countClass = 'rounded-full bg-slate-200/70 px-1.5 text-xs tabular-nums dar
           class="-mb-px inline-flex items-center gap-2 border-b-2 px-1 pb-3 text-sm transition"
           :class="
             view === option
-              ? 'border-brand-600 font-semibold text-slate-900 dark:border-brand-400 dark:text-white'
-              : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
+              ? 'border-brand-600 font-semibold text-ink dark:border-brand-400'
+              : 'border-transparent text-muted hover:text-ink-soft'
           "
           @keydown="moveTab"
           @click="choose({ view: option, org: null })"
@@ -190,7 +188,7 @@ const countClass = 'rounded-full bg-slate-200/70 px-1.5 text-xs tabular-nums dar
         :role="hasOrganizations ? 'tabpanel' : undefined"
         :aria-labelledby="hasOrganizations ? `requests-tab-${view}` : undefined"
       >
-        <p class="mt-4 text-sm text-slate-500 dark:text-slate-400">
+        <p class="mt-4 text-sm text-muted">
           {{ t(`portal.viewLead.${view}`) }}
         </p>
 
@@ -200,7 +198,7 @@ const countClass = 'rounded-full bg-slate-200/70 px-1.5 text-xs tabular-nums dar
             <label class="relative min-w-0 flex-1 basis-60">
               <span class="sr-only">{{ t('portal.searchRequests') }}</span>
               <span
-                class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-slate-400 [&_svg]:size-4"
+                class="pointer-events-none absolute inset-y-0 left-3 flex items-center text-faint [&_svg]:size-4"
               >
                 <AppIcon name="search" />
               </span>
@@ -214,7 +212,7 @@ const countClass = 'rounded-full bg-slate-200/70 px-1.5 text-xs tabular-nums dar
             <div
               role="radiogroup"
               :aria-label="t('portal.progress.label')"
-              class="inline-flex rounded-lg bg-slate-100 p-0.5 text-sm dark:bg-slate-800"
+              class="inline-flex rounded-lg bg-sunken p-0.5 text-sm"
             >
               <button
                 v-for="option in progressFilters"
@@ -226,7 +224,7 @@ const countClass = 'rounded-full bg-slate-200/70 px-1.5 text-xs tabular-nums dar
                 @click="choose({ progress: option })"
               >
                 {{ t(`portal.progress.${option}`) }}
-                <span class="text-xs text-slate-500 tabular-nums dark:text-slate-400">
+                <span class="text-xs text-muted tabular-nums">
                   {{ countProgress(option) }}
                 </span>
               </button>

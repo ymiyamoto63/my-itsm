@@ -46,7 +46,7 @@ function send() {
   <section :class="[cardClass, 'space-y-3 p-5']" :aria-label="t('request.satisfaction.title')">
     <h2 class="text-sm font-semibold">{{ t('request.satisfaction.title') }}</h2>
     <template v-if="canRate">
-      <p class="text-sm text-slate-600 dark:text-slate-300">{{ t('request.satisfaction.ask') }}</p>
+      <p class="text-sm text-secondary">{{ t('request.satisfaction.ask') }}</p>
       <div
         role="radiogroup"
         :aria-label="t('request.satisfaction.title')"
@@ -61,19 +61,17 @@ function send() {
           :aria-label="t(`request.satisfaction.label.${String(level)}`)"
           :title="t(`request.satisfaction.label.${String(level)}`)"
           class="rounded-md px-1 text-2xl leading-none transition hover:scale-110"
-          :class="level <= shown ? 'text-amber-400' : 'text-slate-300 dark:text-slate-600'"
+          :class="level <= shown ? 'text-warning' : 'text-faint '"
           @click="chosen = level"
         >
           ★
         </button>
-        <span v-if="chosen !== null" class="ml-2 text-sm text-slate-600 dark:text-slate-300">
+        <span v-if="chosen !== null" class="ml-2 text-sm text-secondary">
           {{ t(`request.satisfaction.label.${String(chosen)}`) }}
         </span>
       </div>
       <label class="block text-sm">
-        <span class="text-slate-600 dark:text-slate-300">{{
-          t('request.satisfaction.comment')
-        }}</span>
+        <span class="text-secondary">{{ t('request.satisfaction.comment') }}</span>
         <textarea
           v-model="comment"
           rows="2"
@@ -83,10 +81,10 @@ function send() {
         />
       </label>
       <div class="flex flex-wrap items-center justify-end gap-3">
-        <p v-if="justSaved" role="status" class="text-sm text-emerald-700 dark:text-emerald-300">
+        <p v-if="justSaved" role="status" class="text-sm text-success">
           {{ t('request.satisfaction.saved') }}
         </p>
-        <p v-if="rate.isError.value" role="alert" class="text-sm text-red-600">
+        <p v-if="rate.isError.value" role="alert" class="text-sm text-danger">
           {{ t('request.satisfaction.failed') }}
         </p>
         <button
@@ -105,11 +103,9 @@ function send() {
     </template>
     <template v-else-if="satisfaction.data.value">
       <p class="flex items-center gap-2">
-        <span class="text-xl text-amber-400" aria-hidden="true">
+        <span class="text-xl text-rating" aria-hidden="true">
           {{ '★'.repeat(satisfaction.data.value.rating)
-          }}<span class="text-slate-300 dark:text-slate-600">{{
-            '★'.repeat(5 - satisfaction.data.value.rating)
-          }}</span>
+          }}<span class="text-faint">{{ '★'.repeat(5 - satisfaction.data.value.rating) }}</span>
         </span>
         <span class="text-sm font-medium">
           {{ t(`request.satisfaction.label.${String(satisfaction.data.value.rating)}`) }}
@@ -118,13 +114,13 @@ function send() {
       <p v-if="satisfaction.data.value.comment" class="text-sm whitespace-pre-wrap">
         {{ satisfaction.data.value.comment }}
       </p>
-      <p class="text-xs text-slate-500 dark:text-slate-400">
+      <p class="text-xs text-muted">
         {{
           t('request.satisfaction.ratedAt', { at: formatDateTime(satisfaction.data.value.ratedAt) })
         }}
       </p>
     </template>
-    <p v-else-if="satisfaction.isSuccess.value" class="text-sm text-slate-500 dark:text-slate-400">
+    <p v-else-if="satisfaction.isSuccess.value" class="text-sm text-muted">
       {{ t('request.satisfaction.none') }}
     </p>
   </section>

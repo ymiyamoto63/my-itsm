@@ -61,7 +61,7 @@ const composer = ref<InstanceType<typeof CommentComposer>>()
       <p
         v-if="move.isPending.value || move.isSuccess.value"
         role="status"
-        class="mt-6 text-sm text-slate-500"
+        class="mt-6 text-sm text-muted"
       >
         {{ t('queue.move.moving') }}
       </p>

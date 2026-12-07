@@ -15,7 +15,7 @@ const troubled = computed(() =>
   <section
     v-if="troubled.length > 0"
     :aria-label="t('announcement.status.title')"
-    class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-900 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100"
+    class="rounded-xl border border-warning-line bg-warning-soft px-4 py-3 text-warning-strong"
   >
     <p class="text-sm font-semibold">
       {{ t('announcement.status.summary', { count: troubled.length }) }}

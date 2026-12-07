@@ -29,11 +29,11 @@ const groups = computed(() => glossaryFor(query.value))
           v-for="group in groups"
           :key="group.id"
           :href="`#glossary-${group.id}`"
-          class="rounded-full border border-slate-200 px-3 py-1 text-slate-600 hover:border-brand-500 hover:text-brand-600 dark:border-slate-700 dark:text-slate-300"
+          class="rounded-full border border-line px-3 py-1 text-secondary hover:border-brand-500 hover:text-brand-600"
           >{{ group.label }}</a
         >
       </nav>
-      <p v-if="groups.length === 0" class="text-sm text-slate-500 dark:text-slate-400">
+      <p v-if="groups.length === 0" class="text-sm text-muted">
         {{ t('glossary.noMatch', { query }) }}
       </p>
       <section
@@ -44,8 +44,8 @@ const groups = computed(() => glossaryFor(query.value))
         :class="[cardClass, 'scroll-mt-20 p-5']"
       >
         <h2 :id="`glossary-${group.id}-title`" class="font-semibold">{{ group.label }}</h2>
-        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ group.lead }}</p>
-        <dl class="mt-4 divide-y divide-slate-100 dark:divide-slate-800">
+        <p class="mt-1 text-sm text-muted">{{ group.lead }}</p>
+        <dl class="mt-4 divide-y divide-line">
           <div
             v-for="entry in group.terms"
             :key="entry.term"
@@ -53,13 +53,11 @@ const groups = computed(() => glossaryFor(query.value))
           >
             <dt class="text-sm font-semibold">
               {{ entry.term }}
-              <span
-                v-if="entry.aliases.length > 0"
-                class="block text-xs font-normal text-slate-500 dark:text-slate-400"
-                >{{ t('glossary.alsoCalled', { names: entry.aliases.join('、') }) }}</span
-              >
+              <span v-if="entry.aliases.length > 0" class="block text-xs font-normal text-muted">{{
+                t('glossary.alsoCalled', { names: entry.aliases.join('、') })
+              }}</span>
             </dt>
-            <dd class="text-sm text-slate-600 dark:text-slate-300">{{ entry.definition }}</dd>
+            <dd class="text-sm text-secondary">{{ entry.definition }}</dd>
           </div>
         </dl>
       </section>

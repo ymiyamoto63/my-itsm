@@ -68,12 +68,12 @@ function submit() {
   <section :class="[cardClass, 'space-y-3 p-5']" :aria-label="t('queue.links.title')">
     <div>
       <h2 class="text-sm font-semibold">{{ t('queue.links.title') }}</h2>
-      <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t('queue.links.lead') }}</p>
+      <p class="mt-1 text-xs text-muted">{{ t('queue.links.lead') }}</p>
     </div>
     <ul v-if="links.data.value && links.data.value.length > 0" class="space-y-2">
       <li v-for="link in links.data.value" :key="link.id" class="flex items-start gap-2 text-sm">
         <div class="min-w-0 flex-1">
-          <p class="text-xs text-slate-500 dark:text-slate-400">{{ labelOf(link) }}</p>
+          <p class="text-xs text-muted">{{ labelOf(link) }}</p>
           <RouterLink
             :to="`/queue/${link.key}`"
             class="block truncate font-medium text-brand-600 hover:underline"
@@ -97,7 +97,7 @@ function submit() {
         </button>
       </li>
     </ul>
-    <p v-else-if="links.data.value" class="text-sm text-slate-500 dark:text-slate-400">
+    <p v-else-if="links.data.value" class="text-sm text-muted">
       {{ t('queue.links.none') }}
     </p>
     <form class="space-y-2" @submit.prevent="submit">
@@ -130,7 +130,7 @@ function submit() {
     <p
       v-if="linking.isError.value || unlinking.isError.value"
       role="alert"
-      class="text-sm text-red-600"
+      class="text-sm text-danger"
     >
       {{ t('queue.links.failed') }}
     </p>

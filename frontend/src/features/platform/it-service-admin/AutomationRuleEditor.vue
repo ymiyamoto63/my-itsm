@@ -101,7 +101,7 @@ function submit() {
             'flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm',
             rule.trigger === trigger
               ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/10'
-              : 'border-slate-300 dark:border-slate-700',
+              : 'border-line-strong',
           ]"
         >
           <input
@@ -128,7 +128,7 @@ function submit() {
           :class="[inputClass, 'max-w-32']"
           @input="rule.waitMinutes = minutesOf(($event.target as HTMLInputElement).value)"
         />
-        <p class="text-xs text-slate-500 dark:text-slate-400">
+        <p class="text-xs text-muted">
           {{ t('itServiceAdmin.automation.waitHint', { longest: LONGEST_WAIT_HOURS }) }}
         </p>
       </div>
@@ -138,7 +138,7 @@ function submit() {
       <legend class="text-sm font-semibold">
         {{ t('itServiceAdmin.automation.conditions') }}
       </legend>
-      <p class="text-xs text-slate-500 dark:text-slate-400">
+      <p class="text-xs text-muted">
         {{ t('itServiceAdmin.automation.conditionsLead') }}
       </p>
       <div v-if="requestTypes.length > 0" class="space-y-1.5">
@@ -241,7 +241,7 @@ function submit() {
         <li
           v-for="(action, position) in rule.actions"
           :key="position"
-          class="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-800"
+          class="space-y-2 rounded-xl border border-line p-3"
         >
           <div class="flex items-center gap-2">
             <select
@@ -349,7 +349,7 @@ function submit() {
               :aria-label="t('itServiceAdmin.automation.mailBody')"
               :class="inputClass"
             />
-            <p class="text-xs text-slate-500 dark:text-slate-400">
+            <p class="text-xs text-muted">
               {{ t('itServiceAdmin.automation.mailHint') }}
             </p>
           </template>
@@ -362,7 +362,7 @@ function submit() {
               :aria-label="t('itServiceAdmin.automation.webhookUrl')"
               :class="inputClass"
             />
-            <p class="text-xs text-slate-500 dark:text-slate-400">
+            <p class="text-xs text-muted">
               {{ t('itServiceAdmin.automation.webhookHint') }}
             </p>
           </template>
@@ -398,7 +398,7 @@ function submit() {
               :placeholder="t('itServiceAdmin.automation.chatMessage')"
               :class="inputClass"
             />
-            <p class="text-xs text-slate-500 dark:text-slate-400">
+            <p class="text-xs text-muted">
               {{ t(`itServiceAdmin.automation.chatHint.${action.service}`) }}
             </p>
           </template>
@@ -434,7 +434,7 @@ function submit() {
       <button type="button" :class="secondaryButtonClass" @click="emit('done')">
         {{ t('itServiceAdmin.automation.cancel') }}
       </button>
-      <p v-if="saveError !== null" role="alert" class="text-sm text-red-600">{{ saveError }}</p>
+      <p v-if="saveError !== null" role="alert" class="text-sm text-danger">{{ saveError }}</p>
     </div>
   </form>
 </template>

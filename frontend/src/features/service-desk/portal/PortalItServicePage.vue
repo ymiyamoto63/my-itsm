@@ -31,8 +31,8 @@ function chipClass(pressed: boolean) {
   return [
     'rounded-full border px-3 py-1 text-sm transition',
     pressed
-      ? 'border-brand-600 bg-brand-600 text-white'
-      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800',
+      ? 'border-brand-600 bg-brand-600 text-on-accent'
+      : 'border-line-strong bg-surface text-ink-soft hover:bg-sunken',
   ]
 }
 </script>
@@ -44,7 +44,7 @@ function chipClass(pressed: boolean) {
         <PortalBanner :it-service="itService.data.value" class="mt-3" />
         <AnnouncementBanner :it-service-key="itServiceKey" class="mt-4" />
 
-        <h2 class="mt-8 text-sm font-semibold text-slate-500 dark:text-slate-400">
+        <h2 class="mt-8 text-sm font-semibold text-muted">
           {{ t('portal.pickRequestType') }}
         </h2>
         <EmptyState v-if="groups.length === 0" class="mt-3" :message="t('portal.noRequestTypes')" />
@@ -81,23 +81,23 @@ function chipClass(pressed: boolean) {
             :aria-label="grouped ? groupName(group.name) : undefined"
           >
             <h3 v-if="grouped" class="mb-2 text-sm font-semibold">{{ groupName(group.name) }}</h3>
-            <ul :class="[cardClass, 'divide-y divide-slate-200 dark:divide-slate-800']">
+            <ul :class="[cardClass, 'divide-y divide-line ']">
               <li v-for="type in group.types" :key="type.id">
                 <RouterLink
                   :to="{
                     name: 'portal-new-request',
                     params: { itServiceKey, requestTypeId: type.id },
                   }"
-                  class="group flex items-center gap-4 px-5 py-4 transition first:rounded-t-2xl last:rounded-b-2xl hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                  class="group flex items-center gap-4 px-5 py-4 transition first:rounded-t-2xl last:rounded-b-2xl hover:bg-sunken/50"
                 >
                   <span class="min-w-0 flex-1">
                     <span class="block font-medium">{{ type.name }}</span>
-                    <span class="block text-sm text-slate-500 dark:text-slate-400">
+                    <span class="block text-sm text-muted">
                       {{ type.description }}
                     </span>
                   </span>
                   <span
-                    class="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-brand-600"
+                    class="text-faint transition group-hover:translate-x-0.5 group-hover:text-brand-600"
                     aria-hidden="true"
                     >→</span
                   >

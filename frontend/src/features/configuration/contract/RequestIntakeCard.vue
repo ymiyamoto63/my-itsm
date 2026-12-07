@@ -21,23 +21,20 @@ const intake = useRequestIntake(() => props.requestKey)
         <p class="mt-2 text-sm font-medium">{{ intake.data.value.service.name }}</p>
         <p
           v-if="intake.data.value.appliedPlan !== null"
-          class="mt-1 text-sm text-slate-700 dark:text-slate-200"
+          class="mt-1 text-sm text-ink-soft"
           data-test="applied-plan"
         >
           {{ t('contract.intake.appliedPlan', { name: intake.data.value.appliedPlan }) }}
         </p>
-        <p v-else class="mt-1 text-xs text-slate-500 dark:text-slate-400" data-test="applied-plan">
+        <p v-else class="mt-1 text-xs text-muted" data-test="applied-plan">
           {{ t('contract.intake.noPlan') }}
         </p>
-        <p
-          v-if="intake.data.value.contracts.length === 0"
-          class="mt-2 text-sm text-slate-500 dark:text-slate-400"
-        >
+        <p v-if="intake.data.value.contracts.length === 0" class="mt-2 text-sm text-muted">
           {{ t('contract.intake.noContract') }}
         </p>
         <ul v-else :aria-label="t('contract.intake.contracts')" class="mt-2 space-y-2 text-sm">
           <li v-for="(contract, index) in intake.data.value.contracts" :key="index">
-            <p class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <p class="flex items-center gap-2 text-xs text-muted">
               {{
                 contract.party.kind === 'COMPANY'
                   ? t('contract.wholeCompany', { name: contract.party.name })
@@ -51,7 +48,7 @@ const intake = useRequestIntake(() => props.requestKey)
               </span>
             </p>
             <ContractPeriod :period="contract" />
-            <p class="text-xs text-slate-600 dark:text-slate-300">
+            <p class="text-xs text-secondary">
               {{ t('contract.planOf', { name: contract.plan }) }}
               <template v-if="contract.options.length > 0">
                 ・{{ t('contract.optionsOf', { names: contract.options.join('、') }) }}

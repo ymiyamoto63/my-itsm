@@ -78,14 +78,14 @@ function add(targetId: string) {
   <section :class="[cardClass, 'space-y-4 p-5']" :aria-label="t('asset.relations.title')">
     <div>
       <h2 class="text-sm font-semibold">{{ t('asset.relations.title') }}</h2>
-      <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+      <p class="mt-1 text-xs text-muted">
         {{ t('asset.relations.lead') }}
       </p>
     </div>
     <QueryState :queries="[relations]">
       <div class="grid gap-4 sm:grid-cols-2">
         <div :aria-label="t('asset.relations.uses')" role="group">
-          <h3 class="text-xs font-medium text-slate-500 dark:text-slate-400">
+          <h3 class="text-xs font-medium text-muted">
             {{ t('asset.relations.uses') }}
           </h3>
           <ul v-if="uses.length > 0" class="mt-1 space-y-1">
@@ -95,7 +95,7 @@ function add(targetId: string) {
               class="flex items-center justify-between gap-2"
             >
               <span class="min-w-0 truncate text-sm">
-                <span class="text-xs text-slate-500">
+                <span class="text-xs text-muted">
                   {{ t(`asset.relations.kinds.${relation.kind}`) }}
                 </span>
                 <RouterLink
@@ -104,7 +104,7 @@ function add(targetId: string) {
                 >
                   {{ relation.to.name }}
                 </RouterLink>
-                <span class="ml-1 text-xs text-slate-500">{{ relation.to.typeName }}</span>
+                <span class="ml-1 text-xs text-muted">{{ relation.to.typeName }}</span>
               </span>
               <button
                 type="button"
@@ -117,12 +117,12 @@ function add(targetId: string) {
               </button>
             </li>
           </ul>
-          <p v-else class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <p v-else class="mt-1 text-sm text-muted">
             {{ t('asset.relations.noneUses') }}
           </p>
         </div>
         <div :aria-label="t('asset.relations.usedBy')" role="group">
-          <h3 class="text-xs font-medium text-slate-500 dark:text-slate-400">
+          <h3 class="text-xs font-medium text-muted">
             {{ t('asset.relations.usedBy') }}
           </h3>
           <ul v-if="usedBy.length > 0" class="mt-1 space-y-1">
@@ -132,7 +132,7 @@ function add(targetId: string) {
               class="flex items-center justify-between gap-2"
             >
               <span class="min-w-0 truncate text-sm">
-                <span class="text-xs text-slate-500">
+                <span class="text-xs text-muted">
                   {{ t(`asset.relations.inverse.${relation.kind}`) }}
                 </span>
                 <RouterLink
@@ -141,7 +141,7 @@ function add(targetId: string) {
                 >
                   {{ relation.from.name }}
                 </RouterLink>
-                <span class="ml-1 text-xs text-slate-500">{{ relation.from.typeName }}</span>
+                <span class="ml-1 text-xs text-muted">{{ relation.from.typeName }}</span>
               </span>
               <button
                 type="button"
@@ -154,7 +154,7 @@ function add(targetId: string) {
               </button>
             </li>
           </ul>
-          <p v-else class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <p v-else class="mt-1 text-sm text-muted">
             {{ t('asset.relations.noneUsedBy') }}
           </p>
         </div>
@@ -178,17 +178,17 @@ function add(targetId: string) {
           <li v-for="asset in candidates" :key="asset.id">
             <button
               type="button"
-              class="w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-800"
+              class="w-full rounded-md px-2 py-1.5 text-left text-sm hover:bg-sunken"
               :disabled="relate.isPending.value"
               @click="add(asset.id)"
             >
               + {{ t('asset.relations.add', { name: asset.name }) }}
-              <span class="text-xs text-slate-500">{{ asset.type.name }}</span>
+              <span class="text-xs text-muted">{{ asset.type.name }}</span>
             </button>
           </li>
         </ul>
       </div>
-      <p v-if="failure" role="alert" class="mt-2 text-sm text-red-600">{{ failure }}</p>
+      <p v-if="failure" role="alert" class="mt-2 text-sm text-danger">{{ failure }}</p>
     </QueryState>
   </section>
 </template>

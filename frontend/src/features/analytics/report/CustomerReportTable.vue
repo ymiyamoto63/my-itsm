@@ -39,13 +39,13 @@ const cellClass = 'px-3 py-2 align-top'
     <template v-else>
       <div class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
         <div :class="[cardClass, 'p-4']" role="group" :aria-label="t('report.customer.created')">
-          <p class="text-xs text-slate-500 dark:text-slate-400">
+          <p class="text-xs text-muted">
             {{ t('report.customer.created') }}
           </p>
           <p class="mt-1 text-2xl font-semibold">{{ totals.created }}</p>
         </div>
         <div :class="[cardClass, 'p-4']" role="group" :aria-label="t('report.customer.resolved')">
-          <p class="text-xs text-slate-500 dark:text-slate-400">
+          <p class="text-xs text-muted">
             {{ t('report.customer.resolved') }}
           </p>
           <p class="mt-1 text-2xl font-semibold">{{ totals.resolved }}</p>
@@ -57,20 +57,20 @@ const cellClass = 'px-3 py-2 align-top'
           role="group"
           :aria-label="row.metric"
         >
-          <p class="truncate text-xs text-slate-500 dark:text-slate-400">{{ row.metric }}</p>
+          <p class="truncate text-xs text-muted">{{ row.metric }}</p>
           <p class="mt-1 text-2xl font-semibold">{{ rateLabel(row) }}</p>
-          <p class="mt-1 text-xs text-slate-500">
+          <p class="mt-1 text-xs text-muted">
             {{ t('report.slaHint', { met: row.met, breached: row.breached }) }}
           </p>
         </div>
         <div :class="[cardClass, 'p-4']" role="group" :aria-label="t('report.satisfaction')">
-          <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('report.satisfaction') }}</p>
+          <p class="text-xs text-muted">{{ t('report.satisfaction') }}</p>
           <p class="mt-1 text-lg font-semibold">{{ ratingLabel(totals.ratings) }}</p>
         </div>
       </div>
       <div :class="[cardClass, 'mt-6 overflow-x-auto']">
         <table class="w-full text-sm" :aria-label="t('report.customer.byContract')">
-          <thead class="text-left text-xs text-slate-500">
+          <thead class="text-left text-xs text-muted">
             <tr>
               <th :class="[cellClass, 'font-normal']">{{ t('report.customer.service') }}</th>
               <th :class="[cellClass, 'font-normal']">{{ t('report.customer.party') }}</th>
@@ -85,12 +85,12 @@ const cellClass = 'px-3 py-2 align-top'
               <th :class="[cellClass, 'font-normal']">{{ t('report.satisfaction') }}</th>
             </tr>
           </thead>
-          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+          <tbody class="divide-y divide-line">
             <tr v-for="contract in report.contracts" :key="contract.id">
               <td :class="cellClass">{{ contract.serviceName }}</td>
               <td :class="cellClass">
                 {{ contract.party.name }}
-                <span class="block text-xs text-slate-500">
+                <span class="block text-xs text-muted">
                   {{ t(`report.customer.kinds.${contract.party.kind}`) }}
                 </span>
               </td>

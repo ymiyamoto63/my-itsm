@@ -35,7 +35,7 @@ const sharedWith = computed({
   >
     <div>
       <h2 class="text-sm font-semibold">{{ t('portal.shareWith') }}</h2>
-      <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t('portal.sharing.lead') }}</p>
+      <p class="mt-1 text-xs text-muted">{{ t('portal.sharing.lead') }}</p>
     </div>
     <SharingChoice
       v-model="sharedWith"
@@ -43,7 +43,7 @@ const sharedWith = computed({
       :targets="choices"
       :disabled="share.isPending.value"
     />
-    <p v-if="share.isError.value" role="alert" class="text-sm text-red-600">
+    <p v-if="share.isError.value" role="alert" class="text-sm text-danger">
       {{ t('portal.sharing.failed') }}
     </p>
   </section>

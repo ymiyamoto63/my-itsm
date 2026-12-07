@@ -81,7 +81,7 @@ function savePassword() {
           </label>
           <input id="account-display-name" v-model="displayName" :class="inputClass" />
         </div>
-        <p v-if="rename.error.value" role="alert" class="text-sm text-red-600 dark:text-red-400">
+        <p v-if="rename.error.value" role="alert" class="text-sm text-danger">
           {{ t('account.failed') }}
         </p>
         <div class="flex items-center gap-3">
@@ -96,7 +96,7 @@ function savePassword() {
           >
             {{ t('account.rename') }}
           </button>
-          <p v-if="renamed" role="status" class="text-sm text-slate-600 dark:text-slate-300">
+          <p v-if="renamed" role="status" class="text-sm text-secondary">
             {{ t('account.renamed') }}
           </p>
         </div>
@@ -135,7 +135,7 @@ function savePassword() {
             autocomplete="new-password"
             :class="inputClass"
           />
-          <p class="text-xs text-slate-500 dark:text-slate-400">
+          <p class="text-xs text-muted">
             {{ t('accountSetup.rule', { count: passwordMinLength }) }}
           </p>
         </div>
@@ -151,14 +151,10 @@ function savePassword() {
             :class="inputClass"
           />
         </div>
-        <p
-          v-if="touched && problem !== null"
-          role="alert"
-          class="text-sm text-red-600 dark:text-red-400"
-        >
+        <p v-if="touched && problem !== null" role="alert" class="text-sm text-danger">
           {{ t(`accountSetup.problems.${problem}`, { count: passwordMinLength }) }}
         </p>
-        <p v-else-if="passwordError" role="alert" class="text-sm text-red-600 dark:text-red-400">
+        <p v-else-if="passwordError" role="alert" class="text-sm text-danger">
           {{ passwordError }}
         </p>
         <div class="flex items-center gap-3">
@@ -169,7 +165,7 @@ function savePassword() {
           >
             {{ t('account.changePassword') }}
           </button>
-          <p v-if="changed" role="status" class="text-sm text-slate-600 dark:text-slate-300">
+          <p v-if="changed" role="status" class="text-sm text-secondary">
             {{ t('account.changed') }}
           </p>
         </div>

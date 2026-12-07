@@ -23,7 +23,7 @@ const contracts = useMyContracts()
       <ul
         v-else-if="contracts.data.value"
         :aria-label="t('contract.mine.title')"
-        :class="[cardClass, 'mt-6 divide-y divide-slate-100 dark:divide-slate-800']"
+        :class="[cardClass, 'mt-6 divide-y divide-line ']"
       >
         <li
           v-for="contract in contracts.data.value"
@@ -32,7 +32,7 @@ const contracts = useMyContracts()
         >
           <div class="min-w-0">
             <p class="font-medium break-words">{{ contract.service.name }}</p>
-            <p class="text-xs text-slate-500 dark:text-slate-400">
+            <p class="text-xs text-muted">
               {{
                 contract.party.kind === 'COMPANY'
                   ? t('contract.wholeCompany', { name: contract.party.name })

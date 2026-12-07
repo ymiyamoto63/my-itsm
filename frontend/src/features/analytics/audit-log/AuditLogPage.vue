@@ -25,7 +25,7 @@ const choices = computed(() => [
       <div
         role="group"
         :aria-label="t('auditLog.areaFilter')"
-        class="inline-flex rounded-lg border border-slate-200 p-0.5 dark:border-slate-700"
+        class="inline-flex rounded-lg border border-line p-0.5"
       >
         <button
           v-for="choice in choices"
@@ -33,9 +33,7 @@ const choices = computed(() => [
           type="button"
           class="rounded-md px-3 py-1 text-sm transition"
           :class="
-            area === choice.value
-              ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
-              : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+            area === choice.value ? 'bg-inverse text-on-inverse' : 'text-secondary hover:bg-sunken'
           "
           :aria-pressed="area === choice.value"
           @click="area = choice.value"
@@ -46,33 +44,28 @@ const choices = computed(() => [
 
       <QueryState :queries="[log]">
         <EmptyState v-if="entries.length === 0" :message="t('auditLog.none')" />
-        <ol v-else class="divide-y divide-slate-200 wrap-anywhere dark:divide-slate-800">
+        <ol v-else class="divide-y divide-line wrap-anywhere">
           <li v-for="entry in entries" :key="entry.id" class="py-3">
             <div class="flex flex-wrap items-baseline gap-x-2 text-sm">
-              <time
-                class="text-xs text-slate-500 tabular-nums dark:text-slate-400"
-                :datetime="entry.occurredAt"
-              >
+              <time class="text-xs text-muted tabular-nums" :datetime="entry.occurredAt">
                 {{ formatDateTime(entry.occurredAt) }}
               </time>
               <span class="font-medium">{{ entry.actor.displayName }}</span>
               <span>{{ t(`auditLog.actions.${entry.action}`) }}</span>
-              <span v-if="entry.subject !== ''" class="text-slate-600 dark:text-slate-300">{{
-                entry.subject
-              }}</span>
+              <span v-if="entry.subject !== ''" class="text-secondary">{{ entry.subject }}</span>
             </div>
             <ul v-if="entry.changes.length > 0" class="mt-1 space-y-0.5 text-sm">
               <li
                 v-for="change in entry.changes.map((item) => describeChange(item, t))"
                 :key="change.field"
-                class="flex flex-wrap gap-x-1.5 text-slate-600 dark:text-slate-300"
+                class="flex flex-wrap gap-x-1.5 text-secondary"
               >
-                <span class="text-slate-500 dark:text-slate-400">{{ change.field }}:</span>
+                <span class="text-muted">{{ change.field }}:</span>
                 <template v-if="change.before !== null">
-                  <del class="decoration-slate-400">{{ change.before }}</del>
+                  <del class="decoration-faint">{{ change.before }}</del>
                   →
                 </template>
-                <span class="text-slate-900 dark:text-slate-100">{{ change.after }}</span>
+                <span class="text-ink">{{ change.after }}</span>
               </li>
             </ul>
           </li>

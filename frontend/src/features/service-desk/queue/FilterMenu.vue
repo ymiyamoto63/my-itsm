@@ -40,7 +40,7 @@ function toggle(value: string, checked: boolean) {
       class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition"
       :class="
         summary === null
-          ? 'border-slate-300 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800'
+          ? 'border-line-strong text-secondary hover:bg-sunken'
           : 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-100'
       "
     >
@@ -56,13 +56,13 @@ function toggle(value: string, checked: boolean) {
         align="start"
         :class="[cardClass, 'z-30 max-h-80 w-64 overflow-y-auto p-2 text-sm']"
       >
-        <p v-if="options.length === 0" class="px-2 py-1.5 text-slate-500 dark:text-slate-400">
+        <p v-if="options.length === 0" class="px-2 py-1.5 text-muted">
           {{ emptyHint }}
         </p>
         <label
           v-for="option in options"
           :key="option.value"
-          class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-slate-50 dark:hover:bg-slate-800"
+          class="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-sunken"
         >
           <input
             type="checkbox"

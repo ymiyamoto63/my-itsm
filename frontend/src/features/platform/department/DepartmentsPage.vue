@@ -106,7 +106,7 @@ function removeDepartment(department: Department) {
 <template>
   <AppPage :title="t('department.title')" :lead="t('department.lead')">
     <div class="mt-6 space-y-4">
-      <p v-if="deletion.error.value" role="alert" class="text-sm text-red-600">
+      <p v-if="deletion.error.value" role="alert" class="text-sm text-danger">
         {{
           deletion.error.value instanceof HttpError && deletion.error.value.status === 409
             ? t('department.inUse')
@@ -158,16 +158,13 @@ function removeDepartment(department: Department) {
               <div v-else class="flex items-start gap-3">
                 <div class="min-w-0 flex-1">
                   <h2 class="font-semibold">{{ department.name }}</h2>
-                  <p
-                    v-if="department.members.length === 0"
-                    class="mt-1 text-sm text-slate-600 dark:text-slate-300"
-                  >
+                  <p v-if="department.members.length === 0" class="mt-1 text-sm text-secondary">
                     {{ t('department.noMembers') }}
                   </p>
                   <p
                     v-for="line in membersByRole(department)"
                     :key="line"
-                    class="mt-1 text-sm text-slate-600 dark:text-slate-300"
+                    class="mt-1 text-sm text-secondary"
                   >
                     {{ line }}
                   </p>

@@ -4,7 +4,7 @@ defineProps<{ message: string }>()
 
 <template>
   <div
-    class="rounded-2xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400"
+    class="rounded-2xl border border-dashed border-line-strong p-10 text-center text-sm text-muted"
   >
     <p>{{ message }}</p>
     <div v-if="$slots.default" class="mt-4 flex flex-wrap justify-center gap-2">

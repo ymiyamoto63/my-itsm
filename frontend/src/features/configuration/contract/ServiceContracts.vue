@@ -16,8 +16,8 @@ const contracts = useServiceContracts(() => props.serviceId)
   <QueryState :queries="[contracts]">
     <EmptyState v-if="contracts.data.value?.length === 0" :message="t('contract.noneOfService')" />
     <div v-else>
-      <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('contract.ofService') }}</p>
-      <ul class="mt-1 divide-y divide-slate-200 text-sm dark:divide-slate-700">
+      <p class="text-xs text-muted">{{ t('contract.ofService') }}</p>
+      <ul class="mt-1 divide-y divide-line text-sm">
         <li
           v-for="contract in contracts.data.value"
           :key="contract.id"
@@ -25,7 +25,7 @@ const contracts = useServiceContracts(() => props.serviceId)
         >
           <span>
             {{ contract.party.name }}
-            <span class="text-xs text-slate-500 dark:text-slate-400">
+            <span class="text-xs text-muted">
               ({{ t(`contract.kinds.${contract.party.kind}`) }})
             </span>
             <ContractTermsSummary :contract="contract" />

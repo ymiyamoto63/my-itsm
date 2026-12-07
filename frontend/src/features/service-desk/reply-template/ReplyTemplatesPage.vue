@@ -29,7 +29,7 @@ watch(
 <template>
   <AppPage :title="t('replyTemplate.title')" :lead="t('replyTemplate.lead')">
     <template #lead>
-      <p class="mt-1 max-w-3xl text-sm text-slate-500 dark:text-slate-400">
+      <p class="mt-1 max-w-3xl text-sm text-muted">
         {{ t('replyTemplate.placeholders', { list: placeholders.join('・') }) }}
       </p>
     </template>
@@ -37,7 +37,7 @@ watch(
     <QueryState :queries="[itServices]">
       <nav
         :aria-label="t('replyTemplate.itServices')"
-        class="mt-6 flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-800"
+        class="mt-6 flex flex-wrap gap-1 border-b border-line"
       >
         <RouterLink
           v-for="itService in itServices.data.value"
@@ -48,7 +48,7 @@ watch(
           :class="
             itService.key === props.itServiceKey
               ? 'border-brand-600 text-brand-700 dark:text-brand-100'
-              : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
+              : 'border-transparent text-muted hover:text-ink-soft'
           "
         >
           {{ itService.name }}

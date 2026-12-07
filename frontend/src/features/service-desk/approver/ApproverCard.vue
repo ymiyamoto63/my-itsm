@@ -32,8 +32,8 @@ function submit() {
   >
     <div>
       <h2 class="text-sm font-semibold">{{ t('approver.title') }}</h2>
-      <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t('approver.lead') }}</p>
-      <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+      <p class="mt-1 text-xs text-muted">{{ t('approver.lead') }}</p>
+      <p class="mt-1 text-xs text-muted">
         {{ t('approver.needed', { needed: request.approval.needed }) }}
       </p>
     </div>
@@ -44,10 +44,7 @@ function submit() {
         class="flex items-center justify-between gap-2 text-sm"
       >
         <span class="truncate">{{ approver.displayName }}</span>
-        <span
-          v-if="approved.has(approver.id)"
-          class="text-xs text-emerald-700 dark:text-emerald-300"
-        >
+        <span v-if="approved.has(approver.id)" class="text-xs text-success">
           {{ t('approver.approved') }}
         </span>
         <button
@@ -79,7 +76,7 @@ function submit() {
         {{ t('approver.add') }}
       </button>
     </form>
-    <p v-if="add.isError.value || removal.isError.value" role="alert" class="text-sm text-red-600">
+    <p v-if="add.isError.value || removal.isError.value" role="alert" class="text-sm text-danger">
       {{ t('approver.failed') }}
     </p>
   </section>

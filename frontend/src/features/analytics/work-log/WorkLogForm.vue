@@ -54,7 +54,7 @@ function save() {
     <p
       :id="`${id}-hint`"
       class="text-xs"
-      :class="touched && minutes === null ? 'text-red-600' : 'text-slate-500 dark:text-slate-400'"
+      :class="touched && minutes === null ? 'text-danger' : 'text-muted '"
     >
       {{
         touched && minutes === null
@@ -70,7 +70,7 @@ function save() {
       </label>
       <input :id="`${id}-note`" v-model="note" :maxlength="NOTE_LIMIT" :class="inputClass" />
     </div>
-    <p v-if="failed" role="alert" class="text-sm text-red-600">{{ t('workLog.form.failed') }}</p>
+    <p v-if="failed" role="alert" class="text-sm text-danger">{{ t('workLog.form.failed') }}</p>
     <div class="flex justify-end gap-2">
       <button type="button" :class="secondaryButtonClass" @click="emit('cancel')">
         {{ t('workLog.form.cancel') }}

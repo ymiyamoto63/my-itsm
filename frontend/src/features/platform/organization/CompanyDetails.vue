@@ -65,17 +65,17 @@ function remove() {
       </button>
       <button
         type="button"
-        :class="[secondaryButtonClass, 'text-red-700 dark:text-red-400']"
+        :class="[secondaryButtonClass, 'text-danger ']"
         :disabled="company.organizations.length > 0 || deleteCompany.isPending.value"
         @click="remove"
       >
         {{ t('organization.company.delete') }}
       </button>
     </form>
-    <p v-if="company.organizations.length > 0" class="text-sm text-slate-500 dark:text-slate-400">
+    <p v-if="company.organizations.length > 0" class="text-sm text-muted">
       {{ t('organization.company.notEmpty', { count: company.organizations.length }) }}
     </p>
-    <p v-else class="text-sm text-slate-500 dark:text-slate-400">
+    <p v-else class="text-sm text-muted">
       {{ t('organization.company.empty') }}
     </p>
     <CompanyContracts

@@ -34,10 +34,10 @@ function referenceTo(article: Article) {
       :placeholder="t('knowledge.searchPlaceholder')"
       :class="[inputClass, 'mt-3']"
     />
-    <p v-if="published.length === 0" class="mt-3 text-sm text-slate-500 dark:text-slate-400">
+    <p v-if="published.length === 0" class="mt-3 text-sm text-muted">
       {{ query.trim() === '' ? t('knowledge.finder.none') : t('knowledge.noMatch', { query }) }}
     </p>
-    <ul v-else class="mt-2 divide-y divide-slate-200 text-sm dark:divide-slate-800">
+    <ul v-else class="mt-2 divide-y divide-line text-sm">
       <li v-for="article in published" :key="article.id" class="flex items-center gap-2 py-2">
         <RouterLink
           :to="{ name: 'portal-article', params: { itServiceKey, articleId: article.id } }"

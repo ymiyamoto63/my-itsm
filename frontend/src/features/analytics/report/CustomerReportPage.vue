@@ -51,9 +51,7 @@ function print() {
       <template v-else>
         <div class="mt-6 flex flex-wrap items-end gap-3 print:hidden">
           <label class="text-sm">
-            <span class="text-slate-600 dark:text-slate-300">{{
-              t('report.customer.company')
-            }}</span>
+            <span class="text-secondary">{{ t('report.customer.company') }}</span>
             <select v-model="companyId" :class="[inlineInputClass, 'mt-1 block w-56']">
               <option v-for="company in companies" :key="company.id" :value="company.id">
                 {{ company.name }}
@@ -61,7 +59,7 @@ function print() {
             </select>
           </label>
           <label class="text-sm">
-            <span class="text-slate-600 dark:text-slate-300">{{ t('report.customer.month') }}</span>
+            <span class="text-secondary">{{ t('report.customer.month') }}</span>
             <input v-model="month" type="month" :class="[inputClass, 'mt-1']" />
           </label>
           <button type="button" :class="quietButtonClass" @click="print">
@@ -70,7 +68,7 @@ function print() {
         </div>
         <QueryState v-if="query" :queries="[report]">
           <template v-if="report.data.value">
-            <p class="mt-6 text-sm text-slate-600 dark:text-slate-300">
+            <p class="mt-6 text-sm text-secondary">
               {{
                 t('report.customer.period', {
                   company: companies.find((company) => company.id === companyId)?.name ?? '',

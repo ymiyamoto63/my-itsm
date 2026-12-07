@@ -22,7 +22,7 @@ const status = useServiceStatus()
         :aria-label="t('announcement.status.general')"
         class="mt-6 space-y-2"
       >
-        <h2 class="text-sm font-semibold text-slate-600 dark:text-slate-300">
+        <h2 class="text-sm font-semibold text-secondary">
           {{ t('announcement.status.general') }}
         </h2>
         <article
@@ -38,7 +38,7 @@ const status = useServiceStatus()
       </section>
 
       <section :aria-label="t('announcement.status.services')" class="mt-6 space-y-2">
-        <h2 class="text-sm font-semibold text-slate-600 dark:text-slate-300">
+        <h2 class="text-sm font-semibold text-secondary">
           {{ t('announcement.status.services') }}
         </h2>
         <EmptyState
@@ -46,7 +46,7 @@ const status = useServiceStatus()
           class="mt-6"
           :message="t('announcement.status.noServices')"
         />
-        <ul v-else :class="[cardClass, 'divide-y divide-slate-100 dark:divide-slate-800']">
+        <ul v-else :class="[cardClass, 'divide-y divide-line ']">
           <li
             v-for="service in status.data.value?.services"
             :key="service.itServiceKey"
@@ -78,12 +78,12 @@ const status = useServiceStatus()
               </p>
             </article>
             <div v-if="service.upcoming.length > 0">
-              <p class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+              <p class="text-xs font-semibold text-muted">
                 {{ t('announcement.status.upcoming') }}
               </p>
               <ul class="mt-1 space-y-1 text-sm">
                 <li v-for="announcement in service.upcoming" :key="announcement.id">
-                  <span class="text-slate-500 dark:text-slate-400">
+                  <span class="text-muted">
                     {{ formatPeriod(announcement.startsAt, announcement.endsAt) }}
                   </span>
                   <span class="ml-2 text-xs">

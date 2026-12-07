@@ -34,17 +34,15 @@ function run(chosen: AlertAction) {
         <header class="space-y-2">
           <p class="flex flex-wrap items-center gap-2 text-sm">
             <PriorityLabel :priority="alert.data.value.priority" />
-            <span
-              class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200"
-            >
+            <span class="rounded-full bg-sunken px-2 py-0.5 text-xs font-semibold text-ink-soft">
               {{ t(`alert.status.${alert.data.value.status}`) }}
             </span>
-            <span class="text-slate-500 dark:text-slate-400">
+            <span class="text-muted">
               {{ t('alert.occurrences', { count: alert.data.value.occurrences }) }}
             </span>
             <span
               v-if="alert.data.value.escalations > 0"
-              class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800 dark:bg-amber-500/15 dark:text-amber-200"
+              class="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-semibold text-warning-strong"
             >
               {{ t('alert.escalations', { count: alert.data.value.escalations }) }}
             </span>
@@ -61,15 +59,15 @@ function run(chosen: AlertAction) {
 
         <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[auto_1fr]">
           <template v-if="alert.data.value.key">
-            <dt class="text-slate-500 dark:text-slate-400">{{ t('alert.key') }}</dt>
+            <dt class="text-muted">{{ t('alert.key') }}</dt>
             <dd class="font-mono break-all">{{ alert.data.value.key }}</dd>
           </template>
-          <dt class="text-slate-500 dark:text-slate-400">{{ t('alert.firstOccurred') }}</dt>
+          <dt class="text-muted">{{ t('alert.firstOccurred') }}</dt>
           <dd>{{ formatDateTime(alert.data.value.createdAt) }}</dd>
-          <dt class="text-slate-500 dark:text-slate-400">{{ t('alert.responderLabel') }}</dt>
+          <dt class="text-muted">{{ t('alert.responderLabel') }}</dt>
           <dd>{{ alert.data.value.responder?.displayName ?? t('alert.noResponder') }}</dd>
           <template v-if="alert.data.value.request">
-            <dt class="text-slate-500 dark:text-slate-400">{{ t('alert.request') }}</dt>
+            <dt class="text-muted">{{ t('alert.request') }}</dt>
             <dd>
               <RouterLink
                 :to="{ name: 'queue-request', params: { requestKey: alert.data.value.request } }"
@@ -81,7 +79,7 @@ function run(chosen: AlertAction) {
           </template>
         </dl>
 
-        <ul class="space-y-1 text-sm text-slate-500 dark:text-slate-400">
+        <ul class="space-y-1 text-sm text-muted">
           <li v-if="alert.data.value.acknowledgedBy && alert.data.value.acknowledgedAt">
             {{
               t('alert.acknowledgedBy', {
@@ -148,7 +146,7 @@ function run(chosen: AlertAction) {
           </button>
         </form>
 
-        <p v-if="action.error.value" role="alert" class="text-sm text-red-600 dark:text-red-400">
+        <p v-if="action.error.value" role="alert" class="text-sm text-danger">
           {{ t('alert.actionFailed') }}
         </p>
       </article>

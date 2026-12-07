@@ -19,7 +19,7 @@ const fields = computed<FormFieldShape[]>(() =>
   <div class="space-y-4" inert>
     <div>
       <p class="text-lg font-semibold">{{ draft.name || t('itServiceAdmin.typeName') }}</p>
-      <p v-if="draft.description" class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+      <p v-if="draft.description" class="mt-1 text-sm text-muted">
         {{ draft.description }}
       </p>
     </div>

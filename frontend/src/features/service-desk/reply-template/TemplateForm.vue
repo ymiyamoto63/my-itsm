@@ -50,7 +50,7 @@ function save() {
         :class="[inputClass, 'resize-y']"
       />
     </div>
-    <p v-if="error" role="alert" class="text-sm text-red-600">
+    <p v-if="error" role="alert" class="text-sm text-danger">
       {{
         error instanceof HttpError && error.status === 409
           ? t('replyTemplate.duplicate')

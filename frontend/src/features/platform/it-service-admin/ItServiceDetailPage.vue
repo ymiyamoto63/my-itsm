@@ -176,7 +176,7 @@ function saveSettings() {
               </span>
               <h1 class="text-2xl font-bold">{{ itService.data.value.name }}</h1>
             </div>
-            <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            <p class="mt-1 text-sm text-muted">
               {{ itService.data.value.description }}
             </p>
           </div>
@@ -219,18 +219,14 @@ function saveSettings() {
           >
             {{ t('common.save') }}
           </button>
-          <p
-            v-if="updateItService.isError.value"
-            role="alert"
-            class="text-sm text-red-600 dark:text-red-400"
-          >
+          <p v-if="updateItService.isError.value" role="alert" class="text-sm text-danger">
             {{ t('common.saveFailed') }}
           </p>
         </form>
 
         <nav
           :aria-label="t('itServiceAdmin.settings')"
-          class="mt-8 flex flex-wrap gap-x-1 border-b border-slate-200 dark:border-slate-800"
+          class="mt-8 flex flex-wrap gap-x-1 border-b border-line"
         >
           <RouterLink
             v-for="item in sections"
@@ -241,7 +237,7 @@ function saveSettings() {
             :class="
               section === item
                 ? 'border-brand-600 text-brand-700 dark:text-brand-100'
-                : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
+                : 'border-transparent text-muted hover:text-ink-soft'
             "
           >
             {{ t(`itServiceAdmin.sections.${item}`) }}
@@ -251,13 +247,13 @@ function saveSettings() {
         <div v-if="section === 'overview'" class="mt-6 space-y-6">
           <dl class="grid gap-4 sm:grid-cols-3">
             <div>
-              <dt class="text-xs font-medium text-slate-500 dark:text-slate-400">
+              <dt class="text-xs font-medium text-muted">
                 {{ t('itServiceAdmin.department') }}
               </dt>
               <dd class="mt-1 text-sm">{{ departmentName ?? '—' }}</dd>
             </div>
             <div v-if="entry">
-              <dt class="text-xs font-medium text-slate-500 dark:text-slate-400">
+              <dt class="text-xs font-medium text-muted">
                 {{ t('itServiceAdmin.owners') }}
               </dt>
               <dd class="mt-1 text-sm">
@@ -269,7 +265,7 @@ function saveSettings() {
               </dd>
             </div>
             <div v-if="entry">
-              <dt class="text-xs font-medium text-slate-500 dark:text-slate-400">
+              <dt class="text-xs font-medium text-muted">
                 <label for="service-tier">{{ t('itServiceAdmin.tier') }}</label>
               </dt>
               <dd class="mt-1 text-sm">
@@ -286,11 +282,7 @@ function saveSettings() {
                   </option>
                 </select>
                 <template v-else>{{ t(`serviceCatalog.tiers.${entry.tier}`) }}</template>
-                <p
-                  v-if="changeTier.isError.value"
-                  role="alert"
-                  class="mt-1 text-sm text-red-600 dark:text-red-400"
-                >
+                <p v-if="changeTier.isError.value" role="alert" class="mt-1 text-sm text-danger">
                   {{ t('common.saveFailed') }}
                 </p>
               </dd>
@@ -378,26 +370,23 @@ function saveSettings() {
                 <button
                   type="button"
                   data-test="request-type"
-                  class="w-full rounded-lg px-3 py-2 text-left text-sm transition hover:bg-white dark:hover:bg-slate-900"
+                  class="w-full rounded-lg px-3 py-2 text-left text-sm transition hover:bg-surface"
                   :class="
                     type.id === selectedId
-                      ? 'bg-white font-semibold shadow-xs ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-800'
+                      ? 'bg-surface font-semibold shadow-xs ring-1 ring-line'
                       : ''
                   "
                   @click="select(type.id)"
                 >
                   {{ type.name }}
-                  <span class="block text-xs font-normal text-slate-500">
+                  <span class="block text-xs font-normal text-muted">
                     {{ t(`request.workCategory.${type.workCategory}`) }} ·
                     {{ t('itServiceAdmin.fieldCount', { count: type.fields.length }) }}
                   </span>
                 </button>
               </li>
             </ul>
-            <p
-              v-if="requestTypes.data.value?.length === 0"
-              class="mt-3 text-sm text-slate-500 dark:text-slate-400"
-            >
+            <p v-if="requestTypes.data.value?.length === 0" class="mt-3 text-sm text-muted">
               {{ t('itServiceAdmin.noRequestTypes') }}
             </p>
             <button

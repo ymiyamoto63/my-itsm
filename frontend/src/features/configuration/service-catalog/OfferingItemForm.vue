@@ -60,7 +60,7 @@ function submit() {
     </div>
     <fieldset v-if="choices" class="space-y-1">
       <legend class="text-xs font-medium">{{ t('serviceCatalog.offering.included') }}</legend>
-      <p v-if="choices.length === 0" class="text-xs text-slate-500 dark:text-slate-400">
+      <p v-if="choices.length === 0" class="text-xs text-muted">
         {{ t('serviceCatalog.offering.noChoices') }}
       </p>
       <label
@@ -72,10 +72,10 @@ function submit() {
         {{ choice.name }}
       </label>
     </fieldset>
-    <p v-if="taken" class="text-sm text-amber-700 dark:text-amber-300">
+    <p v-if="taken" class="text-sm text-warning">
       {{ t('serviceCatalog.offering.nameTaken') }}
     </p>
-    <p v-if="error" role="alert" class="text-sm text-red-600 dark:text-red-400">{{ error }}</p>
+    <p v-if="error" role="alert" class="text-sm text-danger">{{ error }}</p>
     <div class="flex gap-2">
       <button type="submit" :class="primaryButtonClass" :disabled="saving || !canSave">
         {{ saving ? t('serviceCatalog.saving') : t('serviceCatalog.save') }}

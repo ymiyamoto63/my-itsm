@@ -29,7 +29,7 @@ onBeforeUnmount(() => {
     aria-controls="assistant-panel"
     aria-keyshortcuts="Control+J Meta+J"
     :title="`${t('assistant.title')} (Ctrl+J / ⌘J)`"
-    class="flex size-9 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+    class="flex size-9 items-center justify-center rounded-full text-secondary transition hover:bg-sunken"
     :class="open ? 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300' : ''"
     @click="toggle"
   >

@@ -110,7 +110,7 @@ function remove(id: string) {
               <button
                 v-if="confirming === template.id"
                 type="button"
-                :class="[quietButtonClass, 'text-red-600']"
+                :class="[quietButtonClass, 'text-danger']"
                 :aria-label="t('replyTemplate.confirmDeleteLabel', { name: template.name })"
                 :disabled="deletion.isPending.value"
                 @click="remove(template.id)"
@@ -127,15 +127,13 @@ function remove(id: string) {
                 {{ t('replyTemplate.delete') }}
               </button>
             </div>
-            <p
-              class="mt-2 line-clamp-4 text-sm whitespace-pre-wrap text-slate-600 wrap-anywhere dark:text-slate-300"
-            >
+            <p class="mt-2 line-clamp-4 text-sm whitespace-pre-wrap text-secondary wrap-anywhere">
               {{ template.body }}
             </p>
           </template>
         </li>
       </ul>
-      <p v-if="deletion.isError.value" role="alert" class="text-sm text-red-600 dark:text-red-400">
+      <p v-if="deletion.isError.value" role="alert" class="text-sm text-danger">
         {{ t('common.deleteFailed') }}
       </p>
     </div>

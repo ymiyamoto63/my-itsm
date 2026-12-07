@@ -21,7 +21,7 @@ const announcements = useCurrentAnnouncements(() => props.itServiceKey)
       :class="['rounded-xl border px-4 py-3', toneClass[announcement.tone]]"
     >
       <h2 class="text-sm font-semibold">
-        <span class="mr-2 rounded-full bg-white/70 px-2 py-0.5 text-xs dark:bg-black/20">
+        <span class="mr-2 rounded-full bg-surface/70 px-2 py-0.5 text-xs">
           {{ t(`announcement.tones.${announcement.tone}`) }}
         </span>
         {{ announcement.title }}

@@ -59,7 +59,7 @@ watch(
 )
 
 const iconButtonClass =
-  'flex size-9 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+  'flex size-9 items-center justify-center rounded-full text-secondary transition hover:bg-sunken'
 </script>
 
 <template>
@@ -67,7 +67,7 @@ const iconButtonClass =
   <div v-else class="flex min-h-dvh">
     <aside
       v-if="user"
-      class="sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-slate-200 bg-white transition-[width] lg:flex dark:border-slate-800 dark:bg-slate-900"
+      class="sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line bg-surface transition-[width] lg:flex"
       :class="collapsed ? 'w-16' : 'w-60'"
     >
       <RouterLink
@@ -82,7 +82,7 @@ const iconButtonClass =
       </div>
       <button
         type="button"
-        class="m-2 flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-500 transition hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
+        class="m-2 flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted transition hover:bg-sunken"
         :class="collapsed ? 'justify-center' : ''"
         :aria-label="collapsed ? t('nav.expand') : t('nav.collapse')"
         :aria-expanded="!collapsed"
@@ -94,18 +94,16 @@ const iconButtonClass =
     </aside>
 
     <div class="flex min-w-0 flex-1 flex-col">
-      <header
-        class="sticky top-0 z-10 border-b border-slate-200 bg-white/80 backdrop-blur dark:border-slate-800 dark:bg-slate-900/80"
-      >
+      <header class="sticky top-0 z-10 border-b border-line bg-surface/80 backdrop-blur">
         <div class="flex h-14 items-center gap-2 px-4 sm:px-6">
           <DialogRoot v-if="user" v-model:open="drawerOpen">
             <DialogTrigger :class="[iconButtonClass, 'lg:hidden']" :aria-label="t('nav.open')">
               <AppIcon name="menu" />
             </DialogTrigger>
             <DialogPortal>
-              <DialogOverlay class="fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-xs" />
+              <DialogOverlay class="fixed inset-0 z-40 bg-scrim/40 backdrop-blur-xs" />
               <DialogContent
-                class="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-white shadow-xl dark:bg-slate-900"
+                class="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-surface shadow-xl"
               >
                 <div class="flex h-14 shrink-0 items-center justify-between px-4">
                   <DialogTitle

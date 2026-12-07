@@ -26,11 +26,9 @@ function submit() {
       <div class="mb-8 text-center">
         <p class="text-sm font-semibold tracking-wide text-brand-600"><ServiceDeskName /></p>
         <h1 class="mt-2 text-2xl font-bold">{{ t('passwordReset.title') }}</h1>
-        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('passwordReset.lead') }}</p>
+        <p class="mt-1 text-sm text-muted">{{ t('passwordReset.lead') }}</p>
       </div>
-      <div
-        class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
-      >
+      <div class="rounded-2xl border border-line bg-surface p-6 shadow-sm">
         <p v-if="sentTo" role="status" class="text-sm">
           {{ t('passwordReset.sent', { email: sentTo }) }}
         </p>
@@ -45,11 +43,7 @@ function submit() {
               :class="inputClass"
             />
           </div>
-          <p
-            v-if="requestReset.error.value"
-            role="alert"
-            class="text-sm text-red-600 dark:text-red-400"
-          >
+          <p v-if="requestReset.error.value" role="alert" class="text-sm text-danger">
             {{ t('passwordReset.failed') }}
           </p>
           <button
