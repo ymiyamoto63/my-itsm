@@ -9,7 +9,7 @@ const tone: Record<StatusCategory, string> = {
   WAITING_FOR_CUSTOMER:
     'bg-violet-50 text-violet-800 ring-violet-600/20 dark:bg-violet-500/10 dark:text-violet-200',
   RESOLVED: 'bg-success-soft text-success-strong ring-success/20',
-  CLOSED: 'bg-sunken/10 text-ink-soft ring-line-strong/20',
+  CLOSED: 'bg-sunken text-ink-soft ring-line-strong/20',
 }
 </script>
 

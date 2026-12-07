@@ -7,7 +7,7 @@ defineProps<{ risk: ChangeRisk }>()
 const { t } = useI18n()
 
 const tone: Record<ChangeRisk, string> = {
-  LOW: 'bg-sunken/10 text-ink-soft ring-line-strong/20',
+  LOW: 'bg-sunken text-ink-soft ring-line-strong/20',
   MEDIUM: 'bg-warning-soft text-warning-strong ring-warning/20',
   HIGH: 'bg-danger-soft text-danger-strong ring-danger/20',
 }
