@@ -10,9 +10,13 @@ import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.platform.organization.domain.OrganizationId;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -29,7 +33,7 @@ class JdbcPortalAudiences implements PortalAudiences {
 
     private static final String CONTRACTED = """
             WITH contracted AS (
-                SELECT c.service_id AS service_id, o.id AS organization_id
+                SELECT c.service_id AS service_id, o.id AS organization_id, c.ends_on AS ends_on
                 FROM contracts c
                 LEFT JOIN services zoned ON zoned.id = c.service_id
                 LEFT JOIN department_calendars cal ON cal.department_id = zoned.department_id
@@ -68,6 +72,29 @@ class JdbcPortalAudiences implements PortalAudiences {
                 .query((rs, rowNum) -> new ItServiceId(rs.getObject("service_id", UUID.class)))
                 .list());
         return Set.copyOf(admitted);
+    }
+
+    @Override
+    public Map<ItServiceId, Optional<LocalDate>> admittedUntil(UserId customer) {
+        Map<ItServiceId, Optional<LocalDate>> admitted = new HashMap<>();
+        itServices.openToEveryone().forEach(itService -> admitted.put(itService, Optional.empty()));
+        jdbc.sql(CONTRACTED + """
+                        SELECT c.service_id, bool_or(c.ends_on IS NULL) AS open_ended, max(c.ends_on) AS ends_on
+                        FROM contracted c
+                        JOIN organization_members m ON m.organization_id = c.organization_id
+                        WHERE m.user_id = :customer
+                        GROUP BY c.service_id
+                        """)
+                .param("now", OffsetDateTime.now(clock))
+                .param("customer", customer.value())
+                .query((rs, rowNum) -> Map.entry(
+                        new ItServiceId(rs.getObject("service_id", UUID.class)),
+                        rs.getBoolean("open_ended")
+                                ? Optional.<LocalDate>empty()
+                                : Optional.of(rs.getObject("ends_on", LocalDate.class))))
+                .list()
+                .forEach(entry -> admitted.putIfAbsent(entry.getKey(), entry.getValue()));
+        return Map.copyOf(admitted);
     }
 
     @Override

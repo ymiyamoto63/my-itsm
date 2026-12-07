@@ -31,7 +31,31 @@ for file in snowflake/setup/*.sql; do snow sql --connection itsm_owner --filenam
 | `setup/07_access.sql` | ロールへの権限と、回答のサービスユーザーのセッションポリシー |
 | `checks/run.sh` | 権限の検査。検査用の行を足して流し、最後に消す |
 
-鍵の書き方は `PUBLIC`、`SERVICE:<サービス ID>`、`COMPANY:<顧客企業 ID>`、`ORG:<組織 ID>`、`STAFF:<サービス ID>`、`DEPT:<主管部 ID>`。だれがどの鍵を持つかはアプリが計算して `ITSM_SYNC` で同期する (36-4)。
+鍵の書き方:
+
+| 鍵 | 文書 (記事の公開範囲) | 持つ人 |
+| --- | --- | --- |
+| `PUBLIC` | 一般公開 | すべての利用者 |
+| `SERVICE:<サービス ID>` | サービスを契約している顧客 | そのサービスを使えるお客様 (有効期限は契約の終了日) |
+| `SERVICE:<サービス ID>/COMPANY:<顧客企業 ID>`、`SERVICE:<サービス ID>/ORG:<組織 ID>` | 指定した顧客 | その企業か組織に属し、その企業か組織がサービスを契約しているお客様 |
+| `STAFF` | すべての記事 (スタッフだけの記事を含む) | スタッフ |
+| `DEPT:<主管部 ID>` | 主管部だけのデータソース (36-6) | 主管部の所属者 |
+
+下書きも同期するが、検索ツールが公開中の文書だけを返す。だれがどの鍵を持つかはアプリ (`integration/assistant` の `AssistantSources`) が、ポータルで記事を見せる判定と同じ規則で計算し、`ITSM_SYNC` で同期する。
+
+## アプリからの同期
+
+アプリは 5 分ごと (`app.assistant.sync-schedule`) に、今の記事と見てよい鍵を、前回送った内容の控え (表 `assistant_synced_documents`・`assistant_synced_entitlements`) と比べ、違う所だけを SQL API (`/api/v2/statements`、キーペアの JWT) で送る。権限を狭める変更 (鍵の取り消し、文書の削除と更新) を先に、広げる変更 (鍵の付与) を後に送る。送れなかったときは控えを変えず、次の回に送り直す。
+
+アプリの設定 (環境変数でも渡せる):
+
+| 設定 | 既定 | 内容 |
+| --- | --- | --- |
+| `app.assistant.snowflake.account` | (空) | アカウントの識別子 (`<組織>-<アカウント>`)。空なら同期しない |
+| `app.assistant.snowflake.private-key` | (空) | `ITSM_SYNC` の秘密鍵 (暗号化していない PKCS#8 の PEM) |
+| `app.assistant.snowflake.user`・`role`・`warehouse`・`database` | `ITSM_SYNC`・`ASSISTANT_SYNC`・`ASSISTANT_WH`・`ITSM_ASSISTANT` | 同期の接続 |
+| `app.assistant.snowflake.app-user` | `ITSM_APP` | 鍵を名乗ってよいサービスユーザー (`ENTITLEMENTS.APP_USER`) |
+| `app.assistant.snowflake.url` | (空) | 接続先を変えるとき。空なら `https://<account>.snowflakecomputing.com` |
 
 ## 権限の守り方
 
