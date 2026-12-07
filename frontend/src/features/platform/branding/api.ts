@@ -4,9 +4,12 @@ import { getJson, sendBlob, sendJson } from '@/shared/api/http'
 
 const brandingSchema = z.object({
   name: z.string(),
+  color: z.enum(['INDIGO', 'BLUE', 'TEAL', 'GREEN', 'VIOLET', 'ROSE', 'SLATE']),
   logoUpdatedAt: z.iso.datetime().nullable(),
 })
 export type Branding = z.infer<typeof brandingSchema>
+export const brandColors = brandingSchema.shape.color.options
+export type BrandColor = Branding['color']
 
 const brandingQuery = queryOptions({
   queryKey: ['branding'],
@@ -37,6 +40,12 @@ function useBrandingChange<T>(change: (input: T) => Promise<Branding>) {
 export function useRename() {
   return useBrandingChange((name: string) =>
     sendJson('PUT', '/api/settings/branding', { name }, brandingSchema),
+  )
+}
+
+export function useRecolor() {
+  return useBrandingChange((color: BrandColor) =>
+    sendJson('PUT', '/api/settings/branding/color', { color }, brandingSchema),
   )
 }
 

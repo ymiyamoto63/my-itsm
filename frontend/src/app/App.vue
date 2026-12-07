@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { BrandMark, ServiceDeskName } from '@/features/platform/branding'
+import { BrandMark, ServiceDeskName, useBrandColorOnPage } from '@/features/platform/branding'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -35,6 +35,7 @@ import { navigationFor } from './navigation'
 import UserMenu from './UserMenu.vue'
 
 const { t } = useI18n()
+useBrandColorOnPage()
 const route = useRoute()
 const { data: user } = useCurrentUser()
 const signedIn = computed(

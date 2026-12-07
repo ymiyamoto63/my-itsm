@@ -2,6 +2,8 @@ export const authMessages = {
   auth: {
     title: 'ログイン',
     subtitle: 'サービスデスクにログインします',
+    brandHeadline: 'IT のお困りごとを、ここからまとめて相談できます。',
+    brandLead: '依頼の状況、お知らせ、よくある質問の記事を、ひとつの窓口で確かめられます。',
     email: 'メールアドレス',
     password: 'パスワード',
     submit: 'ログイン',

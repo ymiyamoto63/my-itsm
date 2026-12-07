@@ -1,6 +1,7 @@
 package com.example.backend.platform.branding.web;
 
 import com.example.backend.platform.branding.application.ServiceDeskBranding;
+import com.example.backend.platform.branding.domain.BrandColor;
 import com.example.backend.platform.branding.domain.Branding;
 import com.example.backend.platform.branding.domain.Logo;
 import com.example.backend.platform.identity.application.SignedInUser;
@@ -23,14 +24,17 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class BrandingController {
 
-    record BrandingResponse(String name, @Nullable Instant logoUpdatedAt) {
+    record BrandingResponse(
+            String name, BrandColor color, @Nullable Instant logoUpdatedAt) {
 
         static BrandingResponse of(Branding branding) {
-            return new BrandingResponse(branding.name().value(), branding.logoUpdatedAt());
+            return new BrandingResponse(branding.name().value(), branding.color(), branding.logoUpdatedAt());
         }
     }
 
     record NameBody(@NotNull String name) {}
+
+    record ColorBody(@NotNull BrandColor color) {}
 
     private final ServiceDeskBranding branding;
 
@@ -55,6 +59,11 @@ class BrandingController {
     @PutMapping("/api/settings/branding")
     BrandingResponse rename(@AuthenticationPrincipal SignedInUser signedIn, @Valid @RequestBody NameBody body) {
         return BrandingResponse.of(branding.rename(body.name(), signedIn.user()));
+    }
+
+    @PutMapping("/api/settings/branding/color")
+    BrandingResponse recolor(@AuthenticationPrincipal SignedInUser signedIn, @Valid @RequestBody ColorBody body) {
+        return BrandingResponse.of(branding.recolor(body.color(), signedIn.user()));
     }
 
     @PutMapping("/api/settings/branding/logo")

@@ -2,6 +2,14 @@
 
 ドメインモデルや DB のモデルを足す・変える・消す PR ごとに、モデル全体を見直した結果を記録する。手順と書き方は `.claude/skills/model-review/SKILL.md`。モデルを変えたのに新しい記録が無いと、`scripts/check-model-review.mjs` が CI を落とす。新しい記録は先頭に足す。
 
+## 2026-12-07 ブランドの色 (フェーズ 45-6)
+
+- 変えたもの: V121 で `branding.color` (ブランドの色) を足し、監査ログの操作 `AuditAction` に `BRAND_COLOR_CHANGED` を、設定の変更の出来事 `BrandingChanged` に色の変更を足した。ドメインに `BrandColor` を足し、`Branding` を名前・色・ロゴの更新日時の組にした。色の読み書きは `BrandColors` (名前の `DeskNames` と同じ形)
+- 重複した概念: サービスの色 (`PortalColor`) と同じ列挙にする案と比べた。サービスの色はサービスを見分ける印で、ブランドの色はボタンやリンクなどアプリ全体の基調なので、意味が違う。選べる色も、白い文字が読めることを優先して別に決めた (灰を含み、黄を含まない)。両方とも画面ではテーマの色の名前を通して使う
+- 不要な実体: 色の値 (16 進数など) を自由に入れる列は作らない。決まった 7 色の段階 (50〜700) を CSS に持ち、どれを選んでもコントラストの検査が通ることを E2E で確かめる
+- 複雑さ: `branding` は 1 行の表のまま、列を 1 つ足しただけ。既定は今までと同じ藍
+- 用語: 画面・マニュアル・用語集・DB の論理名を「ブランドの色」にそろえた
+
 ## 2026-12-07 AI アシスタントの回答 (フェーズ 36-5)
 
 - 変えたもの: V120 で、AI アシスタントを使えるかの 1 行の設定 `assistant_settings` を足し、監査ログの操作 `AuditAction` に `ASSISTANT_CHANGED` を足した。ドメインに、質問 `AssistantQuestion`、会話の 1 つの発言 `ConversationTurn`、画面の文脈 `ScreenContext`、検索の結果 `SearchResult`、答えの引用 `Citation`、設定の変更の出来事 `AssistantSettingChanged` を足した

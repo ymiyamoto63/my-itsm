@@ -69,9 +69,9 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V120__add_assistant_settings.sql` |
+| 最新のマイグレーション | `V121__add_brand_colors.sql` |
 | 表の数 | 87 |
-| 列の数 | 435 |
+| 列の数 | 436 |
 | 外部キーの数 | 149 |
 
 ## 表の一覧
