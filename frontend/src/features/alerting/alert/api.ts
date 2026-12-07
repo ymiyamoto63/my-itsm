@@ -7,6 +7,7 @@ import {
 } from '@tanstack/vue-query'
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
+import { useItServices } from '@/features/platform/it-service'
 import { priorities } from '@/features/service-desk/request'
 import { getJson, remove, sendForJson, sendJson } from '@/shared/api/http'
 
@@ -87,6 +88,13 @@ export function useOpenAlertCounts(keys: MaybeRefOrGetter<readonly string[]>) {
       return (key: string) => counts.get(key) ?? 0
     },
   })
+}
+
+export function useOpenAlertTotal() {
+  const itServices = useItServices()
+  const keys = computed(() => (itServices.data.value ?? []).map((itService) => itService.key))
+  const counts = useOpenAlertCounts(keys)
+  return computed(() => keys.value.reduce((total, key) => total + counts.value(key), 0))
 }
 
 export function useAlert(id: MaybeRefOrGetter<string>) {

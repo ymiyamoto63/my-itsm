@@ -59,6 +59,7 @@ const pages = [
   '/my-assets',
   '/status',
   '/account',
+  '/work',
   '/queue',
   '/tasks',
   '/changes',

@@ -1,23 +1,35 @@
 <script setup lang="ts">
+import { useQueryClient } from '@tanstack/vue-query'
 import { ServiceDeskName } from '@/features/platform/branding'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { useSignUpPolicy } from './account-setup'
+import { currentUserQuery, homeRouteOf } from './current-user'
 import SignInForm from './SignInForm.vue'
 
 const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
+const queryClient = useQueryClient()
 const signUpPolicy = useSignUpPolicy()
 const showDevAccounts = import.meta.env.DEV
 const devAccounts = ['admin@example.com', 'agent@example.com', 'customer@example.com']
 
-function internalPath(value: unknown): string {
-  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//') ? value : '/'
+function isInternalPath(value: unknown): value is string {
+  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//')
 }
 
 async function goToRequestedPage() {
-  await router.replace(internalPath(route.query.redirect))
+  const redirect = route.query.redirect
+  await router.replace(
+    isInternalPath(redirect)
+      ? redirect
+      : {
+          name: homeRouteOf(
+            queryClient.getQueryData(currentUserQuery.queryKey)?.role ?? 'CUSTOMER',
+          ),
+        },
+  )
 }
 </script>
 

@@ -17,7 +17,7 @@ test('an admin edits a request type and previews the portal form', async ({ page
 test('an agent is kept out of the admin screens', async ({ page, signIn }) => {
   await signIn('agent', 'admin/users')
 
-  await expect(page).toHaveURL(/\/$/)
+  await expect(page).toHaveURL(/\/work$/)
   await expect(page.getByRole('link', { name: 'ユーザー', exact: true })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'サービス', exact: true })).toBeVisible()
 })

@@ -27,6 +27,15 @@ describe('router', () => {
     expect(router.currentRoute.value.query.redirect).toBe('/?tab=mine')
   })
 
+  it('sends a signed-out visitor of the top page to the login page without a page to return to', async () => {
+    const router = routerFor(null)
+
+    await router.push('/')
+
+    expect(router.currentRoute.value.name).toBe('sign-in')
+    expect(router.currentRoute.value.query).toEqual({})
+  })
+
   it('lets a signed-in user through', async () => {
     const router = routerFor(agent)
 
@@ -35,8 +44,16 @@ describe('router', () => {
     expect(router.currentRoute.value.name).toBe('home')
   })
 
-  it('moves a signed-in user away from the login page', async () => {
+  it('moves a signed-in agent away from the login page to their own work', async () => {
     const router = routerFor(agent)
+
+    await router.push('/login')
+
+    expect(router.currentRoute.value.name).toBe('my-work')
+  })
+
+  it('moves a signed-in customer away from the login page to the help center', async () => {
+    const router = routerFor({ ...agent, role: 'CUSTOMER' })
 
     await router.push('/login')
 
