@@ -19,6 +19,7 @@ import RequestForm from './RequestForm.vue'
 import SharingChoice from './SharingChoice.vue'
 import { AssetChoice } from '@/features/configuration/asset'
 import { emptyValues, fieldsOf, missingOf, toAnswers } from './request-form'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const props = defineProps<{ itServiceKey: string; requestTypeId: string }>()
 
@@ -91,16 +92,14 @@ function send() {
 </script>
 
 <template>
-  <section class="mx-auto max-w-5xl px-6 py-8">
-    <RouterLink
-      :to="{ name: 'portal-it-service', params: { itServiceKey } }"
-      class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400"
-    >
-      ← {{ itService.data.value?.name ?? t('portal.back') }}
-    </RouterLink>
-
+  <AppPage
+    :back="{
+      to: { name: 'portal-it-service', params: { itServiceKey } },
+      label: itService.data.value?.name ?? t('portal.back'),
+    }"
+  >
     <QueryState :queries="[requestTypes]" :not-found="t('portal.itServiceNotFound')">
-      <p v-if="requestType === undefined" role="alert" class="mt-6 text-sm text-red-600">
+      <p v-if="requestType === undefined" role="alert" class="mt-6 text-sm text-danger">
         {{ t('portal.requestTypeNotFound') }}
       </p>
       <div
@@ -109,7 +108,7 @@ function send() {
         :class="[cardClass, 'mx-auto mt-4 max-w-2xl p-8 text-center']"
       >
         <p class="text-lg font-semibold">{{ t('portal.solved.title') }}</p>
-        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('portal.solved.lead') }}</p>
+        <p class="mt-1 text-sm text-muted">{{ t('portal.solved.lead') }}</p>
         <RouterLink
           :to="{ name: 'portal-it-service', params: { itServiceKey } }"
           :class="[primaryButtonClass, 'mt-5']"
@@ -125,7 +124,7 @@ function send() {
           @paste="attachments.addPasted"
         >
           <h1 class="text-xl font-bold">{{ requestType.name }}</h1>
-          <p v-if="requestType.description" class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <p v-if="requestType.description" class="mt-1 text-sm text-muted">
             {{ requestType.description }}
           </p>
           <RequestForm v-model="values" class="mt-6" :fields="fields" :missing="missing" />
@@ -133,9 +132,7 @@ function send() {
             role="presentation"
             :class="[
               'mt-5 rounded-lg border border-dashed p-3',
-              dragging
-                ? 'border-brand-400 bg-brand-50 dark:bg-brand-500/10'
-                : 'border-slate-300 dark:border-slate-700',
+              dragging ? 'border-brand-400 bg-brand-50 dark:bg-brand-500/10' : 'border-line-strong',
             ]"
             @dragover.prevent="dragging = true"
             @dragleave="dragging = false"
@@ -143,7 +140,7 @@ function send() {
           >
             <div class="flex flex-wrap items-center gap-2">
               <AttachButton :attachments="attachments" />
-              <span class="text-xs text-slate-500 dark:text-slate-400">
+              <span class="text-xs text-muted">
                 {{ t('request.composer.dropHint') }}
               </span>
             </div>
@@ -153,11 +150,11 @@ function send() {
           <fieldset v-if="targets.data.value?.length" class="mt-5 space-y-2">
             <legend class="text-sm font-medium">{{ t('portal.shareWith') }}</legend>
             <SharingChoice v-model="sharedWith" name="share-with" :targets="targets.data.value" />
-            <p class="text-xs text-slate-500 dark:text-slate-400">
+            <p class="text-xs text-muted">
               {{ t('portal.shareWithLater') }}
             </p>
           </fieldset>
-          <p v-if="submit.isError.value" role="alert" class="mt-5 text-sm text-red-600">
+          <p v-if="submit.isError.value" role="alert" class="mt-5 text-sm text-danger">
             {{ t('portal.submitFailed') }}
           </p>
           <div class="mt-8 flex justify-end gap-3">
@@ -186,5 +183,5 @@ function send() {
         />
       </div>
     </QueryState>
-  </section>
+  </AppPage>
 </template>

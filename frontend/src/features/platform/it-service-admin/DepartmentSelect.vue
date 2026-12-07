@@ -25,7 +25,7 @@ const departments = useDepartments()
         {{ department.name }}
       </option>
     </select>
-    <p class="text-xs text-slate-500 dark:text-slate-400">
+    <p class="text-xs text-muted">
       {{ t('itServiceAdmin.departmentHint') }}
     </p>
   </div>

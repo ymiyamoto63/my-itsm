@@ -40,19 +40,19 @@ function remove(label: string) {
 
 <template>
   <div>
-    <label :for="id" class="text-xs font-medium text-slate-500 dark:text-slate-400">
+    <label :for="id" class="text-xs font-medium text-muted">
       {{ t('queue.labels.title') }}
     </label>
     <ul v-if="labels.length > 0" class="mt-1.5 flex flex-wrap gap-1.5">
       <li
         v-for="label in labels"
         :key="label"
-        class="inline-flex items-center gap-1 rounded-full bg-slate-100 py-0.5 pr-1 pl-2.5 text-xs wrap-anywhere text-slate-700 dark:bg-slate-800 dark:text-slate-200"
+        class="inline-flex items-center gap-1 rounded-full bg-sunken py-0.5 pr-1 pl-2.5 text-xs wrap-anywhere text-ink-soft"
       >
         {{ label }}
         <button
           type="button"
-          class="rounded-full px-1 text-slate-500 hover:bg-slate-200 hover:text-slate-900 disabled:opacity-50 dark:hover:bg-slate-700 dark:hover:text-slate-100"
+          class="rounded-full px-1 text-muted hover:bg-sunken-strong hover:text-ink disabled:opacity-50"
           :aria-label="t('queue.labels.remove', { label })"
           :disabled="disabled"
           @click="remove(label)"
@@ -74,7 +74,7 @@ function remove(label: string) {
     <datalist :id="`${id}-suggestions`">
       <option v-for="choice in choices" :key="choice" :value="choice" />
     </datalist>
-    <p v-if="refused" role="alert" class="mt-1 text-xs text-red-600">
+    <p v-if="refused" role="alert" class="mt-1 text-xs text-danger">
       {{ t('queue.labels.refused', { count: MAX_LABELS, length: LABEL_MAX_LENGTH }) }}
     </p>
   </div>

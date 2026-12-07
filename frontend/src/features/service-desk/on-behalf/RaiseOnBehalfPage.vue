@@ -12,6 +12,7 @@ import {
 import { useItServices, useRequestTypes } from '@/features/platform/it-service'
 import { cardClass, inputClass, primaryButtonClass, quietButtonClass } from '@/shared/ui/classes'
 import { useCustomers, useRaiseOnBehalf, type Customer } from './api'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -64,11 +65,8 @@ function send() {
 </script>
 
 <template>
-  <section class="mx-auto max-w-3xl px-6 py-8">
-    <h1 class="text-2xl font-bold">{{ t('onBehalf.title') }}</h1>
-    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('onBehalf.lead') }}</p>
-
-    <form :class="[cardClass, 'mt-6 space-y-5 p-6']" novalidate @submit.prevent="send">
+  <AppPage width="narrow" :title="t('onBehalf.title')" :lead="t('onBehalf.lead')"
+    ><form :class="[cardClass, 'mt-6 space-y-5 p-6']" novalidate @submit.prevent="send">
       <div class="grid gap-4 sm:grid-cols-2">
         <label class="block text-sm">
           <span class="font-medium">{{ t('onBehalf.itService') }}</span>
@@ -114,23 +112,20 @@ function send() {
             type="search"
             :aria-label="t('onBehalf.customerSearch')"
             :placeholder="t('onBehalf.customerSearch')"
-            :class="[inputClass, attempted ? 'border-red-500' : '']"
+            :class="[inputClass, attempted ? 'border-danger' : '']"
           />
-          <p
-            v-if="customers.data.value?.length === 0"
-            class="text-sm text-slate-500 dark:text-slate-400"
-          >
+          <p v-if="customers.data.value?.length === 0" class="text-sm text-muted">
             {{ t('onBehalf.noCustomers') }}
           </p>
           <ul class="space-y-1">
             <li v-for="found in customers.data.value" :key="found.id">
               <button
                 type="button"
-                class="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-800"
+                class="w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-sunken"
                 @click="customer = found"
               >
                 <span class="font-medium">{{ found.displayName }}</span>
-                <span class="ml-2 text-slate-500 dark:text-slate-400">{{ found.email }}</span>
+                <span class="ml-2 text-muted">{{ found.email }}</span>
               </button>
             </li>
           </ul>
@@ -139,7 +134,7 @@ function send() {
 
       <RequestForm v-if="requestType" v-model="values" :fields="fields" :missing="missing" />
 
-      <p v-if="raise.isError.value" role="alert" class="text-sm text-red-600">
+      <p v-if="raise.isError.value" role="alert" class="text-sm text-danger">
         {{ t('onBehalf.failed') }}
       </p>
       <div class="flex justify-end">
@@ -152,5 +147,5 @@ function send() {
         </button>
       </div>
     </form>
-  </section>
+  </AppPage>
 </template>

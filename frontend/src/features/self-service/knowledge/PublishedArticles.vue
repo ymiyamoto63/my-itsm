@@ -22,10 +22,7 @@ const hasArticles = computed(
 <template>
   <section v-if="hasArticles" :aria-labelledby="`articles-${itServiceKey}`">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h2
-        :id="`articles-${itServiceKey}`"
-        class="text-sm font-semibold text-slate-500 dark:text-slate-400"
-      >
+      <h2 :id="`articles-${itServiceKey}`" class="text-sm font-semibold text-muted">
         {{ t('knowledge.portalHeading') }}
       </h2>
       <input
@@ -38,7 +35,7 @@ const hasArticles = computed(
     </div>
     <p
       v-if="published.length === 0"
-      class="mt-3 rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500 dark:border-slate-700"
+      class="mt-3 rounded-2xl border border-dashed border-line-strong p-6 text-center text-sm text-muted"
     >
       {{ t('knowledge.noMatch', { query }) }}
     </p>
@@ -58,7 +55,7 @@ const hasArticles = computed(
             >
               {{ article.title }}
             </span>
-            <span class="mt-1 line-clamp-2 text-sm text-slate-500 dark:text-slate-400">
+            <span class="mt-1 line-clamp-2 text-sm text-muted">
               {{ article.body }}
             </span>
           </span>

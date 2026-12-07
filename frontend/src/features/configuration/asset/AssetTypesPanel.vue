@@ -10,6 +10,8 @@ import {
 } from '@/shared/ui/classes'
 import { useDeleteAssetType, useSaveAssetType, type AssetType } from './api'
 import { assetTypeInputFrom } from './asset-draft'
+import { confirmAction } from '@/shared/ui/confirm'
+import { notify } from '@/shared/ui/toast'
 
 const props = defineProps<{ types: AssetType[] }>()
 
@@ -51,12 +53,18 @@ function submit() {
   )
 }
 
-function removeType() {
+async function removeType() {
   const type = selected.value
-  if (type === undefined || !window.confirm(t('asset.types.deleteConfirm', { name: type.name })))
-    return
+  if (type === undefined) return
+  const confirmed = await confirmAction({
+    message: t('asset.types.deleteConfirm', { name: type.name }),
+    action: t('common.delete'),
+    destructive: true,
+  })
+  if (!confirmed) return
   deleteType.mutate(type.id, {
     onSuccess: () => {
+      notify(t('common.deleted', { name: type.name }))
       selectedId.value = null
     },
   })
@@ -67,7 +75,7 @@ function removeType() {
   <section :class="[cardClass, 'space-y-4 p-5']" :aria-label="t('asset.types.title')">
     <div>
       <h2 class="text-base font-semibold">{{ t('asset.types.title') }}</h2>
-      <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t('asset.types.lead') }}</p>
+      <p class="mt-1 text-xs text-muted">{{ t('asset.types.lead') }}</p>
     </div>
     <div class="flex flex-wrap gap-2">
       <button
@@ -80,7 +88,7 @@ function removeType() {
         {{ type.name }}
       </button>
       <button type="button" :class="secondaryButtonClass" @click="selectedId = null">
-        + {{ t('asset.types.add') }}
+        {{ t('asset.types.add') }}
       </button>
     </div>
     <form class="grid gap-4 sm:grid-cols-2" @submit.prevent="submit">
@@ -102,7 +110,7 @@ function removeType() {
           :class="inputClass"
         />
       </div>
-      <p v-if="error" role="alert" class="text-sm text-red-600 sm:col-span-2 dark:text-red-400">
+      <p v-if="error" role="alert" class="text-sm text-danger sm:col-span-2">
         {{ error }}
       </p>
       <div class="flex gap-2 sm:col-span-2">
@@ -116,7 +124,7 @@ function removeType() {
         <button
           v-if="selected !== undefined"
           type="button"
-          :class="[secondaryButtonClass, 'ml-auto text-red-600']"
+          :class="[secondaryButtonClass, 'ml-auto text-danger']"
           :disabled="deleteType.isPending.value"
           @click="removeType"
         >

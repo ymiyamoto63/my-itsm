@@ -18,7 +18,7 @@ const optionClass = (selected: boolean) => [
   'relative flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-brand-500/30 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60',
   selected
     ? 'border-brand-500 bg-brand-50 dark:border-brand-400 dark:bg-brand-500/10'
-    : 'border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800/50',
+    : 'border-line hover:bg-sunken/50',
 ]
 </script>
 
@@ -47,7 +47,7 @@ const optionClass = (selected: boolean) => [
         <span class="block text-sm font-medium break-words">
           {{ t('portal.shareWithOrganization', { name: sharingName(target) }) }}
         </span>
-        <span class="block text-xs text-slate-500 dark:text-slate-400">
+        <span class="block text-xs text-muted">
           {{
             target.kind === 'COMPANY'
               ? t('portal.shareWithCompanyHint', { name: target.name })
@@ -65,15 +65,12 @@ const optionClass = (selected: boolean) => [
         :value="null"
         :disabled="disabled"
       />
-      <span
-        class="mt-0.5 text-slate-500 dark:text-slate-400"
-        :class="sharedWith === null ? '' : 'opacity-60'"
-      >
+      <span class="mt-0.5 text-muted" :class="sharedWith === null ? '' : 'opacity-60'">
         <AppIcon name="lock" />
       </span>
       <span class="min-w-0">
         <span class="block text-sm font-medium">{{ t('portal.shareWithNobody') }}</span>
-        <span class="block text-xs text-slate-500 dark:text-slate-400">
+        <span class="block text-xs text-muted">
           {{ t('portal.shareWithNobodyHint') }}
         </span>
       </span>

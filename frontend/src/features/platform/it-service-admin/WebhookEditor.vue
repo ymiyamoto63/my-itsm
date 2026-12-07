@@ -13,6 +13,8 @@ import {
   useWebhooks,
   type Webhook,
 } from './webhook-api'
+import { confirmAction } from '@/shared/ui/confirm'
+import { notify } from '@/shared/ui/toast'
 
 const props = defineProps<{ itServiceKey: string }>()
 
@@ -51,9 +53,18 @@ function submit() {
   )
 }
 
-function deleteWebhook(webhook: Webhook) {
-  if (!window.confirm(t('itServiceAdmin.webhooks.deleteConfirm', { name: webhook.name }))) return
-  remove.mutate(webhook.id)
+async function deleteWebhook(webhook: Webhook) {
+  const confirmed = await confirmAction({
+    message: t('itServiceAdmin.webhooks.deleteConfirm', { name: webhook.name }),
+    action: t('common.delete'),
+    destructive: true,
+  })
+  if (!confirmed) return
+  remove.mutate(webhook.id, {
+    onSuccess: () => {
+      notify(t('common.deleted', { name: webhook.name }))
+    },
+  })
 }
 </script>
 
@@ -61,7 +72,7 @@ function deleteWebhook(webhook: Webhook) {
   <QueryState :queries="[webhooks, requestTypes]">
     <div class="max-w-3xl space-y-6">
       <div :class="[cardClass, 'space-y-4 p-5']">
-        <p class="text-sm text-slate-500 dark:text-slate-400">
+        <p class="text-sm text-muted">
           {{ t('itServiceAdmin.webhooks.lead') }}
         </p>
         <form class="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end" @submit.prevent="submit">
@@ -96,10 +107,10 @@ function deleteWebhook(webhook: Webhook) {
             {{ t('itServiceAdmin.webhooks.create') }}
           </button>
         </form>
-        <p v-if="full" class="text-sm text-slate-600 dark:text-slate-300">
+        <p v-if="full" class="text-sm text-secondary">
           {{ t('itServiceAdmin.webhooks.limit', { count: maxWebhooks }) }}
         </p>
-        <p v-if="create.error.value" role="alert" class="text-sm text-red-600 dark:text-red-400">
+        <p v-if="create.error.value" role="alert" class="text-sm text-danger">
           {{ t('common.saveFailed') }}
         </p>
         <div
@@ -114,24 +125,19 @@ function deleteWebhook(webhook: Webhook) {
 
       <div :class="[cardClass, 'space-y-3 p-5']">
         <h2 class="text-sm font-semibold">{{ t('itServiceAdmin.webhooks.howTitle') }}</h2>
-        <ul class="list-disc space-y-1 pl-5 text-sm text-slate-500 dark:text-slate-400">
+        <ul class="list-disc space-y-1 pl-5 text-sm text-muted">
           <li>{{ t('itServiceAdmin.webhooks.rules.request') }}</li>
           <li>{{ t('itServiceAdmin.webhooks.rules.key') }}</li>
           <li>{{ t('itServiceAdmin.webhooks.rules.reporter') }}</li>
         </ul>
-        <pre
-          class="overflow-x-auto rounded-lg bg-slate-100 p-3 font-mono text-xs dark:bg-slate-800"
-          >{{ example }}</pre>
+        <pre class="overflow-x-auto rounded-lg bg-sunken p-3 font-mono text-xs">{{ example }}</pre>
       </div>
 
       <div :class="[cardClass, 'p-5']">
-        <p
-          v-if="webhooks.data.value?.length === 0"
-          class="text-sm text-slate-500 dark:text-slate-400"
-        >
+        <p v-if="webhooks.data.value?.length === 0" class="text-sm text-muted">
           {{ t('itServiceAdmin.webhooks.none') }}
         </p>
-        <ul v-else class="divide-y divide-slate-200 dark:divide-slate-700">
+        <ul v-else class="divide-y divide-line">
           <li
             v-for="webhook in webhooks.data.value"
             :key="webhook.id"
@@ -139,7 +145,7 @@ function deleteWebhook(webhook: Webhook) {
           >
             <div class="min-w-0">
               <p class="truncate text-sm font-medium">{{ webhook.name }}</p>
-              <p class="text-xs text-slate-500 dark:text-slate-400">
+              <p class="text-xs text-muted">
                 {{ typeName(webhook) }}
                 ·
                 {{
@@ -162,7 +168,7 @@ function deleteWebhook(webhook: Webhook) {
             </button>
           </li>
         </ul>
-        <p v-if="remove.isError.value" role="alert" class="text-sm text-red-600 dark:text-red-400">
+        <p v-if="remove.isError.value" role="alert" class="text-sm text-danger">
           {{ t('common.deleteFailed') }}
         </p>
       </div>

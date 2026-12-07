@@ -57,7 +57,7 @@ function save() {
     </div>
     <fieldset class="space-y-1.5">
       <legend class="text-sm font-medium">{{ t('team.members') }}</legend>
-      <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('team.membersHint') }}</p>
+      <p class="text-xs text-muted">{{ t('team.membersHint') }}</p>
       <div class="grid gap-1 sm:grid-cols-2">
         <label v-for="person in members" :key="person.id" class="flex items-center gap-2 text-sm">
           <input v-model="memberIds" type="checkbox" :value="person.id" />
@@ -74,11 +74,11 @@ function save() {
           {{ t(`team.assignments.${method}`) }}
         </option>
       </select>
-      <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('team.assignmentHint') }}</p>
+      <p class="text-xs text-muted">{{ t('team.assignmentHint') }}</p>
     </div>
     <fieldset class="space-y-1.5">
       <legend class="text-sm font-medium">{{ t('team.requestTypes') }}</legend>
-      <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('team.requestTypesHint') }}</p>
+      <p class="text-xs text-muted">{{ t('team.requestTypesHint') }}</p>
       <div class="grid gap-1 sm:grid-cols-2">
         <label
           v-for="{ itService, type } in requestTypes"
@@ -90,7 +90,7 @@ function save() {
         </label>
       </div>
     </fieldset>
-    <p v-if="error" role="alert" class="text-sm text-red-600">
+    <p v-if="error" role="alert" class="text-sm text-danger">
       {{
         error instanceof HttpError && error.status === 409 ? t('team.duplicate') : t('team.failed')
       }}

@@ -51,7 +51,7 @@ const saveError = computed(() => {
     @submit.prevent="save.mutate({ greeting: greeting.trim(), color })"
   >
     <div :class="[cardClass, 'space-y-5 p-5']">
-      <p class="text-sm text-slate-500 dark:text-slate-400">
+      <p class="text-sm text-muted">
         {{ t('itServiceAdmin.portal.lead') }}
       </p>
       <div class="space-y-1.5">
@@ -73,7 +73,7 @@ const saveError = computed(() => {
           <label
             v-for="option in portalColors"
             :key="option"
-            class="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-1.5 text-sm ring-1 ring-slate-200 has-checked:ring-2 has-checked:ring-brand-600 dark:ring-slate-700"
+            class="flex cursor-pointer items-center gap-2 rounded-lg px-3 py-1.5 text-sm ring-1 ring-line has-checked:ring-2 has-checked:ring-brand-600"
           >
             <input
               v-model="color"
@@ -94,17 +94,13 @@ const saveError = computed(() => {
         >
           {{ save.isPending.value ? t('common.saving') : t('common.save') }}
         </button>
-        <span v-if="dirty" class="text-sm text-amber-700 dark:text-amber-400">
+        <span v-if="dirty" class="text-sm text-warning">
           {{ t('common.unsaved') }}
         </span>
-        <span
-          v-else-if="save.isSuccess.value"
-          role="status"
-          class="text-sm text-emerald-700 dark:text-emerald-400"
-        >
+        <span v-else-if="save.isSuccess.value" role="status" class="text-sm text-success">
           {{ t('itServiceAdmin.portal.saved') }}
         </span>
-        <p v-if="saveError" role="alert" class="w-full text-sm text-red-600 dark:text-red-400">
+        <p v-if="saveError" role="alert" class="w-full text-sm text-danger">
           {{ saveError }}
         </p>
       </div>

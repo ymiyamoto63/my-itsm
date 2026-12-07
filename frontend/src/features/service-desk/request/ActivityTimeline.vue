@@ -128,7 +128,7 @@ function describe(activity: Activity): string {
 </script>
 
 <template>
-  <p v-if="activities.length === 0" class="text-sm text-slate-500 dark:text-slate-400">
+  <p v-if="activities.length === 0" class="text-sm text-muted">
     {{ t('request.activity.empty') }}
   </p>
   <ol v-else class="space-y-4">
@@ -138,8 +138,8 @@ function describe(activity: Activity): string {
         :class="[
           'rounded-xl border px-4 py-3',
           activity.change.internal
-            ? 'border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10'
-            : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900',
+            ? 'border-warning-line bg-warning-soft'
+            : 'border-line bg-surface',
         ]"
       >
         <header class="flex flex-wrap items-baseline gap-x-2 text-sm">
@@ -152,16 +152,16 @@ function describe(activity: Activity): string {
           </span>
           <span
             v-if="activity.change.internal"
-            class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-500/20 dark:text-amber-200"
+            class="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-medium text-warning-strong"
           >
             {{ t('request.activity.internal') }}
           </span>
-          <time :datetime="activity.at" class="text-xs text-slate-500">
+          <time :datetime="activity.at" class="text-xs text-muted">
             {{ formatDateTime(activity.at) }}
           </time>
           <span
             v-if="activity.change.editedAt !== null && !activity.change.deleted"
-            class="text-xs text-slate-500"
+            class="text-xs text-muted"
             :title="formatDateTime(activity.change.editedAt)"
           >
             {{ t('request.activity.edited') }}
@@ -189,7 +189,7 @@ function describe(activity: Activity): string {
             <button
               v-if="deletingId === activity.change.id"
               type="button"
-              :class="[quietButtonClass, 'text-red-700 dark:text-red-300']"
+              :class="[quietButtonClass, 'text-danger ']"
               :disabled="deleteComment.isPending.value"
               @click="confirmDelete(activity.change.id)"
             >
@@ -200,14 +200,11 @@ function describe(activity: Activity): string {
         <p
           v-if="deletingId === activity.change.id && deleteComment.isError.value"
           role="alert"
-          class="mt-1.5 text-sm text-red-600 dark:text-red-400"
+          class="mt-1.5 text-sm text-danger"
         >
           {{ t('common.deleteFailed') }}
         </p>
-        <p
-          v-if="activity.change.deleted"
-          class="mt-1.5 text-sm text-slate-500 italic dark:text-slate-400"
-        >
+        <p v-if="activity.change.deleted" class="mt-1.5 text-sm text-muted italic">
           {{ t('request.activity.deleted') }}
         </p>
         <form
@@ -233,11 +230,7 @@ function describe(activity: Activity): string {
               {{ t('request.activity.cancel') }}
             </button>
           </div>
-          <p
-            v-if="editComment.isError.value"
-            role="alert"
-            class="text-sm text-red-600 dark:text-red-400"
-          >
+          <p v-if="editComment.isError.value" role="alert" class="text-sm text-danger">
             {{ t('common.saveFailed') }}
           </p>
         </form>
@@ -254,10 +247,7 @@ function describe(activity: Activity): string {
               >{{ segment.text }}</a><template v-else>{{ segment.text }}</template>
           </template>
         </p>
-        <p
-          v-if="activity.change.mentioned.length > 0"
-          class="mt-1.5 text-xs text-slate-500 dark:text-slate-400"
-        >
+        <p v-if="activity.change.mentioned.length > 0" class="mt-1.5 text-xs text-muted">
           {{
             t('request.activity.mentioned', {
               names: activity.change.mentioned.map((person) => person.displayName).join('、'),
@@ -266,7 +256,7 @@ function describe(activity: Activity): string {
         </p>
         <AttachmentLinks :attachments="activity.change.attachments" class="mt-2" />
       </article>
-      <p v-else class="flex flex-wrap gap-x-2 px-1 text-xs text-slate-500 dark:text-slate-400">
+      <p v-else class="flex flex-wrap gap-x-2 px-1 text-xs text-muted">
         <span>{{ describe(activity) }}</span>
         <time :datetime="activity.at">{{ formatDateTime(activity.at) }}</time>
       </p>

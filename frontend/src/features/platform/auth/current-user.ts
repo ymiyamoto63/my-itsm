@@ -24,6 +24,10 @@ export function isStaff(role: Role): boolean {
   return staffRoles.includes(role)
 }
 
+export function homeRouteOf(role: Role): 'my-work' | 'home' {
+  return isStaff(role) ? 'my-work' : 'home'
+}
+
 function fetchCurrentUser(): Promise<CurrentUser | null> {
   return getOptionalJson('/api/auth/me', currentUserSchema)
 }

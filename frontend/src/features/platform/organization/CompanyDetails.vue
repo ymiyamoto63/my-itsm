@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n'
 import { CompanyContracts } from '@/features/configuration/contract'
 import { cardClass, inputClass, secondaryButtonClass } from '@/shared/ui/classes'
 import { type CustomerCompany, useDeleteCompany, useRenameCompany } from './api'
+import { confirmAction } from '@/shared/ui/confirm'
+import { notify } from '@/shared/ui/toast'
 
 const props = defineProps<{ company: CustomerCompany }>()
 const emit = defineEmits<{ deleted: []; failed: [error: Error] }>()
@@ -32,10 +34,17 @@ function save() {
   )
 }
 
-function remove() {
-  if (!window.confirm(t('organization.company.deleteConfirm', { name: props.company.name }))) return
+async function remove() {
+  const { name } = props.company
+  const confirmed = await confirmAction({
+    message: t('organization.company.deleteConfirm', { name }),
+    action: t('common.delete'),
+    destructive: true,
+  })
+  if (!confirmed) return
   deleteCompany.mutate(props.company.id, {
     onSuccess: () => {
+      notify(t('common.deleted', { name }))
       emit('deleted')
     },
     onError: (error) => {
@@ -65,17 +74,17 @@ function remove() {
       </button>
       <button
         type="button"
-        :class="[secondaryButtonClass, 'text-red-700 dark:text-red-400']"
+        :class="[secondaryButtonClass, 'text-danger ']"
         :disabled="company.organizations.length > 0 || deleteCompany.isPending.value"
         @click="remove"
       >
         {{ t('organization.company.delete') }}
       </button>
     </form>
-    <p v-if="company.organizations.length > 0" class="text-sm text-slate-500 dark:text-slate-400">
+    <p v-if="company.organizations.length > 0" class="text-sm text-muted">
       {{ t('organization.company.notEmpty', { count: company.organizations.length }) }}
     </p>
-    <p v-else class="text-sm text-slate-500 dark:text-slate-400">
+    <p v-else class="text-sm text-muted">
       {{ t('organization.company.empty') }}
     </p>
     <CompanyContracts

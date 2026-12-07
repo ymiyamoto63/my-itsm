@@ -5,6 +5,7 @@ export const alertMessages = {
     title: 'アラート',
     lead: '監視ツールから届いたアラートです。届くと、いまの当番にメールで知らせます。',
     itService: 'サービス',
+    serviceWithOpen: '{name} (未対応 {count})',
     status: {
       OPEN: '未対応',
       ACKNOWLEDGED: '確認済み',

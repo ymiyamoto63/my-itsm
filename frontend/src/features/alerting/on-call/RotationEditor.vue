@@ -21,6 +21,8 @@ import {
   nextMorning,
   problemsOf,
 } from './rotation-draft'
+import { confirmAction } from '@/shared/ui/confirm'
+import { notify } from '@/shared/ui/toast'
 
 const props = defineProps<{ departmentId: string; rotation: Rotation | null }>()
 
@@ -105,10 +107,16 @@ function submit() {
   })
 }
 
-function deleteRotation() {
-  if (!window.confirm(t('onCall.deleteConfirm'))) return
+async function deleteRotation() {
+  const confirmed = await confirmAction({
+    message: t('onCall.deleteConfirm'),
+    action: t('common.delete'),
+    destructive: true,
+  })
+  if (!confirmed) return
   remove.mutate(undefined, {
     onSuccess: () => {
+      notify(t('onCall.deleted'))
       draft.value = draftOf(null, nextMorning(new Date()))
     },
   })
@@ -136,7 +144,7 @@ function deleteRotation() {
           type="datetime-local"
           :class="inputClass"
         />
-        <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('onCall.firstHandoffHint') }}</p>
+        <p class="text-xs text-muted">{{ t('onCall.firstHandoffHint') }}</p>
       </div>
       <div class="space-y-1.5">
         <label for="on-call-days" class="block text-sm font-medium">{{
@@ -163,7 +171,7 @@ function deleteRotation() {
               'rounded-full border px-2.5 py-0.5 text-xs',
               draft.shiftDays === preset.days
                 ? 'border-brand-400 bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-100'
-                : 'border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300',
+                : 'border-line text-secondary hover:bg-canvas',
             ]"
             @click="choosePreset(preset.days)"
           >
@@ -179,9 +187,9 @@ function deleteRotation() {
         <li
           v-for="(id, index) in draft.memberIds"
           :key="id"
-          class="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-1.5 text-sm dark:border-slate-700"
+          class="flex items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-sm"
         >
-          <span class="w-5 text-right text-slate-400 tabular-nums">{{ index + 1 }}</span>
+          <span class="w-5 text-right text-faint tabular-nums">{{ index + 1 }}</span>
           <span class="mr-auto font-medium">{{ nameOf(id) }}</span>
           <button
             type="button"
@@ -235,12 +243,12 @@ function deleteRotation() {
 
     <div class="space-y-2">
       <h3 class="text-sm font-medium">{{ t('onCall.overrides') }}</h3>
-      <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('onCall.overridesHint') }}</p>
+      <p class="text-xs text-muted">{{ t('onCall.overridesHint') }}</p>
       <ul :aria-label="t('onCall.overrides')" class="space-y-2">
         <li
           v-for="(override, index) in draft.overrides"
           :key="index"
-          class="grid gap-2 rounded-lg border border-slate-200 p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end dark:border-slate-700"
+          class="grid gap-2 rounded-lg border border-line p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end"
         >
           <label class="space-y-1 text-xs">
             <span class="block font-medium">{{ t('onCall.overrideUser') }}</span>
@@ -279,13 +287,11 @@ function deleteRotation() {
       </button>
     </div>
 
-    <ul v-if="problems.length > 0" class="space-y-1 text-sm text-amber-700 dark:text-amber-300">
+    <ul v-if="problems.length > 0" class="space-y-1 text-sm text-warning">
       <li v-for="problem in problems" :key="problem">{{ t(`onCall.problem.${problem}`) }}</li>
     </ul>
 
-    <div
-      class="flex flex-wrap items-center gap-3 border-t border-slate-200 pt-4 dark:border-slate-800"
-    >
+    <div class="flex flex-wrap items-center gap-3 border-t border-line pt-4">
       <button
         type="submit"
         :class="primaryButtonClass"
@@ -293,26 +299,22 @@ function deleteRotation() {
       >
         {{ t('onCall.save') }}
       </button>
-      <p v-if="saved" role="status" class="text-sm text-emerald-700 dark:text-emerald-300">
+      <p v-if="saved" role="status" class="text-sm text-success">
         {{ t('onCall.saved') }}
       </p>
-      <p v-if="save.isError.value" role="alert" class="text-sm text-red-600">
+      <p v-if="save.isError.value" role="alert" class="text-sm text-danger">
         {{ t('onCall.failed') }}
       </p>
       <button
         v-if="rotation"
         type="button"
-        :class="[quietButtonClass, 'ml-auto text-red-600']"
+        :class="[quietButtonClass, 'ml-auto text-danger']"
         :disabled="remove.isPending.value"
         @click="deleteRotation"
       >
         {{ t('onCall.delete') }}
       </button>
-      <p
-        v-if="remove.isError.value"
-        role="alert"
-        class="w-full text-sm text-red-600 dark:text-red-400"
-      >
+      <p v-if="remove.isError.value" role="alert" class="w-full text-sm text-danger">
         {{ t('common.deleteFailed') }}
       </p>
     </div>

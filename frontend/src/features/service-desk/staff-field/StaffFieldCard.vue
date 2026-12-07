@@ -55,11 +55,11 @@ function store(field: StaffAnswer, value: string) {
         <h2 :id="`staff-fields-${requestKey}`" class="text-sm font-semibold">
           {{ t('staffField.card.title') }}
         </h2>
-        <span v-if="answer.isPending.value" class="text-xs text-slate-500 dark:text-slate-400">
+        <span v-if="answer.isPending.value" class="text-xs text-muted">
           {{ t('staffField.card.saving') }}
         </span>
       </div>
-      <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t('staffField.card.hint') }}</p>
+      <p class="mt-1 text-xs text-muted">{{ t('staffField.card.hint') }}</p>
       <div class="mt-3 space-y-3">
         <div v-for="field in answers.data.value" :key="field.id" class="space-y-1">
           <label :for="`staff-field-${field.id}`" class="block text-xs font-medium">
@@ -115,7 +115,7 @@ function store(field: StaffAnswer, value: string) {
             >
               <input
                 type="checkbox"
-                class="size-4 rounded border-slate-300 dark:border-slate-600"
+                class="size-4 rounded border-line-strong"
                 :checked="choicesOf(field.value).includes(option)"
                 @change="store(field, toggledChoice(field.value, option, field.options))"
               />
@@ -144,7 +144,7 @@ function store(field: StaffAnswer, value: string) {
               :id="`staff-field-${field.id}`"
               type="checkbox"
               :checked="field.value === CHECKED"
-              class="size-4 rounded border-slate-300 dark:border-slate-600"
+              class="size-4 rounded border-line-strong"
               @change="store(field, checkedValue($event))"
             />
           </div>
@@ -158,7 +158,7 @@ function store(field: StaffAnswer, value: string) {
           />
         </div>
       </div>
-      <p v-if="failed" role="alert" class="mt-2 text-sm text-red-600 dark:text-red-400">
+      <p v-if="failed" role="alert" class="mt-2 text-sm text-danger">
         {{ t('staffField.card.failed', { label: failed.label }) }}
       </p>
     </section>

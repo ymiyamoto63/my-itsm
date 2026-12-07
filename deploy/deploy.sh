@@ -14,7 +14,6 @@ docker compose -f compose.yaml -f deploy/compose.deploy.yaml up \
   --detach --no-build --remove-orphans --wait --wait-timeout 600
 
 docker images --format '{{.Repository}}:{{.Tag}}' \
-  | grep -E '^my-itsm-(backend|web):' \
-  | grep -v ":${tag}\$" \
+  | awk -F: -v tag="$tag" '($1 == "my-itsm-backend" || $1 == "my-itsm-web") && $2 != tag' \
   | xargs -r docker rmi
 docker image prune --force

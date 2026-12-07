@@ -39,19 +39,19 @@ function save(body: AnnouncementBody) {
   <section :class="[cardClass, 'space-y-3 p-5']" :aria-label="t('requestAnnouncement.title')">
     <div>
       <h2 class="text-sm font-semibold">{{ t('requestAnnouncement.title') }}</h2>
-      <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+      <p class="mt-1 text-xs text-muted">
         {{ t('requestAnnouncement.lead') }}
       </p>
     </div>
     <ul v-if="announcements.data.value?.length" class="space-y-2 text-sm">
       <li v-for="announcement in announcements.data.value" :key="announcement.id">
         <p class="font-medium">
-          <span class="mr-1 text-xs text-slate-500 dark:text-slate-400">
+          <span class="mr-1 text-xs text-muted">
             {{ t(`announcement.tones.${announcement.tone}`) }}
           </span>
           {{ announcement.title }}
         </p>
-        <p class="text-xs text-slate-500 dark:text-slate-400">
+        <p class="text-xs text-muted">
           {{ formatPeriod(announcement.startsAt, announcement.endsAt) }}
           <template v-if="announcement.notifiedAt">
             · {{ t('requestAnnouncement.mailed') }}
@@ -59,7 +59,7 @@ function save(body: AnnouncementBody) {
         </p>
       </li>
     </ul>
-    <p v-else-if="announcements.data.value" class="text-sm text-slate-500 dark:text-slate-400">
+    <p v-else-if="announcements.data.value" class="text-sm text-muted">
       {{ t('requestAnnouncement.none') }}
     </p>
     <template v-if="admin">

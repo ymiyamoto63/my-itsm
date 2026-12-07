@@ -2,11 +2,14 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import { useServiceChoice } from '@/features/platform/department'
 import { useItServices } from '@/features/platform/it-service'
-import { cardClass, emptyStateClass, inputClass } from '@/shared/ui/classes'
+import { cardClass, inputClass } from '@/shared/ui/classes'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { REPORTED_REQUESTS, useWorkReport } from './api'
 import { formatDuration, localDate, monthStart, periodIsValid } from './work-time'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const props = defineProps<{ itServiceKey?: string }>()
 
@@ -17,12 +20,15 @@ const now = new Date()
 const from = ref(monthStart(now))
 const to = ref(localDate(now))
 
+const { itServiceKey: preferred } = useServiceChoice('work-report')
+
 watch(
-  () => itServices.data.value,
-  async (all) => {
-    const first = all?.[0]
-    if ((props.itServiceKey ?? '') === '' && first !== undefined) {
-      await router.replace({ name: 'work-report', params: { itServiceKey: first.key } })
+  () => [props.itServiceKey ?? '', preferred.value] as const,
+  async ([current, choice]) => {
+    if (current === '' && choice !== '') {
+      await router.replace({ name: 'work-report', params: { itServiceKey: choice } })
+    } else if (current !== '' && current !== choice) {
+      preferred.value = current
     }
   },
   { immediate: true },
@@ -37,14 +43,11 @@ const report = useWorkReport(() =>
 </script>
 
 <template>
-  <section class="mx-auto max-w-4xl px-6 py-10">
-    <h1 class="text-2xl font-bold">{{ t('workLog.title') }}</h1>
-    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('workLog.lead') }}</p>
-
-    <QueryState :queries="[itServices]">
+  <AppPage :title="t('workLog.title')" :lead="t('workLog.lead')"
+    ><QueryState :queries="[itServices]">
       <nav
         :aria-label="t('workLog.itServices')"
-        class="mt-6 flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-800"
+        class="mt-6 flex flex-wrap gap-1 border-b border-line"
       >
         <RouterLink
           v-for="itService in itServices.data.value"
@@ -55,7 +58,7 @@ const report = useWorkReport(() =>
           :class="
             itService.key === props.itServiceKey
               ? 'border-brand-600 text-brand-700 dark:text-brand-100'
-              : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
+              : 'border-transparent text-muted hover:text-ink-soft'
           "
         >
           {{ itService.name }}
@@ -64,41 +67,43 @@ const report = useWorkReport(() =>
 
       <div class="mt-6 flex flex-wrap items-end gap-3">
         <label class="text-sm">
-          <span class="text-slate-600 dark:text-slate-300">{{ t('workLog.from') }}</span>
+          <span class="text-secondary">{{ t('workLog.from') }}</span>
           <input v-model="from" type="date" :class="[inputClass, 'mt-1']" />
         </label>
         <label class="text-sm">
-          <span class="text-slate-600 dark:text-slate-300">{{ t('workLog.to') }}</span>
+          <span class="text-secondary">{{ t('workLog.to') }}</span>
           <input v-model="to" type="date" :class="[inputClass, 'mt-1']" />
         </label>
       </div>
-      <p v-if="!validPeriod" role="alert" class="mt-3 text-sm text-red-600">
+      <p v-if="!validPeriod" role="alert" class="mt-3 text-sm text-danger">
         {{ t('workLog.invalidPeriod') }}
       </p>
 
       <QueryState v-if="itServiceKey && validPeriod" :queries="[report]">
         <template v-if="report.data.value">
           <div :class="[cardClass, 'mt-6 p-4']" role="group" :aria-label="t('workLog.total')">
-            <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('workLog.total') }}</p>
+            <p class="text-xs text-muted">{{ t('workLog.total') }}</p>
             <p class="mt-1 text-2xl font-semibold">
               {{ formatDuration(report.data.value.totalMinutes) }}
             </p>
           </div>
-          <p v-if="report.data.value.people.length === 0" :class="emptyStateClass">
-            {{ t('workLog.none') }}
-          </p>
+          <EmptyState
+            v-if="report.data.value.people.length === 0"
+            class="mt-6"
+            :message="t('workLog.none')"
+          />
           <div v-else class="mt-6 grid gap-6 md:grid-cols-2">
             <section :class="[cardClass, 'p-4']" aria-labelledby="work-by-person">
               <h2 id="work-by-person" class="text-sm font-semibold">{{ t('workLog.byPerson') }}</h2>
               <table class="mt-2 w-full text-sm">
-                <thead class="text-left text-xs text-slate-500 dark:text-slate-400">
+                <thead class="text-left text-xs text-muted">
                   <tr>
                     <th class="py-1 font-medium">{{ t('workLog.person') }}</th>
                     <th class="py-1 text-right font-medium">{{ t('workLog.duration') }}</th>
                     <th class="py-1 text-right font-medium">{{ t('workLog.entries') }}</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                <tbody class="divide-y divide-line">
                   <tr v-for="row in report.data.value.people" :key="row.person.id">
                     <td class="py-1.5">{{ row.person.displayName }}</td>
                     <td class="py-1.5 text-right">{{ formatDuration(row.minutes) }}</td>
@@ -112,13 +117,13 @@ const report = useWorkReport(() =>
                 {{ t('workLog.byRequest', { count: REPORTED_REQUESTS }) }}
               </h2>
               <table class="mt-2 w-full text-sm">
-                <thead class="text-left text-xs text-slate-500 dark:text-slate-400">
+                <thead class="text-left text-xs text-muted">
                   <tr>
                     <th class="py-1 font-medium">{{ t('workLog.request') }}</th>
                     <th class="py-1 text-right font-medium">{{ t('workLog.duration') }}</th>
                   </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                <tbody class="divide-y divide-line">
                   <tr v-for="row in report.data.value.requests" :key="row.key">
                     <td class="py-1.5">
                       <RouterLink
@@ -137,5 +142,5 @@ const report = useWorkReport(() =>
         </template>
       </QueryState>
     </QueryState>
-  </section>
+  </AppPage>
 </template>

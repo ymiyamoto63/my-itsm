@@ -1,13 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
-import {
-  cardClass,
-  emptyStateClass,
-  primaryButtonClass,
-  quietButtonClass,
-} from '@/shared/ui/classes'
+import { cardClass, primaryButtonClass, quietButtonClass } from '@/shared/ui/classes'
 import {
   useChangeTemplate,
   useCreateTemplate,
@@ -85,9 +81,11 @@ function remove(id: string) {
         {{ t('replyTemplate.add') }}
       </button>
 
-      <p v-if="templates.data.value.length === 0 && !adding" :class="emptyStateClass">
-        {{ t('replyTemplate.empty') }}
-      </p>
+      <EmptyState
+        v-if="templates.data.value.length === 0 && !adding"
+        class="mt-6"
+        :message="t('replyTemplate.empty')"
+      />
       <ul v-else class="space-y-3">
         <li v-for="template in templates.data.value" :key="template.id" :class="[cardClass, 'p-5']">
           <TemplateForm
@@ -112,7 +110,7 @@ function remove(id: string) {
               <button
                 v-if="confirming === template.id"
                 type="button"
-                :class="[quietButtonClass, 'text-red-600']"
+                :class="[quietButtonClass, 'text-danger']"
                 :aria-label="t('replyTemplate.confirmDeleteLabel', { name: template.name })"
                 :disabled="deletion.isPending.value"
                 @click="remove(template.id)"
@@ -129,15 +127,13 @@ function remove(id: string) {
                 {{ t('replyTemplate.delete') }}
               </button>
             </div>
-            <p
-              class="mt-2 line-clamp-4 text-sm whitespace-pre-wrap text-slate-600 wrap-anywhere dark:text-slate-300"
-            >
+            <p class="mt-2 line-clamp-4 text-sm whitespace-pre-wrap text-secondary wrap-anywhere">
               {{ template.body }}
             </p>
           </template>
         </li>
       </ul>
-      <p v-if="deletion.isError.value" role="alert" class="text-sm text-red-600 dark:text-red-400">
+      <p v-if="deletion.isError.value" role="alert" class="text-sm text-danger">
         {{ t('common.deleteFailed') }}
       </p>
     </div>

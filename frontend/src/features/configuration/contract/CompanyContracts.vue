@@ -3,13 +3,13 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { HttpError } from '@/shared/api/http'
 import {
-  emptyStateClass,
   inlineInputClass,
   inputClass,
   primaryButtonClass,
   quietButtonClass,
   secondaryButtonClass,
 } from '@/shared/ui/classes'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import {
   type Contract,
@@ -26,6 +26,8 @@ import { localToday } from './contract-state'
 import ContractPeriod from './ContractPeriod.vue'
 import ContractTermsFields from './ContractTermsFields.vue'
 import ContractTermsSummary from './ContractTermsSummary.vue'
+import { confirmAction } from '@/shared/ui/confirm'
+import { notify } from '@/shared/ui/toast'
 
 const props = defineProps<{
   companyId: string
@@ -141,26 +143,33 @@ function save(contract: Contract) {
   )
 }
 
-function remove(contract: Contract) {
-  if (!window.confirm(t('contract.deleteConfirm', { name: contract.service.name }))) return
-  deletion.mutate(contract.id)
+async function remove(contract: Contract) {
+  const confirmed = await confirmAction({
+    message: t('contract.deleteConfirm', { name: contract.service.name }),
+    action: t('common.delete'),
+    destructive: true,
+  })
+  if (!confirmed) return
+  deletion.mutate(contract.id, {
+    onSuccess: () => {
+      notify(t('common.deleted', { name: contract.service.name }))
+    },
+  })
 }
 </script>
 
 <template>
   <section class="space-y-3" :aria-label="t('contract.title')">
     <h2 class="text-base font-semibold">{{ t('contract.title') }}</h2>
-    <p class="text-sm text-slate-500 dark:text-slate-400">{{ t('contract.lead') }}</p>
-    <p v-if="error" role="alert" class="text-sm text-red-600 dark:text-red-400">{{ error }}</p>
+    <p class="text-sm text-muted">{{ t('contract.lead') }}</p>
+    <p v-if="error" role="alert" class="text-sm text-danger">{{ error }}</p>
     <QueryState :queries="[contracts]">
-      <p v-if="contracts.data.value?.length === 0" :class="[emptyStateClass, 'mt-0']">
-        {{ t('contract.none') }}
-      </p>
-      <ul v-else class="divide-y divide-slate-200 text-sm dark:divide-slate-700">
+      <EmptyState v-if="contracts.data.value?.length === 0" :message="t('contract.none')" />
+      <ul v-else class="divide-y divide-line text-sm">
         <li v-for="contract in contracts.data.value" :key="contract.id" class="space-y-2 py-2">
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span class="font-medium">{{ contract.service.name }}</span>
-            <span class="text-slate-500 dark:text-slate-400">{{ partyLabel(contract) }}</span>
+            <span class="text-muted">{{ partyLabel(contract) }}</span>
             <ContractPeriod :period="contract" class="ml-auto" />
             <button
               type="button"

@@ -6,9 +6,9 @@ export const knowledgeMessages = {
     lead: 'よくある質問の答えを記事にまとめます。公開した記事は、お客様がポータルで読めます。',
     itServices: 'サービス',
     articles: '記事',
-    new: '新しい記事',
+    new: '記事を追加',
     none: 'まだ記事がありません。',
-    pick: '左の一覧から記事を選ぶか、新しい記事を書いてください。',
+    pick: '左の一覧から記事を選ぶか、「記事を追加」で書いてください。',
     published: '公開中',
     draft: '下書き',
     capture: {

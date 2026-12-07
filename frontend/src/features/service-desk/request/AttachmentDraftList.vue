@@ -21,8 +21,8 @@ const { t } = useI18n()
         :class="[
           'flex max-w-full items-center gap-2 rounded-lg border px-2.5 py-1 text-xs',
           draft.problem
-            ? 'border-red-300 bg-red-50 text-red-700 dark:border-red-500/40 dark:bg-red-500/10 dark:text-red-200'
-            : 'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800',
+            ? 'border-danger-line bg-danger-soft text-danger-strong'
+            : 'border-line bg-sunken',
         ]"
       >
         <img
@@ -32,7 +32,7 @@ const { t } = useI18n()
           class="size-8 shrink-0 rounded object-cover"
         />
         <span class="truncate font-medium">{{ draft.fileName }}</span>
-        <span class="shrink-0 text-slate-500 dark:text-slate-400">
+        <span class="shrink-0 text-muted">
           {{
             draft.problem
               ? t(`request.composer.problem.${draft.problem}`)
@@ -43,7 +43,7 @@ const { t } = useI18n()
         </span>
         <button
           type="button"
-          class="shrink-0 rounded px-1 text-slate-500 hover:bg-slate-200 hover:text-slate-800 dark:hover:bg-slate-700"
+          class="shrink-0 rounded px-1 text-muted hover:bg-sunken-strong hover:text-ink"
           :aria-label="t('request.composer.removeAttachment', { name: draft.fileName })"
           @click="attachments.remove(draft.key)"
         >
@@ -51,7 +51,7 @@ const { t } = useI18n()
         </button>
       </li>
     </ul>
-    <p v-if="attachments.tooMany.value" role="alert" class="mt-2 text-sm text-red-600">
+    <p v-if="attachments.tooMany.value" role="alert" class="mt-2 text-sm text-danger">
       {{ t('request.composer.tooMany', { max: MAX_ATTACHMENTS_PER_COMMENT }) }}
     </p>
   </div>

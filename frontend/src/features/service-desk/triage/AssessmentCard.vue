@@ -39,34 +39,26 @@ function choose(impact: Level, urgency: Level) {
   <section :class="[cardClass, 'p-4']" :aria-labelledby="`triage-${request.key}`">
     <div class="flex items-baseline justify-between gap-2">
       <h2 :id="`triage-${request.key}`" class="text-sm font-semibold">{{ t('triage.title') }}</h2>
-      <span v-if="assess.isPending.value" class="text-xs text-slate-500 dark:text-slate-400">
+      <span v-if="assess.isPending.value" class="text-xs text-muted">
         {{ t('triage.saving') }}
       </span>
     </div>
-    <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">{{ t('triage.hint') }}</p>
+    <p class="mt-1 text-xs text-muted">{{ t('triage.hint') }}</p>
     <QueryState :queries="[assessment]">
       <table class="mt-3 w-full table-fixed border-separate border-spacing-1 text-xs">
         <thead>
           <tr>
-            <th scope="col" class="text-left font-medium text-slate-500 dark:text-slate-400">
+            <th scope="col" class="text-left font-medium text-muted">
               <span class="sr-only">{{ t('triage.impact') }} / {{ t('triage.urgency') }}</span>
             </th>
-            <th
-              v-for="urgency in levels"
-              :key="urgency"
-              scope="col"
-              class="font-medium text-slate-500 dark:text-slate-400"
-            >
+            <th v-for="urgency in levels" :key="urgency" scope="col" class="font-medium text-muted">
               {{ t('triage.urgency') }} {{ levelText(urgency) }}
             </th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="impact in levels" :key="impact">
-            <th
-              scope="row"
-              class="text-left font-medium whitespace-nowrap text-slate-500 dark:text-slate-400"
-            >
+            <th scope="row" class="text-left font-medium whitespace-nowrap text-muted">
               {{ t('triage.impact') }} {{ levelText(impact) }}
             </th>
             <td v-for="urgency in levels" :key="urgency">
@@ -75,8 +67,8 @@ function choose(impact: Level, urgency: Level) {
                 class="w-full rounded-md border px-1 py-1.5 transition disabled:opacity-50"
                 :class="
                   isChosen(impact, urgency)
-                    ? 'border-brand-600 bg-brand-600 font-semibold text-white'
-                    : 'border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800'
+                    ? 'border-brand-600 bg-brand-600 font-semibold text-on-accent'
+                    : 'border-line hover:bg-sunken'
                 "
                 :aria-pressed="isChosen(impact, urgency)"
                 :aria-label="
@@ -95,7 +87,7 @@ function choose(impact: Level, urgency: Level) {
           </tr>
         </tbody>
       </table>
-      <p class="mt-2 text-xs text-slate-600 dark:text-slate-300">
+      <p class="mt-2 text-xs text-secondary">
         <template v-if="chosen">
           {{
             t('triage.current', {
@@ -109,11 +101,11 @@ function choose(impact: Level, urgency: Level) {
       </p>
       <p
         v-if="chosen && priorityOf(chosen.impact, chosen.urgency) !== request.priority"
-        class="mt-1 text-xs text-amber-700 dark:text-amber-400"
+        class="mt-1 text-xs text-warning"
       >
         {{ t('triage.differs') }}
       </p>
-      <p v-if="assess.isError.value" role="alert" class="mt-2 text-xs text-red-600">
+      <p v-if="assess.isError.value" role="alert" class="mt-2 text-xs text-danger">
         {{ t('triage.failed') }}
       </p>
     </QueryState>

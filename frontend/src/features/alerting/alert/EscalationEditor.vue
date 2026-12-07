@@ -69,23 +69,23 @@ function personName(id: string | null) {
   <section :class="[cardClass, 'mt-10 space-y-4 p-5']" :aria-label="t('alert.escalation.title')">
     <div>
       <h2 class="text-base font-semibold">{{ t('alert.escalation.title') }}</h2>
-      <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+      <p class="mt-1 text-sm text-muted">
         {{ t('alert.escalation.lead') }}
       </p>
-      <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+      <p class="mt-1 text-sm text-muted">
         {{ t('alert.escalation.shared', { department: departmentName }) }}
       </p>
     </div>
     <QueryState :queries="[escalation, staff]">
       <form v-if="editable" class="space-y-4" @submit.prevent="submit">
-        <p v-if="steps.length === 0" class="text-sm text-slate-500 dark:text-slate-400">
+        <p v-if="steps.length === 0" class="text-sm text-muted">
           {{ t('alert.escalation.none') }}
         </p>
         <ol v-else :aria-label="t('alert.escalation.steps')" class="space-y-3">
           <li
             v-for="(step, index) in steps"
             :key="index"
-            class="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700"
+            class="flex flex-wrap items-end gap-3 rounded-lg border border-line p-3"
           >
             <div class="space-y-1.5">
               <label :for="`escalation-minutes-${index}`" class="block text-sm font-medium">
@@ -142,10 +142,7 @@ function personName(id: string | null) {
             </button>
           </li>
         </ol>
-        <ul
-          v-if="problems.length > 0"
-          class="list-disc space-y-1 pl-5 text-sm text-amber-700 dark:text-amber-300"
-        >
+        <ul v-if="problems.length > 0" class="list-disc space-y-1 pl-5 text-sm text-warning">
           <li v-for="problem in problems" :key="problem">
             {{
               t(`alert.escalation.problems.${problem}`, {
@@ -171,16 +168,16 @@ function personName(id: string | null) {
           >
             {{ t('alert.escalation.save') }}
           </button>
-          <span v-if="saved" role="status" class="text-sm text-slate-600 dark:text-slate-300">
+          <span v-if="saved" role="status" class="text-sm text-secondary">
             {{ t('alert.escalation.saved') }}
           </span>
         </div>
-        <p v-if="save.error.value" role="alert" class="text-sm text-red-600 dark:text-red-400">
+        <p v-if="save.error.value" role="alert" class="text-sm text-danger">
           {{ t('common.saveFailed') }}
         </p>
       </form>
       <template v-else>
-        <p v-if="steps.length === 0" class="text-sm text-slate-500 dark:text-slate-400">
+        <p v-if="steps.length === 0" class="text-sm text-muted">
           {{ t('alert.escalation.none') }}
         </p>
         <ol v-else :aria-label="t('alert.escalation.steps')" class="space-y-1 text-sm">

@@ -5,12 +5,8 @@ import { handlersOf, useDepartments } from '@/features/platform/department'
 import { useRequestTypes, useItService } from '@/features/platform/it-service'
 import { useStaff } from '@/features/service-desk/request'
 import { useTeams } from '@/features/platform/team'
-import {
-  cardClass,
-  emptyStateClass,
-  primaryButtonClass,
-  quietButtonClass,
-} from '@/shared/ui/classes'
+import { cardClass, primaryButtonClass, quietButtonClass } from '@/shared/ui/classes'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import AutomationRuleEditor from './AutomationRuleEditor.vue'
 import {
@@ -144,7 +140,7 @@ function conditionsOf(rule: AutomationRule): string[] {
   <QueryState :queries="[rules, requestTypes, workflow, staff, teams]">
     <div class="max-w-3xl space-y-4">
       <div class="flex flex-wrap items-start justify-between gap-3">
-        <p class="max-w-xl text-sm text-slate-500 dark:text-slate-400">
+        <p class="max-w-xl text-sm text-muted">
           {{ t('itServiceAdmin.automation.lead') }}
         </p>
         <button
@@ -169,9 +165,11 @@ function conditionsOf(rule: AutomationRule): string[] {
         @done="editing = null"
       />
 
-      <p v-if="rules.data.value?.length === 0 && editing !== NEW" :class="emptyStateClass">
-        {{ t('itServiceAdmin.automation.noRules') }}
-      </p>
+      <EmptyState
+        v-if="rules.data.value?.length === 0 && editing !== NEW"
+        class="mt-6"
+        :message="t('itServiceAdmin.automation.noRules')"
+      />
 
       <ul class="space-y-3">
         <li v-for="rule in rules.data.value" :key="rule.id">
@@ -192,9 +190,7 @@ function conditionsOf(rule: AutomationRule): string[] {
               <span
                 :class="[
                   'rounded-full px-2 py-0.5 text-xs font-medium',
-                  rule.enabled
-                    ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200'
-                    : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
+                  rule.enabled ? 'bg-success-soft text-success-strong' : 'bg-sunken text-secondary',
                 ]"
               >
                 {{ t(`itServiceAdmin.automation.${rule.enabled ? 'enabled' : 'disabled'}`) }}
@@ -221,9 +217,9 @@ function conditionsOf(rule: AutomationRule): string[] {
               </div>
             </header>
             <dl class="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[6rem_minmax(0,1fr)]">
-              <dt class="text-slate-500">{{ t('itServiceAdmin.automation.when') }}</dt>
+              <dt class="text-muted">{{ t('itServiceAdmin.automation.when') }}</dt>
               <dd>{{ whenOf(rule) }}</dd>
-              <dt class="text-slate-500">{{ t('itServiceAdmin.automation.conditions') }}</dt>
+              <dt class="text-muted">{{ t('itServiceAdmin.automation.conditions') }}</dt>
               <dd>
                 {{
                   conditionsOf(rule).length === 0
@@ -231,7 +227,7 @@ function conditionsOf(rule: AutomationRule): string[] {
                     : conditionsOf(rule).join(' / ')
                 }}
               </dd>
-              <dt class="text-slate-500">{{ t('itServiceAdmin.automation.then') }}</dt>
+              <dt class="text-muted">{{ t('itServiceAdmin.automation.then') }}</dt>
               <dd>
                 <ol class="list-inside list-decimal">
                   <li v-for="(action, position) in rule.actions" :key="position">
@@ -243,12 +239,12 @@ function conditionsOf(rule: AutomationRule): string[] {
             <div
               v-if="confirming === rule.id"
               role="alertdialog"
-              class="flex flex-wrap items-center gap-3 rounded-lg bg-red-50 px-3 py-2 text-sm dark:bg-red-500/10"
+              class="flex flex-wrap items-center gap-3 rounded-lg bg-danger-soft px-3 py-2 text-sm"
             >
               <span>{{ t('itServiceAdmin.automation.confirmDelete', { name: rule.name }) }}</span>
               <button
                 type="button"
-                class="font-semibold text-red-700 hover:underline dark:text-red-300"
+                class="font-semibold text-danger hover:underline"
                 :disabled="deleteRule.isPending.value"
                 @click="deleteRule.mutate(rule.id)"
               >
@@ -258,20 +254,13 @@ function conditionsOf(rule: AutomationRule): string[] {
                 {{ t('itServiceAdmin.automation.cancel') }}
               </button>
             </div>
-            <div
-              v-if="showingRuns === rule.id"
-              class="border-t border-slate-100 pt-3 dark:border-slate-800"
-            >
+            <div v-if="showingRuns === rule.id" class="border-t border-line pt-3">
               <RuleRuns :it-service-key="itServiceKey" :rule-id="rule.id" />
             </div>
           </article>
         </li>
       </ul>
-      <p
-        v-if="deleteRule.isError.value"
-        role="alert"
-        class="text-sm text-red-600 dark:text-red-400"
-      >
+      <p v-if="deleteRule.isError.value" role="alert" class="text-sm text-danger">
         {{ t('common.deleteFailed') }}
       </p>
     </div>

@@ -40,6 +40,11 @@ export function userMenu(page: Page) {
   return page.getByRole('button', { name: 'ユーザーメニュー' })
 }
 
+export async function confirmIn(page: Page, action: string) {
+  await page.getByRole('alertdialog').getByRole('button', { name: action, exact: true }).click()
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+}
+
 export async function openAccount(page: Page) {
   await userMenu(page).click()
   await page.getByRole('menuitem', { name: 'アカウント設定' }).click()
@@ -58,7 +63,7 @@ export async function createService(
 ): Promise<string> {
   const key = `S${String(Date.now() % 100_000_000)}`
   await page.goto('services')
-  await page.getByRole('button', { name: '新しいサービス' }).click()
+  await page.getByRole('button', { name: 'サービスを追加' }).click()
   await page.getByLabel('名前').fill(name)
   await page.getByLabel('キー').fill(key)
   await page.getByLabel('主管部').selectOption(department)

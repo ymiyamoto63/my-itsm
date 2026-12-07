@@ -39,7 +39,7 @@ function add(event: Event) {
   <section :class="[cardClass, 'space-y-3 p-5']" :aria-label="t('serviceCatalog.ofRequest.title')">
     <div>
       <h2 class="text-sm font-semibold">{{ t('serviceCatalog.ofRequest.title') }}</h2>
-      <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+      <p class="mt-1 text-xs text-muted">
         {{ t('serviceCatalog.ofRequest.lead') }}
       </p>
     </div>
@@ -47,13 +47,10 @@ function add(event: Event) {
       <li
         v-for="service in linked.data.value"
         :key="service.id"
-        class="inline-flex max-w-full items-center gap-1 rounded-full bg-slate-100 py-0.5 pr-1 pl-2.5 text-sm dark:bg-slate-800"
+        class="inline-flex max-w-full items-center gap-1 rounded-full bg-sunken py-0.5 pr-1 pl-2.5 text-sm"
       >
         <span class="truncate">{{ service.name }}</span>
-        <span
-          v-if="service.owners.length > 0"
-          class="truncate text-xs text-slate-500 dark:text-slate-400"
-        >
+        <span v-if="service.owners.length > 0" class="truncate text-xs text-muted">
           {{ t('serviceCatalog.ofRequest.owner', { name: service.owners.join('、') }) }}
         </span>
         <button
@@ -67,7 +64,7 @@ function add(event: Event) {
         </button>
       </li>
     </ul>
-    <p v-else-if="linked.data.value" class="text-sm text-slate-500 dark:text-slate-400">
+    <p v-else-if="linked.data.value" class="text-sm text-muted">
       {{ t('serviceCatalog.ofRequest.none') }}
     </p>
     <div
@@ -76,14 +73,14 @@ function add(event: Event) {
       :aria-label="t('serviceCatalog.ofRequest.suggested')"
       class="space-y-1"
     >
-      <p class="text-xs text-slate-500 dark:text-slate-400">
+      <p class="text-xs text-muted">
         {{ t('serviceCatalog.ofRequest.suggested') }}
       </p>
       <ul class="flex flex-wrap gap-1.5">
         <li v-for="service in suggested" :key="service.id">
           <button
             type="button"
-            class="rounded-full border border-dashed border-slate-300 px-2.5 py-0.5 text-sm hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800"
+            class="rounded-full border border-dashed border-line-strong px-2.5 py-0.5 text-sm hover:bg-sunken"
             :disabled="link.isPending.value"
             @click="link.mutate([...linkedIds, service.id])"
           >
@@ -104,7 +101,7 @@ function add(event: Event) {
         {{ service.name }}
       </option>
     </select>
-    <p v-if="link.error.value" role="alert" class="text-sm text-red-600">
+    <p v-if="link.error.value" role="alert" class="text-sm text-danger">
       {{ t('serviceCatalog.ofRequest.failed') }}
     </p>
   </section>

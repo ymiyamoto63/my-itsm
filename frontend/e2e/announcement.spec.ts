@@ -1,4 +1,4 @@
-import { expect, signOut, test } from './fixtures'
+import { expect, signOut, test, confirmIn } from './fixtures'
 
 test('an admin posts an outage notice that customers see until it is removed', async ({
   page,
@@ -41,8 +41,8 @@ test('an admin posts an outage notice that customers see until it is removed', a
   await signOut(page)
 
   await signIn('admin', 'admin/announcements')
-  page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: `${title} を削除` }).click()
+  await confirmIn(page, '削除')
   await expect(page.getByRole('heading', { name: title })).toHaveCount(0)
 })
 
@@ -79,8 +79,8 @@ test('an outage notice shows only to the customers it names', async ({ page, sig
   await signOut(page)
 
   await signIn('admin', 'admin/announcements')
-  page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: `${title} を削除` }).click()
+  await confirmIn(page, '削除')
   await expect(page.getByRole('heading', { name: title })).toHaveCount(0)
 })
 
@@ -97,12 +97,12 @@ test('an admin mails a maintenance notice to the customers of the service', asyn
   await page.getByRole('button', { name: '保存' }).click()
   const item = page.getByRole('listitem').filter({ hasText: title })
 
-  page.once('dialog', (dialog) => dialog.accept())
   await item.getByRole('button', { name: `${title} をメールで知らせる` }).click()
+  await confirmIn(page, 'メールで知らせる')
   await expect(item.getByRole('status')).toContainText(/\d+ 人にメールで送りました。/)
   await expect(item).toContainText('メールで知らせた日時')
 
-  page.once('dialog', (dialog) => dialog.accept())
   await page.getByRole('button', { name: `${title} を削除` }).click()
+  await confirmIn(page, '削除')
   await expect(page.getByRole('heading', { name: title })).toHaveCount(0)
 })

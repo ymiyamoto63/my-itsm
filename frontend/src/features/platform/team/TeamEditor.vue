@@ -1,13 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
-import {
-  cardClass,
-  emptyStateClass,
-  primaryButtonClass,
-  quietButtonClass,
-} from '@/shared/ui/classes'
+import { cardClass, primaryButtonClass, quietButtonClass } from '@/shared/ui/classes'
 import {
   MAX_TEAMS,
   useChangeTeam,
@@ -18,6 +14,8 @@ import {
   type TeamBody,
 } from './api'
 import TeamForm from './TeamForm.vue'
+import { confirmAction } from '@/shared/ui/confirm'
+import { notify } from '@/shared/ui/toast'
 
 const props = defineProps<{
   departmentId: string
@@ -64,15 +62,24 @@ function save(id: string, body: TeamBody) {
   )
 }
 
-function removeTeam(team: Team) {
-  if (!window.confirm(t('team.deleteConfirm', { name: team.name }))) return
-  deletion.mutate(team.id)
+async function removeTeam(team: Team) {
+  const confirmed = await confirmAction({
+    message: t('team.deleteConfirm', { name: team.name }),
+    action: t('common.delete'),
+    destructive: true,
+  })
+  if (!confirmed) return
+  deletion.mutate(team.id, {
+    onSuccess: () => {
+      notify(t('common.deleted', { name: team.name }))
+    },
+  })
 }
 </script>
 
 <template>
   <section class="space-y-4">
-    <p class="text-sm text-slate-500 dark:text-slate-400">{{ t('team.lead') }}</p>
+    <p class="text-sm text-muted">{{ t('team.lead') }}</p>
     <QueryState :queries="[teams]">
       <template v-if="teams.data.value">
         <div v-if="adding" :class="[cardClass, 'p-5']">
@@ -90,13 +97,15 @@ function removeTeam(team: Team) {
           <button type="button" :class="primaryButtonClass" :disabled="full" @click="startAdding">
             {{ t('team.add') }}
           </button>
-          <p v-if="full" class="text-sm text-slate-500">
+          <p v-if="full" class="text-sm text-muted">
             {{ t('team.full', { count: MAX_TEAMS }) }}
           </p>
         </template>
-        <p v-if="teams.data.value.length === 0 && !adding" :class="emptyStateClass">
-          {{ t('team.empty') }}
-        </p>
+        <EmptyState
+          v-if="teams.data.value.length === 0 && !adding"
+          class="mt-6"
+          :message="t('team.empty')"
+        />
         <ul class="space-y-3">
           <li v-for="team in teams.data.value" :key="team.id" :class="[cardClass, 'p-5']">
             <TeamForm
@@ -117,20 +126,17 @@ function removeTeam(team: Team) {
             <div v-else class="flex items-start gap-3">
               <div class="min-w-0 flex-1">
                 <h3 class="font-semibold">{{ team.name }}</h3>
-                <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                <p class="mt-1 text-sm text-secondary">
                   {{
                     team.members.length === 0
                       ? t('team.noMembers')
                       : team.members.map((member) => member.displayName).join('、')
                   }}
                 </p>
-                <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                <p class="mt-1 text-xs text-muted">
                   {{ t(`team.assignments.${team.assignment}`) }}
                 </p>
-                <p
-                  v-if="team.requestTypes.length > 0"
-                  class="mt-1 text-xs text-slate-500 dark:text-slate-400"
-                >
+                <p v-if="team.requestTypes.length > 0" class="mt-1 text-xs text-muted">
                   {{
                     t('team.handles', {
                       types: team.requestTypes
@@ -162,11 +168,7 @@ function removeTeam(team: Team) {
             </div>
           </li>
         </ul>
-        <p
-          v-if="deletion.isError.value"
-          role="alert"
-          class="text-sm text-red-600 dark:text-red-400"
-        >
+        <p v-if="deletion.isError.value" role="alert" class="text-sm text-danger">
           {{ t('common.deleteFailed') }}
         </p>
       </template>

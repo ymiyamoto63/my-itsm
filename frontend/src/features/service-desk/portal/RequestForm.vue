@@ -27,7 +27,7 @@ const id = useId()
 const shown = computed(() => visibleFields(fields, values.value.answers))
 
 function fieldClass(key: string) {
-  return [inputClass, missing.has(key) ? 'border-red-500 focus:border-red-500' : '']
+  return [inputClass, missing.has(key) ? 'border-danger focus:border-danger' : '']
 }
 </script>
 
@@ -35,7 +35,7 @@ function fieldClass(key: string) {
   <div class="space-y-5">
     <div class="space-y-1.5">
       <label :for="`${id}-summary`" class="block text-sm font-medium" data-test="form-label">
-        {{ t('portal.summary') }} <span class="text-red-600">*</span>
+        {{ t('portal.summary') }} <span class="text-danger">*</span>
       </label>
       <input
         :id="`${id}-summary`"
@@ -45,7 +45,7 @@ function fieldClass(key: string) {
         :aria-invalid="missing.has(SUMMARY)"
         maxlength="255"
       />
-      <p v-if="missing.has(SUMMARY)" class="text-xs text-red-600">{{ t('portal.required') }}</p>
+      <p v-if="missing.has(SUMMARY)" class="text-xs text-danger">{{ t('portal.required') }}</p>
     </div>
     <div class="space-y-1.5">
       <label :for="`${id}-details`" class="block text-sm font-medium" data-test="form-label">
@@ -63,7 +63,7 @@ function fieldClass(key: string) {
     <div v-for="field in shown" :key="field.key" class="space-y-1.5">
       <label :for="`${id}-${field.key}`" class="block text-sm font-medium" data-test="form-label">
         {{ field.label || t('portal.untitledField') }}
-        <span v-if="field.required" class="text-red-600">*</span>
+        <span v-if="field.required" class="text-danger">*</span>
       </label>
       <textarea
         v-if="field.kind === 'LONG_TEXT'"
@@ -101,7 +101,7 @@ function fieldClass(key: string) {
         >
           <input
             type="checkbox"
-            class="size-4 rounded border-slate-300 dark:border-slate-600"
+            class="size-4 rounded border-line-strong"
             :checked="choicesOf(values.answers[field.key] ?? '').includes(option)"
             :disabled="disabled"
             @change="
@@ -139,7 +139,7 @@ function fieldClass(key: string) {
           :id="`${id}-${field.key}`"
           type="checkbox"
           :checked="values.answers[field.key] === CHECKED"
-          class="size-4 rounded border-slate-300 dark:border-slate-600"
+          class="size-4 rounded border-line-strong"
           :disabled="disabled"
           :aria-invalid="missing.has(field.key)"
           @change="values.answers[field.key] = checkedValue($event)"
@@ -154,7 +154,7 @@ function fieldClass(key: string) {
         :aria-invalid="missing.has(field.key)"
         maxlength="255"
       />
-      <p v-if="missing.has(field.key)" class="text-xs text-red-600">{{ t('portal.required') }}</p>
+      <p v-if="missing.has(field.key)" class="text-xs text-danger">{{ t('portal.required') }}</p>
     </div>
   </div>
 </template>

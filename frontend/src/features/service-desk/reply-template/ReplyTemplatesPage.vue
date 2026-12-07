@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import { useServiceChoice } from '@/features/platform/department'
 import { useItServices } from '@/features/platform/it-service'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { placeholders } from './placeholders'
 import ItServiceTemplates from './ItServiceTemplates.vue'
+import { useTemplateCounts } from './api'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const props = defineProps<{ itServiceKey?: string }>()
 
@@ -13,12 +16,17 @@ const { t } = useI18n()
 const router = useRouter()
 const itServices = useItServices()
 
+const serviceKeys = computed(() => (itServices.data.value ?? []).map((service) => service.key))
+const counts = useTemplateCounts(serviceKeys)
+const { itServiceKey: preferred } = useServiceChoice('reply-templates', counts)
+
 watch(
-  () => itServices.data.value,
-  async (all) => {
-    const first = all?.[0]
-    if ((props.itServiceKey ?? '') === '' && first !== undefined) {
-      await router.replace({ name: 'reply-templates', params: { itServiceKey: first.key } })
+  () => [props.itServiceKey ?? '', preferred.value] as const,
+  async ([current, choice]) => {
+    if (current === '' && choice !== '') {
+      await router.replace({ name: 'reply-templates', params: { itServiceKey: choice } })
+    } else if (current !== '' && current !== choice) {
+      preferred.value = current
     }
   },
   { immediate: true },
@@ -26,17 +34,17 @@ watch(
 </script>
 
 <template>
-  <section class="mx-auto max-w-4xl px-6 py-10">
-    <h1 class="text-2xl font-bold">{{ t('replyTemplate.title') }}</h1>
-    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('replyTemplate.lead') }}</p>
-    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">
-      {{ t('replyTemplate.placeholders', { list: placeholders.join('・') }) }}
-    </p>
+  <AppPage :title="t('replyTemplate.title')" :lead="t('replyTemplate.lead')">
+    <template #lead>
+      <p class="mt-1 max-w-3xl text-sm text-muted">
+        {{ t('replyTemplate.placeholders', { list: placeholders.join('・') }) }}
+      </p>
+    </template>
 
     <QueryState :queries="[itServices]">
       <nav
         :aria-label="t('replyTemplate.itServices')"
-        class="mt-6 flex flex-wrap gap-1 border-b border-slate-200 dark:border-slate-800"
+        class="mt-6 flex flex-wrap gap-1 border-b border-line"
       >
         <RouterLink
           v-for="itService in itServices.data.value"
@@ -47,14 +55,19 @@ watch(
           :class="
             itService.key === props.itServiceKey
               ? 'border-brand-600 text-brand-700 dark:text-brand-100'
-              : 'border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400'
+              : 'border-transparent text-muted hover:text-ink-soft'
           "
         >
           {{ itService.name }}
+          <span
+            v-if="counts(itService.key) > 0"
+            class="ml-1 rounded-full bg-sunken px-1.5 py-0.5 text-xs text-secondary"
+            >{{ counts(itService.key) }}</span
+          >
         </RouterLink>
       </nav>
 
       <ItServiceTemplates v-if="itServiceKey" :key="itServiceKey" :it-service-key="itServiceKey" />
     </QueryState>
-  </section>
+  </AppPage>
 </template>

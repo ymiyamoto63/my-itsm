@@ -6,7 +6,7 @@ test('an admin sets a rule to tell a Teams channel about new requests', async ({
 }) => {
   const name = `Teams に知らせる ${String(Date.now())}`
   await signIn('admin', 'services/NET?section=automation')
-  await page.getByRole('button', { name: '新しいルール' }).click()
+  await page.getByRole('button', { name: 'ルールを追加' }).click()
   await page.getByLabel('ルール名').fill(name)
   await page.getByLabel('1 番目の操作').selectOption('CHAT')
   await expect(page.getByText('Slack の「Incoming Webhooks」')).toBeVisible()

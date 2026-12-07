@@ -17,6 +17,7 @@ import {
   useReviewMajorIncident,
   useWithdrawMajorIncident,
 } from './api'
+import { confirmAction } from '@/shared/ui/confirm'
 
 const props = defineProps<{ request: ServiceRequest }>()
 
@@ -48,12 +49,21 @@ watch(
   { immediate: true },
 )
 
-function startDeclaring() {
-  if (window.confirm(t('majorIncident.card.declareConfirm'))) declare.mutate(undefined)
+async function startDeclaring() {
+  const confirmed = await confirmAction({
+    message: t('majorIncident.card.declareConfirm'),
+    action: t('majorIncident.card.declare'),
+  })
+  if (confirmed) declare.mutate(undefined)
 }
 
-function startWithdrawing() {
-  if (window.confirm(t('majorIncident.card.withdrawConfirm'))) withdraw.mutate(undefined)
+async function startWithdrawing() {
+  const confirmed = await confirmAction({
+    message: t('majorIncident.card.withdrawConfirm'),
+    action: t('majorIncident.card.withdraw'),
+    destructive: true,
+  })
+  if (confirmed) withdraw.mutate(undefined)
 }
 
 function save() {
@@ -65,19 +75,15 @@ function save() {
 <template>
   <section
     v-if="state.data.value && (incident !== null || open)"
-    :class="[
-      cardClass,
-      'space-y-3 p-5',
-      incident !== null && open ? 'border-red-300 dark:border-red-500/40' : '',
-    ]"
+    :class="[cardClass, 'space-y-3 p-5', incident !== null && open ? 'border-danger-line' : '']"
     :aria-label="t('majorIncident.card.title')"
   >
     <div>
       <h2 class="text-sm font-semibold">{{ t('majorIncident.card.title') }}</h2>
-      <p v-if="incident === null" class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+      <p v-if="incident === null" class="mt-1 text-xs text-muted">
         {{ t('majorIncident.card.lead') }}
       </p>
-      <p v-else class="mt-1 text-xs text-slate-500 dark:text-slate-400">
+      <p v-else class="mt-1 text-xs text-muted">
         {{
           t('majorIncident.declaredBy', {
             name: incident.declaredBy,
@@ -89,14 +95,14 @@ function save() {
     <button
       v-if="incident === null"
       type="button"
-      :class="[secondaryButtonClass, 'text-red-700 dark:text-red-300']"
+      :class="[secondaryButtonClass, 'text-danger ']"
       :disabled="declare.isPending.value"
       @click="startDeclaring"
     >
       {{ t('majorIncident.card.declare') }}
     </button>
     <form v-else-if="!open" class="space-y-3" @submit.prevent="save">
-      <p class="text-xs text-slate-500 dark:text-slate-400">
+      <p class="text-xs text-muted">
         {{ t('majorIncident.card.reviewLead') }}
       </p>
       <div class="space-y-1">
@@ -123,7 +129,7 @@ function save() {
           :class="inputClass"
         />
       </div>
-      <p v-if="incident.review" class="text-xs text-slate-500 dark:text-slate-400">
+      <p v-if="incident.review" class="text-xs text-muted">
         {{
           t('majorIncident.card.saved', {
             name: incident.review.reviewedBy,
@@ -144,7 +150,7 @@ function save() {
     >
       {{ t('majorIncident.card.withdraw') }}
     </button>
-    <p v-if="failed" role="alert" class="text-sm text-red-600 dark:text-red-400">
+    <p v-if="failed" role="alert" class="text-sm text-danger">
       {{ t('majorIncident.card.failed') }}
     </p>
   </section>

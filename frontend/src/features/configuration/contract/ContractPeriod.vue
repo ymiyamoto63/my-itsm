@@ -12,8 +12,8 @@ const badgeClass = computed(
   () =>
     ({
       UPCOMING: 'bg-sky-100 text-sky-900 dark:bg-sky-500/15 dark:text-sky-200',
-      ACTIVE: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-500/15 dark:text-emerald-200',
-      ENDED: 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
+      ACTIVE: 'bg-success-soft text-success-strong',
+      ENDED: 'bg-sunken-strong text-ink-soft',
     })[state.value],
 )
 </script>

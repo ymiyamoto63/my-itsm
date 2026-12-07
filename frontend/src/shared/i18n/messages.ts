@@ -34,5 +34,8 @@ export const sharedMessages = {
     unsaved: '未保存の変更があります',
     copy: 'コピー',
     copied: 'コピーしました',
+    close: '閉じる',
+    confirmTitle: '確認',
+    deleted: '{name} を削除しました',
   },
 }

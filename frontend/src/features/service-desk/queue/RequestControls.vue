@@ -60,18 +60,18 @@ function onPriorityChange(event: Event) {
 
 <template>
   <aside :class="[cardClass, 'space-y-6 p-5']">
-    <p v-if="changeError" role="alert" class="text-sm text-red-600">{{ changeError }}</p>
+    <p v-if="changeError" role="alert" class="text-sm text-danger">{{ changeError }}</p>
 
     <div>
-      <h2 class="text-xs font-medium text-slate-500 dark:text-slate-400">
+      <h2 class="text-xs font-medium text-muted">
         {{ t('queue.status') }}
       </h2>
       <div class="mt-1.5"><StatusBadge :status="request.status" /></div>
-      <p v-if="request.nextStatuses.length === 0" class="mt-3 text-xs text-slate-500">
+      <p v-if="request.nextStatuses.length === 0" class="mt-3 text-xs text-muted">
         {{ t('queue.noNextStatus') }}
       </p>
       <div v-else class="mt-3">
-        <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('queue.moveTo') }}</p>
+        <p class="text-xs text-muted">{{ t('queue.moveTo') }}</p>
         <div class="mt-1.5 flex flex-wrap gap-2">
           <button
             v-for="next in request.nextStatuses"
@@ -86,7 +86,7 @@ function onPriorityChange(event: Event) {
         </div>
         <p
           v-if="unfinished && request.nextStatuses.some((next) => !isOpen(next.category))"
-          class="mt-2 text-xs text-slate-500 dark:text-slate-400"
+          class="mt-2 text-xs text-muted"
         >
           {{ t('task.unfinished') }}
         </p>
@@ -94,7 +94,7 @@ function onPriorityChange(event: Event) {
     </div>
 
     <div>
-      <label for="assignee" class="text-xs font-medium text-slate-500 dark:text-slate-400">
+      <label for="assignee" class="text-xs font-medium text-muted">
         {{ t('queue.assignee') }}
       </label>
       <select
@@ -121,7 +121,7 @@ function onPriorityChange(event: Event) {
     </div>
 
     <div>
-      <label for="team" class="text-xs font-medium text-slate-500 dark:text-slate-400">
+      <label for="team" class="text-xs font-medium text-muted">
         {{ t('queue.team') }}
       </label>
       <select
@@ -139,7 +139,7 @@ function onPriorityChange(event: Event) {
     </div>
 
     <div>
-      <label for="priority" class="text-xs font-medium text-slate-500 dark:text-slate-400">
+      <label for="priority" class="text-xs font-medium text-muted">
         {{ t('queue.priority') }}
       </label>
       <select

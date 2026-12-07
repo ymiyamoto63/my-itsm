@@ -27,7 +27,7 @@ function pick(event: Event) {
     />
     <button
       type="button"
-      class="rounded-lg px-2 py-1 text-sm text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+      class="rounded-lg px-2 py-1 text-sm text-secondary hover:bg-sunken"
       :title="t('request.composer.dropHint')"
       @click="input?.click()"
     >

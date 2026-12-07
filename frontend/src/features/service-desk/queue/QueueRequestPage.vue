@@ -33,6 +33,7 @@ import ChangePlanCard from './ChangePlanCard.vue'
 import LinksCard from './LinksCard.vue'
 import MoveRequestCard from './MoveRequestCard.vue'
 import RequestControls from './RequestControls.vue'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const props = defineProps<{ requestKey: string }>()
 
@@ -55,19 +56,12 @@ const composer = ref<InstanceType<typeof CommentComposer>>()
 </script>
 
 <template>
-  <section class="mx-auto max-w-7xl px-6 py-8">
-    <RouterLink
-      :to="{ name: 'queue' }"
-      class="text-sm text-slate-500 hover:text-slate-700 dark:text-slate-400"
-    >
-      ← {{ t('queue.back') }}
-    </RouterLink>
-
+  <AppPage width="wide" :back="{ to: { name: 'queue' }, label: t('queue.back') }">
     <QueryState :queries="[request, activity]" :not-found="t('queue.notFound')">
       <p
         v-if="move.isPending.value || move.isSuccess.value"
         role="status"
-        class="mt-6 text-sm text-slate-500"
+        class="mt-6 text-sm text-muted"
       >
         {{ t('queue.move.moving') }}
       </p>
@@ -178,5 +172,5 @@ const composer = ref<InstanceType<typeof CommentComposer>>()
         </div>
       </div>
     </QueryState>
-  </section>
+  </AppPage>
 </template>

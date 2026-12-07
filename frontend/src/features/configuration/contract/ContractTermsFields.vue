@@ -51,7 +51,7 @@ watch(
         <input v-else v-model="optionIds" type="checkbox" :value="option.id" />
         {{ option.name }}
       </label>
-      <p :id="`${id}-included`" class="text-xs text-slate-500 dark:text-slate-400">
+      <p :id="`${id}-included`" class="text-xs text-muted">
         {{ t('contract.includedHint') }}
       </p>
     </fieldset>

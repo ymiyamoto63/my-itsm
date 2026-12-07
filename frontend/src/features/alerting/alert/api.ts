@@ -1,6 +1,13 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { toValue, type MaybeRefOrGetter } from 'vue'
+import {
+  queryOptions,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/vue-query'
+import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
+import { useItServices } from '@/features/platform/it-service'
 import { priorities } from '@/features/service-desk/request'
 import { getJson, remove, sendForJson, sendJson } from '@/shared/api/http'
 
@@ -69,6 +76,25 @@ function alertQuery(id: string) {
 
 export function useAlerts(key: MaybeRefOrGetter<string>, status: MaybeRefOrGetter<AlertStatus>) {
   return useQuery(() => alertsQuery(toValue(key), toValue(status)))
+}
+
+export function useOpenAlertCounts(keys: MaybeRefOrGetter<readonly string[]>) {
+  return useQueries({
+    queries: computed(() => toValue(keys).map((key) => alertsQuery(key, 'OPEN'))),
+    combine: (results) => {
+      const counts = new Map(
+        toValue(keys).map((key, index) => [key, results[index]?.data?.length ?? 0] as const),
+      )
+      return (key: string) => counts.get(key) ?? 0
+    },
+  })
+}
+
+export function useOpenAlertTotal() {
+  const itServices = useItServices()
+  const keys = computed(() => (itServices.data.value ?? []).map((itService) => itService.key))
+  const counts = useOpenAlertCounts(keys)
+  return computed(() => keys.value.reduce((total, key) => total + counts.value(key), 0))
 }
 
 export function useAlert(id: MaybeRefOrGetter<string>) {

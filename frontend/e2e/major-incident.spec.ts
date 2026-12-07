@@ -1,4 +1,4 @@
-import { expect, signOut, test } from './fixtures'
+import { expect, signOut, test, confirmIn } from './fixtures'
 
 test('an agent declares a major incident, resolves it and leaves a review', async ({
   page,
@@ -17,8 +17,8 @@ test('an agent declares a major incident, resolves it and leaves a review', asyn
 
   await signIn('agent', `queue/${key}`)
   const card = page.getByRole('region', { name: '重大インシデント', exact: true })
-  page.once('dialog', (dialog) => dialog.accept())
   await card.getByRole('button', { name: '重大インシデントとして宣言' }).click()
+  await confirmIn(page, '重大インシデントとして宣言')
   await expect(card).toContainText('に宣言')
   const banner = page.getByRole('region', { name: '対応中の重大インシデント' })
   await expect(banner.getByRole('link', { name: `${key} ${summary}` })).toBeVisible()

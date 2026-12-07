@@ -79,7 +79,7 @@ function submit() {
       t('itServiceAdmin.newItService')
     }}</DialogTrigger>
     <DialogPortal>
-      <DialogOverlay class="fixed inset-0 z-40 bg-slate-950/40 backdrop-blur-xs" />
+      <DialogOverlay class="fixed inset-0 z-40 bg-scrim/40 backdrop-blur-xs" />
       <DialogContent
         :class="[
           cardClass,
@@ -89,7 +89,7 @@ function submit() {
         <DialogTitle class="text-lg font-semibold">{{
           t('itServiceAdmin.newItService')
         }}</DialogTitle>
-        <DialogDescription class="mt-1 text-sm text-slate-500 dark:text-slate-400">
+        <DialogDescription class="mt-1 text-sm text-muted">
           {{ t('itServiceAdmin.itServicesLead') }}
         </DialogDescription>
         <form class="mt-5 space-y-4" @submit.prevent="submit">
@@ -111,7 +111,7 @@ function submit() {
               required
               @input="normalizeKey"
             />
-            <p class="text-xs text-slate-500 dark:text-slate-400">
+            <p class="text-xs text-muted">
               {{ t('itServiceAdmin.keyHint') }}
             </p>
           </div>
@@ -130,7 +130,7 @@ function submit() {
           <p
             v-if="errorMessage"
             role="alert"
-            class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300"
+            class="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger"
           >
             {{ errorMessage }}
           </p>

@@ -12,6 +12,8 @@ import {
   useIssueApiToken,
   useRevokeApiToken,
 } from './api-tokens'
+import { confirmAction } from '@/shared/ui/confirm'
+import { notify } from '@/shared/ui/toast'
 
 const { t } = useI18n()
 const tokens = useApiTokens()
@@ -32,16 +34,25 @@ function submit() {
   })
 }
 
-function revokeToken(token: ApiToken) {
-  if (!window.confirm(t('account.tokens.revokeConfirm', { name: token.name }))) return
-  revoke.mutate(token.id)
+async function revokeToken(token: ApiToken) {
+  const confirmed = await confirmAction({
+    message: t('account.tokens.revokeConfirm', { name: token.name }),
+    action: t('account.tokens.revoke'),
+    destructive: true,
+  })
+  if (!confirmed) return
+  revoke.mutate(token.id, {
+    onSuccess: () => {
+      notify(t('account.tokens.revoked', { name: token.name }))
+    },
+  })
 }
 </script>
 
 <template>
   <section :class="[cardClass, 'space-y-4 p-5']" aria-labelledby="api-tokens-title">
     <h2 id="api-tokens-title" class="text-base font-semibold">{{ t('account.tokens.title') }}</h2>
-    <p class="text-sm text-slate-600 dark:text-slate-300">{{ t('account.tokens.lead') }}</p>
+    <p class="text-sm text-secondary">{{ t('account.tokens.lead') }}</p>
 
     <form class="flex flex-wrap items-end gap-2" @submit.prevent="submit">
       <div class="min-w-48 flex-1 space-y-1.5">
@@ -64,10 +75,10 @@ function revokeToken(token: ApiToken) {
         {{ t('account.tokens.issue') }}
       </button>
     </form>
-    <p v-if="full" class="text-sm text-slate-600 dark:text-slate-300">
+    <p v-if="full" class="text-sm text-secondary">
       {{ t('account.tokens.limit', { count: maxApiTokens }) }}
     </p>
-    <p v-if="issue.error.value" role="alert" class="text-sm text-red-600 dark:text-red-400">
+    <p v-if="issue.error.value" role="alert" class="text-sm text-danger">
       {{ t('account.tokens.failed') }}
     </p>
     <div
@@ -81,10 +92,10 @@ function revokeToken(token: ApiToken) {
 
     <QueryState :queries="[tokens]">
       <template v-if="tokens.data.value">
-        <p v-if="tokens.data.value.length === 0" class="text-sm text-slate-500 dark:text-slate-400">
+        <p v-if="tokens.data.value.length === 0" class="text-sm text-muted">
           {{ t('account.tokens.none') }}
         </p>
-        <ul v-else class="divide-y divide-slate-200 dark:divide-slate-700">
+        <ul v-else class="divide-y divide-line">
           <li
             v-for="token in tokens.data.value"
             :key="token.id"
@@ -92,7 +103,7 @@ function revokeToken(token: ApiToken) {
           >
             <div class="min-w-0">
               <p class="truncate text-sm font-medium">{{ token.name }}</p>
-              <p class="text-xs text-slate-500 dark:text-slate-400">
+              <p class="text-xs text-muted">
                 {{ t('account.tokens.createdAt', { date: formatDateTime(token.createdAt) }) }}
                 ·
                 {{
@@ -113,7 +124,7 @@ function revokeToken(token: ApiToken) {
             </button>
           </li>
         </ul>
-        <p v-if="revoke.isError.value" role="alert" class="text-sm text-red-600 dark:text-red-400">
+        <p v-if="revoke.isError.value" role="alert" class="text-sm text-danger">
           {{ t('account.tokens.revokeFailed') }}
         </p>
       </template>

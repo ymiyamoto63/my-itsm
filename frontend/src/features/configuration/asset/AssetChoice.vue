@@ -14,7 +14,7 @@ function toggle(id: string, on: boolean) {
 <template>
   <fieldset v-if="assets.data.value?.length" class="space-y-2">
     <legend class="text-sm font-medium">{{ t('asset.mine.choose') }}</legend>
-    <p class="text-xs text-slate-500 dark:text-slate-400">{{ t('asset.mine.chooseHint') }}</p>
+    <p class="text-xs text-muted">{{ t('asset.mine.chooseHint') }}</p>
     <div class="max-h-56 space-y-1 overflow-y-auto">
       <label
         v-for="asset in assets.data.value"
@@ -28,7 +28,7 @@ function toggle(id: string, on: boolean) {
           @change="toggle(asset.id, ($event.target as HTMLInputElement).checked)"
         />
         <span class="break-words">{{ asset.name }}</span>
-        <span class="text-xs text-slate-500 dark:text-slate-400">
+        <span class="text-xs text-muted">
           {{ asset.typeName
           }}<template v-if="asset.customer"> · {{ asset.customer.name }}</template>
         </span>

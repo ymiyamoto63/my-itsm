@@ -3,13 +3,13 @@ defineProps<{ src: string | null }>()
 </script>
 
 <template>
-  <div class="aspect-video overflow-hidden bg-slate-100 dark:bg-slate-800">
+  <div class="aspect-video overflow-hidden bg-sunken">
     <img v-if="src !== null" :src="src" alt="" class="size-full object-cover" decoding="async" />
     <svg
       v-else
       viewBox="0 0 320 180"
       preserveAspectRatio="xMidYMid slice"
-      class="size-full bg-linear-to-br from-brand-50 to-brand-100 text-brand-500 dark:from-slate-800 dark:to-slate-900 dark:text-brand-500"
+      class="size-full bg-linear-to-br from-brand-50 to-brand-100 text-brand-500 dark:from-sunken dark:to-surface dark:text-brand-500"
       aria-hidden="true"
       data-default-thumbnail
     >

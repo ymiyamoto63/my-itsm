@@ -45,7 +45,7 @@ defineExpose({ open, move, choose, dismiss })
     :id="listId"
     role="listbox"
     :aria-label="t('request.composer.mention')"
-    class="mx-4 mb-3 max-w-sm divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white text-sm shadow-sm dark:divide-slate-800 dark:border-slate-700 dark:bg-slate-900"
+    class="mx-4 mb-3 max-w-sm divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface text-sm shadow-sm"
   >
     <li
       v-for="(person, position) in candidates"

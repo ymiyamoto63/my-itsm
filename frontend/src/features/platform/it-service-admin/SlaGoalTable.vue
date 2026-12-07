@@ -25,7 +25,7 @@ function placeholder(metric: SlaMetric, priority: Priority): string {
 
 <template>
   <table class="w-full text-left text-sm">
-    <thead class="text-xs text-slate-500 dark:text-slate-400">
+    <thead class="text-xs text-muted">
       <tr>
         <th scope="col" class="py-2 pr-4 font-medium">{{ t('itServiceAdmin.sla.priority') }}</th>
         <th
@@ -38,7 +38,7 @@ function placeholder(metric: SlaMetric, priority: Priority): string {
         </th>
       </tr>
     </thead>
-    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+    <tbody class="divide-y divide-line">
       <tr v-for="priority in priorities" :key="priority" data-test="sla-goal-row">
         <th scope="row" class="py-2 pr-4 font-normal">
           <PriorityLabel :priority="priority" />

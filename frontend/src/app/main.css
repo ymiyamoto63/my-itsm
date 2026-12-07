@@ -7,6 +7,56 @@
   --color-brand-500: oklch(58% 0.19 265);
   --color-brand-600: oklch(51% 0.2 265);
   --color-brand-700: oklch(45% 0.19 265);
+  --color-canvas: light-dark(var(--color-slate-50), var(--color-slate-950));
+  --color-surface: light-dark(var(--color-white), var(--color-slate-900));
+  --color-sunken: light-dark(var(--color-slate-100), var(--color-slate-800));
+  --color-sunken-strong: light-dark(var(--color-slate-200), var(--color-slate-700));
+  --color-inverse: light-dark(var(--color-slate-900), var(--color-slate-100));
+  --color-on-inverse: light-dark(var(--color-white), var(--color-slate-900));
+  --color-paper: var(--color-white);
+  --color-on-accent: var(--color-white);
+  --color-scrim: var(--color-slate-950);
+  --color-ink: light-dark(var(--color-slate-900), var(--color-slate-100));
+  --color-ink-soft: light-dark(var(--color-slate-700), var(--color-slate-200));
+  --color-secondary: light-dark(var(--color-slate-600), var(--color-slate-300));
+  --color-muted: light-dark(var(--color-slate-500), var(--color-slate-400));
+  --color-faint: light-dark(var(--color-slate-400), var(--color-slate-500));
+  --color-line: light-dark(var(--color-slate-200), var(--color-slate-800));
+  --color-line-strong: light-dark(var(--color-slate-300), var(--color-slate-700));
+  --color-rating: var(--color-amber-400);
+  --color-danger: light-dark(var(--color-red-600), var(--color-red-400));
+  --color-danger-strong: light-dark(var(--color-red-800), var(--color-red-200));
+  --color-danger-soft: light-dark(
+    var(--color-red-50),
+    oklch(from var(--color-red-500) l c h / 10%)
+  );
+  --color-danger-line: light-dark(
+    var(--color-red-200),
+    oklch(from var(--color-red-500) l c h / 30%)
+  );
+  --color-danger-solid: light-dark(var(--color-red-600), var(--color-red-500));
+  --color-warning: light-dark(var(--color-amber-700), var(--color-amber-400));
+  --color-warning-strong: light-dark(var(--color-amber-900), var(--color-amber-100));
+  --color-warning-soft: light-dark(
+    var(--color-amber-50),
+    oklch(from var(--color-amber-500) l c h / 10%)
+  );
+  --color-warning-line: light-dark(
+    var(--color-amber-200),
+    oklch(from var(--color-amber-500) l c h / 30%)
+  );
+  --color-warning-solid: light-dark(var(--color-amber-500), var(--color-amber-400));
+  --color-success: light-dark(var(--color-emerald-700), var(--color-emerald-400));
+  --color-success-strong: light-dark(var(--color-emerald-800), var(--color-emerald-200));
+  --color-success-soft: light-dark(
+    var(--color-emerald-50),
+    oklch(from var(--color-emerald-500) l c h / 10%)
+  );
+  --color-success-line: light-dark(
+    var(--color-emerald-200),
+    oklch(from var(--color-emerald-500) l c h / 30%)
+  );
+  --color-success-solid: light-dark(var(--color-emerald-500), var(--color-emerald-400));
 }
 
 @layer base {
@@ -15,7 +65,7 @@
   }
 
   body {
-    @apply bg-slate-50 text-slate-900 tabular-nums antialiased dark:bg-slate-950 dark:text-slate-100;
+    @apply bg-canvas text-ink tabular-nums antialiased;
   }
 
   :where(h1, h2, h3) {

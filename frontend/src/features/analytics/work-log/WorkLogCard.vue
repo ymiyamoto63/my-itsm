@@ -79,13 +79,10 @@ function save(id: string, body: WorkLogBody) {
         <p class="mt-2 text-lg font-semibold">
           {{ t('workLog.card.total', { duration: formatDuration(logs.data.value.totalMinutes) }) }}
         </p>
-        <p
-          v-if="logs.data.value.entries.length === 0 && !adding"
-          class="mt-1 text-sm text-slate-500 dark:text-slate-400"
-        >
+        <p v-if="logs.data.value.entries.length === 0 && !adding" class="mt-1 text-sm text-muted">
           {{ t('workLog.card.empty') }}
         </p>
-        <ul class="mt-2 divide-y divide-slate-200 text-sm dark:divide-slate-800">
+        <ul class="mt-2 divide-y divide-line text-sm">
           <li v-for="entry in logs.data.value.entries" :key="entry.id" class="py-2">
             <WorkLogForm
               v-if="editing === entry.id"
@@ -100,11 +97,11 @@ function save(id: string, body: WorkLogBody) {
               <div class="min-w-0 flex-1">
                 <p>
                   <span class="font-medium">{{ formatDuration(entry.minutes) }}</span>
-                  <span class="text-slate-500 dark:text-slate-400">
+                  <span class="text-muted">
                     · {{ dayLabel(entry.workedOn) }} · {{ entry.author.displayName }}</span
                   >
                 </p>
-                <p v-if="entry.note" class="break-words text-slate-600 dark:text-slate-300">
+                <p v-if="entry.note" class="break-words text-secondary">
                   {{ entry.note }}
                 </p>
               </div>
@@ -140,11 +137,7 @@ function save(id: string, body: WorkLogBody) {
             </div>
           </li>
         </ul>
-        <p
-          v-if="deletion.isError.value"
-          role="alert"
-          class="text-sm text-red-600 dark:text-red-400"
-        >
+        <p v-if="deletion.isError.value" role="alert" class="text-sm text-danger">
           {{ t('common.deleteFailed') }}
         </p>
         <WorkLogForm

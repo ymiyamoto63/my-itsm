@@ -76,6 +76,7 @@ export const authMessages = {
       lastUsedAt: '最後に使った日時: {date}',
       neverUsed: 'まだ使われていません',
       revoke: '取り消す',
+      revoked: 'トークン「{name}」を取り消しました',
       revokeFailed: '取り消せませんでした。',
       revokeConfirm:
         'トークン「{name}」を取り消しますか? このトークンを使っている連携は動かなくなります。',

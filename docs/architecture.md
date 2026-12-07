@@ -20,7 +20,7 @@ com.example.backend
 
 | グループ | 内容 | バックエンドの機能 | フロントエンドの機能 |
 | --- | --- | --- | --- |
-| `analytics` | 分析と監査 | report, csvexport, worklog, audit | report, work-log, audit-log |
+| `analytics` | 分析と監査、スタッフの仕事のまとめ | report, csvexport, worklog, audit | report, work-log, audit-log, my-work |
 | `integration` | 自動化と連携、AI アシスタントの同期 | automation, notification, intake, assistant | (画面はサービスの画面の設定のタブにある) |
 | `alerting` | 当番とアラート | oncall, alert | on-call, alert |
 | `itsm` | 変更・問題・重大インシデント・お客様へのお知らせ | change, problem, majorincident, affectedservice, requestannouncement | change, problem, major-incident, request-announcement |
@@ -89,7 +89,7 @@ src/
 ├── app/                 アプリ全体: ルート部品、ルーター、メニュー、マニュアル、用語集、i18n、Query の設定
 ├── features/<group>/<name>/  グループ (バックエンドと同じ分け方) の中の機能ごと。画面、部品、API 呼び出し、文言、ルートをすべてこの中に置く
 │   └── index.ts         他の機能と app に公開するもの (ルート、文言、フックなど)
-└── shared/              UI 部品 (読み込み中・エラー表示の QueryState など)、API クライアント、共通の文言
+└── shared/              UI 部品 (画面の枠の AppPage、空の表示の EmptyState、読み込み中・エラー表示の QueryState など)、API クライアント、共通の文言
 ```
 
 `dependency-cruiser` (`.dependency-cruiser.mjs`) が以下を検査します。
@@ -109,6 +109,7 @@ src/
 - **knip**: 使われていないファイル、export、依存パッケージ。
 - **文言のテスト** (`src/app/__tests__/messages.spec.ts`): コードが参照する i18n キーがすべて定義されていること、定義したキーがすべて使われていること。`` t(`prefix.${x}`) `` のような動的なキーは、その接頭辞で始まるキーを使用中とみなす。
 - **変更の失敗の表示のテスト** (`src/app/__tests__/mutation-failures.spec.ts`): 画面 (`.vue`) で使う変更の composable (`useMutation` を呼ぶもの、それを呼ぶもの) の戻り値ごとに、`.error`・`.isError` を参照するか、すべての `mutate` の呼び出しに `onError` を渡していなければ失敗する。保存や削除が失敗しても画面に何も出ず、成功したように見えるのを防ぐ。
+- **画面の枠のテスト** (`src/app/__tests__/page-layout.spec.ts`): ログインして開く画面 (ルートの `meta.public` が無いもの) は、テンプレートのいちばん外を `AppPage` (`src/shared/ui/AppPage.vue`) にしなければ失敗する。`AppPage` が見出し・説明・右上の操作 (`actions`)・戻り先 (`back`) の位置と、本文の幅をそろえる。幅は `narrow` (1 つのフォームや読み物: 依頼の画面、アカウント、記事など)、`standard` (一覧や設定、既定)、`wide` (左右に分けた一覧と詳細や、列の多い表: キュー、資産、ユーザー、組織など) の 3 つ。空の一覧は `EmptyState` で出し、次にできる操作があればボタンを中に置く。ページの作る操作のボタンは「〜を追加」とし、`+` を付けない。
 - **npm**: `.npmrc` の `engine-strict` で Node.js のバージョン違いを拒否。依存のインストールスクリプトは `package.json` の `allowScripts` で明示的に許可したものだけ。CI で `npm audit` (low 以上で失敗)。
 
 ## E2E

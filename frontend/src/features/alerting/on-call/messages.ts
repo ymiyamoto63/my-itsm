@@ -36,6 +36,7 @@ export const onCallMessages = {
     failed: '保存できませんでした。',
     delete: '当番表を消す',
     deleteConfirm: 'この主管部の当番表を消しますか?',
+    deleted: '当番表を削除しました',
     problem: {
       noHandoff: '最初の交代の日時を入れてください。',
       shiftDays: '交代の間隔は 1 から 28 日です。',

@@ -7,11 +7,11 @@ defineProps<{ priority: Priority }>()
 const { t } = useI18n()
 
 const tone: Record<Priority, string> = {
-  HIGHEST: 'text-red-600 dark:text-red-400',
+  HIGHEST: 'text-danger',
   HIGH: 'text-orange-600 dark:text-orange-400',
-  MEDIUM: 'text-slate-600 dark:text-slate-300',
+  MEDIUM: 'text-secondary',
   LOW: 'text-sky-600 dark:text-sky-400',
-  LOWEST: 'text-slate-400',
+  LOWEST: 'text-faint',
 }
 
 const mark: Record<Priority, string> = {

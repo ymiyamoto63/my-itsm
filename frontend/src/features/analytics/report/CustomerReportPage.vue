@@ -2,16 +2,13 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCustomerScopes } from '@/features/platform/it-service'
-import {
-  emptyStateClass,
-  inlineInputClass,
-  inputClass,
-  quietButtonClass,
-} from '@/shared/ui/classes'
+import { inlineInputClass, inputClass, quietButtonClass } from '@/shared/ui/classes'
+import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { useCustomerReport } from './api'
 import { currentMonth, monthPeriod } from './customer-report'
 import CustomerReportTable from './CustomerReportTable.vue'
+import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const scopes = useCustomerScopes()
@@ -44,20 +41,17 @@ function print() {
 </script>
 
 <template>
-  <section class="mx-auto max-w-5xl px-6 py-8">
-    <h1 class="text-xl font-semibold">{{ t('report.customer.title') }}</h1>
-    <p class="mt-1 text-sm text-slate-500 dark:text-slate-400">{{ t('report.customer.lead') }}</p>
-
-    <QueryState :queries="[scopes]">
-      <p v-if="companies.length === 0" :class="emptyStateClass">
-        {{ t('report.customer.noCompanies') }}
-      </p>
+  <AppPage :title="t('report.customer.title')" :lead="t('report.customer.lead')"
+    ><QueryState :queries="[scopes]">
+      <EmptyState
+        v-if="companies.length === 0"
+        class="mt-6"
+        :message="t('report.customer.noCompanies')"
+      />
       <template v-else>
         <div class="mt-6 flex flex-wrap items-end gap-3 print:hidden">
           <label class="text-sm">
-            <span class="text-slate-600 dark:text-slate-300">{{
-              t('report.customer.company')
-            }}</span>
+            <span class="text-secondary">{{ t('report.customer.company') }}</span>
             <select v-model="companyId" :class="[inlineInputClass, 'mt-1 block w-56']">
               <option v-for="company in companies" :key="company.id" :value="company.id">
                 {{ company.name }}
@@ -65,7 +59,7 @@ function print() {
             </select>
           </label>
           <label class="text-sm">
-            <span class="text-slate-600 dark:text-slate-300">{{ t('report.customer.month') }}</span>
+            <span class="text-secondary">{{ t('report.customer.month') }}</span>
             <input v-model="month" type="month" :class="[inputClass, 'mt-1']" />
           </label>
           <button type="button" :class="quietButtonClass" @click="print">
@@ -74,7 +68,7 @@ function print() {
         </div>
         <QueryState v-if="query" :queries="[report]">
           <template v-if="report.data.value">
-            <p class="mt-6 text-sm text-slate-600 dark:text-slate-300">
+            <p class="mt-6 text-sm text-secondary">
               {{
                 t('report.customer.period', {
                   company: companies.find((company) => company.id === companyId)?.name ?? '',
@@ -88,5 +82,5 @@ function print() {
         </QueryState>
       </template>
     </QueryState>
-  </section>
+  </AppPage>
 </template>

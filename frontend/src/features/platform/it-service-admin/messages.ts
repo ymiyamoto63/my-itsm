@@ -3,7 +3,7 @@ export const itServiceAdminMessages = {
     notFound: 'このサービスは見つかりませんでした。',
     itServicesLead:
       'お客様に提供するサービスの依頼の受付、キュー、SLA などを決めます。管理者はすべてのサービスを、主管部の責任者は主管部のサービスを変えられます。',
-    newItService: '新しいサービス',
+    newItService: 'サービスを追加',
     edit: 'サービスを編集',
     owners: '責任者',
     tier: 'ティア',
@@ -18,7 +18,7 @@ export const itServiceAdminMessages = {
     chooseDepartment: '主管部を選ぶ',
     settings: 'サービスの設定',
     requestTypes: 'リクエストタイプ',
-    newRequestType: '新しいリクエストタイプ',
+    newRequestType: 'リクエストタイプを追加',
     noRequestTypes: 'リクエストタイプを追加すると、ポータルで依頼を受け付けられます。',
     pickRequestType: '左の一覧からリクエストタイプを選ぶか、新しく作成してください。',
     typeName: 'リクエストタイプ名',
@@ -216,7 +216,7 @@ export const itServiceAdminMessages = {
     },
     automation: {
       lead: '依頼が作られたときやステータスが変わったときに、決まった操作を自動で行います。ルールによる変更が、ほかのルールを動かすことはありません。',
-      newRule: '新しいルール',
+      newRule: 'ルールを追加',
       noRules: 'まだルールがありません。',
       name: 'ルール名',
       enabled: '有効',

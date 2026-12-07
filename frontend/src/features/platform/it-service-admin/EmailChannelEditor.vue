@@ -57,7 +57,7 @@ const saveError = computed(() => {
   <QueryState :queries="[channel, requestTypes]">
     <form class="max-w-3xl space-y-6" @submit.prevent="save.mutate(current())">
       <div :class="[cardClass, 'space-y-5 p-5']">
-        <p class="text-sm text-slate-500 dark:text-slate-400">
+        <p class="text-sm text-muted">
           {{ t('itServiceAdmin.email.lead') }}
         </p>
         <label class="flex items-center gap-2 text-sm font-medium">
@@ -91,7 +91,7 @@ const saveError = computed(() => {
               </select>
             </div>
           </div>
-          <ul class="list-disc space-y-1 pl-5 text-sm text-slate-500 dark:text-slate-400">
+          <ul class="list-disc space-y-1 pl-5 text-sm text-muted">
             <li>{{ t('itServiceAdmin.email.rules.newRequest') }}</li>
             <li>{{ t('itServiceAdmin.email.rules.reply') }}</li>
             <li>{{ t('itServiceAdmin.email.rules.ignored') }}</li>
@@ -103,17 +103,13 @@ const saveError = computed(() => {
         <button type="submit" :class="primaryButtonClass" :disabled="!canSave">
           {{ save.isPending.value ? t('common.saving') : t('common.save') }}
         </button>
-        <span v-if="dirty" class="text-sm text-amber-700 dark:text-amber-400">
+        <span v-if="dirty" class="text-sm text-warning">
           {{ t('common.unsaved') }}
         </span>
-        <span
-          v-else-if="save.isSuccess.value"
-          role="status"
-          class="text-sm text-emerald-700 dark:text-emerald-400"
-        >
+        <span v-else-if="save.isSuccess.value" role="status" class="text-sm text-success">
           {{ t('itServiceAdmin.email.saved') }}
         </span>
-        <p v-if="saveError" role="alert" class="w-full text-sm text-red-600 dark:text-red-400">
+        <p v-if="saveError" role="alert" class="w-full text-sm text-danger">
           {{ saveError }}
         </p>
       </div>

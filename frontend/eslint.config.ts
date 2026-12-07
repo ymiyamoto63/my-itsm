@@ -73,6 +73,20 @@ export default defineConfigWithVueTs(
           message:
             'Writing HTML from strings lets text that people typed run as script. Render it with Vue templates, which escape it.',
         })),
+        ...['alert', 'confirm', 'prompt'].map((property) => ({
+          object: 'window',
+          property,
+          message:
+            "The browser's own dialogs look unlike the app and block the page. Ask with confirmAction from @/shared/ui/confirm and report with notify from @/shared/ui/toast.",
+        })),
+      ],
+      'no-restricted-globals': [
+        'error',
+        ...['alert', 'confirm', 'prompt'].map((name) => ({
+          name,
+          message:
+            "The browser's own dialogs look unlike the app and block the page. Ask with confirmAction from @/shared/ui/confirm and report with notify from @/shared/ui/toast.",
+        })),
       ],
     },
   },
