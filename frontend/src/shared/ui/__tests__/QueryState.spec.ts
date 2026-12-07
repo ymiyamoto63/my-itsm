@@ -27,7 +27,9 @@ describe('QueryState', () => {
   it('waits while any query is loading', () => {
     const wrapper = render([query({}), query({ isPending: true })])
 
-    expect(wrapper.text()).toBe('読み込み中…')
+    const skeleton = wrapper.get('[role="status"]')
+    expect(skeleton.attributes('aria-label')).toBe('読み込み中…')
+    expect(wrapper.text()).not.toContain('中身')
   })
 
   it('reports a failure instead of the content', () => {

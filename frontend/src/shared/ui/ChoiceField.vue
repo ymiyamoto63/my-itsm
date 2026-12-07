@@ -76,6 +76,7 @@ function choose(key: unknown) {
         position="popper"
         :side-offset="4"
         :class="[
+          'animate-pop',
           cardClass,
           'z-30 max-h-72 min-w-(--reka-select-trigger-width) overflow-y-auto p-1',
         ]"

@@ -119,7 +119,7 @@ function send() {
   <form
     :class="[
       cardClass,
-      'overflow-hidden',
+      'overflow-hidden focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/20',
       internal ? 'border-warning-line' : '',
       dragging ? 'ring-2 ring-primary' : '',
     ]"
