@@ -111,7 +111,7 @@ class AssistantController {
             send(emitter, SseEmitter.event().name("done").data(""));
             emitter.complete();
         } catch (RuntimeException failure) {
-            LOG.warn("the assistant could not answer: {}", failure.getMessage());
+            LOG.info("the assistant could not answer: {}", failure.getMessage());
             try {
                 emitter.send(SseEmitter.event().name("failed").data(""));
             } catch (IOException | IllegalStateException gone) {
