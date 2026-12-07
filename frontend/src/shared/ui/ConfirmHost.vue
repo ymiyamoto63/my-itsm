@@ -22,7 +22,7 @@ function close(open: boolean) {
 <template>
   <AlertDialogRoot :open="pendingConfirmation !== null" @update:open="close">
     <AlertDialogPortal>
-      <AlertDialogOverlay class="fixed inset-0 z-50 bg-slate-900/40" />
+      <AlertDialogOverlay class="fixed inset-0 z-50 bg-scrim/40" />
       <AlertDialogContent
         v-if="pendingConfirmation"
         :class="[
@@ -33,9 +33,7 @@ function close(open: boolean) {
         <AlertDialogTitle class="text-base font-semibold">
           {{ t('common.confirmTitle') }}
         </AlertDialogTitle>
-        <AlertDialogDescription
-          class="mt-2 text-sm whitespace-pre-line text-slate-600 dark:text-slate-300"
-        >
+        <AlertDialogDescription class="mt-2 text-sm whitespace-pre-line text-secondary">
           {{ pendingConfirmation.message }}
         </AlertDialogDescription>
         <div class="mt-6 flex justify-end gap-2">
@@ -47,7 +45,7 @@ function close(open: boolean) {
             :class="[
               primaryButtonClass,
               pendingConfirmation.destructive === true
-                ? 'bg-red-600 hover:bg-red-700 focus-visible:outline-red-600'
+                ? 'bg-danger-solid hover:bg-danger-solid/90 focus-visible:outline-danger'
                 : '',
             ]"
             @click="pendingConfirmation.answer(true)"
