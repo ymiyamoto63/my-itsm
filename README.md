@@ -178,6 +178,7 @@ node scripts/check-model-review.mjs
 node scripts/check-db-docs.mjs
 node scripts/check-architecture-doc.mjs
 node scripts/check-api-types.mjs
+node scripts/check-snowflake.mjs
 ```
 
 CI は、バックエンドとフロントエンドのコマンドと、E2E の後のサーバーのログを `scripts/fail-on-warnings.sh` 経由で確かめます。成功しても、出力に警告 (`WARN`、`WARNING`、`npm warn`、`[Vue warn]` など) やエラーがあれば失敗します。

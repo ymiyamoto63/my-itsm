@@ -138,6 +138,7 @@ jobs:
       - run: node scripts/check-manual.mjs
       - run: node scripts/check-manual-labels.mjs
       - run: node scripts/check-model-review.mjs
+      - run: node scripts/check-snowflake.mjs
       - name: The DB design page can be generated from the migrations
         run: node scripts/write-db-design.mjs "$RUNNER_TEMP/db.html"
       - name: The logical and physical DB designs match the migrations
