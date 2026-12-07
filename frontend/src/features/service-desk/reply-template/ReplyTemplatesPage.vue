@@ -61,7 +61,7 @@ watch(
           {{ itService.name }}
           <span
             v-if="counts(itService.key) > 0"
-            class="ml-1 rounded-full bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+            class="ml-1 rounded-full bg-sunken px-1.5 py-0.5 text-xs text-secondary"
             >{{ counts(itService.key) }}</span
           >
         </RouterLink>
