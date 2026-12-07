@@ -8,6 +8,7 @@ const APP_GRANTS = [
   /^USAGE ON SCHEMA ITSM_ASSISTANT\.AGENT$/,
   /^USAGE ON AGENT ITSM_ASSISTANT\.AGENT\.\w+$/,
   /^USAGE ON PROCEDURE ITSM_ASSISTANT\.AGENT\.SEARCH_KNOWLEDGE\(VARCHAR\)$/,
+  /^USAGE ON PROCEDURE ITSM_ASSISTANT\.AGENT\.OPEN_DOCUMENT\(VARCHAR\)$/,
   /^DATABASE ROLE SNOWFLAKE\.CORTEX_AGENT_USER$/,
 ]
 const SESSION_ATTRIBUTE = "SYS_CONTEXT('SNOWFLAKE$SESSION_ATTRIBUTES', 'end_user_id')"
@@ -64,12 +65,25 @@ function rowAccessProblems(all) {
 
 function procedureProblems(all) {
   return all.flatMap(({ path, text }) => {
-    const procedure = /^CREATE (?:OR REPLACE )?PROCEDURE (\S+?)\(/i.exec(flat(text))
+    const procedure = /^CREATE (?:OR REPLACE )?PROCEDURE (AGENT\.\S+?)\(/i.exec(flat(text))
     if (procedure === null) return []
     const problems = []
     if (!/\bEXECUTE AS OWNER\b/i.test(text)) problems.push(`${path}: the procedure ${procedure[1]} must run with its owner's rights`)
     if (!text.includes(SESSION_ATTRIBUTE)) problems.push(`${path}: the procedure ${procedure[1]} must read the end user from the session attribute`)
     if (!/APP_USER = CURRENT_USER\(\)/i.test(text)) problems.push(`${path}: the procedure ${procedure[1]} must bind the end user to CURRENT_USER()`)
+    return problems
+  })
+}
+
+function stageProblems(all) {
+  return all.flatMap(({ path, text }) => {
+    const stage = /^CREATE (?:OR REPLACE )?STAGE (?:IF NOT EXISTS )?(\S+)/i.exec(flat(text))
+    if (stage === null) return []
+    const problems = []
+    if (!/ENCRYPTION = \(TYPE = 'SNOWFLAKE_SSE'\)/i.test(flat(text))) {
+      problems.push(`${path}: the stage ${stage[1]} must use server-side encryption, or presigned links cannot open its files`)
+    }
+    if (/\bURL\s*=/i.test(text)) problems.push(`${path}: the stage ${stage[1]} must be internal`)
     return problems
   })
 }
@@ -105,6 +119,7 @@ export function snowflakeProblems(files) {
     ...appGrantProblems(all),
     ...rowAccessProblems(all),
     ...procedureProblems(all),
+    ...stageProblems(all),
     ...agentProblems(all),
     ...sessionPolicyProblems(all),
   ]

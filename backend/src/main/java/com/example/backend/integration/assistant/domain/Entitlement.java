@@ -1,5 +1,6 @@
 package com.example.backend.integration.assistant.domain;
 
+import com.example.backend.platform.department.domain.DepartmentId;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.organization.domain.CustomerScopeId;
@@ -17,9 +18,15 @@ import org.jspecify.annotations.Nullable;
 public record Entitlement(
         UserId endUser, AudienceKey key, @Nullable LocalDate validTo) {
 
-    public static List<Entitlement> ofStaff(UserId staff) {
-        return List.of(
-                new Entitlement(staff, AudienceKey.PUBLIC, null), new Entitlement(staff, AudienceKey.STAFF, null));
+    public static List<Entitlement> ofStaff(UserId staff, Collection<DepartmentId> departments) {
+        List<Entitlement> entitlements = new ArrayList<>();
+        entitlements.add(new Entitlement(staff, AudienceKey.PUBLIC, null));
+        entitlements.add(new Entitlement(staff, AudienceKey.STAFF, null));
+        departments.stream()
+                .distinct()
+                .forEach(department ->
+                        entitlements.add(new Entitlement(staff, AudienceKey.department(department), null)));
+        return List.copyOf(entitlements);
     }
 
     public static List<Entitlement> ofCustomer(

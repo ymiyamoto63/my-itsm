@@ -65,3 +65,29 @@ test('finds the app user without the restricted session policy', () => {
   const files = changed('07_access.sql', 'ALTER USER ITSM_APP SET SESSION POLICY ITSM_ASSISTANT.SECURITY.APP_SESSION_POLICY;', '')
   assert.match(snowflakeProblems(files).join('\n'), /session policy/)
 })
+
+test('checks the procedure that opens files like the search tool', () => {
+  const unbound = changed('08_source_files.sql', "AND APP_USER = CURRENT_USER()\n      AND VALID_FROM <= CURRENT_DATE()\n      AND (VALID_TO IS NULL OR VALID_TO >= CURRENT_DATE());\n\n    IF (keys IS NULL OR ARRAY_SIZE(keys) = 0) THEN\n        RETURN NULL;", "AND VALID_FROM <= CURRENT_DATE()\n      AND (VALID_TO IS NULL OR VALID_TO >= CURRENT_DATE());\n\n    IF (keys IS NULL OR ARRAY_SIZE(keys) = 0) THEN\n        RETURN NULL;")
+  assert.match(snowflakeProblems(unbound).join('\n'), /AGENT\.OPEN_DOCUMENT must bind the end user/)
+})
+
+test('lets the app open files only through the procedure', () => {
+  const files = changed(
+    '08_source_files.sql',
+    'GRANT USAGE ON PROCEDURE ITSM_ASSISTANT.AGENT.OPEN_DOCUMENT(VARCHAR) TO ROLE ASSISTANT_APP;',
+    'GRANT READ ON STAGE ITSM_ASSISTANT.KNOWLEDGE.SOURCE_FILES TO ROLE ASSISTANT_APP;',
+  )
+  assert.match(snowflakeProblems(files).join('\n'), /ASSISTANT_APP may use only/)
+})
+
+test('finds a files table without the row access policy', () => {
+  const files = changed('08_source_files.sql', 'ALTER TABLE KNOWLEDGE.FILES ADD ROW ACCESS POLICY SECURITY.AUDIENCE_POLICY ON (AUDIENCE_KEYS);', '')
+  assert.match(snowflakeProblems(files).join('\n'), /KNOWLEDGE\.FILES has no row access policy/)
+})
+
+test('finds a stage that presigned links cannot open or that lives outside Snowflake', () => {
+  const plain = changed('08_source_files.sql', "ENCRYPTION = (TYPE = 'SNOWFLAKE_SSE')", "ENCRYPTION = (TYPE = 'SNOWFLAKE_FULL')")
+  assert.match(snowflakeProblems(plain).join('\n'), /server-side encryption/)
+  const external = changed('08_source_files.sql', 'DIRECTORY = (ENABLE = TRUE)', "URL = 's3://bucket/files/'\n    DIRECTORY = (ENABLE = TRUE)")
+  assert.match(snowflakeProblems(external).join('\n'), /must be internal/)
+})

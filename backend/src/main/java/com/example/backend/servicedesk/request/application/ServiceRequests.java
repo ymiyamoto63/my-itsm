@@ -46,6 +46,8 @@ public interface ServiceRequests {
 
     List<ServiceRequest> findVisibleToCustomer(UserId customer);
 
+    List<ServiceRequest> findResolved();
+
     List<ServiceRequest> findAwaitingApproval(UserId approver);
 
     List<ServiceRequest> findQueue(QueueFilter filter, UserId viewer);

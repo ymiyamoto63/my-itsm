@@ -1,5 +1,6 @@
 package com.example.backend.integration.assistant.web;
 
+import com.example.backend.integration.assistant.application.AssistantFileLinks;
 import com.example.backend.integration.assistant.application.AssistantReplies;
 import com.example.backend.integration.assistant.application.AssistantSettings;
 import com.example.backend.integration.assistant.application.AssistantStatus;
@@ -7,6 +8,7 @@ import com.example.backend.integration.assistant.domain.AssistantQuestion;
 import com.example.backend.integration.assistant.domain.Citation;
 import com.example.backend.integration.assistant.domain.ConversationTurn;
 import com.example.backend.integration.assistant.domain.ScreenContext;
+import com.example.backend.integration.assistant.domain.SourceFileId;
 import com.example.backend.platform.identity.application.SignedInUser;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -17,10 +19,13 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.concurrent.DelegatingSecurityContextRunnable;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -53,10 +58,19 @@ class AssistantController {
 
     private final AssistantSettings settings;
     private final AssistantReplies replies;
+    private final AssistantFileLinks files;
 
-    AssistantController(AssistantSettings settings, AssistantReplies replies) {
+    AssistantController(AssistantSettings settings, AssistantReplies replies, AssistantFileLinks files) {
         this.settings = settings;
         this.replies = replies;
+        this.files = files;
+    }
+
+    @GetMapping("/api/assistant/files/{file}")
+    ResponseEntity<Void> file(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String file) {
+        return ResponseEntity.status(HttpStatus.FOUND)
+                .location(files.open(signedIn.user(), new SourceFileId(file)))
+                .build();
     }
 
     @GetMapping("/api/assistant")

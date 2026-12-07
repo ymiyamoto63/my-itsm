@@ -2,14 +2,26 @@ package com.example.backend.integration.assistant.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.platform.department.domain.DepartmentId;
+import com.example.backend.platform.identity.domain.Participant;
+import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.organization.domain.CustomerScope;
 import com.example.backend.platform.organization.domain.CustomerScopeId;
+import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.selfservice.knowledge.domain.Article;
 import com.example.backend.selfservice.knowledge.domain.ArticleAudience;
 import com.example.backend.selfservice.knowledge.domain.ArticleId;
 import com.example.backend.selfservice.knowledge.domain.Feedback;
+import com.example.backend.servicedesk.request.domain.Activity;
+import com.example.backend.servicedesk.request.domain.ActivityChange;
+import com.example.backend.servicedesk.request.domain.ActivityId;
+import com.example.backend.servicedesk.request.domain.Actor;
+import com.example.backend.servicedesk.request.domain.Priority;
+import com.example.backend.servicedesk.request.domain.RequestKey;
+import com.example.backend.servicedesk.request.domain.ServiceRequest;
+import com.example.backend.servicedesk.request.domain.TestRequests;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -45,6 +57,57 @@ class KnowledgeDocumentTest {
         assertThat(KnowledgeDocument.of(SERVICE, KEY, true, article(ArticleAudience.CONTRACTED, List.of(), "本文"))
                         .audience())
                 .containsExactlyInAnyOrder(AudienceKey.PUBLIC, AudienceKey.STAFF);
+    }
+
+    @Test
+    void aResolvedRequestIsReadOnlyByItsDepartmentAndKeepsItsConversation() {
+        Participant alice = new Participant(new UserId(UUID.randomUUID()), "アリス");
+        Participant agent = new Participant(new UserId(UUID.randomUUID()), "担当");
+        ServiceRequest request = TestRequests.request(
+                new RequestKey(KEY, 7),
+                TestRequests.status(StatusCategory.RESOLVED),
+                Priority.MEDIUM,
+                alice,
+                null,
+                Instant.EPOCH);
+        DepartmentId owner = new DepartmentId(UUID.fromString("00000000-0000-0000-0000-0000000000d1"));
+
+        KnowledgeDocument document = KnowledgeDocument.ofResolved(
+                request,
+                List.of(
+                        comment(alice, false, "まだ繋がらない", false),
+                        comment(agent, true, "ルーターを再起動した", false),
+                        comment(agent, true, "消したメモ", true),
+                        comment(agent, true, "直りました", false),
+                        new Activity(
+                                new ActivityId(UUID.randomUUID()),
+                                new Actor.Rule("自動で閉じる"),
+                                new ActivityChange.Commented("規則のコメント", false, List.of(), List.of(), null, false),
+                                Instant.EPOCH)),
+                owner);
+
+        assertThat(document.id()).isEqualTo("REQUEST:" + request.id().value());
+        assertThat(document.title()).isEqualTo("NET-7 PC が動かない");
+        assertThat(document.path()).isEqualTo("/requests/NET-7");
+        assertThat(document.audience()).containsExactly(AudienceKey.department(owner));
+        assertThat(document.published()).isTrue();
+        assertThat(document.chunks())
+                .containsExactly(String.join(
+                        "\n\n",
+                        "NET-7 PC が動かない",
+                        "種類: 相談\n状態: RESOLVED",
+                        "お客様: まだ繋がらない",
+                        "担当者 (社内メモ): ルーターを再起動した",
+                        "担当者: 直りました",
+                        "自動化ルール 自動で閉じる: 規則のコメント"));
+    }
+
+    private static Activity comment(Participant author, boolean staff, String body, boolean deleted) {
+        return new Activity(
+                new ActivityId(UUID.randomUUID()),
+                new Actor.Person(author, staff),
+                new ActivityChange.Commented(body, staff && body.contains("ルーター"), List.of(), List.of(), null, deleted),
+                Instant.EPOCH);
     }
 
     @Test

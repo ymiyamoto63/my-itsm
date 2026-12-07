@@ -2,6 +2,7 @@ package com.example.backend.integration.assistant.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.platform.department.domain.DepartmentId;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
@@ -29,8 +30,12 @@ class EntitlementTest {
     private static final LocalDate END = LocalDate.of(2027, 3, 31);
 
     @Test
-    void staffReadPublicAndStaffArticles() {
-        assertThat(Entitlement.ofStaff(USER))
+    void staffReadPublicAndStaffArticlesAndTheirDepartmentsSources() {
+        DepartmentId network = new DepartmentId(UUID.randomUUID());
+        assertThat(Entitlement.ofStaff(USER, List.of(network, network)))
+                .extracting(Entitlement::key)
+                .containsExactlyInAnyOrder(AudienceKey.PUBLIC, AudienceKey.STAFF, AudienceKey.department(network));
+        assertThat(Entitlement.ofStaff(USER, List.of()))
                 .extracting(Entitlement::key)
                 .containsExactlyInAnyOrder(AudienceKey.PUBLIC, AudienceKey.STAFF);
     }
