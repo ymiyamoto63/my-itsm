@@ -11,14 +11,11 @@ export type EmailChannel = z.infer<typeof emailChannelSchema>
 
 const emailChannelResponseSchema = z.object({ channel: emailChannelSchema.nullable() })
 
-function emailChannelPath(key: string) {
-  return `/api/services/${encodeURIComponent(key)}/email-channel`
-}
-
 function emailChannelQuery(key: string) {
   return queryOptions({
     queryKey: ['itServices', key, 'email-channel'],
-    queryFn: () => getJson(emailChannelPath(key), emailChannelResponseSchema),
+    queryFn: () =>
+      getJson('/api/services/{key}/email-channel', emailChannelResponseSchema, { path: { key } }),
   })
 }
 
@@ -31,8 +28,16 @@ export function useSaveEmailChannel(key: MaybeRefOrGetter<string>) {
   return useMutation({
     mutationFn: (channel: EmailChannel | null) =>
       channel === null
-        ? remove(emailChannelPath(toValue(key))).then(() => ({ channel: null }))
-        : sendJson('PUT', emailChannelPath(toValue(key)), channel, emailChannelResponseSchema),
+        ? remove('/api/services/{key}/email-channel', { path: { key: toValue(key) } }).then(() => ({
+            channel: null,
+          }))
+        : sendJson(
+            'PUT',
+            '/api/services/{key}/email-channel',
+            channel,
+            emailChannelResponseSchema,
+            { path: { key: toValue(key) } },
+          ),
     onSuccess: (saved) => {
       queryClient.setQueryData(emailChannelQuery(toValue(key)).queryKey, saved)
     },

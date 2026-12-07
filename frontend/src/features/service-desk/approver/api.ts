@@ -3,8 +3,6 @@ import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { remove, sendJson } from '@/shared/api/http'
 
-const approversPath = (key: string) => `/api/requests/${encodeURIComponent(key)}/approval/approvers`
-
 const participantSchema = z.object({ id: z.uuid(), displayName: z.string() })
 const approvalSchema = z.object({
   approvers: z.array(participantSchema),
@@ -16,7 +14,9 @@ export function useAddApprover(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (email: string) =>
-      sendJson('POST', approversPath(toValue(key)), { email }, approvalSchema),
+      sendJson('POST', '/api/requests/{key}/approval/approvers', { email }, approvalSchema, {
+        path: { key: toValue(key) },
+      }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['requests'] }),
   })
 }
@@ -25,7 +25,9 @@ export function useRemoveApprover(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (userId: string) =>
-      remove(`${approversPath(toValue(key))}/${encodeURIComponent(userId)}`),
+      remove('/api/requests/{key}/approval/approvers/{userId}', {
+        path: { key: toValue(key), userId },
+      }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['requests'] }),
   })
 }

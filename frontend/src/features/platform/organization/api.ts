@@ -33,7 +33,7 @@ function membersQuery(id: string) {
   return queryOptions({
     queryKey: ['organizations', id, 'members'],
     queryFn: () =>
-      getJson(`/api/organizations/${encodeURIComponent(id)}/members`, z.array(memberSchema)),
+      getJson('/api/organizations/{id}/members', z.array(memberSchema), { path: { id } }),
   })
 }
 
@@ -78,12 +78,9 @@ export function useCreateOrganization() {
 
 export function useMoveOrganization() {
   return useOrganizationMutation(({ id, companyId }: { id: string; companyId: string }) =>
-    sendJson(
-      'PUT',
-      `/api/organizations/${encodeURIComponent(id)}/company`,
-      { companyId },
-      organizationSchema,
-    ),
+    sendJson('PUT', '/api/organizations/{id}/company', { companyId }, organizationSchema, {
+      path: { id },
+    }),
   )
 }
 
@@ -95,43 +92,38 @@ export function useCreateCompany() {
 
 export function useRenameCompany() {
   return useOrganizationMutation(({ id, name }: { id: string; name: string }) =>
-    sendJson('PUT', `/api/customer-companies/${encodeURIComponent(id)}`, { name }, companySchema),
+    sendJson('PUT', '/api/customer-companies/{id}', { name }, companySchema, { path: { id } }),
   )
 }
 
 export function useDeleteCompany() {
   return useOrganizationMutation((id: string) =>
-    remove(`/api/customer-companies/${encodeURIComponent(id)}`),
+    remove('/api/customer-companies/{id}', { path: { id } }),
   )
 }
 
 export function useRenameOrganization() {
   return useOrganizationMutation(({ id, name }: Organization) =>
-    sendJson('PUT', `/api/organizations/${encodeURIComponent(id)}`, { name }, organizationSchema),
+    sendJson('PUT', '/api/organizations/{id}', { name }, organizationSchema, { path: { id } }),
   )
 }
 
 export function useDeleteOrganization() {
   return useOrganizationMutation((id: string) =>
-    remove(`/api/organizations/${encodeURIComponent(id)}`),
+    remove('/api/organizations/{id}', { path: { id } }),
   )
 }
 
 export function useAddMember(id: MaybeRefOrGetter<string>) {
   return useOrganizationMutation((email: string) =>
-    sendJson(
-      'POST',
-      `/api/organizations/${encodeURIComponent(toValue(id))}/members`,
-      { email },
-      memberSchema,
-    ),
+    sendJson('POST', '/api/organizations/{id}/members', { email }, memberSchema, {
+      path: { id: toValue(id) },
+    }),
   )
 }
 
 export function useRemoveMember(id: MaybeRefOrGetter<string>) {
   return useOrganizationMutation((userId: string) =>
-    remove(
-      `/api/organizations/${encodeURIComponent(toValue(id))}/members/${encodeURIComponent(userId)}`,
-    ),
+    remove('/api/organizations/{id}/members/{userId}', { path: { id: toValue(id), userId } }),
   )
 }

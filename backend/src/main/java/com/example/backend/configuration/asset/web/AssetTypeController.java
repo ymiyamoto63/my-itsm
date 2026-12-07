@@ -32,22 +32,22 @@ class AssetTypeController {
     }
 
     @GetMapping
-    List<AssetTypeBody> list() {
-        return catalog.types().stream().map(AssetTypeBody::of).toList();
+    List<AssetTypeResponse> list() {
+        return catalog.types().stream().map(AssetTypeResponse::of).toList();
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    AssetTypeBody create(@AuthenticationPrincipal SignedInUser signedIn, @Valid @RequestBody AssetTypeBody body) {
-        return AssetTypeBody.of(administration.create(body.toDraft(), signedIn.user()));
+    AssetTypeResponse create(@AuthenticationPrincipal SignedInUser signedIn, @Valid @RequestBody AssetTypeBody body) {
+        return AssetTypeResponse.of(administration.create(body.toDraft(), signedIn.user()));
     }
 
     @PutMapping("/{id}")
-    AssetTypeBody update(
+    AssetTypeResponse update(
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable UUID id,
             @Valid @RequestBody AssetTypeBody body) {
-        return AssetTypeBody.of(administration.update(new AssetTypeId(id), body.toDraft(), signedIn.user()));
+        return AssetTypeResponse.of(administration.update(new AssetTypeId(id), body.toDraft(), signedIn.user()));
     }
 
     @DeleteMapping("/{id}")

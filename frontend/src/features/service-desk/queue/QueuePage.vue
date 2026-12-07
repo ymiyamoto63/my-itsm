@@ -14,6 +14,7 @@ import {
   quietButtonClass,
   secondaryButtonClass,
 } from '@/shared/ui/classes'
+import { linkTo } from '@/shared/api/http'
 import QueryState from '@/shared/ui/QueryState.vue'
 import {
   QUEUE_LIMIT,
@@ -32,11 +33,11 @@ import { mostUrgent } from './sla-clock'
 import {
   CUSTOM_VIEW,
   filterFromQuery,
+  filterToApiQuery,
   filterToQuery,
   presetFilter,
   queueViews,
   sameFilter,
-  toSearchParams,
   type QueueFilter,
   type QueueView,
 } from './queue-filter'
@@ -78,9 +79,12 @@ const changedFromBase = computed(
 const queue = useQueue(filter)
 const exportHref = computed(() => {
   if (filter.value === null) return null
-  const zone = new URLSearchParams({ zone: Intl.DateTimeFormat().resolvedOptions().timeZone })
-  const params = toSearchParams(filter.value)
-  return `/api/queue/export?${params === '' ? '' : `${params}&`}${zone.toString()}`
+  return linkTo('/api/queue/export', {
+    query: {
+      ...filterToApiQuery(filter.value),
+      zone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    },
+  })
 })
 const sla = useSla(() => queue.data.value?.map((request) => request.key) ?? [])
 

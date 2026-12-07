@@ -25,13 +25,13 @@ export type ProblemRecord = z.infer<typeof recordSchema>
 
 export const PROBLEM_RECORD_LIMIT = 10_000
 
-const recordPath = (key: string) => `/api/requests/${encodeURIComponent(key)}/problem-record`
 const recordKey = (key: string) => ['problem-records', key]
 
 export function useProblemRecord(key: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: recordKey(toValue(key)),
-    queryFn: () => getJson(recordPath(toValue(key)), recordSchema),
+    queryFn: () =>
+      getJson('/api/requests/{key}/problem-record', recordSchema, { path: { key: toValue(key) } }),
   }))
 }
 
@@ -39,7 +39,9 @@ export function useSaveProblemRecord(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (record: ProblemRecord) =>
-      sendJson('PUT', recordPath(toValue(key)), record, recordSchema),
+      sendJson('PUT', '/api/requests/{key}/problem-record', record, recordSchema, {
+        path: { key: toValue(key) },
+      }),
     onSuccess: async (saved) => {
       queryClient.setQueryData(recordKey(toValue(key)), saved)
       await queryClient.invalidateQueries({ queryKey: ['known-errors'] })
@@ -51,9 +53,6 @@ export function useKnownErrors(search: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: ['known-errors', toValue(search)],
     queryFn: () =>
-      getJson(
-        `/api/known-errors?${new URLSearchParams({ q: toValue(search) }).toString()}`,
-        z.array(knownErrorSchema),
-      ),
+      getJson('/api/known-errors', z.array(knownErrorSchema), { query: { q: toValue(search) } }),
   }))
 }

@@ -4,8 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import io.swagger.v3.core.converter.AnnotatedType;
-import io.swagger.v3.core.converter.ModelConverters;
+import io.swagger.v3.core.converter.ModelConverterContextImpl;
+import io.swagger.v3.core.jackson.ModelResolver;
+import io.swagger.v3.core.jackson.TypeNameResolver;
+import io.swagger.v3.core.util.Json31;
 import io.swagger.v3.oas.models.media.Schema;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
@@ -39,15 +43,17 @@ class RecordSchemasTest {
 
     record Drawing(Shape shape) {}
 
+    record Labelled(String label, @JsonUnwrapped Child child) {}
+
     static final class NotARecord {
         public String name = "";
     }
 
     private static Schema<?> schemaOf(Class<?> type, String name) {
-        ModelConverters converters = new ModelConverters(true);
-        converters.addConverter(new RecordSchemas());
-        var schemas = converters.readAll(new AnnotatedType(type));
-        return Objects.requireNonNull(schemas.get(name), name);
+        var resolver = new ModelResolver(Json31.mapper(), new TypeNameResolver() {}).openapi31(true);
+        var context = new ModelConverterContextImpl(List.of(new RecordSchemas(), resolver));
+        context.resolve(new AnnotatedType(type));
+        return Objects.requireNonNull(context.getDefinedModels().get(name), name);
     }
 
     private static Schema<?> property(Schema<?> parent, String name) {
@@ -93,6 +99,13 @@ class RecordSchemasTest {
         assertThat(circle.getRequired()).contains("kind");
         Schema<?> own = circle.getAllOf().get(1);
         assertThat(List.<Object>copyOf(property(own, "kind").getEnum())).containsExactly("CIRCLE");
+    }
+
+    @Test
+    void anUnwrappedComponentIsNotRequiredUnderItsOwnName() {
+        Schema<?> labelled = schemaOf(Labelled.class, "Labelled");
+
+        assertThat(labelled.getRequired()).containsExactlyInAnyOrder("label", "name");
     }
 
     @Test

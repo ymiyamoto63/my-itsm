@@ -47,6 +47,9 @@ class RecordSchemas implements ModelConverter {
         var properties = model.getProperties();
         for (RecordComponent component : components) {
             String name = component.getName();
+            if (!properties.containsKey(name)) {
+                continue;
+            }
             if (component.getAnnotatedType().isAnnotationPresent(Nullable.class)) {
                 properties.put(name, nullable(Objects.requireNonNull(properties.get(name), name)));
             } else if (model.getRequired() == null || !model.getRequired().contains(name)) {

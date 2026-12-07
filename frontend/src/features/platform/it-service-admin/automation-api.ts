@@ -74,14 +74,11 @@ const runSchema = z.object({
   at: z.iso.datetime(),
 })
 
-function rulesPath(key: string) {
-  return `/api/services/${encodeURIComponent(key)}/automation/rules`
-}
-
 function rulesQuery(key: string) {
   return queryOptions({
     queryKey: ['itServices', key, 'automation'],
-    queryFn: () => getJson(rulesPath(key), z.array(ruleSchema)),
+    queryFn: () =>
+      getJson('/api/services/{key}/automation/rules', z.array(ruleSchema), { path: { key } }),
   })
 }
 
@@ -93,7 +90,9 @@ export function useRuleRuns(key: MaybeRefOrGetter<string>, ruleId: MaybeRefOrGet
   return useQuery(() => ({
     queryKey: ['itServices', toValue(key), 'automation', toValue(ruleId), 'runs'],
     queryFn: () =>
-      getJson(`${rulesPath(toValue(key))}/${toValue(ruleId)}/runs`, z.array(runSchema)),
+      getJson('/api/services/{key}/automation/rules/{id}/runs', z.array(runSchema), {
+        path: { key: toValue(key), id: toValue(ruleId) },
+      }),
   }))
 }
 
@@ -102,8 +101,12 @@ export function useSaveAutomationRule(key: MaybeRefOrGetter<string>) {
   return useMutation({
     mutationFn: ({ id, input }: { id: string | null; input: RuleInput }) =>
       id === null
-        ? sendJson('POST', rulesPath(toValue(key)), input, ruleSchema)
-        : sendJson('PUT', `${rulesPath(toValue(key))}/${id}`, input, ruleSchema),
+        ? sendJson('POST', '/api/services/{key}/automation/rules', input, ruleSchema, {
+            path: { key: toValue(key) },
+          })
+        : sendJson('PUT', '/api/services/{key}/automation/rules/{id}', input, ruleSchema, {
+            path: { key: toValue(key), id },
+          }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: rulesQuery(toValue(key)).queryKey }),
   })
 }
@@ -111,7 +114,8 @@ export function useSaveAutomationRule(key: MaybeRefOrGetter<string>) {
 export function useDeleteAutomationRule(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (id: string) => remove(`${rulesPath(toValue(key))}/${id}`),
+    mutationFn: (id: string) =>
+      remove('/api/services/{key}/automation/rules/{id}', { path: { key: toValue(key), id } }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: rulesQuery(toValue(key)).queryKey }),
   })
 }

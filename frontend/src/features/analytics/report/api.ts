@@ -2,7 +2,7 @@ import { queryOptions, useQuery } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { customerScopeKinds, workCategories } from '@/features/platform/it-service'
-import { getJson } from '@/shared/api/http'
+import { getJson, linkTo } from '@/shared/api/http'
 
 const reportSchema = z.object({
   days: z.array(z.object({ date: z.iso.date(), created: z.number(), resolved: z.number() })),
@@ -44,18 +44,21 @@ function periodParams(period: ReportPeriod): Record<string, string> {
   return 'days' in period ? { days: String(period.days) } : period
 }
 
-function reportUrl({ itServiceKey, period }: ReportQuery, path: string): string {
-  return `/api/services/${encodeURIComponent(itServiceKey)}/${path}?${new URLSearchParams(periodParams(period)).toString()}`
-}
-
-export function reportExportUrl(query: ReportQuery): string {
-  return reportUrl(query, 'report/export')
+export function reportExportUrl({ itServiceKey, period }: ReportQuery): string {
+  return linkTo('/api/services/{key}/report/export', {
+    path: { key: itServiceKey },
+    query: periodParams(period),
+  })
 }
 
 function reportQuery(query: ReportQuery) {
   return queryOptions({
     queryKey: ['report', query.itServiceKey, periodParams(query.period)],
-    queryFn: () => getJson(reportUrl(query, 'report'), reportSchema),
+    queryFn: () =>
+      getJson('/api/services/{key}/report', reportSchema, {
+        path: { key: query.itServiceKey },
+        query: periodParams(query.period),
+      }),
   })
 }
 
@@ -99,10 +102,10 @@ export function useCustomerReport(query: MaybeRefOrGetter<CustomerReportQuery | 
     return {
       queryKey: ['report', 'customer', current],
       queryFn: () =>
-        getJson(
-          `/api/customer-companies/${encodeURIComponent(current.companyId)}/report?${new URLSearchParams({ from: current.from, to: current.to }).toString()}`,
-          customerReportSchema,
-        ),
+        getJson('/api/customer-companies/{id}/report', customerReportSchema, {
+          path: { id: current.companyId },
+          query: { from: current.from, to: current.to },
+        }),
       enabled: toValue(query) !== null,
     }
   })
@@ -114,10 +117,7 @@ export function useMyCustomerReport(period: MaybeRefOrGetter<{ from: string; to:
     return {
       queryKey: ['report', 'mine', current],
       queryFn: () =>
-        getJson(
-          `/api/customer-reports/mine?${new URLSearchParams(current).toString()}`,
-          customerReportSchema,
-        ),
+        getJson('/api/customer-reports/mine', customerReportSchema, { query: current }),
     }
   })
 }

@@ -2,7 +2,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/v
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { priorities } from '@/features/service-desk/request'
-import { getJson, remove, sendJson } from '@/shared/api/http'
+import { getJson, remove, sendForJson, sendJson } from '@/shared/api/http'
 
 export const alertStatuses = ['OPEN', 'ACKNOWLEDGED', 'CLOSED'] as const
 export type AlertStatus = (typeof alertStatuses)[number]
@@ -46,14 +46,14 @@ export type Integration = z.infer<typeof integrationSchema>
 
 const createdSchema = z.object({ integration: integrationSchema, url: z.string() })
 
-function itServicePath(key: string) {
-  return `/api/services/${encodeURIComponent(key)}`
-}
-
 function alertsQuery(key: string, status: AlertStatus) {
   return queryOptions({
     queryKey: ['itServices', key, 'alerts', status],
-    queryFn: () => getJson(`${itServicePath(key)}/alerts?status=${status}`, z.array(alertSchema)),
+    queryFn: () =>
+      getJson('/api/services/{key}/alerts', z.array(alertSchema), {
+        path: { key },
+        query: { status },
+      }),
     enabled: key !== '',
     refetchInterval: 30 * 1000,
   })
@@ -62,7 +62,7 @@ function alertsQuery(key: string, status: AlertStatus) {
 function alertQuery(id: string) {
   return queryOptions({
     queryKey: ['alerts', id],
-    queryFn: () => getJson(`/api/alerts/${encodeURIComponent(id)}`, alertSchema),
+    queryFn: () => getJson('/api/alerts/{id}', alertSchema, { path: { id } }),
     refetchInterval: 30 * 1000,
   })
 }
@@ -82,12 +82,17 @@ export function useAlertAction(id: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (action: AlertAction) =>
-      sendJson(
-        'POST',
-        `/api/alerts/${encodeURIComponent(toValue(id))}/${action.kind}`,
-        action.kind === 'request' ? { requestTypeId: action.requestTypeId } : {},
-        alertSchema,
-      ),
+      action.kind === 'request'
+        ? sendJson(
+            'POST',
+            '/api/alerts/{id}/request',
+            { requestTypeId: action.requestTypeId },
+            alertSchema,
+            { path: { id: toValue(id) } },
+          )
+        : sendForJson('POST', `/api/alerts/{id}/${action.kind}`, alertSchema, {
+            path: { id: toValue(id) },
+          }),
     onSuccess: async (changed) => {
       queryClient.setQueryData(alertQuery(changed.id).queryKey, changed)
       await queryClient.invalidateQueries({
@@ -100,7 +105,10 @@ export function useAlertAction(id: MaybeRefOrGetter<string>) {
 function integrationsQuery(key: string) {
   return queryOptions({
     queryKey: ['itServices', key, 'alert-integrations'],
-    queryFn: () => getJson(`${itServicePath(key)}/alert-integrations`, z.array(integrationSchema)),
+    queryFn: () =>
+      getJson('/api/services/{key}/alert-integrations', z.array(integrationSchema), {
+        path: { key },
+      }),
   })
 }
 
@@ -112,7 +120,9 @@ export function useCreateIntegration(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (body: { name: string }) =>
-      sendJson('POST', `${itServicePath(toValue(key))}/alert-integrations`, body, createdSchema),
+      sendJson('POST', '/api/services/{key}/alert-integrations', body, createdSchema, {
+        path: { key: toValue(key) },
+      }),
     onSuccess: () => queryClient.invalidateQueries(integrationsQuery(toValue(key))),
   })
 }
@@ -121,7 +131,7 @@ export function useDeleteIntegration(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: string) =>
-      remove(`${itServicePath(toValue(key))}/alert-integrations/${encodeURIComponent(id)}`),
+      remove('/api/services/{key}/alert-integrations/{id}', { path: { key: toValue(key), id } }),
     onSuccess: () => queryClient.invalidateQueries(integrationsQuery(toValue(key))),
   })
 }
@@ -143,14 +153,11 @@ export interface EscalationStepBody {
   userId: string | null
 }
 
-function escalationPath(departmentId: string) {
-  return `/api/departments/${departmentId}/escalation`
-}
-
 function escalationQuery(departmentId: string) {
   return queryOptions({
     queryKey: ['departments', departmentId, 'escalation'],
-    queryFn: () => getJson(escalationPath(departmentId), escalationSchema),
+    queryFn: () =>
+      getJson('/api/departments/{id}/escalation', escalationSchema, { path: { id: departmentId } }),
     enabled: departmentId !== '',
   })
 }
@@ -163,7 +170,9 @@ export function useSaveEscalation(departmentId: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (steps: EscalationStepBody[]) =>
-      sendJson('PUT', escalationPath(toValue(departmentId)), { steps }, escalationSchema),
+      sendJson('PUT', '/api/departments/{id}/escalation', { steps }, escalationSchema, {
+        path: { id: toValue(departmentId) },
+      }),
     onSuccess: (saved) => {
       queryClient.setQueryData(escalationQuery(toValue(departmentId)).queryKey, saved)
     },

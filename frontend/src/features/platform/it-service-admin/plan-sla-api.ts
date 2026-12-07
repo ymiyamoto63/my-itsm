@@ -18,7 +18,7 @@ function planSlasQuery(key: string) {
   return queryOptions({
     queryKey: ['itServices', key, 'plan-slas'],
     queryFn: () =>
-      getJson(`/api/services/${encodeURIComponent(key)}/plan-slas`, z.array(planSlaSchema)),
+      getJson('/api/services/{key}/plan-slas', z.array(planSlaSchema), { path: { key } }),
   })
 }
 
@@ -30,12 +30,9 @@ export function useSavePlanSla(key: MaybeRefOrGetter<string>, planId: MaybeRefOr
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: PlanSlaInput) =>
-      sendJson(
-        'PUT',
-        `/api/services/${encodeURIComponent(toValue(key))}/plan-slas/${encodeURIComponent(toValue(planId))}`,
-        input,
-        planSlaSchema,
-      ),
+      sendJson('PUT', '/api/services/{key}/plan-slas/{planId}', input, planSlaSchema, {
+        path: { key: toValue(key), planId: toValue(planId) },
+      }),
     onSuccess: (saved) => {
       queryClient.setQueryData(planSlasQuery(toValue(key)).queryKey, (current: PlanSla[] = []) =>
         current.map((plan) => (plan.planId === saved.planId ? saved : plan)),

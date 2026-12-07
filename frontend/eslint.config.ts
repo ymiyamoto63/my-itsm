@@ -85,6 +85,7 @@ export default defineConfigWithVueTs(
       ...Object.fromEntries(
         Object.keys(vitest.configs.recommended.rules).map((rule) => [rule, 'error']),
       ),
+      'vitest/expect-expect': ['error', { assertFunctionNames: ['expect', 'expectTypeOf'] }],
     },
   },
 

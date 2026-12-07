@@ -1,4 +1,12 @@
 import { z } from 'zod'
+import {
+  urlOf,
+  type ApiPath,
+  type BodyOf,
+  type FittingSchema,
+  type OptionsArgument,
+  type ResponseOf,
+} from './contract'
 
 export class HttpError extends Error {
   constructor(
@@ -43,83 +51,124 @@ async function send(path: string, init: RequestInit = {}): Promise<Response> {
   return response
 }
 
-export async function getJson<T>(path: string, schema: z.ZodType<T>): Promise<T> {
-  const response = await send(path)
+type Sending = 'POST' | 'PUT' | 'PATCH' | 'DELETE'
+
+function jsonInit(method: Sending, body: unknown): RequestInit {
+  return { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
+}
+
+export function linkTo<P extends ApiPath<'GET'>>(
+  path: P,
+  ...[options]: OptionsArgument<'GET', P>
+): string {
+  return urlOf(path, options)
+}
+
+export async function getJson<P extends ApiPath<'GET'>, S extends z.ZodType>(
+  path: P,
+  schema: FittingSchema<ResponseOf<'GET', P>, S>,
+  ...[options]: OptionsArgument<'GET', P>
+): Promise<z.output<S>> {
+  const response = await send(urlOf(path, options))
   return schema.parse(await response.json())
 }
 
-export async function getOptionalJson<T>(path: string, schema: z.ZodType<T>): Promise<T | null> {
-  const response = await send(path)
+export async function getOptionalJson<P extends ApiPath<'GET'>, S extends z.ZodType>(
+  path: P,
+  schema: FittingSchema<ResponseOf<'GET', P>, S>,
+  ...[options]: OptionsArgument<'GET', P>
+): Promise<z.output<S> | null> {
+  const response = await send(urlOf(path, options))
   return response.status === 204 ? null : schema.parse(await response.json())
 }
 
-export async function sendJson<T>(
-  method: 'POST' | 'PUT',
-  path: string,
-  body: unknown,
-  schema: z.ZodType<T>,
-): Promise<T> {
-  const response = await send(path, {
-    method,
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
+export async function sendJson<M extends Sending, P extends ApiPath<M>, S extends z.ZodType>(
+  method: M,
+  path: P,
+  body: BodyOf<M, P>,
+  schema: FittingSchema<ResponseOf<M, P>, S>,
+  ...[options]: OptionsArgument<M, P>
+): Promise<z.output<S>> {
+  const response = await send(urlOf(path, options), jsonInit(method, body))
   return schema.parse(await response.json())
 }
 
-export async function putJson(path: string, body: unknown): Promise<void> {
-  await send(path, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
+export async function sendForJson<M extends Sending, P extends ApiPath<M>, S extends z.ZodType>(
+  method: M,
+  path: P,
+  schema: FittingSchema<ResponseOf<M, P>, S>,
+  ...[options]: OptionsArgument<M, P>
+): Promise<z.output<S>> {
+  const response = await send(urlOf(path, options), { method })
+  return schema.parse(await response.json())
 }
 
-export async function postJson(path: string, body: unknown): Promise<void> {
-  await send(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
+export async function putJson<P extends ApiPath<'PUT'>>(
+  path: P,
+  body: BodyOf<'PUT', P>,
+  ...[options]: OptionsArgument<'PUT', P>
+): Promise<void> {
+  await send(urlOf(path, options), jsonInit('PUT', body))
 }
 
-export async function sendFile<T>(
-  path: string,
+export async function postJson<P extends ApiPath<'POST'>>(
+  path: P,
+  body: BodyOf<'POST', P>,
+  ...[options]: OptionsArgument<'POST', P>
+): Promise<void> {
+  await send(urlOf(path, options), jsonInit('POST', body))
+}
+
+export async function sendFile<P extends ApiPath<'POST'>, S extends z.ZodType>(
+  path: P,
   field: string,
   file: File,
-  schema: z.ZodType<T>,
-): Promise<T> {
+  schema: FittingSchema<ResponseOf<'POST', P>, S>,
+  ...[options]: OptionsArgument<'POST', P>
+): Promise<z.output<S>> {
   const body = new FormData()
   body.append(field, file)
-  const response = await send(path, { method: 'POST', body })
+  const response = await send(urlOf(path, options), { method: 'POST', body })
   return schema.parse(await response.json())
 }
 
-export async function sendBlob<T>(
-  method: 'PUT' | 'DELETE',
-  path: string,
+export async function sendBlob<
+  M extends 'PUT' | 'DELETE',
+  P extends ApiPath<M>,
+  S extends z.ZodType,
+>(
+  method: M,
+  path: P,
   body: Blob | null,
-  schema: z.ZodType<T>,
-): Promise<T> {
+  schema: FittingSchema<ResponseOf<M, P>, S>,
+  ...[options]: OptionsArgument<M, P>
+): Promise<z.output<S>> {
   const response = await send(
-    path,
+    urlOf(path, options),
     body === null ? { method } : { method, headers: { 'Content-Type': body.type }, body },
   )
   return schema.parse(await response.json())
 }
 
-export async function putBlob(path: string, body: Blob): Promise<void> {
-  await send(path, { method: 'PUT', headers: { 'Content-Type': body.type }, body })
+export async function putBlob<P extends ApiPath<'PUT'>>(
+  path: P,
+  body: Blob,
+  ...[options]: OptionsArgument<'PUT', P>
+): Promise<void> {
+  await send(urlOf(path, options), { method: 'PUT', headers: { 'Content-Type': body.type }, body })
 }
 
-export async function postForm(path: string, fields: Record<string, string>): Promise<void> {
-  await send(path, { method: 'POST', body: new URLSearchParams(fields) })
+export async function signIn(fields: Record<string, string>): Promise<void> {
+  await send('/api/auth/login', { method: 'POST', body: new URLSearchParams(fields) })
 }
 
-export async function post(path: string): Promise<void> {
-  await send(path, { method: 'POST' })
+export async function signOut(): Promise<void> {
+  await send('/api/auth/logout', { method: 'POST' })
 }
 
-export async function remove(path: string): Promise<void> {
-  await send(path, { method: 'DELETE' })
+export async function remove<P extends ApiPath<'DELETE'>>(
+  path: P,
+  ...[options]: OptionsArgument<'DELETE', P>
+): Promise<void> {
+  await send(urlOf(path, options), { method: 'DELETE' })
 }

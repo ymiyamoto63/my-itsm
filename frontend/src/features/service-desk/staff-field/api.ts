@@ -25,18 +25,13 @@ export const MAX_FIELDS = 20
 export const SHORT_TEXT_LIMIT = 255
 export const LONG_TEXT_LIMIT = 10_000
 
-function itServicePath(itServiceKey: string) {
-  return `/api/services/${encodeURIComponent(itServiceKey)}/staff-fields`
-}
-
-function requestPath(requestKey: string) {
-  return `/api/requests/${encodeURIComponent(requestKey)}/staff-fields`
-}
-
 export function useStaffFields(itServiceKey: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: ['staff-fields', 'itService', toValue(itServiceKey)],
-    queryFn: () => getJson(itServicePath(toValue(itServiceKey)), z.array(fieldSchema)),
+    queryFn: () =>
+      getJson('/api/services/{key}/staff-fields', z.array(fieldSchema), {
+        path: { key: toValue(itServiceKey) },
+      }),
   }))
 }
 
@@ -44,7 +39,9 @@ export function useReplaceStaffFields(itServiceKey: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (fields: StaffFieldBody[]) =>
-      sendJson('PUT', itServicePath(toValue(itServiceKey)), { fields }, z.array(fieldSchema)),
+      sendJson('PUT', '/api/services/{key}/staff-fields', { fields }, z.array(fieldSchema), {
+        path: { key: toValue(itServiceKey) },
+      }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['staff-fields'] }),
   })
 }
@@ -52,7 +49,10 @@ export function useReplaceStaffFields(itServiceKey: MaybeRefOrGetter<string>) {
 export function useStaffAnswers(requestKey: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: ['staff-fields', 'request', toValue(requestKey)],
-    queryFn: () => getJson(requestPath(toValue(requestKey)), z.array(answerSchema)),
+    queryFn: () =>
+      getJson('/api/requests/{key}/staff-fields', z.array(answerSchema), {
+        path: { key: toValue(requestKey) },
+      }),
   }))
 }
 
@@ -60,7 +60,9 @@ export function useAnswerStaffField(requestKey: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, value }: { id: string; value: string }) =>
-      sendJson('PUT', `${requestPath(toValue(requestKey))}/${id}`, { value }, answerSchema),
+      sendJson('PUT', '/api/requests/{key}/staff-fields/{id}', { value }, answerSchema, {
+        path: { key: toValue(requestKey), id },
+      }),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: ['staff-fields', 'request', toValue(requestKey)] }),
   })

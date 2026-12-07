@@ -10,10 +10,7 @@ export function useCustomers(text: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: ['customers', toValue(text)],
     queryFn: () =>
-      getJson(
-        `/api/customers?${new URLSearchParams({ text: toValue(text) }).toString()}`,
-        z.array(customerSchema),
-      ),
+      getJson('/api/customers', z.array(customerSchema), { query: { text: toValue(text) } }),
     enabled: toValue(text).trim() !== '',
   }))
 }
@@ -32,9 +29,10 @@ export function useRaiseOnBehalf(itServiceKey: MaybeRefOrGetter<string>) {
     mutationFn: (input: BehalfInput) =>
       sendJson(
         'POST',
-        `/api/services/${encodeURIComponent(toValue(itServiceKey))}/requests/on-behalf`,
+        '/api/services/{itServiceKey}/requests/on-behalf',
         input,
         z.object({ key: z.string() }),
+        { path: { itServiceKey: toValue(itServiceKey) } },
       ),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['queue'] }),
   })

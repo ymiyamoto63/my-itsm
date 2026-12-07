@@ -39,10 +39,9 @@ export function useOffering(serviceId: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: offeringKey(toValue(serviceId)),
     queryFn: () =>
-      getJson(
-        `/api/service-catalog/${encodeURIComponent(toValue(serviceId))}/offering`,
-        offeringSchema,
-      ),
+      getJson('/api/service-catalog/{id}/offering', offeringSchema, {
+        path: { id: toValue(serviceId) },
+      }),
   }))
 }
 
@@ -57,37 +56,44 @@ function useOfferingMutation<T>(
   })
 }
 
-const servicePath = (serviceId: MaybeRefOrGetter<string>) =>
-  `/api/service-catalog/${encodeURIComponent(toValue(serviceId))}`
-
 export function useSavePlan(serviceId: MaybeRefOrGetter<string>) {
   return useOfferingMutation(serviceId, ({ id, body }: { id: string | null; body: PlanBody }) =>
     id === null
-      ? sendJson('POST', `${servicePath(serviceId)}/plans`, body, offeringSchema)
-      : sendJson('PUT', `/api/service-plans/${id}`, body, offeringSchema),
+      ? sendJson('POST', '/api/service-catalog/{id}/plans', body, offeringSchema, {
+          path: { id: toValue(serviceId) },
+        })
+      : sendJson('PUT', '/api/service-plans/{id}', body, offeringSchema, { path: { id } }),
   )
 }
 
 export function useDeletePlan(serviceId: MaybeRefOrGetter<string>) {
-  return useOfferingMutation(serviceId, (id: string) => remove(`/api/service-plans/${id}`))
+  return useOfferingMutation(serviceId, (id: string) =>
+    remove('/api/service-plans/{id}', { path: { id } }),
+  )
 }
 
 export function useReorderPlans(serviceId: MaybeRefOrGetter<string>) {
   return useOfferingMutation(serviceId, (planIds: string[]) =>
-    sendJson('PUT', `${servicePath(serviceId)}/plan-order`, { planIds }, offeringSchema),
+    sendJson('PUT', '/api/service-catalog/{id}/plan-order', { planIds }, offeringSchema, {
+      path: { id: toValue(serviceId) },
+    }),
   )
 }
 
 export function useSaveOption(serviceId: MaybeRefOrGetter<string>) {
   return useOfferingMutation(serviceId, ({ id, body }: { id: string | null; body: OptionBody }) =>
     id === null
-      ? sendJson('POST', `${servicePath(serviceId)}/options`, body, offeringSchema)
-      : sendJson('PUT', `/api/service-options/${id}`, body, offeringSchema),
+      ? sendJson('POST', '/api/service-catalog/{id}/options', body, offeringSchema, {
+          path: { id: toValue(serviceId) },
+        })
+      : sendJson('PUT', '/api/service-options/{id}', body, offeringSchema, { path: { id } }),
   )
 }
 
 export function useDeleteOption(serviceId: MaybeRefOrGetter<string>) {
-  return useOfferingMutation(serviceId, (id: string) => remove(`/api/service-options/${id}`))
+  return useOfferingMutation(serviceId, (id: string) =>
+    remove('/api/service-options/{id}', { path: { id } }),
+  )
 }
 
 export function moved(ids: string[], index: number, step: -1 | 1): string[] {

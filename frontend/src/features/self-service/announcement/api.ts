@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { customerScopeKinds } from '@/features/platform/it-service'
-import { getJson, remove, sendJson } from '@/shared/api/http'
+import { getJson, remove, sendForJson, sendJson } from '@/shared/api/http'
 
 export const tones = ['INFO', 'MAINTENANCE', 'OUTAGE'] as const
 export type Tone = (typeof tones)[number]
@@ -50,12 +50,9 @@ export function useCurrentAnnouncements(itServiceKey: MaybeRefOrGetter<string | 
     return {
       queryKey: ['announcements', 'current', key],
       queryFn: () =>
-        getJson(
-          key === null
-            ? '/api/announcements/current'
-            : `/api/announcements/current?${new URLSearchParams({ itService: key }).toString()}`,
-          announcementsSchema,
-        ),
+        getJson('/api/announcements/current', announcementsSchema, {
+          query: { itService: key ?? undefined },
+        }),
     }
   })
 }
@@ -86,16 +83,22 @@ export function useSaveAnnouncement() {
   return useAnnouncementMutation(({ id, body }: { id: string | null; body: AnnouncementBody }) =>
     id === null
       ? sendJson('POST', '/api/announcements', body, managedAnnouncementSchema)
-      : sendJson('PUT', `/api/announcements/${id}`, body, managedAnnouncementSchema),
+      : sendJson('PUT', '/api/announcements/{id}', body, managedAnnouncementSchema, {
+          path: { id },
+        }),
   )
 }
 
 export function useMailAnnouncement() {
   return useAnnouncementMutation((id: string) =>
-    sendJson('POST', `/api/announcements/${id}/mail`, {}, z.object({ recipients: z.number() })),
+    sendForJson('POST', '/api/announcements/{id}/mail', z.object({ recipients: z.number() }), {
+      path: { id },
+    }),
   )
 }
 
 export function useDeleteAnnouncement() {
-  return useAnnouncementMutation((id: string) => remove(`/api/announcements/${id}`))
+  return useAnnouncementMutation((id: string) =>
+    remove('/api/announcements/{id}', { path: { id } }),
+  )
 }

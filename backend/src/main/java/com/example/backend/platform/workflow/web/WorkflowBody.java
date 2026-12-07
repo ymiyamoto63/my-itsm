@@ -30,7 +30,7 @@ record WorkflowBody(
 
     record Approval(
             @NotNull List<@NotNull @Valid Approver> approvers,
-            @Nullable Integer needed,
+            int needed,
             int approved,
             int declined,
             @NotNull ApprovalScope scope) {
@@ -42,7 +42,7 @@ record WorkflowBody(
                                     .orElseThrow(() ->
                                             new InvalidInputException(approver.email() + " is not an email address")))
                             .toList(),
-                    needed == null ? 1 : needed,
+                    needed,
                     approved,
                     declined,
                     scope);

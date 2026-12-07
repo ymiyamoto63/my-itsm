@@ -25,8 +25,7 @@ export type SlaMetric = SlaMetrics['metrics'][number]
 function slaMetricsQuery(key: string) {
   return queryOptions({
     queryKey: ['itServices', key, 'sla-metrics'],
-    queryFn: () =>
-      getJson(`/api/services/${encodeURIComponent(key)}/sla-metrics`, slaMetricsSchema),
+    queryFn: () => getJson('/api/services/{key}/sla-metrics', slaMetricsSchema, { path: { key } }),
   })
 }
 
@@ -38,12 +37,9 @@ export function useSaveSlaMetrics(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: SlaMetrics) =>
-      sendJson(
-        'PUT',
-        `/api/services/${encodeURIComponent(toValue(key))}/sla-metrics`,
-        input,
-        slaMetricsSchema,
-      ),
+      sendJson('PUT', '/api/services/{key}/sla-metrics', input, slaMetricsSchema, {
+        path: { key: toValue(key) },
+      }),
     onSuccess: (saved) => {
       queryClient.setQueryData(slaMetricsQuery(toValue(key)).queryKey, saved)
     },

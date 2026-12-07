@@ -32,10 +32,9 @@ export function useRequestWorkLogs(requestKey: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: ['work-logs', toValue(requestKey)],
     queryFn: () =>
-      getJson(
-        `/api/requests/${encodeURIComponent(toValue(requestKey))}/work-logs`,
-        requestLogsSchema,
-      ),
+      getJson('/api/requests/{key}/work-logs', requestLogsSchema, {
+        path: { key: toValue(requestKey) },
+      }),
   }))
 }
 
@@ -51,10 +50,10 @@ export function useWorkReport(query: MaybeRefOrGetter<WorkReportQuery | null>) {
     return {
       queryKey: ['work-logs', 'report', current],
       queryFn: () =>
-        getJson(
-          `/api/services/${encodeURIComponent(current?.itServiceKey ?? '')}/work-report?${new URLSearchParams({ from: current?.from ?? '', to: current?.to ?? '' }).toString()}`,
-          reportSchema,
-        ),
+        getJson('/api/services/{key}/work-report', reportSchema, {
+          path: { key: current?.itServiceKey ?? '' },
+          query: { from: current?.from ?? '', to: current?.to ?? '' },
+        }),
       enabled: current !== null,
     }
   })
@@ -70,21 +69,18 @@ function useWorkLogMutation<T>(mutationFn: (input: T) => Promise<unknown>) {
 
 export function useLogWork(requestKey: MaybeRefOrGetter<string>) {
   return useWorkLogMutation((body: WorkLogBody) =>
-    sendJson(
-      'POST',
-      `/api/requests/${encodeURIComponent(toValue(requestKey))}/work-logs`,
-      body,
-      logSchema,
-    ),
+    sendJson('POST', '/api/requests/{key}/work-logs', body, logSchema, {
+      path: { key: toValue(requestKey) },
+    }),
   )
 }
 
 export function useChangeWorkLog() {
   return useWorkLogMutation(({ id, ...body }: WorkLogBody & { id: string }) =>
-    sendJson('PUT', `/api/work-logs/${id}`, body, logSchema),
+    sendJson('PUT', '/api/work-logs/{id}', body, logSchema, { path: { id } }),
   )
 }
 
 export function useDeleteWorkLog() {
-  return useWorkLogMutation((id: string) => remove(`/api/work-logs/${id}`))
+  return useWorkLogMutation((id: string) => remove('/api/work-logs/{id}', { path: { id } }))
 }

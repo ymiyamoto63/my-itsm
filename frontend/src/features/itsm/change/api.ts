@@ -21,13 +21,13 @@ export type ChangeReview = z.infer<typeof reviewSchema>
 
 export const TEXT_LIMIT = 10_000
 
-const recordPath = (key: string) => `/api/requests/${encodeURIComponent(key)}/change-record`
 const recordKey = (key: string) => ['change-records', key]
 
 export function useChangeRecord(key: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: recordKey(toValue(key)),
-    queryFn: () => getJson(recordPath(toValue(key)), recordSchema),
+    queryFn: () =>
+      getJson('/api/requests/{key}/change-record', recordSchema, { path: { key: toValue(key) } }),
   }))
 }
 
@@ -35,7 +35,9 @@ export function useSaveChangeRecord(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (record: { type: ChangeType; rollbackPlan: string }) =>
-      sendJson('PUT', recordPath(toValue(key)), record, recordSchema),
+      sendJson('PUT', '/api/requests/{key}/change-record', record, recordSchema, {
+        path: { key: toValue(key) },
+      }),
     onSuccess: (saved) => {
       queryClient.setQueryData(recordKey(toValue(key)), saved)
     },
@@ -46,7 +48,9 @@ export function useSaveChangeReview(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (review: ChangeReview) =>
-      sendJson('PUT', `${recordPath(toValue(key))}/review`, review, recordSchema),
+      sendJson('PUT', '/api/requests/{key}/change-record/review', review, recordSchema, {
+        path: { key: toValue(key) },
+      }),
     onSuccess: (saved) => {
       queryClient.setQueryData(recordKey(toValue(key)), saved)
     },

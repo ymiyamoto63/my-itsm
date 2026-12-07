@@ -8,7 +8,7 @@ import {
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { signUpPolicyQuery } from '@/features/platform/auth'
-import { getJson, sendJson } from '@/shared/api/http'
+import { getJson, sendForJson, sendJson } from '@/shared/api/http'
 
 const roleSchema = z.enum(['CUSTOMER', 'AGENT', 'ADMIN'])
 const accountStatuses = ['INVITED', 'ACTIVE', 'DEACTIVATED'] as const
@@ -32,11 +32,12 @@ export interface AccountSearch {
 }
 
 function accountsQuery(search: AccountSearch) {
-  const params = new URLSearchParams({ q: search.text })
-  if (search.role !== '') params.set('role', search.role)
   return queryOptions({
     queryKey: ['users', search],
-    queryFn: () => getJson(`/api/users?${params.toString()}`, z.array(accountSchema)),
+    queryFn: () =>
+      getJson('/api/users', z.array(accountSchema), {
+        query: { q: search.text, role: search.role === '' ? undefined : search.role },
+      }),
     placeholderData: keepPreviousData,
   })
 }
@@ -78,7 +79,7 @@ export function useInvite() {
 
 export function useResendInvitation() {
   return useAccountMutation((id: string) =>
-    sendJson('POST', `/api/users/${encodeURIComponent(id)}/invitation`, {}, invitationSchema),
+    sendForJson('POST', '/api/users/{id}/invitation', invitationSchema, { path: { id } }),
   )
 }
 
@@ -91,6 +92,6 @@ export interface AccountChange {
 
 export function useUpdateAccount() {
   return useAccountMutation(({ id, ...change }: AccountChange) =>
-    sendJson('PUT', `/api/users/${encodeURIComponent(id)}`, change, accountSchema),
+    sendJson('PUT', '/api/users/{id}', change, accountSchema, { path: { id } }),
   )
 }

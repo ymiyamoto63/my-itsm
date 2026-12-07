@@ -6,7 +6,7 @@ import {
   type QueryClient,
 } from '@tanstack/vue-query'
 import { z } from 'zod'
-import { getOptionalJson, post, postForm, sendJson } from '@/shared/api/http'
+import { getOptionalJson, sendJson, signIn, signOut } from '@/shared/api/http'
 
 const currentUserSchema = z.object({
   id: z.uuid(),
@@ -54,7 +54,7 @@ export function useSignIn() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (credentials: Credentials) => {
-      await postForm('/api/auth/login', { ...credentials })
+      await signIn({ ...credentials })
       return fetchCurrentUser()
     },
     onSuccess: (user) => {
@@ -77,7 +77,7 @@ export function useRename() {
 export function useSignOut() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: () => post('/api/auth/logout'),
+    mutationFn: signOut,
     onSuccess: () => {
       switchUser(queryClient, null)
     },

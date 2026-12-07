@@ -14,14 +14,13 @@ export type MetricGoal = z.infer<typeof metricGoalSchema>
 const typeGoalsSchema = z.object({ goals: z.array(metricGoalSchema) })
 export type TypeGoals = z.infer<typeof typeGoalsSchema>
 
-function typeGoalsPath(key: string, requestTypeId: string) {
-  return `/api/services/${encodeURIComponent(key)}/request-types/${encodeURIComponent(requestTypeId)}/sla-goals`
-}
-
 function typeGoalsQuery(key: string, requestTypeId: string) {
   return queryOptions({
     queryKey: ['itServices', key, 'sla-goals', requestTypeId],
-    queryFn: () => getJson(typeGoalsPath(key, requestTypeId), typeGoalsSchema),
+    queryFn: () =>
+      getJson('/api/services/{key}/request-types/{typeId}/sla-goals', typeGoalsSchema, {
+        path: { key, typeId: requestTypeId },
+      }),
   })
 }
 
@@ -39,7 +38,13 @@ export function useSaveTypeGoals(
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (input: TypeGoals) =>
-      sendJson('PUT', typeGoalsPath(toValue(key), toValue(requestTypeId)), input, typeGoalsSchema),
+      sendJson(
+        'PUT',
+        '/api/services/{key}/request-types/{typeId}/sla-goals',
+        input,
+        typeGoalsSchema,
+        { path: { key: toValue(key), typeId: toValue(requestTypeId) } },
+      ),
     onSuccess: (goals) => {
       queryClient.setQueryData(typeGoalsQuery(toValue(key), toValue(requestTypeId)).queryKey, goals)
     },

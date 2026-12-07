@@ -36,7 +36,7 @@ function useServiceMutation<T>(mutationFn: (input: T) => Promise<unknown>) {
 
 export function useChangeTier() {
   return useServiceMutation(({ id, tier }: { id: string; tier: Tier }) =>
-    sendJson('PUT', `/api/service-catalog/${id}/tier`, { tier }, serviceSchema),
+    sendJson('PUT', '/api/service-catalog/{id}/tier', { tier }, serviceSchema, { path: { id } }),
   )
 }
 
@@ -57,12 +57,13 @@ const affectedRequestSchema = z.object({
 
 export const MAX_SERVICES_PER_REQUEST = 10
 
-const requestServicesPath = (key: string) => `/api/requests/${encodeURIComponent(key)}/services`
-
 export function useRequestServices(key: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: ['services', 'of-request', toValue(key)],
-    queryFn: () => getJson(requestServicesPath(toValue(key)), z.array(linkedServiceSchema)),
+    queryFn: () =>
+      getJson('/api/requests/{key}/services', z.array(linkedServiceSchema), {
+        path: { key: toValue(key) },
+      }),
   }))
 }
 
@@ -70,7 +71,9 @@ export function useSuggestedServices(key: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: ['assets', 'suggested-services', toValue(key)],
     queryFn: () =>
-      getJson(`${requestServicesPath(toValue(key))}/suggested`, z.array(linkedServiceSchema)),
+      getJson('/api/requests/{key}/services/suggested', z.array(linkedServiceSchema), {
+        path: { key: toValue(key) },
+      }),
   }))
 }
 
@@ -78,9 +81,10 @@ export function useLinkServices(key: MaybeRefOrGetter<string>) {
   return useServiceMutation((ids: string[]) =>
     sendJson(
       'PUT',
-      requestServicesPath(toValue(key)),
+      '/api/requests/{key}/services',
       { serviceIds: ids },
       z.array(linkedServiceSchema),
+      { path: { key: toValue(key) } },
     ),
   )
 }
@@ -97,9 +101,8 @@ export function useOpenRequests(id: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: ['services', toValue(id), 'open-requests'],
     queryFn: () =>
-      getJson(
-        `/api/service-catalog/${encodeURIComponent(toValue(id))}/open-requests`,
-        z.array(affectedRequestSchema),
-      ),
+      getJson('/api/service-catalog/{id}/open-requests', z.array(affectedRequestSchema), {
+        path: { id: toValue(id) },
+      }),
   }))
 }

@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { statusCategories } from '@/features/service-desk/request'
-import { getJson, remove, sendJson } from '@/shared/api/http'
+import { getJson, remove, sendForJson, sendJson } from '@/shared/api/http'
 
 const reviewSchema = z.object({
   cause: z.string(),
@@ -30,8 +30,6 @@ export interface ReviewBody {
 
 export const REVIEW_LIMIT = 5_000
 
-const incidentPath = (key: string) => `/api/requests/${encodeURIComponent(key)}/major-incident`
-
 export function useMajorIncidents() {
   return useQuery({
     queryKey: ['major-incidents'],
@@ -44,7 +42,11 @@ export function useMajorIncident(key: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: ['major-incidents', 'of-request', toValue(key)],
     queryFn: () =>
-      getJson(incidentPath(toValue(key)), z.object({ incident: incidentSchema.nullable() })),
+      getJson(
+        '/api/requests/{key}/major-incident',
+        z.object({ incident: incidentSchema.nullable() }),
+        { path: { key: toValue(key) } },
+      ),
   }))
 }
 
@@ -57,15 +59,23 @@ function useIncidentMutation<T>(mutationFn: (input: T) => Promise<unknown>) {
 }
 
 export function useDeclareMajorIncident(key: MaybeRefOrGetter<string>) {
-  return useIncidentMutation(() => sendJson('PUT', incidentPath(toValue(key)), {}, incidentSchema))
+  return useIncidentMutation(() =>
+    sendForJson('PUT', '/api/requests/{key}/major-incident', incidentSchema, {
+      path: { key: toValue(key) },
+    }),
+  )
 }
 
 export function useWithdrawMajorIncident(key: MaybeRefOrGetter<string>) {
-  return useIncidentMutation(() => remove(incidentPath(toValue(key))))
+  return useIncidentMutation(() =>
+    remove('/api/requests/{key}/major-incident', { path: { key: toValue(key) } }),
+  )
 }
 
 export function useReviewMajorIncident(key: MaybeRefOrGetter<string>) {
   return useIncidentMutation((body: ReviewBody) =>
-    sendJson('PUT', `${incidentPath(toValue(key))}/review`, body, incidentSchema),
+    sendJson('PUT', '/api/requests/{key}/major-incident/review', body, incidentSchema, {
+      path: { key: toValue(key) },
+    }),
   )
 }

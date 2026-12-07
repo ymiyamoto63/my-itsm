@@ -33,7 +33,7 @@ export function useIssueApiToken() {
 export function useRevokeApiToken() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (id: string) => remove(`/api/account/tokens/${encodeURIComponent(id)}`),
+    mutationFn: (id: string) => remove('/api/account/tokens/{id}', { path: { id } }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: tokensKey }),
   })
 }

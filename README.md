@@ -147,6 +147,8 @@ pipx run --spec schemathesis==4.35.0 st run http://localhost:8080/api/openapi.js
 
 失敗した要求は、出力の `curl` で再現できます。
 
+API の型: API の仕様を `docs/openapi.json` に置き、画面はそこから作った TS の型 (`frontend/src/shared/api/api-types.ts`) で、API のパス・パラメーター・本文と、応答を読む zod のスキーマが仕様に合うかを型チェックで確かめます。API を変えるとバックエンドの `ApiDescriptionTest` が落ちるので、そのテストが書き出した `backend/target/openapi.json` を `docs/openapi.json` にコピーし、`node scripts/check-api-types.mjs --write` で型を作り直します。
+
 ## 品質チェック
 
 フォーマット、静的解析、アーキテクチャのルールは CI で強制します。内容は [docs/architecture.md](docs/architecture.md) を参照してください。コミットの前に次を通します (`check-db-docs.mjs` は Docker が必要です)。
@@ -173,6 +175,7 @@ node scripts/check-manual-labels.mjs
 node scripts/check-model-review.mjs
 node scripts/check-db-docs.mjs
 node scripts/check-architecture-doc.mjs
+node scripts/check-api-types.mjs
 ```
 
 CI は、バックエンドとフロントエンドのコマンドと、E2E の後のサーバーのログを `scripts/fail-on-warnings.sh` 経由で確かめます。成功しても、出力に警告 (`WARN`、`WARNING`、`npm warn`、`[Vue warn]` など) やエラーがあれば失敗します。

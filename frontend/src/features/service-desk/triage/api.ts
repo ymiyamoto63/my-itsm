@@ -19,14 +19,11 @@ const assessmentSchema = z.object({
   priority: z.enum(priorities).nullable(),
 })
 
-function path(key: string) {
-  return `/api/requests/${encodeURIComponent(key)}/assessment`
-}
-
 export function useAssessment(key: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: ['assessment', toValue(key)],
-    queryFn: () => getJson(path(toValue(key)), assessmentSchema),
+    queryFn: () =>
+      getJson('/api/requests/{key}/assessment', assessmentSchema, { path: { key: toValue(key) } }),
   }))
 }
 
@@ -34,7 +31,9 @@ export function useAssess(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (body: { impact: Level; urgency: Level }) =>
-      sendJson('PUT', path(toValue(key)), body, assessmentSchema),
+      sendJson('PUT', '/api/requests/{key}/assessment', body, assessmentSchema, {
+        path: { key: toValue(key) },
+      }),
     onSuccess: (assessment) => {
       queryClient.setQueryData(['assessment', toValue(key)], assessment)
     },

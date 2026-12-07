@@ -7,7 +7,7 @@ import {
 } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
-import { getJson, putBlob, putJson, remove, sendJson } from '@/shared/api/http'
+import { getJson, putBlob, putJson, remove, sendForJson, sendJson } from '@/shared/api/http'
 
 const articleSchema = z.object({
   id: z.uuid(),
@@ -53,10 +53,10 @@ function articlesQuery(itServiceKey: string, query: string) {
   return queryOptions({
     queryKey: [...articlesKey(itServiceKey), { query }],
     queryFn: () =>
-      getJson(
-        `${articlesPath(itServiceKey)}?${new URLSearchParams({ q: query }).toString()}`,
-        z.array(articleSchema),
-      ),
+      getJson('/api/services/{key}/articles', z.array(articleSchema), {
+        path: { key: itServiceKey },
+        query: { q: query },
+      }),
     placeholderData: keepPreviousData,
   })
 }
@@ -65,7 +65,9 @@ function articleQuery(itServiceKey: string, id: string) {
   return queryOptions({
     queryKey: [...articlesKey(itServiceKey), id],
     queryFn: () =>
-      getJson(`${articlesPath(itServiceKey)}/${encodeURIComponent(id)}`, articleSchema),
+      getJson('/api/services/{key}/articles/{id}', articleSchema, {
+        path: { key: itServiceKey, id },
+      }),
   })
 }
 
@@ -84,10 +86,10 @@ function suggestionsQuery(itServiceKey: string, text: string) {
   return queryOptions({
     queryKey: [...articlesKey(itServiceKey), 'suggestions', { text }],
     queryFn: () =>
-      getJson(
-        `${articlesPath(itServiceKey)}/suggestions?${new URLSearchParams({ text }).toString()}`,
-        z.array(articleSchema),
-      ),
+      getJson('/api/services/{key}/articles/suggestions', z.array(articleSchema), {
+        path: { key: itServiceKey },
+        query: { text },
+      }),
     placeholderData: keepPreviousData,
   })
 }
@@ -106,9 +108,13 @@ export function useRateArticle(itServiceKey: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, helpful }: { id: string; helpful: boolean }) =>
-      putJson(`${articlesPath(toValue(itServiceKey))}/${encodeURIComponent(id)}/feedback`, {
-        helpful,
-      }),
+      putJson(
+        '/api/services/{key}/articles/{id}/feedback',
+        {
+          helpful,
+        },
+        { path: { key: toValue(itServiceKey), id } },
+      ),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: articlesKey(toValue(itServiceKey)) }),
   })
@@ -127,12 +133,17 @@ export function useSaveArticle(itServiceKey: MaybeRefOrGetter<string>) {
       thumbnail: ThumbnailChange
     }) => {
       const key = toValue(itServiceKey)
-      const base = articlesPath(key)
       const saved = await (id === null
-        ? sendJson('POST', base, input, articleSchema)
-        : sendJson('PUT', `${base}/${encodeURIComponent(id)}`, input, articleSchema))
-      if (thumbnail.kind === 'replace') await putBlob(thumbnailPath(key, saved.id), thumbnail.file)
-      if (thumbnail.kind === 'remove') await remove(thumbnailPath(key, saved.id))
+        ? sendJson('POST', '/api/services/{key}/articles', input, articleSchema, { path: { key } })
+        : sendJson('PUT', '/api/services/{key}/articles/{id}', input, articleSchema, {
+            path: { key, id },
+          }))
+      if (thumbnail.kind === 'replace')
+        await putBlob('/api/services/{key}/articles/{id}/thumbnail', thumbnail.file, {
+          path: { key, id: saved.id },
+        })
+      if (thumbnail.kind === 'remove')
+        await remove('/api/services/{key}/articles/{id}/thumbnail', { path: { key, id: saved.id } })
       return saved
     },
     onSettled: () =>
@@ -144,7 +155,7 @@ export function useDeleteArticle(itServiceKey: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: string) =>
-      remove(`${articlesPath(toValue(itServiceKey))}/${encodeURIComponent(id)}`),
+      remove('/api/services/{key}/articles/{id}', { path: { key: toValue(itServiceKey), id } }),
     onSuccess: (_, id) => {
       queryClient.removeQueries({ queryKey: articleQuery(toValue(itServiceKey), id).queryKey })
       return queryClient.invalidateQueries({ queryKey: articlesKey(toValue(itServiceKey)) })
@@ -156,14 +167,13 @@ const capturedSchema = z.object({ id: z.uuid(), title: z.string(), published: z.
 
 export const MAX_CAPTURED = 10
 
-function capturedPath(requestKey: string) {
-  return `/api/requests/${encodeURIComponent(requestKey)}/articles`
-}
-
 export function useCapturedArticles(requestKey: MaybeRefOrGetter<string>) {
   return useQuery(() => ({
     queryKey: ['requests', toValue(requestKey), 'articles'],
-    queryFn: () => getJson(capturedPath(toValue(requestKey)), z.array(capturedSchema)),
+    queryFn: () =>
+      getJson('/api/requests/{key}/articles', z.array(capturedSchema), {
+        path: { key: toValue(requestKey) },
+      }),
   }))
 }
 
@@ -173,7 +183,10 @@ export function useCaptureArticle(
 ) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: () => sendJson('POST', capturedPath(toValue(requestKey)), {}, capturedSchema),
+    mutationFn: () =>
+      sendForJson('POST', '/api/requests/{key}/articles', capturedSchema, {
+        path: { key: toValue(requestKey) },
+      }),
     onSettled: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: ['requests', toValue(requestKey), 'articles'] }),
