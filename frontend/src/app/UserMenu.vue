@@ -74,7 +74,7 @@ async function signOutAndLeave() {
         <DropdownMenuContent
           align="end"
           :side-offset="6"
-          :class="[cardClass, 'z-30 w-64 p-1.5 text-sm']"
+          :class="['animate-pop', cardClass, 'z-30 w-64 p-1.5 text-sm']"
         >
           <DropdownMenuLabel class="px-2 py-1.5">
             <p class="truncate font-semibold">{{ user.displayName }}</p>

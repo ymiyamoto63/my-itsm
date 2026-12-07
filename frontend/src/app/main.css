@@ -12,6 +12,9 @@
 }
 
 @theme {
+  --animate-pop: pop-in 150ms ease-out;
+  --animate-fade: fade-in 150ms ease-out;
+  --default-transition-duration: 150ms;
   --font-sans: 'Inter Variable', 'Noto Sans JP Variable', system-ui, sans-serif;
   --color-brand-50: oklch(97% 0.02 265);
   --color-brand-100: oklch(93% 0.04 265);
@@ -189,5 +192,42 @@
 
   :where(h1, h2, h3) {
     font-feature-settings: 'palt';
+  }
+
+  :where(
+    a,
+    button,
+    summary,
+    [role='button'],
+    [role='tab'],
+    [role='combobox'],
+    [tabindex]
+  ):focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

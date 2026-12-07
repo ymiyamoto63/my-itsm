@@ -54,7 +54,7 @@ function toggle(value: string, checked: boolean) {
       <PopoverContent
         :side-offset="6"
         align="start"
-        :class="[cardClass, 'z-30 max-h-80 w-64 overflow-y-auto p-2 text-sm']"
+        :class="['animate-pop', cardClass, 'z-30 max-h-80 w-64 overflow-y-auto p-2 text-sm']"
       >
         <p v-if="options.length === 0" class="px-2 py-1.5 text-muted">
           {{ emptyHint }}

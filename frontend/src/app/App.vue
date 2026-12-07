@@ -112,9 +112,9 @@ const iconButtonClass =
               <AppIcon name="menu" />
             </DialogTrigger>
             <DialogPortal>
-              <DialogOverlay class="fixed inset-0 z-40 bg-scrim/40 backdrop-blur-xs" />
+              <DialogOverlay class="animate-fade fixed inset-0 z-40 bg-scrim/40 backdrop-blur-xs" />
               <DialogContent
-                class="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-surface shadow-xl"
+                class="animate-pop fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-surface shadow-xl"
               >
                 <div class="flex h-14 shrink-0 items-center justify-between px-4">
                   <DialogTitle

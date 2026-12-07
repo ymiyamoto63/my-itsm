@@ -22,10 +22,11 @@ function close(open: boolean) {
 <template>
   <AlertDialogRoot :open="pendingConfirmation !== null" @update:open="close">
     <AlertDialogPortal>
-      <AlertDialogOverlay class="fixed inset-0 z-50 bg-scrim/40" />
+      <AlertDialogOverlay class="animate-fade fixed inset-0 z-50 bg-scrim/40" />
       <AlertDialogContent
         v-if="pendingConfirmation"
         :class="[
+          'animate-pop',
           cardClass,
           'fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 p-6',
         ]"

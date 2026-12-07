@@ -54,7 +54,11 @@ function markSeen(open: boolean) {
       <PopoverContent
         align="end"
         :side-offset="6"
-        :class="[cardClass, 'z-30 max-h-96 w-80 max-w-[calc(100vw-2rem)] overflow-y-auto p-3']"
+        :class="[
+          'animate-pop',
+          cardClass,
+          'z-30 max-h-96 w-80 max-w-[calc(100vw-2rem)] overflow-y-auto p-3',
+        ]"
       >
         <p class="text-sm font-semibold">{{ t('announcement.bell') }}</p>
         <p v-if="current.length === 0" class="mt-2 text-sm text-muted">

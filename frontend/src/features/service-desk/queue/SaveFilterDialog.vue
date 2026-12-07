@@ -61,9 +61,10 @@ function submit() {
   <DialogRoot v-model:open="open">
     <DialogTrigger :class="secondaryButtonClass">{{ t('queue.saved.saveAs') }}</DialogTrigger>
     <DialogPortal>
-      <DialogOverlay class="fixed inset-0 z-40 bg-scrim/40 backdrop-blur-xs" />
+      <DialogOverlay class="animate-fade fixed inset-0 z-40 bg-scrim/40 backdrop-blur-xs" />
       <DialogContent
         :class="[
+          'animate-pop',
           cardClass,
           'fixed top-1/2 left-1/2 z-50 w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 p-6',
         ]"
