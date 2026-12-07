@@ -4,7 +4,7 @@
 
 ## 2026-12-07 AI アシスタントの回答 (フェーズ 36-5)
 
-- 変えたもの: V119 で、AI アシスタントを使えるかの 1 行の設定 `assistant_settings` を足し、監査ログの操作に `ASSISTANT_CHANGED` を足した。ドメインに、質問 `AssistantQuestion`、会話の 1 つの発言 `ConversationTurn`、画面の文脈 `ScreenContext`、検索の結果 `SearchResult`、答えの引用 `Citation`、設定の変更の出来事 `AssistantSettingChanged` を足した
+- 変えたもの: V119 で、AI アシスタントを使えるかの 1 行の設定 `assistant_settings` を足し、監査ログの操作 `AuditAction` に `ASSISTANT_CHANGED` を足した。ドメインに、質問 `AssistantQuestion`、会話の 1 つの発言 `ConversationTurn`、画面の文脈 `ScreenContext`、検索の結果 `SearchResult`、答えの引用 `Citation`、設定の変更の出来事 `AssistantSettingChanged` を足した
 - 重複した概念: 画面の文脈の種類 (依頼・記事・資産・アラート) は、フロントエンドの「この画面」の札と同じ並びにした。検索の結果と引用は、Snowflake から届いたもの (保存しない) と、答えの中で番号が使われ、アプリの中のパスに限ったものとで役割が違うので分けた。設定は、お客様の登録の設定 (`sign_up_settings`) と同じ 1 行の形だが、持ち主の機能が違うので別の表にした
 - 不要な実体: 会話の履歴は保存しない (ADR 0002)。回答も引用も保存しない。画面の文脈は保存せず、毎回その人の権限で読み直す
 - 複雑さ: 履歴は直近の 10 往復、1 つの発言は 4000 字、質問は 2000 字、添付の中身は 1 つ 4000 字・全体で 20000 字に切る。資産とアラートは名前だけを渡し、中身は渡さない
