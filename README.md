@@ -7,7 +7,7 @@ IT サービスマネジメント (ITSM) のサービスデスクです。提供
 | [docs/architecture.md](docs/architecture.md) | コードの構成と、CI が強制する品質チェック |
 | [docs/roadmap.md](docs/roadmap.md) | フェーズの計画と進捗、各フェーズの設計 |
 | [docs/db/README.md](docs/db/README.md) | DB の論理設計と物理設計 (ドメインごとのファイルの目次) |
-| [docs/demo.md](docs/demo.md) | インターネットに公開してデモをする手順 |
+| [docs/demo.md](docs/demo.md) | インターネットに公開してデモをする手順 (VM へのデプロイを含む) |
 | [CLAUDE.md](CLAUDE.md) | 開発のルールと、コミット前に通すチェック |
 
 機能と使い方は、アプリの「マニュアル」(`/manual`) と「用語集」(`/glossary`) で説明しています。
@@ -59,7 +59,7 @@ cd frontend && npm install && npm run dev
 
 Vite の開発サーバーは `/api` と `/actuator` を `http://localhost:8080` に転送します。
 
-インターネットに公開してデモをする手順 (GitHub Codespaces、または手元の PC と Cloudflare のトンネル) は [docs/demo.md](docs/demo.md) にあります。
+インターネットに公開してデモをする手順 (GitHub Actions で VM にデプロイする、GitHub Codespaces、または手元の PC と Cloudflare のトンネル) は [docs/demo.md](docs/demo.md) にあります。
 
 ### 開発用データ
 

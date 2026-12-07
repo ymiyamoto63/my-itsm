@@ -1,9 +1,87 @@
 # デモの公開
 
-公開の方法は 2 通りあります。
+公開の方法は 3 通りあります。
 
+- **VM (GitHub Actions でデプロイ)**: Azure などの Ubuntu の VM に、GitHub Actions がビルドしたイメージを送って compose で起動します。VM は止めない限り動き続けます。VM を差し替えても、リポジトリの変数を変えるだけで同じ手順でデプロイできます。
 - **GitHub Codespaces**: GitHub のクラウド上の開発環境で compose を起動し、そのポートを公開します。手元の PC では何も動かさず、使うのはブラウザだけです。社内プロキシの下からでも使えます。
 - **手元の PC + Cloudflare のトンネル**: 手元の PC で compose を起動し、トンネルで公開します。トンネルは cloudflared から Cloudflare への接続を使います。プロキシの下ではつながらないことがあります。
+
+## VM (GitHub Actions でデプロイ)
+
+`.github/workflows/deploy.yml` が、main にアプリ (`backend/`、`frontend/`、`compose.yaml`、`deploy/`) の変更がマージされるたびと、手動で起動したとき (Actions の「Deploy」→「Run workflow」) に動きます。リポジトリの変数 `DEPLOY_HOST` が無い間は何もしません。
+
+1. Actions でバックエンドと Web のイメージをビルドし (依存の層は Actions のキャッシュから使う)、`docker save` で 1 つのファイルにする
+2. SSH で VM に入り、`deploy/bootstrap.sh` を実行する。Docker と compose が無ければ入れ、ログの量に上限を付け、メモリが 4 GB 未満で swap が無ければ 2 GB の swap を作る。`/opt/my-itsm/.env` に DB のパスワードとメールの受信のトークンを乱数で作る (初回だけ。以後は同じ値を使う)。何度実行しても同じ状態になる
+3. イメージと `compose.yaml`、`deploy/` を `/opt/my-itsm` に送り、`deploy/deploy.sh` がイメージを読み込んで `docker compose up --wait` で起動する。古いイメージは消す
+4. Actions から `http://<VM>/actuator/health` が応答することを確かめる
+
+VM で動くのは Docker だけで、ビルドはしません。DB のデータは VM の Docker のボリュームにあり、デプロイしても消えません。コンテナは VM を再起動しても自動で起動します。
+
+### 公開されるもの
+
+- アプリ: `http://<VM の IP>/` (80 番)。HTTPS ではありません
+- Mailpit (送ったメールを見る画面) は VM の中 (`127.0.0.1:8025`) だけで開いています。手元から見るときは `ssh -L 8025:localhost:8025 <ユーザー>@<VM の IP>` でつなぎ、http://localhost:8025 を開きます
+
+アプリは開発用のプロファイル (`dev`) で動きます。開発用のサンプルのデータとアカウント (パスワードは `password`) が入るので、URL を知っている人は誰でもログインできます。見せてよいデータだけを入れてください。
+
+### 初めに一度だけすること
+
+VM のユーザー名を `azureuser`、IP を `203.0.113.10` (例) として書きます。
+
+1. デプロイ専用の鍵を手元で作る (パスフレーズは付けない)
+
+   ```bash
+   ssh-keygen -t ed25519 -N "" -C my-itsm-deploy -f my-itsm-deploy
+   ```
+
+2. 公開鍵を VM に登録する
+
+   ```bash
+   cat my-itsm-deploy.pub | ssh azureuser@203.0.113.10 'cat >> ~/.ssh/authorized_keys'
+   ```
+
+3. VM のホスト鍵を取る (Actions が別の VM につながっていないかを確かめるのに使う)
+
+   ```bash
+   ssh-keyscan 203.0.113.10 > known_hosts.txt
+   ```
+
+4. GitHub のリポジトリの「Settings」→「Secrets and variables」→「Actions」に登録する。[GitHub CLI](https://cli.github.com/) を使うときは下のコマンドで登録できる
+
+   | 種類 | 名前 | 値 |
+   | --- | --- | --- |
+   | Secret | `DEPLOY_SSH_KEY` | 秘密鍵 `my-itsm-deploy` の中身 |
+   | Variable | `DEPLOY_HOST` | `203.0.113.10` |
+   | Variable | `DEPLOY_USER` | `azureuser` |
+   | Variable | `DEPLOY_KNOWN_HOSTS` | `known_hosts.txt` の中身 |
+   | Variable (任意) | `DEPLOY_SSH_PORT` | SSH のポート。既定は `22` |
+   | Variable (任意) | `DEPLOY_BASE_URL` | アプリの URL (メールのリンクに使う)。既定は `http://<DEPLOY_HOST>` |
+
+   ```bash
+   gh secret set DEPLOY_SSH_KEY < my-itsm-deploy
+   gh variable set DEPLOY_HOST --body 203.0.113.10
+   gh variable set DEPLOY_USER --body azureuser
+   gh variable set DEPLOY_KNOWN_HOSTS < known_hosts.txt
+   ```
+
+5. Azure のネットワーク セキュリティ グループの受信の規則で、80 番 (アプリ) と 22 番 (SSH) を開ける。Actions の実行環境の IP は決まっていないので、22 番の送信元は「Any」にする。SSH は公開鍵の認証だけにしておく (Azure で鍵を選んで作った VM は、パスワードでは入れない)
+6. Actions の「Deploy」→「Run workflow」で実行する。初回は Docker のインストールとビルドがあるので 10 分ほどかかる
+
+`DEPLOY_USER` は、パスワードなしで `sudo` を使えるユーザーにします (Azure の VM を作ったときのユーザーはそうなっています)。
+
+### VM を差し替える
+
+新しい VM で上の 2 と 3 をして、`DEPLOY_HOST` と `DEPLOY_KNOWN_HOSTS` (ユーザー名が違えば `DEPLOY_USER` も) を書き換え、「Run workflow」で実行します。新しい VM には Docker の準備から自動でされます。DB のデータは前の VM に残り、新しい VM には移りません (新しい VM は開発用のデータから始まります)。
+
+### VM の上で操作する
+
+```bash
+cd /opt/my-itsm
+sudo docker compose -f compose.yaml -f deploy/compose.deploy.yaml ps
+sudo docker compose -f compose.yaml -f deploy/compose.deploy.yaml logs --follow backend
+```
+
+DB のパスワードなどは `/opt/my-itsm/.env` (root だけが読める) にあります。データを消して初めからにするときは、`down --volumes` してから「Run workflow」を実行します。
 
 ## GitHub Codespaces
 
