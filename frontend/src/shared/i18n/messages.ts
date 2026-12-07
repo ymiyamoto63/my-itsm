@@ -7,6 +7,11 @@ export const sharedMessages = {
     helpCenter: 'ヘルプセンター',
     userMenu: 'ユーザーメニュー',
     account: 'アカウント設定',
+    search: {
+      label: '依頼を検索',
+      placeholder: '依頼を検索 (番号・要約・本文)',
+    },
+    place: '今いる場所',
     theme: 'テーマ',
     themes: {
       system: 'システムに合わせる',

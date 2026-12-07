@@ -8,6 +8,7 @@ public record BrandingChanged(User actor, Kind kind, List<SettingChange> changes
 
     public enum Kind {
         RENAMED,
+        RECOLORED,
         LOGO_CHANGED,
         LOGO_REMOVED
     }

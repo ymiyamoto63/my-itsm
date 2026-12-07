@@ -103,12 +103,13 @@ erDiagram
 
 ### サービスデスクの設定 (`branding`)
 
-管理者が決めるサービスデスクの名前。全体でちょうど 1 件。
+管理者が決めるサービスデスクの名前とブランドの色。全体でちょうど 1 件。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | 行の印 | `id` | 常に真。1 件だけにするための主キー |
 | 名前 | `name` | 画面の左上、ログインの画面、送信するメールの差出人に表示する。空にはできない |
+| ブランドの色 | `color` | ボタン・リンク・選んだ項目、ヘルプセンターの上部、ログインの画面の色。決まった 7 色から選ぶ |
 
 ### ロゴ (`logos`)
 
@@ -626,11 +627,13 @@ erDiagram
 | ---: | --- | --- | --- | --- | --- | --- |
 | 1 | `id` | 行の印 | `boolean` | NOT NULL | `true` | PK |
 | 2 | `name` | 名前 | `text` | NOT NULL |  |  |
+| 3 | `color` | ブランドの色 | `text` | NOT NULL | `'INDIGO'::text` |  |
 
 制約
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
+| `branding_color_is_known` | 検査 |  | `CHECK ((color = ANY (ARRAY['INDIGO'::text, 'BLUE'::text, 'TEAL'::text, 'GREEN'::text, 'VIOLET'::text, 'ROSE'::text, 'SLATE'::text])))` |
 | `branding_has_one_row` | 検査 |  | `CHECK (id)` |
 | `branding_name_is_not_blank` | 検査 |  | `CHECK ((btrim(name) <> ''::text))` |
 | `branding_pkey` | 主キー |  | `PRIMARY KEY (id)` |

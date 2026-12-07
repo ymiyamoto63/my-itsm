@@ -75,6 +75,7 @@ class AuditTrail {
                 change.actor(),
                 switch (change.kind()) {
                     case RENAMED -> AuditAction.SERVICE_DESK_RENAMED;
+                    case RECOLORED -> AuditAction.BRAND_COLOR_CHANGED;
                     case LOGO_CHANGED -> AuditAction.LOGO_CHANGED;
                     case LOGO_REMOVED -> AuditAction.LOGO_REMOVED;
                 },
