@@ -99,7 +99,7 @@ function send() {
       ← {{ itService.data.value?.name ?? t('portal.back') }}
     </RouterLink>
 
-    <QueryState :queries="[requestTypes]">
+    <QueryState :queries="[requestTypes]" :not-found="t('portal.itServiceNotFound')">
       <p v-if="requestType === undefined" role="alert" class="mt-6 text-sm text-red-600">
         {{ t('portal.requestTypeNotFound') }}
       </p>

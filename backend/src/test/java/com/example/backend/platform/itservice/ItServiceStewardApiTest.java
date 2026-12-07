@@ -22,6 +22,7 @@ class ItServiceStewardApiTest extends ApiTest {
     private RequestPostProcessor outsider;
     private String itServiceKey = "";
     private String leadEmail = "";
+    private String outsiderEmail = "";
 
     @BeforeEach
     void setUp() {
@@ -31,12 +32,73 @@ class ItServiceStewardApiTest extends ApiTest {
         String memberEmail = "steward" + run + ".member@example.com";
         lead = signedIn(leadEmail, "責任者", "AGENT");
         member = signedIn(memberEmail, "所属者", "AGENT");
-        outsider = signedIn("steward" + run + ".outsider@example.com", "よその責任者", "AGENT");
+        outsiderEmail = "steward" + run + ".outsider@example.com";
+        outsider = signedIn(outsiderEmail, "よその責任者", "AGENT");
         itServiceKey = "STW" + run;
         assertThat(post("/api/services", Map.of("key", itServiceKey, "name", "任せる", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         handOnlyTo(itServiceKey, List.of(leadEmail, memberEmail), admin);
         setDepartmentRole(itServiceKey, leadEmail, "LEAD");
+        String otherKey = itServiceKey + "O";
+        assertThat(post("/api/services", Map.of("key", otherKey, "name", "よそ", "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+        handOnlyTo(otherKey, List.of(outsiderEmail), admin);
+        setDepartmentRole(otherKey, outsiderEmail, "LEAD");
+        jdbc.sql("""
+                        DELETE FROM department_members m USING users u, departments d
+                        WHERE u.id = m.user_id AND d.id = m.department_id
+                          AND u.email IN (:emails) AND d.administers_system
+                        """)
+                .param("emails", List.of(leadEmail, memberEmail, outsiderEmail))
+                .update();
+    }
+
+    @Test
+    void theLeadOfAnotherDepartmentChangesNothingOfThisOne() {
+        String service = "/api/services/" + itServiceKey;
+        String department = departmentPathOf(itServiceKey);
+        Map<String, Object> team =
+                Map.of("name", "一次対応", "memberIds", List.of(), "assignment", "MANUAL", "requestTypeIds", List.of());
+        String teamId = read(post(department + "/teams", team, lead), "$.id");
+        Map<String, Object> onCall = Map.of(
+                "firstHandoff",
+                "2020-01-01T09:00",
+                "shiftDays",
+                1,
+                "memberIds",
+                List.of(idOf(leadEmail)),
+                "overrides",
+                List.of());
+        Map<String, Object> escalation = Map.of("steps", List.of());
+        String hours = body(get(department + "/calendar", lead));
+        String before = body(get(department, admin));
+
+        assertThat(get(service, outsider)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(put(service + "/portal", Map.of("greeting", "よそ", "color", "BLUE"), outsider))
+                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(post(service + "/request-types", requestType("よそ"), outsider))
+                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(post(department + "/teams", team, outsider)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(put("/api/teams/" + teamId, team, outsider)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(delete("/api/teams/" + teamId, outsider)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(put(department + "/calendar", json.readValue(hours, Map.class), outsider))
+                .hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(put(department + "/on-call", onCall, outsider)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(delete(department + "/on-call", outsider)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(put(department + "/escalation", escalation, outsider)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(put(
+                        department,
+                        Map.of(
+                                "name",
+                                "乗っ取り",
+                                "members",
+                                List.of(Map.of("userId", idOf(outsiderEmail), "role", "LEAD"))),
+                        outsider))
+                .hasStatus(HttpStatus.FORBIDDEN);
+
+        assertThat(body(get(department, admin))).isEqualTo(before);
+        assertThat(put(department + "/on-call", onCall, lead)).hasStatusOk();
+        assertThat(put(department + "/escalation", escalation, lead)).hasStatusOk();
     }
 
     @Test

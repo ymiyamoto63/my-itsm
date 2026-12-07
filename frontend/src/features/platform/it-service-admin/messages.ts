@@ -1,5 +1,6 @@
 export const itServiceAdminMessages = {
   itServiceAdmin: {
+    notFound: 'このサービスは見つかりませんでした。',
     itServicesLead:
       'お客様に提供するサービスの依頼の受付、キュー、SLA などを決めます。管理者はすべてのサービスを、主管部の責任者は主管部のサービスを変えられます。',
     newItService: '新しいサービス',
