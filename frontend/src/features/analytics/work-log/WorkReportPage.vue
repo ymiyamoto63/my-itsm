@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import { useServiceChoice } from '@/features/platform/department'
 import { useItServices } from '@/features/platform/it-service'
 import { cardClass, inputClass } from '@/shared/ui/classes'
 import EmptyState from '@/shared/ui/EmptyState.vue'
@@ -19,12 +20,15 @@ const now = new Date()
 const from = ref(monthStart(now))
 const to = ref(localDate(now))
 
+const { itServiceKey: preferred } = useServiceChoice('work-report')
+
 watch(
-  () => itServices.data.value,
-  async (all) => {
-    const first = all?.[0]
-    if ((props.itServiceKey ?? '') === '' && first !== undefined) {
-      await router.replace({ name: 'work-report', params: { itServiceKey: first.key } })
+  () => [props.itServiceKey ?? '', preferred.value] as const,
+  async ([current, choice]) => {
+    if (current === '' && choice !== '') {
+      await router.replace({ name: 'work-report', params: { itServiceKey: choice } })
+    } else if (current !== '' && current !== choice) {
+      preferred.value = current
     }
   },
   { immediate: true },

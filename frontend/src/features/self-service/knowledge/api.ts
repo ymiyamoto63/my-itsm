@@ -2,10 +2,11 @@ import {
   keepPreviousData,
   queryOptions,
   useMutation,
+  useQueries,
   useQuery,
   useQueryClient,
 } from '@tanstack/vue-query'
-import { toValue, type MaybeRefOrGetter } from 'vue'
+import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { getJson, putBlob, putJson, remove, sendForJson, sendJson } from '@/shared/api/http'
 
@@ -86,6 +87,18 @@ export function useArticles(
   query: MaybeRefOrGetter<string> = '',
 ) {
   return useQuery(() => articlesQuery(toValue(itServiceKey), toValue(query).trim()))
+}
+
+export function useArticleCounts(keys: MaybeRefOrGetter<readonly string[]>) {
+  return useQueries({
+    queries: computed(() => toValue(keys).map((key) => articlesQuery(key, ''))),
+    combine: (results) => {
+      const counts = new Map(
+        toValue(keys).map((key, index) => [key, results[index]?.data?.length ?? 0] as const),
+      )
+      return (key: string) => counts.get(key) ?? 0
+    },
+  })
 }
 
 export function useArticle(itServiceKey: MaybeRefOrGetter<string>, id: MaybeRefOrGetter<string>) {

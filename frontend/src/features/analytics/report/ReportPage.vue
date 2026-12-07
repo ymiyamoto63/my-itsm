@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useItServices } from '@/features/platform/it-service'
+import { useServiceChoice } from '@/features/platform/department'
 import { useDurationText } from '@/features/service-desk/queue'
 import { WorkCategoryBadge } from '@/features/service-desk/request'
 import {
@@ -22,21 +22,10 @@ const DAY = 24 * 60 * 60 * 1000
 
 const { t } = useI18n()
 const durationText = useDurationText()
-const itServices = useItServices()
-const itServiceKey = ref('')
+const { itServiceKey, itServices } = useServiceChoice('reports')
 const recentDays = ref<number | null>(30)
 const chosenFrom = ref('')
 const chosenTo = ref('')
-
-watch(
-  () => itServices.data.value,
-  (loaded) => {
-    if (itServiceKey.value === '' && loaded && loaded.length > 0) {
-      itServiceKey.value = loaded[0]?.key ?? ''
-    }
-  },
-  { immediate: true },
-)
 
 const validPeriod = computed(() => {
   if (recentDays.value !== null) return true

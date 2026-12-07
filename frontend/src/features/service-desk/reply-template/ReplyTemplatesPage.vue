@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { watch } from 'vue'
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import { useServiceChoice } from '@/features/platform/department'
 import { useItServices } from '@/features/platform/it-service'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { placeholders } from './placeholders'
 import ItServiceTemplates from './ItServiceTemplates.vue'
+import { useTemplateCounts } from './api'
 import AppPage from '@/shared/ui/AppPage.vue'
 
 const props = defineProps<{ itServiceKey?: string }>()
@@ -14,12 +16,17 @@ const { t } = useI18n()
 const router = useRouter()
 const itServices = useItServices()
 
+const serviceKeys = computed(() => (itServices.data.value ?? []).map((service) => service.key))
+const counts = useTemplateCounts(serviceKeys)
+const { itServiceKey: preferred } = useServiceChoice('reply-templates', counts)
+
 watch(
-  () => itServices.data.value,
-  async (all) => {
-    const first = all?.[0]
-    if ((props.itServiceKey ?? '') === '' && first !== undefined) {
-      await router.replace({ name: 'reply-templates', params: { itServiceKey: first.key } })
+  () => [props.itServiceKey ?? '', preferred.value] as const,
+  async ([current, choice]) => {
+    if (current === '' && choice !== '') {
+      await router.replace({ name: 'reply-templates', params: { itServiceKey: choice } })
+    } else if (current !== '' && current !== choice) {
+      preferred.value = current
     }
   },
   { immediate: true },
@@ -52,6 +59,11 @@ watch(
           "
         >
           {{ itService.name }}
+          <span
+            v-if="counts(itService.key) > 0"
+            class="ml-1 rounded-full bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+            >{{ counts(itService.key) }}</span
+          >
         </RouterLink>
       </nav>
 
