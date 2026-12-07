@@ -78,7 +78,7 @@ import SideCard from '@/shared/ui/SideCard.vue'
           <p class="text-xs text-muted">{{ labelOf(link) }}</p>
           <RouterLink
             :to="`/queue/${link.key}`"
-            class="block truncate font-medium text-brand-600 hover:underline"
+            class="block truncate font-medium text-primary hover:underline"
           >
             {{ link.key }} {{ link.summary }}
           </RouterLink>

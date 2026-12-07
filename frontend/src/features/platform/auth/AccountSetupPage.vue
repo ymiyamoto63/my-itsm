@@ -42,7 +42,7 @@ async function submit() {
   <main class="flex min-h-dvh items-center justify-center px-4 py-12">
     <div class="w-full max-w-sm">
       <div class="mb-8 text-center">
-        <p class="text-sm font-semibold tracking-wide text-brand-600"><ServiceDeskName /></p>
+        <p class="text-sm font-semibold tracking-wide text-primary"><ServiceDeskName /></p>
         <h1 class="mt-2 text-2xl font-bold">{{ t('accountSetup.title') }}</h1>
       </div>
       <div class="rounded-2xl border border-line bg-surface p-6 shadow-sm">

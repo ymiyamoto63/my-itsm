@@ -38,7 +38,7 @@ const runs = useRuleRuns(
         </span>
         <RouterLink
           :to="`/queue/${run.requestKey}`"
-          class="font-medium text-brand-600 hover:underline"
+          class="font-medium text-primary hover:underline"
         >
           {{ run.requestKey }}
         </RouterLink>

@@ -88,7 +88,7 @@ const tiles = computed((): Tile[] => [
             :to="tile.to"
             :class="[
               cardClass,
-              'block h-full p-4 transition hover:border-brand-300 hover:shadow-md dark:hover:border-brand-700',
+              'block h-full p-4 transition hover:border-primary-line hover:shadow-md',
             ]"
           >
             <span class="block text-xs font-medium text-muted">
@@ -120,7 +120,7 @@ const tiles = computed((): Tile[] => [
         </h2>
         <RouterLink
           :to="{ name: 'queue', query: { view: 'mine' } }"
-          class="text-sm text-brand-600 hover:underline dark:text-brand-400"
+          class="text-sm text-primary hover:underline"
         >
           {{ t('myWork.seeAll') }}
         </RouterLink>

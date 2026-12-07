@@ -41,7 +41,7 @@ function toggle(value: string, checked: boolean) {
       :class="
         summary === null
           ? 'border-line-strong text-secondary hover:bg-sunken'
-          : 'border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-100'
+          : 'border-primary bg-primary-soft text-primary-strong'
       "
     >
       <span

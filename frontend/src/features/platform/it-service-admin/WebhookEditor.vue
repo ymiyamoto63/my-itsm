@@ -113,11 +113,7 @@ async function deleteWebhook(webhook: Webhook) {
         <p v-if="create.error.value" role="alert" class="text-sm text-danger">
           {{ t('common.saveFailed') }}
         </p>
-        <div
-          v-if="created"
-          role="status"
-          class="space-y-2 rounded-lg bg-brand-50 p-3 text-sm dark:bg-brand-500/10"
-        >
+        <div v-if="created" role="status" class="space-y-2 rounded-lg bg-primary-soft p-3 text-sm">
           <p>{{ t('itServiceAdmin.webhooks.created', { name: created.name }) }}</p>
           <CopyField :value="created.url" :label="t('itServiceAdmin.webhooks.url')" />
         </div>

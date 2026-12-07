@@ -99,9 +99,7 @@ function submit() {
           :key="trigger"
           :class="[
             'flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm',
-            rule.trigger === trigger
-              ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/10'
-              : 'border-line-strong',
+            rule.trigger === trigger ? 'border-primary bg-primary-soft' : 'border-line-strong',
           ]"
         >
           <input

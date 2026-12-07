@@ -144,7 +144,7 @@ const segmentClass = (selected: boolean) => [
 const chipClass = (selected: boolean) => [
   'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition',
   selected
-    ? 'border-brand-500 bg-brand-50 font-medium text-brand-700 dark:border-brand-400 dark:bg-brand-500/15 dark:text-brand-100'
+    ? 'border-primary bg-primary-soft font-medium text-primary-strong'
     : 'border-line text-secondary hover:bg-sunken/50',
 ]
 const countClass = 'rounded-full bg-sunken-strong/70 px-1.5 text-xs tabular-nums'
@@ -171,7 +171,7 @@ const countClass = 'rounded-full bg-sunken-strong/70 px-1.5 text-xs tabular-nums
           class="-mb-px inline-flex items-center gap-2 border-b-2 px-1 pb-3 text-sm transition"
           :class="
             view === option
-              ? 'border-brand-600 font-semibold text-ink dark:border-brand-400'
+              ? 'border-primary font-semibold text-ink'
               : 'border-transparent text-muted hover:text-ink-soft'
           "
           @keydown="moveTab"

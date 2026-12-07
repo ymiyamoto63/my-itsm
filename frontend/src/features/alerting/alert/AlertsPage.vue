@@ -73,7 +73,9 @@ const managesItService = computed(
           :aria-pressed="status === choice"
           :class="[
             'rounded-md px-3 py-1.5 text-sm font-medium transition',
-            status === choice ? 'bg-brand-600 text-on-accent' : 'text-secondary hover:bg-sunken',
+            status === choice
+              ? 'bg-primary-solid text-on-accent'
+              : 'text-secondary hover:bg-sunken',
           ]"
           @click="status = choice"
         >
@@ -93,7 +95,7 @@ const managesItService = computed(
               :to="{ name: 'alert', params: { id: alert.id } }"
               :class="[
                 cardClass,
-                'flex flex-wrap items-center justify-between gap-3 p-4 transition hover:border-brand-300 dark:hover:border-brand-500/50',
+                'flex flex-wrap items-center justify-between gap-3 p-4 transition hover:border-primary-line',
               ]"
             >
               <div class="min-w-0 space-y-1">

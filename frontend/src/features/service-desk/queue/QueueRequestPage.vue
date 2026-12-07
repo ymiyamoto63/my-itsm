@@ -127,7 +127,7 @@ function insert(text: string) {
                 type="button"
                 :class="[
                   secondaryButtonClass,
-                  openTool === tool ? 'border-brand-500 text-brand-700 dark:text-brand-100' : '',
+                  openTool === tool ? 'border-primary text-primary-strong' : '',
                 ]"
                 :aria-expanded="openTool === tool"
                 @click="toggleTool(tool)"

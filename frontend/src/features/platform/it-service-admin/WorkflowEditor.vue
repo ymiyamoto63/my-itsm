@@ -180,7 +180,7 @@ function submit() {
                   class="rounded-full transition"
                   :class="
                     status.next.includes(target.key)
-                      ? 'ring-2 ring-brand-500 ring-offset-1 dark:ring-offset-surface'
+                      ? 'ring-2 ring-primary ring-offset-1 dark:ring-offset-surface'
                       : 'opacity-40 grayscale hover:opacity-80'
                   "
                   @click="toggleTransition(status, target.key)"

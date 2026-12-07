@@ -30,6 +30,7 @@ interface EverywhereEntry {
 const everywhereFeatures: { feature: EverywhereFeature; label: () => string; icon: IconName }[] = [
   { feature: 'assistant', label: () => i18n.global.t('assistant.title'), icon: 'sparkles' },
   { feature: 'feedback', label: () => i18n.global.t('manual.feedbackTitle'), icon: 'check' },
+  { feature: 'theme', label: () => i18n.global.t('manual.themeTitle'), icon: 'moon' },
 ]
 
 function stepsAt(key: string) {

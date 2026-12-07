@@ -170,7 +170,7 @@ function saveSettings() {
           <div>
             <div class="flex items-center gap-2">
               <span
-                class="rounded-md bg-brand-50 px-1.5 py-0.5 font-mono text-xs font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-100"
+                class="rounded-md bg-primary-soft px-1.5 py-0.5 font-mono text-xs font-semibold text-primary-strong"
               >
                 {{ itService.data.value.key }}
               </span>
@@ -236,7 +236,7 @@ function saveSettings() {
             class="-mb-px border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap transition"
             :class="
               section === item
-                ? 'border-brand-600 text-brand-700 dark:text-brand-100'
+                ? 'border-primary text-primary-strong'
                 : 'border-transparent text-muted hover:text-ink-soft'
             "
           >

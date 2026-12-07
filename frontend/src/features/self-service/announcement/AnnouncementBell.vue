@@ -76,7 +76,7 @@ function markSeen(open: boolean) {
         </ul>
         <RouterLink
           :to="{ name: 'service-status' }"
-          class="mt-3 block text-sm font-medium text-brand-700 hover:underline dark:text-brand-300"
+          class="mt-3 block text-sm font-medium text-primary-strong hover:underline"
         >
           {{ t('announcement.status.seeAll') }}
         </RouterLink>

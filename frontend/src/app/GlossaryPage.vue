@@ -29,7 +29,7 @@ const groups = computed(() => glossaryFor(query.value))
           v-for="group in groups"
           :key="group.id"
           :href="`#glossary-${group.id}`"
-          class="rounded-full border border-line px-3 py-1 text-secondary hover:border-brand-500 hover:text-brand-600"
+          class="rounded-full border border-line px-3 py-1 text-secondary hover:border-primary hover:text-primary"
           >{{ group.label }}</a
         >
       </nav>

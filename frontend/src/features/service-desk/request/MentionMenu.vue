@@ -55,9 +55,7 @@ defineExpose({ open, move, choose, dismiss })
       :aria-selected="position === active"
       :class="[
         'cursor-pointer px-3 py-1.5',
-        position === active
-          ? 'bg-brand-50 text-brand-800 dark:bg-brand-500/15 dark:text-brand-100'
-          : '',
+        position === active ? 'bg-primary-soft text-primary-strong' : '',
       ]"
       @mousedown.prevent="emit('pick', person)"
     >

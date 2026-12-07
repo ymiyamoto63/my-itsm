@@ -132,7 +132,7 @@ function send() {
             role="presentation"
             :class="[
               'mt-5 rounded-lg border border-dashed p-3',
-              dragging ? 'border-brand-400 bg-brand-50 dark:bg-brand-500/10' : 'border-line-strong',
+              dragging ? 'border-primary bg-primary-soft' : 'border-line-strong',
             ]"
             @dragover.prevent="dragging = true"
             @dragleave="dragging = false"

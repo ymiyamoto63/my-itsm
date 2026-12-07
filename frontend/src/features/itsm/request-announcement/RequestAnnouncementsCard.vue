@@ -87,7 +87,7 @@ import SideCard from '@/shared/ui/SideCard.vue'
         <RouterLink
           v-if="announcements.data.value?.length"
           :to="{ name: 'admin-announcements' }"
-          class="self-center text-sm font-medium text-brand-700 hover:underline dark:text-brand-300"
+          class="self-center text-sm font-medium text-primary-strong hover:underline"
         >
           {{ t('requestAnnouncement.manage') }}
         </RouterLink>

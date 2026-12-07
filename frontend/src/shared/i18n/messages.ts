@@ -7,6 +7,12 @@ export const sharedMessages = {
     helpCenter: 'ヘルプセンター',
     userMenu: 'ユーザーメニュー',
     account: 'アカウント設定',
+    theme: 'テーマ',
+    themes: {
+      system: 'システムに合わせる',
+      light: 'ライト',
+      dark: 'ダーク',
+    },
     open: 'メニューを開く',
     close: 'メニューを閉じる',
     collapse: 'メニューを折りたたむ',
