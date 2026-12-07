@@ -157,9 +157,9 @@
   --color-brand-100: var(--color-rose-100);
   --color-brand-200: var(--color-rose-200);
   --color-brand-300: var(--color-rose-300);
-  --color-brand-500: var(--color-rose-500);
-  --color-brand-600: var(--color-rose-600);
-  --color-brand-700: var(--color-rose-700);
+  --color-brand-500: var(--color-rose-600);
+  --color-brand-600: var(--color-rose-700);
+  --color-brand-700: var(--color-rose-800);
 }
 
 :root[data-brand='SLATE'] {
