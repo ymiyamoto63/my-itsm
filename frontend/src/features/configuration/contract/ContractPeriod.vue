@@ -11,7 +11,7 @@ const state = computed(() => stateOn(props.period, localToday()))
 const badgeClass = computed(
   () =>
     ({
-      UPCOMING: 'bg-sky-100 text-sky-900 dark:bg-sky-500/15 dark:text-sky-200',
+      UPCOMING: 'bg-info-soft text-info-strong',
       ACTIVE: 'bg-success-soft text-success-strong',
       ENDED: 'bg-sunken-strong text-ink-soft',
     })[state.value],

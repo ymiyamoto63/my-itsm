@@ -45,6 +45,20 @@ export async function confirmIn(page: Page, action: string) {
   await expect(page.getByRole('alertdialog')).toHaveCount(0)
 }
 
+export async function openSection(page: Page, name: string) {
+  const region = page.getByRole('region', { name, exact: true })
+  await expect(region).toBeVisible()
+  const toggle = region.getByRole('button', { name, exact: true })
+  if ((await toggle.count()) === 0) return
+  if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+}
+
+export async function openReplyTool(page: Page, name: 'テンプレート' | '記事を挿入') {
+  const tool = page.getByRole('toolbar', { name: '返信に入れる' }).getByRole('button', { name })
+  if ((await tool.getAttribute('aria-expanded')) === 'false') await tool.click()
+}
+
 export async function openAccount(page: Page) {
   await userMenu(page).click()
   await page.getByRole('menuitem', { name: 'アカウント設定' }).click()

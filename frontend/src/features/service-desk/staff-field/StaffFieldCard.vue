@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CHECKED, checkedValue, choicesOf, toggledChoice } from '@/features/platform/it-service'
 import { useStaff } from '@/features/service-desk/request'
 import QueryState from '@/shared/ui/QueryState.vue'
-import { cardClass, inputClass } from '@/shared/ui/classes'
+import SideCard from '@/shared/ui/SideCard.vue'
+import { inputClass } from '@/shared/ui/classes'
 import {
   LONG_TEXT_LIMIT,
   SHORT_TEXT_LIMIT,
@@ -19,6 +20,9 @@ const { t } = useI18n()
 const answers = useStaffAnswers(() => props.requestKey)
 const answer = useAnswerStaffField(() => props.requestKey)
 const failed = ref<StaffAnswer | null>(null)
+const filledCount = computed(
+  () => answers.data.value?.filter((field) => field.value.trim() !== '').length ?? 0,
+)
 const staff = useStaff()
 
 function isListed(id: string) {
@@ -46,21 +50,21 @@ function store(field: StaffAnswer, value: string) {
 
 <template>
   <QueryState :queries="[answers]">
-    <section
+    <SideCard
       v-if="answers.data.value && answers.data.value.length > 0"
-      :class="[cardClass, 'p-4']"
-      :aria-labelledby="`staff-fields-${requestKey}`"
+      :title="t('staffField.card.title')"
+      :lead="t('staffField.card.hint')"
+      fold-id="staff-fields"
+      :summary="
+        t('staffField.card.filled', { filled: filledCount, total: answers.data.value.length })
+      "
     >
-      <div class="flex items-baseline justify-between gap-2">
-        <h2 :id="`staff-fields-${requestKey}`" class="text-sm font-semibold">
-          {{ t('staffField.card.title') }}
-        </h2>
+      <template #actions>
         <span v-if="answer.isPending.value" class="text-xs text-muted">
           {{ t('staffField.card.saving') }}
         </span>
-      </div>
-      <p class="mt-1 text-xs text-muted">{{ t('staffField.card.hint') }}</p>
-      <div class="mt-3 space-y-3">
+      </template>
+      <div class="space-y-3">
         <div v-for="field in answers.data.value" :key="field.id" class="space-y-1">
           <label :for="`staff-field-${field.id}`" class="block text-xs font-medium">
             {{ field.label }}
@@ -161,6 +165,6 @@ function store(field: StaffAnswer, value: string) {
       <p v-if="failed" role="alert" class="mt-2 text-sm text-danger">
         {{ t('staffField.card.failed', { label: failed.label }) }}
       </p>
-    </section>
+    </SideCard>
   </QueryState>
 </template>

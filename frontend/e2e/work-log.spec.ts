@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, test, openSection } from './fixtures'
 
 test('an agent logs time on a request, corrects it and sees it in the work report', async ({
   page,
@@ -25,6 +25,7 @@ test('an agent logs time on a request, corrects it and sees it in the work repor
   await signIn('agent', 'queue?view=open')
   await page.getByRole('link', { name: summary }).click()
   const card = page.getByRole('region', { name: '作業時間' })
+  await openSection(page, '作業時間')
   await expect(card.getByText('合計 0分')).toBeVisible()
 
   await card.getByRole('button', { name: '作業時間を記録' }).click()

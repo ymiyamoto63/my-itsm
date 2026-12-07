@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, test, openReplyTool } from './fixtures'
 
 test('an agent saves a reply template and pastes it into a reply filled in for the request', async ({
   page,
@@ -34,6 +34,7 @@ test('an agent saves a reply template and pastes it into a reply filled in for t
   await page.getByRole('link', { name: summary }).click()
   await expect(page).toHaveURL(/\/queue\/[A-Z][A-Z0-9]*-\d+$/)
   const key = new URL(page.url()).pathname.split('/').at(-1) ?? ''
+  await openReplyTool(page, 'テンプレート')
   const finder = page.getByRole('region', { name: '返信のテンプレート' })
   await finder.getByRole('searchbox').fill(stamp)
   await finder.getByRole('button', { name: `${name} を返信に貼り付け` }).click()
@@ -44,6 +45,7 @@ test('an agent saves a reply template and pastes it into a reply filled in for t
   await page.getByRole('button', { name: '返信する' }).click()
   await expect(page.getByText(`顧客 一郎 様、${key} の件でお待たせしています。`)).toBeVisible()
 
+  await openReplyTool(page, 'テンプレート')
   await finder.getByRole('link', { name: 'テンプレートを管理' }).click()
   await page.getByRole('button', { name: `${name} を削除` }).click()
   await page.getByRole('button', { name: `${name} を本当に削除` }).click()

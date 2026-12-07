@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, test, openSection } from './fixtures'
 
 test('a customer rates a resolved request and the agent sees the rating', async ({
   page,
@@ -42,6 +42,7 @@ test('a customer rates a resolved request and the agent sees the rating', async 
   await agent.getByLabel('パスワード').fill('password')
   await agent.getByRole('button', { name: 'ログイン' }).click()
   const result = agent.getByRole('region', { name: '対応の満足度' })
+  await openSection(agent, '対応の満足度')
   await expect(result.getByText('とても満足')).toBeVisible()
   await expect(result.getByText('すぐ直りました')).toBeVisible()
   await agentContext.close()

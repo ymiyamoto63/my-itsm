@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from './fixtures'
+import { expect, test, openSection } from './fixtures'
 
 async function submit(page: Page, summary: string): Promise<string> {
   await page.goto('portal/NET')
@@ -28,6 +28,7 @@ test('an agent closes a duplicate and the customer is pointed to the original', 
   await agent.getByLabel('パスワード').fill('password')
   await agent.getByRole('button', { name: 'ログイン' }).click()
   const card = agent.getByRole('region', { name: '関連する依頼' })
+  await openSection(agent, '関連する依頼')
   await expect(card.getByText('関連する依頼はありません。')).toBeVisible()
   await card.getByLabel('関係').selectOption('重複している (元の依頼を指定)')
   await card.getByLabel('依頼のキー').fill(original)

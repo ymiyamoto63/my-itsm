@@ -188,12 +188,18 @@ export const queueMessages = {
       hoursAndMinutes: '{hours}時間{minutes}分',
       tone: {
         running: '残り {duration}',
+        atRisk: '残り {duration}',
         paused: '停止中 (残り {duration})',
         met: '達成',
         breached: '{duration} 超過',
       },
     },
     back: 'キューに戻る',
+    replyTools: {
+      label: '返信に入れる',
+      templates: 'テンプレート',
+      articles: '記事を挿入',
+    },
     status: 'ステータス',
     moveTo: '次のステータス',
     noNextStatus: 'この依頼はこれ以上進められません。',

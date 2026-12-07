@@ -1,5 +1,5 @@
 import { crc32 } from 'node:zlib'
-import { expect, signOut, test } from './fixtures'
+import { expect, signOut, test, openReplyTool } from './fixtures'
 
 test('customers read the articles agents publish', async ({ page, signIn }) => {
   const title = `Wi-Fi が遅いとき ${String(Date.now())}`
@@ -52,6 +52,7 @@ test('customers search articles and agents paste one into a reply', async ({ pag
   await signOut(page)
 
   await signIn('agent', `queue/${key}`)
+  await openReplyTool(page, '記事を挿入')
   const finder = page.getByRole('region', { name: '記事を探す' })
   await finder.getByRole('searchbox', { name: '記事を検索' }).fill('VPN')
   await finder.getByRole('button', { name: '「VPN につながらないとき」を返信に貼る' }).click()

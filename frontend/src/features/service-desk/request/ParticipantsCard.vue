@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { cardClass, inputClass, quietButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
+import { inputClass, quietButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
 import { useAddParticipant, useRemoveParticipant, type ServiceRequest } from './api'
 
 const props = defineProps<{ request: ServiceRequest; canManage: boolean; viewerId: string }>()
@@ -29,16 +29,16 @@ function drop(userId: string) {
     },
   })
 }
+import SideCard from '@/shared/ui/SideCard.vue'
 </script>
 
 <template>
-  <section :class="[cardClass, 'space-y-3 p-5']" :aria-label="t('request.participants.title')">
-    <div>
-      <h2 class="text-sm font-semibold">{{ t('request.participants.title') }}</h2>
-      <p class="mt-1 text-xs text-muted">
-        {{ t('request.participants.lead') }}
-      </p>
-    </div>
+  <SideCard
+    :title="t('request.participants.title')"
+    :lead="t('request.participants.lead')"
+    fold-id="participants"
+    :summary="t('common.count', { count: request.participants.length })"
+  >
     <ul v-if="request.participants.length > 0" class="space-y-1">
       <li
         v-for="participant in request.participants"
@@ -90,5 +90,5 @@ function drop(userId: string) {
     <p v-if="add.isError.value || removal.isError.value" role="alert" class="text-sm text-danger">
       {{ t('request.participants.failed') }}
     </p>
-  </section>
+  </SideCard>
 </template>

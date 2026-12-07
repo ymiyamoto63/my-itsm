@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { cardClass, inputClass, quietButtonClass } from '@/shared/ui/classes'
+import { inputClass, quietButtonClass } from '@/shared/ui/classes'
 import {
   MAX_SERVICES_PER_REQUEST,
   useLinkServices,
@@ -33,16 +33,16 @@ function add(event: Event) {
   select.value = ''
   if (id !== '') link.mutate([...linkedIds.value, id])
 }
+import SideCard from '@/shared/ui/SideCard.vue'
 </script>
 
 <template>
-  <section :class="[cardClass, 'space-y-3 p-5']" :aria-label="t('serviceCatalog.ofRequest.title')">
-    <div>
-      <h2 class="text-sm font-semibold">{{ t('serviceCatalog.ofRequest.title') }}</h2>
-      <p class="mt-1 text-xs text-muted">
-        {{ t('serviceCatalog.ofRequest.lead') }}
-      </p>
-    </div>
+  <SideCard
+    :title="t('serviceCatalog.ofRequest.title')"
+    :lead="t('serviceCatalog.ofRequest.lead')"
+    fold-id="services"
+    :summary="t('common.count', { count: linked.data.value?.length ?? 0 })"
+  >
     <ul v-if="linked.data.value && linked.data.value.length > 0" class="flex flex-wrap gap-1.5">
       <li
         v-for="service in linked.data.value"
@@ -104,5 +104,5 @@ function add(event: Event) {
     <p v-if="link.error.value" role="alert" class="text-sm text-danger">
       {{ t('serviceCatalog.ofRequest.failed') }}
     </p>
-  </section>
+  </SideCard>
 </template>

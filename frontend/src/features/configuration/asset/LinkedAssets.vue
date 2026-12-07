@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { cardClass, inputClass, quietButtonClass } from '@/shared/ui/classes'
+import { inputClass, quietButtonClass } from '@/shared/ui/classes'
 import { useDebounced } from '@/shared/ui/debounced'
 import { useAssets } from './api'
 
@@ -32,16 +32,16 @@ function save(ids: string[]) {
     typed.value = ''
   })
 }
+import SideCard from '@/shared/ui/SideCard.vue'
 </script>
 
 <template>
-  <section :class="[cardClass, 'space-y-3 p-5']" :aria-label="t(`asset.${section}.title`)">
-    <div>
-      <h2 class="text-sm font-semibold">{{ t(`asset.${section}.title`) }}</h2>
-      <p class="mt-1 text-xs text-muted">
-        {{ t(`asset.${section}.lead`) }}
-      </p>
-    </div>
+  <SideCard
+    :title="t(`asset.${section}.title`)"
+    :lead="t(`asset.${section}.lead`)"
+    fold-id="assets"
+    :summary="t('common.count', { count: linked?.length ?? 0 })"
+  >
     <ul v-if="linked && linked.length > 0" class="space-y-1">
       <li v-for="asset in linked" :key="asset.id" class="flex items-center justify-between gap-2">
         <RouterLink :to="`/assets/${asset.id}`" class="min-w-0 truncate text-sm hover:underline">
@@ -93,5 +93,5 @@ function save(ids: string[]) {
     <p v-if="failed" role="alert" class="text-sm text-danger">
       {{ t(`asset.${section}.failed`) }}
     </p>
-  </section>
+  </SideCard>
 </template>

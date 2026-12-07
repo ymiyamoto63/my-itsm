@@ -91,15 +91,13 @@ const tiles = computed((): Tile[] => [
               'block h-full p-4 transition hover:border-brand-300 hover:shadow-md dark:hover:border-brand-700',
             ]"
           >
-            <span class="block text-xs font-medium text-slate-500 dark:text-slate-400">
+            <span class="block text-xs font-medium text-muted">
               {{ t(`myWork.tiles.${tile.id}`) }}
             </span>
             <span
               :class="[
                 'mt-1 block text-2xl font-bold tabular-nums',
-                tile.count
-                  ? 'text-slate-900 dark:text-white'
-                  : 'text-slate-300 dark:text-slate-600',
+                tile.count ? 'text-ink' : 'text-faint',
               ]"
             >
               {{
@@ -139,18 +137,13 @@ const tiles = computed((): Tile[] => [
           {{ t('myWork.seeUnassigned') }}
         </RouterLink>
       </EmptyState>
-      <ul
-        v-else-if="ordered.length > 0"
-        :class="[cardClass, 'mt-3 divide-y divide-slate-100 dark:divide-slate-800']"
-      >
+      <ul v-else-if="ordered.length > 0" :class="[cardClass, 'mt-3 divide-y divide-line']">
         <li v-for="request in ordered" :key="request.key">
           <RouterLink
             :to="{ name: 'queue-request', params: { requestKey: request.key } }"
-            class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/50"
+            class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-sunken"
           >
-            <span class="font-mono text-xs text-slate-500 dark:text-slate-400">{{
-              request.key
-            }}</span>
+            <span class="font-mono text-xs text-muted">{{ request.key }}</span>
             <span class="min-w-0 flex-1 truncate font-medium">{{ request.summary }}</span>
             <PriorityLabel :priority="request.priority" />
             <StatusBadge :status="request.status" />

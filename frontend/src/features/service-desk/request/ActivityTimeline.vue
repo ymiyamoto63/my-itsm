@@ -146,7 +146,7 @@ function describe(activity: Activity): string {
           <span class="font-medium">{{ nameOf(activity.actor) }}</span>
           <span
             v-if="activity.actor.type === 'RULE'"
-            class="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-800 dark:bg-violet-500/20 dark:text-violet-200"
+            class="rounded-full bg-investigate-soft px-2 py-0.5 text-xs font-medium text-investigate-strong"
           >
             {{ t('request.activity.automated') }}
           </span>
