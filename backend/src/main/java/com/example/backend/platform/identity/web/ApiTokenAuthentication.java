@@ -15,10 +15,10 @@ import org.springframework.web.filter.OncePerRequestFilter;
 final class ApiTokenAuthentication extends OncePerRequestFilter {
 
     static final String SCHEME = "Bearer ";
+    static final String TOOLS = "/api/mcp";
     static final RequestMatcher BEARER_REQUESTS =
-            request -> request.getRequestURI().startsWith("/api/")
-                    && request.getHeader(HttpHeaders.AUTHORIZATION) != null
-                    && request.getHeader(HttpHeaders.AUTHORIZATION).startsWith(SCHEME);
+            request -> request.getRequestURI().equals(TOOLS)
+                    || (request.getRequestURI().startsWith("/api/") && hasBearer(request));
 
     private final ApiTokenSignIn signIn;
 
@@ -35,10 +35,17 @@ final class ApiTokenAuthentication extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         String header = request.getHeader(HttpHeaders.AUTHORIZATION);
-        signIn.authenticate(header.substring(SCHEME.length()))
-                .ifPresent(user -> SecurityContextHolder.getContext()
-                        .setAuthentication(
-                                UsernamePasswordAuthenticationToken.authenticated(user, null, user.getAuthorities())));
+        if (header != null && header.startsWith(SCHEME)) {
+            signIn.authenticate(header.substring(SCHEME.length()))
+                    .ifPresent(user -> SecurityContextHolder.getContext()
+                            .setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
+                                    user, null, user.getAuthorities())));
+        }
         chain.doFilter(request, response);
+    }
+
+    private static boolean hasBearer(HttpServletRequest request) {
+        String header = request.getHeader(HttpHeaders.AUTHORIZATION);
+        return header != null && header.startsWith(SCHEME);
     }
 }
