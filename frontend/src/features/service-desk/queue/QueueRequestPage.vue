@@ -60,6 +60,12 @@ provideFolding('queue-request')
 const replyTools = ['templates', 'articles'] as const
 type ReplyTool = (typeof replyTools)[number]
 const openTool = ref<ReplyTool | null>(null)
+watch(
+  () => props.requestKey,
+  () => {
+    openTool.value = null
+  },
+)
 
 function toggleTool(tool: ReplyTool) {
   openTool.value = openTool.value === tool ? null : tool
