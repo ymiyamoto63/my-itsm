@@ -28,7 +28,7 @@ test('an agent sees the request they took on in their own work', async ({ page, 
 
   await signIn('agent', `queue/${key}`)
   await page.getByRole('button', { name: '自分に割り当てる' }).click()
-  await expect(page.getByRole('combobox', { name: '担当者', exact: true })).not.toHaveText(
+  await expect(page.getByRole('button', { name: '担当者', exact: true })).not.toHaveText(
     '未割り当て',
   )
   await page.getByRole('link', { name: '自分の仕事' }).click()

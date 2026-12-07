@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { type APIRequestContext, type Locator, type Page } from '@playwright/test'
-import { expect, test } from './fixtures'
+import { expect, test, userMenu } from './fixtures'
 
 function wrappedLabels(items: Locator) {
   return items.evaluateAll((elements) =>
@@ -144,6 +144,9 @@ test('nothing sticks over the content that follows it on a wide screen', async (
 const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 async function accessibilityViolations(page: Page, path: string) {
+  await page.waitForFunction(() =>
+    document.getAnimations().every((animation) => animation.playState !== 'running'),
+  )
   const results = await new AxeBuilder({ page }).withTags(wcag).analyze()
   return results.violations.flatMap((violation) =>
     violation.nodes.map((node) => `${path}: ${violation.id} ${node.target.join(' ')}`),
@@ -182,6 +185,26 @@ for (const colorScheme of ['light', 'dark'] as const) {
         await page.waitForLoadState('networkidle')
         violations.push(...(await accessibilityViolations(page, path)))
       }
+      expect(violations).toEqual([])
+    })
+
+    test('opened menus and choices follow the accessibility rules of WCAG 2.2 AA', async ({
+      page,
+      request,
+      signIn,
+    }) => {
+      await signIn('admin', '')
+      const [requestPage] = await pagesWithArguments(page, request)
+      await page.goto(requestPage.slice(1))
+      const violations: string[] = []
+      await page.getByLabel('優先度', { exact: true }).click()
+      await expect(page.getByRole('listbox')).toBeVisible()
+      violations.push(...(await accessibilityViolations(page, `${requestPage} 優先度`)))
+      await page.keyboard.press('Escape')
+      await expect(page.getByLabel('優先度', { exact: true })).toBeFocused()
+      await userMenu(page).click()
+      await expect(page.getByRole('menu')).toBeVisible()
+      violations.push(...(await accessibilityViolations(page, 'ユーザーメニュー')))
       expect(violations).toEqual([])
     })
   })

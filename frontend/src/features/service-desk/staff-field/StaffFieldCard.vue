@@ -93,6 +93,7 @@ function store(field: StaffAnswer, value: string) {
           <ChoiceField
             v-if="field.kind === 'SELECT'"
             :id="`staff-field-${field.id}`"
+            :label="field.label"
             :model-value="field.value === '' ? null : field.value"
             :choices="optionChoices(field)"
             @update:model-value="(value) => store(field, value ?? '')"
@@ -115,6 +116,7 @@ function store(field: StaffAnswer, value: string) {
           <ChoiceField
             v-else-if="field.kind === 'USER'"
             :id="`staff-field-${field.id}`"
+            :label="field.label"
             :model-value="field.value === '' ? null : field.value"
             :choices="personChoices(field)"
             @update:model-value="(value) => store(field, value ?? '')"

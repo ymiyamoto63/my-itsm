@@ -1,13 +1,14 @@
 <script setup lang="ts" generic="Value extends string">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import {
-  SelectContent,
-  SelectItem,
-  SelectItemIndicator,
-  SelectItemText,
-  SelectPortal,
-  SelectRoot,
-  SelectTrigger,
+  ListboxContent,
+  ListboxItem,
+  ListboxItemIndicator,
+  ListboxRoot,
+  PopoverContent,
+  PopoverPortal,
+  PopoverRoot,
+  PopoverTrigger,
 } from 'reka-ui'
 import AppIcon from './AppIcon.vue'
 import { cardClass } from './classes'
@@ -22,7 +23,7 @@ const props = defineProps<{
   modelValue: Value | null
   choices: readonly Choice<Value>[]
   disabled?: boolean
-  label?: string
+  label: string
   compact?: boolean
 }>()
 
@@ -31,6 +32,8 @@ const emit = defineEmits<{ 'update:modelValue': [value: Value | null] }>()
 defineSlots<{ choice(props: { choice: Choice<Value> }): unknown }>()
 
 const nothing = 'nothing'
+
+const open = ref(false)
 
 const triggerClass = computed(() =>
   props.compact
@@ -48,18 +51,21 @@ function keyOf(value: Value | null): string {
 
 function choose(key: unknown) {
   const choice = props.choices.find((candidate) => keyOf(candidate.value) === key)
+  open.value = false
   if (choice !== undefined && choice.value !== props.modelValue)
     emit('update:modelValue', choice.value)
 }
 </script>
 
 <template>
-  <SelectRoot :model-value="keyOf(modelValue)" :disabled="disabled" @update:model-value="choose">
-    <SelectTrigger
+  <PopoverRoot v-model:open="open">
+    <PopoverTrigger
       :id="id"
-      :aria-label="label"
+      :aria-label="id === undefined ? `${label} ${selected?.label ?? ''}` : undefined"
+      aria-haspopup="listbox"
+      :disabled="disabled"
       :class="triggerClass"
-      class="group items-center gap-2 text-left text-ink transition focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60 data-[state=open]:bg-sunken"
+      class="group items-center gap-2 text-left text-ink transition disabled:cursor-not-allowed disabled:opacity-60 data-[state=open]:bg-sunken"
     >
       <span class="flex min-w-0 flex-1 items-center gap-2 truncate">
         <slot v-if="selected" name="choice" :choice="selected">{{ selected.label }}</slot>
@@ -70,33 +76,35 @@ function choose(key: unknown) {
       >
         <AppIcon name="chevron-down" />
       </span>
-    </SelectTrigger>
-    <SelectPortal>
-      <SelectContent
-        position="popper"
+    </PopoverTrigger>
+    <PopoverPortal>
+      <PopoverContent
+        align="start"
         :side-offset="4"
         :class="[
           'animate-pop',
           cardClass,
-          'z-30 max-h-72 min-w-(--reka-select-trigger-width) overflow-y-auto p-1',
+          'z-30 max-h-72 min-w-(--reka-popover-trigger-width) overflow-y-auto p-1',
         ]"
       >
-        <SelectItem
-          v-for="choice in choices"
-          :key="keyOf(choice.value)"
-          :value="keyOf(choice.value)"
-          class="flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm text-ink outline-none select-none data-highlighted:bg-sunken"
-        >
-          <SelectItemText as-child>
-            <span class="flex min-w-0 flex-1 items-center gap-2 truncate">
-              <slot name="choice" :choice="choice">{{ choice.label }}</slot>
-            </span>
-          </SelectItemText>
-          <SelectItemIndicator class="text-primary [&>svg]:size-4">
-            <AppIcon name="tick" />
-          </SelectItemIndicator>
-        </SelectItem>
-      </SelectContent>
-    </SelectPortal>
-  </SelectRoot>
+        <ListboxRoot :model-value="keyOf(modelValue)" @update:model-value="choose">
+          <ListboxContent :aria-label="label" class="outline-none focus-visible:outline-none">
+            <ListboxItem
+              v-for="choice in choices"
+              :key="keyOf(choice.value)"
+              :value="keyOf(choice.value)"
+              class="flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm text-ink outline-none select-none data-highlighted:bg-sunken"
+            >
+              <span class="flex min-w-0 flex-1 items-center gap-2 truncate">
+                <slot name="choice" :choice="choice">{{ choice.label }}</slot>
+              </span>
+              <ListboxItemIndicator class="text-primary [&>svg]:size-4">
+                <AppIcon name="tick" />
+              </ListboxItemIndicator>
+            </ListboxItem>
+          </ListboxContent>
+        </ListboxRoot>
+      </PopoverContent>
+    </PopoverPortal>
+  </PopoverRoot>
 </template>
