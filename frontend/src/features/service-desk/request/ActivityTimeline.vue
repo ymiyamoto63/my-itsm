@@ -243,7 +243,7 @@ function describe(activity: Activity): string {
               v-if="segment.link"
               :href="segment.text"
               rel="noopener noreferrer"
-              class="text-brand-600 underline hover:text-brand-700"
+              class="text-primary underline hover:text-primary-strong"
               >{{ segment.text }}</a><template v-else>{{ segment.text }}</template>
           </template>
         </p>

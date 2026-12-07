@@ -138,7 +138,7 @@ const tileClass = [cardClass, 'p-4']
             v-for="days in [7, 30, 90]"
             :key="days"
             type="button"
-            :class="[secondaryButtonClass, recentDays === days ? 'ring-2 ring-brand-400' : '']"
+            :class="[secondaryButtonClass, recentDays === days ? 'ring-2 ring-primary' : '']"
             :aria-pressed="recentDays === days"
             @click="choose(days)"
           >
@@ -290,7 +290,7 @@ const tileClass = [cardClass, 'p-4']
               <h2 class="text-sm font-semibold">{{ t('report.daily') }}</h2>
               <p class="flex gap-3 text-xs text-muted">
                 <span
-                  ><span class="mr-1 inline-block size-2 rounded-sm bg-brand-500" />{{
+                  ><span class="mr-1 inline-block size-2 rounded-sm bg-primary-solid" />{{
                     t('report.created')
                   }}</span
                 >
@@ -322,7 +322,7 @@ const tileClass = [cardClass, 'p-4']
                 "
               >
                 <span
-                  class="flex-1 rounded-t-sm bg-brand-500"
+                  class="flex-1 rounded-t-sm bg-primary-solid"
                   :style="{ height: height(day.created) }"
                 />
                 <span

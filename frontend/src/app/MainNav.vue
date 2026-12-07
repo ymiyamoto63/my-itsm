@@ -37,7 +37,7 @@ function isActive(name: string) {
             class="relative flex items-center gap-3 rounded-lg px-3 py-1.5 whitespace-nowrap transition"
             :class="[
               isActive(item.route)
-                ? 'bg-brand-50 font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-100'
+                ? 'bg-primary-soft font-semibold text-primary-strong'
                 : 'text-secondary hover:bg-sunken hover:text-ink',
               collapsed ? 'justify-center' : '',
             ]"
@@ -47,7 +47,7 @@ function isActive(name: string) {
             <span
               v-if="item.badge !== undefined"
               aria-hidden="true"
-              class="rounded-full bg-brand-600 px-1.5 text-xs leading-5 font-semibold text-on-accent"
+              class="rounded-full bg-primary-solid px-1.5 text-xs leading-5 font-semibold text-on-accent"
               :class="
                 collapsed
                   ? 'absolute top-0.5 right-0.5 min-w-4 px-1 text-center text-[10px] leading-4'

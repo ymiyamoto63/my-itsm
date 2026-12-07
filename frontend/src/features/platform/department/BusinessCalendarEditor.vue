@@ -90,7 +90,7 @@ function submit() {
               <input
                 v-model="day.open"
                 type="checkbox"
-                class="size-4 rounded border-line-strong accent-brand-600"
+                class="size-4 rounded border-line-strong accent-primary"
               />
               {{ t(`department.calendar.days.${day.day}`) }}
             </label>

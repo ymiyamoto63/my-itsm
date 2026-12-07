@@ -197,7 +197,7 @@ async function removeArticle() {
             <label
               :class="[
                 secondaryButtonClass,
-                'cursor-pointer focus-within:ring-3 focus-within:ring-brand-500/20',
+                'cursor-pointer focus-within:ring-3 focus-within:ring-primary/20',
               ]"
             >
               {{ t('knowledge.thumbnail.choose') }}
@@ -287,7 +287,7 @@ async function removeArticle() {
       <RouterLink
         v-if="article?.published"
         :to="{ name: 'portal-article', params: { itServiceKey, articleId: article.id } }"
-        class="ml-auto text-sm text-brand-600 hover:underline"
+        class="ml-auto text-sm text-primary hover:underline"
       >
         {{ t('knowledge.openInPortal') }}
       </RouterLink>

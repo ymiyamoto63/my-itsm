@@ -121,7 +121,7 @@ function send() {
       cardClass,
       'overflow-hidden',
       internal ? 'border-warning-line' : '',
-      dragging ? 'ring-2 ring-brand-400' : '',
+      dragging ? 'ring-2 ring-primary' : '',
     ]"
     @submit.prevent="send"
     @paste="attachments.addPasted"
@@ -144,7 +144,7 @@ function send() {
           :aria-checked="!internal"
           :class="[
             'px-4 py-2 transition',
-            !internal ? 'font-semibold text-brand-700 dark:text-brand-100' : 'text-muted',
+            !internal ? 'font-semibold text-primary-strong' : 'text-muted',
           ]"
           @click="internal = false"
         >

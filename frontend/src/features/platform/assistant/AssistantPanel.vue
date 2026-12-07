@@ -114,7 +114,7 @@ function startOver() {
             <li v-for="prompt in starters" :key="prompt">
               <button
                 type="button"
-                class="w-full rounded-xl border border-line px-3 py-2 text-left text-sm transition hover:border-brand-300 hover:bg-brand-50 dark:hover:border-brand-500/50 dark:hover:bg-brand-500/10"
+                class="w-full rounded-xl border border-line px-3 py-2 text-left text-sm transition hover:border-primary-line hover:bg-primary-soft"
                 @click="sendStarter(prompt)"
               >
                 {{ t(`assistant.prompts.${prompt}`) }}
@@ -131,7 +131,7 @@ function startOver() {
             <template v-if="turn.from === 'user'">
               <p class="sr-only">{{ t('assistant.you') }}</p>
               <p
-                class="max-w-[85%] rounded-2xl rounded-br-sm bg-brand-600 px-3 py-2 text-sm whitespace-pre-line text-on-accent"
+                class="max-w-[85%] rounded-2xl rounded-br-sm bg-primary-solid px-3 py-2 text-sm whitespace-pre-line text-on-accent"
               >
                 {{ turn.text }}
               </p>

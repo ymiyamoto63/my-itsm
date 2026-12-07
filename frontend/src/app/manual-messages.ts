@@ -1,6 +1,6 @@
 import type { NavRoute } from './navigation'
 
-export type EverywhereFeature = 'assistant' | 'feedback'
+export type EverywhereFeature = 'assistant' | 'feedback' | 'theme'
 
 interface ManualSection {
   summary: string
@@ -343,6 +343,14 @@ const everywhere = {
       '結果の知らせは 5 秒ほどで消えます。× で先に閉じられます。',
     ],
   },
+  theme: {
+    summary:
+      '画面の明るさ (テーマ) を選べます。はじめはパソコンやスマートフォンの設定に合わせて、明るい画面か暗い画面で出ます。',
+    steps: [
+      '右上のユーザーメニューを開き、「テーマ」の「システムに合わせる」「ライト」「ダーク」から選びます。選ぶとすぐに変わり、ブラウザが覚えているので次に開いたときも同じテーマで出ます。',
+      '暗い画面でも、状態や優先度の色の意味は明るい画面と同じです。',
+    ],
+  },
 } satisfies Record<EverywhereFeature, ManualSection>
 
 export const manualMessages = {
@@ -356,6 +364,7 @@ export const manualMessages = {
     open: 'この画面を開く',
     everywhereLabel: 'どの画面でも使える機能',
     feedbackTitle: '確認と結果の知らせ',
+    themeTitle: '画面の明るさ (テーマ)',
     sections,
     everywhere,
   },

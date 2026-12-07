@@ -85,7 +85,7 @@ async function openCreated(itService: ItService) {
                 <h3 class="font-semibold break-words">
                   <RouterLink
                     :to="{ name: 'it-service', params: { itServiceKey: service.key } }"
-                    class="hover:text-brand-700 hover:underline dark:hover:text-brand-100"
+                    class="hover:text-primary-strong hover:underline"
                   >
                     {{ service.name }}
                   </RouterLink>

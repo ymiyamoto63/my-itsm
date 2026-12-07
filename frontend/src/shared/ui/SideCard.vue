@@ -23,7 +23,7 @@ const open = computed(() => !foldable.value || (folding?.isOpen(foldId) ?? true)
         <button
           v-if="foldable"
           type="button"
-          class="-mx-1 flex items-center gap-1 rounded px-1 text-left hover:text-brand-700 dark:hover:text-brand-100"
+          class="-mx-1 flex items-center gap-1 rounded px-1 text-left hover:text-primary-strong"
           :aria-expanded="open"
           @click="folding?.toggle(foldId)"
         >

@@ -31,7 +31,7 @@ function chipClass(pressed: boolean) {
   return [
     'rounded-full border px-3 py-1 text-sm transition',
     pressed
-      ? 'border-brand-600 bg-brand-600 text-on-accent'
+      ? 'border-primary bg-primary-solid text-on-accent'
       : 'border-line-strong bg-surface text-ink-soft hover:bg-sunken',
   ]
 }
@@ -97,7 +97,7 @@ function chipClass(pressed: boolean) {
                     </span>
                   </span>
                   <span
-                    class="text-faint transition group-hover:translate-x-0.5 group-hover:text-brand-600"
+                    class="text-faint transition group-hover:translate-x-0.5 group-hover:text-primary"
                     aria-hidden="true"
                     >→</span
                   >

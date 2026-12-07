@@ -9,7 +9,7 @@ defineProps<{ src: string | null }>()
       v-else
       viewBox="0 0 320 180"
       preserveAspectRatio="xMidYMid slice"
-      class="size-full bg-linear-to-br from-brand-50 to-brand-100 text-brand-500 dark:from-sunken dark:to-surface dark:text-brand-500"
+      class="size-full bg-linear-to-br from-primary-soft to-primary-soft text-primary dark:from-sunken dark:to-surface"
       aria-hidden="true"
       data-default-thumbnail
     >

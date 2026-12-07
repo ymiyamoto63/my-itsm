@@ -66,7 +66,7 @@ const knownErrors = useKnownErrors(() => debounced.value.trim())
               <template v-if="knownError.fixChange">
                 <RouterLink
                   :to="`/queue/${knownError.fixChange.key}`"
-                  class="min-w-0 break-words text-brand-600 hover:underline"
+                  class="min-w-0 break-words text-primary hover:underline"
                 >
                   {{ knownError.fixChange.key }} {{ knownError.fixChange.summary }}
                 </RouterLink>

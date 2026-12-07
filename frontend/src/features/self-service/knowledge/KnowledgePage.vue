@@ -47,7 +47,7 @@ watch(
           class="-mb-px border-b-2 px-3 py-2 text-sm font-medium transition"
           :class="
             itService.key === props.itServiceKey
-              ? 'border-brand-600 text-brand-700 dark:text-brand-100'
+              ? 'border-primary text-primary-strong'
               : 'border-transparent text-muted hover:text-ink-soft'
           "
         >

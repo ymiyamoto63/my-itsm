@@ -112,7 +112,7 @@ function onPriorityChange(event: Event) {
       <button
         v-if="me && request.assignee?.id !== me.id"
         type="button"
-        class="mt-1.5 text-xs text-brand-600 hover:underline disabled:opacity-50"
+        class="mt-1.5 text-xs text-primary hover:underline disabled:opacity-50"
         :disabled="change.isPending.value"
         @click="assign(me.id)"
       >

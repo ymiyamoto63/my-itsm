@@ -1,12 +1,36 @@
 @import 'tailwindcss';
 
+@custom-variant dark {
+  &:where([data-theme='dark'], [data-theme='dark'] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme]), :root:not([data-theme]) *) {
+      @slot;
+    }
+  }
+}
+
 @theme {
   --font-sans: 'Inter Variable', 'Noto Sans JP Variable', system-ui, sans-serif;
   --color-brand-50: oklch(97% 0.02 265);
   --color-brand-100: oklch(93% 0.04 265);
+  --color-brand-200: oklch(87% 0.07 265);
+  --color-brand-300: oklch(78% 0.11 265);
   --color-brand-500: oklch(58% 0.19 265);
   --color-brand-600: oklch(51% 0.2 265);
   --color-brand-700: oklch(45% 0.19 265);
+  --color-primary: light-dark(var(--color-brand-600), var(--color-brand-300));
+  --color-primary-strong: light-dark(var(--color-brand-700), var(--color-brand-100));
+  --color-primary-soft: light-dark(
+    var(--color-brand-50),
+    oklch(from var(--color-brand-500) l c h / 15%)
+  );
+  --color-primary-line: light-dark(
+    var(--color-brand-200),
+    oklch(from var(--color-brand-500) l c h / 40%)
+  );
+  --color-primary-solid: var(--color-brand-600);
   --color-canvas: light-dark(var(--color-slate-50), var(--color-slate-950));
   --color-surface: light-dark(var(--color-white), var(--color-slate-900));
   --color-sunken: light-dark(var(--color-slate-100), var(--color-slate-800));
@@ -21,8 +45,8 @@
   --color-secondary: light-dark(var(--color-slate-600), var(--color-slate-300));
   --color-muted: light-dark(var(--color-slate-500), var(--color-slate-400));
   --color-faint: light-dark(var(--color-slate-400), var(--color-slate-500));
-  --color-line: light-dark(var(--color-slate-200), var(--color-slate-800));
-  --color-line-strong: light-dark(var(--color-slate-300), var(--color-slate-700));
+  --color-line: light-dark(var(--color-slate-200), var(--color-slate-700));
+  --color-line-strong: light-dark(var(--color-slate-300), var(--color-slate-600));
   --color-rating: var(--color-amber-400);
   --color-danger: light-dark(var(--color-red-600), var(--color-red-400));
   --color-danger-strong: light-dark(var(--color-red-800), var(--color-red-200));
@@ -77,6 +101,12 @@
 @layer base {
   html {
     color-scheme: light dark;
+  }
+  html[data-theme='light'] {
+    color-scheme: light;
+  }
+  html[data-theme='dark'] {
+    color-scheme: dark;
   }
 
   body {

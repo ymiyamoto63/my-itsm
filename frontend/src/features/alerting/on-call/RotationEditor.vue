@@ -170,7 +170,7 @@ async function deleteRotation() {
             :class="[
               'rounded-full border px-2.5 py-0.5 text-xs',
               draft.shiftDays === preset.days
-                ? 'border-brand-400 bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-100'
+                ? 'border-primary bg-primary-soft text-primary-strong'
                 : 'border-line text-secondary hover:bg-canvas',
             ]"
             @click="choosePreset(preset.days)"
