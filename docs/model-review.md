@@ -4,7 +4,7 @@
 
 ## 2026-12-07 AI アシスタントへの同期 (フェーズ 36-4)
 
-- 変えたもの: V118 で、Snowflake に最後に送った内容の控え `assistant_synced_documents` と `assistant_synced_entitlements` を足した。ドメインに、文書の鍵 `AudienceKey`、Snowflake に送る文書 `KnowledgeDocument`、利用者の見てよい鍵 `Entitlement`、送る差分 `SyncPlan` を足した。`PortalAudiences` に、サービスを使える期限 (`admittedUntil`) を足した
+- 変えたもの: V118 で、Snowflake に最後に送った内容の控え `assistant_synced_documents` と `assistant_synced_entitlements` を足した。ドメインに、文書の鍵 `AudienceKey`、Snowflake に送る文書 `KnowledgeDocument`、利用者の見てよい鍵 `Entitlement`、送る差分 `SyncPlan` を足した。`PortalAudiences` に、契約しているサービスとその期限 (`contractedUntil`) を足した。記事が指定した顧客とサービスの組を `NamedAudience` にした
 - 重複した概念: 見てよい鍵は、ポータルで記事を見せる判定 (`Article.isVisibleTo` と `KnowledgeBase` の契約・所属の確認) と同じ規則をもう一度書いたもの。食い違いは、利用者と記事のすべての組で鍵の突き合わせとポータルの答えを比べるテスト (`AssistantSyncTest`) で検出する。特定の顧客の鍵は顧客だけでなくサービスも含めた (`SERVICE:<サービス>/COMPANY:<企業>`)。顧客だけの鍵だと、そのサービスを契約していない顧客にも合ってしまうため
 - 不要な実体: 設計の段階では変更を貯める表 (outbox) と毎晩の突き合わせを別に考えていたが、控えとの差分を定期的に送る 1 つの仕組みにまとめた。記事・契約・所属・利用者など鍵に効く変更は多くの機能にまたがり、それぞれに outbox への書き込みを足すと漏れやすい。控えとの差分なら、どこで変わっても次の同期で拾える
 - 複雑さ: 見てよい鍵は利用者ごとに毎回すべて計算する (利用者の数が少ないうちは十分速い)。有効期限は、そのサービスを使える契約のうち最も遅い終了日にし、個々の企業・組織の契約の終わりは次の同期で反映する

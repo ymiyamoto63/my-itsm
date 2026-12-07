@@ -29,24 +29,24 @@ public record KnowledgeDocument(
         return "ARTICLE:" + article.id().value();
     }
 
-    public static KnowledgeDocument of(ItServiceId itService, ItServiceKey key, Article article) {
+    public static KnowledgeDocument of(
+            ItServiceId itService, ItServiceKey key, boolean openToEveryone, Article article) {
         return new KnowledgeDocument(
                 idOf(article),
                 article.title(),
                 "/portal/" + key.value() + "/articles/" + article.id().value(),
-                audienceOf(itService, article),
+                audienceOf(itService, openToEveryone, article),
                 article.published(),
                 chunksOf(article.title(), article.body()));
     }
 
-    static Set<AudienceKey> audienceOf(ItServiceId itService, Article article) {
+    static Set<AudienceKey> audienceOf(ItServiceId itService, boolean openToEveryone, Article article) {
         Set<AudienceKey> audience = new HashSet<>();
         audience.add(AudienceKey.STAFF);
         switch (article.audience()) {
             case PUBLIC -> audience.add(AudienceKey.PUBLIC);
-            case CONTRACTED -> audience.add(AudienceKey.service(itService));
-            case CUSTOMERS ->
-                article.customers().forEach(customer -> audience.add(AudienceKey.customer(itService, customer)));
+            case CONTRACTED -> audience.add(openToEveryone ? AudienceKey.PUBLIC : AudienceKey.service(itService));
+            case CUSTOMERS -> NamedAudience.of(itService, article).forEach(named -> audience.add(named.key()));
             case STAFF -> {}
         }
         return audience;

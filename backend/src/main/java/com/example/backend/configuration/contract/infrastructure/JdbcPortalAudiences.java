@@ -75,9 +75,8 @@ class JdbcPortalAudiences implements PortalAudiences {
     }
 
     @Override
-    public Map<ItServiceId, Optional<LocalDate>> admittedUntil(UserId customer) {
-        Map<ItServiceId, Optional<LocalDate>> admitted = new HashMap<>();
-        itServices.openToEveryone().forEach(itService -> admitted.put(itService, Optional.empty()));
+    public Map<ItServiceId, Optional<LocalDate>> contractedUntil(UserId customer) {
+        Map<ItServiceId, Optional<LocalDate>> contracted = new HashMap<>();
         jdbc.sql(CONTRACTED + """
                         SELECT c.service_id, bool_or(c.ends_on IS NULL) AS open_ended, max(c.ends_on) AS ends_on
                         FROM contracted c
@@ -93,8 +92,8 @@ class JdbcPortalAudiences implements PortalAudiences {
                                 ? Optional.<LocalDate>empty()
                                 : Optional.of(rs.getObject("ends_on", LocalDate.class))))
                 .list()
-                .forEach(entry -> admitted.putIfAbsent(entry.getKey(), entry.getValue()));
-        return Map.copyOf(admitted);
+                .forEach(entry -> contracted.put(entry.getKey(), entry.getValue()));
+        return Map.copyOf(contracted);
     }
 
     @Override

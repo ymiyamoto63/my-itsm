@@ -62,13 +62,19 @@ class AssistantSyncTest extends ApiTest {
 
     @Test
     void theKeysGiveTheAssistantExactlyTheArticlesThePortalShows() {
+        String openKey = uniqueItServiceKey();
+        assertThat(post("/api/services", Map.of("key", openKey, "name", "誰でも", "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+        String openArticles = "/api/services/" + openKey + "/articles";
         List<String> written = List.of(
-                write("一般公開", "PUBLIC", List.of(), true),
-                write("契約者", "CONTRACTED", List.of(), true),
-                write("A だけ", "CUSTOMERS", List.of(organizationA), true),
-                write("B だけ", "CUSTOMERS", List.of(organizationB), true),
-                write("スタッフだけ", "STAFF", List.of(), true),
-                write("下書き", "CONTRACTED", List.of(), false));
+                articles + "/" + write("一般公開", "PUBLIC", List.of(), true),
+                articles + "/" + write("契約者", "CONTRACTED", List.of(), true),
+                articles + "/" + write("A だけ", "CUSTOMERS", List.of(organizationA), true),
+                articles + "/" + write("B だけ", "CUSTOMERS", List.of(organizationB), true),
+                articles + "/" + write("スタッフだけ", "STAFF", List.of(), true),
+                articles + "/" + write("下書き", "CONTRACTED", List.of(), false),
+                openArticles + "/" + write(openArticles, "誰でも使える", "CONTRACTED", List.of(), true),
+                openArticles + "/" + write(openArticles, "誰でも使える A だけ", "CUSTOMERS", List.of(organizationA), true));
         jdbc.sql("UPDATE contracts SET ends_on = DATE '2999-12-31' WHERE organization_id = CAST(:organization AS uuid)")
                 .param("organization", organizationB)
                 .update();
@@ -78,10 +84,10 @@ class AssistantSyncTest extends ApiTest {
         for (String name : CUSTOMERS) {
             Set<AudienceKey> keys = keysOf(entitlements, idOf(email(name)));
             for (String article : written) {
-                KnowledgeDocument document = documentOf(documents, article);
+                KnowledgeDocument document = documentOf(documents, article.substring(article.lastIndexOf('/') + 1));
                 boolean assistantSees =
                         document.published() && document.audience().stream().anyMatch(keys::contains);
-                boolean portalShows = get(articles + "/" + article, signedIn(email(name), name, "CUSTOMER"))
+                boolean portalShows = get(article, signedIn(email(name), name, "CUSTOMER"))
                                 .getResponse()
                                 .getStatus()
                         == HttpStatus.OK.value();
@@ -94,6 +100,10 @@ class AssistantSyncTest extends ApiTest {
                 .containsExactlyInAnyOrder(AudienceKey.PUBLIC, AudienceKey.STAFF);
         assertThat(validTo(entitlements, idOf(email("bob")), "SERVICE:")).isEqualTo(LocalDate.of(2999, 12, 31));
         assertThat(validTo(entitlements, idOf(email("alice")), "SERVICE:")).isNull();
+        String openService = "SERVICE:" + serviceIdOf(openKey);
+        assertThat(entitlements)
+                .extracting(entitlement -> entitlement.key().value())
+                .doesNotContain(openService);
     }
 
     @Test
@@ -151,8 +161,12 @@ class AssistantSyncTest extends ApiTest {
     }
 
     private String write(String title, String audience, List<String> organizations, boolean published) {
+        return write(articles, title, audience, organizations, published);
+    }
+
+    private String write(String path, String title, String audience, List<String> organizations, boolean published) {
         MvcTestResult written = post(
-                articles,
+                path,
                 Map.of(
                         "title",
                         stamp + " " + title,

@@ -2,16 +2,16 @@ package com.example.backend.integration.assistant.domain;
 
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.ItServiceId;
-import com.example.backend.platform.organization.domain.CustomerScope;
 import com.example.backend.platform.organization.domain.CustomerScopeId;
 import com.example.backend.platform.organization.domain.Memberships;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.BiPredicate;
-import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 
 public record Entitlement(
@@ -24,24 +24,28 @@ public record Entitlement(
 
     public static List<Entitlement> ofCustomer(
             UserId customer,
-            Map<ItServiceId, Optional<LocalDate>> admittedUntil,
+            Map<ItServiceId, Optional<LocalDate>> contractedUntil,
+            Set<ItServiceId> openToEveryone,
             Memberships memberships,
+            Collection<NamedAudience> named,
             BiPredicate<ItServiceId, CustomerScopeId> admits) {
         List<Entitlement> entitlements = new ArrayList<>();
         entitlements.add(new Entitlement(customer, AudienceKey.PUBLIC, null));
-        admittedUntil.forEach((itService, until) -> {
-            LocalDate validTo = until.orElse(null);
-            entitlements.add(new Entitlement(customer, AudienceKey.service(itService), validTo));
-            Stream.concat(
-                            memberships.organizations().stream()
-                                    .map(organization ->
-                                            new CustomerScopeId(CustomerScope.Kind.ORGANIZATION, organization.value())),
-                            memberships.companies().stream()
-                                    .map(company -> new CustomerScopeId(CustomerScope.Kind.COMPANY, company.value())))
-                    .filter(scope -> admits.test(itService, scope))
-                    .forEach(scope -> entitlements.add(
-                            new Entitlement(customer, AudienceKey.customer(itService, scope), validTo)));
-        });
+        contractedUntil.forEach((itService, until) ->
+                entitlements.add(new Entitlement(customer, AudienceKey.service(itService), until.orElse(null))));
+        named.stream()
+                .filter(audience -> memberships.include(audience.customer()))
+                .forEach(audience -> {
+                    if (openToEveryone.contains(audience.itService())) {
+                        entitlements.add(new Entitlement(customer, audience.key(), null));
+                    } else if (contractedUntil.containsKey(audience.itService())
+                            && admits.test(audience.itService(), audience.customer())) {
+                        entitlements.add(new Entitlement(
+                                customer,
+                                audience.key(),
+                                contractedUntil.get(audience.itService()).orElse(null)));
+                    }
+                });
         return List.copyOf(entitlements);
     }
 

@@ -10,6 +10,7 @@ import com.example.backend.platform.organization.domain.CustomerScopeId;
 import com.example.backend.platform.organization.domain.Memberships;
 import com.example.backend.platform.organization.domain.OrganizationId;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -21,6 +22,8 @@ class EntitlementTest {
     private static final UserId USER = new UserId(UUID.randomUUID());
     private static final ItServiceId NET = new ItServiceId(UUID.randomUUID());
     private static final ItServiceId CLOUD = new ItServiceId(UUID.randomUUID());
+    private static final ItServiceId OPEN = new ItServiceId(UUID.randomUUID());
+    private static final ItServiceId UNUSED = new ItServiceId(UUID.randomUUID());
     private static final OrganizationId SITE = new OrganizationId(UUID.randomUUID());
     private static final CustomerCompanyId COMPANY = new CustomerCompanyId(UUID.randomUUID());
     private static final LocalDate END = LocalDate.of(2027, 3, 31);
@@ -33,13 +36,22 @@ class EntitlementTest {
     }
 
     @Test
-    void customersGetTheServicesTheyUseAndTheirAdmittedOrganizationsAndCompanies() {
+    void customersGetTheServicesTheyContractAndTheAdmittedNamedAudiencesTheyBelongTo() {
         CustomerScopeId site = new CustomerScopeId(CustomerScope.Kind.ORGANIZATION, SITE.value());
         CustomerScopeId company = new CustomerScopeId(CustomerScope.Kind.COMPANY, COMPANY.value());
+        CustomerScopeId otherSite = new CustomerScopeId(CustomerScope.Kind.ORGANIZATION, UUID.randomUUID());
         var entitlements = Entitlement.ofCustomer(
                 USER,
                 Map.of(NET, Optional.of(END), CLOUD, Optional.empty()),
+                Set.of(OPEN),
                 new Memberships(Set.of(SITE), Set.of(COMPANY)),
+                List.of(
+                        new NamedAudience(NET, site),
+                        new NamedAudience(NET, company),
+                        new NamedAudience(NET, otherSite),
+                        new NamedAudience(CLOUD, company),
+                        new NamedAudience(OPEN, site),
+                        new NamedAudience(UNUSED, site)),
                 (itService, customer) -> itService.equals(NET) ? customer.equals(site) : customer.equals(company));
 
         assertThat(entitlements)
@@ -48,12 +60,20 @@ class EntitlementTest {
                         new Entitlement(USER, AudienceKey.service(NET), END),
                         new Entitlement(USER, AudienceKey.customer(NET, site), END),
                         new Entitlement(USER, AudienceKey.service(CLOUD), null),
-                        new Entitlement(USER, AudienceKey.customer(CLOUD, company), null));
+                        new Entitlement(USER, AudienceKey.customer(CLOUD, company), null),
+                        new Entitlement(USER, AudienceKey.customer(OPEN, site), null));
     }
 
     @Test
     void customersWithoutAServiceReadOnlyPublicArticles() {
-        assertThat(Entitlement.ofCustomer(USER, Map.of(), new Memberships(Set.of(SITE), Set.of()), (s, c) -> true))
+        assertThat(Entitlement.ofCustomer(
+                        USER,
+                        Map.of(),
+                        Set.of(),
+                        new Memberships(Set.of(SITE), Set.of()),
+                        List.of(new NamedAudience(
+                                NET, new CustomerScopeId(CustomerScope.Kind.ORGANIZATION, SITE.value()))),
+                        (s, c) -> true))
                 .containsExactly(new Entitlement(USER, AudienceKey.PUBLIC, null));
     }
 }

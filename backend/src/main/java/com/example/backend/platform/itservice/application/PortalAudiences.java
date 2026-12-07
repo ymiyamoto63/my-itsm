@@ -15,7 +15,7 @@ public interface PortalAudiences {
 
     Set<ItServiceId> admitting(UserId customer);
 
-    Map<ItServiceId, Optional<LocalDate>> admittedUntil(UserId customer);
+    Map<ItServiceId, Optional<LocalDate>> contractedUntil(UserId customer);
 
     Set<UserId> customersOf(ItServiceId itService);
 

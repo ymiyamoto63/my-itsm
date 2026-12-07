@@ -41,9 +41,16 @@ class KnowledgeDocumentTest {
     }
 
     @Test
+    void contractedArticlesOfAServiceOpenToEveryoneArePublic() {
+        assertThat(KnowledgeDocument.of(SERVICE, KEY, true, article(ArticleAudience.CONTRACTED, List.of(), "本文"))
+                        .audience())
+                .containsExactlyInAnyOrder(AudienceKey.PUBLIC, AudienceKey.STAFF);
+    }
+
+    @Test
     void pointsAtTheArticleInThePortal() {
         Article article = article(ArticleAudience.PUBLIC, List.of(), "本文");
-        KnowledgeDocument document = KnowledgeDocument.of(SERVICE, KEY, article);
+        KnowledgeDocument document = KnowledgeDocument.of(SERVICE, KEY, false, article);
 
         assertThat(document.id()).isEqualTo("ARTICLE:" + article.id().value());
         assertThat(document.path())
@@ -66,21 +73,22 @@ class KnowledgeDocumentTest {
     @Test
     void theDigestChangesWithAnythingTheAssistantReads() {
         Article article = article(ArticleAudience.CONTRACTED, List.of(), "本文");
-        String digest = KnowledgeDocument.of(SERVICE, KEY, article).digest();
+        String digest = KnowledgeDocument.of(SERVICE, KEY, false, article).digest();
 
-        assertThat(KnowledgeDocument.of(SERVICE, KEY, article).digest()).isEqualTo(digest);
-        assertThat(KnowledgeDocument.of(SERVICE, KEY, withAudience(article, ArticleAudience.STAFF))
+        assertThat(KnowledgeDocument.of(SERVICE, KEY, false, article).digest()).isEqualTo(digest);
+        assertThat(KnowledgeDocument.of(SERVICE, KEY, false, withAudience(article, ArticleAudience.STAFF))
                         .digest())
                 .isNotEqualTo(digest);
-        assertThat(KnowledgeDocument.of(SERVICE, KEY, withBody(article, "別の本文")).digest())
+        assertThat(KnowledgeDocument.of(SERVICE, KEY, false, withBody(article, "別の本文"))
+                        .digest())
                 .isNotEqualTo(digest);
-        assertThat(KnowledgeDocument.of(SERVICE, new ItServiceKey("CLD"), article)
+        assertThat(KnowledgeDocument.of(SERVICE, new ItServiceKey("CLD"), false, article)
                         .digest())
                 .isNotEqualTo(digest);
     }
 
     private static KnowledgeDocument document(ArticleAudience audience, List<CustomerScopeId> customers) {
-        return KnowledgeDocument.of(SERVICE, KEY, article(audience, customers, "本文"));
+        return KnowledgeDocument.of(SERVICE, KEY, false, article(audience, customers, "本文"));
     }
 
     private static Article article(ArticleAudience audience, List<CustomerScopeId> customers, String body) {

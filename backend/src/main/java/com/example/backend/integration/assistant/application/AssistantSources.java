@@ -2,6 +2,7 @@ package com.example.backend.integration.assistant.application;
 
 import com.example.backend.integration.assistant.domain.Entitlement;
 import com.example.backend.integration.assistant.domain.KnowledgeDocument;
+import com.example.backend.integration.assistant.domain.NamedAudience;
 import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
@@ -15,6 +16,7 @@ import com.example.backend.platform.organization.domain.OrganizationId;
 import com.example.backend.selfservice.knowledge.application.Articles;
 import com.example.backend.shared.domain.SearchTerms;
 import java.util.List;
+import java.util.Set;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -40,24 +42,41 @@ public class AssistantSources {
     }
 
     public List<KnowledgeDocument> documents() {
+        Set<ItServiceId> openToEveryone = itServices.openToEveryone();
         return itServices.findAll().stream()
                 .flatMap(itService -> articles.search(itService.id(), SearchTerms.none()).stream()
-                        .map(article -> KnowledgeDocument.of(itService.id(), itService.key(), article)))
+                        .map(article -> KnowledgeDocument.of(
+                                itService.id(), itService.key(), openToEveryone.contains(itService.id()), article)))
                 .toList();
     }
 
     public List<Entitlement> entitlements() {
+        Set<ItServiceId> openToEveryone = itServices.openToEveryone();
+        List<NamedAudience> named = namedAudiences();
         return users.findByRoles(List.of(Role.values())).stream()
-                .flatMap(user -> entitlementsOf(user).stream())
+                .flatMap(user -> entitlementsOf(user, openToEveryone, named).stream())
                 .toList();
     }
 
-    public List<Entitlement> entitlementsOf(User user) {
+    private List<Entitlement> entitlementsOf(User user, Set<ItServiceId> openToEveryone, List<NamedAudience> named) {
         if (user.role().isStaff()) {
             return Entitlement.ofStaff(user.id());
         }
         return Entitlement.ofCustomer(
-                user.id(), audiences.admittedUntil(user.id()), organizations.membershipsOf(user.id()), this::admits);
+                user.id(),
+                audiences.contractedUntil(user.id()),
+                openToEveryone,
+                organizations.membershipsOf(user.id()),
+                named,
+                this::admits);
+    }
+
+    private List<NamedAudience> namedAudiences() {
+        return itServices.findAll().stream()
+                .flatMap(itService -> articles.search(itService.id(), SearchTerms.none()).stream()
+                        .flatMap(article -> NamedAudience.of(itService.id(), article).stream()))
+                .distinct()
+                .toList();
     }
 
     private boolean admits(ItServiceId itService, CustomerScopeId customer) {
