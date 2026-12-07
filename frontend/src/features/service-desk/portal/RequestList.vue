@@ -36,7 +36,7 @@ const sharingName = useSharingName()
             </span>
             <span
               v-if="request.sharedWith"
-              class="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-sky-800 dark:bg-sky-500/15 dark:text-sky-100 [&_svg]:size-3.5"
+              class="inline-flex items-center gap-1 rounded-full bg-info-soft px-2 py-0.5 text-info-strong [&_svg]:size-3.5"
             >
               <AppIcon name="building" />
               {{ t('portal.sharedBadge', { name: sharingName(request.sharedWith) }) }}

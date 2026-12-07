@@ -56,6 +56,21 @@
     var(--color-emerald-200),
     oklch(from var(--color-emerald-500) l c h / 30%)
   );
+  --color-info: light-dark(var(--color-sky-700), var(--color-sky-300));
+  --color-info-strong: light-dark(var(--color-sky-800), var(--color-sky-100));
+  --color-info-soft: light-dark(var(--color-sky-50), oklch(from var(--color-sky-500) l c h / 12%));
+  --color-info-line: light-dark(var(--color-sky-200), oklch(from var(--color-sky-500) l c h / 30%));
+  --color-info-solid: light-dark(var(--color-sky-500), var(--color-sky-400));
+  --color-investigate: light-dark(var(--color-violet-700), var(--color-violet-300));
+  --color-investigate-strong: light-dark(var(--color-violet-800), var(--color-violet-200));
+  --color-investigate-soft: light-dark(
+    var(--color-violet-50),
+    oklch(from var(--color-violet-500) l c h / 12%)
+  );
+  --color-investigate-line: light-dark(
+    var(--color-violet-200),
+    oklch(from var(--color-violet-500) l c h / 30%)
+  );
   --color-success-solid: light-dark(var(--color-emerald-500), var(--color-emerald-400));
 }
 

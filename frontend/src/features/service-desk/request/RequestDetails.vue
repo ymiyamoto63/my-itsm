@@ -49,9 +49,7 @@ const attachments = useRequestAttachments(() => props.request.key)
           }}
         </p>
         <p v-if="request.sharedWith" class="mt-2 text-sm" data-test="shared-with">
-          <span
-            class="rounded-full bg-sky-50 px-2 py-0.5 text-xs text-sky-800 dark:bg-sky-500/15 dark:text-sky-100"
-          >
+          <span class="rounded-full bg-info-soft px-2 py-0.5 text-xs text-info-strong">
             {{ t('request.sharedWith', { name: sharingName(request.sharedWith) }) }}
           </span>
         </p>

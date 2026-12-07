@@ -7,9 +7,9 @@ defineProps<{ category: WorkCategory }>()
 const { t } = useI18n()
 
 const tone: Record<WorkCategory, string> = {
-  SERVICE_REQUEST: 'bg-sunken text-ink-soft',
+  SERVICE_REQUEST: 'bg-info-soft text-info-strong',
   INCIDENT: 'bg-danger-soft text-danger-strong',
-  PROBLEM: 'bg-violet-50 text-violet-700 dark:bg-violet-500/15 dark:text-violet-200',
+  PROBLEM: 'bg-investigate-soft text-investigate-strong',
   CHANGE: 'bg-warning-soft text-warning-strong',
 }
 </script>
