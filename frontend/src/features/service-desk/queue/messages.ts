@@ -178,7 +178,6 @@ export const queueMessages = {
       priority: '優先度',
       assignee: '担当者',
       status: 'ステータス',
-      updatedAt: '更新',
       sla: 'SLA',
     },
     sla: {

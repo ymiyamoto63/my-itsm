@@ -50,6 +50,72 @@ for (const width of [390, 768, 1024, 1280]) {
   })
 }
 
+function horizontalScroll(element: Locator) {
+  return element.evaluate((box) => box.scrollWidth - box.clientWidth)
+}
+
+for (const width of [1280, 1440, 1536, 1920, 2200]) {
+  test(`the queue table shows every column on a ${String(width)}px screen`, async ({
+    page,
+    request,
+    signIn,
+  }) => {
+    const summary = `拠点のネットワークにつながらず業務が止まっている件の調査 ${String(Date.now())}`
+    const mailed = await request.post('api/inbound-mail', {
+      headers: { Authorization: 'Bearer dev-inbound-mail-token', 'Content-Type': 'message/rfc822' },
+      data: [
+        `Message-ID: <${String(Date.now())}-${String(width)}@queue-width.e2e.example>`,
+        'From: customer@example.com',
+        'To: net@support.my-itsm.example',
+        `Subject: =?UTF-8?B?${Buffer.from(summary).toString('base64')}?=`,
+        'Content-Type: text/plain; charset=UTF-8',
+        '',
+        'queue width',
+      ].join('\r\n'),
+    })
+    expect(mailed.ok()).toBe(true)
+    await page.setViewportSize({ width, height: 900 })
+    await signIn('admin', 'queue?view=open')
+    const table = page.getByRole('table')
+    await expect(table.getByRole('link', { name: summary })).toBeVisible()
+
+    expect(await horizontalScroll(table.locator('xpath=..'))).toBe(0)
+    expect(await pageOverflow(page)).toBe(0)
+  })
+}
+
+function wrappedCardTitles(page: Page) {
+  return page.evaluate(() =>
+    [
+      ...document.querySelectorAll(
+        'main .grid > * > p.text-xs:first-child, main .grid > * > a > span.text-xs:first-child',
+      ),
+    ]
+      .filter(
+        (title) =>
+          title.getBoundingClientRect().height >
+          Number.parseFloat(getComputedStyle(title).lineHeight) * 1.5,
+      )
+      .map((title) => title.textContent.trim()),
+  )
+}
+
+for (const width of [1024, 1280, 1440, 1920, 2200]) {
+  test(`the summary cards keep their titles on one line on a ${String(width)}px screen`, async ({
+    page,
+    signIn,
+  }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await signIn('admin', 'work')
+    await expect(page.getByRole('link', { name: /対応中の重大インシデント/ })).toBeVisible()
+    expect(await wrappedCardTitles(page)).toEqual([])
+
+    await page.goto('reports')
+    await expect(page.getByRole('group', { name: /MTTA/ })).toBeVisible()
+    expect(await wrappedCardTitles(page)).toEqual([])
+  })
+}
+
 const pages = [
   '/',
   '/portal/NET',

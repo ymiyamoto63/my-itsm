@@ -156,15 +156,15 @@ const emptyMessage = computed(() =>
 </script>
 
 <template>
-  <AppPage width="wide" :title="t('queue.title')" :lead="t('queue.lead')">
+  <AppPage width="full" :title="t('queue.title')" :lead="t('queue.lead')">
     <template #actions>
       <RouterLink :to="{ name: 'raise-on-behalf' }" :class="secondaryButtonClass">
         {{ t('onBehalf.open') }}
       </RouterLink>
     </template>
 
-    <div class="mt-6 grid gap-4 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-6">
-      <label class="block text-sm lg:hidden">
+    <div class="mt-6 grid gap-4 2xl:grid-cols-[14rem_minmax(0,1fr)] 2xl:gap-6">
+      <label class="block text-sm 2xl:hidden">
         <span class="text-xs font-medium text-muted">{{ t('queue.views.title') }}</span>
         <select
           :value="currentView"
@@ -186,7 +186,7 @@ const emptyMessage = computed(() =>
           </option>
         </select>
       </label>
-      <nav :aria-label="t('queue.views.title')" class="hidden space-y-4 text-sm lg:block">
+      <nav :aria-label="t('queue.views.title')" class="hidden space-y-4 text-sm 2xl:block">
         <ul class="space-y-1">
           <li v-for="view in queueViews" :key="view">
             <RouterLink
@@ -289,29 +289,26 @@ const emptyMessage = computed(() =>
                       @change="toggleAll"
                     />
                   </th>
-                  <th scope="col" class="px-4 py-2.5 font-medium whitespace-nowrap">
+                  <th scope="col" class="px-3 py-2.5 font-medium whitespace-nowrap">
                     {{ t('queue.columns.key') }}
                   </th>
-                  <th scope="col" class="px-4 py-2.5 font-medium whitespace-nowrap">
+                  <th scope="col" class="px-3 py-2.5 font-medium whitespace-nowrap">
                     {{ t('queue.columns.summary') }}
                   </th>
-                  <th scope="col" class="px-4 py-2.5 font-medium whitespace-nowrap">
+                  <th scope="col" class="px-3 py-2.5 font-medium whitespace-nowrap">
                     {{ t('queue.columns.reporter') }}
                   </th>
-                  <th scope="col" class="px-4 py-2.5 font-medium whitespace-nowrap">
+                  <th scope="col" class="px-3 py-2.5 font-medium whitespace-nowrap">
                     {{ t('queue.columns.priority') }}
                   </th>
-                  <th scope="col" class="px-4 py-2.5 font-medium whitespace-nowrap">
+                  <th scope="col" class="px-3 py-2.5 font-medium whitespace-nowrap">
                     {{ t('queue.columns.assignee') }}
                   </th>
-                  <th scope="col" class="px-4 py-2.5 font-medium whitespace-nowrap">
+                  <th scope="col" class="px-3 py-2.5 font-medium whitespace-nowrap">
                     {{ t('queue.columns.status') }}
                   </th>
-                  <th scope="col" class="px-4 py-2.5 font-medium whitespace-nowrap">
+                  <th scope="col" class="px-3 py-2.5 font-medium whitespace-nowrap">
                     {{ t('queue.columns.sla') }}
-                  </th>
-                  <th scope="col" class="px-4 py-2.5 font-medium whitespace-nowrap">
-                    {{ t('queue.columns.updatedAt') }}
                   </th>
                 </tr>
               </thead>
@@ -329,13 +326,16 @@ const emptyMessage = computed(() =>
                       @change="toggle(request.key)"
                     />
                   </td>
-                  <td class="px-4 py-3 font-mono text-xs whitespace-nowrap text-muted">
+                  <td class="px-3 py-3 font-mono text-xs whitespace-nowrap text-muted">
                     <span class="flex items-center gap-2">
                       <ServiceMarkFor :it-service-key="request.itServiceKey" size="sm" />
                       {{ request.key }}
                     </span>
+                    <span class="mt-1 block pl-7 font-sans" data-test="updated-at">
+                      <RelativeTime :at="request.updatedAt" />
+                    </span>
                   </td>
-                  <td class="max-w-md px-4 py-3">
+                  <td class="w-full max-w-0 min-w-40 px-3 py-3">
                     <RouterLink
                       :to="{ name: 'queue-request', params: { requestKey: request.key } }"
                       class="block truncate font-medium hover:text-primary-strong hover:underline"
@@ -359,7 +359,7 @@ const emptyMessage = computed(() =>
                       </li>
                     </ul>
                   </td>
-                  <td class="px-4 py-3 whitespace-nowrap">
+                  <td class="px-3 py-3 whitespace-nowrap">
                     <span class="flex items-center gap-2">
                       <PersonAvatar :name="request.reporter.displayName" />
                       {{ request.reporter.displayName }}
@@ -381,28 +381,27 @@ const emptyMessage = computed(() =>
                       }}
                     </span>
                   </td>
-                  <td class="px-4 py-3 whitespace-nowrap">
+                  <td class="px-3 py-3 whitespace-nowrap">
                     <PriorityLabel :priority="request.priority" />
                   </td>
-                  <td class="px-4 py-3 whitespace-nowrap">
+                  <td class="px-3 py-3 whitespace-nowrap">
                     <span v-if="request.assignee" class="flex items-center gap-2">
                       <PersonAvatar :name="request.assignee.displayName" />
                       {{ request.assignee.displayName }}
                     </span>
                     <span v-else class="text-faint">{{ t('queue.unassigned') }}</span>
                   </td>
-                  <td class="px-4 py-3 whitespace-nowrap">
+                  <td class="px-3 py-3 whitespace-nowrap">
                     <StatusBadge :status="request.status" />
                   </td>
-                  <td class="px-4 py-3">
-                    <SlaBadge
-                      v-for="clock in urgentClocks(request.key)"
-                      :key="clock.metric"
-                      :clock="clock"
-                    />
-                  </td>
-                  <td class="px-4 py-3 text-xs whitespace-nowrap text-muted">
-                    <RelativeTime :at="request.updatedAt" />
+                  <td class="px-3 py-3">
+                    <span class="flex flex-col items-start gap-1">
+                      <SlaBadge
+                        v-for="clock in urgentClocks(request.key)"
+                        :key="clock.metric"
+                        :clock="clock"
+                      />
+                    </span>
                   </td>
                 </tr>
               </tbody>

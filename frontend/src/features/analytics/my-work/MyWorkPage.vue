@@ -80,9 +80,9 @@ const tiles = computed((): Tile[] => [
 </script>
 
 <template>
-  <AppPage :title="t('myWork.title')" :lead="t('myWork.lead')">
-    <section :aria-label="t('myWork.counts')">
-      <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+  <AppPage width="wide" :title="t('myWork.title')" :lead="t('myWork.lead')">
+    <section class="mt-6" :aria-label="t('myWork.counts')">
+      <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 2xl:grid-cols-6">
         <li v-for="tile in tiles" :key="tile.id">
           <RouterLink
             :to="tile.to"
