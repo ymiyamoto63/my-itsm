@@ -5,7 +5,6 @@ import com.example.backend.integration.assistant.domain.Citation;
 import com.example.backend.integration.assistant.domain.ConversationTurn;
 import com.example.backend.integration.assistant.domain.SearchResult;
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.shared.application.SignedIn;
 import com.example.backend.shared.domain.NotFoundException;
 import java.util.ArrayList;
@@ -32,7 +31,7 @@ public class AssistantReplies {
         }
         var context = question.context();
         String screen = context == null ? null : screens.describe(asker, context);
-        return new Conversation(asker.id(), question.prompt(screen));
+        return new Conversation(asker, question.prompt(screen));
     }
 
     public void answer(Conversation conversation, ReplyListener listener) {
@@ -42,7 +41,7 @@ public class AssistantReplies {
         }
         StringBuilder answer = new StringBuilder();
         List<SearchResult> results = new ArrayList<>();
-        agent.run(conversation.endUser(), conversation.turns(), new AssistantAgent.Listener() {
+        agent.run(conversation.asker(), conversation.turns(), new AssistantAgent.Listener() {
             @Override
             public void text(String delta) {
                 answer.append(delta);
@@ -57,7 +56,7 @@ public class AssistantReplies {
         listener.cited(Citation.of(answer.toString(), results));
     }
 
-    public record Conversation(UserId endUser, List<ConversationTurn> turns) {
+    public record Conversation(User asker, List<ConversationTurn> turns) {
 
         public Conversation {
             turns = List.copyOf(turns);

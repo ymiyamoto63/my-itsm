@@ -1,6 +1,6 @@
 # AI のエージェントは ITSM の MCP サーバーを通してつなぐ
 
-2026-12-08 に決定 (ユーザーの判断)。将来は Snowflake の Cortex Agent のほかに、Microsoft Copilot (Copilot Studio) のエージェントや、ほかの MCP サーバーとの連携も使う。エージェントを差し替えられるように、ITSM のアプリを「データと権限の持ち主」として MCP サーバーで外に開き、どのエージェントもその MCP サーバーのツールを利用者本人として (OAuth のトークンで) 呼ぶ。権限の確認は今のアプリの確認 (`@SignedIn` など) をそのまま通す。Snowflake にあるデータ (ナレッジの検索) は、これまでどおり利用者の ID を渡して Snowflake でも絞る (ADR 0001 は変えない)。エージェントどうしの受け渡しが要るときは A2A でつなぐ。
+2026-12-08 に決定 (ユーザーの判断)。将来は Snowflake の Cortex Agent のほかに、Microsoft Copilot (Copilot Studio) のエージェントや、ほかの MCP サーバーとの連携も使う。エージェントを差し替えられるように、ITSM のアプリを「データと権限の持ち主」として MCP サーバーで外に開き、どのエージェントもその MCP サーバーのツールを利用者本人として (OAuth のトークンで) 呼ぶ。権限の確認は今のアプリの確認 (`@SignedIn` など) をそのまま通す。Snowflake にあるデータ (ナレッジの検索) は、これまでどおり利用者の ID を渡して Snowflake でも絞る (ADR 0001 は変えない)。2026-12-08 に、アプリの中の AI アシスタントも Snowflake を使わず、MCP サーバーと同じくアプリのユースケースを利用者本人として呼ぶ形にした ([ADR 0004](0004-ai-assistant-runs-in-the-app-with-screen-authorization.md))。エージェントどうしの受け渡しが要るときは A2A でつなぐ。
 
 ## 選ばなかった案
 

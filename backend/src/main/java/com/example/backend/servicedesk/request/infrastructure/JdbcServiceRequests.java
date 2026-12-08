@@ -294,13 +294,6 @@ class JdbcServiceRequests implements ServiceRequests {
     }
 
     @Override
-    public List<ServiceRequest> findResolved() {
-        return jdbc.sql(SELECT + " WHERE status.category IN ('RESOLVED', 'CLOSED')" + NEWEST_FIRST)
-                .query(this::map)
-                .list();
-    }
-
-    @Override
     public List<ServiceRequest> findVisibleToCustomer(UserId customer) {
         return jdbc.sql(SELECT + """
                         WHERE r.reporter_id = :customer

@@ -7,15 +7,11 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import com.example.backend.ApiTest;
 import com.example.backend.integration.assistant.domain.ConversationTurn;
 import com.example.backend.integration.assistant.domain.SearchResult;
-import com.example.backend.integration.assistant.domain.SourceFileId;
-import com.example.backend.platform.identity.domain.UserId;
 import com.jayway.jsonpath.JsonPath;
-import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -39,9 +35,6 @@ class AssistantApiTest extends ApiTest {
 
     @Autowired
     private ScriptedAssistantAgent agentScript;
-
-    @Autowired
-    private ScriptedAssistantFiles fileScript;
 
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
@@ -74,35 +67,12 @@ class AssistantApiTest extends ApiTest {
     @AfterEach
     void disconnect() {
         agentScript.disconnect();
-        fileScript.disconnect();
         assertThat(put("/api/settings/assistant", Map.of("enabled", true), admin))
                 .hasStatusOk();
     }
 
     @Test
-    void opensAFileOnlyForTheStaffSnowflakeLetsReadIt() {
-        String file = "ab".repeat(32);
-        String path = "/api/assistant/files/" + file;
-        assertThat(get(path, agent)).hasStatus(HttpStatus.NOT_FOUND);
-
-        URI link = URI.create("https://example.snowflakecomputing.com/presigned/" + stamp);
-        fileScript.share(
-                new UserId(UUID.fromString(idOf("assistant.agent." + stamp + "@example.com"))),
-                new SourceFileId(file),
-                link);
-        assertThat(get(path, agent)).hasStatus(HttpStatus.FOUND).hasHeader("Location", link.toString());
-        assertThat(get(path, admin)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(get("/api/assistant/files/" + file.toUpperCase(Locale.ROOT), agent))
-                .hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(get(path, alice).getResponse().getStatus()).isNotEqualTo(HttpStatus.FOUND.value());
-
-        assertThat(put("/api/settings/assistant", Map.of("enabled", false), admin))
-                .hasStatusOk();
-        assertThat(get(path, agent)).hasStatus(HttpStatus.NOT_FOUND);
-    }
-
-    @Test
-    void answersThatNoAiIsConnectedWithoutSnowflake() {
+    void answersThatNoAiIsConnectedWithoutAnApiKey() {
         assertThat(get("/api/assistant", alice))
                 .bodyJson()
                 .isLenientlyEqualTo("{\"enabled\": true, \"connected\": false}");
@@ -151,7 +121,7 @@ class AssistantApiTest extends ApiTest {
                 .contains("{\"text\":\"証明書を\"}")
                 .contains("[{\"n\":1,\"title\":\"社外から VPN\",\"path\":\"/portal/NET/articles/1\"}]");
         ScriptedAssistantAgent.Run run = agentScript.runs().getFirst();
-        assertThat(run.endUser().value().toString()).isEqualTo(idOf("assistant.alice." + stamp + "@example.com"));
+        assertThat(run.asker().value().toString()).isEqualTo(idOf("assistant.alice." + stamp + "@example.com"));
         assertThat(run.conversation())
                 .extracting(ConversationTurn::speaker, ConversationTurn::text)
                 .containsExactly(

@@ -1897,14 +1897,6 @@ export interface Operations {
     body: never
     response: Schemas["com.example.backend.integration.assistant.application.AssistantStatus"]
   }
-  "GET /api/assistant/files/{file}": {
-    path: {
-      file: string
-    }
-    query: never
-    body: never
-    response: never
-  }
   "POST /api/assistant/replies": {
     path: never
     query: never

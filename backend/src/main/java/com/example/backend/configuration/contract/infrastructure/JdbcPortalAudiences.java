@@ -10,13 +10,9 @@ import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.platform.organization.domain.OrganizationId;
 import java.time.Clock;
-import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -72,28 +68,6 @@ class JdbcPortalAudiences implements PortalAudiences {
                 .query((rs, rowNum) -> new ItServiceId(rs.getObject("service_id", UUID.class)))
                 .list());
         return Set.copyOf(admitted);
-    }
-
-    @Override
-    public Map<ItServiceId, Optional<LocalDate>> contractedUntil(UserId customer) {
-        Map<ItServiceId, Optional<LocalDate>> contracted = new HashMap<>();
-        jdbc.sql(CONTRACTED + """
-                        SELECT c.service_id, bool_or(c.ends_on IS NULL) AS open_ended, max(c.ends_on) AS ends_on
-                        FROM contracted c
-                        JOIN organization_members m ON m.organization_id = c.organization_id
-                        WHERE m.user_id = :customer
-                        GROUP BY c.service_id
-                        """)
-                .param("now", OffsetDateTime.now(clock))
-                .param("customer", customer.value())
-                .query((rs, rowNum) -> Map.entry(
-                        new ItServiceId(rs.getObject("service_id", UUID.class)),
-                        rs.getBoolean("open_ended")
-                                ? Optional.<LocalDate>empty()
-                                : Optional.of(rs.getObject("ends_on", LocalDate.class))))
-                .list()
-                .forEach(entry -> contracted.put(entry.getKey(), entry.getValue()));
-        return Map.copyOf(contracted);
     }
 
     @Override

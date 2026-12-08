@@ -185,19 +185,6 @@ class QueueApiTest extends ApiTest {
     }
 
     @Test
-    void onlyResolvedAndClosedRequestsAreFoundAsResolved() {
-        String resolved = read(submit("解決した相談"), "$.key");
-        String open = read(submit("対応中の相談"), "$.key");
-
-        assertThat(transition(resolved, "RESOLVED", agent)).hasStatusOk();
-
-        assertThat(requests.findResolved())
-                .extracting(request -> request.key().value())
-                .contains(resolved)
-                .doesNotContain(open);
-    }
-
-    @Test
     void finishedRequestsLeaveTheAssigneesQueue() {
         String key = read(submit("PC が動かない"), "$.key");
         assertThat(update(key, "assignee", assignee(agentId), agent)).hasStatusOk();
