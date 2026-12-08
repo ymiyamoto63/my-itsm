@@ -6,7 +6,15 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 import com.example.backend.ApiTest;
 import com.example.backend.integration.assistant.domain.ConversationTurn;
+import com.example.backend.integration.assistant.domain.Proposal;
 import com.example.backend.integration.assistant.domain.SearchResult;
+import com.example.backend.platform.itservice.domain.FieldId;
+import com.example.backend.platform.itservice.domain.FieldKind;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.itservice.domain.RequestTypeId;
+import com.example.backend.servicedesk.request.domain.Answer;
+import com.example.backend.servicedesk.request.domain.RequestContent;
+import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -116,7 +124,7 @@ class AssistantApiTest extends ApiTest {
                 alice);
 
         assertThat(replied).hasStatusOk();
-        assertThat(events(replied)).containsExactly("text", "text", "citations", "done");
+        assertThat(events(replied)).containsExactly("text", "text", "proposals", "citations", "done");
         assertThat(body(replied))
                 .contains("{\"text\":\"証明書を\"}")
                 .contains("[{\"n\":1,\"title\":\"社外から VPN\",\"path\":\"/portal/NET/articles/1\"}]");
@@ -226,6 +234,64 @@ class AssistantApiTest extends ApiTest {
 
         assertThat(agentScript.runs().getFirst().conversation().getLast().text())
                 .contains("ナレッジの記事: プリンターの設定 " + stamp + "\nドライバーを入れます");
+    }
+
+    @Test
+    void sendsTheProposalsForTheAskerToConfirm() {
+        String key = submit();
+        agentScript.answerWith(new ScriptedAssistantAgent.Script(
+                List.of("案を作りました"),
+                List.of(),
+                List.of(
+                        new Proposal.NewRequest(
+                                new ItServiceKey(itServiceKey),
+                                "相談",
+                                new RequestTypeId(UUID.fromString(typeId)),
+                                "相談",
+                                new RequestContent(
+                                        "プリンターが動かない",
+                                        "3 階",
+                                        List.of(new Answer(
+                                                new FieldId(UUID.fromString(typeId)),
+                                                "場所",
+                                                FieldKind.SHORT_TEXT,
+                                                "本社")))),
+                        new Proposal.Reply(RequestKey.parse(key), "VPN が切れる " + stamp, "再起動しました", false, false)),
+                false));
+
+        MvcTestResult replied = ask("依頼を出して", null, alice);
+
+        assertThat(events(replied)).containsExactly("text", "proposals", "citations", "done");
+        String proposals = body(replied)
+                .lines()
+                .filter(line -> line.contains("\"kind\":\"REQUEST\""))
+                .findFirst()
+                .orElseThrow()
+                .substring("data:".length());
+        assertThat(JsonPath.<List<Map<String, Object>>>read(proposals, "$"))
+                .containsExactly(
+                        Map.of(
+                                "kind", "REQUEST",
+                                "itService", itServiceKey,
+                                "itServiceName", "相談",
+                                "requestTypeId", typeId,
+                                "requestTypeName", "相談",
+                                "summary", "プリンターが動かない",
+                                "details", "3 階",
+                                "answers", List.of(Map.of("fieldId", typeId, "label", "場所", "value", "本社"))),
+                        Map.of(
+                                "kind",
+                                "REPLY",
+                                "key",
+                                key,
+                                "summary",
+                                "VPN が切れる " + stamp,
+                                "body",
+                                "再起動しました",
+                                "internal",
+                                false,
+                                "asStaff",
+                                false));
     }
 
     @Test

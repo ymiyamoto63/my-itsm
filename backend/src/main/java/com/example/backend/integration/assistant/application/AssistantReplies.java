@@ -3,6 +3,7 @@ package com.example.backend.integration.assistant.application;
 import com.example.backend.integration.assistant.domain.AssistantQuestion;
 import com.example.backend.integration.assistant.domain.Citation;
 import com.example.backend.integration.assistant.domain.ConversationTurn;
+import com.example.backend.integration.assistant.domain.Proposal;
 import com.example.backend.integration.assistant.domain.SearchResult;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.shared.application.SignedIn;
@@ -41,6 +42,7 @@ public class AssistantReplies {
         }
         StringBuilder answer = new StringBuilder();
         List<SearchResult> results = new ArrayList<>();
+        List<Proposal> proposals = new ArrayList<>();
         agent.run(conversation.asker(), conversation.turns(), new AssistantAgent.Listener() {
             @Override
             public void text(String delta) {
@@ -52,7 +54,13 @@ public class AssistantReplies {
             public void searched(List<SearchResult> found) {
                 results.addAll(found);
             }
+
+            @Override
+            public void proposed(List<Proposal> made) {
+                proposals.addAll(made);
+            }
         });
+        listener.proposed(proposals);
         listener.cited(Citation.of(answer.toString(), results));
     }
 
@@ -66,6 +74,8 @@ public class AssistantReplies {
     public interface ReplyListener {
 
         void text(String delta);
+
+        void proposed(List<Proposal> proposals);
 
         void cited(List<Citation> citations);
 
