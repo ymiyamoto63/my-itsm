@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
@@ -102,12 +103,12 @@ class McpApiTest extends ApiTest {
         String key = structuredOf(created).path("key").asString();
         assertThat(textOf(tool(customer, "list_my_requests", Map.of()))).contains(key);
 
-        assertThat(tool(customer, "reply_to_request", Map.of("key", key, "body", "急ぎです " + stamp))
-                        .path("isError")
-                        .asBoolean())
-                .isFalse();
+        JsonNode replied = tool(customer, "reply_to_request", Map.of("key", key, "body", "急ぎです " + stamp));
+        assertThat(replied.path("isError").asBoolean()).isFalse();
+        assertThat(structuredOf(replied).path("path").asString()).isEqualTo("/requests/" + key);
         assertThat(textOf(tool(tokenOf(agent), "get_request", Map.of("key", key))))
                 .contains("プリンターが使えない " + stamp)
+                .contains("3 階の複合機")
                 .contains("急ぎです " + stamp);
 
         RequestPostProcessor bob = signedIn("mcp.bob." + stamp + "@example.com", "ボブ", "CUSTOMER");
@@ -115,6 +116,57 @@ class McpApiTest extends ApiTest {
         assertThat(stranger.path("isError").asBoolean()).isTrue();
         assertThat(textOf(tool(tokenOf(agent), "get_request", Map.of("key", key))))
                 .doesNotContain("横から");
+    }
+
+    @Test
+    void answersTheFieldsOfAForm() {
+        assertThat(post(
+                        "/api/services/" + itServiceKey + "/request-types",
+                        Map.of(
+                                "name",
+                                "PC の貸し出し",
+                                "description",
+                                "",
+                                "workCategory",
+                                "SERVICE_REQUEST",
+                                "fields",
+                                List.of(Map.of(
+                                        "label",
+                                        "内線番号",
+                                        "kind",
+                                        "SHORT_TEXT",
+                                        "required",
+                                        true,
+                                        "options",
+                                        List.of()))),
+                        admin))
+                .hasStatus(HttpStatus.CREATED);
+        String customer = tokenOf(alice);
+        JsonNode forms = structuredOf(tool(customer, "list_request_forms", Map.of("service", itServiceKey)))
+                .path("services")
+                .path(0)
+                .path("forms");
+        JsonNode form = StreamSupport.stream(forms.spliterator(), false)
+                .filter(candidate -> candidate.path("name").asString().equals("PC の貸し出し"))
+                .findFirst()
+                .orElseThrow();
+        JsonNode field = form.path("fields").path(0);
+        assertThat(field.path("label").asString()).isEqualTo("内線番号");
+        assertThat(field.path("kind").asString()).isEqualTo("SHORT_TEXT");
+        assertThat(field.path("required").asBoolean()).isTrue();
+
+        Map<String, Object> request =
+                Map.of("service", itServiceKey, "form", form.path("id").asString(), "summary", "PC を借りたい " + stamp);
+        assertThat(tool(customer, "create_request", request).path("isError").asBoolean())
+                .isTrue();
+        Map<String, Object> answered = new TreeMap<>(request);
+        answered.put("fields", Map.of(field.path("id").asString(), "1234"));
+        JsonNode created = tool(customer, "create_request", answered);
+        assertThat(created.path("isError").asBoolean()).isFalse();
+
+        String key = structuredOf(created).path("key").asString();
+        assertThat(readAll(get("/api/requests/" + key, alice), "$.answers[*].value"))
+                .containsExactly("1234");
     }
 
     @Test
@@ -152,6 +204,7 @@ class McpApiTest extends ApiTest {
         assertThat(textOf(asCustomer))
                 .contains("VPN が切れる " + stamp)
                 .contains("証明書を入れ直してください")
+                .contains("担当者")
                 .doesNotContain("社内だけのメモ");
         assertThat(textOf(tool(staff, "get_request", Map.of("key", requestKey))))
                 .contains("社内だけのメモ " + stamp);

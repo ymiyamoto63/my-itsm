@@ -354,10 +354,11 @@ class AssistantSyncTest extends ApiTest {
     @Test
     void sendsTheChangesOnScheduleWhenSnowflakeIsConfigured() {
         String article = write("定期の同期", "PUBLIC", List.of(), true);
+        String request = idOfRequest(resolvedRequest(openService()));
 
         sync.tick();
 
-        assertThat(ids(store.last().changedDocuments())).contains("ARTICLE:" + article);
+        assertThat(ids(store.last().changedDocuments())).contains("ARTICLE:" + article, "REQUEST:" + request);
     }
 
     @Test
