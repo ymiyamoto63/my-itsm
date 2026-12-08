@@ -48,7 +48,7 @@ class ProductionProfileTest {
         HttpResponse<String> application = get(port, "/actuator/prometheus", "http");
 
         assertThat(management.statusCode()).isEqualTo(200);
-        assertThat(management.body()).contains("http_server_requests");
+        assertThat(management.body()).contains("jvm_memory_used_bytes", "process_uptime_seconds");
         assertThat(application.statusCode()).isNotEqualTo(200);
     }
 

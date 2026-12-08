@@ -37,7 +37,7 @@ TLS はアプリの前に置くロードバランサーかリバースプロキ�
 | --- | --- | --- |
 | `/livez` | アプリ (`8080`、nginx からも転送) | プロセスが動いているか |
 | `/readyz` | アプリ (`8080`、nginx からも転送) | 要求を受けられるか (DB を含む)。外形監視とロードバランサーの確認に使う |
-| `/actuator/prometheus` | `MANAGEMENT_PORT` (`8081`) | Prometheus の形式のメトリクス (要求の数と時間、JVM、DB の接続プール) |
+| `/actuator/prometheus` | `MANAGEMENT_PORT` (`8081`) | Prometheus の形式のメトリクス (要求の数と時間、JVM など) |
 
 `/livez`・`/readyz` は状態 (`{"status":"UP"}`) だけを返し、内訳は出しません。メトリクスのポートはアプリと同じネットワークの中からだけ読めるようにし、外には公開しません。
 
