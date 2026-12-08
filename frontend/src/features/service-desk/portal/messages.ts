@@ -1,6 +1,8 @@
 export const portalMessages = {
   portal: {
     itServiceNotFound: 'このサービスは見つかりませんでした。',
+    departmentPortal: 'このサービスを提供する部門のポータルもご利用いただけます。',
+    departmentPortalLabel: 'このサービスを提供する部門のポータルを開く (新しいタブ)',
     greeting: 'こんにちは、{name} さん',
     lead: 'どのサービスに依頼しますか?',
     noItServices: 'まだ依頼を受け付けているサービスがありません。',

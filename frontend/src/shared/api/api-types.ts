@@ -849,6 +849,7 @@ interface Schemas {
   }
   "com.example.backend.platform.itservice.web.ItServiceResponse": {
     departmentId?: string | null
+    departmentPortalUrl?: string | null
     description: string
     id: string
     key: string

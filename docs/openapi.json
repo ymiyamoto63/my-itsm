@@ -11434,6 +11434,9 @@
             "type" : [ "string", "null" ],
             "format" : "uuid"
           },
+          "departmentPortalUrl" : {
+            "type" : [ "string", "null" ]
+          },
           "description" : {
             "type" : "string"
           },

@@ -3,6 +3,7 @@ package com.example.backend.platform.itservice.application;
 import com.example.backend.platform.department.application.Departments;
 import com.example.backend.platform.department.domain.Department;
 import com.example.backend.platform.department.domain.DepartmentId;
+import com.example.backend.platform.department.domain.PortalUrl;
 import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
@@ -33,6 +34,7 @@ import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -108,6 +110,14 @@ public class ItServiceAdministration {
             throw noItService(key);
         }
         return itService;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<DepartmentId, PortalUrl> departmentPortals() {
+        return departments.findAll().stream()
+                .filter(department -> department.portalUrl() != null)
+                .collect(
+                        Collectors.toMap(Department::id, department -> Objects.requireNonNull(department.portalUrl())));
     }
 
     private static NotFoundException noItService(ItServiceKey key) {

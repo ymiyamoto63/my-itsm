@@ -251,7 +251,10 @@ function saveSettings() {
               </dt>
               <dd class="mt-1 text-sm">{{ department?.name ?? '—' }}</dd>
               <dd v-if="department?.portalUrl" class="mt-1">
-                <PortalLink :url="department.portalUrl" :department="department.name" />
+                <PortalLink
+                  :url="department.portalUrl"
+                  :label="t('department.portal.openLabel', { name: department.name })"
+                />
               </dd>
             </div>
             <div v-if="entry">

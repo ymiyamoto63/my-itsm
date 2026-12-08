@@ -171,7 +171,10 @@ async function removeDepartment(department: Department) {
                 <div class="min-w-0 flex-1">
                   <h2 class="font-semibold">{{ department.name }}</h2>
                   <p v-if="department.portalUrl" class="mt-1">
-                    <PortalLink :url="department.portalUrl" :department="department.name" />
+                    <PortalLink
+                      :url="department.portalUrl"
+                      :label="t('department.portal.openLabel', { name: department.name })"
+                    />
                   </p>
                   <p v-if="department.members.length === 0" class="mt-1 text-sm text-secondary">
                     {{ t('department.noMembers') }}

@@ -278,6 +278,39 @@ class DepartmentApiTest extends ApiTest {
     }
 
     @Test
+    void customersOfAServiceSeeOnlyThePortalUrlOfItsDepartment() {
+        String name = "お客様のポータル " + run;
+        String owning = read(save(null, name, List.of(), admin), "$.id");
+        assertThat(savePortal(owning, name, List.of(), "https://dept-portal.example.com/", admin))
+                .hasStatusOk();
+        String key = "CP" + run;
+        assertThat(post(
+                        "/api/services",
+                        Map.of("key", key, "name", "ポータルのある窓口", "description", "", "departmentId", owning),
+                        admin))
+                .hasStatus(HttpStatus.CREATED)
+                .bodyJson()
+                .extractingPath("$.departmentPortalUrl")
+                .isEqualTo("https://dept-portal.example.com/");
+        assertThat(get("/api/services/" + key, customer)).hasStatus(HttpStatus.NOT_FOUND);
+
+        openPortalOnlyTo(key, List.of("department.customer@example.com"), List.of(), admin);
+        assertThat(get("/api/services/" + key, customer))
+                .hasStatusOk()
+                .bodyJson()
+                .isLenientlyEqualTo("""
+                        {"departmentId": null, "departmentPortalUrl": "https://dept-portal.example.com/"}
+                        """);
+        assertThat(readAll(get("/api/services", customer), "$[?(@.key == '" + key + "')].departmentPortalUrl"))
+                .containsExactly("https://dept-portal.example.com/");
+        assertThat(get("/api/departments/" + owning, customer)).hasStatus(HttpStatus.FORBIDDEN);
+
+        assertThat(savePortal(owning, name, List.of(), "", admin)).hasStatusOk();
+        assertThat(read(get("/api/services/" + key, customer), "$.departmentPortalUrl"))
+                .isNull();
+    }
+
+    @Test
     void portalUrlsAreWebAddresses() {
         String name = "検証の部 " + run;
         String id = read(save(null, name, List.of(), admin), "$.id");

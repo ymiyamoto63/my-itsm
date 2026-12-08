@@ -58,6 +58,9 @@ class CustomerReachableUseCasesTest {
             Map.entry("CustomerOrganizations.mine", "自分が属する組織だけ"),
             Map.entry("CustomerOrganizations.myCompanies", "自分が属する会社だけ"),
             Map.entry("HelpCenter.search", "listItServicesFor と KnowledgeBase.search で、使えるサービスの公開した記事だけ"),
+            Map.entry(
+                    "ItServiceAdministration.departmentPortals",
+                    "主管部のポータルの URL だけ (名前や所属者は返さない)。画面へは見せてよいサービスの応答に付けて返す"),
             Map.entry("ItServiceAdministration.getItServiceFor", "お客様は契約などで使えるサービスだけ"),
             Map.entry("ItServiceAdministration.getRequestTypeFor", "getItServiceFor に加え、お客様に出さないリクエストタイプを除く"),
             Map.entry("ItServiceAdministration.listItServicesFor", "お客様は使えるサービス、エージェントは扱うサービスだけ"),

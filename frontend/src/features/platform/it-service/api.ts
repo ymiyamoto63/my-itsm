@@ -16,6 +16,7 @@ const itServiceSchema = z.object({
   description: z.string(),
   departmentId: z.uuid().nullable(),
   manageable: z.boolean(),
+  departmentPortalUrl: z.string().nullable(),
   portal: z.object({
     greeting: z.string(),
     color: z.enum(['BLUE', 'TEAL', 'GREEN', 'VIOLET', 'ROSE', 'AMBER']),
