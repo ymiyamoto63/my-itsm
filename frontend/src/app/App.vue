@@ -28,12 +28,15 @@ import {
 } from '@/features/platform/assistant'
 import { isStaff, useCurrentUser } from '@/features/platform/auth'
 import { MajorIncidentBanner } from '@/features/itsm/major-incident'
+import { useOpenAlertTotal } from '@/features/alerting/alert'
+import { useQueueView } from '@/features/service-desk/queue'
 import { useApprovals, useRequestUpdates } from '@/features/service-desk/request'
 import AppIcon from '@/shared/ui/AppIcon.vue'
 import ConfirmHost from '@/shared/ui/ConfirmHost.vue'
 import ToastHost from '@/shared/ui/ToastHost.vue'
 import { useDocumentTitle } from '@/shared/ui/page-title'
 import { readStored, writeStored } from '@/shared/ui/stored'
+import CommandPalette from './CommandPalette.vue'
 import HeaderSearch from './HeaderSearch.vue'
 import MainNav from './MainNav.vue'
 import { useCurrentPlace } from './active-route'
@@ -54,11 +57,27 @@ const { data: assistant } = useAssistantStatus(
   () => user.value !== undefined && user.value !== null,
 )
 const approvals = useApprovals(signedIn)
+const staffSignedIn = computed(
+  () =>
+    signedIn.value && user.value !== null && user.value !== undefined && isStaff(user.value.role),
+)
+const unassigned = useQueueView('UNASSIGNED', staffSignedIn)
+const openAlerts = useOpenAlertTotal(staffSignedIn)
 const groups = computed(() =>
-  user.value ? navigationFor(t, user.value.role, approvals.data.value?.length ?? 0) : [],
+  user.value
+    ? navigationFor(t, user.value.role, {
+        approvals: approvals.data.value?.length ?? 0,
+        unassigned: staffSignedIn.value ? unassigned.data.value?.length : undefined,
+        openAlerts: staffSignedIn.value ? openAlerts.value : undefined,
+      })
+    : [],
 )
 
-const place = useCurrentPlace(() => groups.value)
+const everyPage = computed(() =>
+  user.value ? navigationFor(t, user.value.role, { approvals: 1 }, 'everywhere') : [],
+)
+const palette = ref<InstanceType<typeof CommandPalette>>()
+const place = useCurrentPlace(() => everyPage.value)
 const serviceDeskName = useServiceDeskName()
 useDocumentTitle(
   () => place.value?.item ?? '',
@@ -169,6 +188,19 @@ const iconButtonClass =
           </nav>
           <div class="flex-1" />
           <HeaderSearch v-if="user && isStaff(user.role)" />
+          <button
+            v-if="user"
+            type="button"
+            class="hidden items-center gap-2 rounded-lg border border-line px-2.5 py-1.5 text-sm whitespace-nowrap text-muted transition hover:bg-sunken md:flex"
+            :title="t('nav.palette.title')"
+            aria-keyshortcuts="Control+K Meta+K"
+            @click="palette?.show()"
+          >
+            {{ t('nav.palette.open') }}
+            <kbd aria-hidden="true" class="rounded border border-line px-1 font-sans text-xs"
+              >Ctrl K</kbd
+            >
+          </button>
           <template v-if="user">
             <AssistantButton v-if="assistant?.enabled" />
             <AnnouncementBell />
@@ -186,6 +218,7 @@ const iconButtonClass =
       :role="user.role"
       :connected="assistant.connected"
     />
+    <CommandPalette v-if="user" ref="palette" :groups="everyPage" :staff="isStaff(user.role)" />
     <ConfirmHost />
     <ToastHost />
   </div>

@@ -128,6 +128,10 @@ function dayChoice(choices: readonly number[], raw: string | undefined): number 
 
 export const CUSTOM_VIEW = 'custom'
 
+export function queueSearch(text: string) {
+  return { name: 'queue', query: { view: CUSTOM_VIEW, text } }
+}
+
 export function filterFromQuery(query: LocationQuery): QueueFilter {
   const assignees = listOf(query.assignee)
   const sla = listOf(query.sla)[0]

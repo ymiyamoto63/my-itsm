@@ -18,7 +18,7 @@ const reachedFromElsewhere = [
 ]
 
 function routeNames(role: Role, awaitingApprovals = 0) {
-  return navigationFor(t, role, awaitingApprovals).flatMap((group) =>
+  return navigationFor(t, role, { approvals: awaitingApprovals }).flatMap((group) =>
     group.items.map((item) => item.route),
   )
 }
@@ -59,7 +59,7 @@ describe('navigation', () => {
   })
 
   it('shows a customer the approvals only while some wait for them', () => {
-    const groups = navigationFor(t, 'CUSTOMER', 2)
+    const groups = navigationFor(t, 'CUSTOMER', { approvals: 2 })
     const approvals = groups
       .flatMap((group) => group.items)
       .find((item) => item.route === 'approvals')
@@ -68,15 +68,39 @@ describe('navigation', () => {
   })
 
   it('shows staff the approvals even when none wait', () => {
-    const approvals = navigationFor(t, 'AGENT', 0)
+    const approvals = navigationFor(t, 'AGENT', { approvals: 0 })
       .flatMap((group) => group.items)
       .find((item) => item.route === 'approvals')
 
     expect(approvals).toEqual({ route: 'approvals', label: '承認', icon: 'check' })
   })
 
+  it('leaves the pages staff reach from the help center out of their sidebar', () => {
+    expect(routeNames('AGENT')).not.toContain('my-requests')
+    expect(routeNames('AGENT')).not.toContain('service-status')
+    const everywhere = navigationFor(t, 'AGENT', { approvals: 0 }, 'everywhere').flatMap((group) =>
+      group.items.map((item) => item.route),
+    )
+    expect(everywhere).toContain('my-requests')
+    expect(everywhere).toContain('service-status')
+  })
+
+  it('counts the unassigned requests and the open alerts for staff', () => {
+    const items = navigationFor(t, 'AGENT', { approvals: 0, unassigned: 4, openAlerts: 2 }).flatMap(
+      (group) => group.items,
+    )
+
+    expect(items.find((item) => item.route === 'queue')?.badge).toBe(4)
+    expect(items.find((item) => item.route === 'alerts')?.badge).toBe(2)
+    expect(items.find((item) => item.route === 'approvals')?.badge).toBeUndefined()
+  })
+
   it('keeps the admin group from agents', () => {
-    expect(navigationFor(t, 'AGENT', 0).map((group) => group.label)).not.toContain('管理')
-    expect(navigationFor(t, 'ADMIN', 0).map((group) => group.label)).toContain('管理')
+    expect(navigationFor(t, 'AGENT', { approvals: 0 }).map((group) => group.label)).not.toContain(
+      '管理',
+    )
+    expect(navigationFor(t, 'ADMIN', { approvals: 0 }).map((group) => group.label)).toContain(
+      '管理',
+    )
   })
 })

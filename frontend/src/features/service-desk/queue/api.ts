@@ -31,8 +31,8 @@ function queueQuery(filter: QueueFilter | null) {
   })
 }
 
-export function useQueueView(view: QueueView) {
-  return useQuery(queueQuery(presetFilter(view)))
+export function useQueueView(view: QueueView, enabled: MaybeRefOrGetter<boolean> = true) {
+  return useQuery(() => ({ ...queueQuery(presetFilter(view)), enabled: toValue(enabled) }))
 }
 
 export function useQueue(filter: MaybeRefOrGetter<QueueFilter | null>) {
