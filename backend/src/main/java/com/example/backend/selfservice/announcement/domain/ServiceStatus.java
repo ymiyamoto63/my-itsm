@@ -10,6 +10,10 @@ public record ServiceStatus(ItServiceKey key, String name, List<Announcement> cu
         upcoming = List.copyOf(upcoming);
     }
 
+    public boolean isAnnounced() {
+        return !current.isEmpty() || !upcoming.isEmpty();
+    }
+
     public ServiceCondition condition() {
         return ServiceCondition.of(current);
     }

@@ -7,7 +7,7 @@ test('an agent moves a request to the right service and the old link follows it'
   const summary = `VPN の相談 ${String(Date.now())}`
   await signIn('customer', 'portal/SYS')
   await page.getByRole('link', { name: /使い方の質問/ }).click()
-  await page.getByLabel('要約').fill(summary)
+  await page.getByLabel('件名').fill(summary)
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page.getByText(summary)).toBeVisible()
   const oldKey = page.url().split('/').at(-1) ?? ''

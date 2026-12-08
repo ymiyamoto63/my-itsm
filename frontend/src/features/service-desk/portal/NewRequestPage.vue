@@ -93,6 +93,7 @@ function send() {
 
 <template>
   <AppPage
+    :heading="requestType?.name ?? ''"
     :back="{
       to: { name: 'portal-it-service', params: { itServiceKey } },
       label: itService.data.value?.name ?? t('portal.back'),

@@ -39,7 +39,7 @@ export const assistantMessages = {
       note: '社内メモの案',
       form: '{service} の「{form}」',
       on: '依頼 {key}: {summary}',
-      summary: '要約',
+      summary: '件名',
       details: '詳細',
       body: '本文',
       notYet: 'まだ送っていません。内容を確かめて、直してから送れます。',

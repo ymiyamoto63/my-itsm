@@ -7,7 +7,7 @@ test('an admin announces an outage from the incident and customers see it on the
   const summary = `拠点の回線が切れた ${String(Date.now())}`
   await signIn('customer', 'portal/NET')
   await page.getByRole('link', { name: /通信の障害/ }).click()
-  await page.getByLabel('要約').fill(summary)
+  await page.getByLabel('件名').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('全社')
   await page.getByLabel('止まっている業務').fill('拠点からの通信')
   await page.getByRole('button', { name: '送信' }).click()

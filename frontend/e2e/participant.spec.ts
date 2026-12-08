@@ -8,7 +8,7 @@ test('a customer adds a colleague who follows and answers the request', async ({
   const summary = `会議室のプロジェクター ${String(Date.now())}`
   await signIn('customer', 'portal/NET')
   await page.getByRole('link', { name: /通信の障害/ }).click()
-  await page.getByLabel('要約').fill(summary)
+  await page.getByLabel('件名').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')
   await page.getByRole('radio', { name: /^自分だけ/ }).check()
   await page.getByRole('button', { name: '送信' }).click()

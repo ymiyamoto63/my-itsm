@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useCurrentUser } from '@/features/platform/auth'
-import { canManage, useDepartments } from '@/features/platform/department'
+import { canManage, useDepartmentChoice } from '@/features/platform/department'
 import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { cardClass, inputClass } from '@/shared/ui/classes'
@@ -12,21 +12,7 @@ import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const { data: user } = useCurrentUser()
-const departments = useDepartments()
-const departmentId = ref('')
-
-watch(
-  [() => departments.data.value, () => user.value?.id],
-  ([loaded, me]) => {
-    if (departmentId.value === '' && loaded && loaded.length > 0) {
-      const mine = loaded.find((department) =>
-        department.members.some((member) => member.id === me),
-      )
-      departmentId.value = (mine ?? loaded[0])?.id ?? ''
-    }
-  },
-  { immediate: true },
-)
+const { departmentId, departments } = useDepartmentChoice('onCall')
 
 const schedule = useOnCall(departmentId)
 const manages = computed(() => {

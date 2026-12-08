@@ -21,6 +21,7 @@ const article = useArticle(
 <template>
   <AppPage
     width="narrow"
+    :heading="article.data.value?.title ?? ''"
     :back="{
       to: { name: 'portal-it-service', params: { itServiceKey } },
       label: t('knowledge.backToItService'),

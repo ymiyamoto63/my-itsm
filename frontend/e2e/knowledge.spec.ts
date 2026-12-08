@@ -44,7 +44,7 @@ test('customers search articles and agents paste one into a reply', async ({ pag
   await expect(page.getByText('「存在しない言葉」に一致する記事はありません。')).toBeVisible()
 
   await page.getByRole('link', { name: /通信の障害/ }).click()
-  await page.getByLabel('要約').fill(summary)
+  await page.getByLabel('件名').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
@@ -74,7 +74,7 @@ test('a customer solves their problem from a suggested article without sending',
 }) => {
   await signIn('customer', 'portal/NET')
   await page.getByRole('link', { name: /通信の障害/ }).click()
-  await page.getByLabel('要約').fill('VPNにつながらない')
+  await page.getByLabel('件名').fill('VPNにつながらない')
   const suggestions = page.getByRole('complementary', { name: 'この記事で解決するかもしれません' })
   await suggestions.getByRole('button', { name: 'VPN につながらないとき' }).click()
   await expect(suggestions.getByText('まず PC を再起動してください。')).toBeVisible()

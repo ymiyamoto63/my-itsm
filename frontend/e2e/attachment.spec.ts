@@ -8,7 +8,7 @@ test('a customer sends a file with a reply and the agent keeps an internal one',
   const summary = `画面が真っ白になる ${String(Date.now())}`
   await signIn('customer', 'portal/NET')
   await page.getByRole('link', { name: /通信の障害/ }).click()
-  await page.getByLabel('要約').fill(summary)
+  await page.getByLabel('件名').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')
   await page.locator('input[type=file]').setInputFiles({
     name: '画面.txt',
@@ -76,7 +76,7 @@ const pixel =
 test('a screenshot pasted into a reply is shown in place', async ({ page, signIn }) => {
   await signIn('customer', 'portal/NET')
   await page.getByRole('link', { name: /通信の障害/ }).click()
-  await page.getByLabel('要約').fill(`エラーが出る ${String(Date.now())}`)
+  await page.getByLabel('件名').fill(`エラーが出る ${String(Date.now())}`)
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page).toHaveURL(/\/requests\/NET-\d+$/)

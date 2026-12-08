@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { BrandMark, ServiceDeskName, useBrandColorOnPage } from '@/features/platform/branding'
+import {
+  BrandMark,
+  ServiceDeskName,
+  useBrandColorOnPage,
+  useServiceDeskName,
+} from '@/features/platform/branding'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
@@ -27,6 +32,7 @@ import { useApprovals, useRequestUpdates } from '@/features/service-desk/request
 import AppIcon from '@/shared/ui/AppIcon.vue'
 import ConfirmHost from '@/shared/ui/ConfirmHost.vue'
 import ToastHost from '@/shared/ui/ToastHost.vue'
+import { useDocumentTitle } from '@/shared/ui/page-title'
 import { readStored, writeStored } from '@/shared/ui/stored'
 import HeaderSearch from './HeaderSearch.vue'
 import MainNav from './MainNav.vue'
@@ -53,6 +59,11 @@ const groups = computed(() =>
 )
 
 const place = useCurrentPlace(() => groups.value)
+const serviceDeskName = useServiceDeskName()
+useDocumentTitle(
+  () => place.value?.item ?? '',
+  () => serviceDeskName.value,
+)
 
 const collapsedKey = 'nav.collapsed'
 const collapsed = ref(readStored(collapsedKey, z.boolean(), false))
@@ -76,6 +87,11 @@ const iconButtonClass =
 <template>
   <RouterView v-if="route.meta.public" />
   <div v-else class="flex min-h-dvh">
+    <a
+      href="#main"
+      class="sr-only z-50 rounded-lg bg-surface px-4 py-2 text-sm font-medium text-primary shadow focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+      >{{ t('nav.skipToMain') }}</a
+    >
     <aside
       v-if="user"
       class="sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line bg-surface transition-[width] lg:flex"
@@ -161,7 +177,7 @@ const iconButtonClass =
         </div>
         <MajorIncidentBanner v-if="user && isStaff(user.role)" />
       </header>
-      <main class="min-w-0 flex-1">
+      <main id="main" tabindex="-1" class="min-w-0 flex-1">
         <RouterView />
       </main>
     </div>

@@ -1,18 +1,23 @@
 <script setup lang="ts">
 import type { RouteLocationRaw } from 'vue-router'
 import { pageWidthClass, type PageWidth } from './page'
+import { announcePageHeading } from './page-title'
 
 const {
   title = '',
+  heading = '',
   lead = '',
   width = 'standard',
   back = null,
 } = defineProps<{
   title?: string
+  heading?: string
   lead?: string
   width?: PageWidth
   back?: { to: RouteLocationRaw; label: string } | null
 }>()
+
+announcePageHeading(() => heading || title)
 </script>
 
 <template>

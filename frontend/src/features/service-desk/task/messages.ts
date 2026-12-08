@@ -33,7 +33,7 @@ export const taskMessages = {
       saved: '保存しました。',
       failed: '保存できませんでした。',
     },
-    unfinished: '完了していないタスクがあるため、解決やクローズにはできません。',
+    unfinished: '完了していないタスクがあるため、解決済みや完了にできません。',
     card: {
       title: 'タスク',
       lead: '依頼の作業を分けて、チームや担当者に任せます。',

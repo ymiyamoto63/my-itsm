@@ -24,7 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class QueueExport {
 
     static final List<String> HEADER = List.of(
-            "キー", "要約", "リクエストタイプ", "作業の種類", "ステータス", "優先度", "報告者", "報告者の組織", "担当者", "チーム", "ラベル", "作成日時", "更新日時");
+            "キー", "件名", "リクエストタイプ", "作業の種類", "ステータス", "優先度", "報告者", "報告者の組織", "担当者", "チーム", "ラベル", "作成日時", "更新日時");
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
 

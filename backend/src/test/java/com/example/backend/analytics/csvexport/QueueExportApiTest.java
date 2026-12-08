@@ -69,7 +69,7 @@ class QueueExportApiTest extends ApiTest {
         List<String> lines = lines(result);
         assertThat(lines.get(0))
                 .isEqualTo(CsvTable.BYTE_ORDER_MARK
-                        + "\"キー\",\"要約\",\"リクエストタイプ\",\"作業の種類\",\"ステータス\",\"優先度\",\"報告者\",\"報告者の組織\",\"担当者\","
+                        + "\"キー\",\"件名\",\"リクエストタイプ\",\"作業の種類\",\"ステータス\",\"優先度\",\"報告者\",\"報告者の組織\",\"担当者\","
                         + "\"チーム\",\"ラベル\",\"作成日時\",\"更新日時\"");
         assertThat(lines).hasSize(3);
         assertThat(lines.get(1))

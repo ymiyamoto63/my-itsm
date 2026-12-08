@@ -31,10 +31,12 @@ export const RETIRED = [
   { pattern: /ひな形/, concept: 'テンプレートの別の呼び名 (2026-12-05 に返信のテンプレートと同じ「テンプレート」に統一)' },
   { pattern: /SLA (の)?違反/, concept: 'SLA の超過の別の呼び名 (2026-12-05 に画面と同じ「超過」に統一)' },
   { pattern: /マイリクエスト/, concept: '依頼の状況の古い呼び名 (2026-12-05 にお客様のメニューを「依頼の状況」に統一)' },
+  { pattern: /要約(?!し|す)/, concept: '件名の古い呼び名 (フェーズ 49 で、お客様にも分かる「件名」に統一)' },
+  { pattern: /クローズ/, concept: '解決済み・完了の別の呼び名 (フェーズ 49 で、アラートも依頼と同じ「解決済み」に統一)' },
   { pattern: /(自分|組織)の問い合わせ/, concept: '依頼の別の呼び名 (2026-12-05 にポータルのタブを「自分の依頼」「組織の依頼」に統一)' },
 ]
 
-const HISTORY = [/^backend\/src\/main\/resources\/db\/migration\/V\d+__/, /^docs\/roadmap\.md$/, /^scripts\/retired-words(\.test)?\.mjs$/]
+const HISTORY = [/^docs\/model-review\.md$/, /^backend\/src\/main\/resources\/db\/migration\/V\d+__/, /^docs\/roadmap\.md$/, /^scripts\/retired-words(\.test)?\.mjs$/]
 
 const MIGRATION_NAME = /V\d+__\w+\.sql/g
 

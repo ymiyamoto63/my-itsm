@@ -162,7 +162,11 @@ function saveSettings() {
 </script>
 
 <template>
-  <AppPage width="wide" :back="{ to: { name: 'services' }, label: t('serviceCatalog.title') }">
+  <AppPage
+    width="wide"
+    :heading="itService.data.value?.name ?? ''"
+    :back="{ to: { name: 'services' }, label: t('serviceCatalog.title') }"
+  >
     <QueryState :queries="[itService]" :not-found="t('itServiceAdmin.notFound')">
       <template v-if="itService.data.value">
         <header class="mt-3 flex flex-wrap items-start justify-between gap-4">

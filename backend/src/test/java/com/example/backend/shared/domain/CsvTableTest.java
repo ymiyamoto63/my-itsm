@@ -12,11 +12,11 @@ class CsvTableTest {
     @Test
     void quotesEveryCellAndStartsWithAByteOrderMarkForSpreadsheets() {
         CsvTable table =
-                new CsvTable(List.of("キー", "要約"), List.of(List.of("IT-1", "「A, B」と \"引用\"\n二行目"), List.of("IT-2", "")));
+                new CsvTable(List.of("キー", "件名"), List.of(List.of("IT-1", "「A, B」と \"引用\"\n二行目"), List.of("IT-2", "")));
 
         assertThat(table.render())
                 .isEqualTo(CsvTable.BYTE_ORDER_MARK
-                        + "\"キー\",\"要約\"\r\n\"IT-1\",\"「A, B」と \"\"引用\"\"\n二行目\"\r\n\"IT-2\",\"\"\r\n");
+                        + "\"キー\",\"件名\"\r\n\"IT-1\",\"「A, B」と \"\"引用\"\"\n二行目\"\r\n\"IT-2\",\"\"\r\n");
     }
 
     @Test
