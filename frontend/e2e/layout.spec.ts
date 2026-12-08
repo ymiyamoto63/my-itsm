@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { type APIRequestContext, type Locator, type Page } from '@playwright/test'
-import { expect, test, userMenu } from './fixtures'
+import { expect, statusMessage, test, userMenu } from './fixtures'
 
 function wrappedLabels(items: Locator) {
   return items.evaluateAll((elements) =>
@@ -304,7 +304,7 @@ test('every page fits a 390px screen without scrolling sideways', async ({ page,
     .fill(`a.person.with.a.rather.long.address.${stamp}@subsidiary.example.com`)
   await page.getByLabel('表示名', { exact: true }).fill(`長い名前の利用者 ${stamp}`)
   await page.getByRole('button', { name: '招待する' }).click()
-  await expect(page.getByRole('status')).toContainText('招待のメールを送りました')
+  await expect(statusMessage(page)).toContainText('招待のメールを送りました')
   const overflowing: string[] = []
   for (const path of pages) {
     await page.goto(path.slice(1))

@@ -1,5 +1,5 @@
 import { type APIRequestContext } from '@playwright/test'
-import { expect, test } from './fixtures'
+import { expect, statusMessage, test } from './fixtures'
 
 async function mail(request: APIRequestContext, summary: string) {
   const stamp = `${String(Date.now())}.${String(Math.random()).slice(2)}`
@@ -61,7 +61,7 @@ test('an agent labels requests and narrows the queue by a label', async ({
   }
   await page.getByRole('textbox', { name: '追加するラベル' }).fill(bulkLabel)
   await page.getByRole('button', { name: '2 件に適用' }).click()
-  await expect(page.getByRole('status')).toContainText('2 件を変更しました。')
+  await expect(statusMessage(page)).toContainText('2 件を変更しました。')
   await expect(page.getByRole('row', { name: new RegExp(first) })).toContainText(bulkLabel)
   await expect(page.getByRole('row', { name: new RegExp(second) })).toContainText(bulkLabel)
 })

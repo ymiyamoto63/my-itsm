@@ -1,5 +1,5 @@
 import { type APIRequestContext } from '@playwright/test'
-import { expect, test } from './fixtures'
+import { expect, statusMessage, test } from './fixtures'
 
 async function sendMail(request: APIRequestContext, subject: string, text: string) {
   const encode = (value: string) => Buffer.from(value).toString('base64')
@@ -67,7 +67,7 @@ test('an admin turns on email for a new service', async ({ page, signIn }) => {
     .getByLabel('メールから作る依頼のリクエストタイプ')
     .selectOption({ label: 'メールの問い合わせ' })
   await page.getByRole('button', { name: '保存' }).click()
-  await expect(page.getByRole('status')).toHaveText('メールの受付を保存しました')
+  await expect(statusMessage(page)).toHaveText('メールの受付を保存しました')
 
   await page.reload()
   await expect(page.getByLabel('受付アドレス')).toHaveValue(

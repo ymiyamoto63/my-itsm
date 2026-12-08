@@ -1,4 +1,4 @@
-import { expect, signOut, test } from './fixtures'
+import { expect, signOut, statusMessage, test } from './fixtures'
 
 test('an admin defines an SLA metric of its own and the agent sees its clock', async ({
   page,
@@ -29,7 +29,7 @@ test('an admin defines an SLA metric of its own and the agent sees its clock', a
   await added.getByLabel('測り終わり').selectOption({ label: '対応を始めたとき' })
   await editor.getByLabel('中 の着手までの目標 (時間)').fill('4')
   await editor.getByRole('button', { name: '保存' }).click()
-  await expect(editor.getByRole('status')).toHaveText('保存しました')
+  await expect(statusMessage(editor)).toHaveText('保存しました')
 
   await page.reload()
   await expect(names.nth(2)).toHaveValue('着手まで')

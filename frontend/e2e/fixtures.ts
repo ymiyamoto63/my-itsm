@@ -106,3 +106,7 @@ export async function contractService(page: Page, service: string) {
 }
 
 export { expect }
+
+export function statusMessage(scope: Page | Locator) {
+  return scope.getByRole('status').and(scope.locator(':not([data-test="loading-skeleton"])'))
+}

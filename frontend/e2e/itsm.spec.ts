@@ -1,4 +1,4 @@
-import { expect, test, openSection } from './fixtures'
+import { expect, openSection, statusMessage, test } from './fixtures'
 
 test('an agent ties incidents to the problem behind them', async ({ page, signIn, browser }) => {
   const stamp = String(Date.now())
@@ -76,7 +76,7 @@ test('an agent plans changes and sees where they overlap', async ({ page, signIn
     await card.getByLabel('開始').fill(`${day}T${start}`)
     await card.getByLabel('終了').fill(`${day}T${end}`)
     await card.getByRole('button', { name: '予定を保存' }).click()
-    await expect(card.getByRole('status')).toHaveText('保存しました')
+    await expect(statusMessage(card)).toHaveText('保存しました')
     return key
   }
 
@@ -99,7 +99,7 @@ test('an agent plans changes and sees where they overlap', async ({ page, signIn
   await record.getByLabel('変更の種類').selectOption({ label: '緊急の変更' })
   await record.getByLabel('切り戻し計画').fill('元の経路に戻す')
   await record.getByRole('button', { name: '保存' }).click()
-  await expect(record.getByRole('status')).toHaveText('保存しました。')
+  await expect(statusMessage(record)).toHaveText('保存しました。')
   await page.reload()
   await expect(record.getByLabel('変更の種類')).toHaveValue('EMERGENCY')
   await expect(record.getByLabel('切り戻し計画')).toHaveValue('元の経路に戻す')
@@ -110,7 +110,7 @@ test('an agent plans changes and sees where they overlap', async ({ page, signIn
   await expect(record.getByRole('button', { name: 'レビューを保存' })).toBeDisabled()
   await record.getByLabel('振り返り').fill('一部の拠点で切り戻した')
   await record.getByRole('button', { name: 'レビューを保存' }).click()
-  await expect(record.getByRole('status')).toHaveText('保存しました。')
+  await expect(statusMessage(record)).toHaveText('保存しました。')
   await page.reload()
   await expect(record.getByLabel('結果')).toHaveValue('PARTIAL')
   await expect(record.getByLabel('振り返り')).toHaveValue('一部の拠点で切り戻した')

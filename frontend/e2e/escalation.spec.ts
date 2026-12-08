@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, statusMessage, test } from './fixtures'
 
 test('an admin decides who hears about alerts nobody acknowledges', async ({ page, signIn }) => {
   await signIn('admin', 'alerts')
@@ -24,7 +24,7 @@ test('an admin decides who hears about alerts nobody acknowledges', async ({ pag
   await expect(editor.getByText('知らせる人を選んでください。', { exact: false })).toBeVisible()
   await steps.getByLabel('知らせる人').selectOption({ label: 'エージェント 花子' })
   await editor.getByRole('button', { name: '保存' }).click()
-  await expect(editor.getByRole('status')).toHaveText('保存しました。')
+  await expect(statusMessage(editor)).toHaveText('保存しました。')
 
   await page.reload()
   await page.getByRole('combobox', { name: /^サービス/ }).selectOption('NET')

@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, statusMessage, test } from './fixtures'
 
 test('an admin sees who invited a user and with which role', async ({ page, signIn }) => {
   const stamp = String(Date.now())
@@ -8,7 +8,7 @@ test('an admin sees who invited a user and with which role', async ({ page, sign
   await page.getByLabel('表示名', { exact: true }).fill(name)
   await page.getByLabel('ロール', { exact: true }).selectOption({ label: 'エージェント' })
   await page.getByRole('button', { name: '招待する' }).click()
-  await expect(page.getByRole('status')).toContainText(`${name} さんに招待のメールを送りました`)
+  await expect(statusMessage(page)).toContainText(`${name} さんに招待のメールを送りました`)
 
   await page.getByRole('link', { name: '監査ログ' }).click()
   await expect(page.getByRole('heading', { name: '監査ログ' })).toBeVisible()

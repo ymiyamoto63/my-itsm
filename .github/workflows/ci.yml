@@ -173,6 +173,7 @@ jobs:
             ~/.m2/repository
             ~/.m2/wrapper
           key: maven-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: maven-
       - name: Build the Docker images, reusing the dependency layers of earlier runs
         env:
           LAYERS: ${{ runner.temp }}/docker-layers
@@ -187,6 +188,8 @@ jobs:
             --set "backend.contexts.maven-cache=$HOME/.m2" \
             --set "*.cache-from=type=local,src=$LAYERS" "${save[@]}"
           if [ "$SAVE_LAYERS" = true ]; then rm -rf "$LAYERS" && mv "$LAYERS-new" "$LAYERS"; fi
+      - name: Pull the other images, retrying when the registry drops the connection
+        run: for attempt in 1 2 3; do docker compose pull --ignore-buildable && exit 0; sleep $((attempt * 20)); done; exit 1
       - run: docker compose up --no-build --detach --wait
       - name: The Docker images have no known vulnerabilities
         if: matrix.suite.fuzzing
@@ -211,10 +214,13 @@ jobs:
       - name: Server logs have no warnings or errors
         if: always()
         run: scripts/fail-on-warnings.sh docker compose logs --no-color backend web
+      - name: Install the API fuzzer, retrying when the package index drops the connection
+        if: matrix.suite.fuzzing
+        run: for attempt in 1 2 3; do pipx install schemathesis==4.35.0 && exit 0; sleep $((attempt * 20)); done; exit 1
       - name: API fuzzing finds no server errors
         if: matrix.suite.fuzzing
         run: >-
-          pipx run --spec schemathesis==4.35.0 st run http://localhost:8080/api/openapi.json
+          st run http://localhost:8080/api/openapi.json
           --header "Authorization: Bearer mitsm_dev-admin-api-token"
           --checks not_a_server_error,response_schema_conformance --max-examples 20 --workers 4 --seed 1
           --exclude-path /api/updates --exclude-path /api/inbound-mail

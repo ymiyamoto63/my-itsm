@@ -1,4 +1,4 @@
-import { expect, signOut, test } from './fixtures'
+import { expect, signOut, statusMessage, test } from './fixtures'
 
 test('a request goes through once enough approvers approve it', async ({ page, signIn }) => {
   const key = `AP${String(Date.now() % 1_000_000)}`
@@ -21,7 +21,7 @@ test('a request goes through once enough approvers approve it', async ({ page, s
   await page.getByLabel('承認されたら').selectOption({ label: '対応中' })
   await page.getByLabel('却下されたら').selectOption({ label: '解決済み' })
   await page.getByRole('button', { name: '保存' }).click()
-  await expect(page.getByRole('status')).toHaveText('保存しました')
+  await expect(statusMessage(page)).toHaveText('保存しました')
   await signOut(page)
 
   await signIn('customer', `portal/${key}`)

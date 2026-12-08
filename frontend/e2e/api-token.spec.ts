@@ -1,5 +1,5 @@
 import { request } from '@playwright/test'
-import { expect, openAccount, test, confirmIn } from './fixtures'
+import { confirmIn, expect, openAccount, statusMessage, test } from './fixtures'
 
 test('a user issues an API token, calls the API with it, and revokes it', async ({
   page,
@@ -26,7 +26,7 @@ test('a user issues an API token, calls the API with it, and revokes it', async 
   await expect(panel.getByText('まだトークンはありません。')).toBeVisible()
   await panel.getByLabel('トークンの名前').fill('監視ツール')
   await panel.getByRole('button', { name: 'トークンを作る' }).click()
-  await expect(panel.getByRole('status')).toContainText('トークン「監視ツール」を作りました。')
+  await expect(statusMessage(panel)).toContainText('トークン「監視ツール」を作りました。')
   const secret = await panel.getByLabel('API トークン', { exact: true }).inputValue()
   expect(secret).toMatch(/^mitsm_/)
   await expect(panel.getByText('まだ使われていません')).toBeVisible()

@@ -151,6 +151,12 @@ export default defineConfigWithVueTs(
         },
         {
           selector:
+            "CallExpression[callee.property.name='getByRole'][arguments.length=1][arguments.0.value='status']:not(FunctionDeclaration[id.name='statusMessage'] CallExpression)",
+          message:
+            'The loading skeleton is a status too, and it can show at the same moment as a message. Call statusMessage(scope) from ./fixtures.',
+        },
+        {
+          selector:
             "CallExpression[callee.property.name='getByRole'][arguments.0.value='button']:has(Property[key.name='name'][value.value='ログアウト'])",
           message:
             'Sign-out sits in the user menu, not on a button of its own. Call signOut(page) from ./fixtures.',

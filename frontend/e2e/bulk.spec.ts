@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { expect, test } from './fixtures'
+import { expect, statusMessage, test } from './fixtures'
 
 async function submit(page: Page, summary: string) {
   await page.goto('portal/NET')
@@ -36,7 +36,7 @@ test('an agent changes several requests from the queue at once', async ({
   await expect(bar.getByText('2 件を選択中')).toBeVisible()
   await bar.getByLabel('優先度を変える').selectOption('最高')
   await bar.getByRole('button', { name: '2 件に適用' }).click()
-  await expect(agent.getByRole('status')).toHaveText('2 件を変更しました。')
+  await expect(statusMessage(agent)).toHaveText('2 件を変更しました。')
   await expect(rows.filter({ hasText: '最高' })).toHaveCount(2)
   await expect(bar).toBeHidden()
 
@@ -44,7 +44,7 @@ test('an agent changes several requests from the queue at once', async ({
   await agent.getByRole('checkbox', { name: `${second} を選ぶ` }).check()
   await bar.getByLabel('ステータスを変える').selectOption('解決済み (2 件が移れる)')
   await bar.getByRole('button', { name: '2 件に適用' }).click()
-  await expect(agent.getByRole('status')).toHaveText('2 件を変更しました。')
+  await expect(statusMessage(agent)).toHaveText('2 件を変更しました。')
   await expect(rows).toHaveCount(0)
   await agentContext.close()
 

@@ -1,4 +1,4 @@
-import { expect, signOut, test, openSection } from './fixtures'
+import { expect, openSection, signOut, statusMessage, test } from './fixtures'
 
 test('agents see the service and the reporter contract of a request', async ({ page, signIn }) => {
   const summary = `ポータルのアカウント ${String(Date.now())}`
@@ -44,7 +44,7 @@ test('the plan of the reporter contract sets the SLA of a new request', async ({
   await expect(goal).toHaveAttribute('placeholder', '16')
   await goal.fill('6')
   await page.getByRole('button', { name: '保存' }).click()
-  await expect(page.getByRole('status')).toHaveText('保存しました')
+  await expect(statusMessage(page)).toHaveText('保存しました')
   await signOut(page)
 
   await signIn('customer', 'portal/CLD')
