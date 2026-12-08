@@ -6,6 +6,7 @@ import com.example.backend.integration.assistant.application.AssistantStatus;
 import com.example.backend.integration.assistant.domain.AssistantQuestion;
 import com.example.backend.integration.assistant.domain.Citation;
 import com.example.backend.integration.assistant.domain.ConversationTurn;
+import com.example.backend.integration.assistant.domain.Proposal;
 import com.example.backend.integration.assistant.domain.ScreenContext;
 import com.example.backend.platform.identity.application.SignedInUser;
 import jakarta.validation.Valid;
@@ -14,6 +15,7 @@ import jakarta.validation.constraints.Size;
 import java.io.IOException;
 import java.time.Duration;
 import java.util.List;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -50,6 +52,51 @@ class AssistantController {
             @Nullable @Valid Context context) {}
 
     record TextDelta(String text) {}
+
+    sealed interface ProposalJson {
+
+        static ProposalJson of(Proposal proposal) {
+            return switch (proposal) {
+                case Proposal.NewRequest request ->
+                    new NewRequestJson(
+                            "REQUEST",
+                            request.itService().value(),
+                            request.itServiceName(),
+                            request.requestType().value(),
+                            request.requestTypeName(),
+                            request.content().summary(),
+                            request.content().details(),
+                            request.content().answers().stream()
+                                    .map(answer ->
+                                            new AnswerJson(answer.fieldId().value(), answer.label(), answer.value()))
+                                    .toList());
+                case Proposal.Reply reply ->
+                    new ReplyJson(
+                            "REPLY",
+                            reply.request().value(),
+                            reply.summary(),
+                            reply.body(),
+                            reply.internal(),
+                            reply.asStaff());
+            };
+        }
+    }
+
+    record NewRequestJson(
+            String kind,
+            String itService,
+            String itServiceName,
+            UUID requestTypeId,
+            String requestTypeName,
+            String summary,
+            String details,
+            List<AnswerJson> answers)
+            implements ProposalJson {}
+
+    record AnswerJson(UUID fieldId, String label, String value) {}
+
+    record ReplyJson(String kind, String key, String summary, String body, boolean internal, boolean asStaff)
+            implements ProposalJson {}
 
     private final AssistantSettings settings;
     private final AssistantReplies replies;
@@ -95,6 +142,19 @@ class AssistantController {
                     send(
                             emitter,
                             SseEmitter.event().name("text").data(new TextDelta(delta), MediaType.APPLICATION_JSON));
+                }
+
+                @Override
+                public void proposed(List<Proposal> proposals) {
+                    send(
+                            emitter,
+                            SseEmitter.event()
+                                    .name("proposals")
+                                    .data(
+                                            proposals.stream()
+                                                    .map(ProposalJson::of)
+                                                    .toList(),
+                                            MediaType.APPLICATION_JSON));
                 }
 
                 @Override

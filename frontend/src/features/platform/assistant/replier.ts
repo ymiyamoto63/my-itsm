@@ -1,9 +1,32 @@
+import type { DeepReadonly } from 'vue'
 import { z } from 'zod'
 import { postForEvents } from '@/shared/api/http'
 import type { AssistantContext } from './context'
 
 const citationSchema = z.object({ n: z.number(), title: z.string(), path: z.string() })
 type Citation = z.infer<typeof citationSchema>
+
+const proposalSchema = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('REQUEST'),
+    itService: z.string(),
+    itServiceName: z.string(),
+    requestTypeId: z.string(),
+    requestTypeName: z.string(),
+    summary: z.string(),
+    details: z.string(),
+    answers: z.array(z.object({ fieldId: z.string(), label: z.string(), value: z.string() })),
+  }),
+  z.object({
+    kind: z.literal('REPLY'),
+    key: z.string(),
+    summary: z.string(),
+    body: z.string(),
+    internal: z.boolean(),
+    asStaff: z.boolean(),
+  }),
+])
+export type Proposal = DeepReadonly<z.infer<typeof proposalSchema>>
 
 export interface PastTurn {
   from: 'USER' | 'ASSISTANT'
@@ -17,7 +40,7 @@ export interface AssistantQuestion {
 }
 
 export type AssistantReply =
-  | { kind: 'answer'; text: string; citations: Citation[] }
+  | { kind: 'answer'; text: string; citations: Citation[]; proposals: Proposal[] }
   | { kind: 'not-connected' }
   | { kind: 'failed' }
 
@@ -38,9 +61,15 @@ const contextKinds = {
 type Ending = 'done' | 'not-connected' | 'failed'
 
 export const serverReplier: AssistantReplier = async (question, onText) => {
-  const reply: { text: string; citations: Citation[]; ending: Ending | null } = {
+  const reply: {
+    text: string
+    citations: Citation[]
+    proposals: Proposal[]
+    ending: Ending | null
+  } = {
     text: '',
     citations: [],
+    proposals: [],
     ending: null,
   }
   await postForEvents(
@@ -58,6 +87,8 @@ export const serverReplier: AssistantReplier = async (question, onText) => {
       if (event.name === 'text') {
         reply.text += textSchema.parse(JSON.parse(event.data)).text
         onText(reply.text)
+      } else if (event.name === 'proposals') {
+        reply.proposals = z.array(proposalSchema).parse(JSON.parse(event.data))
       } else if (event.name === 'citations') {
         reply.citations = z.array(citationSchema).parse(JSON.parse(event.data))
       } else if (event.name === 'not-connected' || event.name === 'failed') {
@@ -69,6 +100,11 @@ export const serverReplier: AssistantReplier = async (question, onText) => {
   )
   if (reply.ending === 'not-connected') return { kind: 'not-connected' }
   if (reply.ending === 'done')
-    return { kind: 'answer', text: reply.text, citations: reply.citations }
+    return {
+      kind: 'answer',
+      text: reply.text,
+      citations: reply.citations,
+      proposals: reply.proposals,
+    }
   return { kind: 'failed' }
 }
