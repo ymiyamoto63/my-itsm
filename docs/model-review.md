@@ -2,6 +2,14 @@
 
 ドメインモデルや DB のモデルを足す・変える・消す PR ごとに、モデル全体を見直した結果を記録する。手順と書き方は `.claude/skills/model-review/SKILL.md`。モデルを変えたのに新しい記録が無いと、`scripts/check-model-review.mjs` が CI を落とす。新しい記録は先頭に足す。
 
+## 2026-12-08 MCP のクライアントの秘密 (フェーズ 46-3)
+
+- 変えたもの: V123 で `oauth_clients.secret_hash` を足した。ドメインの `OAuthClient` に秘密のハッシュと、秘密で確かめる `isAuthenticatedBy`、登録で求められた方式から秘密を出すかを決める `isConfidential` を足した
+- 重複した概念: クライアントの秘密と API トークンは、どちらも推測できない文字列のハッシュを持つ。秘密はクライアントを確かめるだけで、利用者の権限は持たないので別のものにした。ハッシュの作り方は `SecretToken.hash` を共有する
+- 不要な実体: 方式 (`client_secret_post` か `client_secret_basic`) の列は作らない。秘密のあるクライアントには両方を受ける
+- 複雑さ: 秘密の作り直しや期限は持たない (使わなくなったら利用者が API トークンを取り消す)
+- 用語: 画面の言葉は変えない。DB の論理名は「クライアントの秘密のハッシュ」
+
 ## 2026-12-08 MCP のクライアントの接続 (フェーズ 46-2)
 
 - 変えたもの: V122 で、MCP のクライアント (エージェント) の登録 `oauth_clients` と、1 回だけ使える認可コード `oauth_codes` を足した。ドメインに、クライアント `OAuthClient` とその ID `OAuthClientId`、PKCE のチャレンジ `CodeChallenge`、認可コード `AuthorizationCode`、利用者に許可を求める依頼 `AuthorizationRequest` を足した

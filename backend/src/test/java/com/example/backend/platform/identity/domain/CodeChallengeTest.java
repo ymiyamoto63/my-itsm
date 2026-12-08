@@ -54,7 +54,7 @@ class CodeChallengeTest {
 
     @Test
     void theAnswerKeepsTheClientsOwnQueryAndState() {
-        var client = new OAuthClient(new OAuthClientId("c"), "アプリ", List.of());
+        var client = new OAuthClient(new OAuthClientId("c"), "アプリ", List.of(), null);
         var request = new AuthorizationRequest(
                 client, URI.create("https://app.example/cb?x=1"), new CodeChallenge(CHALLENGE), "a b");
 

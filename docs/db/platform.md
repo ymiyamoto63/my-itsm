@@ -76,6 +76,7 @@ erDiagram
 | クライアント ID | `id` | 推測できない文字列 |
 | 名前 | `name` | 許可の画面と API トークンの名前に出す。登録で名前が無ければ「名前のないアプリ」 |
 | 戻り先 | `redirect_uris` | 許可の結果を返してよい URI。https、手元のアドレス、アプリ固有のスキームに限る |
+| クライアントの秘密のハッシュ | `secret_hash` | 登録で秘密を求めたクライアント (Copilot Studio など) だけ。コードの交換のときに秘密と突き合わせる |
 
 ### 認可コード (`oauth_codes`)
 
@@ -563,6 +564,7 @@ erDiagram
 | 1 | `id` | クライアント ID | `text` | NOT NULL |  | PK |
 | 2 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 3 | `redirect_uris` | 戻り先 | `text[]` | NOT NULL |  |  |
+| 4 | `secret_hash` | クライアントの秘密のハッシュ | `text` | NULL |  |  |
 
 制約
 

@@ -120,6 +120,8 @@ claude mcp add --transport http itsm http://localhost:8080/api/mcp \
 claude mcp add --transport http itsm http://localhost:8080/api/mcp
 ```
 
+Copilot Studio からつなぐ手順は [docs/copilot-studio.md](docs/copilot-studio.md) にあります (Copilot Studio での確認待ち)。
+
 ## テスト
 
 バックエンド (Docker が必要。Testcontainers が PostgreSQL を起動します):

@@ -63,7 +63,7 @@ class OAuthApiTest extends ApiTest {
                          "token_endpoint": "http://localhost:8080/api/oauth/token",
                          "registration_endpoint": "http://localhost:8080/api/oauth/clients",
                          "code_challenge_methods_supported": ["S256"],
-                         "token_endpoint_auth_methods_supported": ["none"]}
+                         "token_endpoint_auth_methods_supported": ["none", "client_secret_post", "client_secret_basic"]}
                         """);
     }
 
@@ -119,6 +119,63 @@ class OAuthApiTest extends ApiTest {
     }
 
     @Test
+    void aConfidentialClientMustAlsoPresentItsSecret() {
+        MvcTestResult registered = mvc.post()
+                .uri("/api/oauth/clients")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of(
+                        "client_name",
+                        "Copilot Studio",
+                        "redirect_uris",
+                        List.of("https://global.consent.example.net/redirect"),
+                        "token_endpoint_auth_method",
+                        "client_secret_basic")))
+                .exchange();
+        assertThat(registered).hasStatus(HttpStatus.CREATED);
+        assertThat(read(registered, "$.token_endpoint_auth_method")).isEqualTo("client_secret_basic");
+        String client = read(registered, "$.client_id");
+        String secret = read(registered, "$.client_secret");
+        String redirect = "https://global.consent.example.net/redirect";
+
+        String withoutSecret = codeOf(decide(authorizeQuery(client, redirect), true));
+        assertThat(token(client, withoutSecret, redirect, verifier)).hasStatus(HttpStatus.BAD_REQUEST);
+        String wrongSecret = codeOf(decide(authorizeQuery(client, redirect), true));
+        assertThat(mvc.post()
+                        .uri("/api/oauth/token")
+                        .header(HttpHeaders.AUTHORIZATION, basic(client, secret + "x"))
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .formField("grant_type", "authorization_code")
+                        .formField("code", wrongSecret)
+                        .formField("redirect_uri", redirect)
+                        .formField("code_verifier", verifier))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+
+        String inHeader = codeOf(decide(authorizeQuery(client, redirect), true));
+        assertThat(mvc.post()
+                        .uri("/api/oauth/token")
+                        .header(HttpHeaders.AUTHORIZATION, basic(client, secret))
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .formField("grant_type", "authorization_code")
+                        .formField("code", inHeader)
+                        .formField("redirect_uri", redirect)
+                        .formField("code_verifier", verifier))
+                .hasStatusOk();
+        String inBody = codeOf(decide(authorizeQuery(client, redirect), true));
+        assertThat(mvc.post()
+                        .uri("/api/oauth/token")
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .formField("grant_type", "authorization_code")
+                        .formField("code", inBody)
+                        .formField("client_id", client)
+                        .formField("client_secret", secret)
+                        .formField("redirect_uri", redirect)
+                        .formField("code_verifier", verifier))
+                .hasStatusOk();
+        assertThat(readAll(get("/api/account/tokens", agent), "$[*].name"))
+                .containsExactly("Copilot Studio", "Copilot Studio");
+    }
+
+    @Test
     void refusingSendsTheAgentBackWithoutACode() {
         String client = register("Claude Code", REDIRECT);
 
@@ -159,6 +216,12 @@ class OAuthApiTest extends ApiTest {
                         """);
         String client = register("Claude Code", REDIRECT);
 
+        assertThat(mvc.post()
+                        .uri("/api/oauth/clients")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(Map.of(
+                                "redirect_uris", List.of(REDIRECT), "token_endpoint_auth_method", "private_key_jwt"))))
+                .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(get("/api/oauth/authorizations?" + authorizeQuery(client, "https://evil.example/cb"), agent))
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(get(
@@ -253,6 +316,10 @@ class OAuthApiTest extends ApiTest {
                 .formField("redirect_uri", redirect)
                 .formField("code_verifier", presentedVerifier)
                 .exchange();
+    }
+
+    private static String basic(String client, String secret) {
+        return "Basic " + Base64.getEncoder().encodeToString((client + ":" + secret).getBytes(StandardCharsets.UTF_8));
     }
 
     private static String codeOf(URI redirect) {

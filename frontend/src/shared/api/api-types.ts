@@ -769,6 +769,7 @@ interface Schemas {
   "com.example.backend.platform.identity.web.OAuthClientController.RegisteredClient": {
     client_id?: string
     client_name?: string
+    client_secret?: string
     grant_types?: (string)[]
     redirect_uris?: (string)[]
     response_types?: (string)[]
@@ -777,6 +778,7 @@ interface Schemas {
   "com.example.backend.platform.identity.web.OAuthClientController.RegistrationBody": {
     client_name?: string
     redirect_uris: (string)[]
+    token_endpoint_auth_method?: string
   }
   "com.example.backend.platform.identity.web.OAuthClientController.RegistrationError": {
     error: string

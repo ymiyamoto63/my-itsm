@@ -1,8 +1,10 @@
 package com.example.backend.platform.identity.web;
 
 import com.example.backend.platform.identity.application.ClientRegistration;
+import com.example.backend.platform.identity.application.IssuedClient;
 import com.example.backend.platform.identity.domain.AuthorizationRequest;
 import com.example.backend.platform.identity.domain.OAuthClient;
+import com.example.backend.platform.identity.domain.SecretToken;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.Valid;
@@ -22,26 +24,31 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class OAuthClientController {
 
-    static final String AUTH_METHOD = "none";
-
     record RegistrationBody(
             @JsonProperty("redirect_uris") @NotNull List<@NotNull String> redirectUris,
-            @JsonProperty("client_name") @Nullable String clientName) {}
+            @JsonProperty("client_name") @Nullable String clientName,
+
+            @JsonProperty("token_endpoint_auth_method") @Nullable
+            String tokenEndpointAuthMethod) {}
 
     record RegisteredClient(
             @JsonProperty("client_id") String clientId,
+            @JsonProperty("client_secret") @Nullable String clientSecret,
             @JsonProperty("client_name") String clientName,
             @JsonProperty("redirect_uris") List<String> redirectUris,
             @JsonProperty("token_endpoint_auth_method") String tokenEndpointAuthMethod,
             @JsonProperty("grant_types") List<String> grantTypes,
             @JsonProperty("response_types") List<String> responseTypes) {
 
-        static RegisteredClient of(OAuthClient client) {
+        static RegisteredClient of(IssuedClient registered, @Nullable String requestedMethod) {
+            OAuthClient client = registered.client();
+            SecretToken secret = registered.secret();
             return new RegisteredClient(
                     client.id().value(),
+                    secret == null ? null : secret.value(),
                     client.name(),
                     client.redirectUris().stream().map(URI::toString).toList(),
-                    AUTH_METHOD,
+                    secret == null || requestedMethod == null ? OAuthClient.PUBLIC : requestedMethod,
                     List.of(OAuthTokenController.GRANT_TYPE),
                     List.of(AuthorizationRequest.RESPONSE_TYPE));
         }
@@ -60,7 +67,9 @@ class OAuthClientController {
     @PostMapping(OAuthDiscoveryController.REGISTRATION)
     @ResponseStatus(HttpStatus.CREATED)
     RegisteredClient register(@Valid @RequestBody RegistrationBody body) {
-        return RegisteredClient.of(registration.register(body.clientName(), body.redirectUris()));
+        return RegisteredClient.of(
+                registration.register(body.clientName(), body.redirectUris(), body.tokenEndpointAuthMethod()),
+                body.tokenEndpointAuthMethod());
     }
 
     @ExceptionHandler({
