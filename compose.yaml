@@ -40,7 +40,7 @@ services:
       mailpit:
         condition: service_started
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:8080/actuator/health/readiness"]
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/readyz"]
       interval: 5s
       timeout: 3s
       retries: 20
