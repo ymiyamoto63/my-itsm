@@ -169,6 +169,7 @@ erDiagram
 | 主管部 ID | `id` | |
 | 名前 | `name` | 大文字と小文字を区別せず一意 |
 | システム管理部か | `administers_system` | このシステムを管理する主管部 (システム管理部) なら真。真の行は 1 つだけ。その責任者 (`LEAD`) がアプリの管理者になり、派遣・外部委託は置けない |
+| ポータルの URL | `portal_url` | 主管部が独自に持つポータルの URL。主管部ごとに 1 つまで (無くてもよい)。http か https で、ホストがあり、2,000 文字まで。管理者とその主管部の責任者が決め、画面のリンクは新しいタブで開く |
 
 ### 主管部の所属者 (`department_members`)
 
@@ -760,11 +761,13 @@ erDiagram
 | 1 | `id` | 主管部 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
 | 2 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 3 | `administers_system` | システム管理部か | `boolean` | NOT NULL | `false` |  |
+| 4 | `portal_url` | ポータルの URL | `text` | NULL |  |  |
 
 制約
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
+| `departments_portal_url_is_web` | 検査 |  | `CHECK (((portal_url IS NULL) OR ((portal_url ~ '^https?://'::text) AND (length(portal_url) <= 2000))))` |
 | `departments_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
 索引

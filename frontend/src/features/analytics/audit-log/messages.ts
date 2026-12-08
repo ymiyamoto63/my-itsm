@@ -110,6 +110,7 @@ export const auditLogMessages = {
       slaMetrics: 'SLA の指標',
       slaCalendar: 'SLA を測る時間',
       department: '主管部',
+      departmentPortalUrl: '主管部のポータルの URL',
       departmentLeads: '主管部の責任者',
       departmentRegulars: '主管部の社員',
       departmentContractors: '主管部の派遣・外部委託',

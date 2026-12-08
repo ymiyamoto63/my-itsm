@@ -1,4 +1,5 @@
 export { departmentMessages } from './messages'
 export { departmentRoutes } from './routes'
+export { default as PortalLink } from './PortalLink.vue'
 export { canManage, handlersOf, useDepartments } from './api'
 export { useServiceChoice } from './service-choice'

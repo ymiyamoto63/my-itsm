@@ -20,7 +20,7 @@ import {
   type Tier,
 } from '@/features/configuration/service-catalog'
 import { useCurrentUser } from '@/features/platform/auth'
-import { useDepartments } from '@/features/platform/department'
+import { PortalLink, useDepartments } from '@/features/platform/department'
 import {
   useItService,
   useRequestTypes,
@@ -79,11 +79,10 @@ const entry = computed(() =>
 )
 const changeTier = useChangeTier()
 const departments = useDepartments()
-const departmentName = computed(
-  () =>
-    (departments.data.value ?? []).find(
-      (department) => department.id === itService.data.value?.departmentId,
-    )?.name,
+const department = computed(() =>
+  (departments.data.value ?? []).find(
+    (candidate) => candidate.id === itService.data.value?.departmentId,
+  ),
 )
 const isAdmin = computed(() => currentUser.data.value?.role === 'ADMIN')
 const manageable = computed(() => itService.data.value?.manageable === true)
@@ -250,7 +249,10 @@ function saveSettings() {
               <dt class="text-xs font-medium text-muted">
                 {{ t('itServiceAdmin.department') }}
               </dt>
-              <dd class="mt-1 text-sm">{{ departmentName ?? '—' }}</dd>
+              <dd class="mt-1 text-sm">{{ department?.name ?? '—' }}</dd>
+              <dd v-if="department?.portalUrl" class="mt-1">
+                <PortalLink :url="department.portalUrl" :department="department.name" />
+              </dd>
             </div>
             <div v-if="entry">
               <dt class="text-xs font-medium text-muted">

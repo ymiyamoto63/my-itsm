@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { handlersOf, membersOf, type Department } from '../api'
+import {
+  PORTAL_URL_LIMIT,
+  handlersOf,
+  isPortalUrl,
+  membersOf,
+  portalUrlOf,
+  type Department,
+} from '../api'
 
 const departments: Department[] = [
   {
     id: '00000000-0000-4000-8000-000000000001',
     name: 'システム管理部',
     administersSystem: true,
+    portalUrl: null,
     members: [
       { id: 'admin', displayName: '管理 一郎', role: 'LEAD' },
       { id: 'helper', displayName: '回答 二郎', role: 'REGULAR' },
@@ -15,6 +23,7 @@ const departments: Department[] = [
     id: '00000000-0000-4000-8000-000000000002',
     name: 'ネットワーク部',
     administersSystem: false,
+    portalUrl: 'https://network-portal.example.com/',
     members: [
       { id: 'lead', displayName: '網 三郎', role: 'LEAD' },
       { id: 'contractor', displayName: '委託 四郎', role: 'CONTRACT' },
@@ -40,5 +49,31 @@ describe('the staff of a service', () => {
       'lead',
     ])
     expect(handlersOf(departments, null).map((person) => person.id)).toEqual(['admin'])
+  })
+})
+
+describe('the portal URL of a department', () => {
+  it('accepts web addresses and an empty field', () => {
+    expect(isPortalUrl('')).toBe(true)
+    expect(isPortalUrl('  ')).toBe(true)
+    expect(isPortalUrl(' https://portal.example.com/a?b=1 ')).toBe(true)
+    expect(isPortalUrl('http://intra.example.com')).toBe(true)
+  })
+
+  it('rejects addresses that do not open a web page', () => {
+    expect(
+      [
+        'javascript:alert(1)',
+        'ftp://files.example.com/',
+        'portal.example.com',
+        'https://user:secret@portal.example.com/',
+        `https://portal.example.com/${'a'.repeat(PORTAL_URL_LIMIT)}`,
+      ].filter(isPortalUrl),
+    ).toEqual([])
+  })
+
+  it('sends a trimmed address, or nothing for an empty field', () => {
+    expect(portalUrlOf('  https://portal.example.com/  ')).toBe('https://portal.example.com/')
+    expect(portalUrlOf('   ')).toBeNull()
   })
 })

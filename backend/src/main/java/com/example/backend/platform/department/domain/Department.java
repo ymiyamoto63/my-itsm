@@ -2,8 +2,14 @@ package com.example.backend.platform.department.domain;
 
 import com.example.backend.platform.identity.domain.UserId;
 import java.util.List;
+import org.jspecify.annotations.Nullable;
 
-public record Department(DepartmentId id, String name, boolean administersSystem, List<DepartmentMember> members) {
+public record Department(
+        DepartmentId id,
+        String name,
+        boolean administersSystem,
+        @Nullable PortalUrl portalUrl,
+        List<DepartmentMember> members) {
 
     public Department {
         members = List.copyOf(members);
