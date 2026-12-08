@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import AppIcon from '@/shared/ui/AppIcon.vue'
 
-defineProps<{ url: string; department: string }>()
+defineProps<{ url: string; label: string }>()
 
 const { t } = useI18n()
 </script>
@@ -13,7 +13,7 @@ const { t } = useI18n()
     target="_blank"
     rel="noopener noreferrer"
     class="inline-flex items-center gap-1 text-sm font-medium text-primary-strong hover:underline"
-    :aria-label="t('department.portal.openLabel', { name: department })"
+    :aria-label="label"
   >
     {{ t('department.portal.open') }}
     <AppIcon name="external-link" class="size-4" />

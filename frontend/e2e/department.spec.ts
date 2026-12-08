@@ -94,8 +94,20 @@ test('the portal of a department opens in a new tab from its services', async ({
   const tab = await opened
   await expect(tab).toHaveURL(portal)
   await tab.close()
+  await contractService(page, `ポータル ${key}`)
+  await signOut(page)
 
-  await page.goto('departments')
+  await signIn('customer', `portal/${key}`)
+  const customerLink = page.getByRole('link', {
+    name: 'このサービスを提供する部門のポータルを開く (新しいタブ)',
+  })
+  await expect(customerLink).toHaveAttribute('href', portal)
+  await expect(customerLink).toHaveAttribute('target', '_blank')
+  await expect(page.getByText(department)).toHaveCount(0)
+  await signOut(page)
+
+  await signIn('admin', 'departments')
+
   await page.getByRole('button', { name: `${department} を編集` }).click()
   await page.getByLabel('ポータルの URL').fill('')
   await page.getByRole('button', { name: '保存' }).click()

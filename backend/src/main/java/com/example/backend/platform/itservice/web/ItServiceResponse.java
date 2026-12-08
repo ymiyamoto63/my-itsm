@@ -14,11 +14,13 @@ record ItServiceResponse(
         String description,
         @Nullable UUID departmentId,
         boolean manageable,
+        @Nullable String departmentPortalUrl,
         Portal portal) {
 
     record Portal(String greeting, PortalColor color, PortalIcon icon) {}
 
-    static ItServiceResponse of(ItService itService, User viewer, boolean manageable) {
+    static ItServiceResponse of(
+            ItService itService, User viewer, boolean manageable, @Nullable String departmentPortalUrl) {
         return new ItServiceResponse(
                 itService.id().value(),
                 itService.key().value(),
@@ -26,6 +28,7 @@ record ItServiceResponse(
                 itService.details().description(),
                 viewer.role().isStaff() ? itService.details().department().value() : null,
                 manageable,
+                departmentPortalUrl,
                 new Portal(
                         itService.portal().greeting(),
                         itService.portal().color(),

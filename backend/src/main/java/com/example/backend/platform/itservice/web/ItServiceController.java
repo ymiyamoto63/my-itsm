@@ -1,5 +1,7 @@
 package com.example.backend.platform.itservice.web;
 
+import com.example.backend.platform.department.domain.DepartmentId;
+import com.example.backend.platform.department.domain.PortalUrl;
 import com.example.backend.platform.identity.application.SignedInUser;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.itservice.application.ItServiceAdministration;
@@ -9,6 +11,7 @@ import com.example.backend.platform.itservice.domain.RequestTypeId;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
@@ -34,8 +37,9 @@ class ItServiceController {
 
     @GetMapping
     List<ItServiceResponse> list(@AuthenticationPrincipal SignedInUser signedIn) {
+        Map<DepartmentId, PortalUrl> portals = administration.departmentPortals();
         return administration.listItServicesFor(signedIn.user()).stream()
-                .map(itService -> respond(itService, signedIn.user()))
+                .map(itService -> respond(itService, signedIn.user(), portals))
                 .toList();
     }
 
@@ -136,6 +140,15 @@ class ItServiceController {
     }
 
     private ItServiceResponse respond(ItService itService, User viewer) {
-        return ItServiceResponse.of(itService, viewer, administration.manages(viewer, itService.key()));
+        return respond(itService, viewer, administration.departmentPortals());
+    }
+
+    private ItServiceResponse respond(ItService itService, User viewer, Map<DepartmentId, PortalUrl> portals) {
+        PortalUrl portal = portals.get(itService.details().department());
+        return ItServiceResponse.of(
+                itService,
+                viewer,
+                administration.manages(viewer, itService.key()),
+                portal == null ? null : portal.value());
     }
 }

@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AnnouncementBanner } from '@/features/self-service/announcement'
 import { PublishedArticles } from '@/features/self-service/knowledge'
+import { PortalLink } from '@/features/platform/department'
 import { PortalBanner, useItService, useRequestTypes } from '@/features/platform/it-service'
 import { cardClass } from '@/shared/ui/classes'
 import EmptyState from '@/shared/ui/EmptyState.vue'
@@ -42,6 +43,16 @@ function chipClass(pressed: boolean) {
     <QueryState :queries="[itService, requestTypes]" :not-found="t('portal.itServiceNotFound')">
       <template v-if="itService.data.value">
         <PortalBanner :it-service="itService.data.value" class="mt-3" />
+        <p
+          v-if="itService.data.value.departmentPortalUrl"
+          class="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted"
+        >
+          {{ t('portal.departmentPortal') }}
+          <PortalLink
+            :url="itService.data.value.departmentPortalUrl"
+            :label="t('portal.departmentPortalLabel')"
+          />
+        </p>
         <AnnouncementBanner :it-service-key="itServiceKey" class="mt-4" />
 
         <h2 class="mt-8 text-sm font-semibold text-muted">
