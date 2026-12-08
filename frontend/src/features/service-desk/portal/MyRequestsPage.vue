@@ -6,7 +6,12 @@ import { useCurrentUser } from '@/features/platform/auth'
 import { useMyCompanies, useMyOrganizations } from '@/features/platform/organization'
 import { useMyRequests, useSharingName } from '@/features/service-desk/request'
 import AppIcon from '@/shared/ui/AppIcon.vue'
-import { cardClass, inlineInputClass, quietButtonClass } from '@/shared/ui/classes'
+import {
+  cardClass,
+  inlineInputClass,
+  primaryButtonClass,
+  quietButtonClass,
+} from '@/shared/ui/classes'
 import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import {
@@ -192,7 +197,11 @@ const countClass = 'rounded-full bg-sunken-strong/70 px-1.5 text-xs tabular-nums
           {{ t(`portal.viewLead.${view}`) }}
         </p>
 
-        <EmptyState v-if="viewIsEmpty" class="mt-6" :message="t(`portal.viewEmpty.${view}`)" />
+        <EmptyState v-if="viewIsEmpty" class="mt-6" :message="t(`portal.viewEmpty.${view}`)">
+          <RouterLink :to="{ name: 'home' }" :class="primaryButtonClass">
+            {{ t('portal.raiseRequest') }}
+          </RouterLink>
+        </EmptyState>
         <template v-else>
           <div class="mt-4 flex flex-wrap items-center gap-3">
             <label class="relative min-w-0 flex-1 basis-60">
