@@ -1,7 +1,16 @@
 package com.example.backend.integration.assistant.application;
 
+import com.example.backend.integration.assistant.domain.Proposal;
 import com.example.backend.integration.assistant.domain.SearchResult;
 import com.example.backend.platform.identity.domain.User;
+import com.example.backend.platform.itservice.application.ItServiceAdministration;
+import com.example.backend.platform.itservice.domain.FieldId;
+import com.example.backend.platform.itservice.domain.FormField;
+import com.example.backend.platform.itservice.domain.ItService;
+import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.itservice.domain.RequestType;
+import com.example.backend.platform.itservice.domain.RequestTypeId;
+import com.example.backend.platform.workflow.domain.ReporterAction;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.selfservice.helpcenter.application.HelpCenter;
 import com.example.backend.selfservice.helpcenter.domain.HelpCenterResults.FoundArticle;
@@ -11,14 +20,19 @@ import com.example.backend.servicedesk.request.domain.Activity;
 import com.example.backend.servicedesk.request.domain.ActivityChange;
 import com.example.backend.servicedesk.request.domain.QueueFilter;
 import com.example.backend.servicedesk.request.domain.QueueQuery;
+import com.example.backend.servicedesk.request.domain.RequestContent;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SearchTerms;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.function.Supplier;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -26,15 +40,19 @@ public class AssistantTools {
 
     public static final int RESULT_LIMIT = 5;
     public static final int TEXT_LIMIT = 3_000;
+    static final String TOO_MANY_PROPOSALS = "1 回の答えで見せられる案は " + Proposal.MAX_PER_ANSWER + " 件までです。";
 
     private final HelpCenter helpCenter;
     private final RequestPortal requests;
     private final RequestDesk desk;
+    private final ItServiceAdministration itServices;
 
-    AssistantTools(HelpCenter helpCenter, RequestPortal requests, RequestDesk desk) {
+    AssistantTools(
+            HelpCenter helpCenter, RequestPortal requests, RequestDesk desk, ItServiceAdministration itServices) {
         this.helpCenter = helpCenter;
         this.requests = requests;
         this.desk = desk;
+        this.itServices = itServices;
     }
 
     public Toolbox forAsker(User asker) {
@@ -45,6 +63,7 @@ public class AssistantTools {
 
         private final User asker;
         private final List<SearchResult> found = new ArrayList<>();
+        private final List<Proposal> proposals = new ArrayList<>();
 
         private Toolbox(User asker) {
             this.asker = asker;
@@ -164,8 +183,103 @@ public class AssistantTools {
             });
         }
 
+        public synchronized String listRequestForms(@Nullable String service) {
+            return answering(() -> {
+                List<ItService> offered = service == null || service.isBlank()
+                        ? itServices.listItServicesFor(asker)
+                        : List.of(itServices.getItServiceFor(asker, new ItServiceKey(service.strip())));
+                StringBuilder text = new StringBuilder();
+                for (ItService itService : offered) {
+                    text.append("サービス ")
+                            .append(itService.key().value())
+                            .append(' ')
+                            .append(itService.details().name())
+                            .append('\n');
+                    for (RequestType type : itServices.listRequestTypesFor(asker, itService.key())) {
+                        text.append("- フォーム ")
+                                .append(type.id().value())
+                                .append(' ')
+                                .append(type.name())
+                                .append(": ")
+                                .append(type.description())
+                                .append('\n');
+                        for (FormField field : type.fields()) {
+                            text.append("  - 項目 ")
+                                    .append(field.id().value())
+                                    .append(' ')
+                                    .append(field.definition().label())
+                                    .append(" (")
+                                    .append(field.definition().kind().name())
+                                    .append(field.definition().required() ? "、必須" : "")
+                                    .append(
+                                            field.definition().options().isEmpty()
+                                                    ? ""
+                                                    : "、選択肢 "
+                                                            + String.join(
+                                                                    " / ",
+                                                                    field.definition()
+                                                                            .options()))
+                                    .append(")\n");
+                        }
+                    }
+                }
+                return text.isEmpty() ? "依頼を出せるサービスはありません。" : text.toString().strip();
+            });
+        }
+
+        public synchronized String proposeRequest(
+                String service,
+                String form,
+                String summary,
+                @Nullable String details,
+                @Nullable Map<String, String> fields) {
+            if (proposals.size() >= Proposal.MAX_PER_ANSWER) {
+                return TOO_MANY_PROPOSALS;
+            }
+            return answering(() -> {
+                ItServiceKey key = new ItServiceKey(service.strip());
+                RequestType type = itServices.getRequestTypeFor(asker, key, new RequestTypeId(uuidOf(form)));
+                RequestContent content =
+                        RequestContent.fill(type, summary, details == null ? "" : details, answersOf(fields));
+                proposals.add(new Proposal.NewRequest(
+                        key, itServices.getItServiceFor(asker, key).details().name(), type.id(), type.name(), content));
+                return "依頼の案を利用者に見せました。利用者が確かめて送るまで、依頼は作られません。";
+            });
+        }
+
+        public synchronized String proposeReply(String key, String body, boolean internal) {
+            if (proposals.size() >= Proposal.MAX_PER_ANSWER) {
+                return TOO_MANY_PROPOSALS;
+            }
+            if (internal && !forStaff()) {
+                return "社内メモは担当者だけが書けます。";
+            }
+            return answering(() -> {
+                ServiceRequest request = requests.get(asker, RequestKey.parse(key.strip()));
+                if (!forStaff() && !reporterMayReply(request)) {
+                    return "この依頼には、いまは返信できません。";
+                }
+                proposals.add(new Proposal.Reply(
+                        request.key(),
+                        request.content().summary(),
+                        new ActivityChange.Commented(body, internal).body(),
+                        internal,
+                        forStaff()));
+                return "返信の案を利用者に見せました。利用者が確かめて送るまで、返信は送られません。";
+            });
+        }
+
+        private boolean reporterMayReply(ServiceRequest request) {
+            return request.mayTake(asker, ReporterAction.REPLY)
+                    && request.status().category().reporterActions().contains(ReporterAction.REPLY);
+        }
+
         public synchronized List<SearchResult> found() {
             return List.copyOf(found);
+        }
+
+        public synchronized List<Proposal> proposals() {
+            return List.copyOf(proposals);
         }
 
         private int cite(String documentId, String title, String path) {
@@ -199,6 +313,22 @@ public class AssistantTools {
                         null,
                         null)
                 .toFilter();
+    }
+
+    private static Map<FieldId, String> answersOf(@Nullable Map<String, String> fields) {
+        Map<FieldId, String> answers = new LinkedHashMap<>();
+        if (fields != null) {
+            fields.forEach((id, value) -> answers.put(new FieldId(uuidOf(id)), value));
+        }
+        return answers;
+    }
+
+    private static UUID uuidOf(String id) {
+        try {
+            return UUID.fromString(id.strip());
+        } catch (IllegalArgumentException notAnId) {
+            throw new InvalidInputException("not an id: " + id);
+        }
     }
 
     private static String answering(Supplier<String> tool) {

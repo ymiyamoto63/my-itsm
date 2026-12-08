@@ -8,6 +8,7 @@ IT サービスマネジメント (ITSM) のサービスデスクです。提供
 | [docs/roadmap.md](docs/roadmap.md) | フェーズの計画と進捗、各フェーズの設計 |
 | [docs/db/README.md](docs/db/README.md) | DB の論理設計と物理設計 (ドメインごとのファイルの目次) |
 | [docs/demo.md](docs/demo.md) | インターネットに公開してデモをする手順 (VM へのデプロイを含む) |
+| [docs/production.md](docs/production.md) | 本番で動かすときの設定 (環境変数、HTTPS、死活監視、ログ) |
 | [CLAUDE.md](CLAUDE.md) | 開発のルールと、コミット前に通すチェック |
 
 機能と使い方は、アプリの「マニュアル」(`/manual`) と「用語集」(`/glossary`) で説明しています。
@@ -16,7 +17,7 @@ IT サービスマネジメント (ITSM) のサービスデスクです。提供
 
 | サービス | 中身 | ポート |
 | --- | --- | --- |
-| `web` | Vue 3 + Vite でビルドした静的ファイルを nginx で配信。`/api/` と `/actuator/health` を `backend` へ転送 | `8080` |
+| `web` | Vue 3 + Vite でビルドした静的ファイルを nginx で配信。`/api/` と死活監視の `/livez`・`/readyz` を `backend` へ転送 | `8080` |
 | `backend` | Spring Boot 4 (Java 25) + Flyway + JDBC | 外部公開なし |
 | `db` | PostgreSQL 18 | `127.0.0.1:5432` |
 | `mailpit` | 開発用の SMTP サーバー。backend が送った通知メールを http://localhost:8025 で読める (外には送らない) | `127.0.0.1:8025` |

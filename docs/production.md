@@ -1,0 +1,50 @@
+# 本番の運用
+
+本番では `prod` プロファイルで起動します (`SPRING_PROFILES_ACTIVE=prod`)。`dev` プロファイルの開発用データ (パスワードが `password` のアカウントなど) と API の仕様 (`/api/openapi.json`) は読み込みません。デモの環境 (`docs/demo.md`) は `dev` プロファイルのままです。
+
+## 環境変数
+
+既定値の無いものは、設定しないと起動に失敗します。
+
+| 環境変数 | 内容 | 既定値 |
+| --- | --- | --- |
+| `APP_BASE_URL` | 利用者が開く URL (`https://` で始める)。メールのリンクと OAuth の発行者に使う | なし |
+| `APP_INBOUND_MAIL_TOKEN` | メールの中継サービスが `POST /api/inbound-mail` に付けるトークン。32 文字以上の乱数にする | なし |
+| `APP_MAIL_FROM` | 送るメールの差出人 (`名前 <アドレス>`) | なし |
+| `MAIL_HOST` | 送信に使う SMTP サーバー | なし |
+| `MAIL_PORT` | SMTP のポート | `587` |
+| `MAIL_USERNAME`・`MAIL_PASSWORD` | SMTP の認証 | 空 |
+| `MAIL_SMTP_AUTH` | SMTP の認証をするか | `true` |
+| `MAIL_STARTTLS_REQUIRED` | STARTTLS で暗号化できないときに送らないか | `true` |
+| `SESSION_TIMEOUT` | 操作の無いログインの有効期間 | `8h` |
+| `MANAGEMENT_PORT` | メトリクスを出すポート。外に公開しない | `8081` |
+| `SPRING_DATASOURCE_URL`・`SPRING_DATASOURCE_USERNAME`・`SPRING_DATASOURCE_PASSWORD` | アプリが使う DB の接続 (権限を絞った利用者) | なし |
+| `SPRING_FLYWAY_USER`・`SPRING_FLYWAY_PASSWORD` | マイグレーションに使う DB の所有者 | なし |
+| `APP_ASSISTANT_CLAUDE_*` | AI アシスタント (README の「AI アシスタント」) | 空 (使わない) |
+
+秘密の値 (トークン、パスワード、API キー) はリポジトリに書かず、ホスティング先の秘密情報の仕組みで渡します。
+
+## HTTPS
+
+TLS はアプリの前に置くロードバランサーかリバースプロキシで終端し、`X-Forwarded-Proto: https` を付けて `web` (nginx) に転送します。
+
+- HTTPS で届いた要求には `Strict-Transport-Security` を返します (API は Spring Security、画面は nginx)。HTTP で届いた要求には返しません。
+- `prod` ではログインのクッキーに `Secure` を付け、HTTPS でだけ送らせます。
+
+## 死活監視
+
+| URL | ポート | 内容 |
+| --- | --- | --- |
+| `/livez` | アプリ (`8080`、nginx からも転送) | プロセスが動いているか |
+| `/readyz` | アプリ (`8080`、nginx からも転送) | 要求を受けられるか (DB を含む)。外形監視とロードバランサーの確認に使う |
+| `/actuator/prometheus` | `MANAGEMENT_PORT` (`8081`) | Prometheus の形式のメトリクス (要求の数と時間、JVM など) |
+
+`/livez`・`/readyz` は状態 (`{"status":"UP"}`) だけを返し、内訳は出しません。メトリクスのポートはアプリと同じネットワークの中からだけ読めるようにし、外には公開しません。
+
+## ログ
+
+`prod` では標準出力に 1 行 1 件の JSON (Elastic Common Schema) でログを出します。ホスティング先のログの収集で読み込み、`log.level` が `ERROR` の行で通知します。
+
+## 停止
+
+`SIGTERM` を受けると新しい要求を断り、処理中の要求を最大 30 秒待ってから止まります。

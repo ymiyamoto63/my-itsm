@@ -8,15 +8,22 @@ import { inputClass, primaryButtonClass, quietButtonClass } from '@/shared/ui/cl
 import { contextOf, type AssistantContext } from './context'
 import { useConversation } from './conversation'
 import { useAssistantPanel } from './panel'
+import ProposalCard from './ProposalCard.vue'
+import type { ProposalSender } from './proposals'
 import type { AssistantReplier } from './replier'
 import { starterPromptsFor, type StarterPrompt } from './starter-prompts'
 
-const props = defineProps<{ role: Role; connected: boolean; replier?: AssistantReplier }>()
+const props = defineProps<{
+  role: Role
+  connected: boolean
+  replier?: AssistantReplier
+  proposalSender?: ProposalSender
+}>()
 
 const { t } = useI18n()
 const route = useRoute()
 const { setOpen } = useAssistantPanel()
-const { turns, waiting, ask, clear } = useConversation(props.replier)
+const { turns, waiting, ask, clear, outcomeOf, settle } = useConversation(props.replier)
 
 const draft = ref('')
 const dismissedPath = ref<string | null>(null)
@@ -169,6 +176,17 @@ function startOver() {
               <p v-else class="max-w-[85%] rounded-2xl rounded-bl-sm bg-sunken px-3 py-2 text-sm">
                 {{ t(`assistant.replies.${turn.reply.kind}`) }}
               </p>
+              <template v-if="turn.reply.kind === 'answer'">
+                <ProposalCard
+                  v-for="(proposal, index) in turn.reply.proposals"
+                  :key="index"
+                  class="mt-2"
+                  :proposal="proposal"
+                  :outcome="outcomeOf(turn.id, index)"
+                  :sender="proposalSender"
+                  @settle="settle(turn.id, index, $event)"
+                />
+              </template>
             </template>
           </li>
           <li v-if="waiting && lastText === ''" class="text-sm text-muted" aria-live="polite">

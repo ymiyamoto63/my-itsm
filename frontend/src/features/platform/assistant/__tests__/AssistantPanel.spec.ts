@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { VueQueryPlugin } from '@tanstack/vue-query'
 import { createI18n } from 'vue-i18n'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import type { Role } from '@/features/platform/auth'
@@ -35,6 +36,7 @@ async function mountPanel(
     global: {
       plugins: [
         router,
+        VueQueryPlugin,
         createI18n({ legacy: false, locale: 'ja', messages: { ja: assistantMessages } }),
       ],
     },
@@ -85,6 +87,7 @@ describe('AssistantPanel', () => {
               { n: 1, title: '社外から VPN', path: '/portal/NET/articles/1' },
               { n: 2, title: 'NET-3 VPN が切れる', path: '/requests/NET-3' },
             ],
+            proposals: [],
           })
         }
       })
@@ -152,5 +155,34 @@ describe('AssistantPanel', () => {
     await buttonNamed(wrapper, '新しい会話').trigger('click')
 
     expect(wrapper.find('[role="log"]').exists()).toBe(false)
+  })
+
+  it('shows the proposals of an answer and remembers when one was dismissed', async () => {
+    const replier: AssistantReplier = () =>
+      Promise.resolve({
+        kind: 'answer',
+        text: '返信の案を作りました。',
+        citations: [],
+        proposals: [
+          {
+            kind: 'REPLY',
+            key: 'NET-3',
+            summary: 'VPN が切れる',
+            body: '再起動しました',
+            internal: false,
+            asStaff: false,
+          },
+        ],
+      })
+    const { wrapper } = await mountPanel('CUSTOMER', '/', replier, true)
+    await wrapper.get('textarea').setValue('返信して')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(wrapper.get('[role="log"] h3').text()).toBe('返信の案')
+    await buttonNamed(wrapper, '取りやめる').trigger('click')
+
+    expect(wrapper.get('[role="log"]').text()).toContain('取りやめました。')
+    expect(wrapper.find('[role="log"] form').exists()).toBe(false)
   })
 })

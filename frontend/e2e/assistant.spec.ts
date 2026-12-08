@@ -1,4 +1,4 @@
-import { expect, signOut, test } from './fixtures'
+import { expect, signOut, statusMessage, test } from './fixtures'
 
 test('the assistant panel answers that no AI is connected and forgets the talk at sign-out', async ({
   page,
@@ -61,4 +61,52 @@ test('an admin can turn the assistant off for everyone and back on', async ({ pa
   await signIn('admin', 'admin/users')
   await page.getByLabel('AI アシスタントを使えるようにする').check()
   await expect(button).toBeVisible()
+})
+
+test('a reply the assistant proposes is sent only when the customer confirms it', async ({
+  page,
+  signIn,
+}) => {
+  const summary = `プリンターが動かない ${String(Date.now())}`
+  await signIn('customer', 'portal/NET')
+  await page.getByRole('link', { name: /通信の障害/ }).click()
+  await page.getByLabel('件名').fill(summary)
+  await page.getByLabel('影響の大きさ').selectOption('自分だけ')
+  await page.getByRole('button', { name: '送信' }).click()
+  await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
+  const key = page.url().split('/').at(-1) ?? ''
+  const proposal = {
+    kind: 'REPLY',
+    key,
+    summary,
+    body: '再起動したら直りました',
+    internal: false,
+    asStaff: false,
+  }
+  await page.route('**/api/assistant/replies', (route) =>
+    route.fulfill({
+      contentType: 'text/event-stream',
+      body: [
+        'event:text\ndata:{"text":"返信の案を作りました。"}\n\n',
+        `event:proposals\ndata:${JSON.stringify([proposal])}\n\n`,
+        'event:citations\ndata:[]\n\n',
+        'event:done\ndata:\n\n',
+      ].join(''),
+    }),
+  )
+
+  await page.getByRole('button', { name: 'AI アシスタントを開く' }).click()
+  const panel = page.getByRole('complementary', { name: 'AI アシスタント' })
+  await panel.getByLabel('AI アシスタントへのメッセージ').fill('直ったと返信して')
+  await panel.getByLabel('AI アシスタントへのメッセージ').press('Enter')
+  const card = panel.getByRole('region', { name: '返信の案' })
+  await expect(card).toContainText('まだ送っていません')
+  await expect(page.getByText('再起動したら直りました')).toHaveCount(0)
+
+  await card.getByLabel('本文').fill('再起動したら直りました。ありがとうございました')
+  await card.getByRole('button', { name: 'この内容で送る' }).click()
+  await expect(statusMessage(card)).toContainText('送りました。')
+  await expect(
+    page.getByRole('main').getByText('再起動したら直りました。ありがとうございました'),
+  ).toBeVisible()
 })

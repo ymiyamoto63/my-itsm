@@ -13,7 +13,7 @@
 1. Actions でバックエンドと Web のイメージをビルドし (依存の層は Actions のキャッシュから使う)、`docker save` で 1 つのファイルにする
 2. SSH で VM に入り、`deploy/bootstrap.sh` を実行する。Docker と compose が無ければ入れ、ログの量に上限を付け、メモリが 4 GB 未満で swap が無ければ 2 GB の swap を作る。`/opt/my-itsm/.env` に DB のパスワードとメールの受信のトークンを乱数で作る (初回だけ。以後は同じ値を使う)。何度実行しても同じ状態になる
 3. イメージと `compose.yaml`、`deploy/` を `/opt/my-itsm` に送り、`deploy/deploy.sh` がイメージを読み込んで `docker compose up --wait` で起動する。古いイメージは消す
-4. Actions から `http://<VM>/actuator/health` が応答することを確かめる
+4. Actions から `http://<VM>/readyz` が応答することを確かめる
 
 VM で動くのは Docker だけで、ビルドはしません。DB のデータは VM の Docker のボリュームにあり、デプロイしても消えません。コンテナは VM を再起動しても自動で起動します。
 

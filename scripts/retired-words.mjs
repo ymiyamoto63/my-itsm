@@ -36,7 +36,7 @@ export const RETIRED = [
   { pattern: /(自分|組織)の問い合わせ/, concept: '依頼の別の呼び名 (2026-12-05 にポータルのタブを「自分の依頼」「組織の依頼」に統一)' },
 ]
 
-const HISTORY = [/^backend\/src\/main\/resources\/db\/migration\/V\d+__/, /^docs\/roadmap\.md$/, /^scripts\/retired-words(\.test)?\.mjs$/]
+const HISTORY = [/^docs\/model-review\.md$/, /^backend\/src\/main\/resources\/db\/migration\/V\d+__/, /^docs\/roadmap\.md$/, /^scripts\/retired-words(\.test)?\.mjs$/]
 
 const MIGRATION_NAME = /V\d+__\w+\.sql/g
 

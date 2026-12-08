@@ -89,6 +89,7 @@ describe('useConversation', () => {
         kind: 'answer',
         text: `答え ${String(asked.length)}`,
         citations: [],
+        proposals: [],
       })
     })
 
@@ -105,5 +106,18 @@ describe('useConversation', () => {
       ],
     })
     expect(turns.value.map((turn) => turn.from)).toEqual(['user', 'assistant', 'user', 'assistant'])
+  })
+
+  it('remembers what became of each proposal until the conversation is cleared', async () => {
+    const { turns, ask, outcomeOf, settle, clear } = useConversation(notConnected)
+    await ask('依頼を出して', null)
+    const answer = turns.value[1]?.id ?? -1
+
+    settle(answer, 1, { kind: 'sent', key: 'NET-4' })
+
+    expect(outcomeOf(answer, 1)).toEqual({ kind: 'sent', key: 'NET-4' })
+    expect(outcomeOf(answer, 0)).toBeNull()
+    clear()
+    expect(outcomeOf(answer, 1)).toBeNull()
   })
 })

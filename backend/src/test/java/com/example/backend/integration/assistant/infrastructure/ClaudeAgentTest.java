@@ -2,13 +2,16 @@ package com.example.backend.integration.assistant.infrastructure;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.example.backend.ApiTest;
 import com.example.backend.integration.assistant.application.AssistantAgent;
 import com.example.backend.integration.assistant.application.AssistantTools;
 import com.example.backend.integration.assistant.domain.ConversationTurn;
+import com.example.backend.integration.assistant.domain.Proposal;
 import com.example.backend.integration.assistant.domain.SearchResult;
 import com.example.backend.platform.identity.application.SignedInUser;
+import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetAddress;
@@ -146,6 +149,121 @@ class ClaudeAgentTest extends ApiTest {
         assertThat(ask(email("alice"), ClaudeAgent.LIST_MY_REQUESTS, "{}").text())
                 .contains(key + " VPN が切れる " + stamp);
         assertThat(ask(email("bob"), ClaudeAgent.LIST_MY_REQUESTS, "{}").text()).isEqualTo("答え: あなたの依頼はありません。");
+    }
+
+    @Test
+    void listsTheFormsTheAskerMayUseWithTheirFields() {
+        String fieldsType = typeWithRequiredField();
+
+        String forms = tools.forAsker(signIn(email("alice")).user()).listRequestForms(" " + itServiceKey + " ");
+
+        assertThat(forms)
+                .startsWith("サービス " + itServiceKey + " 回線\n")
+                .contains("- フォーム " + typeId + " 相談: \n")
+                .contains("- フォーム " + fieldsType + " 機器の故障: 壊れた機器\n")
+                .contains(" 機器 (SELECT、必須、選択肢 PC / プリンター)");
+        assertThat(tools.forAsker(signIn(email("alice")).user()).listRequestForms(null))
+                .contains("サービス " + itServiceKey + " 回線");
+        assertThat(tools.forAsker(signIn(email("alice")).user()).listRequestForms("NOPE"))
+                .contains("見つかりません");
+    }
+
+    @Test
+    void proposesARequestWithoutCreatingIt() {
+        String fieldsType = typeWithRequiredField();
+        String field =
+                read(get("/api/services/" + itServiceKey + "/request-types/" + fieldsType, admin), "$.fields[0].id");
+
+        Answer proposed = ask(
+                email("alice"),
+                ClaudeAgent.PROPOSE_REQUEST,
+                "{\"service\": \"" + itServiceKey + "\", \"form\": \"" + fieldsType
+                        + "\", \"summary\": \" プリンターが動かない \", \"fields\": {\"" + field + "\": \"プリンター\"}}");
+
+        assertThat(proposed.text()).contains("利用者が確かめて送るまで、依頼は作られません");
+        assertThat(proposed.proposals()).singleElement().isInstanceOfSatisfying(Proposal.NewRequest.class, request -> {
+            assertThat(request.itService().value()).isEqualTo(itServiceKey);
+            assertThat(request.itServiceName()).isEqualTo("回線");
+            assertThat(request.requestType().value().toString()).isEqualTo(fieldsType);
+            assertThat(request.requestTypeName()).isEqualTo("機器の故障");
+            assertThat(request.content().summary()).isEqualTo("プリンターが動かない");
+            assertThat(request.content().details()).isEmpty();
+            assertThat(request.content().answers())
+                    .extracting(answer -> answer.fieldId().value().toString(), answer -> answer.value())
+                    .containsExactly(tuple(field, "プリンター"));
+        });
+        assertThat(body(get("/api/requests/mine", alice))).isEqualTo("[]");
+    }
+
+    @Test
+    void tellsTheModelWhatIsWrongWithAProposedRequest() {
+        String fieldsType = typeWithRequiredField();
+        AssistantTools.Toolbox toolbox = tools.forAsker(signIn(email("alice")).user());
+
+        assertThat(toolbox.proposeRequest(itServiceKey, fieldsType, "動かない", null, null))
+                .startsWith("入力が正しくありません");
+        assertThat(toolbox.proposeRequest(itServiceKey, "not-an-id", "動かない", null, null))
+                .startsWith("入力が正しくありません");
+        assertThat(toolbox.proposeRequest(itServiceKey, UUID.randomUUID().toString(), "動かない", "", Map.of()))
+                .contains("見つかりません");
+        assertThat(toolbox.proposals()).isEmpty();
+    }
+
+    @Test
+    void proposesRepliesOnlyWhereTheAskerMayReply() {
+        String key = submit();
+        AssistantTools.Toolbox staff = tools.forAsker(signIn(email("agent")).user());
+        assertThat(staff.proposeReply(key, "回線業者に連絡済み", true)).contains("返信は送られません");
+        assertThat(tools.forAsker(signIn(email("bob")).user()).proposeReply(key, "横から", false))
+                .contains("見つかりません");
+        AssistantTools.Toolbox reporter = tools.forAsker(signIn(email("alice")).user());
+
+        assertThat(reporter.proposeReply(" " + key + " ", " 再起動しました ", false)).contains("返信は送られません");
+        assertThat(reporter.proposeReply(key, "メモ", true)).isEqualTo("社内メモは担当者だけが書けます。");
+        assertThat(reporter.proposeReply(key, " ", false)).startsWith("入力が正しくありません");
+        assertThat(reporter.proposals())
+                .containsExactly(
+                        new Proposal.Reply(RequestKey.parse(key), "VPN が切れる " + stamp, "再起動しました", false, false));
+        assertThat(staff.proposals())
+                .containsExactly(
+                        new Proposal.Reply(RequestKey.parse(key), "VPN が切れる " + stamp, "回線業者に連絡済み", true, true));
+    }
+
+    @Test
+    void aCustomerCannotBeOfferedAReplyToAClosedRequest() {
+        String key = submit();
+        assertThat(transition(key, "RESOLVED", agent)).hasStatusOk();
+        assertThat(transition(key, "CLOSED", admin)).hasStatusOk();
+
+        assertThat(tools.forAsker(signIn(email("alice")).user()).proposeReply(key, "まだ動かない", false))
+                .isEqualTo("この依頼には、いまは返信できません。");
+        assertThat(tools.forAsker(signIn(email("agent")).user()).proposeReply(key, "完了しました", false))
+                .contains("返信は送られません");
+    }
+
+    @Test
+    void showsAtMostThreeProposalsInOneAnswer() {
+        String key = submit();
+        AssistantTools.Toolbox reporter = tools.forAsker(signIn(email("alice")).user());
+        for (int i = 0; i < Proposal.MAX_PER_ANSWER; i++) {
+            assertThat(reporter.proposeReply(key, "返信 " + i, false)).contains("返信は送られません");
+        }
+
+        assertThat(reporter.proposeReply(key, "もう 1 件", false)).isEqualTo("1 回の答えで見せられる案は 3 件までです。");
+        assertThat(reporter.proposeRequest(itServiceKey, typeId, "もう 1 件", null, null))
+                .isEqualTo("1 回の答えで見せられる案は 3 件までです。");
+        assertThat(reporter.proposals()).hasSize(Proposal.MAX_PER_ANSWER);
+    }
+
+    @Test
+    void proposesAReplyWhenClaudeAsksForIt() {
+        String key = submit();
+
+        Answer proposed =
+                ask(email("alice"), ClaudeAgent.PROPOSE_REPLY, "{\"key\": \"" + key + "\", \"body\": \"直りました\"}");
+
+        assertThat(proposed.proposals())
+                .containsExactly(new Proposal.Reply(RequestKey.parse(key), "VPN が切れる " + stamp, "直りました", false, false));
     }
 
     @Test
@@ -338,12 +456,18 @@ class ClaudeAgentTest extends ApiTest {
         claude.run(asker.user(), List.of(new ConversationTurn(ConversationTurn.Speaker.USER, "教えて")), recorder);
 
         assertThat(model.offered)
-                .startsWith(ClaudeAgent.SEARCH_ARTICLES, ClaudeAgent.GET_REQUEST, ClaudeAgent.LIST_MY_REQUESTS);
+                .startsWith(
+                        ClaudeAgent.SEARCH_ARTICLES,
+                        ClaudeAgent.GET_REQUEST,
+                        ClaudeAgent.LIST_MY_REQUESTS,
+                        ClaudeAgent.LIST_REQUEST_FORMS,
+                        ClaudeAgent.PROPOSE_REQUEST,
+                        ClaudeAgent.PROPOSE_REPLY);
         assertThat(model.offered.contains(ClaudeAgent.SEARCH_RESOLVED_REQUESTS))
                 .isEqualTo(asker.user().role().isStaff());
         List<SearchResult> found = recorder.found;
         assertThat(found).isNotNull();
-        return new Answer(String.join("", recorder.texts), found == null ? List.of() : found);
+        return new Answer(String.join("", recorder.texts), found == null ? List.of() : found, recorder.proposals);
     }
 
     private SignedInUser signIn(String email) {
@@ -377,6 +501,31 @@ class ClaudeAgentTest extends ApiTest {
                 "$.id");
     }
 
+    private String typeWithRequiredField() {
+        return read(
+                post(
+                        "/api/services/" + itServiceKey + "/request-types",
+                        Map.of(
+                                "name",
+                                "機器の故障",
+                                "description",
+                                "壊れた機器",
+                                "workCategory",
+                                "INCIDENT",
+                                "fields",
+                                List.of(Map.of(
+                                        "label",
+                                        "機器",
+                                        "kind",
+                                        "SELECT",
+                                        "required",
+                                        true,
+                                        "options",
+                                        List.of("PC", "プリンター")))),
+                        admin),
+                "$.id");
+    }
+
     private String submit() {
         return read(
                 post(
@@ -403,7 +552,7 @@ class ClaudeAgentTest extends ApiTest {
                 agent);
     }
 
-    private record Answer(String text, List<SearchResult> found) {}
+    private record Answer(String text, List<SearchResult> found, List<Proposal> proposals) {}
 
     private static final class ToolCallingModel implements ChatModel {
 
@@ -458,6 +607,12 @@ class ClaudeAgentTest extends ApiTest {
 
         private final List<String> texts = new ArrayList<>();
         private @Nullable List<SearchResult> found;
+        private List<Proposal> proposals = List.of();
+
+        @Override
+        public void proposed(List<Proposal> made) {
+            proposals = made;
+        }
 
         @Override
         public void text(String delta) {
