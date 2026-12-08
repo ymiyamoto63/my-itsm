@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, statusMessage, test } from './fixtures'
 
 test('a customer submits a request and finds it in their requests', async ({ page, signIn }) => {
   const summary = `ログ検索のアカウント ${String(Date.now())}`
@@ -15,7 +15,7 @@ test('a customer submits a request and finds it in their requests', async ({ pag
   await page.getByRole('button', { name: '送信' }).click()
 
   await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
-  await expect(page.getByRole('status').filter({ hasText: '依頼を受け付けました' })).toBeVisible()
+  await expect(statusMessage(page)).toContainText('依頼を受け付けました')
   await expect(page.getByRole('heading', { name: summary })).toBeVisible()
   await expect(page.getByText('サポート待ち')).toBeVisible()
   const key = page.url().split('/').at(-1) ?? ''

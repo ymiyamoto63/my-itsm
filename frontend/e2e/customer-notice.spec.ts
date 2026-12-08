@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, statusMessage, test } from './fixtures'
 
 test('an admin rewords and turns off what customers receive', async ({ page, signIn }) => {
   const key = `CN${String(Date.now() % 1_000_000)}`
@@ -23,13 +23,13 @@ test('an admin rewords and turns off what customers receive', async ({ page, sig
   await submitted.getByLabel('本文').fill('{{name}} 様\nご連絡ありがとうございます。\n{{link}}')
   await expect(submitted.getByRole('figure', { name: 'プレビュー' })).toContainText('山田 花子 様')
   await submitted.getByRole('button', { name: '保存' }).click()
-  await expect(submitted.getByRole('status')).toHaveText('通知を保存しました')
+  await expect(statusMessage(submitted)).toHaveText('通知を保存しました')
 
   const status = page.getByRole('form', { name: 'ステータスの変更' })
   await status.getByLabel('送る').uncheck()
   await expect(status.getByText('この出来事ではお客様にメールを送りません。')).toBeVisible()
   await status.getByRole('button', { name: '保存' }).click()
-  await expect(status.getByRole('status')).toHaveText('通知を保存しました')
+  await expect(statusMessage(status)).toHaveText('通知を保存しました')
 
   await page.reload()
   await expect(submitted.getByLabel('件名')).toHaveValue('{{summary}} を承りました')

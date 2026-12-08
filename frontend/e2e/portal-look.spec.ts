@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, statusMessage, test } from './fixtures'
 
 test('a customer answers only the questions their earlier choice calls for', async ({
   page,
@@ -43,7 +43,7 @@ test('an admin sets the portal look and a field shown for one option', async ({ 
   await expect(banner).toContainText('急ぎは内線 5678 へ')
   const look = page.locator('form').filter({ has: page.getByLabel('案内文') })
   await look.getByRole('button', { name: '保存' }).click()
-  await expect(look.getByRole('status')).toHaveText('ポータルの見た目を保存しました')
+  await expect(statusMessage(look)).toHaveText('ポータルの見た目を保存しました')
 
   await page.getByRole('link', { name: 'リクエストタイプ' }).click()
   await page.getByRole('button', { name: /リクエストタイプを追加/ }).click()

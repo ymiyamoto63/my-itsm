@@ -1,5 +1,5 @@
 import { crc32 } from 'node:zlib'
-import { expect, signOut, test, openReplyTool } from './fixtures'
+import { expect, openReplyTool, signOut, statusMessage, test } from './fixtures'
 
 test('customers read the articles agents publish', async ({ page, signIn }) => {
   const title = `Wi-Fi が遅いとき ${String(Date.now())}`
@@ -79,12 +79,12 @@ test('a customer solves their problem from a suggested article without sending',
   await suggestions.getByRole('button', { name: 'VPN につながらないとき' }).click()
   await expect(suggestions.getByText('まず PC を再起動してください。')).toBeVisible()
   await suggestions.getByRole('button', { name: '解決しました' }).click()
-  await expect(page.getByRole('status')).toContainText('解決してよかったです')
+  await expect(statusMessage(page)).toContainText('解決してよかったです')
   await page.getByRole('link', { name: 'ヘルプセンターに戻る' }).click()
 
   await page.getByRole('link', { name: /パスワードを忘れたとき/ }).click()
   await page.getByRole('button', { name: 'いいえ' }).click()
-  await expect(page.getByRole('status')).toHaveText('ご意見ありがとうございます。')
+  await expect(statusMessage(page)).toHaveText('ご意見ありがとうございます。')
   await signOut(page)
 
   await signIn('agent', 'knowledge/NET')

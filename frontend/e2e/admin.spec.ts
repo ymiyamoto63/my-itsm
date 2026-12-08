@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, statusMessage, test } from './fixtures'
 
 test('an admin edits a request type and previews the portal form', async ({ page, signIn }) => {
   await signIn('admin')
@@ -47,7 +47,7 @@ test('an admin sets the business hours and holidays of a new department', async 
   await calendar.getByLabel('日付').fill('2026-12-31')
   await calendar.getByLabel('休日の名前').fill('大晦日')
   await calendar.getByRole('button', { name: '保存' }).click()
-  await expect(calendar.getByRole('status')).toHaveText('保存しました')
+  await expect(statusMessage(calendar)).toHaveText('保存しました')
 
   await page.reload()
   await item.getByRole('button', { name: '営業時間', exact: true }).click()
@@ -72,7 +72,7 @@ test('an admin tightens an SLA goal of a new service', async ({ page, signIn }) 
   await goal.fill('8')
   const goals = page.locator('form').filter({ has: goal })
   await goals.getByRole('button', { name: '保存' }).click()
-  await expect(goals.getByRole('status')).toHaveText('保存しました')
+  await expect(statusMessage(goals)).toHaveText('保存しました')
 
   await page.reload()
   await expect(goal).toHaveValue('8')
@@ -98,7 +98,7 @@ test('an admin gives one request type its own SLA goal', async ({ page, signIn }
   await expect(goal).toHaveAttribute('placeholder', '16')
   await goal.fill('2')
   await page.getByRole('button', { name: '保存' }).click()
-  await expect(page.getByRole('status')).toHaveText('保存しました')
+  await expect(statusMessage(page)).toHaveText('保存しました')
 
   await page.reload()
   await page.getByLabel('目標を決める対象').selectOption({ label: 'サーバー停止' })

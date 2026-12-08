@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { Page } from '@playwright/test'
-import { expect, signOut, test } from './fixtures'
+import { expect, signOut, statusMessage, test } from './fixtures'
 
 const png = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
@@ -14,7 +14,7 @@ test('an admin names the service desk and sets its logo', async ({ page, signIn 
 
   await page.getByLabel('サービスデスクの名前').fill(name)
   await page.getByRole('button', { name: '名前を保存' }).click()
-  await expect(page.getByRole('status')).toHaveText('保存しました')
+  await expect(statusMessage(page)).toHaveText('保存しました')
   await expect(sidebar).toContainText(name)
 
   await page.getByLabel('画像を選ぶ').setInputFiles({
@@ -45,7 +45,7 @@ test('every brand color keeps the sign-in page and the help center readable', as
   for (const color of brandColors) {
     await page.goto('admin/branding')
     await page.getByText(color, { exact: true }).click()
-    await expect(page.getByRole('status')).toHaveText('ブランドの色を保存しました')
+    await expect(statusMessage(page)).toHaveText('ブランドの色を保存しました')
     await page.goto('')
     await expect(page.locator('[data-test="help-center-hero"]')).toBeVisible()
     violations.push(...(await contrastViolations(page, `${color} /`)))
@@ -61,7 +61,7 @@ test('every brand color keeps the sign-in page and the help center readable', as
   violations.push(...(await contrastViolations(page, '青緑 /signin')))
   await signIn('admin', 'admin/branding')
   await page.getByText('藍', { exact: true }).click()
-  await expect(page.getByRole('status')).toHaveText('ブランドの色を保存しました')
+  await expect(statusMessage(page)).toHaveText('ブランドの色を保存しました')
 
   expect(violations).toEqual([])
 })

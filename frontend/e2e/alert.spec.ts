@@ -1,5 +1,5 @@
 import { request } from '@playwright/test'
-import { expect, test, confirmIn } from './fixtures'
+import { confirmIn, expect, statusMessage, test } from './fixtures'
 
 test('an admin connects a monitoring tool and staff handle its alerts', async ({
   page,
@@ -15,9 +15,7 @@ test('an admin connects a monitoring tool and staff handle its alerts', async ({
   const integrations = page.getByRole('region', { name: '受け口' })
   await integrations.getByLabel('名前').fill(`Prometheus ${stamp}`)
   await integrations.getByRole('button', { name: '受け口を作る' }).click()
-  await expect(integrations.getByRole('status')).toContainText(
-    `「Prometheus ${stamp}」を作りました。`,
-  )
+  await expect(statusMessage(integrations)).toContainText(`「Prometheus ${stamp}」を作りました。`)
   const url = await integrations.getByLabel('送り先の URL').inputValue()
   expect(url).toMatch(/\/api\/alert-intake\//)
 

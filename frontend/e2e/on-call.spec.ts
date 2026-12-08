@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, statusMessage, test } from './fixtures'
 
 test('an admin sets up the on-call rotation and agents see who is on call', async ({
   page,
@@ -29,7 +29,7 @@ test('an admin sets up the on-call rotation and agents see who is on call', asyn
   await editor.getByLabel('最初の交代').fill('2026-01-01T09:00')
   await editor.getByRole('button', { name: '毎日' }).click()
   await editor.getByRole('button', { name: '保存' }).click()
-  await expect(editor.getByRole('status')).toHaveText('保存しました。')
+  await expect(statusMessage(editor)).toHaveText('保存しました。')
   const now = page.getByRole('region', { name: 'いまの当番' })
   await expect(now).toContainText('管理者 太郎')
 

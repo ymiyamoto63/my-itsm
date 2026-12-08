@@ -1,4 +1,4 @@
-import { expect, signOut, test, confirmIn } from './fixtures'
+import { confirmIn, expect, signOut, statusMessage, test } from './fixtures'
 
 test('an admin posts an outage notice that customers see until it is removed', async ({
   page,
@@ -99,7 +99,7 @@ test('an admin mails a maintenance notice to the customers of the service', asyn
 
   await item.getByRole('button', { name: `${title} をメールで知らせる` }).click()
   await confirmIn(page, 'メールで知らせる')
-  await expect(item.getByRole('status')).toContainText(/\d+ 人にメールで送りました。/)
+  await expect(statusMessage(item)).toContainText(/\d+ 人にメールで送りました。/)
   await expect(item).toContainText('メールで知らせた日時')
 
   await page.getByRole('button', { name: `${title} を削除` }).click()

@@ -1,5 +1,5 @@
 import { type Browser, type Page } from '@playwright/test'
-import { expect, openAccount, signOut, test, userMenu } from './fixtures'
+import { expect, openAccount, signOut, statusMessage, test, userMenu } from './fixtures'
 
 async function inviteCustomer(page: Page, browser: Browser, email: string, name: string) {
   await page.getByLabel('メールアドレス', { exact: true }).fill(email)
@@ -30,7 +30,7 @@ test('a user renames themselves, changes the password, and can ask for a reset l
   await expect(invited.getByRole('heading', { name: 'アカウント' })).toBeVisible()
   await invited.getByLabel('表示名').fill(`改名 ${stamp}`)
   await invited.getByRole('button', { name: '表示名を保存' }).click()
-  await expect(invited.getByRole('status')).toHaveText('表示名を保存しました。')
+  await expect(statusMessage(invited)).toHaveText('表示名を保存しました。')
   await expect(userMenu(invited)).toContainText(`改名 ${stamp}`)
 
   await invited.getByLabel('今のパスワード').fill('wrong password')
@@ -54,6 +54,6 @@ test('a user renames themselves, changes the password, and can ask for a reset l
   await invited.getByRole('link', { name: 'パスワードを忘れたとき' }).click()
   await invited.getByLabel('メールアドレス').fill(email)
   await invited.getByRole('button', { name: 'リンクを送る' }).click()
-  await expect(invited.getByRole('status')).toContainText(`${email} が登録されていれば`)
+  await expect(statusMessage(invited)).toContainText(`${email} が登録されていれば`)
   await context.close()
 })

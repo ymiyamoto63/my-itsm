@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { expect, statusMessage, test } from './fixtures'
 
 test('customers create their own account while an admin allows it', async ({
   page,
@@ -20,7 +20,7 @@ test('customers create their own account while an admin allows it', async ({
   await visitor.getByLabel('メールアドレス').fill(email)
   await visitor.getByLabel('名前').fill(`自分 ${stamp}`)
   await visitor.getByRole('button', { name: '確認のメールを送る' }).click()
-  await expect(visitor.getByRole('status')).toContainText(`${email} にメールを送りました`)
+  await expect(statusMessage(visitor)).toContainText(`${email} にメールを送りました`)
 
   await page.getByRole('searchbox', { name: '名前かメールアドレスで探す' }).fill(email)
   await expect(page.getByRole('row', { name: new RegExp(stamp) })).toContainText('招待中')

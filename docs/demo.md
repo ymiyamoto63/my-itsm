@@ -8,7 +8,7 @@
 
 ## VM (GitHub Actions でデプロイ)
 
-`.github/workflows/deploy.yml` が、main にアプリ (`backend/`、`frontend/`、`compose.yaml`、`deploy/`) の変更がマージされるたびと、手動で起動したとき (Actions の「Deploy」→「Run workflow」) に動きます。リポジトリの変数 `DEPLOY_HOST` が無い間は何もしません。
+`.github/workflows/deploy.yml` が、main にアプリ (`backend/`、`frontend/`、`compose.yaml`、`deploy/`) の変更がマージされるたびと、手動で起動したとき (Actions の「Deploy」→「Run workflow」) に動きます。リポジトリの変数 `DEPLOY_HOST` が無い間は何もしません。VM が止まっていて SSH のポートに接続できないときは、ビルドもせずに警告を出して終わります (失敗にはしません)。VM を起動したあとに「Run workflow」で実行すると、main の最新をデプロイします。
 
 1. Actions でバックエンドと Web のイメージをビルドし (依存の層は Actions のキャッシュから使う)、`docker save` で 1 つのファイルにする
 2. SSH で VM に入り、`deploy/bootstrap.sh` を実行する。Docker と compose が無ければ入れ、ログの量に上限を付け、メモリが 4 GB 未満で swap が無ければ 2 GB の swap を作る。`/opt/my-itsm/.env` に DB のパスワードとメールの受信のトークンを乱数で作る (初回だけ。以後は同じ値を使う)。何度実行しても同じ状態になる

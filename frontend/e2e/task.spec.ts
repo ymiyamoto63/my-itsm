@@ -1,4 +1,4 @@
-import { choose, expect, signOut, test } from './fixtures'
+import { choose, expect, signOut, statusMessage, test } from './fixtures'
 
 test('an agent splits a request into tasks for teams and completes them', async ({
   page,
@@ -121,7 +121,7 @@ test('a request type starts each request with its tasks, and they hold off the r
   await templates.getByRole('button', { name: 'タスクを足す' }).click()
   await templates.getByLabel('1 番目のタスク', { exact: true }).fill('アカウントを作る')
   await templates.getByRole('button', { name: 'テンプレートを保存' }).click()
-  await expect(templates.getByRole('status')).toHaveText('保存しました。')
+  await expect(statusMessage(templates)).toHaveText('保存しました。')
   await signOut(page)
 
   await signIn('customer', `portal/${key}`)

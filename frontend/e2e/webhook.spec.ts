@@ -1,5 +1,5 @@
 import { request } from '@playwright/test'
-import { expect, test, confirmIn } from './fixtures'
+import { confirmIn, expect, statusMessage, test } from './fixtures'
 
 test('an outside tool opens a request through a service webhook', async ({ page, signIn }) => {
   const stamp = String(Date.now())
@@ -8,7 +8,7 @@ test('an outside tool opens a request through a service webhook', async ({ page,
   await page.getByLabel('Webhook の名前').fill(`監視 ${stamp}`)
   await page.getByLabel('作る依頼のリクエストタイプ').selectOption({ label: '通信の障害' })
   await page.getByRole('button', { name: 'Webhook を作る' }).click()
-  await expect(page.getByRole('status')).toContainText(`Webhook「監視 ${stamp}」を作りました。`)
+  await expect(statusMessage(page)).toContainText(`Webhook「監視 ${stamp}」を作りました。`)
   const url = await page.getByLabel('Webhook の URL').inputValue()
   expect(url).toMatch(/\/api\/webhooks\//)
 

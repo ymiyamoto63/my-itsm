@@ -46,11 +46,29 @@ jobs:
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
 
+      - name: Skip the deploy while the server is stopped
+        id: server
+        run: |
+          for attempt in 1 2 3; do
+            if timeout 10 bash -c 'exec 3<>"/dev/tcp/$DEPLOY_HOST/$DEPLOY_SSH_PORT"'; then
+              echo "up=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "up=false" >> "$GITHUB_OUTPUT"
+          message="The server does not answer on SSH, so it is probably stopped. Start it and run this workflow again to deploy $IMAGE_TAG."
+          echo "::warning::$message"
+          echo "$message" >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.server.outputs.up == 'true'
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: steps.server.outputs.up == 'true'
 
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        if: steps.server.outputs.up == 'true'
         with:
           context: backend
           tags: my-itsm-backend:${{ github.sha }}
@@ -59,6 +77,7 @@ jobs:
           cache-to: type=gha,scope=deploy-backend,mode=max
 
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        if: steps.server.outputs.up == 'true'
         with:
           context: frontend
           tags: my-itsm-web:${{ github.sha }}
@@ -67,8 +86,10 @@ jobs:
           cache-to: type=gha,scope=deploy-web,mode=max
 
       - run: docker save "my-itsm-backend:$IMAGE_TAG" "my-itsm-web:$IMAGE_TAG" | gzip > images.tar.gz
+        if: steps.server.outputs.up == 'true'
 
       - name: Set up SSH
+        if: steps.server.outputs.up == 'true'
         run: |
           install -d -m 700 ~/.ssh
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy
@@ -88,15 +109,19 @@ jobs:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
 
       - name: Prepare the server
+        if: steps.server.outputs.up == 'true'
         run: |
           scp deploy/bootstrap.sh target:my-itsm-bootstrap.sh
           ssh target "sudo bash my-itsm-bootstrap.sh \"\$(id -un)\" $APP_DIR $APP_BASE_URL && rm my-itsm-bootstrap.sh"
 
       - name: Copy the images and the compose files
+        if: steps.server.outputs.up == 'true'
         run: scp compose.yaml images.tar.gz target:"$APP_DIR/" && scp deploy/* target:"$APP_DIR/deploy/"
 
       - name: Start the new version
+        if: steps.server.outputs.up == 'true'
         run: ssh target "sudo bash $APP_DIR/deploy/deploy.sh $IMAGE_TAG"
 
       - name: Check that the app answers
+        if: steps.server.outputs.up == 'true'
         run: curl --fail --silent --show-error --retry 12 --retry-delay 5 --retry-all-errors "$APP_BASE_URL/actuator/health"

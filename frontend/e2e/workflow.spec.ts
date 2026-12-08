@@ -1,4 +1,4 @@
-import { expect, signOut, test } from './fixtures'
+import { expect, signOut, statusMessage, test } from './fixtures'
 
 test('requests of a service follow the workflow its admin draws', async ({ page, signIn }) => {
   const key = `WF${String(Date.now() % 1_000_000)}`
@@ -26,7 +26,7 @@ test('requests of a service follow the workflow its admin draws', async ({ page,
   await page.getByRole('button', { name: '「承認待ち」から「対応中」に移れる' }).click()
   await expect(deadEnd).toBeHidden()
   await page.getByRole('button', { name: '保存' }).click()
-  await expect(page.getByRole('status')).toHaveText('保存しました')
+  await expect(statusMessage(page)).toHaveText('保存しました')
   await page.reload()
   await expect(page.getByLabel('6 番目のステータス名')).toHaveValue('承認待ち')
   await expect(

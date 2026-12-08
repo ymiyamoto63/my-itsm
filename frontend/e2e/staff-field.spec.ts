@@ -1,4 +1,4 @@
-import { choose, expect, signOut, test, openSection } from './fixtures'
+import { choose, expect, openSection, signOut, statusMessage, test } from './fixtures'
 
 test('an admin adds staff fields, an agent fills them in and the customer never sees them', async ({
   page,
@@ -38,7 +38,7 @@ test('an admin adds staff fields, an agent fills them in and the customer never 
   await second.getByLabel('項目の名前').fill('二次対応')
   await second.getByLabel('種類').selectOption({ label: 'ユーザー' })
   await page.getByRole('button', { name: '保存' }).click()
-  await expect(page.getByRole('status')).toHaveText('保存しました。')
+  await expect(statusMessage(page)).toHaveText('保存しました。')
   await signOut(page)
 
   await signIn('customer', `portal/${key}`)
