@@ -1,5 +1,7 @@
 import { expect, signOut, test } from './fixtures'
 
+test.use({ viewport: { width: 1600, height: 900 } })
+
 test('an agent narrows the queue and keeps the conditions as a shared view', async ({
   page,
   request,

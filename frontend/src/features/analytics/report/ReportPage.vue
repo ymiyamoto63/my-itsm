@@ -218,10 +218,10 @@ const tileClass = [cardClass, 'p-4']
           </section>
 
           <section
-            :class="[cardClass, 'mt-6 grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4']"
+            :class="[cardClass, 'mt-6 grid gap-4 p-5 sm:grid-cols-2 xl:grid-cols-4']"
             :aria-label="t('report.speed')"
           >
-            <h2 class="text-sm font-semibold sm:col-span-2 lg:col-span-4">
+            <h2 class="text-sm font-semibold sm:col-span-2 xl:col-span-4">
               {{ t('report.speed') }}
             </h2>
             <div role="group" :aria-label="t('report.meanToRespond')">
