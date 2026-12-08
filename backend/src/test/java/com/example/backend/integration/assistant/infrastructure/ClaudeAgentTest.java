@@ -156,6 +156,33 @@ class ClaudeAgentTest extends ApiTest {
     }
 
     @Test
+    void tellsTheModelWhenNothingMatches() {
+        String nothing = "見つからない語 " + stamp;
+
+        assertThat(tools.forAsker(signIn(email("alice")).user()).searchArticles(nothing))
+                .isEqualTo("該当する記事はありません。");
+        assertThat(tools.forAsker(signIn(email("agent")).user()).searchResolvedRequests(nothing))
+                .isEqualTo("該当する解決済みの依頼はありません。");
+    }
+
+    @Test
+    void clipsOnlyTextsLongerThanTheLimit() {
+        String key = submit();
+        String fits = "あ".repeat(AssistantTools.TEXT_LIMIT);
+        String tooLong = "い".repeat(AssistantTools.TEXT_LIMIT + 1);
+        assertThat(comment(key, fits, false)).hasStatus(HttpStatus.CREATED);
+        assertThat(comment(key, tooLong, false)).hasStatus(HttpStatus.CREATED);
+
+        String text = tools.forAsker(signIn(email("alice")).user()).getRequest(key);
+
+        assertThat(text)
+                .contains("担当者: " + fits + "\n")
+                .contains("担当者: " + "い".repeat(AssistantTools.TEXT_LIMIT) + "…")
+                .doesNotContain(fits + "…")
+                .doesNotContain(tooLong);
+    }
+
+    @Test
     void citesARequestOnceWhenItIsReadTwice() {
         String key = submit();
         AssistantTools.Toolbox toolbox = tools.forAsker(signIn(email("alice")).user());
