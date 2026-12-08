@@ -46,6 +46,7 @@ class ClaudeAgent implements AssistantAgent {
     static final String GET_REQUEST = "get_request";
     static final String LIST_MY_REQUESTS = "list_my_requests";
     static final String SEARCH_RESOLVED_REQUESTS = "search_resolved_requests";
+    static final String SEARCH_DEPARTMENT_DOCUMENTS = "search_department_documents";
     static final String LIST_REQUEST_FORMS = "list_request_forms";
     static final String PROPOSE_REQUEST = "propose_request";
     static final String PROPOSE_REPLY = "propose_reply";
@@ -241,6 +242,13 @@ class ClaudeAgent implements AssistantAgent {
                             SEARCH_RESOLVED_REQUESTS,
                             (Search search) -> as(asker, () -> toolbox.searchResolvedRequests(search.query())))
                     .description("担当者がキューで見られる、解決済み・完了の依頼を探す。過去の対応を調べるのに使う。")
+                    .inputType(Search.class)
+                    .toolCallResultConverter(AS_TEXT)
+                    .build());
+            callbacks.add(FunctionToolCallback.builder(
+                            SEARCH_DEPARTMENT_DOCUMENTS,
+                            (Search search) -> as(asker, () -> toolbox.searchDepartmentDocuments(search.query())))
+                    .description("担当者が所属する主管部の資料 (手順書や台帳などのファイル) を探し、該当する部分を返す。")
                     .inputType(Search.class)
                     .toolCallResultConverter(AS_TEXT)
                     .build());

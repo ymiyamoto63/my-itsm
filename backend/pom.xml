@@ -26,6 +26,7 @@
         <jqwik.version>1.10.2</jqwik.version>
         <springdoc.version>3.2.1</springdoc.version>
         <spring-ai.version>2.1.0</spring-ai.version>
+        <pdfbox.version>3.0.8</pdfbox.version>
         <targetClasses>com.example.backend.*</targetClasses>
         <palantir-java-format.version>2.103.0</palantir-java-format.version>
         <spotless.version>3.12.0</spotless.version>
@@ -79,6 +80,11 @@
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-client-chat</artifactId>
             <version>${spring-ai.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>${pdfbox.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springdoc</groupId>
