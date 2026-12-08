@@ -69,6 +69,19 @@ describe('SignInForm', () => {
     expect(wrapper.emitted('signedIn')).toBeUndefined()
   })
 
+  it('explains that repeated failures stopped sign-ins for a while', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 429 })),
+    )
+    const { wrapper } = mountForm()
+
+    await fillAndSubmit(wrapper)
+
+    expect(wrapper.get('[role="alert"]').text()).toBe(authMessages.auth.tooManyAttempts)
+    expect(wrapper.emitted('signedIn')).toBeUndefined()
+  })
+
   it('shows a generic message when the server fails', async () => {
     vi.stubGlobal(
       'fetch',
