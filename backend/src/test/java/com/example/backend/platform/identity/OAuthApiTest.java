@@ -254,6 +254,24 @@ class OAuthApiTest extends ApiTest {
     }
 
     @Test
+    void anAgentGetsATokenOnlyWhileTheUserHasRoomForOne() {
+        String client = register("Claude Code", REDIRECT);
+        for (int i = 1; i < 10; i++) {
+            assertThat(post("/api/account/tokens", Map.of("name", "CI " + i), agent))
+                    .hasStatus(HttpStatus.CREATED);
+        }
+        String authorize = authorizeQuery(client, REDIRECT);
+        String last = codeOf(decide(authorize, true));
+        String spare = codeOf(decide(authorize, true));
+
+        assertThat(token(client, last, REDIRECT, verifier)).hasStatusOk();
+        assertThat(token(client, spare, REDIRECT, verifier)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post("/api/oauth/authorizations?" + authorize, Map.of("approved", true), agent))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(readAll(get("/api/account/tokens", agent), "$[*].name")).hasSize(10);
+    }
+
+    @Test
     void theTokenEndpointAnswersOnlyTheAuthorizationCodeGrant() {
         assertThat(mvc.post()
                         .uri("/api/oauth/token")
