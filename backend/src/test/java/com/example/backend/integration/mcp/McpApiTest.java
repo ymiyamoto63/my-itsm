@@ -6,6 +6,7 @@ import com.example.backend.ApiTest;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -60,15 +61,85 @@ class McpApiTest extends ApiTest {
     }
 
     @Test
-    void listsTheReadOnlyTools() {
+    void marksWhichToolsChangeSomething() {
         JsonNode tools =
                 call(tokenOf(alice), "tools/list", Map.of()).path("result").path("tools");
 
-        assertThat(tools.findValuesAsString("name"))
-                .containsExactlyInAnyOrder("search_articles", "get_request", "list_my_requests");
-        tools.forEach(
-                tool -> assertThat(tool.path("annotations").path("readOnlyHint").asBoolean())
-                        .isTrue());
+        Map<String, Boolean> readOnly = new TreeMap<>();
+        tools.forEach(tool -> readOnly.put(
+                tool.path("name").asString(),
+                tool.path("annotations").path("readOnlyHint").asBoolean()));
+        assertThat(readOnly)
+                .isEqualTo(Map.of(
+                        "search_articles", true,
+                        "get_request", true,
+                        "list_my_requests", true,
+                        "list_request_forms", true,
+                        "create_request", false,
+                        "reply_to_request", false));
+    }
+
+    @Test
+    void raisesAndAnswersARequestAsTheTokensOwner() {
+        String customer = tokenOf(alice);
+        JsonNode forms = structuredOf(tool(customer, "list_request_forms", Map.of("service", itServiceKey)));
+        JsonNode form = forms.path("services").path(0).path("forms").path(0);
+        assertThat(form.path("name").asString()).isEqualTo("相談");
+
+        JsonNode created = tool(
+                customer,
+                "create_request",
+                Map.of(
+                        "service",
+                        itServiceKey,
+                        "form",
+                        form.path("id").asString(),
+                        "summary",
+                        "プリンターが使えない " + stamp,
+                        "details",
+                        "3 階の複合機"));
+        assertThat(created.path("isError").asBoolean()).isFalse();
+        String key = structuredOf(created).path("key").asString();
+        assertThat(textOf(tool(customer, "list_my_requests", Map.of()))).contains(key);
+
+        assertThat(tool(customer, "reply_to_request", Map.of("key", key, "body", "急ぎです " + stamp))
+                        .path("isError")
+                        .asBoolean())
+                .isFalse();
+        assertThat(textOf(tool(tokenOf(agent), "get_request", Map.of("key", key))))
+                .contains("プリンターが使えない " + stamp)
+                .contains("急ぎです " + stamp);
+
+        RequestPostProcessor bob = signedIn("mcp.bob." + stamp + "@example.com", "ボブ", "CUSTOMER");
+        JsonNode stranger = tool(tokenOf(bob), "reply_to_request", Map.of("key", key, "body", "横から"));
+        assertThat(stranger.path("isError").asBoolean()).isTrue();
+        assertThat(textOf(tool(tokenOf(agent), "get_request", Map.of("key", key))))
+                .doesNotContain("横から");
+    }
+
+    @Test
+    void raisesRequestsOnlyOnServicesTheOwnerMayUse() {
+        String form = structuredOf(tool(tokenOf(alice), "list_request_forms", Map.of("service", itServiceKey)))
+                .path("services")
+                .path(0)
+                .path("forms")
+                .path(0)
+                .path("id")
+                .asString();
+        requireContracts(itServiceKey);
+
+        JsonNode refused = tool(
+                tokenOf(alice),
+                "create_request",
+                Map.of("service", itServiceKey, "form", form, "summary", "使えないサービス " + stamp));
+
+        assertThat(refused.path("isError").asBoolean()).isTrue();
+        assertThat(textOf(tool(tokenOf(alice), "list_request_forms", Map.of()))).doesNotContain(itServiceKey);
+        assertThat(jdbc.sql("SELECT count(*) FROM service_requests WHERE summary = :summary")
+                        .param("summary", "使えないサービス " + stamp)
+                        .query(Integer.class)
+                        .single())
+                .isZero();
     }
 
     @Test
@@ -162,6 +233,10 @@ class McpApiTest extends ApiTest {
 
     private String body(String method, Map<String, Object> params) {
         return json.writeValueAsString(Map.of("jsonrpc", "2.0", "id", 1, "method", method, "params", params));
+    }
+
+    private JsonNode structuredOf(JsonNode result) {
+        return json.readTree(textOf(result));
     }
 
     private static String textOf(JsonNode result) {

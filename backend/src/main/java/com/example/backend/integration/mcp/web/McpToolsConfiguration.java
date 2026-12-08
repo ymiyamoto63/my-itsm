@@ -10,7 +10,7 @@ import org.springframework.context.annotation.Configuration;
 class McpToolsConfiguration {
 
     @Bean
-    List<SyncToolSpecification> itsmToolSpecifications(ItsmTools tools) {
-        return SyncMcpAnnotationProviders.statelessToolSpecifications(List.of(tools));
+    List<SyncToolSpecification> itsmToolSpecifications(ItsmTools reading, RequestTools requests) {
+        return SyncMcpAnnotationProviders.statelessToolSpecifications(List.of(reading, requests));
     }
 }

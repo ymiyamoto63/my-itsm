@@ -107,7 +107,7 @@ curl -s -X POST http://localhost:8080/api/alert-intake/dev-monitoring-alerts \
 
 API はほかに、アカウントの画面で作る API トークンを `Authorization: Bearer` に付けても呼べます。
 
-AI のエージェントからは、MCP サーバー (`/api/mcp`、Streamable HTTP、状態を持たない) として使えます。ツールは読み取りだけで、記事を探す (`search_articles`)、依頼を読む (`get_request`)、自分の依頼の一覧 (`list_my_requests`) の 3 つです。どのツールも API トークンの持ち主として動き、その人が画面で見られるものだけを返します。たとえば Claude Code からは次のようにつなぎます:
+AI のエージェントからは、MCP サーバー (`/api/mcp`、Streamable HTTP、状態を持たない) として使えます。ツールは、記事を探す (`search_articles`)、依頼を読む (`get_request`)、自分の依頼の一覧 (`list_my_requests`)、依頼のフォーム (`list_request_forms`) の読み取りと、依頼を作る (`create_request`)、依頼に返信する (`reply_to_request`) の書き込みです。どのツールも API トークンの持ち主として動き、その人が画面で見られるもの・できることだけを扱います。たとえば Claude Code からは次のようにつなぎます:
 
 ```bash
 claude mcp add --transport http itsm http://localhost:8080/api/mcp \
