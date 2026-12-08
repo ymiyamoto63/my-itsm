@@ -1,0 +1,423 @@
+package com.example.backend.integration.assistant.infrastructure;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.example.backend.ApiTest;
+import com.example.backend.integration.assistant.application.AssistantAgent;
+import com.example.backend.integration.assistant.application.AssistantTools;
+import com.example.backend.integration.assistant.domain.ConversationTurn;
+import com.example.backend.integration.assistant.domain.SearchResult;
+import com.example.backend.platform.identity.application.SignedInUser;
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import org.jspecify.annotations.Nullable;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.MessageType;
+import org.springframework.ai.chat.messages.ToolResponseMessage;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.chat.prompt.ChatOptions;
+import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.model.tool.ToolCallingChatOptions;
+import org.springframework.ai.tool.ToolCallback;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import reactor.core.publisher.Flux;
+import reactor.core.scheduler.Schedulers;
+
+class ClaudeAgentTest extends ApiTest {
+
+    private static final String INTERNAL = "社内メモ: 回線業者に連絡済み";
+    private static final String PUBLIC = "お客様への返信: 確認しています";
+
+    @Autowired
+    private AssistantTools tools;
+
+    @Autowired
+    private UserDetailsService accounts;
+
+    private RequestPostProcessor admin;
+    private RequestPostProcessor agent;
+    private RequestPostProcessor alice;
+    private String stamp = "";
+    private String itServiceKey = "";
+    private String typeId = "";
+
+    @BeforeEach
+    void setUp() {
+        stamp = UUID.randomUUID().toString().substring(0, 8);
+        admin = signedIn("claude.admin@example.com", "管理者", "ADMIN");
+        agent = signedIn(email("agent"), "担当者", "AGENT");
+        alice = signedIn(email("alice"), "アリス", "CUSTOMER");
+        signedIn(email("bob"), "ボブ", "CUSTOMER");
+        itServiceKey = uniqueItServiceKey();
+        assertThat(post("/api/services", Map.of("key", itServiceKey, "name", "回線", "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+        typeId = read(
+                post(
+                        "/api/services/" + itServiceKey + "/request-types",
+                        Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
+                        admin),
+                "$.id");
+    }
+
+    @AfterEach
+    void signOut() {
+        SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void searchesOnlyTheArticlesTheAskerMayReadAndNumbersThemForCitations() {
+        String open = article("VPN の設定 " + stamp, "PUBLIC");
+        article("VPN の障害の手順 " + stamp, "STAFF");
+
+        Answer customer = ask(email("alice"), ClaudeAgent.SEARCH_ARTICLES, "{\"query\": \"VPN " + stamp + "\"}");
+        Answer staff = ask(email("agent"), ClaudeAgent.SEARCH_ARTICLES, "{\"query\": \"VPN " + stamp + "\"}");
+
+        assertThat(customer.text()).contains("[1] VPN の設定 " + stamp).doesNotContain("障害の手順");
+        assertThat(customer.found())
+                .containsExactly(new SearchResult(
+                        1, "ARTICLE:" + open, "VPN の設定 " + stamp, "/portal/" + itServiceKey + "/articles/" + open));
+        assertThat(staff.text()).contains("VPN の設定 " + stamp).contains("VPN の障害の手順 " + stamp);
+        assertThat(staff.found()).hasSize(2);
+    }
+
+    @Test
+    void readsARequestWithOnlyTheCommentsTheAskerSees() {
+        String key = submit();
+        assertThat(comment(key, INTERNAL, true)).hasStatus(HttpStatus.CREATED);
+        assertThat(comment(key, PUBLIC, false)).hasStatus(HttpStatus.CREATED);
+        String arguments = "{\"key\": \"" + key + "\"}";
+
+        Answer reporter = ask(email("alice"), ClaudeAgent.GET_REQUEST, arguments);
+        Answer stranger = ask(email("bob"), ClaudeAgent.GET_REQUEST, arguments);
+        Answer staff = ask(email("agent"), ClaudeAgent.GET_REQUEST, arguments);
+
+        assertThat(reporter.text())
+                .contains("[1] 依頼 " + key + ": VPN が切れる " + stamp)
+                .contains(PUBLIC)
+                .doesNotContain(INTERNAL);
+        assertThat(reporter.found()).extracting(SearchResult::path).containsExactly("/requests/" + key);
+        assertThat(stranger.text()).contains("見つかりません").doesNotContain(stamp);
+        assertThat(stranger.found()).isEmpty();
+        assertThat(staff.text()).contains("担当者 (社内メモ): " + INTERNAL).contains(PUBLIC);
+    }
+
+    @Test
+    void staffFindResolvedRequestsTheirQueueShowsAndCustomersCannotSearchThem() {
+        String resolved = submit();
+        assertThat(transition(resolved, "RESOLVED", agent)).hasStatusOk();
+        String open = submit();
+        String arguments = "{\"query\": \"" + stamp + "\"}";
+
+        Answer staff = ask(email("agent"), ClaudeAgent.SEARCH_RESOLVED_REQUESTS, arguments);
+
+        assertThat(staff.text())
+                .contains("[1] " + resolved + " VPN が切れる " + stamp)
+                .doesNotContain(open + " ");
+        assertThat(staff.found()).extracting(SearchResult::path).containsExactly("/requests/" + resolved);
+        assertThat(tools.forAsker(signIn(email("alice")).user()).searchResolvedRequests(stamp))
+                .isEqualTo("担当者だけが使えます。");
+    }
+
+    @Test
+    void listsOnlyTheAskersOwnRequests() {
+        String key = submit();
+
+        assertThat(ask(email("alice"), ClaudeAgent.LIST_MY_REQUESTS, "{}").text())
+                .contains(key + " VPN が切れる " + stamp);
+        assertThat(ask(email("bob"), ClaudeAgent.LIST_MY_REQUESTS, "{}").text()).isEqualTo("答え: あなたの依頼はありません。");
+    }
+
+    @Test
+    void tellsTheModelWhenTheKeyIsNotAKey() {
+        assertThat(ask(email("alice"), ClaudeAgent.GET_REQUEST, "{\"key\": \"VPN\"}")
+                        .text())
+                .startsWith("答え: 入力が正しくありません");
+    }
+
+    @Test
+    void citesARequestOnceWhenItIsReadTwice() {
+        String key = submit();
+        AssistantTools.Toolbox toolbox = tools.forAsker(signIn(email("alice")).user());
+
+        String first = toolbox.getRequest(key);
+        String second = toolbox.getRequest(" " + key + " ");
+
+        assertThat(first).startsWith("[1]");
+        assertThat(second).startsWith("[1]");
+        assertThat(toolbox.found()).extracting(SearchResult::n).containsExactly(1);
+    }
+
+    @Test
+    void runsTheToolsClaudeAsksForAndSendsTheResultsBack() throws IOException {
+        String key = submit();
+        List<String> bodies = new CopyOnWriteArrayList<>();
+        HttpServer anthropic = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        anthropic.createContext("/", exchange -> {
+            bodies.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+            byte[] events = (bodies.size() == 1 ? TOOL_USE : ANSWER).getBytes(StandardCharsets.UTF_8);
+            exchange.getResponseHeaders().add("Content-Type", "text/event-stream");
+            exchange.sendResponseHeaders(HttpStatus.OK.value(), events.length);
+            exchange.getResponseBody().write(events);
+            exchange.close();
+        });
+        anthropic.start();
+        try {
+            ClaudeAgent claude = new ClaudeAgent(
+                    tools,
+                    "test-key",
+                    "claude-sonnet-5-5",
+                    "http://127.0.0.1:" + anthropic.getAddress().getPort());
+            Recorder recorder = new Recorder();
+
+            claude.run(
+                    signIn(email("alice")).user(),
+                    List.of(new ConversationTurn(ConversationTurn.Speaker.USER, "私の依頼は?")),
+                    recorder);
+
+            assertThat(bodies).hasSize(2);
+            assertThat(String.join("", recorder.texts)).isEqualTo("依頼は 1 件です。");
+            assertThat(bodies.getFirst())
+                    .contains("\"model\":\"claude-sonnet-5-5\"")
+                    .contains("\"name\":\"list_my_requests\"")
+                    .contains("サービスデスクの AI アシスタント")
+                    .contains("私の依頼は?");
+            assertThat(bodies.getLast()).contains("tool_result").contains(key + " VPN が切れる " + stamp);
+        } finally {
+            anthropic.stop(0);
+        }
+    }
+
+    private static final String TOOL_USE = """
+            event: message_start
+            data: {"type":"message_start","message":{"id":"msg_1","type":"message","role":"assistant","model":"claude-sonnet-5-5","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":10,"output_tokens":1}}}
+
+            event: content_block_start
+            data: {"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"toolu_1","name":"list_my_requests","input":{}}}
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"input_json_delta","partial_json":"{}"}}
+
+            event: content_block_stop
+            data: {"type":"content_block_stop","index":0}
+
+            event: message_delta
+            data: {"type":"message_delta","delta":{"stop_reason":"tool_use","stop_sequence":null},"usage":{"output_tokens":5}}
+
+            event: message_stop
+            data: {"type":"message_stop"}
+
+            """;
+
+    private static final String ANSWER = """
+            event: message_start
+            data: {"type":"message_start","message":{"id":"msg_2","type":"message","role":"assistant","model":"claude-sonnet-5-5","content":[],"stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":20,"output_tokens":1}}}
+
+            event: content_block_start
+            data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"依頼は "}}
+
+            event: content_block_delta
+            data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"1 件です。"}}
+
+            event: content_block_stop
+            data: {"type":"content_block_stop","index":0}
+
+            event: message_delta
+            data: {"type":"message_delta","delta":{"stop_reason":"end_turn","stop_sequence":null},"usage":{"output_tokens":5}}
+
+            event: message_stop
+            data: {"type":"message_stop"}
+
+            """;
+
+    @Test
+    void sendsTheInstructionsAndTheConversationInOrder() {
+        List<Message> messages = ClaudeAgent.messages(List.of(
+                new ConversationTurn(ConversationTurn.Speaker.USER, "VPN"),
+                new ConversationTurn(ConversationTurn.Speaker.ASSISTANT, "どこからですか"),
+                new ConversationTurn(ConversationTurn.Speaker.USER, "社外から")));
+
+        assertThat(messages)
+                .extracting(Message::getMessageType)
+                .containsExactly(MessageType.SYSTEM, MessageType.USER, MessageType.ASSISTANT, MessageType.USER);
+        assertThat(messages.getFirst().getText()).isEqualTo(ClaudeAgent.INSTRUCTIONS);
+        assertThat(messages.getLast().getText()).isEqualTo("社外から");
+    }
+
+    @Test
+    void isNotConnectedWithoutAnApiKey() {
+        ClaudeAgent unconnected = new ClaudeAgent(tools, " ", "claude-sonnet-5-5", "");
+
+        assertThat(unconnected.isConnected()).isFalse();
+        assertThatThrownBy(() -> unconnected.run(signIn(email("alice")).user(), List.of(), new Recorder()))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    private Answer ask(String email, String tool, String arguments) {
+        SignedInUser asker = signIn(email);
+        ToolCallingModel model = new ToolCallingModel(tool, arguments);
+        ClaudeAgent claude = new ClaudeAgent(
+                tools,
+                new ClaudeAgent.Connection(
+                        model, ToolCallingChatOptions.builder().build()));
+        Recorder recorder = new Recorder();
+
+        assertThat(claude.isConnected()).isTrue();
+        claude.run(asker.user(), List.of(new ConversationTurn(ConversationTurn.Speaker.USER, "教えて")), recorder);
+
+        assertThat(model.offered)
+                .startsWith(ClaudeAgent.SEARCH_ARTICLES, ClaudeAgent.GET_REQUEST, ClaudeAgent.LIST_MY_REQUESTS);
+        assertThat(model.offered.contains(ClaudeAgent.SEARCH_RESOLVED_REQUESTS))
+                .isEqualTo(asker.user().role().isStaff());
+        List<SearchResult> found = recorder.found;
+        assertThat(found).isNotNull();
+        return new Answer(String.join("", recorder.texts), found == null ? List.of() : found);
+    }
+
+    private SignedInUser signIn(String email) {
+        SignedInUser asker = (SignedInUser) accounts.loadUserByUsername(email);
+        SecurityContextHolder.getContext()
+                .setAuthentication(
+                        UsernamePasswordAuthenticationToken.authenticated(asker, null, asker.getAuthorities()));
+        return asker;
+    }
+
+    private String email(String who) {
+        return "claude." + who + "." + stamp + "@example.com";
+    }
+
+    private String article(String title, String audience) {
+        return read(
+                post(
+                        "/api/services/" + itServiceKey + "/articles",
+                        Map.of(
+                                "title",
+                                title,
+                                "body",
+                                "手順です",
+                                "published",
+                                true,
+                                "audience",
+                                audience,
+                                "customers",
+                                List.of()),
+                        agent),
+                "$.id");
+    }
+
+    private String submit() {
+        return read(
+                post(
+                        "/api/services/" + itServiceKey + "/requests",
+                        Map.of(
+                                "requestTypeId",
+                                typeId,
+                                "summary",
+                                "VPN が切れる " + stamp,
+                                "details",
+                                "社外から使えない",
+                                "answers",
+                                Map.of(),
+                                "attachmentIds",
+                                List.of()),
+                        alice),
+                "$.key");
+    }
+
+    private MvcTestResult comment(String key, String body, boolean internal) {
+        return post(
+                "/api/requests/" + key + "/comments",
+                Map.of("body", body, "internal", internal, "attachmentIds", List.of()),
+                agent);
+    }
+
+    private record Answer(String text, List<SearchResult> found) {}
+
+    private static final class ToolCallingModel implements ChatModel {
+
+        private final String tool;
+        private final String arguments;
+        private List<String> offered = List.of();
+
+        private ToolCallingModel(String tool, String arguments) {
+            this.tool = tool;
+            this.arguments = arguments;
+        }
+
+        @Override
+        public ChatOptions getOptions() {
+            return ToolCallingChatOptions.builder().build();
+        }
+
+        @Override
+        public ChatResponse call(Prompt prompt) {
+            throw new UnsupportedOperationException("the assistant streams");
+        }
+
+        @Override
+        public Flux<ChatResponse> stream(Prompt prompt) {
+            if (prompt.getInstructions().getLast() instanceof ToolResponseMessage answered) {
+                return Flux.just(
+                                response(new AssistantMessage("答え: ")),
+                                response(new AssistantMessage(
+                                        answered.getResponses().getFirst().responseData())),
+                                new ChatResponse(List.of()))
+                        .subscribeOn(Schedulers.boundedElastic());
+            }
+            List<ToolCallback> callbacks =
+                    prompt.getOptions() instanceof ToolCallingChatOptions options ? options.getToolCallbacks() : null;
+            offered = callbacks == null
+                    ? List.of()
+                    : callbacks.stream()
+                            .map(callback -> callback.getToolDefinition().name())
+                            .toList();
+            return Flux.just(response(AssistantMessage.builder()
+                            .toolCalls(List.of(new AssistantMessage.ToolCall("call-1", "function", tool, arguments)))
+                            .build()))
+                    .subscribeOn(Schedulers.boundedElastic());
+        }
+
+        private static ChatResponse response(AssistantMessage message) {
+            return new ChatResponse(List.of(new Generation(message)));
+        }
+    }
+
+    private static final class Recorder implements AssistantAgent.Listener {
+
+        private final List<String> texts = new ArrayList<>();
+        private @Nullable List<SearchResult> found;
+
+        @Override
+        public void text(String delta) {
+            texts.add(delta);
+        }
+
+        @Override
+        public void searched(List<SearchResult> results) {
+            found = results;
+        }
+    }
+}
