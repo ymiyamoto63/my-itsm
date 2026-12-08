@@ -119,7 +119,7 @@ class ItsmTools {
         return List.of();
     }
 
-    private static User signedIn() {
+    static User signedIn() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication != null && authentication.getPrincipal() instanceof SignedInUser signedIn) {
             return signedIn.user();

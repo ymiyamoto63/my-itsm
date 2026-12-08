@@ -19,7 +19,7 @@ Microsoft Copilot Studio のエージェントに、サービスデスクの MCP
    - 認可サーバーの情報 `/.well-known/oauth-authorization-server`
    - クライアントの登録 `POST /api/oauth/clients` (秘密を求められれば `client_secret` を返す)
 4. 接続を作ると、ブラウザでサービスデスクの「アプリの接続」の画面が開く。ログインして、アプリの名前を確かめて「許可する」を押す。
-5. ツールの一覧に `search_articles`、`get_request`、`list_my_requests` が出ることを確かめる。
+5. ツールの一覧に `search_articles`、`get_request`、`list_my_requests`、`list_request_forms`、`create_request`、`reply_to_request` が出ることを確かめる。書き込みの 2 つは、Copilot Studio のツールの設定で、使う前に利用者に確かめるようにする。
 
 動的検出が使えないときは「手動」(Manual) を選び、次の値を入れる。クライアントは先に `POST /api/oauth/clients` で登録しておく (戻り先には、Copilot Studio が表示するコールバックの URL を入れ、`"token_endpoint_auth_method": "client_secret_post"` を付けて秘密を受け取る)。
 
@@ -35,7 +35,7 @@ Microsoft Copilot Studio のエージェントに、サービスデスクの MCP
 
 - 許可すると、その人の API トークンが 1 つ増える (名前は登録したアプリの名前)。アカウントの画面で取り消すと、エージェントは使えなくなる
 - トークンに期限は無い。リフレッシュトークンは出さない
-- ツールは読み取りだけ (書き込みのツールは 46-4)
+- 依頼を作る・返信するツールは、つないだ人が画面でできることだけをする
 
 ## Copilot Studio で確かめること
 
