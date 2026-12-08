@@ -16,7 +16,7 @@ export const problemMessages = {
       nav: '既知のエラー',
       title: '既知のエラー',
       lead: '根本原因が分かり、回避策のある問題です。同じ症状のインシデントが来たら、ここで回避策を探します。',
-      search: '要約・原因・回避策の語で探す',
+      search: '件名・原因・回避策の語で探す',
       empty: '既知のエラーはありません。',
       fixChange: '恒久対策の変更',
       noFixChange: 'まだありません',

@@ -126,7 +126,7 @@ test('a request type starts each request with its tasks, and they hold off the r
 
   await signIn('customer', `portal/${key}`)
   await page.getByRole('link', { name: /入社の準備/ }).click()
-  await page.getByLabel('要約').fill(summary)
+  await page.getByLabel('件名').fill(summary)
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page.getByText(summary).first()).toBeVisible()
   await signOut(page)
@@ -137,7 +137,7 @@ test('a request type starts each request with its tasks, and they hold off the r
   await expect(card.getByText('0 / 1 完了')).toBeVisible()
   await expect(page.getByRole('button', { name: '解決済み' })).toBeDisabled()
   await expect(
-    page.getByText('完了していないタスクがあるため、解決やクローズにはできません。'),
+    page.getByText('完了していないタスクがあるため、解決済みや完了にできません。'),
   ).toBeVisible()
 
   await choose(card.getByLabel('タスク「アカウントを作る」の状態'), '完了')

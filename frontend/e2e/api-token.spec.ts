@@ -21,6 +21,7 @@ test('a user issues an API token, calls the API with it, and revokes it', async 
   await user.getByLabel('もう一度入力').fill('token password')
   await user.getByRole('button', { name: 'パスワードを決めてログイン' }).click()
   await openAccount(user)
+  await user.getByText('ほかのツールとの連携 (API トークン)').click()
 
   const panel = user.getByRole('region', { name: 'API トークン' })
   await expect(panel.getByText('まだトークンはありません。')).toBeVisible()

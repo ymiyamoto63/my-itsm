@@ -26,7 +26,7 @@ test('a request goes through once enough approvers approve it', async ({ page, s
 
   await signIn('customer', `portal/${key}`)
   await page.getByRole('link', { name: /購入の申請/ }).click()
-  await page.getByLabel('要約').fill(summary)
+  await page.getByLabel('件名').fill(summary)
   await page.getByRole('button', { name: '送信' }).click()
   const approval = page.getByRole('region', { name: '承認待ち' })
   await expect(approval).toBeVisible()

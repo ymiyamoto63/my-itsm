@@ -15,6 +15,7 @@ import {
 import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { reportExportUrl, useReport } from './api'
+import ReportValue from './ReportValue.vue'
 import { achievement, changeSuccessRate, firstContactRate, summarize } from './report-summary'
 import AppPage from '@/shared/ui/AppPage.vue'
 
@@ -91,11 +92,11 @@ function height(count: number) {
 }
 
 function meanLabel(minutes: number | null) {
-  return minutes === null ? t('report.noSpeed') : durationText(minutes)
+  return minutes === null ? null : durationText(minutes)
 }
 
 function percentLabel(rate: number | null) {
-  return rate === null ? t('report.noSla') : percent.format(rate)
+  return rate === null ? null : percent.format(rate)
 }
 
 function rateLabel(result: { met: number; breached: number }) {
@@ -172,9 +173,11 @@ const tileClass = [cardClass, 'p-4']
                 {{ t('report.satisfaction') }}
               </p>
               <p class="mt-1 text-2xl font-semibold">
-                <template v-if="summary.averageRating === null">{{
-                  t('report.noRatings')
-                }}</template>
+                <ReportValue
+                  v-if="summary.averageRating === null"
+                  :value="null"
+                  :empty="t('report.noRatings')"
+                />
                 <template v-else>
                   <span class="text-rating" aria-hidden="true">★</span>
                   {{ average.format(summary.averageRating) }}
@@ -200,7 +203,7 @@ const tileClass = [cardClass, 'p-4']
                 :aria-label="
                   t('report.slaRow', {
                     metric: row.metric,
-                    rate: rateLabel(row),
+                    rate: rateLabel(row) ?? t('report.noSla'),
                     met: row.met,
                     breached: row.breached,
                   })
@@ -208,7 +211,9 @@ const tileClass = [cardClass, 'p-4']
               >
                 <span class="truncate">{{ row.metric }}</span>
                 <span class="flex items-baseline gap-3">
-                  <span class="text-lg font-semibold tabular-nums">{{ rateLabel(row) }}</span>
+                  <span class="text-lg font-semibold tabular-nums"
+                    ><ReportValue :value="rateLabel(row)" :empty="t('report.noSla')"
+                  /></span>
                   <span class="text-xs text-muted">{{
                     t('report.slaHint', { met: row.met, breached: row.breached })
                   }}</span>
@@ -229,7 +234,10 @@ const tileClass = [cardClass, 'p-4']
                 {{ t('report.meanToRespond') }}
               </p>
               <p class="mt-1 text-2xl font-semibold">
-                {{ meanLabel(report.data.value.speed.meanMinutesToRespond) }}
+                <ReportValue
+                  :value="meanLabel(report.data.value.speed.meanMinutesToRespond)"
+                  :empty="t('report.noSpeed')"
+                />
               </p>
               <p class="mt-1 text-xs text-muted">
                 {{ t('report.respondedHint', { count: report.data.value.speed.responded }) }}
@@ -240,7 +248,10 @@ const tileClass = [cardClass, 'p-4']
                 {{ t('report.meanToResolve') }}
               </p>
               <p class="mt-1 text-2xl font-semibold">
-                {{ meanLabel(report.data.value.speed.meanMinutesToResolve) }}
+                <ReportValue
+                  :value="meanLabel(report.data.value.speed.meanMinutesToResolve)"
+                  :empty="t('report.noSpeed')"
+                />
               </p>
               <p class="mt-1 text-xs text-muted">
                 {{ t('report.resolvedSpeedHint', { count: report.data.value.speed.resolved }) }}
@@ -251,7 +262,10 @@ const tileClass = [cardClass, 'p-4']
                 {{ t('report.firstContact') }}
               </p>
               <p class="mt-1 text-2xl font-semibold">
-                {{ percentLabel(firstContactRate(report.data.value)) }}
+                <ReportValue
+                  :value="percentLabel(firstContactRate(report.data.value))"
+                  :empty="t('report.noSla')"
+                />
               </p>
               <p class="mt-1 text-xs text-muted">
                 {{
@@ -267,7 +281,10 @@ const tileClass = [cardClass, 'p-4']
                 {{ t('report.changeSuccess') }}
               </p>
               <p class="mt-1 text-2xl font-semibold">
-                {{ percentLabel(changeSuccessRate(report.data.value)) }}
+                <ReportValue
+                  :value="percentLabel(changeSuccessRate(report.data.value))"
+                  :empty="t('report.noSla')"
+                />
               </p>
               <p class="mt-1 text-xs text-muted">
                 {{

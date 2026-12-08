@@ -43,7 +43,7 @@ test('an admin adds staff fields, an agent fills them in and the customer never 
 
   await signIn('customer', `portal/${key}`)
   await page.getByRole('link', { name: /契約の相談/ }).click()
-  await page.getByLabel('要約').fill('契約を延長したい')
+  await page.getByLabel('件名').fill('契約を延長したい')
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page.getByText('契約を延長したい')).toBeVisible()
   const requestKey = page.url().split('/').at(-1) ?? ''

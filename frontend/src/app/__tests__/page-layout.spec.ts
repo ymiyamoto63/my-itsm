@@ -45,4 +45,16 @@ describe('pages for signed-in people', () => {
 
     expect(others).toEqual([])
   })
+
+  it('name the browser tab, by a visible title or a heading', () => {
+    const unnamed = signedInPages
+      .filter((page) => page.file !== undefined)
+      .filter((page) => {
+        const opening = /<AppPage\b[^>]*>/.exec(sources[page.file ?? ''] ?? '')?.[0] ?? ''
+        return !/\s:?(title|heading)=/.test(opening)
+      })
+      .map((page) => `${page.path}: ${page.file ?? ''}`)
+
+    expect(unnamed).toEqual([])
+  })
 })

@@ -7,7 +7,7 @@ test('an agent declares a major incident, resolves it and leaves a review', asyn
   const summary = `全社でメールが届かない ${String(Date.now())}`
   await signIn('customer', 'portal/NET')
   await page.getByRole('link', { name: /通信の障害/ }).click()
-  await page.getByLabel('要約').fill(summary)
+  await page.getByLabel('件名').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('全社')
   await page.getByLabel('止まっている業務').fill('メールの送受信')
   await page.getByRole('button', { name: '送信' }).click()

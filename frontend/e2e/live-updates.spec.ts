@@ -16,7 +16,7 @@ test('the queue and the request page update without reloading', async ({
   await customer.getByLabel('パスワード').fill('password')
   await customer.getByRole('button', { name: 'ログイン' }).click()
   await customer.getByRole('link', { name: /通信の障害/ }).click()
-  await customer.getByLabel('要約').fill(summary)
+  await customer.getByLabel('件名').fill(summary)
   await customer.getByLabel('影響の大きさ').selectOption('自分だけ')
   await customer.getByRole('button', { name: '送信' }).click()
   await expect(customer).toHaveURL(/\/requests\/NET-\d+$/)

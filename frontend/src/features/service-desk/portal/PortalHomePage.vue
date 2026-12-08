@@ -25,7 +25,7 @@ const recent = computed(() => {
 </script>
 
 <template>
-  <AppPage>
+  <AppPage :heading="t('portal.helpCenter')">
     <AnnouncementBanner :it-service-key="null" class="mb-6" />
     <ServiceStatusSummary class="mb-6" />
     <div

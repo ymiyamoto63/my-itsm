@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { alertMessages } from '@/features/alerting/alert'
 import { authMessages } from '@/features/platform/auth'
 import { itServiceAdminMessages } from '@/features/platform/it-service-admin'
 import { requestMessages } from '@/features/service-desk/request'
@@ -28,6 +29,7 @@ describe('glossary', () => {
     ['role', authMessages.role],
     ['status category', requestMessages.request.category],
     ['work category', requestMessages.request.workCategory],
+    ['alert status', alertMessages.alert.status],
     ['itService settings tab', itServiceAdminMessages.itServiceAdmin.sections],
   ])('explains every %s the screens show', (_, labels) => {
     expect(Object.values(labels).filter((label) => !names.includes(label))).toEqual([])

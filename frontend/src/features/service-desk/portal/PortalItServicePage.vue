@@ -39,7 +39,11 @@ function chipClass(pressed: boolean) {
 </script>
 
 <template>
-  <AppPage width="narrow" :back="{ to: { name: 'home' }, label: t('portal.helpCenter') }">
+  <AppPage
+    width="narrow"
+    :heading="itService.data.value?.name ?? ''"
+    :back="{ to: { name: 'home' }, label: t('portal.helpCenter') }"
+  >
     <QueryState :queries="[itService, requestTypes]" :not-found="t('portal.itServiceNotFound')">
       <template v-if="itService.data.value">
         <PortalBanner :it-service="itService.data.value" class="mt-3" />

@@ -9,7 +9,7 @@ test('an agent ties incidents to the problem behind them', async ({ page, signIn
   await expect(page.getByRole('link', { name: /通信の障害/ })).toBeVisible()
   await expect(page.getByRole('link', { name: /問題の調査/ })).toHaveCount(0)
   await page.getByRole('link', { name: /通信の障害/ }).click()
-  await page.getByLabel('要約').fill(incidentSummary)
+  await page.getByLabel('件名').fill(incidentSummary)
   await page.getByLabel('影響の大きさ').selectOption('チーム全体')
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
@@ -23,7 +23,7 @@ test('an agent ties incidents to the problem behind them', async ({ page, signIn
   await agent.getByLabel('パスワード').fill('password')
   await agent.getByRole('button', { name: 'ログイン' }).click()
   await agent.getByRole('link', { name: /問題の調査/ }).click()
-  await agent.getByLabel('要約').fill(problemSummary)
+  await agent.getByLabel('件名').fill(problemSummary)
   await agent.getByRole('button', { name: '送信' }).click()
   await expect(agent).toHaveURL(/\/requests\/NET-\d+$/)
   const problem = agent.url().split('/').at(-1) ?? ''
@@ -66,7 +66,7 @@ test('an agent plans changes and sees where they overlap', async ({ page, signIn
   async function planChange(summary: string, risk: string, start: string, end: string) {
     await page.goto('portal/NET')
     await page.getByRole('link', { name: /構成の変更/ }).click()
-    await page.getByLabel('要約').fill(summary)
+    await page.getByLabel('件名').fill(summary)
     await page.getByRole('button', { name: '送信' }).click()
     await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
     const key = page.url().split('/').at(-1) ?? ''
@@ -123,7 +123,7 @@ test('an agent finds a known error and the change that fixes it', async ({ page,
   async function raise(type: RegExp, summary: string) {
     await page.goto('portal/NET')
     await page.getByRole('link', { name: type }).click()
-    await page.getByLabel('要約').fill(summary)
+    await page.getByLabel('件名').fill(summary)
     await page.getByRole('button', { name: '送信' }).click()
     await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
     return page.url().split('/').at(-1) ?? ''
@@ -152,7 +152,7 @@ test('an agent finds a known error and the change that fixes it', async ({ page,
     .getByRole('link', { name: '既知のエラー' })
     .click()
   await expect(page.getByRole('heading', { name: '既知のエラー' })).toBeVisible()
-  await page.getByRole('searchbox', { name: '要約・原因・回避策の語で探す' }).fill(word)
+  await page.getByRole('searchbox', { name: '件名・原因・回避策の語で探す' }).fill(word)
   const found = page.getByRole('listitem').filter({ hasText: problem })
   await expect(found.getByText('印刷キューを消してから印刷し直す')).toBeVisible()
   await found.getByRole('link', { name: new RegExp(`${change} プリンタのドライバを更新`) }).click()
@@ -160,7 +160,7 @@ test('an agent finds a known error and the change that fixes it', async ({ page,
 
   await page.goto('known-errors')
   await page
-    .getByRole('searchbox', { name: '要約・原因・回避策の語で探す' })
+    .getByRole('searchbox', { name: '件名・原因・回避策の語で探す' })
     .fill(`${word} 見つからない語`)
   await expect(page.getByText('既知のエラーはありません。')).toBeVisible()
 })

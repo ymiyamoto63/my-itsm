@@ -28,7 +28,11 @@ function run(chosen: AlertAction) {
 </script>
 
 <template>
-  <AppPage width="narrow" :back="{ to: { name: 'alerts' }, label: t('alert.back') }">
+  <AppPage
+    width="narrow"
+    :heading="alert.data.value?.summary ?? ''"
+    :back="{ to: { name: 'alerts' }, label: t('alert.back') }"
+  >
     <QueryState :queries="[alert]" :not-found="t('alert.notFound')">
       <article v-if="alert.data.value" class="mt-4 space-y-6">
         <header class="space-y-2">

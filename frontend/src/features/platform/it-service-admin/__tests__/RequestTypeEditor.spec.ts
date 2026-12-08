@@ -63,7 +63,7 @@ describe('RequestTypeEditor', () => {
     await wrapper.get('[data-test="field-required"]').setValue(true)
 
     expect(wrapper.findAll('[data-test="form-label"]').map((label) => label.text())).toEqual([
-      '要約 *',
+      '件名 *',
       '詳細',
       '品名 *',
     ])

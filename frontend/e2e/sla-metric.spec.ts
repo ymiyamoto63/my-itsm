@@ -38,7 +38,7 @@ test('an admin defines an SLA metric of its own and the agent sees its clock', a
 
   await signIn('customer', `portal/${key}`)
   await page.getByRole('link', { name: /調査の依頼/ }).click()
-  await page.getByLabel('要約').fill('ログを調べてほしい')
+  await page.getByLabel('件名').fill('ログを調べてほしい')
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page.getByText('ログを調べてほしい')).toBeVisible()
   const requestKey = page.url().split('/').at(-1) ?? ''

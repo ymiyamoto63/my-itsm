@@ -48,6 +48,17 @@ class AnnouncementApiTest extends ApiTest {
     }
 
     @Test
+    void theStatusPageShowsAnItServiceAboutThisSystemOnlyWhileItHasAnAnnouncement() {
+        String keys = "$.services[*].itServiceKey";
+
+        assertThat(readAll(get("/api/service-status", alice), keys)).doesNotContain(itServiceKey);
+
+        create(body(itServiceKey, stamp + " 夜間の作業", "MAINTENANCE", now.plus(1, ChronoUnit.DAYS), null));
+
+        assertThat(readAll(get("/api/service-status", alice), keys)).contains(itServiceKey);
+    }
+
+    @Test
     void customersSeeTheAnnouncementsShownNowForTheHelpCenterAndTheirItService() {
         create(body(null, stamp + " 全体", "OUTAGE", now.minus(1, ChronoUnit.HOURS), null));
         create(body(
@@ -118,6 +129,7 @@ class AnnouncementApiTest extends ApiTest {
     @Test
     void theStatusPageLeavesOutTheItServicesTheViewerCannotUse() {
         signedIn("news.bob@example.com", "ボブ", "CUSTOMER");
+        openPortalOnlyTo(itServiceKey, List.of("news.alice@example.com"), List.of(), admin);
         openPortalOnlyTo(otherKey, List.of("news.bob@example.com"), List.of(), admin);
 
         assertThat(readAll(get("/api/service-status", alice), "$.services[*].itServiceKey"))

@@ -29,7 +29,7 @@ test('an automation rule answers and assigns new requests', async ({ page, signI
 
   await signIn('customer', `portal/${key}`)
   await page.getByRole('link', { name: /パスワード/ }).click()
-  await page.getByLabel('要約').fill('パスワードを忘れました')
+  await page.getByLabel('件名').fill('パスワードを忘れました')
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page.getByText('受け付けました。担当者からご連絡します。')).toBeVisible()
   await expect(page.getByText('サポート', { exact: true })).toBeVisible()
@@ -115,7 +115,7 @@ test('a rule notes priority changes on requests with its label', async ({ page, 
 
   await signIn('customer', `portal/${key}`)
   await page.getByRole('link', { name: /相談/ }).click()
-  await page.getByLabel('要約').fill('急ぎかもしれません')
+  await page.getByLabel('件名').fill('急ぎかもしれません')
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page.getByRole('heading', { name: '急ぎかもしれません' })).toBeVisible()
   const requestKey = page.url().split('/').at(-1) ?? ''

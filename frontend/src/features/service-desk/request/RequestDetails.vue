@@ -10,7 +10,7 @@ import ApprovalPanel from './ApprovalPanel.vue'
 import StatusBadge from './StatusBadge.vue'
 import WorkCategoryBadge from './WorkCategoryBadge.vue'
 
-const props = defineProps<{ request: ServiceRequest; showReporter?: boolean }>()
+const props = defineProps<{ request: ServiceRequest; staffView?: boolean }>()
 
 const { t } = useI18n()
 const sharingName = useSharingName()
@@ -25,14 +25,14 @@ const attachments = useRequestAttachments(() => props.request.key)
           <ServiceMarkFor :it-service-key="request.itServiceKey" size="sm" />
           {{ request.key }}
           <WorkCategoryBadge
-            v-if="request.workCategory !== 'SERVICE_REQUEST'"
+            v-if="staffView && request.workCategory !== 'SERVICE_REQUEST'"
             :category="request.workCategory"
             class="font-sans"
           />
         </p>
         <h1 class="mt-1 text-xl font-bold break-words">{{ request.summary }}</h1>
         <p class="mt-1 text-sm text-muted">
-          <template v-if="showReporter || request.sharedWith">
+          <template v-if="staffView || request.sharedWith">
             {{ request.reporter.displayName }} ·
           </template>
           {{ request.requestTypeName }} · {{ formatDateTime(request.createdAt) }}
