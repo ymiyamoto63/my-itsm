@@ -172,8 +172,11 @@ class ClaudeAgentTest extends ApiTest {
     void runsTheToolsClaudeAsksForAndSendsTheResultsBack() throws IOException {
         String key = submit();
         List<String> bodies = new CopyOnWriteArrayList<>();
+        List<String> keys = new CopyOnWriteArrayList<>();
         HttpServer anthropic = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
         anthropic.createContext("/", exchange -> {
+            keys.add(String.valueOf(exchange.getRequestHeaders().getFirst(ClaudeAgent.API_KEY_HEADER)) + " "
+                    + exchange.getRequestHeaders().containsKey("Authorization"));
             bodies.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
             byte[] events = (bodies.size() == 1 ? TOOL_USE : ANSWER).getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "text/event-stream");
@@ -185,6 +188,7 @@ class ClaudeAgentTest extends ApiTest {
         try {
             ClaudeAgent claude = new ClaudeAgent(
                     tools,
+                    "",
                     "test-key",
                     "claude-sonnet-5-5",
                     "http://127.0.0.1:" + anthropic.getAddress().getPort());
@@ -196,6 +200,7 @@ class ClaudeAgentTest extends ApiTest {
                     recorder);
 
             assertThat(bodies).hasSize(2);
+            assertThat(keys).containsExactly("test-key false", "test-key false");
             assertThat(String.join("", recorder.texts)).isEqualTo("依頼は 1 件です。");
             assertThat(bodies.getFirst())
                     .contains("\"model\":\"claude-sonnet-5-5\"")
@@ -268,8 +273,25 @@ class ClaudeAgentTest extends ApiTest {
     }
 
     @Test
+    void callsTheFoundryResourceWhenOneIsNamed() {
+        assertThat(ClaudeAgent.endpoint("my-itsm-ai", ""))
+                .isEqualTo("https://my-itsm-ai.services.ai.azure.com/anthropic");
+        assertThat(ClaudeAgent.endpoint("", "http://127.0.0.1:8089")).isEqualTo("http://127.0.0.1:8089");
+        assertThat(ClaudeAgent.endpoint("", "")).isEmpty();
+        assertThatThrownBy(() -> ClaudeAgent.endpoint("evil.example/x?", "")).isInstanceOf(IllegalStateException.class);
+        assertThatThrownBy(() -> ClaudeAgent.endpoint("-ai", "")).isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void connectsToFoundryWithTheResourceAndKey() {
+        ClaudeAgent foundry = new ClaudeAgent(tools, "my-itsm-ai", "azure-key", "claude-sonnet-5-5", "");
+
+        assertThat(foundry.isConnected()).isTrue();
+    }
+
+    @Test
     void isNotConnectedWithoutAnApiKey() {
-        ClaudeAgent unconnected = new ClaudeAgent(tools, " ", "claude-sonnet-5-5", "");
+        ClaudeAgent unconnected = new ClaudeAgent(tools, "", " ", "claude-sonnet-5-5", "");
 
         assertThat(unconnected.isConnected()).isFalse();
         assertThatThrownBy(() -> unconnected.run(signIn(email("alice")).user(), List.of(), new Recorder()))
