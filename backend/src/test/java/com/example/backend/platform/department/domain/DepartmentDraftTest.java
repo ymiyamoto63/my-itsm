@@ -16,9 +16,9 @@ class DepartmentDraftTest {
 
     @Test
     void aDepartmentHasAtMostFiveHundredMembers() {
-        assertThat(new DepartmentDraft("回線部", members(DepartmentDraft.MAX_MEMBERS)).members())
+        assertThat(new DepartmentDraft("回線部", null, members(DepartmentDraft.MAX_MEMBERS)).members())
                 .hasSize(DepartmentDraft.MAX_MEMBERS);
-        assertThatThrownBy(() -> new DepartmentDraft("回線部", members(DepartmentDraft.MAX_MEMBERS + 1)))
+        assertThatThrownBy(() -> new DepartmentDraft("回線部", null, members(DepartmentDraft.MAX_MEMBERS + 1)))
                 .isInstanceOf(InvalidInputException.class);
     }
 

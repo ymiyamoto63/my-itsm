@@ -234,6 +234,72 @@ class DepartmentApiTest extends ApiTest {
         return id == null ? post("/api/departments", body, as) : put("/api/departments/" + id, body, as);
     }
 
+    private MvcTestResult savePortal(
+            String id, String name, List<Map<String, String>> members, String portalUrl, RequestPostProcessor as) {
+        return put("/api/departments/" + id, Map.of("name", name, "members", members, "portalUrl", portalUrl), as);
+    }
+
+    @Test
+    void adminsAndLeadsOfTheDepartmentKeepOnePortalUrl() {
+        String leadId = idOf("department.lead@example.com");
+        String agentId = idOf("department.agent@example.com");
+        String name = "ポータルの部 " + run;
+        List<Map<String, String>> members = List.of(member(leadId, "LEAD"), member(agentId, "REGULAR"));
+        String id = read(save(null, name, members, admin), "$.id");
+        assertThat(read(get("/api/departments/" + id, agent), "$.portalUrl")).isNull();
+
+        assertThat(savePortal(id, name, members, " https://portal.example.com/net ", lead))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.portalUrl")
+                .isEqualTo("https://portal.example.com/net");
+        assertThat(readAll(get("/api/departments", agent), "$[?(@.id == '" + id + "')].portalUrl"))
+                .containsExactly("https://portal.example.com/net");
+        assertThat(savePortal(id, name, members, "http://intra.example.com/", admin))
+                .hasStatusOk();
+        assertThat(savePortal(id, name, members, "https://other.example.com/", agent))
+                .hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(read(get("/api/departments/" + id, admin), "$.portalUrl")).isEqualTo("http://intra.example.com/");
+
+        String other = read(save(null, "ほかのポータル " + run, List.of(), admin), "$.id");
+        assertThat(savePortal(other, "ほかのポータル " + run, List.of(), "https://x.example.com/", lead))
+                .hasStatus(HttpStatus.FORBIDDEN);
+
+        assertThat(savePortal(id, name, members, "", lead))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.portalUrl")
+                .isNull();
+        assertThat(JsonPath.<List<Map<String, Object>>>read(
+                        body(get("/api/audit-log?area=USERS", admin)),
+                        "$.entries[?(@.subject == '" + name + "')].changes[*]"))
+                .contains(Map.of(
+                        "field", "departmentPortalUrl", "before", "", "after", "https://portal.example.com/net"));
+    }
+
+    @Test
+    void portalUrlsAreWebAddresses() {
+        String name = "検証の部 " + run;
+        String id = read(save(null, name, List.of(), admin), "$.id");
+        for (String url : List.of(
+                "javascript:alert(1)",
+                "ftp://files.example.com/",
+                "portal.example.com",
+                "https:///no-host",
+                "https://user:secret@portal.example.com/",
+                "https://portal.example.com/" + "a".repeat(2000))) {
+            assertThat(savePortal(id, name, List.of(), url, admin)).as(url).hasStatus(HttpStatus.BAD_REQUEST);
+        }
+        assertThat(post(
+                        "/api/departments",
+                        Map.of("name", "最初から " + run, "members", List.of(), "portalUrl", "https://first.example.com/"),
+                        admin))
+                .hasStatus(HttpStatus.CREATED)
+                .bodyJson()
+                .extractingPath("$.portalUrl")
+                .isEqualTo("https://first.example.com/");
+    }
+
     @Test
     void newDepartmentGetsTheDefaultCalendar() {
         assertThat(get("/api/departments/" + createDepartment() + "/calendar", admin))

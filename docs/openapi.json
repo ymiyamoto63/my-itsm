@@ -10945,6 +10945,9 @@
           },
           "name" : {
             "type" : "string"
+          },
+          "portalUrl" : {
+            "type" : [ "string", "null" ]
           }
         },
         "required" : [ "members", "name" ]
@@ -10967,6 +10970,9 @@
           },
           "name" : {
             "type" : "string"
+          },
+          "portalUrl" : {
+            "type" : [ "string", "null" ]
           }
         },
         "required" : [ "administersSystem", "id", "members", "name" ]

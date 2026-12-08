@@ -705,12 +705,14 @@ interface Schemas {
   "com.example.backend.platform.department.web.DepartmentController.DepartmentBody": {
     members: (Schemas["com.example.backend.platform.department.web.DepartmentController.MemberBody"])[]
     name: string
+    portalUrl?: string | null
   }
   "com.example.backend.platform.department.web.DepartmentController.DepartmentResponse": {
     administersSystem: boolean
     id: string
     members: (Schemas["com.example.backend.platform.department.web.DepartmentController.MemberResponse"])[]
     name: string
+    portalUrl?: string | null
   }
   "com.example.backend.platform.department.web.DepartmentController.MemberBody": {
     role: "LEAD" | "REGULAR" | "CONTRACT"

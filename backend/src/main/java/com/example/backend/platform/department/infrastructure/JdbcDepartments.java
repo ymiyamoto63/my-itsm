@@ -6,6 +6,7 @@ import com.example.backend.platform.department.domain.DepartmentDraft;
 import com.example.backend.platform.department.domain.DepartmentId;
 import com.example.backend.platform.department.domain.DepartmentMember;
 import com.example.backend.platform.department.domain.DepartmentRole;
+import com.example.backend.platform.department.domain.PortalUrl;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.shared.domain.ConflictException;
@@ -16,6 +17,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -24,9 +26,13 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JdbcDepartments implements Departments {
 
-    private static final String SELECT = "SELECT d.id, d.name, d.administers_system FROM departments d";
+    private static final String SELECT = "SELECT d.id, d.name, d.administers_system, d.portal_url FROM departments d";
 
-    private record Row(UUID id, String name, boolean administersSystem) {}
+    private record Row(
+            UUID id,
+            String name,
+            boolean administersSystem,
+            @Nullable String portalUrl) {}
 
     private final JdbcClient jdbc;
 
@@ -54,8 +60,9 @@ class JdbcDepartments implements Departments {
     @Override
     public Department insert(DepartmentDraft draft) {
         try {
-            UUID id = jdbc.sql("INSERT INTO departments (name) VALUES (:name) RETURNING id")
+            UUID id = jdbc.sql("INSERT INTO departments (name, portal_url) VALUES (:name, :portalUrl) RETURNING id")
                     .param("name", draft.name())
+                    .param("portalUrl", portalUrlOf(draft))
                     .query(UUID.class)
                     .single();
             replaceMembers(id, draft);
@@ -68,9 +75,10 @@ class JdbcDepartments implements Departments {
     @Override
     public Department update(DepartmentId id, DepartmentDraft draft) {
         try {
-            jdbc.sql("UPDATE departments SET name = :name WHERE id = :id")
+            jdbc.sql("UPDATE departments SET name = :name, portal_url = :portalUrl WHERE id = :id")
                     .param("id", id.value())
                     .param("name", draft.name())
+                    .param("portalUrl", portalUrlOf(draft))
                     .update();
             replaceMembers(id.value(), draft);
             return findById(id).orElseThrow();
@@ -137,12 +145,22 @@ class JdbcDepartments implements Departments {
                         new DepartmentId(row.id()),
                         row.name(),
                         row.administersSystem(),
+                        row.portalUrl() == null ? null : new PortalUrl(row.portalUrl()),
                         members.getOrDefault(row.id(), List.of())))
                 .toList();
     }
 
     private static Row row(ResultSet rs) throws SQLException {
-        return new Row(rs.getObject("id", UUID.class), rs.getString("name"), rs.getBoolean("administers_system"));
+        return new Row(
+                rs.getObject("id", UUID.class),
+                rs.getString("name"),
+                rs.getBoolean("administers_system"),
+                rs.getString("portal_url"));
+    }
+
+    private static @Nullable String portalUrlOf(DepartmentDraft draft) {
+        PortalUrl portalUrl = draft.portalUrl();
+        return portalUrl == null ? null : portalUrl.value();
     }
 
     private static ConflictException nameTaken(DepartmentDraft draft) {

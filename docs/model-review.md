@@ -2,6 +2,14 @@
 
 ドメインモデルや DB のモデルを足す・変える・消す PR ごとに、モデル全体を見直した結果を記録する。手順と書き方は `.claude/skills/model-review/SKILL.md`。モデルを変えたのに新しい記録が無いと、`scripts/check-model-review.mjs` が CI を落とす。新しい記録は先頭に足す。
 
+## 2026-12-08 主管部のポータルの URL (フェーズ 48-1)
+
+- 変えたもの: V125 で `departments.portal_url` (主管部のポータルの URL) を足した。ドメインに `PortalUrl` (http か https で、ホストがあり、利用者名とパスワードを含まない 2,000 文字までの URL) を足し、`Department` と `DepartmentDraft` に持たせた
+- 重複した概念: DB とドメインの URL の列・型を一覧して比べた。外のサイトへの URL を持つのはこれだけ (Webhook の送り先やチャットの通知先は秘密を含む別の機能で、OAuth の戻り先はクライアントの登録の一部)。ポータルは主管部に 1 つまでなので、別の表 (主管部のリンクの一覧) にせず列にした。サービスごとのポータルの URL は持たず、サービスの画面には主管部のものを出す
+- 不要な実体: 新しい表は作らない。リンクの表示名の列も持たない (画面の文言「ポータルを開く」と主管部の名前で足りる)
+- 複雑さ: 権限は主管部の編集と同じ (管理者と、その主管部の責任者) にし、別の権限や別の API は作らなかった。主管部の保存の本文に項目を 1 つ足しただけ
+- 用語: 画面・マニュアル・用語集・DB の論理名・監査ログの項目を「主管部のポータル」「ポータルの URL」にそろえた。お客様のポータル (サービスのヘルプセンター) と紛れないよう、用語集では「主管部のポータル」として説明した
+
 ## 2026-12-08 AI アシスタントをアプリの中で動かす (フェーズ 47-1)
 
 - 変えたもの: V124 で AI アシスタントの同期の控え (`assistant_synced_documents`、`assistant_synced_entitlements`) を消した。ドメインから、Snowflake に送る文書と鍵 (`KnowledgeDocument`、`Entitlement`、`AudienceKey`、`NamedAudience`、`SyncPlan`) とファイルの ID (`SourceFileId`) を消した。同期だけが使っていた、解決済みの依頼をすべて読む `ServiceRequests.findResolved` と、お客様の契約の終わりを読む `PortalAudiences.contractedUntil` も消した

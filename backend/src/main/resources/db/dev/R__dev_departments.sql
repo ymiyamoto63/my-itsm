@@ -6,6 +6,9 @@ INSERT INTO departments (name) VALUES
     ('セキュリティ部')
 ON CONFLICT DO NOTHING;
 
+UPDATE departments SET portal_url = 'https://network-portal.example.com/'
+WHERE name = 'ネットワーク部' AND portal_url IS NULL;
+
 INSERT INTO department_calendars (department_id, time_zone)
 SELECT id, 'Asia/Tokyo' FROM departments
 ON CONFLICT (department_id) DO NOTHING;

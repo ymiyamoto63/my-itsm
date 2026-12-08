@@ -1,10 +1,18 @@
 <script setup lang="ts">
-import { ref, useId } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useStaff } from '@/features/service-desk/request'
 import { HttpError } from '@/shared/api/http'
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
-import { DEPARTMENT_NAME_LIMIT, rolesOf, type DepartmentBody, type DepartmentRole } from './api'
+import {
+  DEPARTMENT_NAME_LIMIT,
+  PORTAL_URL_LIMIT,
+  isPortalUrl,
+  portalUrlOf,
+  rolesOf,
+  type DepartmentBody,
+  type DepartmentRole,
+} from './api'
 
 const props = defineProps<{
   initial: DepartmentBody
@@ -19,16 +27,18 @@ const { t } = useI18n()
 const id = useId()
 const staff = useStaff()
 const name = ref(props.initial.name)
+const portalUrl = ref(props.initial.portalUrl ?? '')
+const portalUrlValid = computed(() => isPortalUrl(portalUrl.value))
 const roles = ref<Record<string, DepartmentRole | ''>>(
   Object.fromEntries(props.initial.members.map((member) => [member.userId, member.role])),
 )
 
 function save() {
-  if (name.value.trim() === '') return
+  if (name.value.trim() === '' || !portalUrlValid.value) return
   const members = Object.entries(roles.value).flatMap(([userId, role]) =>
     role === '' ? [] : [{ userId, role }],
   )
-  emit('save', { name: name.value, members })
+  emit('save', { name: name.value, portalUrl: portalUrlOf(portalUrl.value), members })
 }
 </script>
 
@@ -48,6 +58,29 @@ function save() {
       />
       <p v-if="!renamable" class="text-xs text-muted">
         {{ t('department.nameByAdmin') }}
+      </p>
+    </div>
+    <div class="space-y-1.5">
+      <label :for="`${id}-portal`" class="block text-sm font-medium">
+        {{ t('department.portal.url') }}
+      </label>
+      <input
+        :id="`${id}-portal`"
+        v-model="portalUrl"
+        type="url"
+        inputmode="url"
+        placeholder="https://"
+        :maxlength="PORTAL_URL_LIMIT"
+        :aria-invalid="!portalUrlValid"
+        :aria-describedby="`${id}-portal-hint`"
+        :class="inputClass"
+      />
+      <p
+        :id="`${id}-portal-hint`"
+        class="text-xs"
+        :class="portalUrlValid ? 'text-muted' : 'text-danger'"
+      >
+        {{ portalUrlValid ? t('department.portal.hint') : t('department.portal.invalid') }}
       </p>
     </div>
     <fieldset class="space-y-1.5">

@@ -6,6 +6,7 @@ import com.example.backend.platform.department.domain.DepartmentDraft;
 import com.example.backend.platform.department.domain.DepartmentId;
 import com.example.backend.platform.department.domain.DepartmentMember;
 import com.example.backend.platform.department.domain.DepartmentRole;
+import com.example.backend.platform.department.domain.PortalUrl;
 import com.example.backend.platform.identity.application.SignedInUser;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.shared.domain.InvalidInputException;
@@ -16,6 +17,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -35,7 +37,10 @@ class DepartmentController {
 
     record MemberBody(@NotNull UUID userId, @NotNull DepartmentRole role) {}
 
-    record DepartmentBody(@NotNull String name, @NotNull List<@NotNull @Valid MemberBody> members) {
+    record DepartmentBody(
+            @NotNull String name,
+            @Nullable String portalUrl,
+            @NotNull List<@NotNull @Valid MemberBody> members) {
 
         DepartmentDraft toDraft() {
             Map<UserId, DepartmentRole> roles = new HashMap<>();
@@ -44,7 +49,8 @@ class DepartmentController {
                     throw new InvalidInputException("member " + member.userId() + " is listed twice");
                 }
             }
-            return new DepartmentDraft(name, roles);
+            return new DepartmentDraft(
+                    name, portalUrl == null || portalUrl.isBlank() ? null : new PortalUrl(portalUrl), roles);
         }
     }
 
@@ -56,13 +62,20 @@ class DepartmentController {
         }
     }
 
-    record DepartmentResponse(UUID id, String name, boolean administersSystem, List<MemberResponse> members) {
+    record DepartmentResponse(
+            UUID id,
+            String name,
+            boolean administersSystem,
+            @Nullable String portalUrl,
+            List<MemberResponse> members) {
 
         static DepartmentResponse of(Department department) {
+            PortalUrl portalUrl = department.portalUrl();
             return new DepartmentResponse(
                     department.id().value(),
                     department.name(),
                     department.administersSystem(),
+                    portalUrl == null ? null : portalUrl.value(),
                     department.members().stream().map(MemberResponse::of).toList());
         }
     }

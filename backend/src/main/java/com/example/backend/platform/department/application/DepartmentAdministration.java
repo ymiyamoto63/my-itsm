@@ -6,6 +6,7 @@ import com.example.backend.platform.department.domain.DepartmentChanged;
 import com.example.backend.platform.department.domain.DepartmentDraft;
 import com.example.backend.platform.department.domain.DepartmentId;
 import com.example.backend.platform.department.domain.DepartmentRole;
+import com.example.backend.platform.department.domain.PortalUrl;
 import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
@@ -153,9 +154,15 @@ public class DepartmentAdministration {
     private static List<SettingChange> changes(@Nullable Department before, Department after) {
         return SettingChange.differences(
                 new SettingChange("name", before == null ? "" : before.name(), after.name()),
+                new SettingChange("departmentPortalUrl", before == null ? "" : portalUrlOf(before), portalUrlOf(after)),
                 members("departmentLeads", DepartmentRole.LEAD, before, after),
                 members("departmentRegulars", DepartmentRole.REGULAR, before, after),
                 members("departmentContractors", DepartmentRole.CONTRACT, before, after));
+    }
+
+    private static String portalUrlOf(Department department) {
+        PortalUrl portalUrl = department.portalUrl();
+        return portalUrl == null ? "" : portalUrl.value();
     }
 
     private static SettingChange members(

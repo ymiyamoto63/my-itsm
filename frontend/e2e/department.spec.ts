@@ -57,3 +57,50 @@ test('only members of the owning department handle a service', async ({ page, si
   await openUnassignedQueue(page)
   await expect(page.getByRole('link', { name: summary })).toBeVisible()
 })
+
+test('the portal of a department opens in a new tab from its services', async ({
+  page,
+  signIn,
+}) => {
+  const key = `PRT${String(Date.now() % 1_000_000)}`
+  const department = `ポータルの部 ${key}`
+  const portal = `https://portal.example.com/${key}`
+  await signIn('admin', 'departments')
+  await page.getByRole('button', { name: '主管部を追加' }).click()
+  await page.getByLabel('主管部の名前').fill(department)
+  await page.getByLabel('ポータルの URL').fill('javascript:alert(1)')
+  await expect(page.getByText('http:// か https:// で始まる URL を入れてください。')).toBeVisible()
+  await page.getByLabel('ポータルの URL').fill(portal)
+  await page.getByRole('button', { name: '保存' }).click()
+  const link = page.getByRole('link', { name: `${department} のポータルを開く (新しいタブ)` })
+  await expect(link).toHaveAttribute('href', portal)
+  await expect(link).toHaveAttribute('target', '_blank')
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+
+  await page.goto('services')
+  await page.getByRole('button', { name: 'サービスを追加' }).click()
+  await page.getByLabel('名前').fill(`ポータル ${key}`)
+  await page.getByLabel('キー').fill(key)
+  await page.getByLabel('主管部').selectOption(department)
+  await page.getByRole('button', { name: '作成' }).click()
+  await page.goto(`services/${key}`)
+  await page
+    .context()
+    .route(portal, (route) =>
+      route.fulfill({ contentType: 'text/html', body: '<title>部門のポータル</title>' }),
+    )
+  const opened = page.context().waitForEvent('page')
+  await page.getByRole('link', { name: `${department} のポータルを開く (新しいタブ)` }).click()
+  const tab = await opened
+  await expect(tab).toHaveURL(portal)
+  await tab.close()
+
+  await page.goto('departments')
+  await page.getByRole('button', { name: `${department} を編集` }).click()
+  await page.getByLabel('ポータルの URL').fill('')
+  await page.getByRole('button', { name: '保存' }).click()
+  await expect(page.getByRole('listitem').filter({ hasText: department })).toBeVisible()
+  await expect(
+    page.getByRole('link', { name: `${department} のポータルを開く (新しいタブ)` }),
+  ).toHaveCount(0)
+})

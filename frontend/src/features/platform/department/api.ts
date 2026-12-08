@@ -16,6 +16,7 @@ const departmentSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   administersSystem: z.boolean(),
+  portalUrl: z.string().nullable(),
   members: z.array(memberSchema),
 })
 
@@ -67,12 +68,14 @@ export function useSaveDepartmentCalendar(id: MaybeRefOrGetter<string>) {
 }
 export interface DepartmentBody {
   name: string
+  portalUrl: string | null
   members: { userId: string; role: DepartmentRole }[]
 }
 
 export function bodyOf(department: Department): DepartmentBody {
   return {
     name: department.name,
+    portalUrl: department.portalUrl,
     members: department.members.map((member) => ({ userId: member.id, role: member.role })),
   }
 }
@@ -120,6 +123,25 @@ function staffWhere(
 }
 
 export const DEPARTMENT_NAME_LIMIT = 100
+export const PORTAL_URL_LIMIT = 2000
+
+export function isPortalUrl(text: string): boolean {
+  const trimmed = text.trim()
+  if (trimmed === '') return true
+  if (trimmed.length > PORTAL_URL_LIMIT || !URL.canParse(trimmed)) return false
+  const url = new URL(trimmed)
+  return (
+    (url.protocol === 'https:' || url.protocol === 'http:') &&
+    url.hostname !== '' &&
+    url.username === '' &&
+    url.password === ''
+  )
+}
+
+export function portalUrlOf(text: string): string | null {
+  const trimmed = text.trim()
+  return trimmed === '' ? null : trimmed
+}
 
 const departmentsQuery = queryOptions({
   queryKey: ['departments'],
