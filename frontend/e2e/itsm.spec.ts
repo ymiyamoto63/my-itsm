@@ -13,7 +13,7 @@ test('an agent ties incidents to the problem behind them', async ({ page, signIn
   await page.getByLabel('影響の大きさ').selectOption('チーム全体')
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
-  await expect(page.getByText('インシデント', { exact: true })).toBeVisible()
+  await expect(page.getByText('インシデント', { exact: true })).toHaveCount(0)
   const incident = page.url().split('/').at(-1) ?? ''
 
   const agentContext = await browser.newContext()

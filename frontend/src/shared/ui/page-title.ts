@@ -21,5 +21,4 @@ export function useDocumentTitle(fallback: () => string, siteName: () => string)
   watchEffect(() => {
     document.title = title.value
   })
-  return title
 }

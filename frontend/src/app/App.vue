@@ -60,7 +60,7 @@ const groups = computed(() =>
 
 const place = useCurrentPlace(() => groups.value)
 const serviceDeskName = useServiceDeskName()
-const documentTitle = useDocumentTitle(
+useDocumentTitle(
   () => place.value?.item ?? '',
   () => serviceDeskName.value,
 )
@@ -92,7 +92,6 @@ const iconButtonClass =
       class="sr-only z-50 rounded-lg bg-surface px-4 py-2 text-sm font-medium text-primary shadow focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
       >{{ t('nav.skipToMain') }}</a
     >
-    <p class="sr-only" aria-live="polite" data-test="page-announcement">{{ documentTitle }}</p>
     <aside
       v-if="user"
       class="sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-line bg-surface transition-[width] lg:flex"
