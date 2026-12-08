@@ -69,9 +69,9 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V122__create_oauth_clients.sql` |
+| 最新のマイグレーション | `V123__add_oauth_client_secrets.sql` |
 | 表の数 | 89 |
-| 列の数 | 445 |
+| 列の数 | 446 |
 | 外部キーの数 | 151 |
 
 ## 表の一覧

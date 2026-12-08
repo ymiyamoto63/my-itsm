@@ -2,9 +2,11 @@ package com.example.backend.platform.identity.web;
 
 import com.example.backend.platform.identity.domain.AuthorizationRequest;
 import com.example.backend.platform.identity.domain.CodeChallenge;
+import com.example.backend.platform.identity.domain.OAuthClient;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.net.URI;
 import java.util.List;
+import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -61,7 +63,8 @@ class OAuthDiscoveryController {
                 List.of(AuthorizationRequest.RESPONSE_TYPE),
                 List.of(OAuthTokenController.GRANT_TYPE),
                 List.of(CodeChallenge.METHOD),
-                List.of(OAuthClientController.AUTH_METHOD));
+                Stream.concat(Stream.of(OAuthClient.PUBLIC), OAuthClient.CONFIDENTIAL.stream())
+                        .toList());
     }
 
     private String issuer() {

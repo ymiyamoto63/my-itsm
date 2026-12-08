@@ -2418,6 +2418,14 @@
     "/api/oauth/token" : {
       "post" : {
         "operationId" : "token",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "Authorization",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "application/x-www-form-urlencoded" : {
@@ -2425,6 +2433,9 @@
                 "type" : "object",
                 "properties" : {
                   "client_id" : {
+                    "type" : [ "string", "null" ]
+                  },
+                  "client_secret" : {
                     "type" : [ "string", "null" ]
                   },
                   "code" : {
@@ -11163,6 +11174,9 @@
           "client_name" : {
             "type" : "string"
           },
+          "client_secret" : {
+            "type" : "string"
+          },
           "grant_types" : {
             "type" : "array",
             "items" : {
@@ -11197,6 +11211,9 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "token_endpoint_auth_method" : {
+            "type" : "string"
           }
         },
         "required" : [ "redirect_uris" ]

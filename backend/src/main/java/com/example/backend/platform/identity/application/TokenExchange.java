@@ -11,6 +11,7 @@ import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.Clock;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,7 +34,8 @@ public class TokenExchange {
     }
 
     @Transactional
-    public Optional<SecretToken> redeem(String code, String clientId, String redirectUri, String verifier) {
+    public Optional<SecretToken> redeem(
+            String code, String clientId, @Nullable String clientSecret, String redirectUri, String verifier) {
         OAuthClientId presenter = new OAuthClientId(clientId);
         Optional<URI> redirect = uriOf(redirectUri);
         Optional<AuthorizationCode> issued = codes.take(new SecretToken(code));
@@ -47,7 +49,10 @@ public class TokenExchange {
         boolean active = users.findAccountById(granted.user())
                 .filter(account -> account.status() == AccountStatus.ACTIVE)
                 .isPresent();
-        if (client.isEmpty() || !active || tokens.findByUser(granted.user()).size() >= ApiTokenSettings.MAX_TOKENS) {
+        if (client.isEmpty()
+                || !client.get().isAuthenticatedBy(clientSecret)
+                || !active
+                || tokens.findByUser(granted.user()).size() >= ApiTokenSettings.MAX_TOKENS) {
             return Optional.empty();
         }
         SecretToken secret = ApiToken.newSecret();

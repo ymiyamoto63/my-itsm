@@ -22,17 +22,18 @@ class JdbcOAuthClients implements OAuthClients {
 
     @Override
     public OAuthClient insert(OAuthClient client) {
-        jdbc.sql("INSERT INTO oauth_clients (id, name, redirect_uris) VALUES (:id, :name, :uris)")
+        jdbc.sql("INSERT INTO oauth_clients (id, name, redirect_uris, secret_hash) VALUES (:id, :name, :uris, :secret)")
                 .param("id", client.id().value())
                 .param("name", client.name())
                 .param("uris", client.redirectUris().stream().map(URI::toString).toArray(String[]::new))
+                .param("secret", client.secretHash())
                 .update();
         return client;
     }
 
     @Override
     public Optional<OAuthClient> find(OAuthClientId id) {
-        return jdbc.sql("SELECT id, name, redirect_uris FROM oauth_clients WHERE id = :id")
+        return jdbc.sql("SELECT id, name, redirect_uris, secret_hash FROM oauth_clients WHERE id = :id")
                 .param("id", id.value())
                 .query(JdbcOAuthClients::client)
                 .optional();
@@ -43,6 +44,7 @@ class JdbcOAuthClients implements OAuthClients {
         return new OAuthClient(
                 new OAuthClientId(rs.getString("id")),
                 rs.getString("name"),
-                Arrays.stream(uris).map(URI::create).toList());
+                Arrays.stream(uris).map(URI::create).toList(),
+                rs.getString("secret_hash"));
     }
 }

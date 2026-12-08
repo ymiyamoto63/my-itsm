@@ -4,11 +4,17 @@ import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.Text;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.List;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
-public record OAuthClient(OAuthClientId id, String name, List<URI> redirectUris) {
+public record OAuthClient(
+        OAuthClientId id,
+        String name,
+        List<URI> redirectUris,
+        @Nullable String secretHash) {
 
     public static final String UNNAMED = "名前のないアプリ";
     static final int NAME_LIMIT = 100;
@@ -30,6 +36,30 @@ public record OAuthClient(OAuthClientId id, String name, List<URI> redirectUris)
             throw new InvalidInputException("redirect_uris must have 1 to " + MAX_REDIRECT_URIS + " URIs");
         }
         return requested.stream().map(OAuthClient::redirectUriOf).toList();
+    }
+
+    public static final String PUBLIC = "none";
+    public static final List<String> CONFIDENTIAL = List.of("client_secret_post", "client_secret_basic");
+
+    public static boolean isConfidential(@Nullable String requestedMethod) {
+        if (requestedMethod == null || requestedMethod.equals(PUBLIC)) {
+            return false;
+        }
+        if (CONFIDENTIAL.contains(requestedMethod)) {
+            return true;
+        }
+        throw new InvalidInputException(
+                "token_endpoint_auth_method must be none, client_secret_post or client_secret_basic");
+    }
+
+    public boolean isAuthenticatedBy(@Nullable String presentedSecret) {
+        if (secretHash == null) {
+            return true;
+        }
+        return presentedSecret != null
+                && MessageDigest.isEqual(
+                        new SecretToken(presentedSecret).hash().getBytes(StandardCharsets.US_ASCII),
+                        secretHash.getBytes(StandardCharsets.US_ASCII));
     }
 
     public boolean redirectsTo(URI uri) {

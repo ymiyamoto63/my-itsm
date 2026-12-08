@@ -60,9 +60,32 @@ class OAuthClientTest {
 
     @Test
     void redirectsOnlyToARegisteredUriExactly() {
-        var client = new OAuthClient(new OAuthClientId("c"), "アプリ", List.of(URI.create("http://localhost:3000/cb")));
+        var client =
+                new OAuthClient(new OAuthClientId("c"), "アプリ", List.of(URI.create("http://localhost:3000/cb")), null);
 
         assertThat(client.redirectsTo(URI.create("http://localhost:3000/cb"))).isTrue();
         assertThat(client.redirectsTo(URI.create("http://localhost:3000/cb/"))).isFalse();
+    }
+
+    @Test
+    void aClientWithASecretIsAuthenticatedOnlyByThatSecret() {
+        var secret = SecretToken.generate();
+        var confidential = new OAuthClient(new OAuthClientId("c"), "アプリ", List.of(), secret.hash());
+        var open = new OAuthClient(new OAuthClientId("p"), "アプリ", List.of(), null);
+
+        assertThat(confidential.isAuthenticatedBy(secret.value())).isTrue();
+        assertThat(confidential.isAuthenticatedBy(secret.value() + "x")).isFalse();
+        assertThat(confidential.isAuthenticatedBy(null)).isFalse();
+        assertThat(open.isAuthenticatedBy(null)).isTrue();
+    }
+
+    @Test
+    void choosesTheAuthenticationFromTheRequestedMethod() {
+        assertThat(OAuthClient.isConfidential(null)).isFalse();
+        assertThat(OAuthClient.isConfidential("none")).isFalse();
+        assertThat(OAuthClient.isConfidential("client_secret_post")).isTrue();
+        assertThat(OAuthClient.isConfidential("client_secret_basic")).isTrue();
+        assertThatThrownBy(() -> OAuthClient.isConfidential("private_key_jwt"))
+                .isInstanceOf(InvalidInputException.class);
     }
 }
