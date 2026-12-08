@@ -81,7 +81,7 @@ compose と `spring-boot:test-run` は `dev` プロファイルで起動し、�
 
 サービスは「ネットワーク」(キー `NET`)、「クラウド基盤」(`CLD`)、「セキュリティ」(`SEC`) と、主管部「システム管理部」の「このシステムへの問い合わせ」(`SYS`) の 4 つです。依頼の多くの例はネットワークにあります。
 
-AI アシスタント: バックエンドの中で Anthropic の API の Claude を呼びます ([ADR 0004](docs/adr/0004-ai-assistant-runs-in-the-app-with-screen-authorization.md))。`app.assistant.anthropic.api-key` (環境変数 `APP_ASSISTANT_ANTHROPIC_API_KEY`) に API キーを設定すると答えが返り、空のあいだは「AI に接続されていません」と返します。モデルは `app.assistant.anthropic.model` (既定は `claude-sonnet-5-5`) で変えられます。デモのサーバーでは、サーバーの `.env` に `APP_ASSISTANT_ANTHROPIC_API_KEY=...` を書き足します。
+AI アシスタント: バックエンドの中で Claude を呼びます ([ADR 0004](docs/adr/0004-ai-assistant-runs-in-the-app-with-screen-authorization.md))。費用を Azure の請求にまとめるため、Microsoft Foundry の Claude のデプロイを使います。Foundry のリソース名を `app.assistant.claude.foundry-resource` (環境変数 `APP_ASSISTANT_CLAUDE_FOUNDRY_RESOURCE`) に、デプロイのキーを `app.assistant.claude.api-key` (`APP_ASSISTANT_CLAUDE_API_KEY`) に、デプロイ名を `app.assistant.claude.model` (`APP_ASSISTANT_CLAUDE_MODEL`、既定は `claude-sonnet-5-5`) に設定すると、`https://<リソース名>.services.ai.azure.com/anthropic` を呼びます。リソース名を空にすると Anthropic の API を直接呼びます。キーが空のあいだは「AI に接続されていません」と返します。デモのサーバーでは、サーバーの `.env` にこの 3 つを書き足して、バックエンドを起動し直します。
 
 開発用データでは、ネットワークのサービスがメールを `net@support.my-itsm.example` で受け付けます。本番ではメールの中継サービスから `POST /api/inbound-mail` に生のメールを転送し、`app.inbound-mail.token` (環境変数 `APP_INBOUND_MAIL_TOKEN`) と同じトークンを `Authorization: Bearer` で送らせます。`dev` プロファイルのトークンは `dev-inbound-mail-token` です。手で試す:
 

@@ -2515,6 +2515,14 @@ SLA の目標が優先度ごとの 1 組しかなく、障害と問い合わせ�
 - 開発用データ: 39-1 のものを使う。
 - 再発防止: 39-1 の PR で、`scripts/check-model-review.mjs` を手元でコミットの前に実行して通ったのに、CI で落ちた (検査はコミット済みの差分を見るので、コミットの前には新しい差分が無かった)。CLAUDE.md のコミットの前の検査に含まれているため、コミットの前に実行しても見逃す。ほかの検査は作業中のファイルを読むので、この検査だけの性質として受け入れ、phase-review の点検で CI の結果を確かめる (決定論的には CI が見つける)。また、`ItServiceSeparationApiTest` が、テストの順序によって `CustomerCompanyApiTest` と同じ顧客企業の名前 (「顧客企業 1」など) を作って 409 で落ちることがあったので、名前を分けた (テストの順序のランダム化で表に出た。39-1 と同じく、順序のランダム化が CI で見つける)。
 
+## Foundry 経由で Claude を呼ぶ (2026-12-08)
+
+- 決めたこと (ユーザー、2026-12-08): Claude を Microsoft Foundry 経由で呼び、費用を Azure の請求にまとめる。
+- 設定: `app.assistant.anthropic.*` を `app.assistant.claude.*` に改め、Foundry のリソース名 (`foundry-resource`) を足した。リソース名があれば `https://<リソース名>.services.ai.azure.com/anthropic` を呼び、`model` には Foundry のデプロイ名を入れる。リソース名は英小文字・数字・ハイフンだけを受け付け、ほかの文字があれば起動で止める。
+- 画面・API・権限・マニュアル: 変えていない (利用者から見える違いは無い)。
+- 再発防止: Anthropic の Java SDK (3.8) は API キーも `Authorization: Bearer` で送るが、Foundry はキーを `api-key` か `x-api-key` でしか受けない (Bearer は Entra ID のトークン用)。キーを `x-api-key` で送るようにし、テストの API のサーバーに届いたヘッダーを `ClaudeAgentTest` で確かめる (直す前は Bearer だけが届いて落ちることを確かめた)。
+- 受け入れたこと: 本物の Foundry のデプロイでの確かめはしていない (デプロイが無い)。Entra ID (マネージド ID) での接続は、キーを置きたくなくなったら足す。
+
 ## フェーズ 47-1 の設計
 
 - 決めたこと (ユーザー、2026-12-08): 推論は日本の外でもよい。Snowflake を使わず、アプリの中で作る。作りかけたものは失われないように残してから進める。
