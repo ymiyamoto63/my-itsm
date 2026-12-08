@@ -64,7 +64,7 @@ class CustomerReachableUseCasesTest {
             Map.entry("ItServiceAdministration.listRequestTypesFor", "getRequestTypeFor と同じ絞り込み"),
             Map.entry("ItServiceAdministration.manages", "自分がサービスを管理するかを返すだけ"),
             Map.entry("ItServiceReach.sharableBy", "getItServiceFor に加え、自分が属する組織と会社だけ"),
-            Map.entry("AssistantReplies.answer", "prepare で作った、自分の ID で Snowflake が絞り込む会話だけ"),
+            Map.entry("AssistantReplies.answer", "prepare で作った会話だけ。ツールは自分として HelpCenter・RequestPortal を呼ぶ"),
             Map.entry(
                     "AssistantReplies.prepare",
                     "画面の文脈は RequestPortal.get と KnowledgeBase.read で見えるものだけ。社内メモと添付はスタッフだけ"),

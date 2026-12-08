@@ -81,6 +81,8 @@ compose と `spring-boot:test-run` は `dev` プロファイルで起動し、�
 
 サービスは「ネットワーク」(キー `NET`)、「クラウド基盤」(`CLD`)、「セキュリティ」(`SEC`) と、主管部「システム管理部」の「このシステムへの問い合わせ」(`SYS`) の 4 つです。依頼の多くの例はネットワークにあります。
 
+AI アシスタント: バックエンドの中で Anthropic の API の Claude を呼びます ([ADR 0004](docs/adr/0004-ai-assistant-runs-in-the-app-with-screen-authorization.md))。`app.assistant.anthropic.api-key` (環境変数 `APP_ASSISTANT_ANTHROPIC_API_KEY`) に API キーを設定すると答えが返り、空のあいだは「AI に接続されていません」と返します。モデルは `app.assistant.anthropic.model` (既定は `claude-sonnet-5-5`) で変えられます。デモのサーバーでは、サーバーの `.env` に `APP_ASSISTANT_ANTHROPIC_API_KEY=...` を書き足します。
+
 開発用データでは、ネットワークのサービスがメールを `net@support.my-itsm.example` で受け付けます。本番ではメールの中継サービスから `POST /api/inbound-mail` に生のメールを転送し、`app.inbound-mail.token` (環境変数 `APP_INBOUND_MAIL_TOKEN`) と同じトークンを `Authorization: Bearer` で送らせます。`dev` プロファイルのトークンは `dev-inbound-mail-token` です。手で試す:
 
 ```bash
@@ -193,7 +195,6 @@ node scripts/check-model-review.mjs
 node scripts/check-db-docs.mjs
 node scripts/check-architecture-doc.mjs
 node scripts/check-api-types.mjs
-node scripts/check-snowflake.mjs
 ```
 
 CI は、バックエンドとフロントエンドのコマンドと、E2E の後のサーバーのログを `scripts/fail-on-warnings.sh` 経由で確かめます。成功しても、出力に警告 (`WARN`、`WARNING`、`npm warn`、`[Vue warn]` など) やエラーがあれば失敗します。

@@ -1026,25 +1026,6 @@
         "tags" : [ "assistant-controller" ]
       }
     },
-    "/api/assistant/files/{file}" : {
-      "get" : {
-        "operationId" : "file",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "file",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "assistant-controller" ]
-      }
-    },
     "/api/assistant/replies" : {
       "post" : {
         "operationId" : "reply_1",

@@ -28,7 +28,6 @@ class AgentScopeCoverageTest extends ApiTest {
             Map.entry("/api/announcements/{id}/mail", "管理者だけ"),
             Map.entry("/api/asset-types/{id}", "管理者だけ"),
             Map.entry("/api/assets/{id}", "資産はサービスに属さない"),
-            Map.entry("/api/assistant/files/{file}", "Snowflake の OPEN_DOCUMENT が主管部の鍵で確かめ、合わなければ何も返さない"),
             Map.entry("/api/assets/{id}/requests", "AssetLinks が担当外のサービスの依頼を除く"),
             Map.entry("/api/assets/{id}/relations", "資産はサービスに属さない"),
             Map.entry("/api/assets/{id}/services", "資産とサービスはサービスに属さない"),

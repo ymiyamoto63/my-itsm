@@ -1,0 +1,217 @@
+package com.example.backend.integration.assistant.application;
+
+import com.example.backend.integration.assistant.domain.SearchResult;
+import com.example.backend.platform.identity.domain.User;
+import com.example.backend.platform.workflow.domain.StatusCategory;
+import com.example.backend.selfservice.helpcenter.application.HelpCenter;
+import com.example.backend.selfservice.helpcenter.domain.HelpCenterResults.FoundArticle;
+import com.example.backend.servicedesk.request.application.RequestDesk;
+import com.example.backend.servicedesk.request.application.RequestPortal;
+import com.example.backend.servicedesk.request.domain.Activity;
+import com.example.backend.servicedesk.request.domain.ActivityChange;
+import com.example.backend.servicedesk.request.domain.QueueFilter;
+import com.example.backend.servicedesk.request.domain.QueueQuery;
+import com.example.backend.servicedesk.request.domain.RequestKey;
+import com.example.backend.servicedesk.request.domain.ServiceRequest;
+import com.example.backend.shared.domain.InvalidInputException;
+import com.example.backend.shared.domain.NotFoundException;
+import com.example.backend.shared.domain.SearchTerms;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+import org.springframework.stereotype.Component;
+
+@Component
+public class AssistantTools {
+
+    public static final int RESULT_LIMIT = 5;
+    public static final int TEXT_LIMIT = 3_000;
+
+    private final HelpCenter helpCenter;
+    private final RequestPortal requests;
+    private final RequestDesk desk;
+
+    AssistantTools(HelpCenter helpCenter, RequestPortal requests, RequestDesk desk) {
+        this.helpCenter = helpCenter;
+        this.requests = requests;
+        this.desk = desk;
+    }
+
+    public Toolbox forAsker(User asker) {
+        return new Toolbox(asker);
+    }
+
+    public final class Toolbox {
+
+        private final User asker;
+        private final List<SearchResult> found = new ArrayList<>();
+
+        private Toolbox(User asker) {
+            this.asker = asker;
+        }
+
+        public boolean forStaff() {
+            return asker.role().isStaff();
+        }
+
+        public synchronized String searchArticles(String query) {
+            return answering(() -> {
+                List<FoundArticle> articles =
+                        helpCenter.search(asker, new SearchTerms(query)).articles();
+                if (articles.isEmpty()) {
+                    return "該当する記事はありません。";
+                }
+                StringBuilder text = new StringBuilder();
+                for (FoundArticle article : articles.subList(0, Math.min(articles.size(), RESULT_LIMIT))) {
+                    String path = "/portal/" + article.itService().key().value() + "/articles/"
+                            + article.article().id().value();
+                    int n = cite(
+                            "ARTICLE:" + article.article().id().value(),
+                            article.article().title(),
+                            path);
+                    text.append('[')
+                            .append(n)
+                            .append("] ")
+                            .append(article.article().title())
+                            .append(" (サービス ")
+                            .append(article.itService().details().name())
+                            .append(")\n")
+                            .append(clipped(article.article().body()))
+                            .append("\n\n");
+                }
+                return text.toString().strip();
+            });
+        }
+
+        public synchronized String getRequest(String key) {
+            return answering(() -> {
+                RequestKey requestKey = RequestKey.parse(key.strip());
+                ServiceRequest request = requests.get(asker, requestKey);
+                int n = cite(
+                        "REQUEST:" + request.id().value(),
+                        request.key().value() + " " + request.content().summary(),
+                        "/requests/" + request.key().value());
+                StringBuilder text = new StringBuilder()
+                        .append('[')
+                        .append(n)
+                        .append("] 依頼 ")
+                        .append(request.key().value())
+                        .append(": ")
+                        .append(request.content().summary())
+                        .append("\n種類: ")
+                        .append(request.requestTypeName())
+                        .append("\n状態: ")
+                        .append(request.status().name())
+                        .append("\n本文:\n")
+                        .append(clipped(request.content().details()))
+                        .append("\n\nやり取り:");
+                for (Activity activity : requests.activity(asker, requestKey)) {
+                    if (activity.change() instanceof ActivityChange.Commented comment && !comment.deleted()) {
+                        text.append("\n- ")
+                                .append(activity.actor().isStaff() ? "担当者" : "お客様")
+                                .append(comment.internal() ? " (社内メモ)" : "")
+                                .append(": ")
+                                .append(clipped(comment.body()));
+                    }
+                }
+                return text.toString();
+            });
+        }
+
+        public synchronized String listMyRequests() {
+            return answering(() -> {
+                List<ServiceRequest> mine = requests.listMine(asker);
+                if (mine.isEmpty()) {
+                    return "あなたの依頼はありません。";
+                }
+                StringBuilder text = new StringBuilder();
+                for (ServiceRequest request : mine) {
+                    text.append(request.key().value())
+                            .append(' ')
+                            .append(request.content().summary())
+                            .append(" (状態 ")
+                            .append(request.status().name())
+                            .append(")\n");
+                }
+                return text.toString().strip();
+            });
+        }
+
+        public synchronized String searchResolvedRequests(String query) {
+            if (!forStaff()) {
+                return "担当者だけが使えます。";
+            }
+            return answering(() -> {
+                List<ServiceRequest> resolved = desk.queue(asker, resolvedMatching(query));
+                if (resolved.isEmpty()) {
+                    return "該当する解決済みの依頼はありません。";
+                }
+                StringBuilder text = new StringBuilder();
+                for (ServiceRequest request : resolved.subList(0, Math.min(resolved.size(), RESULT_LIMIT))) {
+                    int n = cite(
+                            "REQUEST:" + request.id().value(),
+                            request.key().value() + " " + request.content().summary(),
+                            "/requests/" + request.key().value());
+                    text.append('[')
+                            .append(n)
+                            .append("] ")
+                            .append(request.key().value())
+                            .append(' ')
+                            .append(request.content().summary())
+                            .append('\n');
+                }
+                return text.append("やり取りは get_request で読めます。").toString();
+            });
+        }
+
+        public synchronized List<SearchResult> found() {
+            return List.copyOf(found);
+        }
+
+        private int cite(String documentId, String title, String path) {
+            for (SearchResult result : found) {
+                if (result.documentId().equals(documentId)) {
+                    return result.n();
+                }
+            }
+            int n = found.size() + 1;
+            found.add(new SearchResult(n, documentId, title, path));
+            return n;
+        }
+    }
+
+    private static QueueFilter resolvedMatching(String query) {
+        return new QueueQuery(
+                        null,
+                        null,
+                        null,
+                        List.of(StatusCategory.RESOLVED, StatusCategory.CLOSED),
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        query,
+                        null,
+                        null,
+                        null,
+                        null)
+                .toFilter();
+    }
+
+    private static String answering(Supplier<String> tool) {
+        try {
+            return tool.get();
+        } catch (NotFoundException missing) {
+            return "見つかりません。この利用者には見えないか、存在しません。";
+        } catch (InvalidInputException invalid) {
+            return "入力が正しくありません: " + invalid.getMessage();
+        }
+    }
+
+    private static String clipped(String text) {
+        return text.length() <= TEXT_LIMIT ? text : text.substring(0, TEXT_LIMIT) + "…";
+    }
+}

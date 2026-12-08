@@ -2,14 +2,14 @@ package com.example.backend.integration.assistant.application;
 
 import com.example.backend.integration.assistant.domain.ConversationTurn;
 import com.example.backend.integration.assistant.domain.SearchResult;
-import com.example.backend.platform.identity.domain.UserId;
+import com.example.backend.platform.identity.domain.User;
 import java.util.List;
 
 public interface AssistantAgent {
 
     boolean isConnected();
 
-    void run(UserId endUser, List<ConversationTurn> conversation, Listener listener);
+    void run(User asker, List<ConversationTurn> conversation, Listener listener);
 
     interface Listener {
 

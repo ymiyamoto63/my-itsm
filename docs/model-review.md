@@ -2,6 +2,14 @@
 
 ドメインモデルや DB のモデルを足す・変える・消す PR ごとに、モデル全体を見直した結果を記録する。手順と書き方は `.claude/skills/model-review/SKILL.md`。モデルを変えたのに新しい記録が無いと、`scripts/check-model-review.mjs` が CI を落とす。新しい記録は先頭に足す。
 
+## 2026-12-08 AI アシスタントをアプリの中で動かす (フェーズ 47-1)
+
+- 変えたもの: V124 で AI アシスタントの同期の控え (`assistant_synced_documents`、`assistant_synced_entitlements`) を消した。ドメインから、Snowflake に送る文書と鍵 (`KnowledgeDocument`、`Entitlement`、`AudienceKey`、`NamedAudience`、`SyncPlan`) とファイルの ID (`SourceFileId`) を消した。同期だけが使っていた、解決済みの依頼をすべて読む `ServiceRequests.findResolved` と、お客様の契約の終わりを読む `PortalAudiences.contractedUntil` も消した
+- 重複した概念: AI の見てよい鍵は、画面で見せる規則 (記事の公開範囲、契約、主管部、担当外のサービス) を Snowflake のためにもう一度書いたもので、36 の点検でも画面とずれていた。ツールが画面のユースケースを利用者本人として呼ぶ形にして、規則を 1 か所に戻した
+- 不要な実体: 同期の控えの表、鍵と文書の型、ファイルの ID。AI のための表は残っていない (有効・無効の設定だけ)
+- 複雑さ: 同期の定期実行、差分の計算、Snowflake の SQL と検査スクリプトが無くなった。代わりに、ツールの結果の文字列と引用の番号を `AssistantTools` が組み立てる
+- 用語: 用語集の「主管部だけの情報源」を消し、「参考にした情報」を記事と依頼だけにした。型の名前の `SearchResult` (ツールが返した記事や依頼) と画面の「参考にした情報」は今までどおり
+
 ## 2026-12-08 MCP のクライアントの秘密 (フェーズ 46-3)
 
 - 変えたもの: V123 で `oauth_clients.secret_hash` を足した。ドメインの `OAuthClient` に秘密のハッシュと、秘密で確かめる `isAuthenticatedBy`、登録で求められた方式から秘密を出すかを決める `isConfidential` を足した

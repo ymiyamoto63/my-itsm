@@ -12,6 +12,7 @@ services:
     environment:
       APP_BASE_URL: ${APP_BASE_URL:?APP_BASE_URL is not set}
       APP_INBOUND_MAIL_TOKEN: ${APP_INBOUND_MAIL_TOKEN:?APP_INBOUND_MAIL_TOKEN is not set}
+      APP_ASSISTANT_ANTHROPIC_API_KEY: ${APP_ASSISTANT_ANTHROPIC_API_KEY:-}
 
   web:
     image: my-itsm-web:${IMAGE_TAG:?IMAGE_TAG is not set}
