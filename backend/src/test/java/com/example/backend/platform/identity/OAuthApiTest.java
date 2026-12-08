@@ -1,0 +1,273 @@
+package com.example.backend.platform.identity;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+
+import com.example.backend.ApiTest;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
+import java.util.Base64;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.web.util.UriComponentsBuilder;
+
+class OAuthApiTest extends ApiTest {
+
+    private static final String REDIRECT = "http://127.0.0.1:33418/callback";
+
+    private RequestPostProcessor agent;
+    private String agentEmail = "";
+    private String verifier = "";
+
+    @BeforeEach
+    void setUp() {
+        agentEmail = "oauth.agent." + UUID.randomUUID() + "@example.com";
+        agent = signedIn(agentEmail, "OAuth 担当", "AGENT");
+        verifier = UUID.randomUUID() + "-" + UUID.randomUUID();
+    }
+
+    @Test
+    void anAgentFindsTheAuthorizationServerFromTheToolsEndpoint() {
+        MvcTestResult refused = mvc.post()
+                .uri("/api/mcp")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{}")
+                .exchange();
+        assertThat(refused).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(refused.getResponse().getHeader(HttpHeaders.WWW_AUTHENTICATE))
+                .isEqualTo("Bearer resource_metadata=\"" + SITE_URL + ".well-known/oauth-protected-resource/api/mcp\"");
+
+        assertThat(get("/.well-known/oauth-protected-resource/api/mcp", anonymous()))
+                .bodyJson()
+                .isLenientlyEqualTo("""
+                        {"resource": "http://localhost:8080/api/mcp",
+                         "authorization_servers": ["http://localhost:8080"]}
+                        """);
+        assertThat(get("/.well-known/oauth-authorization-server", anonymous()))
+                .bodyJson()
+                .isLenientlyEqualTo("""
+                        {"issuer": "http://localhost:8080",
+                         "authorization_endpoint": "http://localhost:8080/oauth/authorize",
+                         "token_endpoint": "http://localhost:8080/api/oauth/token",
+                         "registration_endpoint": "http://localhost:8080/api/oauth/clients",
+                         "code_challenge_methods_supported": ["S256"],
+                         "token_endpoint_auth_methods_supported": ["none"]}
+                        """);
+    }
+
+    @Test
+    void theSignedInUserLetsAnAgentActAsThem() {
+        String client = register("Claude Code", REDIRECT);
+        String authorize = authorizeQuery(client, REDIRECT);
+        assertThat(get("/api/oauth/authorizations?" + authorize, agent))
+                .bodyJson()
+                .isLenientlyEqualTo("""
+                        {"name": "Claude Code"}
+                        """);
+
+        URI redirect = decide(authorize, true);
+        assertThat(redirect.toString()).startsWith(REDIRECT + "?code=").endsWith("&state=xyz");
+
+        MvcTestResult issued = token(client, codeOf(redirect), REDIRECT, verifier);
+        assertThat(issued).hasStatusOk();
+        assertThat(issued.getResponse().getHeader(HttpHeaders.CACHE_CONTROL)).isEqualTo("no-store");
+        String accessToken = read(issued, "$.access_token");
+        assertThat(read(issued, "$.token_type")).isEqualTo("Bearer");
+        assertThat(mvc.post()
+                        .uri("/api/mcp")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                        .header(HttpHeaders.ACCEPT, "application/json, text/event-stream")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{}}"))
+                .hasStatusOk();
+        assertThat(readAll(get("/api/account/tokens", agent), "$[*].name")).containsExactly("Claude Code");
+    }
+
+    @Test
+    void aCodeWorksOnceForTheClientRedirectAndVerifierItWasIssuedFor() {
+        String client = register("エディター", REDIRECT, "http://localhost:9000/cb");
+        String other = register("ほかのアプリ", REDIRECT);
+
+        String code = codeOf(decide(authorizeQuery(client, REDIRECT), true));
+        assertThat(token(client, code, REDIRECT, verifier + "x")).bodyJson().isLenientlyEqualTo("""
+                {"error": "invalid_grant"}
+                """);
+        assertThat(token(client, code, REDIRECT, verifier)).hasStatus(HttpStatus.BAD_REQUEST);
+
+        String stolen = codeOf(decide(authorizeQuery(client, REDIRECT), true));
+        assertThat(token(other, stolen, REDIRECT, verifier)).hasStatus(HttpStatus.BAD_REQUEST);
+        String moved = codeOf(decide(authorizeQuery(client, REDIRECT), true));
+        assertThat(token(client, moved, "http://localhost:9000/cb", verifier)).hasStatus(HttpStatus.BAD_REQUEST);
+
+        String late = codeOf(decide(authorizeQuery(client, REDIRECT), true));
+        time.advance(Duration.ofMinutes(5));
+        assertThat(token(client, late, REDIRECT, verifier)).hasStatus(HttpStatus.BAD_REQUEST);
+
+        assertThat(get("/api/account/tokens", agent)).bodyJson().isLenientlyEqualTo("[]");
+    }
+
+    @Test
+    void refusingSendsTheAgentBackWithoutACode() {
+        String client = register("Claude Code", REDIRECT);
+
+        URI redirect = decide(authorizeQuery(client, REDIRECT), false);
+
+        assertThat(redirect.toString()).isEqualTo(REDIRECT + "?error=access_denied&state=xyz");
+    }
+
+    @Test
+    void onlyRegisteredRedirectsAndTheS256MethodAreAccepted() {
+        assertThat(mvc.post()
+                        .uri("/api/oauth/clients")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(
+                                Map.of("client_name", "罠", "redirect_uris", List.of("http://evil.example/cb")))))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson()
+                .isLenientlyEqualTo("""
+                        {"error": "invalid_client_metadata"}
+                        """);
+        assertThat(mvc.post()
+                        .uri("/api/oauth/clients")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"client_name\": 1, \"redirect_uris\": \"x\"}"))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson()
+                .isLenientlyEqualTo("""
+                        {"error": "invalid_client_metadata"}
+                        """);
+        assertThat(mvc.post()
+                        .uri("/api/oauth/clients")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .bodyJson()
+                .isLenientlyEqualTo("""
+                        {"error": "invalid_client_metadata"}
+                        """);
+        String client = register("Claude Code", REDIRECT);
+
+        assertThat(get("/api/oauth/authorizations?" + authorizeQuery(client, "https://evil.example/cb"), agent))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(get(
+                        "/api/oauth/authorizations?"
+                                + authorizeQuery(client, REDIRECT).replace("S256", "plain"),
+                        agent))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(get("/api/oauth/authorizations?" + authorizeQuery("unknown", REDIRECT), agent))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void onlyASignedInUserCanApprove() {
+        String authorize = authorizeQuery(register("Claude Code", REDIRECT), REDIRECT);
+
+        assertThat(get("/api/oauth/authorizations?" + authorize, anonymous())).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(post("/api/oauth/authorizations?" + authorize, Map.of("approved", true), anonymous()))
+                .hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void aDeactivatedUserGetsNoToken() {
+        String client = register("Claude Code", REDIRECT);
+        String code = codeOf(decide(authorizeQuery(client, REDIRECT), true));
+        jdbc.sql("UPDATE users SET deactivated_at = now() WHERE email = :email")
+                .param("email", agentEmail)
+                .update();
+
+        assertThat(token(client, code, REDIRECT, verifier)).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void theTokenEndpointAnswersOnlyTheAuthorizationCodeGrant() {
+        assertThat(mvc.post()
+                        .uri("/api/oauth/token")
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .content("grant_type=client_credentials"))
+                .bodyJson()
+                .isLenientlyEqualTo("""
+                        {"error": "unsupported_grant_type"}
+                        """);
+        assertThat(mvc.post()
+                        .uri("/api/oauth/token")
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .content("grant_type=authorization_code&code=abc"))
+                .bodyJson()
+                .isLenientlyEqualTo("""
+                        {"error": "invalid_request"}
+                        """);
+    }
+
+    private String register(String name, String... redirects) {
+        MvcTestResult registered = mvc.post()
+                .uri("/api/oauth/clients")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(Map.of("client_name", name, "redirect_uris", List.of(redirects))))
+                .exchange();
+        assertThat(registered).hasStatus(HttpStatus.CREATED);
+        assertThat(read(registered, "$.token_endpoint_auth_method")).isEqualTo("none");
+        return read(registered, "$.client_id");
+    }
+
+    private String authorizeQuery(String client, String redirect) {
+        return UriComponentsBuilder.newInstance()
+                .queryParam("response_type", "code")
+                .queryParam("client_id", client)
+                .queryParam("redirect_uri", redirect)
+                .queryParam("code_challenge", challengeOf(verifier))
+                .queryParam("code_challenge_method", "S256")
+                .queryParam("state", "xyz")
+                .queryParam("resource", "http://localhost:8080/api/mcp")
+                .encode()
+                .build()
+                .toUriString()
+                .substring(1);
+    }
+
+    private URI decide(String authorize, boolean approved) {
+        MvcTestResult decided = post("/api/oauth/authorizations?" + authorize, Map.of("approved", approved), agent);
+        assertThat(decided).hasStatusOk();
+        return URI.create(read(decided, "$.redirectUri"));
+    }
+
+    private MvcTestResult token(String client, String code, String redirect, String presentedVerifier) {
+        return mvc.post()
+                .uri("/api/oauth/token")
+                .with(csrf().useInvalidToken())
+                .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                .formField("grant_type", "authorization_code")
+                .formField("code", code)
+                .formField("client_id", client)
+                .formField("redirect_uri", redirect)
+                .formField("code_verifier", presentedVerifier)
+                .exchange();
+    }
+
+    private static String codeOf(URI redirect) {
+        return Objects.requireNonNull(
+                UriComponentsBuilder.fromUri(redirect).build().getQueryParams().getFirst("code"));
+    }
+
+    private static String challengeOf(String verifier) {
+        try {
+            return Base64.getUrlEncoder()
+                    .withoutPadding()
+                    .encodeToString(
+                            MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII)));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+}

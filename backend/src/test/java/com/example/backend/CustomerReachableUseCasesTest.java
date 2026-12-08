@@ -29,6 +29,7 @@ class CustomerReachableUseCasesTest {
     private static final Map<String, String> REVIEWED_FOR_ANYONE = Map.ofEntries(
             Map.entry("AlertIntake.receive", "監視ツールからの受け口。推測できない秘密の URL で連携を特定する"),
             Map.entry("ApiTokenSignIn.authenticate", "API トークンでのログイン。ハッシュで突き合わせ、失効と期限を確かめる"),
+            Map.entry("ClientRegistration.register", "MCP のクライアントの登録。戻り先は https か手元のアドレスに限り、何の権限も渡さない"),
             Map.entry("CustomerSignUp.isOpen", "登録を受け付けているかだけを返す"),
             Map.entry("CustomerSignUp.signUp", "お客様の登録。アドレスの有無を答えない"),
             Map.entry("PasswordSetup.complete", "1 回だけ使える期限付きのトークンでパスワードを決める"),
@@ -36,6 +37,7 @@ class CustomerReachableUseCasesTest {
             Map.entry("PasswordSetup.requestReset", "再設定のメールを送る。アドレスの有無を答えない"),
             Map.entry("ServiceDeskBranding.current", "ログインの画面に出す名前と色"),
             Map.entry("ServiceDeskBranding.logo", "ログインの画面に出すロゴ"),
+            Map.entry("TokenExchange.redeem", "1 回だけ使える 5 分の認可コードを、発行したクライアント・戻り先・PKCE の検証子が合うときだけ交換する"),
             Map.entry("WebhookIntake.receive", "外部からの受け口。推測できない秘密の URL で Webhook を特定する"));
 
     private static final Map<String, String> REVIEWED_FOR_SIGNED_IN = Map.ofEntries(
@@ -45,6 +47,9 @@ class CustomerReachableUseCasesTest {
             Map.entry(
                     "AnnouncementBoard.shownNow", "サービスのお知らせは getItServiceFor で、お客様が使えるサービスに限り、見せる顧客が決まっていればそのメンバーに限る"),
             Map.entry("AnnouncementBoard.statusPage", "サービスは listItServicesFor で、お客様が使えるサービスに限り、お知らせは見せる顧客のメンバーに限る"),
+            Map.entry("AppAuthorizations.approve", "自分の API トークンを、自分が許したアプリにだけ渡す"),
+            Map.entry("AppAuthorizations.check", "登録したクライアントの名前だけ"),
+            Map.entry("AppAuthorizations.deny", "登録した戻り先に断ったことだけを返す"),
             Map.entry("ApiTokenSettings.issue", "自分のトークンだけ"),
             Map.entry("ApiTokenSettings.list", "自分のトークンだけ"),
             Map.entry("ApiTokenSettings.revoke", "自分のトークンだけ"),

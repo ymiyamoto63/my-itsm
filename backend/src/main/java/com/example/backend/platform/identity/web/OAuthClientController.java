@@ -1,0 +1,75 @@
+package com.example.backend.platform.identity.web;
+
+import com.example.backend.platform.identity.application.ClientRegistration;
+import com.example.backend.platform.identity.domain.AuthorizationRequest;
+import com.example.backend.platform.identity.domain.OAuthClient;
+import com.example.backend.shared.domain.InvalidInputException;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import java.net.URI;
+import java.util.List;
+import org.jspecify.annotations.Nullable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+class OAuthClientController {
+
+    static final String AUTH_METHOD = "none";
+
+    record RegistrationBody(
+            @JsonProperty("redirect_uris") @NotNull List<@NotNull String> redirectUris,
+            @JsonProperty("client_name") @Nullable String clientName) {}
+
+    record RegisteredClient(
+            @JsonProperty("client_id") String clientId,
+            @JsonProperty("client_name") String clientName,
+            @JsonProperty("redirect_uris") List<String> redirectUris,
+            @JsonProperty("token_endpoint_auth_method") String tokenEndpointAuthMethod,
+            @JsonProperty("grant_types") List<String> grantTypes,
+            @JsonProperty("response_types") List<String> responseTypes) {
+
+        static RegisteredClient of(OAuthClient client) {
+            return new RegisteredClient(
+                    client.id().value(),
+                    client.name(),
+                    client.redirectUris().stream().map(URI::toString).toList(),
+                    AUTH_METHOD,
+                    List.of(OAuthTokenController.GRANT_TYPE),
+                    List.of(AuthorizationRequest.RESPONSE_TYPE));
+        }
+    }
+
+    record RegistrationError(
+            String error,
+            @JsonProperty("error_description") @Nullable String errorDescription) {}
+
+    private final ClientRegistration registration;
+
+    OAuthClientController(ClientRegistration registration) {
+        this.registration = registration;
+    }
+
+    @PostMapping(OAuthDiscoveryController.REGISTRATION)
+    @ResponseStatus(HttpStatus.CREATED)
+    RegisteredClient register(@Valid @RequestBody RegistrationBody body) {
+        return RegisteredClient.of(registration.register(body.clientName(), body.redirectUris()));
+    }
+
+    @ExceptionHandler({
+        InvalidInputException.class,
+        HttpMessageNotReadableException.class,
+        MethodArgumentNotValidException.class
+    })
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    RegistrationError rejected(Exception exception) {
+        return new RegistrationError("invalid_client_metadata", exception.getMessage());
+    }
+}

@@ -5,6 +5,60 @@
     "version" : "v0"
   },
   "paths" : {
+    "/.well-known/oauth-authorization-server" : {
+      "get" : {
+        "operationId" : "server",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/com.example.backend.platform.identity.web.OAuthDiscoveryController.ServerMetadata"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "o-auth-discovery-controller" ]
+      }
+    },
+    "/.well-known/oauth-protected-resource" : {
+      "get" : {
+        "operationId" : "resource_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/com.example.backend.platform.identity.web.OAuthDiscoveryController.ResourceMetadata"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "o-auth-discovery-controller" ]
+      }
+    },
+    "/.well-known/oauth-protected-resource/api/mcp" : {
+      "get" : {
+        "operationId" : "resource",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/com.example.backend.platform.identity.web.OAuthDiscoveryController.ResourceMetadata"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "o-auth-discovery-controller" ]
+      }
+    },
     "/api/account" : {
       "put" : {
         "operationId" : "rename_3",
@@ -2191,6 +2245,218 @@
           }
         },
         "tags" : [ "major-incident-controller" ]
+      }
+    },
+    "/api/oauth/authorizations" : {
+      "get" : {
+        "operationId" : "check",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "client_id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "redirect_uri",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "response_type",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "code_challenge",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "code_challenge_method",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "state",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/com.example.backend.platform.identity.web.OAuthAuthorizationController.ClientResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "o-auth-authorization-controller" ]
+      },
+      "post" : {
+        "operationId" : "decide_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "client_id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "redirect_uri",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "response_type",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "code_challenge",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "code_challenge_method",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "state",
+          "required" : false,
+          "schema" : {
+            "type" : [ "string", "null" ]
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/com.example.backend.platform.identity.web.OAuthAuthorizationController.DecisionBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/com.example.backend.platform.identity.web.OAuthAuthorizationController.DecisionResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "o-auth-authorization-controller" ]
+      }
+    },
+    "/api/oauth/clients" : {
+      "post" : {
+        "operationId" : "register",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/com.example.backend.platform.identity.web.OAuthClientController.RegistrationBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/com.example.backend.platform.identity.web.OAuthClientController.RegisteredClient"
+                }
+              }
+            },
+            "description" : "Created"
+          },
+          "400" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/com.example.backend.platform.identity.web.OAuthClientController.RegistrationError"
+                }
+              }
+            },
+            "description" : "Bad Request"
+          }
+        },
+        "tags" : [ "o-auth-client-controller" ]
+      }
+    },
+    "/api/oauth/token" : {
+      "post" : {
+        "operationId" : "token",
+        "requestBody" : {
+          "content" : {
+            "application/x-www-form-urlencoded" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "client_id" : {
+                    "type" : [ "string", "null" ]
+                  },
+                  "code" : {
+                    "type" : [ "string", "null" ]
+                  },
+                  "code_verifier" : {
+                    "type" : [ "string", "null" ]
+                  },
+                  "grant_type" : {
+                    "type" : [ "string", "null" ]
+                  },
+                  "redirect_uri" : {
+                    "type" : [ "string", "null" ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "object"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "o-auth-token-controller" ]
       }
     },
     "/api/organizations" : {
@@ -10859,6 +11125,156 @@
           }
         },
         "required" : [ "link", "user" ]
+      },
+      "com.example.backend.platform.identity.web.OAuthAuthorizationController.ClientResponse" : {
+        "type" : "object",
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name" ]
+      },
+      "com.example.backend.platform.identity.web.OAuthAuthorizationController.DecisionBody" : {
+        "type" : "object",
+        "properties" : {
+          "approved" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "approved" ]
+      },
+      "com.example.backend.platform.identity.web.OAuthAuthorizationController.DecisionResponse" : {
+        "type" : "object",
+        "properties" : {
+          "redirectUri" : {
+            "type" : "string",
+            "format" : "uri"
+          }
+        },
+        "required" : [ "redirectUri" ]
+      },
+      "com.example.backend.platform.identity.web.OAuthClientController.RegisteredClient" : {
+        "type" : "object",
+        "properties" : {
+          "client_id" : {
+            "type" : "string"
+          },
+          "client_name" : {
+            "type" : "string"
+          },
+          "grant_types" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "redirect_uris" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "response_types" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "token_endpoint_auth_method" : {
+            "type" : "string"
+          }
+        }
+      },
+      "com.example.backend.platform.identity.web.OAuthClientController.RegistrationBody" : {
+        "type" : "object",
+        "properties" : {
+          "client_name" : {
+            "type" : "string"
+          },
+          "redirect_uris" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "redirect_uris" ]
+      },
+      "com.example.backend.platform.identity.web.OAuthClientController.RegistrationError" : {
+        "type" : "object",
+        "properties" : {
+          "error" : {
+            "type" : "string"
+          },
+          "error_description" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "error" ]
+      },
+      "com.example.backend.platform.identity.web.OAuthDiscoveryController.ResourceMetadata" : {
+        "type" : "object",
+        "properties" : {
+          "authorization_servers" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "bearer_methods_supported" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "resource" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "resource" ]
+      },
+      "com.example.backend.platform.identity.web.OAuthDiscoveryController.ServerMetadata" : {
+        "type" : "object",
+        "properties" : {
+          "authorization_endpoint" : {
+            "type" : "string"
+          },
+          "code_challenge_methods_supported" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "grant_types_supported" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "issuer" : {
+            "type" : "string"
+          },
+          "registration_endpoint" : {
+            "type" : "string"
+          },
+          "response_types_supported" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "token_endpoint" : {
+            "type" : "string"
+          },
+          "token_endpoint_auth_methods_supported" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "issuer" ]
       },
       "com.example.backend.platform.identity.web.PasswordBody" : {
         "type" : "object",

@@ -27,6 +27,11 @@ class AnonymousSweepTest extends ApiTest {
             Map.entry("GET /api/branding/logo", "ログインの画面に出すロゴ"),
             Map.entry("GET /api/sign-up", "登録を受け付けているかだけを返す"),
             Map.entry("POST /api/sign-up", "お客様の登録。アドレスの有無を答えない"),
+            Map.entry("GET /.well-known/oauth-authorization-server", "MCP のクライアントに認可サーバーの入口を示すだけ"),
+            Map.entry("GET /.well-known/oauth-protected-resource", "MCP のクライアントに認可サーバーの場所を示すだけ"),
+            Map.entry("GET /.well-known/oauth-protected-resource/api/mcp", "MCP のクライアントに認可サーバーの場所を示すだけ"),
+            Map.entry("POST /api/oauth/clients", "MCP のクライアントの登録。何の権限も渡さない"),
+            Map.entry("POST /api/oauth/token", "1 回だけ使える 5 分の認可コードを、PKCE の検証子と合うときだけ API トークンと交換する"),
             Map.entry("POST /api/password-reset", "再設定のメールを送る。アドレスの有無を答えない"),
             Map.entry("GET /error", "Spring のエラーの画面。データを返さない"));
 

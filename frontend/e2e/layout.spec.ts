@@ -125,6 +125,7 @@ const pages = [
   '/my-assets',
   '/status',
   '/account',
+  '/oauth/authorize',
   '/work',
   '/queue',
   '/tasks',

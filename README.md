@@ -114,6 +114,12 @@ claude mcp add --transport http itsm http://localhost:8080/api/mcp \
   --header "Authorization: Bearer mitsm_dev-admin-api-token"
 ```
 
+トークンを渡さずに URL だけを登録すると、エージェントは OAuth (認可コードと PKCE、動的クライアント登録) でつなぎます。`/api/mcp` の 401 が `/.well-known/oauth-protected-resource/api/mcp` を示し、そこから認可サーバーの情報 (`/.well-known/oauth-authorization-server`) をたどります。エージェントがブラウザでアプリの接続の画面 (`/oauth/authorize`) を開き、利用者が許可すると、アプリの名前の API トークンがエージェントに渡ります。画面の URL は `APP_BASE_URL` から作るので、手元で Vite (5173) から試すときは `APP_BASE_URL=http://localhost:5173` でバックエンドを起動します。
+
+```bash
+claude mcp add --transport http itsm http://localhost:8080/api/mcp
+```
+
 ## テスト
 
 バックエンド (Docker が必要。Testcontainers が PostgreSQL を起動します):

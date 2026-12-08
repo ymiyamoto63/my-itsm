@@ -757,6 +757,46 @@ interface Schemas {
     link: string
     user: Schemas["com.example.backend.platform.identity.web.AccountResponse"]
   }
+  "com.example.backend.platform.identity.web.OAuthAuthorizationController.ClientResponse": {
+    name: string
+  }
+  "com.example.backend.platform.identity.web.OAuthAuthorizationController.DecisionBody": {
+    approved: boolean
+  }
+  "com.example.backend.platform.identity.web.OAuthAuthorizationController.DecisionResponse": {
+    redirectUri: string
+  }
+  "com.example.backend.platform.identity.web.OAuthClientController.RegisteredClient": {
+    client_id?: string
+    client_name?: string
+    grant_types?: (string)[]
+    redirect_uris?: (string)[]
+    response_types?: (string)[]
+    token_endpoint_auth_method?: string
+  }
+  "com.example.backend.platform.identity.web.OAuthClientController.RegistrationBody": {
+    client_name?: string
+    redirect_uris: (string)[]
+  }
+  "com.example.backend.platform.identity.web.OAuthClientController.RegistrationError": {
+    error: string
+    error_description?: string
+  }
+  "com.example.backend.platform.identity.web.OAuthDiscoveryController.ResourceMetadata": {
+    authorization_servers?: (string)[]
+    bearer_methods_supported?: (string)[]
+    resource: string
+  }
+  "com.example.backend.platform.identity.web.OAuthDiscoveryController.ServerMetadata": {
+    authorization_endpoint?: string
+    code_challenge_methods_supported?: (string)[]
+    grant_types_supported?: (string)[]
+    issuer: string
+    registration_endpoint?: string
+    response_types_supported?: (string)[]
+    token_endpoint?: string
+    token_endpoint_auth_methods_supported?: (string)[]
+  }
   "com.example.backend.platform.identity.web.PasswordBody": {
     password: string
   }
@@ -1571,6 +1611,24 @@ interface Schemas {
 }
 
 export interface Operations {
+  "GET /.well-known/oauth-authorization-server": {
+    path: never
+    query: never
+    body: never
+    response: Schemas["com.example.backend.platform.identity.web.OAuthDiscoveryController.ServerMetadata"]
+  }
+  "GET /.well-known/oauth-protected-resource": {
+    path: never
+    query: never
+    body: never
+    response: Schemas["com.example.backend.platform.identity.web.OAuthDiscoveryController.ResourceMetadata"]
+  }
+  "GET /.well-known/oauth-protected-resource/api/mcp": {
+    path: never
+    query: never
+    body: never
+    response: Schemas["com.example.backend.platform.identity.web.OAuthDiscoveryController.ResourceMetadata"]
+  }
   "PUT /api/account": {
     path: never
     query: never
@@ -2166,6 +2224,44 @@ export interface Operations {
     query: never
     body: never
     response: (Schemas["com.example.backend.itsm.majorincident.web.MajorIncidentController.DeclaredResponse"])[]
+  }
+  "GET /api/oauth/authorizations": {
+    path: never
+    query: {
+      client_id: string
+      redirect_uri: string
+      response_type: string
+      code_challenge: string
+      code_challenge_method: string
+      state?: string | null
+    }
+    body: never
+    response: Schemas["com.example.backend.platform.identity.web.OAuthAuthorizationController.ClientResponse"]
+  }
+  "POST /api/oauth/authorizations": {
+    path: never
+    query: {
+      client_id: string
+      redirect_uri: string
+      response_type: string
+      code_challenge: string
+      code_challenge_method: string
+      state?: string | null
+    }
+    body: Schemas["com.example.backend.platform.identity.web.OAuthAuthorizationController.DecisionBody"]
+    response: Schemas["com.example.backend.platform.identity.web.OAuthAuthorizationController.DecisionResponse"]
+  }
+  "POST /api/oauth/clients": {
+    path: never
+    query: never
+    body: Schemas["com.example.backend.platform.identity.web.OAuthClientController.RegistrationBody"]
+    response: Schemas["com.example.backend.platform.identity.web.OAuthClientController.RegisteredClient"]
+  }
+  "POST /api/oauth/token": {
+    path: never
+    query: never
+    body: never
+    response: Record<string, unknown>
   }
   "GET /api/organizations": {
     path: never
