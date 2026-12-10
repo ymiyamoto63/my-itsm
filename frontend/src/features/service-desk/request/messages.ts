@@ -40,6 +40,7 @@ export const requestMessages = {
       failed: '承認の操作ができませんでした。',
     },
     composer: {
+      draftKept: '書きかけはこのブラウザーに残ります',
       reply: '返信',
       mention: 'メンションする人',
       internalNote: '社内メモ',

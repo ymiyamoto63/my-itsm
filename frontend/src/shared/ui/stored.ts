@@ -16,3 +16,11 @@ export function writeStored(key: string, value: unknown) {
     return
   }
 }
+
+export function forgetStored(key: string) {
+  try {
+    localStorage.removeItem(key)
+  } catch {
+    return
+  }
+}

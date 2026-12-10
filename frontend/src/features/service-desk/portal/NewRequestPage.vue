@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { z } from 'zod'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
@@ -13,6 +13,7 @@ import {
 } from '@/features/service-desk/request'
 import { cardClass, primaryButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
+import { useLeaveGuard } from '@/shared/ui/leave-guard'
 import { readStored, writeStored } from '@/shared/ui/stored'
 import { defaultSharing } from './my-requests'
 import RequestForm from './RequestForm.vue'
@@ -64,9 +65,34 @@ const missing = computed(() =>
   attempted.value ? missingOf(fields.value, values.value) : new Set<string>(),
 )
 
+const form = ref<HTMLFormElement>()
+const sent = ref(false)
+const pristine = JSON.stringify(emptyValues())
+useLeaveGuard(
+  () =>
+    !sent.value &&
+    !submit.isPending.value &&
+    !solved.value &&
+    (JSON.stringify(values.value) !== pristine || attachments.ids.value.length > 0),
+  {
+    message: t('portal.leaveUnsent'),
+    action: t('portal.discardAndLeave'),
+    destructive: true,
+  },
+)
+
+async function focusFirstMissing() {
+  await nextTick()
+  form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+}
+
 function send() {
   attempted.value = true
-  if (missing.value.size > 0 || !attachments.ready.value || targets.isPending.value) return
+  if (missing.value.size > 0) {
+    void focusFirstMissing()
+    return
+  }
+  if (!attachments.ready.value || targets.isPending.value) return
   submit.mutate(
     {
       requestTypeId: props.requestTypeId,
@@ -79,6 +105,7 @@ function send() {
     },
     {
       onSuccess: (request) => {
+        sent.value = true
         if (sharedWith.value !== null) writeStored(lastSharedWithKey, sharedWith.value)
         void router.push({
           name: 'request',
@@ -119,6 +146,7 @@ function send() {
       </div>
       <div v-else class="mt-4 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <form
+          ref="form"
           :class="[cardClass, 'p-6 sm:p-8']"
           novalidate
           @submit.prevent="send"

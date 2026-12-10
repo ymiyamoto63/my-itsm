@@ -25,6 +25,8 @@ export const portalMessages = {
       organization: '組織に共有された依頼です。組織のメンバーなら誰でも見て返信できます。',
     },
     raiseRequest: '依頼を出す',
+    leaveUnsent: '送っていない依頼の内容があります。破棄してこの画面を離れますか?',
+    discardAndLeave: '破棄して離れる',
     viewEmpty: {
       mine: 'あなたが送った依頼はまだありません。',
       organization:
