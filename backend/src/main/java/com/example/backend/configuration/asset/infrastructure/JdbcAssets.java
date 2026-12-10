@@ -4,6 +4,7 @@ import com.example.backend.configuration.asset.application.Assets;
 import com.example.backend.configuration.asset.domain.Asset;
 import com.example.backend.configuration.asset.domain.AssetAttribute;
 import com.example.backend.configuration.asset.domain.AssetId;
+import com.example.backend.configuration.asset.domain.AssetName;
 import com.example.backend.configuration.asset.domain.AssetOwner;
 import com.example.backend.configuration.asset.domain.AssetTypeId;
 import com.example.backend.platform.identity.domain.UserId;
@@ -20,6 +21,7 @@ import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -106,6 +108,32 @@ class JdbcAssets implements Assets {
                 .param("ids", ids.stream().map(AssetId::value).toArray(UUID[]::new))
                 .query(this::asset)
                 .list();
+    }
+
+    @Override
+    public Set<AssetName> findNamed(Collection<String> names) {
+        return Set.copyOf(jdbc.sql("""
+                        SELECT type_id, company_id, organization_id, name
+                        FROM assets
+                        WHERE lower(name) = ANY(:names)
+                        """)
+                .param(
+                        "names",
+                        names.stream()
+                                .map(name -> name.strip().toLowerCase(Locale.ROOT))
+                                .toArray(String[]::new))
+                .query((rs, row) -> new AssetName(
+                        new AssetTypeId(rs.getObject("type_id", UUID.class)),
+                        customerOf(rs.getObject("company_id", UUID.class), rs.getObject("organization_id", UUID.class)),
+                        rs.getString("name")))
+                .list());
+    }
+
+    private static @Nullable CustomerScopeId customerOf(@Nullable UUID company, @Nullable UUID organization) {
+        if (company != null) {
+            return new CustomerScopeId(CustomerScope.Kind.COMPANY, company);
+        }
+        return organization == null ? null : new CustomerScopeId(CustomerScope.Kind.ORGANIZATION, organization);
     }
 
     @Override

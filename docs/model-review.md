@@ -2,6 +2,14 @@
 
 ドメインモデルや DB のモデルを足す・変える・消す PR ごとに、モデル全体を見直した結果を記録する。手順と書き方は `.claude/skills/model-review/SKILL.md`。モデルを変えたのに新しい記録が無いと、`scripts/check-model-review.mjs` が CI を落とす。新しい記録は先頭に足す。
 
+## 2026-12-10 資産の CSV の取り込み (フェーズ 53-1)
+
+- 変えたもの: 表は足さない。ドメインに、取り込む 1 行 `AssetImportRow`、取り込めない理由 `ImportProblem`、行と理由の組 `RowProblem`、結果 `AssetImportResult`、名前の重なりを比べる鍵 `AssetName` (種類・顧客・大文字と小文字を区別しない名前) を足した。`AssetDraft` の名前と値の長さの上限を定数にし、取り込みの検査と共有した
+- 重複した概念: 1 件ずつの登録 (`AssetDraft`) と別の検査を作らず、行を `AssetDraft` に変えて同じ上限を使う。名前の一意は DB の索引 (種類と顧客ごと、`lower(name)`) と同じ単位を `AssetName` で表し、ファイルの中の重なりと登録済みの資産との重なりを同じ鍵で比べる。顧客の選び方は、資産の画面と同じ見える範囲 (`customerScopesOf`) を使う
+- 不要な実体: 取り込みの履歴や下書きの表は作らない。確かめる API と取り込む API は同じ検査を通し、問題が 1 つでもあれば何も登録しない (途中まで入った状態を残さない)
+- 複雑さ: 更新や削除はしない (新しい資産の登録だけ)。資産の関係やサービスとの結び付きは取り込まない。行の上限は 1000
+- 用語: 画面・マニュアル・用語集を「CSV の取り込み」「取り込めない行」にそろえた
+
 ## 2026-12-10 稼働率の SLA (フェーズ 52-1)
 
 - 変えたもの: V130 で `service_plans.availability_target` (稼働率の目標) を足した。ドメインに `AvailabilityTarget` (目標の %)、`Availability` (測った時間・停止時間・目標と、稼働率と達成の判定)、`Outage` (停止の 1 区間) を足し、`ServicePlanDraft` と `ContractPlan` に稼働率の目標を、`ContractReport` に稼働率を足した

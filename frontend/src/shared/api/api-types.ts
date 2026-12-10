@@ -243,6 +243,26 @@ interface Schemas {
     name: string
     value: string
   }
+  "com.example.backend.configuration.asset.web.AssetImportController.ImportBody": {
+    rows: (Schemas["com.example.backend.configuration.asset.web.AssetImportController.Row"])[]
+  }
+  "com.example.backend.configuration.asset.web.AssetImportController.ImportResponse": {
+    imported: number
+    problems: (Schemas["com.example.backend.configuration.asset.web.AssetImportController.ProblemResponse"])[]
+    rows: number
+  }
+  "com.example.backend.configuration.asset.web.AssetImportController.ProblemResponse": {
+    problem: "UNKNOWN_TYPE" | "NAME_MISSING" | "NAME_TOO_LONG" | "TWO_CUSTOMERS" | "UNKNOWN_CUSTOMER" | "UNKNOWN_ATTRIBUTE" | "VALUE_TOO_LONG" | "UNKNOWN_OWNER" | "OWNER_OUTSIDE_CUSTOMER" | "DUPLICATE_IN_FILE" | "NAME_TAKEN"
+    row: number
+  }
+  "com.example.backend.configuration.asset.web.AssetImportController.Row": {
+    attributes: Record<string, string>
+    company: string
+    name: string
+    organization: string
+    owner: string
+    type: string
+  }
   "com.example.backend.configuration.asset.web.AssetRelationController.RelationBody": {
     kind: "DEPENDS_ON" | "RUNS_ON" | "PART_OF"
     targetId: string
@@ -1951,6 +1971,18 @@ export interface Operations {
     query: never
     body: never
     response: (Schemas["com.example.backend.configuration.asset.web.ServiceAssetController.SupportedService"])[]
+  }
+  "POST /api/assets/import": {
+    path: never
+    query: never
+    body: Schemas["com.example.backend.configuration.asset.web.AssetImportController.ImportBody"]
+    response: Schemas["com.example.backend.configuration.asset.web.AssetImportController.ImportResponse"]
+  }
+  "POST /api/assets/import/check": {
+    path: never
+    query: never
+    body: Schemas["com.example.backend.configuration.asset.web.AssetImportController.ImportBody"]
+    response: Schemas["com.example.backend.configuration.asset.web.AssetImportController.ImportResponse"]
   }
   "GET /api/assets/mine": {
     path: never

@@ -3,7 +3,12 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useCurrentUser } from '@/features/platform/auth'
-import { cardClass, inputClass, primaryButtonClass } from '@/shared/ui/classes'
+import {
+  cardClass,
+  inputClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+} from '@/shared/ui/classes'
 import { useDebounced } from '@/shared/ui/debounced'
 import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
@@ -11,6 +16,7 @@ import { useAsset, useAssets, useAssetTypes } from './api'
 import { groupByHolder } from './asset-groups'
 import AssetEditor from './AssetEditor.vue'
 import AssetImpact from './AssetImpact.vue'
+import AssetImportPanel from './AssetImportPanel.vue'
 import AssetRelations from './AssetRelations.vue'
 import AssetRequests from './AssetRequests.vue'
 import AssetServices from './AssetServices.vue'
@@ -29,6 +35,7 @@ const typeId = ref<string | null>(null)
 const assets = useAssets(() => ({ query: query.value, typeId: typeId.value }))
 const selected = useAsset(() => props.assetId)
 const creating = ref(false)
+const importing = ref(false)
 
 const groups = computed(() =>
   groupByHolder(assets.data.value ?? [], {
@@ -41,11 +48,19 @@ const current = computed(() => (props.assetId === undefined ? null : (selected.d
 
 function open(id: string) {
   creating.value = false
+  importing.value = false
   void router.push({ name: 'asset', params: { assetId: id } })
 }
 
 function startCreating() {
   creating.value = true
+  importing.value = false
+  void router.push({ name: 'assets' })
+}
+
+function startImporting() {
+  importing.value = true
+  creating.value = false
   void router.push({ name: 'assets' })
 }
 </script>
@@ -53,6 +68,14 @@ function startCreating() {
 <template>
   <AppPage width="wide" :title="t('asset.title')" :lead="t('asset.lead')">
     <template #actions>
+      <button
+        type="button"
+        :class="secondaryButtonClass"
+        :disabled="(types.data.value ?? []).length === 0"
+        @click="startImporting"
+      >
+        {{ t('asset.importCsv') }}
+      </button>
       <button
         type="button"
         :class="primaryButtonClass"
@@ -121,8 +144,9 @@ function startCreating() {
         </div>
 
         <div class="space-y-6">
+          <AssetImportPanel v-if="importing && assetId === undefined" @close="importing = false" />
           <AssetEditor
-            v-if="creating && assetId === undefined && types.data.value"
+            v-else-if="creating && assetId === undefined && types.data.value"
             :asset="null"
             :types="types.data.value"
             @saved="(asset) => open(asset.id)"
