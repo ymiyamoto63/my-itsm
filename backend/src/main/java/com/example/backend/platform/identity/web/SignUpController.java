@@ -1,10 +1,13 @@
 package com.example.backend.platform.identity.web;
 
+import com.example.backend.platform.identity.application.AttemptLimits;
 import com.example.backend.platform.identity.application.CustomerSignUp;
 import com.example.backend.platform.identity.application.SignUpSettings;
 import com.example.backend.platform.identity.application.SignedInUser;
+import com.example.backend.platform.identity.domain.AttemptKind;
 import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.shared.domain.InvalidInputException;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.http.HttpStatus;
@@ -25,10 +28,12 @@ class SignUpController {
 
     private final CustomerSignUp signUp;
     private final SignUpSettings settings;
+    private final AttemptLimits limits;
 
-    SignUpController(CustomerSignUp signUp, SignUpSettings settings) {
+    SignUpController(CustomerSignUp signUp, SignUpSettings settings, AttemptLimits limits) {
         this.signUp = signUp;
         this.settings = settings;
+        this.limits = limits;
     }
 
     @GetMapping("/api/sign-up")
@@ -38,9 +43,10 @@ class SignUpController {
 
     @PostMapping("/api/sign-up")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void signUp(@Valid @RequestBody SignUpBody body) {
+    void signUp(@Valid @RequestBody SignUpBody body, HttpServletRequest request) {
         EmailAddress email = EmailAddress.parse(body.email())
                 .orElseThrow(() -> new InvalidInputException("the email is not an email address"));
+        limits.admit(AttemptKind.SIGN_UP, email.value(), request.getRemoteAddr());
         signUp.signUp(email, body.displayName());
     }
 

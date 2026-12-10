@@ -76,6 +76,16 @@ public abstract class ApiTest {
     }
 
     @BeforeEach
+    void forgetLimitedAttempts() {
+        jdbc.sql("DELETE FROM limited_attempts").update();
+    }
+
+    @BeforeEach
+    void startWithSignUpClosed() {
+        jdbc.sql("UPDATE sign_up_settings SET customer_sign_up = false").update();
+    }
+
+    @BeforeEach
     void noteRowsBrokenBefore() {
         brokenBefore = DatabaseInvariants.brokenIn(jdbc);
     }

@@ -1,0 +1,29 @@
+package com.example.backend.platform.identity.domain;
+
+import java.time.Duration;
+
+public enum AttemptKind {
+    SIGN_IN_FAILURE(5, 50, Duration.ofMinutes(15)),
+    PASSWORD_RESET(3, 20, Duration.ofHours(1)),
+    SIGN_UP(3, 20, Duration.ofHours(1));
+
+    public static final Duration LONGEST_WINDOW = Duration.ofHours(1);
+
+    private final int perAccount;
+    private final int perClientAddress;
+    private final Duration window;
+
+    AttemptKind(int perAccount, int perClientAddress, Duration window) {
+        this.perAccount = perAccount;
+        this.perClientAddress = perClientAddress;
+        this.window = window;
+    }
+
+    public Duration window() {
+        return window;
+    }
+
+    public boolean allowsAnother(long byAccount, long byClientAddress) {
+        return byAccount < perAccount && byClientAddress < perClientAddress;
+    }
+}

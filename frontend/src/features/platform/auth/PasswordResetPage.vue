@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ServiceDeskName } from '@/features/platform/branding'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import { HttpError } from '@/shared/api/http'
 import { useI18n } from 'vue-i18n'
 import { inputClass, primaryButtonClass } from '@/shared/ui/classes'
 import { useRequestReset } from './account-setup'
@@ -9,6 +10,13 @@ const { t } = useI18n()
 const email = ref('')
 const sentTo = ref<string>()
 const requestReset = useRequestReset()
+const failure = computed(() => {
+  const error = requestReset.error.value
+  if (error === null) return null
+  return error instanceof HttpError && error.status === 429
+    ? t('passwordReset.tooMany')
+    : t('passwordReset.failed')
+})
 
 function submit() {
   const address = email.value.trim()
@@ -43,8 +51,8 @@ function submit() {
               :class="inputClass"
             />
           </div>
-          <p v-if="requestReset.error.value" role="alert" class="text-sm text-danger">
-            {{ t('passwordReset.failed') }}
+          <p v-if="failure" role="alert" class="text-sm text-danger">
+            {{ failure }}
           </p>
           <button
             type="submit"
