@@ -130,6 +130,89 @@ class DatabaseSchemaTest extends ApiTest {
     }
 
     @Test
+    void everyTableHasAKey() {
+        var keyless = jdbc.sql("""
+                        SELECT c.relname
+                        FROM pg_class c
+                        JOIN pg_namespace n ON n.oid = c.relnamespace
+                        WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND c.relname NOT LIKE 'flyway%'
+                          AND NOT EXISTS (
+                              SELECT 1 FROM pg_index i
+                              WHERE i.indrelid = c.oid AND i.indisunique AND i.indpred IS NULL)
+                        """).query(String.class).list();
+
+        assertThat(keyless)
+                .as("tables without a primary key or a unique index over every row")
+                .isEmpty();
+    }
+
+    @Test
+    void noIndexIsCoveredByAnother() {
+        var redundant = jdbc.sql("""
+                        WITH keys AS (
+                            SELECT i.indexrelid, i.indrelid, i.indisunique,
+                                   i.indexprs IS NULL AND i.indnatts = i.indnkeyatts AS bare,
+                                   (string_to_array(i.indkey::text, ' ')::int2[])[1:i.indnkeyatts] AS columns
+                            FROM pg_index i
+                            JOIN pg_class t ON t.oid = i.indrelid
+                            JOIN pg_namespace n ON n.oid = t.relnamespace
+                            WHERE n.nspname = 'public' AND i.indpred IS NULL)
+                        SELECT a.indexrelid::regclass || ' (covered by ' || b.indexrelid::regclass || ')'
+                        FROM keys a
+                        JOIN keys b ON b.indrelid = a.indrelid AND b.indexrelid <> a.indexrelid
+                        WHERE a.bare AND b.columns[1:cardinality(a.columns)] = a.columns
+                          AND (NOT a.indisunique OR (b.indisunique AND b.columns = a.columns))
+                        """).query(String.class).list();
+
+        assertThat(redundant)
+                .as("indexes whose columns start another index, so that index already serves them")
+                .isEmpty();
+    }
+
+    @Test
+    void noColumnUsesATypeTheDesignAvoids() {
+        var avoided = jdbc.sql("""
+                        SELECT table_name || '.' || column_name || ' ' || data_type
+                        FROM information_schema.columns
+                        WHERE table_schema = 'public' AND table_name NOT LIKE 'flyway%'
+                          AND (ltrim(udt_name, '_') IN ('bpchar', 'varchar', 'money', 'float4', 'float8', 'json', 'timetz')
+                               OR column_default LIKE 'nextval(%')
+                        """).query(String.class).list();
+
+        assertThat(avoided)
+                .as("columns of char/varchar(n), money, floating point, json, timetz or serial: use text, numeric,"
+                        + " jsonb, timestamptz and uuidv7() instead")
+                .isEmpty();
+    }
+
+    @Test
+    void booleansAreNeverNull() {
+        var nullable = jdbc.sql("""
+                        SELECT table_name || '.' || column_name
+                        FROM information_schema.columns
+                        WHERE table_schema = 'public' AND data_type = 'boolean' AND is_nullable = 'YES'
+                        """).query(String.class).list();
+
+        assertThat(nullable)
+                .as("boolean columns that allow null, so they have a third, unnamed state")
+                .isEmpty();
+    }
+
+    @Test
+    void secretsAreStoredOnlyAsHashes() {
+        var plain = jdbc.sql("""
+                        SELECT table_name || '.' || column_name
+                        FROM information_schema.columns
+                        WHERE table_schema = 'public' AND column_name ~ '(password|secret|token)'
+                          AND column_name !~ '_hash$'
+                        """).query(String.class).list();
+
+        assertThat(plain)
+                .as("columns that look like they hold a password, secret or token rather than its hash")
+                .isEmpty();
+    }
+
+    @Test
     void checkedValuesMatchTheJavaEnums() {
         Map<String, Set<String>> inDatabase = jdbc
                 .sql("""
