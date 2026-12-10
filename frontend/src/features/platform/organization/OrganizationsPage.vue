@@ -9,6 +9,7 @@ import { useCreateCompany, useCreateOrganization, useCustomerCompanies } from '.
 import CompanyDetails from './CompanyDetails.vue'
 import OrganizationDetails from './OrganizationDetails.vue'
 import AppPage from '@/shared/ui/AppPage.vue'
+import CustomerImportPanel from './CustomerImportPanel.vue'
 
 interface Selection {
   kind: 'company' | 'organization'
@@ -25,6 +26,7 @@ const newCompanyName = ref('')
 const newOrganizationName = ref('')
 const newOrganizationCompany = ref('')
 const failure = ref<Error | null>(null)
+const importing = ref(false)
 
 const selectedCompany = computed(() => {
   const current = selection.value
@@ -56,6 +58,7 @@ function isSelected(kind: Selection['kind'], id: string) {
 
 function select(kind: Selection['kind'], id: string) {
   failure.value = null
+  importing.value = false
   selection.value = { kind, id }
 }
 
@@ -86,11 +89,22 @@ function addOrganization() {
 function deselect() {
   selection.value = undefined
 }
+
+function startImporting() {
+  failure.value = null
+  selection.value = undefined
+  importing.value = true
+}
 </script>
 
 <template>
-  <AppPage width="wide" :title="t('organization.title')" :lead="t('organization.lead')"
-    ><p v-if="error" role="alert" class="mt-4 text-sm text-danger">
+  <AppPage width="wide" :title="t('organization.title')" :lead="t('organization.lead')">
+    <template #actions>
+      <button type="button" :class="secondaryButtonClass" @click="startImporting">
+        {{ t('organization.importCsv') }}
+      </button>
+    </template>
+    <p v-if="error" role="alert" class="mt-4 text-sm text-danger">
       {{ error }}
     </p>
 
@@ -189,8 +203,9 @@ function deselect() {
           </nav>
         </div>
 
+        <CustomerImportPanel v-if="importing" @close="importing = false" />
         <OrganizationDetails
-          v-if="selectedOrganization"
+          v-else-if="selectedOrganization"
           :key="selectedOrganization.organization.id"
           :organization="selectedOrganization.organization"
           :company="selectedOrganization.company"

@@ -4,7 +4,9 @@ import com.example.backend.shared.domain.Text;
 
 public record CustomerCompanyName(String value) {
 
+    public static final int LIMIT = 100;
+
     public CustomerCompanyName {
-        value = Text.required(value, "name", 100);
+        value = Text.required(value, "name", LIMIT);
     }
 }

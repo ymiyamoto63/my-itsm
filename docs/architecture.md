@@ -90,7 +90,7 @@ src/
 ├── app/                 アプリ全体: ルート部品、ルーター、メニュー、マニュアル、用語集、i18n、Query の設定
 ├── features/<group>/<name>/  グループ (バックエンドと同じ分け方) の中の機能ごと。画面、部品、API 呼び出し、文言、ルートをすべてこの中に置く
 │   └── index.ts         他の機能と app に公開するもの (ルート、文言、フックなど)
-└── shared/              UI 部品 (画面の枠の AppPage、空の表示の EmptyState、読み込み中・エラー表示の QueryState など)、API クライアント、共通の文言
+└── shared/              UI 部品 (画面の枠の AppPage、空の表示の EmptyState、読み込み中・エラー表示の QueryState など)、API クライアント、CSV の読み取り (`csv`) と取り込みのパネル、共通の文言
 ```
 
 `dependency-cruiser` (`.dependency-cruiser.mjs`) が以下を検査します。

@@ -17,6 +17,27 @@ export const organizationMessages = {
     addMember: 'メンバーを追加',
     removeMember: '{name} を外す',
     failed: '保存できませんでした。',
+    importCsv: 'CSV から取り込む',
+    import: {
+      title: 'CSV から顧客企業・組織・お客様を取り込む',
+      lead: '1 行目に見出し ({columns}) を置き、2 行目から 1 行に 1 つずつ書きます。顧客企業は必須で、無ければ作ります。組織は顧客企業の中に無ければ作ります。メールアドレスを書くと、そのお客様を組織のメンバーにします。アカウントが無ければ名前で招待し、招待のメールを送ります。すでにある顧客企業・組織・アカウントは変えません。UTF-8 と Shift_JIS のどちらでも読めます。',
+      readyToImport: '{name} の {count} 行は、すべて取り込めます。',
+      done: '取り込みました。',
+      changes:
+        '新しい顧客企業 {companies}、新しい組織 {organizations}、招待するお客様 {invitations}、組織に加えるメンバー {memberships}。',
+      problems: {
+        COMPANY_MISSING: '顧客企業が空です。',
+        COMPANY_TOO_LONG: '顧客企業の名前が 100 文字を超えています。',
+        ORGANIZATION_TOO_LONG: '組織の名前が 100 文字を超えています。',
+        ORGANIZATION_IN_OTHER_COMPANY: 'この組織は、ほかの顧客企業にあります。',
+        ORGANIZATION_MISSING: 'メールアドレスを書いた行は、組織も書いてください。',
+        INVALID_EMAIL: 'メールアドレスの形ではありません。',
+        NOT_A_CUSTOMER:
+          'このメールアドレスはスタッフのアカウントです。組織に入れるのはお客様だけです。',
+        NAME_MISSING: 'アカウントの無いお客様です。招待するので名前を書いてください。',
+        NAME_TOO_LONG: '名前が 100 文字を超えています。',
+      },
+    },
     company: {
       label: '顧客企業',
       of: '組織を入れる顧客企業',

@@ -23,23 +23,8 @@ export const assetMessages = {
     import: {
       title: 'CSV から資産を取り込む',
       lead: '1 行目に見出し ({columns}) を置き、2 行目から 1 行に 1 つの資産を書きます。種類と名前は必須です。顧客は顧客企業か組織のどちらか 1 つに名前を書き、空なら自社の資産になります。利用者はメールアドレスで書きます。ほかの列は、見出しを種類の属性の名前にすると、その属性の値になります。UTF-8 と Shift_JIS のどちらでも読めます。',
-      template: '見出しだけの CSV をダウンロード',
-      file: 'CSV のファイル',
-      checking: '確かめています…',
       readyToImport: '{name} の {count} 行は、すべて取り込めます。',
-      hasProblems:
-        '{count} 行に問題があります。直してからもう一度ファイルを選んでください。1 行でも問題があると、どの行も取り込みません。',
-      problemList: '取り込めない行',
-      line: '行',
-      problem: '問題',
-      missingColumns: '見出しに {columns} の列がありません。',
-      noRows: '取り込む行がありません。',
-      tooMany: '1 回に取り込めるのは {max} 行までです。ファイルを分けてください。',
-      failed: '取り込めませんでした。',
-      submit: '取り込む',
-      importing: '取り込んでいます…',
       done: '{count} 件の資産を取り込みました。',
-      close: '閉じる',
       problems: {
         UNKNOWN_TYPE: 'この名前の資産の種類がありません。',
         NAME_MISSING: '名前が空です。',
