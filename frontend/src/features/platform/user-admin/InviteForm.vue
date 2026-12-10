@@ -60,7 +60,12 @@ function submit() {
         <label for="invite-role" class="block text-sm font-medium">
           {{ t('userAdmin.invite.role') }}
         </label>
-        <select id="invite-role" v-model="role" :class="inputClass">
+        <select
+          id="invite-role"
+          v-model="role"
+          aria-describedby="invite-role-hint"
+          :class="inputClass"
+        >
           <option
             v-for="choice in roles"
             :key="choice"
@@ -70,9 +75,6 @@ function submit() {
             {{ t(`role.${choice}`) }}
           </option>
         </select>
-        <p class="text-xs text-muted">
-          {{ t('userAdmin.adminsHint') }}
-        </p>
       </div>
       <button
         type="submit"
@@ -81,6 +83,9 @@ function submit() {
       >
         {{ t('userAdmin.invite.submit') }}
       </button>
+      <p id="invite-role-hint" class="text-xs text-muted sm:col-span-full">
+        {{ t('userAdmin.adminsHint') }}
+      </p>
     </form>
     <p v-if="error" role="alert" class="mt-3 text-sm text-danger">
       {{ error }}
