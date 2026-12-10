@@ -7,6 +7,7 @@ import com.example.backend.platform.department.domain.DepartmentId;
 import com.example.backend.platform.department.domain.DocumentUpload;
 import com.example.backend.platform.department.domain.FoundDocument;
 import com.example.backend.platform.identity.domain.UserId;
+import com.example.backend.shared.domain.SearchTerms;
 import java.util.List;
 import java.util.Optional;
 
@@ -16,7 +17,7 @@ public interface DepartmentDocumentStore {
 
     Optional<DepartmentDocumentFile> find(DepartmentId department, DepartmentDocumentId id);
 
-    List<FoundDocument> withTexts(List<DepartmentId> departments);
+    List<FoundDocument> search(List<DepartmentId> departments, SearchTerms terms, int limit);
 
     int count(DepartmentId department);
 

@@ -532,7 +532,7 @@ interface Schemas {
     requestKey: string
   }
   "com.example.backend.integration.intake.web.MailOutcomeResponse": {
-    outcome: "CREATED" | "COMMENTED" | "DUPLICATE" | "AUTOMATED" | "NO_SERVICE" | "UNKNOWN_SENDER" | "NOT_ADMITTED" | "EMPTY_REPLY"
+    outcome: "CREATED" | "COMMENTED" | "DUPLICATE" | "AUTOMATED" | "NO_SERVICE" | "UNKNOWN_SENDER" | "NOT_ADMITTED" | "EMPTY_REPLY" | "NO_APPROVER"
     request?: string | null
   }
   "com.example.backend.integration.intake.web.WebhookIntakeController.CreatedResponse": {
@@ -850,6 +850,7 @@ interface Schemas {
     departmentId: string
     description: string
     name: string
+    repliesNeedApproval: boolean
   }
   "com.example.backend.platform.itservice.web.ItServiceRequest": {
     departmentId: string
@@ -866,6 +867,7 @@ interface Schemas {
     manageable: boolean
     name: string
     portal: Schemas["com.example.backend.platform.itservice.web.ItServiceResponse.Portal"]
+    repliesNeedApproval: boolean
   }
   "com.example.backend.platform.itservice.web.ItServiceResponse.Portal": {
     color: "BLUE" | "TEAL" | "GREEN" | "VIOLET" | "ROSE" | "AMBER"
@@ -1214,6 +1216,18 @@ interface Schemas {
     email: string
     id: string
   }
+  "com.example.backend.servicedesk.replyapproval.web.HeldReplyResponse": {
+    at: string
+    author?: string | null
+    body: string
+    id: string
+    requestKey: string
+    summary: string
+  }
+  "com.example.backend.servicedesk.replyapproval.web.ReplyDecisionRequest": {
+    decision: "APPROVED" | "DECLINED"
+    reason?: string | null
+  }
   "com.example.backend.servicedesk.replytemplate.web.ReplyTemplateController.TemplateBody": {
     body: string
     name: string
@@ -1255,6 +1269,7 @@ interface Schemas {
     id: string
     internal: boolean
     mentioned: (Schemas["com.example.backend.servicedesk.request.web.ParticipantResponse"])[]
+    review?: Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.Review"] | null
     type: "COMMENTED"
   }
   "com.example.backend.servicedesk.request.web.ActivityResponse.Label": {
@@ -1282,6 +1297,11 @@ interface Schemas {
     from: "HIGHEST" | "HIGH" | "MEDIUM" | "LOW" | "LOWEST"
     to: "HIGHEST" | "HIGH" | "MEDIUM" | "LOW" | "LOWEST"
     type: "PRIORITY_CHANGED"
+  }
+  "com.example.backend.servicedesk.request.web.ActivityResponse.Review": {
+    declineReason?: string | null
+    reviewer?: Schemas["com.example.backend.servicedesk.request.web.ParticipantResponse"] | null
+    state: "PENDING" | "APPROVED" | "DECLINED"
   }
   "com.example.backend.servicedesk.request.web.ActivityResponse.Rule": Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.ActorResponse"] & {
     name: string
@@ -2462,6 +2482,12 @@ export interface Operations {
     body: never
     response: never
   }
+  "GET /api/reply-approvals": {
+    path: never
+    query: never
+    body: never
+    response: (Schemas["com.example.backend.servicedesk.replyapproval.web.HeldReplyResponse"])[]
+  }
   "GET /api/request-keys/{givenKey}": {
     path: {
       givenKey: string
@@ -2647,6 +2673,15 @@ export interface Operations {
     }
     query: never
     body: never
+    response: never
+  }
+  "POST /api/requests/{key}/comments/{id}/approval": {
+    path: {
+      key: string
+      id: string
+    }
+    query: never
+    body: Schemas["com.example.backend.servicedesk.replyapproval.web.ReplyDecisionRequest"]
     response: never
   }
   "GET /api/requests/{key}/destinations": {

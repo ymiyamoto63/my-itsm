@@ -14,8 +14,10 @@ import {
   SatisfactionCard,
   useActivity,
   useMoveRequest,
+  useReplyApprovals,
   useRequest,
 } from '@/features/service-desk/request'
+import { useItService } from '@/features/platform/it-service'
 import { ApproverCard } from '@/features/service-desk/approver'
 import { ChangeRecordCard } from '@/features/itsm/change'
 import { MajorIncidentCard } from '@/features/itsm/major-incident'
@@ -46,6 +48,13 @@ const { t } = useI18n()
 const request = useRequest(() => props.requestKey)
 const activity = useActivity(() => props.requestKey)
 const user = useCurrentUser()
+const itService = useItService(() => request.data.value?.itServiceKey ?? '')
+const replyApprovals = useReplyApprovals()
+const reviewable = computed(() =>
+  (replyApprovals.data.value ?? [])
+    .filter((held) => held.requestKey === props.requestKey)
+    .map((held) => held.id),
+)
 const router = useRouter()
 const move = useMoveRequest(
   () => props.requestKey,
@@ -149,6 +158,7 @@ function insert(text: string) {
               v-if="activity.data.value"
               :activities="activity.data.value"
               show-rule-names
+              :reviewable="reviewable"
               :editor="
                 user.data.value
                   ? {
@@ -191,7 +201,12 @@ function insert(text: string) {
               :it-service-key="request.data.value.itServiceKey"
               @pick="insert"
             />
-            <CommentComposer ref="composer" :request-key="requestKey" author="staff" />
+            <CommentComposer
+              ref="composer"
+              :request-key="requestKey"
+              author="staff"
+              :needs-approval="itService.data.value?.repliesNeedApproval === true"
+            />
             <ShortcutHelp v-model:open="helpOpen" :shortcuts="shortcuts" />
           </div>
         </div>

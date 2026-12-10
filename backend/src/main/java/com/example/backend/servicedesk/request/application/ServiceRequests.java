@@ -48,6 +48,8 @@ public interface ServiceRequests {
 
     List<ServiceRequest> findAwaitingApproval(UserId approver);
 
+    List<ServiceRequest> findWithRepliesAwaitingApproval(Set<ItServiceKey> itServices, UserId except);
+
     List<ServiceRequest> findQueue(QueueFilter filter, UserId viewer);
 
     boolean changeStatus(RequestId id, StatusId from, StatusId to);

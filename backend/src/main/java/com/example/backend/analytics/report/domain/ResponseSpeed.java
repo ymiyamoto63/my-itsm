@@ -38,7 +38,7 @@ public record ResponseSpeed(
     private static Optional<Instant> firstResponse(ServiceRequest request, List<Activity> history) {
         return history.stream()
                 .filter(activity -> activity.change() instanceof ActivityChange.Commented comment
-                        && !comment.internal()
+                        && comment.visibleToCustomer()
                         && activity.actor().isStaff()
                         && !activity.actor().is(request.reporter()))
                 .map(Activity::at)

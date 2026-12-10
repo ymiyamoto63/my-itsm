@@ -7,6 +7,8 @@ import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.organization.domain.Memberships;
 import com.example.backend.servicedesk.request.domain.ActivityRecorded;
 import com.example.backend.servicedesk.request.domain.ApprovalRequested;
+import com.example.backend.servicedesk.request.domain.ReplyApprovalRequested;
+import com.example.backend.servicedesk.request.domain.ReplyDeclined;
 import com.example.backend.servicedesk.request.domain.RequestSubmitted;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import java.io.IOException;
@@ -48,6 +50,16 @@ class RequestWatchers {
                 deliver(watcher, event.request());
             }
         }
+    }
+
+    @TransactionalEventListener
+    void replyApprovalRequested(ReplyApprovalRequested event) {
+        notifyWatchers(event.request(), viewer -> viewer.role().isStaff());
+    }
+
+    @TransactionalEventListener
+    void replyDeclined(ReplyDeclined event) {
+        notifyWatchers(event.request(), viewer -> viewer.role().isStaff());
     }
 
     private void notifyWatchers(ServiceRequest request, Predicate<User> seesChange) {

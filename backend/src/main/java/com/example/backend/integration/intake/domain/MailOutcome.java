@@ -13,7 +13,8 @@ public record MailOutcome(Kind kind, @Nullable RequestKey request) {
         NO_SERVICE,
         UNKNOWN_SENDER,
         NOT_ADMITTED,
-        EMPTY_REPLY
+        EMPTY_REPLY,
+        NO_APPROVER
     }
 
     public static MailOutcome ignored(Kind kind) {

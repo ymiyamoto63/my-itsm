@@ -150,12 +150,14 @@ const settingsOpen = ref(false)
 const name = ref('')
 const description = ref('')
 const departmentId = ref('')
+const repliesNeedApproval = ref(false)
 watch(
   () => itService.data.value,
   (current) => {
     name.value = current?.name ?? ''
     description.value = current?.description ?? ''
     departmentId.value = current?.departmentId ?? ''
+    repliesNeedApproval.value = current?.repliesNeedApproval ?? false
   },
   { immediate: true },
 )
@@ -166,6 +168,7 @@ function saveSettings() {
       name: name.value.trim(),
       description: description.value.trim(),
       departmentId: departmentId.value,
+      repliesNeedApproval: repliesNeedApproval.value,
     },
     {
       onSuccess: () => {
@@ -237,6 +240,13 @@ function saveSettings() {
           >
             {{ t('common.save') }}
           </button>
+          <div class="space-y-1 sm:col-span-4">
+            <label class="flex items-center gap-2 text-sm font-medium">
+              <input v-model="repliesNeedApproval" type="checkbox" class="size-4" />
+              {{ t('itServiceAdmin.replyApprovalOption') }}
+            </label>
+            <p class="text-xs text-muted">{{ t('itServiceAdmin.replyApprovalHint') }}</p>
+          </div>
           <p v-if="updateItService.isError.value" role="alert" class="text-sm text-danger">
             {{ t('common.saveFailed') }}
           </p>
@@ -326,6 +336,18 @@ function saveSettings() {
                     >
                       {{ t('common.saveFailed') }}
                     </p>
+                  </dd>
+                </div>
+                <div>
+                  <dt class="text-xs font-medium text-muted">
+                    {{ t('itServiceAdmin.replyApproval') }}
+                  </dt>
+                  <dd class="mt-1 text-sm">
+                    {{
+                      itService.data.value.repliesNeedApproval
+                        ? t('itServiceAdmin.replyApprovalOn')
+                        : t('itServiceAdmin.replyApprovalOff')
+                    }}
                   </dd>
                 </div>
               </dl>

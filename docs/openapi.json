@@ -542,7 +542,7 @@
     },
     "/api/approvals" : {
       "get" : {
-        "operationId" : "awaiting",
+        "operationId" : "awaiting_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -2430,7 +2430,7 @@
         "tags" : [ "o-auth-authorization-controller" ]
       },
       "post" : {
-        "operationId" : "decide_1",
+        "operationId" : "decide_2",
         "parameters" : [ {
           "in" : "query",
           "name" : "client_id",
@@ -3351,6 +3351,27 @@
         "tags" : [ "queue-filter-controller" ]
       }
     },
+    "/api/reply-approvals" : {
+      "get" : {
+        "operationId" : "awaiting",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/com.example.backend.servicedesk.replyapproval.web.HeldReplyResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "reply-approval-controller" ]
+      }
+    },
     "/api/request-keys/{givenKey}" : {
       "get" : {
         "operationId" : "currentKey",
@@ -3518,7 +3539,7 @@
     },
     "/api/requests/{key}/approval" : {
       "post" : {
-        "operationId" : "decide",
+        "operationId" : "decide_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -4094,6 +4115,43 @@
           }
         },
         "tags" : [ "comment-edit-controller" ]
+      }
+    },
+    "/api/requests/{key}/comments/{id}/approval" : {
+      "post" : {
+        "operationId" : "decide",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/com.example.backend.servicedesk.replyapproval.web.ReplyDecisionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "reply-approval-controller" ]
       }
     },
     "/api/requests/{key}/destinations" : {
@@ -10487,7 +10545,7 @@
         "properties" : {
           "outcome" : {
             "type" : "string",
-            "enum" : [ "CREATED", "COMMENTED", "DUPLICATE", "AUTOMATED", "NO_SERVICE", "UNKNOWN_SENDER", "NOT_ADMITTED", "EMPTY_REPLY" ]
+            "enum" : [ "CREATED", "COMMENTED", "DUPLICATE", "AUTOMATED", "NO_SERVICE", "UNKNOWN_SENDER", "NOT_ADMITTED", "EMPTY_REPLY", "NO_APPROVER" ]
           },
           "request" : {
             "type" : [ "string", "null" ]
@@ -11578,9 +11636,12 @@
           },
           "name" : {
             "type" : "string"
+          },
+          "repliesNeedApproval" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "departmentId", "description", "name" ]
+        "required" : [ "departmentId", "description", "name", "repliesNeedApproval" ]
       },
       "com.example.backend.platform.itservice.web.ItServiceRequest" : {
         "type" : "object",
@@ -11629,9 +11690,12 @@
           },
           "portal" : {
             "$ref" : "#/components/schemas/com.example.backend.platform.itservice.web.ItServiceResponse.Portal"
+          },
+          "repliesNeedApproval" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "description", "id", "key", "manageable", "name", "portal" ]
+        "required" : [ "description", "id", "key", "manageable", "name", "portal", "repliesNeedApproval" ]
       },
       "com.example.backend.platform.itservice.web.ItServiceResponse.Portal" : {
         "type" : "object",
@@ -12896,6 +12960,45 @@
         },
         "required" : [ "displayName", "email", "id" ]
       },
+      "com.example.backend.servicedesk.replyapproval.web.HeldReplyResponse" : {
+        "type" : "object",
+        "properties" : {
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "author" : {
+            "type" : [ "string", "null" ]
+          },
+          "body" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "requestKey" : {
+            "type" : "string"
+          },
+          "summary" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "at", "body", "id", "requestKey", "summary" ]
+      },
+      "com.example.backend.servicedesk.replyapproval.web.ReplyDecisionRequest" : {
+        "type" : "object",
+        "properties" : {
+          "decision" : {
+            "type" : "string",
+            "enum" : [ "APPROVED", "DECLINED" ]
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "decision" ]
+      },
       "com.example.backend.servicedesk.replytemplate.web.ReplyTemplateController.TemplateBody" : {
         "type" : "object",
         "properties" : {
@@ -13083,6 +13186,13 @@
                 "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.ParticipantResponse"
               }
             },
+            "review" : {
+              "anyOf" : [ {
+                "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.ActivityResponse.Review"
+              }, {
+                "type" : "null"
+              } ]
+            },
             "type" : {
               "type" : "string",
               "enum" : [ "COMMENTED" ]
@@ -13198,6 +13308,26 @@
           }
         } ],
         "required" : [ "from", "to", "type" ]
+      },
+      "com.example.backend.servicedesk.request.web.ActivityResponse.Review" : {
+        "type" : "object",
+        "properties" : {
+          "declineReason" : {
+            "type" : [ "string", "null" ]
+          },
+          "reviewer" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.ParticipantResponse"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "state" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "APPROVED", "DECLINED" ]
+          }
+        },
+        "required" : [ "state" ]
       },
       "com.example.backend.servicedesk.request.web.ActivityResponse.Rule" : {
         "allOf" : [ {

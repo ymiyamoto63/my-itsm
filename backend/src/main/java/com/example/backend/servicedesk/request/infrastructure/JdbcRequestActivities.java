@@ -15,6 +15,7 @@ import com.example.backend.servicedesk.request.domain.Attachment;
 import com.example.backend.servicedesk.request.domain.ChangeRisk;
 import com.example.backend.servicedesk.request.domain.Labels;
 import com.example.backend.servicedesk.request.domain.Priority;
+import com.example.backend.servicedesk.request.domain.ReplyReview;
 import com.example.backend.servicedesk.request.domain.RequestId;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import java.sql.ResultSet;
@@ -57,7 +58,8 @@ class JdbcRequestActivities implements RequestActivities {
             @Nullable UUID fromUser,
             @Nullable UUID toUser,
             @Nullable String body,
-            boolean internal) {}
+            boolean internal,
+            @Nullable ReplyReview review) {}
 
     private final JdbcClient jdbc;
 
@@ -71,9 +73,9 @@ class JdbcRequestActivities implements RequestActivities {
         Map.Entry<UUID, OffsetDateTime> recorded = jdbc.sql("""
                         INSERT INTO request_activity
                             (request_id, actor_id, rule_name, kind, from_value, to_value, from_name, to_name,
-                             from_user_id, to_user_id, body, internal)
+                             from_user_id, to_user_id, body, internal, reply_review, reviewer_id, decline_reason)
                         VALUES (:request, :actor, :rule, :kind, :from, :to, :fromName, :toName,
-                                :fromUser, :toUser, :body, :internal)
+                                :fromUser, :toUser, :body, :internal, :review, :reviewer, :declineReason)
                         RETURNING id, created_at
                         """)
                 .param("request", request.value())
@@ -91,6 +93,9 @@ class JdbcRequestActivities implements RequestActivities {
                 .param("toUser", row.toUser(), Types.OTHER)
                 .param("body", row.body())
                 .param("internal", row.internal())
+                .param("review", stateOf(row.review()), Types.VARCHAR)
+                .param("reviewer", reviewerOf(row.review()), Types.OTHER)
+                .param("declineReason", reasonOf(row.review()), Types.VARCHAR)
                 .query((rs, rowNum) ->
                         Map.entry(rs.getObject("id", UUID.class), rs.getObject("created_at", OffsetDateTime.class)))
                 .single();
@@ -165,6 +170,7 @@ class JdbcRequestActivities implements RequestActivities {
         return jdbc
                 .sql("""
                         SELECT a.id, a.request_id, a.kind, a.from_value, a.to_value, a.from_name AS from_status, a.to_name AS to_status, a.body, a.internal, a.edited_at, a.deleted, a.created_at,
+                               a.reply_review, a.reviewer_id, reviewer.display_name AS reviewer_name, a.decline_reason,
                                a.actor_id, actor.display_name AS actor_name, actor.role AS actor_role, a.rule_name,
                                a.from_user_id, from_user.display_name AS from_name,
                                a.to_user_id, to_user.display_name AS to_name
@@ -172,6 +178,7 @@ class JdbcRequestActivities implements RequestActivities {
                         LEFT JOIN users actor ON actor.id = a.actor_id
                         LEFT JOIN users from_user ON from_user.id = a.from_user_id
                         LEFT JOIN users to_user ON to_user.id = a.to_user_id
+                        LEFT JOIN users reviewer ON reviewer.id = a.reviewer_id
                         WHERE a.request_id = ANY(:requests)
                         ORDER BY a.created_at, a.id
                         """)
@@ -192,13 +199,35 @@ class JdbcRequestActivities implements RequestActivities {
     }
 
     @Override
+    public boolean decideReply(ActivityId id, ReplyReview decided, Instant at) {
+        return jdbc.sql("""
+                        UPDATE request_activity
+                        SET reply_review = :review, reviewer_id = :reviewer, decline_reason = :declineReason,
+                            created_at = CASE WHEN :review = 'APPROVED' THEN :at ELSE created_at END
+                        WHERE id = :id AND reply_review = 'PENDING' AND NOT deleted
+                        """)
+                        .param("id", id.value())
+                        .param("review", stateOf(decided), Types.VARCHAR)
+                        .param("reviewer", reviewerOf(decided), Types.OTHER)
+                        .param("declineReason", reasonOf(decided), Types.VARCHAR)
+                        .param("at", OffsetDateTime.ofInstant(at, ZoneOffset.UTC))
+                        .update()
+                == 1;
+    }
+
+    @Override
     public void replaceComment(ActivityId id, ActivityChange.Commented comment) {
         Instant editedAt = comment.editedAt();
         jdbc.sql("""
-                        UPDATE request_activity SET body = :body, edited_at = :editedAt, deleted = :deleted
+                        UPDATE request_activity
+                        SET body = :body, edited_at = :editedAt, deleted = :deleted,
+                            reply_review = :review, reviewer_id = :reviewer, decline_reason = :declineReason
                         WHERE id = :id AND kind = 'COMMENTED'
                         """)
                 .param("id", id.value())
+                .param("review", stateOf(comment.review()), Types.VARCHAR)
+                .param("reviewer", reviewerOf(comment.review()), Types.OTHER)
+                .param("declineReason", reasonOf(comment.review()), Types.VARCHAR)
                 .param("body", comment.body())
                 .param("editedAt", editedAt == null ? null : OffsetDateTime.ofInstant(editedAt, ZoneOffset.UTC))
                 .param("deleted", comment.deleted())
@@ -229,24 +258,67 @@ class JdbcRequestActivities implements RequestActivities {
                         null,
                         null,
                         null,
-                        false);
+                        false,
+                        null);
             case ActivityChange.AssigneeChanged(Participant from, Participant to) ->
-                new Row(Kind.ASSIGNEE_CHANGED, null, null, null, null, idOf(from), idOf(to), null, false);
+                new Row(Kind.ASSIGNEE_CHANGED, null, null, null, null, idOf(from), idOf(to), null, false, null);
             case ActivityChange.PriorityChanged(Priority from, Priority to) ->
-                new Row(Kind.PRIORITY_CHANGED, from.name(), to.name(), null, null, null, null, null, false);
+                new Row(Kind.PRIORITY_CHANGED, from.name(), to.name(), null, null, null, null, null, false, null);
             case ActivityChange.LabelsChanged(Labels from, Labels to) ->
-                new Row(Kind.LABELS_CHANGED, from.text(), to.text(), null, null, null, null, null, false);
+                new Row(Kind.LABELS_CHANGED, from.text(), to.text(), null, null, null, null, null, false, null);
             case ActivityChange.Commented comment ->
-                new Row(Kind.COMMENTED, null, null, null, null, null, null, comment.body(), comment.internal());
+                new Row(
+                        Kind.COMMENTED,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        null,
+                        comment.body(),
+                        comment.internal(),
+                        comment.review());
             case ActivityChange.ApprovalDecided(ApprovalDecision decision) ->
-                new Row(Kind.APPROVAL_DECIDED, null, decision.name(), null, null, null, null, null, false);
+                new Row(Kind.APPROVAL_DECIDED, null, decision.name(), null, null, null, null, null, false, null);
             case ActivityChange.ChangePlanned(ChangeRisk risk) ->
-                new Row(Kind.CHANGE_PLANNED, null, risk.name(), null, null, null, null, null, false);
+                new Row(Kind.CHANGE_PLANNED, null, risk.name(), null, null, null, null, null, false, null);
             case ActivityChange.TeamChanged(String from, String to) ->
-                new Row(Kind.TEAM_CHANGED, null, null, from, to, null, null, null, false);
+                new Row(Kind.TEAM_CHANGED, null, null, from, to, null, null, null, false, null);
             case ActivityChange.Moved(RequestKey from, RequestKey to, String fromItService, String toItService) ->
-                new Row(Kind.MOVED, from.value(), to.value(), fromItService, toItService, null, null, null, false);
+                new Row(
+                        Kind.MOVED,
+                        from.value(),
+                        to.value(),
+                        fromItService,
+                        toItService,
+                        null,
+                        null,
+                        null,
+                        false,
+                        null);
         };
+    }
+
+    private static @Nullable String stateOf(@Nullable ReplyReview review) {
+        return review == null ? null : review.state().name();
+    }
+
+    private static @Nullable UUID reviewerOf(@Nullable ReplyReview review) {
+        return review == null ? null : idOf(review.reviewer());
+    }
+
+    private static @Nullable String reasonOf(@Nullable ReplyReview review) {
+        return review == null ? null : review.declineReason();
+    }
+
+    private static @Nullable ReplyReview review(ResultSet rs) throws SQLException {
+        String state = rs.getString("reply_review");
+        return state == null
+                ? null
+                : new ReplyReview(
+                        ReplyReview.State.valueOf(state),
+                        participant(rs.getObject("reviewer_id", UUID.class), rs.getString("reviewer_name")),
+                        rs.getString("decline_reason"));
     }
 
     private static @Nullable UUID idOf(@Nullable Participant participant) {
@@ -276,7 +348,8 @@ class JdbcRequestActivities implements RequestActivities {
                         attachments.getOrDefault(rs.getObject("id", UUID.class), List.of()),
                         mentions.getOrDefault(rs.getObject("id", UUID.class), List.of()),
                         instantOf(rs.getObject("edited_at", OffsetDateTime.class)),
-                        rs.getBoolean("deleted"));
+                        rs.getBoolean("deleted"),
+                        review(rs));
             case APPROVAL_DECIDED -> new ActivityChange.ApprovalDecided(ApprovalDecision.valueOf(required(to)));
             case CHANGE_PLANNED -> new ActivityChange.ChangePlanned(ChangeRisk.valueOf(required(to)));
             case LABELS_CHANGED ->

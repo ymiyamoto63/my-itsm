@@ -24,6 +24,7 @@ export {
   useActivity,
   useChangeSchedule,
   useApprovals,
+  useReplyApprovals,
   useChangeRequest,
   useMoveDestinations,
   useMoveRequest,

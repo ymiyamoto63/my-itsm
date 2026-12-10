@@ -16,6 +16,12 @@ export const itServiceAdminMessages = {
     departmentHint:
       'このサービスを扱うのは、主管部に所属するエージェントと管理者です。主管部を変えられるのは管理者だけです。',
     chooseDepartment: '主管部を選ぶ',
+    replyApproval: '回答の承認',
+    replyApprovalOption: 'お客様への回答を送る前に、主管部の責任者か社員の承認を求める',
+    replyApprovalHint:
+      '担当者が書いた回答は、本人以外の責任者か社員が承認するまでお客様に届きません。社内メモは承認なしで書けます。',
+    replyApprovalOn: '送る前に承認を求める',
+    replyApprovalOff: '承認なしで送る',
     settings: 'サービスの設定',
     requestTypes: 'リクエストタイプ',
     newRequestType: 'リクエストタイプを追加',

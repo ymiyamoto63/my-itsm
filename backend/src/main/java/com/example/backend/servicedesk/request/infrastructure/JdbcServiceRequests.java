@@ -326,6 +326,23 @@ class JdbcServiceRequests implements ServiceRequests {
     }
 
     @Override
+    public List<ServiceRequest> findWithRepliesAwaitingApproval(Set<ItServiceKey> itServices, UserId except) {
+        return jdbc.sql(SELECT + """
+                        WHERE p.key = ANY(:itServices) AND EXISTS (
+                            SELECT 1
+                            FROM request_activity a
+                            WHERE a.request_id = r.id AND a.reply_review = 'PENDING' AND NOT a.deleted
+                              AND a.actor_id <> :except)
+                        """ + NEWEST_FIRST)
+                .param(
+                        "itServices",
+                        itServices.stream().map(ItServiceKey::value).toArray(String[]::new))
+                .param("except", except.value())
+                .query(this::map)
+                .list();
+    }
+
+    @Override
     public List<ServiceRequest> findQueue(QueueFilter filter, UserId viewer) {
         List<String> terms = filter.text().terms();
         List<String> reporterTerms = filter.reporter().terms();

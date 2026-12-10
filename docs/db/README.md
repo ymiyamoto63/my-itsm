@@ -49,7 +49,7 @@ flowchart LR
     analytics["分析と監査 (analytics)"]
     configuration -->|10| platform
     selfservice -->|7| platform
-    servicedesk -->|29| platform
+    servicedesk -->|30| platform
     servicedesk -->|5| configuration
     servicedesk -->|1| selfservice
     itsm -->|3| platform
@@ -69,10 +69,10 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V127__add_department_documents.sql` |
+| 最新のマイグレーション | `V128__add_reply_approvals.sql` |
 | 表の数 | 89 |
-| 列の数 | 455 |
-| 外部キーの数 | 153 |
+| 列の数 | 459 |
+| 外部キーの数 | 154 |
 
 ## 表の一覧
 

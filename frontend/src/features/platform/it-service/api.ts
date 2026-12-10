@@ -15,6 +15,7 @@ const itServiceSchema = z.object({
   name: z.string(),
   description: z.string(),
   departmentId: z.uuid().nullable(),
+  repliesNeedApproval: z.boolean(),
   manageable: z.boolean(),
   departmentPortalUrl: z.string().nullable(),
   portal: z.object({
@@ -159,7 +160,7 @@ export function useItServices(enabled: MaybeRefOrGetter<boolean> = true) {
 }
 
 export function useItService(key: MaybeRefOrGetter<string>) {
-  return useQuery(() => itServiceQuery(toValue(key)))
+  return useQuery(() => ({ ...itServiceQuery(toValue(key)), enabled: toValue(key) !== '' }))
 }
 
 export const customerScopeKinds = ['ORGANIZATION', 'COMPANY'] as const
@@ -218,7 +219,7 @@ export function useCreateItService() {
 export function useUpdateItService(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: Omit<ItServiceInput, 'key'>) =>
+    mutationFn: (input: Omit<ItServiceInput, 'key'> & { repliesNeedApproval: boolean }) =>
       sendJson('PUT', '/api/services/{key}', input, itServiceSchema, {
         path: { key: toValue(key) },
       }),

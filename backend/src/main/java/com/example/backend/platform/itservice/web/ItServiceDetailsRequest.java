@@ -8,9 +8,10 @@ import java.util.UUID;
 record ItServiceDetailsRequest(
         @NotNull String name,
         @NotNull String description,
-        @NotNull UUID departmentId) {
+        @NotNull UUID departmentId,
+        @NotNull Boolean repliesNeedApproval) {
 
     ItServiceDetails toDetails() {
-        return new ItServiceDetails(name, description, new DepartmentId(departmentId));
+        return new ItServiceDetails(name, description, new DepartmentId(departmentId), repliesNeedApproval);
     }
 }

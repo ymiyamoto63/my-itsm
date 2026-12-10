@@ -24,7 +24,7 @@ import org.springframework.stereotype.Repository;
 class JdbcItServices implements ItServices {
 
     private static final String COLUMNS =
-            "id, key, name, description, department_id, portal_greeting, portal_color, portal_icon";
+            "id, key, name, description, department_id, replies_need_approval, portal_greeting, portal_color, portal_icon";
 
     private final JdbcClient jdbc;
 
@@ -51,13 +51,14 @@ class JdbcItServices implements ItServices {
     public ItService insert(ItServiceKey key, ItServiceDetails details) {
         try {
             return jdbc.sql("""
-                            INSERT INTO services (key, name, description, department_id)
-                            VALUES (:key, :name, :description, :department)
+                            INSERT INTO services (key, name, description, department_id, replies_need_approval)
+                            VALUES (:key, :name, :description, :department, :repliesNeedApproval)
                             RETURNING\s""" + COLUMNS)
                     .param("key", key.value())
                     .param("name", details.name())
                     .param("description", details.description())
                     .param("department", details.department().value())
+                    .param("repliesNeedApproval", details.repliesNeedApproval())
                     .query(JdbcItServices::map)
                     .single();
         } catch (DuplicateKeyException e) {
@@ -70,12 +71,14 @@ class JdbcItServices implements ItServices {
         jdbc.sql("""
                         UPDATE services
                         SET name = :name, description = :description, department_id = :department,
+                            replies_need_approval = :repliesNeedApproval,
                             portal_greeting = :greeting, portal_color = :color, portal_icon = :icon
                         WHERE id = :id
                         """)
                 .param("name", itService.details().name())
                 .param("description", itService.details().description())
                 .param("department", itService.details().department().value())
+                .param("repliesNeedApproval", itService.details().repliesNeedApproval())
                 .param("greeting", itService.portal().greeting())
                 .param("color", itService.portal().color().name())
                 .param("icon", itService.portal().icon().name())
@@ -101,7 +104,8 @@ class JdbcItServices implements ItServices {
                 new ItServiceDetails(
                         rs.getString("name"),
                         rs.getString("description"),
-                        new DepartmentId(rs.getObject("department_id", UUID.class))),
+                        new DepartmentId(rs.getObject("department_id", UUID.class)),
+                        rs.getBoolean("replies_need_approval")),
                 new PortalLook(
                         rs.getString("portal_greeting"),
                         PortalColor.valueOf(rs.getString("portal_color")),

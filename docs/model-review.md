@@ -2,6 +2,14 @@
 
 ドメインモデルや DB のモデルを足す・変える・消す PR ごとに、モデル全体を見直した結果を記録する。手順と書き方は `.claude/skills/model-review/SKILL.md`。モデルを変えたのに新しい記録が無いと、`scripts/check-model-review.mjs` が CI を落とす。新しい記録は先頭に足す。
 
+## 2026-12-10 回答の承認 (フェーズ 51-1)
+
+- 変えたもの: V128 で `services.replies_need_approval` と、`request_activity` の `reply_review`・`reviewer_id`・`decline_reason` を足した。ドメインに `ReplyReview` (承認待ち・承認済み・却下と、決めた人、却下の理由)、`ReplyApprovalRequested`・`ReplyDeclined` (知らせのイベント)、`HeldReply` (承認の一覧の 1 件) を足し、`ActivityChange` の `Commented` に `review` を、`ItServiceDetails` に `repliesNeedApproval` を、`MailOutcome` に `NO_APPROVER` を足した
+- 重複した概念: 依頼の承認 (`request_approvals`、ワークフローのステータスの承認) と比べた。依頼の承認は依頼のステータスを進めるもので、承認者を設定し人数を決められる。回答の承認は 1 件のコメントをお客様に届けるかを決めるもので、ステータスを動かさないので分けた。ただし承認できる人の規則 (主管部の責任者と社員) と、承認・却下の値 (`ApprovalDecision`) と、承認の画面・メニューの件数は共通にした。ファイルの配布の承認 (フェーズ 50、変更の依頼として通す) とも比べ、回答は依頼の中にあるので変更の依頼は作らなかった。承認待ちの回答を別の表 (下書き) にする案と比べ、添付・メンション・編集をそのまま使え、承認で同じ行がお客様に届くので、コメントの行に状態を持たせた
+- 不要な実体: 承認者の表は作らない (主管部の所属から決まる)。承認と却下の履歴の種類 (`kind`) も足さず、コメントの行の決めた人と理由で足りるようにした
+- 複雑さ: 決めるのは 1 人で、合議は持たない。サービスの設定はオンとオフだけで、リクエストタイプや担当者ごとの設定は持たない
+- 用語: 画面・マニュアル・用語集・DB の論理名・監査ログを「回答の承認」「承認待ち」「却下の理由」にそろえた。型の `ReplyReview` が画面の「回答の承認」、`HeldReply` が「承認待ちの回答」に対応する
+
 ## 2026-12-08 主管部の資料 (フェーズ 47-3)
 
 - 変えたもの: V127 で `department_documents` (主管部の資料) と、監査の操作 (`AuditAction`) の `DEPARTMENT_DOCUMENT_ADDED`・`DEPARTMENT_DOCUMENT_DELETED` を足した。ドメインに `DepartmentDocument`・`DepartmentDocumentId`・`DepartmentDocumentFile`・`DocumentUpload`・`FoundDocument` を足し、`Department` に所属と資料を置けるかの判定、`DepartmentChanged` に資料の追加と削除を足した
