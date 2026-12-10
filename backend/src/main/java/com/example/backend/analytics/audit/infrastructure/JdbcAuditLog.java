@@ -54,12 +54,12 @@ class JdbcAuditLog implements AuditLog {
                                e.actor_id, u.email, u.display_name, u.role
                         FROM audit_entries e
                         JOIN users u ON u.id = e.actor_id
-                        WHERE e.action IN (:actions)
+                        WHERE e.action = ANY(:actions)
                           AND (CAST(:before AS uuid) IS NULL OR e.id < :before)
                         ORDER BY e.id DESC
                         LIMIT :limit
                         """)
-                .param("actions", actions.stream().map(AuditAction::name).toList())
+                .param("actions", actions.stream().map(AuditAction::name).toArray(String[]::new))
                 .param("before", before == null ? null : before.value())
                 .param("limit", limit)
                 .query(this::entry)

@@ -21,6 +21,7 @@
 | `SPRING_DATASOURCE_URL`・`SPRING_DATASOURCE_USERNAME`・`SPRING_DATASOURCE_PASSWORD` | アプリが使う DB の接続 (権限を絞った利用者) | なし |
 | `SPRING_FLYWAY_USER`・`SPRING_FLYWAY_PASSWORD` | マイグレーションに使う DB の所有者 | なし |
 | `APP_ASSISTANT_CLAUDE_*` | AI アシスタント (README の「AI アシスタント」) | 空 (使わない) |
+| `APP_AUTOMATION_WEBHOOKS_INTERNAL_ADDRESSES_ALLOWED` | 自動化の Webhook とチャットの通知を、内部のアドレス (ループバック、プライベート、リンクローカル、共有のアドレス空間、マルチキャスト) に送ってよいか。社内のネットワークの受け口に送るときだけ `true` にする | `false` |
 
 秘密の値 (トークン、パスワード、API キー) はリポジトリに書かず、ホスティング先の秘密情報の仕組みで渡します。
 
@@ -42,6 +43,8 @@ TLS はアプリの前に置くロードバランサーかリバースプロキ�
 | お客様の登録 | 3 回 | 20 回 | 1 時間 |
 
 ログインに成功すると、そのアカウントの失敗は数え直します。送り元の IP アドレスは `X-Forwarded-For` から取ります。nginx の前にロードバランサーを置くときは、nginx が `X-Forwarded-For` を引き継ぐ (`real_ip` の設定でロードバランサーを信頼する) ようにします。そうしないと、すべての利用者が同じ IP アドレスに見え、IP アドレスごとの上限に早く達します。
+
+ログインの失敗、パスワードの再設定と登録の試行、上限で断った試行は、種類と送り元の IP アドレスをアプリのログ (`INFO`、ロガーは `AttemptLimits`) に出します。アカウントのメールアドレスは出しません。
 
 ## 死活監視
 

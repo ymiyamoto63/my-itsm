@@ -10,9 +10,12 @@ import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.servicedesk.request.domain.Priority;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.URI;
+import java.net.UnknownHostException;
 import java.time.Instant;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,7 +36,7 @@ class HttpWebhooksTest {
             URI.create("https://desk.example.com/queue/IT-1"),
             Instant.EPOCH);
 
-    private final HttpWebhooks webhooks = new HttpWebhooks(JsonMapper.builder().build());
+    private final HttpWebhooks webhooks = new HttpWebhooks(JsonMapper.builder().build(), true);
     private HttpServer server;
 
     @BeforeEach
@@ -48,6 +51,45 @@ class HttpWebhooksTest {
     @AfterEach
     void stop() {
         server.stop(0);
+    }
+
+    @Test
+    void anInternalAddressIsRefusedBeforeAnythingIsSent() {
+        HttpWebhooks guarded = new HttpWebhooks(JsonMapper.builder().build(), false);
+
+        assertThatThrownBy(() -> guarded.post(url("/ok"), EVENT)).hasMessageContaining("an internal address");
+        assertThatThrownBy(() -> guarded.post(URI.create("http://no-such-host.invalid/hook"), EVENT))
+                .hasMessageContaining("could not be reached");
+        assertThatThrownBy(() -> guarded.post(URI.create("http://192.0.2.1:9/hook"), EVENT))
+                .hasMessageContaining("could not be reached");
+    }
+
+    @Test
+    void privateLoopbackLinkLocalAndSharedAddressesCountAsInternal() throws UnknownHostException {
+        for (String internal : List.of(
+                "127.0.0.1",
+                "::1",
+                "0.0.0.0",
+                "169.254.169.254",
+                "fe80::1",
+                "10.0.0.1",
+                "172.16.0.1",
+                "192.168.1.1",
+                "224.0.0.1",
+                "fd00::1",
+                "fc00::1",
+                "100.64.0.1",
+                "100.127.255.255")) {
+            assertThat(HttpWebhooks.isInternal(InetAddress.getByName(internal)))
+                    .as(internal)
+                    .isTrue();
+        }
+        for (String external : List.of(
+                "93.184.216.34", "100.63.255.255", "100.128.0.1", "252.0.0.1", "2001:db8::1", "fbff::1", "6440::1")) {
+            assertThat(HttpWebhooks.isInternal(InetAddress.getByName(external)))
+                    .as(external)
+                    .isFalse();
+        }
     }
 
     @Test

@@ -39,7 +39,8 @@ import tools.jackson.databind.json.JsonMapper;
         properties = {
             "app.inbound-mail.token=" + ApiTest.INBOUND_MAIL_TOKEN,
             "app.automation.schedule=-",
-            "app.alert.escalation-schedule=-"
+            "app.alert.escalation-schedule=-",
+            "app.automation.webhooks.internal-addresses-allowed=true"
         })
 @AutoConfigureMockMvc
 public abstract class ApiTest {

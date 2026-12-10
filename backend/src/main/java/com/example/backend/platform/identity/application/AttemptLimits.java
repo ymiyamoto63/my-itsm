@@ -6,12 +6,16 @@ import com.example.backend.shared.domain.TooManyRequestsException;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.Locale;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Anyone
 public class AttemptLimits {
+
+    private static final Logger LOG = LoggerFactory.getLogger(AttemptLimits.class);
 
     private final LimitedAttempts attempts;
     private final Clock clock;
@@ -27,6 +31,7 @@ public class AttemptLimits {
         String key = accountKey(account);
         if (!kind.allowsAnother(
                 attempts.countByAccount(kind, key, since), attempts.countByClientAddress(kind, clientAddress, since))) {
+            LOG.info("refused {} from {}: too many attempts", kind, clientAddress);
             throw new TooManyRequestsException("too many attempts; try again later", kind.window());
         }
     }
@@ -39,6 +44,7 @@ public class AttemptLimits {
 
     @Transactional
     public void record(AttemptKind kind, String account, String clientAddress) {
+        LOG.info("{} from {}", kind, clientAddress);
         OffsetDateTime now = OffsetDateTime.now(clock);
         attempts.deleteBefore(now.minus(AttemptKind.LONGEST_WINDOW));
         attempts.add(kind, accountKey(account), clientAddress, now);

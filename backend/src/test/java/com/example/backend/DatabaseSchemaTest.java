@@ -61,6 +61,16 @@ class DatabaseSchemaTest extends ApiTest {
             Pattern.compile("(?is)\\bSET\\s+(.*?)(?=\\bWHERE\\b|\\bRETURNING\\b|\"\"\"|\";|$)");
     private static final Pattern ASSIGNED_COLUMN = Pattern.compile("\\b\\w+\\s*=(?!=)");
 
+    private static final Map<String, String> NAMES_THAT_MAY_REPEAT = Map.of(
+            "services", "the key identifies a service and is shown beside the name",
+            "api_tokens", "a label the owner gives each token; the owner revokes tokens by their own row",
+            "oauth_clients", "a client registers itself and shows its own name; the client ID identifies it",
+            "alert_integrations", "opened from the list of the service, each with its own secret URL",
+            "automation_rules", "opened from the list of the service; the order and the conditions tell rules apart",
+            "request_webhooks", "opened from the list of the service, each with its own secret URL",
+            "department_holidays", "the date is the key; two holidays may share a name such as a substitute day",
+            "branding", "a single row");
+
     private static final Map<String, Set<String>> KNOWN_VALUES = Map.ofEntries(
             Map.entry("users_role_is_known", namesOf(new Role[] {Role.CUSTOMER, Role.AGENT})),
             Map.entry("request_type_fields_kind_is_known", namesOf(FieldKind.values())),
@@ -196,6 +206,23 @@ class DatabaseSchemaTest extends ApiTest {
         assertThat(nullable)
                 .as("boolean columns that allow null, so they have a third, unnamed state")
                 .isEmpty();
+    }
+
+    @Test
+    void namesAreUniqueUnlessDuplicatesAreMeant() {
+        var duplicable = jdbc.sql("""
+                        SELECT c.table_name
+                        FROM information_schema.columns c
+                        WHERE c.table_schema = 'public' AND c.column_name = 'name'
+                          AND NOT EXISTS (
+                              SELECT 1 FROM pg_index i
+                              WHERE i.indrelid = (quote_ident(c.table_name))::regclass AND i.indisunique
+                                AND pg_get_indexdef(i.indexrelid) ~ '\\mname\\M')
+                        """).query(String.class).set();
+
+        assertThat(duplicable)
+                .as("tables whose name may repeat: add a unique index on the name, or say here why repeats are meant")
+                .containsExactlyInAnyOrderElementsOf(NAMES_THAT_MAY_REPEAT.keySet());
     }
 
     @Test

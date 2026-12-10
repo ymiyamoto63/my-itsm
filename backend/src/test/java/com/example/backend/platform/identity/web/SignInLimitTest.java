@@ -14,6 +14,9 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockFilterChain;
@@ -26,6 +29,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 
+@ExtendWith(OutputCaptureExtension.class)
 class SignInLimitTest {
 
     private final Attempts attempts = new Attempts();
@@ -68,9 +72,23 @@ class SignInLimitTest {
         assertThat(chain.getRequest()).isNull();
     }
 
+    @Test
+    void logsEachFailureAndEachRefusalWithTheClientAddressButNotTheAccount(CapturedOutput output) throws Exception {
+        limit.failureHandler()
+                .onAuthenticationFailure(login(), new MockHttpServletResponse(), new BadCredentialsException("wrong"));
+        attempts.count = 1_000;
+        limit.doFilter(login(), new MockHttpServletResponse(), new MockFilterChain());
+
+        assertThat(output.getOut())
+                .contains("SIGN_IN_FAILURE from 192.0.2.7")
+                .contains("refused SIGN_IN_FAILURE from 192.0.2.7")
+                .doesNotContainIgnoringCase("alice@example.com");
+    }
+
     private static MockHttpServletRequest login() {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", SignInLimit.LOGIN);
         request.setParameter(SignInLimit.EMAIL, " Alice@Example.com ");
+        request.setRemoteAddr("192.0.2.7");
         return request;
     }
 
