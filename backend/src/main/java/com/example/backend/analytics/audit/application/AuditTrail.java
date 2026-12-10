@@ -139,6 +139,8 @@ class AuditTrail {
                     case CREATED -> AuditAction.DEPARTMENT_CREATED;
                     case CHANGED -> AuditAction.DEPARTMENT_CHANGED;
                     case DELETED -> AuditAction.DEPARTMENT_DELETED;
+                    case DOCUMENT_ADDED -> AuditAction.DEPARTMENT_DOCUMENT_ADDED;
+                    case DOCUMENT_DELETED -> AuditAction.DEPARTMENT_DOCUMENT_DELETED;
                     case CALENDAR_CHANGED -> AuditAction.CALENDAR_CHANGED;
                     case TEAM_CREATED -> AuditAction.TEAM_CREATED;
                     case TEAM_CHANGED -> AuditAction.TEAM_CHANGED;

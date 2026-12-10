@@ -77,7 +77,7 @@ import SideCard from '@/shared/ui/SideCard.vue'
         required
         :aria-label="t('request.participants.email')"
         :placeholder="t('request.participants.emailPlaceholder')"
-        :class="[inputClass, 'min-w-0']"
+        :class="[inputClass, 'min-w-0 flex-1']"
       />
       <button
         type="submit"

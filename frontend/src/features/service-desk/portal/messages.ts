@@ -24,6 +24,7 @@ export const portalMessages = {
       mine: 'あなたが送った依頼と、参加者に加えられた依頼です。',
       organization: '組織に共有された依頼です。組織のメンバーなら誰でも見て返信できます。',
     },
+    raiseRequest: '依頼を出す',
     viewEmpty: {
       mine: 'あなたが送った依頼はまだありません。',
       organization:

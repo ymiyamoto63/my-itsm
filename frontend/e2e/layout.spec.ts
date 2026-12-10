@@ -187,9 +187,14 @@ async function pagesWithArguments(page: Page, request: APIRequestContext) {
   const requestTypes = (await portalForm.json()) as { id: string }[]
   const requestPages = found.map((each) => `/queue/${each.key}`)
   const formPages = requestTypes.slice(0, 1).map((type) => `/portal/NET/${type.id}`)
+  const departments = (await (await page.request.get('api/departments')).json()) as {
+    id: string
+  }[]
+  const documentPages = departments.slice(0, 1).map((each) => `/departments/${each.id}/documents`)
   expect(requestPages).toHaveLength(1)
   expect(formPages).toHaveLength(1)
-  return [...requestPages, ...formPages]
+  expect(documentPages).toHaveLength(1)
+  return [...requestPages, ...formPages, ...documentPages]
 }
 
 test('nothing sticks over the content that follows it on a wide screen', async ({

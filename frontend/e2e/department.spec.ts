@@ -116,3 +116,38 @@ test('the portal of a department opens in a new tab from its services', async ({
     page.getByRole('link', { name: `${department} のポータルを開く (新しいタブ)` }),
   ).toHaveCount(0)
 })
+
+test('members keep documents only their department reads', async ({ page, signIn }) => {
+  const title = `回線の台帳 ${String(Date.now())}`
+  await signIn('agent', 'departments')
+  await page.getByRole('link', { name: 'ネットワーク部 の資料を開く' }).click()
+  await expect(page.getByRole('heading', { name: 'ネットワーク部 の資料' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'ルーターの再起動の手順' })).toBeVisible()
+
+  const form = page.getByRole('form', { name: '資料を追加' })
+  await form.getByLabel('ファイル').setInputFiles({
+    name: 'ledger.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('拠点,回線\n本社,光回線\n'),
+  })
+  await form.getByLabel('題名').fill(title)
+  await form.getByRole('button', { name: '資料を追加' }).click()
+  const added = page.getByRole('link', { name: title })
+  await expect(added).toBeVisible()
+  await expect(added).toHaveAttribute('href', /\/api\/departments\/[^/]+\/documents\/[^/]+$/)
+
+  await page.getByRole('button', { name: `${title} を削除` }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: '削除' }).click()
+  await expect(added).toHaveCount(0)
+
+  await page.goto('departments')
+  await page.getByRole('link', { name: 'セキュリティ部 の資料を開く' }).click()
+  await expect(page.getByRole('heading', { name: 'セキュリティ部 の資料' })).toBeVisible()
+  await expect(page.getByRole('form', { name: '資料を追加' })).toHaveCount(0)
+  await signOut(page)
+
+  await signIn('cloud', 'departments')
+  await expect(page.getByRole('heading', { name: 'ネットワーク部' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'ネットワーク部 の資料を開く' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'クラウド部 の資料を開く' })).toBeVisible()
+})

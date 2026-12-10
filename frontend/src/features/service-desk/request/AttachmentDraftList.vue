@@ -1,11 +1,7 @@
 <script setup lang="ts">
+import { formatSize } from '@/shared/ui/file-size'
 import { useI18n } from 'vue-i18n'
-import {
-  formatSize,
-  MAX_ATTACHMENTS_PER_COMMENT,
-  previewUrl,
-  type AttachmentDrafts,
-} from './attachments'
+import { MAX_ATTACHMENTS_PER_COMMENT, previewUrl, type AttachmentDrafts } from './attachments'
 
 defineProps<{ attachments: AttachmentDrafts }>()
 

@@ -276,7 +276,22 @@ const emptyMessage = computed(() =>
         <BulkBar :selected="selected" @clear="chosen = new Set()" />
 
         <QueryState :queries="[savedFilters, queue]">
-          <EmptyState v-if="queue.data.value?.length === 0" class="mt-6" :message="emptyMessage" />
+          <EmptyState v-if="queue.data.value?.length === 0" class="mt-6" :message="emptyMessage">
+            <RouterLink
+              v-if="isActivePreset('MINE')"
+              :to="{ name: 'queue', query: { view: 'unassigned' } }"
+              :class="secondaryButtonClass"
+            >
+              {{ t('queue.empty.seeUnassigned') }}
+            </RouterLink>
+            <RouterLink
+              v-else-if="!isActivePreset('OPEN')"
+              :to="{ name: 'queue', query: { view: 'open' } }"
+              :class="secondaryButtonClass"
+            >
+              {{ t('queue.empty.seeAllOpen') }}
+            </RouterLink>
+          </EmptyState>
           <div v-else :class="[cardClass, 'mt-6 overflow-x-auto']">
             <table class="w-full text-left text-sm">
               <thead :class="tableHeadClass">

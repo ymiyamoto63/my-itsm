@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   PORTAL_URL_LIMIT,
+  canReadDocuments,
+  canShareDocuments,
+  documentLink,
   handlersOf,
   isPortalUrl,
   membersOf,
@@ -75,5 +78,28 @@ describe('the portal URL of a department', () => {
   it('sends a trimmed address, or nothing for an empty field', () => {
     expect(portalUrlOf('  https://portal.example.com/  ')).toBe('https://portal.example.com/')
     expect(portalUrlOf('   ')).toBeNull()
+  })
+})
+
+describe('department documents', () => {
+  function networkDepartment(): Department {
+    const found = departments.find((each) => each.name === 'ネットワーク部')
+    if (!found) throw new Error('no network department')
+    return found
+  }
+
+  it('lets every member and admins read and all but contract members share', () => {
+    const network = networkDepartment()
+    expect(canReadDocuments(network, { id: 'contractor', role: 'AGENT' })).toBe(true)
+    expect(canShareDocuments(network, { id: 'contractor', role: 'AGENT' })).toBe(false)
+    expect(canShareDocuments(network, { id: 'lead', role: 'AGENT' })).toBe(true)
+    expect(canReadDocuments(network, { id: 'helper', role: 'AGENT' })).toBe(false)
+    expect(canShareDocuments(network, { id: 'helper', role: 'AGENT' })).toBe(false)
+    expect(canReadDocuments(network, { id: 'outsider', role: 'ADMIN' })).toBe(true)
+    expect(canShareDocuments(network, { id: 'outsider', role: 'ADMIN' })).toBe(true)
+  })
+
+  it('links the download of a document', () => {
+    expect(documentLink('d1', 'f/1')).toBe('/api/departments/d1/documents/f%2F1')
   })
 })
