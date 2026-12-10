@@ -375,13 +375,15 @@ const emptyMessage = computed(() =>
                     </ul>
                   </td>
                   <td class="px-3 py-3 whitespace-nowrap">
-                    <span class="flex items-center gap-2">
+                    <span class="flex max-w-40 items-center gap-2">
                       <PersonAvatar :name="request.reporter.displayName" />
-                      {{ request.reporter.displayName }}
+                      <span class="truncate" :title="request.reporter.displayName">
+                        {{ request.reporter.displayName }}
+                      </span>
                     </span>
                     <span
                       v-if="request.reporterOrganizations.length > 0"
-                      class="block max-w-48 truncate pl-8 text-xs text-muted"
+                      class="block max-w-40 truncate pl-8 text-xs text-muted"
                       data-test="reporter-organizations"
                       :title="
                         request.reporterOrganizations
