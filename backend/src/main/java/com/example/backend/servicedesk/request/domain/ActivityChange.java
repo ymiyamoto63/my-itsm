@@ -2,6 +2,7 @@ package com.example.backend.servicedesk.request.domain;
 
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.workflow.domain.StatusLabel;
+import com.example.backend.shared.domain.ConflictException;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.Text;
@@ -63,7 +64,8 @@ public sealed interface ActivityChange {
             List<Attachment> attachments,
             List<Participant> mentioned,
             @Nullable Instant editedAt,
-            boolean deleted)
+            boolean deleted,
+            @Nullable ReplyReview review)
             implements ActivityChange {
 
         public static final int MAX_MENTIONS = 20;
@@ -75,6 +77,9 @@ public sealed interface ActivityChange {
                     .toList();
             if (mentioned.size() > MAX_MENTIONS) {
                 throw new InvalidInputException("a comment can mention at most " + MAX_MENTIONS + " people");
+            }
+            if (internal && review != null) {
+                throw new InvalidInputException("an internal note needs no approval");
             }
             if (attachments.size() > Attachment.MAX_PER_COMMENT) {
                 throw new InvalidInputException(
@@ -92,7 +97,7 @@ public sealed interface ActivityChange {
         }
 
         public Commented(String body, boolean internal, List<Attachment> attachments, List<Participant> mentioned) {
-            this(body, internal, attachments, mentioned, null, false);
+            this(body, internal, attachments, mentioned, null, false, null);
         }
 
         public Commented(String body, boolean internal) {
@@ -103,11 +108,23 @@ public sealed interface ActivityChange {
             if (deleted) {
                 throw new NotFoundException("the comment was deleted");
             }
-            return new Commented(newBody, internal, attachments, mentioned, at, false);
+            if (review != null && !review.holdsBack()) {
+                throw new ConflictException("an approved reply cannot be edited");
+            }
+            return new Commented(
+                    newBody, internal, attachments, mentioned, at, false, review == null ? null : ReplyReview.PENDING);
         }
 
         public Commented removed() {
-            return new Commented("", internal, List.of(), List.of(), editedAt, true);
+            return new Commented("", internal, List.of(), List.of(), editedAt, true, review);
+        }
+
+        public Commented heldForApproval() {
+            return new Commented(body, internal, attachments, mentioned, editedAt, deleted, ReplyReview.PENDING);
+        }
+
+        public boolean awaitsApproval() {
+            return !deleted && review != null && review.state() == ReplyReview.State.PENDING;
         }
 
         public Commented(String body, boolean internal, List<Attachment> attachments) {
@@ -116,7 +133,7 @@ public sealed interface ActivityChange {
 
         @Override
         public boolean visibleToCustomer() {
-            return !internal;
+            return !internal && (review == null || !review.holdsBack());
         }
     }
 

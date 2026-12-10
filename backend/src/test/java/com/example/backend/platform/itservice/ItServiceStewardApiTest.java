@@ -140,10 +140,12 @@ class ItServiceStewardApiTest extends ApiTest {
     @Test
     void onlyAdminsCreateServicesAndMoveThemToAnotherDepartment() {
         String department = read(get("/api/services/" + itServiceKey, admin), "$.departmentId");
-        Map<String, Object> renamed = Map.of("name", "任せた", "description", "", "departmentId", department);
+        Map<String, Object> renamed =
+                Map.of("name", "任せた", "description", "", "departmentId", department, "repliesNeedApproval", false);
         assertThat(put("/api/services/" + itServiceKey, renamed, lead)).hasStatusOk();
 
-        Map<String, Object> moved = Map.of("name", "任せた", "description", "", "departmentId", testDepartment());
+        Map<String, Object> moved = Map.of(
+                "name", "任せた", "description", "", "departmentId", testDepartment(), "repliesNeedApproval", false);
         assertThat(put("/api/services/" + itServiceKey, moved, lead)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(post("/api/services", Map.of("key", itServiceKey + "X", "name", "新しい", "description", ""), lead))
                 .hasStatus(HttpStatus.FORBIDDEN);
@@ -175,7 +177,8 @@ class ItServiceStewardApiTest extends ApiTest {
         String service = "/api/services/" + itServiceKey;
         String department = read(get(service, admin), "$.departmentId");
         String missing = "/" + UUID.randomUUID();
-        Map<String, Object> details = Map.of("name", "任せる", "description", "", "departmentId", department);
+        Map<String, Object> details =
+                Map.of("name", "任せる", "description", "", "departmentId", department, "repliesNeedApproval", false);
         Map<String, Object> conditions = Map.of(
                 "requestTypes", List.of(),
                 "priorities", List.of(),

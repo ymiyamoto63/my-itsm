@@ -326,7 +326,7 @@ class TeamApiTest extends ApiTest {
                 read(post("/api/departments", Map.of("name", "隣の移る先 " + sibling, "members", List.of()), admin), "$.id");
         assertThat(put(
                         "/api/services/" + sibling,
-                        Map.of("name", "隣", "description", "", "departmentId", other),
+                        Map.of("name", "隣", "description", "", "departmentId", other, "repliesNeedApproval", false),
                         admin))
                 .hasStatusOk();
 

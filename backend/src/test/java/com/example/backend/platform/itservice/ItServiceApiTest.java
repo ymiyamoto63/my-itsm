@@ -43,7 +43,10 @@ class ItServiceApiTest extends ApiTest {
                 .extractingPath("$[?(@.key == '" + key + "')].name")
                 .asArray()
                 .containsExactly("IT サポート");
-        assertThat(put("/api/services/" + key, Map.of("name", "IT サービス", "description", "改名"), admin))
+        assertThat(put(
+                        "/api/services/" + key,
+                        Map.of("name", "IT サービス", "description", "改名", "repliesNeedApproval", false),
+                        admin))
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$.name")
@@ -221,7 +224,10 @@ class ItServiceApiTest extends ApiTest {
                 admin);
         assertThat(read(updated, "$.portal.greeting")).isEqualTo("困ったらここから");
         assertThat(read(updated, "$.name")).isEqualTo("テスト");
-        assertThat(put("/api/services/" + key, Map.of("name", "改名", "description", ""), admin))
+        assertThat(put(
+                        "/api/services/" + key,
+                        Map.of("name", "改名", "description", "", "repliesNeedApproval", false),
+                        admin))
                 .hasStatusOk();
         assertThat(read(get("/api/services/" + key, agent), "$.portal.color")).isEqualTo("TEAL");
         assertThat(read(get("/api/services/" + key, agent), "$.portal.icon")).isEqualTo("CLOUD");

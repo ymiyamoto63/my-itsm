@@ -5,6 +5,7 @@ import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.application.ItServiceHandlers;
 import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -67,5 +68,28 @@ class JdbcItServiceHandlers implements ItServiceHandlers {
                 .param("roles", new String[] {DepartmentRole.LEAD.name(), DepartmentRole.REGULAR.name()})
                 .query(Boolean.class)
                 .single();
+    }
+
+    @Override
+    public List<UserId> approversOf(ItServiceKey itService) {
+        return jdbc.sql("""
+                        SELECT m.user_id FROM services d
+                        JOIN department_members m ON m.department_id = d.department_id
+                        WHERE d.key = :key AND m.role = ANY(:roles)
+                        ORDER BY m.user_id
+                        """)
+                .param("key", itService.value())
+                .param("roles", new String[] {DepartmentRole.LEAD.name(), DepartmentRole.REGULAR.name()})
+                .query((rs, rowNum) -> new UserId(rs.getObject("user_id", UUID.class)))
+                .list();
+    }
+
+    @Override
+    public Set<ItServiceKey> approvedBy(UserId staff) {
+        return Set.copyOf(jdbc.sql("SELECT d.key FROM services d WHERE " + APPROVES)
+                .param("agent", staff.value())
+                .param("roles", new String[] {DepartmentRole.LEAD.name(), DepartmentRole.REGULAR.name()})
+                .query((rs, rowNum) -> new ItServiceKey(rs.getString("key")))
+                .list());
     }
 }

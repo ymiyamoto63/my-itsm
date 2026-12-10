@@ -1,5 +1,6 @@
 package com.example.backend.servicedesk.request.web;
 
+import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.platform.workflow.domain.StatusLabel;
 import com.example.backend.servicedesk.request.domain.Activity;
@@ -9,6 +10,7 @@ import com.example.backend.servicedesk.request.domain.ApprovalDecision;
 import com.example.backend.servicedesk.request.domain.ChangeRisk;
 import com.example.backend.servicedesk.request.domain.Labels;
 import com.example.backend.servicedesk.request.domain.Priority;
+import com.example.backend.servicedesk.request.domain.ReplyReview;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
@@ -62,8 +64,22 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
             List<AttachmentResponse> attachments,
             List<ParticipantResponse> mentioned,
             @Nullable Instant editedAt,
-            boolean deleted)
+            boolean deleted,
+            @Nullable Review review)
             implements Change {}
+
+    record Review(
+            ReplyReview.State state,
+            @Nullable ParticipantResponse reviewer,
+            @Nullable String declineReason) {
+
+        static @Nullable Review ofNullable(@Nullable ReplyReview review) {
+            return review == null
+                    ? null
+                    : new Review(
+                            review.state(), ParticipantResponse.ofNullable(review.reviewer()), review.declineReason());
+        }
+    }
 
     record ApprovalDecided(ApprovalDecision decision) implements Change {}
 
@@ -73,8 +89,11 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
 
     record Moved(String from, String to, String fromItService, String toItService) implements Change {}
 
-    static ActivityResponse of(Activity activity) {
-        return new ActivityResponse(actorOf(activity.actor()), activity.at(), changeOf(activity));
+    static ActivityResponse of(Activity activity, User viewer) {
+        return new ActivityResponse(
+                actorOf(activity.actor()),
+                activity.at(),
+                changeOf(activity, viewer.role().isStaff()));
     }
 
     private static ActorResponse actorOf(Actor actor) {
@@ -86,7 +105,7 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
         };
     }
 
-    private static Change changeOf(Activity activity) {
+    private static Change changeOf(Activity activity, boolean staff) {
         return switch (activity.change()) {
             case ActivityChange.StatusChanged(StatusLabel from, StatusLabel to) ->
                 new StatusChanged(new Label(from.name(), from.category()), new Label(to.name(), to.category()));
@@ -108,7 +127,8 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
                                 .map(ParticipantResponse::of)
                                 .toList(),
                         comment.editedAt(),
-                        comment.deleted());
+                        comment.deleted(),
+                        staff ? Review.ofNullable(comment.review()) : null);
             case ActivityChange.ApprovalDecided(ApprovalDecision decision) -> new ApprovalDecided(decision);
             case ActivityChange.ChangePlanned(ChangeRisk risk) -> new ChangePlanned(risk);
             case ActivityChange.TeamChanged(String from, String to) -> new TeamChanged(from, to);

@@ -14,8 +14,8 @@ import com.example.backend.platform.workflow.domain.ReporterAction;
 import com.example.backend.servicedesk.request.application.AttachmentStore;
 import com.example.backend.servicedesk.request.application.Attachments;
 import com.example.backend.servicedesk.request.application.ReporterReplies;
-import com.example.backend.servicedesk.request.application.RequestHistory;
 import com.example.backend.servicedesk.request.application.ServiceRequests;
+import com.example.backend.servicedesk.request.application.StaffReplies;
 import com.example.backend.servicedesk.request.application.StatusChanges;
 import com.example.backend.servicedesk.request.domain.ActivityChange;
 import com.example.backend.servicedesk.request.domain.Actor;
@@ -39,7 +39,6 @@ public class MailIntake {
     private final Users users;
     private final ReceivedMails receivedMails;
     private final ServiceRequests requests;
-    private final RequestHistory history;
     private final ReporterReplies replies;
     private final ApplicationEventPublisher events;
     private final StatusChanges statusChanges;
@@ -48,13 +47,13 @@ public class MailIntake {
     private final Attachments attachments;
     private final AgentScope scope;
     private final ItServiceReach reach;
+    private final StaffReplies staffReplies;
 
     public MailIntake(
             ItServiceAdministration itServices,
             Users users,
             ReceivedMails receivedMails,
             ServiceRequests requests,
-            RequestHistory history,
             ReporterReplies replies,
             ApplicationEventPublisher events,
             StatusChanges statusChanges,
@@ -62,12 +61,13 @@ public class MailIntake {
             AttachmentStore store,
             Attachments attachments,
             AgentScope scope,
-            ItServiceReach reach) {
+            ItServiceReach reach,
+            StaffReplies staffReplies) {
+        this.staffReplies = staffReplies;
         this.itServices = itServices;
         this.users = users;
         this.receivedMails = receivedMails;
         this.requests = requests;
-        this.history = history;
         this.replies = replies;
         this.events = events;
         this.statusChanges = statusChanges;
@@ -127,12 +127,15 @@ public class MailIntake {
         if (body.isEmpty() && mail.files().stream().noneMatch(FileUpload::fitsTheLimit)) {
             return MailOutcome.ignored(MailOutcome.Kind.EMPTY_REPLY);
         }
+        boolean reporting = request.isReportedBy(sender);
+        if (!reporting && staffReplies.lackApprover(request, sender)) {
+            return MailOutcome.ignored(MailOutcome.Kind.NO_APPROVER);
+        }
         List<Attachment> files = save(sender, mail);
-        if (request.isReportedBy(sender)) {
+        if (reporting) {
             replies.reply(request, sender, body, files);
         } else {
-            history.record(request, Actor.of(sender), new ActivityChange.Commented(body, false, files));
-            requests.touch(request.id());
+            staffReplies.send(request, sender, new ActivityChange.Commented(body, false, files));
         }
         return new MailOutcome(MailOutcome.Kind.COMMENTED, request.key());
     }

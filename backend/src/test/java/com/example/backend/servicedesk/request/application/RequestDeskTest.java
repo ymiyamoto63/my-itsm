@@ -47,6 +47,7 @@ class RequestDeskTest {
                     List.of()),
             mock(),
             mock(),
+            mock(),
             mock());
 
     @Test
