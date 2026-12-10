@@ -66,3 +66,17 @@ export function workflowProblems({ workflow, checkScripts, documents }) {
   }
   return problems
 }
+
+export function unpinnedActions(workflows) {
+  const problems = []
+  for (const [path, text] of Object.entries(workflows)) {
+    text.split('\n').forEach((line, index) => {
+      const uses = /^\s*(?:-\s*)?uses:\s*['"]?([^\s'"#]+)/.exec(line)
+      if (uses === null || uses[1].startsWith('./')) return
+      if (!/@[0-9a-f]{40}$/.test(uses[1]) && !/^docker:\/\/.+@sha256:[0-9a-f]{64}$/.test(uses[1])) {
+        problems.push(`${path}:${index + 1} の ${uses[1]} がコミットの SHA で固定されていない (タグは差し替えられる)`)
+      }
+    })
+  }
+  return problems
+}

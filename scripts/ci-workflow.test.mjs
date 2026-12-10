@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { workflowProblems } from './ci-workflow.mjs'
+import { unpinnedActions, workflowProblems } from './ci-workflow.mjs'
 
 const workflow = (jobs) => ['name: CI', '', 'on:', '  pull_request:', '', 'jobs:', ...jobs].join('\n')
 const job = (name, ...lines) => [`  ${name}:`, '    runs-on: ubuntu-latest', ...lines]
@@ -50,4 +50,23 @@ test('rejects a check script that CI does not run or the documents do not list, 
     'CI が scripts/check-b.mjs を実行していない',
   ])
   assert.deepEqual(problemsOf(jobs, ['check-a.mjs'], { 'README.md': '' }), ['README.md のコミット前のチェックに scripts/check-a.mjs がない'])
+})
+
+test('rejects an action that is not pinned to a commit SHA, since a tag can be moved to other code', () => {
+  const sha = 'a'.repeat(40)
+  assert.deepEqual(
+    unpinnedActions({
+      'ci.yml': [
+        `      - uses: actions/checkout@${sha} # v7`,
+        "      - uses: './.github/actions/local'",
+        `        uses: docker://alpine@sha256:${'b'.repeat(64)}`,
+        '      - uses: actions/setup-node@v6',
+        `      - uses: "github/codeql-action/init@${sha.slice(1)}"`,
+      ].join('\n'),
+    }),
+    [
+      'ci.yml:4 の actions/setup-node@v6 がコミットの SHA で固定されていない (タグは差し替えられる)',
+      `ci.yml:5 の github/codeql-action/init@${sha.slice(1)} がコミットの SHA で固定されていない (タグは差し替えられる)`,
+    ],
+  )
 })

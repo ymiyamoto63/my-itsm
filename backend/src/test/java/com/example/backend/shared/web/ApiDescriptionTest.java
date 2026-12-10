@@ -7,6 +7,13 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
 import tools.jackson.databind.JsonNode;
@@ -19,6 +26,9 @@ class ApiDescriptionTest extends ApiTest {
 
     static final Path COMMITTED = Path.of("../docs/openapi.json");
     static final Path SERVED = Path.of("target/openapi.json");
+
+    private static final String SCHEMAS = "#/components/schemas/";
+    private static final Pattern NEVER_SENT = Pattern.compile("(?i)password|hash");
 
     private static final JsonMapper JSON =
             JsonMapper.builder().enable(SerializationFeature.INDENT_OUTPUT).build();
@@ -37,5 +47,44 @@ class ApiDescriptionTest extends ApiTest {
                         "the API changed: copy backend/%s to docs/openapi.json, then run node scripts/check-api-types.mjs --write",
                         SERVED)
                 .isEqualTo(served);
+    }
+
+    @Test
+    void noResponseCarriesAPasswordOrAHash() throws IOException {
+        JsonNode api = JSON.readTree(Files.readString(COMMITTED, StandardCharsets.UTF_8));
+        JsonNode schemas = api.path("components").path("schemas");
+        Set<String> visited = new HashSet<>();
+        List<String> found = new ArrayList<>();
+        for (JsonNode pathItem : api.path("paths")) {
+            for (JsonNode operation : pathItem) {
+                collectSentNames(operation.path("responses"), "response", schemas, visited, found);
+            }
+        }
+
+        assertThat(visited).as("the response schemas that were read").isNotEmpty();
+        assertThat(found)
+                .as("response properties that look like a password or a hash")
+                .isEmpty();
+    }
+
+    private static void collectSentNames(
+            JsonNode node, String owner, JsonNode schemas, Set<String> visited, List<String> found) {
+        if (node.isObject()) {
+            JsonNode ref = node.path("$ref");
+            if (ref.isString() && ref.asString().startsWith(SCHEMAS)) {
+                String name = ref.asString().substring(SCHEMAS.length());
+                if (visited.add(name)) {
+                    collectSentNames(Objects.requireNonNull(schemas.get(name)), name, schemas, visited, found);
+                }
+            }
+            for (Map.Entry<String, JsonNode> property : node.path("properties").properties()) {
+                if (NEVER_SENT.matcher(property.getKey()).find()) {
+                    found.add(owner + "." + property.getKey());
+                }
+            }
+        }
+        for (JsonNode child : node) {
+            collectSentNames(child, owner, schemas, visited, found);
+        }
     }
 }
