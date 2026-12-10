@@ -30,7 +30,7 @@ import { isStaff, useCurrentUser } from '@/features/platform/auth'
 import { MajorIncidentBanner } from '@/features/itsm/major-incident'
 import { useOpenAlertTotal } from '@/features/alerting/alert'
 import { useQueueView } from '@/features/service-desk/queue'
-import { useApprovals, useRequestUpdates } from '@/features/service-desk/request'
+import { useApprovals, useReplyApprovals, useRequestUpdates } from '@/features/service-desk/request'
 import AppIcon from '@/shared/ui/AppIcon.vue'
 import ConfirmHost from '@/shared/ui/ConfirmHost.vue'
 import ToastHost from '@/shared/ui/ToastHost.vue'
@@ -61,12 +61,15 @@ const staffSignedIn = computed(
   () =>
     signedIn.value && user.value !== null && user.value !== undefined && isStaff(user.value.role),
 )
+const replyApprovals = useReplyApprovals(staffSignedIn)
 const unassigned = useQueueView('UNASSIGNED', staffSignedIn)
 const openAlerts = useOpenAlertTotal(staffSignedIn)
 const groups = computed(() =>
   user.value
     ? navigationFor(t, user.value.role, {
-        approvals: approvals.data.value?.length ?? 0,
+        approvals:
+          (approvals.data.value?.length ?? 0) +
+          (staffSignedIn.value ? (replyApprovals.data.value?.length ?? 0) : 0),
         unassigned: staffSignedIn.value ? unassigned.data.value?.length : undefined,
         openAlerts: staffSignedIn.value ? openAlerts.value : undefined,
       })

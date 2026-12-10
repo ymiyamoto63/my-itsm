@@ -45,10 +45,11 @@ public final class ArticleOutline {
                         .filter(person -> !person.id().equals(request.reporter().id()))
                         .isPresent())
                 .map(Activity::change)
-                .flatMap(change ->
-                        change instanceof ActivityChange.Commented comment && !comment.internal() && !comment.deleted()
-                                ? Stream.of(comment.body())
-                                : Stream.empty())
+                .flatMap(change -> change instanceof ActivityChange.Commented comment
+                                && comment.visibleToCustomer()
+                                && !comment.deleted()
+                        ? Stream.of(comment.body())
+                        : Stream.empty())
                 .findFirst();
     }
 

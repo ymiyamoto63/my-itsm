@@ -24,7 +24,7 @@ public record FirstContact(int resolved, int resolvedAtFirstContact) {
     private static boolean isFirstContact(ServiceRequest request, List<Activity> history) {
         long replies = history.stream()
                 .filter(activity -> activity.change() instanceof ActivityChange.Commented comment
-                        && !comment.internal()
+                        && comment.visibleToCustomer()
                         && activity.actor().isStaff()
                         && !activity.actor().is(request.reporter()))
                 .count();

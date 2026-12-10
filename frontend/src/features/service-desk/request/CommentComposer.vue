@@ -2,6 +2,7 @@
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { cardClass, primaryButtonClass } from '@/shared/ui/classes'
+import { HttpError } from '@/shared/api/http'
 import { useStoredDraft } from '@/shared/ui/stored-draft'
 import { useComment, type CommentAuthor } from './api'
 import AttachButton from './AttachButton.vue'
@@ -10,7 +11,11 @@ import { useAttachmentDrafts } from './attachments'
 import MentionMenu from './MentionMenu.vue'
 import { insertMention, mentionedIds, type Mentionable } from './mentions'
 
-const props = defineProps<{ requestKey: string; author: CommentAuthor }>()
+const props = defineProps<{
+  requestKey: string
+  author: CommentAuthor
+  needsApproval?: boolean
+}>()
 
 const { t } = useI18n()
 const comment = useComment(() => props.requestKey, props.author)
@@ -22,6 +27,11 @@ const canSend = computed(
     (body.value.trim() !== '' || attachments.ids.value.length > 0) &&
     attachments.ready.value &&
     !comment.isPending.value,
+)
+
+const awaitsApproval = computed(() => props.needsApproval && !internal.value)
+const lacksApprover = computed(
+  () => comment.error.value instanceof HttpError && comment.error.value.status === 409,
 )
 
 const textarea = ref<HTMLTextAreaElement>()
@@ -192,13 +202,16 @@ function send() {
         @pick="mention"
       />
       <AttachmentDraftList :attachments="attachments" class="px-4 pb-3" />
+      <p v-if="awaitsApproval" class="px-4 pb-3 text-xs text-warning-strong">
+        {{ t('request.composer.approvalNote') }}
+      </p>
       <div class="flex flex-wrap items-center justify-end gap-3 border-t border-line px-4 py-2.5">
         <AttachButton :attachments="attachments" />
         <span class="mr-auto text-xs text-muted" data-test="draft-note">
           {{ body.trim() === '' ? '' : t('request.composer.draftKept') }}
         </span>
         <p v-if="comment.isError.value" role="alert" class="text-sm text-danger">
-          {{ t('request.composer.failed') }}
+          {{ lacksApprover ? t('request.composer.noApprover') : t('request.composer.failed') }}
         </p>
         <button type="submit" :class="primaryButtonClass" :disabled="!canSend">
           {{
@@ -206,7 +219,9 @@ function send() {
               ? t('request.composer.sending')
               : internal
                 ? t('request.composer.saveNote')
-                : t('request.composer.sendReply')
+                : awaitsApproval
+                  ? t('request.composer.askApproval')
+                  : t('request.composer.sendReply')
           }}
         </button>
       </div>

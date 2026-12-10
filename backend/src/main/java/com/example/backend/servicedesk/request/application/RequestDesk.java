@@ -45,13 +45,16 @@ public class RequestDesk {
     private final SlaClocks meter;
     private final PendingAttachments attachments;
     private final AgentScope scope;
+    private final StaffReplies replies;
 
     public RequestDesk(
             ServiceRequests requests,
             RequestChanges changes,
             SlaClocks meter,
             PendingAttachments attachments,
-            AgentScope scope) {
+            AgentScope scope,
+            StaffReplies replies) {
+        this.replies = replies;
         this.requests = requests;
         this.changes = changes;
         this.meter = meter;
@@ -134,13 +137,14 @@ public class RequestDesk {
             boolean internal,
             List<AttachmentId> attachmentIds,
             List<UserId> mentionIds) {
-        return changes.comment(
-                key,
-                Actor.of(actor),
+        ServiceRequest request = changes.get(key);
+        return replies.send(
+                request,
+                actor,
                 new ActivityChange.Commented(
                         body,
                         internal,
                         attachments.claim(actor, attachmentIds),
-                        changes.mentionable(changes.get(key), mentionIds)));
+                        changes.mentionable(request, mentionIds)));
     }
 }

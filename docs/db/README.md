@@ -49,7 +49,7 @@ flowchart LR
     analytics["分析と監査 (analytics)"]
     configuration -->|10| platform
     selfservice -->|7| platform
-    servicedesk -->|33| platform
+    servicedesk -->|34| platform
     servicedesk -->|5| configuration
     servicedesk -->|1| selfservice
     itsm -->|3| platform
@@ -69,10 +69,10 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V128__add_service_files.sql` |
+| 最新のマイグレーション | `V129__add_service_files.sql` |
 | 表の数 | 91 |
-| 列の数 | 471 |
-| 外部キーの数 | 159 |
+| 列の数 | 475 |
+| 外部キーの数 | 160 |
 
 ## 表の一覧
 
@@ -150,8 +150,8 @@ flowchart LR
 | [`saved_queue_filters`](servicedesk.md#saved_queue_filters) | 保存フィルター | `servicedesk` | 対応の支援 | `V10__create_saved_queue_filters.sql` |
 | [`service_assets`](configuration.md#service_assets) | サービスを支える資産 | `configuration` | 資産 | `V82__create_service_assets.sql` |
 | [`service_email_channels`](platform.md#service_email_channels) | メールの受け口 | `platform` | 受付チャネルの設定 | `V105__rename_support_desks_to_services.sql` |
-| [`service_file_customers`](servicedesk.md#service_file_customers) | 配布ファイルの顧客 | `servicedesk` | 配布ファイル | `V128__add_service_files.sql` |
-| [`service_files`](servicedesk.md#service_files) | 配布ファイル | `servicedesk` | 配布ファイル | `V128__add_service_files.sql` |
+| [`service_file_customers`](servicedesk.md#service_file_customers) | 配布ファイルの顧客 | `servicedesk` | 配布ファイル | `V129__add_service_files.sql` |
+| [`service_files`](servicedesk.md#service_files) | 配布ファイル | `servicedesk` | 配布ファイル | `V129__add_service_files.sql` |
 | [`service_options`](configuration.md#service_options) | オプション | `configuration` | サービスと契約 | `V93__offer_plans_and_options.sql` |
 | [`service_plan_options`](configuration.md#service_plan_options) | プランが含むオプション | `configuration` | サービスと契約 | `V93__offer_plans_and_options.sql` |
 | [`service_plans`](configuration.md#service_plans) | プラン | `configuration` | サービスと契約 | `V93__offer_plans_and_options.sql` |

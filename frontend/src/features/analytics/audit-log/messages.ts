@@ -113,6 +113,7 @@ export const auditLogMessages = {
       slaMetrics: 'SLA の指標',
       slaCalendar: 'SLA を測る時間',
       department: '主管部',
+      repliesNeedApproval: '回答の承認',
       departmentPortalUrl: '主管部のポータルの URL',
       departmentLeads: '主管部の責任者',
       departmentRegulars: '主管部の社員',
@@ -148,6 +149,7 @@ export const auditLogMessages = {
       active: { true: '許可', false: '停止' },
       customerSignUp: { true: '受け付ける', false: '受け付けない' },
       assistantEnabled: { true: '使える', false: '使えない' },
+      repliesNeedApproval: { true: '送る前に承認を求める', false: '承認なしで送る' },
     },
   },
 }

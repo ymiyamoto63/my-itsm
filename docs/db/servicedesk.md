@@ -35,6 +35,7 @@ erDiagram
     users |o--o{ request_activity : "操作した人"
     users |o--o{ request_activity : "変更前の利用者"
     service_requests ||--o{ request_activity : "依頼"
+    users |o--o{ request_activity : "承認・却下した人"
     users |o--o{ request_activity : "変更後の利用者"
     service_requests ||--o{ request_key_aliases : "依頼"
     services ||--o{ request_key_aliases : "サービス"
@@ -105,6 +106,9 @@ erDiagram
 | 自動化のルール名 | `rule_name` | 自動化のルールが操作したときのルールの名前 |
 | 編集日時 | `edited_at` | コメントを編集した日時 |
 | 削除済み | `deleted` | コメントを削除したか |
+| 回答の承認 | `reply_review` | 承認が要る回答だけが持つ。`PENDING` (承認待ち)・`APPROVED` (承認済み)・`DECLINED` (却下)。承認済みになるまでお客様には見えない |
+| 承認・却下した人 | `reviewer_id` | 承認か却下を決めた人。承認待ちのあいだは空 |
+| 却下の理由 | `decline_reason` | 却下したときだけ持つ |
 
 ### メンション (`activity_mentions`)
 
@@ -569,8 +573,8 @@ erDiagram
 | [`reply_templates`](#reply_templates) | 返信の定型文 | 対応の支援 | `V43__create_reply_templates.sql` |
 | [`saved_queue_filters`](#saved_queue_filters) | 保存フィルター | 対応の支援 | `V10__create_saved_queue_filters.sql` |
 | [`satisfaction_ratings`](#satisfaction_ratings) | 満足度の評価 | 対応の支援 | `V22__create_satisfaction_ratings.sql` |
-| [`service_files`](#service_files) | 配布ファイル | 配布ファイル | `V128__add_service_files.sql` |
-| [`service_file_customers`](#service_file_customers) | 配布ファイルの顧客 | 配布ファイル | `V128__add_service_files.sql` |
+| [`service_files`](#service_files) | 配布ファイル | 配布ファイル | `V129__add_service_files.sql` |
+| [`service_file_customers`](#service_file_customers) | 配布ファイルの顧客 | 配布ファイル | `V129__add_service_files.sql` |
 
 ### 依頼 の表
 
@@ -668,22 +672,30 @@ erDiagram
 | 14 | `rule_name` | 自動化のルール名 | `text` | NULL |  |  |
 | 15 | `edited_at` | 編集日時 | `timestamp with time zone` | NULL |  |  |
 | 16 | `deleted` | 削除済み | `boolean` | NOT NULL | `false` |  |
+| 17 | `reply_review` | 回答の承認 | `text` | NULL |  |  |
+| 18 | `reviewer_id` | 承認・却下した人 | `uuid` | NULL |  | FK |
+| 19 | `decline_reason` | 却下の理由 | `text` | NULL |  |  |
 
 制約
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
 | `request_activity_comment_has_body` | 検査 |  | `CHECK (((kind = 'COMMENTED'::text) = (body IS NOT NULL)))` |
+| `request_activity_decided_reviews_have_a_reviewer` | 検査 |  | `CHECK (((reviewer_id IS NOT NULL) = COALESCE((reply_review = ANY (ARRAY['APPROVED'::text, 'DECLINED'::text])), false)))` |
+| `request_activity_declined_reviews_have_a_reason` | 検査 |  | `CHECK (((decline_reason IS NOT NULL) = COALESCE((reply_review = 'DECLINED'::text), false)))` |
 | `request_activity_deleted_comments_are_empty` | 検査 |  | `CHECK (((NOT deleted) OR (body = ''::text)))` |
 | `request_activity_has_one_actor` | 検査 |  | `CHECK (((actor_id IS NULL) <> (rule_name IS NULL)))` |
 | `request_activity_kind_is_known` | 検査 |  | `CHECK ((kind = ANY (ARRAY['STATUS_CHANGED'::text, 'ASSIGNEE_CHANGED'::text, 'PRIORITY_CHANGED'::text, 'COMMENTED'::text, 'APPROVAL_DECIDED'::text, 'CHANGE_PLANNED'::text, 'LABELS_CHANGED'::text, 'TEAM_CHANGED'::text, 'MOVED'::text])))` |
 | `request_activity_names_fit_the_kind` | 検査 |  | `CHECK ( CASE kind WHEN 'STATUS_CHANGED'::text THEN ((from_name IS NOT NULL) AND (to_name IS NOT NULL)) WHEN 'MOVED'::text THEN ((from_name IS NOT NULL) AND (to_name IS NOT NULL)) WHEN 'TEAM_CHANGED'::text THEN true ELSE ((from_name IS NULL) AND (to_name IS NULL)) END)` |
 | `request_activity_only_comments_are_internal` | 検査 |  | `CHECK (((kind = 'COMMENTED'::text) OR (NOT internal)))` |
 | `request_activity_only_comments_change` | 検査 |  | `CHECK (((kind = 'COMMENTED'::text) OR ((edited_at IS NULL) AND (NOT deleted))))` |
+| `request_activity_only_replies_are_reviewed` | 検査 |  | `CHECK (((reply_review IS NULL) OR ((kind = 'COMMENTED'::text) AND (NOT internal))))` |
+| `request_activity_reply_review_is_known` | 検査 |  | `CHECK ((reply_review = ANY (ARRAY['PENDING'::text, 'APPROVED'::text, 'DECLINED'::text])))` |
 | `request_activity_values_fit_the_kind` | 検査 |  | `CHECK ( CASE kind WHEN 'ASSIGNEE_CHANGED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_user_id IS DISTINCT FROM to_user_id)) WHEN 'COMMENTED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'APPROVAL_DECIDED'::text THEN ((from_value IS NULL) AND (to_value = ANY (ARRAY['APPROVED'::text, 'DECLINED'::text])) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'CHANGE_PLANNED'::text THEN ((from_value IS NULL) AND (to_value = ANY (ARRAY['LOW'::text, 'MEDIUM'::text, 'HIGH'::text])) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'LABELS_CHANGED'::text THEN ((from_value IS NOT NULL) AND (to_value IS NOT NULL) AND (from_value <> to_value) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'TEAM_CHANGED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_name IS DISTINCT FROM to_name) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) ELSE ((from_value IS NOT NULL) AND (to_value IS NOT NULL) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) END)` |
 | `request_activity_actor_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (actor_id) REFERENCES users(id)` |
 | `request_activity_from_user_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (from_user_id) REFERENCES users(id)` |
 | `request_activity_request_id_fkey` | 外部キー | [`service_requests`](#service_requests) | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
+| `request_activity_reviewer_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (reviewer_id) REFERENCES users(id)` |
 | `request_activity_to_user_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (to_user_id) REFERENCES users(id)` |
 | `request_activity_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
@@ -693,8 +705,10 @@ erDiagram
 | --- | --- | --- | --- |
 | `request_activity_actor_id_idx` |  |  | `btree (actor_id)` |
 | `request_activity_from_user_id_idx` |  |  | `btree (from_user_id)` |
+| `request_activity_pending_replies_idx` |  |  | `btree (request_id) WHERE (reply_review = 'PENDING'::text)` |
 | `request_activity_pkey` | 一意 | 制約 | `btree (id)` |
 | `request_activity_request` |  |  | `btree (request_id, created_at, id)` |
+| `request_activity_reviewer_id_idx` |  |  | `btree (reviewer_id)` |
 | `request_activity_to_user_id_idx` |  |  | `btree (to_user_id)` |
 
 #### activity_mentions
@@ -1371,7 +1385,7 @@ erDiagram
 
 #### service_files
 
-論理名: 配布ファイル / 主題領域: 配布ファイル / 作成したマイグレーション: `V128__add_service_files.sql`
+論理名: 配布ファイル / 主題領域: 配布ファイル / 作成したマイグレーション: `V129__add_service_files.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1413,7 +1427,7 @@ erDiagram
 
 #### service_file_customers
 
-論理名: 配布ファイルの顧客 / 主題領域: 配布ファイル / 作成したマイグレーション: `V128__add_service_files.sql`
+論理名: 配布ファイルの顧客 / 主題領域: 配布ファイル / 作成したマイグレーション: `V129__add_service_files.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
