@@ -22,7 +22,6 @@ public record Availability(
         }
         List<Outage> clipped = outages.stream()
                 .map(outage -> new Outage(latest(outage.start(), from), earliest(outage.end(), to)))
-                .filter(outage -> outage.end().isAfter(outage.start()))
                 .sorted(Comparator.comparing(Outage::start))
                 .toList();
         Duration down = Duration.ZERO;
