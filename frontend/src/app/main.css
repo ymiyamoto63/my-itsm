@@ -190,6 +190,25 @@
     @apply bg-canvas text-ink tabular-nums antialiased;
   }
 
+  :where(
+    button,
+    summary,
+    select,
+    label:has(> input[type='checkbox'], > input[type='radio']),
+    input[type='checkbox'],
+    input[type='radio'],
+    input[type='file'],
+    [role='button'],
+    [role='tab'],
+    [role='switch'],
+    [role='menuitem'],
+    [role='menuitemradio'],
+    [role='menuitemcheckbox'],
+    [role='option']
+  ):not(:disabled, [aria-disabled='true'], [data-disabled]) {
+    cursor: pointer;
+  }
+
   :where(h1, h2, h3) {
     font-feature-settings: 'palt';
   }

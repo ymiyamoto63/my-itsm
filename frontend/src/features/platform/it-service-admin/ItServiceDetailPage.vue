@@ -112,6 +112,21 @@ const sections = computed<Section[]>(() => [
   ...viewSections.filter((item) => item !== 'contracts' || isAdmin.value),
   ...(manageable.value ? settingSections : []),
 ])
+const sectionGroups = computed(() =>
+  (
+    [
+      ['view', ['overview', 'offering', 'contracts', 'assets']],
+      ['intake', ['requestTypes', 'workflow', 'staffFields', 'portal', 'email']],
+      ['slaAndNotices', ['sla', 'notices']],
+      ['integrations', ['webhooks', 'automation']],
+    ] as const
+  )
+    .map(([group, items]) => ({
+      group,
+      items: items.filter((item) => sections.value.includes(item)),
+    }))
+    .filter((group) => group.items.length > 0),
+)
 const section = computed<Section>(
   () => sections.value.find((candidate) => candidate === route.query.section) ?? 'overview',
 )
@@ -227,209 +242,228 @@ function saveSettings() {
           </p>
         </form>
 
-        <nav
-          :aria-label="t('itServiceAdmin.settings')"
-          class="mt-8 flex flex-wrap gap-x-1 border-b border-line"
-        >
-          <RouterLink
-            v-for="item in sections"
-            :key="item"
-            :to="{ query: item === 'overview' ? {} : { section: item } }"
-            :aria-current="section === item ? 'page' : undefined"
-            class="-mb-px border-b-2 px-3 py-2 text-sm font-medium whitespace-nowrap transition"
-            :class="
-              section === item
-                ? 'border-primary text-primary-strong'
-                : 'border-transparent text-muted hover:text-ink-soft'
-            "
+        <div class="mt-8 lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+          <nav
+            :aria-label="t('itServiceAdmin.settings')"
+            class="flex flex-wrap gap-x-6 gap-y-3 border-b border-line pb-3 lg:flex-col lg:border-b-0 lg:pb-0"
           >
-            {{ t(`itServiceAdmin.sections.${item}`) }}
-          </RouterLink>
-        </nav>
+            <div
+              v-for="group in sectionGroups"
+              :key="group.group"
+              role="group"
+              :aria-label="t(`itServiceAdmin.sectionGroups.${group.group}`)"
+            >
+              <p aria-hidden="true" class="px-2 pb-1 text-xs font-semibold text-muted">
+                {{ t(`itServiceAdmin.sectionGroups.${group.group}`) }}
+              </p>
+              <ul class="flex flex-wrap gap-1 lg:flex-col">
+                <li v-for="item in group.items" :key="item">
+                  <RouterLink
+                    :to="{ query: item === 'overview' ? {} : { section: item } }"
+                    :aria-current="section === item ? 'page' : undefined"
+                    class="block rounded-lg px-2 py-1.5 text-sm whitespace-nowrap transition"
+                    :class="
+                      section === item
+                        ? 'bg-primary-soft font-semibold text-primary-strong'
+                        : 'text-secondary hover:bg-sunken hover:text-ink'
+                    "
+                  >
+                    {{ t(`itServiceAdmin.sections.${item}`) }}
+                  </RouterLink>
+                </li>
+              </ul>
+            </div>
+          </nav>
+          <div class="min-w-0 lg:-mt-6">
+            <div v-if="section === 'overview'" class="mt-6 space-y-6">
+              <dl class="grid gap-4 sm:grid-cols-3">
+                <div>
+                  <dt class="text-xs font-medium text-muted">
+                    {{ t('itServiceAdmin.department') }}
+                  </dt>
+                  <dd class="mt-1 text-sm">{{ department?.name ?? '—' }}</dd>
+                  <dd v-if="department?.portalUrl" class="mt-1">
+                    <PortalLink
+                      :url="department.portalUrl"
+                      :label="t('department.portal.openLabel', { name: department.name })"
+                    />
+                  </dd>
+                </div>
+                <div v-if="entry">
+                  <dt class="text-xs font-medium text-muted">
+                    {{ t('itServiceAdmin.owners') }}
+                  </dt>
+                  <dd class="mt-1 text-sm">
+                    {{
+                      entry.owners.length > 0
+                        ? entry.owners.map((owner) => owner.displayName).join('、')
+                        : t('serviceCatalog.noOwner')
+                    }}
+                  </dd>
+                </div>
+                <div v-if="entry">
+                  <dt class="text-xs font-medium text-muted">
+                    <label for="service-tier">{{ t('itServiceAdmin.tier') }}</label>
+                  </dt>
+                  <dd class="mt-1 text-sm">
+                    <select
+                      v-if="manageable"
+                      id="service-tier"
+                      :value="entry.tier"
+                      :disabled="changeTier.isPending.value"
+                      :class="inputClass"
+                      @change="onTierChange"
+                    >
+                      <option v-for="value in tiers" :key="value" :value="value">
+                        {{ t(`serviceCatalog.tiers.${value}`) }}
+                      </option>
+                    </select>
+                    <template v-else>{{ t(`serviceCatalog.tiers.${entry.tier}`) }}</template>
+                    <p
+                      v-if="changeTier.isError.value"
+                      role="alert"
+                      class="mt-1 text-sm text-danger"
+                    >
+                      {{ t('common.saveFailed') }}
+                    </p>
+                  </dd>
+                </div>
+              </dl>
+              <section :aria-label="t('itServiceAdmin.openRequests')">
+                <h2 class="text-sm font-semibold">{{ t('itServiceAdmin.openRequests') }}</h2>
+                <ServiceOpenRequests :service-id="itService.data.value.id" class="mt-2" />
+              </section>
+            </div>
 
-        <div v-if="section === 'overview'" class="mt-6 space-y-6">
-          <dl class="grid gap-4 sm:grid-cols-3">
-            <div>
-              <dt class="text-xs font-medium text-muted">
-                {{ t('itServiceAdmin.department') }}
-              </dt>
-              <dd class="mt-1 text-sm">{{ department?.name ?? '—' }}</dd>
-              <dd v-if="department?.portalUrl" class="mt-1">
-                <PortalLink
-                  :url="department.portalUrl"
-                  :label="t('department.portal.openLabel', { name: department.name })"
-                />
-              </dd>
+            <div v-else-if="section === 'offering'" class="mt-6">
+              <ServiceOfferingPanel
+                :service-id="itService.data.value.id"
+                :service-name="itService.data.value.name"
+                :editable="manageable"
+              />
             </div>
-            <div v-if="entry">
-              <dt class="text-xs font-medium text-muted">
-                {{ t('itServiceAdmin.owners') }}
-              </dt>
-              <dd class="mt-1 text-sm">
-                {{
-                  entry.owners.length > 0
-                    ? entry.owners.map((owner) => owner.displayName).join('、')
-                    : t('serviceCatalog.noOwner')
-                }}
-              </dd>
+
+            <div v-else-if="section === 'contracts'" class="mt-6">
+              <ServiceContracts :service-id="itService.data.value.id" />
             </div>
-            <div v-if="entry">
-              <dt class="text-xs font-medium text-muted">
-                <label for="service-tier">{{ t('itServiceAdmin.tier') }}</label>
-              </dt>
-              <dd class="mt-1 text-sm">
-                <select
-                  v-if="manageable"
-                  id="service-tier"
-                  :value="entry.tier"
-                  :disabled="changeTier.isPending.value"
-                  :class="inputClass"
-                  @change="onTierChange"
-                >
-                  <option v-for="value in tiers" :key="value" :value="value">
-                    {{ t(`serviceCatalog.tiers.${value}`) }}
-                  </option>
-                </select>
-                <template v-else>{{ t(`serviceCatalog.tiers.${entry.tier}`) }}</template>
-                <p v-if="changeTier.isError.value" role="alert" class="mt-1 text-sm text-danger">
-                  {{ t('common.saveFailed') }}
+
+            <div v-else-if="section === 'assets'" class="mt-6">
+              <ServiceAssets :service-id="itService.data.value.id" />
+            </div>
+
+            <div v-else-if="section === 'workflow'" class="mt-6">
+              <WorkflowEditor :it-service-key="itService.data.value.key" />
+            </div>
+
+            <div v-else-if="section === 'staffFields'" class="mt-6">
+              <StaffFieldEditor :it-service-key="itService.data.value.key" />
+            </div>
+
+            <div v-else-if="section === 'sla'" class="mt-6">
+              <SlaScopePicker v-model="slaScope" :it-service-key="itService.data.value.key" />
+              <PlanSlaEditor
+                v-if="scopedPlan"
+                :key="slaScope"
+                class="mt-4"
+                :it-service-key="itService.data.value.key"
+                :plan="scopedPlan"
+              />
+              <TypeSlaEditor
+                v-else-if="scopedType"
+                :key="slaScope"
+                class="mt-4"
+                :it-service-key="itService.data.value.key"
+                :request-type-id="scopedType"
+              />
+              <SlaMetricsEditor v-else class="mt-4" :it-service-key="itService.data.value.key" />
+            </div>
+
+            <div v-else-if="section === 'portal'" class="mt-6">
+              <PortalLookEditor :it-service="itService.data.value" />
+            </div>
+
+            <div v-else-if="section === 'email'" class="mt-6">
+              <EmailChannelEditor :it-service-key="itService.data.value.key" />
+            </div>
+
+            <div v-else-if="section === 'webhooks'" class="mt-6">
+              <WebhookEditor :it-service-key="itService.data.value.key" />
+            </div>
+
+            <div v-else-if="section === 'notices'" class="mt-6">
+              <CustomerNoticesEditor :it-service-key="itService.data.value.key" />
+            </div>
+
+            <div v-else-if="section === 'automation'" class="mt-6">
+              <AutomationRules :it-service-key="itService.data.value.key" />
+            </div>
+
+            <div
+              v-else-if="section === 'requestTypes'"
+              class="mt-6 grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]"
+            >
+              <nav :aria-label="t('itServiceAdmin.requestTypes')">
+                <div class="flex items-center justify-between">
+                  <h2 class="text-sm font-semibold">{{ t('itServiceAdmin.requestTypes') }}</h2>
+                </div>
+                <ul class="mt-3 space-y-1">
+                  <li v-for="type in requestTypes.data.value" :key="type.id">
+                    <button
+                      type="button"
+                      data-test="request-type"
+                      class="w-full rounded-lg px-3 py-2 text-left text-sm transition hover:bg-surface"
+                      :class="
+                        type.id === selectedId
+                          ? 'bg-surface font-semibold shadow-xs ring-1 ring-line'
+                          : ''
+                      "
+                      @click="select(type.id)"
+                    >
+                      {{ type.name }}
+                      <span class="block text-xs font-normal text-muted">
+                        {{ t(`request.workCategory.${type.workCategory}`) }} ·
+                        {{ t('itServiceAdmin.fieldCount', { count: type.fields.length }) }}
+                      </span>
+                    </button>
+                  </li>
+                </ul>
+                <p v-if="requestTypes.data.value?.length === 0" class="mt-3 text-sm text-muted">
+                  {{ t('itServiceAdmin.noRequestTypes') }}
                 </p>
-              </dd>
-            </div>
-          </dl>
-          <section :aria-label="t('itServiceAdmin.openRequests')">
-            <h2 class="text-sm font-semibold">{{ t('itServiceAdmin.openRequests') }}</h2>
-            <ServiceOpenRequests :service-id="itService.data.value.id" class="mt-2" />
-          </section>
-        </div>
-
-        <div v-else-if="section === 'offering'" class="mt-6">
-          <ServiceOfferingPanel
-            :service-id="itService.data.value.id"
-            :service-name="itService.data.value.name"
-            :editable="manageable"
-          />
-        </div>
-
-        <div v-else-if="section === 'contracts'" class="mt-6">
-          <ServiceContracts :service-id="itService.data.value.id" />
-        </div>
-
-        <div v-else-if="section === 'assets'" class="mt-6">
-          <ServiceAssets :service-id="itService.data.value.id" />
-        </div>
-
-        <div v-else-if="section === 'workflow'" class="mt-6">
-          <WorkflowEditor :it-service-key="itService.data.value.key" />
-        </div>
-
-        <div v-else-if="section === 'staffFields'" class="mt-6">
-          <StaffFieldEditor :it-service-key="itService.data.value.key" />
-        </div>
-
-        <div v-else-if="section === 'sla'" class="mt-6">
-          <SlaScopePicker v-model="slaScope" :it-service-key="itService.data.value.key" />
-          <PlanSlaEditor
-            v-if="scopedPlan"
-            :key="slaScope"
-            class="mt-4"
-            :it-service-key="itService.data.value.key"
-            :plan="scopedPlan"
-          />
-          <TypeSlaEditor
-            v-else-if="scopedType"
-            :key="slaScope"
-            class="mt-4"
-            :it-service-key="itService.data.value.key"
-            :request-type-id="scopedType"
-          />
-          <SlaMetricsEditor v-else class="mt-4" :it-service-key="itService.data.value.key" />
-        </div>
-
-        <div v-else-if="section === 'portal'" class="mt-6">
-          <PortalLookEditor :it-service="itService.data.value" />
-        </div>
-
-        <div v-else-if="section === 'email'" class="mt-6">
-          <EmailChannelEditor :it-service-key="itService.data.value.key" />
-        </div>
-
-        <div v-else-if="section === 'webhooks'" class="mt-6">
-          <WebhookEditor :it-service-key="itService.data.value.key" />
-        </div>
-
-        <div v-else-if="section === 'notices'" class="mt-6">
-          <CustomerNoticesEditor :it-service-key="itService.data.value.key" />
-        </div>
-
-        <div v-else-if="section === 'automation'" class="mt-6">
-          <AutomationRules :it-service-key="itService.data.value.key" />
-        </div>
-
-        <div
-          v-else-if="section === 'requestTypes'"
-          class="mt-6 grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]"
-        >
-          <nav :aria-label="t('itServiceAdmin.requestTypes')">
-            <div class="flex items-center justify-between">
-              <h2 class="text-sm font-semibold">{{ t('itServiceAdmin.requestTypes') }}</h2>
-            </div>
-            <ul class="mt-3 space-y-1">
-              <li v-for="type in requestTypes.data.value" :key="type.id">
                 <button
                   type="button"
-                  data-test="request-type"
-                  class="w-full rounded-lg px-3 py-2 text-left text-sm transition hover:bg-surface"
-                  :class="
-                    type.id === selectedId
-                      ? 'bg-surface font-semibold shadow-xs ring-1 ring-line'
-                      : ''
-                  "
-                  @click="select(type.id)"
+                  :class="[secondaryButtonClass, 'mt-3 w-full']"
+                  @click="select(NEW)"
                 >
-                  {{ type.name }}
-                  <span class="block text-xs font-normal text-muted">
-                    {{ t(`request.workCategory.${type.workCategory}`) }} ·
-                    {{ t('itServiceAdmin.fieldCount', { count: type.fields.length }) }}
-                  </span>
+                  {{ t('itServiceAdmin.newRequestType') }}
                 </button>
-              </li>
-            </ul>
-            <p v-if="requestTypes.data.value?.length === 0" class="mt-3 text-sm text-muted">
-              {{ t('itServiceAdmin.noRequestTypes') }}
-            </p>
-            <button
-              type="button"
-              :class="[secondaryButtonClass, 'mt-3 w-full']"
-              @click="select(NEW)"
-            >
-              {{ t('itServiceAdmin.newRequestType') }}
-            </button>
-          </nav>
+              </nav>
 
-          <div v-if="selected !== undefined" class="min-w-0 space-y-6">
-            <RequestTypeEditor
-              :key="selectedId"
-              :it-service-key="itService.data.value.key"
-              :request-type="selected"
-              :groups="groups"
-              @saved="(saved) => select(saved.id)"
-              @deleted="select(undefined)"
-            />
-            <RequestTypeOption
-              v-if="selected !== null"
-              :key="`option-${selected.id}`"
-              :it-service-key="itService.data.value.key"
-              :request-type-id="selected.id"
-            />
-            <TaskTemplatesEditor
-              v-if="selected !== null"
-              :key="`tasks-${selected.id}`"
-              :it-service-key="itService.data.value.key"
-              :request-type-id="selected.id"
-            />
+              <div v-if="selected !== undefined" class="min-w-0 space-y-6">
+                <RequestTypeEditor
+                  :key="selectedId"
+                  :it-service-key="itService.data.value.key"
+                  :request-type="selected"
+                  :groups="groups"
+                  @saved="(saved) => select(saved.id)"
+                  @deleted="select(undefined)"
+                />
+                <RequestTypeOption
+                  v-if="selected !== null"
+                  :key="`option-${selected.id}`"
+                  :it-service-key="itService.data.value.key"
+                  :request-type-id="selected.id"
+                />
+                <TaskTemplatesEditor
+                  v-if="selected !== null"
+                  :key="`tasks-${selected.id}`"
+                  :it-service-key="itService.data.value.key"
+                  :request-type-id="selected.id"
+                />
+              </div>
+              <EmptyState v-else :message="t('itServiceAdmin.pickRequestType')" />
+            </div>
           </div>
-          <EmptyState v-else :message="t('itServiceAdmin.pickRequestType')" />
         </div>
       </template>
     </QueryState>

@@ -90,9 +90,11 @@ export function useOpenAlertCounts(keys: MaybeRefOrGetter<readonly string[]>) {
   })
 }
 
-export function useOpenAlertTotal() {
-  const itServices = useItServices()
-  const keys = computed(() => (itServices.data.value ?? []).map((itService) => itService.key))
+export function useOpenAlertTotal(enabled: MaybeRefOrGetter<boolean> = true) {
+  const itServices = useItServices(enabled)
+  const keys = computed(() =>
+    toValue(enabled) ? (itServices.data.value ?? []).map((itService) => itService.key) : [],
+  )
   const counts = useOpenAlertCounts(keys)
   return computed(() => keys.value.reduce((total, key) => total + counts.value(key), 0))
 }

@@ -25,13 +25,13 @@ const choices = computed(() => [
       <div
         role="group"
         :aria-label="t('auditLog.areaFilter')"
-        class="inline-flex rounded-lg border border-line p-0.5"
+        class="inline-flex max-w-full overflow-x-auto rounded-lg border border-line p-0.5"
       >
         <button
           v-for="choice in choices"
           :key="choice.value"
           type="button"
-          class="rounded-md px-3 py-1 text-sm transition"
+          class="shrink-0 rounded-md px-3 py-1 text-sm whitespace-nowrap transition"
           :class="
             area === choice.value ? 'bg-inverse text-on-inverse' : 'text-secondary hover:bg-sunken'
           "

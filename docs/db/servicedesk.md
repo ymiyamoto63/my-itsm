@@ -569,8 +569,8 @@ erDiagram
 | [`reply_templates`](#reply_templates) | 返信の定型文 | 対応の支援 | `V43__create_reply_templates.sql` |
 | [`saved_queue_filters`](#saved_queue_filters) | 保存フィルター | 対応の支援 | `V10__create_saved_queue_filters.sql` |
 | [`satisfaction_ratings`](#satisfaction_ratings) | 満足度の評価 | 対応の支援 | `V22__create_satisfaction_ratings.sql` |
-| [`service_files`](#service_files) | 配布ファイル | 配布ファイル | `V126__add_service_files.sql` |
-| [`service_file_customers`](#service_file_customers) | 配布ファイルの顧客 | 配布ファイル | `V126__add_service_files.sql` |
+| [`service_files`](#service_files) | 配布ファイル | 配布ファイル | `V128__add_service_files.sql` |
+| [`service_file_customers`](#service_file_customers) | 配布ファイルの顧客 | 配布ファイル | `V128__add_service_files.sql` |
 
 ### 依頼 の表
 
@@ -1371,7 +1371,7 @@ erDiagram
 
 #### service_files
 
-論理名: 配布ファイル / 主題領域: 配布ファイル / 作成したマイグレーション: `V126__add_service_files.sql`
+論理名: 配布ファイル / 主題領域: 配布ファイル / 作成したマイグレーション: `V128__add_service_files.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1413,7 +1413,7 @@ erDiagram
 
 #### service_file_customers
 
-論理名: 配布ファイルの顧客 / 主題領域: 配布ファイル / 作成したマイグレーション: `V126__add_service_files.sql`
+論理名: 配布ファイルの顧客 / 主題領域: 配布ファイル / 作成したマイグレーション: `V128__add_service_files.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |

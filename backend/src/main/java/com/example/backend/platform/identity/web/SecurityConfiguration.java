@@ -1,6 +1,7 @@
 package com.example.backend.platform.identity.web;
 
 import com.example.backend.platform.identity.application.ApiTokenSignIn;
+import com.example.backend.platform.identity.application.AttemptLimits;
 import com.example.backend.platform.identity.application.Users;
 import jakarta.servlet.DispatcherType;
 import jakarta.servlet.http.HttpServletRequest;
@@ -22,6 +23,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.security.web.authentication.AuthenticationEntryPointFailureHandler;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
@@ -104,8 +106,9 @@ class SecurityConfiguration {
 
     @Bean
     @Order(4)
-    SecurityFilterChain securityFilterChain(HttpSecurity http, Users users) {
+    SecurityFilterChain securityFilterChain(HttpSecurity http, Users users, AttemptLimits limits) {
         var unauthorized = new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED);
+        var signInLimit = new SignInLimit(limits, new AuthenticationEntryPointFailureHandler(unauthorized));
         var csrfTokens = CookieCsrfTokenRepository.withHttpOnlyFalse();
         return http.authorizeHttpRequests(requests -> requests.dispatcherTypeMatchers(DispatcherType.ASYNC)
                         .permitAll()
@@ -130,13 +133,16 @@ class SecurityConfiguration {
                 .csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokens))
                 .headers(headers -> headers.contentSecurityPolicy(
                         csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'; sandbox")))
-                .formLogin(login -> login.loginProcessingUrl("/api/auth/login")
-                        .usernameParameter("email")
+                .formLogin(login -> login.loginProcessingUrl(SignInLimit.LOGIN)
+                        .usernameParameter(SignInLimit.EMAIL)
                         .passwordParameter("password")
-                        .successHandler((request, response, authentication) ->
-                                response.setStatus(HttpStatus.NO_CONTENT.value()))
-                        .failureHandler(new AuthenticationEntryPointFailureHandler(unauthorized))
+                        .successHandler((request, response, authentication) -> {
+                            signInLimit.signedIn(request);
+                            response.setStatus(HttpStatus.NO_CONTENT.value());
+                        })
+                        .failureHandler(signInLimit.failureHandler())
                         .permitAll())
+                .addFilterBefore(signInLimit, UsernamePasswordAuthenticationFilter.class)
                 .logout(logout -> logout.logoutUrl("/api/auth/logout")
                         .logoutSuccessHandler((request, response, authentication) -> {
                             csrfTokens.saveToken(csrfTokens.generateToken(request), request, response);

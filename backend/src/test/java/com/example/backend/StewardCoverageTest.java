@@ -42,6 +42,8 @@ class StewardCoverageTest extends ApiTest {
             Map.entry("PUT /api/services/{key}/articles/{id}/thumbnail", "記事を書くのは担当者の仕事"),
             Map.entry("DELETE /api/services/{key}/articles/{id}/thumbnail", "記事を書くのは担当者の仕事"),
             Map.entry("PUT /api/services/{key}/articles/{id}/feedback", "記事の評価は読んだ人がする"),
+            Map.entry("POST /api/departments/{id}/documents", "資料は所属者 (派遣・外部委託を除く) が置く。主管部の設定ではない"),
+            Map.entry("DELETE /api/departments/{id}/documents/{documentId}", "資料は所属者 (派遣・外部委託を除く) が消す。主管部の設定ではない"),
             Map.entry("POST /api/services/{key}/reply-templates", "返信の定型文は担当者が作って使う"),
             Map.entry("PUT /api/services/{key}/reply-templates/{id}", "返信の定型文は担当者が作って使う"),
             Map.entry("DELETE /api/services/{key}/reply-templates/{id}", "返信の定型文は担当者が作って使う"),

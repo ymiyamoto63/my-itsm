@@ -3,6 +3,7 @@ package com.example.backend.integration.assistant.infrastructure;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import com.example.backend.ApiTest;
 import com.example.backend.integration.assistant.application.AssistantAgent;
@@ -13,15 +14,23 @@ import com.example.backend.integration.assistant.domain.SearchResult;
 import com.example.backend.platform.identity.application.SignedInUser;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.sun.net.httpserver.HttpServer;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.pdfbox.pdmodel.PDPageContentStream;
+import org.apache.pdfbox.pdmodel.font.PDFont;
+import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,6 +48,7 @@ import org.springframework.ai.model.tool.ToolCallingChatOptions;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -155,10 +165,11 @@ class ClaudeAgentTest extends ApiTest {
     void listsTheFormsTheAskerMayUseWithTheirFields() {
         String fieldsType = typeWithRequiredField();
 
-        String forms = tools.forAsker(signIn(email("alice")).user()).listRequestForms(" " + itServiceKey + " ");
+        String forms = ask(email("alice"), ClaudeAgent.LIST_REQUEST_FORMS, "{\"service\": \" " + itServiceKey + " \"}")
+                .text();
 
         assertThat(forms)
-                .startsWith("サービス " + itServiceKey + " 回線\n")
+                .startsWith("答え: サービス " + itServiceKey + " 回線\n")
                 .contains("- フォーム " + typeId + " 相談: \n")
                 .contains("- フォーム " + fieldsType + " 機器の故障: 壊れた機器\n")
                 .contains(" 機器 (SELECT、必須、選択肢 PC / プリンター)");
@@ -262,8 +273,96 @@ class ClaudeAgentTest extends ApiTest {
         Answer proposed =
                 ask(email("alice"), ClaudeAgent.PROPOSE_REPLY, "{\"key\": \"" + key + "\", \"body\": \"直りました\"}");
 
+        assertThat(proposed.text()).isEqualTo("答え: 返信の案を利用者に見せました。利用者が確かめて送るまで、返信は送られません。");
         assertThat(proposed.proposals())
                 .containsExactly(new Proposal.Reply(RequestKey.parse(key), "VPN が切れる " + stamp, "直りました", false, false));
+    }
+
+    @Test
+    void searchesOnlyTheDocumentsOfTheAskersDepartmentsIncludingThoseInPdfs() throws IOException {
+        signedIn(email("member"), "所属者", "AGENT");
+        signedIn(email("contract"), "派遣", "AGENT");
+        String department = read(
+                post(
+                        "/api/departments",
+                        Map.of(
+                                "name",
+                                "回線部 " + stamp,
+                                "members",
+                                List.of(
+                                        Map.of("userId", idOf(email("member")), "role", "REGULAR"),
+                                        Map.of("userId", idOf(email("contract")), "role", "CONTRACT"))),
+                        admin),
+                "$.id");
+        assertThat(document(
+                        department, "ledger.txt", "text/plain", ("回線の台帳 " + stamp).getBytes(StandardCharsets.UTF_8)))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(document(department, "manual.pdf", "application/pdf", pdf("Router reset " + stamp)))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(document(department, "photo.png", "image/png", ("photo " + stamp).getBytes(StandardCharsets.UTF_8)))
+                .hasStatus(HttpStatus.CREATED);
+
+        Answer member =
+                ask(email("contract"), ClaudeAgent.SEARCH_DEPARTMENT_DOCUMENTS, "{\"query\": \"台帳 " + stamp + "\"}");
+        String pdfText = tools.forAsker(signIn(email("member")).user()).searchDepartmentDocuments("reset " + stamp);
+        String outsider = tools.forAsker(signIn(email("agent")).user()).searchDepartmentDocuments(stamp);
+        String customer = tools.forAsker(signIn(email("alice")).user()).searchDepartmentDocuments(stamp);
+
+        assertThat(member.text()).contains("[1] ledger.txt (主管部 回線部 " + stamp + "、ファイル ledger.txt)\n回線の台帳 " + stamp);
+        assertThat(member.found())
+                .containsExactly(new SearchResult(
+                        1,
+                        member.found().getFirst().documentId(),
+                        "ledger.txt",
+                        "/departments/" + department + "/documents"));
+        assertThat(pdfText)
+                .contains("manual.pdf")
+                .contains("Router reset " + stamp)
+                .doesNotContain("ledger");
+        assertThat(tools.forAsker(signIn(email("member")).user()).searchDepartmentDocuments("photo.png"))
+                .contains("(中身を読めないファイルです)");
+        assertThat(outsider).isEqualTo("該当する主管部の資料はありません。");
+        assertThat(customer).isEqualTo("担当者だけが使えます。");
+    }
+
+    @Test
+    void searchesDocumentsWithNormalizedLiteralTermsAndAtMostTheResultLimit() {
+        signedIn(email("member"), "所属者", "AGENT");
+        String department = read(
+                post(
+                        "/api/departments",
+                        Map.of(
+                                "name",
+                                "経路部 " + stamp,
+                                "members",
+                                List.of(Map.of("userId", idOf(email("member")), "role", "REGULAR"))),
+                        admin),
+                "$.id");
+        for (int i = 0; i <= AssistantTools.RESULT_LIMIT; i++) {
+            assertThat(document(
+                            department,
+                            "vpn" + i + ".txt",
+                            "text/plain",
+                            ("ＶＰＮ_手順 " + stamp).getBytes(StandardCharsets.UTF_8)))
+                    .hasStatus(HttpStatus.CREATED);
+        }
+        assertThat(document(
+                        department, "wildcard.txt", "text/plain", ("VPNX手順 " + stamp).getBytes(StandardCharsets.UTF_8)))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(document(department, "slash.txt", "text/plain", ("経路\\表 " + stamp).getBytes(StandardCharsets.UTF_8)))
+                .hasStatus(HttpStatus.CREATED);
+        AssistantTools.Toolbox toolbox = tools.forAsker(signIn(email("member")).user());
+
+        String found = toolbox.searchDepartmentDocuments("vpn_手順 " + stamp);
+
+        assertThat(found)
+                .contains("[" + AssistantTools.RESULT_LIMIT + "] ")
+                .doesNotContain("[" + (AssistantTools.RESULT_LIMIT + 1) + "] ")
+                .doesNotContain("wildcard.txt")
+                .contains("VPN_手順 " + stamp);
+        assertThat(toolbox.searchDepartmentDocuments("vpn%手順 " + stamp)).isEqualTo("該当する主管部の資料はありません。");
+        assertThat(toolbox.searchDepartmentDocuments("経路\\表 " + stamp)).contains("slash.txt");
+        assertThat(toolbox.searchDepartmentDocuments("経路表 " + stamp)).isEqualTo("該当する主管部の資料はありません。");
     }
 
     @Test
@@ -465,6 +564,8 @@ class ClaudeAgentTest extends ApiTest {
                         ClaudeAgent.PROPOSE_REPLY);
         assertThat(model.offered.contains(ClaudeAgent.SEARCH_RESOLVED_REQUESTS))
                 .isEqualTo(asker.user().role().isStaff());
+        assertThat(model.offered.contains(ClaudeAgent.SEARCH_DEPARTMENT_DOCUMENTS))
+                .isEqualTo(asker.user().role().isStaff());
         List<SearchResult> found = recorder.found;
         assertThat(found).isNotNull();
         return new Answer(String.join("", recorder.texts), found == null ? List.of() : found, recorder.proposals);
@@ -499,6 +600,40 @@ class ClaudeAgentTest extends ApiTest {
                                 List.of()),
                         agent),
                 "$.id");
+    }
+
+    private MvcTestResult document(String department, String name, String type, byte[] content) {
+        return mvc.post()
+                .uri("/api/departments/" + department + "/documents")
+                .multipart()
+                .file(new MockMultipartFile("file", name, type, content))
+                .with(admin)
+                .with(csrf())
+                .exchange();
+    }
+
+    private static byte[] pdf(String text) throws IOException {
+        try (PDDocument pdf = new PDDocument()) {
+            PDPage page = new PDPage();
+            pdf.addPage(page);
+            try (PDPageContentStream content = new PDPageContentStream(pdf, page)) {
+                content.beginText();
+                content.setFont(embeddedFont(pdf), 12);
+                content.newLineAtOffset(50, 700);
+                content.showText(text);
+                content.endText();
+            }
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            pdf.save(bytes);
+            return bytes.toByteArray();
+        }
+    }
+
+    private static PDFont embeddedFont(PDDocument pdf) throws IOException {
+        try (InputStream font =
+                PDDocument.class.getResourceAsStream("/org/apache/pdfbox/resources/ttf/LiberationSans-Regular.ttf")) {
+            return PDType0Font.load(pdf, Objects.requireNonNull(font));
+        }
     }
 
     private String typeWithRequiredField() {

@@ -24,7 +24,7 @@ my-itsm が保存するデータの設計書。表をドメインに分け、ド
 
 | ドメイン | 内容 | 表の数 | 設計書 |
 | --- | --- | ---: | --- |
-| 基盤 (`platform`) | ほかのすべてのドメインが使う、利用者、顧客企業と組織、主管部、サービス、リクエストタイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、department、itservice、team、workflow、branding) が持つ。 | 27 | [platform.md](platform.md) |
+| 基盤 (`platform`) | ほかのすべてのドメインが使う、利用者、顧客企業と組織、主管部、サービス、リクエストタイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、department、itservice、team、workflow、branding) が持つ。 | 29 | [platform.md](platform.md) |
 | 構成 (`configuration`) | 提供しているサービスと顧客企業との契約、依頼に結び付ける資産 (PC やライセンスなど)。バックエンドの `configuration` グループの機能 (servicecatalog、contract、asset) が持つ。 | 10 | [configuration.md](configuration.md) |
 | セルフサービス (`selfservice`) | お客様が自分で解決するための記事と、ポータルに出すお知らせ。バックエンドの `selfservice` グループの機能 (knowledge、helpcenter、announcement) が持つ。 | 6 | [selfservice.md](selfservice.md) |
 | サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、sla など) が持つ。 | 27 | [servicedesk.md](servicedesk.md) |
@@ -69,10 +69,10 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V126__add_service_files.sql` |
-| 表の数 | 89 |
-| 列の数 | 456 |
-| 外部キーの数 | 157 |
+| 最新のマイグレーション | `V128__add_service_files.sql` |
+| 表の数 | 91 |
+| 列の数 | 471 |
+| 外部キーの数 | 159 |
 
 ## 表の一覧
 
@@ -104,11 +104,13 @@ flowchart LR
 | [`customer_companies`](platform.md#customer_companies) | 顧客企業 | `platform` | 利用者と組織 | `V88__add_customer_companies.sql` |
 | [`customer_notice_templates`](integration.md#customer_notice_templates) | お客様への通知のテンプレート | `integration` | お客様への通知 | `V26__create_customer_notice_templates.sql` |
 | [`department_calendars`](platform.md#department_calendars) | 営業カレンダー | `platform` | 営業時間 | `V106__move_business_calendars_to_departments.sql` |
+| [`department_documents`](platform.md#department_documents) | 主管部の資料 | `platform` | 主管部 | `V127__add_department_documents.sql` |
 | [`department_holidays`](platform.md#department_holidays) | 休日 | `platform` | 営業時間 | `V106__move_business_calendars_to_departments.sql` |
 | [`department_members`](platform.md#department_members) | 主管部の所属者 | `platform` | 主管部 | `V99__add_departments.sql` |
 | [`department_working_hours`](platform.md#department_working_hours) | 営業時間 | `platform` | 営業時間 | `V106__move_business_calendars_to_departments.sql` |
 | [`departments`](platform.md#departments) | 主管部 | `platform` | 主管部 | `V99__add_departments.sql` |
 | [`escalation_steps`](alerting.md#escalation_steps) | エスカレーションの手順 | `alerting` | アラート | `V39__create_escalation_steps.sql` |
+| [`limited_attempts`](platform.md#limited_attempts) | 回数を制限する試行 | `platform` | 利用者と組織 | `V126__create_limited_attempts.sql` |
 | [`logos`](platform.md#logos) | ロゴ | `platform` | 利用者と組織 | `V86__serve_every_customer_from_one_service_desk.sql` |
 | [`major_incidents`](itsm.md#major_incidents) | 重大インシデント | `itsm` | 重大インシデント・問題・変更 | `V55__create_major_incidents.sql` |
 | [`oauth_clients`](platform.md#oauth_clients) | MCP のクライアント | `platform` | 利用者と組織 | `V122__create_oauth_clients.sql` |
@@ -148,8 +150,8 @@ flowchart LR
 | [`saved_queue_filters`](servicedesk.md#saved_queue_filters) | 保存フィルター | `servicedesk` | 対応の支援 | `V10__create_saved_queue_filters.sql` |
 | [`service_assets`](configuration.md#service_assets) | サービスを支える資産 | `configuration` | 資産 | `V82__create_service_assets.sql` |
 | [`service_email_channels`](platform.md#service_email_channels) | メールの受け口 | `platform` | 受付チャネルの設定 | `V105__rename_support_desks_to_services.sql` |
-| [`service_file_customers`](servicedesk.md#service_file_customers) | 配布ファイルの顧客 | `servicedesk` | 配布ファイル | `V126__add_service_files.sql` |
-| [`service_files`](servicedesk.md#service_files) | 配布ファイル | `servicedesk` | 配布ファイル | `V126__add_service_files.sql` |
+| [`service_file_customers`](servicedesk.md#service_file_customers) | 配布ファイルの顧客 | `servicedesk` | 配布ファイル | `V128__add_service_files.sql` |
+| [`service_files`](servicedesk.md#service_files) | 配布ファイル | `servicedesk` | 配布ファイル | `V128__add_service_files.sql` |
 | [`service_options`](configuration.md#service_options) | オプション | `configuration` | サービスと契約 | `V93__offer_plans_and_options.sql` |
 | [`service_plan_options`](configuration.md#service_plan_options) | プランが含むオプション | `configuration` | サービスと契約 | `V93__offer_plans_and_options.sql` |
 | [`service_plans`](configuration.md#service_plans) | プラン | `configuration` | サービスと契約 | `V93__offer_plans_and_options.sql` |

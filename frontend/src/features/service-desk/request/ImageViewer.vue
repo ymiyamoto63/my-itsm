@@ -1,7 +1,8 @@
 <script setup lang="ts">
+import { formatSize } from '@/shared/ui/file-size'
 import { onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { attachmentUrl, formatSize, previewUrl, type Attachment } from './attachments'
+import { attachmentUrl, previewUrl, type Attachment } from './attachments'
 
 defineProps<{ attachment: Attachment }>()
 const emit = defineEmits<{ close: [] }>()
@@ -33,7 +34,7 @@ onUnmounted(() => {
       type="button"
       tabindex="-1"
       :aria-label="t('request.activity.closeImage')"
-      class="absolute inset-0 cursor-default"
+      class="absolute inset-0"
       @click="emit('close')"
     />
     <img

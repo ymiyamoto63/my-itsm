@@ -13,7 +13,14 @@ test('requests of a service follow the workflow its admin draws', async ({ page,
   await page.getByRole('button', { name: '保存' }).click()
   await expect(page.getByRole('button', { name: /備品の購入/ })).toBeVisible()
 
-  await page.getByRole('link', { name: 'ワークフロー' }).click()
+  await expect(page.getByRole('group', { name: 'SLA と通知' }).getByRole('link')).toHaveText([
+    'SLA',
+    'お客様への通知',
+  ])
+  await page
+    .getByRole('group', { name: '受付' })
+    .getByRole('link', { name: 'ワークフロー' })
+    .click()
   await page.getByLabel('1 番目のステータス名').fill('受付')
   await page.getByRole('button', { name: 'ステータスを追加' }).click()
   await page.getByLabel('6 番目のステータス名').fill('承認待ち')

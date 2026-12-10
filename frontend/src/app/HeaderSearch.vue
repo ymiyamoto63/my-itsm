@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import AppIcon from '@/shared/ui/AppIcon.vue'
+import { queueSearch } from '@/features/service-desk/queue'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -12,7 +13,7 @@ const input = useTemplateRef('input')
 async function search() {
   const query = text.value.trim()
   if (query === '') return
-  await router.push({ name: 'queue', query: { text: query } })
+  await router.push(queueSearch(query))
   text.value = ''
 }
 

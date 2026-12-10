@@ -3,7 +3,6 @@ import { HttpError } from '@/shared/api/http'
 import {
   attachmentUrl,
   previewUrl,
-  formatSize,
   MAX_ATTACHMENT_BYTES,
   useAttachmentDrafts,
   type Attachment,
@@ -20,14 +19,6 @@ function saved(id: string, name: string): Attachment {
 function flush() {
   return new Promise((resolve) => setTimeout(resolve, 0))
 }
-
-describe('formatSize', () => {
-  it('uses the largest unit that keeps the number readable', () => {
-    expect(formatSize(512)).toBe('512 B')
-    expect(formatSize(1536)).toBe('1.5 KB')
-    expect(formatSize(MAX_ATTACHMENT_BYTES)).toBe('10 MB')
-  })
-})
 
 describe('attachmentUrl', () => {
   it('points at the download of the file', () => {

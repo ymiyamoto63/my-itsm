@@ -2,6 +2,9 @@ package com.example.backend.integration.assistant.application;
 
 import com.example.backend.integration.assistant.domain.Proposal;
 import com.example.backend.integration.assistant.domain.SearchResult;
+import com.example.backend.platform.department.application.DepartmentDocuments;
+import com.example.backend.platform.department.domain.DepartmentDocument;
+import com.example.backend.platform.department.domain.FoundDocument;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.itservice.application.ItServiceAdministration;
 import com.example.backend.platform.itservice.domain.FieldId;
@@ -26,9 +29,11 @@ import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SearchTerms;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -40,19 +45,26 @@ public class AssistantTools {
 
     public static final int RESULT_LIMIT = 5;
     public static final int TEXT_LIMIT = 3_000;
+    static final int EXCERPT_LEAD = 300;
     static final String TOO_MANY_PROPOSALS = "1 回の答えで見せられる案は " + Proposal.MAX_PER_ANSWER + " 件までです。";
 
     private final HelpCenter helpCenter;
     private final RequestPortal requests;
     private final RequestDesk desk;
     private final ItServiceAdministration itServices;
+    private final DepartmentDocuments documents;
 
     AssistantTools(
-            HelpCenter helpCenter, RequestPortal requests, RequestDesk desk, ItServiceAdministration itServices) {
+            HelpCenter helpCenter,
+            RequestPortal requests,
+            RequestDesk desk,
+            ItServiceAdministration itServices,
+            DepartmentDocuments documents) {
         this.helpCenter = helpCenter;
         this.requests = requests;
         this.desk = desk;
         this.itServices = itServices;
+        this.documents = documents;
     }
 
     public Toolbox forAsker(User asker) {
@@ -180,6 +192,39 @@ public class AssistantTools {
                             .append('\n');
                 }
                 return text.append("やり取りは get_request で読めます。").toString();
+            });
+        }
+
+        public synchronized String searchDepartmentDocuments(String query) {
+            if (!forStaff()) {
+                return "担当者だけが使えます。";
+            }
+            return answering(() -> {
+                SearchTerms terms = new SearchTerms(query);
+                List<FoundDocument> found = documents.search(asker, terms, RESULT_LIMIT);
+                if (found.isEmpty()) {
+                    return "該当する主管部の資料はありません。";
+                }
+                StringBuilder text = new StringBuilder();
+                for (FoundDocument each : found) {
+                    DepartmentDocument document = each.document();
+                    int n = cite(
+                            "DOCUMENT:" + document.id().value(),
+                            document.title(),
+                            "/departments/" + document.department().value() + "/documents");
+                    text.append('[')
+                            .append(n)
+                            .append("] ")
+                            .append(document.title())
+                            .append(" (主管部 ")
+                            .append(each.departmentName())
+                            .append("、ファイル ")
+                            .append(document.fileName())
+                            .append(")\n")
+                            .append(each.text().isEmpty() ? "(中身を読めないファイルです)" : excerpt(each.text(), terms))
+                            .append("\n\n");
+                }
+                return text.toString().strip();
             });
         }
 
@@ -313,6 +358,19 @@ public class AssistantTools {
                         null,
                         null)
                 .toFilter();
+    }
+
+    static String excerpt(String original, SearchTerms terms) {
+        String text = Normalizer.normalize(original, Normalizer.Form.NFKC);
+        String lower = text.toLowerCase(Locale.ROOT);
+        int at = terms.terms().stream()
+                .mapToInt(lower::indexOf)
+                .filter(index -> index >= 0)
+                .min()
+                .orElse(0);
+        int start = Math.max(0, at - EXCERPT_LEAD);
+        int end = Math.min(text.length(), start + TEXT_LIMIT);
+        return (start > 0 ? "…" : "") + text.substring(start, end) + (end < text.length() ? "…" : "");
     }
 
     private static Map<FieldId, String> answersOf(@Nullable Map<String, String> fields) {

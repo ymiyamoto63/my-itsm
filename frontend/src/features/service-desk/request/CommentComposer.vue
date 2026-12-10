@@ -2,6 +2,7 @@
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { cardClass, primaryButtonClass } from '@/shared/ui/classes'
+import { useStoredDraft } from '@/shared/ui/stored-draft'
 import { useComment, type CommentAuthor } from './api'
 import AttachButton from './AttachButton.vue'
 import AttachmentDraftList from './AttachmentDraftList.vue'
@@ -14,7 +15,7 @@ const props = defineProps<{ requestKey: string; author: CommentAuthor }>()
 const { t } = useI18n()
 const comment = useComment(() => props.requestKey, props.author)
 const internal = ref(false)
-const body = ref('')
+const body = useStoredDraft(() => `draft.reply.${props.author}.${props.requestKey}`)
 const attachments = useAttachmentDrafts()
 const canSend = computed(
   () =>
@@ -193,7 +194,9 @@ function send() {
       <AttachmentDraftList :attachments="attachments" class="px-4 pb-3" />
       <div class="flex flex-wrap items-center justify-end gap-3 border-t border-line px-4 py-2.5">
         <AttachButton :attachments="attachments" />
-        <span class="mr-auto" />
+        <span class="mr-auto text-xs text-muted" data-test="draft-note">
+          {{ body.trim() === '' ? '' : t('request.composer.draftKept') }}
+        </span>
         <p v-if="comment.isError.value" role="alert" class="text-sm text-danger">
           {{ t('request.composer.failed') }}
         </p>

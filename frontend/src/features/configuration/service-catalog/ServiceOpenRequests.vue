@@ -12,7 +12,10 @@ const requests = useOpenRequests(() => props.serviceId)
 
 <template>
   <QueryState :queries="[requests]">
-    <ul class="divide-y divide-line">
+    <p v-if="requests.data.value?.length === 0" class="py-2 text-sm text-muted">
+      {{ t('serviceCatalog.noOpenRequests') }}
+    </p>
+    <ul v-else class="divide-y divide-line">
       <li
         v-for="request in requests.data.value"
         :key="request.key"

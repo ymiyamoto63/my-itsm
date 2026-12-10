@@ -28,6 +28,10 @@ class CustomerReachableUseCasesTest {
 
     private static final Map<String, String> REVIEWED_FOR_ANYONE = Map.ofEntries(
             Map.entry("AlertIntake.receive", "監視ツールからの受け口。推測できない秘密の URL で連携を特定する"),
+            Map.entry("AttemptLimits.admit", "試行の数を数えて上限なら断る。アドレスの有無を答えない"),
+            Map.entry("AttemptLimits.ensureAllowed", "上限に達したかだけを答える"),
+            Map.entry("AttemptLimits.forget", "ログインに成功した後に、そのアカウントの失敗を消す"),
+            Map.entry("AttemptLimits.record", "ログインの失敗を記録する。アドレスの有無を答えない"),
             Map.entry("ApiTokenSignIn.authenticate", "API トークンでのログイン。ハッシュで突き合わせ、失効と期限を確かめる"),
             Map.entry("ClientRegistration.register", "MCP のクライアントの登録。戻り先は https か手元のアドレスに限り、何の権限も渡さない"),
             Map.entry("CustomerSignUp.isOpen", "登録を受け付けているかだけを返す"),

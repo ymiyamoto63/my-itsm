@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { relativeTime } from '../relative-time'
 
-const now = Date.parse('2026-12-07T12:00:00Z')
+const now = new Date(2026, 11, 7, 12).getTime()
 const ago = (milliseconds: number) => new Date(now - milliseconds).toISOString()
 
 describe('relativeTime', () => {
