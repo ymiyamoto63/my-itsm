@@ -34,7 +34,7 @@ test('only members of the owning department handle a service', async ({ page, si
 
   await signIn('customer', `portal/${key}`)
   await page.getByRole('link', { name: /監視の相談/ }).click()
-  await page.getByLabel('要約').fill(summary)
+  await page.getByLabel('件名').fill(summary)
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page.getByText(summary)).toBeVisible()
   await signOut(page)

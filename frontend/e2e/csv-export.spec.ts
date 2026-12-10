@@ -26,7 +26,7 @@ test('an agent downloads the narrowed queue as a CSV file', async ({ page, reque
   const file = await download
   expect(file.suggestedFilename()).toBe('queue.csv')
   const csv = await readFile(await file.path(), 'utf8')
-  expect(csv.startsWith(`${String.fromCharCode(0xfeff)}"キー","要約"`)).toBe(true)
+  expect(csv.startsWith(`${String.fromCharCode(0xfeff)}"キー","件名"`)).toBe(true)
   expect(csv).toContain(`"${summary}"`)
 })
 

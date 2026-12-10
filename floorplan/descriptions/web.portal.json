@@ -30,11 +30,11 @@
     },
     "frontend/src/features/service-desk/portal/RequestForm.vue": {
       "name": "依頼フォーム部品",
-      "description": "要約・詳細と、短いテキスト・長いテキスト・選択肢の追加項目を描画する。未入力項目の強調と無効化に対応する。"
+      "description": "件名・詳細と、短いテキスト・長いテキスト・選択肢の追加項目を描画する。未入力項目の強調と無効化に対応する。"
     },
     "frontend/src/features/service-desk/portal/RequestList.vue": {
       "name": "依頼リスト部品",
-      "description": "依頼のキー・要約・種類・作成日時・状態バッジを並べ、各行を依頼詳細へのリンクにする。"
+      "description": "依頼のキー・件名・種類・作成日時・状態バッジを並べ、各行を依頼詳細へのリンクにする。"
     },
     "frontend/src/features/service-desk/portal/RequestPage.vue": {
       "name": "依頼詳細画面",

@@ -19,7 +19,7 @@ test('an agent sees the request they took on in their own work', async ({ page, 
   const summary = `社内の Wi-Fi が切れる ${String(Date.now())}`
   await signIn('customer', 'portal/NET')
   await page.getByRole('link', { name: /通信の障害/ }).click()
-  await page.getByLabel('要約').fill(summary)
+  await page.getByLabel('件名').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page).toHaveURL(/\/requests\/NET-\d+$/)

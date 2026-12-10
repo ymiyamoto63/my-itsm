@@ -4,14 +4,24 @@ import { useI18n } from 'vue-i18n'
 import { HttpError } from '@/shared/api/http'
 import { cardClass, inputClass, primaryButtonClass } from '@/shared/ui/classes'
 import ApiTokensPanel from './ApiTokensPanel.vue'
+import { useApiTokens } from './api-tokens'
 import { passwordMinLength, passwordProblem, useChangePassword } from './account-setup'
-import { useCurrentUser, useRename } from './current-user'
+import { isStaff, useCurrentUser, useRename } from './current-user'
 import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const { data: user } = useCurrentUser()
 const rename = useRename()
 const changePassword = useChangePassword()
+const tokens = useApiTokens()
+const integrationsOpen = ref(false)
+watch(
+  () => tokens.data.value?.length ?? 0,
+  (count) => {
+    if (count > 0) integrationsOpen.value = true
+  },
+  { immediate: true },
+)
 
 const displayName = ref(user.value?.displayName ?? '')
 watch(
@@ -171,7 +181,18 @@ function savePassword() {
         </div>
       </form>
 
-      <ApiTokensPanel />
+      <ApiTokensPanel v-if="isStaff(user.role)" />
+      <details
+        v-else
+        :open="integrationsOpen"
+        data-test="integrations"
+        @toggle="integrationsOpen = ($event.target as HTMLDetailsElement).open"
+      >
+        <summary class="cursor-pointer text-sm font-medium text-secondary hover:text-ink-soft">
+          {{ t('account.integrations') }}
+        </summary>
+        <ApiTokensPanel class="mt-3" />
+      </details>
     </div>
   </AppPage>
 </template>

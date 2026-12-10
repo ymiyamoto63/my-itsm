@@ -46,7 +46,11 @@ if (submitted) {
 </script>
 
 <template>
-  <AppPage width="narrow" :back="{ to: { name: 'my-requests' }, label: t('portal.myRequests') }">
+  <AppPage
+    width="narrow"
+    :heading="request.data.value ? `${request.data.value.key} ${request.data.value.summary}` : ''"
+    :back="{ to: { name: 'my-requests' }, label: t('portal.myRequests') }"
+  >
     <p
       v-if="submitted"
       role="status"

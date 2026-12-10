@@ -135,7 +135,7 @@ class EscalationApiTest extends ApiTest {
         assertThat(put(departmentPathOf(itServiceKey) + "/escalation", steps(step(1, "USER", backupId)), admin))
                 .hasStatusOk();
         String acknowledged = raise("確認済み");
-        String closed = raise("クローズ済み");
+        String closed = raise("解決済み");
         assertThat(post("/api/alerts/" + acknowledged + "/acknowledge", Map.of(), agent))
                 .hasStatusOk();
         assertThat(post("/api/alerts/" + closed + "/close", Map.of(), agent)).hasStatusOk();

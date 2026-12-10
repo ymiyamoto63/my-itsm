@@ -25,5 +25,5 @@ test('a customer finds request types and articles of every service from the help
 
   await search.fill('アカウント')
   await types.getByRole('link', { name: /アカウントの申請/ }).click()
-  await expect(page.getByLabel('要約')).toBeVisible()
+  await expect(page.getByLabel('件名')).toBeVisible()
 })

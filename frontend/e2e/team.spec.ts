@@ -94,7 +94,7 @@ test('a request of a type a team handles arrives with that team and a member as 
 
   await signIn('customer', `portal/${key}`)
   await page.getByRole('link', { name: /回線の不調/ }).click()
-  await page.getByLabel('要約').fill('社内の Wi-Fi がつながらない')
+  await page.getByLabel('件名').fill('社内の Wi-Fi がつながらない')
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page.getByText('社内の Wi-Fi がつながらない')).toBeVisible()
   const requestKey = page.url().split('/').at(-1) ?? ''

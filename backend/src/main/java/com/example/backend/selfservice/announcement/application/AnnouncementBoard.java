@@ -1,5 +1,8 @@
 package com.example.backend.selfservice.announcement.application;
 
+import com.example.backend.platform.department.application.Departments;
+import com.example.backend.platform.department.domain.Department;
+import com.example.backend.platform.department.domain.DepartmentId;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.application.ItServiceAdministration;
@@ -56,6 +59,7 @@ public class AnnouncementBoard {
     private final ItServiceReach reach;
     private final Organizations organizations;
     private final PortalAudiences audiences;
+    private final Departments departments;
 
     public AnnouncementBoard(
             ItServices itServices,
@@ -65,8 +69,10 @@ public class AnnouncementBoard {
             Clock clock,
             ItServiceReach reach,
             Organizations organizations,
-            PortalAudiences audiences) {
+            PortalAudiences audiences,
+            Departments departments) {
         this.audiences = audiences;
+        this.departments = departments;
         this.clock = clock;
         this.reach = reach;
         this.organizations = organizations;
@@ -107,6 +113,15 @@ public class AnnouncementBoard {
                 announcements.findFor(usable.stream().map(ItService::id).collect(Collectors.toSet())).stream()
                         .filter(audienceOf(viewer))
                         .toList();
+        Set<DepartmentId> systemDepartments = departments.findAll().stream()
+                .filter(Department::administersSystem)
+                .map(Department::id)
+                .collect(Collectors.toSet());
+        Set<ItServiceKey> aboutThisSystem = usable.stream()
+                .filter(itService ->
+                        systemDepartments.contains(itService.details().department()))
+                .map(ItService::key)
+                .collect(Collectors.toSet());
         return new StatusPage(
                 shownAt(now, found, null),
                 usable.stream()
@@ -122,6 +137,7 @@ public class AnnouncementBoard {
                                         .sorted(Comparator.comparing(announcement ->
                                                 announcement.draft().startsAt()))
                                         .toList()))
+                        .filter(status -> !aboutThisSystem.contains(status.key()) || status.isAnnounced())
                         .sorted(Comparator.comparing(ServiceStatus::condition).reversed())
                         .toList());
     }

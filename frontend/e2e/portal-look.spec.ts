@@ -11,7 +11,7 @@ test('a customer answers only the questions their earlier choice calls for', asy
   await expect(page.getByLabel('止まっている業務')).toHaveCount(0)
   await page.getByLabel('影響の大きさ').selectOption('全社')
   await expect(page.getByLabel('止まっている業務')).toBeVisible()
-  await page.getByLabel('要約').fill(`全社でメールが届かない ${String(Date.now())}`)
+  await page.getByLabel('件名').fill(`全社でメールが届かない ${String(Date.now())}`)
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page.getByText('入力してください').first()).toBeVisible()
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')

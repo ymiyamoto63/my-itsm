@@ -88,7 +88,7 @@ class ClaudeAgent implements AssistantAgent {
             @ToolParam(description = "list_request_forms が返したフォームの ID")
             String form,
 
-            @ToolParam(description = "依頼の要約 (1 行)") String summary,
+            @ToolParam(description = "依頼の件名 (1 行)") String summary,
 
             @ToolParam(description = "依頼の詳しい内容", required = false) @Nullable
             String details,

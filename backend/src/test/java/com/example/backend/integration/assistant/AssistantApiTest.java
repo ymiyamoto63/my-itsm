@@ -140,7 +140,7 @@ class AssistantApiTest extends ApiTest {
 
     @Test
     void staffSendInternalNotesAndAttachmentsWhileCustomersSendOnlyWhatTheySee() {
-        agentScript.answerWith(new ScriptedAssistantAgent.Script(List.of("要約です"), List.of(), false));
+        agentScript.answerWith(new ScriptedAssistantAgent.Script(List.of("まとめです"), List.of(), false));
         String form = upload("form.txt", "text/plain", "申請の控え", alice);
         String key = submit(List.of(form));
         String log = upload("log.txt", "text/plain", "ERROR: tunnel down", agent);

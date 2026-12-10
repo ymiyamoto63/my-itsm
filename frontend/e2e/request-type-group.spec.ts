@@ -38,5 +38,5 @@ test('an admin groups request types and the customer picks one by its group', as
   await expect(page.getByRole('link', { name: /の故障/ })).toHaveCount(2)
   await filter.getByRole('button', { name: 'その他' }).click()
   await page.getByRole('link', { name: /そのほかの相談/ }).click()
-  await expect(page.getByLabel('要約')).toBeVisible()
+  await expect(page.getByLabel('件名')).toBeVisible()
 })

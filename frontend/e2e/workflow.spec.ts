@@ -36,7 +36,7 @@ test('requests of a service follow the workflow its admin draws', async ({ page,
 
   await signIn('customer', `portal/${key}`)
   await page.getByRole('link', { name: /備品の購入/ }).click()
-  await page.getByLabel('要約').fill('モニターを 1 台買いたい')
+  await page.getByLabel('件名').fill('モニターを 1 台買いたい')
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page.getByText('受付', { exact: true })).toBeVisible()
   const requestKey = page.url().split('/').at(-1) ?? ''

@@ -27,7 +27,7 @@ test('staff count the requests of a customer company by contract for the month',
 
   await signIn('customer', 'portal/NET')
   await page.getByRole('link', { name: /通信の障害/ }).click()
-  await page.getByLabel('要約').fill(`月次の報告に載る障害 ${String(Date.now())}`)
+  await page.getByLabel('件名').fill(`月次の報告に載る障害 ${String(Date.now())}`)
   await page.getByLabel('影響の大きさ').selectOption('全社')
   await page.getByLabel('止まっている業務').fill('拠点からの通信')
   await page.getByRole('button', { name: '送信' }).click()
