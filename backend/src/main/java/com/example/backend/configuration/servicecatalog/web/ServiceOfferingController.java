@@ -1,9 +1,11 @@
 package com.example.backend.configuration.servicecatalog.web;
 
 import com.example.backend.configuration.servicecatalog.application.ServiceOfferings;
+import com.example.backend.configuration.servicecatalog.domain.AvailabilityTarget;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOffering;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOptionDraft;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOptionId;
+import com.example.backend.configuration.servicecatalog.domain.ServicePlan;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanDraft;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
 import com.example.backend.platform.identity.application.SignedInUser;
@@ -11,9 +13,11 @@ import com.example.backend.platform.itservice.domain.ItServiceId;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -33,13 +37,16 @@ class ServiceOfferingController {
             @NotNull String description,
 
             @NotNull @Size(max = ServiceOffering.MAX_OPTIONS)
-            List<@NotNull UUID> optionIds) {
+            List<@NotNull UUID> optionIds,
+
+            @Nullable BigDecimal availabilityTarget) {
 
         ServicePlanDraft toDraft() {
             return new ServicePlanDraft(
                     name,
                     description,
-                    optionIds.stream().map(ServiceOptionId::new).collect(Collectors.toSet()));
+                    optionIds.stream().map(ServiceOptionId::new).collect(Collectors.toSet()),
+                    availabilityTarget == null ? null : new AvailabilityTarget(availabilityTarget));
         }
     }
 
@@ -53,7 +60,12 @@ class ServiceOfferingController {
     record OrderBody(
             @NotNull @Size(max = ServiceOffering.MAX_PLANS) List<@NotNull UUID> planIds) {}
 
-    record PlanResponse(UUID id, String name, String description, List<UUID> optionIds) {}
+    record PlanResponse(
+            UUID id,
+            String name,
+            String description,
+            List<UUID> optionIds,
+            @Nullable BigDecimal availabilityTarget) {}
 
     record OptionResponse(UUID id, String name, String description) {}
 
@@ -70,7 +82,8 @@ class ServiceOfferingController {
                                             .filter(option ->
                                                     plan.draft().options().contains(option.id()))
                                             .map(option -> option.id().value())
-                                            .toList()))
+                                            .toList(),
+                                    availabilityTargetOf(plan)))
                             .toList(),
                     offering.options().stream()
                             .map(option -> new OptionResponse(
@@ -85,6 +98,11 @@ class ServiceOfferingController {
 
     ServiceOfferingController(ServiceOfferings offerings) {
         this.offerings = offerings;
+    }
+
+    private static @Nullable BigDecimal availabilityTargetOf(ServicePlan plan) {
+        AvailabilityTarget target = plan.draft().availabilityTarget();
+        return target == null ? null : target.percent();
     }
 
     record CatalogPlanResponse(UUID id, String name, String serviceName) {}

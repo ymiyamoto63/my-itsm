@@ -85,6 +85,14 @@ const customerReportSchema = z.object({
       resolved: z.number(),
       sla: z.array(z.object({ metric: z.string(), met: z.number(), breached: z.number() })),
       ratings: z.array(z.number()).length(5),
+      availability: z
+        .object({
+          percent: z.number(),
+          downtimeMinutes: z.number(),
+          target: z.number().nullable(),
+          met: z.boolean().nullable(),
+        })
+        .nullable(),
     }),
   ),
 })

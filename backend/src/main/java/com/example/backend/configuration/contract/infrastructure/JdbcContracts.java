@@ -7,6 +7,7 @@ import com.example.backend.configuration.contract.domain.ContractOption;
 import com.example.backend.configuration.contract.domain.ContractPeriod;
 import com.example.backend.configuration.contract.domain.ContractPlan;
 import com.example.backend.configuration.contract.domain.ContractTerms;
+import com.example.backend.configuration.servicecatalog.domain.AvailabilityTarget;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOptionId;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
 import com.example.backend.platform.department.domain.BusinessCalendar;
@@ -14,6 +15,7 @@ import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.platform.organization.domain.CustomerScope;
+import java.math.BigDecimal;
 import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -25,6 +27,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -37,6 +40,7 @@ class JdbcContracts implements Contracts {
     private static final String SELECT = """
             SELECT c.id, c.service_id, s.name AS service_name, c.starts_on, c.ends_on,
                    p.id AS plan_id, p.name AS plan_name, p.description AS plan_description,
+                   p.availability_target AS plan_availability_target,
                    CASE WHEN c.company_id IS NULL THEN 'ORGANIZATION' ELSE 'COMPANY' END AS party_kind,
                    coalesce(c.company_id, c.organization_id) AS party_id,
                    coalesce(company.name, organization.name) AS party_name
@@ -242,7 +246,12 @@ class JdbcContracts implements Contracts {
                 new ContractPlan(
                         new ServicePlanId(rs.getObject("plan_id", UUID.class)),
                         rs.getString("plan_name"),
-                        rs.getString("plan_description")),
+                        rs.getString("plan_description"),
+                        availabilityTargetOf(rs.getBigDecimal("plan_availability_target"))),
                 List.of());
+    }
+
+    private static @Nullable AvailabilityTarget availabilityTargetOf(@Nullable BigDecimal percent) {
+        return percent == null ? null : new AvailabilityTarget(percent);
     }
 }

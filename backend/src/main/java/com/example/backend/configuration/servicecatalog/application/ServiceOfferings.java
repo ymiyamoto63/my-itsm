@@ -1,5 +1,6 @@
 package com.example.backend.configuration.servicecatalog.application;
 
+import com.example.backend.configuration.servicecatalog.domain.AvailabilityTarget;
 import com.example.backend.configuration.servicecatalog.domain.CatalogEntry;
 import com.example.backend.configuration.servicecatalog.domain.CatalogEntryChanged;
 import com.example.backend.configuration.servicecatalog.domain.CatalogPlan;
@@ -75,7 +76,8 @@ public class ServiceOfferings {
                 SettingChange.differences(
                         new SettingChange("plan", "", draft.name()),
                         new SettingChange("description", "", draft.description()),
-                        new SettingChange("options", "", before.optionNames(draft.options()))));
+                        new SettingChange("options", "", before.optionNames(draft.options())),
+                        new SettingChange("availabilityTarget", "", targetText(draft))));
         return offering(id);
     }
 
@@ -92,7 +94,8 @@ public class ServiceOfferings {
                 new SettingChange("plan", before.name(), draft.name()),
                 new SettingChange("description", before.description(), draft.description()),
                 new SettingChange(
-                        "options", offering.optionNames(before.options()), offering.optionNames(draft.options())));
+                        "options", offering.optionNames(before.options()), offering.optionNames(draft.options())),
+                new SettingChange("availabilityTarget", targetText(before), targetText(draft)));
         if (!changes.isEmpty()) {
             publish(actor, service, draft.name(), changes);
         }
@@ -199,6 +202,11 @@ public class ServiceOfferings {
 
     private CatalogEntry existing(ItServiceId id) {
         return services.find(id).orElseThrow(() -> new NotFoundException("no service " + id.value()));
+    }
+
+    private static String targetText(ServicePlanDraft draft) {
+        AvailabilityTarget target = draft.availabilityTarget();
+        return target == null ? "" : target.percent().toPlainString();
     }
 
     private ServicePlan existing(ServicePlanId id) {

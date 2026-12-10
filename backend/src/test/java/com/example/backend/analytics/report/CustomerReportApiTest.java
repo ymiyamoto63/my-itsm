@@ -4,11 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
 import com.jayway.jsonpath.JsonPath;
+import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -16,6 +20,8 @@ import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 class CustomerReportApiTest extends ApiTest {
+
+    private static final ZoneId TOKYO = ZoneId.of("Asia/Tokyo");
 
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
@@ -142,6 +148,64 @@ class CustomerReportApiTest extends ApiTest {
     }
 
     @Test
+    void theReportMeasuresTheAvailabilityOfEachContractFromTheOutagesThatReachIt() {
+        LocalDate yesterday = today.minusDays(1);
+        Instant midnight = yesterday.atStartOfDay(TOKYO).toInstant();
+        String elsewhere =
+                read(post("/api/organizations", Map.of("name", "停止しない拠点 " + UUID.randomUUID()), admin), "$.id");
+        announce("OUTAGE", midnight.plus(Duration.ofHours(1)), midnight.plus(Duration.ofMinutes(90)), List.of());
+        announce(
+                "OUTAGE",
+                midnight.plus(Duration.ofMinutes(75)),
+                midnight.plus(Duration.ofMinutes(105)),
+                List.of(Map.of("kind", "COMPANY", "id", company)));
+        announce(
+                "OUTAGE",
+                midnight.plus(Duration.ofMinutes(80)),
+                midnight.plus(Duration.ofMinutes(85)),
+                List.of(Map.of("kind", "ORGANIZATION", "id", organization)));
+        announce(
+                "OUTAGE",
+                midnight.plus(Duration.ofHours(5)),
+                midnight.plus(Duration.ofHours(6)),
+                List.of(Map.of("kind", "ORGANIZATION", "id", elsewhere)));
+        announce("MAINTENANCE", midnight.plus(Duration.ofHours(8)), midnight.plus(Duration.ofHours(10)), List.of());
+        announce("OUTAGE", midnight.minus(Duration.ofHours(1)), midnight.plus(Duration.ofSeconds(30)), List.of());
+
+        MvcTestResult withoutTarget = report(yesterday, yesterday, admin);
+        assertThat(number(withoutTarget, "$.contracts[0].availability.downtimeMinutes"))
+                .isEqualTo(46);
+        assertThat(decimal(withoutTarget, "$.contracts[0].availability.percent"))
+                .isEqualTo(96.840);
+        assertThat(JsonPath.<@Nullable Object>read(body(withoutTarget), "$.contracts[0].availability.target"))
+                .isNull();
+        assertThat(JsonPath.<@Nullable Object>read(body(withoutTarget), "$.contracts[0].availability.met"))
+                .isNull();
+
+        targetAvailability("99.9");
+        MvcTestResult missed = report(yesterday, yesterday, admin);
+        assertThat(decimal(missed, "$.contracts[0].availability.target")).isEqualTo(99.9);
+        assertThat(JsonPath.<Boolean>read(body(missed), "$.contracts[0].availability.met"))
+                .isFalse();
+        assertThat(JsonPath.<List<Number>>read(
+                                body(mine(yesterday, yesterday, alice)),
+                                "$.contracts[?(@.serviceName == '回線 " + itServiceKey + "')].availability.percent")
+                        .stream()
+                        .map(Number::doubleValue))
+                .containsExactly(96.840);
+
+        targetAvailability("96.84");
+        assertThat(JsonPath.<Boolean>read(body(report(yesterday, yesterday, admin)), "$.contracts[0].availability.met"))
+                .isTrue();
+        targetAvailability("96.841");
+        assertThat(JsonPath.<Boolean>read(body(report(yesterday, yesterday, admin)), "$.contracts[0].availability.met"))
+                .isFalse();
+        assertThat(JsonPath.<@Nullable Object>read(
+                        body(report(today.plusDays(1), today.plusDays(1), admin)), "$.contracts[0].availability"))
+                .isNull();
+    }
+
+    @Test
     void theReportNeedsAKnownCompanyAndAValidPeriod() {
         assertThat(report(today, today, alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get(
@@ -156,6 +220,50 @@ class CustomerReportApiTest extends ApiTest {
         assertThat(mine(far, far, alice)).hasStatus(HttpStatus.BAD_REQUEST);
         LocalDate last = LocalDate.of(9999, 12, 31);
         assertThat(mine(last, last, alice)).hasStatusOk();
+    }
+
+    private void announce(String tone, Instant startsAt, Instant endsAt, List<Map<String, String>> customers) {
+        assertThat(post(
+                        "/api/announcements",
+                        Map.of(
+                                "itServiceKey",
+                                itServiceKey,
+                                "customers",
+                                customers,
+                                "title",
+                                tone + " " + startsAt,
+                                "body",
+                                "",
+                                "tone",
+                                tone,
+                                "startsAt",
+                                startsAt.toString(),
+                                "endsAt",
+                                endsAt.toString()),
+                        admin))
+                .hasStatus(HttpStatus.CREATED);
+    }
+
+    private void targetAvailability(String percent) {
+        String plan =
+                read(get("/api/service-catalog/" + serviceIdOf(itServiceKey) + "/offering", admin), "$.plans[0].id");
+        assertThat(put(
+                        "/api/service-plans/" + plan,
+                        Map.of(
+                                "name",
+                                "標準",
+                                "description",
+                                "",
+                                "optionIds",
+                                List.of(),
+                                "availabilityTarget",
+                                new BigDecimal(percent)),
+                        admin))
+                .hasStatusOk();
+    }
+
+    private static double decimal(MvcTestResult result, String path) {
+        return JsonPath.<Number>read(body(result), path).doubleValue();
     }
 
     private static int number(MvcTestResult result, String path) {

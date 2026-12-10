@@ -6,6 +6,8 @@ import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.organization.application.Organizations;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
+import com.example.backend.platform.organization.domain.CustomerScope;
+import com.example.backend.platform.organization.domain.CustomerScopeId;
 import com.example.backend.platform.organization.domain.Memberships;
 import com.example.backend.platform.organization.domain.Organization;
 import com.example.backend.platform.organization.domain.OrganizationId;
@@ -73,6 +75,25 @@ class JdbcOrganizations implements Organizations {
             organizations.add(new OrganizationId(rs.getObject("id", UUID.class)));
             companies.add(new CustomerCompanyId(rs.getObject("company_id", UUID.class)));
         });
+        return new Memberships(organizations, companies);
+    }
+
+    @Override
+    public Memberships spanOf(CustomerScopeId scope) {
+        Set<OrganizationId> organizations = new HashSet<>();
+        Set<CustomerCompanyId> companies = new HashSet<>();
+        if (scope.kind() == CustomerScope.Kind.COMPANY) {
+            companies.add(new CustomerCompanyId(scope.id()));
+        }
+        jdbc.sql(
+                        scope.kind() == CustomerScope.Kind.COMPANY
+                                ? "SELECT id, company_id FROM organizations WHERE company_id = :id"
+                                : "SELECT id, company_id FROM organizations WHERE id = :id")
+                .param("id", scope.id())
+                .query(rs -> {
+                    organizations.add(new OrganizationId(rs.getObject("id", UUID.class)));
+                    companies.add(new CustomerCompanyId(rs.getObject("company_id", UUID.class)));
+                });
         return new Memberships(organizations, companies);
     }
 

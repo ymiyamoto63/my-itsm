@@ -9221,9 +9221,35 @@
         },
         "required" : [ "contracts", "from", "to" ]
       },
+      "com.example.backend.analytics.report.web.CustomerReportResponse.AvailabilityItem" : {
+        "type" : "object",
+        "properties" : {
+          "downtimeMinutes" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "met" : {
+            "type" : [ "boolean", "null" ]
+          },
+          "percent" : {
+            "type" : "number"
+          },
+          "target" : {
+            "type" : [ "number", "null" ]
+          }
+        },
+        "required" : [ "downtimeMinutes", "percent" ]
+      },
       "com.example.backend.analytics.report.web.CustomerReportResponse.ContractItem" : {
         "type" : "object",
         "properties" : {
+          "availability" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/com.example.backend.analytics.report.web.CustomerReportResponse.AvailabilityItem"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "created" : {
             "type" : "integer",
             "format" : "int32"
@@ -10177,6 +10203,9 @@
       "com.example.backend.configuration.servicecatalog.web.ServiceOfferingController.PlanBody" : {
         "type" : "object",
         "properties" : {
+          "availabilityTarget" : {
+            "type" : [ "number", "null" ]
+          },
           "description" : {
             "type" : "string"
           },
@@ -10198,6 +10227,9 @@
       "com.example.backend.configuration.servicecatalog.web.ServiceOfferingController.PlanResponse" : {
         "type" : "object",
         "properties" : {
+          "availabilityTarget" : {
+            "type" : [ "number", "null" ]
+          },
           "description" : {
             "type" : "string"
           },

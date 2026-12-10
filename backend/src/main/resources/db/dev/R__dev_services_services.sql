@@ -42,3 +42,13 @@ JOIN service_plans sp ON sp.service_id = p.id AND sp.name = 'プレミアム'
 JOIN service_options o ON o.service_id = p.id AND o.name = '長期バックアップ'
 WHERE p.key = 'CLD'
 ON CONFLICT DO NOTHING;
+
+UPDATE service_plans sp
+SET availability_target = x.target
+FROM services p, (VALUES
+    ('NET', '標準', 99.9),
+    ('CLD', '標準', 99.5),
+    ('CLD', 'プレミアム', 99.95)
+) AS x (service_key, plan_name, target)
+WHERE p.id = sp.service_id AND p.key = x.service_key AND sp.name = x.plan_name
+  AND sp.availability_target IS NULL;

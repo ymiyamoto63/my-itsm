@@ -161,7 +161,14 @@ interface Schemas {
     from: string
     to: string
   }
+  "com.example.backend.analytics.report.web.CustomerReportResponse.AvailabilityItem": {
+    downtimeMinutes: number
+    met?: boolean | null
+    percent: number
+    target?: number | null
+  }
   "com.example.backend.analytics.report.web.CustomerReportResponse.ContractItem": {
+    availability?: Schemas["com.example.backend.analytics.report.web.CustomerReportResponse.AvailabilityItem"] | null
     created: number
     id: string
     party: Schemas["com.example.backend.analytics.report.web.CustomerReportResponse.Party"]
@@ -420,11 +427,13 @@ interface Schemas {
     planIds: (string)[]
   }
   "com.example.backend.configuration.servicecatalog.web.ServiceOfferingController.PlanBody": {
+    availabilityTarget?: number | null
     description: string
     name: string
     optionIds: (string)[]
   }
   "com.example.backend.configuration.servicecatalog.web.ServiceOfferingController.PlanResponse": {
+    availabilityTarget?: number | null
     description: string
     id: string
     name: string

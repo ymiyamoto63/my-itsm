@@ -2,8 +2,13 @@ package com.example.backend.configuration.servicecatalog.domain;
 
 import com.example.backend.shared.domain.Text;
 import java.util.Set;
+import org.jspecify.annotations.Nullable;
 
-public record ServicePlanDraft(String name, String description, Set<ServiceOptionId> options) {
+public record ServicePlanDraft(
+        String name,
+        String description,
+        Set<ServiceOptionId> options,
+        @Nullable AvailabilityTarget availabilityTarget) {
 
     public static final int NAME_LIMIT = 100;
     public static final int DESCRIPTION_LIMIT = 1_000;
@@ -15,6 +20,6 @@ public record ServicePlanDraft(String name, String description, Set<ServiceOptio
     }
 
     public static ServicePlanDraft standard() {
-        return new ServicePlanDraft("標準", "", Set.of());
+        return new ServicePlanDraft("標準", "", Set.of(), null);
     }
 }

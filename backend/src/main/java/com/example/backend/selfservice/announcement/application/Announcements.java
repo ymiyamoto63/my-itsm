@@ -16,6 +16,8 @@ public interface Announcements {
 
     List<Announcement> findFor(Collection<ItServiceId> itServices);
 
+    List<Announcement> findOutages(ItServiceId itService, Instant from, Instant to);
+
     Optional<Announcement> find(AnnouncementId id);
 
     List<Announcement> findByIds(Collection<AnnouncementId> ids);

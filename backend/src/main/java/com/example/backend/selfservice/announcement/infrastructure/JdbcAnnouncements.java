@@ -60,6 +60,19 @@ class JdbcAnnouncements implements Announcements {
     }
 
     @Override
+    public List<Announcement> findOutages(ItServiceId itService, Instant from, Instant to) {
+        return jdbc.sql(SELECT + """
+                         WHERE a.service_id = :itService AND a.tone = 'OUTAGE'
+                           AND a.starts_at < :to AND (a.ends_at IS NULL OR a.ends_at > :from)
+                        """ + ORDER)
+                .param("itService", itService.value())
+                .param("from", OffsetDateTime.ofInstant(from, ZoneOffset.UTC))
+                .param("to", OffsetDateTime.ofInstant(to, ZoneOffset.UTC))
+                .query(JdbcAnnouncements::map)
+                .list();
+    }
+
+    @Override
     public Optional<Announcement> find(AnnouncementId id) {
         return jdbc.sql(SELECT + " WHERE a.id = :id")
                 .param("id", id.value())

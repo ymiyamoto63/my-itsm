@@ -129,6 +129,9 @@ function submit() {
       </div>
       <AssetCustomerPicker @pick="addCustomer" />
     </fieldset>
+    <p v-if="tone === 'OUTAGE'" class="text-xs text-muted">
+      {{ t('announcement.outageCounts') }}
+    </p>
     <p v-if="endsBeforeStart" class="text-sm text-warning">
       {{ t('announcement.endsBeforeStart') }}
     </p>

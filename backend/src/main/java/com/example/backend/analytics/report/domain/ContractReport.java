@@ -9,6 +9,7 @@ import com.example.backend.servicedesk.satisfaction.domain.Satisfaction;
 import com.example.backend.servicedesk.sla.domain.SlaReadings;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 
 public record ContractReport(
         ContractId contract,
@@ -18,7 +19,8 @@ public record ContractReport(
         int created,
         int resolved,
         List<ItServiceReport.SlaResult> sla,
-        List<Integer> ratings) {
+        List<Integer> ratings,
+        @Nullable Availability availability) {
 
     public ContractReport {
         sla = List.copyOf(sla);
@@ -29,7 +31,8 @@ public record ContractReport(
             Contract contract,
             List<ServiceRequest> created,
             SlaReadings readings,
-            Map<RequestId, Satisfaction> satisfactions) {
+            Map<RequestId, Satisfaction> satisfactions,
+            @Nullable Availability availability) {
         return new ContractReport(
                 contract.id(),
                 contract.serviceName(),
@@ -40,6 +43,7 @@ public record ContractReport(
                         .filter(request -> !request.status().category().isOpen())
                         .count(),
                 ItServiceReport.slaOf(created, readings),
-                ItServiceReport.ratingsOf(created, satisfactions));
+                ItServiceReport.ratingsOf(created, satisfactions),
+                availability);
     }
 }

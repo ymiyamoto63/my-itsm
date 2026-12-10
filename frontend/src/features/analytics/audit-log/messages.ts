@@ -105,6 +105,7 @@ export const auditLogMessages = {
       planOrder: 'プランの順位 (下位 < 上位)',
       option: 'オプション',
       options: '含むオプション',
+      availabilityTarget: '稼働率の目標',
       contractOptions: '足したオプション',
       requiredOption: '必要なオプション',
       members: '当番のメンバー',

@@ -26,6 +26,17 @@ test('an admin offers plans with options and agents see them', async ({ page, si
     /プレミアム.*含むオプション: 版の履歴/,
   ])
 
+  await plans.getByRole('button', { name: 'プレミアム を編集' }).click()
+  await plans.getByLabel('稼働率の目標').fill('99.9999')
+  await expect(plans.getByText('小数第 3 位までで入れてください。')).toBeVisible()
+  await expect(plans.getByRole('button', { name: '保存' })).toBeDisabled()
+  await plans.getByLabel('稼働率の目標').fill('99.95')
+  await plans.getByRole('button', { name: '保存' }).click()
+  await expect(plans.getByRole('listitem')).toHaveText([
+    /標準/,
+    /プレミアム.*稼働率の目標: 99\.95%/,
+  ])
+
   await plans.getByRole('button', { name: 'プレミアム を 1 つ下位へ' }).click()
   await expect(plans.getByRole('listitem')).toHaveText([/プレミアム/, /標準/])
 

@@ -26,3 +26,12 @@ FROM announcements a
 JOIN organizations o ON o.name = 'サンプル工業'
 WHERE a.title = 'サンプル工業 本社工場の回線を切り替えます'
 ON CONFLICT DO NOTHING;
+
+INSERT INTO announcements (service_id, title, body, tone, starts_at, ends_at)
+SELECT p.id, 'VPN につながりにくくなっていました',
+       E'VPN の装置の故障で、40 分ほどつながりにくくなっていました。装置を交換し、復旧しました。',
+       'OUTAGE', date_trunc('hour', now()) - interval '3 days 2 hours',
+       date_trunc('hour', now()) - interval '3 days 2 hours' + interval '40 minutes'
+FROM services p
+WHERE p.key = 'NET'
+  AND NOT EXISTS (SELECT 1 FROM announcements existing WHERE existing.title = 'VPN につながりにくくなっていました');
