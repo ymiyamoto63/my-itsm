@@ -1,7 +1,7 @@
 package com.example.backend.selfservice.knowledge.web;
 
+import com.example.backend.platform.itservice.domain.Audience;
 import com.example.backend.selfservice.knowledge.domain.Article;
-import com.example.backend.selfservice.knowledge.domain.ArticleAudience;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -12,7 +12,7 @@ record ArticleResponse(
         String title,
         String body,
         boolean published,
-        ArticleAudience audience,
+        Audience audience,
         List<ArticleCustomer> customers,
         Instant updatedAt,
         int helpful,

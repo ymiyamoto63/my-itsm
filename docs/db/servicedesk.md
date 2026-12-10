@@ -489,6 +489,57 @@ erDiagram
 | コメント | `comment` | |
 | 評価日時 | `rated_at` | |
 
+## 配布ファイル
+
+主管部がサービスの画面からお客様に配るファイル。公開範囲は記事と同じ。承認が要るときは、承認を「配布ファイルの公開」の変更の依頼で受ける。
+
+```mermaid
+erDiagram
+    service_files["配布ファイル"]
+    service_file_customers["配布ファイルの顧客"]
+    customer_companies["顧客企業 [platform]"]
+    organizations["組織 [platform]"]
+    service_requests["依頼"]
+    services["サービス [platform]"]
+    users["利用者 [platform]"]
+    customer_companies |o--o{ service_file_customers : "顧客企業"
+    service_files ||--o{ service_file_customers : "配布ファイル"
+    organizations |o--o{ service_file_customers : "組織"
+    service_requests |o--o{ service_files : "承認の依頼"
+    services ||--o{ service_files : "サービス"
+    users ||--o{ service_files : "登録した人"
+```
+
+### 配布ファイル (`service_files`)
+
+サービスに付く配布ファイル。主管部の責任者が指定した顧客かスタッフだけに配るときは登録と同時に公開中、それ以外は承認待ちで登録し、承認の結果で公開中か却下になる。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 配布ファイル ID | `id` | |
+| サービス | `service_id` | サービスを消すと一緒に消える |
+| 題名 | `title` | 1 から 200 文字 |
+| ファイル名 | `file_name` | 依頼の添付と同じく、制御文字と `/`・`\` を `_` に置き換えたもの |
+| 種類 | `content_type` | |
+| 大きさ | `size` | バイト数。10 MB まで |
+| 中身 | `content` | |
+| 公開範囲 | `audience` | `PUBLIC` (一般公開)・`CONTRACTED` (サービスを契約している顧客)・`CUSTOMERS` (指定した顧客)・`STAFF` (スタッフだけ) |
+| 状態 | `state` | `AWAITING_APPROVAL` (承認待ち)・`PUBLISHED` (公開中)・`DECLINED` (却下) |
+| 承認の依頼 | `approval_request_id` | 承認を受けた変更の依頼。承認が要らなかったときと、依頼を消したときは空 |
+| 登録した人 | `uploader_id` | |
+| 登録日時 | `uploaded_at` | |
+| 公開の期限 | `expires_at` | 過ぎるとお客様には見えない。空なら期限なし |
+
+### 配布ファイルの顧客 (`service_file_customers`)
+
+公開範囲が指定した顧客の配布ファイルを読める顧客企業か組織。どちらか一方を持つ。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 配布ファイル | `file_id` | |
+| 顧客企業 | `company_id` | |
+| 組織 | `organization_id` | |
+
 ## 物理設計
 
 この節は `node scripts/check-db-docs.mjs --write` が、Flyway のマイグレーションを使い捨ての PostgreSQL に適用し、そのカタログから生成する。手で編集しない。表と列の論理名は前半の論理設計から取る。CI はマイグレーションとこの節が食い違うと失敗する。ほかのドメインの表への参照には `[ドメイン]` を付ける。DBMS とすべての表の一覧は [DB の設計書](README.md) にある。
@@ -522,6 +573,8 @@ erDiagram
 | [`reply_templates`](#reply_templates) | 返信の定型文 | 対応の支援 | `V43__create_reply_templates.sql` |
 | [`saved_queue_filters`](#saved_queue_filters) | 保存フィルター | 対応の支援 | `V10__create_saved_queue_filters.sql` |
 | [`satisfaction_ratings`](#satisfaction_ratings) | 満足度の評価 | 対応の支援 | `V22__create_satisfaction_ratings.sql` |
+| [`service_files`](#service_files) | 配布ファイル | 配布ファイル | `V129__add_service_files.sql` |
+| [`service_file_customers`](#service_file_customers) | 配布ファイルの顧客 | 配布ファイル | `V129__add_service_files.sql` |
 
 ### 依頼 の表
 
@@ -1327,3 +1380,74 @@ erDiagram
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `satisfaction_ratings_pkey` | 一意 | 制約 | `btree (request_id)` |
+
+### 配布ファイル の表
+
+#### service_files
+
+論理名: 配布ファイル / 主題領域: 配布ファイル / 作成したマイグレーション: `V129__add_service_files.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `id` | 配布ファイル ID | `uuid` | NOT NULL |  | PK |
+| 2 | `service_id` | サービス | `uuid` | NOT NULL |  | FK |
+| 3 | `title` | 題名 | `text` | NOT NULL |  |  |
+| 4 | `file_name` | ファイル名 | `text` | NOT NULL |  |  |
+| 5 | `content_type` | 種類 | `text` | NOT NULL |  |  |
+| 6 | `size` | 大きさ | `integer` | NOT NULL |  |  |
+| 7 | `content` | 中身 | `bytea` | NOT NULL |  |  |
+| 8 | `audience` | 公開範囲 | `text` | NOT NULL |  |  |
+| 9 | `state` | 状態 | `text` | NOT NULL |  |  |
+| 10 | `approval_request_id` | 承認の依頼 | `uuid` | NULL |  | FK |
+| 11 | `uploader_id` | 登録した人 | `uuid` | NOT NULL |  | FK |
+| 12 | `uploaded_at` | 登録日時 | `timestamp with time zone` | NOT NULL | `clock_timestamp()` |  |
+| 13 | `expires_at` | 公開の期限 | `timestamp with time zone` | NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `service_files_audience_is_known` | 検査 |  | `CHECK ((audience = ANY (ARRAY['PUBLIC'::text, 'CONTRACTED'::text, 'CUSTOMERS'::text, 'STAFF'::text])))` |
+| `service_files_size_check` | 検査 |  | `CHECK ((size > 0))` |
+| `service_files_state_is_known` | 検査 |  | `CHECK ((state = ANY (ARRAY['AWAITING_APPROVAL'::text, 'PUBLISHED'::text, 'DECLINED'::text])))` |
+| `service_files_title_check` | 検査 |  | `CHECK (((length(title) >= 1) AND (length(title) <= 200)))` |
+| `service_files_approval_request_id_fkey` | 外部キー | [`service_requests`](#service_requests) | `FOREIGN KEY (approval_request_id) REFERENCES service_requests(id) ON DELETE SET NULL` |
+| `service_files_service_id_fkey` | 外部キー | [`services`](platform.md#services) [platform] | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
+| `service_files_uploader_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (uploader_id) REFERENCES users(id)` |
+| `service_files_pkey` | 主キー |  | `PRIMARY KEY (id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `service_files_approval_request_id_idx` |  |  | `btree (approval_request_id)` |
+| `service_files_pkey` | 一意 | 制約 | `btree (id)` |
+| `service_files_service_id_idx` |  |  | `btree (service_id)` |
+| `service_files_uploader_id_idx` |  |  | `btree (uploader_id)` |
+
+#### service_file_customers
+
+論理名: 配布ファイルの顧客 / 主題領域: 配布ファイル / 作成したマイグレーション: `V129__add_service_files.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `file_id` | 配布ファイル | `uuid` | NOT NULL |  | FK |
+| 2 | `company_id` | 顧客企業 | `uuid` | NULL |  | FK |
+| 3 | `organization_id` | 組織 | `uuid` | NULL |  | FK |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `service_file_customers_customer_is_one` | 検査 |  | `CHECK ((num_nonnulls(company_id, organization_id) = 1))` |
+| `service_file_customers_company_id_fkey` | 外部キー | [`customer_companies`](platform.md#customer_companies) [platform] | `FOREIGN KEY (company_id) REFERENCES customer_companies(id) ON DELETE CASCADE` |
+| `service_file_customers_file_id_fkey` | 外部キー | [`service_files`](#service_files) | `FOREIGN KEY (file_id) REFERENCES service_files(id) ON DELETE CASCADE` |
+| `service_file_customers_organization_id_fkey` | 外部キー | [`organizations`](platform.md#organizations) [platform] | `FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `service_file_customers_company` |  |  | `btree (company_id)` |
+| `service_file_customers_key` | 一意 |  | `btree (file_id, COALESCE(company_id, organization_id))` |
+| `service_file_customers_organization` |  |  | `btree (organization_id)` |

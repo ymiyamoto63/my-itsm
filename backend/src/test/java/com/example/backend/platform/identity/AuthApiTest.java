@@ -82,6 +82,21 @@ class AuthApiTest extends ApiTest {
     }
 
     @Test
+    void aSessionChangesDataOnlyWithACsrfTokenAndNeverReachesTheTokenOnlyPaths() {
+        MockHttpSession session = (MockHttpSession) signIn(EMAIL, PASSWORD);
+
+        assertThat(mvc.post().uri("/api/auth/logout").session(session)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(mvc.post()
+                        .uri("/api/mcp")
+                        .session(session)
+                        .header("Accept", "application/json, text/event-stream")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"jsonrpc\": \"2.0\", \"id\": 1, \"method\": \"tools/list\"}"))
+                .hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(mvc.get().uri("/api/auth/me").session(session)).hasStatusOk();
+    }
+
+    @Test
     void unknownPathsAreDenied() {
         assertThat(mvc.get().uri("/internal")).hasStatus(HttpStatus.UNAUTHORIZED);
     }
