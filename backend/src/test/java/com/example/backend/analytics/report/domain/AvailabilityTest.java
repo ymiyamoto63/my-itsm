@@ -24,6 +24,7 @@ class AvailabilityTest {
                                 outage(75, 105),
                                 outage(80, 85),
                                 outage(105, 110),
+                                outage(-120, -60),
                                 outage(-60, 1),
                                 outage(1435, 1500),
                                 outage(2000, 2100)),
