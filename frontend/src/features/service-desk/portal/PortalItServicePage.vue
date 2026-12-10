@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AnnouncementBanner } from '@/features/self-service/announcement'
 import { PublishedArticles } from '@/features/self-service/knowledge'
+import { ServiceFiles } from '@/features/service-desk/service-file'
 import { PortalLink } from '@/features/platform/department'
 import { PortalBanner, useItService, useRequestTypes } from '@/features/platform/it-service'
 import { cardClass } from '@/shared/ui/classes'
@@ -122,6 +123,7 @@ function chipClass(pressed: boolean) {
           </section>
         </template>
 
+        <ServiceFiles :it-service-key="itServiceKey" class="mt-10" />
         <PublishedArticles :it-service-key="itServiceKey" class="mt-10" />
       </template>
     </QueryState>

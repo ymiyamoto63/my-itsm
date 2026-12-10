@@ -163,7 +163,7 @@
     },
     "/api/account/tokens" : {
       "get" : {
-        "operationId" : "list_17",
+        "operationId" : "list_18",
         "responses" : {
           "200" : {
             "content" : {
@@ -384,7 +384,7 @@
     },
     "/api/announcements" : {
       "get" : {
-        "operationId" : "list_16",
+        "operationId" : "list_17",
         "responses" : {
           "200" : {
             "content" : {
@@ -563,7 +563,7 @@
     },
     "/api/asset-types" : {
       "get" : {
-        "operationId" : "list_15",
+        "operationId" : "list_16",
         "responses" : {
           "200" : {
             "content" : {
@@ -857,7 +857,7 @@
     },
     "/api/assets/{id}/relations" : {
       "get" : {
-        "operationId" : "list_14",
+        "operationId" : "list_15",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1056,7 +1056,7 @@
     },
     "/api/attachments" : {
       "post" : {
-        "operationId" : "upload",
+        "operationId" : "upload_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1090,7 +1090,7 @@
     },
     "/api/attachments/{id}" : {
       "get" : {
-        "operationId" : "download",
+        "operationId" : "download_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1415,7 +1415,7 @@
     },
     "/api/customer-companies" : {
       "get" : {
-        "operationId" : "list_13",
+        "operationId" : "list_14",
         "responses" : {
           "200" : {
             "content" : {
@@ -1697,7 +1697,7 @@
     },
     "/api/departments" : {
       "get" : {
-        "operationId" : "list_12",
+        "operationId" : "list_13",
         "responses" : {
           "200" : {
             "content" : {
@@ -3110,7 +3110,7 @@
     },
     "/api/queue/filters" : {
       "get" : {
-        "operationId" : "list_11",
+        "operationId" : "list_12",
         "responses" : {
           "200" : {
             "content" : {
@@ -4048,7 +4048,7 @@
     },
     "/api/requests/{key}/links" : {
       "get" : {
-        "operationId" : "list_10",
+        "operationId" : "list_11",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -4843,7 +4843,7 @@
     },
     "/api/requests/{key}/tasks" : {
       "get" : {
-        "operationId" : "list_9",
+        "operationId" : "list_10",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -5047,7 +5047,7 @@
     },
     "/api/requests/{key}/work-logs" : {
       "get" : {
-        "operationId" : "list_8",
+        "operationId" : "list_9",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -5107,7 +5107,7 @@
     },
     "/api/service-catalog" : {
       "get" : {
-        "operationId" : "list_22",
+        "operationId" : "list_23",
         "responses" : {
           "200" : {
             "content" : {
@@ -5795,7 +5795,7 @@
     },
     "/api/services/{key}/alert-integrations" : {
       "get" : {
-        "operationId" : "list_7",
+        "operationId" : "list_8",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -5858,7 +5858,7 @@
     },
     "/api/services/{key}/alert-integrations/{id}" : {
       "delete" : {
-        "operationId" : "delete_16",
+        "operationId" : "delete_17",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -5885,7 +5885,7 @@
     },
     "/api/services/{key}/alerts" : {
       "get" : {
-        "operationId" : "list_21",
+        "operationId" : "list_22",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -6267,7 +6267,7 @@
     },
     "/api/services/{key}/automation/rules" : {
       "get" : {
-        "operationId" : "list_6",
+        "operationId" : "list_7",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -6436,7 +6436,7 @@
     },
     "/api/services/{key}/customer-notices" : {
       "get" : {
-        "operationId" : "list_20",
+        "operationId" : "list_21",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -6622,9 +6622,132 @@
         "tags" : [ "it-service-controller" ]
       }
     },
+    "/api/services/{key}/files" : {
+      "get" : {
+        "operationId" : "list_6",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/com.example.backend.servicedesk.servicefile.web.ServiceFileResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "service-file-controller" ]
+      },
+      "post" : {
+        "operationId" : "upload",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/com.example.backend.servicedesk.servicefile.web.ServiceFileRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/com.example.backend.servicedesk.servicefile.web.ServiceFileResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "service-file-controller" ]
+      }
+    },
+    "/api/services/{key}/files/{id}" : {
+      "delete" : {
+        "operationId" : "delete_15",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "service-file-controller" ]
+      },
+      "get" : {
+        "operationId" : "download",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "service-file-controller" ]
+      }
+    },
     "/api/services/{key}/plan-slas" : {
       "get" : {
-        "operationId" : "list_19",
+        "operationId" : "list_20",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -7518,7 +7641,7 @@
     },
     "/api/services/{key}/teams" : {
       "get" : {
-        "operationId" : "list_18",
+        "operationId" : "list_19",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -7610,7 +7733,7 @@
     },
     "/api/services/{key}/webhooks/{id}" : {
       "delete" : {
-        "operationId" : "delete_15",
+        "operationId" : "delete_16",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -13859,6 +13982,98 @@
           }
         },
         "required" : [ "displayName", "id" ]
+      },
+      "com.example.backend.servicedesk.servicefile.web.FileCustomer" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "ORGANIZATION", "COMPANY" ]
+          }
+        },
+        "required" : [ "id", "kind" ]
+      },
+      "com.example.backend.servicedesk.servicefile.web.ServiceFileRequest" : {
+        "type" : "object",
+        "properties" : {
+          "attachmentId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "audience" : {
+            "type" : "string",
+            "enum" : [ "PUBLIC", "CONTRACTED", "CUSTOMERS", "STAFF" ]
+          },
+          "customers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/com.example.backend.servicedesk.servicefile.web.FileCustomer"
+            }
+          },
+          "expiresAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "attachmentId", "audience", "customers", "title" ]
+      },
+      "com.example.backend.servicedesk.servicefile.web.ServiceFileResponse" : {
+        "type" : "object",
+        "properties" : {
+          "approvalRequest" : {
+            "type" : [ "string", "null" ]
+          },
+          "audience" : {
+            "type" : "string",
+            "enum" : [ "PUBLIC", "CONTRACTED", "CUSTOMERS", "STAFF" ]
+          },
+          "contentType" : {
+            "type" : "string"
+          },
+          "customers" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/com.example.backend.servicedesk.servicefile.web.FileCustomer"
+            }
+          },
+          "expiresAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "fileName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "size" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "state" : {
+            "type" : "string",
+            "enum" : [ "AWAITING_APPROVAL", "PUBLISHED", "DECLINED" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "uploadedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "uploader" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "audience", "contentType", "customers", "fileName", "id", "size", "state", "title", "uploadedAt" ]
       },
       "com.example.backend.servicedesk.sla.web.GoalsBody" : {
         "type" : "object",

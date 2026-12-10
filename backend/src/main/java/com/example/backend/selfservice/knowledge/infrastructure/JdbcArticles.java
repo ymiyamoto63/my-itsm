@@ -1,12 +1,12 @@
 package com.example.backend.selfservice.knowledge.infrastructure;
 
 import com.example.backend.platform.identity.domain.UserId;
+import com.example.backend.platform.itservice.domain.Audience;
 import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.organization.domain.CustomerScope;
 import com.example.backend.platform.organization.domain.CustomerScopeId;
 import com.example.backend.selfservice.knowledge.application.Articles;
 import com.example.backend.selfservice.knowledge.domain.Article;
-import com.example.backend.selfservice.knowledge.domain.ArticleAudience;
 import com.example.backend.selfservice.knowledge.domain.ArticleDraft;
 import com.example.backend.selfservice.knowledge.domain.ArticleId;
 import com.example.backend.selfservice.knowledge.domain.Feedback;
@@ -207,7 +207,7 @@ class JdbcArticles implements Articles {
                 rs.getString("title"),
                 rs.getString("body"),
                 rs.getBoolean("published"),
-                ArticleAudience.valueOf(rs.getString("audience")),
+                Audience.valueOf(rs.getString("audience")),
                 customersOf(rs),
                 rs.getObject("updated_at", OffsetDateTime.class).toInstant(),
                 new Feedback(rs.getInt("helpful"), rs.getInt("unhelpful")),

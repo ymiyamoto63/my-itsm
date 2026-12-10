@@ -14,6 +14,7 @@ import com.example.backend.itsm.change.domain.ChangeResult;
 import com.example.backend.platform.branding.domain.BrandColor;
 import com.example.backend.platform.department.domain.DepartmentRole;
 import com.example.backend.platform.identity.domain.Role;
+import com.example.backend.platform.itservice.domain.Audience;
 import com.example.backend.platform.itservice.domain.FieldKind;
 import com.example.backend.platform.itservice.domain.PortalColor;
 import com.example.backend.platform.itservice.domain.PortalIcon;
@@ -22,13 +23,13 @@ import com.example.backend.platform.team.domain.AssignmentMethod;
 import com.example.backend.platform.workflow.domain.ApprovalScope;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.selfservice.announcement.domain.Tone;
-import com.example.backend.selfservice.knowledge.domain.ArticleAudience;
 import com.example.backend.servicedesk.link.domain.LinkKind;
 import com.example.backend.servicedesk.request.domain.ActivityChange;
 import com.example.backend.servicedesk.request.domain.ChangeRisk;
 import com.example.backend.servicedesk.request.domain.Priority;
 import com.example.backend.servicedesk.request.domain.QueueOrder;
 import com.example.backend.servicedesk.request.domain.SlaCondition;
+import com.example.backend.servicedesk.servicefile.domain.FileState;
 import com.example.backend.servicedesk.sla.domain.SlaStart;
 import com.example.backend.servicedesk.sla.domain.SlaStop;
 import com.example.backend.servicedesk.task.domain.TaskStatus;
@@ -95,7 +96,9 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("teams_assignment_is_known", namesOf(AssignmentMethod.values())),
             Map.entry("staff_fields_kind_is_known", namesOf(FieldKind.values())),
             Map.entry("announcements_tone_is_known", namesOf(Tone.values())),
-            Map.entry("articles_audience_is_known", namesOf(ArticleAudience.values())),
+            Map.entry("articles_audience_is_known", namesOf(Audience.values())),
+            Map.entry("service_files_audience_is_known", namesOf(Audience.values())),
+            Map.entry("service_files_state_is_known", namesOf(FileState.values())),
             Map.entry("change_records_result_is_known", namesOf(ChangeResult.values())),
             Map.entry("request_tasks_status_is_known", namesOf(TaskStatus.values())),
             Map.entry("request_assessments_impact_is_known", namesOf(ImpactLevel.values())),

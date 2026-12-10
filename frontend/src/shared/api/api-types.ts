@@ -1492,6 +1492,31 @@ interface Schemas {
     displayName: string
     id: string
   }
+  "com.example.backend.servicedesk.servicefile.web.FileCustomer": {
+    id: string
+    kind: "ORGANIZATION" | "COMPANY"
+  }
+  "com.example.backend.servicedesk.servicefile.web.ServiceFileRequest": {
+    attachmentId: string
+    audience: "PUBLIC" | "CONTRACTED" | "CUSTOMERS" | "STAFF"
+    customers: (Schemas["com.example.backend.servicedesk.servicefile.web.FileCustomer"])[]
+    expiresAt?: string | null
+    title: string
+  }
+  "com.example.backend.servicedesk.servicefile.web.ServiceFileResponse": {
+    approvalRequest?: string | null
+    audience: "PUBLIC" | "CONTRACTED" | "CUSTOMERS" | "STAFF"
+    contentType: string
+    customers: (Schemas["com.example.backend.servicedesk.servicefile.web.FileCustomer"])[]
+    expiresAt?: string | null
+    fileName: string
+    id: string
+    size: number
+    state: "AWAITING_APPROVAL" | "PUBLISHED" | "DECLINED"
+    title: string
+    uploadedAt: string
+    uploader?: string | null
+  }
   "com.example.backend.servicedesk.sla.web.GoalsBody": {
     goals: (Schemas["com.example.backend.servicedesk.sla.web.GoalsBody.Goal"])[]
   }
@@ -3286,6 +3311,40 @@ export interface Operations {
   "DELETE /api/services/{key}/email-channel": {
     path: {
       key: string
+    }
+    query: never
+    body: never
+    response: never
+  }
+  "GET /api/services/{key}/files": {
+    path: {
+      key: string
+    }
+    query: never
+    body: never
+    response: (Schemas["com.example.backend.servicedesk.servicefile.web.ServiceFileResponse"])[]
+  }
+  "POST /api/services/{key}/files": {
+    path: {
+      key: string
+    }
+    query: never
+    body: Schemas["com.example.backend.servicedesk.servicefile.web.ServiceFileRequest"]
+    response: Schemas["com.example.backend.servicedesk.servicefile.web.ServiceFileResponse"]
+  }
+  "GET /api/services/{key}/files/{id}": {
+    path: {
+      key: string
+      id: string
+    }
+    query: never
+    body: never
+    response: string
+  }
+  "DELETE /api/services/{key}/files/{id}": {
+    path: {
+      key: string
+      id: string
     }
     query: never
     body: never

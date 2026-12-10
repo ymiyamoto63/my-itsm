@@ -44,7 +44,11 @@ class StewardCoverageTest extends ApiTest {
             Map.entry("PUT /api/services/{key}/articles/{id}/feedback", "記事の評価は読んだ人がする"),
             Map.entry("POST /api/services/{key}/reply-templates", "返信の定型文は担当者が作って使う"),
             Map.entry("PUT /api/services/{key}/reply-templates/{id}", "返信の定型文は担当者が作って使う"),
-            Map.entry("DELETE /api/services/{key}/reply-templates/{id}", "返信の定型文は担当者が作って使う"));
+            Map.entry("DELETE /api/services/{key}/reply-templates/{id}", "返信の定型文は担当者が作って使う"),
+            Map.entry("POST /api/services/{key}/files", "配布ファイルは担当者が登録し、公開の要否を責任者の承認で決める"),
+            Map.entry(
+                    "DELETE /api/services/{key}/files/{id}",
+                    "配布ファイルを消せるのは登録した人と責任者・管理者だけ (ServiceFileLibrary.delete)"));
 
     private static final List<Class<? extends Annotation>> ACCESS =
             List.of(StaffOnly.class, SignedIn.class, MailGatewayOnly.class, Anyone.class);
