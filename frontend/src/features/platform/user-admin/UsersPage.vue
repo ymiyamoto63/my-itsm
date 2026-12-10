@@ -34,7 +34,7 @@ const selected = computed(() =>
 <template>
   <AppPage width="wide" :title="t('userAdmin.title')" :lead="t('userAdmin.lead')">
     <div class="mt-6 space-y-6">
-      <div class="grid gap-6 lg:grid-cols-[1fr_22rem]">
+      <div class="grid gap-6 lg:grid-cols-[1fr_22rem] lg:items-start">
         <InviteForm />
         <div class="space-y-6">
           <SignUpSetting />
@@ -63,7 +63,7 @@ const selected = computed(() =>
       </div>
 
       <QueryState :queries="[accounts]">
-        <div class="grid gap-6 lg:grid-cols-[1fr_22rem]">
+        <div class="grid gap-6 lg:grid-cols-[1fr_22rem] lg:items-start">
           <div class="min-w-0">
             <EmptyState v-if="accounts.data.value?.length === 0" :message="t('userAdmin.none')" />
             <table v-else class="w-full text-left text-sm wrap-anywhere">

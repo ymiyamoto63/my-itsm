@@ -86,15 +86,15 @@ public class DepartmentDocuments {
     }
 
     @Transactional(readOnly = true)
-    public List<FoundDocument> search(User viewer, SearchTerms terms) {
+    public List<FoundDocument> search(User viewer, SearchTerms terms, int limit) {
         List<DepartmentId> readable = departments.findAll().stream()
                 .filter(department -> mayRead(viewer, department))
                 .map(Department::id)
                 .toList();
-        return documents.withTexts(readable).stream()
-                .filter(found ->
-                        terms.matches(found.document().title(), found.document().fileName(), found.text()))
-                .toList();
+        if (readable.isEmpty()) {
+            return List.of();
+        }
+        return documents.search(readable, terms, limit);
     }
 
     private Department readable(User viewer, DepartmentId id) {

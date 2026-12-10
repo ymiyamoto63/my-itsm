@@ -9,12 +9,15 @@ import com.example.backend.platform.department.domain.DocumentUpload;
 import com.example.backend.platform.department.domain.FoundDocument;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
+import com.example.backend.shared.domain.SearchTerms;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -51,19 +54,35 @@ class JdbcDepartmentDocuments implements DepartmentDocumentStore {
     }
 
     @Override
-    public List<FoundDocument> withTexts(List<DepartmentId> departments) {
-        if (departments.isEmpty()) {
-            return List.of();
-        }
-        return jdbc.sql(
-                        COLUMNS + ", d.text_content, m.name AS department_name" + TABLES
-                                + " JOIN departments m ON m.id = d.department_id WHERE d.department_id = ANY(:departments) ORDER BY d.uploaded_at DESC, d.id DESC")
+    public List<FoundDocument> search(List<DepartmentId> departments, SearchTerms terms, int limit) {
+        List<String> words = terms.terms();
+        String matchesEveryTerm = IntStream.range(0, words.size())
+                .mapToObj(i -> " AND (" + matches("d.title", i) + " OR " + matches("d.file_name", i) + " OR "
+                        + matches("d.text_content", i) + ")")
+                .collect(Collectors.joining());
+        JdbcClient.StatementSpec statement = jdbc.sql(COLUMNS
+                        + ", d.text_content, m.name AS department_name" + TABLES
+                        + " JOIN departments m ON m.id = d.department_id WHERE d.department_id = ANY(:departments)"
+                        + matchesEveryTerm + " ORDER BY d.uploaded_at DESC, d.id DESC LIMIT :limit")
                 .param(
                         "departments",
                         departments.stream().map(DepartmentId::value).toArray(UUID[]::new))
+                .param("limit", limit);
+        for (int i = 0; i < words.size(); i++) {
+            statement = statement.param("term" + i, "%" + escapeLike(words.get(i)) + "%");
+        }
+        return statement
                 .query((rs, rowNum) ->
                         new FoundDocument(document(rs), rs.getString("department_name"), rs.getString("text_content")))
                 .list();
+    }
+
+    private static String matches(String column, int term) {
+        return "lower(normalize(" + column + ", NFKC)) LIKE :term" + term + " ESCAPE '\\'";
+    }
+
+    private static String escapeLike(String term) {
+        return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     @Override

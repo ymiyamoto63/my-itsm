@@ -213,6 +213,97 @@ test('nothing sticks over the content that follows it on a wide screen', async (
   expect(covering).toEqual([])
 })
 
+const serviceSettingSections = [
+  'offering',
+  'contracts',
+  'assets',
+  'requestTypes',
+  'workflow',
+  'staffFields',
+  'sla',
+  'portal',
+  'email',
+  'webhooks',
+  'notices',
+  'automation',
+]
+
+function misalignedFieldRows(page: Page) {
+  return page.evaluate(() => {
+    const control =
+      'input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]), select, button'
+    const visible = (element: Element) => {
+      const box = element.getBoundingClientRect()
+      return box.width > 0 && box.height > 0
+    }
+    const isField = (cell: Element) =>
+      cell.querySelector('label') !== null && cell.querySelector(control) !== null
+    const controlOf = (cell: Element) =>
+      cell.matches(control) ? cell : [...cell.querySelectorAll(control)].find(visible)
+    const overlaps = (a: DOMRect, b: DOMRect) => a.top < b.bottom && b.top < a.bottom
+    const problems: string[] = []
+    for (const container of document.querySelectorAll('main form, main form *')) {
+      const display = getComputedStyle(container).display
+      const isRow =
+        display.endsWith('grid') ||
+        (display.endsWith('flex') && getComputedStyle(container).flexDirection === 'row')
+      if (!isRow) continue
+      const cells = [...container.children].filter(visible)
+      if (!cells.some(isField)) continue
+      const rows: Element[][] = []
+      for (const cell of cells) {
+        const box = cell.getBoundingClientRect()
+        const row = rows.find((each) =>
+          each.some((other) => overlaps(other.getBoundingClientRect(), box)),
+        )
+        if (row) row.push(cell)
+        else rows.push([cell])
+      }
+      for (const row of rows) {
+        const controls = row
+          .filter((cell) => isField(cell) || cell.matches('button'))
+          .map(controlOf)
+          .filter((each) => each !== undefined)
+        if (controls.length < 2) continue
+        const bottoms = controls.map((each) => each.getBoundingClientRect().bottom)
+        if (Math.max(...bottoms) - Math.min(...bottoms) > 2)
+          problems.push(controls.map((each) => each.outerHTML.slice(0, 80)).join(' | '))
+      }
+    }
+    return problems
+  })
+}
+
+const serviceSections = serviceSettingSections.map((section) => `/services/NET?section=${section}`)
+
+for (const path of new Set([...pages, ...serviceSections])) {
+  test(`the fields of a form row on ${path} line up their inputs and buttons`, async ({
+    page,
+    signIn,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await signIn('admin', path.slice(1))
+    await page.waitForLoadState('networkidle')
+    expect(await misalignedFieldRows(page)).toEqual([])
+  })
+}
+
+test('the fields of a form row on a request and a request form line up their inputs and buttons', async ({
+  page,
+  request,
+  signIn,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await signIn('admin', '')
+  const misaligned: string[] = []
+  for (const path of await pagesWithArguments(page, request)) {
+    await page.goto(path.slice(1))
+    await page.waitForLoadState('networkidle')
+    for (const row of await misalignedFieldRows(page)) misaligned.push(`${path}: ${row}`)
+  }
+  expect(misaligned).toEqual([])
+})
+
 const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 
 async function accessibilityViolations(page: Page, path: string) {
