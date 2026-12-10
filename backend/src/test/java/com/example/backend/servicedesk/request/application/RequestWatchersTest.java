@@ -15,8 +15,14 @@ import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.organization.domain.Memberships;
 import com.example.backend.platform.workflow.domain.StatusCategory;
+import com.example.backend.servicedesk.request.domain.Activity;
+import com.example.backend.servicedesk.request.domain.ActivityChange;
+import com.example.backend.servicedesk.request.domain.ActivityId;
+import com.example.backend.servicedesk.request.domain.Actor;
 import com.example.backend.servicedesk.request.domain.ApprovalRequested;
 import com.example.backend.servicedesk.request.domain.Priority;
+import com.example.backend.servicedesk.request.domain.ReplyApprovalRequested;
+import com.example.backend.servicedesk.request.domain.ReplyDeclined;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.servicedesk.request.domain.RequestSubmitted;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
@@ -124,6 +130,35 @@ class RequestWatchersTest {
 
         assertThat(agentHeard).isEmpty();
         assertThat(otherHeard).isEmpty();
+    }
+
+    @Test
+    void onlyStaffHearAboutRepliesHeldForApprovalOrDeclined() {
+        User reporter =
+                new User(new UserId(UUID.randomUUID()), new EmailAddress("reporter@example.com"), "報告者", Role.CUSTOMER);
+        signUp(reporter);
+        List<RequestKey> reporterHeard = new ArrayList<>();
+        List<RequestKey> agentHeard = new ArrayList<>();
+        watchers.add(reporter, Memberships.NONE, Set.of(), reporterHeard::add);
+        watchers.add(AGENT, Memberships.NONE, Set.of(), agentHeard::add);
+        ServiceRequest request = TestRequests.request(
+                key(21),
+                TestRequests.status(StatusCategory.IN_PROGRESS),
+                Priority.MEDIUM,
+                Participant.of(reporter),
+                null,
+                Instant.EPOCH);
+        Activity reply = new Activity(
+                new ActivityId(UUID.randomUUID()),
+                new Actor.Person(Participant.of(AGENT), true),
+                new ActivityChange.Commented("返信", false),
+                Instant.EPOCH);
+
+        watchers.replyApprovalRequested(new ReplyApprovalRequested(request, reply, List.of()));
+        watchers.replyDeclined(new ReplyDeclined(request, reply));
+
+        assertThat(agentHeard).containsExactly(key(21), key(21));
+        assertThat(reporterHeard).isEmpty();
     }
 
     private void signUp(User user) {

@@ -55,6 +55,11 @@ class ServiceFileApiTest extends ApiTest {
         organizationA = organization("配布の組織 A " + run, "file.alice." + run + "@example.com");
         String organizationB = organization("配布の組織 B " + run, "file.bob." + run + "@example.com");
         openPortalOnlyTo(itServiceKey, List.of(), List.of(organizationA, organizationB), admin);
+        Map<String, Object> standardChange = new HashMap<>(
+                Map.of("name", "定型の変更", "description", "", "workCategory", "CHANGE", "fields", List.of()));
+        standardChange.put("standardChange", true);
+        assertThat(post("/api/services/" + itServiceKey + "/request-types", standardChange, admin))
+                .hasStatus(HttpStatus.CREATED);
         assertThat(post(
                         "/api/services/" + itServiceKey + "/request-types",
                         Map.of("name", "変更", "description", "", "workCategory", "CHANGE", "fields", List.of()),
@@ -75,6 +80,8 @@ class ServiceFileApiTest extends ApiTest {
         assertThat(readAll(get(files, alice), "$[*].title")).containsExactly("手順書");
         assertThat(get(files, alice)).bodyJson().extractingPath("$[0].uploader").isNull();
         assertThat(readAll(get(files, alice), "$[0].customers[*]")).isEmpty();
+        assertThat(readAll(get(files, lead), "$[0].customers[*].kind")).containsExactly("ORGANIZATION");
+        assertThat(readAll(get(files, lead), "$[0].customers[*].id")).containsExactly(organizationA);
         MvcTestResult downloaded = get(files + "/" + id, alice);
         assertThat(downloaded).hasStatusOk();
         assertThat(downloaded.getResponse().getContentAsByteArray())
@@ -100,6 +107,8 @@ class ServiceFileApiTest extends ApiTest {
         MvcTestResult change = get("/api/requests/" + request, lead);
         assertThat(read(change, "$.summary")).isEqualTo("配布ファイルの公開: 設定例");
         assertThat(read(change, "$.workCategory")).isEqualTo("CHANGE");
+        assertThat(read(change, "$.requestTypeName")).isEqualTo("変更");
+        assertThat(read(change, "$.details")).isEqualTo("ファイル: 設定例.txt\n公開範囲: 指定した顧客");
         assertThat(readAll(change, "$.approval.approvers[*].displayName")).containsExactlyInAnyOrder("責任者", "もう一人の責任者");
         assertThat(readAll(get("/api/requests/" + request + "/attachments", lead), "$[*].fileName"))
                 .containsExactly("設定例.txt");
@@ -128,6 +137,27 @@ class ServiceFileApiTest extends ApiTest {
 
         assertThat(readAll(get(files, lead), "$[*].state")).containsExactly("DECLINED");
         assertThat(readAll(get(files, alice), "$[*].title")).isEmpty();
+    }
+
+    @Test
+    void anUploadedFileIsUsedOnlyOnce() {
+        String attachment = read(attach("一度だけ", lead), "$.id");
+
+        assertThat(post(files, body(attachment, "一度だけ", "STAFF", List.of(), null), lead))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(post(files, body(attachment, "二度目", "STAFF", List.of(), null), lead))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    void theFileApprovalReplacesTheApprovalAskedOnArrival() {
+        askForApprovalOnArrival(itServiceKey, List.of(otherLeadEmail), admin);
+
+        String request =
+                read(upload("到着時の承認", "CUSTOMERS", List.of(organizationA), null, regular), "$.approvalRequest");
+
+        assertThat(readAll(get("/api/requests/" + request, lead), "$.approval.approvers[*].displayName"))
+                .containsExactlyInAnyOrder("責任者", "もう一人の責任者");
     }
 
     @Test

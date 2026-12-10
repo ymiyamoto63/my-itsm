@@ -32,5 +32,5 @@ public interface ServiceFiles {
 
     void conclude(ServiceFileId id, FileState state);
 
-    boolean delete(ItServiceId itService, ServiceFileId id);
+    void delete(ItServiceId itService, ServiceFileId id);
 }

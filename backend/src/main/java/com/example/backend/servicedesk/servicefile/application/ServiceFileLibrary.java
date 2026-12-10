@@ -134,9 +134,7 @@ public class ServiceFileLibrary {
         if (!file.isUploadedBy(actor.id()) && !stewards.manages(actor, key)) {
             throw new ForbiddenException("only its uploader and the leads of the department delete " + id.value());
         }
-        if (!files.delete(itService.id(), id)) {
-            throw notFound(id);
-        }
+        files.delete(itService.id(), id);
     }
 
     private static NotFoundException notFound(ServiceFileId id) {

@@ -4,6 +4,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
+import com.example.backend.platform.identity.domain.Participant;
+import com.example.backend.platform.identity.domain.UserId;
+import com.example.backend.servicedesk.request.application.RequestActivities;
+import com.example.backend.servicedesk.request.domain.ActivityId;
+import com.example.backend.servicedesk.request.domain.ReplyReview;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -11,6 +19,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -18,6 +27,9 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 class ReplyApprovalApiTest extends ApiTest {
 
     private static final AtomicInteger RUNS = new AtomicInteger();
+
+    @Autowired
+    private RequestActivities activities;
 
     private RequestPostProcessor admin;
     private RequestPostProcessor author;
@@ -74,8 +86,10 @@ class ReplyApprovalApiTest extends ApiTest {
         assertThat(mailpit.receivedBy(approverEmail))
                 .extracting(ReceivedMail::subject)
                 .contains("[" + key + "] 回答の承認をお願いします: VPN につながらない");
-        assertThat(readAll(get("/api/reply-approvals", approver), "$[*].requestKey"))
-                .containsExactly(key);
+        assertThat(comment(key, "社内のメモ", true, author)).hasStatus(HttpStatus.CREATED);
+        assertThat(get("/api/reply-approvals", approver))
+                .bodyJson()
+                .isLenientlyEqualTo("[{\"requestKey\":\"" + key + "\",\"author\":\"書いた人\",\"body\":\"再起動してください\"}]");
         assertThat(readAll(get("/api/reply-approvals", author), "$[*].requestKey"))
                 .isEmpty();
         assertThat(readAll(get("/api/reply-approvals", contractor), "$[*].requestKey"))
@@ -84,8 +98,18 @@ class ReplyApprovalApiTest extends ApiTest {
                 .extracting(ReceivedMail::text)
                 .noneMatch(text -> text.contains("再起動してください"));
 
+        String updatedBefore = read(get("/api/requests/" + key, author), "$.updatedAt");
+
         assertThat(decide(key, read(held, "$.change.id"), "APPROVED", null, approver))
                 .hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(read(get("/api/requests/" + key, author), "$.updatedAt")).isNotEqualTo(updatedBefore);
+        assertThat(activities.decideReply(
+                        new ActivityId(UUID.fromString(read(held, "$.change.id"))),
+                        ReplyReview.declinedBy(
+                                new Participant(new UserId(UUID.fromString(idOf(approverEmail))), "確かめる人"), "遅い"),
+                        Instant.now()))
+                .isFalse();
 
         MvcTestResult staffView = get("/api/requests/" + key + "/activity", author);
         assertThat(readAll(staffView, "$[?(@.change.type == 'COMMENTED')].change.review.state"))
@@ -187,6 +211,56 @@ class ReplyApprovalApiTest extends ApiTest {
         assertThat(read(comment(key, "すぐ届く", false, author), "$.change.review")).isNull();
         assertThat(readAll(get("/api/requests/" + key + "/activity", reporter), "$[*].change.body"))
                 .containsExactly("すぐ届く");
+    }
+
+    @Test
+    void aStaffReplyByMailWaitsForApprovalAndIsIgnoredWhenNoOneElseCanApprove() {
+        String address = "reply" + RUNS.get() + "@mail.test";
+        assertThat(put(
+                        "/api/services/" + itServiceKey + "/email-channel",
+                        Map.of("address", address, "requestTypeId", typeId),
+                        admin))
+                .hasStatusOk();
+        String key = submit();
+
+        assertThat(read(receive(mail(authorEmail, address, key, "メールで答えます")), "$.outcome"))
+                .isEqualTo("COMMENTED");
+        assertThat(readAll(get("/api/reply-approvals", approver), "$[*].body")).containsExactly("メールで答えます");
+        assertThat(readAll(get("/api/requests/" + key + "/activity", reporter), "$[*].change.body"))
+                .isEmpty();
+
+        jdbc.sql(
+                        "UPDATE department_members SET role = 'CONTRACT' WHERE department_id = :department AND user_id = :user")
+                .param("department", department)
+                .param("user", UUID.fromString(idOf(approverEmail)))
+                .update();
+
+        assertThat(read(receive(mail(authorEmail, address, key, "もう一度")), "$.outcome"))
+                .isEqualTo("NO_APPROVER");
+        assertThat(read(receive(mail(reporterEmail, address, key, "お客様の追記")), "$.outcome"))
+                .isEqualTo("COMMENTED");
+        assertThat(readAll(get("/api/requests/" + key + "/activity", reporter), "$[*].change.body"))
+                .containsExactly("お客様の追記");
+    }
+
+    private MvcTestResult receive(String raw) {
+        return mvc.post()
+                .uri("/api/inbound-mail")
+                .header("Authorization", "Bearer " + INBOUND_MAIL_TOKEN)
+                .contentType("message/rfc822")
+                .content(raw.getBytes(StandardCharsets.UTF_8))
+                .exchange();
+    }
+
+    private static String mail(String from, String to, String key, String text) {
+        return "Message-ID: <" + UUID.randomUUID() + "@mail.example>\r\n"
+                + "From: Sender <" + from + ">\r\n"
+                + "To: Help <" + to + ">\r\n"
+                + "Subject: Re: [" + key + "] VPN\r\n"
+                + "MIME-Version: 1.0\r\n"
+                + "Content-Type: text/plain; charset=UTF-8\r\n"
+                + "Content-Transfer-Encoding: base64\r\n\r\n"
+                + Base64.getEncoder().encodeToString(text.getBytes(StandardCharsets.UTF_8)) + "\r\n";
     }
 
     private void member(String email, String role) {

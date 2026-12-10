@@ -150,12 +150,11 @@ class JdbcServiceFiles implements ServiceFiles {
     }
 
     @Override
-    public boolean delete(ItServiceId itService, ServiceFileId id) {
-        return jdbc.sql("DELETE FROM service_files WHERE service_id = :itService AND id = :id")
-                        .param("itService", itService.value())
-                        .param("id", id.value())
-                        .update()
-                > 0;
+    public void delete(ItServiceId itService, ServiceFileId id) {
+        jdbc.sql("DELETE FROM service_files WHERE service_id = :itService AND id = :id")
+                .param("itService", itService.value())
+                .param("id", id.value())
+                .update();
     }
 
     private static ServiceFile file(ResultSet rs, int rowNum) throws SQLException {
