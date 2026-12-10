@@ -66,4 +66,21 @@ export const sharedMessages = {
     deleted: '{name} を削除しました',
     count: '{count} 件',
   },
+  csvImport: {
+    template: '見出しだけの CSV をダウンロード',
+    file: 'CSV のファイル',
+    checking: '確かめています…',
+    hasProblems:
+      '{count} 行に問題があります。直してからもう一度ファイルを選んでください。1 行でも問題があると、どの行も取り込みません。',
+    problemList: '取り込めない行',
+    line: '行',
+    problem: '問題',
+    missingColumns: '見出しに {columns} の列がありません。',
+    noRows: '取り込む行がありません。',
+    tooMany: '1 回に取り込めるのは {max} 行までです。ファイルを分けてください。',
+    failed: '取り込めませんでした。',
+    submit: '取り込む',
+    importing: '取り込んでいます…',
+    close: '閉じる',
+  },
 }

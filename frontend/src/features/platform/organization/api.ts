@@ -2,6 +2,7 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/v
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { getJson, remove, sendJson } from '@/shared/api/http'
+import type { CustomerImportRow } from './customer-import'
 
 const organizationSchema = z.object({ id: z.uuid(), name: z.string() })
 type Organization = z.infer<typeof organizationSchema>
@@ -126,4 +127,51 @@ export function useRemoveMember(id: MaybeRefOrGetter<string>) {
   return useOrganizationMutation((userId: string) =>
     remove('/api/organizations/{id}/members/{userId}', { path: { id: toValue(id), userId } }),
   )
+}
+
+const customerImportProblems = [
+  'COMPANY_MISSING',
+  'COMPANY_TOO_LONG',
+  'ORGANIZATION_TOO_LONG',
+  'ORGANIZATION_IN_OTHER_COMPANY',
+  'ORGANIZATION_MISSING',
+  'INVALID_EMAIL',
+  'NOT_A_CUSTOMER',
+  'NAME_MISSING',
+  'NAME_TOO_LONG',
+] as const
+
+const customerImportResultSchema = z.object({
+  rows: z.number(),
+  companies: z.number(),
+  organizations: z.number(),
+  invitations: z.number(),
+  memberships: z.number(),
+  imported: z.boolean(),
+  problems: z.array(z.object({ row: z.number(), problem: z.enum(customerImportProblems) })),
+})
+export type CustomerImportResult = z.infer<typeof customerImportResultSchema>
+
+export function useCheckCustomerImport() {
+  return useMutation({
+    mutationFn: (rows: CustomerImportRow[]) =>
+      sendJson(
+        'POST',
+        '/api/customer-companies/import/check',
+        { rows },
+        customerImportResultSchema,
+      ),
+  })
+}
+
+export function useApplyCustomerImport() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (rows: CustomerImportRow[]) =>
+      sendJson('POST', '/api/customer-companies/import', { rows }, customerImportResultSchema),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['organizations'] })
+      await queryClient.invalidateQueries({ queryKey: ['users'] })
+    },
+  })
 }

@@ -985,6 +985,28 @@ interface Schemas {
     name: string
     organizations: (Schemas["com.example.backend.platform.organization.web.OrganizationResponse"])[]
   }
+  "com.example.backend.platform.organization.web.CustomerImportController.ImportBody": {
+    rows: (Schemas["com.example.backend.platform.organization.web.CustomerImportController.Row"])[]
+  }
+  "com.example.backend.platform.organization.web.CustomerImportController.ImportResponse": {
+    companies: number
+    imported: boolean
+    invitations: number
+    memberships: number
+    organizations: number
+    problems: (Schemas["com.example.backend.platform.organization.web.CustomerImportController.ProblemResponse"])[]
+    rows: number
+  }
+  "com.example.backend.platform.organization.web.CustomerImportController.ProblemResponse": {
+    problem: "COMPANY_MISSING" | "COMPANY_TOO_LONG" | "ORGANIZATION_TOO_LONG" | "ORGANIZATION_IN_OTHER_COMPANY" | "ORGANIZATION_MISSING" | "INVALID_EMAIL" | "NOT_A_CUSTOMER" | "NAME_MISSING" | "NAME_TOO_LONG"
+    row: number
+  }
+  "com.example.backend.platform.organization.web.CustomerImportController.Row": {
+    company: string
+    email: string
+    name: string
+    organization: string
+  }
   "com.example.backend.platform.organization.web.MemberRequest": {
     email: string
   }
@@ -2144,6 +2166,18 @@ export interface Operations {
     }
     body: never
     response: Schemas["com.example.backend.analytics.report.web.CustomerReportResponse"]
+  }
+  "POST /api/customer-companies/import": {
+    path: never
+    query: never
+    body: Schemas["com.example.backend.platform.organization.web.CustomerImportController.ImportBody"]
+    response: Schemas["com.example.backend.platform.organization.web.CustomerImportController.ImportResponse"]
+  }
+  "POST /api/customer-companies/import/check": {
+    path: never
+    query: never
+    body: Schemas["com.example.backend.platform.organization.web.CustomerImportController.ImportBody"]
+    response: Schemas["com.example.backend.platform.organization.web.CustomerImportController.ImportResponse"]
   }
   "GET /api/customer-companies/mine": {
     path: never

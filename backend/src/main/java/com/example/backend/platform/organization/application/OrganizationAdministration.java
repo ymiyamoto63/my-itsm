@@ -17,6 +17,7 @@ import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
+import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
@@ -99,6 +100,7 @@ public class OrganizationAdministration {
         return organizations.findMembers(get(id).id());
     }
 
+    @CanIgnoreReturnValue
     @Transactional
     public User addMember(OrganizationId id, EmailAddress email, User actor) {
         Organization organization = get(id);
