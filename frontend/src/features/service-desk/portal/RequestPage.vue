@@ -91,16 +91,6 @@ if (submitted) {
             {{ t('portal.reopen') }}
           </button>
         </div>
-        <SharingCard v-if="isReporter" class="mt-6" :request="request.data.value" />
-        <ReporterAssets class="mt-6" :request-key="request.data.value.key" />
-        <ParticipantsCard
-          v-if="user.data.value && (isReporter || request.data.value.participants.length > 0)"
-          class="mt-6"
-          :request="request.data.value"
-          :can-manage="isReporter"
-          :viewer-id="user.data.value.id"
-          @left="router.push({ name: 'my-requests' })"
-        />
         <SatisfactionCard v-if="canRate" class="mt-6" :request-key="requestKey" can-rate />
         <section v-if="activity.data.value" class="mt-8">
           <h2 class="mb-3 text-sm font-semibold">{{ t('request.activity.title') }}</h2>
@@ -118,6 +108,17 @@ if (submitted) {
         >
           {{ t('portal.closed') }}
         </p>
+        <div class="mt-8 space-y-6 border-t border-line pt-6" data-test="request-settings">
+          <SharingCard v-if="isReporter" :request="request.data.value" />
+          <ReporterAssets :request-key="request.data.value.key" />
+          <ParticipantsCard
+            v-if="user.data.value && (isReporter || request.data.value.participants.length > 0)"
+            :request="request.data.value"
+            :can-manage="isReporter"
+            :viewer-id="user.data.value.id"
+            @left="router.push({ name: 'my-requests' })"
+          />
+        </div>
       </template>
     </QueryState>
   </AppPage>
