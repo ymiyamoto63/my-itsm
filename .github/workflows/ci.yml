@@ -136,6 +136,7 @@ jobs:
       - run: node scripts/check-conflict-markers.mjs
       - run: node scripts/check-architecture-doc.mjs
       - run: node scripts/check-api-types.mjs
+      - run: node scripts/check-agent-instructions.mjs
       - run: node scripts/check-retired-words.mjs
       - run: node scripts/check-product-names.mjs
       - run: node scripts/check-manual.mjs

@@ -3162,6 +3162,13 @@ SLA の目標が優先度ごとの 1 組しかなく、障害と問い合わせ�
 - main の Deploy の失敗 (12-10) は、Maven Central の 429 による一時的なもので、対象外。
 - 全クラスのミューテーションテスト (main の bea53a0、run 48606442003) は生き残りも時間切れも無く通った。機能ごとの実行時間の記録を更新した。総点検の PR (#334) で変えた機能 (`configuration.asset`、`servicedesk.request`) も、PR のミューテーションテストで生き残りは無かった。
 
+## 開発のルールを AGENTS.md に移す (2026-12-10)
+
+- 背景: ユーザーの依頼。開発のルールとコミット前のチェックを書いた `CLAUDE.md` は、1 つの AI のコーディングエージェントしか読まない名前だった。複数のツールが読む共通の名前は `AGENTS.md` で、`CLAUDE.md` が無いときは `AGENTS.md` を読むツールも増えている。
+- 変えたこと: 本文を `AGENTS.md` に移し、`CLAUDE.md` は `AGENTS.md` を読み込む 1 行 (`@AGENTS.md`) だけにした。`AGENTS.md` を直接読まない古い版や環境でも、同じルールが読み込まれるようにするため。README、`docs/architecture.md`、スキル (full-audit、model-review、phase-review) と、文書を読むスクリプト (`check-doc-references.mjs`、`check-ci-workflow.mjs`、`check-floorplan.mjs` の案内) の参照を `AGENTS.md` にした。経緯の記録 (このロードマップの過去の節) は書き換えていない。
+- マニュアル: アプリの機能と使い方は変わらないので変えていない。
+- 再発防止: `scripts/check-agent-instructions.mjs` を足した。`AGENTS.md` があり、`CLAUDE.md` が `@AGENTS.md` の 1 行だけであることを確かめる。`CLAUDE.md` にルールを書き足すと、ほかのツールから見えなくなるため。元の `CLAUDE.md` で落ちることを確かめた。
+
 ## 進行中・予定の作業
 
 - [x] フェーズ 1-1 (PR #4)
