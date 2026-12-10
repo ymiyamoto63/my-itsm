@@ -38,9 +38,6 @@ import RequestControls from './RequestControls.vue'
 import AppPage from '@/shared/ui/AppPage.vue'
 import { secondaryButtonClass } from '@/shared/ui/classes'
 import { provideFolding } from '@/shared/ui/folding'
-import ShortcutHelp from '@/shared/ui/ShortcutHelp.vue'
-import { useKeyboardShortcuts } from '@/shared/ui/shortcuts'
-import { neighborInLastQueue } from './queue-order'
 
 const props = defineProps<{ requestKey: string }>()
 
@@ -67,44 +64,6 @@ watch(
   },
 )
 const composer = ref<InstanceType<typeof CommentComposer>>()
-const controls = ref<InstanceType<typeof RequestControls>>()
-
-function openNeighbor(step: number) {
-  const key = neighborInLastQueue(props.requestKey, step)
-  if (key !== null) void router.push({ name: 'queue-request', params: { requestKey: key } })
-}
-
-const shortcuts = computed(() => [
-  {
-    key: 'j',
-    label: t('queue.shortcuts.next'),
-    run: () => {
-      openNeighbor(1)
-    },
-  },
-  {
-    key: 'k',
-    label: t('queue.shortcuts.previous'),
-    run: () => {
-      openNeighbor(-1)
-    },
-  },
-  {
-    key: 'r',
-    label: t('queue.shortcuts.reply'),
-    run: () => {
-      composer.value?.focus()
-    },
-  },
-  {
-    key: 'a',
-    label: t('queue.shortcuts.assignToMe'),
-    run: () => {
-      controls.value?.assignToMe()
-    },
-  },
-])
-const { helpOpen } = useKeyboardShortcuts(() => shortcuts.value)
 provideFolding('queue-request')
 
 const replyTools = ['templates', 'articles'] as const
@@ -207,11 +166,10 @@ function insert(text: string) {
               author="staff"
               :needs-approval="itService.data.value?.repliesNeedApproval === true"
             />
-            <ShortcutHelp v-model:open="helpOpen" :shortcuts="shortcuts" />
           </div>
         </div>
         <div class="flex flex-col gap-3">
-          <RequestControls ref="controls" :request="request.data.value" />
+          <RequestControls :request="request.data.value" />
           <AssessmentCard :key="`assessment-${requestKey}`" :request="request.data.value" />
           <ApproverCard :request="request.data.value" />
           <MajorIncidentCard

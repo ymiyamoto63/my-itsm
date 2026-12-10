@@ -21,14 +21,6 @@ export const queueMessages = {
       seeUnassigned: '未割り当ての依頼を見る',
       seeAllOpen: '未解決の依頼をすべて見る',
     },
-    shortcuts: {
-      down: '次の依頼を選ぶ',
-      up: '前の依頼を選ぶ',
-      next: 'キューの次の依頼を開く',
-      previous: 'キューの前の依頼を開く',
-      reply: '返信を書く',
-      assignToMe: '自分に割り当てる',
-    },
     limited: '新しい順に {count} 件まで表示しています。条件で絞り込んでください。',
     move: {
       title: 'ほかのサービスへ移す',
