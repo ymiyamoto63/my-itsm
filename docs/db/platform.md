@@ -12,6 +12,7 @@
 erDiagram
     users["利用者"]
     password_setup_tokens["パスワード設定トークン"]
+    limited_attempts["回数を制限する試行"]
     api_tokens["API トークン"]
     oauth_clients["MCP のクライアント"]
     oauth_codes["認可コード"]
@@ -53,6 +54,18 @@ erDiagram
 | トークンのハッシュ | `token_hash` | |
 | 利用者 | `user_id` | パスワードを設定する利用者 |
 | 有効期限 | `expires_at` | |
+
+### 回数を制限する試行 (`limited_attempts`)
+
+ログインの失敗、パスワードの再設定のメール、お客様の登録の記録。総当たりとメールの送りつけを防ぐため、アカウント (入力されたメールアドレス) ごとと送り元の IP アドレスごとに、決まった時間の中の数を数え、上限に達したら受け付けない。利用者の無いメールアドレスも数えるので、利用者は参照しない。いちばん長い時間 (1 時間) より古い行は、記録を足すときに消す。ログインに成功すると、そのアカウントのログインの失敗を消す。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| ID | `id` | |
+| 種類 | `kind` | `SIGN_IN_FAILURE` (ログインの失敗。15 分にアカウントごと 5 回、IP アドレスごと 50 回まで)、`PASSWORD_RESET` (再設定のメール)・`SIGN_UP` (お客様の登録。どちらも 1 時間にアカウントごと 3 回、IP アドレスごと 20 回まで) |
+| アカウント | `account` | 入力されたメールアドレスを小文字にしたもの |
+| 送り元の IP アドレス | `client_address` | |
+| 試行の日時 | `attempted_at` | |
 
 ### API トークン (`api_tokens`)
 
@@ -466,6 +479,7 @@ erDiagram
 | --- | --- | --- | --- |
 | [`users`](#users) | 利用者 | 利用者と組織 | `V2__create_users.sql` |
 | [`password_setup_tokens`](#password_setup_tokens) | パスワード設定トークン | 利用者と組織 | `V29__add_account_management.sql` |
+| [`limited_attempts`](#limited_attempts) | 回数を制限する試行 | 利用者と組織 | `V126__create_limited_attempts.sql` |
 | [`api_tokens`](#api_tokens) | API トークン | 利用者と組織 | `V33__create_api_tokens.sql` |
 | [`oauth_clients`](#oauth_clients) | MCP のクライアント | 利用者と組織 | `V122__create_oauth_clients.sql` |
 | [`oauth_codes`](#oauth_codes) | 認可コード | 利用者と組織 | `V122__create_oauth_clients.sql` |
@@ -477,7 +491,7 @@ erDiagram
 | [`logos`](#logos) | ロゴ | 利用者と組織 | `V86__serve_every_customer_from_one_service_desk.sql` |
 | [`departments`](#departments) | 主管部 | 主管部 | `V99__add_departments.sql` |
 | [`department_members`](#department_members) | 主管部の所属者 | 主管部 | `V99__add_departments.sql` |
-| [`department_documents`](#department_documents) | 主管部の資料 | 主管部 | `V126__add_department_documents.sql` |
+| [`department_documents`](#department_documents) | 主管部の資料 | 主管部 | `V127__add_department_documents.sql` |
 | [`services`](#services) | サービス | サービス | `V105__rename_support_desks_to_services.sql` |
 | [`request_types`](#request_types) | リクエストタイプ | リクエストタイプとフィールド | `V3__create_service_projects.sql` |
 | [`request_type_fields`](#request_type_fields) | リクエストタイプのフィールド | リクエストタイプとフィールド | `V3__create_service_projects.sql` |
@@ -547,6 +561,34 @@ erDiagram
 | --- | --- | --- | --- |
 | `password_setup_tokens_pkey` | 一意 | 制約 | `btree (token_hash)` |
 | `password_setup_tokens_user_id_idx` |  |  | `btree (user_id)` |
+
+#### limited_attempts
+
+論理名: 回数を制限する試行 / 主題領域: 利用者と組織 / 作成したマイグレーション: `V126__create_limited_attempts.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `id` | ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 2 | `kind` | 種類 | `text` | NOT NULL |  |  |
+| 3 | `account` | アカウント | `text` | NOT NULL |  |  |
+| 4 | `client_address` | 送り元の IP アドレス | `text` | NOT NULL |  |  |
+| 5 | `attempted_at` | 試行の日時 | `timestamp with time zone` | NOT NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `limited_attempts_kind_is_known` | 検査 |  | `CHECK ((kind = ANY (ARRAY['SIGN_IN_FAILURE'::text, 'PASSWORD_RESET'::text, 'SIGN_UP'::text])))` |
+| `limited_attempts_pkey` | 主キー |  | `PRIMARY KEY (id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `limited_attempts_account` |  |  | `btree (kind, account, attempted_at)` |
+| `limited_attempts_attempted_at` |  |  | `btree (attempted_at)` |
+| `limited_attempts_client_address` |  |  | `btree (kind, client_address, attempted_at)` |
+| `limited_attempts_pkey` | 一意 | 制約 | `btree (id)` |
 
 #### api_tokens
 
@@ -827,7 +869,7 @@ erDiagram
 
 #### department_documents
 
-論理名: 主管部の資料 / 主題領域: 主管部 / 作成したマイグレーション: `V126__add_department_documents.sql`
+論理名: 主管部の資料 / 主題領域: 主管部 / 作成したマイグレーション: `V127__add_department_documents.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |

@@ -13,6 +13,7 @@ import com.example.backend.integration.notification.domain.CustomerEvent;
 import com.example.backend.itsm.change.domain.ChangeResult;
 import com.example.backend.platform.branding.domain.BrandColor;
 import com.example.backend.platform.department.domain.DepartmentRole;
+import com.example.backend.platform.identity.domain.AttemptKind;
 import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.itservice.domain.FieldKind;
 import com.example.backend.platform.itservice.domain.PortalColor;
@@ -91,6 +92,7 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("alerts_priority_is_known", namesOf(Priority.values())),
             Map.entry("alerts_status_is_known", namesOf(AlertStatus.values())),
             Map.entry("escalation_steps_target_is_known", namesOf(EscalationTarget.values())),
+            Map.entry("limited_attempts_kind_is_known", namesOf(AttemptKind.values())),
             Map.entry("audit_entries_action_is_known", namesOf(AuditAction.values())),
             Map.entry("teams_assignment_is_known", namesOf(AssignmentMethod.values())),
             Map.entry("staff_fields_kind_is_known", namesOf(FieldKind.values())),

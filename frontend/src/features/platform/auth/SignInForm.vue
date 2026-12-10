@@ -14,9 +14,10 @@ const signIn = useSignIn()
 const errorMessage = computed(() => {
   const error = signIn.error.value
   if (error === null) return null
-  return error instanceof HttpError && error.status === 401
-    ? t('auth.invalidCredentials')
-    : t('auth.unexpectedError')
+  if (!(error instanceof HttpError)) return t('auth.unexpectedError')
+  if (error.status === 401) return t('auth.invalidCredentials')
+  if (error.status === 429) return t('auth.tooManyAttempts')
+  return t('auth.unexpectedError')
 })
 
 function submit() {
