@@ -324,6 +324,46 @@ class ClaudeAgentTest extends ApiTest {
     }
 
     @Test
+    void searchesDocumentsWithNormalizedLiteralTermsAndAtMostTheResultLimit() {
+        signedIn(email("member"), "所属者", "AGENT");
+        String department = read(
+                post(
+                        "/api/departments",
+                        Map.of(
+                                "name",
+                                "経路部 " + stamp,
+                                "members",
+                                List.of(Map.of("userId", idOf(email("member")), "role", "REGULAR"))),
+                        admin),
+                "$.id");
+        for (int i = 0; i <= AssistantTools.RESULT_LIMIT; i++) {
+            assertThat(document(
+                            department,
+                            "vpn" + i + ".txt",
+                            "text/plain",
+                            ("ＶＰＮ_手順 " + stamp).getBytes(StandardCharsets.UTF_8)))
+                    .hasStatus(HttpStatus.CREATED);
+        }
+        assertThat(document(
+                        department, "wildcard.txt", "text/plain", ("VPNX手順 " + stamp).getBytes(StandardCharsets.UTF_8)))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(document(department, "slash.txt", "text/plain", ("経路\\表 " + stamp).getBytes(StandardCharsets.UTF_8)))
+                .hasStatus(HttpStatus.CREATED);
+        AssistantTools.Toolbox toolbox = tools.forAsker(signIn(email("member")).user());
+
+        String found = toolbox.searchDepartmentDocuments("vpn_手順 " + stamp);
+
+        assertThat(found)
+                .contains("[" + AssistantTools.RESULT_LIMIT + "] ")
+                .doesNotContain("[" + (AssistantTools.RESULT_LIMIT + 1) + "] ")
+                .doesNotContain("wildcard.txt")
+                .contains("VPN_手順 " + stamp);
+        assertThat(toolbox.searchDepartmentDocuments("vpn%手順 " + stamp)).isEqualTo("該当する主管部の資料はありません。");
+        assertThat(toolbox.searchDepartmentDocuments("経路\\表 " + stamp)).contains("slash.txt");
+        assertThat(toolbox.searchDepartmentDocuments("経路表 " + stamp)).isEqualTo("該当する主管部の資料はありません。");
+    }
+
+    @Test
     void tellsTheModelWhenTheKeyIsNotAKey() {
         assertThat(ask(email("alice"), ClaudeAgent.GET_REQUEST, "{\"key\": \"VPN\"}")
                         .text())

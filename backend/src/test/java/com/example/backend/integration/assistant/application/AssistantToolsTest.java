@@ -19,5 +19,7 @@ class AssistantToolsTest {
                 .hasSize(AssistantTools.TEXT_LIMIT + 2);
         assertThat(AssistantTools.excerpt("短い VPN", new SearchTerms("VPN"))).isEqualTo("短い VPN");
         assertThat(AssistantTools.excerpt("見つからない", new SearchTerms("VPN"))).isEqualTo("見つからない");
+        assertThat(AssistantTools.excerpt("あ".repeat(1_000) + "ＶＰＮ", new SearchTerms("vpn")))
+                .isEqualTo("…" + "あ".repeat(AssistantTools.EXCERPT_LEAD) + "VPN");
     }
 }
