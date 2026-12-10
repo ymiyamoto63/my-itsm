@@ -59,6 +59,12 @@ export const itServiceAdminMessages = {
       USER: 'ユーザー',
     },
     preview: 'ポータルでの見え方',
+    sectionGroups: {
+      view: 'サービスの状況',
+      intake: '受付',
+      slaAndNotices: 'SLA と通知',
+      integrations: '連携と自動化',
+    },
     sections: {
       overview: '概要',
       offering: 'プランとオプション',
