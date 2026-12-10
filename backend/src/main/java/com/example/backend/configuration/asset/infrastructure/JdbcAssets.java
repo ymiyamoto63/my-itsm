@@ -47,7 +47,7 @@ class JdbcAssets implements Assets {
             LEFT JOIN organizations organization ON organization.id = a.organization_id
             """;
 
-    private static final String SERVED = """
+    static final String SERVED = """
             ((owner.role IS DISTINCT FROM 'CUSTOMER' OR a.owner_id = ANY(:served))
              AND (a.organization_id IS NULL OR a.organization_id = ANY(:organizations))
              AND (a.company_id IS NULL OR EXISTS (
@@ -209,11 +209,11 @@ class JdbcAssets implements Assets {
                 .list());
     }
 
-    private static UUID[] served(CustomerReach reach) {
+    static UUID[] served(CustomerReach reach) {
         return reach.customers().stream().map(UserId::value).toArray(UUID[]::new);
     }
 
-    private static UUID[] organizations(CustomerReach reach) {
+    static UUID[] organizations(CustomerReach reach) {
         return reach.organizations().stream().map(OrganizationId::value).toArray(UUID[]::new);
     }
 

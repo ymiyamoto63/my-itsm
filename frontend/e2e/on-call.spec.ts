@@ -15,8 +15,8 @@ test('an admin sets up the on-call rotation and agents see who is on call', asyn
   await expect(editor.getByRole('list', { name: 'メンバー (この順番で回ります)' })).toBeVisible()
 
   const overrides = editor.getByRole('list', { name: '一時的な交代' })
-  while ((await overrides.getByRole('button', { name: '交代を消す' }).count()) > 0) {
-    await overrides.getByRole('button', { name: '交代を消す' }).first().click()
+  while ((await overrides.getByRole('button', { name: '交代を削除' }).count()) > 0) {
+    await overrides.getByRole('button', { name: '交代を削除' }).first().click()
   }
   const members = editor.getByRole('list', { name: 'メンバー (この順番で回ります)' })
   for (const name of ['エージェント 花子', '管理者 太郎']) {

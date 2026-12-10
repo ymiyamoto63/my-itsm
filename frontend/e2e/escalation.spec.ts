@@ -6,9 +6,9 @@ test('an admin decides who hears about alerts nobody acknowledges', async ({ pag
   const editor = page.getByRole('region', { name: 'エスカレーション' })
   await expect(editor.getByRole('button', { name: '保存' })).toBeVisible()
   const steps = editor.getByRole('list', { name: 'エスカレーションの手順' })
-  while ((await editor.getByRole('button', { name: /^手順 \d+ を消す$/ }).count()) > 0) {
+  while ((await editor.getByRole('button', { name: /^手順 \d+ を削除$/ }).count()) > 0) {
     await editor
-      .getByRole('button', { name: /^手順 \d+ を消す$/ })
+      .getByRole('button', { name: /^手順 \d+ を削除$/ })
       .first()
       .click()
   }

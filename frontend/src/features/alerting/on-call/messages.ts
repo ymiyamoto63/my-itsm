@@ -30,11 +30,11 @@ export const onCallMessages = {
     overrideFrom: '開始',
     overrideTo: '終了',
     addOverride: '交代を加える',
-    removeOverride: '交代を消す',
+    removeOverride: '交代を削除',
     save: '保存',
     saved: '保存しました。',
     failed: '保存できませんでした。',
-    delete: '当番表を消す',
+    delete: '当番表を削除',
     deleteConfirm: 'この主管部の当番表を消しますか?',
     deleted: '当番表を削除しました',
     problem: {

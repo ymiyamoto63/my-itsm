@@ -32,15 +32,9 @@ public class ImpactAnalysis {
     @Transactional(readOnly = true)
     public Impact impactOf(User viewer, AssetId asset) {
         AssetId id = visible.get(viewer, asset).id();
-        List<ImpactedAsset> dependents = impacts.dependentsOf(id, MAX_DEPTH, MAX_LISTED + 1);
-        Set<AssetId> hidden = visible.hidden(
-                viewer,
-                dependents.stream().map(dependent -> dependent.asset().id()).toList());
+        List<ImpactedAsset> dependents = impacts.dependentsOf(id, visible.reachOf(viewer), MAX_DEPTH, MAX_LISTED + 1);
         return new Impact(
-                dependents.stream()
-                        .filter(dependent -> !hidden.contains(dependent.asset().id()))
-                        .limit(MAX_LISTED)
-                        .toList(),
+                dependents.stream().limit(MAX_LISTED).toList(),
                 dependents.size() > MAX_LISTED,
                 servicesAffectedBy(Set.of(id)));
     }

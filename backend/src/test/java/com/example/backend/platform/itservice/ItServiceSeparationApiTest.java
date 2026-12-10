@@ -3,11 +3,13 @@ package com.example.backend.platform.itservice;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.configuration.asset.application.ImpactAnalysis;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
@@ -348,6 +350,35 @@ class ItServiceSeparationApiTest extends ApiTest {
                 .hasStatus(HttpStatus.NO_CONTENT);
         assertThat(readAll(get("/api/assets/" + server + "/relations", admin), "$[*].from.id"))
                 .containsExactly(ownedByC);
+    }
+
+    @Test
+    void impactListsTheVisibleAssetsBehindMoreHiddenOnesThanTheListedLimit() {
+        String server = asset("影響の共用サーバー", null);
+        String ownedByA = asset("ん A の端末", customer("a"));
+        relate(ownedByA, server);
+        jdbc.sql("""
+                        INSERT INTO assets (type_id, name, attributes, owner_id)
+                        SELECT :type, 'あ C の端末 ' || :run || '-' || n, '[]'::jsonb,
+                               (SELECT id FROM users WHERE email = :owner)
+                        FROM generate_series(1, :count) AS n
+                        """)
+                .param("type", UUID.fromString(assetType))
+                .param("run", run)
+                .param("owner", customer("c"))
+                .param("count", ImpactAnalysis.MAX_LISTED + 1)
+                .update();
+        jdbc.sql("""
+                        INSERT INTO asset_relations (from_id, to_id, kind)
+                        SELECT a.id, :server, 'DEPENDS_ON' FROM assets a WHERE a.name LIKE 'あ C の端末 ' || :run || '-%'
+                        """).param("server", UUID.fromString(server)).param("run", run).update();
+
+        MvcTestResult impact = get("/api/assets/" + server + "/impact", agentA);
+
+        assertThat(readAll(impact, "$.assets[*].id")).containsExactly(ownedByA);
+        assertThat(impact).bodyJson().extractingPath("$.truncated").isEqualTo(false);
+        assertThat(readAll(get("/api/assets/" + server + "/impact", admin), "$.assets[*].id"))
+                .hasSize(ImpactAnalysis.MAX_LISTED);
     }
 
     @Test

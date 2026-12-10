@@ -48,6 +48,7 @@ class ArchitectureTest {
     private static final String DOMAIN = "..domain..";
     private static final String INFRASTRUCTURE = "..infrastructure..";
     private static final int MAX_CLASSES_PER_FEATURE = 100;
+    private static final String[] AI_TOOLS = {ROOT + ".integration.assistant..", ROOT + ".integration.mcp.."};
 
     @ArchTest
     static final ArchRule layersDependInward = layeredArchitecture()
@@ -149,6 +150,18 @@ class ArchitectureTest {
                     .and(CanBeAnnotated.Predicates.annotatedWith(Component.class)))
             .because("a @Component in the application layer has no access annotation, so a controller that called it"
                     + " would skip the authorization of the @Service use cases");
+
+    @ArchTest
+    static final ArchRule aiToolsReadOtherFeaturesAsTheAsker = noClasses()
+            .that()
+            .resideInAnyPackage(AI_TOOLS)
+            .should()
+            .dependOnClassesThat(JavaClass.Predicates.resideInAPackage(APPLICATION)
+                    .and(JavaClass.Predicates.resideOutsideOfPackages(AI_TOOLS))
+                    .and(JavaClass.Predicates.resideOutsideOfPackage(ROOT + ".shared.."))
+                    .and(JavaClass.Predicates.INTERFACES.or(CanBeAnnotated.Predicates.annotatedWith(Component.class))))
+            .because("the AI assistant and the MCP tools must read other features through the guarded @Service use"
+                    + " cases as the person who asked, not through ports or components that skip the screen's checks");
 
     @ArchTest
     static final ArchRule accessRulesAreSpelledOutOnce = noClasses()

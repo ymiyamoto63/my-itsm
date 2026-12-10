@@ -65,16 +65,15 @@ public class RequestDesk {
     @Transactional(readOnly = true)
     public List<ServiceRequest> queue(User viewer, QueueFilter filter) {
         Set<ItServiceKey> closed = scope.closedTo(viewer);
-        List<ServiceRequest> found = requests.findQueue(filter, viewer.id()).stream()
-                .filter(request -> !closed.contains(request.key().itService()))
-                .toList();
-        if (filter.sla() != SlaCondition.ANY) {
-            Map<RequestKey, List<SlaClock>> clocks = meter.measure(found);
-            found = found.stream()
-                    .filter(request -> filter.sla().matches(clocks.getOrDefault(request.key(), List.of())))
-                    .toList();
+        if (filter.sla() == SlaCondition.ANY) {
+            return requests.findQueue(filter, viewer.id(), closed, QUEUE_LIMIT);
         }
-        return found.stream().limit(QUEUE_LIMIT).toList();
+        List<ServiceRequest> found = requests.findQueue(filter, viewer.id(), closed, null);
+        Map<RequestKey, List<SlaClock>> clocks = meter.measure(found);
+        return found.stream()
+                .filter(request -> filter.sla().matches(clocks.getOrDefault(request.key(), List.of())))
+                .limit(QUEUE_LIMIT)
+                .toList();
     }
 
     @Transactional
