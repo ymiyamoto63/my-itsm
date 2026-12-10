@@ -10,6 +10,7 @@ import { cardClass, primaryButtonClass, quietButtonClass } from '@/shared/ui/cla
 import {
   bodyOf,
   canManage,
+  canReadDocuments,
   departmentRoles,
   membersOf,
   useChangeDepartment,
@@ -48,6 +49,11 @@ function toggle(department: Department, panel: Panel) {
 function canEdit(department: Department) {
   const user = currentUser.data.value
   return user !== null && user !== undefined && canManage(department, user)
+}
+
+function readsDocuments(department: Department) {
+  const user = currentUser.data.value
+  return user !== null && user !== undefined && canReadDocuments(department, user)
 }
 
 function membersByRole(department: Department) {
@@ -185,6 +191,17 @@ async function removeDepartment(department: Department) {
                     class="mt-1 text-sm text-secondary"
                   >
                     {{ line }}
+                  </p>
+                  <p v-if="readsDocuments(department)" class="mt-2">
+                    <RouterLink
+                      :to="{
+                        name: 'department-documents',
+                        params: { departmentId: department.id },
+                      }"
+                      class="text-sm text-primary-strong underline"
+                      :aria-label="t('department.documents.openLabel', { name: department.name })"
+                      >{{ t('department.documents.open') }}</RouterLink
+                    >
                   </p>
                 </div>
                 <button

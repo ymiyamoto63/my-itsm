@@ -1,7 +1,7 @@
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { z } from 'zod'
-import { getJson, remove, sendJson } from '@/shared/api/http'
+import { getJson, linkTo, remove, sendFile, sendJson } from '@/shared/api/http'
 
 export const departmentRoles = ['LEAD', 'REGULAR', 'CONTRACT'] as const
 export type DepartmentRole = (typeof departmentRoles)[number]
@@ -184,5 +184,81 @@ export function canManage(department: Department, user: { id: string; role: stri
   return (
     user.role === 'ADMIN' ||
     department.members.some((member) => member.id === user.id && member.role === 'LEAD')
+  )
+}
+
+const documentSchema = z.object({
+  id: z.uuid(),
+  title: z.string(),
+  fileName: z.string(),
+  contentType: z.string(),
+  size: z.number(),
+  readable: z.boolean(),
+  uploadedBy: z.string().nullable(),
+  uploadedAt: z.string(),
+})
+
+export type DepartmentDocument = z.infer<typeof documentSchema>
+
+export const DOCUMENT_TITLE_LIMIT = 200
+export const DOCUMENT_MAX_BYTES = 10 * 1024 * 1024
+
+function documentsQuery(id: string) {
+  return queryOptions({
+    queryKey: ['departments', id, 'documents'],
+    queryFn: () =>
+      getJson('/api/departments/{id}/documents', z.array(documentSchema), { path: { id } }),
+  })
+}
+
+export function useDepartmentDocuments(id: MaybeRefOrGetter<string>) {
+  return useQuery(() => documentsQuery(toValue(id)))
+}
+
+export function useAddDocument(id: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ file, title }: { file: File; title: string }) =>
+      sendFile('/api/departments/{id}/documents', 'file', file, documentSchema, {
+        path: { id: toValue(id) },
+        query: { title },
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: documentsQuery(toValue(id)).queryKey }),
+  })
+}
+
+export function useDeleteDocument(id: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (documentId: string) =>
+      remove('/api/departments/{id}/documents/{documentId}', {
+        path: { id: toValue(id), documentId },
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: documentsQuery(toValue(id)).queryKey }),
+  })
+}
+
+export function documentLink(departmentId: string, documentId: string): string {
+  return linkTo('/api/departments/{id}/documents/{documentId}', {
+    path: { id: departmentId, documentId },
+  })
+}
+
+export function canReadDocuments(
+  department: Department,
+  user: { id: string; role: string },
+): boolean {
+  return user.role === 'ADMIN' || department.members.some((member) => member.id === user.id)
+}
+
+export function canShareDocuments(
+  department: Department,
+  user: { id: string; role: string },
+): boolean {
+  return (
+    user.role === 'ADMIN' ||
+    department.members.some((member) => member.id === user.id && member.role !== 'CONTRACT')
   )
 }
