@@ -14,7 +14,9 @@ function manualRoutes(role: Role, query = '') {
 
 describe('manual', () => {
   it.each(roles)('explains to a %s every menu item it sees, in the menu order', (role) => {
-    const menu = navigationFor(t, role, 1).flatMap((group) => group.items.map((item) => item.route))
+    const menu = navigationFor(t, role, { approvals: 1 }, 'everywhere').flatMap((group) =>
+      group.items.map((item) => item.route),
+    )
 
     expect(manualRoutes(role)).toEqual(menu)
   })

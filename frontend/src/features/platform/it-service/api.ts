@@ -154,8 +154,8 @@ function requestTypesQuery(key: string) {
   })
 }
 
-export function useItServices() {
-  return useQuery(itServicesQuery)
+export function useItServices(enabled: MaybeRefOrGetter<boolean> = true) {
+  return useQuery(() => ({ ...itServicesQuery, enabled: toValue(enabled) }))
 }
 
 export function useItService(key: MaybeRefOrGetter<string>) {
