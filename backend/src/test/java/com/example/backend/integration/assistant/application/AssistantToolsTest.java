@@ -21,5 +21,9 @@ class AssistantToolsTest {
         assertThat(AssistantTools.excerpt("見つからない", new SearchTerms("VPN"))).isEqualTo("見つからない");
         assertThat(AssistantTools.excerpt("あ".repeat(1_000) + "ＶＰＮ", new SearchTerms("vpn")))
                 .isEqualTo("…" + "あ".repeat(AssistantTools.EXCERPT_LEAD) + "VPN");
+        assertThat(AssistantTools.excerpt("あ".repeat(1_000) + "VPN", new SearchTerms("手順 vpn")))
+                .isEqualTo("…" + "あ".repeat(AssistantTools.EXCERPT_LEAD) + "VPN");
+        assertThat(AssistantTools.excerpt("VPN" + "あ".repeat(1_000) + "手順", new SearchTerms("手順 vpn")))
+                .startsWith("VPNあ");
     }
 }

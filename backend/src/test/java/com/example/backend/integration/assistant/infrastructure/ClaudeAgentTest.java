@@ -165,10 +165,11 @@ class ClaudeAgentTest extends ApiTest {
     void listsTheFormsTheAskerMayUseWithTheirFields() {
         String fieldsType = typeWithRequiredField();
 
-        String forms = tools.forAsker(signIn(email("alice")).user()).listRequestForms(" " + itServiceKey + " ");
+        String forms = ask(email("alice"), ClaudeAgent.LIST_REQUEST_FORMS, "{\"service\": \" " + itServiceKey + " \"}")
+                .text();
 
         assertThat(forms)
-                .startsWith("サービス " + itServiceKey + " 回線\n")
+                .startsWith("答え: サービス " + itServiceKey + " 回線\n")
                 .contains("- フォーム " + typeId + " 相談: \n")
                 .contains("- フォーム " + fieldsType + " 機器の故障: 壊れた機器\n")
                 .contains(" 機器 (SELECT、必須、選択肢 PC / プリンター)");
@@ -272,6 +273,7 @@ class ClaudeAgentTest extends ApiTest {
         Answer proposed =
                 ask(email("alice"), ClaudeAgent.PROPOSE_REPLY, "{\"key\": \"" + key + "\", \"body\": \"直りました\"}");
 
+        assertThat(proposed.text()).isEqualTo("答え: 返信の案を利用者に見せました。利用者が確かめて送るまで、返信は送られません。");
         assertThat(proposed.proposals())
                 .containsExactly(new Proposal.Reply(RequestKey.parse(key), "VPN が切れる " + stamp, "直りました", false, false));
     }
