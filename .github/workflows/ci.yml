@@ -109,6 +109,9 @@ jobs:
       - run: ../scripts/fail-on-warnings.sh npm ci
       - run: npm audit --audit-level=low
       - run: ../scripts/fail-on-warnings.sh npm run check
+      - name: The first page load fits the size budget
+        run: node scripts/check-bundle-size.mjs
+        working-directory: .
 
   repository:
     name: Repository rules (no comments, applied migrations unchanged, frontend lists match backend enums, uploads fit nginx, CI runs every check, tables used only by dependent features, dev data in order, no invisible characters, no leftover conflict markers, no other product names, manual updated with the features, whole model reviewed when the model changes, DB designs match the migrations, no known vulnerabilities in the Maven dependencies)
@@ -155,7 +158,7 @@ jobs:
         suite:
           - { name: 'Playwright 1/2, clean browser console and server logs', playwright: 1/2 }
           - { name: 'Playwright 2/2, clean browser console and server logs', playwright: 2/2 }
-          - { name: 'Docker images without known vulnerabilities, clean server logs at startup, API fuzzing finds no server errors', fuzzing: true }
+          - { name: 'Docker images without known vulnerabilities, clean server logs at startup, API fuzzing finds no server errors, a backup restores', fuzzing: true }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Start a new layer cache every day, so that apk upgrade picks up new fixes
@@ -224,6 +227,9 @@ jobs:
           --header "Authorization: Bearer mitsm_dev-admin-api-token"
           --checks not_a_server_error,response_schema_conformance --max-examples 20 --workers 4 --seed 1
           --exclude-path /api/updates --exclude-path /api/inbound-mail
+      - name: A backup of the database restores with the same rows
+        if: matrix.suite.fuzzing
+        run: docker compose stop backend && deploy/restore-drill.sh "$RUNNER_TEMP/backups"
 
   codeql:
     name: CodeQL (${{ matrix.language }}, no security alerts)
