@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { customerScopeKinds } from '@/features/platform/it-service'
 import { requestSchema } from '@/features/service-desk/request'
 import { getJson, remove, sendJson } from '@/shared/api/http'
+import type { ImportRow } from './asset-import'
 
 const assetTypeSchema = z.object({
   id: z.uuid(),
@@ -274,5 +275,40 @@ export function useDeleteAssetType() {
   return useInvalidating(
     (id: string) => remove('/api/asset-types/{id}', { path: { id } }),
     'asset-types',
+  )
+}
+
+const importProblems = [
+  'UNKNOWN_TYPE',
+  'NAME_MISSING',
+  'NAME_TOO_LONG',
+  'TWO_CUSTOMERS',
+  'UNKNOWN_CUSTOMER',
+  'UNKNOWN_ATTRIBUTE',
+  'VALUE_TOO_LONG',
+  'UNKNOWN_OWNER',
+  'OWNER_OUTSIDE_CUSTOMER',
+  'DUPLICATE_IN_FILE',
+  'NAME_TAKEN',
+] as const
+
+const importResultSchema = z.object({
+  rows: z.number(),
+  imported: z.number(),
+  problems: z.array(z.object({ row: z.number(), problem: z.enum(importProblems) })),
+})
+export type ImportResult = z.infer<typeof importResultSchema>
+
+export function useCheckAssetImport() {
+  return useMutation({
+    mutationFn: (rows: ImportRow[]) =>
+      sendJson('POST', '/api/assets/import/check', { rows }, importResultSchema),
+  })
+}
+
+export function useApplyAssetImport() {
+  return useInvalidating(
+    (rows: ImportRow[]) => sendJson('POST', '/api/assets/import', { rows }, importResultSchema),
+    'assets',
   )
 }

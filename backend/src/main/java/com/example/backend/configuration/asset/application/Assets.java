@@ -3,6 +3,7 @@ package com.example.backend.configuration.asset.application;
 import com.example.backend.configuration.asset.domain.Asset;
 import com.example.backend.configuration.asset.domain.AssetAttribute;
 import com.example.backend.configuration.asset.domain.AssetId;
+import com.example.backend.configuration.asset.domain.AssetName;
 import com.example.backend.configuration.asset.domain.AssetTypeId;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.CustomerReach;
@@ -38,6 +39,8 @@ public interface Assets {
             List<AssetAttribute> attributes);
 
     void delete(AssetId id);
+
+    Set<AssetName> findNamed(Collection<String> names);
 
     List<Asset> findHeldBy(UserId user, Memberships memberships);
 

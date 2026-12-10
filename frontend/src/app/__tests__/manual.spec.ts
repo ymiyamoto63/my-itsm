@@ -60,7 +60,7 @@ describe('manual', () => {
 
   it('narrows the manual to the sections holding every searched word', () => {
     expect(manualRoutes('ADMIN', 'エスカレーション  当番')).toEqual(['alerts'])
-    expect(manualRoutes('ADMIN', 'CSV')).toEqual(['queue', 'reports'])
+    expect(manualRoutes('ADMIN', 'CSV')).toEqual(['queue', 'assets', 'reports'])
     expect(manualRoutes('ADMIN', 'まったく無関係な語')).toEqual([])
   })
 

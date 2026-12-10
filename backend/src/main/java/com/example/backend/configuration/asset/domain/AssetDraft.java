@@ -15,8 +15,11 @@ public record AssetDraft(
         @Nullable CustomerScopeId customer,
         Map<String, String> values) {
 
+    public static final int NAME_LIMIT = 100;
+    public static final int VALUE_LIMIT = 200;
+
     public AssetDraft {
-        name = Text.required(name, "name", 100);
+        name = Text.required(name, "name", NAME_LIMIT);
         values = Map.copyOf(values);
     }
 
@@ -28,7 +31,7 @@ public record AssetDraft(
         }
         return type.attributes().stream()
                 .map(attribute -> new AssetAttribute(
-                        attribute, Text.optional(values.getOrDefault(attribute, ""), attribute, 200)))
+                        attribute, Text.optional(values.getOrDefault(attribute, ""), attribute, VALUE_LIMIT)))
                 .filter(attribute -> !attribute.value().isEmpty())
                 .toList();
     }
