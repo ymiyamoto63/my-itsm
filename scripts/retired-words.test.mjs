@@ -59,3 +59,18 @@ test('leaves the applied migrations, their names and the roadmap history alone',
     ['backend/src/main/resources/db/dev/R__dev_tenants.sql:1: 廃止した テナント (フェーズ 31 で廃止。顧客企業は組織で表す) の語が残っている'],
   )
 })
+
+test('reports the retired names of signing out and of delete buttons, but not prose that says to erase something', () => {
+  assert.deepEqual(
+    retiredWordProblems([
+      {
+        path: 'frontend/src/g.ts',
+        text: "body: 'サインアウトしたときに消えます。'\nremove: '交代を消す'\nhint: '不要なログを消すか、ディスクを広げてください'\nreason: 'ログインに成功した後に、失敗を消す'\nremove: '交代を削除'",
+      },
+    ]),
+    [
+      'frontend/src/g.ts:1: 廃止した ログアウトの別の呼び名 (総点検 2026-12-10 にメニューと同じ「ログアウト」に統一) の語が残っている',
+      'frontend/src/g.ts:2: 廃止した 削除のボタンの別の呼び名 (総点検 2026-12-10 にほかのボタンと同じ「〜を削除」に統一) の語が残っている',
+    ],
+  )
+})

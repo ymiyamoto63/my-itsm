@@ -4,6 +4,7 @@ import com.example.backend.configuration.asset.application.Impacts;
 import com.example.backend.configuration.asset.domain.AssetId;
 import com.example.backend.configuration.asset.domain.AssetRef;
 import com.example.backend.configuration.asset.domain.ImpactedAsset;
+import com.example.backend.platform.itservice.domain.CustomerReach;
 import com.example.backend.platform.itservice.domain.ItServiceId;
 import java.util.List;
 import java.util.Set;
@@ -32,13 +33,17 @@ class JdbcImpacts implements Impacts {
     }
 
     @Override
-    public List<ImpactedAsset> dependentsOf(AssetId asset, int depth, int limit) {
+    public List<ImpactedAsset> dependentsOf(AssetId asset, CustomerReach reach, int depth, int limit) {
         return jdbc.sql(DEPENDENTS + """
                         SELECT a.id, a.name, t.name AS type_name, min(i.distance) AS distance
                         FROM impacted i
                         JOIN assets a ON a.id = i.id
                         JOIN asset_types t ON t.id = a.type_id
+                        LEFT JOIN users owner ON owner.id = a.owner_id
                         WHERE a.id <> :start
+                          AND (:everyone OR
+                        """ + JdbcAssets.SERVED + """
+                          )
                         GROUP BY a.id, a.name, t.name
                         ORDER BY min(i.distance), lower(t.name), lower(a.name)
                         LIMIT :limit
@@ -47,6 +52,9 @@ class JdbcImpacts implements Impacts {
                 .param("start", asset.value())
                 .param("depth", depth)
                 .param("limit", limit)
+                .param("everyone", reach.everyone())
+                .param("served", JdbcAssets.served(reach))
+                .param("organizations", JdbcAssets.organizations(reach))
                 .query((rs, row) -> new ImpactedAsset(
                         new AssetRef(
                                 new AssetId(rs.getObject("id", UUID.class)),

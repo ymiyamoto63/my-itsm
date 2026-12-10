@@ -343,7 +343,8 @@ class JdbcServiceRequests implements ServiceRequests {
     }
 
     @Override
-    public List<ServiceRequest> findQueue(QueueFilter filter, UserId viewer) {
+    public List<ServiceRequest> findQueue(
+            QueueFilter filter, UserId viewer, Set<ItServiceKey> closed, @Nullable Integer limit) {
         List<String> terms = filter.text().terms();
         List<String> reporterTerms = filter.reporter().terms();
         String matchesEveryTerm = IntStream.range(0, terms.size())
@@ -355,6 +356,7 @@ class JdbcServiceRequests implements ServiceRequests {
         JdbcClient.StatementSpec statement = jdbc.sql(
                         SELECT + """
                         WHERE (cardinality(:itServices) = 0 OR p.key = ANY(:itServices))
+                          AND p.key <> ALL(:closed)
                           AND (cardinality(:types) = 0 OR r.request_type_id = ANY(:types))
                           AND (cardinality(:categories) = 0 OR r.work_category = ANY(:categories))
                           AND (cardinality(:statuses) = 0 OR status.category = ANY(:statuses))
@@ -374,7 +376,8 @@ class JdbcServiceRequests implements ServiceRequests {
                                OR r.created_at >= :now - make_interval(days => CAST(:createdWithin AS int)))
                           AND (CAST(:notUpdatedFor AS int) IS NULL
                                OR r.updated_at <= :now - make_interval(days => CAST(:notUpdatedFor AS int)))
-                        """ + matchesEveryTerm + reporterMatchesEveryTerm + orderBy(filter.order()))
+                        """ + matchesEveryTerm + reporterMatchesEveryTerm + orderBy(filter.order())
+                                + " LIMIT CAST(:limit AS int)")
                 .param("now", OffsetDateTime.now(clock))
                 .param(
                         "itServices",
@@ -409,7 +412,9 @@ class JdbcServiceRequests implements ServiceRequests {
                 .param("labels", filter.labels().stream().map(Label::value).toArray(String[]::new))
                 .param("createdWithin", days(filter.createdWithin()), Types.INTEGER)
                 .param("notUpdatedFor", days(filter.notUpdatedFor()), Types.INTEGER)
-                .param("viewer", viewer.value());
+                .param("viewer", viewer.value())
+                .param("closed", closed.stream().map(ItServiceKey::value).toArray(String[]::new))
+                .param("limit", limit, Types.INTEGER);
         for (int i = 0; i < terms.size(); i++) {
             statement = statement.param("term" + i, "%" + escapeLike(terms.get(i)) + "%");
         }

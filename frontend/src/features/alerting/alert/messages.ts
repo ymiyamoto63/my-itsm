@@ -51,7 +51,7 @@ export const alertMessages = {
       },
       person: '知らせる人',
       pickPerson: '人を選ぶ',
-      remove: '手順 {number} を消す',
+      remove: '手順 {number} を削除',
       add: '手順を加える',
       save: '保存',
       saved: '保存しました。',

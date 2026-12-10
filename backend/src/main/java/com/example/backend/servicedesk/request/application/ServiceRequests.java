@@ -50,7 +50,8 @@ public interface ServiceRequests {
 
     List<ServiceRequest> findWithRepliesAwaitingApproval(Set<ItServiceKey> itServices, UserId except);
 
-    List<ServiceRequest> findQueue(QueueFilter filter, UserId viewer);
+    List<ServiceRequest> findQueue(
+            QueueFilter filter, UserId viewer, Set<ItServiceKey> closed, @Nullable Integer limit);
 
     boolean changeStatus(RequestId id, StatusId from, StatusId to);
 
