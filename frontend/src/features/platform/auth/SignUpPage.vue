@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ServiceDeskName } from '@/features/platform/branding'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import { HttpError } from '@/shared/api/http'
 import { useI18n } from 'vue-i18n'
 import { inputClass, primaryButtonClass } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
@@ -9,6 +10,13 @@ import { useSignUp, useSignUpPolicy } from './account-setup'
 const { t } = useI18n()
 const policy = useSignUpPolicy()
 const signUp = useSignUp()
+const failure = computed(() => {
+  const error = signUp.error.value
+  if (error === null) return null
+  return error instanceof HttpError && error.status === 429
+    ? t('signUp.tooMany')
+    : t('signUp.failed')
+})
 const email = ref('')
 const displayName = ref('')
 const sentTo = ref<string>()
@@ -64,8 +72,8 @@ function submit() {
                 :class="inputClass"
               />
             </div>
-            <p v-if="signUp.error.value" role="alert" class="text-sm text-danger">
-              {{ t('signUp.failed') }}
+            <p v-if="failure" role="alert" class="text-sm text-danger">
+              {{ failure }}
             </p>
             <button
               type="submit"
