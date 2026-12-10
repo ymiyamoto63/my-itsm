@@ -175,3 +175,16 @@ test('a customer sees the assets of their company and picks one in a request', a
   await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
   await expect(page.getByRole('region', { name: '関係する資産' }).getByText('FW-01')).toBeVisible()
 })
+
+test('staff tell same-named assets apart by their customers', async ({ page, signIn }) => {
+  await signIn('admin', 'assets')
+  await page.getByRole('searchbox', { name: '資産を検索' }).fill('FW-01')
+  const list = page.getByRole('navigation', { name: '資産の一覧' })
+  for (const customer of ['サンプル工業', 'サンプル商事', 'サンプル商事 大阪支店']) {
+    await expect(
+      list
+        .getByRole('region', { name: customer, exact: true })
+        .getByRole('button', { name: /FW-01/ }),
+    ).toBeVisible()
+  }
+})

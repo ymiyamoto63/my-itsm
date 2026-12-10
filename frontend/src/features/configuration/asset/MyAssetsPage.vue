@@ -4,28 +4,19 @@ import { useI18n } from 'vue-i18n'
 import { cardClass } from '@/shared/ui/classes'
 import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
-import { useMyAssets, type MyAsset } from './api'
+import { useMyAssets } from './api'
+import { groupByHolder } from './asset-groups'
 import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
 const assets = useMyAssets()
 
-const groups = computed(() => {
-  const byHolder = new Map<string, { label: string; assets: MyAsset[] }>()
-  for (const asset of assets.data.value ?? []) {
-    const key = asset.customer === null ? 'mine' : asset.customer.id
-    const label =
-      asset.customer === null
-        ? t('asset.mine.usedByMe')
-        : asset.customer.kind === 'COMPANY'
-          ? t('asset.wholeCompany', { name: asset.customer.name })
-          : asset.customer.name
-    const group = byHolder.get(key) ?? { label, assets: [] }
-    group.assets.push(asset)
-    byHolder.set(key, group)
-  }
-  return [...byHolder.values()]
-})
+const groups = computed(() =>
+  groupByHolder(assets.data.value ?? [], {
+    none: t('asset.mine.usedByMe'),
+    wholeCompany: (name) => t('asset.wholeCompany', { name }),
+  }),
+)
 </script>
 
 <template>
@@ -38,7 +29,7 @@ const groups = computed(() => {
       />
       <section
         v-for="group in groups"
-        :key="group.label"
+        :key="group.key"
         :aria-label="group.label"
         class="mt-6 space-y-2"
       >

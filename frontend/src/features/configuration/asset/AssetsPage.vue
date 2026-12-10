@@ -8,6 +8,7 @@ import { useDebounced } from '@/shared/ui/debounced'
 import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { useAsset, useAssets, useAssetTypes } from './api'
+import { groupByHolder } from './asset-groups'
 import AssetEditor from './AssetEditor.vue'
 import AssetImpact from './AssetImpact.vue'
 import AssetRelations from './AssetRelations.vue'
@@ -28,6 +29,13 @@ const typeId = ref<string | null>(null)
 const assets = useAssets(() => ({ query: query.value, typeId: typeId.value }))
 const selected = useAsset(() => props.assetId)
 const creating = ref(false)
+
+const groups = computed(() =>
+  groupByHolder(assets.data.value ?? [], {
+    none: t('asset.ownCompany'),
+    wholeCompany: (name) => t('asset.wholeCompany', { name }),
+  }),
+)
 
 const current = computed(() => (props.assetId === undefined ? null : (selected.data.value ?? null)))
 
@@ -80,24 +88,34 @@ function startCreating() {
             <p v-if="assets.data.value?.length === 0" class="py-6 text-center text-sm text-muted">
               {{ t('asset.empty') }}
             </p>
-            <nav v-else :aria-label="t('asset.list')">
-              <ul class="divide-y divide-line">
-                <li v-for="asset in assets.data.value" :key="asset.id">
-                  <button
-                    type="button"
-                    class="w-full rounded-md px-2 py-2 text-left transition hover:bg-sunken"
-                    :class="{ 'bg-sunken ': asset.id === assetId }"
-                    @click="open(asset.id)"
-                  >
-                    <span class="block text-sm font-medium">{{ asset.name }}</span>
-                    <span class="block text-xs text-muted">
-                      {{ asset.type.name }}
-                      <template v-if="asset.customer"> · {{ asset.customer.name }}</template>
-                      <template v-if="asset.owner"> · {{ asset.owner.displayName }}</template>
-                    </span>
-                  </button>
-                </li>
-              </ul>
+            <nav v-else :aria-label="t('asset.list')" class="space-y-3">
+              <section
+                v-for="group in groups"
+                :key="group.key"
+                :aria-label="group.label"
+                data-test="asset-group"
+              >
+                <h2 class="px-2 pb-1 text-xs font-semibold text-muted">
+                  {{ group.label }}
+                  <span class="font-normal">({{ group.assets.length }})</span>
+                </h2>
+                <ul class="divide-y divide-line">
+                  <li v-for="asset in group.assets" :key="asset.id">
+                    <button
+                      type="button"
+                      class="w-full rounded-md px-2 py-2 text-left transition hover:bg-sunken"
+                      :class="{ 'bg-sunken ': asset.id === assetId }"
+                      @click="open(asset.id)"
+                    >
+                      <span class="block text-sm font-medium">{{ asset.name }}</span>
+                      <span class="block text-xs text-muted">
+                        {{ asset.type.name }}
+                        <template v-if="asset.owner"> · {{ asset.owner.displayName }}</template>
+                      </span>
+                    </button>
+                  </li>
+                </ul>
+              </section>
             </nav>
           </QueryState>
         </div>

@@ -36,7 +36,6 @@ const myAssetSchema = z.object({
   userName: z.string().nullable(),
   attributes: z.array(z.object({ name: z.string(), value: z.string() })),
 })
-export type MyAsset = z.infer<typeof myAssetSchema>
 
 const myAssetsQuery = queryOptions({
   queryKey: ['assets', 'mine'],
