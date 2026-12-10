@@ -33,7 +33,7 @@ onUnmounted(() => {
       type="button"
       tabindex="-1"
       :aria-label="t('request.activity.closeImage')"
-      class="absolute inset-0 cursor-default"
+      class="absolute inset-0"
       @click="emit('close')"
     />
     <img

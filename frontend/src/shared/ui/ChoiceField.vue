@@ -93,7 +93,7 @@ function choose(key: unknown) {
               v-for="choice in choices"
               :key="keyOf(choice.value)"
               :value="keyOf(choice.value)"
-              class="flex cursor-default items-center gap-2 rounded-md px-2 py-1.5 text-sm text-ink outline-none select-none data-highlighted:bg-sunken"
+              class="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-ink outline-none select-none data-highlighted:bg-sunken"
             >
               <span class="flex min-w-0 flex-1 items-center gap-2 truncate">
                 <slot name="choice" :choice="choice">{{ choice.label }}</slot>
