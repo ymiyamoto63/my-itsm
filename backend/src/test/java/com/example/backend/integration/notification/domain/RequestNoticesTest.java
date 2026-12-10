@@ -15,6 +15,7 @@ import com.example.backend.servicedesk.request.domain.ApprovalDecision;
 import com.example.backend.servicedesk.request.domain.Attachment;
 import com.example.backend.servicedesk.request.domain.AttachmentId;
 import com.example.backend.servicedesk.request.domain.Priority;
+import com.example.backend.servicedesk.request.domain.ReplyReview;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import com.example.backend.servicedesk.request.domain.TestRequests;
@@ -224,6 +225,39 @@ class RequestNoticesTest {
                                     .endsWith("https://desk.example.com/requests/IT-7\n");
                         },
                         notice -> assertThat(notice.recipient()).isEqualTo(ADMIN.id()));
+    }
+
+    @Test
+    void approversOfAHeldReplyReadTheReplyInTheMail() {
+        assertThat(notices.forReplyApproval(request(AGENT), comment(AGENT, false), List.of(ADMIN)))
+                .singleElement()
+                .satisfies(notice -> {
+                    assertThat(notice.recipient()).isEqualTo(ADMIN.id());
+                    assertThat(notice.subject()).isEqualTo("[IT-7] 回答の承認をお願いします: PC が動かない");
+                    assertThat(notice.body())
+                            .startsWith("管理者 さん\n")
+                            .contains("担当者 さんが依頼「PC が動かない」への回答の承認を求めています。")
+                            .contains("\n本文\n");
+                });
+    }
+
+    @Test
+    void theAuthorOfADeclinedReplyHearsWhoDeclinedItAndWhy() {
+        Activity declined = new Activity(
+                new ActivityId(UUID.randomUUID()),
+                new Actor.Person(AGENT, true),
+                new ActivityChange.Commented(
+                        "本文", false, List.of(), List.of(), null, false, ReplyReview.declinedBy(ADMIN, "手順が足りない")),
+                Instant.EPOCH);
+
+        assertThat(notices.forDeclinedReply(request(AGENT), declined))
+                .singleElement()
+                .satisfies(notice -> {
+                    assertThat(notice.recipient()).isEqualTo(AGENT.id());
+                    assertThat(notice.body()).contains("あなたの回答を、管理者 さんが却下しました。").contains("理由: 手順が足りない");
+                });
+        assertThat(notices.forDeclinedReply(request(AGENT), comment(AGENT, false)))
+                .isEmpty();
     }
 
     @Test

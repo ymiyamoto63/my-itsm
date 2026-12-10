@@ -92,7 +92,7 @@ printf 'Message-ID: <1@example>\r\nFrom: customer@example.com\r\nTo: net@support
       -H 'Authorization: Bearer dev-inbound-mail-token' -H 'Content-Type: message/rfc822' --data-binary @-
 ```
 
-ネットワークのサービスには、開発用の Webhook (`監視ツール (開発用)`) もあります。サービスの画面の「Webhook」のタブで作ると URL は一度だけ表示されますが、開発用のものは URL が決まっています。手で試す (送るたびに依頼が 1 件できます。同じ異常の知らせをまとめるには、アラートの受け口を使います):
+ネットワークのサービスには、開発用の Webhook (`監視ツール (開発用)`) もあります。サービスの画面の「Webhook」で作ると URL は一度だけ表示されますが、開発用のものは URL が決まっています。手で試す (送るたびに依頼が 1 件できます。同じ異常の知らせをまとめるには、アラートの受け口を使います):
 
 ```bash
 curl -s -X POST http://localhost:8080/api/webhooks/dev-monitoring-webhook \
