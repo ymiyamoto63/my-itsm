@@ -7,7 +7,7 @@ test('an agent records an asset and ties it to a request about it', async ({ pag
 
   await signIn('agent', 'portal/NET')
   await page.getByRole('link', { name: /通信の障害/ }).click()
-  await page.getByLabel('要約').fill(summary)
+  await page.getByLabel('件名').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
@@ -168,7 +168,7 @@ test('a customer sees the assets of their company and picks one in a request', a
 
   await page.goto('portal/NET')
   await page.getByRole('link', { name: /通信の障害/ }).click()
-  await page.getByLabel('要約').fill(summary)
+  await page.getByLabel('件名').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')
   await page.getByRole('group', { name: '関係する資産' }).getByLabel(/FW-01/).check()
   await page.getByRole('button', { name: '送信' }).click()

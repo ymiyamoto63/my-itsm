@@ -4,7 +4,7 @@ test('agents see the service and the reporter contract of a request', async ({ p
   const summary = `ポータルのアカウント ${String(Date.now())}`
   await signIn('customer', 'portal/NET')
   await page.getByRole('link', { name: /アカウントの申請/ }).click()
-  await page.getByLabel('要約').fill(summary)
+  await page.getByLabel('件名').fill(summary)
   await page.getByLabel('対象のシステム').selectOption('監視ダッシュボード')
   await page.getByLabel('申請の理由').fill('異動のため')
   await page.getByRole('button', { name: '送信' }).click()
@@ -49,7 +49,7 @@ test('the plan of the reporter contract sets the SLA of a new request', async ({
 
   await signIn('customer', 'portal/CLD')
   await page.getByRole('link', { name: /バックアップからの復元/ }).click()
-  await page.getByLabel('要約').fill(`消えたファイル ${String(Date.now())}`)
+  await page.getByLabel('件名').fill(`消えたファイル ${String(Date.now())}`)
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page).toHaveURL(/\/requests\/CLD-\d+$/)
   const key = page.url().split('/').at(-1) ?? ''

@@ -78,7 +78,11 @@ function insert(text: string) {
 </script>
 
 <template>
-  <AppPage width="wide" :back="{ to: { name: 'queue' }, label: t('queue.back') }">
+  <AppPage
+    width="wide"
+    :heading="request.data.value ? `${request.data.value.key} ${request.data.value.summary}` : ''"
+    :back="{ to: { name: 'queue' }, label: t('queue.back') }"
+  >
     <QueryState :queries="[request, activity]" :not-found="t('queue.notFound')">
       <p
         v-if="move.isPending.value || move.isSuccess.value"
@@ -92,7 +96,7 @@ function insert(text: string) {
         class="mt-4 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]"
       >
         <div class="space-y-6">
-          <RequestDetails :request="request.data.value" show-reporter />
+          <RequestDetails :request="request.data.value" staff-view />
           <TasksCard
             :key="`tasks-${request.data.value.key}`"
             :request-key="request.data.value.key"

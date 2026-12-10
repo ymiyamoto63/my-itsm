@@ -18,7 +18,7 @@ test('a customer sees the contracts of their company and shares a request with a
 
   await page.goto('portal/NET')
   await page.getByRole('link', { name: /通信の障害/ }).click()
-  await page.getByLabel('要約').fill(summary)
+  await page.getByLabel('件名').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')
   await page.getByRole('radio', { name: /^サンプル商事 全体 に共有/ }).check()
   await page.getByRole('button', { name: '送信' }).click()

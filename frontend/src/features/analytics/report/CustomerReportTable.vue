@@ -6,6 +6,7 @@ import type { CustomerReport } from './api'
 import { ratingAverage, totalsOf } from './customer-report'
 import { achievement } from './report-summary'
 import EmptyState from '@/shared/ui/EmptyState.vue'
+import ReportValue from './ReportValue.vue'
 
 const props = defineProps<{ report: CustomerReport }>()
 
@@ -16,7 +17,7 @@ const average = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 2 })
 
 function rateLabel(result: { met: number; breached: number }) {
   const rate = achievement(result)
-  return rate === null ? t('report.noSla') : percent.format(rate)
+  return rate === null ? null : percent.format(rate)
 }
 
 function ratingLabel(ratings: number[]) {
@@ -58,7 +59,9 @@ const cellClass = 'px-3 py-2 align-top'
           :aria-label="row.metric"
         >
           <p class="truncate text-xs text-muted">{{ row.metric }}</p>
-          <p class="mt-1 text-2xl font-semibold">{{ rateLabel(row) }}</p>
+          <p class="mt-1 text-2xl font-semibold">
+            <ReportValue :value="rateLabel(row)" :empty="t('report.noSla')" />
+          </p>
           <p class="mt-1 text-xs text-muted">
             {{ t('report.slaHint', { met: row.met, breached: row.breached }) }}
           </p>
@@ -100,7 +103,7 @@ const cellClass = 'px-3 py-2 align-top'
               <td :class="cellClass">
                 <ul class="space-y-1">
                   <li v-for="row in contract.sla" :key="row.metric" class="whitespace-nowrap">
-                    {{ row.metric }}: {{ rateLabel(row) }}
+                    {{ row.metric }}: {{ rateLabel(row) ?? '—' }}
                   </li>
                 </ul>
               </td>

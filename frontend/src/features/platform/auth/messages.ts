@@ -68,6 +68,7 @@ export const authMessages = {
     changed: 'パスワードを変更しました。',
     wrongPassword: '今のパスワードが正しくありません。',
     failed: '保存できませんでした。',
+    integrations: 'ほかのツールとの連携 (API トークン)',
     tokens: {
       title: 'API トークン',
       lead: 'スクリプトやほかのサービスから、あなたの権限でこのサービスの API を呼ぶためのトークンです。リクエストの Authorization ヘッダーに「Bearer トークン」を付けます。トークンではアカウントの設定は変えられません。',

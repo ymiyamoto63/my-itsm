@@ -14,7 +14,7 @@ test('an agent raises a request for a customer who then sees it as their own', a
     .fill('customer@')
   await page.getByRole('button', { name: /customer@example\.com/ }).click()
   await expect(page.getByText(/報告者: .*customer@example\.com/)).toBeVisible()
-  await page.getByLabel('要約').fill(summary)
+  await page.getByLabel('件名').fill(summary)
   await page.getByLabel('影響の大きさ').selectOption('自分だけ')
   await page.getByRole('button', { name: '依頼を出す' }).click()
   await expect(page).toHaveURL(/\/queue\/NET-\d+$/)

@@ -9,9 +9,10 @@ export const sharedMessages = {
     account: 'アカウント設定',
     search: {
       label: '依頼を検索',
-      placeholder: '依頼を検索 (番号・要約・本文)',
+      placeholder: '依頼を検索 (番号・件名・本文)',
     },
     place: '今いる場所',
+    skipToMain: '本文へ移動',
     theme: 'テーマ',
     themes: {
       system: 'システムに合わせる',

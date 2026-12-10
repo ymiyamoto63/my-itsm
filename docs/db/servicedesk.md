@@ -64,7 +64,7 @@ erDiagram
 | 番号 | `number` | サービスの中で一意の連番。キーと合わせて `SD-12` のように見せる |
 | リクエストタイプ | `request_type_id` | リクエストタイプを消すと空になる |
 | リクエストタイプ名 | `request_type_name` | 依頼を作ったときのリクエストタイプの名前。リクエストタイプを消しても残る |
-| 要約 | `summary` | |
+| 件名 | `summary` | |
 | 詳細 | `details` | |
 | 回答 | `answers` | リクエストタイプのフィールドへの回答 (ラベルと値の組の配列) |
 | 報告者 | `reporter_id` | 依頼を出したお客様。代理で作ったときも、お客様を報告者にする |
@@ -464,7 +464,7 @@ erDiagram
 | 担当者 | `assignee_ids` | |
 | SLA | `sla` | `ANY` (問わない)・`AT_RISK` (期限が近い)・`BREACHED` (超過) |
 | 作業の分類 | `work_categories` | |
-| 検索文字列 | `search_text` | 要約や詳細に含む文字列 |
+| 検索文字列 | `search_text` | 件名や詳細に含む文字列 |
 | ラベル | `labels` | |
 | 報告者の文字列 | `reporter_text` | 報告者の名前・メールアドレス・組織の名前に含む文字列 |
 | 作成からの日数 | `created_within_days` | この日数の間に作った依頼 (1 から 365) |
@@ -532,7 +532,7 @@ erDiagram
 | 3 | `number` | 番号 | `integer` | NOT NULL |  |  |
 | 4 | `request_type_id` | リクエストタイプ | `uuid` | NULL |  | FK |
 | 5 | `request_type_name` | リクエストタイプ名 | `text` | NOT NULL |  |  |
-| 6 | `summary` | 要約 | `text` | NOT NULL |  |  |
+| 6 | `summary` | 件名 | `text` | NOT NULL |  |  |
 | 7 | `details` | 詳細 | `text` | NOT NULL | `''::text` |  |
 | 8 | `answers` | 回答 | `jsonb` | NOT NULL | `'[]'::jsonb` |  |
 | 9 | `reporter_id` | 報告者 | `uuid` | NOT NULL |  | FK |

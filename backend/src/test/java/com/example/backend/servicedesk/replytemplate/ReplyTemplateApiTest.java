@@ -80,7 +80,7 @@ class ReplyTemplateApiTest extends ApiTest {
 
     @Test
     void aTemplateFillsInTheRequestItIsUsedFor() {
-        create("お礼", "{報告者} 様\n{依頼番号}「{要約}」を{担当者}が受け付けました。{自分} {不明}");
+        create("お礼", "{報告者} 様\n{依頼番号}「{件名}」を{担当者}が受け付けました。{自分} {不明}");
         String key = submit("VPN に {自分} で繋がらない");
 
         assertThat(get("/api/requests/" + key + "/reply-templates", agent))

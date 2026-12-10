@@ -119,7 +119,7 @@ export const queueMessages = {
     filter: {
       title: '絞り込み',
       conditions: '絞り込み ({count})',
-      search: '番号・要約・詳細・コメントを検索',
+      search: '番号・件名・詳細・コメントを検索',
       itService: 'サービス',
       requestType: 'リクエストタイプ',
       workCategory: '作業の種類',
@@ -173,7 +173,7 @@ export const queueMessages = {
     },
     columns: {
       key: 'キー',
-      summary: '要約',
+      summary: '件名',
       reporter: '報告者',
       priority: '優先度',
       assignee: '担当者',

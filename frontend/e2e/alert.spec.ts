@@ -47,8 +47,8 @@ test('an admin connects a monitoring tool and staff handle its alerts', async ({
   await page.getByRole('button', { name: 'インシデントの依頼を作る' }).click()
   const requestLink = page.getByRole('link', { name: /^NET-\d+$/ })
   await expect(requestLink).toBeVisible()
-  await page.getByRole('button', { name: 'クローズする' }).click()
-  await expect(page.getByText('クローズ', { exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '解決済みにする' }).click()
+  await expect(page.getByText('解決済み', { exact: true })).toBeVisible()
 
   const resolved = await tool.post(new URL(url).pathname, {
     data: { ...alert, resolved: true },

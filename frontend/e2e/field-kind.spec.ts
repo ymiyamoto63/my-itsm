@@ -31,7 +31,7 @@ test('a customer answers date, number and checkbox fields and sees them in the r
 
   await signIn('customer', `portal/${key}`)
   await page.getByRole('link', { name: /PC の貸し出し/ }).click()
-  await page.getByLabel('要約').fill('出張用に借りたい')
+  await page.getByLabel('件名').fill('出張用に借りたい')
   await page.getByLabel('返却日').fill('2026-12-24')
   await page.getByLabel('台数').fill('1,000')
   await page.getByRole('button', { name: '送信' }).click()
@@ -76,7 +76,7 @@ test('a customer picks several sites and answers the question one of them calls 
 
   await signIn('customer', `portal/${key}`)
   await page.getByRole('link', { name: /停電の報告/ }).click()
-  await page.getByLabel('要約').fill('照明が消えた')
+  await page.getByLabel('件名').fill('照明が消えた')
   const sites = page.getByRole('group', { name: '止まった拠点' })
   await sites.getByLabel('福岡').check()
   await expect(page.getByLabel('大阪のフロア')).toHaveCount(0)

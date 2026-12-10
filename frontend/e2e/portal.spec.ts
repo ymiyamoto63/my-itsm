@@ -9,7 +9,7 @@ test('a customer submits a request and finds it in their requests', async ({ pag
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page.getByText('入力してください。')).toHaveCount(3)
 
-  await page.getByLabel('要約').fill(summary)
+  await page.getByLabel('件名').fill(summary)
   await page.getByLabel('対象のシステム').selectOption('ログ検索')
   await page.getByLabel('申請の理由').fill('来月から夜間の監視当番に入るため')
   await page.getByRole('button', { name: '送信' }).click()

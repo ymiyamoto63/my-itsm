@@ -39,7 +39,7 @@ export const itServiceAdminMessages = {
     },
     fields: 'フォームの項目',
     fieldCount: '項目 {count} 件',
-    fieldsLead: '要約と詳細はすべての依頼に共通で入ります。ここでは追加の項目を設定します。',
+    fieldsLead: '件名と詳細はすべての依頼に共通で入ります。ここでは追加の項目を設定します。',
     addField: '項目を追加',
     fieldLabel: '項目名',
     fieldKind: '種類',
@@ -134,7 +134,7 @@ export const itServiceAdminMessages = {
       pickRequestType: '選んでください',
       rules: {
         newRequest:
-          '件名が依頼の要約に、本文が詳細になります。フォームの追加の項目は空のままです。',
+          '件名が依頼の件名に、本文が詳細になります。フォームの追加の項目は空のままです。',
         reply:
           '件名に [IT-12] のような依頼番号があり、送信者がその依頼の報告者か担当チームなら、引用を除いた本文をコメントにします。',
         ignored: '登録されていないアドレスからのメールと、自動返信のメールは受け付けません。',
@@ -154,7 +154,7 @@ export const itServiceAdminMessages = {
       howTitle: '送り方',
       rules: {
         request:
-          'URL に JSON を POST すると依頼を作ります。summary が要約 (必須)、details が詳細になります。',
+          'URL に JSON を POST すると依頼を作ります。summary が件名 (必須)、details が詳細になります。',
         key: 'key を付けると、同じ key の依頼が解決されるまでは、新しい依頼を作らずにその依頼へコメントを足します。',
         reporter: '依頼の報告者は、Webhook を作った管理者になります。',
       },
@@ -204,7 +204,7 @@ export const itServiceAdminMessages = {
       placeholder: {
         name: '受け取る人の名前',
         key: '依頼番号',
-        summary: '依頼の要約',
+        summary: '依頼の件名',
         link: '依頼のページの URL',
         sender: '返信した人 (自動化のルールなら「サポート」)',
         comment: '返信の本文',
@@ -340,7 +340,7 @@ export const itServiceAdminMessages = {
           'Teams の「ワークフロー」で「Webhook 要求を受信したらチャネルに投稿する」を作り、その URL を入れます。文の後に、依頼へのリンクとステータス・優先度がカードで付きます。',
       },
       webhookHint:
-        '依頼の番号・要約・ステータス・優先度などを JSON で POST します。5 秒以内に 2xx を返さないとルールは失敗します。',
+        '依頼の番号・件名・ステータス・優先度などを JSON で POST します。5 秒以内に 2xx を返さないとルールは失敗します。',
     },
     sla: {
       typeLead:

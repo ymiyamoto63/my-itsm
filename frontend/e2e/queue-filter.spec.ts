@@ -93,7 +93,7 @@ test('an agent finds a request by a word in its details and keeps the search as 
   const rows = page.getByRole('table').locator('tbody tr')
   await expect(page.getByRole('link', { name: summary })).toBeVisible()
 
-  const search = page.getByRole('searchbox', { name: '番号・要約・詳細・コメントを検索' })
+  const search = page.getByRole('searchbox', { name: '番号・件名・詳細・コメントを検索' })
   await search.fill(`  ｘｒ${stamp}  `)
   await expect(page).toHaveURL(new RegExp(`text=${encodeURIComponent(`ｘｒ${stamp}`)}($|&)`))
   await expect(page.getByRole('link', { name: summary })).toBeVisible()
@@ -214,7 +214,7 @@ test('an agent narrows the queue by the plan that applied to the requests', asyn
   const summary = `プランの確認 ${String(Date.now())}`
   await signIn('customer', 'portal/CLD')
   await page.getByRole('link', { name: /バックアップからの復元/ }).click()
-  await page.getByLabel('要約').fill(summary)
+  await page.getByLabel('件名').fill(summary)
   await page.getByRole('button', { name: '送信' }).click()
   await expect(page).toHaveURL(/\/requests\/CLD-\d+$/)
   await signOut(page)
