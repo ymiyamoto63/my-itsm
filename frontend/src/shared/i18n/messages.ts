@@ -66,4 +66,10 @@ export const sharedMessages = {
     deleted: '{name} を削除しました',
     count: '{count} 件',
   },
+  shortcuts: {
+    open: 'キーボードで操作する (?)',
+    title: 'キーボードの操作',
+    description: '入力欄の外で、キーを押します。',
+    help: 'この一覧を開く',
+  },
 }

@@ -43,6 +43,13 @@ function assign(assigneeId: string | null) {
   change.mutate({ kind: 'assignee', assigneeId })
 }
 
+defineExpose({
+  assignToMe: () => {
+    if (me.value && props.request.assignee?.id !== me.value.id && !change.isPending.value)
+      assign(me.value.id)
+  },
+})
+
 const assignees = computed<Choice<string>[]>(() => [
   { value: null, label: t('queue.unassigned') },
   ...(staff.data.value ?? []).map((member) => ({ value: member.id, label: member.displayName })),

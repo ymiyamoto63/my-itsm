@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ServiceMarkFor } from '@/features/platform/it-service'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
 import { PriorityLabel, StatusBadge, WorkCategoryBadge } from '@/features/service-desk/request'
@@ -42,6 +42,9 @@ import {
   type QueueView,
 } from './queue-filter'
 import AppPage from '@/shared/ui/AppPage.vue'
+import ShortcutHelp from '@/shared/ui/ShortcutHelp.vue'
+import { useKeyboardShortcuts } from '@/shared/ui/shortcuts'
+import { rememberQueue } from './queue-order'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -78,6 +81,38 @@ const changedFromBase = computed(
 )
 
 const queue = useQueue(filter)
+watch(
+  () => queue.data.value,
+  (requests) => {
+    if (requests) rememberQueue(requests.map((request) => request.key))
+  },
+  { immediate: true },
+)
+
+function focusRow(step: number) {
+  const links = [...document.querySelectorAll<HTMLElement>('[data-test="queue-request-link"]')]
+  const current = links.findIndex((link) => link === document.activeElement)
+  const target = current === -1 ? 0 : Math.min(Math.max(current + step, 0), links.length - 1)
+  links[target]?.focus()
+}
+
+const shortcuts = computed(() => [
+  {
+    key: 'j',
+    label: t('queue.shortcuts.down'),
+    run: () => {
+      focusRow(1)
+    },
+  },
+  {
+    key: 'k',
+    label: t('queue.shortcuts.up'),
+    run: () => {
+      focusRow(-1)
+    },
+  },
+])
+const { helpOpen } = useKeyboardShortcuts(() => shortcuts.value)
 const exportHref = computed(() => {
   if (filter.value === null) return null
   return linkTo('/api/queue/export', {
@@ -265,6 +300,7 @@ const emptyMessage = computed(() =>
           <a v-if="exportHref !== null" :href="exportHref" download :class="quietButtonClass">
             {{ t('queue.exportCsv') }}
           </a>
+          <ShortcutHelp v-model:open="helpOpen" :shortcuts="shortcuts" class="ml-auto" />
           <p v-if="saveFilter.isError.value" role="alert" class="w-full text-sm text-danger">
             {{ t('common.saveFailed') }}
           </p>
@@ -353,6 +389,7 @@ const emptyMessage = computed(() =>
                   <td class="w-full max-w-0 min-w-40 px-3 py-3">
                     <RouterLink
                       :to="{ name: 'queue-request', params: { requestKey: request.key } }"
+                      data-test="queue-request-link"
                       class="block truncate font-medium hover:text-primary-strong hover:underline"
                     >
                       {{ request.summary }}

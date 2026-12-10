@@ -94,7 +94,12 @@ function insert(text: string) {
   textarea.value?.focus()
 }
 
-defineExpose({ insert })
+defineExpose({
+  insert,
+  focus: () => {
+    textarea.value?.focus()
+  },
+})
 
 function send() {
   if (!canSend.value) return
