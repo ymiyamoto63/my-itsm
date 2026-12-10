@@ -13,6 +13,16 @@ export const sharedMessages = {
     },
     place: '今いる場所',
     skipToMain: '本文へ移動',
+    palette: {
+      open: '移動',
+      title: '画面や依頼へ移動',
+      description: '画面の名前や依頼の番号を入れ、矢印で選んで Enter で開きます。',
+      placeholder: '画面の名前、依頼の番号 (例: NET-12)',
+      results: '移動先',
+      none: '当てはまる画面はありません。',
+      openRequest: '依頼 {key} を開く',
+      searchQueue: 'キューで「{text}」を探す',
+    },
     theme: 'テーマ',
     themes: {
       system: 'システムに合わせる',
@@ -23,6 +33,11 @@ export const sharedMessages = {
     close: 'メニューを閉じる',
     collapse: 'メニューを折りたたむ',
     expand: 'メニューを広げる',
+    badges: {
+      approvals: '承認待ち {count} 件',
+      unassigned: '未割り当て {count} 件',
+      openAlerts: '未対応 {count} 件',
+    },
     groups: {
       mine: '自分の作業',
       serviceDesk: 'サービスデスク',

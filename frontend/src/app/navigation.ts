@@ -38,6 +38,7 @@ interface NavItem {
   label: string
   icon: IconName
   badge?: number
+  badgeLabel?: string
 }
 
 export interface NavGroup {
@@ -47,9 +48,20 @@ export interface NavGroup {
 
 type Audience = 'everyone' | 'customer' | 'staff' | 'admin'
 
-type NavEntry = Omit<NavItem, 'badge'> & { audience: Audience }
+type NavEntry = Omit<NavItem, 'badge' | 'badgeLabel'> & {
+  audience: Audience
+  inStaffSidebar?: false
+}
 
-type Translate = (key: string) => string
+export interface NavCounts {
+  approvals: number
+  unassigned?: number
+  openAlerts?: number
+}
+
+export type NavPlace = 'sidebar' | 'everywhere'
+
+type Translate = (key: string, values?: Record<string, unknown>) => string
 
 const groupsOf = (t: Translate): { label: string; entries: NavEntry[] }[] => [
   {
@@ -57,7 +69,13 @@ const groupsOf = (t: Translate): { label: string; entries: NavEntry[] }[] => [
     entries: [
       { route: 'my-work', label: t('myWork.nav'), icon: 'briefcase', audience: 'staff' },
       { route: 'home', label: t('nav.helpCenter'), icon: 'home', audience: 'everyone' },
-      { route: 'my-requests', label: t('portal.myRequests'), icon: 'inbox', audience: 'everyone' },
+      {
+        route: 'my-requests',
+        label: t('portal.myRequests'),
+        icon: 'inbox',
+        audience: 'everyone',
+        inStaffSidebar: false,
+      },
       { route: 'approvals', label: t('portal.approvals.nav'), icon: 'check', audience: 'everyone' },
       {
         route: 'my-contracts',
@@ -77,6 +95,7 @@ const groupsOf = (t: Translate): { label: string; entries: NavEntry[] }[] => [
         label: t('announcement.status.nav'),
         icon: 'activity',
         audience: 'everyone',
+        inStaffSidebar: false,
       },
     ],
   },
@@ -175,20 +194,48 @@ const audiences: Record<Role, Audience[]> = {
   ADMIN: ['everyone', 'staff', 'admin'],
 }
 
-export function navigationFor(t: Translate, role: Role, awaitingApprovals: number): NavGroup[] {
+function badgeOf(
+  route: NavRoute,
+  counts: NavCounts,
+  t: Translate,
+): Pick<NavItem, 'badge' | 'badgeLabel'> {
+  const labels: Partial<Record<NavRoute, (count: number) => string>> = {
+    approvals: (count) => t('nav.badges.approvals', { count }),
+    queue: (count) => t('nav.badges.unassigned', { count }),
+    alerts: (count) => t('nav.badges.openAlerts', { count }),
+  }
+  const counted: Partial<Record<NavRoute, number | undefined>> = {
+    approvals: counts.approvals,
+    queue: counts.unassigned,
+    alerts: counts.openAlerts,
+  }
+  const count = counted[route]
+  const label = labels[route]
+  return count === undefined || count === 0 || label === undefined
+    ? {}
+    : { badge: count, badgeLabel: label(count) }
+}
+
+export function navigationFor(
+  t: Translate,
+  role: Role,
+  counts: NavCounts,
+  place: NavPlace = 'sidebar',
+): NavGroup[] {
+  const staff = role !== 'CUSTOMER'
   return groupsOf(t)
     .map((group) => ({
       label: group.label,
       items: group.entries
         .filter((entry) => audiences[role].includes(entry.audience))
-        .filter(
-          (entry) => entry.route !== 'approvals' || role !== 'CUSTOMER' || awaitingApprovals > 0,
-        )
-        .map(({ route, label, icon }): NavItem =>
-          route === 'approvals' && awaitingApprovals > 0
-            ? { route, label, icon, badge: awaitingApprovals }
-            : { route, label, icon },
-        ),
+        .filter((entry) => place === 'everywhere' || !staff || entry.inStaffSidebar !== false)
+        .filter((entry) => entry.route !== 'approvals' || staff || counts.approvals > 0)
+        .map(({ route, label, icon }): NavItem => ({
+          route,
+          label,
+          icon,
+          ...badgeOf(route, counts, t),
+        })),
     }))
     .filter((group) => group.items.length > 0)
 }

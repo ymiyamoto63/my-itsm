@@ -43,7 +43,7 @@ function stepsAt(key: string) {
 export function manualFor(role: Role, query: string): ManualGroup[] {
   const { t } = i18n.global
   const words = wordsOf(query)
-  return navigationFor(t, role, everyApprovalShown)
+  return navigationFor(t, role, { approvals: everyApprovalShown }, 'everywhere')
     .map((group) => ({
       label: group.label,
       items: group.items

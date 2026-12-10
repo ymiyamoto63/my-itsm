@@ -19,7 +19,7 @@ test('a customer adds a colleague who follows and answers the request', async ({
   await openSection(page, '参加者')
   await expect(card.getByText('参加者はいません。')).toBeVisible()
   await card.getByLabel('参加者のメールアドレス').fill('customer2@example.com')
-  await card.getByRole('button', { name: '加える' }).click()
+  await card.getByRole('button', { name: '追加' }).click()
   await expect(card.getByRole('listitem')).toHaveCount(1)
 
   const colleagueContext = await browser.newContext()

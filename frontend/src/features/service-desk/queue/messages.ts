@@ -18,6 +18,8 @@ export const queueMessages = {
       OPEN: '未解決の依頼はありません。',
       DONE: '解決済みの依頼はまだありません。',
       FILTERED: '条件に合う依頼はありません。',
+      seeUnassigned: '未割り当ての依頼を見る',
+      seeAllOpen: '未解決の依頼をすべて見る',
     },
     limited: '新しい順に {count} 件まで表示しています。条件で絞り込んでください。',
     move: {

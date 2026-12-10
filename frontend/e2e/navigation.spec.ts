@@ -117,7 +117,10 @@ test('staff see where they are and search requests from the header', async ({ pa
   await expect(page.getByRole('searchbox', { name: '依頼を検索' })).toBeFocused()
   await page.keyboard.type('NET-1')
   await page.keyboard.press('Enter')
-  await expect(page).toHaveURL(/\/queue\?text=NET-1$/)
+  await expect(page).toHaveURL(/\/queue\?view=custom&text=NET-1$/)
+  await expect(
+    page.getByRole('searchbox', { name: '番号・件名・詳細・コメントを検索' }),
+  ).toHaveValue('NET-1')
   await expect(page.getByRole('navigation', { name: '今いる場所' })).toHaveText(
     /サービスデスク\s*\/\s*キュー/,
   )
@@ -127,4 +130,38 @@ test('customers have no request search in the header', async ({ page, signIn }) 
   await page.setViewportSize({ width: 1280, height: 800 })
   await signIn('customer')
   await expect(page.getByRole('searchbox', { name: '依頼を検索' })).toHaveCount(0)
+})
+
+test('staff jump to a page or a request from the move dialog and fold a menu group', async ({
+  page,
+  signIn,
+}) => {
+  await signIn('agent')
+  const menu = page.getByRole('navigation', { name: 'メインメニュー' })
+  await expect(menu.getByRole('link', { name: '依頼の状況' })).toHaveCount(0)
+
+  await page.keyboard.press('Control+k')
+  const search = page.getByRole('combobox', { name: '画面や依頼へ移動' })
+  await search.fill('当番')
+  await search.press('Enter')
+  await expect(page).toHaveURL(/\/on-call$/)
+
+  await page.getByRole('button', { name: '移動', exact: true }).click()
+  await search.fill('依頼の状況')
+  await page.getByRole('option', { name: '依頼の状況 自分の作業' }).click()
+  await expect(page).toHaveURL(/\/requests$/)
+
+  await page.keyboard.press('Control+k')
+  await search.fill('net-999999')
+  await expect(page.getByRole('option').first()).toHaveText('依頼 NET-999999 を開く')
+  await search.press('Escape')
+
+  const knowledge = menu.getByRole('button', { name: 'ナレッジ', exact: true })
+  await knowledge.click()
+  await expect(knowledge).toHaveAttribute('aria-expanded', 'false')
+  await expect(menu.getByRole('link', { name: '返信のテンプレート' })).toHaveCount(0)
+  await page.reload()
+  await expect(menu.getByRole('link', { name: '返信のテンプレート' })).toHaveCount(0)
+  await knowledge.click()
+  await expect(menu.getByRole('link', { name: '返信のテンプレート' })).toBeVisible()
 })

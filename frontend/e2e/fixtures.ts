@@ -20,6 +20,16 @@ export const test = base.extend<{ signIn: (account: Account, path?: string) => P
     })
     await use(page)
     expect(problems, 'the browser reported errors or warnings').toEqual([])
+    if (!page.isClosed()) {
+      expect(
+        await controlsWithoutPointer(page),
+        'clickable controls must show the pointer cursor',
+      ).toEqual([])
+      expect(
+        await shortLabelsBrokenOverLines(page),
+        'short button labels must stay on one line',
+      ).toEqual([])
+    }
   },
   signIn: async ({ page }, use) => {
     await use(async (account, path = '') => {
@@ -27,6 +37,65 @@ export const test = base.extend<{ signIn: (account: Account, path?: string) => P
     })
   },
 })
+
+const clickableControls = [
+  'a[href]',
+  'button',
+  'summary',
+  'select',
+  "input[type='checkbox']",
+  "input[type='radio']",
+  "[role='button']",
+  "[role='tab']",
+  "[role='switch']",
+  "[role='menuitem']",
+  "[role='menuitemradio']",
+  "[role='menuitemcheckbox']",
+  "[role='option']",
+].join(', ')
+
+export function controlsWithoutPointer(page: Page) {
+  return page.evaluate(
+    (selector) =>
+      [...document.querySelectorAll<HTMLElement>(selector)]
+        .filter(
+          (control) =>
+            !control.matches(":disabled, [aria-disabled='true'], [data-disabled]") &&
+            control.checkVisibility() &&
+            getComputedStyle(control).cursor !== 'pointer',
+        )
+        .map(
+          (control) =>
+            `${control.tagName.toLowerCase()} "${(control.getAttribute('aria-label') ?? control.textContent).trim().slice(0, 40)}" (${getComputedStyle(control).cursor})`,
+        ),
+    clickableControls,
+  )
+}
+
+function shortLabelsBrokenOverLines(page: Page) {
+  return page.evaluate(() => {
+    const linesOf = (text: Text) => {
+      const range = document.createRange()
+      range.selectNodeContents(text)
+      return new Set(
+        [...range.getClientRects()]
+          .filter((rect) => rect.width > 0)
+          .map((rect) => Math.round(rect.bottom)),
+      ).size
+    }
+    return [...document.querySelectorAll<HTMLElement>("button, [role='button'], [role='tab']")]
+      .filter((control) => {
+        const label = control.innerText.trim()
+        if (label === '' || label.length > 8 || !control.checkVisibility()) return false
+        const walker = document.createTreeWalker(control, NodeFilter.SHOW_TEXT)
+        for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+          if (node instanceof Text && node.data.trim() !== '' && linesOf(node) > 1) return true
+        }
+        return false
+      })
+      .map((control) => control.innerText.trim())
+  })
+}
 
 async function signIn(page: Page, account: Account, path: string) {
   await page.goto(path)

@@ -77,11 +77,11 @@ import SideCard from '@/shared/ui/SideCard.vue'
         required
         :aria-label="t('request.participants.email')"
         :placeholder="t('request.participants.emailPlaceholder')"
-        :class="inputClass"
+        :class="[inputClass, 'min-w-0 flex-1']"
       />
       <button
         type="submit"
-        :class="secondaryButtonClass"
+        :class="[secondaryButtonClass, 'shrink-0 whitespace-nowrap']"
         :disabled="add.isPending.value || email.trim() === ''"
       >
         {{ t('request.participants.add') }}
