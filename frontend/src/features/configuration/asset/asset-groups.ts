@@ -12,7 +12,7 @@ export interface HolderLabels {
 export function groupByHolder<T extends Held>(assets: T[], labels: HolderLabels) {
   const byHolder = new Map<string, { key: string; label: string; assets: T[] }>()
   for (const asset of assets) {
-    const key = asset.customer?.id ?? ''
+    const key = asset.customer === null ? '' : `${asset.customer.kind}:${asset.customer.id}`
     const label =
       asset.customer === null
         ? labels.none
