@@ -38,6 +38,8 @@ export const announcementMessages = {
     mailFailed: 'メールを送れませんでした。',
     notifiedAt: 'メールで知らせた日時: {at}',
     endsBeforeStart: '出し終える日時は、出し始める日時より後にしてください。',
+    outageCounts:
+      'サービスの障害のお知らせは、出し始めから出し終えるまでを、見せる顧客の契約の停止時間として稼働率に数えます。復旧したら、出し終える日時を復旧の日時に直してください。',
     failed: '保存できませんでした。',
     banner: 'お知らせ',
     status: {

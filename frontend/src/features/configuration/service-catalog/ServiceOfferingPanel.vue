@@ -83,14 +83,24 @@ function isEditing(kind: Editing['kind'], id: string | null): boolean {
 
 function bodyOfPlan(plan: Plan | null): PlanBody {
   return plan === null
-    ? { name: '', description: '', optionIds: [] }
-    : { name: plan.name, description: plan.description, optionIds: plan.optionIds }
+    ? { name: '', description: '', optionIds: [], availabilityTarget: null }
+    : {
+        name: plan.name,
+        description: plan.description,
+        optionIds: plan.optionIds,
+        availabilityTarget: plan.availabilityTarget,
+      }
 }
 
 function bodyOfOption(option: ServiceOption | null): PlanBody {
   return option === null
-    ? { name: '', description: '', optionIds: [] }
-    : { name: option.name, description: option.description, optionIds: [] }
+    ? { name: '', description: '', optionIds: [], availabilityTarget: null }
+    : {
+        name: option.name,
+        description: option.description,
+        optionIds: [],
+        availabilityTarget: null,
+      }
 }
 
 const done = { onSuccess: () => (editing.value = null) }
@@ -186,6 +196,9 @@ async function removeOption(option: ServiceOption) {
                 </p>
                 <p v-if="plan.optionIds.length > 0" class="mt-0.5 text-xs text-muted">
                   {{ t('serviceCatalog.offering.includes', { names: optionNames(plan) }) }}
+                </p>
+                <p v-if="plan.availabilityTarget !== null" class="mt-0.5 text-xs text-muted">
+                  {{ t('serviceCatalog.offering.targets', { percent: plan.availabilityTarget }) }}
                 </p>
               </div>
               <template v-if="editable">

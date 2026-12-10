@@ -6,6 +6,7 @@ const contract = (
   created: number,
   sla: CustomerReport['contracts'][number]['sla'],
   ratings: number[],
+  met: boolean | null = null,
 ): CustomerReport['contracts'][number] => ({
   id: '00000000-0000-4000-8000-000000000001',
   serviceName: '回線',
@@ -15,6 +16,7 @@ const contract = (
   resolved: created - 1,
   sla,
   ratings,
+  availability: { percent: 99.95, downtimeMinutes: 22, target: met === null ? null : 99.9, met },
 })
 
 describe('monthPeriod', () => {
@@ -45,7 +47,7 @@ describe('totalsOf', () => {
       from: '2026-12-01',
       to: '2026-12-31',
       contracts: [
-        contract(3, [{ metric: '解決までの時間', met: 2, breached: 1 }], [0, 0, 1, 0, 0]),
+        contract(3, [{ metric: '解決までの時間', met: 2, breached: 1 }], [0, 0, 1, 0, 0], true),
         contract(
           2,
           [
@@ -64,5 +66,22 @@ describe('totalsOf', () => {
       { metric: '初回応答', met: 2, breached: 0 },
     ])
     expect(totals.ratings).toEqual([0, 0, 1, 0, 2])
+    expect(totals.availability).toEqual({ met: 1, missed: 0 })
+  })
+
+  it('counts the contracts that met and missed their availability target', () => {
+    const totals = totalsOf({
+      from: '2026-12-01',
+      to: '2026-12-31',
+      contracts: [
+        contract(1, [], [0, 0, 0, 0, 0], true),
+        contract(1, [], [0, 0, 0, 0, 0], false),
+        contract(1, [], [0, 0, 0, 0, 0], false),
+        contract(1, [], [0, 0, 0, 0, 0], null),
+        { ...contract(1, [], [0, 0, 0, 0, 0]), availability: null },
+      ],
+    })
+
+    expect(totals.availability).toEqual({ met: 1, missed: 2 })
   })
 })

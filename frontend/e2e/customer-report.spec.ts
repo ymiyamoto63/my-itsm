@@ -47,5 +47,9 @@ test('staff count the requests of a customer company by contract for the month',
   await expect(await openReport(page)).toHaveText(String(before + 1))
   const contracts = page.getByRole('table', { name: '契約ごと' })
   await expect(contracts.getByRole('row').filter({ hasText: 'ネットワーク' }).first()).toBeVisible()
+  await expect(contracts.getByRole('row').filter({ hasText: 'ネットワーク' }).first()).toContainText(
+    /目標 99\.9% (を達成|に未達)/,
+  )
+  await expect(page.getByRole('group', { name: '稼働率の目標の達成' })).toContainText(/\d+ \/ \d+ 契約/)
   await expect(page.getByRole('button', { name: '印刷する' })).toBeVisible()
 })

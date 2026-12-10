@@ -1,10 +1,16 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
+import {
+  inlineInputClass,
+  inputClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+} from '@/shared/ui/classes'
 import {
   PLAN_DESCRIPTION_LIMIT,
   PLAN_NAME_LIMIT,
+  parseAvailabilityTarget,
   type PlanBody,
   type ServiceOption,
 } from './offering-api'
@@ -23,8 +29,12 @@ const id = useId()
 const name = ref(props.initial.name)
 const description = ref(props.initial.description)
 const optionIds = ref<string[]>([...props.initial.optionIds])
+const target = ref(props.initial.availabilityTarget?.toString() ?? '')
+const parsedTarget = computed(() => parseAvailabilityTarget(target.value))
 const taken = computed(() => props.takenNames.includes(name.value.trim().toLowerCase()))
-const canSave = computed(() => name.value.trim() !== '' && !taken.value)
+const canSave = computed(
+  () => name.value.trim() !== '' && !taken.value && parsedTarget.value !== undefined,
+)
 
 function submit() {
   if (!canSave.value) return
@@ -34,6 +44,7 @@ function submit() {
     optionIds: (props.choices ?? [])
       .map((choice) => choice.id)
       .filter((choice) => optionIds.value.includes(choice)),
+    availabilityTarget: parsedTarget.value ?? null,
   })
 }
 </script>
@@ -72,6 +83,33 @@ function submit() {
         {{ choice.name }}
       </label>
     </fieldset>
+    <div v-if="choices" class="space-y-1">
+      <label :for="`${id}-target`" class="block text-xs font-medium">
+        {{ t('serviceCatalog.offering.availabilityTarget') }}
+      </label>
+      <div class="flex items-center gap-1.5">
+        <input
+          :id="`${id}-target`"
+          v-model="target"
+          inputmode="decimal"
+          placeholder="99.9"
+          :aria-describedby="`${id}-target-hint`"
+          :aria-invalid="parsedTarget === undefined"
+          :class="[inlineInputClass, 'w-28']"
+        />
+        <span class="text-sm">%</span>
+      </div>
+      <p
+        :id="`${id}-target-hint`"
+        :class="['text-xs', parsedTarget === undefined ? 'text-warning' : 'text-muted']"
+      >
+        {{
+          parsedTarget === undefined
+            ? t('serviceCatalog.offering.availabilityTargetInvalid')
+            : t('serviceCatalog.offering.availabilityTargetHint')
+        }}
+      </p>
+    </div>
     <p v-if="taken" class="text-sm text-warning">
       {{ t('serviceCatalog.offering.nameTaken') }}
     </p>

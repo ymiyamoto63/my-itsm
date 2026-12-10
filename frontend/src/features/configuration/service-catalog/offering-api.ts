@@ -10,6 +10,7 @@ const offeringSchema = z.object({
       name: z.string(),
       description: z.string(),
       optionIds: z.array(z.uuid()),
+      availabilityTarget: z.number().nullable(),
     }),
   ),
   options: z.array(z.object({ id: z.uuid(), name: z.string(), description: z.string() })),
@@ -22,6 +23,7 @@ export interface PlanBody {
   name: string
   description: string
   optionIds: string[]
+  availabilityTarget: number | null
 }
 export interface OptionBody {
   name: string
@@ -32,6 +34,14 @@ export const PLAN_NAME_LIMIT = 100
 export const PLAN_DESCRIPTION_LIMIT = 1_000
 export const MAX_PLANS = 10
 export const MAX_OPTIONS = 20
+
+export function parseAvailabilityTarget(text: string): number | null | undefined {
+  const trimmed = text.trim()
+  if (trimmed === '') return null
+  if (!/^\d{1,3}(\.\d{1,3})?$/.test(trimmed)) return undefined
+  const percent = Number(trimmed)
+  return percent > 0 && percent <= 100 ? percent : undefined
+}
 
 const offeringKey = (serviceId: string) => ['services', serviceId, 'offering']
 

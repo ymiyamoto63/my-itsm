@@ -7,6 +7,7 @@ export interface CustomerTotals {
   resolved: number
   sla: SlaResult[]
   ratings: number[]
+  availability: { met: number; missed: number }
 }
 
 export function monthPeriod(month: string): { from: string; to: string } {
@@ -39,6 +40,10 @@ export function totalsOf(report: CustomerReport): CustomerTotals {
     created: report.contracts.reduce((sum, contract) => sum + contract.created, 0),
     resolved: report.contracts.reduce((sum, contract) => sum + contract.resolved, 0),
     sla: [...sla.values()],
+    availability: {
+      met: report.contracts.filter((contract) => contract.availability?.met === true).length,
+      missed: report.contracts.filter((contract) => contract.availability?.met === false).length,
+    },
     ratings: [0, 1, 2, 3, 4].map((index) =>
       report.contracts.reduce((sum, contract) => sum + (contract.ratings[index] ?? 0), 0),
     ),

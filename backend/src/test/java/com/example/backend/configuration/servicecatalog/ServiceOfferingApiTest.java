@@ -7,11 +7,14 @@ import com.example.backend.configuration.servicecatalog.domain.ServiceOffering;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOptionDraft;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanDraft;
 import com.jayway.jsonpath.JsonPath;
+import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -44,7 +47,7 @@ class ServiceOfferingApiTest extends ApiTest {
                 .bodyJson()
                 .isStrictlyEqualTo(json.writeValueAsString(Map.of(
                         "plans",
-                        List.of(Map.of(
+                        List.of(withoutTarget(Map.of(
                                 "id",
                                 planIds(service).getFirst(),
                                 "name",
@@ -52,7 +55,7 @@ class ServiceOfferingApiTest extends ApiTest {
                                 "description",
                                 "",
                                 "optionIds",
-                                List.of())),
+                                List.of()))),
                         "options",
                         List.of())));
         assertThat(get(offeringOf(service), alice)).hasStatus(HttpStatus.FORBIDDEN);
@@ -111,6 +114,48 @@ class ServiceOfferingApiTest extends ApiTest {
                 .hasStatus(HttpStatus.NOT_FOUND);
         assertThat(put("/api/service-options/" + UUID.randomUUID(), optionBody("復元", ""), admin))
                 .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void plansTargetAnAvailabilityOfAtMostOneHundredPercentWithThreeDecimals() {
+        String premium = addPlan(service, "プレミアム", List.of());
+
+        MvcTestResult targeted = put("/api/service-plans/" + premium, targeted("プレミアム", "99.95"), admin);
+
+        assertThat(targeted).hasStatusOk();
+        assertThat(JsonPath.<Number>read(body(targeted), "$.plans[1].availabilityTarget")
+                        .doubleValue())
+                .isEqualTo(99.95);
+        assertThat(JsonPath.<@Nullable Object>read(body(targeted), "$.plans[0].availabilityTarget"))
+                .isNull();
+        assertThat(put("/api/service-plans/" + premium, targeted("プレミアム", "100"), admin))
+                .hasStatusOk();
+        assertThat(put("/api/service-plans/" + premium, targeted("プレミアム", "0.001"), admin))
+                .hasStatusOk();
+        assertThat(put("/api/service-plans/" + premium, targeted("プレミアム", "0"), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put("/api/service-plans/" + premium, targeted("プレミアム", "-1"), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put("/api/service-plans/" + premium, targeted("プレミアム", "100.001"), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put("/api/service-plans/" + premium, targeted("プレミアム", "99.9999"), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put("/api/service-plans/" + premium, targeted("プレミアム", "99.9990"), admin))
+                .hasStatusOk();
+        assertThat(post("/api/service-catalog/" + service + "/plans", targeted("目標あり", "98"), admin))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(put("/api/service-plans/" + premium, plan("プレミアム", "", List.of()), admin))
+                .hasStatusOk();
+
+        String log = body(get("/api/audit-log?area=SERVICES", admin));
+        assertThat(changesOf(log, " / プレミアム"))
+                .contains(
+                        List.of(Map.of("field", "availabilityTarget", "before", "", "after", "99.950")),
+                        List.of(Map.of("field", "availabilityTarget", "before", "99.999", "after", "")));
+        assertThat(changesOf(log, " / 目標あり"))
+                .containsExactly(List.of(
+                        Map.of("field", "plan", "before", "", "after", "目標あり"),
+                        Map.of("field", "availabilityTarget", "before", "", "after", "98.000")));
     }
 
     @Test
@@ -301,6 +346,17 @@ class ServiceOfferingApiTest extends ApiTest {
 
     private static Map<String, Object> plan(String name, String description, List<String> options) {
         return Map.of("name", name, "description", description, "optionIds", options);
+    }
+
+    private static Map<String, @Nullable Object> withoutTarget(Map<String, Object> plan) {
+        Map<String, @Nullable Object> withNull = new HashMap<>(plan);
+        withNull.put("availabilityTarget", null);
+        return withNull;
+    }
+
+    private static Map<String, Object> targeted(String name, String percent) {
+        return Map.of(
+                "name", name, "description", "", "optionIds", List.of(), "availabilityTarget", new BigDecimal(percent));
     }
 
     private static Map<String, String> optionBody(String name, String description) {

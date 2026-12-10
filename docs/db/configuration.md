@@ -44,6 +44,7 @@ erDiagram
 | サービス | `service_id` | サービス (サービス)。サービスを作ると「標準」のプランが 1 つできる。サービスを消すとプランも消える |
 | 名前 | `name` | サービスの中で、大文字と小文字を区別せずに一意 |
 | 説明 | `description` | |
+| 稼働率の目標 | `availability_target` | 月の稼働率の約束 (%)。0 より大きく 100 以下で、小数第 3 位まで。空なら目標なし。顧客のレポートで、契約の稼働率と比べる |
 | 順位 | `position` | サービスの中の並び。0 が最下位で、大きいほど上位 |
 
 ### オプション (`service_options`)
@@ -198,11 +199,13 @@ erDiagram
 | 3 | `name` | 名前 | `text` | NOT NULL |  |  |
 | 4 | `description` | 説明 | `text` | NOT NULL |  |  |
 | 5 | `position` | 順位 | `integer` | NOT NULL |  |  |
+| 6 | `availability_target` | 稼働率の目標 | `numeric(6,3)` | NULL |  |  |
 
 制約
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
+| `service_plans_availability_target_fits` | 検査 |  | `CHECK (((availability_target > (0)::numeric) AND (availability_target <= (100)::numeric)))` |
 | `service_plans_service_id_fkey` | 外部キー | [`services`](platform.md#services) [platform] | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
 | `service_plans_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 

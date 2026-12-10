@@ -1,6 +1,7 @@
 package com.example.backend.configuration.servicecatalog.infrastructure;
 
 import com.example.backend.configuration.servicecatalog.application.ServicePlans;
+import com.example.backend.configuration.servicecatalog.domain.AvailabilityTarget;
 import com.example.backend.configuration.servicecatalog.domain.CatalogPlan;
 import com.example.backend.configuration.servicecatalog.domain.ServiceOptionId;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlan;
@@ -8,6 +9,7 @@ import com.example.backend.configuration.servicecatalog.domain.ServicePlanDraft;
 import com.example.backend.configuration.servicecatalog.domain.ServicePlanId;
 import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.shared.domain.ConflictException;
+import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Arrays;
@@ -16,6 +18,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import org.jspecify.annotations.Nullable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -25,7 +28,7 @@ import org.springframework.stereotype.Repository;
 class JdbcServicePlans implements ServicePlans {
 
     private static final String SELECT = """
-            SELECT p.id, p.service_id, p.name, p.description,
+            SELECT p.id, p.service_id, p.name, p.description, p.availability_target,
                    array(SELECT o.option_id FROM service_plan_options o WHERE o.plan_id = p.id) AS options
             FROM service_plans p
             """;
@@ -71,14 +74,15 @@ class JdbcServicePlans implements ServicePlans {
     public void insert(ItServiceId service, ServicePlanDraft draft) {
         try {
             UUID id = jdbc.sql("""
-                            INSERT INTO service_plans (service_id, name, description, position)
-                            VALUES (:service, :name, :description,
+                            INSERT INTO service_plans (service_id, name, description, availability_target, position)
+                            VALUES (:service, :name, :description, :availabilityTarget,
                                     (SELECT coalesce(max(position) + 1, 0) FROM service_plans WHERE service_id = :service))
                             RETURNING id
                             """)
                     .param("service", service.value())
                     .param("name", draft.name())
                     .param("description", draft.description())
+                    .param("availabilityTarget", availabilityTarget(draft))
                     .query(UUID.class)
                     .single();
             includeOptions(new ServicePlanId(id), draft);
@@ -90,10 +94,15 @@ class JdbcServicePlans implements ServicePlans {
     @Override
     public void update(ServicePlanId id, ServicePlanDraft draft) {
         try {
-            jdbc.sql("UPDATE service_plans SET name = :name, description = :description WHERE id = :id")
+            jdbc.sql("""
+                            UPDATE service_plans
+                            SET name = :name, description = :description, availability_target = :availabilityTarget
+                            WHERE id = :id
+                            """)
                     .param("id", id.value())
                     .param("name", draft.name())
                     .param("description", draft.description())
+                    .param("availabilityTarget", availabilityTarget(draft))
                     .update();
         } catch (DuplicateKeyException e) {
             throw nameTaken(draft);
@@ -137,6 +146,11 @@ class JdbcServicePlans implements ServicePlans {
         return new ConflictException("a plan of the service is already named " + draft.name());
     }
 
+    private static @Nullable BigDecimal availabilityTarget(ServicePlanDraft draft) {
+        AvailabilityTarget target = draft.availabilityTarget();
+        return target == null ? null : target.percent();
+    }
+
     private static ServicePlan map(ResultSet rs, int row) throws SQLException {
         UUID[] options = (UUID[]) rs.getArray("options").getArray();
         return new ServicePlan(
@@ -145,6 +159,12 @@ class JdbcServicePlans implements ServicePlans {
                 new ServicePlanDraft(
                         rs.getString("name"),
                         rs.getString("description"),
-                        Arrays.stream(options).map(ServiceOptionId::new).collect(Collectors.toSet())));
+                        Arrays.stream(options).map(ServiceOptionId::new).collect(Collectors.toSet()),
+                        availabilityTargetOf(rs)));
+    }
+
+    private static @Nullable AvailabilityTarget availabilityTargetOf(ResultSet rs) throws SQLException {
+        BigDecimal percent = rs.getBigDecimal("availability_target");
+        return percent == null ? null : new AvailabilityTarget(percent);
     }
 }

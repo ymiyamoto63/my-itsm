@@ -14,6 +14,20 @@ const { t } = useI18n()
 const totals = computed(() => totalsOf(props.report))
 const percent = new Intl.NumberFormat('ja-JP', { style: 'percent', maximumFractionDigits: 1 })
 const average = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 2 })
+const availabilityPercent = new Intl.NumberFormat('ja-JP', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 3,
+})
+
+type Availability = NonNullable<CustomerReport['contracts'][number]['availability']>
+
+function targetLabel(availability: Availability) {
+  if (availability.target === null) return t('report.customer.availability.noTarget')
+  const target = availabilityPercent.format(availability.target)
+  return availability.met === true
+    ? t('report.customer.availability.met', { target })
+    : t('report.customer.availability.missed', { target })
+}
 
 function rateLabel(result: { met: number; breached: number }) {
   const rate = achievement(result)
@@ -66,6 +80,22 @@ const cellClass = 'px-3 py-2 align-top'
             {{ t('report.slaHint', { met: row.met, breached: row.breached }) }}
           </p>
         </div>
+        <div
+          v-if="totals.availability.met + totals.availability.missed > 0"
+          :class="[cardClass, 'p-4']"
+          role="group"
+          :aria-label="t('report.customer.availability.targets')"
+        >
+          <p class="text-xs text-muted">{{ t('report.customer.availability.targets') }}</p>
+          <p class="mt-1 text-2xl font-semibold">
+            {{
+              t('report.customer.availability.metCount', {
+                met: totals.availability.met,
+                total: totals.availability.met + totals.availability.missed,
+              })
+            }}
+          </p>
+        </div>
         <div :class="[cardClass, 'p-4']" role="group" :aria-label="t('report.satisfaction')">
           <p class="text-xs text-muted">{{ t('report.satisfaction') }}</p>
           <p class="mt-1 text-lg font-semibold">{{ ratingLabel(totals.ratings) }}</p>
@@ -84,6 +114,9 @@ const cellClass = 'px-3 py-2 align-top'
               <th :class="[cellClass, 'text-right font-normal']">
                 {{ t('report.customer.resolved') }}
               </th>
+              <th :class="[cellClass, 'font-normal']">
+                {{ t('report.customer.availability.title') }}
+              </th>
               <th :class="[cellClass, 'font-normal']">{{ t('report.sla') }}</th>
               <th :class="[cellClass, 'font-normal']">{{ t('report.satisfaction') }}</th>
             </tr>
@@ -100,6 +133,29 @@ const cellClass = 'px-3 py-2 align-top'
               <td :class="cellClass">{{ contract.planName }}</td>
               <td :class="[cellClass, 'text-right tabular-nums']">{{ contract.created }}</td>
               <td :class="[cellClass, 'text-right tabular-nums']">{{ contract.resolved }}</td>
+              <td :class="[cellClass, 'whitespace-nowrap']">
+                <template v-if="contract.availability">
+                  <span class="tabular-nums">
+                    {{ availabilityPercent.format(contract.availability.percent) }}%
+                  </span>
+                  <span
+                    :class="[
+                      'block text-xs',
+                      contract.availability.met === false ? 'text-danger' : 'text-muted',
+                    ]"
+                  >
+                    {{ targetLabel(contract.availability) }}
+                  </span>
+                  <span class="block text-xs text-muted">
+                    {{
+                      t('report.customer.availability.downtime', {
+                        minutes: contract.availability.downtimeMinutes,
+                      })
+                    }}
+                  </span>
+                </template>
+                <template v-else>—</template>
+              </td>
               <td :class="cellClass">
                 <ul class="space-y-1">
                   <li v-for="row in contract.sla" :key="row.metric" class="whitespace-nowrap">
