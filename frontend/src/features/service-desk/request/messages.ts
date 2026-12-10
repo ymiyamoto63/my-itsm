@@ -51,6 +51,10 @@ export const requestMessages = {
       saveNote: 'メモを残す',
       sending: '送信中…',
       failed: '送信できませんでした。',
+      askApproval: '承認を依頼する',
+      approvalNote: 'このサービスでは、回答は主管部の責任者か社員が承認してからお客様に届きます。',
+      noApprover:
+        'あなたのほかに承認できる人 (主管部の責任者か社員) がいないため、回答を送れません。主管部の責任者に相談してください。',
       attach: 'ファイルを添付',
       attachments: '添付するファイル',
       dropHint: 'ファイルはドロップや画像の貼り付けでも添付できます (1 つ 10 MB まで)',
@@ -121,6 +125,20 @@ export const requestMessages = {
       cancel: 'キャンセル',
       delete: '削除',
       confirmDelete: '本当に削除する',
+    },
+    replyReview: {
+      pending: '承認待ち',
+      pendingNote: 'お客様にはまだ届いていません。主管部の責任者か社員が承認すると届きます。',
+      declined: '却下',
+      declinedNote:
+        '{name} さんが却下しました。お客様には届いていません。直すと、もう一度承認を求めます。',
+      reason: '却下の理由',
+      approvedBy: '承認: {name}',
+      yourTurn: 'この回答はあなたの承認を待っています。承認するとお客様に届きます。',
+      approve: '承認して送る',
+      decline: '却下',
+      confirmDecline: '却下する',
+      failed: '承認・却下できませんでした。画面を読み込み直してください。',
     },
   },
 }

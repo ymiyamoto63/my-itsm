@@ -68,7 +68,7 @@ class RequestController {
     @GetMapping("/api/requests/{key}/activity")
     List<ActivityResponse> activity(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key) {
         return portal.activity(signedIn.user(), RequestKey.parse(key)).stream()
-                .map(ActivityResponse::of)
+                .map(activity -> ActivityResponse.of(activity, signedIn.user()))
                 .toList();
     }
 
@@ -78,11 +78,13 @@ class RequestController {
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @Valid @RequestBody ReplyRequest request) {
-        return ActivityResponse.of(portal.reply(
-                signedIn.user(),
-                RequestKey.parse(key),
-                request.body(),
-                AttachmentResponse.idsOf(request.attachmentIds())));
+        return ActivityResponse.of(
+                portal.reply(
+                        signedIn.user(),
+                        RequestKey.parse(key),
+                        request.body(),
+                        AttachmentResponse.idsOf(request.attachmentIds())),
+                signedIn.user());
     }
 
     @PutMapping("/api/requests/{key}/sharing")

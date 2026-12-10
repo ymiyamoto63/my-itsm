@@ -12,7 +12,13 @@ import {
   useQueueView,
   useSla,
 } from '@/features/service-desk/queue'
-import { PriorityLabel, StatusBadge, isOpen, useApprovals } from '@/features/service-desk/request'
+import {
+  PriorityLabel,
+  StatusBadge,
+  isOpen,
+  useApprovals,
+  useReplyApprovals,
+} from '@/features/service-desk/request'
 import { useTaskList } from '@/features/service-desk/task'
 import AppPage from '@/shared/ui/AppPage.vue'
 import EmptyState from '@/shared/ui/EmptyState.vue'
@@ -26,6 +32,7 @@ const assigned = useQueueView('MINE')
 const unassigned = useQueueView('UNASSIGNED')
 const tasks = useTaskList('MINE')
 const approvals = useApprovals()
+const replyApprovals = useReplyApprovals()
 const openAlerts = useOpenAlertTotal()
 const majorIncidents = useMajorIncidents()
 
@@ -65,7 +72,10 @@ const tiles = computed((): Tile[] => [
   { id: 'tasks', count: tasks.data.value?.length, capped: false, to: { name: 'tasks' } },
   {
     id: 'approvals',
-    count: approvals.data.value?.length,
+    count:
+      approvals.data.value === undefined || replyApprovals.data.value === undefined
+        ? undefined
+        : approvals.data.value.length + replyApprovals.data.value.length,
     capped: false,
     to: { name: 'approvals' },
   },

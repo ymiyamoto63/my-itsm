@@ -189,7 +189,7 @@ public record SlaMetric(
 
     private static boolean isReply(ServiceRequest request, Activity activity) {
         return activity.change() instanceof ActivityChange.Commented comment
-                && !comment.internal()
+                && comment.visibleToCustomer()
                 && !comment.deleted()
                 && activity.actor().isStaff()
                 && !activity.actor().is(request.reporter());

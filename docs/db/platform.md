@@ -238,6 +238,7 @@ erDiagram
 | ポータルのアイコン | `portal_icon` | サービスの印として、ヘルプセンター・キュー・依頼の見出しに色と並べて出す絵 |
 | 主管部 | `department_id` | サービスを扱う自社の部門。所属者 (と管理者) だけがサービスを扱う。主管部がシステム管理部のサービス (このアプリのサービス) は、契約がなくてもすべてのお客様が使える。ほかのサービスは契約が有効なお客様だけが使える |
 | 重要度 | `tier` | サービスとしての重要度。`TIER_1` (最も重要) から `TIER_4` |
+| 回答の承認 | `replies_need_approval` | 真なら、担当者がお客様へ送る回答は主管部の責任者か社員 (本人以外) の承認を待ってから届く |
 
 ## リクエストタイプとフィールド
 
@@ -920,6 +921,7 @@ erDiagram
 | 9 | `department_id` | 主管部 | `uuid` | NOT NULL |  | FK |
 | 10 | `tier` | 重要度 | `text` | NOT NULL | `'TIER_3'::text` |  |
 | 11 | `portal_icon` | ポータルのアイコン | `text` | NOT NULL | `'HEADSET'::text` |  |
+| 12 | `replies_need_approval` | 回答の承認 | `boolean` | NOT NULL | `false` |  |
 
 制約
 

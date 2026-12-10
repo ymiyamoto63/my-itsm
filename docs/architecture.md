@@ -24,7 +24,7 @@ com.example.backend
 | `integration` | 自動化と連携、AI アシスタントの同期、AI のエージェント向けの MCP サーバー | automation, notification, intake, assistant, mcp | (画面はサービスの画面の設定のタブにある) |
 | `alerting` | 当番とアラート | oncall, alert | on-call, alert |
 | `itsm` | 変更・問題・重大インシデント・お客様へのお知らせ | change, problem, majorincident, affectedservice, requestannouncement | change, problem, major-incident, request-announcement |
-| `servicedesk` / `service-desk` | 依頼の受付と対応 | request, requestmove, approver, commentedit, onbehalf, replytemplate, stafffield, task, triage, routing, bulk, link, savedfilter, requestarticle, satisfaction, sla, intakeservice | request, queue, portal, approver, on-behalf, reply-template, staff-field, task, triage |
+| `servicedesk` / `service-desk` | 依頼の受付と対応 | request, requestmove, approver, commentedit, replyapproval, onbehalf, replytemplate, stafffield, task, triage, routing, bulk, link, savedfilter, requestarticle, satisfaction, sla, intakeservice | request, queue, portal, approver, on-behalf, reply-template, staff-field, task, triage |
 | `selfservice` / `self-service` | ナレッジ、ヘルプセンター、お知らせ | knowledge, helpcenter, announcement | knowledge, help-center, announcement |
 | `configuration` | サービス、契約、資産 | servicecatalog, contract, asset | service-catalog, contract, asset |
 | `platform` | 利用者、組織、主管部、サービス、チーム、ワークフロー、ブランド、AI アシスタント | identity, organization, department, itservice, team, workflow, branding | auth, user-admin, organization, department, it-service, it-service-admin, team, branding, assistant |

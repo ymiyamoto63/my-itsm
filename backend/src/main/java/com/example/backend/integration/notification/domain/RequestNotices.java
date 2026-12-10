@@ -6,11 +6,13 @@ import com.example.backend.servicedesk.request.domain.Activity;
 import com.example.backend.servicedesk.request.domain.ActivityChange;
 import com.example.backend.servicedesk.request.domain.Actor;
 import com.example.backend.servicedesk.request.domain.Attachment;
+import com.example.backend.servicedesk.request.domain.ReplyReview;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import java.net.URI;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
@@ -72,6 +74,60 @@ public record RequestNotices(URI baseUrl) {
                                         request.content().summary(),
                                         portalLink(request))))
                 .toList();
+    }
+
+    public List<Notice> forReplyApproval(ServiceRequest request, Activity reply, List<Participant> approvers) {
+        String author = senderOf(reply.actor());
+        String text = reply.change() instanceof ActivityChange.Commented comment ? textOf(comment) : "";
+        return approvers.stream()
+                .map(approver -> new Notice(
+                        approver.id(),
+                        subject(request, "回答の承認をお願いします: " + request.content().summary()),
+                        """
+                        %s さん
+
+                        %sが依頼「%s」への回答の承認を求めています。
+                        承認するとお客様に送られます。依頼のページで確かめて、承認するか却下してください。
+
+                        %s
+
+                        %s
+                        """.formatted(
+                                        approver.displayName(),
+                                        author,
+                                        request.content().summary(),
+                                        text,
+                                        queueLink(request))))
+                .toList();
+    }
+
+    public List<Notice> forDeclinedReply(ServiceRequest request, Activity reply) {
+        if (!(reply.change() instanceof ActivityChange.Commented comment) || comment.review() == null) {
+            return List.of();
+        }
+        ReplyReview review = comment.review();
+        String reviewer = review.reviewer() == null ? "" : review.reviewer().displayName() + " さんが";
+        return reply.actor()
+                .person()
+                .map(author -> List.of(new Notice(
+                        author.id(),
+                        subject(request, "回答が却下されました: " + request.content().summary()),
+                        """
+                        %s さん
+
+                        依頼「%s」へのあなたの回答を、%s却下しました。お客様には送られていません。
+                        回答を直すと、もう一度承認を求めます。
+
+                        理由: %s
+
+                        %s
+                        """.formatted(
+                                        author.displayName(),
+                                        request.content().summary(),
+                                        reviewer,
+                                        Objects.requireNonNullElse(review.declineReason(), ""),
+                                        queueLink(request)))))
+                .orElse(List.of());
     }
 
     public Notice forTask(ServiceRequest request, String task, Participant assignee) {
@@ -142,7 +198,7 @@ public record RequestNotices(URI baseUrl) {
 
     private List<Notice> commentNotices(
             ServiceRequest request, Actor actor, ActivityChange.Commented comment, CustomerTemplates templates) {
-        if (comment.internal()) {
+        if (!comment.visibleToCustomer()) {
             return List.of();
         }
         if (isCustomer(request, actor)) {

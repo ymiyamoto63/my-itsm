@@ -13,6 +13,7 @@ record ItServiceResponse(
         String name,
         String description,
         @Nullable UUID departmentId,
+        boolean repliesNeedApproval,
         boolean manageable,
         @Nullable String departmentPortalUrl,
         Portal portal) {
@@ -27,6 +28,7 @@ record ItServiceResponse(
                 itService.details().name(),
                 itService.details().description(),
                 viewer.role().isStaff() ? itService.details().department().value() : null,
+                viewer.role().isStaff() && itService.details().repliesNeedApproval(),
                 manageable,
                 departmentPortalUrl,
                 new Portal(

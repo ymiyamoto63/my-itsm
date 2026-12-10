@@ -10,6 +10,8 @@ import com.example.backend.platform.itservice.application.EmailChannels;
 import com.example.backend.platform.itservice.domain.EmailChannel;
 import com.example.backend.servicedesk.request.domain.ActivityRecorded;
 import com.example.backend.servicedesk.request.domain.ApprovalRequested;
+import com.example.backend.servicedesk.request.domain.ReplyApprovalRequested;
+import com.example.backend.servicedesk.request.domain.ReplyDeclined;
 import com.example.backend.servicedesk.request.domain.RequestSubmitted;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import com.example.backend.servicedesk.task.domain.TaskAssigned;
@@ -59,6 +61,16 @@ class RequestNotifier {
     @TransactionalEventListener
     void approvalRequested(ApprovalRequested event) {
         deliver(event.request(), notices().forApproval(event.request(), event.approvers()));
+    }
+
+    @TransactionalEventListener
+    void replyApprovalRequested(ReplyApprovalRequested event) {
+        deliver(event.request(), notices().forReplyApproval(event.request(), event.reply(), event.approvers()));
+    }
+
+    @TransactionalEventListener
+    void replyDeclined(ReplyDeclined event) {
+        deliver(event.request(), notices().forDeclinedReply(event.request(), event.reply()));
     }
 
     @TransactionalEventListener

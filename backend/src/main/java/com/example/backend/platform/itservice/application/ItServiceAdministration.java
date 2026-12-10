@@ -154,7 +154,11 @@ public class ItServiceAdministration {
                         new SettingChange(
                                 "department",
                                 department(current.details().department()).name(),
-                                department.name())));
+                                department.name()),
+                        new SettingChange(
+                                "repliesNeedApproval",
+                                String.valueOf(current.details().repliesNeedApproval()),
+                                String.valueOf(details.repliesNeedApproval()))));
         return updated;
     }
 

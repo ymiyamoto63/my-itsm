@@ -2,7 +2,15 @@ import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/v
 import { computed, toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { fieldKinds, customerScopeKinds, workCategories } from '@/features/platform/it-service'
-import { getJson, getOptionalJson, putJson, remove, sendForJson, sendJson } from '@/shared/api/http'
+import {
+  getJson,
+  getOptionalJson,
+  postJson,
+  putJson,
+  remove,
+  sendForJson,
+  sendJson,
+} from '@/shared/api/http'
 import { attachmentSchema } from './attachments'
 
 export const statusCategories = [
@@ -112,6 +120,13 @@ const changeSchema = z.discriminatedUnion('type', [
     mentioned: z.array(participantSchema),
     editedAt: z.iso.datetime().nullable(),
     deleted: z.boolean(),
+    review: z
+      .object({
+        state: z.enum(['PENDING', 'APPROVED', 'DECLINED']),
+        reviewer: participantSchema.nullable(),
+        declineReason: z.string().nullable(),
+      })
+      .nullable(),
   }),
   z.object({ type: z.literal('APPROVAL_DECIDED'), decision: z.enum(approvalDecisions) }),
   z.object({ type: z.literal('CHANGE_PLANNED'), risk: z.enum(changeRisks) }),
@@ -216,6 +231,45 @@ export function useMyRequests() {
 
 export function useApprovals(enabled: MaybeRefOrGetter<boolean> = true) {
   return useQuery({ ...approvalsQuery, enabled })
+}
+
+const heldReplySchema = z.object({
+  requestKey: z.string(),
+  summary: z.string(),
+  id: z.uuid(),
+  author: z.string().nullable(),
+  body: z.string(),
+  at: z.iso.datetime(),
+})
+
+const replyApprovalsQuery = queryOptions({
+  queryKey: ['requests', 'reply-approvals'],
+  queryFn: () => getJson('/api/reply-approvals', z.array(heldReplySchema)),
+})
+
+export function useReplyApprovals(enabled: MaybeRefOrGetter<boolean> = true) {
+  return useQuery({ ...replyApprovalsQuery, enabled })
+}
+
+export function useDecideReply(key: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      id,
+      decision,
+      reason,
+    }: {
+      id: string
+      decision: ApprovalDecision
+      reason: string | null
+    }) =>
+      postJson(
+        '/api/requests/{key}/comments/{id}/approval',
+        { decision, reason },
+        { path: { key: toValue(key), id } },
+      ),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['requests'] }),
+  })
 }
 
 export function useDecideApproval(key: MaybeRefOrGetter<string>) {
