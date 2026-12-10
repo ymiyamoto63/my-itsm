@@ -1,6 +1,7 @@
 package com.example.backend.selfservice.knowledge.domain;
 
 import com.example.backend.platform.identity.domain.User;
+import com.example.backend.platform.itservice.domain.Audience;
 import com.example.backend.platform.organization.domain.CustomerScopeId;
 import java.time.Instant;
 import java.util.List;
@@ -12,7 +13,7 @@ public record Article(
         String title,
         String body,
         boolean published,
-        ArticleAudience audience,
+        Audience audience,
         List<CustomerScopeId> customers,
         Instant updatedAt,
         Feedback feedback,
@@ -27,14 +28,8 @@ public record Article(
     }
 
     private boolean isShownToCustomer(boolean usesService, Predicate<CustomerScopeId> reaches) {
-        if (!published) {
-            return false;
-        }
-        return switch (audience) {
-            case PUBLIC -> true;
-            case CONTRACTED -> usesService;
-            case CUSTOMERS -> usesService && customers.stream().anyMatch(reaches);
-            case STAFF -> false;
-        };
+        return published
+                && audience.showsToCustomer(
+                        usesService, () -> customers.stream().anyMatch(reaches));
     }
 }

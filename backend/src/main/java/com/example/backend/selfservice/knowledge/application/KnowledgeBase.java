@@ -2,25 +2,19 @@ package com.example.backend.selfservice.knowledge.application;
 
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.itservice.application.ItServiceAdministration;
-import com.example.backend.platform.itservice.application.PortalAudiences;
+import com.example.backend.platform.itservice.application.Readers;
+import com.example.backend.platform.itservice.domain.Audience;
 import com.example.backend.platform.itservice.domain.ItService;
 import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
-import com.example.backend.platform.organization.application.CustomerCompanies;
-import com.example.backend.platform.organization.application.Organizations;
-import com.example.backend.platform.organization.domain.CustomerCompanyId;
-import com.example.backend.platform.organization.domain.CustomerScopeId;
-import com.example.backend.platform.organization.domain.Memberships;
-import com.example.backend.platform.organization.domain.OrganizationId;
+import com.example.backend.platform.itservice.domain.Reader;
 import com.example.backend.selfservice.knowledge.domain.Article;
-import com.example.backend.selfservice.knowledge.domain.ArticleAudience;
 import com.example.backend.selfservice.knowledge.domain.ArticleDraft;
 import com.example.backend.selfservice.knowledge.domain.ArticleId;
 import com.example.backend.selfservice.knowledge.domain.ArticleSuggestions;
 import com.example.backend.selfservice.knowledge.domain.Thumbnail;
 import com.example.backend.shared.application.SignedIn;
 import com.example.backend.shared.application.StaffOnly;
-import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SearchTerms;
 import java.util.List;
@@ -34,21 +28,12 @@ public class KnowledgeBase {
 
     private final ItServiceAdministration itServices;
     private final Articles articles;
-    private final PortalAudiences audiences;
-    private final Organizations organizations;
-    private final CustomerCompanies companies;
+    private final Readers readers;
 
-    public KnowledgeBase(
-            ItServiceAdministration itServices,
-            Articles articles,
-            PortalAudiences audiences,
-            Organizations organizations,
-            CustomerCompanies companies) {
+    public KnowledgeBase(ItServiceAdministration itServices, Articles articles, Readers readers) {
         this.itServices = itServices;
         this.articles = articles;
-        this.audiences = audiences;
-        this.organizations = organizations;
-        this.companies = companies;
+        this.readers = readers;
     }
 
     @SignedIn
@@ -64,7 +49,7 @@ public class KnowledgeBase {
     @Transactional(readOnly = true)
     public List<Article> searchPublic(ItServiceKey key, SearchTerms search) {
         return articles.search(itServices.getItService(key).id(), search).stream()
-                .filter(article -> article.published() && article.audience() == ArticleAudience.PUBLIC)
+                .filter(article -> article.published() && article.audience() == Audience.PUBLIC)
                 .toList();
     }
 
@@ -130,40 +115,14 @@ public class KnowledgeBase {
     }
 
     private Predicate<Article> visibleTo(User viewer, ItService itService) {
-        if (viewer.role().isStaff()) {
-            return article -> true;
-        }
-        boolean usesService = audiences.admitting(viewer.id()).contains(itService.id());
-        Memberships memberships = organizations.membershipsOf(viewer.id());
-        Predicate<CustomerScopeId> reaches =
-                customer -> memberships.include(customer) && admits(itService.id(), customer);
-        return article -> article.isVisibleTo(viewer, usesService, reaches);
+        Reader reader = readers.of(viewer, itService.id());
+        return article -> article.isVisibleTo(viewer, reader.usesService(), reader.reaches());
     }
 
     private ItServiceId admitted(ItServiceKey key, ArticleDraft draft) {
         ItServiceId itService = itServiceId(key);
-        for (CustomerScopeId customer : draft.customers()) {
-            if (!exists(customer) || !admits(itService, customer)) {
-                throw new InvalidInputException("customer " + customer.id() + " has no contract for the service");
-            }
-        }
+        readers.checkContracted(itService, draft.customers());
         return itService;
-    }
-
-    private boolean exists(CustomerScopeId customer) {
-        return switch (customer.kind()) {
-            case ORGANIZATION ->
-                organizations.findById(new OrganizationId(customer.id())).isPresent();
-            case COMPANY ->
-                companies.findById(new CustomerCompanyId(customer.id())).isPresent();
-        };
-    }
-
-    private boolean admits(ItServiceId itService, CustomerScopeId customer) {
-        return switch (customer.kind()) {
-            case ORGANIZATION -> audiences.admitsOrganization(itService, new OrganizationId(customer.id()));
-            case COMPANY -> audiences.admitsCompany(itService, new CustomerCompanyId(customer.id()));
-        };
     }
 
     private Article found(ItServiceKey key, ArticleId id) {

@@ -6,6 +6,7 @@ import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
+import com.example.backend.platform.itservice.domain.Audience;
 import com.example.backend.platform.organization.domain.CustomerScope;
 import com.example.backend.platform.organization.domain.CustomerScopeId;
 import java.time.Instant;
@@ -27,20 +28,20 @@ class ArticleTest {
 
     @Test
     void publicArticlesAreShownToCustomersWithoutAContract() {
-        assertThat(article(ArticleAudience.PUBLIC, true).isVisibleTo(CUSTOMER, false, REACHES_NOBODY))
+        assertThat(article(Audience.PUBLIC, true).isVisibleTo(CUSTOMER, false, REACHES_NOBODY))
                 .isTrue();
     }
 
     @Test
     void contractedArticlesNeedTheService() {
-        Article article = article(ArticleAudience.CONTRACTED, true);
+        Article article = article(Audience.CONTRACTED, true);
         assertThat(article.isVisibleTo(CUSTOMER, true, REACHES_NOBODY)).isTrue();
         assertThat(article.isVisibleTo(CUSTOMER, false, REACHES_NOBODY)).isFalse();
     }
 
     @Test
     void customerArticlesNeedTheServiceAndANamedCustomer() {
-        Article article = article(ArticleAudience.CUSTOMERS, true);
+        Article article = article(Audience.CUSTOMERS, true);
         assertThat(article.isVisibleTo(CUSTOMER, true, REACHES_COMPANY)).isTrue();
         assertThat(article.isVisibleTo(CUSTOMER, true, REACHES_NOBODY)).isFalse();
         assertThat(article.isVisibleTo(CUSTOMER, false, REACHES_COMPANY)).isFalse();
@@ -48,14 +49,14 @@ class ArticleTest {
 
     @Test
     void staffArticlesAreHiddenFromCustomers() {
-        Article article = article(ArticleAudience.STAFF, true);
+        Article article = article(Audience.STAFF, true);
         assertThat(article.isVisibleTo(CUSTOMER, true, REACHES_COMPANY)).isFalse();
         assertThat(article.isVisibleTo(AGENT, false, REACHES_NOBODY)).isTrue();
     }
 
     @Test
     void draftsAreHiddenFromCustomersWhateverTheAudience() {
-        for (ArticleAudience audience : ArticleAudience.values()) {
+        for (Audience audience : Audience.values()) {
             assertThat(article(audience, false).isVisibleTo(CUSTOMER, true, REACHES_COMPANY))
                     .isFalse();
             assertThat(article(audience, false).isVisibleTo(AGENT, false, REACHES_NOBODY))
@@ -63,14 +64,14 @@ class ArticleTest {
         }
     }
 
-    private static Article article(ArticleAudience audience, boolean published) {
+    private static Article article(Audience audience, boolean published) {
         return new Article(
                 new ArticleId(UUID.randomUUID()),
                 "VPN",
                 "本文",
                 published,
                 audience,
-                audience == ArticleAudience.CUSTOMERS ? List.of(COMPANY) : List.of(),
+                audience == Audience.CUSTOMERS ? List.of(COMPANY) : List.of(),
                 Instant.EPOCH,
                 new Feedback(0, 0),
                 null);

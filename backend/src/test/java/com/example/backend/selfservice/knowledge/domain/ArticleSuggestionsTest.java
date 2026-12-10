@@ -3,6 +3,7 @@ package com.example.backend.selfservice.knowledge.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.example.backend.platform.itservice.domain.Audience;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.time.Instant;
 import java.util.List;
@@ -61,7 +62,7 @@ class ArticleSuggestionsTest {
                 "VPN 下書き",
                 "",
                 false,
-                ArticleAudience.CONTRACTED,
+                Audience.CONTRACTED,
                 List.of(),
                 NOW,
                 new Feedback(0, 0),
@@ -90,7 +91,7 @@ class ArticleSuggestionsTest {
                 title,
                 body,
                 true,
-                ArticleAudience.CONTRACTED,
+                Audience.CONTRACTED,
                 List.of(),
                 NOW.minusSeconds(3600L * hoursAgo),
                 new Feedback(0, 0),

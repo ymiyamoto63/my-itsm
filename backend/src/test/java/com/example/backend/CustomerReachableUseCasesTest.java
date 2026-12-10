@@ -104,7 +104,11 @@ class CustomerReachableUseCasesTest {
                     "getRequestTypeFor で使えるリクエストタイプだけ。共有先は自分の組織と会社だけ。資産は CustomerAssets.mine のものだけ"),
             Map.entry("RequestUpdates.watch", "RequestWatchers が見える依頼の変更だけを送る"),
             Map.entry("SatisfactionSurvey.of", "RequestPortal.get で見える依頼。お客様は報告者だけ"),
-            Map.entry("SatisfactionSurvey.rate", "RequestPortal.get で見える依頼の報告者だけ"));
+            Map.entry("SatisfactionSurvey.rate", "RequestPortal.get で見える依頼の報告者だけ"),
+            Map.entry("ServiceFileLibrary.download", "list と同じ絞り込み。お客様は公開中で期限内の、公開範囲に入るファイルだけ"),
+            Map.entry(
+                    "ServiceFileLibrary.list",
+                    "ServiceFile.isShownTo で、お客様は公開中で期限内の、公開範囲 (Reader) に入るファイルだけ。登録した人と承認の依頼は返さない"));
 
     private static final List<JavaMethod> USE_CASES = new ClassFileImporter()
                     .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)

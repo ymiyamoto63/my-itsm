@@ -2,6 +2,14 @@
 
 ドメインモデルや DB のモデルを足す・変える・消す PR ごとに、モデル全体を見直した結果を記録する。手順と書き方は `.claude/skills/model-review/SKILL.md`。モデルを変えたのに新しい記録が無いと、`scripts/check-model-review.mjs` が CI を落とす。新しい記録は先頭に足す。
 
+## 2026-12-10 主管部の配布ファイル (フェーズ 50-1)
+
+- 変えたもの: V129 で `service_files` (サービスの配布ファイル) と `service_file_customers` (配る顧客) を足した。ドメインの型 `ServiceFile`・`ServiceFileDraft`・`ServiceFileId`・`ServiceFileContent`・`FileState` を足した。記事だけが持っていた公開範囲 `ArticleAudience` を、記事と配布ファイルで使う `Audience` (`platform.itservice`) に移し、公開範囲と顧客の組 `Readership` と、読む人の契約と所属 `Reader` を足した。`Article` と `ArticleDraft` は判定と検査をこれらに任せる
+- 重複した概念: 承認は、配布ファイルの専用の承認を作らず、依頼の承認 (`request_approvals`) を「配布ファイルの公開」の変更の依頼で使う (承認の画面・通知・履歴が 1 つのまま)。公開範囲の判定 (4 つの範囲と、指定した顧客が契約しているか) は記事と同じものを 1 か所 (`Audience`・`Reader`・`Readers`) に置き、記事の側から移した。ファイルの受け取りは依頼の添付と同じ `POST /api/attachments` を使い、配布ファイルは登録のときに中身を写す。依頼の添付 (`attachments`) は依頼とコメントに付き依頼と一緒に消えるもので、配布ファイルは公開範囲と期限を持ちサービスに付くので、表は分けた。47-3 の主管部の資料 (`department_documents`) とも比べた。資料は主管部の所属者だけが読み AI が探すためのもので、配布ファイルはお客様に配るもので公開範囲と承認を持つ。読む人も目的も違うので分けた (ユーザーの判断、2026-12-10)。お知らせの顧客と同じく、配る顧客の表は機能ごとに持つ (`article_customers`・`announcement_customers` と同じ形。表の持ち主を機能ごとに決めているため)
+- 不要な実体: 承認の結果は配布ファイルの状態 (`state`) に写し、承認の依頼は `approval_request_id` で指すだけにした。期限切れは状態に持たず、期限 (`expires_at`) と今の時刻から決める (期限で状態を書き換える定期の処理は作らない)
+- 複雑さ: 承認者は主管部の責任者 (登録した本人を除く) の 1 人に固定し、人数やワークフローの設定は足さなかった。差し替えは無く、新しいファイルを登録して古いものを消す
+- 用語: 画面・マニュアル・用語集・DB の論理名を「配布ファイル」「公開範囲」「承認待ち」「公開中」「却下」「公開の期限」にそろえた
+
 ## 2026-12-10 回答の承認 (フェーズ 51-1)
 
 - 変えたもの: V128 で `services.replies_need_approval` と、`request_activity` の `reply_review`・`reviewer_id`・`decline_reason` を足した。ドメインに `ReplyReview` (承認待ち・承認済み・却下と、決めた人、却下の理由)、`ReplyApprovalRequested`・`ReplyDeclined` (知らせのイベント)、`HeldReply` (承認の一覧の 1 件) を足し、`ActivityChange` の `Commented` に `review` を、`ItServiceDetails` に `repliesNeedApproval` を、`MailOutcome` に `NO_APPROVER` を足した

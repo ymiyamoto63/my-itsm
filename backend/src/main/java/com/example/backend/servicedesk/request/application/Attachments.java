@@ -13,6 +13,8 @@ public interface Attachments {
 
     void deleteStalePending(UserId uploader);
 
+    void deletePending(UserId uploader, AttachmentId id);
+
     List<Attachment> findPending(UserId uploader, List<AttachmentId> ids);
 
     Optional<StoredAttachment> find(AttachmentId id);
