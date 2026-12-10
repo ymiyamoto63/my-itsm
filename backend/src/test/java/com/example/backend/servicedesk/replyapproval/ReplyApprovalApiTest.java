@@ -1,4 +1,4 @@
-package com.example.backend.servicedesk.request;
+package com.example.backend.servicedesk.replyapproval;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -42,7 +42,7 @@ class ReplyApprovalApiTest extends ApiTest {
         approver = signedIn(approverEmail, "確かめる人", "AGENT");
         contractor = signedIn("reply" + run + ".contractor@example.com", "委託の人", "AGENT");
         reporter = signedIn(reporterEmail, "お客様", "CUSTOMER");
-        itServiceKey = "RA" + run;
+        itServiceKey = "RVW" + run;
         assertThat(post("/api/services", Map.of("key", itServiceKey, "name", "回答の承認", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         typeId = read(
@@ -84,11 +84,14 @@ class ReplyApprovalApiTest extends ApiTest {
                 .extracting(ReceivedMail::text)
                 .noneMatch(text -> text.contains("再起動してください"));
 
-        MvcTestResult approved = decide(key, read(held, "$.change.id"), "APPROVED", null, approver);
+        assertThat(decide(key, read(held, "$.change.id"), "APPROVED", null, approver))
+                .hasStatus(HttpStatus.NO_CONTENT);
 
-        assertThat(approved).hasStatusOk();
-        assertThat(read(approved, "$.change.review.state")).isEqualTo("APPROVED");
-        assertThat(read(approved, "$.change.review.reviewer.displayName")).isEqualTo("確かめる人");
+        MvcTestResult staffView = get("/api/requests/" + key + "/activity", author);
+        assertThat(readAll(staffView, "$[?(@.change.type == 'COMMENTED')].change.review.state"))
+                .containsExactly("APPROVED");
+        assertThat(readAll(staffView, "$[?(@.change.type == 'COMMENTED')].change.review.reviewer.displayName"))
+                .containsExactly("確かめる人");
         MvcTestResult seen = get("/api/requests/" + key + "/activity", reporter);
         assertThat(readAll(seen, "$[*].change.body")).containsExactly("再起動してください");
         assertThat(readAll(seen, "$[*].actor.displayName")).containsExactly("書いた人");
@@ -106,11 +109,13 @@ class ReplyApprovalApiTest extends ApiTest {
         String id = read(comment(key, "わかりません", false, author), "$.change.id");
 
         assertThat(decide(key, id, "DECLINED", null, approver)).hasStatus(HttpStatus.BAD_REQUEST);
-        MvcTestResult declined = decide(key, id, "DECLINED", "手順を書いてください", approver);
+        assertThat(decide(key, id, "DECLINED", "手順を書いてください", approver)).hasStatus(HttpStatus.NO_CONTENT);
 
-        assertThat(declined).hasStatusOk();
-        assertThat(read(declined, "$.change.review.state")).isEqualTo("DECLINED");
-        assertThat(read(declined, "$.change.review.declineReason")).isEqualTo("手順を書いてください");
+        MvcTestResult staffView = get("/api/requests/" + key + "/activity", author);
+        assertThat(readAll(staffView, "$[?(@.change.type == 'COMMENTED')].change.review.state"))
+                .containsExactly("DECLINED");
+        assertThat(readAll(staffView, "$[?(@.change.type == 'COMMENTED')].change.review.declineReason"))
+                .containsExactly("手順を書いてください");
         assertThat(mailpit.receivedBy(authorEmail))
                 .extracting(ReceivedMail::subject)
                 .contains("[" + key + "] 回答が却下されました: VPN につながらない");
@@ -119,12 +124,11 @@ class ReplyApprovalApiTest extends ApiTest {
         assertThat(readAll(get("/api/reply-approvals", approver), "$[*].requestKey"))
                 .isEmpty();
 
-        assertThat(put("/api/requests/" + key + "/comments/" + id, Map.of("body", "設定を開き直してください"), author))
+        assertThat(put("/api/requests/" + key + "/comments/" + id, Map.of("body", "設定を確かめてください"), author))
                 .hasStatus(HttpStatus.NO_CONTENT);
 
-        assertThat(readAll(get("/api/reply-approvals", approver), "$[*].reply.change.body"))
-                .containsExactly("設定を開き直してください");
-        assertThat(decide(key, id, "APPROVED", null, approver)).hasStatusOk();
+        assertThat(readAll(get("/api/reply-approvals", approver), "$[*].body")).containsExactly("設定を確かめてください");
+        assertThat(decide(key, id, "APPROVED", null, approver)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(put("/api/requests/" + key + "/comments/" + id, Map.of("body", "あとから直す"), author))
                 .hasStatus(HttpStatus.CONFLICT);
     }
@@ -138,7 +142,7 @@ class ReplyApprovalApiTest extends ApiTest {
         assertThat(decide(key, id, "APPROVED", null, contractor)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(decide(key, id, "APPROVED", null, reporter)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(decide(key, id, "APPROVED", null, admin)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(decide(key, id, "APPROVED", null, approver)).hasStatusOk();
+        assertThat(decide(key, id, "APPROVED", null, approver)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(decide(key, id, "DECLINED", "遅い", approver)).hasStatus(HttpStatus.NOT_FOUND);
     }
 

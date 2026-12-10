@@ -3,7 +3,6 @@ package com.example.backend.servicedesk.request.application;
 import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.User;
-import com.example.backend.platform.itservice.application.ItServiceAdministration;
 import com.example.backend.platform.itservice.application.ItServiceHandlers;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.servicedesk.request.domain.Activity;
@@ -23,7 +22,6 @@ public class StaffReplies {
 
     private final RequestChanges changes;
     private final RequestActivities activities;
-    private final ItServiceAdministration itServices;
     private final ItServiceHandlers handlers;
     private final Users users;
     private final ApplicationEventPublisher events;
@@ -31,13 +29,11 @@ public class StaffReplies {
     StaffReplies(
             RequestChanges changes,
             RequestActivities activities,
-            ItServiceAdministration itServices,
             ItServiceHandlers handlers,
             Users users,
             ApplicationEventPublisher events) {
         this.changes = changes;
         this.activities = activities;
-        this.itServices = itServices;
         this.handlers = handlers;
         this.users = users;
         this.events = events;
@@ -64,7 +60,7 @@ public class StaffReplies {
     }
 
     private boolean needApproval(ItServiceKey itService) {
-        return itServices.getItService(itService).details().repliesNeedApproval();
+        return handlers.repliesNeedApproval(itService);
     }
 
     private List<Participant> approversOtherThan(User author, ItServiceKey itService) {

@@ -92,4 +92,12 @@ class JdbcItServiceHandlers implements ItServiceHandlers {
                 .query((rs, rowNum) -> new ItServiceKey(rs.getString("key")))
                 .list());
     }
+
+    @Override
+    public boolean repliesNeedApproval(ItServiceKey itService) {
+        return jdbc.sql("SELECT EXISTS (SELECT 1 FROM services WHERE key = :key AND replies_need_approval)")
+                .param("key", itService.value())
+                .query(Boolean.class)
+                .single();
+    }
 }

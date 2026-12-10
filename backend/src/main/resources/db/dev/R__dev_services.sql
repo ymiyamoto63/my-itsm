@@ -15,6 +15,8 @@ UPDATE services
 SET portal_greeting = E'平日 9 時から 18 時まで受け付けています。\n回線が止まっていて送れないときは、0120-000-000 にお電話ください。'
 WHERE key = 'NET' AND portal_greeting = '';
 
+UPDATE services SET replies_need_approval = true WHERE key = 'CLD';
+
 UPDATE services s
 SET portal_color = d.color, portal_icon = d.icon
 FROM (VALUES

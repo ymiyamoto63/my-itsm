@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { inputClass, primaryButtonClass, quietButtonClass } from '@/shared/ui/classes'
 import { useDeleteComment, useEditComment, type Activity, type Actor } from './api'
 import AttachmentLinks from './AttachmentLinks.vue'
+import ReplyReviewPanel from './ReplyReviewPanel.vue'
 import { formatDateTime } from './format'
 import { segmentsOf } from './linkify'
 
@@ -17,6 +18,7 @@ const props = defineProps<{
   activities: Activity[]
   showRuleNames?: boolean
   editor?: CommentEditor
+  reviewable?: string[]
 }>()
 
 const { t } = useI18n()
@@ -28,6 +30,13 @@ const deletingId = ref<string | null>(null)
 
 function isAuthor(activity: Activity): boolean {
   return activity.actor.type === 'PERSON' && activity.actor.id === props.editor?.userId
+}
+
+function canEdit(activity: Activity): boolean {
+  return (
+    isAuthor(activity) &&
+    !(activity.change.type === 'COMMENTED' && activity.change.review?.state === 'APPROVED')
+  )
 }
 
 function canDelete(activity: Activity): boolean {
@@ -156,6 +165,27 @@ function describe(activity: Activity): string {
           >
             {{ t('request.activity.internal') }}
           </span>
+          <template v-if="activity.change.review && !activity.change.deleted">
+            <span
+              v-if="activity.change.review.state === 'PENDING'"
+              class="rounded-full bg-warning-soft px-2 py-0.5 text-xs font-medium text-warning-strong"
+            >
+              {{ t('request.replyReview.pending') }}
+            </span>
+            <span
+              v-else-if="activity.change.review.state === 'DECLINED'"
+              class="rounded-full bg-danger-soft px-2 py-0.5 text-xs font-medium text-danger-strong"
+            >
+              {{ t('request.replyReview.declined') }}
+            </span>
+            <span v-else class="text-xs text-muted">
+              {{
+                t('request.replyReview.approvedBy', {
+                  name: activity.change.review.reviewer?.displayName ?? '',
+                })
+              }}
+            </span>
+          </template>
           <time :datetime="activity.at" class="text-xs text-muted">
             {{ formatDateTime(activity.at) }}
           </time>
@@ -171,7 +201,7 @@ function describe(activity: Activity): string {
             class="ml-auto flex gap-1"
           >
             <button
-              v-if="isAuthor(activity)"
+              v-if="canEdit(activity)"
               type="button"
               :class="quietButtonClass"
               @click="startEditing(activity.change.id, activity.change.body)"
@@ -255,6 +285,34 @@ function describe(activity: Activity): string {
           }}
         </p>
         <AttachmentLinks :attachments="activity.change.attachments" class="mt-2" />
+        <template v-if="activity.change.review && !activity.change.deleted">
+          <p
+            v-if="activity.change.review.state === 'PENDING'"
+            class="mt-2 text-xs text-warning-strong"
+          >
+            {{ t('request.replyReview.pendingNote') }}
+          </p>
+          <div
+            v-else-if="activity.change.review.state === 'DECLINED'"
+            class="mt-2 rounded-lg bg-danger-soft px-3 py-2 text-xs text-danger-strong"
+          >
+            <p>
+              {{
+                t('request.replyReview.declinedNote', {
+                  name: activity.change.review.reviewer?.displayName ?? '',
+                })
+              }}
+            </p>
+            <p class="mt-1 whitespace-pre-wrap">
+              {{ t('request.replyReview.reason') }}: {{ activity.change.review.declineReason }}
+            </p>
+          </div>
+        </template>
+        <ReplyReviewPanel
+          v-if="editor && reviewable?.includes(activity.change.id)"
+          :request-key="editor.requestKey"
+          :activity-id="activity.change.id"
+        />
       </article>
       <p v-else class="flex flex-wrap gap-x-2 px-1 text-xs text-muted">
         <span>{{ describe(activity) }}</span>

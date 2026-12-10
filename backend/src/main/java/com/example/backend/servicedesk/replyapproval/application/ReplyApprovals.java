@@ -1,14 +1,17 @@
-package com.example.backend.servicedesk.request.application;
+package com.example.backend.servicedesk.replyapproval.application;
 
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.itservice.application.ItServiceHandlers;
+import com.example.backend.servicedesk.replyapproval.domain.HeldReply;
+import com.example.backend.servicedesk.request.application.RequestActivities;
+import com.example.backend.servicedesk.request.application.RequestChanges;
+import com.example.backend.servicedesk.request.application.ServiceRequests;
 import com.example.backend.servicedesk.request.domain.Activity;
 import com.example.backend.servicedesk.request.domain.ActivityChange;
 import com.example.backend.servicedesk.request.domain.ActivityId;
 import com.example.backend.servicedesk.request.domain.ActivityRecorded;
 import com.example.backend.servicedesk.request.domain.ApprovalDecision;
-import com.example.backend.servicedesk.request.domain.HeldReply;
 import com.example.backend.servicedesk.request.domain.ReplyDeclined;
 import com.example.backend.servicedesk.request.domain.ReplyReview;
 import com.example.backend.servicedesk.request.domain.RequestId;
@@ -67,7 +70,7 @@ public class ReplyApprovals {
     }
 
     @Transactional
-    public Activity decide(
+    public void decide(
             User approver, RequestKey key, ActivityId id, ApprovalDecision decision, @Nullable String reason) {
         ServiceRequest request = changes.get(key);
         Activity reply = activities
@@ -100,7 +103,6 @@ public class ReplyApprovals {
         } else {
             events.publishEvent(new ReplyDeclined(request, decidedReply));
         }
-        return decidedReply;
     }
 
     private static boolean awaits(Activity activity, User approver) {

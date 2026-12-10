@@ -19,4 +19,6 @@ public interface ItServiceHandlers {
     List<UserId> approversOf(ItServiceKey itService);
 
     Set<ItServiceKey> approvedBy(UserId staff);
+
+    boolean repliesNeedApproval(ItServiceKey itService);
 }
