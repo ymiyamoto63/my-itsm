@@ -64,7 +64,7 @@ const managesItService = computed(
       <div
         role="group"
         :aria-label="t('alert.statuses')"
-        class="mt-6 inline-flex rounded-lg border border-line p-0.5"
+        class="mt-6 inline-flex max-w-full overflow-x-auto rounded-lg border border-line p-0.5"
       >
         <button
           v-for="choice in alertStatuses"
@@ -72,7 +72,7 @@ const managesItService = computed(
           type="button"
           :aria-pressed="status === choice"
           :class="[
-            'rounded-md px-3 py-1.5 text-sm font-medium transition',
+            'shrink-0 rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap transition',
             status === choice
               ? 'bg-primary-solid text-on-accent'
               : 'text-secondary hover:bg-sunken',

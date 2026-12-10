@@ -7,7 +7,7 @@ export const requestMessages = {
       none: '参加者はいません。',
       email: '参加者のメールアドレス',
       emailPlaceholder: "name{'@'}example.com",
-      add: '加える',
+      add: '追加',
       remove: '{name} さんを外す',
       leave: 'この依頼から抜ける',
       failed: '参加者を変更できませんでした。登録済みのお客様のメールアドレスか確かめてください。',
