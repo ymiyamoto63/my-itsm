@@ -7,11 +7,11 @@ description: リポジトリ全体の総点検 (アーキテクチャ、コー�
 
 フェーズの区切りの点検 (phase-review スキル) は、そのフェーズで変えた所を中心に見る。総点検は、フェーズに関係なくリポジトリ全体を見直し、不要なもの、非効率な処理、過度な抽象化、過不足、表記の揺れ、文書とコードの乖離を探す。
 
-見つけた問題は、直すのと同じ PR で、同じ種類の誤りを機械的に見つけるチェック (lint・ArchUnit・テスト・`scripts/check-*.mjs`) を足し、そのチェックが元の誤りで落ちることを確かめる。機械で見つけられないものだけを phase-review スキルの点検項目に足す (CLAUDE.md「エラーと発見の再発防止」)。
+見つけた問題は、直すのと同じ PR で、同じ種類の誤りを機械的に見つけるチェック (lint・ArchUnit・テスト・`scripts/check-*.mjs`) を足し、そのチェックが元の誤りで落ちることを確かめる。機械で見つけられないものだけを phase-review スキルの点検項目に足す (AGENTS.md「エラーと発見の再発防止」)。
 
 ## 1. 基準をそろえる
 
-- CLAUDE.md「コミット前に必ず通すこと」のすべてを手元で通す (バックエンドの verify、フロントエンドの check、リポジトリ全体の検査)。
+- AGENTS.md「コミット前に必ず通すこと」のすべてを手元で通す (バックエンドの verify、フロントエンドの check、リポジトリ全体の検査)。
 - 全クラスのミューテーションテストを main で手動で起動する (`gh api -X POST repos/<owner>/<repo>/actions/workflows/ci.yml/dispatches -f ref=main`)。時間がかかるので最初に起動し、ほかの点検と並べて進める。生き残りと時間切れは直す。成功したら `node scripts/record-mutation-durations.mjs <run id>` で記録を更新する。
 - main の CI と Deploy の直近の結果、開いたままの PR (Dependabot を含む)、依存の新しい版 (`npm outdated`、`./mvnw versions:display-dependency-updates`) を確かめる。外部の一時的な失敗 (Maven Central の 429 など) と、docs/roadmap.md に理由を書いた見送りは除く。
 
@@ -43,7 +43,7 @@ phase-review スキルの項目を、直前のフェーズだけでなく全体�
 
 ### ドキュメント
 
-- 文書が指すクラスやファイルが実在するか: `scripts/check-doc-references.mjs` が、README・CLAUDE.md・docs/ (経緯の `roadmap.md`・`model-review.md`・`adr/` を除く)・このリポジトリのスキルを検査する。文章の中身 (動きの説明) は機械で確かめられないので読む。
+- 文書が指すクラスやファイルが実在するか: `scripts/check-doc-references.mjs` が、README・AGENTS.md・docs/ (経緯の `roadmap.md`・`model-review.md`・`adr/` を除く)・このリポジトリのスキルを検査する。文章の中身 (動きの説明) は機械で確かめられないので読む。
 - README の開発用データ (アカウント、トークン、サービスのキー、URL) が `backend/src/main/resources/db/dev/` と合っているか。メールアドレスやキーを grep で突き合わせる。
 - 置き換えた ADR に「置き換えた」と書いてあるか。docs/ の手順書 (demo.md、production.md、copilot-studio.md) が今の設定の名前と合っているか。
 - マニュアルと用語集が実際の画面と合っているか (phase-review の項目)。
@@ -56,5 +56,5 @@ phase-review スキルの項目を、直前のフェーズだけでなく全体�
 ## 4. 記録する
 
 - docs/roadmap.md に「総点検 (日付)」の節を足し、見つけたこと、直したこと、足したチェックと、足さなかった理由を書く。
-- 文書とコードの食い違いは、どのファイルのどの記述がどう違ったかをユーザーに報告する (CLAUDE.md「ドキュメントと実装の乖離」)。
-- 1 つの PR にまとめ、CI が通ったらマージする (CLAUDE.md「PR の進め方」)。
+- 文書とコードの食い違いは、どのファイルのどの記述がどう違ったかをユーザーに報告する (AGENTS.md「ドキュメントと実装の乖離」)。
+- 1 つの PR にまとめ、CI が通ったらマージする (AGENTS.md「PR の進め方」)。

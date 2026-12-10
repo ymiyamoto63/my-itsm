@@ -24,7 +24,7 @@ export function isLivingDoc(path, vendored) {
   if (HISTORY_DOCS.some((pattern) => pattern.test(path))) return false
   const skill = path.match(/^\.claude\/skills\/([^/]+)\//)
   if (skill !== null) return !vendored.includes(skill[1])
-  return path === 'README.md' || path === 'CLAUDE.md' || path.startsWith('docs/')
+  return path === 'README.md' || path === 'AGENTS.md' || path.startsWith('docs/')
 }
 
 export function wordsOf(text) {

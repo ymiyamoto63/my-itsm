@@ -45,6 +45,7 @@ test('checks the project docs and own skills but not the history or the vendored
   assert.deepEqual(vendored, ['grilling', 'domain-modeling'])
   const paths = [
     'README.md',
+    'AGENTS.md',
     'CLAUDE.md',
     'docs/architecture.md',
     'docs/db/platform.md',
@@ -58,6 +59,6 @@ test('checks the project docs and own skills but not the history or the vendored
   ]
   assert.deepEqual(
     paths.filter((path) => isLivingDoc(path, vendored)),
-    ['README.md', 'CLAUDE.md', 'docs/architecture.md', 'docs/db/platform.md', '.claude/skills/phase-review/SKILL.md'],
+    ['README.md', 'AGENTS.md', 'docs/architecture.md', 'docs/db/platform.md', '.claude/skills/phase-review/SKILL.md'],
   )
 })

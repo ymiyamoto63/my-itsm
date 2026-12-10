@@ -9,7 +9,7 @@ IT サービスマネジメント (ITSM) のサービスデスクです。提供
 | [docs/db/README.md](docs/db/README.md) | DB の論理設計と物理設計 (ドメインごとのファイルの目次) |
 | [docs/demo.md](docs/demo.md) | インターネットに公開してデモをする手順 (VM へのデプロイを含む) |
 | [docs/production.md](docs/production.md) | 本番で動かすときの設定 (環境変数、HTTPS、死活監視、ログ) |
-| [CLAUDE.md](CLAUDE.md) | 開発のルールと、コミット前に通すチェック |
+| [AGENTS.md](AGENTS.md) | 開発のルールと、コミット前に通すチェック (AI のコーディングエージェントが読む。`CLAUDE.md` はこれを読み込むだけ) |
 
 機能と使い方は、アプリの「マニュアル」(`/manual`) と「用語集」(`/glossary`) で説明しています。
 
@@ -197,6 +197,7 @@ node scripts/check-doc-references.mjs
 node scripts/check-db-docs.mjs
 node scripts/check-architecture-doc.mjs
 node scripts/check-api-types.mjs
+node scripts/check-agent-instructions.mjs
 node scripts/check-bundle-size.mjs
 ```
 
