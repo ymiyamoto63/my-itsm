@@ -47,11 +47,11 @@ function badgeText(count: number) {
       <button
         v-if="!collapsed"
         type="button"
-        class="flex min-h-6 w-full items-center justify-between rounded px-3 pb-1 text-xs font-semibold tracking-wide text-muted hover:text-ink-soft"
+        class="flex min-h-6 w-full items-center justify-between gap-1 overflow-hidden rounded px-3 pb-1 text-xs font-semibold tracking-wide text-muted hover:text-ink-soft"
         :aria-expanded="isOpen(group, collapsed)"
         @click="toggle(group.label)"
       >
-        <span>{{ group.label }}</span>
+        <span class="truncate whitespace-nowrap">{{ group.label }}</span>
         <AppIcon
           name="chevron-down"
           class="size-3.5! transition"
