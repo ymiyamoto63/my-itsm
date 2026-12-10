@@ -29,6 +29,7 @@ import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SearchTerms;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -200,12 +201,12 @@ public class AssistantTools {
             }
             return answering(() -> {
                 SearchTerms terms = new SearchTerms(query);
-                List<FoundDocument> found = documents.search(asker, terms);
+                List<FoundDocument> found = documents.search(asker, terms, RESULT_LIMIT);
                 if (found.isEmpty()) {
                     return "該当する主管部の資料はありません。";
                 }
                 StringBuilder text = new StringBuilder();
-                for (FoundDocument each : found.subList(0, Math.min(found.size(), RESULT_LIMIT))) {
+                for (FoundDocument each : found) {
                     DepartmentDocument document = each.document();
                     int n = cite(
                             "DOCUMENT:" + document.id().value(),
@@ -359,7 +360,8 @@ public class AssistantTools {
                 .toFilter();
     }
 
-    static String excerpt(String text, SearchTerms terms) {
+    static String excerpt(String original, SearchTerms terms) {
+        String text = Normalizer.normalize(original, Normalizer.Form.NFKC);
         String lower = text.toLowerCase(Locale.ROOT);
         int at = terms.terms().stream()
                 .mapToInt(lower::indexOf)

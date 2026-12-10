@@ -128,13 +128,14 @@ test('members keep documents only their department reads', async ({ page, signIn
   await form.getByLabel('ファイル').setInputFiles({
     name: 'ledger.csv',
     mimeType: 'text/csv',
-    buffer: Buffer.from('拠点,回線\n本社,光回線\n'),
+    buffer: Buffer.alloc(10 * 1024 * 1024, '拠点,回線\n'),
   })
   await form.getByLabel('題名').fill(title)
   await form.getByRole('button', { name: '資料を追加' }).click()
   const added = page.getByRole('link', { name: title })
   await expect(added).toBeVisible()
   await expect(added).toHaveAttribute('href', /\/api\/departments\/[^/]+\/documents\/[^/]+$/)
+  await expect(page.getByText(/ledger\.csv ・ 10 MB ・/)).toBeVisible()
 
   await page.getByRole('button', { name: `${title} を削除` }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: '削除' }).click()
