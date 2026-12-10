@@ -308,7 +308,7 @@ async function remove() {
                 </button>
                 <button
                   type="button"
-                  :class="[quietButtonClass, 'text-danger ']"
+                  :class="[quietButtonClass, 'text-danger whitespace-nowrap']"
                   @click="removeField(index)"
                 >
                   {{ t('itServiceAdmin.removeField') }}
