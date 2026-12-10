@@ -44,9 +44,9 @@ class JdbcChangeRecords implements ChangeRecords {
         return jdbc
                 .sql("""
                         SELECT request_id, result FROM change_records
-                        WHERE request_id IN (:changes) AND result IS NOT NULL
+                        WHERE request_id = ANY(:changes) AND result IS NOT NULL
                         """)
-                .param("changes", changes.stream().map(RequestId::value).toList())
+                .param("changes", changes.stream().map(RequestId::value).toArray(UUID[]::new))
                 .query((rs, row) -> Map.entry(
                         new RequestId(rs.getObject("request_id", UUID.class)),
                         ChangeResult.valueOf(rs.getString("result"))))

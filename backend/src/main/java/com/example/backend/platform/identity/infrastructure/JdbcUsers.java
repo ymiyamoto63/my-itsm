@@ -71,8 +71,8 @@ class JdbcUsers implements Users {
 
     @Override
     public List<User> findByRoles(Collection<Role> roles) {
-        return select("WHERE " + ROLE + " IN (:roles) AND deactivated_at IS NULL ORDER BY display_name, email")
-                .param("roles", roles.stream().map(Role::name).toList())
+        return select("WHERE " + ROLE + " = ANY(:roles) AND deactivated_at IS NULL ORDER BY display_name, email")
+                .param("roles", roles.stream().map(Role::name).toArray(String[]::new))
                 .query((rs, rowNum) -> user(rs))
                 .list();
     }

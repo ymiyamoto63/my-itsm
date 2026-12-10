@@ -206,6 +206,29 @@ class CustomerReportApiTest extends ApiTest {
     }
 
     @Test
+    void anOutageForACompanyReachesItsContractEvenBeforeItHasOrganizations() {
+        LocalDate yesterday = today.minusDays(1);
+        Instant midnight = yesterday.atStartOfDay(TOKYO).toInstant();
+        String bare =
+                read(post("/api/customer-companies", Map.of("name", "拠点のない企業 " + UUID.randomUUID()), admin), "$.id");
+        assertThat(post(
+                        "/api/contracts",
+                        Map.of("serviceId", serviceIdOf(itServiceKey), "companyId", bare, "startsOn", "2000-01-01"),
+                        admin))
+                .hasStatus(HttpStatus.CREATED);
+        announce(
+                "OUTAGE",
+                midnight.plus(Duration.ofHours(1)),
+                midnight.plus(Duration.ofMinutes(72)),
+                List.of(Map.of("kind", "COMPANY", "id", bare)));
+
+        MvcTestResult found =
+                get("/api/customer-companies/" + bare + "/report?from=" + yesterday + "&to=" + yesterday, admin);
+
+        assertThat(number(found, "$.contracts[0].availability.downtimeMinutes")).isEqualTo(12);
+    }
+
+    @Test
     void theReportNeedsAKnownCompanyAndAValidPeriod() {
         assertThat(report(today, today, alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get(
