@@ -1,0 +1,30 @@
+export const maintenanceWindowMessages = {
+  maintenanceWindow: {
+    title: 'メンテナンスの時間帯',
+    lead: 'この企業で作業してよい曜日と時刻 (日本時間) です。終了が開始より前なら、翌日の朝までの時間帯です。影響するサービスを契約している企業の時間帯から外れる変更の予定に印が付きます。',
+    none: '時間帯はありません (いつでも作業できます)。',
+    day: '曜日',
+    start: '開始',
+    end: '終了',
+    days: {
+      MONDAY: '月',
+      TUESDAY: '火',
+      WEDNESDAY: '水',
+      THURSDAY: '木',
+      FRIDAY: '金',
+      SATURDAY: '土',
+      SUNDAY: '日',
+    },
+    add: '時間帯を足す',
+    remove: '外す',
+    save: '保存',
+    saved: 'メンテナンスの時間帯を保存しました',
+    failed: 'メンテナンスの時間帯を保存できませんでした。',
+    change: {
+      title: '顧客のメンテナンスの時間帯',
+      outside: '時間帯の外です',
+      inside: '時間帯の中です',
+      unplanned: '実施する時間帯を決めると、時間帯の中かを確かめます',
+    },
+  },
+}

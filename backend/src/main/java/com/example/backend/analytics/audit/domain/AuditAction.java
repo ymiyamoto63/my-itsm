@@ -68,7 +68,8 @@ public enum AuditAction {
     PAST_REQUESTS_IMPORTED(AuditArea.SERVICES),
     MONTHLY_REPORT_CHANGED(AuditArea.USERS),
     CHANGE_FREEZE_ADDED(AuditArea.SERVICES),
-    CHANGE_FREEZE_REMOVED(AuditArea.SERVICES);
+    CHANGE_FREEZE_REMOVED(AuditArea.SERVICES),
+    MAINTENANCE_WINDOWS_CHANGED(AuditArea.USERS);
 
     private final AuditArea area;
 
