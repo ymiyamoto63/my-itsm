@@ -253,7 +253,8 @@ class ReplyApprovalApiTest extends ApiTest {
     }
 
     private static String mail(String from, String to, String key, String text) {
-        return "Message-ID: <" + UUID.randomUUID() + "@mail.example>\r\n"
+        return DMARC_PASSED
+                + "Message-ID: <" + UUID.randomUUID() + "@mail.example>\r\n"
                 + "From: Sender <" + from + ">\r\n"
                 + "To: Help <" + to + ">\r\n"
                 + "Subject: Re: [" + key + "] VPN\r\n"

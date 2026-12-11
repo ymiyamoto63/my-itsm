@@ -21,7 +21,7 @@ const props = defineProps<{
 const { t } = useI18n()
 const comment = useComment(() => props.requestKey, props.author)
 const internal = ref(props.notesOnly)
-const body = useStoredDraft(() => `draft.reply.${props.author}.${props.requestKey}`)
+const body = useStoredDraft(() => `reply.${props.author}.${props.requestKey}`)
 const attachments = useAttachmentDrafts()
 const canSend = computed(
   () =>

@@ -10,6 +10,7 @@ import com.example.backend.servicedesk.request.domain.AttachmentId;
 import com.example.backend.servicedesk.request.domain.FileUpload;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.shared.application.SignedIn;
+import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -33,6 +34,11 @@ public class RequestAttachments {
 
     @Transactional
     public Attachment upload(User uploader, FileUpload file) {
+        attachments.deleteStalePending(uploader.id());
+        if (attachments.countPending(uploader.id()) >= Attachment.MAX_PENDING_PER_UPLOADER) {
+            throw new InvalidInputException("at most " + Attachment.MAX_PENDING_PER_UPLOADER
+                    + " files may wait to be sent; send or remove some first");
+        }
         return store.save(uploader.id(), file);
     }
 

@@ -56,6 +56,17 @@ class JdbcAttachments implements Attachments {
     }
 
     @Override
+    public int countPending(UserId uploader) {
+        return jdbc.sql("""
+                        SELECT count(*) FROM attachments
+                        WHERE uploader_id = :uploader AND activity_id IS NULL AND request_id IS NULL
+                        """)
+                .param("uploader", uploader.value())
+                .query(Integer.class)
+                .single();
+    }
+
+    @Override
     public void deletePending(UserId uploader, AttachmentId id) {
         jdbc.sql("""
                         DELETE FROM attachments

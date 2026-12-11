@@ -74,11 +74,5 @@ services:
       web:
         condition: service_started
 
-  map:
-    image: nginx:1.31-alpine
-    profiles: ["map"]
-    volumes:
-      - ./floorplan/public:/usr/share/nginx/html:ro
-
 volumes:
   db-data:

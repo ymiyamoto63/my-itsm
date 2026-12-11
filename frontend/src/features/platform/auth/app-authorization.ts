@@ -28,7 +28,7 @@ export function isComplete(query: AuthorizationQuery): boolean {
   return parameterNames.every((name) => name === 'state' || query[name] !== undefined)
 }
 
-const clientSchema = z.object({ name: z.string() })
+const clientSchema = z.object({ name: z.string(), redirectsTo: z.string() })
 const decisionSchema = z.object({ redirectUri: z.string() })
 
 export function useAuthorizingClient(query: Ref<AuthorizationQuery>) {

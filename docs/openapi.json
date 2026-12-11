@@ -11775,9 +11775,12 @@
         "properties" : {
           "name" : {
             "type" : "string"
+          },
+          "redirectsTo" : {
+            "type" : "string"
           }
         },
-        "required" : [ "name" ]
+        "required" : [ "name", "redirectsTo" ]
       },
       "com.example.backend.platform.identity.web.OAuthAuthorizationController.DecisionBody" : {
         "type" : "object",

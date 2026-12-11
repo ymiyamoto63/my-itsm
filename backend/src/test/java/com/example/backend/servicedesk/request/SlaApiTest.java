@@ -68,6 +68,7 @@ class SlaApiTest extends ApiTest {
     @Test
     void aReplyOfAParticipatingCustomerIsNotAFirstResponse() {
         RequestPostProcessor bob = signedIn("sla.bob@example.com", "ボブ", "CUSTOMER");
+        inOneCompany("sla.alice@example.com", "sla.bob@example.com");
         String key = submit();
         assertThat(post("/api/requests/" + key + "/participants", Map.of("email", "sla.bob@example.com"), alice))
                 .hasStatusOk();

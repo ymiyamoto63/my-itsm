@@ -7,6 +7,7 @@ import {
 } from '@tanstack/vue-query'
 import { z } from 'zod'
 import { getOptionalJson, sendJson, signIn, signOut } from '@/shared/api/http'
+import { forgetDrafts } from '@/shared/ui/stored-draft'
 
 const currentUserSchema = z.object({
   id: z.uuid(),
@@ -39,6 +40,7 @@ export const currentUserQuery = queryOptions({
 })
 
 function switchUser(queryClient: QueryClient, user: CurrentUser | null) {
+  forgetDrafts()
   queryClient.removeQueries({
     predicate: (query) => query.queryKey[0] !== currentUserQuery.queryKey[0],
   })

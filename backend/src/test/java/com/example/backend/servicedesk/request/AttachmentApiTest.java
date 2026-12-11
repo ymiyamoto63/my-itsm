@@ -202,6 +202,21 @@ class AttachmentApiTest extends ApiTest {
     }
 
     @Test
+    void atMostThirtyFilesWaitToBeSent() {
+        String email = "attachment.many." + System.nanoTime() + "@example.com";
+        RequestPostProcessor many = signedIn(email, "多い人", "AGENT");
+        String key = submit();
+        List<String> waiting = IntStream.rangeClosed(1, 30)
+                .mapToObj(n -> read(upload(n + ".txt", "text/plain", "file" + n, many), "$.id"))
+                .toList();
+
+        assertThat(upload("31.txt", "text/plain", "file31", many)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(upload("ボブの.txt", "text/plain", "bob", bob)).hasStatus(HttpStatus.CREATED);
+        assertThat(comment(key, "送ります", false, waiting.subList(0, 10), many)).hasStatus(HttpStatus.CREATED);
+        assertThat(upload("31.txt", "text/plain", "file31", many)).hasStatus(HttpStatus.CREATED);
+    }
+
+    @Test
     void filesMustHaveContentWithinTheLimit() {
         assertThat(upload("empty.txt", "text/plain", "", alice)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(upload("big.bin", "application/octet-stream", new byte[10 * 1024 * 1024 + 1], alice))

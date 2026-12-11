@@ -26,6 +26,7 @@ import com.example.backend.shared.domain.ChangeKind;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
+import java.net.URI;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -46,6 +47,7 @@ public class RuleAdministration {
     private final AutomationRules rules;
     private final ApplicationEventPublisher events;
     private final ItServiceStewards stewards;
+    private final Webhooks webhooks;
 
     public RuleAdministration(
             ItServiceAdministration itServices,
@@ -55,8 +57,10 @@ public class RuleAdministration {
             AgentScope scope,
             AutomationRules rules,
             ApplicationEventPublisher events,
-            ItServiceStewards stewards) {
+            ItServiceStewards stewards,
+            Webhooks webhooks) {
         this.stewards = stewards;
+        this.webhooks = webhooks;
         this.itServices = itServices;
         this.workflows = workflows;
         this.staff = staff;
@@ -137,6 +141,8 @@ public class RuleAdministration {
                 case RuleAction.HandOver(TeamId team) -> {
                     var _ = teams.inItService(key, team);
                 }
+                case RuleAction.CallWebhook(URI url) -> requireAccepted(url);
+                case RuleAction.PostToChat(var _, URI url, var _) -> requireAccepted(url);
                 default -> {}
             }
         }
@@ -149,6 +155,12 @@ public class RuleAdministration {
                 itServices.listRequestTypes(key).stream().map(RequestType::id).collect(Collectors.toSet());
         if (!requestTypes.containsAll(draft.conditions().requestTypes())) {
             throw new InvalidInputException("a rule may name only request types of the itService");
+        }
+    }
+
+    private void requireAccepted(URI url) {
+        if (!webhooks.accepts(url)) {
+            throw new InvalidInputException("a webhook needs an https URL: " + url);
         }
     }
 

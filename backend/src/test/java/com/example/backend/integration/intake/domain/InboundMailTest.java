@@ -57,7 +57,15 @@ class InboundMailTest {
     void keepsItsOwnCopyOfTheRecipients() {
         List<EmailAddress> recipients = new ArrayList<>(List.of(new EmailAddress("it@support.example")));
         InboundMail mail = new InboundMail(
-                "<1@example>", new EmailAddress("alice@example.com"), "", recipients, "件名", "", false, List.of());
+                "<1@example>",
+                new EmailAddress("alice@example.com"),
+                "",
+                recipients,
+                "件名",
+                "",
+                false,
+                false,
+                List.of());
 
         recipients.clear();
 
@@ -80,6 +88,7 @@ class InboundMailTest {
                 "件名",
                 "",
                 false,
+                false,
                 List.of());
     }
 
@@ -91,6 +100,7 @@ class InboundMailTest {
                 List.of(new EmailAddress("it@support.example")),
                 subject,
                 text,
+                false,
                 false,
                 List.of());
     }
