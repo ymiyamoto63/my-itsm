@@ -19,11 +19,12 @@ import org.springframework.transaction.annotation.Transactional;
 @AdminOnly
 public class RetentionSettings {
 
-    private static final PurgeCounts NOTHING = new PurgeCounts(0, 0, 0);
+    private static final PurgeCounts NOTHING = new PurgeCounts(0, 0, 0, 0);
 
     private final RetentionPolicies policies;
     private final Purges purges;
     private final ServiceFiles serviceFiles;
+    private final EndedCompanies endedCompanies;
     private final ApplicationEventPublisher events;
     private final Clock clock;
 
@@ -31,11 +32,13 @@ public class RetentionSettings {
             RetentionPolicies policies,
             Purges purges,
             ServiceFiles serviceFiles,
+            EndedCompanies endedCompanies,
             ApplicationEventPublisher events,
             Clock clock) {
         this.policies = policies;
         this.purges = purges;
         this.serviceFiles = serviceFiles;
+        this.endedCompanies = endedCompanies;
         this.events = events;
         this.clock = clock;
     }
@@ -71,6 +74,7 @@ public class RetentionSettings {
         return new PurgeCounts(
                 purges.countRequests(cutoffs.requestsDoneBefore()),
                 purges.countAttachments(cutoffs.attachmentsUploadedBefore(), cutoffs.requestsDoneBefore()),
-                serviceFiles.countExpiredBefore(cutoffs.serviceFilesExpiredBefore()));
+                serviceFiles.countExpiredBefore(cutoffs.serviceFilesExpiredBefore()),
+                endedCompanies.due(cutoffs.contractsEndedBefore()).size());
     }
 }

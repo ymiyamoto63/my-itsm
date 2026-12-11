@@ -476,6 +476,7 @@ COMMENT ON COLUMN retention_policies.id IS '1 行目の印: いつも真';
 COMMENT ON COLUMN retention_policies.request_years IS '依頼の保存年数: 1 から 30 年。解決か完了の依頼のうち、最後の更新からこの年数が過ぎたものを消す';
 COMMENT ON COLUMN retention_policies.attachment_years IS '添付ファイルの保存年数: 1 年から依頼の保存年数まで。アップロードからこの年数が過ぎた添付ファイルを消す';
 COMMENT ON COLUMN retention_policies.service_file_days IS '配布ファイルを残す日数: 0 から 3650 日。公開の期限からこの日数が過ぎた配布ファイルを消す';
+COMMENT ON COLUMN retention_policies.ended_company_days IS '契約の終わった顧客企業のデータを残す日数: 0 から 3650 日。すべての契約が終わった顧客企業は、最後の契約の終わりからこの日数が過ぎたら、依頼と資産を消し、その会社だけに所属するお客様の名前とメールアドレスを消す';
 COMMENT ON COLUMN retention_policies.set_by IS '決めた人: 監査ログに残す削除の記録は、この人の名前で残す';
 COMMENT ON TABLE legal_holds IS '削除の保留: 保存期間を過ぎても消さない顧客企業か依頼。どちらか一方を持ち、同じものは 1 つだけ。顧客企業を保留すると、その会社のお客様が出した依頼と、その会社か組織に共有した依頼を消さない。顧客企業や依頼を消すと消える。';
 COMMENT ON COLUMN legal_holds.id IS '保留 ID';

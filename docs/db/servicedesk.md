@@ -616,6 +616,7 @@ erDiagram
 | 添付ファイルの保存年数 | `attachment_years` | 1 年から依頼の保存年数まで。アップロードからこの年数が過ぎた添付ファイルを消す |
 | 配布ファイルを残す日数 | `service_file_days` | 0 から 3650 日。公開の期限からこの日数が過ぎた配布ファイルを消す |
 | 決めた人 | `set_by` | 監査ログに残す削除の記録は、この人の名前で残す |
+| 契約の終わった顧客企業のデータを残す日数 | `ended_company_days` | 0 から 3650 日。すべての契約が終わった顧客企業は、最後の契約の終わりからこの日数が過ぎたら、依頼と資産を消し、その会社だけに所属するお客様の名前とメールアドレスを消す |
 
 ### 削除の保留 (`legal_holds`)
 
@@ -1649,12 +1650,14 @@ erDiagram
 | 3 | `attachment_years` | 添付ファイルの保存年数 | `integer` | NOT NULL |  |  |
 | 4 | `service_file_days` | 配布ファイルを残す日数 | `integer` | NOT NULL |  |  |
 | 5 | `set_by` | 決めた人 | `uuid` | NOT NULL |  | FK |
+| 6 | `ended_company_days` | 契約の終わった顧客企業のデータを残す日数 | `integer` | NOT NULL | `90` |  |
 
 制約
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
 | `retention_policies_attachment_years_in_range` | 検査 |  | `CHECK (((attachment_years >= 1) AND (attachment_years <= request_years)))` |
+| `retention_policies_ended_company_days_in_range` | 検査 |  | `CHECK (((ended_company_days >= 0) AND (ended_company_days <= 3650)))` |
 | `retention_policies_has_one_row` | 検査 |  | `CHECK (id)` |
 | `retention_policies_request_years_in_range` | 検査 |  | `CHECK (((request_years >= 1) AND (request_years <= 30)))` |
 | `retention_policies_service_file_days_in_range` | 検査 |  | `CHECK (((service_file_days >= 0) AND (service_file_days <= 3650)))` |

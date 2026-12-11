@@ -35,10 +35,11 @@ class RetentionController {
     record PolicyBody(
             @NotNull Integer requestYears,
             @NotNull Integer attachmentYears,
-            @NotNull Integer serviceFileDays) {
+            @NotNull Integer serviceFileDays,
+            @NotNull Integer endedCompanyDays) {
 
         RetentionPolicy policy() {
-            return new RetentionPolicy(requestYears, attachmentYears, serviceFileDays);
+            return new RetentionPolicy(requestYears, attachmentYears, serviceFileDays, endedCompanyDays);
         }
     }
 

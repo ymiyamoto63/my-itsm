@@ -6,6 +6,7 @@ const policySchema = z.object({
   requestYears: z.number().int(),
   attachmentYears: z.number().int(),
   serviceFileDays: z.number().int(),
+  endedCompanyDays: z.number().int(),
 })
 
 export type RetentionPolicy = z.infer<typeof policySchema>
@@ -14,6 +15,7 @@ const countsSchema = z.object({
   requests: z.number().int(),
   attachments: z.number().int(),
   serviceFiles: z.number().int(),
+  endedCompanies: z.number().int(),
 })
 
 const retentionSchema = z.object({ policy: policySchema.nullable(), due: countsSchema })

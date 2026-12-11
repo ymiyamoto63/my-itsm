@@ -1,6 +1,7 @@
 package com.example.backend.servicedesk.retention.infrastructure;
 
 import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.servicedesk.retention.application.Purges;
@@ -9,6 +10,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -96,6 +98,79 @@ class JdbcPurges implements Purges {
     public int deleteAttachments(Instant uploadedBefore) {
         return jdbc.sql("DELETE FROM attachments WHERE id IN (" + DUE_ATTACHMENTS + ")")
                 .param("uploadedBefore", OffsetDateTime.ofInstant(uploadedBefore, ZoneOffset.UTC))
+                .update();
+    }
+
+    private static final String COMPANY_REQUESTS = """
+            SELECT r.id FROM service_requests r
+            WHERE (r.shared_with_company = :company
+                OR r.shared_with IN (SELECT o.id FROM organizations o WHERE o.company_id = :company)
+                OR r.contract_id IN (
+                    SELECT c.id FROM contracts c LEFT JOIN organizations o ON o.id = c.organization_id
+                    WHERE coalesce(c.company_id, o.company_id) = :company)
+                OR r.reporter_id IN (%s))
+              AND r.id NOT IN (SELECT h.request_id FROM legal_holds h WHERE h.request_id IS NOT NULL)
+            """;
+
+    private static final String ONLY_THEIR_CUSTOMERS = """
+            SELECT u.id FROM users u
+            WHERE u.role = 'CUSTOMER'
+              AND EXISTS (
+                  SELECT 1 FROM organization_members m JOIN organizations o ON o.id = m.organization_id
+                  WHERE m.user_id = u.id AND o.company_id = :company)
+              AND NOT EXISTS (
+                  SELECT 1 FROM organization_members m JOIN organizations o ON o.id = m.organization_id
+                  WHERE m.user_id = u.id AND o.company_id <> :company)
+            """;
+
+    private static final String ANONYMIZED_DOMAIN = "anonymized.invalid";
+
+    @Override
+    public Optional<String> unheldCompanyWithData(CustomerCompanyId company) {
+        return jdbc.sql("""
+                        SELECT c.name FROM customer_companies c
+                        WHERE c.id = :company
+                          AND NOT EXISTS (SELECT 1 FROM legal_holds h WHERE h.company_id = c.id)
+                          AND (EXISTS (%s)
+                              OR EXISTS (
+                                  SELECT 1 FROM assets a
+                                  WHERE a.company_id = c.id
+                                     OR a.organization_id IN (SELECT o.id FROM organizations o WHERE o.company_id = c.id))
+                              OR EXISTS (
+                                  SELECT 1 FROM users u WHERE u.id IN (%s) AND u.email NOT LIKE :anonymized))
+                        """.formatted(COMPANY_REQUESTS.formatted(ONLY_THEIR_CUSTOMERS), ONLY_THEIR_CUSTOMERS))
+                .param("company", company.value())
+                .param("anonymized", "%@" + ANONYMIZED_DOMAIN)
+                .query(String.class)
+                .optional();
+    }
+
+    @Override
+    public List<RequestKey> deleteRequestsOf(CustomerCompanyId company) {
+        return jdbc.sql("""
+                        WITH deleted AS (
+                            DELETE FROM service_requests WHERE id IN (%s)
+                            RETURNING service_id, number)
+                        SELECT s.key, deleted.number FROM deleted JOIN services s ON s.id = deleted.service_id
+                        ORDER BY s.key, deleted.number
+                        """.formatted(COMPANY_REQUESTS.formatted(ONLY_THEIR_CUSTOMERS)))
+                .param("company", company.value())
+                .query((rs, row) -> new RequestKey(new ItServiceKey(rs.getString("key")), rs.getInt("number")))
+                .list();
+    }
+
+    @Override
+    public int anonymizeCustomersOf(CustomerCompanyId company, Instant now) {
+        return jdbc.sql("""
+                        UPDATE users SET display_name = :name, email = 'deleted-' || id || '@' || :domain,
+                            password_hash = NULL, deactivated_at = coalesce(deactivated_at, :now)
+                        WHERE id IN (%s) AND email NOT LIKE :anonymized
+                        """.formatted(ONLY_THEIR_CUSTOMERS))
+                .param("company", company.value())
+                .param("name", "削除したお客様")
+                .param("domain", ANONYMIZED_DOMAIN)
+                .param("anonymized", "%@" + ANONYMIZED_DOMAIN)
+                .param("now", OffsetDateTime.ofInstant(now, ZoneOffset.UTC))
                 .update();
     }
 }
