@@ -143,7 +143,6 @@ const pages = [
   '/reply-templates',
   '/on-call',
   '/alerts',
-  '/services',
   '/services/NET',
   '/admin/users',
   '/admin/branding',
