@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
+import com.example.backend.platform.identity.application.UserAdministration;
+import com.example.backend.platform.organization.domain.CustomerCompanyName;
+import com.example.backend.platform.organization.domain.OrganizationName;
 import com.jayway.jsonpath.JsonPath;
 import java.util.List;
 import java.util.Map;
@@ -81,6 +84,22 @@ class CustomerImportApiTest extends ApiTest {
                 .isEqualTo(false);
         assertThat(companyNamed("新しい企業 " + run)).isZero();
         assertThat(mailpit.receivedBy("new" + run + "@example.com")).isEmpty();
+    }
+
+    @Test
+    void namesAtTheLimitPassTheCheck() {
+        List<Map<String, String>> rows = List.of(row(
+                run + "社".repeat(CustomerCompanyName.LIMIT - run.length()),
+                run + "拠".repeat(OrganizationName.LIMIT - run.length()),
+                "limit" + run + "@example.com",
+                "名".repeat(UserAdministration.DISPLAY_NAME_LIMIT)));
+
+        assertThat(post("/api/customer-companies/import/check", Map.of("rows", rows), admin))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.problems")
+                .asArray()
+                .isEmpty();
     }
 
     @Test

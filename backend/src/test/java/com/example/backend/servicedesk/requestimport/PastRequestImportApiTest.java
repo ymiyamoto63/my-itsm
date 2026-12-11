@@ -3,7 +3,9 @@ package com.example.backend.servicedesk.requestimport;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.platform.identity.domain.UserId;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
@@ -62,12 +64,15 @@ class PastRequestImportApiTest extends ApiTest {
                 row("OLD-9", "未来の完了", past, daysAgo(-2)),
                 row("OLD-10", "作成より前の完了", past, daysAgo(4)),
                 with(row("OLD-11", "長い報告者", past, ""), "originalReporter", "あ".repeat(256)),
-                with(row("OLD-12", "長い記録", past, ""), "log", "あ".repeat(10_001)));
+                with(row("OLD-12", "長い記録", past, ""), "log", "あ".repeat(10_001)),
+                with(row("OLD-13", "長い詳細", past, ""), "details", "あ".repeat(10_001)),
+                with(row("OLD-14", "長い顧客", past, ""), "originalCustomer", "あ".repeat(256)),
+                with(row("OLD-15", "長い担当者", past, ""), "originalAssignee", "あ".repeat(256)));
 
         MvcTestResult checked = post(checkUri(), body(rows), admin);
 
         assertThat(checked).hasStatusOk().bodyJson().isLenientlyEqualTo("""
-                {"rows": 15, "imported": false,
+                {"rows": 18, "imported": false,
                  "problems": [
                    {"row": 1, "problem": "ORIGINAL_KEY_MISSING"},
                    {"row": 2, "problem": "ORIGINAL_KEY_TOO_LONG"},
@@ -82,7 +87,10 @@ class PastRequestImportApiTest extends ApiTest {
                    {"row": 12, "problem": "CLOSED_AT_IN_FUTURE"},
                    {"row": 13, "problem": "CLOSED_BEFORE_CREATED"},
                    {"row": 14, "problem": "ORIGINAL_REPORTER_TOO_LONG"},
-                   {"row": 15, "problem": "LOG_TOO_LONG"}]}
+                   {"row": 15, "problem": "LOG_TOO_LONG"},
+                   {"row": 16, "problem": "DETAILS_TOO_LONG"},
+                   {"row": 17, "problem": "ORIGINAL_CUSTOMER_TOO_LONG"},
+                   {"row": 18, "problem": "ORIGINAL_ASSIGNEE_TOO_LONG"}]}
                 """);
         assertThat(post(importUri(), body(rows), admin))
                 .hasStatusOk()
@@ -116,6 +124,12 @@ class PastRequestImportApiTest extends ApiTest {
                  "origin": {"key": "OLD-10", "reporter": null}}
                 """);
         assertThat(read(oldest, "$.createdAt")).isEqualTo("2024-03-31T15:00:00Z");
+        assertThat(jdbc.sql("SELECT CAST(request_type_id AS text) FROM service_requests WHERE original_key = 'OLD-10'")
+                        .query(String.class)
+                        .single())
+                .isEqualTo(typeId);
+        assertThat(readAll(get("/api/requests/" + itServiceKey + "-1/activity", agent), "$[*].change.type"))
+                .containsExactly("STATUS_CHANGED");
         MvcTestResult newest = get("/api/requests/" + itServiceKey + "-2", agent);
         assertThat(newest).hasStatusOk().bodyJson().isLenientlyEqualTo("""
                 {"summary": "新しい方", "requestTypeName": "", "workCategory": "SERVICE_REQUEST",
@@ -128,13 +142,30 @@ class PastRequestImportApiTest extends ApiTest {
         assertThat(get("/api/requests/" + itServiceKey + "-2", customer)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(readAll(get("/api/queue?text=佐藤&status=CLOSED&itService=" + itServiceKey, agent), "$[*].key"))
                 .containsExactly(itServiceKey + "-2");
-        assertThat(body(get("/api/audit-log?area=SERVICES", admin))).contains("PAST_REQUESTS_IMPORTED");
+        assertThat(readAll(
+                        get("/api/audit-log?area=SERVICES", admin),
+                        "$.entries[?(@.action == 'PAST_REQUESTS_IMPORTED')].subject"))
+                .contains(itServiceKey);
         assertThat(get("/api/services/" + itServiceKey + "/report?days=7", agent))
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$.byWorkCategory")
                 .asArray()
                 .isEmpty();
+    }
+
+    @Test
+    void valuesAtTheirLimitsAreImported() {
+        Map<String, Object> full = row("あ".repeat(100), "あ".repeat(255), daysAgo(1), "");
+        full.put("details", "あ".repeat(10_000));
+        full.put("originalReporter", "あ".repeat(255));
+        full.put("originalCustomer", "い".repeat(255));
+        full.put("originalAssignee", "う".repeat(255));
+        full.put("log", "え".repeat(10_000));
+
+        expectImported(List.of(full));
+
+        assertThat(get("/api/requests/" + itServiceKey + "-1", agent)).hasStatusOk();
     }
 
     @Test
@@ -167,6 +198,22 @@ class PastRequestImportApiTest extends ApiTest {
                         agent))
                 .hasStatus(HttpStatus.CONFLICT);
         assertThat(post(
+                        "/api/requests/" + key + "/work-logs",
+                        Map.of("minutes", 30, "workedOn", LocalDate.now(TOKYO).toString(), "note", "調査"),
+                        agent))
+                .hasStatus(HttpStatus.CONFLICT);
+        assertThat(put("/api/requests/" + key + "/assets", Map.of("assetIds", List.of()), agent))
+                .hasStatus(HttpStatus.CONFLICT);
+        assertThat(put("/api/requests/" + key + "/services", Map.of("serviceIds", List.of()), agent))
+                .hasStatus(HttpStatus.CONFLICT);
+        assertThat(post(
+                        "/api/requests/" + key + "/approval/approvers",
+                        Map.of("email", "past-import.agent@example.com"),
+                        agent))
+                .hasStatus(HttpStatus.CONFLICT);
+        assertThat(put("/api/requests/" + key + "/major-incident", Map.of(), agent))
+                .hasStatus(HttpStatus.CONFLICT);
+        assertThat(post(
                         "/api/queue/bulk",
                         Map.of("keys", List.of(key), "change", Map.of("type", "PRIORITY", "priority", "LOW")),
                         agent))
@@ -175,6 +222,31 @@ class PastRequestImportApiTest extends ApiTest {
                 .extractingPath("$.skipped")
                 .asArray()
                 .containsExactly(key);
+    }
+
+    @Test
+    void theRecordsOfAnImportedChangeOrProblemStayAsTheyWere() {
+        String change = typeOf("変更", "CHANGE");
+        String problem = typeOf("問題", "PROBLEM");
+        expectImported(List.of(
+                with(row("OLD-1", "変更の記録", daysAgo(3), ""), "requestTypeId", change),
+                with(row("OLD-2", "問題の記録", daysAgo(2), ""), "requestTypeId", problem)));
+
+        assertThat(put(
+                        "/api/requests/" + itServiceKey + "-1/change-record",
+                        Map.of("type", "NORMAL", "rollbackPlan", "戻す"),
+                        agent))
+                .hasStatus(HttpStatus.CONFLICT);
+        assertThat(put(
+                        "/api/requests/" + itServiceKey + "-1/change-record/review",
+                        Map.of("result", "SUCCESS", "notes", ""),
+                        agent))
+                .hasStatus(HttpStatus.CONFLICT);
+        assertThat(put(
+                        "/api/requests/" + itServiceKey + "-2/problem-record",
+                        Map.of("rootCause", "原因", "workaround", "", "knownError", false),
+                        agent))
+                .hasStatus(HttpStatus.CONFLICT);
     }
 
     @Test
@@ -201,6 +273,19 @@ class PastRequestImportApiTest extends ApiTest {
         assertThat(countImported()).isZero();
     }
 
+    @Test
+    void theMigrationAccountIsNotAUserAdminsManage() {
+        String migration = UserId.MIGRATION_ACCOUNT.value().toString();
+
+        assertThat(put(
+                        "/api/users/" + migration,
+                        Map.of("displayName", "旧システムから移行", "role", "CUSTOMER", "active", true),
+                        admin))
+                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(post("/api/users/" + migration + "/invitation", Map.of(), admin))
+                .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
     private void expectImported(List<Map<String, Object>> rows) {
         assertThat(post(importUri(), body(rows), admin))
                 .hasStatusOk()
@@ -213,6 +298,15 @@ class PastRequestImportApiTest extends ApiTest {
                         SELECT count(*) FROM service_requests r JOIN services s ON s.id = r.service_id
                         WHERE s.key = :key AND r.original_key IS NOT NULL
                         """).param("key", itServiceKey).query(Integer.class).single();
+    }
+
+    private String typeOf(String name, String workCategory) {
+        return read(
+                post(
+                        "/api/services/" + itServiceKey + "/request-types",
+                        Map.of("name", name, "description", "", "workCategory", workCategory, "fields", List.of()),
+                        admin),
+                "$.id");
     }
 
     private String checkUri() {

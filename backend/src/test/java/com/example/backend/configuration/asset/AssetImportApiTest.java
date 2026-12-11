@@ -3,6 +3,7 @@ package com.example.backend.configuration.asset;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.configuration.asset.domain.AssetDraft;
 import com.jayway.jsonpath.JsonPath;
 import java.util.List;
 import java.util.Map;
@@ -102,6 +103,24 @@ class AssetImportApiTest extends ApiTest {
     }
 
     @Test
+    void namesAndValuesAtTheLimitPassAndAnAgentInNoDepartmentNamesNoCustomer() {
+        List<Map<String, Object>> rows = List.of(
+                row(run + "名".repeat(AssetDraft.NAME_LIMIT - run.length()), "", "", "", Map.of()),
+                row("RT-1", "", "", "", Map.of("型番", "値".repeat(AssetDraft.VALUE_LIMIT))),
+                row("RT-2", bobEmail, "", "", Map.of()));
+
+        assertThat(readAll(post("/api/assets/import/check", Map.of("rows", rows), admin), "$.problems[*]"))
+                .isEmpty();
+        String loner = "asset-import" + run + ".loner@example.com";
+        RequestPostProcessor unassigned = signedIn(loner, "どこにも属さない担当者", "AGENT");
+        jdbc.sql("DELETE FROM department_members WHERE user_id = (SELECT id FROM users WHERE email = :email)")
+                .param("email", loner)
+                .update();
+        assertThat(readAll(post("/api/assets/import/check", Map.of("rows", rows), unassigned), "$.problems[*].problem"))
+                .containsExactly("UNKNOWN_OWNER");
+    }
+
+    @Test
     void anImportWithoutProblemsSavesEveryRowAndLaterImportsSeeTheNamesAsTaken() {
         List<Map<String, Object>> rows = List.of(
                 row("RT-1", "", company, "", Map.of("型番", "X1", "設置場所", " 本社 ")),
@@ -126,9 +145,14 @@ class AssetImportApiTest extends ApiTest {
 
         MvcTestResult again = post(
                 "/api/assets/import/check",
-                Map.of("rows", List.of(row(" rt-1 ", "", company.toUpperCase(java.util.Locale.ROOT), "", Map.of()))),
+                Map.of(
+                        "rows",
+                        List.of(
+                                row(" rt-1 ", "", company.toUpperCase(java.util.Locale.ROOT), "", Map.of()),
+                                row("RT-1", "", "", organization, Map.of()),
+                                row("RT-1", "", "", "", Map.of()))),
                 admin);
-        assertThat(readAll(again, "$.problems[*].problem")).containsExactly("NAME_TAKEN");
+        assertThat(readAll(again, "$.problems[*].problem")).containsExactly("NAME_TAKEN", "NAME_TAKEN", "NAME_TAKEN");
     }
 
     @Test

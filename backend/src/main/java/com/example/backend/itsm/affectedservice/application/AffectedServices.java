@@ -71,7 +71,7 @@ public class AffectedServices {
 
     @Transactional
     public List<CatalogEntry> link(RequestKey key, Set<ItServiceId> ids) {
-        ServiceRequest request = changes.get(key);
+        ServiceRequest request = changes.editable(key);
         if (ids.size() > MAX_SERVICES) {
             throw new InvalidInputException("a request affects at most " + MAX_SERVICES + " services");
         }

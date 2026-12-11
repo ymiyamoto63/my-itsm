@@ -84,7 +84,7 @@ public class MajorIncidentDesk {
 
     @Transactional
     public MajorIncident declare(RequestKey key, User actor) {
-        ServiceRequest request = changes.get(key);
+        ServiceRequest request = changes.editable(key);
         if (request.workCategory() != WorkCategory.INCIDENT) {
             throw new InvalidInputException("only an incident can be a major incident");
         }

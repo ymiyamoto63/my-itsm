@@ -49,6 +49,7 @@ public class ChangeDesk {
     @Transactional
     public ChangeRecord record(RequestKey key, ChangeRecord record) {
         ServiceRequest change = change(key);
+        changes.requireEditable(change);
         if (isStandard(change) != (record.type() == ChangeType.STANDARD)) {
             throw new InvalidInputException("only a change of a standard change request type is a standard change");
         }
@@ -59,6 +60,7 @@ public class ChangeDesk {
     @Transactional
     public ChangeRecord review(RequestKey key, ChangeReview review) {
         ServiceRequest change = change(key);
+        changes.requireEditable(change);
         if (change.status().category().isOpen()) {
             throw new ConflictException(key.value() + " is reviewed once it is resolved");
         }

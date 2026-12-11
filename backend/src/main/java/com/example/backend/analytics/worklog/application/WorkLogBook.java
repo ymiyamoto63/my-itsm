@@ -43,7 +43,7 @@ public class WorkLogBook {
 
     @Transactional
     public WorkLog log(User agent, RequestKey key, WorkLogDraft draft) {
-        RequestId request = requests.get(key).id();
+        RequestId request = requests.editable(key).id();
         if (logs.countFor(request) >= MAX_PER_REQUEST) {
             throw new InvalidInputException("a request has at most " + MAX_PER_REQUEST + " work logs");
         }

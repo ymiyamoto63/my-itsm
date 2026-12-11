@@ -189,12 +189,12 @@ function insert(text: string) {
             :request="request.data.value"
           />
           <ChangeRecordCard
-            v-if="request.data.value.workCategory === 'CHANGE'"
+            v-if="!origin && request.data.value.workCategory === 'CHANGE'"
             :change-key="request.data.value.key"
             :resolved="!isOpen(request.data.value.status.category)"
           />
           <ProblemRecordCard
-            v-if="request.data.value.workCategory === 'PROBLEM'"
+            v-if="!origin && request.data.value.workCategory === 'PROBLEM'"
             :problem-key="request.data.value.key"
           />
           <LinksCard :request="request.data.value" />
