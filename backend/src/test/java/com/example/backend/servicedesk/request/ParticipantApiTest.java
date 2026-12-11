@@ -163,6 +163,42 @@ class ParticipantApiTest extends ApiTest {
                 .containsExactly("ボブ");
     }
 
+    @Test
+    void theReporterAndStaffCopyARequestToAddressesOfTheReportersCompany() {
+        String key = submit();
+        String copy = "copy." + itServiceKey.toLowerCase(java.util.Locale.ROOT) + "@example.com";
+        String uri = "/api/requests/" + key + "/mail-copies";
+
+        assertThat(readAll(post(uri, Map.of("email", copy.toUpperCase(java.util.Locale.ROOT)), alice), "$[*]"))
+                .containsExactly(copy);
+        assertThat(readAll(post(uri, Map.of("email", copy), agent), "$[*]")).containsExactly(copy);
+        assertThat(post(uri, Map.of("email", "someone@elsewhere.test"), alice)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post(uri, Map.of("email", "participant.bob@example.com"), alice))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post(uri, Map.of("email", "not an address"), alice)).hasStatus(HttpStatus.BAD_REQUEST);
+        add(key, "participant.bob@example.com", alice);
+        assertThat(post(uri, Map.of("email", "other@example.com"), bob)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(post(uri, Map.of("email", "other@example.com"), carol)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(readAll(get(uri, bob), "$[*]")).containsExactly(copy);
+        assertThat(get(uri, carol)).hasStatus(HttpStatus.NOT_FOUND);
+
+        assertThat(delete(uri + "/" + copy, bob)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(readAll(delete(uri + "/" + copy, alice), "$[*]")).isEmpty();
+        assertThat(delete(uri + "/" + copy, agent)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void aRequestIsCopiedToAtMostTwentyAddresses() {
+        String key = submit();
+        String uri = "/api/requests/" + key + "/mail-copies";
+        IntStream.range(0, 20)
+                .forEach(index -> assertThat(post(uri, Map.of("email", "copy" + index + "@example.com"), agent))
+                        .hasStatusOk());
+
+        assertThat(post(uri, Map.of("email", "copy20@example.com"), agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post(uri, Map.of("email", "copy0@example.com"), agent)).hasStatusOk();
+    }
+
     private MvcTestResult add(String key, String email, RequestPostProcessor as) {
         return post("/api/requests/" + key + "/participants", Map.of("email", email), as);
     }

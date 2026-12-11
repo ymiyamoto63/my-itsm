@@ -14,9 +14,11 @@ import com.example.backend.platform.itservice.domain.MailRoute;
 import com.example.backend.platform.organization.application.Organizations;
 import com.example.backend.platform.organization.domain.Memberships;
 import com.example.backend.platform.workflow.domain.ReporterAction;
+import com.example.backend.servicedesk.mailcopy.application.MailCopies;
 import com.example.backend.servicedesk.request.application.AttachmentStore;
 import com.example.backend.servicedesk.request.application.Attachments;
 import com.example.backend.servicedesk.request.application.ReporterReplies;
+import com.example.backend.servicedesk.request.application.RequestHistory;
 import com.example.backend.servicedesk.request.application.ServiceRequests;
 import com.example.backend.servicedesk.request.application.StaffReplies;
 import com.example.backend.servicedesk.request.application.StatusChanges;
@@ -28,8 +30,10 @@ import com.example.backend.servicedesk.request.domain.RequestContent;
 import com.example.backend.servicedesk.request.domain.RequestSubmitted;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import com.example.backend.shared.application.MailGatewayOnly;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,6 +56,8 @@ public class MailIntake {
     private final ItServiceReach reach;
     private final StaffReplies staffReplies;
     private final Organizations organizations;
+    private final MailCopies mailCopies;
+    private final RequestHistory history;
 
     public MailIntake(
             ItServiceAdministration itServices,
@@ -67,7 +73,11 @@ public class MailIntake {
             AgentScope scope,
             ItServiceReach reach,
             StaffReplies staffReplies,
-            Organizations organizations) {
+            Organizations organizations,
+            MailCopies mailCopies,
+            RequestHistory history) {
+        this.mailCopies = mailCopies;
+        this.history = history;
         this.staffReplies = staffReplies;
         this.organizations = organizations;
         this.itServices = itServices;
@@ -97,6 +107,13 @@ public class MailIntake {
             return MailOutcome.ignored(MailOutcome.Kind.NO_SERVICE);
         }
         Optional<User> known = users.findAccountByEmail(mail.from()).map(UserAccount::user);
+        if (known.isEmpty()) {
+            Optional<ServiceRequest> copied = referenced(mail, route.get())
+                    .filter(request -> mailCopies.of(request.id()).contains(mail.from()));
+            if (copied.isPresent()) {
+                return noteFromCopy(copied.get(), mail);
+            }
+        }
         if (known.isEmpty()
                 && !reach.admitsMailFrom(
                         null, route.get().itService(), route.get().requestType().id())) {
@@ -106,11 +123,8 @@ public class MailIntake {
         if (sender.isEmpty()) {
             return MailOutcome.ignored(MailOutcome.Kind.UNKNOWN_SENDER);
         }
-        Optional<ServiceRequest> thread = mail.referencedRequestIn(
-                        route.get().itService().key())
-                .flatMap(key -> requests.findByKey(key)
-                        .or(() -> requests.findMovedFrom(key).flatMap(requests::findByKey)))
-                .filter(request -> canAnswerByMail(request, sender.get()));
+        Optional<ServiceRequest> thread =
+                referenced(mail, route.get()).filter(request -> canAnswerByMail(request, sender.get()));
         if (thread.isPresent()) {
             MailOutcome commented = comment(thread.get(), sender.get(), mail);
             if (commented.kind() == MailOutcome.Kind.COMMENTED) {
@@ -127,6 +141,22 @@ public class MailIntake {
         return new MailOutcome(MailOutcome.Kind.CREATED, opened.key());
     }
 
+    private Optional<ServiceRequest> referenced(InboundMail mail, MailRoute route) {
+        return mail.referencedRequestIn(route.itService().key())
+                .flatMap(key -> requests.findByKey(key)
+                        .or(() -> requests.findMovedFrom(key).flatMap(requests::findByKey)));
+    }
+
+    private MailOutcome noteFromCopy(ServiceRequest request, InboundMail mail) {
+        String body = mail.reply();
+        if (body.isEmpty()) {
+            return MailOutcome.ignored(MailOutcome.Kind.EMPTY_REPLY);
+        }
+        history.record(request, new Actor.MailCopy(mail.from()), new ActivityChange.Commented(body, true));
+        requests.touch(request.id());
+        return new MailOutcome(MailOutcome.Kind.COMMENTED, request.key());
+    }
+
     private boolean canAnswerByMail(ServiceRequest request, User sender) {
         return (sender.role().isStaff()
                         && scope.handlesMailFrom(sender, request.key().itService()))
@@ -139,24 +169,32 @@ public class MailIntake {
         if (!mail.senderVerified() || !(sender.role().isStaff() || request.isReportedBy(sender))) {
             return;
         }
-        int added = 0;
+        int participants = 0;
         Memberships reporters = organizations.membershipsOf(request.reporter().id());
+        List<EmailAddress> copies = new ArrayList<>(mailCopies.of(request.id()));
+        Set<String> domains = mailCopies.domainsOfTheReporter(request);
         for (EmailAddress copied : mail.recipients()) {
-            if (!request.hasRoomForParticipants(added + 1)) {
-                break;
+            if (copied.equals(mail.from())
+                    || itServices.routeFor(List.of(copied)).isPresent()) {
+                continue;
             }
-            Optional<User> customer = copied.equals(mail.from())
-                    ? Optional.empty()
-                    : users.findAccountByEmail(copied).map(UserAccount::user);
-            if (customer.isPresent()
-                    && !request.participates(customer.get())
-                    && request.mayTakePart(
-                            customer.get(),
-                            reporters,
-                            organizations.membershipsOf(customer.get().id()),
-                            reach.servesByMail(customer.get(), request.key().itService()))) {
-                requests.addParticipant(request.id(), customer.get().id());
-                added++;
+            Optional<User> customer = users.findAccountByEmail(copied).map(UserAccount::user);
+            if (customer.isPresent()) {
+                if (request.hasRoomForParticipants(participants + 1)
+                        && !request.participates(customer.get())
+                        && request.mayTakePart(
+                                customer.get(),
+                                reporters,
+                                organizations.membershipsOf(customer.get().id()),
+                                reach.servesByMail(customer.get(), request.key().itService()))) {
+                    requests.addParticipant(request.id(), customer.get().id());
+                    participants++;
+                }
+            } else if (copies.size() < MailCopies.MAX_COPIES
+                    && !copies.contains(copied)
+                    && mailCopies.mayReceive(copied, domains)) {
+                mailCopies.add(request.id(), copied);
+                copies.add(copied);
             }
         }
     }

@@ -9,6 +9,7 @@ import {
   ActivityTimeline,
   CommentComposer,
   isOpen,
+  MailCopiesCard,
   ParticipantsCard,
   RequestDetails,
   SatisfactionCard,
@@ -214,6 +215,7 @@ function insert(text: string) {
             can-manage
             :viewer-id="user.data.value.id"
           />
+          <MailCopiesCard v-if="!origin" :request-key="request.data.value.key" can-manage />
           <template v-if="!origin">
             <StaffFieldCard :request-key="request.data.value.key" />
             <WorkLogCard

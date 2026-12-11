@@ -78,6 +78,9 @@ function nameOf(actor: Actor): string {
   if (actor.type === 'PERSON') {
     return actor.displayName
   }
+  if (actor.type === 'MAIL_COPY') {
+    return t('request.activity.mailCopy', { address: actor.address })
+  }
   return props.showRuleNames
     ? t('request.activity.rule', { name: actor.name })
     : t('request.activity.support')

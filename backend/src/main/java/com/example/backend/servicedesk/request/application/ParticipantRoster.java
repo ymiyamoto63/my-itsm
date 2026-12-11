@@ -89,7 +89,7 @@ public class ParticipantRoster {
     }
 
     private static void requireManager(User actor, ServiceRequest request) {
-        if (!actor.role().isStaff() && !request.isReportedBy(actor)) {
+        if (!request.mayChoosePeopleBy(actor)) {
             throw new ForbiddenException("only the reporter and staff change the participants of "
                     + request.key().value());
         }
