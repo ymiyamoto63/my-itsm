@@ -23,7 +23,7 @@ com.example.backend
 | `analytics` | 分析と監査、スタッフの仕事のまとめ | report, csvexport, worklog, audit, monthlyreport | report, work-log, audit-log, my-work, monthly-report |
 | `integration` | 自動化と連携、AI アシスタントの同期、AI のエージェント向けの MCP サーバー | automation, notification, intake, assistant, mcp | (画面はサービスの画面の設定のタブにある) |
 | `alerting` | 当番とアラート | oncall, alert | on-call, alert |
-| `itsm` | 変更・問題・重大インシデント・お客様へのお知らせ | change, problem, majorincident, affectedservice, requestannouncement | change, problem, major-incident, request-announcement |
+| `itsm` | 変更・問題・重大インシデント・お客様へのお知らせ | change, problem, majorincident, affectedservice, requestannouncement, maintenancewindow | change, problem, major-incident, request-announcement, maintenance-window |
 | `servicedesk` / `service-desk` | 依頼の受付と対応、主管部の配布ファイル (公開の承認を変更の依頼で通す)、不在の間の承認の代理、過去の問い合わせの取り込み | request, requestmove, approver, delegation, commentedit, replyapproval, onbehalf, replytemplate, stafffield, task, triage, routing, bulk, link, savedfilter, requestarticle, satisfaction, sla, intakeservice, servicefile, requestimport | request, queue, portal, approver, on-behalf, reply-template, staff-field, task, triage, service-file |
 | `selfservice` / `self-service` | ナレッジ、ヘルプセンター、お知らせ | knowledge, helpcenter, announcement | knowledge, help-center, announcement |
 | `configuration` | サービス、契約、資産 | servicecatalog, contract, asset | service-catalog, contract, asset |

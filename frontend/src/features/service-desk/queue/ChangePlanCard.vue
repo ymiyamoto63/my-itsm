@@ -12,6 +12,7 @@ import {
 } from '@/features/service-desk/request'
 import { cardClass, inputClass, primaryButtonClass } from '@/shared/ui/classes'
 import { freezesOverlapping, useChangeFreezes } from '@/features/itsm/change'
+import { ChangeMaintenanceWindows } from '@/features/itsm/maintenance-window'
 import { fromLocalInput, LONGEST_CHANGE_DAYS, toLocalInput, windowProblem } from './change-window'
 
 const props = defineProps<{ request: ServiceRequest }>()
@@ -110,6 +111,14 @@ function save() {
         {{ t('queue.changeFailed') }}
       </p>
     </form>
+    <ChangeMaintenanceWindows
+      :request-key="request.key"
+      :plan="
+        request.changePlan === null
+          ? null
+          : { start: request.changePlan.start, end: request.changePlan.end }
+      "
+    />
     <p
       v-if="frozenBy !== ''"
       role="status"
