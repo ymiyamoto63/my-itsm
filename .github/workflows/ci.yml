@@ -15,8 +15,23 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: Choose whether the code jobs run (skipped when only Markdown documents changed)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.scope.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+      - id: scope
+        run: node scripts/select-change-scope.mjs
+
   backend:
     name: Backend (format, Error Prone, NullAway, ArchUnit, tests)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -94,6 +109,8 @@ jobs:
 
   frontend:
     name: Frontend (format, ESLint, types, imports, unused code, tests, build)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -150,6 +167,8 @@ jobs:
 
   e2e:
     name: End-to-end (${{ matrix.suite.name }})
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     strategy:
@@ -233,6 +252,8 @@ jobs:
 
   codeql:
     name: CodeQL (${{ matrix.language }}, no security alerts)
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -261,7 +282,7 @@ jobs:
   ci-passed:
     name: CI passed
     if: always()
-    needs: [repository, backend, mutation-scope, mutation, frontend, e2e, codeql]
+    needs: [changes, repository, backend, mutation-scope, mutation, frontend, e2e, codeql]
     runs-on: ubuntu-latest
     steps:
       - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')

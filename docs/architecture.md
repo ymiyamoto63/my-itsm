@@ -149,8 +149,11 @@ src/
 
 `.github/workflows/ci.yml` が pull request と main への push で動きます。ミューテーションテストを含めてすべてを解析するときは、手動で起動します (`workflow_dispatch`)。
 
+pull request と main への push で、変わったファイルがすべて `backend/` と `frontend/` の外の Markdown (`docs/` の文書、README、AGENTS.md、スキルなど) のときは、Repository rules だけを動かし、Backend、Backend mutation testing、Frontend、End-to-end、CodeQL を省きます (`Choose whether the code jobs run` が `scripts/change-scope.mjs` で判断し、結果はジョブの Summary に出る)。文書を読む検査 (DB の設計書、モデルの見直しの記録、ロードマップ、マニュアル、エージェント向けの指示など) は Repository rules にあるので、文書だけの変更でも動きます。`docs/openapi.json` はバックエンドのテストが読むので、文書だけの変更に含めません。省いたジョブは「スキップ」になり、`CI passed` はスキップを失敗とみなさないので、必須チェックを変えずにマージできます。手動で起動したときは省きません。
+
 | ジョブ | 内容 |
 | --- | --- |
+| Choose whether the code jobs run | 変わったファイルが文書だけかを判断し、文書だけなら下の Repository rules 以外のジョブを省く |
 | Repository rules | `scripts/check-*.mjs` と、それらの検査スクリプトのテスト。Maven の依存に既知の脆弱性が無いこと (OSV-Scanner) |
 | Backend | `./mvnw verify` (Spotless、Error Prone、NullAway、ArchUnit、Testcontainers を使うテスト) |
 | Choose what to mutate / Backend mutation testing | `backend` の後に、`./mvnw test-compile pitest:mutationCoverage` を最大 16 のジョブで並列に実行する。機能 (大きい機能や時間のかかる機能はレイヤー) を、記録した実行時間で釣り合うようにジョブに詰める。手動で起動したときはすべての機能、ラベル `mutation-testing` を付けた pull request では変わったクラスを含む機能だけを解析し、それ以外 (ふだんの pull request と main への push) では解析しない。失敗したときは生き残ったミュータントの場所を注釈で表示 |
