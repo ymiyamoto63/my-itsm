@@ -296,6 +296,26 @@ class OAuthApiTest extends ApiTest {
     }
 
     @Test
+    void expiredTokensMakeRoomForAnAgent() {
+        String client = register("Claude Code", REDIRECT);
+        for (int i = 1; i <= 10; i++) {
+            assertThat(post("/api/account/tokens", Map.of("name", "CI " + i), agent))
+                    .hasStatus(HttpStatus.CREATED);
+        }
+        expireTokens();
+        String authorize = authorizeQuery(client, REDIRECT);
+        String code = codeOf(decide(authorize, true));
+        for (int i = 1; i <= 10; i++) {
+            assertThat(post("/api/account/tokens", Map.of("name", "CD " + i), agent))
+                    .hasStatus(HttpStatus.CREATED);
+        }
+        expireTokens();
+
+        assertThat(token(client, code, REDIRECT, verifier)).hasStatusOk();
+        assertThat(readAll(get("/api/account/tokens", agent), "$[*].name")).containsExactly("Claude Code");
+    }
+
+    @Test
     void theTokenEndpointAnswersOnlyTheAuthorizationCodeGrant() {
         assertThat(mvc.post()
                         .uri("/api/oauth/token")
@@ -313,6 +333,13 @@ class OAuthApiTest extends ApiTest {
                 .isLenientlyEqualTo("""
                         {"error": "invalid_request"}
                         """);
+    }
+
+    private void expireTokens() {
+        jdbc.sql("""
+                        UPDATE api_tokens SET expires_at = now() - interval '1 day'
+                        WHERE user_id = (SELECT id FROM users WHERE email = :email)
+                        """).param("email", agentEmail).update();
     }
 
     private String register(String name, String... redirects) {

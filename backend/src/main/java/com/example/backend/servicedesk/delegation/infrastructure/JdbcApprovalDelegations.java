@@ -19,7 +19,7 @@ class JdbcApprovalDelegations implements ApprovalDelegations {
     private static final String SELECT = """
             SELECT d.user_id, d.delegate_id, u.display_name AS delegate_name
             FROM approval_delegations d
-            JOIN users u ON u.id = d.delegate_id
+            JOIN users u ON u.id = d.delegate_id AND u.role <> 'CUSTOMER' AND u.deactivated_at IS NULL
             """;
 
     private final JdbcClient jdbc;
