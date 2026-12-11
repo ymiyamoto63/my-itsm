@@ -98,6 +98,47 @@ class RequestLinkApiTest extends ApiTest {
     }
 
     @Test
+    void closingAsADuplicateOfAnotherCustomersRequestKeepsItsKeyAndSummaryFromTheReporter() {
+        long id = System.nanoTime();
+        String otherEmail = "link.other." + id + "@example.com";
+        String reporterEmail = "link.reporter." + id + "@example.com";
+        RequestPostProcessor other = signedIn(otherEmail, "他社の人", "CUSTOMER");
+        RequestPostProcessor reporter = signedIn(reporterEmail, "報告者", "CUSTOMER");
+        String original = submit(itServiceKey, typeId, "経理部の山田さんの PC が起動しない", other);
+        String duplicate = submit(itServiceKey, typeId, "PC が起動しない", reporter);
+
+        assertThat(link(duplicate, "DUPLICATES", original, true)).hasStatusOk();
+
+        assertThat(readAll(get("/api/requests/" + duplicate + "/activity", reporter), "$[*].change.body"))
+                .anySatisfy(body -> assertThat(body.toString()).contains("別に受け付けた依頼と同じ内容"))
+                .allSatisfy(body -> assertThat(String.valueOf(body)).doesNotContain(original, "山田"));
+        assertThat(mailpit.receivedBy(reporterEmail))
+                .isNotEmpty()
+                .allSatisfy(mail -> assertThat(mail.subject() + mail.text()).doesNotContain(original, "山田"));
+    }
+
+    @Test
+    void closingAsADuplicateOfAColleaguesSharedRequestNamesIt() {
+        long id = System.nanoTime();
+        String colleagueEmail = "link.colleague." + id + "@example.com";
+        String reporterEmail = "link.reporter." + id + "@example.com";
+        RequestPostProcessor colleague = signedIn(colleagueEmail, "同僚", "CUSTOMER");
+        RequestPostProcessor reporter = signedIn(reporterEmail, "報告者", "CUSTOMER");
+        String original = submit(itServiceKey, typeId, "VPN につながらない", colleague);
+        jdbc.sql("""
+                        INSERT INTO request_participants (request_id, user_id)
+                        SELECT r.id, u.id FROM service_requests r, services s, users u
+                        WHERE s.id = r.service_id AND s.key || '-' || r.number = :key AND u.email = :email
+                        """).param("key", original).param("email", reporterEmail).update();
+        String duplicate = submit(itServiceKey, typeId, "VPN が切れる", reporter);
+
+        assertThat(link(duplicate, "DUPLICATES", original, true)).hasStatusOk();
+
+        assertThat(readAll(get("/api/requests/" + duplicate + "/activity", reporter), "$[*].change.body"))
+                .anySatisfy(body -> assertThat(body.toString()).contains(original, "VPN につながらない"));
+    }
+
+    @Test
     void aRequestIsNotClosedInFavourOfOneAlreadyResolved() {
         String first = submit("プリンターが動かない");
         String second = submit("印刷できない");
@@ -213,10 +254,14 @@ class RequestLinkApiTest extends ApiTest {
     }
 
     private String submit(String itService, String type, String summary) {
+        return submit(itService, type, summary, alice);
+    }
+
+    private String submit(String itService, String type, String summary, RequestPostProcessor as) {
         MvcTestResult created = post(
                 "/api/services/" + itService + "/requests",
                 Map.of("requestTypeId", type, "summary", summary, "details", "", "answers", Map.of()),
-                alice);
+                as);
         assertThat(created).hasStatus(HttpStatus.CREATED);
         return read(created, "$.key");
     }

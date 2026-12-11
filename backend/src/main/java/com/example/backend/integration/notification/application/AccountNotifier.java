@@ -7,6 +7,7 @@ import com.example.backend.platform.identity.domain.InvitationIssued;
 import com.example.backend.platform.identity.domain.PasswordResetRequested;
 import com.example.backend.platform.identity.domain.SignUpRequested;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 @Component
@@ -18,17 +19,17 @@ class AccountNotifier {
         this.outbox = outbox;
     }
 
-    @TransactionalEventListener
+    @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
     void issued(InvitationIssued invitation) {
         outbox.send(InvitationNotice.of(invitation));
     }
 
-    @TransactionalEventListener
+    @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
     void signUpRequested(SignUpRequested signUp) {
         outbox.send(SignUpNotice.of(signUp));
     }
 
-    @TransactionalEventListener
+    @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
     void resetRequested(PasswordResetRequested reset) {
         outbox.send(PasswordResetNotice.of(reset));
     }

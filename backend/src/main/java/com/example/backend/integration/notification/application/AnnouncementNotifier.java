@@ -6,6 +6,7 @@ import com.example.backend.platform.identity.application.Users;
 import com.example.backend.selfservice.announcement.domain.AnnouncementMailed;
 import com.example.backend.shared.application.SiteLinks;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 @Component
@@ -21,7 +22,7 @@ class AnnouncementNotifier {
         this.site = site;
     }
 
-    @TransactionalEventListener
+    @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
     void mailed(AnnouncementMailed event) {
         AnnouncementNotices notices = new AnnouncementNotices(site.link(""));
         event.recipients().forEach(recipient -> {

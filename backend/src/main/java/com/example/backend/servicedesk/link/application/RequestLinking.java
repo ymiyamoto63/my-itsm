@@ -1,8 +1,12 @@
 package com.example.backend.servicedesk.link.application;
 
+import com.example.backend.platform.identity.application.Users;
+import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.itservice.application.AgentScope;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
+import com.example.backend.platform.organization.application.Organizations;
+import com.example.backend.platform.organization.domain.CustomerScope;
 import com.example.backend.platform.workflow.application.ItServiceWorkflows;
 import com.example.backend.servicedesk.link.domain.LinkKind;
 import com.example.backend.servicedesk.link.domain.RequestLink;
@@ -18,7 +22,9 @@ import com.example.backend.shared.domain.ConflictException;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,18 +37,24 @@ public class RequestLinking {
     private final StatusChanges statusChanges;
     private final ItServiceWorkflows workflows;
     private final AgentScope scope;
+    private final Users users;
+    private final Organizations organizations;
 
     public RequestLinking(
             RequestChanges changes,
             RequestLinks links,
             StatusChanges statusChanges,
             ItServiceWorkflows workflows,
-            AgentScope scope) {
+            AgentScope scope,
+            Users users,
+            Organizations organizations) {
         this.changes = changes;
         this.links = links;
         this.statusChanges = statusChanges;
         this.workflows = workflows;
         this.scope = scope;
+        this.users = users;
+        this.organizations = organizations;
     }
 
     @Transactional(readOnly = true)
@@ -109,8 +121,10 @@ public class RequestLinking {
                 duplicate.key(),
                 Actor.of(actor),
                 new ActivityChange.Commented(
-                        "この依頼は " + original.key().value() + "「"
-                                + original.content().summary() + "」と同じ内容のため、そちらで対応します。",
+                        everyCustomerOfSees(duplicate, original)
+                                ? "この依頼は " + original.key().value() + "「"
+                                        + original.content().summary() + "」と同じ内容のため、そちらで対応します。"
+                                : "この依頼は、別に受け付けた依頼と同じ内容のため、そちらで対応します。",
                         false));
         if (duplicate.status().category().isOpen()) {
             statusChanges.move(
@@ -118,5 +132,25 @@ public class RequestLinking {
                     Actor.of(actor),
                     workflows.find(duplicate.key().itService()).resolution());
         }
+    }
+
+    private boolean everyCustomerOfSees(ServiceRequest duplicate, ServiceRequest original) {
+        CustomerScope sharedWith = duplicate.sharedWith();
+        if (sharedWith != null
+                && (original.sharedWith() == null
+                        || !sharedWith
+                                .ref()
+                                .equals(Objects.requireNonNull(original.sharedWith())
+                                        .ref()))) {
+            return false;
+        }
+        Stream<Participant> approvers = duplicate.approval() == null
+                ? Stream.empty()
+                : Objects.requireNonNull(duplicate.approval()).approvers().stream();
+        return Stream.of(Stream.of(duplicate.reporter()), duplicate.participants().stream(), approvers)
+                .flatMap(people -> people)
+                .allMatch(person -> users.findById(person.id())
+                        .filter(viewer -> original.isVisibleTo(viewer, organizations.membershipsOf(viewer.id())))
+                        .isPresent());
     }
 }

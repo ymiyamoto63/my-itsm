@@ -3,6 +3,7 @@ package com.example.backend.platform.identity.infrastructure;
 import com.example.backend.platform.identity.application.LimitedAttempts;
 import com.example.backend.platform.identity.domain.AttemptKind;
 import java.time.OffsetDateTime;
+import java.util.stream.Stream;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -13,6 +14,16 @@ class JdbcLimitedAttempts implements LimitedAttempts {
 
     JdbcLimitedAttempts(JdbcClient jdbc) {
         this.jdbc = jdbc;
+    }
+
+    @Override
+    public void lock(AttemptKind kind, String account, String clientAddress) {
+        Stream.of(kind.name() + " account " + account, kind.name() + " address " + clientAddress)
+                .sorted()
+                .forEach(key -> jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
+                        .param("key", key)
+                        .query((rs, rowNum) -> rowNum)
+                        .list());
     }
 
     @Override

@@ -70,7 +70,7 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V135__measure_automation_delays.sql` |
+| 最新のマイグレーション | `V136__measure_automation_delays.sql` |
 | 表の数 | 93 |
 | 列の数 | 493 |
 | 外部キーの数 | 162 |
