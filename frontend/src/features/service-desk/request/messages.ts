@@ -114,6 +114,8 @@ export const requestMessages = {
       labelsCleared: '{actor}がラベルをすべて外しました',
       approved: '{actor}が承認しました',
       declined: '{actor}が却下しました',
+      approvedOnBehalfOf: '{actor}が{approver}さんの代理として承認しました',
+      declinedOnBehalfOf: '{actor}が{approver}さんの代理として却下しました',
       changePlanned: '{actor}が変更の予定を決めました ({risk})',
       attachments: '添付ファイル',
       viewImage: '{name} を大きく表示',

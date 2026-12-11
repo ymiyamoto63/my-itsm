@@ -67,12 +67,19 @@ public class Approvals {
             throw new ForbiddenException(approver.displayName() + " can no longer approve in " + key.value());
         }
         Actor actor = Actor.of(approver);
-        history.record(request, actor, new ActivityChange.ApprovalDecided(decision));
+        history.record(
+                request,
+                actor,
+                new ActivityChange.ApprovalDecided(
+                        decision,
+                        slot.equals(approver.id())
+                                ? null
+                                : approval.approver(slot).orElse(null)));
         Optional<WorkflowStatus> outcome = approval.outcome(decision);
         if (outcome.isPresent()) {
             statusChanges.move(request, actor, outcome.get());
         } else {
-            approvals.approve(request.id(), slot, clock.instant());
+            approvals.approve(request.id(), slot, approver.id(), clock.instant());
         }
         return requests.findByKey(key).orElseThrow();
     }

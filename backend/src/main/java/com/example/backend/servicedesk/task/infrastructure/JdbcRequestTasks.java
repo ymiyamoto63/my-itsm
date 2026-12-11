@@ -156,6 +156,16 @@ class JdbcRequestTasks implements RequestTasks {
     }
 
     @Override
+    public void releaseUnfinishedTeamsOfAnotherDepartment(ItServiceKey itService) {
+        jdbc.sql("""
+                        UPDATE request_tasks k SET team_id = NULL
+                        FROM service_requests r, services s, teams t
+                        WHERE r.id = k.request_id AND s.id = r.service_id AND t.id = k.team_id
+                          AND s.key = :itService AND t.department_id <> s.department_id AND k.status <> 'DONE'
+                        """).param("itService", itService.value()).update();
+    }
+
+    @Override
     public void delete(TaskId id) {
         jdbc.sql("DELETE FROM request_tasks WHERE id = :id")
                 .param("id", id.value())

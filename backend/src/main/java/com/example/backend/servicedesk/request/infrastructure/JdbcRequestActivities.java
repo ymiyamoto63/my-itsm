@@ -278,8 +278,18 @@ class JdbcRequestActivities implements RequestActivities {
                         comment.body(),
                         comment.internal(),
                         comment.review());
-            case ActivityChange.ApprovalDecided(ApprovalDecision decision) ->
-                new Row(Kind.APPROVAL_DECIDED, null, decision.name(), null, null, null, null, null, false, null);
+            case ActivityChange.ApprovalDecided(ApprovalDecision decision, Participant onBehalfOf) ->
+                new Row(
+                        Kind.APPROVAL_DECIDED,
+                        null,
+                        decision.name(),
+                        null,
+                        null,
+                        null,
+                        idOf(onBehalfOf),
+                        null,
+                        false,
+                        null);
             case ActivityChange.ChangePlanned(ChangeRisk risk) ->
                 new Row(Kind.CHANGE_PLANNED, null, risk.name(), null, null, null, null, null, false, null);
             case ActivityChange.TeamChanged(String from, String to) ->
@@ -350,7 +360,10 @@ class JdbcRequestActivities implements RequestActivities {
                         instantOf(rs.getObject("edited_at", OffsetDateTime.class)),
                         rs.getBoolean("deleted"),
                         review(rs));
-            case APPROVAL_DECIDED -> new ActivityChange.ApprovalDecided(ApprovalDecision.valueOf(required(to)));
+            case APPROVAL_DECIDED ->
+                new ActivityChange.ApprovalDecided(
+                        ApprovalDecision.valueOf(required(to)),
+                        participant(rs.getObject("to_user_id", UUID.class), rs.getString("to_name")));
             case CHANGE_PLANNED -> new ActivityChange.ChangePlanned(ChangeRisk.valueOf(required(to)));
             case LABELS_CHANGED ->
                 new ActivityChange.LabelsChanged(Labels.parse(required(from)), Labels.parse(required(to)));

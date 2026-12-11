@@ -47,6 +47,8 @@ public interface ServiceRequests {
 
     List<ServiceRequest> findByKeys(List<RequestKey> keys);
 
+    List<RequestKey> findOpenWithTeamOfAnotherDepartment(ItServiceKey itService);
+
     List<ServiceRequest> findVisibleToCustomer(UserId customer);
 
     List<ServiceRequest> findAwaitingApproval(UserId approver);

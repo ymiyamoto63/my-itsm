@@ -1331,6 +1331,7 @@ interface Schemas {
   }
   "com.example.backend.servicedesk.request.web.ActivityResponse.ApprovalDecided": Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.Change"] & {
     decision: "APPROVED" | "DECLINED"
+    onBehalfOf?: Schemas["com.example.backend.servicedesk.request.web.ParticipantResponse"] | null
     type: "APPROVAL_DECIDED"
   }
   "com.example.backend.servicedesk.request.web.ActivityResponse.AssigneeChanged": Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.Change"] & {

@@ -13847,6 +13847,13 @@
               "type" : "string",
               "enum" : [ "APPROVED", "DECLINED" ]
             },
+            "onBehalfOf" : {
+              "anyOf" : [ {
+                "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.ParticipantResponse"
+              }, {
+                "type" : "null"
+              } ]
+            },
             "type" : {
               "type" : "string",
               "enum" : [ "APPROVAL_DECIDED" ]

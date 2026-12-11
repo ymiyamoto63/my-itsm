@@ -110,10 +110,15 @@ function describe(activity: Activity): string {
       return change.to.length === 0
         ? t('request.activity.labelsCleared', { actor })
         : t('request.activity.labelsChanged', { actor, to: change.to.join(', ') })
-    case 'APPROVAL_DECIDED':
-      return t(`request.activity.${change.decision === 'APPROVED' ? 'approved' : 'declined'}`, {
-        actor,
-      })
+    case 'APPROVAL_DECIDED': {
+      const decided = change.decision === 'APPROVED' ? 'approved' : 'declined'
+      return change.onBehalfOf === null
+        ? t(`request.activity.${decided}`, { actor })
+        : t(`request.activity.${decided}OnBehalfOf`, {
+            actor,
+            approver: change.onBehalfOf.displayName,
+          })
+    }
     case 'CHANGE_PLANNED':
       return t('request.activity.changePlanned', {
         actor,

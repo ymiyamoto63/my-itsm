@@ -58,15 +58,16 @@ class JdbcRequestApprovals implements RequestApprovals {
     }
 
     @Override
-    public void approve(RequestId request, UserId approver, Instant at) {
+    public void approve(RequestId request, UserId approver, UserId decidedBy, Instant at) {
         jdbc.sql("""
                         UPDATE request_approval_approvers ap
-                        SET approved_at = :at
+                        SET approved_at = :at, decided_by = :decidedBy
                         FROM request_approvals a
                         WHERE ap.approval_id = a.id AND a.request_id = :request AND ap.user_id = :approver
                         """)
                 .param("request", request.value())
                 .param("approver", approver.value())
+                .param("decidedBy", decidedBy.value())
                 .param("at", OffsetDateTime.ofInstant(at, ZoneOffset.UTC))
                 .update();
     }
