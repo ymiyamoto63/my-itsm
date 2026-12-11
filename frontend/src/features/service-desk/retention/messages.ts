@@ -16,12 +16,15 @@ export const retentionMessages = {
       serviceFileDays: '配布ファイル (公開の期限の後の日数)',
       serviceFileHint:
         '公開の期限を過ぎてからこの日数が過ぎた配布ファイルを削除します。0 なら期限の翌日に削除します。',
-      due: '次の削除で消える件数: 依頼 {requests} 件、添付ファイル {attachments} 件、配布ファイル {serviceFiles} 件',
+      endedCompanyDays: '契約の終わった顧客企業 (最後の契約の終わりの後の日数)',
+      endedCompanyHint:
+        'すべての契約が終わった顧客企業は、最後の契約の終わりからこの日数が過ぎたら、その会社の依頼と資産を削除し、その会社だけに所属するお客様のアカウントを止めて名前とメールアドレスを消します。',
+      due: '次の削除で消える件数: 依頼 {requests} 件、添付ファイル {attachments} 件、配布ファイル {serviceFiles} 件、契約の終わった顧客企業 {endedCompanies} 社',
       save: '保存する',
       start: '削除を始める',
       stop: '削除を止める',
       confirm:
-        '保存すると、次の削除で依頼 {requests} 件、添付ファイル {attachments} 件、配布ファイル {serviceFiles} 件を削除します。削除したデータは元に戻せません。',
+        '保存すると、次の削除で依頼 {requests} 件、添付ファイル {attachments} 件、配布ファイル {serviceFiles} 件と、契約の終わった顧客企業 {endedCompanies} 社のデータを削除します。削除したデータは元に戻せません。',
       stopConfirm: '保存期間による削除を止めますか？',
       saved: '保存期間を保存しました。',
       stopped: '保存期間による削除を止めました。',
@@ -29,7 +32,7 @@ export const retentionMessages = {
     },
     holds: {
       heading: '削除の保留',
-      lead: '訴訟や監査のために残すデータです。保留した顧客企業のお客様の依頼と、保留した依頼は、保存期間を過ぎても削除しません。',
+      lead: '訴訟や監査のために残すデータです。保留した顧客企業のお客様の依頼・資産・アカウントと、保留した依頼は、保存期間を過ぎても削除しません。',
       none: '保留はありません。',
       company: '顧客企業',
       chooseCompany: '顧客企業を選ぶ',

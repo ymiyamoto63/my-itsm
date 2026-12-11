@@ -4,9 +4,17 @@ import com.example.backend.platform.identity.domain.User;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import java.util.List;
 
-public record DataPurged(User actor, List<RequestKey> requests, int attachments, int serviceFiles) {
+public record DataPurged(
+        User actor,
+        List<RequestKey> requests,
+        int attachments,
+        int serviceFiles,
+        List<String> endedCompanies,
+        int assets,
+        int anonymizedCustomers) {
 
     public DataPurged {
         requests = List.copyOf(requests);
+        endedCompanies = List.copyOf(endedCompanies);
     }
 }

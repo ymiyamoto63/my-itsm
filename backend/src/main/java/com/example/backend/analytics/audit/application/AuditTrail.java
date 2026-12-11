@@ -135,7 +135,11 @@ class AuditTrail {
                         new SettingChange(
                                 "serviceFileDays",
                                 before == null ? "" : String.valueOf(before.serviceFileDays()),
-                                after == null ? "" : String.valueOf(after.serviceFileDays()))));
+                                after == null ? "" : String.valueOf(after.serviceFileDays())),
+                        new SettingChange(
+                                "endedCompanyDays",
+                                before == null ? "" : String.valueOf(before.endedCompanyDays()),
+                                after == null ? "" : String.valueOf(after.endedCompanyDays()))));
     }
 
     @EventListener
@@ -165,7 +169,10 @@ class AuditTrail {
                                         .map(RequestKey::value)
                                         .collect(Collectors.joining(" "))),
                         new SettingChange("deletedAttachments", "", String.valueOf(purged.attachments())),
-                        new SettingChange("deletedServiceFiles", "", String.valueOf(purged.serviceFiles()))));
+                        new SettingChange("deletedServiceFiles", "", String.valueOf(purged.serviceFiles())),
+                        new SettingChange("endedCompanies", "", String.join("、", purged.endedCompanies())),
+                        new SettingChange("deletedAssets", "", String.valueOf(purged.assets())),
+                        new SettingChange("anonymizedCustomers", "", String.valueOf(purged.anonymizedCustomers()))));
     }
 
     @EventListener

@@ -11,7 +11,7 @@ test('an admin sets how long data is kept and holds a company back from deletion
   await policy.getByLabel('添付ファイル (年)').fill('3')
   await policy.getByLabel('配布ファイル (公開の期限の後の日数)').fill('90')
   await policy.getByRole('button', { name: '削除を始める' }).click()
-  await expect(page.getByRole('alertdialog')).toContainText(/配布ファイル [1-9]\d* 件を削除します/)
+  await expect(page.getByRole('alertdialog')).toContainText(/配布ファイル [1-9]\d* 件/)
   await confirmIn(page, '削除を始める')
   await expect(policy.getByText(/次の削除で消える件数: 依頼 \d+ 件/)).toBeVisible()
 

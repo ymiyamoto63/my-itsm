@@ -60,6 +60,27 @@
       "tests": [
         "RetentionApiTest#aHoldNamesExactlyOneThingThatExists"
       ]
+    },
+    {
+      "id": "R59-2-1",
+      "behavior": "契約がすべて終わった顧客企業は、最後の契約の終わりから決めた日数の後に、依頼と資産を消し、お客様のアカウントを止めて名前とメールアドレスを消す",
+      "tests": [
+        "RetentionApiTest#theDataOfACompanyIsDeletedSomeDaysAfterItsLastContractEnds"
+      ]
+    },
+    {
+      "id": "R59-2-2",
+      "behavior": "終わっていない契約か、決めた日数がまだ過ぎていない契約がある顧客企業のデータは消さない",
+      "tests": [
+        "RetentionApiTest#aCompanyWithAContractThatEndedLatelyOrNeverEndsKeepsItsData"
+      ]
+    },
+    {
+      "id": "R59-2-3",
+      "behavior": "削除の保留を付けた顧客企業のデータは、契約が終わっても消さない",
+      "tests": [
+        "RetentionApiTest#aHeldCompanyKeepsItsDataAfterItsContractsEnd"
+      ]
     }
   ]
 }

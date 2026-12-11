@@ -221,6 +221,15 @@ class JdbcAssets implements Assets {
     }
 
     @Override
+    public int deleteHeldByCompany(CustomerCompanyId company) {
+        return jdbc.sql("""
+                        DELETE FROM assets
+                        WHERE company_id = :company
+                           OR organization_id IN (SELECT id FROM organizations WHERE company_id = :company)
+                        """).param("company", company.value()).update();
+    }
+
+    @Override
     public Set<AssetId> hiddenAmong(Collection<AssetId> ids, CustomerReach reach) {
         if (reach.everyone() || ids.isEmpty()) {
             return Set.of();

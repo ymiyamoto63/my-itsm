@@ -74,6 +74,21 @@ class JdbcContracts implements Contracts {
     }
 
     @Override
+    public List<CustomerCompanyId> companiesWhoseContractsAllEndedBefore(LocalDate day) {
+        return jdbc.sql("""
+                        SELECT coalesce(c.company_id, organization.company_id) AS company_id
+                        FROM contracts c
+                        LEFT JOIN organizations organization ON organization.id = c.organization_id
+                        GROUP BY coalesce(c.company_id, organization.company_id)
+                        HAVING bool_and(c.ends_on IS NOT NULL) AND max(c.ends_on) < :day
+                        ORDER BY 1
+                        """)
+                .param("day", day)
+                .query((rs, row) -> new CustomerCompanyId(rs.getObject("company_id", UUID.class)))
+                .list();
+    }
+
+    @Override
     public List<Contract> findByService(ItServiceId service) {
         return withOptions(jdbc.sql(SELECT + " WHERE c.service_id = :service" + ORDER)
                 .param("service", service.value())

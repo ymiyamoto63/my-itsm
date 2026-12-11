@@ -15506,6 +15506,10 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "endedCompanies" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "requests" : {
             "type" : "integer",
             "format" : "int32"
@@ -15515,12 +15519,16 @@
             "format" : "int32"
           }
         },
-        "required" : [ "attachments", "requests", "serviceFiles" ]
+        "required" : [ "attachments", "endedCompanies", "requests", "serviceFiles" ]
       },
       "com.example.backend.servicedesk.retention.domain.RetentionPolicy" : {
         "type" : "object",
         "properties" : {
           "attachmentYears" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "endedCompanyDays" : {
             "type" : "integer",
             "format" : "int32"
           },
@@ -15533,7 +15541,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "attachmentYears", "requestYears", "serviceFileDays" ]
+        "required" : [ "attachmentYears", "endedCompanyDays", "requestYears", "serviceFileDays" ]
       },
       "com.example.backend.servicedesk.retention.web.RetentionController.HeldCompany" : {
         "type" : "object",
@@ -15610,6 +15618,10 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "endedCompanyDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "requestYears" : {
             "type" : "integer",
             "format" : "int32"
@@ -15619,7 +15631,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "attachmentYears", "requestYears", "serviceFileDays" ]
+        "required" : [ "attachmentYears", "endedCompanyDays", "requestYears", "serviceFileDays" ]
       },
       "com.example.backend.servicedesk.retention.web.RetentionController.RetentionResponse" : {
         "type" : "object",
