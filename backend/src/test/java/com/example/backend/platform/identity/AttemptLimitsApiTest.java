@@ -5,8 +5,13 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 import com.example.backend.ApiTest;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -52,6 +57,27 @@ class AttemptLimitsApiTest extends ApiTest {
         time.advance(Duration.ofMinutes(15));
 
         assertThat(signIn(EMAIL, PASSWORD, OFFICE)).hasStatus(HttpStatus.NO_CONTENT);
+    }
+
+    @Test
+    void signInsSentAtOnceStillStopAtTheLimit() {
+        List<Integer> statuses;
+        try (ExecutorService senders = Executors.newFixedThreadPool(12)) {
+            List<CompletableFuture<MvcTestResult>> sent = IntStream.range(0, 12)
+                    .mapToObj(i -> CompletableFuture.supplyAsync(() -> signIn(EMAIL, "wrong", OFFICE), senders))
+                    .toList();
+            statuses = sent.stream()
+                    .map(CompletableFuture::join)
+                    .map(result -> result.getResponse().getStatus())
+                    .toList();
+        }
+
+        assertThat(statuses)
+                .filteredOn(status -> status == HttpStatus.UNAUTHORIZED.value())
+                .hasSize(5);
+        assertThat(statuses)
+                .filteredOn(status -> status == HttpStatus.TOO_MANY_REQUESTS.value())
+                .hasSize(7);
     }
 
     @Test

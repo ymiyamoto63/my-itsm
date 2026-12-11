@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -106,9 +107,14 @@ class JdbcCustomerCompanies implements CustomerCompanies {
 
     @Override
     public void delete(CustomerCompanyId id) {
-        jdbc.sql("DELETE FROM customer_companies WHERE id = :id")
-                .param("id", id.value())
-                .update();
+        try {
+            jdbc.sql("DELETE FROM customer_companies WHERE id = :id")
+                    .param("id", id.value())
+                    .update();
+        } catch (DataIntegrityViolationException e) {
+            throw new ConflictException(
+                    "customer company " + id.value() + " still has assets or contracts used by requests");
+        }
     }
 
     private static Row row(ResultSet rs, int rowNum) throws SQLException {

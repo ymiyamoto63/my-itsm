@@ -98,8 +98,8 @@ erDiagram
 | --- | --- | --- | --- |
 | [`work_logs`](#work_logs) | 作業時間 | 作業時間 | `V45__create_work_logs.sql` |
 | [`audit_entries`](#audit_entries) | 監査ログ | 監査ログ | `V31__create_audit_entries.sql` |
-| [`monthly_reports`](#monthly_reports) | 月次の報告 | 月次の報告 | `V135__add_monthly_reports.sql` |
-| [`monthly_report_recipients`](#monthly_report_recipients) | 月次の報告の送り先 | 月次の報告 | `V135__add_monthly_reports.sql` |
+| [`monthly_reports`](#monthly_reports) | 月次の報告 | 月次の報告 | `V136__add_monthly_reports.sql` |
+| [`monthly_report_recipients`](#monthly_report_recipients) | 月次の報告の送り先 | 月次の報告 | `V136__add_monthly_reports.sql` |
 
 ### 作業時間 の表
 
@@ -168,7 +168,7 @@ erDiagram
 
 #### monthly_reports
 
-論理名: 月次の報告 / 主題領域: 月次の報告 / 作成したマイグレーション: `V135__add_monthly_reports.sql`
+論理名: 月次の報告 / 主題領域: 月次の報告 / 作成したマイグレーション: `V136__add_monthly_reports.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -193,7 +193,7 @@ erDiagram
 
 #### monthly_report_recipients
 
-論理名: 月次の報告の送り先 / 主題領域: 月次の報告 / 作成したマイグレーション: `V135__add_monthly_reports.sql`
+論理名: 月次の報告の送り先 / 主題領域: 月次の報告 / 作成したマイグレーション: `V136__add_monthly_reports.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |

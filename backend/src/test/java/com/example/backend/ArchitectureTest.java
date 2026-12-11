@@ -10,8 +10,10 @@ import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_
 import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_USE_JAVA_UTIL_LOGGING;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
+import com.example.backend.integration.notification.application.Outbox;
 import com.example.backend.shared.application.ClockConfiguration;
 import com.google.errorprone.annotations.CheckReturnValue;
+import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.AccessTarget;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaMethod;
@@ -36,6 +38,8 @@ import java.util.Optional;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 @AnalyzeClasses(packages = ArchitectureTest.ROOT, importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
@@ -278,8 +282,36 @@ class ArchitectureTest {
             .because("a test can set the time only through the Clock bean, so code must not read the system clock");
 
     @ArchTest
+    static final ArchRule mailIsQueuedWithTheChangeThatCausedIt = methods()
+            .that()
+            .areAnnotatedWith(TransactionalEventListener.class)
+            .and()
+            .areDeclaredInClassesThat(dependOn(Outbox.class))
+            .should(listenBeforeTheCommit())
+            .because("a mail queued after the commit is lost when the process stops in between");
+
+    @ArchTest
     static final ArchRule noPublicFieldsOutsideConstants =
             noClasses().should(havePublicMutableFields()).because("expose state through methods or records");
+
+    private static DescribedPredicate<JavaClass> dependOn(Class<?> target) {
+        return DescribedPredicate.describe(
+                "depend on " + target.getSimpleName(),
+                javaClass -> javaClass.getDirectDependenciesFromSelf().stream()
+                        .anyMatch(dependency -> dependency.getTargetClass().isEquivalentTo(target)));
+    }
+
+    private static ArchCondition<JavaMethod> listenBeforeTheCommit() {
+        return new ArchCondition<>("listen before the commit") {
+            @Override
+            public void check(JavaMethod method, ConditionEvents events) {
+                boolean before = method.getAnnotationOfType(TransactionalEventListener.class)
+                                .phase()
+                        == TransactionPhase.BEFORE_COMMIT;
+                events.add(new SimpleConditionEvent(method, before, method.getFullName()));
+            }
+        };
+    }
 
     private static Optional<String> featureOf(JavaClass javaClass) {
         String pkg = javaClass.getPackageName();

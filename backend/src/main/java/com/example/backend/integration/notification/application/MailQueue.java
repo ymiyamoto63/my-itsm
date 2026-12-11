@@ -17,4 +17,6 @@ public interface MailQueue {
     void retryLater(QueuedMail mail, Instant retryAt);
 
     void giveUp(QueuedMail mail, Instant at);
+
+    void forgetGivenUpBefore(Instant cutoff);
 }

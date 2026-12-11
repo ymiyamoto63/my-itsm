@@ -120,7 +120,7 @@ class JdbcServicePlans implements ServicePlans {
                     .param("id", id.value())
                     .update();
         } catch (DataIntegrityViolationException e) {
-            throw new ConflictException("plan " + id.value() + " is still chosen by a contract");
+            throw new ConflictException("plan " + id.value() + " is still chosen by a contract or a request");
         }
     }
 

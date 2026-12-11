@@ -70,7 +70,7 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V135__add_monthly_reports.sql` |
+| 最新のマイグレーション | `V136__add_monthly_reports.sql` |
 | 表の数 | 95 |
 | 列の数 | 497 |
 | 外部キーの数 | 165 |
@@ -115,8 +115,8 @@ flowchart LR
 | [`limited_attempts`](platform.md#limited_attempts) | 回数を制限する試行 | `platform` | 利用者と組織 | `V126__create_limited_attempts.sql` |
 | [`logos`](platform.md#logos) | ロゴ | `platform` | 利用者と組織 | `V86__serve_every_customer_from_one_service_desk.sql` |
 | [`major_incidents`](itsm.md#major_incidents) | 重大インシデント | `itsm` | 重大インシデント・問題・変更 | `V55__create_major_incidents.sql` |
-| [`monthly_report_recipients`](analytics.md#monthly_report_recipients) | 月次の報告の送り先 | `analytics` | 月次の報告 | `V135__add_monthly_reports.sql` |
-| [`monthly_reports`](analytics.md#monthly_reports) | 月次の報告 | `analytics` | 月次の報告 | `V135__add_monthly_reports.sql` |
+| [`monthly_report_recipients`](analytics.md#monthly_report_recipients) | 月次の報告の送り先 | `analytics` | 月次の報告 | `V136__add_monthly_reports.sql` |
+| [`monthly_reports`](analytics.md#monthly_reports) | 月次の報告 | `analytics` | 月次の報告 | `V136__add_monthly_reports.sql` |
 | [`oauth_clients`](platform.md#oauth_clients) | MCP のクライアント | `platform` | 利用者と組織 | `V122__create_oauth_clients.sql` |
 | [`oauth_codes`](platform.md#oauth_codes) | 認可コード | `platform` | 利用者と組織 | `V122__create_oauth_clients.sql` |
 | [`on_call_members`](alerting.md#on_call_members) | オンコールのメンバー | `alerting` | オンコール | `V37__create_on_call_rotations.sql` |

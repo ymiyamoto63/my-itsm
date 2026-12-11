@@ -72,6 +72,12 @@ class DatabaseSchemaTest extends ApiTest {
             "department_holidays", "the date is the key; two holidays may share a name such as a substitute day",
             "branding", "a single row");
 
+    private static final Map<String, String> REQUEST_REFERENCES_THAT_MAY_GO = Map.of(
+            "request_type_id n", "the request keeps the name of its request type",
+            "shared_with n", "deleting the organization ends the sharing; the reporter still sees the request",
+            "shared_with_company n", "deleting the company ends the sharing; the reporter still sees the request",
+            "team_id n", "a deleted team leaves the request to be routed again; the history keeps the team's name");
+
     private static final Map<String, Set<String>> KNOWN_VALUES = Map.ofEntries(
             Map.entry("users_role_is_known", namesOf(new Role[] {Role.CUSTOMER, Role.AGENT})),
             Map.entry("request_type_fields_kind_is_known", namesOf(FieldKind.values())),
@@ -139,6 +145,21 @@ class DatabaseSchemaTest extends ApiTest {
         assertThat(unindexed)
                 .as("foreign keys without an index on their columns")
                 .isEmpty();
+    }
+
+    @Test
+    void aRequestLosesWhatItReferencesOnlyWhereThatIsMeant() {
+        var loosened = jdbc.sql("""
+                        SELECT a.attname || ' ' || c.confdeltype::text
+                        FROM pg_constraint c
+                        JOIN pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = c.conkey[1]
+                        WHERE c.contype = 'f' AND c.conrelid = 'service_requests'::regclass
+                          AND c.confdeltype IN ('c', 'n', 'd')
+                        """).query(String.class).set();
+
+        assertThat(loosened)
+                .as("foreign keys of service_requests that delete the request or forget what it referenced")
+                .isEqualTo(REQUEST_REFERENCES_THAT_MAY_GO.keySet());
     }
 
     @Test

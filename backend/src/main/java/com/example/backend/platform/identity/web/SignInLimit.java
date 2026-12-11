@@ -15,11 +15,9 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
-import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 final class SignInLimit extends OncePerRequestFilter {
@@ -30,11 +28,9 @@ final class SignInLimit extends OncePerRequestFilter {
     static final String EMAIL = "email";
 
     private final AttemptLimits limits;
-    private final AuthenticationFailureHandler rejected;
 
-    SignInLimit(AttemptLimits limits, AuthenticationFailureHandler rejected) {
+    SignInLimit(AttemptLimits limits) {
         this.limits = limits;
-        this.rejected = rejected;
     }
 
     @Override
@@ -46,8 +42,7 @@ final class SignInLimit extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         try {
-            asAnonymous(
-                    () -> limits.ensureAllowed(AttemptKind.SIGN_IN_FAILURE, emailOf(request), request.getRemoteAddr()));
+            asAnonymous(() -> limits.admit(AttemptKind.SIGN_IN_FAILURE, emailOf(request), request.getRemoteAddr()));
         } catch (TooManyRequestsException exception) {
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
             response.setHeader(
@@ -60,13 +55,6 @@ final class SignInLimit extends OncePerRequestFilter {
             return;
         }
         chain.doFilter(request, response);
-    }
-
-    AuthenticationFailureHandler failureHandler() {
-        return (HttpServletRequest request, HttpServletResponse response, AuthenticationException exception) -> {
-            asAnonymous(() -> limits.record(AttemptKind.SIGN_IN_FAILURE, emailOf(request), request.getRemoteAddr()));
-            rejected.onAuthenticationFailure(request, response, exception);
-        };
     }
 
     void signedIn(HttpServletRequest request) {

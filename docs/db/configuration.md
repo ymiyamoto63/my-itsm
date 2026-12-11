@@ -398,8 +398,8 @@ erDiagram
 | --- | --- | --- | --- |
 | `assets_attributes_is_array` | 検査 |  | `CHECK ((jsonb_typeof(attributes) = 'array'::text))` |
 | `assets_customer_is_one` | 検査 |  | `CHECK ((num_nonnulls(company_id, organization_id) <= 1))` |
-| `assets_company_id_fkey` | 外部キー | [`customer_companies`](platform.md#customer_companies) [platform] | `FOREIGN KEY (company_id) REFERENCES customer_companies(id) ON DELETE CASCADE` |
-| `assets_organization_id_fkey` | 外部キー | [`organizations`](platform.md#organizations) [platform] | `FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE` |
+| `assets_company_id_fkey` | 外部キー | [`customer_companies`](platform.md#customer_companies) [platform] | `FOREIGN KEY (company_id) REFERENCES customer_companies(id)` |
+| `assets_organization_id_fkey` | 外部キー | [`organizations`](platform.md#organizations) [platform] | `FOREIGN KEY (organization_id) REFERENCES organizations(id)` |
 | `assets_owner_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE SET NULL (owner_id)` |
 | `assets_type_id_fkey` | 外部キー | [`asset_types`](#asset_types) | `FOREIGN KEY (type_id) REFERENCES asset_types(id)` |
 | `assets_pkey` | 主キー |  | `PRIMARY KEY (id)` |
