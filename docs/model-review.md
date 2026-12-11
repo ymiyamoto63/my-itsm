@@ -4,7 +4,7 @@
 
 ## 2026-12-11 過去の問い合わせの CSV の取り込み (フェーズ 53-3)
 
-- 変えたもの: V131 で依頼 (`service_requests`) に元の番号・元の報告者・元の顧客・元の担当者を足し、移行用のアカウント「旧システムから移行」を足した。ドメインに、取り込んだ記録の出どころ `ImportedOrigin` (依頼の `origin`)、登録する 1 件 `PastRequest`、`UserId.MIGRATION_ACCOUNT` を足した。新しい機能 `servicedesk/requestimport` に、取り込む 1 行 `PastRequestRow`、取り込めない理由 `PastRequestImportProblem`、行と理由の組、結果、日時の読み取り `PastDateTime`、監査ログの出来事 `PastRequestsImported` を置いた
+- 変えたもの: V131 で依頼 (`service_requests`) に元の番号・元の報告者・元の顧客・元の担当者を足し、移行用のアカウント「旧システムから移行」を足した。ドメインに、取り込んだ記録の出どころ `ImportedOrigin` (依頼 `ServiceRequest` の `origin`)、登録する 1 件 `PastRequest`、`UserId.MIGRATION_ACCOUNT` を足した。新しい機能 `servicedesk/requestimport` に、取り込む 1 行 `PastRequestRow`、取り込めない理由 `PastRequestImportProblem`、行と理由の組 `PastRequestRowProblem`、結果 `PastRequestImportResult`、日時の読み取り `PastDateTime`、監査ログの出来事 `PastRequestsImported` を置き、監査ログの操作 `AuditAction` に過去の問い合わせの取り込みを足した
 - 重複した概念: 取り込んだ記録を別の表 (「過去の問い合わせ」) に置く案と比べた。キューの検索・関連付け・記事の作成・依頼の画面をそのまま使うには依頼であるほうがよく、別の表だと依頼を扱う機能のすべてに 2 つ目の読み先が要る。依頼の列にし、記録かどうかは「元の番号を持つ」1 つで決める (CHECK 制約で報告者と一致させる)。元の番号は、ほかのサービスへ移したときの番号 (`request_key_aliases`) と名前が似るが、あちらはこのアプリの番号で、こちらは前のシステムの文字列なので分けた。依頼の 1 行目の履歴の作者と報告者は同じ移行用のアカウントにし、元の報告者は文字で持つ (アカウントを作らない方針のため)
 - 不要な実体: 取り込みの回の表は作らない (取り消しを作らない方針で、監査ログで足りる)。移行用のアカウントのための新しいロールは作らず、無効のお客様にした (ログインできず、候補や通知の宛先に出ない既存の扱いに乗る)
 - 複雑さ: 変えられない記録の判定は `RequestChanges.editable` の 1 か所にまとめ、依頼を変える機能はそこを通す。一括の変更と参加者の追加だけは別の入口なので、同じ判定 (`isImported`) を見る。レポートから除くのは、契約もプランも持たないので顧客のレポートでは要らず、サービスのレポートの 1 つの問い合わせだけに足した
