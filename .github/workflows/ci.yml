@@ -142,6 +142,7 @@ jobs:
       - run: node scripts/check-no-comments.mjs
       - run: node scripts/check-migrations.mjs
       - run: node scripts/check-roadmap.mjs
+      - run: node scripts/check-requirements.mjs
       - run: node scripts/check-enum-sync.mjs
       - run: node scripts/check-upload-limits.mjs
       - run: node scripts/check-audit-fields.mjs
@@ -158,7 +159,6 @@ jobs:
       - run: node scripts/check-product-names.mjs
       - run: node scripts/check-manual.mjs
       - run: node scripts/check-manual-labels.mjs
-      - run: node scripts/check-model-review.mjs
       - run: node scripts/check-doc-references.mjs
       - name: The logical and physical DB designs match the migrations
         run: node scripts/check-db-docs.mjs

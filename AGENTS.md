@@ -10,8 +10,9 @@ ITSM のサービスデスク。ルールはチェック (lint・ArchUnit・テ�
 
 ## 進め方
 
-- 1 つの小フェーズを 1 つの PR にし、docs/roadmap.md の表とチェックを更新する。順序はマイグレーション → domain → application → infrastructure → web → テスト → フロントエンド → E2E → 開発用データ → マニュアル → ロードマップ
-- フェーズを終えたら phase-review スキルで点検してから次に進む。モデルを変える PR は model-review スキルで全体を見直す
+- 1 つの小フェーズを 1 つの PR にし、docs/roadmap.md の表とチェックを更新する。順序は受け入れのテスト → マイグレーション → domain → application → infrastructure → web → テスト → フロントエンド → E2E → 開発用データ → マニュアル → ロードマップ
+- 受け入れのテスト (利用者から見た振る舞いの API テストと E2E) を、実装より先に書いて失敗を確かめ、`spec/requirements/<グループ>.json` に要件 (1 文) とテストを足す。設計の節には「- 要件: R<小フェーズ>-<番号>、…」と ID だけを書き、振る舞いの説明はテストに任せる
+- フェーズを終えたら phase-review スキルで点検してから次に進む
 - 機能・使い方・画面の言葉が変わる PR は、マニュアル (`frontend/src/app/manual-messages.ts`) と用語集 (`frontend/src/app/glossary-messages.ts`) の内容も直す
 - 機能 (画面、操作、権限、設定、状態の移り方、上限値、通知) が変わる PR は、同じ PR で機能仕様書 (`frontend/src/app/functional-spec.ts`) も直し、`functionalSpecWrittenOn` をその日付にする
 - 誤りやチェックの失敗、点検の発見を直したら、同じ種類の誤りを機械的に見つけるチェックを同じ PR で足し、元の誤りで落ちることを確かめる。できないものだけ phase-review スキルに足す。直さずに受け入れたことは docs/decisions.md に書く
