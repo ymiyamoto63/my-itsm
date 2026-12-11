@@ -13,7 +13,7 @@ const chapterId = (index: number) => `spec-${String(index)}`
     :title="t('functionalSpec.title')"
     :lead="t('functionalSpec.lead', { date: functionalSpecWrittenOn })"
   >
-    <div class="mt-6 space-y-6">
+    <div class="mt-6 space-y-6 wrap-anywhere">
       <nav :aria-label="t('functionalSpec.contents')" :class="[cardClass, 'p-4']">
         <ul class="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
           <li v-for="(chapter, index) in functionalSpec" :key="chapter.title">
@@ -45,7 +45,7 @@ const chapterId = (index: number) => `spec-${String(index)}`
               <li v-for="item in block.items" :key="item">{{ item }}</li>
             </ul>
             <div v-else class="overflow-x-auto">
-              <table class="w-full text-left text-sm wrap-anywhere">
+              <table class="w-full text-left text-sm">
                 <thead :class="tableHeadClass">
                   <tr>
                     <th
