@@ -15,7 +15,7 @@ import {
   type AutomationRule,
   type RuleAction,
 } from './automation-api'
-import { hoursOf, isTimed, newRule } from './automation-draft'
+import { amountOf, isTimed, newRule } from './automation-draft'
 import RuleRuns from './RuleRuns.vue'
 import { useWorkflow } from './workflow-api'
 
@@ -102,7 +102,9 @@ function describe(action: RuleAction): string {
 function whenOf(rule: AutomationRule): string {
   if (isTimed(rule.trigger)) {
     return t(`itServiceAdmin.automation.timedTriggers.${rule.trigger}`, {
-      hours: hoursOf(rule.waitMinutes),
+      delay: t(`itServiceAdmin.automation.delays.${rule.delayUnit ?? 'MINUTES'}`, {
+        amount: amountOf(rule),
+      }),
     })
   }
   return t(`itServiceAdmin.automation.triggers.${rule.trigger}`)

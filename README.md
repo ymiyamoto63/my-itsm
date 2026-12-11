@@ -172,34 +172,12 @@ API の型: API の仕様を `docs/openapi.json` に置き、画面はそこか�
 
 ## 品質チェック
 
-フォーマット、静的解析、アーキテクチャのルールは CI で強制します。内容は [docs/architecture.md](docs/architecture.md) を参照してください。コミットの前に次を通します (`check-db-docs.mjs` は Docker が必要です)。
+フォーマット、静的解析、アーキテクチャのルールは CI で強制します。内容は [docs/architecture.md](docs/architecture.md) を参照してください。コミットの前に次を通します。`run-checks.mjs` は `scripts/check-*.mjs` をすべて実行し、落ちたものの出力だけを表示します (`check-db-docs.mjs` は Docker が、`check-bundle-size.mjs` はフロントエンドのビルドが必要です)。`scripts/quiet.sh` はコマンドの出力をファイルに書き、成功なら 1 行、失敗ならエラーの行と末尾だけを表示します。CI の失敗は `node scripts/ci-failures.mjs <PR の番号 | コミット>` で、落ちたジョブの落ちたステップだけを表示できます。
 
 ```bash
-cd backend && ./mvnw spotless:apply verify
-cd frontend && npm run format && ../scripts/fail-on-warnings.sh npm run check
-node scripts/check-no-comments.mjs
-node scripts/check-migrations.mjs
-node scripts/check-roadmap.mjs
-node scripts/check-enum-sync.mjs
-node scripts/check-upload-limits.mjs
-node scripts/check-audit-fields.mjs
-node scripts/check-ci-workflow.mjs
-node scripts/check-table-ownership.mjs
-node scripts/check-dev-data-order.mjs
-node scripts/check-layout-pages.mjs
-node scripts/check-invisible-characters.mjs
-node scripts/check-conflict-markers.mjs
-node scripts/check-retired-words.mjs
-node scripts/check-product-names.mjs
-node scripts/check-manual.mjs
-node scripts/check-manual-labels.mjs
-node scripts/check-model-review.mjs
-node scripts/check-doc-references.mjs
-node scripts/check-db-docs.mjs
-node scripts/check-architecture-doc.mjs
-node scripts/check-api-types.mjs
-node scripts/check-agent-instructions.mjs
-node scripts/check-bundle-size.mjs
+cd backend && ../scripts/quiet.sh ./mvnw spotless:apply verify
+cd frontend && npm run format && ../scripts/quiet.sh ../scripts/fail-on-warnings.sh npm run check
+node scripts/run-checks.mjs
 ```
 
 CI は、バックエンドとフロントエンドのコマンドと、E2E の後のサーバーのログを `scripts/fail-on-warnings.sh` 経由で確かめます。成功しても、出力に警告 (`WARN`、`WARNING`、`npm warn`、`[Vue warn]` など) やエラーがあれば失敗します。

@@ -10813,6 +10813,18 @@
           "conditions" : {
             "$ref" : "#/components/schemas/com.example.backend.integration.automation.web.RuleBody.ConditionsBody"
           },
+          "delayAmount" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "delayUnit" : {
+            "anyOf" : [ {
+              "type" : "string",
+              "enum" : [ "MINUTES", "WORKING_MINUTES", "BUSINESS_DAYS" ]
+            }, {
+              "type" : "null"
+            } ]
+          },
           "enabled" : {
             "type" : "boolean"
           },
@@ -10821,11 +10833,7 @@
           },
           "trigger" : {
             "type" : "string",
-            "enum" : [ "REQUEST_CREATED", "STATUS_CHANGED", "CUSTOMER_REPLIED", "COMMENT_ADDED", "PRIORITY_CHANGED", "ASSIGNEE_CHANGED", "REQUEST_IDLE", "SLA_NEARLY_BREACHED" ]
-          },
-          "waitMinutes" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
+            "enum" : [ "REQUEST_CREATED", "STATUS_CHANGED", "CUSTOMER_REPLIED", "COMMENT_ADDED", "PRIORITY_CHANGED", "ASSIGNEE_CHANGED", "REQUEST_IDLE", "STATUS_UNCHANGED", "SLA_NEARLY_BREACHED" ]
           }
         },
         "required" : [ "actions", "conditions", "enabled", "name", "trigger" ]
@@ -11111,6 +11119,18 @@
           "conditions" : {
             "$ref" : "#/components/schemas/com.example.backend.integration.automation.web.RuleBody.ConditionsBody"
           },
+          "delayAmount" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "delayUnit" : {
+            "anyOf" : [ {
+              "type" : "string",
+              "enum" : [ "MINUTES", "WORKING_MINUTES", "BUSINESS_DAYS" ]
+            }, {
+              "type" : "null"
+            } ]
+          },
           "enabled" : {
             "type" : "boolean"
           },
@@ -11123,11 +11143,7 @@
           },
           "trigger" : {
             "type" : "string",
-            "enum" : [ "REQUEST_CREATED", "STATUS_CHANGED", "CUSTOMER_REPLIED", "COMMENT_ADDED", "PRIORITY_CHANGED", "ASSIGNEE_CHANGED", "REQUEST_IDLE", "SLA_NEARLY_BREACHED" ]
-          },
-          "waitMinutes" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
+            "enum" : [ "REQUEST_CREATED", "STATUS_CHANGED", "CUSTOMER_REPLIED", "COMMENT_ADDED", "PRIORITY_CHANGED", "ASSIGNEE_CHANGED", "REQUEST_IDLE", "STATUS_UNCHANGED", "SLA_NEARLY_BREACHED" ]
           }
         },
         "required" : [ "actions", "conditions", "enabled", "id", "name", "trigger" ]

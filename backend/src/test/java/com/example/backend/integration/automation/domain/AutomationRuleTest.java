@@ -175,19 +175,30 @@ class AutomationRuleTest {
     }
 
     @Test
-    void onlyTimedTriggersWaitAndTheyWaitAMinuteToThirtyDays() {
-        assertThat(new RuleDraft("放置", true, Trigger.REQUEST_IDLE, Duration.ofMinutes(1), ANY, COMMENT).delay())
-                .isEqualTo(Duration.ofMinutes(1));
-        assertThat(new RuleDraft("放置", true, Trigger.SLA_NEARLY_BREACHED, Duration.ofDays(30), ANY, COMMENT).delay())
-                .isEqualTo(Duration.ofDays(30));
+    void onlyTimedTriggersWaitAndSlaRulesWaitInPlainTime() {
+        Delay hour = new Delay.Elapsed(Duration.ofHours(1));
+        Delay days = new Delay.BusinessDays(5);
+        assertThat(new RuleDraft("放置", true, Trigger.REQUEST_IDLE, hour, ANY, COMMENT).delay())
+                .isEqualTo(hour);
+        assertThat(new RuleDraft("放置", true, Trigger.STATUS_UNCHANGED, days, ANY, COMMENT).delay())
+                .isEqualTo(days);
+        assertThat(new RuleDraft("期限", true, Trigger.SLA_NEARLY_BREACHED, hour, ANY, COMMENT).delay())
+                .isEqualTo(hour);
         assertThatThrownBy(() -> new RuleDraft("放置", true, Trigger.REQUEST_IDLE, null, ANY, COMMENT))
                 .isInstanceOf(InvalidInputException.class);
-        assertThatThrownBy(() -> new RuleDraft("放置", true, Trigger.STATUS_CHANGED, Duration.ofHours(1), ANY, COMMENT))
+        assertThatThrownBy(() -> new RuleDraft("放置", true, Trigger.STATUS_UNCHANGED, null, ANY, COMMENT))
                 .isInstanceOf(InvalidInputException.class);
-        assertThatThrownBy(() -> new RuleDraft("放置", true, Trigger.REQUEST_IDLE, Duration.ofSeconds(59), ANY, COMMENT))
+        assertThatThrownBy(() -> new RuleDraft("放置", true, Trigger.STATUS_CHANGED, hour, ANY, COMMENT))
+                .isInstanceOf(InvalidInputException.class);
+        assertThatThrownBy(() -> new RuleDraft("期限", true, Trigger.SLA_NEARLY_BREACHED, days, ANY, COMMENT))
                 .isInstanceOf(InvalidInputException.class);
         assertThatThrownBy(() -> new RuleDraft(
-                        "放置", true, Trigger.REQUEST_IDLE, Duration.ofDays(30).plusMinutes(1), ANY, COMMENT))
+                        "期限",
+                        true,
+                        Trigger.SLA_NEARLY_BREACHED,
+                        new Delay.WorkingTime(Duration.ofHours(1)),
+                        ANY,
+                        COMMENT))
                 .isInstanceOf(InvalidInputException.class);
     }
 
@@ -198,7 +209,7 @@ class AutomationRuleTest {
                 "期限",
                 true,
                 Trigger.SLA_NEARLY_BREACHED,
-                Duration.ofHours(1),
+                new Delay.Elapsed(Duration.ofHours(1)),
                 ANY,
                 COMMENT);
 

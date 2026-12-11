@@ -11,7 +11,7 @@ public record AutomationRule(
         String name,
         boolean enabled,
         Trigger trigger,
-        @Nullable Duration delay,
+        @Nullable Delay delay,
         Conditions conditions,
         List<RuleAction> actions) {
 
@@ -24,9 +24,9 @@ public record AutomationRule(
     }
 
     public boolean isDueFor(List<SlaClock> clocks) {
-        return delay != null
+        return delay instanceof Delay.Elapsed(Duration left)
                 && clocks.stream()
                         .filter(clock -> clock.phase() == SlaClock.Phase.RUNNING)
-                        .anyMatch(clock -> clock.remaining().compareTo(delay) <= 0);
+                        .anyMatch(clock -> clock.remaining().compareTo(left) <= 0);
     }
 }

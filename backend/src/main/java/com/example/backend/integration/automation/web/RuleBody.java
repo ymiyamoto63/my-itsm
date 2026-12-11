@@ -4,6 +4,7 @@ import com.example.backend.integration.automation.domain.AssigneePresence;
 import com.example.backend.integration.automation.domain.AutomationRule;
 import com.example.backend.integration.automation.domain.ChatService;
 import com.example.backend.integration.automation.domain.Conditions;
+import com.example.backend.integration.automation.domain.Delay;
 import com.example.backend.integration.automation.domain.RuleAction;
 import com.example.backend.integration.automation.domain.RuleDraft;
 import com.example.backend.integration.automation.domain.Trigger;
@@ -23,7 +24,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -34,7 +34,8 @@ record RuleBody(
         @NotNull String name,
         @NotNull Boolean enabled,
         @NotNull Trigger trigger,
-        @Nullable Integer waitMinutes,
+        @Nullable Integer delayAmount,
+        Delay.@Nullable Unit delayUnit,
         @NotNull @Valid ConditionsBody conditions,
         @NotNull List<@NotNull @Valid ActionBody> actions) {
 
@@ -89,13 +90,25 @@ record RuleBody(
             @NotNull String url,
             @NotNull String message) implements ActionBody {}
 
+    private static @Nullable Delay delayOf(@Nullable Integer delayAmount, Delay.@Nullable Unit delayUnit) {
+        if (delayAmount == null && delayUnit == null) {
+            return null;
+        }
+        if (delayAmount == null || delayUnit == null) {
+            throw new InvalidInputException("a delay needs both an amount and a unit");
+        }
+        return Delay.of(delayUnit, delayAmount);
+    }
+
     static RuleBody of(AutomationRule rule) {
         Conditions conditions = rule.conditions();
+        Delay delay = rule.delay();
         return new RuleBody(
                 rule.name(),
                 rule.enabled(),
                 rule.trigger(),
-                rule.delay() == null ? null : Math.toIntExact(rule.delay().toMinutes()),
+                delay == null ? null : delay.amount(),
+                delay == null ? null : delay.unit(),
                 new ConditionsBody(
                         conditions.requestTypes().stream()
                                 .map(RequestTypeId::value)
@@ -117,7 +130,7 @@ record RuleBody(
                 name,
                 enabled,
                 trigger,
-                waitMinutes == null ? null : Duration.ofMinutes(waitMinutes),
+                delayOf(delayAmount, delayUnit),
                 new Conditions(
                         conditions.requestTypes().stream()
                                 .map(RequestTypeId::new)

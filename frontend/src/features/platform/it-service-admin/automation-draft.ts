@@ -1,19 +1,56 @@
-import type { RuleAction, RuleInput, Trigger } from './automation-api'
+import type { DelayUnit, RuleAction, RuleInput, Trigger } from './automation-api'
 
 export const MAX_ACTIONS = 5
 export const LONGEST_WAIT_HOURS = 30 * 24
+export const MOST_BUSINESS_DAYS = 30
 const DEFAULT_WAIT_MINUTES = 24 * 60
+const DEFAULT_BUSINESS_DAYS = 5
 
 export function isTimed(trigger: Trigger): boolean {
-  return trigger === 'REQUEST_IDLE' || trigger === 'SLA_NEARLY_BREACHED'
+  return (
+    trigger === 'REQUEST_IDLE' ||
+    trigger === 'STATUS_UNCHANGED' ||
+    trigger === 'SLA_NEARLY_BREACHED'
+  )
+}
+
+export function countsInUnits(trigger: Trigger): boolean {
+  return trigger === 'REQUEST_IDLE' || trigger === 'STATUS_UNCHANGED'
 }
 
 export function withTrigger(rule: RuleInput, trigger: Trigger): RuleInput {
+  if (!isTimed(trigger)) return { ...rule, trigger, delayAmount: null, delayUnit: null }
+  if (!countsInUnits(trigger) && rule.delayUnit !== 'MINUTES') {
+    return { ...rule, trigger, delayAmount: DEFAULT_WAIT_MINUTES, delayUnit: 'MINUTES' }
+  }
   return {
     ...rule,
     trigger,
-    waitMinutes: isTimed(trigger) ? (rule.waitMinutes ?? DEFAULT_WAIT_MINUTES) : null,
+    delayAmount: rule.delayAmount ?? DEFAULT_WAIT_MINUTES,
+    delayUnit: rule.delayUnit ?? 'MINUTES',
   }
+}
+
+export function withUnit(rule: RuleInput, unit: DelayUnit): RuleInput {
+  if ((unit === 'BUSINESS_DAYS') === (rule.delayUnit === 'BUSINESS_DAYS')) {
+    return { ...rule, delayUnit: unit }
+  }
+  return {
+    ...rule,
+    delayUnit: unit,
+    delayAmount: unit === 'BUSINESS_DAYS' ? DEFAULT_BUSINESS_DAYS : DEFAULT_WAIT_MINUTES,
+  }
+}
+
+export function amountOf(rule: Pick<RuleInput, 'delayAmount' | 'delayUnit'>): string {
+  if (rule.delayAmount === null) return ''
+  return rule.delayUnit === 'BUSINESS_DAYS' ? String(rule.delayAmount) : hoursOf(rule.delayAmount)
+}
+
+export function withAmount(rule: RuleInput, text: string): RuleInput {
+  if (rule.delayUnit !== 'BUSINESS_DAYS') return { ...rule, delayAmount: minutesOf(text) }
+  const days = Number(text)
+  return { ...rule, delayAmount: text.trim() === '' || !Number.isInteger(days) ? null : days }
 }
 
 export function minutesOf(hours: string): number | null {
@@ -26,12 +63,12 @@ export function hoursOf(minutes: number | null): string {
 }
 
 function waitIsValid(rule: RuleInput): boolean {
-  if (!isTimed(rule.trigger)) return rule.waitMinutes === null
-  return (
-    rule.waitMinutes !== null &&
-    rule.waitMinutes >= 1 &&
-    rule.waitMinutes <= LONGEST_WAIT_HOURS * 60
-  )
+  if (!isTimed(rule.trigger)) return rule.delayAmount === null && rule.delayUnit === null
+  if (rule.delayAmount === null || rule.delayUnit === null || rule.delayAmount < 1) return false
+  if (!countsInUnits(rule.trigger) && rule.delayUnit !== 'MINUTES') return false
+  return rule.delayUnit === 'BUSINESS_DAYS'
+    ? rule.delayAmount <= MOST_BUSINESS_DAYS
+    : rule.delayAmount <= LONGEST_WAIT_HOURS * 60
 }
 
 export const actionTypes = [
@@ -53,7 +90,8 @@ export function newRule(): RuleInput {
     name: '',
     enabled: true,
     trigger: 'REQUEST_CREATED',
-    waitMinutes: null,
+    delayAmount: null,
+    delayUnit: null,
     conditions: {
       requestTypes: [],
       priorities: [],
@@ -139,7 +177,8 @@ export function trimmed(rule: RuleInput): RuleInput {
     name: rule.name.trim(),
     enabled: rule.enabled,
     trigger: rule.trigger,
-    waitMinutes: rule.waitMinutes,
+    delayAmount: rule.delayAmount,
+    delayUnit: rule.delayUnit,
     conditions: rule.conditions,
     actions: rule.actions.map(trimmedAction),
   }
