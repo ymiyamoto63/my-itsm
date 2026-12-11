@@ -85,6 +85,7 @@ public final class TestRequests {
                 new PendingApproval(
                         List.of(approver),
                         List.of(),
+                        List.of(),
                         1,
                         status(StatusCategory.IN_PROGRESS),
                         status(StatusCategory.RESOLVED)),

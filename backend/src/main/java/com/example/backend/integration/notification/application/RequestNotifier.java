@@ -6,8 +6,10 @@ import com.example.backend.integration.notification.domain.Notice;
 import com.example.backend.integration.notification.domain.RequestNotices;
 import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.EmailAddress;
+import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.itservice.application.EmailChannels;
 import com.example.backend.platform.itservice.domain.EmailChannel;
+import com.example.backend.servicedesk.delegation.application.ApprovalDelegations;
 import com.example.backend.servicedesk.request.domain.ActivityRecorded;
 import com.example.backend.servicedesk.request.domain.ApprovalRequested;
 import com.example.backend.servicedesk.request.domain.ReplyApprovalRequested;
@@ -28,13 +30,16 @@ class RequestNotifier {
     private final EmailChannels emailChannels;
     private final CustomerNoticeTemplates templates;
     private final SiteLinks site;
+    private final ApprovalDelegations delegations;
 
     RequestNotifier(
             Users users,
             Outbox outbox,
             EmailChannels emailChannels,
             CustomerNoticeTemplates templates,
-            SiteLinks site) {
+            SiteLinks site,
+            ApprovalDelegations delegations) {
+        this.delegations = delegations;
         this.users = users;
         this.outbox = outbox;
         this.emailChannels = emailChannels;
@@ -60,7 +65,15 @@ class RequestNotifier {
 
     @TransactionalEventListener
     void approvalRequested(ApprovalRequested event) {
-        deliver(event.request(), notices().forApproval(event.request(), event.approvers()));
+        deliver(
+                event.request(),
+                notices()
+                        .forApproval(
+                                event.request(),
+                                event.approvers(),
+                                delegations.findByDelegators(event.approvers().stream()
+                                        .map(Participant::id)
+                                        .toList())));
     }
 
     @TransactionalEventListener

@@ -79,6 +79,7 @@ export const requestSchema = z.object({
     .object({
       approvers: z.array(participantSchema),
       approvedBy: z.array(participantSchema),
+      delegations: z.array(z.object({ approverId: z.uuid(), delegate: participantSchema })),
       needed: z.number().int(),
       awaitsYou: z.boolean(),
     })

@@ -2,6 +2,7 @@ package com.example.backend.integration.notification.domain;
 
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.workflow.domain.StatusCategory;
+import com.example.backend.servicedesk.delegation.domain.ApprovalDelegation;
 import com.example.backend.servicedesk.request.domain.Activity;
 import com.example.backend.servicedesk.request.domain.ActivityChange;
 import com.example.backend.servicedesk.request.domain.Actor;
@@ -56,24 +57,42 @@ public record RequestNotices(URI baseUrl) {
         };
     }
 
-    public List<Notice> forApproval(ServiceRequest request, List<Participant> approvers) {
-        return approvers.stream()
-                .map(approver -> new Notice(
-                        approver.id(),
-                        subject(request, "承認をお願いします: " + request.content().summary()),
-                        """
-                        %s さん
-
-                        %s さんの依頼「%s」の承認をお願いします。
-                        依頼のページで内容を確かめて、承認するか却下してください。
-
-                        %s
-                        """.formatted(
-                                        approver.displayName(),
+    public List<Notice> forApproval(
+            ServiceRequest request, List<Participant> approvers, List<ApprovalDelegation> delegations) {
+        Stream<Notice> direct = approvers.stream()
+                .map(approver -> approvalNotice(
+                        request,
+                        approver,
+                        "%s さんの依頼「%s」の承認をお願いします。"
+                                .formatted(
                                         request.reporter().displayName(),
-                                        request.content().summary(),
-                                        portalLink(request))))
-                .toList();
+                                        request.content().summary())));
+        Stream<Notice> delegated = approvers.stream()
+                .flatMap(approver -> delegations.stream()
+                        .filter(delegation -> delegation.delegator().equals(approver.id()))
+                        .map(delegation -> approvalNotice(
+                                request,
+                                delegation.delegate(),
+                                "%s さんの代理として、%s さんの依頼「%s」の承認をお願いします。"
+                                        .formatted(
+                                                approver.displayName(),
+                                                request.reporter().displayName(),
+                                                request.content().summary()))));
+        return Stream.concat(direct, delegated).toList();
+    }
+
+    private Notice approvalNotice(ServiceRequest request, Participant recipient, String ask) {
+        return new Notice(
+                recipient.id(),
+                subject(request, "承認をお願いします: " + request.content().summary()),
+                """
+                %s さん
+
+                %s
+                依頼のページで内容を確かめて、承認するか却下してください。
+
+                %s
+                """.formatted(recipient.displayName(), ask, portalLink(request)));
     }
 
     public List<Notice> forReplyApproval(ServiceRequest request, Activity reply, List<Participant> approvers) {

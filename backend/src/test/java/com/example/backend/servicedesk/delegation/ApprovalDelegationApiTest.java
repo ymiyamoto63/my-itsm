@@ -1,0 +1,161 @@
+package com.example.backend.servicedesk.delegation;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.example.backend.ApiTest;
+import com.example.backend.Mailpit.ReceivedMail;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+class ApprovalDelegationApiTest extends ApiTest {
+
+    private static final String DELEGATE = "/api/account/approval-delegate";
+    private static final AtomicInteger RUNS = new AtomicInteger();
+
+    private RequestPostProcessor lead;
+    private RequestPostProcessor colleague;
+    private RequestPostProcessor deputy;
+    private RequestPostProcessor reporter;
+    private String leadEmail = "";
+    private String colleagueEmail = "";
+    private String deputyEmail = "";
+    private String itServiceKey = "";
+    private String typeId = "";
+
+    @BeforeEach
+    void setUp() {
+        int run = RUNS.incrementAndGet();
+        leadEmail = "delegation" + run + ".lead@example.com";
+        colleagueEmail = "delegation" + run + ".colleague@example.com";
+        deputyEmail = "delegation" + run + ".deputy@example.com";
+        RequestPostProcessor admin = signedIn("delegation.admin@example.com", "管理者", "ADMIN");
+        lead = signedIn(leadEmail, "部長", "AGENT");
+        colleague = signedIn(colleagueEmail, "課長", "AGENT");
+        deputy = signedIn(deputyEmail, "代理", "AGENT");
+        reporter = signedIn("delegation.reporter@example.com", "アリス", "CUSTOMER");
+        itServiceKey = "DG" + run;
+        assertThat(post("/api/services", Map.of("key", itServiceKey, "name", "代理", "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+        typeId = read(
+                post(
+                        "/api/services/" + itServiceKey + "/request-types",
+                        Map.of("name", "購入", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
+                        admin),
+                "$.id");
+        assertThat(askForApprovalOnArrival(itServiceKey, List.of(leadEmail, colleagueEmail), "EVERY_REQUEST", 2, admin))
+                .isEqualTo(200);
+    }
+
+    @Test
+    void aDeputyApprovesInPlaceOfTheAbsentApprover() {
+        assertThat(get(DELEGATE, lead)).hasStatusOk().bodyJson().isStrictlyEqualTo("""
+                {"delegate": null}
+                """);
+        assertThat(put(DELEGATE, Map.of("email", " " + deputyEmail.toUpperCase(java.util.Locale.ROOT)), lead))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.delegate.displayName")
+                .isEqualTo("代理");
+
+        String key = read(submit(), "$.key");
+
+        assertThat(mailpit.receivedBy(deputyEmail))
+                .extracting(ReceivedMail::text)
+                .singleElement()
+                .asString()
+                .contains("部長 さんの代理として、アリス さんの依頼「モニターを買いたい」の承認をお願いします。");
+        assertThat(mailpit.receivedBy(leadEmail)).hasSize(1);
+        assertThat(readAll(get("/api/approvals", deputy), "$[*].key")).containsExactly(key);
+        MvcTestResult seen = get("/api/requests/" + key, deputy);
+        assertThat(seen).bodyJson().extractingPath("$.approval.awaitsYou").isEqualTo(true);
+        assertThat(readAll(seen, "$.approval.delegations[*].delegate.displayName"))
+                .containsExactly("代理");
+        assertThat(readAll(seen, "$.approval.delegations[*].approverId")).containsExactly(idOf(leadEmail));
+
+        MvcTestResult approved = decide(key, "APPROVED", deputy);
+
+        assertThat(approved).hasStatusOk();
+        assertThat(readAll(approved, "$.approval.approvedBy[*].displayName")).containsExactly("部長");
+        assertThat(approved).bodyJson().extractingPath("$.approval.awaitsYou").isEqualTo(false);
+        assertThat(readAll(get("/api/approvals", deputy), "$[*].key")).isEmpty();
+        assertThat(readAll(get("/api/approvals", lead), "$[*].key")).isEmpty();
+        assertThat(decide(key, "APPROVED", lead)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(read(get("/api/requests/" + key + "/activity", lead), "$[0].actor.displayName"))
+                .isEqualTo("代理");
+
+        assertThat(decide(key, "APPROVED", colleague))
+                .bodyJson()
+                .extractingPath("$.status.name")
+                .isEqualTo("対応中");
+    }
+
+    @Test
+    void theDelegationEndsWhenTheApproverClearsIt() {
+        assertThat(put(DELEGATE, Map.of("email", deputyEmail), lead)).hasStatusOk();
+        String key = read(submit(), "$.key");
+        assertThat(readAll(get("/api/approvals", deputy), "$[*].key")).containsExactly(key);
+
+        assertThat(delete(DELEGATE, lead)).hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(get(DELEGATE, lead)).bodyJson().extractingPath("$.delegate").isNull();
+        assertThat(readAll(get("/api/approvals", deputy), "$[*].key")).isEmpty();
+        assertThat(readAll(get("/api/requests/" + key, deputy), "$.approval.delegations[*]"))
+                .isEmpty();
+        assertThat(decide(key, "APPROVED", deputy)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(delete(DELEGATE, lead)).hasStatus(HttpStatus.NO_CONTENT);
+    }
+
+    @Test
+    void aDeputyDoesNotApproveTwiceForAnApproverWhoAlreadyDecided() {
+        assertThat(put(DELEGATE, Map.of("email", colleagueEmail), lead)).hasStatusOk();
+        String key = read(submit(), "$.key");
+
+        assertThat(decide(key, "APPROVED", lead)).hasStatusOk();
+        assertThat(get("/api/requests/" + key, colleague))
+                .bodyJson()
+                .extractingPath("$.approval.awaitsYou")
+                .isEqualTo(true);
+        assertThat(decide(key, "APPROVED", colleague))
+                .bodyJson()
+                .extractingPath("$.status.name")
+                .isEqualTo("対応中");
+    }
+
+    @Test
+    void onlyStaffDelegateToAnotherActiveStaffMember() {
+        assertThat(put(DELEGATE, Map.of("email", leadEmail), lead)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put(DELEGATE, Map.of("email", "delegation.reporter@example.com"), lead))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put(DELEGATE, Map.of("email", "nobody@example.com"), lead)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put(DELEGATE, Map.of("email", "not-an-email"), lead)).hasStatus(HttpStatus.BAD_REQUEST);
+        jdbc.sql("UPDATE users SET deactivated_at = now() WHERE email = :email")
+                .param("email", deputyEmail)
+                .update();
+        assertThat(put(DELEGATE, Map.of("email", deputyEmail), lead)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(get(DELEGATE, lead)).bodyJson().extractingPath("$.delegate").isNull();
+
+        assertThat(get(DELEGATE, reporter)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(put(DELEGATE, Map.of("email", leadEmail), reporter)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(delete(DELEGATE, reporter)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get(DELEGATE, anonymous())).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    private MvcTestResult submit() {
+        MvcTestResult created = post(
+                "/api/services/" + itServiceKey + "/requests",
+                Map.of("requestTypeId", typeId, "summary", "モニターを買いたい", "details", "", "answers", Map.of()),
+                reporter);
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        return created;
+    }
+
+    private MvcTestResult decide(String key, String decision, RequestPostProcessor as) {
+        return post("/api/requests/" + key + "/approval", Map.of("decision", decision), as);
+    }
+}

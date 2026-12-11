@@ -140,6 +140,59 @@
         "tags" : [ "password-setup-controller" ]
       }
     },
+    "/api/account/approval-delegate" : {
+      "delete" : {
+        "operationId" : "clear",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "approval-delegation-controller" ]
+      },
+      "get" : {
+        "operationId" : "current",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/com.example.backend.servicedesk.delegation.web.ApprovalDelegationController.DelegationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "approval-delegation-controller" ]
+      },
+      "put" : {
+        "operationId" : "delegate",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/com.example.backend.servicedesk.delegation.web.ApprovalDelegationController.DelegateBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/com.example.backend.servicedesk.delegation.web.ApprovalDelegationController.DelegationResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "approval-delegation-controller" ]
+      }
+    },
     "/api/account/password" : {
       "put" : {
         "operationId" : "changePassword",
@@ -431,7 +484,7 @@
     },
     "/api/announcements/current" : {
       "get" : {
-        "operationId" : "current_1",
+        "operationId" : "current_2",
         "parameters" : [ {
           "in" : "query",
           "name" : "itService",
@@ -1255,7 +1308,7 @@
     },
     "/api/branding" : {
       "get" : {
-        "operationId" : "current",
+        "operationId" : "current_1",
         "responses" : {
           "200" : {
             "content" : {
@@ -13289,6 +13342,40 @@
         },
         "required" : [ "body" ]
       },
+      "com.example.backend.servicedesk.delegation.web.ApprovalDelegationController.DelegateBody" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "email" ]
+      },
+      "com.example.backend.servicedesk.delegation.web.ApprovalDelegationController.DelegateResponse" : {
+        "type" : "object",
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "displayName", "id" ]
+      },
+      "com.example.backend.servicedesk.delegation.web.ApprovalDelegationController.DelegationResponse" : {
+        "type" : "object",
+        "properties" : {
+          "delegate" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/com.example.backend.servicedesk.delegation.web.ApprovalDelegationController.DelegateResponse"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        }
+      },
       "com.example.backend.servicedesk.intakeservice.web.IntakeServiceController.ContractResponse" : {
         "type" : "object",
         "properties" : {
@@ -14252,12 +14339,18 @@
           "awaitsYou" : {
             "type" : "boolean"
           },
+          "delegations" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.RequestResponse.Delegation"
+            }
+          },
           "needed" : {
             "type" : "integer",
             "format" : "int32"
           }
         },
-        "required" : [ "approvedBy", "approvers", "awaitsYou", "needed" ]
+        "required" : [ "approvedBy", "approvers", "awaitsYou", "delegations", "needed" ]
       },
       "com.example.backend.servicedesk.request.web.RequestResponse.ChangePlanResponse" : {
         "type" : "object",
@@ -14276,6 +14369,19 @@
           }
         },
         "required" : [ "end", "risk", "start" ]
+      },
+      "com.example.backend.servicedesk.request.web.RequestResponse.Delegation" : {
+        "type" : "object",
+        "properties" : {
+          "approverId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "delegate" : {
+            "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.ParticipantResponse"
+          }
+        },
+        "required" : [ "approverId", "delegate" ]
       },
       "com.example.backend.servicedesk.request.web.RequestResponse.OrganizationRef" : {
         "type" : "object",

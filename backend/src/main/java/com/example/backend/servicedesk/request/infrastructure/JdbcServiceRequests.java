@@ -20,6 +20,7 @@ import com.example.backend.platform.team.domain.TeamRef;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.platform.workflow.domain.StatusId;
 import com.example.backend.platform.workflow.domain.WorkflowStatus;
+import com.example.backend.servicedesk.delegation.domain.ApprovalDelegation;
 import com.example.backend.servicedesk.request.application.ServiceRequests;
 import com.example.backend.servicedesk.request.domain.Answer;
 import com.example.backend.servicedesk.request.domain.ChangePlan;
@@ -100,6 +101,14 @@ class JdbcServiceRequests implements ServiceRequests {
                                               FROM request_approval_approvers ap
                                               JOIN users approver ON approver.id = ap.user_id
                                               WHERE ap.approval_id = a.id AND ap.approved_at IS NOT NULL),
+                               'delegations', (SELECT COALESCE(json_agg(json_build_object(
+                                                     'delegator', d.user_id, 'id', delegate.id,
+                                                     'displayName', delegate.display_name)
+                                                     ORDER BY delegate.display_name, delegate.id), '[]')
+                                               FROM request_approval_approvers ap
+                                               JOIN approval_delegations d ON d.user_id = ap.user_id
+                                               JOIN users delegate ON delegate.id = d.delegate_id
+                                               WHERE ap.approval_id = a.id),
                                'needed', a.approvals_needed,
                                'approved', json_build_object(
                                    'id', approved.id, 'name', approved.name, 'category', approved.category),
@@ -161,9 +170,12 @@ class JdbcServiceRequests implements ServiceRequests {
 
     private record OrganizationRow(UUID id, String name) {}
 
+    private record DelegationRow(UUID delegator, UUID id, String displayName) {}
+
     private record ApprovalRow(
             List<ApproverRow> approvers,
             List<ApproverRow> approvedBy,
+            List<DelegationRow> delegations,
             int needed,
             StatusRow approved,
             StatusRow declined) {}
@@ -321,8 +333,10 @@ class JdbcServiceRequests implements ServiceRequests {
                             SELECT 1
                             FROM request_approvals a
                             JOIN request_approval_approvers ap ON ap.approval_id = a.id
-                            WHERE a.request_id = r.id AND a.status_id = r.status_id AND ap.user_id = :approver
-                              AND ap.approved_at IS NULL)
+                            WHERE a.request_id = r.id AND a.status_id = r.status_id AND ap.approved_at IS NULL
+                              AND (ap.user_id = :approver OR EXISTS (
+                                  SELECT 1 FROM approval_delegations d
+                                  WHERE d.user_id = ap.user_id AND d.delegate_id = :approver)))
                         """ + NEWEST_FIRST)
                 .param("approver", approver.value())
                 .query(this::map)
@@ -860,6 +874,11 @@ class JdbcServiceRequests implements ServiceRequests {
         return new PendingApproval(
                 participants(row.approvers()),
                 participants(row.approvedBy()),
+                row.delegations().stream()
+                        .map(delegation -> new ApprovalDelegation(
+                                new UserId(delegation.delegator()),
+                                new Participant(new UserId(delegation.id()), delegation.displayName())))
+                        .toList(),
                 row.needed(),
                 status(row.approved()),
                 status(row.declined()));
