@@ -150,6 +150,7 @@ const pages = [
   '/departments',
   '/admin/organizations',
   '/admin/audit-log',
+  '/admin/retention',
   '/admin/announcements',
   '/manual',
   '/glossary',

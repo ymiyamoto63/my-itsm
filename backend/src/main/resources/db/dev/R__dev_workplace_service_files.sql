@@ -16,3 +16,13 @@ SELECT '7b3f2a10-5c1d-4e8a-9f00-000000000001'::uuid, c.id
 FROM customer_companies c
 WHERE c.name = 'サンプル商事'
 ON CONFLICT DO NOTHING;
+
+INSERT INTO service_files (id, service_id, title, file_name, content_type, size, content, audience, state, uploader_id,
+                           expires_at)
+SELECT '7b3f2a10-5c1d-4e8a-9f00-000000000002'::uuid, s.id, '昨年度の作業計画', 'plan-last-year.txt', 'text/plain',
+       octet_length(convert_to(E'2025 年度の作業計画\n', 'UTF8')), convert_to(E'2025 年度の作業計画\n', 'UTF8'),
+       'STAFF', 'PUBLISHED', u.id, now() - interval '400 days'
+FROM services s
+JOIN users u ON u.email = 'agent@example.com'
+WHERE s.key = 'NET'
+ON CONFLICT DO NOTHING;

@@ -1,0 +1,300 @@
+package com.example.backend.servicedesk.retention;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.example.backend.ApiTest;
+import com.example.backend.servicedesk.retention.application.RetentionClock;
+import com.jayway.jsonpath.JsonPath;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+
+class RetentionApiTest extends ApiTest {
+
+    private static final AtomicInteger RUNS = new AtomicInteger();
+    private static final Map<String, Integer> FIVE_YEARS =
+            Map.of("requestYears", 5, "attachmentYears", 3, "serviceFileDays", 30);
+
+    @Autowired
+    private RetentionClock retention;
+
+    private RequestPostProcessor admin;
+    private RequestPostProcessor agent;
+    private RequestPostProcessor alice;
+    private String run = "";
+    private String itServiceKey = "";
+    private String typeId = "";
+    private String company = "";
+
+    @BeforeEach
+    void setUp() {
+        run = RUNS.incrementAndGet() + "x" + System.nanoTime();
+        admin = signedIn(email("admin"), "管理 太郎", "ADMIN");
+        agent = signedIn(email("agent"), "担当 花子", "AGENT");
+        alice = signedIn(email("alice"), "アリス", "CUSTOMER");
+        itServiceKey = uniqueItServiceKey();
+        assertThat(post("/api/services", Map.of("key", itServiceKey, "name", "保存期間", "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+        typeId = read(
+                post(
+                        "/api/services/" + itServiceKey + "/request-types",
+                        Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
+                        admin),
+                "$.id");
+        String organization = read(post("/api/organizations", Map.of("name", "保存の拠点 " + run), admin), "$.id");
+        assertThat(post("/api/organizations/" + organization + "/members", Map.of("email", email("alice")), admin))
+                .hasStatus(HttpStatus.CREATED);
+        company = jdbc.sql("SELECT company_id::text FROM organizations WHERE id = :id::uuid")
+                .param("id", organization)
+                .query(String.class)
+                .single();
+    }
+
+    @AfterEach
+    void stopRetention() {
+        assertThat(delete("/api/settings/retention", admin)).hasStatus(HttpStatus.NO_CONTENT);
+    }
+
+    @Test
+    void onlyAnAdminSetsTheRetentionAndTheHolds() {
+        for (RequestPostProcessor someone : List.of(agent, alice)) {
+            assertThat(get("/api/settings/retention", someone)).hasStatus(HttpStatus.FORBIDDEN);
+            assertThat(put("/api/settings/retention", FIVE_YEARS, someone)).hasStatus(HttpStatus.FORBIDDEN);
+            assertThat(get("/api/legal-holds", someone)).hasStatus(HttpStatus.FORBIDDEN);
+            assertThat(post("/api/legal-holds", Map.of("companyId", company), someone))
+                    .hasStatus(HttpStatus.FORBIDDEN);
+        }
+    }
+
+    @Test
+    void attachmentsAreNotKeptLongerThanRequests() {
+        assertThat(put("/api/settings/retention", policy(5, 6, 30), admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put("/api/settings/retention", policy(0, 0, 30), admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put("/api/settings/retention", policy(31, 1, 30), admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put("/api/settings/retention", policy(5, 0, 30), admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put("/api/settings/retention", policy(5, 5, -1), admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put("/api/settings/retention", policy(5, 5, 3651), admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put("/api/settings/retention", policy(30, 30, 3650), admin)).hasStatusOk();
+        assertThat(put("/api/settings/retention", policy(1, 1, 0), admin))
+                .bodyJson()
+                .extractingPath("$.policy.requestYears")
+                .isEqualTo(1);
+        MvcTestResult log = get("/api/audit-log?area=USERS", admin);
+        String days = "$.entries[?(@.action == 'RETENTION_CHANGED')].changes[?(@.field == 'serviceFileDays')]";
+        assertThat(readAll(log, days + ".before")).first().isEqualTo("3650");
+        assertThat(readAll(log, days + ".after")).first().isEqualTo("0");
+        assertThat(get("/api/settings/retention", admin))
+                .bodyJson()
+                .extractingPath("$.policy.serviceFileDays")
+                .isEqualTo(0);
+    }
+
+    @Test
+    void theDailyRunDeletesClosedRequestsPastTheRetentionExceptHeldOnes() {
+        String old = closed("古い依頼");
+        String held = closed("保留した依頼");
+        String recent = closed("新しい依頼");
+        String open = submit("対応中の依頼");
+        int dueBefore = dueRequests();
+        age(old, 6);
+        age(held, 6);
+        age(open, 6);
+        assertThat(dueRequests()).isEqualTo(dueBefore + 2);
+        assertThat(get("/api/settings/retention", admin))
+                .bodyJson()
+                .extractingPath("$.policy")
+                .isNull();
+
+        assertThat(post("/api/legal-holds", Map.of("requestKey", held), admin)).hasStatusOk();
+        assertThat(dueRequests()).isEqualTo(dueBefore + 1);
+        assertThat(put("/api/settings/retention", FIVE_YEARS, admin)).hasStatusOk();
+        assertThat(get("/api/settings/retention", admin))
+                .bodyJson()
+                .extractingPath("$.due.requests")
+                .isEqualTo(dueBefore + 1);
+        retention.tick();
+
+        assertThat(get("/api/requests/" + old, admin)).hasStatus(HttpStatus.NOT_FOUND);
+        for (String kept : List.of(held, recent, open)) {
+            assertThat(get("/api/requests/" + kept, admin)).hasStatusOk();
+        }
+        MvcTestResult log = get("/api/audit-log?area=USERS", admin);
+        assertThat(readAll(log, "$.entries[?(@.action == 'DATA_PURGED')].changes[*].after"))
+                .contains(old);
+        assertThat(readAll(log, "$.entries[?(@.action == 'LEGAL_HOLD_PLACED')].subject"))
+                .contains(held + " 保留した依頼");
+        assertThat(readAll(log, "$.entries[?(@.action == 'RETENTION_CHANGED')].changes[*].after"))
+                .contains("5", "3", "30");
+    }
+
+    @Test
+    void aHoldOnTheCompanyKeepsTheRequestsOfItsCustomers() {
+        String key = closed("会社ごと保留");
+        age(key, 6);
+        assertThat(post("/api/legal-holds", Map.of("companyId", company), admin))
+                .hasStatusOk();
+        assertThat(put("/api/settings/retention", FIVE_YEARS, admin)).hasStatusOk();
+
+        retention.tick();
+        assertThat(get("/api/requests/" + key, admin)).hasStatusOk();
+
+        MvcTestResult holds = get("/api/legal-holds", admin);
+        String hold =
+                readAll(holds, "$[?(@.company.id == '" + company + "')].id").getFirst();
+        assertThat(delete("/api/legal-holds/" + hold, admin)).hasStatusOk();
+        retention.tick();
+        assertThat(get("/api/requests/" + key, admin)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void oldAttachmentsAndExpiredServiceFilesAreDeletedToo() {
+        String kept = closed("添付のある依頼");
+        String held = closed("保留した添付");
+        String oldAttachment = attach(kept, 4);
+        String newAttachment = attach(kept, 1);
+        String heldAttachment = attach(held, 4);
+        assertThat(post("/api/legal-holds", Map.of("requestKey", held), admin)).hasStatusOk();
+        String expired = serviceFile(31);
+        String fresh = serviceFile(29);
+        assertThat(post("/api/settings/retention/preview", FIVE_YEARS, admin))
+                .bodyJson()
+                .extractingPath("$.serviceFiles")
+                .satisfies(count -> assertThat((Integer) count).isPositive());
+        assertThat(post("/api/settings/retention/preview", FIVE_YEARS, admin))
+                .bodyJson()
+                .extractingPath("$.attachments")
+                .satisfies(count -> assertThat((Integer) count).isPositive());
+        assertThat(put("/api/settings/retention", FIVE_YEARS, admin)).hasStatusOk();
+
+        retention.tick();
+
+        assertThat(exists("attachments", oldAttachment)).isFalse();
+        assertThat(exists("attachments", newAttachment)).isTrue();
+        assertThat(exists("attachments", heldAttachment)).isTrue();
+        assertThat(exists("service_files", expired)).isFalse();
+        assertThat(exists("service_files", fresh)).isTrue();
+        assertThat(readAll(
+                        get("/api/audit-log?area=USERS", admin),
+                        "$.entries[?(@.action == 'DATA_PURGED')].changes[?(@.field == 'deletedAttachments')].after"))
+                .first()
+                .isNotEqualTo("0");
+    }
+
+    @Test
+    void aHoldNamesExactlyOneThingThatExists() {
+        assertThat(post("/api/legal-holds", Map.of(), admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post("/api/legal-holds", Map.of("companyId", company, "requestKey", "XX-1"), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post("/api/legal-holds", Map.of("companyId", UUID.randomUUID()), admin))
+                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(post("/api/legal-holds", Map.of("requestKey", itServiceKey + "-999"), admin))
+                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(delete("/api/legal-holds/" + UUID.randomUUID(), admin)).hasStatus(HttpStatus.NOT_FOUND);
+
+        assertThat(post("/api/legal-holds", Map.of("companyId", company), admin))
+                .hasStatusOk();
+        MvcTestResult twice = post("/api/legal-holds", Map.of("companyId", company), admin);
+        assertThat(readAll(twice, "$[?(@.company.id == '" + company + "')].placedBy"))
+                .containsExactly("管理 太郎");
+        String key = closed("二度保留する依頼");
+        assertThat(post("/api/legal-holds", Map.of("requestKey", key), admin)).hasStatusOk();
+        assertThat(post("/api/legal-holds", Map.of("requestKey", key), admin)).hasStatusOk();
+        String companyName = jdbc.sql("SELECT name FROM customer_companies WHERE id = :id::uuid")
+                .param("id", company)
+                .query(String.class)
+                .single();
+        assertThat(heldSubjects("LEGAL_HOLD_PLACED")).containsOnlyOnce(companyName, key + " 二度保留する依頼");
+
+        String hold = readAll(get("/api/legal-holds", admin), "$[?(@.company.id == '" + company + "')].id")
+                .getFirst();
+        assertThat(readAll(delete("/api/legal-holds/" + hold, admin), "$[*].request.key"))
+                .contains(key);
+        assertThat(heldSubjects("LEGAL_HOLD_LIFTED")).containsOnlyOnce(companyName);
+    }
+
+    private List<String> heldSubjects(String action) {
+        return readAll(get("/api/audit-log?area=USERS", admin), "$.entries[?(@.action == '" + action + "')].subject");
+    }
+
+    private int dueRequests() {
+        return JsonPath.<Integer>read(body(post("/api/settings/retention/preview", FIVE_YEARS, admin)), "$.requests");
+    }
+
+    private String submit(String summary) {
+        MvcTestResult created = post(
+                "/api/services/" + itServiceKey + "/requests",
+                Map.of("requestTypeId", typeId, "summary", summary, "details", "", "answers", Map.of()),
+                alice);
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        return read(created, "$.key");
+    }
+
+    private String closed(String summary) {
+        String key = submit(summary);
+        assertThat(transition(key, "RESOLVED", admin)).hasStatusOk();
+        return key;
+    }
+
+    private void age(String key, int years) {
+        jdbc.sql("""
+                        UPDATE service_requests SET updated_at = now() - make_interval(years => :years)
+                        WHERE id = (SELECT r.id FROM service_requests r JOIN services s ON s.id = r.service_id
+                                    WHERE s.key || '-' || r.number = :key)
+                        """).param("years", years).param("key", key).update();
+    }
+
+    private String attach(String key, int yearsAgo) {
+        UUID id = UUID.randomUUID();
+        jdbc.sql("""
+                        INSERT INTO attachments (id, uploader_id, file_name, content_type, size_bytes, content,
+                            uploaded_at, request_id)
+                        SELECT :id, r.reporter_id, 'a.txt', 'text/plain', 1, '\\x41'::bytea,
+                            now() - make_interval(years => :years), r.id
+                        FROM service_requests r JOIN services s ON s.id = r.service_id
+                        WHERE s.key || '-' || r.number = :key
+                        """).param("id", id).param("years", yearsAgo).param("key", key).update();
+        return id.toString();
+    }
+
+    private String serviceFile(int daysExpired) {
+        UUID id = UUID.randomUUID();
+        jdbc.sql("""
+                        INSERT INTO service_files (id, service_id, title, file_name, content_type, size, content,
+                            audience, state, uploader_id, expires_at)
+                        SELECT :id, s.id, '手順書', 'a.txt', 'text/plain', 1, '\\x41'::bytea, 'STAFF', 'PUBLISHED',
+                            :uploader::uuid, now() - make_interval(days => :days)
+                        FROM services s WHERE s.key = :itService
+                        """)
+                .param("id", id)
+                .param("uploader", idOf(email("admin")))
+                .param("days", daysExpired)
+                .param("itService", itServiceKey)
+                .update();
+        return id.toString();
+    }
+
+    private boolean exists(String table, String id) {
+        return jdbc.sql("SELECT count(*) FROM " + table + " WHERE id = :id::uuid")
+                        .param("id", id)
+                        .query(Integer.class)
+                        .single()
+                > 0;
+    }
+
+    private static Map<String, Integer> policy(int requestYears, int attachmentYears, int serviceFileDays) {
+        return Map.of(
+                "requestYears", requestYears, "attachmentYears", attachmentYears, "serviceFileDays", serviceFileDays);
+    }
+
+    private String email(String who) {
+        return "retention." + run + "." + who + "@example.com";
+    }
+}
