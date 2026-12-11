@@ -188,6 +188,32 @@ class PlanSlaApiTest extends ApiTest {
     }
 
     @Test
+    void theContractAndPlanThatARequestWasServedUnderStayWhileTheRequestDoes() {
+        String premiumContract = contract(Map.of(
+                "serviceId", service, "organizationId", organization, "startsOn", "2000-01-01", "planId", premium));
+        String key = submit();
+        assertThat(put(
+                        "/api/contracts/" + premiumContract + "/terms",
+                        Map.of("planId", standard, "optionIds", List.of()),
+                        admin))
+                .hasStatusOk();
+
+        assertThat(delete("/api/service-plans/" + premium, admin)).hasStatus(HttpStatus.CONFLICT);
+        assertThat(delete("/api/contracts/" + premiumContract, admin)).hasStatus(HttpStatus.CONFLICT);
+        assertThat(delete("/api/organizations/" + organization, admin)).hasStatus(HttpStatus.CONFLICT);
+
+        MvcTestResult intake = get("/api/requests/" + key + "/intake", agent);
+        assertThat(intake).bodyJson().extractingPath("$.appliedPlan").isEqualTo("プレミアム");
+    }
+
+    @Test
+    void aContractNoRequestUsedGoesWithItsOrganization() {
+        contract(Map.of("serviceId", service, "organizationId", organization, "startsOn", "2000-01-01"));
+
+        assertThat(delete("/api/organizations/" + organization, admin)).hasStatus(HttpStatus.NO_CONTENT);
+    }
+
+    @Test
     void aRequestWithoutAnEffectiveContractHasNoPlan() {
         defineMetric();
         setPremiumGoals();

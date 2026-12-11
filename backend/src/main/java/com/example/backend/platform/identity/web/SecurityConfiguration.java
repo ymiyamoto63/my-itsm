@@ -108,7 +108,7 @@ class SecurityConfiguration {
     @Order(4)
     SecurityFilterChain securityFilterChain(HttpSecurity http, Users users, AttemptLimits limits) {
         var unauthorized = new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED);
-        var signInLimit = new SignInLimit(limits, new AuthenticationEntryPointFailureHandler(unauthorized));
+        var signInLimit = new SignInLimit(limits);
         var csrfTokens = CookieCsrfTokenRepository.withHttpOnlyFalse();
         return http.authorizeHttpRequests(requests -> requests.dispatcherTypeMatchers(DispatcherType.ASYNC)
                         .permitAll()
@@ -140,7 +140,7 @@ class SecurityConfiguration {
                             signInLimit.signedIn(request);
                             response.setStatus(HttpStatus.NO_CONTENT.value());
                         })
-                        .failureHandler(signInLimit.failureHandler())
+                        .failureHandler(new AuthenticationEntryPointFailureHandler(unauthorized))
                         .permitAll())
                 .addFilterBefore(signInLimit, UsernamePasswordAuthenticationFilter.class)
                 .logout(logout -> logout.logoutUrl("/api/auth/logout")

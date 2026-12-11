@@ -141,6 +141,18 @@ class AssetApiTest extends ApiTest {
     }
 
     @Test
+    void anOrganizationWithAssetsIsKeptUntilTheAssetsAreGone() {
+        String organization = read(post("/api/organizations", Map.of("name", "資産の持ち主 " + run), admin), "$.id");
+        String router = read(post("/api/assets", customerAsset("ルーター " + run, organization), agent), "$.id");
+
+        assertThat(delete("/api/organizations/" + organization, admin)).hasStatus(HttpStatus.CONFLICT);
+        assertThat(get("/api/assets/" + router, agent)).hasStatusOk();
+
+        assertThat(delete("/api/assets/" + router, agent)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(delete("/api/organizations/" + organization, admin)).hasStatus(HttpStatus.NO_CONTENT);
+    }
+
+    @Test
     void aTypeWithAssetsCannotBeDeleted() {
         String id = read(createAsset(laptops, "PC-100", null, Map.of()), "$.id");
 
