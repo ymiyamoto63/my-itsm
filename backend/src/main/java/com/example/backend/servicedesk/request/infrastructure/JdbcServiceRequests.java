@@ -108,7 +108,8 @@ class JdbcServiceRequests implements ServiceRequests {
                                                FROM request_approval_approvers ap
                                                JOIN approval_delegations d ON d.user_id = ap.user_id
                                                JOIN users delegate ON delegate.id = d.delegate_id
-                                               WHERE ap.approval_id = a.id),
+                                               WHERE ap.approval_id = a.id AND delegate.role <> 'CUSTOMER'
+                                                 AND delegate.deactivated_at IS NULL),
                                'needed', a.approvals_needed,
                                'approved', json_build_object(
                                    'id', approved.id, 'name', approved.name, 'category', approved.category),
@@ -336,7 +337,9 @@ class JdbcServiceRequests implements ServiceRequests {
                             WHERE a.request_id = r.id AND a.status_id = r.status_id AND ap.approved_at IS NULL
                               AND (ap.user_id = :approver OR EXISTS (
                                   SELECT 1 FROM approval_delegations d
-                                  WHERE d.user_id = ap.user_id AND d.delegate_id = :approver)))
+                                  JOIN users delegate ON delegate.id = d.delegate_id
+                                  WHERE d.user_id = ap.user_id AND d.delegate_id = :approver
+                                    AND delegate.role <> 'CUSTOMER' AND delegate.deactivated_at IS NULL)))
                         """ + NEWEST_FIRST)
                 .param("approver", approver.value())
                 .query(this::map)

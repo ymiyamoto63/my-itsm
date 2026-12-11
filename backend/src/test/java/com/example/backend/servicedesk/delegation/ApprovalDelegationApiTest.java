@@ -112,6 +112,30 @@ class ApprovalDelegationApiTest extends ApiTest {
     }
 
     @Test
+    void aDeputyWhoLeftTheStaffOrWasDeactivatedNoLongerApproves() {
+        assertThat(put(DELEGATE, Map.of("email", deputyEmail), lead)).hasStatusOk();
+        String key = read(submit(), "$.key");
+        assertThat(readAll(get("/api/approvals", deputy), "$[*].key")).containsExactly(key);
+
+        jdbc.sql("UPDATE users SET role = 'CUSTOMER' WHERE email = :email")
+                .param("email", deputyEmail)
+                .update();
+        RequestPostProcessor customer = signedIn(deputyEmail, "代理", "CUSTOMER");
+
+        assertThat(get(DELEGATE, lead)).bodyJson().extractingPath("$.delegate").isNull();
+        assertThat(readAll(get("/api/requests/" + key, lead), "$.approval.delegations[*]"))
+                .isEmpty();
+        assertThat(readAll(get("/api/approvals", customer), "$[*].key")).isEmpty();
+
+        jdbc.sql("UPDATE users SET role = 'AGENT', deactivated_at = now() WHERE email = :email")
+                .param("email", deputyEmail)
+                .update();
+        assertThat(get(DELEGATE, lead)).bodyJson().extractingPath("$.delegate").isNull();
+        assertThat(readAll(get("/api/requests/" + key, lead), "$.approval.delegations[*]"))
+                .isEmpty();
+    }
+
+    @Test
     void aDeputyDoesNotApproveTwiceForAnApproverWhoAlreadyDecided() {
         assertThat(put(DELEGATE, Map.of("email", colleagueEmail), lead)).hasStatusOk();
         String key = read(submit(), "$.key");
