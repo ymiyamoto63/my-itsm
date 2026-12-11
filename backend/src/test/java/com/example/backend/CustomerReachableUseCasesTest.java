@@ -32,7 +32,7 @@ class CustomerReachableUseCasesTest {
             Map.entry("AttemptLimits.ensureAllowed", "上限に達したかだけを答える"),
             Map.entry("AttemptLimits.forget", "ログインに成功した後に、そのアカウントの失敗を消す"),
             Map.entry("AttemptLimits.record", "ログインの失敗を記録する。アドレスの有無を答えない"),
-            Map.entry("ApiTokenSignIn.authenticate", "API トークンでのログイン。ハッシュで突き合わせ、失効と期限を確かめる"),
+            Map.entry("ApiTokenSignIn.authenticate", "API トークンでのログイン。ハッシュで突き合わせ、取り消されていないことと利用者が有効なことを確かめる"),
             Map.entry("ClientRegistration.register", "MCP のクライアントの登録。戻り先は https か手元のアドレスに限り、何の権限も渡さない"),
             Map.entry("CustomerSignUp.isOpen", "登録を受け付けているかだけを返す"),
             Map.entry("CustomerSignUp.signUp", "お客様の登録。アドレスの有無を答えない"),

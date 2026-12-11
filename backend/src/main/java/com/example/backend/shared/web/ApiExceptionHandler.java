@@ -7,6 +7,8 @@ import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.TooManyRequestsException;
 import org.apache.tomcat.util.http.InvalidParameterException;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
@@ -22,6 +24,8 @@ import org.springframework.web.util.DisconnectedClientHelper;
 @RestControllerAdvice
 @Order(Ordered.HIGHEST_PRECEDENCE)
 class ApiExceptionHandler {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
     @ExceptionHandler
     @Nullable
@@ -49,6 +53,7 @@ class ApiExceptionHandler {
 
     @ExceptionHandler
     ProblemDetail forbidden(ForbiddenException exception) {
+        LOG.info("FORBIDDEN {}", exception.getMessage());
         return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
     }
 

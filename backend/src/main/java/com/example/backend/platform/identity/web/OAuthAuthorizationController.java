@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/oauth/authorizations")
 class OAuthAuthorizationController {
 
-    record ClientResponse(String name) {}
+    record ClientResponse(String name, String redirectsTo) {}
 
     record DecisionBody(@NotNull Boolean approved) {}
 
@@ -39,10 +39,16 @@ class OAuthAuthorizationController {
             @RequestParam("code_challenge") String codeChallenge,
             @RequestParam("code_challenge_method") String codeChallengeMethod,
             @RequestParam(required = false) @Nullable String state) {
-        return new ClientResponse(authorizations
+        String name = authorizations
                 .check(new AuthorizationParameters(
                         clientId, redirectUri, responseType, codeChallenge, codeChallengeMethod, state))
-                .name());
+                .name();
+        return new ClientResponse(name, destinationOf(URI.create(redirectUri)));
+    }
+
+    private static String destinationOf(URI redirectUri) {
+        String host = redirectUri.getHost();
+        return host == null ? redirectUri.getScheme() + ":" : host;
     }
 
     @PostMapping

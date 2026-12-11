@@ -7,6 +7,8 @@ import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.application.ItServiceReach;
+import com.example.backend.platform.organization.application.Organizations;
+import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import com.example.backend.shared.application.SignedIn;
@@ -14,6 +16,7 @@ import com.example.backend.shared.domain.ForbiddenException;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import java.util.List;
+import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,13 +30,19 @@ public class ParticipantRoster {
     private final RequestParticipants participants;
     private final Users users;
     private final ItServiceReach reach;
+    private final Organizations organizations;
 
     public ParticipantRoster(
-            RequestPortal portal, RequestParticipants participants, Users users, ItServiceReach reach) {
+            RequestPortal portal,
+            RequestParticipants participants,
+            Users users,
+            ItServiceReach reach,
+            Organizations organizations) {
         this.portal = portal;
         this.participants = participants;
         this.users = users;
         this.reach = reach;
+        this.organizations = organizations;
     }
 
     @Transactional
@@ -44,6 +53,10 @@ public class ParticipantRoster {
                 .orElseThrow(() -> new InvalidInputException("no user " + email.value()));
         if (added.role().isStaff() || request.isReportedBy(added) || !reach.admits(added, key.itService())) {
             throw new InvalidInputException(email.value() + " cannot take part in " + key.value());
+        }
+        if (!sharesACompany(request.reporter().id(), added.id())) {
+            throw new InvalidInputException(
+                    email.value() + " belongs to another customer company than the reporter of " + key.value());
         }
         if (!request.participates(added) && request.participants().size() >= MAX_PARTICIPANTS) {
             throw new InvalidInputException("a request has at most " + MAX_PARTICIPANTS + " participants");
@@ -66,6 +79,12 @@ public class ParticipantRoster {
         return actor.id().equals(removed) && !actor.role().isStaff()
                 ? List.of()
                 : portal.get(actor, key).participants();
+    }
+
+    private boolean sharesACompany(UserId reporter, UserId added) {
+        Set<CustomerCompanyId> reporterCompanies =
+                organizations.membershipsOf(reporter).companies();
+        return organizations.membershipsOf(added).companies().stream().anyMatch(reporterCompanies::contains);
     }
 
     private ServiceRequest managedBy(User actor, RequestKey key) {

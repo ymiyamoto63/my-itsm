@@ -10,6 +10,7 @@ public record Attachment(AttachmentId id, String fileName, String contentType, i
 
     public static final int MAX_BYTES = 10 * 1024 * 1024;
     public static final int MAX_PER_COMMENT = 10;
+    public static final int MAX_PENDING_PER_UPLOADER = 3 * MAX_PER_COMMENT;
     public static final String UNKNOWN_TYPE = "application/octet-stream";
 
     private static final Set<String> IMAGE_TYPES = Set.of("image/png", "image/jpeg", "image/gif", "image/webp");

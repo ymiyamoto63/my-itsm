@@ -40,6 +40,10 @@ function answer(approved: boolean) {
         <p class="text-base font-semibold" data-test="authorizing-client">
           {{ t('appAuthorization.question', { name: client.data.value.name }) }}
         </p>
+        <p class="text-sm" data-test="authorizing-destination">
+          {{ t('appAuthorization.destination', { host: client.data.value.redirectsTo }) }}
+        </p>
+        <p class="text-sm text-secondary">{{ t('appAuthorization.unverified') }}</p>
         <ul class="list-disc space-y-1 pl-5 text-sm text-secondary">
           <li>{{ t('appAuthorization.actsAsYou') }}</li>
           <li>{{ t('appAuthorization.token') }}</li>
