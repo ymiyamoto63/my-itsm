@@ -55,6 +55,7 @@ describe('glossary', () => {
       'ヘルプセンター',
       'お知らせ',
       '監査ログ',
+      '機能仕様書',
     ]
     expect(menuTerms.filter((term) => !names.includes(term))).toEqual([])
   })
