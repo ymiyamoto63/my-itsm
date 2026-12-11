@@ -294,7 +294,9 @@ class RetentionApiTest extends ApiTest {
                 .contains(open);
         String purged = "$.entries[?(@.action == 'DATA_PURGED')].changes[?(@.field == '%s')].after";
         assertThat(readAll(log, purged.formatted("deletedAssets"))).first().isNotEqualTo("0");
-        assertThat(readAll(log, purged.formatted("anonymizedCustomers"))).first().isEqualTo("2");
+        assertThat(readAll(log, purged.formatted("anonymizedCustomers")))
+                .first()
+                .isEqualTo("2");
 
         retention.tick();
         assertThat(readAll(get("/api/audit-log?area=USERS", admin), "$.entries[?(@.action == 'DATA_PURGED')].id"))
