@@ -172,12 +172,10 @@ API の型: API の仕様を `docs/openapi.json` に置き、画面はそこか�
 
 ## 品質チェック
 
-フォーマット、静的解析、アーキテクチャのルールは CI で強制します。内容は [docs/architecture.md](docs/architecture.md) を参照してください。コミットの前に次を通します。`run-checks.mjs` は `scripts/check-*.mjs` をすべて実行し、落ちたものの出力だけを表示します (`check-db-docs.mjs` は Docker が、`check-bundle-size.mjs` はフロントエンドのビルドが必要です)。`scripts/quiet.sh` はコマンドの出力をファイルに書き、成功なら 1 行、失敗ならエラーの行と末尾だけを表示します。CI の失敗は `node scripts/ci-failures.mjs <PR の番号 | コミット>` で、落ちたジョブの落ちたステップだけを表示できます。
+フォーマット、静的解析、アーキテクチャのルールは CI で強制します。内容は [docs/architecture.md](docs/architecture.md) を参照してください。コミットの前に次を通します。`verify.mjs` は、main から変えたファイルに関わるチェック (バックエンドの `./mvnw spotless:apply verify`、フロントエンドの `npm run format` と `npm run check`、`scripts/*.test.mjs`) と、`scripts/check-*.mjs` のすべて (`run-checks.mjs`) を流し、出力を `scripts/quiet.sh` で絞ります (成功なら 1 行、失敗ならエラーの行と末尾だけ)。JDK 25 と Docker が必要です。Claude Code では、`git push` の前にフック (`.claude/settings.json`) がこれを流し、失敗すると push を止めます (通ったときと同じ中身なら流し直しません)。E2E と API のファジングは CI が流します。CI の失敗は `node scripts/ci-failures.mjs <PR の番号 | コミット>` で、落ちたジョブの落ちたステップだけを表示できます。
 
 ```bash
-cd backend && ../scripts/quiet.sh ./mvnw spotless:apply verify
-cd frontend && npm run format && ../scripts/quiet.sh ../scripts/fail-on-warnings.sh npm run check
-node scripts/run-checks.mjs
+node scripts/verify.mjs
 ```
 
 CI は、バックエンドとフロントエンドのコマンドと、E2E の後のサーバーのログを `scripts/fail-on-warnings.sh` 経由で確かめます。成功しても、出力に警告 (`WARN`、`WARNING`、`npm warn`、`[Vue warn]` など) やエラーがあれば失敗します。
