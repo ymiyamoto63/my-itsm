@@ -6,6 +6,7 @@ import com.example.backend.servicedesk.request.application.RequestDesk;
 import com.example.backend.servicedesk.request.domain.Label;
 import com.example.backend.servicedesk.request.domain.QueueQuery;
 import com.example.backend.servicedesk.request.domain.RequestKey;
+import com.example.backend.servicedesk.request.domain.Seen;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
@@ -51,23 +52,38 @@ class QueueController {
     RequestResponse assign(
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
-            @RequestBody AssignRequest request) {
+            @Valid @RequestBody AssignRequest request) {
         return RequestResponse.of(
-                desk.assign(signedIn.user(), RequestKey.parse(key), request.assignee()), signedIn.user());
+                desk.assign(signedIn.user(), RequestKey.parse(key), request.assignee(), request.seenAssignee()),
+                signedIn.user());
     }
 
-    record TeamRequest(@Nullable UUID teamId) {}
+    record TeamRequest(
+            @Nullable UUID teamId, @Valid @Nullable SeenTeam seen) {
+
+        record SeenTeam(@Nullable UUID teamId) {}
+
+        @Nullable
+        Seen<TeamId> seenTeam() {
+            if (seen == null) {
+                return null;
+            }
+            UUID seenTeam = seen.teamId();
+            return new Seen<>(seenTeam == null ? null : new TeamId(seenTeam));
+        }
+    }
 
     @PutMapping("/api/requests/{key}/team")
     RequestResponse assignTeam(
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
-            @RequestBody TeamRequest request) {
+            @Valid @RequestBody TeamRequest request) {
         return RequestResponse.of(
                 desk.assignTeam(
                         signedIn.user(),
                         RequestKey.parse(key),
-                        request.teamId() == null ? null : new TeamId(request.teamId())),
+                        request.teamId() == null ? null : new TeamId(request.teamId()),
+                        request.seenTeam()),
                 signedIn.user());
     }
 
@@ -77,7 +93,8 @@ class QueueController {
             @PathVariable String key,
             @Valid @RequestBody PriorityRequest request) {
         return RequestResponse.of(
-                desk.changePriority(signedIn.user(), RequestKey.parse(key), request.priority()), signedIn.user());
+                desk.changePriority(signedIn.user(), RequestKey.parse(key), request.priority(), request.seenPriority()),
+                signedIn.user());
     }
 
     @PutMapping("/api/requests/{key}/labels")
@@ -86,7 +103,8 @@ class QueueController {
             @PathVariable String key,
             @Valid @RequestBody LabelsRequest request) {
         return RequestResponse.of(
-                desk.changeLabels(signedIn.user(), RequestKey.parse(key), request.toLabels()), signedIn.user());
+                desk.changeLabels(signedIn.user(), RequestKey.parse(key), request.toLabels(), request.seenLabels()),
+                signedIn.user());
     }
 
     @GetMapping("/api/labels")

@@ -16,7 +16,7 @@ import { fromLocalInput, LONGEST_CHANGE_DAYS, toLocalInput, windowProblem } from
 const props = defineProps<{ request: ServiceRequest }>()
 
 const { t } = useI18n()
-const change = useChangeRequest(() => props.request.key)
+const change = useChangeRequest(() => props.request)
 
 const risk = ref<ChangeRisk>('MEDIUM')
 const start = ref('')

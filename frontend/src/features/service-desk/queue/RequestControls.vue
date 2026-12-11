@@ -27,7 +27,7 @@ const { t } = useI18n()
 const { data: me } = useCurrentUser()
 const staff = useStaff()
 const teams = useTeams(() => props.request.itServiceKey)
-const change = useChangeRequest(() => props.request.key)
+const change = useChangeRequest(() => props.request)
 const tasks = useRequestTasks(() => props.request.key)
 const unfinished = computed(() => (tasks.data.value ?? []).some((task) => task.status !== 'DONE'))
 
