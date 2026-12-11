@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { checkedPages, missingPages, routeSources, signedInPages } from "./layout-pages.mjs";
+import { checkedPages, missingPages, missingPagesWithArguments, pagesWithArguments, routeSources, signedInPages } from "./layout-pages.mjs";
 
 test("lists the signed-in pages that open without a required parameter", () => {
   assert.deepEqual(
@@ -36,4 +36,14 @@ test("reads the routes of every feature in the frontend", () => {
   );
   assert.ok(featureRoutes.length > 0);
   assert.equal(routeSources(frontend).length, featureRoutes.length + 1);
+});
+
+test("finds a page with arguments that the layout checks do not open", () => {
+  const sources = [
+    "{ path: '/assets/:assetId', component: A },\n{ path: '/queue/:requestKey', component: B },\n{ path: '/x/:id', meta: { public: true } }",
+  ];
+  assert.deepEqual(pagesWithArguments(sources), ["/assets/:assetId", "/queue/:requestKey"]);
+  assert.deepEqual(missingPagesWithArguments(["/assets/:assetId", "/queue/:requestKey"], "const pages = found.map((each) => `/queue/${each.key}`)"), [
+    "/assets/:assetId takes arguments, but frontend/e2e/layout.spec.ts opens no page like it: add one to pagesWithArguments so that the layout checks open it",
+  ]);
 });

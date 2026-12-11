@@ -9,6 +9,7 @@ import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.platform.organization.domain.Memberships;
 import com.example.backend.platform.organization.domain.OrganizationId;
+import com.example.backend.servicedesk.request.domain.PendingApproval;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import java.time.Clock;
@@ -80,6 +81,54 @@ class CustomerVisibilityPropertyTest {
         }
     }
 
+    record Person(boolean staff, boolean active, int delegate) {}
+
+    record ApproverSpec(int person, boolean approved, boolean byDelegate) {}
+
+    record ApprovalSpec(int reporter, boolean current, List<ApproverSpec> approvers) {
+
+        Set<Integer> voters(List<Person> people) {
+            return approvers.stream()
+                    .filter(ApproverSpec::approved)
+                    .map(a -> a.byDelegate() && people.get(a.person()).delegate() >= 0
+                            ? people.get(a.person()).delegate()
+                            : a.person())
+                    .collect(Collectors.toSet());
+        }
+    }
+
+    record ApprovalWorld(List<Person> people, List<ApprovalSpec> requests) {
+
+        int activeDelegateOf(int approver) {
+            int delegate = people.get(approver).delegate();
+            return delegate >= 0
+                            && people.get(delegate).staff()
+                            && people.get(delegate).active()
+                    ? delegate
+                    : -1;
+        }
+
+        boolean involves(int person, ApprovalSpec request) {
+            return request.current()
+                    && request.approvers().stream()
+                            .anyMatch(a -> a.person() == person || activeDelegateOf(a.person()) == person);
+        }
+
+        boolean awaits(int person, ApprovalSpec request) {
+            if (!request.current() || request.voters(people).contains(person)) {
+                return false;
+            }
+            boolean approver = request.approvers().stream().anyMatch(a -> a.person() == person);
+            return request.approvers().stream()
+                    .filter(a -> !a.approved())
+                    .anyMatch(a -> approver ? a.person() == person : activeDelegateOf(a.person()) == person);
+        }
+
+        boolean sees(int person, ApprovalSpec request) {
+            return people.get(person).staff() || request.reporter() == person || involves(person, request);
+        }
+    }
+
     record Ids(
             List<CustomerCompanyId> companies,
             List<OrganizationId> organizations,
@@ -130,6 +179,72 @@ class CustomerVisibilityPropertyTest {
                         .isEqualTo(expected.contains(key));
             }
         }
+    }
+
+    @Property(seed = "20261213", tries = 100, edgeCases = EdgeCasesMode.NONE)
+    void approversAndTheirDelegatesSeeAndAwaitExactlyTheRequestsTheRulesSay(
+            @ForAll("approvalWorlds") ApprovalWorld world) {
+        List<User> people = new ArrayList<>();
+        List<RequestKey> keys = insert(world, people);
+        JdbcServiceRequests requests =
+                new JdbcServiceRequests(JDBC, JsonMapper.builder().build(), Clock.systemUTC());
+
+        for (int person = 0; person < people.size(); person++) {
+            User viewer = people.get(person);
+            int index = person;
+            Set<RequestKey> awaited = IntStream.range(0, keys.size())
+                    .filter(r -> world.awaits(index, world.requests().get(r)))
+                    .mapToObj(keys::get)
+                    .collect(Collectors.toSet());
+            assertThat(requests.findAwaitingApproval(viewer.id()).stream()
+                            .map(ServiceRequest::key)
+                            .filter(keys::contains)
+                            .collect(Collectors.toSet()))
+                    .as("requests awaiting person %d", person)
+                    .isEqualTo(awaited);
+            for (int request = 0; request < keys.size(); request++) {
+                ServiceRequest found = requests.findByKey(keys.get(request)).orElseThrow();
+                PendingApproval approval = found.approval();
+                assertThat(approval != null && approval.awaits(viewer))
+                        .as("request %d awaits person %d", request, person)
+                        .isEqualTo(awaited.contains(keys.get(request)));
+                assertThat(found.isVisibleTo(viewer, Memberships.NONE))
+                        .as("person %d may open request %d", person, request)
+                        .isEqualTo(world.sees(person, world.requests().get(request)));
+            }
+        }
+    }
+
+    @Provide
+    Arbitrary<ApprovalWorld> approvalWorlds() {
+        int size = 5;
+        Arbitrary<Person> people = Combinators.combine(
+                        Arbitraries.of(true, false),
+                        Arbitraries.of(true, true, false),
+                        Arbitraries.integers().between(-1, size - 1))
+                .as(Person::new);
+        Arbitrary<ApproverSpec> approvers = Combinators.combine(
+                        Arbitraries.integers().between(0, size - 1),
+                        Arbitraries.of(true, false),
+                        Arbitraries.of(true, false))
+                .as(ApproverSpec::new);
+        Arbitrary<ApprovalSpec> requests = Combinators.combine(
+                        Arbitraries.integers().between(0, size - 1),
+                        Arbitraries.of(true, true, false),
+                        approvers.list().ofMinSize(1).ofMaxSize(3).uniqueElements(ApproverSpec::person))
+                .as(ApprovalSpec::new);
+        return Combinators.combine(
+                        people.list().ofSize(size), requests.list().ofMinSize(1).ofMaxSize(4))
+                .as((chosen, specs) -> new ApprovalWorld(
+                        IntStream.range(0, size)
+                                .mapToObj(i -> chosen.get(i).delegate() == i
+                                        ? new Person(
+                                                chosen.get(i).staff(),
+                                                chosen.get(i).active(),
+                                                -1)
+                                        : chosen.get(i))
+                                .toList(),
+                        specs));
     }
 
     @Provide
@@ -239,6 +354,94 @@ class CustomerVisibilityPropertyTest {
             requests.add(RequestKey.parse(key + "-" + (index + 1)));
         }
         return new Ids(companies, organizations, customers, requests);
+    }
+
+    private static List<RequestKey> insert(ApprovalWorld world, List<User> people) {
+        String key = "A" + Integer.toString(SERVICE_KEYS.incrementAndGet(), 36).toUpperCase(Locale.ROOT);
+        UUID service = JDBC.sql(
+                        "INSERT INTO services (key, name, department_id) VALUES (:key, :name, :department) RETURNING id")
+                .param("key", key)
+                .param("name", UUID.randomUUID().toString())
+                .param("department", insertNamed("departments"))
+                .query(UUID.class)
+                .single();
+        List<UUID> statuses = IntStream.range(0, 4)
+                .mapToObj(position -> JDBC.sql("""
+                                INSERT INTO workflow_statuses (service_id, name, category, position)
+                                VALUES (:service, :name, 'WAITING_FOR_SUPPORT', :position) RETURNING id
+                                """)
+                        .param("service", service)
+                        .param("name", "status " + position)
+                        .param("position", position)
+                        .query(UUID.class)
+                        .single())
+                .toList();
+        for (Person person : world.people()) {
+            EmailAddress email = new EmailAddress(UUID.randomUUID() + "@example.com");
+            Role role = person.staff() ? Role.AGENT : Role.CUSTOMER;
+            UUID id = JDBC.sql("""
+                            INSERT INTO users (email, display_name, role, deactivated_at)
+                            VALUES (:email, 'person', :role, CASE WHEN :active THEN NULL ELSE now() END) RETURNING id
+                            """)
+                    .param("email", email.value())
+                    .param("role", role.name())
+                    .param("active", person.active())
+                    .query(UUID.class)
+                    .single();
+            people.add(new User(new UserId(id), email, "person", role));
+        }
+        for (int person = 0; person < people.size(); person++) {
+            int delegate = world.people().get(person).delegate();
+            if (delegate >= 0) {
+                JDBC.sql("INSERT INTO approval_delegations (user_id, delegate_id) VALUES (:user, :delegate)")
+                        .param("user", people.get(person).id().value())
+                        .param("delegate", people.get(delegate).id().value())
+                        .update();
+            }
+        }
+        List<RequestKey> keys = new ArrayList<>();
+        for (int index = 0; index < world.requests().size(); index++) {
+            ApprovalSpec spec = world.requests().get(index);
+            UUID request = JDBC.sql("""
+                            INSERT INTO service_requests (service_id, number, request_type_name, summary, reporter_id,
+                                status_id)
+                            VALUES (:service, :number, 'type', 'summary', :reporter, :status) RETURNING id
+                            """)
+                    .param("service", service)
+                    .param("number", index + 1)
+                    .param("reporter", people.get(spec.reporter()).id().value())
+                    .param("status", statuses.get(0))
+                    .query(UUID.class)
+                    .single();
+            UUID approval = JDBC.sql("""
+                            INSERT INTO request_approvals (request_id, status_id, approved_status_id,
+                                declined_status_id, approvals_needed)
+                            VALUES (:request, :status, :approved, :declined, :needed) RETURNING id
+                            """)
+                    .param("request", request)
+                    .param("status", statuses.get(spec.current() ? 0 : 1))
+                    .param("approved", statuses.get(2))
+                    .param("declined", statuses.get(3))
+                    .param("needed", spec.approvers().size())
+                    .query(UUID.class)
+                    .single();
+            for (ApproverSpec approver : spec.approvers()) {
+                int delegate = world.people().get(approver.person()).delegate();
+                int decider = approver.byDelegate() && delegate >= 0 ? delegate : approver.person();
+                JDBC.sql("""
+                                INSERT INTO request_approval_approvers (approval_id, user_id, approved_at, decided_by)
+                                VALUES (:approval, :user, CASE WHEN :approved THEN now() END,
+                                    CASE WHEN :approved THEN CAST(:decider AS uuid) END)
+                                """)
+                        .param("approval", approval)
+                        .param("user", people.get(approver.person()).id().value())
+                        .param("approved", approver.approved())
+                        .param("decider", people.get(decider).id().value())
+                        .update();
+            }
+            keys.add(RequestKey.parse(key + "-" + (index + 1)));
+        }
+        return keys;
     }
 
     private static UUID insertNamed(String table) {

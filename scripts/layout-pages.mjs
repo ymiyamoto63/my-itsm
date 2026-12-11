@@ -36,3 +36,28 @@ export function missingPages(routes, checked) {
         `${path} is not in the pages of frontend/e2e/layout.spec.ts: add it so that the layout checks open it`,
     );
 }
+
+export function pagesWithArguments(sources) {
+  return sources.flatMap((source) =>
+    source
+      .split(/(?=\bpath:\s*')/)
+      .slice(1)
+      .filter((route) => !/public:\s*true/.test(route))
+      .map((route) => /^path:\s*'([^']*)'/.exec(route)[1])
+      .map((path) => path.replace(/\/:\w+\?/g, ""))
+      .filter((path) => path.includes(":")),
+  );
+}
+
+export function missingPagesWithArguments(routes, spec) {
+  const opened = [...spec.matchAll(/['`](\/[^'`\s]*)['`]/g)].map((match) => match[1]);
+  return routes
+    .filter((route) => {
+      const pattern = new RegExp(`^${route.replace(/:\w+/g, "(?:\\$\\{[^}]+\\}|[^/]+)")}$`);
+      return !opened.some((path) => pattern.test(path));
+    })
+    .map(
+      (route) =>
+        `${route} takes arguments, but frontend/e2e/layout.spec.ts opens no page like it: add one to pagesWithArguments so that the layout checks open it`,
+    );
+}
