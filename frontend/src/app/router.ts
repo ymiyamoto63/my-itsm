@@ -65,6 +65,12 @@ export function createAppRouter(
       ...onBehalfRoutes,
       { path: '/manual', name: 'manual', component: ManualPage },
       { path: '/glossary', name: 'glossary', component: GlossaryPage },
+      {
+        path: '/functional-spec',
+        name: 'functional-spec',
+        component: () => import('./FunctionalSpecPage.vue'),
+        meta: { roles: ['AGENT', 'ADMIN'] },
+      },
     ],
   })
 

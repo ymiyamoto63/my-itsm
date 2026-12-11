@@ -15,12 +15,12 @@ PostgreSQL と業務システムのデータ設計に詳しいレビュアーと
 
 このスキルで頼まれたときはレビューだけを行う。コード、マイグレーション、設計書は変更せず、本番環境や共有 DB (デモの環境を含む) に対する操作は行わない。結果は返信で報告し、PR は作らない。
 
-AGENTS.md「エラーと発見の再発防止」の「直すのと同じ PR でチェックを足す」は、このレビューでは提案に留める (出力形式の最後の段落)。直す作業は、ユーザーが選んでから別に行う。総点検 (full-audit スキル) の中でこの観点と手順を使うときは、総点検の手順に従って直す。
+AGENTS.md「進め方」の「直すのと同じ PR でチェックを足す」は、このレビューでは提案に留める (出力形式の最後の段落)。直す作業は、ユーザーが選んでから別に行う。総点検 (full-audit スキル) の中でこの観点と手順を使うときは、総点検の手順に従って直す。
 
 ## 調べ方
 
 - `docs/db/README.md` とドメイン別の DB 設計書 (`docs/db/<グループ>.md`) で、共通方針・表の所有者・ドメイン間の参照を把握する。
-- ADR (`docs/adr/`)、`docs/architecture.md`、`docs/db/` から業務要件と設計の意図を、`docs/decisions.md` から受け入れ済みのことを確認する。`docs/roadmap.md` には予定と進行中のフェーズだけがある (完了したフェーズの設計は git の履歴にある)。モデルの整理の経緯は `docs/model-review.md` にある。
+- ADR (`docs/adr/`)、`docs/architecture.md`、`docs/db/` から業務要件と設計の意図を、`docs/decisions.md` から受け入れ済みのことを確認する。`docs/roadmap.md` には予定と進行中のフェーズだけがある (完了したフェーズの設計は git の履歴にある)。
 - 現行スキーマは最新までの Flyway マイグレーションの適用結果を基準とし、設計書と照合する。スキーマだけで判断できない項目は、SQL、アプリケーションのユースケース、API、バッチ、インポート、テストまで追う。
 - まず全ドメインを俯瞰し、依頼・承認・契約・SLA・顧客への公開範囲など、失敗時の影響が大きい処理を深掘りする。既存の CI やテストで保証済みのことと、未検証のことを分ける (下の「このリポジトリでの手がかり」)。
 - 実測や再現が必要な場合は、隔離された使い捨ての DB と合成データに限る。環境や要件が不足する場合は、推測で合否を決めず、何を確認すれば判断できるかを示す。
@@ -63,7 +63,7 @@ CI (backend の verify とリポジトリ全体の検査) が通っていれば�
 
 - `DatabaseSchemaTest`: 外部キーの索引、`_is_known` の CHECK 制約と enum の一致、書くだけで読まれない列、どの表にも主キーか一意の索引があること、ほかの索引の先頭と同じ列の索引 (重複した索引)、避ける型 (`char`・`varchar(n)`・`money`・浮動小数点・`json`・`timetz`・`serial`)、null を許す boolean、ハッシュでない秘密の列 (名前に password・secret・token を含む列)。
 - `DatabaseInvariants`: 表をまたぐ整合。`StatementCountApiTest`: 主な一覧の API の N+1。`SqlClockTest`: SQL で DB の時計を読む関数。`DatabaseUserTest`: アプリが表の持ち主でない DB の利用者で接続すること。
-- `scripts/check-db-docs.mjs`: 論理設計の実体・属性と、表・列の 1 対 1。物理設計の節と ER 図は生成したものと一致。`scripts/check-table-ownership.mjs`: 表の持ち主と、SQL がほかの機能の表を使う向き。`scripts/check-migrations.mjs`: 適用済みのマイグレーションの変更と番号。`scripts/check-dev-data-order.mjs`、`scripts/check-model-review.mjs`。
+- `scripts/check-db-docs.mjs`: 論理設計の実体・属性と、表・列の 1 対 1。物理設計の節と ER 図は生成したものと一致。`scripts/check-table-ownership.mjs`: 表の持ち主と、SQL がほかの機能の表を使う向き。`scripts/check-migrations.mjs`: 適用済みのマイグレーションの変更と番号。`scripts/check-dev-data-order.mjs`。
 
 ### 手で見ること
 
@@ -71,7 +71,7 @@ CI (backend の verify とリポジトリ全体の検査) が通っていれば�
 
 - 論理設計 (観点 1・2・4):
   - 画面や API にある概念なのに表が無く、配列・`jsonb`・区切り文字の文字列の列に押し込んだもの。要素で検索・結合する、要素が別の実体を指す (配列の要素には外部キーを張れない) なら表にする。
-  - 同じ概念の表や列が 2 つある、どの機能からも作られない・読まれない表がある (model-review スキルの観点をモデル全体に当てる。model-review スキルの「残すと決めたもの」と `docs/model-review.md` の記録で決めたことは、新しい根拠が無ければ蒸し返さない)。
+  - 同じ概念の表・型・enum・仕組みが 2 つある (結び付きの持ち方が 3 通り、測り方が 2 つ、入口が 2 つ、など)、どの機能からも作られない・読まれない表がある、上書きの段の重なりや将来のためだけの汎用化がある、同じものの呼び名が DB の論理名・型・API・画面・用語集で違う。docs/decisions.md の「モデル」で残すと決めたものは、新しい根拠が無ければ蒸し返さない。
   - ほかの列から決まる値を重ねて持つ列、種類によって意味の変わる列、番号を付けて並べた列 (`approver1`・`approver2`)。
   - 関連の多重度と、任意か必須かが、NOT NULL・一意制約・中間の表で表せているか。多対多が中間の表になっているか。
   - 削除のときの動き (`ON DELETE CASCADE`・`SET NULL`・制限) が、`docs/db/README.md` の「関連の削除」の方針と業務の意味に合うか。`SELECT conrelid::regclass, conname, confdeltype FROM pg_constraint WHERE contype = 'f'` で一覧し、制限 (`a`) のものは、親を消す操作が先に子を片付けているか、消せないことが画面で分かるかを確かめる。

@@ -1,0 +1,27 @@
+{
+  "requirements": [
+    {
+      "id": "R58-2-1",
+      "behavior": "報告者とスタッフは、報告者と同じ顧客企業のドメインのアドレスを、依頼のメールの共有先に足し外しできる",
+      "tests": [
+        "ParticipantApiTest#theReporterAndStaffCopyARequestToAddressesOfTheReportersCompany",
+        "frontend/e2e/participant.spec.ts > a customer copies the request to a colleague without an account"
+      ]
+    },
+    {
+      "id": "R58-2-2",
+      "behavior": "依頼のメールの共有先は 20 件まで",
+      "tests": ["ParticipantApiTest#aRequestIsCopiedToAtMostTwentyAddresses"]
+    },
+    {
+      "id": "R58-2-3",
+      "behavior": "差出人を確かめられた報告者か担当者のメールの CC にある、アカウントの無いアドレスを共有先にする",
+      "tests": ["MailIntakeApiTest#customersInTheCopyOfTheMailTakePart", "MailIntakeApiTest#onlyAVerifiedReporterOrAgentSharesARequestByCopy"]
+    },
+    {
+      "id": "R58-2-4",
+      "behavior": "共有先からの返信は、お客様に見えない社内メモとして依頼に残し、担当者に知らせる",
+      "tests": ["MailIntakeApiTest#aReplyFromAMailCopyBecomesAnInternalNoteForTheAssignee"]
+    }
+  ]
+}

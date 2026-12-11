@@ -3,6 +3,7 @@ package com.example.backend.analytics.report;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.HashMap;
@@ -180,6 +181,25 @@ class ReportApiTest extends ApiTest {
                         Map.of("metric", "作業開始まで", "met", 0, "breached", 1),
                         Map.of("metric", "初回応答", "met", 1, "breached", 0),
                         Map.of("metric", "解決", "met", 1, "breached", 0)));
+    }
+
+    @Test
+    void aRenamedMetricKeepsItsResultsUnderItsNewName() {
+        String answered = submit(question);
+        assertThat(transition(answered, "RESOLVED", agent)).hasStatusOk();
+        List<Map<String, Object>> metrics =
+                JsonPath.read(body(get("/api/services/" + itServiceKey + "/sla-metrics", admin)), "$.metrics");
+        List<Map<String, Object>> renamed = metrics.stream()
+                .map(metric -> {
+                    Map<String, Object> copy = new HashMap<>(metric);
+                    copy.computeIfPresent("name", (field, name) -> name.equals("初回応答") ? "最初の返信" : name);
+                    return copy;
+                })
+                .toList();
+        assertThat(put("/api/services/" + itServiceKey + "/sla-metrics", Map.of("metrics", renamed), admin))
+                .hasStatusOk();
+
+        assertThat(readAll(report(today, today), "$.sla[*].metric")).containsExactly("最初の返信", "解決");
     }
 
     @Test
