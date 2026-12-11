@@ -23,19 +23,31 @@ class HttpWebhooks implements Webhooks {
 
     private final JsonMapper json;
     private final boolean internalAddressesAllowed;
+    private final boolean plainHttpAllowed;
     private final HttpClient client = HttpClient.newBuilder()
             .connectTimeout(TIMEOUT)
             .followRedirects(HttpClient.Redirect.NEVER)
             .build();
 
     HttpWebhooks(
-            JsonMapper json, @Value("${app.automation.webhooks.internal-addresses-allowed:false}") boolean allowed) {
+            JsonMapper json,
+            @Value("${app.automation.webhooks.internal-addresses-allowed:false}") boolean internalAddressesAllowed,
+            @Value("${app.automation.webhooks.plain-http-allowed:false}") boolean plainHttpAllowed) {
         this.json = json;
-        this.internalAddressesAllowed = allowed;
+        this.internalAddressesAllowed = internalAddressesAllowed;
+        this.plainHttpAllowed = plainHttpAllowed;
+    }
+
+    @Override
+    public boolean accepts(URI url) {
+        return plainHttpAllowed || "https".equals(url.getScheme());
     }
 
     @Override
     public void post(URI url, Object payload) {
+        if (!accepts(url)) {
+            throw new WebhookFailedException("the webhook " + url + " is not https", null);
+        }
         if (!internalAddressesAllowed && pointsInside(url)) {
             throw new WebhookFailedException("the webhook " + url + " points to an internal address", null);
         }

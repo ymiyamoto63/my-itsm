@@ -800,6 +800,7 @@ interface Schemas {
   }
   "com.example.backend.platform.identity.web.OAuthAuthorizationController.ClientResponse": {
     name: string
+    redirectsTo: string
   }
   "com.example.backend.platform.identity.web.OAuthAuthorizationController.DecisionBody": {
     approved: boolean

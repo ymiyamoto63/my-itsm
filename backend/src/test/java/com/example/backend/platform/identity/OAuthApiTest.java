@@ -68,13 +68,28 @@ class OAuthApiTest extends ApiTest {
     }
 
     @Test
+    void theConsentNamesWhereTheAnswerGoes() {
+        String app = "com.example.agent:/callback";
+        String client = register("同じ名前", "https://agents.example.net/cb", app);
+
+        assertThat(read(
+                        get(
+                                "/api/oauth/authorizations?" + authorizeQuery(client, "https://agents.example.net/cb"),
+                                agent),
+                        "$.redirectsTo"))
+                .isEqualTo("agents.example.net");
+        assertThat(read(get("/api/oauth/authorizations?" + authorizeQuery(client, app), agent), "$.redirectsTo"))
+                .isEqualTo("com.example.agent:");
+    }
+
+    @Test
     void theSignedInUserLetsAnAgentActAsThem() {
         String client = register("Claude Code", REDIRECT);
         String authorize = authorizeQuery(client, REDIRECT);
         assertThat(get("/api/oauth/authorizations?" + authorize, agent))
                 .bodyJson()
                 .isLenientlyEqualTo("""
-                        {"name": "Claude Code"}
+                        {"name": "Claude Code", "redirectsTo": "127.0.0.1"}
                         """);
 
         URI redirect = decide(authorize, true);

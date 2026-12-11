@@ -149,6 +149,29 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    void anAgentsMailThatTheRelayDidNotVerifyBecomesAnInternalNote() {
+        String key = read(receive(mail(customerEmail, address, "プリンター", "")), "$.request");
+        String forged = "Authentication-Results: " + MAIL_RELAY + "; dmarc=fail header.from=example.com\r\n"
+                + DMARC_PASSED.replace(MAIL_RELAY, "attacker.example");
+
+        assertThat(read(receive(unverified(mail(agentEmail, address, "Re: [" + key + "] プリンター", "偽の手順"))), "$.outcome"))
+                .isEqualTo("COMMENTED");
+        assertThat(read(
+                        receive(forged + unverified(mail(agentEmail, address, "Re: [" + key + "] プリンター", "偽の URL"))),
+                        "$.outcome"))
+                .isEqualTo("COMMENTED");
+
+        assertThat(readAll(
+                        get("/api/requests/" + key + "/activity", customer),
+                        "$[?(@.change.type == 'COMMENTED')].change.body"))
+                .isEmpty();
+        assertThat(readAll(
+                        get("/api/requests/" + key + "/activity", agent),
+                        "$[?(@.change.type == 'COMMENTED' && @.change.internal == true)].change.body"))
+                .containsExactly("偽の手順", "偽の URL");
+    }
+
+    @Test
     void anAgentOutsideTheItServiceCannotCommentByMail() {
         String key = read(receive(mail(customerEmail, address, "人事の相談", "")), "$.request");
         String handlerEmail = "intake.handler." + itServiceKey.toLowerCase(Locale.ROOT) + "@example.com";
@@ -554,14 +577,20 @@ class MailIntakeApiTest extends ApiTest {
 
     private String header(String from, String to, String subject) {
         messages++;
-        return "Message-ID: <" + itServiceKey + "." + messages + "@mail.example>\r\n"
+        return DMARC_PASSED
+                + "Message-ID: <" + itServiceKey + "." + messages + "@mail.example>\r\n"
                 + "From: Sender <" + from + ">\r\n"
                 + "To: Help <" + to + ">\r\n"
                 + "Subject: " + subject + "\r\n";
     }
 
     private static String withoutMessageId(String raw) {
-        return raw.substring(raw.indexOf("\r\n") + 2);
+        String unverified = unverified(raw);
+        return DMARC_PASSED + unverified.substring(unverified.indexOf("\r\n") + 2);
+    }
+
+    private static String unverified(String raw) {
+        return raw.replace(DMARC_PASSED, "");
     }
 
     private static String base64(String value) {

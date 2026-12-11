@@ -10,6 +10,7 @@
 | --- | --- | --- |
 | `APP_BASE_URL` | 利用者が開く URL (`https://` で始める)。メールのリンクと OAuth の発行者に使う | なし |
 | `APP_INBOUND_MAIL_TOKEN` | メールの中継サービスが `POST /api/inbound-mail` に付けるトークン。32 文字以上の乱数にする | なし |
+| `APP_INBOUND_MAIL_AUTHSERV_ID` | メールの中継サービスが付ける `Authentication-Results` の識別子 (authserv-id)。下の「メールの受付」 | 空 (担当者のメールはすべて社内メモにする) |
 | `APP_MAIL_FROM` | 送るメールの差出人 (`名前 <アドレス>`) | なし |
 | `MAIL_HOST` | 送信に使う SMTP サーバー | なし |
 | `MAIL_PORT` | SMTP のポート | `587` |
@@ -23,6 +24,8 @@
 | `APP_ASSISTANT_CLAUDE_*` | AI アシスタント (README の「AI アシスタント」) | 空 (使わない) |
 | `APP_AUTOMATION_WEBHOOKS_INTERNAL_ADDRESSES_ALLOWED` | 自動化の Webhook とチャットの通知を、内部のアドレス (ループバック、プライベート、リンクローカル、共有のアドレス空間、マルチキャスト) に送ってよいか。社内のネットワークの受け口に送るときだけ `true` にする | `false` |
 
+| `APP_AUTOMATION_WEBHOOKS_PLAIN_HTTP_ALLOWED` | 自動化の Webhook とチャットの通知に、暗号化しない `http://` の URL を保存・送信してよいか。`false` では `https://` だけを受け付ける | `false` |
+
 秘密の値 (トークン、パスワード、API キー) はリポジトリに書かず、ホスティング先の秘密情報の仕組みで渡します。
 
 ## HTTPS
@@ -31,6 +34,17 @@ TLS はアプリの前に置くロードバランサーかリバースプロキ�
 
 - HTTPS で届いた要求には `Strict-Transport-Security` を返します (API は Spring Security、画面は nginx)。HTTP で届いた要求には返しません。
 - `prod` ではログインのクッキーに `Secure` を付け、HTTPS でだけ送らせます。
+
+- `X-Forwarded-For` と `X-Forwarded-Proto` は、前段 (nginx) から届いたものを信じます。Spring は既定でプライベートのアドレスを前段とみなすので、利用者がプライベートのアドレスから直接つなぐ構成 (社内に置くなど) では、`server.tomcat.remoteip.internal-proxies` (環境変数 `SERVER_TOMCAT_REMOTEIP_INTERNAL_PROXIES`) を nginx のアドレスだけに絞ってください。絞らないと、利用者が `X-Forwarded-For` を偽って、IP アドレスごとの試行の上限を逃れられます。
+
+## メールの受付
+
+アプリは、メールの差出人 (`From`) で送った人を決めます。差出人を偽ったメールを防ぐため、中継サービスには次を求めます。
+
+- SPF・DKIM・DMARC で差出人を確かめ、DMARC に不合格のメールを捨てる (`p=reject` に従う)
+- 確かめた結果を `Authentication-Results` ヘッダー (RFC 8601) としてメールのいちばん上に付けて転送する
+
+`APP_INBOUND_MAIL_AUTHSERV_ID` に中継サービスの識別子 (`Authentication-Results: <識別子>; ...` の `<識別子>`) を設定すると、アプリはいちばん上の `Authentication-Results` がその識別子で `dmarc=pass` のときだけ、担当者からのメールをお客様に見える返信にします。それ以外 (ヘッダーが無い、識別子が違う、不合格) の担当者のメールは社内メモとして残し、お客様には見せません。お客様からのメールは、この確かめの結果にかかわらず受け付けます (中継サービスが不合格のメールを捨てる前提)。
 
 ## ログインなどの試行の回数の制限
 

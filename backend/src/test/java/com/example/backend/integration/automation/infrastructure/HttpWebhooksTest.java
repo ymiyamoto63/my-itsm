@@ -36,7 +36,7 @@ class HttpWebhooksTest {
             URI.create("https://desk.example.com/queue/IT-1"),
             Instant.EPOCH);
 
-    private final HttpWebhooks webhooks = new HttpWebhooks(JsonMapper.builder().build(), true);
+    private final HttpWebhooks webhooks = new HttpWebhooks(JsonMapper.builder().build(), true, true);
     private HttpServer server;
 
     @BeforeEach
@@ -55,13 +55,24 @@ class HttpWebhooksTest {
 
     @Test
     void anInternalAddressIsRefusedBeforeAnythingIsSent() {
-        HttpWebhooks guarded = new HttpWebhooks(JsonMapper.builder().build(), false);
+        HttpWebhooks guarded = new HttpWebhooks(JsonMapper.builder().build(), false, true);
 
         assertThatThrownBy(() -> guarded.post(url("/ok"), EVENT)).hasMessageContaining("an internal address");
         assertThatThrownBy(() -> guarded.post(URI.create("http://no-such-host.invalid/hook"), EVENT))
                 .hasMessageContaining("could not be reached");
         assertThatThrownBy(() -> guarded.post(URI.create("http://192.0.2.1:9/hook"), EVENT))
                 .hasMessageContaining("could not be reached");
+    }
+
+    @Test
+    void plainHttpIsRefusedUnlessAllowed() {
+        HttpWebhooks httpsOnly = new HttpWebhooks(JsonMapper.builder().build(), true, false);
+
+        assertThat(httpsOnly.accepts(URI.create("https://hooks.example.com/desk")))
+                .isTrue();
+        assertThat(httpsOnly.accepts(url("/ok"))).isFalse();
+        assertThat(webhooks.accepts(url("/ok"))).isTrue();
+        assertThatThrownBy(() -> httpsOnly.post(url("/ok"), EVENT)).hasMessageContaining("is not https");
     }
 
     @Test

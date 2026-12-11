@@ -57,6 +57,7 @@ test('an agent signs in through the app connection page and calls the MCP server
   await expect(
     user.getByText(`エージェント ${stamp} にあなたのアカウントを使わせますか?`),
   ).toBeVisible()
+  await expect(user.getByText('許可すると、トークンは 127.0.0.1 に渡ります。')).toBeVisible()
   await user.getByRole('button', { name: '許可する' }).click()
   await user.waitForURL(`${callback}?**`)
   const answer = new URL(user.url())

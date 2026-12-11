@@ -128,14 +128,15 @@ public class MailIntake {
             return MailOutcome.ignored(MailOutcome.Kind.EMPTY_REPLY);
         }
         boolean reporting = request.isReportedBy(sender);
-        if (!reporting && staffReplies.lackApprover(request, sender)) {
+        boolean internal = !reporting && !mail.senderVerified();
+        if (!reporting && !internal && staffReplies.lackApprover(request, sender)) {
             return MailOutcome.ignored(MailOutcome.Kind.NO_APPROVER);
         }
         List<Attachment> files = save(sender, mail);
         if (reporting) {
             replies.reply(request, sender, body, files);
         } else {
-            staffReplies.send(request, sender, new ActivityChange.Commented(body, false, files));
+            staffReplies.send(request, sender, new ActivityChange.Commented(body, internal, files));
         }
         return new MailOutcome(MailOutcome.Kind.COMMENTED, request.key());
     }

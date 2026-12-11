@@ -84,7 +84,7 @@ compose と `spring-boot:test-run` は `dev` プロファイルで起動し、�
 
 AI アシスタント: バックエンドの中で Claude を呼びます ([ADR 0004](docs/adr/0004-ai-assistant-runs-in-the-app-with-screen-authorization.md))。費用を Azure の請求にまとめるため、Microsoft Foundry の Claude のデプロイを使います。Foundry のリソース名を `app.assistant.claude.foundry-resource` (環境変数 `APP_ASSISTANT_CLAUDE_FOUNDRY_RESOURCE`) に、デプロイのキーを `app.assistant.claude.api-key` (`APP_ASSISTANT_CLAUDE_API_KEY`) に、デプロイ名を `app.assistant.claude.model` (`APP_ASSISTANT_CLAUDE_MODEL`、既定は `claude-sonnet-5-5`) に設定すると、`https://<リソース名>.services.ai.azure.com/anthropic` を呼びます。リソース名を空にすると Anthropic の API を直接呼びます。キーが空のあいだは「AI に接続されていません」と返します。デモのサーバーでは、サーバーの `.env` にこの 3 つを書き足して、バックエンドを起動し直します。
 
-開発用データでは、ネットワークのサービスがメールを `net@support.my-itsm.example` で受け付けます。本番ではメールの中継サービスから `POST /api/inbound-mail` に生のメールを転送し、`app.inbound-mail.token` (環境変数 `APP_INBOUND_MAIL_TOKEN`) と同じトークンを `Authorization: Bearer` で送らせます。`dev` プロファイルのトークンは `dev-inbound-mail-token` です。手で試す:
+開発用データでは、ネットワークのサービスがメールを `net@support.my-itsm.example` で受け付けます。本番ではメールの中継サービスから `POST /api/inbound-mail` に生のメールを転送し、`app.inbound-mail.token` (環境変数 `APP_INBOUND_MAIL_TOKEN`) と同じトークンを `Authorization: Bearer` で送らせます。`dev` プロファイルのトークンは `dev-inbound-mail-token` です。担当者からのメールは、中継サービスの `Authentication-Results` が `dmarc=pass` のときだけお客様に見える返信になり、それ以外は社内メモになります (docs/production.md の「メールの受付」。`dev` プロファイルでは中継サービスを決めていないので、いつも社内メモ)。手で試す:
 
 ```bash
 printf 'Message-ID: <1@example>\r\nFrom: customer@example.com\r\nTo: net@support.my-itsm.example\r\nSubject: VPN がつながらない\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n朝から本社につながりません\r\n' \

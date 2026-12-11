@@ -27,6 +27,7 @@ BEGIN
     EXECUTE format('GRANT USAGE ON SCHEMA public TO %I', '${appDatabaseUser}');
     EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO %I', '${appDatabaseUser}');
     EXECUTE format('REVOKE ALL ON ${flyway:table} FROM %I', '${appDatabaseUser}');
+    EXECUTE format('REVOKE UPDATE, DELETE, TRUNCATE ON audit_entries FROM %I', '${appDatabaseUser}');
     EXECUTE format('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO %I', '${appDatabaseUser}');
     EXECUTE format(
         'ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO %I',

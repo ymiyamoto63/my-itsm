@@ -34,6 +34,12 @@ class ParticipantApiTest extends ApiTest {
         bob = signedIn("participant.bob@example.com", "ボブ", "CUSTOMER");
         carol = signedIn("participant.carol@example.com", "キャロル", "CUSTOMER");
         signedIn("participant.dave@example.com", "デイブ", "CUSTOMER");
+        signedIn("participant.erin@example.com", "エリン", "CUSTOMER");
+        inOneCompany(
+                "participant.alice@example.com",
+                "participant.bob@example.com",
+                "participant.carol@example.com",
+                "participant.dave@example.com");
         bobId = idOf("participant.bob@example.com");
         itServiceKey = "PT" + KEYS.incrementAndGet();
         assertThat(post("/api/services", Map.of("key", itServiceKey, "name", "参加者", "description", ""), admin))
@@ -108,14 +114,38 @@ class ParticipantApiTest extends ApiTest {
             String email =
                     "participant" + itServiceKey.toLowerCase(java.util.Locale.ROOT) + "." + index + "@example.com";
             signedIn(email, "参加者 " + index, "CUSTOMER");
+            inOneCompany("participant.alice@example.com", email);
             assertThat(add(key, email, agent)).hasStatusOk();
         });
         String extra = "participant" + itServiceKey.toLowerCase(java.util.Locale.ROOT) + ".extra@example.com";
         signedIn(extra, "21 人目", "CUSTOMER");
+        inOneCompany("participant.alice@example.com", extra);
 
         assertThat(add(key, extra, agent)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(add(key, "participant" + itServiceKey.toLowerCase(java.util.Locale.ROOT) + ".0@example.com", agent))
                 .hasStatusOk();
+    }
+
+    @Test
+    void onlyPeopleOfTheReportersCompanyTakePart() {
+        String key = submit();
+        signedIn("participant.frank@example.com", "フランク", "CUSTOMER");
+        inOneCompany("participant.erin@example.com", "participant.frank@example.com");
+
+        assertThat(add(key, "participant.erin@example.com", alice)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(add(key, "participant.erin@example.com", agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(add(key, "participant.erin@example.com", admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        inOneCompany("participant.alice@example.com", "participant.erin@example.com");
+        assertThat(readAll(add(key, "participant.erin@example.com", alice), "$[*].displayName"))
+                .containsExactly("エリン");
+    }
+
+    @Test
+    void customersOutsideEveryCompanyTakeNoPart() {
+        String key = submit();
+        signedIn("participant.loner@example.com", "ひとり", "CUSTOMER");
+
+        assertThat(add(key, "participant.loner@example.com", agent)).hasStatus(HttpStatus.BAD_REQUEST);
     }
 
     @Test
