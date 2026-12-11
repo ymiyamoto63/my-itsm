@@ -50,6 +50,35 @@ class ApiDescriptionTest extends ApiTest {
     }
 
     @Test
+    void everyResponseWithABodyDescribesIt() throws IOException {
+        JsonNode api = JSON.readTree(Files.readString(COMMITTED, StandardCharsets.UTF_8));
+        List<String> undescribed = new ArrayList<>();
+        for (Map.Entry<String, JsonNode> path : api.path("paths").properties()) {
+            for (Map.Entry<String, JsonNode> operation : path.getValue().properties()) {
+                for (Map.Entry<String, JsonNode> response :
+                        operation.getValue().path("responses").properties()) {
+                    JsonNode content = response.getValue().path("content");
+                    String where = operation.getKey() + " " + path.getKey() + " " + response.getKey();
+                    if (content.isObject() && content.isEmpty()) {
+                        undescribed.add(where);
+                    }
+                    for (JsonNode media : content) {
+                        JsonNode schema = media.path("schema");
+                        if (schema.isEmpty()
+                                || (schema.has("items") && schema.path("items").isEmpty())) {
+                            undescribed.add(where);
+                        }
+                    }
+                }
+            }
+        }
+
+        assertThat(undescribed)
+                .as("responses whose schema the API description lost (look for a graceful exception in the log)")
+                .isEmpty();
+    }
+
+    @Test
     void noResponseCarriesAPasswordOrAHash() throws IOException {
         JsonNode api = JSON.readTree(Files.readString(COMMITTED, StandardCharsets.UTF_8));
         JsonNode schemas = api.path("components").path("schemas");

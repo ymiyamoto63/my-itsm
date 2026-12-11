@@ -83,11 +83,12 @@ erDiagram
 | サービス | `service_id` | |
 | 名前 | `name` | |
 | 有効 | `enabled` | |
-| きっかけ | `fires_on` | `REQUEST_CREATED` (依頼の作成)・`STATUS_CHANGED`・`COMMENT_ADDED`・`REQUEST_IDLE` (一定時間更新なし)・`SLA_NEARLY_BREACHED` (SLA の期限が近い) など。一覧はバックエンドの `Trigger` と同じ |
+| きっかけ | `fires_on` | `REQUEST_CREATED` (依頼の作成)・`STATUS_CHANGED`・`COMMENT_ADDED`・`REQUEST_IDLE` (お客様とのやり取りがないまま時間がたった)・`STATUS_UNCHANGED` (同じステータスのまま時間がたった)・`SLA_NEARLY_BREACHED` (SLA の期限が近い) など。一覧はバックエンドの `Trigger` と同じ |
 | 条件 | `conditions` | 依頼が満たすべき条件の一覧 |
 | 操作 | `actions` | 実行する操作の一覧 |
 | 作成日時 | `created_at` | |
-| 待つ分 | `wait_minutes` | 時間で決まるきっかけ (`REQUEST_IDLE`・`SLA_NEARLY_BREACHED`) だけが持つ |
+| 待つ量 | `delay_amount` | 時間で決まるきっかけ (`REQUEST_IDLE`・`STATUS_UNCHANGED`・`SLA_NEARLY_BREACHED`) だけが持つ。数え方が分なら分、営業日なら日 |
+| 数え方 | `delay_unit` | `MINUTES` (暦の分)・`WORKING_MINUTES` (主管部の営業時間の分)・`BUSINESS_DAYS` (営業日)。`SLA_NEARLY_BREACHED` は `MINUTES` だけ |
 
 ### 自動化の実行記録 (`automation_runs`)
 
@@ -227,15 +228,18 @@ erDiagram
 | 6 | `conditions` | 条件 | `jsonb` | NOT NULL |  |  |
 | 7 | `actions` | 操作 | `jsonb` | NOT NULL |  |  |
 | 8 | `created_at` | 作成日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
-| 9 | `wait_minutes` | 待つ分 | `integer` | NULL |  |  |
+| 9 | `delay_amount` | 待つ量 | `integer` | NULL |  |  |
+| 10 | `delay_unit` | 数え方 | `text` | NULL |  |  |
 
 制約
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
-| `automation_rules_fires_on_is_known` | 検査 |  | `CHECK ((fires_on = ANY (ARRAY['REQUEST_CREATED'::text, 'STATUS_CHANGED'::text, 'CUSTOMER_REPLIED'::text, 'COMMENT_ADDED'::text, 'PRIORITY_CHANGED'::text, 'ASSIGNEE_CHANGED'::text, 'REQUEST_IDLE'::text, 'SLA_NEARLY_BREACHED'::text])))` |
-| `automation_rules_timed_triggers_wait` | 検査 |  | `CHECK (((fires_on = ANY (ARRAY['REQUEST_IDLE'::text, 'SLA_NEARLY_BREACHED'::text])) = (wait_minutes IS NOT NULL)))` |
-| `automation_rules_wait_is_positive` | 検査 |  | `CHECK ((wait_minutes > 0))` |
+| `automation_rules_delay_is_positive` | 検査 |  | `CHECK ((delay_amount > 0))` |
+| `automation_rules_delay_unit_is_known` | 検査 |  | `CHECK ((delay_unit = ANY (ARRAY['MINUTES'::text, 'WORKING_MINUTES'::text, 'BUSINESS_DAYS'::text])))` |
+| `automation_rules_fires_on_is_known` | 検査 |  | `CHECK ((fires_on = ANY (ARRAY['REQUEST_CREATED'::text, 'STATUS_CHANGED'::text, 'CUSTOMER_REPLIED'::text, 'COMMENT_ADDED'::text, 'PRIORITY_CHANGED'::text, 'ASSIGNEE_CHANGED'::text, 'REQUEST_IDLE'::text, 'STATUS_UNCHANGED'::text, 'SLA_NEARLY_BREACHED'::text])))` |
+| `automation_rules_sla_delays_in_minutes` | 検査 |  | `CHECK (((fires_on <> 'SLA_NEARLY_BREACHED'::text) OR (delay_unit = 'MINUTES'::text)))` |
+| `automation_rules_timed_triggers_have_a_delay` | 検査 |  | `CHECK ((((fires_on = ANY (ARRAY['REQUEST_IDLE'::text, 'STATUS_UNCHANGED'::text, 'SLA_NEARLY_BREACHED'::text])) = (delay_amount IS NOT NULL)) AND ((delay_amount IS NULL) = (delay_unit IS NULL))))` |
 | `automation_rules_service_id_fkey` | 外部キー | [`services`](platform.md#services) [platform] | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
 | `automation_rules_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
