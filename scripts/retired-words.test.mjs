@@ -48,7 +48,7 @@ test('reports the retired concepts wherever the code or the docs still name them
   )
 })
 
-test('leaves the applied migrations, their names and the roadmap history alone', () => {
+test('leaves the applied migrations and their names alone, but checks the roadmap', () => {
   assert.deepEqual(
     retiredWordProblems([
       { path: 'backend/src/main/resources/db/migration/V71__add_tenants.sql', text: 'CREATE TABLE tenants ();' },
@@ -56,7 +56,10 @@ test('leaves the applied migrations, their names and the roadmap history alone',
       { path: 'docs/db/platform.md', text: '作成したマイグレーション: `V76__add_tenant_name_and_logo.sql`' },
       { path: 'backend/src/main/resources/db/dev/R__dev_tenants.sql', text: 'INSERT INTO tenants;' },
     ]),
-    ['backend/src/main/resources/db/dev/R__dev_tenants.sql:1: 廃止した テナント (フェーズ 31 で廃止。顧客企業は組織で表す) の語が残っている'],
+    [
+      'docs/roadmap.md:1: 廃止した テナント (フェーズ 31 で廃止。顧客企業は組織で表す) の語が残っている',
+      'backend/src/main/resources/db/dev/R__dev_tenants.sql:1: 廃止した テナント (フェーズ 31 で廃止。顧客企業は組織で表す) の語が残っている',
+    ],
   )
 })
 
