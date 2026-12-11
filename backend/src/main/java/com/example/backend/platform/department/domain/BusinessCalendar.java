@@ -17,6 +17,7 @@ import java.util.stream.Stream;
 public record BusinessCalendar(ZoneId zone, List<WorkingDay> workingDays, List<Holiday> holidays) {
 
     public static final int MAX_HOLIDAYS = 400;
+    private static final int YEARS_SEARCHED = 10;
 
     public static BusinessCalendar standard() {
         return new BusinessCalendar(
@@ -75,14 +76,16 @@ public record BusinessCalendar(ZoneId zone, List<WorkingDay> workingDays, List<H
             throw new InvalidInputException("count at least one working day");
         }
         LocalDate date = from.atZone(zone).toLocalDate();
+        LocalDate giveUpAt = date.plusYears(YEARS_SEARCHED);
         int counted = 0;
-        while (true) {
+        while (date.isBefore(giveUpAt)) {
             date = date.plusDays(1);
             Optional<WorkingDay> working = workingDayOn(date);
             if (working.isPresent() && ++counted == days) {
                 return date.atTime(working.get().start()).atZone(zone).toInstant();
             }
         }
+        throw new IllegalStateException("no working day within " + YEARS_SEARCHED + " years");
     }
 
     private Optional<WorkingDay> workingDayOn(LocalDate date) {
