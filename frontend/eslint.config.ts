@@ -12,6 +12,18 @@ const staleQueryClient = {
     'QueryClient.clear() detaches mounted useQuery observers, so they keep showing stale data such as the previous user. Use removeQueries or setQueryData instead.',
 }
 
+const browserDialogs = ['alert', 'confirm', 'prompt'].map((name) => ({
+  name,
+  message:
+    "The browser's own dialogs look unlike the app and block the page. Ask with confirmAction from @/shared/ui/confirm and report with notify from @/shared/ui/toast.",
+}))
+
+const browserStorage = ['localStorage', 'sessionStorage'].map((name) => ({
+  name,
+  message:
+    'What the browser keeps stays for the next person on a shared device. Keep settings with readStored and writeStored from @/shared/ui/stored, and text people type with useStoredDraft from @/shared/ui/stored-draft, which is cleared at sign-in and sign-out.',
+}))
+
 const requestKeyInPath = /\/[A-Z][A-Z0-9]*-[0-9]+\b/.source
 
 export default defineConfigWithVueTs(
@@ -80,14 +92,15 @@ export default defineConfigWithVueTs(
             "The browser's own dialogs look unlike the app and block the page. Ask with confirmAction from @/shared/ui/confirm and report with notify from @/shared/ui/toast.",
         })),
       ],
-      'no-restricted-globals': [
-        'error',
-        ...['alert', 'confirm', 'prompt'].map((name) => ({
-          name,
-          message:
-            "The browser's own dialogs look unlike the app and block the page. Ask with confirmAction from @/shared/ui/confirm and report with notify from @/shared/ui/toast.",
-        })),
-      ],
+      'no-restricted-globals': ['error', ...browserDialogs, ...browserStorage],
+    },
+  },
+
+  {
+    name: 'app/storage-access',
+    files: ['src/shared/ui/stored.ts', 'src/shared/ui/stored-draft.ts'],
+    rules: {
+      'no-restricted-globals': ['error', ...browserDialogs],
     },
   },
 

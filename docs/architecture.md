@@ -106,6 +106,7 @@ src/
 - **Prettier**: フォーマット。`npm run format` で自動修正。
 - **ESLint**: typescript-eslint の strict-type-checked と stylistic-type-checked、eslint-plugin-vue の recommended、eslint-plugin-vuejs-accessibility の recommended (ラベルの無い入力、キーボードで操作できない要素、`autofocus` など。ラベルは入れ子と `for` のどちらかでよい)。警告も 0 件でなければ失敗。テストのファイルには @vitest/eslint-plugin の recommended (アサーションの無いテスト、条件付きのアサーション、飛ばしたテストなどを検出) を、E2E には eslint-plugin-playwright のうちテストの正しさに関わる規則 (アサーションの無いテスト、`await` の付け忘れ、条件付きのアサーション、飛ばしたテスト、必ず通るアサーションなど) を、どれもエラーとして使う。`QueryClient.clear()` は禁止 (表示中の `useQuery` がキャッシュから切り離され、ログアウト後も前の利用者の情報を表示し続けるため。`removeQueries` を使う)。
 - **テストの順序のランダム化**: Vitest はテストを毎回ランダムな順で実行する (`vitest.config.ts` の `sequence.shuffle`)。失敗した順序は、出力の乱数の種を `npx vitest run --sequence.seed=<種>` に渡すと再現できる。
+- **ブラウザーに残すもの**: ESLint の `no-restricted-globals` が、`src/shared/ui/stored.ts` と `src/shared/ui/stored-draft.ts` の外での `localStorage`・`sessionStorage` の直接の利用を禁じる。共用の端末で次の利用者に残らないよう、利用者が打った文は `useStoredDraft` (`draft.` で始まるキー、ログインとログアウトで消える) で残すため。
 - **vue-tsc**: 型チェック (`noUncheckedIndexedAccess` 有効)。
 - **knip**: 使われていないファイル、export、依存パッケージ。
 - **文言のテスト** (`src/app/__tests__/messages.spec.ts`): コードが参照する i18n キーがすべて定義されていること、定義したキーがすべて使われていること。`` t(`prefix.${x}`) `` のような動的なキーは、その接頭辞で始まるキーを使用中とみなす。
