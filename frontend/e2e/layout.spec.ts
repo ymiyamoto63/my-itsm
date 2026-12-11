@@ -192,10 +192,27 @@ async function pagesWithArguments(page: Page, request: APIRequestContext) {
     id: string
   }[]
   const documentPages = departments.slice(0, 1).map((each) => `/departments/${each.id}/documents`)
-  expect(requestPages).toHaveLength(1)
-  expect(formPages).toHaveLength(1)
-  expect(documentPages).toHaveLength(1)
-  return [...requestPages, ...formPages, ...documentPages]
+  const firstIds = async (path: string) =>
+    ((await (await page.request.get(path)).json()) as { id: string }[])
+      .slice(0, 1)
+      .map((each) => each.id)
+  const assetPages = (await firstIds('api/assets')).map((id) => `/assets/${id}`)
+  const alertPages = (await firstIds('api/services/NET/alerts')).map((id) => `/alerts/${id}`)
+  const articlePages = (await firstIds('api/services/NET/articles')).map(
+    (id) => `/portal/NET/articles/${id}`,
+  )
+  const customerRequestPages = found.map((each) => `/requests/${each.key}`)
+  const opened = [
+    ...requestPages,
+    ...customerRequestPages,
+    ...formPages,
+    ...documentPages,
+    ...assetPages,
+    ...alertPages,
+    ...articlePages,
+  ]
+  expect(opened).toHaveLength(7)
+  return opened
 }
 
 test('nothing sticks over the content that follows it on a wide screen', async ({
