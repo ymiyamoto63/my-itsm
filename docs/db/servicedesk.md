@@ -188,9 +188,12 @@ erDiagram
 erDiagram
     request_approvals["依頼の承認"]
     request_approval_approvers["依頼の承認者"]
+    approval_delegations["承認の代理"]
     users["利用者 [platform]"]
     workflow_statuses["ステータス [platform]"]
     service_requests["依頼"]
+    users ||--o{ approval_delegations : "代理"
+    users ||--o| approval_delegations : "承認者"
     request_approvals ||--o{ request_approval_approvers : "承認"
     users ||--o{ request_approval_approvers : "承認者"
     workflow_statuses ||--o{ request_approvals : "承認したときのステータス"
@@ -222,6 +225,15 @@ erDiagram
 | 承認 | `approval_id` | |
 | 承認者 | `user_id` | |
 | 承認日時 | `approved_at` | この承認者が承認した日時。まだなら空 |
+
+### 承認の代理 (`approval_delegations`)
+
+不在のスタッフが、自分が承認者の依頼の承認を任せたほかのスタッフ。設定がある間、代理の人は承認者の代わりに 1 回だけ承認か却下ができる (承認は承認者の分として数える)。期間は持たず、本人が解除するまで続く。代理の代理はたどらない。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 承認者 | `user_id` | 承認を任せるスタッフ。1 人に 1 つ。利用者を消すと一緒に消える |
+| 代理 | `delegate_id` | 任されたスタッフ。承認者と異なる。利用者を消すと一緒に消える |
 
 ## スタッフ用の項目とタスク
 
@@ -562,6 +574,7 @@ erDiagram
 | [`request_key_aliases`](#request_key_aliases) | 依頼の元の番号 | 依頼 | `V109__create_request_key_aliases.sql` |
 | [`request_approvals`](#request_approvals) | 依頼の承認 | 承認 | `V13__create_approvals.sql` |
 | [`request_approval_approvers`](#request_approval_approvers) | 依頼の承認者 | 承認 | `V13__create_approvals.sql` |
+| [`approval_delegations`](#approval_delegations) | 承認の代理 | 承認 | `V134__add_approval_delegations.sql` |
 | [`staff_fields`](#staff_fields) | スタッフ用の項目 | スタッフ用の項目とタスク | `V50__create_staff_fields.sql` |
 | [`staff_field_values`](#staff_field_values) | スタッフ用の項目の値 | スタッフ用の項目とタスク | `V50__create_staff_fields.sql` |
 | [`request_type_tasks`](#request_type_tasks) | リクエストタイプのタスクのテンプレート | スタッフ用の項目とタスク | `V80__add_task_templates.sql` |
@@ -952,6 +965,31 @@ erDiagram
 | --- | --- | --- | --- |
 | `request_approval_approvers_pkey` | 一意 | 制約 | `btree (approval_id, user_id)` |
 | `request_approval_approvers_user_id_idx` |  |  | `btree (user_id)` |
+
+#### approval_delegations
+
+論理名: 承認の代理 / 主題領域: 承認 / 作成したマイグレーション: `V134__add_approval_delegations.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `user_id` | 承認者 | `uuid` | NOT NULL |  | FK, PK |
+| 2 | `delegate_id` | 代理 | `uuid` | NOT NULL |  | FK |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `approval_delegations_not_to_oneself` | 検査 |  | `CHECK ((delegate_id <> user_id))` |
+| `approval_delegations_delegate_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (delegate_id) REFERENCES users(id) ON DELETE CASCADE` |
+| `approval_delegations_user_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE` |
+| `approval_delegations_pkey` | 主キー |  | `PRIMARY KEY (user_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `approval_delegations_delegate` |  |  | `btree (delegate_id)` |
+| `approval_delegations_pkey` | 一意 | 制約 | `btree (user_id)` |
 
 ### スタッフ用の項目とタスク の表
 

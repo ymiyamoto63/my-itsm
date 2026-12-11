@@ -7,6 +7,7 @@ import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.platform.workflow.domain.StatusLabel;
+import com.example.backend.servicedesk.delegation.domain.ApprovalDelegation;
 import com.example.backend.servicedesk.request.domain.Activity;
 import com.example.backend.servicedesk.request.domain.ActivityChange;
 import com.example.backend.servicedesk.request.domain.ActivityId;
@@ -214,7 +215,12 @@ class RequestNoticesTest {
 
     @Test
     void approversAreAskedToDecide() {
-        assertThat(notices.forApproval(request(null), List.of(AGENT, ADMIN)))
+        assertThat(notices.forApproval(
+                        request(null),
+                        List.of(AGENT, ADMIN),
+                        List.of(
+                                new ApprovalDelegation(ADMIN.id(), BOB),
+                                new ApprovalDelegation(new UserId(UUID.randomUUID()), ALICE))))
                 .satisfiesExactly(
                         notice -> {
                             assertThat(notice.recipient()).isEqualTo(AGENT.id());
@@ -224,7 +230,15 @@ class RequestNoticesTest {
                                     .contains("アリス さんの依頼「PC が動かない」の承認をお願いします。")
                                     .endsWith("https://desk.example.com/requests/IT-7\n");
                         },
-                        notice -> assertThat(notice.recipient()).isEqualTo(ADMIN.id()));
+                        notice -> assertThat(notice.recipient()).isEqualTo(ADMIN.id()),
+                        notice -> {
+                            assertThat(notice.recipient()).isEqualTo(BOB.id());
+                            assertThat(notice.subject()).isEqualTo("[IT-7] 承認をお願いします: PC が動かない");
+                            assertThat(notice.body())
+                                    .startsWith("ボブ さん\n")
+                                    .contains("管理者 さんの代理として、アリス さんの依頼「PC が動かない」の承認をお願いします。")
+                                    .endsWith("https://desk.example.com/requests/IT-7\n");
+                        });
     }
 
     @Test

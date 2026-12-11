@@ -1218,6 +1218,16 @@ interface Schemas {
   "com.example.backend.servicedesk.commentedit.web.CommentEditController.EditBody": {
     body: string
   }
+  "com.example.backend.servicedesk.delegation.web.ApprovalDelegationController.DelegateBody": {
+    email: string
+  }
+  "com.example.backend.servicedesk.delegation.web.ApprovalDelegationController.DelegateResponse": {
+    displayName: string
+    id: string
+  }
+  "com.example.backend.servicedesk.delegation.web.ApprovalDelegationController.DelegationResponse": {
+    delegate?: Schemas["com.example.backend.servicedesk.delegation.web.ApprovalDelegationController.DelegateResponse"] | null
+  }
   "com.example.backend.servicedesk.intakeservice.web.IntakeServiceController.ContractResponse": {
     applied: boolean
     endsOn?: string | null
@@ -1463,12 +1473,17 @@ interface Schemas {
     approvedBy: (Schemas["com.example.backend.servicedesk.request.web.ParticipantResponse"])[]
     approvers: (Schemas["com.example.backend.servicedesk.request.web.ParticipantResponse"])[]
     awaitsYou: boolean
+    delegations: (Schemas["com.example.backend.servicedesk.request.web.RequestResponse.Delegation"])[]
     needed: number
   }
   "com.example.backend.servicedesk.request.web.RequestResponse.ChangePlanResponse": {
     end: string
     risk: "LOW" | "MEDIUM" | "HIGH"
     start: string
+  }
+  "com.example.backend.servicedesk.request.web.RequestResponse.Delegation": {
+    approverId: string
+    delegate: Schemas["com.example.backend.servicedesk.request.web.ParticipantResponse"]
   }
   "com.example.backend.servicedesk.request.web.RequestResponse.OrganizationRef": {
     id: string
@@ -1798,6 +1813,24 @@ export interface Operations {
     }
     query: never
     body: Schemas["com.example.backend.platform.identity.web.PasswordBody"]
+    response: never
+  }
+  "GET /api/account/approval-delegate": {
+    path: never
+    query: never
+    body: never
+    response: Schemas["com.example.backend.servicedesk.delegation.web.ApprovalDelegationController.DelegationResponse"]
+  }
+  "PUT /api/account/approval-delegate": {
+    path: never
+    query: never
+    body: Schemas["com.example.backend.servicedesk.delegation.web.ApprovalDelegationController.DelegateBody"]
+    response: Schemas["com.example.backend.servicedesk.delegation.web.ApprovalDelegationController.DelegationResponse"]
+  }
+  "DELETE /api/account/approval-delegate": {
+    path: never
+    query: never
+    body: never
     response: never
   }
   "PUT /api/account/password": {

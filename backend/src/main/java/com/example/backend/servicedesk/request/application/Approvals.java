@@ -1,6 +1,7 @@
 package com.example.backend.servicedesk.request.application;
 
 import com.example.backend.platform.identity.domain.User;
+import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.application.ItServiceReach;
 import com.example.backend.platform.workflow.domain.WorkflowStatus;
 import com.example.backend.servicedesk.request.domain.ActivityChange;
@@ -60,9 +61,8 @@ public class Approvals {
         if (approval == null) {
             throw new ConflictException(key.value() + " is not waiting for approval");
         }
-        if (!approval.awaits(approver)) {
-            throw new ForbiddenException("only its approvers can decide on " + key.value());
-        }
+        UserId slot = approval.slotFor(approver)
+                .orElseThrow(() -> new ForbiddenException("only its approvers can decide on " + key.value()));
         if (!reach.mayApprove(approver, key.itService())) {
             throw new ForbiddenException(approver.displayName() + " can no longer approve in " + key.value());
         }
@@ -72,7 +72,7 @@ public class Approvals {
         if (outcome.isPresent()) {
             statusChanges.move(request, actor, outcome.get());
         } else {
-            approvals.approve(request.id(), approver.id(), clock.instant());
+            approvals.approve(request.id(), slot, clock.instant());
         }
         return requests.findByKey(key).orElseThrow();
     }

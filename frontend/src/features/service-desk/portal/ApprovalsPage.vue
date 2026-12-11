@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import { isStaff, useCurrentUser } from '@/features/platform/auth'
+import { DelegationCard } from '@/features/service-desk/approver'
 import { useApprovals, useReplyApprovals } from '@/features/service-desk/request'
 import { cardClass } from '@/shared/ui/classes'
 import EmptyState from '@/shared/ui/EmptyState.vue'
@@ -19,7 +20,8 @@ const replies = useReplyApprovals(staff)
 
 <template>
   <AppPage :title="t('portal.approvals.title')" :lead="t('portal.approvals.lead')"
-    ><QueryState :queries="[approvals]">
+    ><DelegationCard v-if="staff" class="mt-6" />
+    <QueryState :queries="[approvals]">
       <EmptyState
         v-if="approvals.data.value?.length === 0"
         class="mt-6"

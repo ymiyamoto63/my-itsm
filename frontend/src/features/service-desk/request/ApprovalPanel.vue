@@ -8,9 +8,21 @@ const props = defineProps<{ request: ServiceRequest }>()
 
 const { t } = useI18n()
 const decide = useDecideApproval(() => props.request.key)
-const approvers = computed(
-  () => props.request.approval?.approvers.map((approver) => approver.displayName).join('、') ?? '',
-)
+const approvers = computed(() => {
+  const approval = props.request.approval
+  if (!approval) return ''
+  return approval.approvers
+    .map((approver) => {
+      const delegation = approval.delegations.find((entry) => entry.approverId === approver.id)
+      return delegation
+        ? t('request.approval.delegated', {
+            name: approver.displayName,
+            delegate: delegation.delegate.displayName,
+          })
+        : approver.displayName
+    })
+    .join('、')
+})
 const approvedBy = computed(
   () => props.request.approval?.approvedBy.map((approver) => approver.displayName).join('、') ?? '',
 )

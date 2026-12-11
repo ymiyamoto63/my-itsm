@@ -52,8 +52,14 @@ record RequestResponse(
 
     record ChangePlanResponse(ChangeRisk risk, Instant start, Instant end) {}
 
+    record Delegation(UUID approverId, ParticipantResponse delegate) {}
+
     record Approval(
-            List<ParticipantResponse> approvers, List<ParticipantResponse> approvedBy, int needed, boolean awaitsYou) {}
+            List<ParticipantResponse> approvers,
+            List<ParticipantResponse> approvedBy,
+            List<Delegation> delegations,
+            int needed,
+            boolean awaitsYou) {}
 
     static RequestResponse of(ServiceRequest request, User viewer) {
         return new RequestResponse(
@@ -92,6 +98,11 @@ record RequestResponse(
                                         .toList(),
                                 request.approval().approvedBy().stream()
                                         .map(ParticipantResponse::of)
+                                        .toList(),
+                                request.approval().delegations().stream()
+                                        .map(delegation -> new Delegation(
+                                                delegation.delegator().value(),
+                                                ParticipantResponse.of(delegation.delegate())))
                                         .toList(),
                                 request.approval().needed(),
                                 request.approval().awaits(viewer)),
