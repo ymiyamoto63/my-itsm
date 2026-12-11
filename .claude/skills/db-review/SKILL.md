@@ -63,7 +63,7 @@ CI (backend の verify とリポジトリ全体の検査) が通っていれば�
 
 - `DatabaseSchemaTest`: 外部キーの索引、`_is_known` の CHECK 制約と enum の一致、書くだけで読まれない列、どの表にも主キーか一意の索引があること、ほかの索引の先頭と同じ列の索引 (重複した索引)、避ける型 (`char`・`varchar(n)`・`money`・浮動小数点・`json`・`timetz`・`serial`)、null を許す boolean、ハッシュでない秘密の列 (名前に password・secret・token を含む列)。
 - `DatabaseInvariants`: 表をまたぐ整合。`StatementCountApiTest`: 主な一覧の API の N+1。`SqlClockTest`: SQL で DB の時計を読む関数。`DatabaseUserTest`: アプリが表の持ち主でない DB の利用者で接続すること。
-- `scripts/check-db-docs.mjs`: 論理設計の実体・属性と、表・列の 1 対 1。物理設計の節と ER 図は生成したものと一致。`scripts/check-table-ownership.mjs`: 表の持ち主と、SQL がほかの機能の表を使う向き。`scripts/check-migrations.mjs`: 適用済みのマイグレーションの変更と番号。`scripts/check-dev-data-order.mjs`。
+- `scripts/check-db-docs.mjs`: すべての表と列に論理名 (`R__comments.sql` の `COMMENT ON`) があり、すべての表がどれか 1 つの主題領域 (`scripts/db-domains.json`) にある。設計書は生成したものと一致。`scripts/check-table-ownership.mjs`: 表の持ち主と、SQL がほかの機能の表を使う向き。`scripts/check-migrations.mjs`: 適用済みのマイグレーションの変更と番号。`scripts/check-dev-data-order.mjs`。
 
 ### 手で見ること
 
@@ -90,7 +90,7 @@ CI (backend の verify とリポジトリ全体の検査) が通っていれば�
   - データの入った DB に当たるか: 空の DB では通るが、行があると失敗する変更 (既定値なしの NOT NULL の列、一意制約、CHECK 制約、型の変更) がある。main の 1 つ前の版を手元の compose で開発用データ付きで起動し、そのまま main の版で起動し直して、Flyway が通るか確かめる。アプリは公開前で互換は要らない (ユーザーの指示 2026-12-04) が、デモの環境 (docs/demo.md) は前のデータのまま新しい版を当てる。
   - 開発用データ (`R__dev_*.sql`) が、何度流しても同じ結果になるか (`ON CONFLICT`)、本番のプロファイルで流れないか。
   - 1 つのマイグレーションの中で、データを移す処理が、行が 0 件・複数件のときにも意図どおりか。
-- ドキュメントと実装の乖離 (観点 1・9): `check-db-docs.mjs` は実体と属性があることしか確かめない。各 `docs/db/<ドメイン>.md` の実体と属性の説明 (値の範囲、空のときの意味、削除のときの扱い) と、`docs/db/README.md` の「共通の方針」が、実際の制約・既定値・外部キーの動きと合っているか読む。
+- ドキュメントと実装の乖離 (観点 1・9): `check-db-docs.mjs` は論理名と説明があることしか確かめない。表と列の説明 (`R__comments.sql`、`docs/db/<ドメイン>.md` に出る) (値の範囲、空のときの意味、削除のときの扱い) と、`docs/db/README.md` の「共通の方針」が、実際の制約・既定値・外部キーの動きと合っているか読む。
 - 一般にアンチパターンとされる設計 (観点 1・2): 機械で見ていない次のものを探す。具体的な業務上の影響があるものだけを挙げる。
   - 属性を「名前と値」の行で持つ表 (EAV)。項目を利用者が足せる機能 (`request_type_fields`、`staff_fields`) は意図したものなので、型と値の検査がそろっているかを見る。
   - 種類の列と ID の列で複数の表を指す関連 (外部キーを張れない)。指す先ごとに列を分けて `num_nonnulls(...) = 1` の CHECK にする (`announcement_customers` の形)。

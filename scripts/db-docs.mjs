@@ -3,80 +3,54 @@ import { relationshipsOf } from './db-relationships.mjs'
 export const DB_DOCS = 'docs/db'
 export const INDEX = `${DB_DOCS}/README.md`
 export const WRITE_COMMAND = 'node scripts/check-db-docs.mjs --write'
+export const DOMAINS_DATA = 'scripts/db-domains.json'
+export const COMMENTS_MIGRATION = 'R__comments.sql'
 export const DOMAINS = ['platform', 'configuration', 'selfservice', 'servicedesk', 'itsm', 'alerting', 'integration', 'analytics']
 export const GENERATED_INDEX_HEADING = '## ドメインの一覧'
 export const PHYSICAL_HEADING = '## 物理設計'
 
 export const domainPath = (domain) => `${DB_DOCS}/${domain}.md`
 
-const TITLE_HEADING = /^# (.+) \(`[a-z]+`\)$/
-const AREA_HEADING = /^## (.+)$/
-const ENTITY_HEADING = /^### (.+) \(`([a-z0-9_]+)`\)$/
-const ATTRIBUTE_ROW = /^\| ([^|`]+?) \| `([a-z0-9_]+)` \|(.*)\|$/
 const MERMAID_FENCE = '```mermaid'
 const FENCE = '```'
-
-const CONSTRAINT_KIND = { p: '主キー', u: '一意', f: '外部キー', c: '検査', x: '排他' }
+const NAME_SEPARATOR = ': '
 const PARENT_END = { one: '||', zeroOrOne: '|o' }
 const CHILD_END = { zeroOrMany: 'o{', zeroOrOne: 'o|' }
+const CONSTRAINT_KIND = { p: '主キー', u: '一意', f: '外部キー', c: '検査', x: '排他' }
 
-function summaryOf(lines) {
-  const start = lines.findIndex((line) => TITLE_HEADING.test(line))
-  if (start === -1) return ''
-  return lines.slice(start + 1).find((line) => line.trim() !== '' && !line.startsWith('#'))?.trim() ?? ''
+export function splitComment(comment) {
+  if (comment === null || comment === undefined || comment.trim() === '') return { name: null, about: '' }
+  const separator = comment.indexOf(NAME_SEPARATOR)
+  if (separator === -1) return { name: comment.trim(), about: '' }
+  return { name: comment.slice(0, separator).trim(), about: comment.slice(separator + NAME_SEPARATOR.length).trim() }
 }
 
-export function handwrittenPartOf(markdown) {
-  const start = markdown.indexOf(`\n${PHYSICAL_HEADING}\n`)
-  return start === -1 ? markdown : markdown.slice(0, start + 1)
-}
-
-export function parseLogicalDesign(markdown, domain) {
-  const lines = handwrittenPartOf(markdown).split('\n')
-  const areas = []
-  const entities = []
-  let title = null
-  let area = null
-  let entity = null
-  for (const line of lines) {
-    const titleMatch = TITLE_HEADING.exec(line)
-    if (titleMatch) {
-      title = titleMatch[1]
-      continue
-    }
-    const areaMatch = AREA_HEADING.exec(line)
-    if (areaMatch) {
-      area = { name: areaMatch[1], domain, tables: [] }
-      areas.push(area)
-      entity = null
-      continue
-    }
-    const entityMatch = ENTITY_HEADING.exec(line)
-    if (entityMatch) {
-      entity = { name: entityMatch[1], table: entityMatch[2], domain, area: area?.name ?? null, attributes: [] }
-      entities.push(entity)
-      area?.tables.push(entity.table)
-      continue
-    }
-    if (line.startsWith('#')) {
-      entity = null
-      continue
-    }
-    const attribute = ATTRIBUTE_ROW.exec(line)
-    if (attribute && entity !== null) entity.attributes.push({ name: attribute[1].trim(), column: attribute[2] })
-  }
+export function logicalDesignOf(domains, schema) {
+  const tables = new Map(schema.tables.map((table) => [table.name, table]))
+  const areas = domains.flatMap((domain) =>
+    (domain.areas ?? []).map((area) => ({ name: area.name, about: area.about ?? '', domain: domain.name, tables: area.tables ?? [] })),
+  )
+  const entities = areas.flatMap((area) =>
+    area.tables.map((name) => {
+      const table = tables.get(name)
+      const { name: entityName, about } = splitComment(table?.comment)
+      return {
+        name: entityName ?? name,
+        about,
+        table: name,
+        domain: area.domain,
+        area: area.name,
+        attributes: (table?.columns ?? []).map((column) => {
+          const attribute = splitComment(column.comment)
+          return { name: attribute.name ?? column.name, about: attribute.about, column: column.name }
+        }),
+      }
+    }),
+  )
   return {
-    domains: [{ name: domain, title: title ?? domain, summary: summaryOf(lines), hasTitle: title !== null }],
-    areas: areas.filter((candidate) => candidate.tables.length > 0),
+    domains: domains.map((domain) => ({ name: domain.name, title: domain.title ?? domain.name, summary: domain.summary ?? '' })),
+    areas,
     entities,
-  }
-}
-
-export function combineLogicalDesigns(designs) {
-  return {
-    domains: designs.flatMap((design) => design.domains),
-    areas: designs.flatMap((design) => design.areas),
-    entities: designs.flatMap((design) => design.entities),
   }
 }
 
@@ -86,69 +60,62 @@ function duplicatesOf(names) {
 
 const groupOf = (feature) => feature.split('.')[0]
 
-export function domainFileProblems(groups, logicalFiles) {
+export function domainFileProblems(groups, files) {
   const problems = []
   for (const group of groups.filter((name) => !DOMAINS.includes(name))) {
-    problems.push(`バックエンドのグループ ${group} がドメインにない。scripts/db-docs.mjs の DOMAINS と ${domainPath(group)} を足す`)
+    problems.push(`バックエンドのグループ ${group} がドメインにない。scripts/db-docs.mjs の DOMAINS と ${DOMAINS_DATA} に足す`)
   }
   for (const domain of DOMAINS.filter((name) => !groups.includes(name))) {
-    problems.push(`ドメイン ${domain} はバックエンドのグループにない。scripts/db-docs.mjs の DOMAINS から消す`)
+    problems.push(`ドメイン ${domain} はバックエンドのグループにない。scripts/db-docs.mjs の DOMAINS と ${DOMAINS_DATA} から消す`)
   }
-  for (const domain of DOMAINS.filter((name) => !logicalFiles.includes(name))) {
-    problems.push(`${domainPath(domain)} がない。ドメイン ${domain} の設計書を足す`)
-  }
-  for (const name of logicalFiles.filter((file) => !DOMAINS.includes(file))) {
-    problems.push(`${domainPath(name)} はドメインではない。表をドメインの設計書に移す`)
+  for (const name of files.filter((file) => !DOMAINS.includes(file))) {
+    problems.push(`${domainPath(name)} はドメインの設計書ではない。消す`)
   }
   return problems
 }
 
-export function logicalDesignProblems(schema, logical, owners = new Map()) {
+export function logicalDesignProblems(schema, domains, owners = new Map()) {
   const problems = []
   const tables = new Map(schema.tables.map((table) => [table.name, table]))
-  const entities = new Map(logical.entities.map((entity) => [entity.table, entity]))
-  for (const domain of logical.domains.filter((candidate) => !candidate.hasTitle)) {
-    problems.push(`${domainPath(domain.name)}: 見出し「# <ドメインの名前> (\`${domain.name}\`)」がない`)
+  const names = domains.map((domain) => domain.name)
+  for (const domain of DOMAINS.filter((name) => !names.includes(name))) {
+    problems.push(`${DOMAINS_DATA} にドメイン ${domain} がない。名前 (title)・説明 (summary)・主題領域 (areas) を足す`)
   }
-  for (const table of duplicatesOf(logical.entities.map((entity) => entity.table))) {
-    const places = logical.entities.filter((entity) => entity.table === table).map((entity) => domainPath(entity.domain))
-    problems.push(`表 ${table} の実体が 2 回以上ある (${[...new Set(places)].join(', ')})`)
+  for (const name of names.filter((candidate) => !DOMAINS.includes(candidate))) {
+    problems.push(`${DOMAINS_DATA} のドメイン ${name} はバックエンドのグループにない`)
   }
-  for (const entity of logical.entities) {
-    if (entity.area === null) problems.push(`${domainPath(entity.domain)}: 実体 ${entity.name} (${entity.table}) が主題領域 (## の節) の中にない`)
+  for (const domain of domains) {
+    if (!domain.title || !domain.summary) problems.push(`${DOMAINS_DATA}: ドメイン ${domain.name} に名前 (title) か説明 (summary) がない`)
+    for (const area of domain.areas ?? []) {
+      if (!area.about || (area.tables ?? []).length === 0) problems.push(`${DOMAINS_DATA}: 主題領域 ${area.name} に説明 (about) か表 (tables) がない`)
+    }
   }
+  const placed = domains.flatMap((domain) => (domain.areas ?? []).flatMap((area) => (area.tables ?? []).map((table) => ({ table, domain: domain.name }))))
+  for (const table of duplicatesOf(placed.map((entry) => entry.table))) {
+    problems.push(`${DOMAINS_DATA}: 表 ${table} が 2 つ以上の主題領域にある`)
+  }
+  const domainOfTable = new Map(placed.toReversed().map((entry) => [entry.table, entry.domain]))
   for (const table of schema.tables) {
-    const entity = entities.get(table.name)
     const owner = owners.get(table.name)
-    if (entity === undefined) {
-      const where = owner === undefined ? `どれかのドメインの設計書 (${DB_DOCS}/<ドメイン>.md)` : domainPath(groupOf(owner))
-      problems.push(`表 ${table.name} がどのドメインにもない。${where} に ### <論理名> (\`${table.name}\`) の節と属性の表を足す`)
-      continue
+    const domain = domainOfTable.get(table.name)
+    if (domain === undefined) {
+      const where = owner === undefined ? 'どれかのドメイン' : `ドメイン ${groupOf(owner)} `
+      problems.push(`表 ${table.name} がどの主題領域にもない。${DOMAINS_DATA} の${where}の主題領域 (areas[].tables) に足す`)
+    } else if (owner !== undefined && groupOf(owner) !== domain) {
+      problems.push(`${DOMAINS_DATA}: 表 ${table.name} に行を足す機能 ${owner} はグループ ${groupOf(owner)} にある。表をドメイン ${groupOf(owner)} の主題領域に移す`)
     }
-    const path = domainPath(entity.domain)
-    if (owner !== undefined && groupOf(owner) !== entity.domain) {
-      problems.push(
-        `${path}: 表 ${table.name} に行を足す機能 ${owner} はグループ ${groupOf(owner)} にある。実体を ${domainPath(groupOf(owner))} に移す`,
-      )
+    if (splitComment(table.comment).name === null) {
+      problems.push(`表 ${table.name} に論理名がない。${COMMENTS_MIGRATION} に COMMENT ON TABLE ${table.name} IS '<論理名>: <説明>'; を足す`)
     }
-    const columns = table.columns.map((column) => column.name)
-    const described = entity.attributes.map((attribute) => attribute.column)
-    for (const column of columns.filter((name) => !described.includes(name))) {
-      problems.push(`${path}: 実体 ${entity.name} (${table.name}) に列 ${column} の属性がない`)
-    }
-    for (const column of new Set(described.filter((name) => !columns.includes(name)))) {
-      problems.push(`${path}: 実体 ${entity.name} (${table.name}) の属性 ${column} は表にない列`)
-    }
-    for (const column of duplicatesOf(described)) {
-      problems.push(`${path}: 実体 ${entity.name} (${table.name}) の属性 ${column} が 2 回以上ある`)
+    for (const column of table.columns.filter((candidate) => splitComment(candidate.comment).name === null)) {
+      problems.push(`列 ${table.name}.${column.name} に論理名がない。${COMMENTS_MIGRATION} に COMMENT ON COLUMN ${table.name}.${column.name} IS '<論理名>: <説明>'; を足す`)
     }
   }
-  for (const entity of logical.entities) {
-    if (!tables.has(entity.table)) problems.push(`${domainPath(entity.domain)}: 実体 ${entity.name} の表 ${entity.table} はマイグレーションにない`)
+  for (const entry of placed.filter((candidate) => !tables.has(candidate.table))) {
+    problems.push(`${DOMAINS_DATA}: ドメイン ${entry.domain} の表 ${entry.table} はマイグレーションにない`)
   }
   return problems
 }
-
 function namesOf(logical) {
   const tables = new Map()
   const columns = new Map()
@@ -183,39 +150,6 @@ export function erDiagram(area, schema, logical) {
   return lines.join('\n')
 }
 
-export function withErDiagrams(markdown, schema, logical, domain) {
-  const diagrams = new Map(
-    logical.areas.filter((area) => area.domain === domain).map((area) => [area.name, erDiagram(area, schema, logical)]),
-  )
-  const output = []
-  let pending = null
-  let skipping = false
-  for (const line of markdown.split('\n')) {
-    if (skipping) {
-      if (line === FENCE) skipping = false
-      continue
-    }
-    const areaMatch = AREA_HEADING.exec(line)
-    if (areaMatch) {
-      pending = diagrams.get(areaMatch[1]) ?? null
-      output.push(line)
-      continue
-    }
-    if (pending !== null && line === MERMAID_FENCE) {
-      output.push(MERMAID_FENCE, pending, FENCE)
-      pending = null
-      skipping = true
-      continue
-    }
-    if (pending !== null && line.startsWith('### ')) {
-      output.push(MERMAID_FENCE, pending, FENCE, '', line)
-      pending = null
-      continue
-    }
-    output.push(line)
-  }
-  return output.join('\n')
-}
 
 const cell = (text) => String(text).replace(/\s+/g, ' ').trim().replaceAll('|', '\\|')
 const code = (text) => (text === null || text === undefined || text === '' ? '' : `\`${cell(text)}\``)
@@ -299,6 +233,28 @@ function domainOf(logical, domain) {
   return logical.domains.find((candidate) => candidate.name === domain) ?? { name: domain, title: domain, summary: '' }
 }
 
+const ABOUT_THE_FILE = `前半の主題領域の節が論理設計 (実体・属性・関連) で、後半の「物理設計」の節が表・列・制約・索引。サービスデスク全体の方針とドメインの一覧は [DB の設計書](README.md) にある。`
+
+const GENERATED_NOTICE = `このファイルは \`${WRITE_COMMAND}\` が生成する。手で編集しない。実体と属性の論理名と説明はマイグレーション \`${COMMENTS_MIGRATION}\` の \`COMMENT ON\` (\`<論理名>: <説明>\`)、ドメインと主題領域は \`${DOMAINS_DATA}\` に書く。`
+
+function attributeRow(attribute) {
+  const about = cell(attribute.about)
+  return `| ${cell(attribute.name)} | \`${attribute.column}\` |${about === '' ? ' ' : ` ${about} `}|`
+}
+
+export function renderLogicalDesign(schema, logical, domain) {
+  const { title, summary } = domainOf(logical, domain)
+  const lines = [`# ${title} (\`${domain}\`)`, '', summary, '', ABOUT_THE_FILE, '', GENERATED_NOTICE]
+  for (const area of logical.areas.filter((candidate) => candidate.domain === domain)) {
+    lines.push('', `## ${area.name}`, '', area.about, '', MERMAID_FENCE, erDiagram(area, schema, logical), FENCE)
+    for (const entity of logical.entities.filter((candidate) => candidate.domain === domain && candidate.area === area.name)) {
+      lines.push('', `### ${entity.name} (\`${entity.table}\`)`)
+      if (entity.about !== '') lines.push('', entity.about)
+      lines.push('', row(['属性', '列', '説明']), row(['---', '---', '---']), ...entity.attributes.map(attributeRow))
+    }
+  }
+  return lines.join('\n')
+}
 export function renderPhysicalDesign(schema, logical, domain) {
   const names = namesOf(logical)
   const byName = new Map(schema.tables.map((table) => [table.name, table]))
@@ -331,9 +287,9 @@ export function renderPhysicalDesign(schema, logical, domain) {
   return `${lines.join('\n')}\n`
 }
 
-export function withPhysicalDesign(markdown, schema, logical, domain) {
-  const logicalPart = withErDiagrams(handwrittenPartOf(markdown), schema, logical, domain).trimEnd()
-  return `${logicalPart}\n\n${renderPhysicalDesign(schema, logical, domain)}`
+
+export function renderDomain(schema, logical, domain) {
+  return `${renderLogicalDesign(schema, logical, domain)}\n\n${renderPhysicalDesign(schema, logical, domain)}`
 }
 
 function domainReferences(schema, names) {

@@ -1,0 +1,363 @@
+[
+  {
+    "name": "platform",
+    "title": "基盤",
+    "summary": "ほかのすべてのドメインが使う、利用者、顧客企業と組織、主管部、サービス、リクエストタイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、department、itservice、team、workflow、branding) が持つ。",
+    "areas": [
+      {
+        "name": "利用者と組織",
+        "about": "ログインする人と、お客様の所属する顧客企業と組織を表す。利用者の役割はお客様 (`CUSTOMER`)・エージェント (`AGENT`)・管理者 (`ADMIN`) の 3 つ。サービスデスク全体の設定もここに置く。",
+        "tables": [
+          "users",
+          "password_setup_tokens",
+          "limited_attempts",
+          "api_tokens",
+          "oauth_clients",
+          "oauth_codes",
+          "customer_companies",
+          "organizations",
+          "organization_members",
+          "sign_up_settings",
+          "branding",
+          "logos"
+        ]
+      },
+      {
+        "name": "主管部",
+        "about": "サービスを提供する自社の部門。サービスごとに 1 つを選び、所属するスタッフがそのサービスを扱う。1 人が複数の主管部に所属できる。",
+        "tables": [
+          "departments",
+          "department_members",
+          "department_documents"
+        ]
+      },
+      {
+        "name": "サービス",
+        "about": "依頼を受け付けて対応する単位。サービスごとにポータル、リクエストタイプ、ワークフロー、SLA などを持つ。",
+        "tables": [
+          "services"
+        ]
+      },
+      {
+        "name": "リクエストタイプとフィールド",
+        "about": "お客様がポータルで選ぶ依頼の種類と、その入力項目。",
+        "tables": [
+          "request_types",
+          "request_type_fields"
+        ]
+      },
+      {
+        "name": "ワークフロー",
+        "about": "サービスごとの依頼のステータスと、ステータス間の遷移。承認が必要なステータスには承認者を決める。依頼ごとの承認の進み具合は [サービスデスク](servicedesk.md) にある。",
+        "tables": [
+          "workflow_statuses",
+          "workflow_transitions",
+          "workflow_status_approvers"
+        ]
+      },
+      {
+        "name": "チーム",
+        "about": "主管部の中でエージェントをまとめ、依頼を割り当てる単位。主管部のすべてのサービスで使う。",
+        "tables": [
+          "teams",
+          "team_members",
+          "request_type_teams"
+        ]
+      },
+      {
+        "name": "営業時間",
+        "about": "SLA の時間は営業時間だけを数える。営業時間は主管部の営業カレンダーで決まり、主管部のすべてのサービスで共通。SLA の目標は [サービスデスク](servicedesk.md) にある。",
+        "tables": [
+          "department_calendars",
+          "department_working_hours",
+          "department_holidays"
+        ]
+      },
+      {
+        "name": "受付チャネルの設定",
+        "about": "ポータル以外から依頼を受け付ける受け口の、サービスごとの設定。メールと Webhook がある。受け付けた記録は [自動化と連携](integration.md) にある。",
+        "tables": [
+          "service_email_channels",
+          "request_webhooks"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "configuration",
+    "title": "構成",
+    "summary": "提供しているサービスと顧客企業との契約、依頼に結び付ける資産 (PC やライセンスなど)。バックエンドの `configuration` グループの機能 (servicecatalog、contract、asset) が持つ。",
+    "areas": [
+      {
+        "name": "サービスと契約",
+        "about": "サービス (サービス、`services`) ごとのプランとオプション、顧客企業ごとの契約。リクエストタイプが必要とするオプションもここで決める。",
+        "tables": [
+          "service_plans",
+          "service_options",
+          "service_plan_options",
+          "contracts",
+          "contract_options",
+          "request_type_options"
+        ]
+      },
+      {
+        "name": "資産",
+        "about": "お客様と自社の資産と、その種類・関係・支えるサービス。",
+        "tables": [
+          "asset_types",
+          "assets",
+          "asset_relations",
+          "service_assets"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "selfservice",
+    "title": "セルフサービス",
+    "summary": "お客様が自分で解決するための記事と、ポータルに出すお知らせ。バックエンドの `selfservice` グループの機能 (knowledge、helpcenter、announcement) が持つ。",
+    "areas": [
+      {
+        "name": "ナレッジ",
+        "about": "お客様が自分で解決するための記事と、その評価・サムネイル。",
+        "tables": [
+          "articles",
+          "article_customers",
+          "article_feedback",
+          "article_thumbnails"
+        ]
+      },
+      {
+        "name": "お知らせ",
+        "about": "期間を決めてポータルに出す知らせ。",
+        "tables": [
+          "announcements",
+          "announcement_customers"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "servicedesk",
+    "title": "サービスデスク",
+    "summary": "お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、sla など) が持つ。",
+    "areas": [
+      {
+        "name": "依頼",
+        "about": "依頼と、その履歴・コメント・添付・関係者・ラベル・関連・元の番号。",
+        "tables": [
+          "service_requests",
+          "request_activity",
+          "activity_mentions",
+          "attachments",
+          "request_participants",
+          "request_mail_copies",
+          "request_labels",
+          "request_links",
+          "request_key_aliases"
+        ]
+      },
+      {
+        "name": "承認",
+        "about": "承認が必要なステータスに入った依頼の、承認の進み具合。承認者が承認か却下を決めると次のステータスへ進む。",
+        "tables": [
+          "request_approvals",
+          "request_approval_approvers",
+          "approval_delegations"
+        ]
+      },
+      {
+        "name": "スタッフ用の項目とタスク",
+        "about": "エージェントだけが見る項目、リクエストタイプごとのタスクのテンプレートと依頼のタスク、影響度と緊急度。",
+        "tables": [
+          "staff_fields",
+          "staff_field_values",
+          "request_type_tasks",
+          "request_tasks",
+          "request_assessments"
+        ]
+      },
+      {
+        "name": "SLA",
+        "about": "SLA は、サービスごとの指標で測る。指標は、何の時間を測るか (測り始め・止めておくステータス分類・測り終わり) と、優先度ごとの目標を持つ。新しいサービスには初回応答と解決の指標を作る。目標はリクエストタイプごと・サービスのプランごとに上書きでき、依頼にはプラン > リクエストタイプ > サービスの順に、指標と優先度の組ごとに効く。時間は [基盤](platform.md) の営業時間だけを数える。ただし、24 時間 365 日で測るプランの依頼は、すべての時間を数える。",
+        "tables": [
+          "sla_metrics",
+          "sla_metric_goals",
+          "request_type_sla_goals",
+          "plan_sla_calendars",
+          "plan_sla_goals",
+          "request_sla_results"
+        ]
+      },
+      {
+        "name": "依頼とほかの情報の結び付き",
+        "about": "依頼に結び付けた資産、依頼から作った記事、依頼を受け付けたサービス。結び付きは依頼の側が持つ。",
+        "tables": [
+          "request_assets",
+          "request_articles"
+        ]
+      },
+      {
+        "name": "対応の支援",
+        "about": "エージェントの返信の定型文、キューの保存フィルター、お客様の満足度の評価。",
+        "tables": [
+          "reply_templates",
+          "saved_queue_filters",
+          "satisfaction_ratings"
+        ]
+      },
+      {
+        "name": "配布ファイル",
+        "about": "主管部がサービスの画面からお客様に配るファイル。公開範囲は記事と同じ。承認が要るときは、承認を「配布ファイルの公開」の変更の依頼で受ける。",
+        "tables": [
+          "service_files",
+          "service_file_customers"
+        ]
+      },
+      {
+        "name": "保存期間と削除の保留",
+        "about": "終わった依頼や古い添付ファイル、公開の期限を過ぎた配布ファイルを消すまでの期間と、期間を過ぎても消さない保留。毎日 1 回、期間を過ぎたものを消す。",
+        "tables": [
+          "retention_policies",
+          "legal_holds"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "itsm",
+    "title": "ITSM",
+    "summary": "重大インシデント・問題・変更として扱う依頼に付ける記録、依頼の影響するサービス、変更の凍結期間、顧客企業ごとのメンテナンスの時間帯。バックエンドの `itsm` グループの機能 (majorincident、problem、change、affectedservice、requestannouncement、maintenancewindow) が持つ。",
+    "areas": [
+      {
+        "name": "重大インシデント・問題・変更",
+        "about": "依頼ごとに 1 件ずつ持つ、重大インシデントの振り返り、問題の調査結果、変更の切り戻し計画とレビュー。",
+        "tables": [
+          "major_incidents",
+          "problem_records",
+          "change_records"
+        ]
+      },
+      {
+        "name": "影響するサービス",
+        "about": "依頼が影響するサービス。",
+        "tables": [
+          "request_services"
+        ]
+      },
+      {
+        "name": "依頼のお知らせ",
+        "about": "障害や変更の依頼から作った、お客様へのお知らせ。",
+        "tables": [
+          "request_announcements"
+        ]
+      },
+      {
+        "name": "変更の凍結期間",
+        "about": "年末年始など、変更をしない期間。依頼とは結び付かず、変更の予定の時間帯と重なるかを画面で示す。",
+        "tables": [
+          "change_freezes"
+        ]
+      },
+      {
+        "name": "メンテナンスの時間帯",
+        "about": "顧客企業ごとに、作業してよい曜日と時刻。変更の依頼の影響するサービスを契約している企業の時間帯と、変更の予定を比べる。",
+        "tables": [
+          "maintenance_windows"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "alerting",
+    "title": "当番とアラート",
+    "summary": "監視ツールからのアラートを受け、オンコールの当番に知らせ、応答がなければエスカレーションする。バックエンドの `alerting` グループの機能 (alert、oncall) が持つ。",
+    "areas": [
+      {
+        "name": "アラート",
+        "about": "監視の連携、アラート、エスカレーションの手順と進み具合。",
+        "tables": [
+          "alert_integrations",
+          "alerts",
+          "escalation_steps",
+          "alert_escalations"
+        ]
+      },
+      {
+        "name": "オンコール",
+        "about": "当番のローテーション、メンバー、代わり。",
+        "tables": [
+          "on_call_rotations",
+          "on_call_members",
+          "on_call_overrides"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "integration",
+    "title": "自動化と連携",
+    "summary": "メールや Webhook による依頼の受付、お客様への通知、自動化のルール、AI アシスタントへの同期の記録。バックエンドの `integration` グループの機能 (intake、notification、automation、assistant) が持つ。",
+    "areas": [
+      {
+        "name": "受付チャネル",
+        "about": "受け付けたメールの記録。受け口の設定は [基盤](platform.md) にある。",
+        "tables": [
+          "received_mails"
+        ]
+      },
+      {
+        "name": "お客様への通知",
+        "about": "お客様への通知メールのテンプレートと、送信待ちのメール。",
+        "tables": [
+          "customer_notice_templates",
+          "outgoing_mails"
+        ]
+      },
+      {
+        "name": "自動化",
+        "about": "「いつ」「どんな依頼なら」「何をする」を決めたルールで、依頼の操作を自動にする。",
+        "tables": [
+          "automation_rules",
+          "automation_runs"
+        ]
+      },
+      {
+        "name": "AI アシスタントの設定",
+        "about": "AI アシスタントを使えるかどうか。管理者が「ユーザー」の画面で切り替える。行は 1 つだけ。",
+        "tables": [
+          "assistant_settings"
+        ]
+      }
+    ]
+  },
+  {
+    "name": "analytics",
+    "title": "分析と監査",
+    "summary": "作業時間の記録、管理者の設定変更の監査ログ、顧客企業への月次の報告の送り先。バックエンドの `analytics` グループの機能 (worklog、audit、monthlyreport) が持つ。",
+    "areas": [
+      {
+        "name": "作業時間",
+        "about": "エージェントが依頼に使った時間。",
+        "tables": [
+          "work_logs"
+        ]
+      },
+      {
+        "name": "監査ログ",
+        "about": "管理者の設定変更の記録。",
+        "tables": [
+          "audit_entries"
+        ]
+      },
+      {
+        "name": "月次の報告",
+        "about": "顧客企業ごとに、前の月の顧客別のレポートをお客様へメールで送る設定。",
+        "tables": [
+          "monthly_reports",
+          "monthly_report_recipients"
+        ]
+      }
+    ]
+  }
+]

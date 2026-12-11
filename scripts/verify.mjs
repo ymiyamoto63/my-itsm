@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { verifySteps } from './verify-steps.mjs'
+import { rewrittenProblem, verifySteps } from './verify-steps.mjs'
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
 const lines = (text) => text.split('\n').filter((line) => line !== '')
@@ -47,6 +47,11 @@ export function verify({ output = 1 } = {}) {
   }
   if (failed.length > 0) {
     console.error(`failed: ${failed.join(', ')}. Fix the causes above and run node scripts/verify.mjs again`)
+    return false
+  }
+  const rewritten = rewrittenProblem(tree, workingTree())
+  if (rewritten !== null) {
+    console.error(rewritten)
     return false
   }
   writeFileSync(passedRecord(), `${tree}\n`)
