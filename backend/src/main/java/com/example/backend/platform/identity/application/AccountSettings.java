@@ -44,9 +44,9 @@ public class AccountSettings {
         }
         users.setPasswordHash(user.id(), encoder.encode(password.value()));
         if (revokingApiTokens) {
+            tokens.deleteAll(user.id());
             LOG.info(
-                    "API_TOKEN_REVOKED all {} of {} with the password change",
-                    tokens.deleteAll(user.id()),
+                    "API_TOKEN_REVOKED all of {} with the password change",
                     user.id().value());
         }
         return users.findAccountById(user.id()).orElseThrow();

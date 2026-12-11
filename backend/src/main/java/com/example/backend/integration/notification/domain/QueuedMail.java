@@ -1,6 +1,8 @@
 package com.example.backend.integration.notification.domain;
 
 import java.time.Duration;
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 
 public record QueuedMail(UUID id, Mail mail, int attempts) {
@@ -21,6 +23,6 @@ public record QueuedMail(UUID id, Mail mail, int attempts) {
 
     public Duration waitBeforeRetry() {
         Duration doubled = FIRST_WAIT.multipliedBy(1L << (attempts - 1));
-        return doubled.compareTo(LONGEST_WAIT) < 0 ? doubled : LONGEST_WAIT;
+        return Collections.min(List.of(doubled, LONGEST_WAIT));
     }
 }

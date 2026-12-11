@@ -66,8 +66,8 @@ class JdbcApiTokens implements ApiTokens {
     }
 
     @Override
-    public int deleteAll(UserId user) {
-        return jdbc.sql("DELETE FROM api_tokens WHERE user_id = :user")
+    public void deleteAll(UserId user) {
+        jdbc.sql("DELETE FROM api_tokens WHERE user_id = :user")
                 .param("user", user.value())
                 .update();
     }
