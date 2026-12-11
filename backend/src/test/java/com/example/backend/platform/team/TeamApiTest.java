@@ -205,6 +205,23 @@ class TeamApiTest extends ApiTest {
     }
 
     @Test
+    void aTeamChangeMadeFromAStaleViewOfTheTeamIsRefused() {
+        String network = read(create("回線", List.of()), "$.id");
+        String account = read(create("権限", List.of()), "$.id");
+        String team = "/api/requests/" + submit("VPN") + "/team";
+        Map<String, @Nullable Object> noTeam = new HashMap<>();
+        noTeam.put("teamId", null);
+
+        assertThat(put(team, Map.of("teamId", network, "seen", noTeam), agent)).hasStatusOk();
+        assertThat(put(team, Map.of("teamId", account, "seen", noTeam), agent)).hasStatus(HttpStatus.CONFLICT);
+        assertThat(put(team, Map.of("teamId", account, "seen", Map.of("teamId", network)), agent))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.team.id")
+                .isEqualTo(account);
+    }
+
+    @Test
     void agentsHandARequestToATeamAndFilterTheQueueByTeam() {
         String network = read(create("ネットワーク", List.of()), "$.id");
         String account = read(create("アカウント", List.of()), "$.id");

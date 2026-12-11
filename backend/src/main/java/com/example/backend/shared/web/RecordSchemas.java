@@ -14,7 +14,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 
@@ -76,9 +75,6 @@ class RecordSchemas implements ModelConverter {
     }
 
     private static Schema<?> nullable(Schema<?> property) {
-        if (admitsNull(property)) {
-            return property;
-        }
         if (property.get$ref() != null || property.getEnum() != null || property.getTypes() == null) {
             Schema<Object> isNull = new Schema<>();
             return new Schema<>().anyOf(List.of(property, isNull.types(Set.of(NULL))));
@@ -86,12 +82,5 @@ class RecordSchemas implements ModelConverter {
         Set<String> types = new LinkedHashSet<>(property.getTypes());
         types.add(NULL);
         return property.types(types);
-    }
-
-    private static boolean admitsNull(Schema<?> property) {
-        List<?> alternatives = Objects.requireNonNullElse(property.getAnyOf(), List.of());
-        return Stream.<Object>concat(Stream.of(property), alternatives.stream())
-                .map(schema -> ((Schema<?>) schema).getTypes())
-                .anyMatch(types -> types != null && types.contains(NULL));
     }
 }

@@ -557,8 +557,10 @@ class AutomationApiTest extends ApiTest {
         String hoursRule = read(post(rules, hours, admin), "$.id");
         String weekOld = submit(typeId);
         String dayOld = submit(typeId);
+        String fourDaysOld = submit(typeId);
         idleFor(weekOld, 10 * 24);
         idleFor(dayOld, 24);
+        idleFor(fourDaysOld, 4 * 24 + 1);
 
         clock.tick();
 

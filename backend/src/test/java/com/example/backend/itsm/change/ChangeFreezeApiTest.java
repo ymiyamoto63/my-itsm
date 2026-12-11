@@ -6,6 +6,8 @@ import com.example.backend.ApiTest;
 import com.jayway.jsonpath.JsonPath;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
@@ -53,6 +55,9 @@ class ChangeFreezeApiTest extends ApiTest {
                 .isEmpty();
         assertThat(delete("/api/change-freezes/" + id, admin)).hasStatus(HttpStatus.NOT_FOUND);
 
+        DateTimeFormatter shown =
+                DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm").withZone(ZoneId.of("Asia/Tokyo"));
+        String period = shown.format(base) + " 〜 " + shown.format(base.plus(Duration.ofDays(7)));
         assertThat(JsonPath.<List<Map<String, String>>>read(
                         body(get("/api/audit-log?area=SERVICES", admin)), "$.entries[?(@.subject == '" + name + "')]"))
                 .extracting(entry -> entry.get("action"))
@@ -61,9 +66,7 @@ class ChangeFreezeApiTest extends ApiTest {
                         body(get("/api/audit-log?area=SERVICES", admin)),
                         "$.entries[?(@.subject == '" + name + "')].changes[*]"))
                 .extracting(change -> change.get("field") + ":" + change.get("before") + ":" + change.get("after"))
-                .allSatisfy(change -> assertThat(change).startsWith("changeFreezePeriod:"))
-                .anySatisfy(change -> assertThat(change).endsWith(":"))
-                .anySatisfy(change -> assertThat(change).contains(" 〜 "));
+                .containsExactly("changeFreezePeriod:" + period + ":", "changeFreezePeriod::" + period);
     }
 
     @Test

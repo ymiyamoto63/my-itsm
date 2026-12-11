@@ -17,6 +17,8 @@ import java.util.stream.Stream;
 public record BusinessCalendar(ZoneId zone, List<WorkingDay> workingDays, List<Holiday> holidays) {
 
     public static final int MAX_HOLIDAYS = 400;
+    public static final int MOST_WORKING_DAYS_AHEAD = 366;
+    private static final long DAYS_TO_SEARCH = 7L * (MOST_WORKING_DAYS_AHEAD + MAX_HOLIDAYS);
 
     public static BusinessCalendar standard() {
         return new BusinessCalendar(
@@ -71,18 +73,16 @@ public record BusinessCalendar(ZoneId zone, List<WorkingDay> workingDays, List<H
     }
 
     public Instant openingOfWorkingDayAfter(Instant from, int days) {
-        if (days < 1) {
-            throw new InvalidInputException("count at least one working day");
+        if (days < 1 || days > MOST_WORKING_DAYS_AHEAD) {
+            throw new InvalidInputException("count from 1 to " + MOST_WORKING_DAYS_AHEAD + " working days");
         }
-        LocalDate date = from.atZone(zone).toLocalDate();
-        int counted = 0;
-        while (true) {
-            date = date.plusDays(1);
-            Optional<WorkingDay> working = workingDayOn(date);
-            if (working.isPresent() && ++counted == days) {
-                return date.atTime(working.get().start()).atZone(zone).toInstant();
-            }
-        }
+        LocalDate first = from.atZone(zone).toLocalDate().plusDays(1);
+        return first.datesUntil(first.plusDays(DAYS_TO_SEARCH))
+                .flatMap(date -> workingDayOn(date).map(working -> date.atTime(working.start())).stream())
+                .skip(days - 1L)
+                .findFirst()
+                .map(opening -> opening.atZone(zone).toInstant())
+                .orElseThrow();
     }
 
     private Optional<WorkingDay> workingDayOn(LocalDate date) {
