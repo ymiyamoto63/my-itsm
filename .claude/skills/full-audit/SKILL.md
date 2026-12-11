@@ -80,14 +80,14 @@ db-review スキルの観点 (1〜9) と「このリポジトリでの手がか�
 
 ### ドキュメント
 
-- 文書が指すクラスやファイルが実在するか: `scripts/check-doc-references.mjs` が、README・AGENTS.md・docs/ (計画と経緯の `roadmap.md`・`model-review.md`・`adr/` を除く)・このリポジトリのスキルを検査する。文章の中身 (動きの説明) は機械で確かめられないので読む。
+- 文書が指すクラスやファイルが実在するか: `scripts/check-doc-references.mjs` が、README・AGENTS.md・docs/ (計画と経緯の `roadmap.md`・`adr/` を除く)・このリポジトリのスキルを検査する。文章の中身 (動きの説明) は機械で確かめられないので読む。
 - README の開発用データ (アカウント、トークン、サービスのキー、URL) が `backend/src/main/resources/db/dev/` と合っているか。メールアドレスやキーを grep で突き合わせる。
 - 置き換えた ADR に「置き換えた」と書いてあるか。docs/ の手順書 (demo.md、production.md、copilot-studio.md) が今の設定の名前と合っているか。
 - マニュアルと用語集が実際の画面と合っているか (phase-review の項目)。
 
 ### 表記の揺れ
 
-- 画面の文言 (`frontend/src/**/messages.ts`、`manual-messages.ts`、`glossary-messages.ts`) で、同じものを指す別の言葉の数を数える。たとえば ログアウトとその別の呼び名、削除/消す、キャンセル/取り消す、ユーザー/利用者、お客様/顧客、担当者/エージェント、ステータス/状態、追加/作成/登録。ボタンや見出しの名前は 1 つにそろえ、説明の文章では文脈に合う言葉でよい (顧客企業、利用者など意図して分けた言葉は docs/model-review.md と用語集を確かめる)。
+- 画面の文言 (`frontend/src/**/messages.ts`、`manual-messages.ts`、`glossary-messages.ts`) で、同じものを指す別の言葉の数を数える。たとえば ログアウトとその別の呼び名、削除/消す、キャンセル/取り消す、ユーザー/利用者、お客様/顧客、担当者/エージェント、ステータス/状態、追加/作成/登録。ボタンや見出しの名前は 1 つにそろえ、説明の文章では文脈に合う言葉でよい (顧客企業、利用者など意図して分けた言葉は docs/decisions.md の「モデル」と用語集を確かめる)。
 - そろえた言葉は `scripts/retired-words.mjs` に足し、古い言葉が戻ったら CI が落ちるようにする。説明の文章まで巻き込まないよう、ボタンの名前などに絞った形にする (例: 引用符で囲んだ短い文字列の「〜を消す」)。
 
 ## 4. 記録する

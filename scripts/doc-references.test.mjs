@@ -50,7 +50,6 @@ test('checks the project docs and own skills but not the history or the vendored
     'docs/architecture.md',
     'docs/db/platform.md',
     'docs/roadmap.md',
-    'docs/model-review.md',
     'docs/adr/0001-a.md',
     '.claude/skills/phase-review/SKILL.md',
     '.claude/skills/grilling/SKILL.md',
