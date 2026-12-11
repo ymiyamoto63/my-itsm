@@ -5,6 +5,8 @@ import com.example.backend.platform.identity.domain.User;
 import com.example.backend.shared.application.SignedIn;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.Text;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,12 +15,16 @@ import org.springframework.transaction.annotation.Transactional;
 @SignedIn
 public class AccountSettings {
 
+    private static final Logger LOG = LoggerFactory.getLogger(AccountSettings.class);
+
     private final Users users;
     private final PasswordEncoder encoder;
+    private final ApiTokens tokens;
 
-    public AccountSettings(Users users, PasswordEncoder encoder) {
+    public AccountSettings(Users users, PasswordEncoder encoder, ApiTokens tokens) {
         this.users = users;
         this.encoder = encoder;
+        this.tokens = tokens;
     }
 
     @Transactional
@@ -29,13 +35,20 @@ public class AccountSettings {
     }
 
     @Transactional
-    public UserAccount changePassword(User user, String currentPassword, NewPassword password) {
+    public UserAccount changePassword(
+            User user, String currentPassword, NewPassword password, boolean revokingApiTokens) {
         String hash =
                 users.findAccountById(user.id()).map(UserAccount::passwordHash).orElseThrow();
         if (!encoder.matches(currentPassword, hash)) {
             throw new InvalidInputException("the current password is wrong");
         }
         users.setPasswordHash(user.id(), encoder.encode(password.value()));
+        if (revokingApiTokens) {
+            LOG.info(
+                    "API_TOKEN_REVOKED all {} of {} with the password change",
+                    tokens.deleteAll(user.id()),
+                    user.id().value());
+        }
         return users.findAccountById(user.id()).orElseThrow();
     }
 }

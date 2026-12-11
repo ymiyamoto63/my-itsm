@@ -26,11 +26,13 @@ test('a user issues an API token, calls the API with it, and revokes it', async 
   const panel = user.getByRole('region', { name: 'API トークン' })
   await expect(panel.getByText('まだトークンはありません。')).toBeVisible()
   await panel.getByLabel('トークンの名前').fill('監視ツール')
+  await panel.getByLabel('有効期間').selectOption({ label: '30 日' })
   await panel.getByRole('button', { name: 'トークンを作る' }).click()
   await expect(statusMessage(panel)).toContainText('トークン「監視ツール」を作りました。')
   const secret = await panel.getByLabel('API トークン', { exact: true }).inputValue()
   expect(secret).toMatch(/^mitsm_/)
   await expect(panel.getByText('まだ使われていません')).toBeVisible()
+  await expect(panel.getByText(/まで有効/)).toBeVisible()
 
   const api = await request.newContext({
     baseURL,

@@ -5,6 +5,7 @@ import com.example.backend.platform.identity.application.IssuedApiToken;
 import com.example.backend.platform.identity.application.SignedInUser;
 import com.example.backend.platform.identity.domain.ApiToken;
 import com.example.backend.platform.identity.domain.ApiTokenId;
+import com.example.backend.platform.identity.domain.ApiTokenScope;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
@@ -26,16 +27,24 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/account/tokens")
 class ApiTokenController {
 
-    record NameBody(@NotNull String name) {}
+    record NewTokenBody(@NotNull String name, @Nullable Integer lifetimeDays) {}
 
     record TokenResponse(
             UUID id,
             String name,
+            ApiTokenScope scope,
             Instant createdAt,
+            Instant expiresAt,
             @Nullable Instant lastUsedAt) {
 
         static TokenResponse of(ApiToken token) {
-            return new TokenResponse(token.id().value(), token.name(), token.createdAt(), token.lastUsedAt());
+            return new TokenResponse(
+                    token.id().value(),
+                    token.name(),
+                    token.scope(),
+                    token.createdAt(),
+                    token.expiresAt(),
+                    token.lastUsedAt());
         }
     }
 
@@ -60,8 +69,9 @@ class ApiTokenController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    IssuedResponse issue(@AuthenticationPrincipal SignedInUser signedIn, @Valid @RequestBody NameBody body) {
-        return IssuedResponse.of(settings.issue(signedIn.user(), body.name()));
+    IssuedResponse issue(@AuthenticationPrincipal SignedInUser signedIn, @Valid @RequestBody NewTokenBody body) {
+        int days = body.lifetimeDays() == null ? ApiToken.DEFAULT_LIFETIME_DAYS : body.lifetimeDays();
+        return IssuedResponse.of(settings.issue(signedIn.user(), body.name(), days));
     }
 
     @DeleteMapping("/{id}")

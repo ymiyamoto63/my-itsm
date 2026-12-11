@@ -1,7 +1,9 @@
 package com.example.backend.platform.identity.web;
 
 import com.example.backend.platform.identity.application.TokenExchange;
+import com.example.backend.platform.identity.domain.ApiToken;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.time.Duration;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.CacheControl;
@@ -23,7 +25,8 @@ class OAuthTokenController {
 
     record IssuedToken(
             @JsonProperty("access_token") String accessToken,
-            @JsonProperty("token_type") String tokenType) {}
+            @JsonProperty("token_type") String tokenType,
+            @JsonProperty("expires_in") long expiresIn) {}
 
     private final TokenExchange exchange;
 
@@ -52,7 +55,10 @@ class OAuthTokenController {
         return exchange.redeem(code, presentedId, presentedSecret, redirectUri, codeVerifier)
                 .<ResponseEntity<?>>map(secret -> ResponseEntity.ok()
                         .cacheControl(CacheControl.noStore())
-                        .body(new IssuedToken(secret.value(), "Bearer")))
+                        .body(new IssuedToken(
+                                secret.value(),
+                                "Bearer",
+                                Duration.ofDays(ApiToken.DEFAULT_LIFETIME_DAYS).toSeconds())))
                 .orElseGet(() -> error("invalid_grant"));
     }
 

@@ -2,6 +2,7 @@ package com.example.backend.platform.identity.application;
 
 import com.example.backend.platform.identity.domain.AccountStatus;
 import com.example.backend.platform.identity.domain.ApiToken;
+import com.example.backend.platform.identity.domain.ApiTokenScope;
 import com.example.backend.platform.identity.domain.AuthorizationCode;
 import com.example.backend.platform.identity.domain.OAuthClient;
 import com.example.backend.platform.identity.domain.OAuthClientId;
@@ -10,14 +11,19 @@ import com.example.backend.shared.application.Anyone;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @Anyone
 public class TokenExchange {
+
+    private static final Logger LOG = LoggerFactory.getLogger(TokenExchange.class);
 
     private final AuthorizationCodes codes;
     private final OAuthClients clients;
@@ -49,6 +55,7 @@ public class TokenExchange {
         boolean active = users.findAccountById(granted.user())
                 .filter(account -> account.status() == AccountStatus.ACTIVE)
                 .isPresent();
+        tokens.deleteExpired(granted.user(), clock.instant());
         if (client.isEmpty()
                 || !client.get().isAuthenticatedBy(clientSecret)
                 || !active
@@ -56,7 +63,16 @@ public class TokenExchange {
             return Optional.empty();
         }
         SecretToken secret = ApiToken.newSecret();
-        var _ = tokens.insert(granted.user(), client.get().name(), secret);
+        Instant now = clock.instant();
+        Instant expiresAt = ApiToken.expiryAfter(now, ApiToken.DEFAULT_LIFETIME_DAYS);
+        ApiToken token =
+                tokens.insert(granted.user(), client.get().name(), ApiTokenScope.MCP_TOOLS, now, expiresAt, secret);
+        LOG.info(
+                "API_TOKEN_ISSUED {} to {} for app {} until {}",
+                token.id().value(),
+                granted.user().value(),
+                presenter.value(),
+                expiresAt);
         return Optional.of(secret);
     }
 

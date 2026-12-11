@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -27,7 +28,9 @@ class AccountController {
     record NameBody(@NotNull String displayName) {}
 
     record PasswordChangeBody(
-            @NotNull String currentPassword, @NotNull String password) {}
+            @NotNull String currentPassword,
+            @NotNull String password,
+            @Nullable Boolean revokeApiTokens) {}
 
     private final AccountSettings settings;
     private final SecurityContextRepository sessionContexts = new HttpSessionSecurityContextRepository();
@@ -48,8 +51,11 @@ class AccountController {
             @AuthenticationPrincipal SignedInUser signedIn,
             HttpServletRequest request,
             HttpServletResponse response) {
-        SignedInUser changed = new SignedInUser(
-                settings.changePassword(signedIn.user(), body.currentPassword(), new NewPassword(body.password())));
+        SignedInUser changed = new SignedInUser(settings.changePassword(
+                signedIn.user(),
+                body.currentPassword(),
+                new NewPassword(body.password()),
+                Boolean.TRUE.equals(body.revokeApiTokens())));
         changed.eraseCredentials();
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(

@@ -10,7 +10,7 @@ INSERT INTO users (email, display_name, password_hash, role) VALUES
     ('customer3@example.com', '顧客 三郎',      '{bcrypt}$2a$10$0JdBwLYjaOxRiuFkzF3aIO2GCZkqJiRYeFXEu8TIn4XR6uEnJQCXi', 'CUSTOMER')
 ON CONFLICT (email) DO NOTHING;
 
-INSERT INTO api_tokens (user_id, name, token_hash)
-SELECT id, '開発用', encode(sha256(convert_to('mitsm_dev-admin-api-token', 'UTF8')), 'hex')
+INSERT INTO api_tokens (user_id, name, token_hash, scope, expires_at)
+SELECT id, '開発用', encode(sha256(convert_to('mitsm_dev-admin-api-token', 'UTF8')), 'hex'), 'EVERY_API', now() + interval '365 days'
 FROM users WHERE email = 'admin@example.com'
 ON CONFLICT (token_hash) DO NOTHING;

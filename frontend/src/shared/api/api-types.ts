@@ -768,6 +768,7 @@ interface Schemas {
   "com.example.backend.platform.identity.web.AccountController.PasswordChangeBody": {
     currentPassword: string
     password: string
+    revokeApiTokens?: boolean | null
   }
   "com.example.backend.platform.identity.web.AccountResponse": {
     displayName: string
@@ -780,14 +781,17 @@ interface Schemas {
     secret: string
     token: Schemas["com.example.backend.platform.identity.web.ApiTokenController.TokenResponse"]
   }
-  "com.example.backend.platform.identity.web.ApiTokenController.NameBody": {
+  "com.example.backend.platform.identity.web.ApiTokenController.NewTokenBody": {
+    lifetimeDays?: number | null
     name: string
   }
   "com.example.backend.platform.identity.web.ApiTokenController.TokenResponse": {
     createdAt: string
+    expiresAt: string
     id: string
     lastUsedAt?: string | null
     name: string
+    scope: "EVERY_API" | "MCP_TOOLS"
   }
   "com.example.backend.platform.identity.web.InvitationBody": {
     displayName: string
@@ -1811,7 +1815,7 @@ export interface Operations {
   "POST /api/account/tokens": {
     path: never
     query: never
-    body: Schemas["com.example.backend.platform.identity.web.ApiTokenController.NameBody"]
+    body: Schemas["com.example.backend.platform.identity.web.ApiTokenController.NewTokenBody"]
     response: Schemas["com.example.backend.platform.identity.web.ApiTokenController.IssuedResponse"]
   }
   "DELETE /api/account/tokens/{id}": {

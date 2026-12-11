@@ -69,7 +69,7 @@ erDiagram
 
 ### API トークン (`api_tokens`)
 
-利用者が REST API を使うためのトークン。利用者が自分で発行し、取り消す。
+利用者が REST API を使うためのトークン。利用者が自分で発行し、取り消す。アプリの接続 (OAuth) の許可でもできる。パスワードを再設定するとすべて消す。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
@@ -77,7 +77,9 @@ erDiagram
 | 利用者 | `user_id` | トークンの持ち主。このトークンでの操作は持ち主の権限で行う |
 | 名前 | `name` | 用途を見分けるための名前 |
 | トークンのハッシュ | `token_hash` | 一意 |
+| 範囲 | `scope` | すべての API (`EVERY_API`) か、AI エージェントの接続 (`/api/mcp`) だけ (`MCP_TOOLS`)。アプリの接続で作ったものは後者 |
 | 作成日時 | `created_at` | |
+| 有効期限 | `expires_at` | 作成から 1〜365 日 (アプリの接続は 90 日)。過ぎたトークンは使えず、持ち主が次に作るときに消す |
 | 最後に使った日時 | `last_used_at` | 一度も使っていなければ空 |
 
 ### MCP のクライアント (`oauth_clients`)
@@ -603,11 +605,14 @@ erDiagram
 | 4 | `token_hash` | トークンのハッシュ | `text` | NOT NULL |  | UQ |
 | 5 | `created_at` | 作成日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
 | 6 | `last_used_at` | 最後に使った日時 | `timestamp with time zone` | NULL |  |  |
+| 7 | `scope` | 範囲 | `text` | NOT NULL |  |  |
+| 8 | `expires_at` | 有効期限 | `timestamp with time zone` | NOT NULL |  |  |
 
 制約
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
+| `api_tokens_scope_is_known` | 検査 |  | `CHECK ((scope = ANY (ARRAY['EVERY_API'::text, 'MCP_TOOLS'::text])))` |
 | `api_tokens_user_id_fkey` | 外部キー | [`users`](#users) | `FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE` |
 | `api_tokens_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 | `api_tokens_token_hash_key` | 一意 |  | `UNIQUE (token_hash)` |

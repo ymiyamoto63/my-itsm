@@ -7,7 +7,9 @@ import QueryState from '@/shared/ui/QueryState.vue'
 import { cardClass, inputClass, primaryButtonClass, quietButtonClass } from '@/shared/ui/classes'
 import {
   type ApiToken,
+  defaultTokenLifetime,
   maxApiTokens,
+  tokenLifetimes,
   useApiTokens,
   useIssueApiToken,
   useRevokeApiToken,
@@ -21,17 +23,21 @@ const issue = useIssueApiToken()
 const revoke = useRevokeApiToken()
 
 const name = ref('')
+const lifetimeDays = ref<number>(defaultTokenLifetime)
 const issued = ref<{ name: string; secret: string } | null>(null)
 const full = computed(() => (tokens.data.value?.length ?? 0) >= maxApiTokens)
 
 function submit() {
   issued.value = null
-  issue.mutate(name.value.trim(), {
-    onSuccess: (result) => {
-      issued.value = { name: result.token.name, secret: result.secret }
-      name.value = ''
+  issue.mutate(
+    { name: name.value.trim(), lifetimeDays: lifetimeDays.value },
+    {
+      onSuccess: (result) => {
+        issued.value = { name: result.token.name, secret: result.secret }
+        name.value = ''
+      },
     },
-  })
+  )
 }
 
 async function revokeToken(token: ApiToken) {
@@ -67,6 +73,16 @@ async function revokeToken(token: ApiToken) {
           :class="inputClass"
         />
       </div>
+      <div class="space-y-1.5">
+        <label for="api-token-lifetime" class="block text-sm font-medium">
+          {{ t('account.tokens.lifetime') }}
+        </label>
+        <select id="api-token-lifetime" v-model="lifetimeDays" :class="inputClass">
+          <option v-for="days in tokenLifetimes" :key="days" :value="days">
+            {{ t('account.tokens.days', { count: days }) }}
+          </option>
+        </select>
+      </div>
       <button
         type="submit"
         :class="primaryButtonClass"
@@ -98,9 +114,16 @@ async function revokeToken(token: ApiToken) {
             class="flex flex-wrap items-center justify-between gap-2 py-2"
           >
             <div class="min-w-0">
-              <p class="truncate text-sm font-medium">{{ token.name }}</p>
+              <p class="truncate text-sm font-medium">
+                {{ token.name }}
+                <span v-if="token.scope === 'MCP_TOOLS'" class="ml-1 text-xs text-secondary">
+                  {{ t('account.tokens.mcpOnly') }}
+                </span>
+              </p>
               <p class="text-xs text-muted">
                 {{ t('account.tokens.createdAt', { date: formatDateTime(token.createdAt) }) }}
+                ·
+                {{ t('account.tokens.expiresAt', { date: formatDateTime(token.expiresAt) }) }}
                 ·
                 {{
                   token.lastUsedAt === null

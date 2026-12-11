@@ -76,7 +76,7 @@ compose と `spring-boot:test-run` は `dev` プロファイルで起動し、�
 | `customer2@example.com` | お客様 (組織での共有を試すための 2 人目) |
 | `customer3@example.com` | お客様 (別の会社の人として、ほかの組織の依頼が見えないことを試す) |
 
-管理者 (`admin@example.com`) の API トークン `mitsm_dev-admin-api-token` も投入します (`Authorization: Bearer` で送る)。
+管理者 (`admin@example.com`) の API トークン `mitsm_dev-admin-api-token` も投入します (`Authorization: Bearer` で送る。投入から 365 日で切れるので、切れたら DB を作り直す)。
 
 開発用データには、顧客企業の組織として「サンプル商事」(`customer@example.com` と `customer2@example.com`) と「サンプル工業」(`customer3@example.com`) があります。
 
@@ -117,7 +117,7 @@ claude mcp add --transport http itsm http://localhost:8080/api/mcp \
   --header "Authorization: Bearer mitsm_dev-admin-api-token"
 ```
 
-トークンを渡さずに URL だけを登録すると、エージェントは OAuth (認可コードと PKCE、動的クライアント登録) でつなぎます。`/api/mcp` の 401 が `/.well-known/oauth-protected-resource/api/mcp` を示し、そこから認可サーバーの情報 (`/.well-known/oauth-authorization-server`) をたどります。エージェントがブラウザでアプリの接続の画面 (`/oauth/authorize`) を開き、利用者が許可すると、アプリの名前の API トークンがエージェントに渡ります。画面の URL は `APP_BASE_URL` から作るので、手元で Vite (5173) から試すときは `APP_BASE_URL=http://localhost:5173` でバックエンドを起動します。
+トークンを渡さずに URL だけを登録すると、エージェントは OAuth (認可コードと PKCE、動的クライアント登録) でつなぎます。`/api/mcp` の 401 が `/.well-known/oauth-protected-resource/api/mcp` を示し、そこから認可サーバーの情報 (`/.well-known/oauth-authorization-server`) をたどります。エージェントがブラウザでアプリの接続の画面 (`/oauth/authorize`) を開き、利用者が許可すると、アプリの名前の API トークン (/api/mcp だけで使え、90 日で切れる) がエージェントに渡ります。画面の URL は `APP_BASE_URL` から作るので、手元で Vite (5173) から試すときは `APP_BASE_URL=http://localhost:5173` でバックエンドを起動します。
 
 ```bash
 claude mcp add --transport http itsm http://localhost:8080/api/mcp

@@ -34,6 +34,7 @@ const renamed = ref(false)
 
 const currentPassword = ref('')
 const password = ref('')
+const revokeApiTokens = ref(false)
 const confirmation = ref('')
 const touched = ref(false)
 const changed = ref(false)
@@ -60,7 +61,11 @@ function savePassword() {
   changed.value = false
   if (problem.value !== null) return
   changePassword.mutate(
-    { currentPassword: currentPassword.value, password: password.value },
+    {
+      currentPassword: currentPassword.value,
+      password: password.value,
+      revokeApiTokens: revokeApiTokens.value,
+    },
     {
       onSuccess: () => {
         changed.value = true
@@ -68,6 +73,7 @@ function savePassword() {
         currentPassword.value = ''
         password.value = ''
         confirmation.value = ''
+        revokeApiTokens.value = false
       },
     },
   )
@@ -161,6 +167,10 @@ function savePassword() {
             :class="inputClass"
           />
         </div>
+        <label class="flex items-center gap-2 text-sm">
+          <input v-model="revokeApiTokens" type="checkbox" />
+          {{ t('account.revokeApiTokens') }}
+        </label>
         <p v-if="touched && problem !== null" role="alert" class="text-sm text-danger">
           {{ t(`accountSetup.problems.${problem}`, { count: passwordMinLength }) }}
         </p>

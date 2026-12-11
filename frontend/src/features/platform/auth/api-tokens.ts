@@ -3,11 +3,15 @@ import { z } from 'zod'
 import { getJson, remove, sendJson } from '@/shared/api/http'
 
 export const maxApiTokens = 10
+export const tokenLifetimes = [30, 90, 180, 365] as const
+export const defaultTokenLifetime = 90
 
 const tokenSchema = z.object({
   id: z.uuid(),
   name: z.string(),
+  scope: z.enum(['EVERY_API', 'MCP_TOOLS']),
   createdAt: z.string(),
+  expiresAt: z.string(),
   lastUsedAt: z.string().nullable(),
 })
 export type ApiToken = z.infer<typeof tokenSchema>
@@ -25,7 +29,8 @@ export function useApiTokens() {
 export function useIssueApiToken() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (name: string) => sendJson('POST', '/api/account/tokens', { name }, issuedSchema),
+    mutationFn: (token: { name: string; lifetimeDays: number }) =>
+      sendJson('POST', '/api/account/tokens', token, issuedSchema),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: tokensKey }),
   })
 }

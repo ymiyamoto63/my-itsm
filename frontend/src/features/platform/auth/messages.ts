@@ -66,6 +66,7 @@ export const authMessages = {
     confirmation: 'もう一度入力',
     changePassword: 'パスワードを変更',
     changed: 'パスワードを変更しました。',
+    revokeApiTokens: 'API トークンもすべて取り消す (漏れたおそれがあるとき)',
     wrongPassword: '今のパスワードが正しくありません。',
     failed: '保存できませんでした。',
     integrations: 'ほかのツールとの連携 (API トークン)',
@@ -74,6 +75,10 @@ export const authMessages = {
       lead: 'スクリプトやほかのサービスから、あなたの権限でこのサービスの API を呼ぶためのトークンです。リクエストの Authorization ヘッダーに「Bearer トークン」を付けます。トークンではアカウントの設定は変えられません。',
       name: 'トークンの名前',
       namePlaceholder: '例: 監視ツール',
+      lifetime: '有効期間',
+      days: '{count} 日',
+      expiresAt: '{date} まで有効',
+      mcpOnly: '(AI エージェントの接続用)',
       issue: 'トークンを作る',
       issued:
         'トークン「{name}」を作りました。この画面を離れると二度と表示されないので、今コピーしてください。',
@@ -87,7 +92,8 @@ export const authMessages = {
       revokeFailed: '取り消せませんでした。',
       revokeConfirm:
         'トークン「{name}」を取り消しますか? このトークンを使っている連携は動かなくなります。',
-      limit: 'トークンは {count} 個までです。使っていないものを取り消してください。',
+      limit:
+        'トークンは {count} 個までです。使っていないものを取り消してください。期限の切れたトークンは、次に作るときに消えます。',
       failed: 'トークンを作れませんでした。',
     },
   },
@@ -96,7 +102,8 @@ export const authMessages = {
     question: '{name} にあなたのアカウントを使わせますか?',
     actsAsYou:
       'アプリは、あなたの権限でこのサービスを使います。あなたが見られないものは、アプリにも見えません。',
-    token: '許可すると、アカウントの画面の API トークンに、アプリの名前のトークンが増えます。',
+    token:
+      '許可すると、アカウントの画面の API トークンに、アプリの名前のトークンが増えます。このトークンは AI エージェントの接続にだけ使え、90 日で切れます。',
     revoke: 'やめるときは、そのトークンを取り消します。',
     destination: '許可すると、トークンは {host} に渡ります。',
     unverified:
