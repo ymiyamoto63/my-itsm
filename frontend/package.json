@@ -50,13 +50,13 @@
     "eslint-plugin-vue": "10.13.0",
     "eslint-plugin-vuejs-accessibility": "2.6.3",
     "jsdom": "31.0.1",
-    "knip": "6.51.0",
+    "knip": "6.53.0",
     "prettier": "3.10.2",
     "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
     "vite": "8.4.1",
     "vitest": "5.1.2",
-    "vue-tsc": "3.3.14"
+    "vue-tsc": "3.4.1"
   },
   "overrides": {
     "js-beautify": {
