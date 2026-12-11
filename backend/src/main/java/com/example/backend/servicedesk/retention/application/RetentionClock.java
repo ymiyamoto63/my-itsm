@@ -51,7 +51,7 @@ public class RetentionClock {
         this.clock = clock;
     }
 
-    @Scheduled(cron = "${app.retention.schedule}")
+    @Scheduled(cron = "${app.retention.schedule}", zone = "Asia/Tokyo")
     public void tick() {
         transactions.executeWithoutResult(status -> policies.find().ifPresent(this::purge));
     }

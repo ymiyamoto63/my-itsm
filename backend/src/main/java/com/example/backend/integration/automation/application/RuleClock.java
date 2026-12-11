@@ -45,7 +45,7 @@ public class RuleClock {
         this.clock = clock;
     }
 
-    @Scheduled(cron = "${app.automation.schedule}")
+    @Scheduled(cron = "${app.automation.schedule}", zone = "Asia/Tokyo")
     public void tick() {
         runDueRules();
     }
