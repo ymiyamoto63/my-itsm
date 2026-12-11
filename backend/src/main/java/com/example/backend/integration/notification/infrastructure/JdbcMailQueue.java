@@ -88,6 +88,13 @@ class JdbcMailQueue implements MailQueue {
                 .update();
     }
 
+    @Override
+    public void forgetGivenUpBefore(Instant cutoff) {
+        jdbc.sql("DELETE FROM outgoing_mails WHERE given_up_at < :cutoff")
+                .param("cutoff", cutoff.atOffset(ZoneOffset.UTC))
+                .update();
+    }
+
     private static QueuedMail queued(ResultSet rs, int row) throws SQLException {
         String replyTo = rs.getString("reply_to");
         return new QueuedMail(

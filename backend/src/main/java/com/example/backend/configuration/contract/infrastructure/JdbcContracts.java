@@ -15,6 +15,7 @@ import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.platform.organization.domain.CustomerScope;
+import com.example.backend.shared.domain.ConflictException;
 import java.math.BigDecimal;
 import java.sql.Date;
 import java.sql.ResultSet;
@@ -28,6 +29,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -228,7 +230,13 @@ class JdbcContracts implements Contracts {
 
     @Override
     public void delete(ContractId id) {
-        jdbc.sql("DELETE FROM contracts WHERE id = :id").param("id", id.value()).update();
+        try {
+            jdbc.sql("DELETE FROM contracts WHERE id = :id")
+                    .param("id", id.value())
+                    .update();
+        } catch (DataIntegrityViolationException e) {
+            throw new ConflictException("contract " + id.value() + " is used by requests; end it instead");
+        }
     }
 
     private static Contract contract(ResultSet rs, int rowNum) throws SQLException {

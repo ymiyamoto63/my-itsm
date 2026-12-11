@@ -313,14 +313,20 @@ class JdbcServiceRequests implements ServiceRequests {
     @Override
     public List<ServiceRequest> findVisibleToCustomer(UserId customer) {
         return jdbc.sql(SELECT + """
-                        WHERE r.reporter_id = :customer
-                           OR r.id IN (SELECT request_id FROM request_participants WHERE user_id = :customer)
-                           OR r.shared_with IN (SELECT organization_id FROM organization_members WHERE user_id = :customer)
-                           OR r.shared_with_company IN (
-                               SELECT o.company_id FROM organizations o
-                               JOIN organization_members m ON m.organization_id = o.id
-                               WHERE m.user_id = :customer
-                           )
+                        WHERE r.id IN (
+                            SELECT id FROM service_requests WHERE reporter_id = :customer
+                            UNION
+                            SELECT request_id FROM request_participants WHERE user_id = :customer
+                            UNION
+                            SELECT s.id FROM service_requests s
+                            JOIN organization_members m ON m.organization_id = s.shared_with
+                            WHERE m.user_id = :customer
+                            UNION
+                            SELECT s.id FROM service_requests s
+                            JOIN organizations o ON o.company_id = s.shared_with_company
+                            JOIN organization_members m ON m.organization_id = o.id
+                            WHERE m.user_id = :customer
+                        )
                         """ + NEWEST_FIRST)
                 .param("customer", customer.value())
                 .query(this::map)

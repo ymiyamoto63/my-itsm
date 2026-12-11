@@ -12,11 +12,16 @@ import java.time.ZoneOffset;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 class MailQueueApiTest extends ApiTest {
 
     @Autowired
     private QueuedOutbox outbox;
+
+    @Autowired
+    private PlatformTransactionManager transactions;
 
     private String recipient(String name) {
         return name + System.nanoTime() + "@example.com";
@@ -82,5 +87,46 @@ class MailQueueApiTest extends ApiTest {
 
         assertThat(mailpit.receivedBy(recipient)).isEmpty();
         assertThat(queued(recipient)).isOne();
+    }
+
+    @Test
+    void aMailGoesOutOnlyAfterTheChangeThatQueuedItCommits() {
+        String recipient = recipient("committed");
+
+        new TransactionTemplate(transactions).executeWithoutResult(status -> {
+            outbox.send(new Mail(new EmailAddress(recipient), null, "コミットの後", "本文"));
+            assertThat(mailpit.receivedBy(recipient)).isEmpty();
+        });
+
+        assertThat(mailpit.receivedBy(recipient))
+                .extracting(ReceivedMail::subject)
+                .containsExactly("コミットの後");
+        assertThat(queued(recipient)).isZero();
+    }
+
+    @Test
+    void aMailOfAChangeThatRollsBackIsNeitherQueuedNorSent() {
+        String recipient = recipient("rolled.back");
+
+        new TransactionTemplate(transactions).executeWithoutResult(status -> {
+            outbox.send(new Mail(new EmailAddress(recipient), null, "取り消し", "本文"));
+            status.setRollbackOnly();
+        });
+
+        assertThat(queued(recipient)).isZero();
+        assertThat(mailpit.receivedBy(recipient)).isEmpty();
+    }
+
+    @Test
+    void aGivenUpMailIsForgottenAfterThirtyDays() {
+        String kept = recipient("given.up.kept");
+        String forgotten = recipient("given.up.forgotten");
+        queue(kept, Duration.ofDays(-29), Duration.ofDays(29));
+        queue(forgotten, Duration.ofDays(-31), Duration.ofDays(31));
+
+        outbox.retryDue();
+
+        assertThat(queued(kept)).isOne();
+        assertThat(queued(forgotten)).isZero();
     }
 }

@@ -17,6 +17,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.springframework.mail.MailSendException;
+import org.springframework.transaction.support.TransactionOperations;
 
 class QueuedOutboxTest {
 
@@ -64,6 +65,14 @@ class QueuedOutboxTest {
             rows.put(mail.id(), new Row(mail, at, at));
         }
 
+        @Override
+        public void forgetGivenUpBefore(Instant cutoff) {
+            rows.values().removeIf(row -> {
+                Instant givenUpAt = row.givenUpAt();
+                return givenUpAt != null && givenUpAt.isBefore(cutoff);
+            });
+        }
+
         Row only() {
             assertThat(rows).hasSize(1);
             return rows.values().iterator().next();
@@ -94,22 +103,26 @@ class QueuedOutboxTest {
     private Instant now = NOW;
 
     private QueuedOutbox outbox(FlakyCarrier carrier) {
-        return new QueuedOutbox(queue, carrier, new Clock() {
-            @Override
-            public Instant instant() {
-                return now;
-            }
+        return new QueuedOutbox(
+                queue,
+                carrier,
+                new Clock() {
+                    @Override
+                    public Instant instant() {
+                        return now;
+                    }
 
-            @Override
-            public java.time.ZoneId getZone() {
-                return ZoneOffset.UTC;
-            }
+                    @Override
+                    public java.time.ZoneId getZone() {
+                        return ZoneOffset.UTC;
+                    }
 
-            @Override
-            public Clock withZone(java.time.ZoneId zone) {
-                return this;
-            }
-        });
+                    @Override
+                    public Clock withZone(java.time.ZoneId zone) {
+                        return this;
+                    }
+                },
+                TransactionOperations.withoutTransaction());
     }
 
     @Test

@@ -8,6 +8,7 @@ import com.example.backend.integration.notification.domain.Notice;
 import com.example.backend.platform.identity.application.Users;
 import com.example.backend.shared.application.SiteLinks;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 @Component
@@ -27,12 +28,12 @@ class AlertNotifier {
         return new AlertNotices(site.link(""));
     }
 
-    @TransactionalEventListener
+    @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
     void raised(AlertRaised event) {
         event.recipients().forEach(recipient -> deliver(notices().forRaised(event.alert(), recipient)));
     }
 
-    @TransactionalEventListener
+    @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
     void escalated(AlertEscalated event) {
         event.recipients()
                 .forEach(recipient -> deliver(notices().forEscalated(event.alert(), event.step(), recipient)));

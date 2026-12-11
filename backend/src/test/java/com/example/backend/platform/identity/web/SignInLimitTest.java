@@ -23,7 +23,6 @@ import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
@@ -33,10 +32,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 class SignInLimitTest {
 
     private final Attempts attempts = new Attempts();
-    private final List<String> rejected = new ArrayList<>();
     private final SignInLimit limit = new SignInLimit(
-            new AttemptLimits(attempts, Clock.fixed(Instant.parse("2026-12-10T00:00:00Z"), ZoneOffset.UTC)),
-            (request, response, exception) -> rejected.add(exception.getMessage()));
+            new AttemptLimits(attempts, Clock.fixed(Instant.parse("2026-12-10T00:00:00Z"), ZoneOffset.UTC)));
 
     @AfterEach
     void clear() {
@@ -44,17 +41,18 @@ class SignInLimitTest {
     }
 
     @Test
-    void recordsAFailureAsAnonymousAndRestoresTheCallersContext() throws Exception {
+    void countsAnAttemptAsAnonymousBeforeItIsCheckedAndRestoresTheCallersContext() throws Exception {
         SecurityContext previous = SecurityContextHolder.createEmptyContext();
         previous.setAuthentication(new TestingAuthenticationToken("caller", "secret"));
         SecurityContextHolder.setContext(previous);
+        MockFilterChain chain = new MockFilterChain();
 
-        limit.failureHandler()
-                .onAuthenticationFailure(login(), new MockHttpServletResponse(), new BadCredentialsException("wrong"));
+        limit.doFilter(login(), new MockHttpServletResponse(), chain);
 
+        assertThat(attempts.locked).containsExactly("alice@example.com");
         assertThat(attempts.added).containsExactly("alice@example.com");
         assertThat(attempts.addedBy).isInstanceOf(AnonymousAuthenticationToken.class);
-        assertThat(rejected).containsExactly("wrong");
+        assertThat(chain.getRequest()).isNotNull();
         assertThat(SecurityContextHolder.getContext()).isSameAs(previous);
     }
 
@@ -74,8 +72,7 @@ class SignInLimitTest {
 
     @Test
     void logsEachFailureAndEachRefusalWithTheClientAddressButNotTheAccount(CapturedOutput output) throws Exception {
-        limit.failureHandler()
-                .onAuthenticationFailure(login(), new MockHttpServletResponse(), new BadCredentialsException("wrong"));
+        limit.doFilter(login(), new MockHttpServletResponse(), new MockFilterChain());
         attempts.count = 1_000;
         limit.doFilter(login(), new MockHttpServletResponse(), new MockFilterChain());
 
@@ -94,9 +91,15 @@ class SignInLimitTest {
 
     private static final class Attempts implements LimitedAttempts {
 
+        private final List<String> locked = new ArrayList<>();
         private final List<String> added = new ArrayList<>();
         private @Nullable Authentication addedBy;
         private long count;
+
+        @Override
+        public void lock(AttemptKind kind, String account, String clientAddress) {
+            locked.add(account);
+        }
 
         @Override
         public long countByAccount(AttemptKind kind, String account, OffsetDateTime since) {

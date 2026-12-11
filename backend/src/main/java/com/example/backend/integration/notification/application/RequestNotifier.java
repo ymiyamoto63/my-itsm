@@ -20,6 +20,7 @@ import com.example.backend.servicedesk.task.domain.TaskAssigned;
 import com.example.backend.shared.application.SiteLinks;
 import java.util.List;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
 
 @Component
@@ -51,19 +52,19 @@ class RequestNotifier {
         return new RequestNotices(site.link(""));
     }
 
-    @TransactionalEventListener
+    @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
     void submitted(RequestSubmitted event) {
         deliver(event.request(), notices().forSubmission(event.request(), templatesOf(event.request())));
     }
 
-    @TransactionalEventListener
+    @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
     void recorded(ActivityRecorded event) {
         deliver(
                 event.request(),
                 notices().forActivity(event.request(), event.activity(), templatesOf(event.request())));
     }
 
-    @TransactionalEventListener
+    @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
     void approvalRequested(ApprovalRequested event) {
         deliver(
                 event.request(),
@@ -76,17 +77,17 @@ class RequestNotifier {
                                         .toList())));
     }
 
-    @TransactionalEventListener
+    @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
     void replyApprovalRequested(ReplyApprovalRequested event) {
         deliver(event.request(), notices().forReplyApproval(event.request(), event.reply(), event.approvers()));
     }
 
-    @TransactionalEventListener
+    @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
     void replyDeclined(ReplyDeclined event) {
         deliver(event.request(), notices().forDeclinedReply(event.request(), event.reply()));
     }
 
-    @TransactionalEventListener
+    @TransactionalEventListener(phase = TransactionPhase.BEFORE_COMMIT)
     void taskAssigned(TaskAssigned event) {
         deliver(event.request(), List.of(notices().forTask(event.request(), event.task(), event.assignee())));
     }

@@ -5,6 +5,8 @@ import java.time.OffsetDateTime;
 
 public interface LimitedAttempts {
 
+    void lock(AttemptKind kind, String account, String clientAddress);
+
     long countByAccount(AttemptKind kind, String account, OffsetDateTime since);
 
     long countByClientAddress(AttemptKind kind, String clientAddress, OffsetDateTime since);

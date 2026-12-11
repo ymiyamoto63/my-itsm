@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -136,9 +137,14 @@ class JdbcOrganizations implements Organizations {
 
     @Override
     public void delete(OrganizationId id) {
-        jdbc.sql("DELETE FROM organizations WHERE id = :id")
-                .param("id", id.value())
-                .update();
+        try {
+            jdbc.sql("DELETE FROM organizations WHERE id = :id")
+                    .param("id", id.value())
+                    .update();
+        } catch (DataIntegrityViolationException e) {
+            throw new ConflictException(
+                    "organization " + id.value() + " still has assets or contracts used by requests");
+        }
     }
 
     @Override
