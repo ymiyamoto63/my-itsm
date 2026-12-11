@@ -33,7 +33,6 @@ function changedPaths() {
 export function verify({ output = 1 } = {}) {
   process.chdir(git('rev-parse', '--show-toplevel').trim())
   const say = (text) => (output === 2 ? console.error(text) : console.log(text))
-  const tree = workingTree()
   const steps = verifySteps({
     changedPaths: changedPaths(),
     frontendInstalled: existsSync('frontend/node_modules'),
@@ -49,7 +48,7 @@ export function verify({ output = 1 } = {}) {
     console.error(`failed: ${failed.join(', ')}. Fix the causes above and run node scripts/verify.mjs again`)
     return false
   }
-  writeFileSync(passedRecord(), `${tree}\n`)
+  writeFileSync(passedRecord(), `${workingTree()}\n`)
   say('all checks passed')
   return true
 }
