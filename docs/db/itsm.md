@@ -1,6 +1,6 @@
 # ITSM (`itsm`)
 
-重大インシデント・問題・変更として扱う依頼に付ける記録と、依頼の影響するサービス。バックエンドの `itsm` グループの機能 (majorincident、problem、change、affectedservice、requestannouncement) が持つ。
+重大インシデント・問題・変更として扱う依頼に付ける記録、依頼の影響するサービス、変更の凍結期間。バックエンドの `itsm` グループの機能 (majorincident、problem、change、affectedservice、requestannouncement) が持つ。
 
 前半の主題領域の節が論理設計 (実体・属性・関連) で、後半の「物理設計」の節が表・列・制約・索引。サービスデスク全体の方針とドメインの一覧は [DB の設計書](README.md) にある。
 
@@ -103,6 +103,26 @@ erDiagram
 | 依頼 | `request_id` | |
 | お知らせ | `announcement_id` | |
 
+## 変更の凍結期間
+
+年末年始など、変更をしない期間。依頼とは結び付かず、変更の予定の時間帯と重なるかを画面で示す。
+
+```mermaid
+erDiagram
+    change_freezes["変更の凍結期間"]
+```
+
+### 変更の凍結期間 (`change_freezes`)
+
+管理者が決める、変更をしない期間。すべてのサービスに効く。重なる変更の予定に印を付けるだけで、予定の保存は止めない。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 凍結期間 ID | `id` | |
+| 名前 | `name` | 1〜100 文字。毎年同じ名前 (年末年始など) を使えるので一意にしない |
+| 開始 | `starts_at` | |
+| 終了 | `ends_at` | 開始より後で、開始から 92 日まで (92 日まではアプリが確かめる) |
+
 ## 物理設計
 
 この節は `node scripts/check-db-docs.mjs --write` が、Flyway のマイグレーションを使い捨ての PostgreSQL に適用し、そのカタログから生成する。手で編集しない。表と列の論理名は前半の論理設計から取る。CI はマイグレーションとこの節が食い違うと失敗する。ほかのドメインの表への参照には `[ドメイン]` を付ける。DBMS とすべての表の一覧は [DB の設計書](README.md) にある。
@@ -116,6 +136,7 @@ erDiagram
 | [`change_records`](#change_records) | 変更の記録 | 重大インシデント・問題・変更 | `V69__add_change_records.sql` |
 | [`request_services`](#request_services) | 依頼の影響するサービス | 影響するサービス | `V54__create_request_services.sql` |
 | [`request_announcements`](#request_announcements) | 依頼のお知らせ | 依頼のお知らせ | `V116__add_request_announcements.sql` |
+| [`change_freezes`](#change_freezes) | 変更の凍結期間 | 変更の凍結期間 | `V140__add_change_freezes.sql` |
 
 ### 重大インシデント・問題・変更 の表
 
@@ -255,3 +276,30 @@ erDiagram
 | --- | --- | --- | --- |
 | `request_announcements_announcement` |  |  | `btree (announcement_id)` |
 | `request_announcements_pkey` | 一意 | 制約 | `btree (request_id, announcement_id)` |
+
+### 変更の凍結期間 の表
+
+#### change_freezes
+
+論理名: 変更の凍結期間 / 主題領域: 変更の凍結期間 / 作成したマイグレーション: `V140__add_change_freezes.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `id` | 凍結期間 ID | `uuid` | NOT NULL |  | PK |
+| 2 | `name` | 名前 | `text` | NOT NULL |  |  |
+| 3 | `starts_at` | 開始 | `timestamp with time zone` | NOT NULL |  |  |
+| 4 | `ends_at` | 終了 | `timestamp with time zone` | NOT NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `change_freezes_ends_after_start` | 検査 |  | `CHECK ((ends_at > starts_at))` |
+| `change_freezes_name_fits` | 検査 |  | `CHECK (((char_length(name) >= 1) AND (char_length(name) <= 100)))` |
+| `change_freezes_pkey` | 主キー |  | `PRIMARY KEY (id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `change_freezes_pkey` | 一意 | 制約 | `btree (id)` |
