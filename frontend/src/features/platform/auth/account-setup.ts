@@ -28,7 +28,7 @@ export function useSetPassword() {
 
 export function useChangePassword() {
   return useMutation({
-    mutationFn: (change: { currentPassword: string; password: string }) =>
+    mutationFn: (change: { currentPassword: string; password: string; revokeApiTokens: boolean }) =>
       putJson('/api/account/password', change),
   })
 }

@@ -3,6 +3,8 @@ package com.example.backend.platform.identity;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -108,6 +110,53 @@ class ApiTokenApiTest extends ApiTest {
         }
         assertThat(post("/api/account/tokens", Map.of("name", "11 本目"), agent)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(get("/api/account/tokens", anonymous())).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void aTokenLastsTheChosenNumberOfDays() {
+        MvcTestResult issued = post("/api/account/tokens", Map.of("name", "30 日", "lifetimeDays", 30), agent);
+        String secret = read(issued, "$.secret");
+        assertThat(Duration.between(
+                        Instant.parse(read(issued, "$.token.createdAt")),
+                        Instant.parse(read(issued, "$.token.expiresAt"))))
+                .isEqualTo(Duration.ofDays(30));
+        assertThat(read(issued, "$.token.scope")).isEqualTo("EVERY_API");
+        MvcTestResult standard = post("/api/account/tokens", Map.of("name", "既定"), agent);
+        assertThat(Duration.between(
+                        Instant.parse(read(standard, "$.token.createdAt")),
+                        Instant.parse(read(standard, "$.token.expiresAt"))))
+                .isEqualTo(Duration.ofDays(90));
+
+        time.advance(Duration.ofDays(30).minusSeconds(1));
+        assertThat(withToken(secret, "/api/staff")).hasStatusOk();
+        time.advance(Duration.ofSeconds(1));
+        assertThat(withToken(secret, "/api/staff")).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void aTokenLastsAtMostAYear() {
+        assertThat(post("/api/account/tokens", Map.of("name", "0 日", "lifetimeDays", 0), agent))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post("/api/account/tokens", Map.of("name", "366 日", "lifetimeDays", 366), agent))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post("/api/account/tokens", Map.of("name", "365 日", "lifetimeDays", 365), agent))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(post("/api/account/tokens", Map.of("name", "1 日", "lifetimeDays", 1), agent))
+                .hasStatus(HttpStatus.CREATED);
+    }
+
+    @Test
+    void expiredTokensMakeRoomForNewOnes() {
+        for (int i = 0; i < 10; i++) {
+            assertThat(post("/api/account/tokens", Map.of("name", "短い " + i, "lifetimeDays", 1), agent))
+                    .hasStatus(HttpStatus.CREATED);
+        }
+        assertThat(post("/api/account/tokens", Map.of("name", "11 本目"), agent)).hasStatus(HttpStatus.BAD_REQUEST);
+
+        time.advance(Duration.ofDays(1));
+
+        assertThat(post("/api/account/tokens", Map.of("name", "11 本目"), agent)).hasStatus(HttpStatus.CREATED);
+        assertThat(readAll(get("/api/account/tokens", agent), "$[*].name")).containsExactly("11 本目");
     }
 
     private MvcTestResult withToken(String secret, String uri) {

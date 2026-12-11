@@ -108,6 +108,15 @@ class OAuthApiTest extends ApiTest {
                         .content("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\",\"params\":{}}"))
                 .hasStatusOk();
         assertThat(readAll(get("/api/account/tokens", agent), "$[*].name")).containsExactly("Claude Code");
+        assertThat(readAll(get("/api/account/tokens", agent), "$[*].scope")).containsExactly("MCP_TOOLS");
+        assertThat(issued).bodyJson().isLenientlyEqualTo("""
+                {"expires_in": 7776000}
+                """);
+        assertThat(mvc.get()
+                        .uri("/api/requests/mine")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+                        .exchange())
+                .hasStatus(HttpStatus.FORBIDDEN);
     }
 
     @Test

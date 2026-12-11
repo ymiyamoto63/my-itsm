@@ -39,6 +39,7 @@ public class AppAuthorizations {
     @Transactional
     public URI approve(User user, AuthorizationParameters parameters) {
         AuthorizationRequest request = requestOf(parameters);
+        tokens.deleteExpired(user.id(), clock.instant());
         if (tokens.findByUser(user.id()).size() >= ApiTokenSettings.MAX_TOKENS) {
             throw new InvalidInputException("a user has at most " + ApiTokenSettings.MAX_TOKENS + " API tokens");
         }

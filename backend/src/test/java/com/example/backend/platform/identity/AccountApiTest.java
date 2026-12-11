@@ -121,6 +121,48 @@ class AccountApiTest extends ApiTest {
     }
 
     @Test
+    void aResetPasswordRevokesEveryApiToken() {
+        String secret = read(post("/api/account/tokens", Map.of("name", "CI"), self), "$.secret");
+        assertThat(withToken(secret)).hasStatusOk();
+        requestReset(email);
+        String text = mailpit.receivedBy(email).getFirst().text();
+        String token = text.substring(text.indexOf("/account-setup/") + "/account-setup/".length())
+                .strip();
+
+        assertThat(post("/api/account-setup/" + token, Map.of("password", NEW_PASSWORD), anonymous()))
+                .hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(withToken(secret)).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    void aPasswordChangeKeepsTheApiTokensUnlessAsked() {
+        String kept = read(post("/api/account/tokens", Map.of("name", "残す"), self), "$.secret");
+
+        assertThat(changePassword(PASSWORD, NEW_PASSWORD)).hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(withToken(kept)).hasStatusOk();
+    }
+
+    @Test
+    void aPasswordChangeRevokesTheApiTokensWhenAsked() {
+        String revoked = read(post("/api/account/tokens", Map.of("name", "消す"), self), "$.secret");
+
+        assertThat(put(
+                        "/api/account/password",
+                        Map.of("currentPassword", PASSWORD, "password", NEW_PASSWORD, "revokeApiTokens", true),
+                        self))
+                .hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(withToken(revoked)).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(jdbc.sql("SELECT count(*) FROM api_tokens WHERE user_id = :id")
+                        .param("id", UUID.fromString(idOf(email)))
+                        .query(Long.class)
+                        .single())
+                .isZero();
+    }
+
+    @Test
     void aForgottenPasswordIsResetFromAMailedLinkThatLastsTwoHours() {
         assertThat(requestReset(" " + email.toUpperCase(java.util.Locale.ROOT) + " "))
                 .hasStatus(HttpStatus.NO_CONTENT);
@@ -184,6 +226,13 @@ class AccountApiTest extends ApiTest {
                 .param("id", UUID.fromString(idOf(email)))
                 .query(Long.class)
                 .single();
+    }
+
+    private MvcTestResult withToken(String secret) {
+        return mvc.get()
+                .uri("/api/requests/mine")
+                .header(org.springframework.http.HttpHeaders.AUTHORIZATION, "Bearer " + secret)
+                .exchange();
     }
 
     private MvcTestResult changePassword(String current, String password) {
