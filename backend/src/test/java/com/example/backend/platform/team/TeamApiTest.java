@@ -337,6 +337,85 @@ class TeamApiTest extends ApiTest {
                 .hasStatus(HttpStatus.NOT_FOUND);
     }
 
+    @Test
+    void movingAServiceToAnotherDepartmentTakesTheOldTeamOnlyOffUnfinishedWork() {
+        String team = read(
+                post(
+                        teamsOf(itServiceKey),
+                        Map.of(
+                                "name",
+                                "移る前",
+                                "memberIds",
+                                List.of(),
+                                "assignment",
+                                "MANUAL",
+                                "requestTypeIds",
+                                List.of()),
+                        admin),
+                "$.id");
+        String open = submit("まだ開いている");
+        String resolved = submit("解決した");
+        assertThat(put("/api/requests/" + open + "/team", Map.of("teamId", team), agent))
+                .hasStatusOk();
+        assertThat(put("/api/requests/" + resolved + "/team", Map.of("teamId", team), agent))
+                .hasStatusOk();
+        jdbc.sql("""
+                        UPDATE service_requests r SET status_id = status.id
+                        FROM services s, workflow_statuses status
+                        WHERE s.id = r.service_id AND status.service_id = s.id AND status.category = 'RESOLVED'
+                          AND s.key || '-' || r.number = :key
+                        """).param("key", resolved).update();
+        for (String status : List.of("TODO", "DONE")) {
+            jdbc.sql("""
+                            INSERT INTO request_tasks (request_id, title, team_id, status, created_by, completed_at)
+                            SELECT r.id, :status, CAST(:team AS uuid), :status, r.reporter_id, CASE WHEN :status = 'DONE' THEN now() END
+                            FROM service_requests r JOIN services s ON s.id = r.service_id
+                            WHERE s.key || '-' || r.number = :key
+                            """)
+                    .param("status", status)
+                    .param("team", team)
+                    .param("key", open)
+                    .update();
+        }
+        jdbc.sql("""
+                        INSERT INTO request_type_tasks (request_type_id, position, title, team_id)
+                        VALUES (CAST(:type AS uuid), 0, '準備', CAST(:team AS uuid))
+                        """).param("type", typeId).param("team", team).update();
+
+        String other = read(
+                post("/api/departments", Map.of("name", "移る先 " + itServiceKey, "members", List.of()), admin), "$.id");
+        assertThat(put(
+                        "/api/services/" + itServiceKey,
+                        Map.of("name", "チーム", "description", "", "departmentId", other, "repliesNeedApproval", false),
+                        admin))
+                .hasStatusOk();
+
+        assertThat(get("/api/requests/" + open, admin))
+                .bodyJson()
+                .extractingPath("$.team")
+                .isNull();
+        assertThat(get("/api/requests/" + open + "/activity", admin))
+                .bodyJson()
+                .extractingPath("$[-1:].change")
+                .isEqualTo(List.of(teamChanged("移る前", null)));
+        assertThat(get("/api/requests/" + resolved, admin))
+                .bodyJson()
+                .extractingPath("$.team.name")
+                .isEqualTo("移る前");
+        assertThat(jdbc.sql("""
+                        SELECT k.status || ' ' || coalesce(t.name, '-') FROM request_tasks k
+                        JOIN service_requests r ON r.id = k.request_id JOIN services s ON s.id = r.service_id
+                        LEFT JOIN teams t ON t.id = k.team_id
+                        WHERE s.key || '-' || r.number = :key
+                        """).param("key", open).query(String.class).list())
+                .containsExactlyInAnyOrder("TODO -", "DONE 移る前");
+        assertThat(jdbc.sql("SELECT count(team_id) FROM request_type_tasks WHERE request_type_id = CAST(:type AS uuid)")
+                        .param("type", typeId)
+                        .query(Long.class)
+                        .single())
+                .isZero();
+    }
+
     private static Map<String, @Nullable Object> teamChanged(@Nullable String from, @Nullable String to) {
         Map<String, @Nullable Object> change = new HashMap<>();
         change.put("type", "TEAM_CHANGED");

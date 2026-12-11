@@ -8,6 +8,7 @@ import com.example.backend.platform.workflow.domain.StatusLabel;
 import com.example.backend.platform.workflow.domain.WorkflowStatus;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -85,6 +86,7 @@ public final class TestRequests {
                 new PendingApproval(
                         List.of(approver),
                         List.of(),
+                        Set.of(),
                         List.of(),
                         1,
                         status(StatusCategory.IN_PROGRESS),

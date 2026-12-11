@@ -1331,6 +1331,7 @@ interface Schemas {
   }
   "com.example.backend.servicedesk.request.web.ActivityResponse.ApprovalDecided": Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.Change"] & {
     decision: "APPROVED" | "DECLINED"
+    onBehalfOf?: Schemas["com.example.backend.servicedesk.request.web.ParticipantResponse"] | null
     type: "APPROVAL_DECIDED"
   }
   "com.example.backend.servicedesk.request.web.ActivityResponse.AssigneeChanged": Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.Change"] & {
@@ -1406,6 +1407,10 @@ interface Schemas {
   }
   "com.example.backend.servicedesk.request.web.AssignRequest": {
     assigneeId?: string | null
+    seen?: Schemas["com.example.backend.servicedesk.request.web.AssignRequest.SeenAssignee"] | null
+  }
+  "com.example.backend.servicedesk.request.web.AssignRequest.SeenAssignee": {
+    assigneeId?: string | null
   }
   "com.example.backend.servicedesk.request.web.AttachmentResponse": {
     contentType: string
@@ -1430,6 +1435,10 @@ interface Schemas {
   }
   "com.example.backend.servicedesk.request.web.LabelsRequest": {
     labels: (string)[]
+    seen?: Schemas["com.example.backend.servicedesk.request.web.LabelsRequest.SeenLabels"] | null
+  }
+  "com.example.backend.servicedesk.request.web.LabelsRequest.SeenLabels": {
+    labels: (string)[]
   }
   "com.example.backend.servicedesk.request.web.LinkedAssetResponse": {
     id: string
@@ -1445,8 +1454,16 @@ interface Schemas {
   }
   "com.example.backend.servicedesk.request.web.PriorityRequest": {
     priority: "HIGHEST" | "HIGH" | "MEDIUM" | "LOW" | "LOWEST"
+    seen?: Schemas["com.example.backend.servicedesk.request.web.PriorityRequest.SeenPriority"] | null
+  }
+  "com.example.backend.servicedesk.request.web.PriorityRequest.SeenPriority": {
+    priority: "HIGHEST" | "HIGH" | "MEDIUM" | "LOW" | "LOWEST"
   }
   "com.example.backend.servicedesk.request.web.QueueController.TeamRequest": {
+    seen?: Schemas["com.example.backend.servicedesk.request.web.QueueController.TeamRequest.SeenTeam"] | null
+    teamId?: string | null
+  }
+  "com.example.backend.servicedesk.request.web.QueueController.TeamRequest.SeenTeam": {
     teamId?: string | null
   }
   "com.example.backend.servicedesk.request.web.ReplyRequest": {

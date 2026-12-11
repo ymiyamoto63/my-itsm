@@ -12,7 +12,7 @@ public interface RequestApprovals {
 
     void lock(RequestId request);
 
-    void approve(RequestId request, UserId approver, Instant at);
+    void approve(RequestId request, UserId approver, UserId decidedBy, Instant at);
 
     void addApprover(RequestId request, UserId approver);
 

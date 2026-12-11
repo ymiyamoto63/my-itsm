@@ -195,6 +195,7 @@ erDiagram
     users ||--o{ approval_delegations : "代理"
     users ||--o| approval_delegations : "承認者"
     request_approvals ||--o{ request_approval_approvers : "承認"
+    users |o--o{ request_approval_approvers : "承認した人"
     users ||--o{ request_approval_approvers : "承認者"
     workflow_statuses ||--o{ request_approvals : "承認したときのステータス"
     workflow_statuses ||--o{ request_approvals : "却下したときのステータス"
@@ -225,10 +226,11 @@ erDiagram
 | 承認 | `approval_id` | |
 | 承認者 | `user_id` | |
 | 承認日時 | `approved_at` | この承認者が承認した日時。まだなら空 |
+| 承認した人 | `decided_by` | この承認者の分を承認した人。本人か、代理の人。承認日時と同時に入る |
 
 ### 承認の代理 (`approval_delegations`)
 
-不在のスタッフが、自分が承認者の依頼の承認を任せたほかのスタッフ。設定がある間、代理の人は承認者の代わりに 1 回だけ承認か却下ができる (承認は承認者の分として数える)。期間は持たず、本人が解除するまで続く。代理の代理はたどらない。
+不在のスタッフが、自分が承認者の依頼の承認を任せたほかのスタッフ。設定がある間、代理の人は承認者の代わりに 1 回だけ承認か却下ができる (承認は承認者の分として数える)。期間は持たず、本人が解除するまで続く。代理の代理はたどらない。1 人が決められるのは 1 つの承認で 1 回だけで、自分が承認者の依頼では代理として決めない。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
@@ -335,12 +337,15 @@ erDiagram
     request_type_sla_goals["リクエストタイプの SLA 目標"]
     plan_sla_calendars["プランの SLA を測る時間"]
     plan_sla_goals["プランの SLA 目標"]
+    request_sla_results["依頼の SLA の結果"]
     service_plans["プラン [configuration]"]
+    service_requests["依頼"]
     request_types["リクエストタイプ [platform]"]
     services["サービス [platform]"]
     service_plans ||--o| plan_sla_calendars : "プラン"
     sla_metrics ||--o{ plan_sla_goals : "指標"
     service_plans ||--o{ plan_sla_goals : "プラン"
+    service_requests ||--o{ request_sla_results : "依頼"
     sla_metrics ||--o{ request_type_sla_goals : "指標"
     request_types ||--o{ request_type_sla_goals : "リクエストタイプ"
     sla_metrics ||--o{ sla_metric_goals : "指標"
@@ -401,6 +406,18 @@ erDiagram
 | 指標 | `metric_id` | 指標を消すと消える |
 | 優先度 | `priority` | |
 | 目標の分 | `target_minutes` | 1 から 60000 |
+
+### 依頼の SLA の結果 (`request_sla_results`)
+
+依頼の指標が止まったときに残す、その指標の結果。あとで指標・目標・営業時間を変えたり消したりしても、止まった指標はこの結果で数えるので、出したレポートが変わらない。依頼を再オープンして指標がまた動き出すと消え、次に止まったときに残し直す。解決した依頼は、ここにある結果だけを数える。依頼を別のサービスへ移すと消える。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 依頼 | `request_id` | 依頼を消すと消える |
+| 指標 | `metric_id` | 止まったときの指標の ID。指標を消しても結果は残るので、外部キーにしない |
+| 指標の名前 | `metric_name` | 止まったときの名前。指標が残っていればいまの名前で、消えていればこの名前で数える |
+| 目標の分 | `goal_minutes` | 止まったときに効いていた目標 (プラン・リクエストタイプ・サービスの順) |
+| 経過時間 | `elapsed_microseconds` | 止まるまでに数えた時間 (マイクロ秒)。目標を超えていれば超過、超えていなければ達成 |
 
 ## 依頼とほかの情報の結び付き
 
@@ -585,6 +602,7 @@ erDiagram
 | [`request_type_sla_goals`](#request_type_sla_goals) | リクエストタイプの SLA 目標 | SLA | `V60__create_request_type_sla_goals.sql` |
 | [`plan_sla_calendars`](#plan_sla_calendars) | プランの SLA を測る時間 | SLA | `V96__apply_plan_service_levels.sql` |
 | [`plan_sla_goals`](#plan_sla_goals) | プランの SLA 目標 | SLA | `V96__apply_plan_service_levels.sql` |
+| [`request_sla_results`](#request_sla_results) | 依頼の SLA の結果 | SLA | `V139__keep_sla_results.sql` |
 | [`request_assets`](#request_assets) | 依頼の資産 | 依頼とほかの情報の結び付き | `V20__create_assets.sql` |
 | [`request_articles`](#request_articles) | 依頼から作った記事 | 依頼とほかの情報の結び付き | `V85__create_request_articles.sql` |
 | [`reply_templates`](#reply_templates) | 返信の定型文 | 対応の支援 | `V43__create_reply_templates.sql` |
@@ -716,7 +734,7 @@ erDiagram
 | `request_activity_only_comments_change` | 検査 |  | `CHECK (((kind = 'COMMENTED'::text) OR ((edited_at IS NULL) AND (NOT deleted))))` |
 | `request_activity_only_replies_are_reviewed` | 検査 |  | `CHECK (((reply_review IS NULL) OR ((kind = 'COMMENTED'::text) AND (NOT internal))))` |
 | `request_activity_reply_review_is_known` | 検査 |  | `CHECK ((reply_review = ANY (ARRAY['PENDING'::text, 'APPROVED'::text, 'DECLINED'::text])))` |
-| `request_activity_values_fit_the_kind` | 検査 |  | `CHECK ( CASE kind WHEN 'ASSIGNEE_CHANGED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_user_id IS DISTINCT FROM to_user_id)) WHEN 'COMMENTED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'APPROVAL_DECIDED'::text THEN ((from_value IS NULL) AND (to_value = ANY (ARRAY['APPROVED'::text, 'DECLINED'::text])) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'CHANGE_PLANNED'::text THEN ((from_value IS NULL) AND (to_value = ANY (ARRAY['LOW'::text, 'MEDIUM'::text, 'HIGH'::text])) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'LABELS_CHANGED'::text THEN ((from_value IS NOT NULL) AND (to_value IS NOT NULL) AND (from_value <> to_value) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'TEAM_CHANGED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_name IS DISTINCT FROM to_name) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) ELSE ((from_value IS NOT NULL) AND (to_value IS NOT NULL) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) END)` |
+| `request_activity_values_fit_the_kind` | 検査 |  | `CHECK ( CASE kind WHEN 'ASSIGNEE_CHANGED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_user_id IS DISTINCT FROM to_user_id)) WHEN 'COMMENTED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'APPROVAL_DECIDED'::text THEN ((from_value IS NULL) AND (to_value = ANY (ARRAY['APPROVED'::text, 'DECLINED'::text])) AND (from_user_id IS NULL)) WHEN 'CHANGE_PLANNED'::text THEN ((from_value IS NULL) AND (to_value = ANY (ARRAY['LOW'::text, 'MEDIUM'::text, 'HIGH'::text])) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'LABELS_CHANGED'::text THEN ((from_value IS NOT NULL) AND (to_value IS NOT NULL) AND (from_value <> to_value) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'TEAM_CHANGED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_name IS DISTINCT FROM to_name) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) ELSE ((from_value IS NOT NULL) AND (to_value IS NOT NULL) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) END)` |
 | `request_activity_actor_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (actor_id) REFERENCES users(id)` |
 | `request_activity_from_user_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (from_user_id) REFERENCES users(id)` |
 | `request_activity_request_id_fkey` | 外部キー | [`service_requests`](#service_requests) | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
@@ -950,12 +968,15 @@ erDiagram
 | 1 | `approval_id` | 承認 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `user_id` | 承認者 | `uuid` | NOT NULL |  | FK, PK |
 | 3 | `approved_at` | 承認日時 | `timestamp with time zone` | NULL |  |  |
+| 4 | `decided_by` | 承認した人 | `uuid` | NULL |  | FK |
 
 制約
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
+| `request_approval_approvers_decided_with_its_time` | 検査 |  | `CHECK (((approved_at IS NULL) = (decided_by IS NULL)))` |
 | `request_approval_approvers_approval_id_fkey` | 外部キー | [`request_approvals`](#request_approvals) | `FOREIGN KEY (approval_id) REFERENCES request_approvals(id) ON DELETE CASCADE` |
+| `request_approval_approvers_decided_by_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (decided_by) REFERENCES users(id)` |
 | `request_approval_approvers_user_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE` |
 | `request_approval_approvers_pkey` | 主キー |  | `PRIMARY KEY (approval_id, user_id)` |
 
@@ -963,6 +984,7 @@ erDiagram
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `request_approval_approvers_decided_by` |  |  | `btree (decided_by)` |
 | `request_approval_approvers_pkey` | 一意 | 制約 | `btree (approval_id, user_id)` |
 | `request_approval_approvers_user_id_idx` |  |  | `btree (user_id)` |
 
@@ -1277,6 +1299,33 @@ erDiagram
 | --- | --- | --- | --- |
 | `plan_sla_goals_metric_id_idx` |  |  | `btree (metric_id)` |
 | `plan_sla_goals_pkey` | 一意 | 制約 | `btree (plan_id, metric_id, priority)` |
+
+#### request_sla_results
+
+論理名: 依頼の SLA の結果 / 主題領域: SLA / 作成したマイグレーション: `V139__keep_sla_results.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `request_id` | 依頼 | `uuid` | NOT NULL |  | FK, PK |
+| 2 | `metric_id` | 指標 | `uuid` | NOT NULL |  | PK |
+| 3 | `metric_name` | 指標の名前 | `text` | NOT NULL |  |  |
+| 4 | `goal_minutes` | 目標の分 | `integer` | NOT NULL |  |  |
+| 5 | `elapsed_microseconds` | 経過時間 | `bigint` | NOT NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `request_sla_results_elapsed_fits` | 検査 |  | `CHECK ((elapsed_microseconds >= 0))` |
+| `request_sla_results_goal_fits` | 検査 |  | `CHECK (((goal_minutes >= 1) AND (goal_minutes <= 60000)))` |
+| `request_sla_results_request_id_fkey` | 外部キー | [`service_requests`](#service_requests) | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
+| `request_sla_results_pkey` | 主キー |  | `PRIMARY KEY (request_id, metric_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `request_sla_results_pkey` | 一意 | 制約 | `btree (request_id, metric_id)` |
 
 ### 依頼とほかの情報の結び付き の表
 

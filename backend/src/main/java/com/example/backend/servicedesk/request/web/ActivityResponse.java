@@ -81,7 +81,8 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
         }
     }
 
-    record ApprovalDecided(ApprovalDecision decision) implements Change {}
+    record ApprovalDecided(
+            ApprovalDecision decision, @Nullable ParticipantResponse onBehalfOf) implements Change {}
 
     record ChangePlanned(ChangeRisk risk) implements Change {}
 
@@ -129,7 +130,8 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
                         comment.editedAt(),
                         comment.deleted(),
                         staff ? Review.ofNullable(comment.review()) : null);
-            case ActivityChange.ApprovalDecided(ApprovalDecision decision) -> new ApprovalDecided(decision);
+            case ActivityChange.ApprovalDecided decided ->
+                new ApprovalDecided(decided.decision(), ParticipantResponse.ofNullable(decided.onBehalfOf()));
             case ActivityChange.ChangePlanned(ChangeRisk risk) -> new ChangePlanned(risk);
             case ActivityChange.TeamChanged(String from, String to) -> new TeamChanged(from, to);
             case ActivityChange.Moved(RequestKey from, RequestKey to, String fromItService, String toItService) ->

@@ -279,7 +279,7 @@ class RequestNoticesTest {
         Activity decision = new Activity(
                 new ActivityId(UUID.randomUUID()),
                 new Actor.Person(AGENT, true),
-                new ActivityChange.ApprovalDecided(ApprovalDecision.APPROVED),
+                new ActivityChange.ApprovalDecided(ApprovalDecision.APPROVED, null),
                 Instant.EPOCH);
 
         assertThat(notices.forActivity(request(AGENT), decision, STANDARD)).isEmpty();
