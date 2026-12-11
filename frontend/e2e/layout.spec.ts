@@ -216,20 +216,34 @@ async function pagesWithArguments(page: Page, request: APIRequestContext) {
   return opened
 }
 
-test('nothing sticks over the content that follows it on a wide screen', async ({
-  page,
-  request,
-  signIn,
-}) => {
+async function coveringOn(page: Page, paths: string[]) {
   await page.setViewportSize({ width: 1280, height: 720 })
-  await signIn('admin', '')
   const covering: string[] = []
-  for (const path of [...pages, ...(await pagesWithArguments(page, request))]) {
+  for (const path of paths) {
     await page.goto(path.slice(1))
     await page.waitForLoadState('networkidle')
     for (const element of await stickyWithContentBelow(page)) covering.push(`${path}: ${element}`)
   }
-  expect(covering).toEqual([])
+  return covering
+}
+
+for (const path of pages) {
+  test(`nothing sticks over the content that follows it on ${path} on a wide screen`, async ({
+    page,
+    signIn,
+  }) => {
+    await signIn('admin', '')
+    expect(await coveringOn(page, [path])).toEqual([])
+  })
+}
+
+test('nothing sticks over the content that follows it on a request and a request form on a wide screen', async ({
+  page,
+  request,
+  signIn,
+}) => {
+  await signIn('admin', '')
+  expect(await coveringOn(page, await pagesWithArguments(page, request))).toEqual([])
 })
 
 const serviceSettingSections = [
