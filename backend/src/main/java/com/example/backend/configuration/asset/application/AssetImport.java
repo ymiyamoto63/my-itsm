@@ -2,7 +2,6 @@ package com.example.backend.configuration.asset.application;
 
 import com.example.backend.configuration.asset.domain.AssetAttribute;
 import com.example.backend.configuration.asset.domain.AssetDraft;
-import com.example.backend.configuration.asset.domain.AssetId;
 import com.example.backend.configuration.asset.domain.AssetImportResult;
 import com.example.backend.configuration.asset.domain.AssetImportRow;
 import com.example.backend.configuration.asset.domain.AssetName;
@@ -68,11 +67,10 @@ public class AssetImport {
         if (!checked.problems().isEmpty()) {
             return new AssetImportResult(rows.size(), 0, checked.problems());
         }
-        List<AssetId> inserted = checked.ready().stream()
-                .map(asset -> assets.insert(
-                        asset.type().id(), asset.name(), asset.owner(), asset.customer(), asset.attributes()))
-                .toList();
-        return new AssetImportResult(rows.size(), inserted.size(), List.of());
+        for (ReadyAsset asset : checked.ready()) {
+            var _ = assets.insert(asset.type().id(), asset.name(), asset.owner(), asset.customer(), asset.attributes());
+        }
+        return new AssetImportResult(rows.size(), checked.ready().size(), List.of());
     }
 
     private Checked checkAll(User viewer, List<AssetImportRow> rows) {
@@ -82,8 +80,7 @@ public class AssetImport {
         Context context = new Context(
                 types.findAll().stream().collect(Collectors.toMap(type -> key(type.name()), Function.identity())),
                 visible.customerScopesOf(viewer).stream()
-                        .collect(Collectors.toMap(
-                                scope -> scope.kind() + ":" + key(scope.name()), CustomerScope::ref, (a, b) -> a)),
+                        .collect(Collectors.toMap(scope -> scope.kind() + ":" + key(scope.name()), CustomerScope::ref)),
                 visible.reachOf(viewer),
                 assets.findNamed(rows.stream().map(AssetImportRow::name).toList()),
                 new HashSet<>(),

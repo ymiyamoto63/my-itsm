@@ -57,7 +57,7 @@ public class AssetLinks {
 
     @Transactional
     public List<Asset> link(User viewer, RequestKey key, Set<AssetId> ids) {
-        ServiceRequest request = changes.get(key);
+        ServiceRequest request = changes.editable(key);
         if (ids.size() > MAX_ASSETS) {
             throw new InvalidInputException("a request uses at most " + MAX_ASSETS + " assets");
         }

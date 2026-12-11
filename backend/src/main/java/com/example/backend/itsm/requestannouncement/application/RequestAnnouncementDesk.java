@@ -40,7 +40,7 @@ public class RequestAnnouncementDesk {
     @AdminOnly
     @Transactional
     public Announcement announce(RequestKey key, AnnouncementDraft draft, User actor) {
-        ServiceRequest request = changes.get(key);
+        ServiceRequest request = changes.editable(key);
         if (!ANNOUNCED.contains(request.workCategory())) {
             throw new InvalidInputException("only an incident or a change announces its work");
         }

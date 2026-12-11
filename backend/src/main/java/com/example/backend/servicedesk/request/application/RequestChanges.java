@@ -72,10 +72,14 @@ public class RequestChanges {
 
     public ServiceRequest editable(RequestKey key) {
         ServiceRequest request = get(key);
-        if (request.isImported()) {
-            throw new ConflictException(key.value() + " is a record imported from a former system");
-        }
+        requireEditable(request);
         return request;
+    }
+
+    public void requireEditable(ServiceRequest request) {
+        if (request.isImported()) {
+            throw new ConflictException(request.key().value() + " is a record imported from a former system");
+        }
     }
 
     public void requireReplyable(ServiceRequest request, ActivityChange.Commented comment) {

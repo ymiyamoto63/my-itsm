@@ -55,7 +55,9 @@ public class ProblemDesk {
 
     @Transactional
     public ProblemRecord record(RequestKey key, ProblemRecord record) {
-        records.save(problem(key).id(), record);
+        ServiceRequest problem = problem(key);
+        changes.requireEditable(problem);
+        records.save(problem.id(), record);
         return record;
     }
 
