@@ -1,6 +1,6 @@
 package com.example.backend.integration.notification.infrastructure;
 
-import com.example.backend.integration.notification.application.Outbox;
+import com.example.backend.integration.notification.application.MailCarrier;
 import com.example.backend.integration.notification.domain.Mail;
 import com.example.backend.platform.branding.application.ServiceDeskBranding;
 import com.example.backend.platform.identity.domain.EmailAddress;
@@ -14,13 +14,13 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.stereotype.Component;
 
 @Component
-class SmtpOutbox implements Outbox {
+class SmtpCarrier implements MailCarrier {
 
     private final MailSender sender;
     private final ServiceDeskBranding branding;
     private final InternetAddress from;
 
-    SmtpOutbox(MailSender sender, ServiceDeskBranding branding, @Value("${app.mail.from}") String from)
+    SmtpCarrier(MailSender sender, ServiceDeskBranding branding, @Value("${app.mail.from}") String from)
             throws AddressException {
         this.sender = sender;
         this.branding = branding;
@@ -28,7 +28,7 @@ class SmtpOutbox implements Outbox {
     }
 
     @Override
-    public void send(Mail mail) {
+    public void carry(Mail mail) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setFrom(sender());
         message.setTo(mail.to().value());

@@ -23,11 +23,12 @@ erDiagram
 
 ## お客様への通知
 
-お客様への通知メールのテンプレート。
+お客様への通知メールのテンプレートと、送信待ちのメール。
 
 ```mermaid
 erDiagram
     customer_notice_templates["お客様への通知のテンプレート"]
+    outgoing_mails["送信待ちのメール"]
     services["サービス [platform]"]
     services ||--o{ customer_notice_templates : "サービス"
 ```
@@ -43,6 +44,21 @@ erDiagram
 | 送る | `enabled` | 偽ならこの出来事では知らせない |
 | 件名 | `subject` | |
 | 本文 | `body` | 依頼の番号などの差し込みを含む |
+
+### 送信待ちのメール (`outgoing_mails`)
+
+送るメールをいったん記録し、送れたら消す。メールサーバーが応答しないなどで送れなかったメールは、待ち時間を 1 分から倍にしながら (最長 1 時間) 送り直し、10 回失敗したら諦めて、調べられるように残す。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| メール ID | `id` | |
+| 宛先 | `recipient` | |
+| 返信先 | `reply_to` | 無ければ送信元に返る |
+| 件名 | `subject` | |
+| 本文 | `body` | |
+| 失敗した回数 | `attempts` | |
+| 次に送る日時 | `next_attempt_at` | 送っている間は、ほかの送り直しが同じメールを送らないように先へずらす |
+| 諦めた日時 | `given_up_at` | 空でなければ、もう送り直さない |
 
 ## 自動化
 
@@ -112,6 +128,7 @@ erDiagram
 | --- | --- | --- | --- |
 | [`received_mails`](#received_mails) | 受信済みのメール | 受付チャネル | `V9__create_email_channels.sql` |
 | [`customer_notice_templates`](#customer_notice_templates) | お客様への通知のテンプレート | お客様への通知 | `V26__create_customer_notice_templates.sql` |
+| [`outgoing_mails`](#outgoing_mails) | 送信待ちのメール | お客様への通知 | `V133__create_outgoing_mails.sql` |
 | [`automation_rules`](#automation_rules) | 自動化のルール | 自動化 | `V16__create_automation_rules.sql` |
 | [`automation_runs`](#automation_runs) | 自動化の実行記録 | 自動化 | `V16__create_automation_rules.sql` |
 | [`assistant_settings`](#assistant_settings) | AI アシスタントの設定 | AI アシスタントの設定 | `V120__add_assistant_settings.sql` |
@@ -165,6 +182,34 @@ erDiagram
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `customer_notice_templates_pkey` | 一意 | 制約 | `btree (service_id, event)` |
+
+#### outgoing_mails
+
+論理名: 送信待ちのメール / 主題領域: お客様への通知 / 作成したマイグレーション: `V133__create_outgoing_mails.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `id` | メール ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 2 | `recipient` | 宛先 | `text` | NOT NULL |  |  |
+| 3 | `reply_to` | 返信先 | `text` | NULL |  |  |
+| 4 | `subject` | 件名 | `text` | NOT NULL |  |  |
+| 5 | `body` | 本文 | `text` | NOT NULL |  |  |
+| 6 | `attempts` | 失敗した回数 | `integer` | NOT NULL |  |  |
+| 7 | `next_attempt_at` | 次に送る日時 | `timestamp with time zone` | NOT NULL |  |  |
+| 8 | `given_up_at` | 諦めた日時 | `timestamp with time zone` | NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `outgoing_mails_pkey` | 主キー |  | `PRIMARY KEY (id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `outgoing_mails_due_idx` |  |  | `btree (next_attempt_at) WHERE (given_up_at IS NULL)` |
+| `outgoing_mails_pkey` | 一意 | 制約 | `btree (id)` |
 
 ### 自動化 の表
 

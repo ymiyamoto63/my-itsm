@@ -41,6 +41,7 @@ import tools.jackson.databind.json.JsonMapper;
             "app.inbound-mail.authserv-id=" + ApiTest.MAIL_RELAY,
             "app.automation.schedule=-",
             "app.alert.escalation-schedule=-",
+            "app.mail.retry-schedule=-",
             "app.automation.webhooks.internal-addresses-allowed=true",
             "app.automation.webhooks.plain-http-allowed=true"
         })

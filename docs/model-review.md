@@ -2,6 +2,14 @@
 
 ドメインモデルや DB のモデルを足す・変える・消す PR ごとに、モデル全体を見直した結果を記録する。手順と書き方は `.claude/skills/model-review/SKILL.md`。モデルを変えたのに新しい記録が無いと、`scripts/check-model-review.mjs` が CI を落とす。新しい記録は先頭に足す。
 
+## 2026-12-11 通知メールの送り直し (外部のレビューの F-09)
+
+- 変えたもの: V133 で送信待ちのメール (`outgoing_mails`) を足した。ドメインに送信待ちの 1 通 `QueuedMail` (失敗した回数、次に送るまでの待ち時間、諦めるか) を足した。通知の送り口 `Outbox` の実装を、記録してから送る `QueuedOutbox` にし、SMTP で送る部分を `MailCarrier` (`SmtpCarrier`) に分けた
+- 重複した概念: 受信済みのメール (`received_mails`) と表を共有する案と比べた。あちらは処理済みの Message-ID だけを覚える受信の記録で、項目も消す時期も違うので分けた。自動化の実行記録 (`automation_runs`) とも、送り直す対象が違うので分けた
+- 不要な実体: 送れたメールの記録は残さない (送れたら消す)。状態の列は持たず、諦めた日時が空かどうかで決める。送り直しの画面は作らず、諦めたメールはログと表で調べる
+- 複雑さ: 送る側の出来事 (依頼・アカウント・お知らせ・アラート・自動化) は変えず、送り口の実装だけを替えた。すぐに 1 度送り、失敗したときだけ表に残るので、ふだんの遅れは無い。インスタンスは 1 つの前提だが、送り直しは行をロックして取り出すので、重ねて動いても同じメールを 2 度送らない
+- 用語: 画面に出る言葉は無い。DB の論理名を「送信待ちのメール」にした
+
 ## 2026-12-11 過去の問い合わせの CSV の取り込み (フェーズ 53-3)
 
 - 変えたもの: V131 で依頼 (`service_requests`) に元の番号・元の報告者・元の顧客・元の担当者を足し、移行用のアカウント「旧システムから移行」を足した。ドメインに、取り込んだ記録の出どころ `ImportedOrigin` (依頼 `ServiceRequest` の `origin`)、登録する 1 件 `PastRequest`、`UserId.MIGRATION_ACCOUNT` を足した。新しい機能 `servicedesk/requestimport` に、取り込む 1 行 `PastRequestRow`、取り込めない理由 `PastRequestImportProblem`、行と理由の組 `PastRequestRowProblem`、結果 `PastRequestImportResult`、日時の読み取り `PastDateTime`、監査ログの出来事 `PastRequestsImported` を置き、監査ログの操作 `AuditAction` に過去の問い合わせの取り込みを足した

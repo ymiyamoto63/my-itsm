@@ -31,7 +31,7 @@ my-itsm が保存するデータの設計書。表をドメインに分け、ド
 | サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、sla など) が持つ。 | 27 | [servicedesk.md](servicedesk.md) |
 | ITSM (`itsm`) | 重大インシデント・問題・変更として扱う依頼に付ける記録と、依頼の影響するサービス。バックエンドの `itsm` グループの機能 (majorincident、problem、change、affectedservice、requestannouncement) が持つ。 | 5 | [itsm.md](itsm.md) |
 | 当番とアラート (`alerting`) | 監視ツールからのアラートを受け、オンコールの当番に知らせ、応答がなければエスカレーションする。バックエンドの `alerting` グループの機能 (alert、oncall) が持つ。 | 7 | [alerting.md](alerting.md) |
-| 自動化と連携 (`integration`) | メールや Webhook による依頼の受付、お客様への通知、自動化のルール、AI アシスタントへの同期の記録。バックエンドの `integration` グループの機能 (intake、notification、automation、assistant) が持つ。 | 5 | [integration.md](integration.md) |
+| 自動化と連携 (`integration`) | メールや Webhook による依頼の受付、お客様への通知、自動化のルール、AI アシスタントへの同期の記録。バックエンドの `integration` グループの機能 (intake、notification、automation、assistant) が持つ。 | 6 | [integration.md](integration.md) |
 | 分析と監査 (`analytics`) | 作業時間の記録と、管理者の設定変更の監査ログ。バックエンドの `analytics` グループの機能 (worklog、audit) が持つ。 | 2 | [analytics.md](analytics.md) |
 
 ## ドメインの間の参照
@@ -70,9 +70,9 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V132__add_api_token_expiry_and_scope.sql` |
-| 表の数 | 91 |
-| 列の数 | 482 |
+| 最新のマイグレーション | `V133__create_outgoing_mails.sql` |
+| 表の数 | 92 |
+| 列の数 | 490 |
 | 外部キーの数 | 160 |
 
 ## 表の一覧
@@ -121,6 +121,7 @@ flowchart LR
 | [`on_call_rotations`](alerting.md#on_call_rotations) | オンコールのローテーション | `alerting` | オンコール | `V37__create_on_call_rotations.sql` |
 | [`organization_members`](platform.md#organization_members) | 組織のメンバー | `platform` | 利用者と組織 | `V11__create_organizations.sql` |
 | [`organizations`](platform.md#organizations) | 組織 | `platform` | 利用者と組織 | `V11__create_organizations.sql` |
+| [`outgoing_mails`](integration.md#outgoing_mails) | 送信待ちのメール | `integration` | お客様への通知 | `V133__create_outgoing_mails.sql` |
 | [`password_setup_tokens`](platform.md#password_setup_tokens) | パスワード設定トークン | `platform` | 利用者と組織 | `V29__add_account_management.sql` |
 | [`plan_sla_calendars`](servicedesk.md#plan_sla_calendars) | プランの SLA を測る時間 | `servicedesk` | SLA | `V96__apply_plan_service_levels.sql` |
 | [`plan_sla_goals`](servicedesk.md#plan_sla_goals) | プランの SLA 目標 | `servicedesk` | SLA | `V96__apply_plan_service_levels.sql` |
