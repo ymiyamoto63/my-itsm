@@ -78,6 +78,10 @@ public interface ServiceRequests {
 
     void touch(RequestId id);
 
+    void addParticipant(RequestId request, UserId participant);
+
+    void removeParticipant(RequestId request, UserId participant);
+
     void planChange(RequestId change, ChangePlan plan);
 
     List<ServiceRequest> findChangesPlannedBetween(Instant from, Instant to);
