@@ -195,6 +195,7 @@ erDiagram
     users ||--o{ approval_delegations : "代理"
     users ||--o| approval_delegations : "承認者"
     request_approvals ||--o{ request_approval_approvers : "承認"
+    users |o--o{ request_approval_approvers : "承認した人"
     users ||--o{ request_approval_approvers : "承認者"
     workflow_statuses ||--o{ request_approvals : "承認したときのステータス"
     workflow_statuses ||--o{ request_approvals : "却下したときのステータス"
@@ -225,10 +226,11 @@ erDiagram
 | 承認 | `approval_id` | |
 | 承認者 | `user_id` | |
 | 承認日時 | `approved_at` | この承認者が承認した日時。まだなら空 |
+| 承認した人 | `decided_by` | この承認者の分を承認した人。本人か、代理の人。承認日時と同時に入る |
 
 ### 承認の代理 (`approval_delegations`)
 
-不在のスタッフが、自分が承認者の依頼の承認を任せたほかのスタッフ。設定がある間、代理の人は承認者の代わりに 1 回だけ承認か却下ができる (承認は承認者の分として数える)。期間は持たず、本人が解除するまで続く。代理の代理はたどらない。
+不在のスタッフが、自分が承認者の依頼の承認を任せたほかのスタッフ。設定がある間、代理の人は承認者の代わりに 1 回だけ承認か却下ができる (承認は承認者の分として数える)。期間は持たず、本人が解除するまで続く。代理の代理はたどらない。1 人が決められるのは 1 つの承認で 1 回だけで、自分が承認者の依頼では代理として決めない。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
@@ -716,7 +718,7 @@ erDiagram
 | `request_activity_only_comments_change` | 検査 |  | `CHECK (((kind = 'COMMENTED'::text) OR ((edited_at IS NULL) AND (NOT deleted))))` |
 | `request_activity_only_replies_are_reviewed` | 検査 |  | `CHECK (((reply_review IS NULL) OR ((kind = 'COMMENTED'::text) AND (NOT internal))))` |
 | `request_activity_reply_review_is_known` | 検査 |  | `CHECK ((reply_review = ANY (ARRAY['PENDING'::text, 'APPROVED'::text, 'DECLINED'::text])))` |
-| `request_activity_values_fit_the_kind` | 検査 |  | `CHECK ( CASE kind WHEN 'ASSIGNEE_CHANGED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_user_id IS DISTINCT FROM to_user_id)) WHEN 'COMMENTED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'APPROVAL_DECIDED'::text THEN ((from_value IS NULL) AND (to_value = ANY (ARRAY['APPROVED'::text, 'DECLINED'::text])) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'CHANGE_PLANNED'::text THEN ((from_value IS NULL) AND (to_value = ANY (ARRAY['LOW'::text, 'MEDIUM'::text, 'HIGH'::text])) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'LABELS_CHANGED'::text THEN ((from_value IS NOT NULL) AND (to_value IS NOT NULL) AND (from_value <> to_value) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'TEAM_CHANGED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_name IS DISTINCT FROM to_name) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) ELSE ((from_value IS NOT NULL) AND (to_value IS NOT NULL) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) END)` |
+| `request_activity_values_fit_the_kind` | 検査 |  | `CHECK ( CASE kind WHEN 'ASSIGNEE_CHANGED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_user_id IS DISTINCT FROM to_user_id)) WHEN 'COMMENTED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'APPROVAL_DECIDED'::text THEN ((from_value IS NULL) AND (to_value = ANY (ARRAY['APPROVED'::text, 'DECLINED'::text])) AND (from_user_id IS NULL)) WHEN 'CHANGE_PLANNED'::text THEN ((from_value IS NULL) AND (to_value = ANY (ARRAY['LOW'::text, 'MEDIUM'::text, 'HIGH'::text])) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'LABELS_CHANGED'::text THEN ((from_value IS NOT NULL) AND (to_value IS NOT NULL) AND (from_value <> to_value) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) WHEN 'TEAM_CHANGED'::text THEN ((from_value IS NULL) AND (to_value IS NULL) AND (from_name IS DISTINCT FROM to_name) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) ELSE ((from_value IS NOT NULL) AND (to_value IS NOT NULL) AND (from_user_id IS NULL) AND (to_user_id IS NULL)) END)` |
 | `request_activity_actor_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (actor_id) REFERENCES users(id)` |
 | `request_activity_from_user_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (from_user_id) REFERENCES users(id)` |
 | `request_activity_request_id_fkey` | 外部キー | [`service_requests`](#service_requests) | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
@@ -950,12 +952,15 @@ erDiagram
 | 1 | `approval_id` | 承認 | `uuid` | NOT NULL |  | FK, PK |
 | 2 | `user_id` | 承認者 | `uuid` | NOT NULL |  | FK, PK |
 | 3 | `approved_at` | 承認日時 | `timestamp with time zone` | NULL |  |  |
+| 4 | `decided_by` | 承認した人 | `uuid` | NULL |  | FK |
 
 制約
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
+| `request_approval_approvers_decided_with_its_time` | 検査 |  | `CHECK (((approved_at IS NULL) = (decided_by IS NULL)))` |
 | `request_approval_approvers_approval_id_fkey` | 外部キー | [`request_approvals`](#request_approvals) | `FOREIGN KEY (approval_id) REFERENCES request_approvals(id) ON DELETE CASCADE` |
+| `request_approval_approvers_decided_by_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (decided_by) REFERENCES users(id)` |
 | `request_approval_approvers_user_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE` |
 | `request_approval_approvers_pkey` | 主キー |  | `PRIMARY KEY (approval_id, user_id)` |
 
@@ -963,6 +968,7 @@ erDiagram
 
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
+| `request_approval_approvers_decided_by` |  |  | `btree (decided_by)` |
 | `request_approval_approvers_pkey` | 一意 | 制約 | `btree (approval_id, user_id)` |
 | `request_approval_approvers_user_id_idx` |  |  | `btree (user_id)` |
 

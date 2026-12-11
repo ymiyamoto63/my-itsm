@@ -67,7 +67,8 @@ class AutomationRuleTest {
 
     @Test
     void otherChangesAndEverythingRulesDoSetOffNothing() {
-        assertThat(Trigger.of(activity(AGENT, new ActivityChange.ApprovalDecided(ApprovalDecision.APPROVED)), REPORTER))
+        assertThat(Trigger.of(
+                        activity(AGENT, new ActivityChange.ApprovalDecided(ApprovalDecision.APPROVED, null)), REPORTER))
                 .isEmpty();
         Activity byRule =
                 new Activity(new ActivityId(UUID.randomUUID()), new Actor.Rule("自動"), statusChange(), Instant.EPOCH);

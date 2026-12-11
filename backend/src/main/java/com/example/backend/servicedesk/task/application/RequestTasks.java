@@ -33,4 +33,6 @@ public interface RequestTasks {
     void delete(TaskId id);
 
     void releaseTeams(RequestId request);
+
+    void releaseUnfinishedTeamsOfAnotherDepartment(ItServiceKey itService);
 }

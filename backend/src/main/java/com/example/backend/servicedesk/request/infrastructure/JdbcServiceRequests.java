@@ -101,6 +101,9 @@ class JdbcServiceRequests implements ServiceRequests {
                                               FROM request_approval_approvers ap
                                               JOIN users approver ON approver.id = ap.user_id
                                               WHERE ap.approval_id = a.id AND ap.approved_at IS NOT NULL),
+                               'voters', (SELECT COALESCE(json_agg(ap.decided_by), '[]')
+                                          FROM request_approval_approvers ap
+                                          WHERE ap.approval_id = a.id AND ap.decided_by IS NOT NULL),
                                'delegations', (SELECT COALESCE(json_agg(json_build_object(
                                                      'delegator', d.user_id, 'id', delegate.id,
                                                      'displayName', delegate.display_name)
@@ -176,6 +179,7 @@ class JdbcServiceRequests implements ServiceRequests {
     private record ApprovalRow(
             List<ApproverRow> approvers,
             List<ApproverRow> approvedBy,
+            List<UUID> voters,
             List<DelegationRow> delegations,
             int needed,
             StatusRow approved,
@@ -311,6 +315,22 @@ class JdbcServiceRequests implements ServiceRequests {
     }
 
     @Override
+    public List<RequestKey> findOpenWithTeamOfAnotherDepartment(ItServiceKey itService) {
+        return jdbc.sql("""
+                        SELECT r.number FROM service_requests r
+                        JOIN services s ON s.id = r.service_id
+                        JOIN teams t ON t.id = r.team_id
+                        JOIN workflow_statuses status ON status.id = r.status_id
+                        WHERE s.key = :itService AND t.department_id <> s.department_id
+                          AND status.category NOT IN ('RESOLVED', 'CLOSED')
+                        ORDER BY r.number
+                        """)
+                .param("itService", itService.value())
+                .query((rs, rowNum) -> new RequestKey(itService, rs.getInt("number")))
+                .list();
+    }
+
+    @Override
     public List<ServiceRequest> findVisibleToCustomer(UserId customer) {
         return jdbc.sql(SELECT + """
                         WHERE r.id IN (
@@ -341,11 +361,18 @@ class JdbcServiceRequests implements ServiceRequests {
                             FROM request_approvals a
                             JOIN request_approval_approvers ap ON ap.approval_id = a.id
                             WHERE a.request_id = r.id AND a.status_id = r.status_id AND ap.approved_at IS NULL
-                              AND (ap.user_id = :approver OR EXISTS (
-                                  SELECT 1 FROM approval_delegations d
-                                  JOIN users delegate ON delegate.id = d.delegate_id
-                                  WHERE d.user_id = ap.user_id AND d.delegate_id = :approver
-                                    AND delegate.role <> 'CUSTOMER' AND delegate.deactivated_at IS NULL)))
+                              AND NOT EXISTS (
+                                  SELECT 1 FROM request_approval_approvers voted
+                                  WHERE voted.approval_id = a.id AND voted.decided_by = :approver)
+                              AND (ap.user_id = :approver OR (
+                                  NOT EXISTS (
+                                      SELECT 1 FROM request_approval_approvers own
+                                      WHERE own.approval_id = a.id AND own.user_id = :approver)
+                                  AND EXISTS (
+                                      SELECT 1 FROM approval_delegations d
+                                      JOIN users delegate ON delegate.id = d.delegate_id
+                                      WHERE d.user_id = ap.user_id AND d.delegate_id = :approver
+                                        AND delegate.role <> 'CUSTOMER' AND delegate.deactivated_at IS NULL))))
                         """ + NEWEST_FIRST)
                 .param("approver", approver.value())
                 .query(this::map)
@@ -883,6 +910,7 @@ class JdbcServiceRequests implements ServiceRequests {
         return new PendingApproval(
                 participants(row.approvers()),
                 participants(row.approvedBy()),
+                row.voters().stream().map(UserId::new).collect(Collectors.toSet()),
                 row.delegations().stream()
                         .map(delegation -> new ApprovalDelegation(
                                 new UserId(delegation.delegator()),

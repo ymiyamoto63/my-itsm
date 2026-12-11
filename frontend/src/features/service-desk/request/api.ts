@@ -137,7 +137,11 @@ const changeSchema = z.discriminatedUnion('type', [
       })
       .nullable(),
   }),
-  z.object({ type: z.literal('APPROVAL_DECIDED'), decision: z.enum(approvalDecisions) }),
+  z.object({
+    type: z.literal('APPROVAL_DECIDED'),
+    decision: z.enum(approvalDecisions),
+    onBehalfOf: participantSchema.nullable(),
+  }),
   z.object({ type: z.literal('CHANGE_PLANNED'), risk: z.enum(changeRisks) }),
   z.object({
     type: z.literal('TEAM_CHANGED'),

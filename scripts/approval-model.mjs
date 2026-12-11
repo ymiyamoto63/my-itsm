@@ -106,7 +106,8 @@ const rosterStart = { outcome: null, approvers: ROSTER.approvers, approvedBy: []
 const waitsOn = (state, person) => state.approvers.includes(person) && !state.approvedBy.includes(person)
 
 export function slotFor(state, person) {
-  if (waitsOn(state, person)) return person
+  if (state.decisions.some((decision) => decision.person === person)) return null
+  if (state.approvers.includes(person)) return waitsOn(state, person) ? person : null
   return (
     Object.entries(state.delegations)
       .filter(([, deputy]) => deputy === person)

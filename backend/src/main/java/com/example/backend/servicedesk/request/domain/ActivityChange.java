@@ -144,7 +144,8 @@ public sealed interface ActivityChange {
         }
     }
 
-    record ApprovalDecided(ApprovalDecision decision) implements ActivityChange {
+    record ApprovalDecided(
+            ApprovalDecision decision, @Nullable Participant onBehalfOf) implements ActivityChange {
         @Override
         public boolean visibleToCustomer() {
             return true;

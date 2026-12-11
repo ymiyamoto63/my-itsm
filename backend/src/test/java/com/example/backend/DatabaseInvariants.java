@@ -23,18 +23,19 @@ final class DatabaseInvariants {
 
     private static Map<String, String> brokenRows() {
         Map<String, String> queries = new LinkedHashMap<>();
-        queries.put("a request's team belongs to the department of the request's service", """
+        queries.put("an open request's team belongs to the department of the request's service", """
                 SELECT r.id::text FROM service_requests r
                 JOIN services s ON s.id = r.service_id
                 JOIN teams t ON t.id = r.team_id
-                WHERE t.department_id <> s.department_id
+                JOIN workflow_statuses status ON status.id = r.status_id
+                WHERE t.department_id <> s.department_id AND status.category NOT IN ('RESOLVED', 'CLOSED')
                 """);
-        queries.put("a task's team belongs to the department of the request's service", """
+        queries.put("an unfinished task's team belongs to the department of the request's service", """
                 SELECT k.id::text FROM request_tasks k
                 JOIN service_requests r ON r.id = k.request_id
                 JOIN services s ON s.id = r.service_id
                 JOIN teams t ON t.id = k.team_id
-                WHERE t.department_id <> s.department_id
+                WHERE t.department_id <> s.department_id AND k.status <> 'DONE'
                 """);
         queries.put("a task template's team belongs to the department of the request type's service", """
                 SELECT k.id::text FROM request_type_tasks k
