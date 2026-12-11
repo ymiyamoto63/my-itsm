@@ -144,6 +144,10 @@ src/
 - **エージェント向けの指示の置き場所の検査** (`scripts/check-agent-instructions.mjs`): 開発のルールは、複数の AI のコーディングエージェントが読む共通のファイル名 `AGENTS.md` に置く。`AGENTS.md` があり、`CLAUDE.md` が `AGENTS.md` を読み込む 1 行 (`@AGENTS.md`) だけであることを確かめる。`CLAUDE.md` にルールを書くと、ほかのツールから見えなくなるため。判定の処理は `scripts/agent-instructions.mjs` にあり、`scripts/agent-instructions.test.mjs` で検査する (CI の Repository rules で実行)。
 - **最初の読み込みの大きさ** (`scripts/check-bundle-size.mjs`、フロントエンドのビルドの後): ログインの画面などを最初に開くときに読む JavaScript (`index.html` の入口と `modulepreload` のチャンク) と CSS の、gzip した合計が予算 (`scripts/bundle-size.mjs` の `BUDGETS`、2026-12-08 の大きさの 1.15 倍ほど) を超えると失敗する。画面を足すときはルートか動的な `import` で遅れて読み、予算を上げるときは理由を `docs/decisions.md` に書く。
 - **警告の禁止** (`scripts/fail-on-warnings.sh <コマンド>`): コマンドが成功しても、出力に警告やエラーがあれば失敗する。CI のビルド、テスト、E2E 後のサーバーログに使う。
+- **すべてのチェックの実行** (`scripts/run-checks.mjs`): `scripts/check-*.mjs` をすべて並べて実行し、落ちたものの出力と、通った数だけを表示する。コミット前に 1 つずつ実行すると、通ったチェックの出力までエージェントの文脈に入り、新しいチェックの実行も忘れやすいため。AGENTS.md と README.md がこのコマンドを書いていることは `scripts/check-ci-workflow.mjs` が確かめる。表示の処理は `scripts/checks.mjs` にあり、`scripts/checks.test.mjs` で検査する。
+- **出力を絞った実行** (`scripts/quiet.sh <コマンド>`): コマンドの出力をすべてファイル (`$TMPDIR/quiet-logs/`) に書き、成功なら 1 行、失敗ならエラーや警告の行 (先頭の 80 行) と末尾の 40 行だけを表示する。バックエンドの `verify` は 2,500 行ほどを出し、そのまま読むとエージェントの文脈を大きく使うため (2026-12-11)。`scripts/quiet.test.mjs` で検査する。
+- **CI の失敗の抜き出し** (`node scripts/ci-failures.mjs <PR の番号 | コミット | ブランチ>`): コミットのチェックのうち失敗したもの (失敗を集めるだけの `CI passed` は、ほかに失敗があれば除く) について、GitHub Actions のジョブのログから、落ちたステップの最初のエラーまでの 60 行と、すべてのエラーの詳細だけを表示する。E2E のログは 1 ジョブで 7 MB あり、ほとんどが通ったテストやダウンロードの進み具合のため。抜き出しの処理は `scripts/ci-logs.mjs` にあり、`scripts/ci-logs.test.mjs` で検査する。
+- **検索から外す生成物** (`.ignore`): `docs/openapi.json`・`frontend/src/shared/api/api-types.ts`・`frontend/package-lock.json` は生成物で大きく (合わせて 800 KB ほど)、ripgrep を使う検索 (エージェントの Grep を含む) に引っかかると結果が膨らむため、`.ignore` に書いて外す。Git の管理やほかのチェックには影響しない。ファイルを直接指定した検索は外れない。
 
 ## CI
 
