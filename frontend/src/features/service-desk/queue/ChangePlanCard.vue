@@ -11,6 +11,7 @@ import {
   type ServiceRequest,
 } from '@/features/service-desk/request'
 import { cardClass, inputClass, primaryButtonClass } from '@/shared/ui/classes'
+import { freezesOverlapping, useChangeFreezes } from '@/features/itsm/change'
 import { fromLocalInput, LONGEST_CHANGE_DAYS, toLocalInput, windowProblem } from './change-window'
 
 const props = defineProps<{ request: ServiceRequest }>()
@@ -41,6 +42,14 @@ const planned = computed(() => {
   return plan === null ? null : { from: plan.start, to: plan.end }
 })
 const schedule = useChangeSchedule(planned)
+const freezes = useChangeFreezes(planned)
+const frozenBy = computed(() => {
+  const plan = planned.value
+  if (plan === null) return ''
+  return freezesOverlapping(freezes.data.value ?? [], plan.from, plan.to)
+    .map((freeze) => freeze.name)
+    .join('、')
+})
 const overlapping = computed(() =>
   (schedule.data.value ?? []).filter((item) => item.request.key !== props.request.key),
 )
@@ -101,6 +110,13 @@ function save() {
         {{ t('queue.changeFailed') }}
       </p>
     </form>
+    <p
+      v-if="frozenBy !== ''"
+      role="status"
+      class="rounded-lg bg-danger-soft p-3 text-xs font-medium text-danger"
+    >
+      ⚠ {{ t('change.freeze.overlaps', { names: frozenBy }) }}
+    </p>
     <div
       v-if="planned !== null && overlapping.length > 0"
       class="space-y-2 rounded-lg bg-warning-soft p-3"

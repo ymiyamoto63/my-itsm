@@ -66,7 +66,9 @@ public enum AuditAction {
     CONTRACT_CHANGED(AuditArea.SERVICES),
     CONTRACT_DELETED(AuditArea.SERVICES),
     PAST_REQUESTS_IMPORTED(AuditArea.SERVICES),
-    MONTHLY_REPORT_CHANGED(AuditArea.USERS);
+    MONTHLY_REPORT_CHANGED(AuditArea.USERS),
+    CHANGE_FREEZE_ADDED(AuditArea.SERVICES),
+    CHANGE_FREEZE_REMOVED(AuditArea.SERVICES);
 
     private final AuditArea area;
 

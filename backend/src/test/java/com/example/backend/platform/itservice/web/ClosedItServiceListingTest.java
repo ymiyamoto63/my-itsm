@@ -29,6 +29,8 @@ class ClosedItServiceListingTest extends ApiTest {
     private static final String LABEL = "closedonlylabel";
     private static final Instant NOW = Instant.parse("2099-06-01T00:00:00Z");
     private static final Map<String, String> REQUIRED_PARAMS = Map.of(
+            "/api/change-freezes",
+            "?from=" + NOW.minus(1, ChronoUnit.DAYS) + "&to=" + NOW.plus(3, ChronoUnit.DAYS),
             "/api/changes",
             "?from=" + NOW.minus(1, ChronoUnit.DAYS) + "&to=" + NOW.plus(3, ChronoUnit.DAYS),
             "/api/sla",
