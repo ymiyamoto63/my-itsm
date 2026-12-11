@@ -42,6 +42,7 @@ import tools.jackson.databind.json.JsonMapper;
             "app.automation.schedule=-",
             "app.alert.escalation-schedule=-",
             "app.mail.retry-schedule=-",
+            "app.monthly-report.schedule=-",
             "app.automation.webhooks.internal-addresses-allowed=true",
             "app.automation.webhooks.plain-http-allowed=true"
         })

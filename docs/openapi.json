@@ -319,7 +319,7 @@
     },
     "/api/alerts/{id}" : {
       "get" : {
-        "operationId" : "get_8",
+        "operationId" : "get_9",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -877,7 +877,7 @@
         "tags" : [ "asset-controller" ]
       },
       "get" : {
-        "operationId" : "get_6",
+        "operationId" : "get_7",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1729,6 +1729,86 @@
           }
         },
         "tags" : [ "contract-controller" ]
+      }
+    },
+    "/api/customer-companies/{id}/monthly-report" : {
+      "delete" : {
+        "operationId" : "stop",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "monthly-report-controller" ]
+      },
+      "get" : {
+        "operationId" : "get_6",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/com.example.backend.analytics.monthlyreport.web.MonthlyReportController.SettingResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "monthly-report-controller" ]
+      },
+      "put" : {
+        "operationId" : "set_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/com.example.backend.analytics.monthlyreport.web.MonthlyReportController.ScheduleBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/com.example.backend.analytics.monthlyreport.web.MonthlyReportController.ScheduleResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "monthly-report-controller" ]
       }
     },
     "/api/customer-companies/{id}/report" : {
@@ -3586,7 +3666,7 @@
     },
     "/api/requests/{key}" : {
       "get" : {
-        "operationId" : "get_7",
+        "operationId" : "get_8",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -9277,7 +9357,7 @@
         "properties" : {
           "action" : {
             "type" : "string",
-            "enum" : [ "USER_INVITED", "ACCOUNT_CHANGED", "SIGN_UP_CHANGED", "ASSISTANT_CHANGED", "SERVICE_DESK_RENAMED", "BRAND_COLOR_CHANGED", "LOGO_CHANGED", "LOGO_REMOVED", "CUSTOMER_COMPANY_CREATED", "CUSTOMER_COMPANY_RENAMED", "CUSTOMER_COMPANY_DELETED", "DEPARTMENT_CREATED", "DEPARTMENT_CHANGED", "DEPARTMENT_DELETED", "DEPARTMENT_DOCUMENT_ADDED", "DEPARTMENT_DOCUMENT_DELETED", "ORGANIZATION_CREATED", "ORGANIZATION_RENAMED", "ORGANIZATION_DELETED", "ORGANIZATION_MOVED", "ORGANIZATION_MEMBER_ADDED", "ORGANIZATION_MEMBER_REMOVED", "SERVICE_CREATED", "SERVICE_DETAILS_CHANGED", "PORTAL_CHANGED", "CALENDAR_CHANGED", "REQUEST_TYPE_CREATED", "REQUEST_TYPE_CHANGED", "REQUEST_TYPE_DELETED", "EMAIL_CHANNEL_CHANGED", "EMAIL_CHANNEL_DELETED", "WEBHOOK_CREATED", "WEBHOOK_DELETED", "ON_CALL_CHANGED", "ON_CALL_DELETED", "ALERT_INTEGRATION_CREATED", "ALERT_INTEGRATION_DELETED", "ESCALATION_CHANGED", "TEAM_CREATED", "TEAM_CHANGED", "TEAM_DELETED", "STAFF_FIELDS_CHANGED", "SLA_METRICS_CHANGED", "WORKFLOW_CHANGED", "SLA_GOALS_CHANGED", "CUSTOMER_NOTICE_CHANGED", "CUSTOMER_NOTICE_RESET", "AUTOMATION_RULE_CREATED", "AUTOMATION_RULE_CHANGED", "AUTOMATION_RULE_DELETED", "ASSET_TYPE_CREATED", "ASSET_TYPE_CHANGED", "ASSET_TYPE_DELETED", "ANNOUNCEMENT_CREATED", "ANNOUNCEMENT_CHANGED", "ANNOUNCEMENT_DELETED", "ANNOUNCEMENT_NOTIFIED", "SERVICE_CHANGED", "CONTRACT_CREATED", "CONTRACT_CHANGED", "CONTRACT_DELETED", "PAST_REQUESTS_IMPORTED" ]
+            "enum" : [ "USER_INVITED", "ACCOUNT_CHANGED", "SIGN_UP_CHANGED", "ASSISTANT_CHANGED", "SERVICE_DESK_RENAMED", "BRAND_COLOR_CHANGED", "LOGO_CHANGED", "LOGO_REMOVED", "CUSTOMER_COMPANY_CREATED", "CUSTOMER_COMPANY_RENAMED", "CUSTOMER_COMPANY_DELETED", "DEPARTMENT_CREATED", "DEPARTMENT_CHANGED", "DEPARTMENT_DELETED", "DEPARTMENT_DOCUMENT_ADDED", "DEPARTMENT_DOCUMENT_DELETED", "ORGANIZATION_CREATED", "ORGANIZATION_RENAMED", "ORGANIZATION_DELETED", "ORGANIZATION_MOVED", "ORGANIZATION_MEMBER_ADDED", "ORGANIZATION_MEMBER_REMOVED", "SERVICE_CREATED", "SERVICE_DETAILS_CHANGED", "PORTAL_CHANGED", "CALENDAR_CHANGED", "REQUEST_TYPE_CREATED", "REQUEST_TYPE_CHANGED", "REQUEST_TYPE_DELETED", "EMAIL_CHANNEL_CHANGED", "EMAIL_CHANNEL_DELETED", "WEBHOOK_CREATED", "WEBHOOK_DELETED", "ON_CALL_CHANGED", "ON_CALL_DELETED", "ALERT_INTEGRATION_CREATED", "ALERT_INTEGRATION_DELETED", "ESCALATION_CHANGED", "TEAM_CREATED", "TEAM_CHANGED", "TEAM_DELETED", "STAFF_FIELDS_CHANGED", "SLA_METRICS_CHANGED", "WORKFLOW_CHANGED", "SLA_GOALS_CHANGED", "CUSTOMER_NOTICE_CHANGED", "CUSTOMER_NOTICE_RESET", "AUTOMATION_RULE_CREATED", "AUTOMATION_RULE_CHANGED", "AUTOMATION_RULE_DELETED", "ASSET_TYPE_CREATED", "ASSET_TYPE_CHANGED", "ASSET_TYPE_DELETED", "ANNOUNCEMENT_CREATED", "ANNOUNCEMENT_CHANGED", "ANNOUNCEMENT_DELETED", "ANNOUNCEMENT_NOTIFIED", "SERVICE_CHANGED", "CONTRACT_CREATED", "CONTRACT_CHANGED", "CONTRACT_DELETED", "PAST_REQUESTS_IMPORTED", "MONTHLY_REPORT_CHANGED" ]
           },
           "actor" : {
             "$ref" : "#/components/schemas/com.example.backend.analytics.audit.web.AuditLogController.ActorResponse"
@@ -9317,6 +9397,71 @@
           }
         },
         "required" : [ "entries" ]
+      },
+      "com.example.backend.analytics.monthlyreport.web.MonthlyReportController.RecipientResponse" : {
+        "type" : "object",
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "displayName", "id" ]
+      },
+      "com.example.backend.analytics.monthlyreport.web.MonthlyReportController.ScheduleBody" : {
+        "type" : "object",
+        "properties" : {
+          "recipientIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "uuid"
+            }
+          },
+          "sendDay" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "recipientIds", "sendDay" ]
+      },
+      "com.example.backend.analytics.monthlyreport.web.MonthlyReportController.ScheduleResponse" : {
+        "type" : "object",
+        "properties" : {
+          "recipients" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/com.example.backend.analytics.monthlyreport.web.MonthlyReportController.RecipientResponse"
+            }
+          },
+          "sendDay" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "recipients", "sendDay" ]
+      },
+      "com.example.backend.analytics.monthlyreport.web.MonthlyReportController.SettingResponse" : {
+        "type" : "object",
+        "properties" : {
+          "candidates" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/com.example.backend.analytics.monthlyreport.web.MonthlyReportController.RecipientResponse"
+            }
+          },
+          "schedule" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/com.example.backend.analytics.monthlyreport.web.MonthlyReportController.ScheduleResponse"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "candidates" ]
       },
       "com.example.backend.analytics.report.domain.ChangeOutcome" : {
         "type" : "object",

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { inputClass, quietButtonClass } from '@/shared/ui/classes'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { useMyCustomerReport } from './api'
@@ -9,7 +10,12 @@ import CustomerReportTable from './CustomerReportTable.vue'
 import AppPage from '@/shared/ui/AppPage.vue'
 
 const { t } = useI18n()
-const month = ref(currentMonth(new Date()))
+const requested = useRoute().query.month
+const month = ref(
+  typeof requested === 'string' && /^\d{4}-\d{2}$/.test(requested)
+    ? requested
+    : currentMonth(new Date()),
+)
 const period = computed(() =>
   monthPeriod(month.value === '' ? currentMonth(new Date()) : month.value),
 )
