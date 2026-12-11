@@ -14,7 +14,7 @@ description: リポジトリ全体の総点検 (アーキテクチャ、コー�
 - AGENTS.md「コミット前に必ず通すこと」のすべてを手元で通す (バックエンドの verify、フロントエンドの check、リポジトリ全体の検査)。
 - 全クラスのミューテーションテストを main で手動で起動する (`gh api -X POST repos/<owner>/<repo>/actions/workflows/ci.yml/dispatches -f ref=main`)。時間がかかるので最初に起動し、ほかの点検と並べて進める。生き残りと時間切れは直す。成功したら `node scripts/record-mutation-durations.mjs <run id>` で記録を更新する。
 - main の CodeQL の開いた警告と、Security のタブで却下した警告の理由が今も成り立つか (認証の方式を変えたのに CSRF の警告を却下したまま、など)。
-- main の CI と Deploy の直近の結果、開いたままの PR (Dependabot を含む)、依存の新しい版 (`npm outdated`、`./mvnw versions:display-dependency-updates`) を確かめる。外部の一時的な失敗 (Maven Central の 429 など) と、docs/roadmap.md に理由を書いた見送りは除く。
+- main の CI と Deploy の直近の結果、開いたままの PR (Dependabot を含む)、依存の新しい版 (`npm outdated`、`./mvnw versions:display-dependency-updates`) を確かめる。外部の一時的な失敗 (Maven Central の 429 など) と、docs/decisions.md に理由を書いた見送りは除く。
 
 ## 2. phase-review の項目を全体に当てる
 
@@ -81,7 +81,7 @@ phase-review スキルの項目を、直前のフェーズだけでなく全体�
 - 依存: OSV-Scanner (Maven の依存と Docker イメージ)、`npm audit`、Dependabot。GitHub Actions がコミットの SHA で固定されていること (`scripts/check-ci-workflow.mjs`)。
 - 秘密: GitHub の secret scanning と push protection (リポジトリの設定)、秘密の列はハッシュだけ (`DatabaseSchemaTest`)、API の応答にパスワードやハッシュの項目が無い (`ApiDescriptionTest`)、本番の設定 (`ProductionProfileTest`: 管理用のポート、HTTPS、Cookie の `Secure`)。
 
-手で見ること。過去の記録 (docs/roadmap.md の「セキュリティの点検 (2026-12-01)」「OWASP の点検 (2026-12-01)」「セキュリティの自動検査の導入 (2026-12-06)」) で受け入れたことは、前提が変わっていなければ繰り返し報告しない。OWASP Top 10 (2025) の分類に沿って見る。
+手で見ること。docs/decisions.md で受け入れたことは、前提が変わっていなければ繰り返し報告しない。OWASP Top 10 (2025) の分類に沿って見る。
 
 - A01 アクセス制御の不備:
   - 掃引のテストは `{}` の本文で送るので、書き込みの多くは入力の検査 (400) で止まり、認可まで届かない。書き込みの API に、ほかの組織のお客様・担当外のエージェント・ほかの主管部で 403 か 404 になる機能のテストがあるか。
@@ -113,7 +113,7 @@ phase-review スキルの項目を、直前のフェーズだけでなく全体�
 
 ### ドキュメント
 
-- 文書が指すクラスやファイルが実在するか: `scripts/check-doc-references.mjs` が、README・AGENTS.md・docs/ (経緯の `roadmap.md`・`model-review.md`・`adr/` を除く)・このリポジトリのスキルを検査する。文章の中身 (動きの説明) は機械で確かめられないので読む。
+- 文書が指すクラスやファイルが実在するか: `scripts/check-doc-references.mjs` が、README・AGENTS.md・docs/ (計画と経緯の `roadmap.md`・`model-review.md`・`adr/` を除く)・このリポジトリのスキルを検査する。文章の中身 (動きの説明) は機械で確かめられないので読む。
 - README の開発用データ (アカウント、トークン、サービスのキー、URL) が `backend/src/main/resources/db/dev/` と合っているか。メールアドレスやキーを grep で突き合わせる。
 - 置き換えた ADR に「置き換えた」と書いてあるか。docs/ の手順書 (demo.md、production.md、copilot-studio.md) が今の設定の名前と合っているか。
 - マニュアルと用語集が実際の画面と合っているか (phase-review の項目)。
@@ -125,7 +125,7 @@ phase-review スキルの項目を、直前のフェーズだけでなく全体�
 
 ## 4. 記録する
 
-- docs/roadmap.md に「総点検 (日付)」の節を足し、見つけたこと、直したこと、足したチェックと、足さなかった理由を書く。
+- 見つけたこと、直したこと、足したチェックと、足さなかった理由を PR の説明に書く。直さずに受け入れたことは docs/decisions.md に書き、別の作業にしたものは docs/roadmap.md の「進行中・予定の作業」に足す。
 - DB とセキュリティで見つけたものは、重大さ (高・中・低) と、直したか、受け入れたか (ユーザーの判断が要るものは推奨を添えて確かめる) を分けて書く。
 - 文書とコードの食い違いは、どのファイルのどの記述がどう違ったかをユーザーに報告する (AGENTS.md「ドキュメントと実装の乖離」)。
 - 1 つの PR にまとめ、CI が通ったらマージする (AGENTS.md「PR の進め方」)。
