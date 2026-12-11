@@ -72,6 +72,7 @@ const entrySchema = z.object({
     'CONTRACT_CHANGED',
     'CONTRACT_DELETED',
     'PAST_REQUESTS_IMPORTED',
+    'MONTHLY_REPORT_CHANGED',
     'TEAM_CREATED',
     'TEAM_CHANGED',
     'TEAM_DELETED',

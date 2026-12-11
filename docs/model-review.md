@@ -4,12 +4,19 @@
 
 ## 2026-12-11 営業日と状態の開始時刻で測る時間ルール (フェーズ 57-1)
 
-- 変えたもの: V136 で `automation_rules.wait_minutes` を `delay_amount` と `delay_unit` (`MINUTES`・`WORKING_MINUTES`・`BUSINESS_DAYS`) に替え、きっかけ `STATUS_UNCHANGED` を足した。ドメインの型 `Delay` (`Elapsed`・`WorkingTime`・`BusinessDays`) を足し、`AutomationRule` と `RuleDraft` の待つ時間を `Duration` から `Delay` にした。`Trigger` に `STATUS_UNCHANGED` を足した
+- 変えたもの: V137 で `automation_rules.wait_minutes` を `delay_amount` と `delay_unit` (`MINUTES`・`WORKING_MINUTES`・`BUSINESS_DAYS`) に替え、きっかけ `STATUS_UNCHANGED` を足した。ドメインの型 `Delay` (`Elapsed`・`WorkingTime`・`BusinessDays`) を足し、`AutomationRule` と `RuleDraft` の待つ時間を `Duration` から `Delay` にした。`Trigger` に `STATUS_UNCHANGED` を足した
 - 重複した概念: 営業時間と営業日は、SLA と同じ主管部の営業時間カレンダー (`BusinessCalendar`) で数え、自動化のための暦は作らない。状態に入った時刻と最後のやり取りの時刻は、依頼の列に重ねて持たず、依頼の履歴 (`request_activity`) から求める。重ねて持つと、ステータスを変える経路 (移動、ルール、承認) ごとに更新が要る
 - 不要な実体: 最終更新からの経過 (`updated_at`) で測るきっかけはなくした。社内メモや担当の変更で数え直すので、放置の判定に使えなかった。`REQUEST_IDLE` は、お客様に見える返信とステータスの変更から数える意味に変えた
 - 複雑さ: SLA の期限が近いきっかけの「期限までの残り」も同じ列に入れるが、数え方は暦の分だけにした (SLA の残りは指標が営業時間で測った値なので、二重に数えない)。営業日は「N 日目の営業日の始業」で動くという 1 つの決め方だけにした
 - 用語: 画面・マニュアル・用語集を「お客様とのやり取り」「同じステータスのまま」「営業時間」「営業日」にそろえ、用語集に「営業日」と「お客様とのやり取り」を足した。DB の論理名は「待つ量」「数え方」
 
+## 2026-12-11 月次の報告の自動の送付 (フェーズ 55-1)
+
+- 変えたもの: V136 で `monthly_reports` (顧客企業ごとの送る日と送った月) と `monthly_report_recipients` (送り先のお客様) を足した。新しい機能 `analytics/monthlyreport` に、企業の設定 `MonthlyReport`、送る日 `SendDay`、送る予定 `ReportSchedule`、メールの文面 `MonthlyReportLetter`、監査ログの出来事 `MonthlyReportChanged` を置き、監査ログの操作 `AuditAction` に月次の報告の変更を足した。顧客別のレポートの契約ごとの集計を `ContractReports` に切り出し、画面のレポートと月次の報告で共有した
+- 重複した概念: 送り先を新しい「担当者」の役割としてお客様に持たせる案と比べた。役割は企業の管理者 (見送ったフェーズ 42) と重なるので、月次の報告の送り先の一覧にとどめた。集計は画面のレポートと同じものを使い、メール用に別の集計を作らない。送る仕組みは通知と同じ送り口 (`Outbox`) で、送り直しも共有する
+- 不要な実体: 送った記録の表 (メールごとの行) は作らず、企業ごとの送った月 1 つで二度送りを防ぐ。送り先の有効さ (組織に入っている、ログインできる) は列で持たず、読むときに絞る
+- 複雑さ: 送る日は 1〜28 で月末の扱いを持たない。止まっていた間の月はさかのぼらず、最後の月だけを送る。時間帯は営業カレンダーの既定 (東京) に固定し、企業ごとには持たない
+- 用語: 画面・マニュアル・用語集・DB の論理名を「月次の報告」「送る日」「送り先」にそろえた
 ## 2026-12-11 DB の重点レビューの対応 (A・D・E・F・H)
 
 - 変えたもの: V135 で、依頼 (`service_requests`) の契約 (`contract_id`) とプラン (`plan_id`)、資産 (`assets`) の顧客企業と組織 (`company_id`・`organization_id`) の外部キーを、消すと連鎖して消える・空になる形から、参照が残っている間は消せない形にした。ドメインの型は変えていない (送信待ちのメールの記録の時期、試行の数え方、重複として閉じる返信の文面だけ)

@@ -20,6 +20,7 @@ import { workLogMessages } from '@/features/analytics/work-log'
 import { requestMessages } from '@/features/service-desk/request'
 import { announcementMessages } from '@/features/self-service/announcement'
 import { contractMessages } from '@/features/configuration/contract'
+import { monthlyReportMessages } from '@/features/analytics/monthly-report'
 import { serviceCatalogMessages } from '@/features/configuration/service-catalog'
 import { majorIncidentMessages } from '@/features/itsm/major-incident'
 import { problemMessages } from '@/features/itsm/problem'
@@ -64,6 +65,7 @@ export const i18n = createI18n({
       ...announcementMessages,
       ...serviceCatalogMessages,
       ...contractMessages,
+      ...monthlyReportMessages,
       ...majorIncidentMessages,
       ...problemMessages,
       ...approverMessages,

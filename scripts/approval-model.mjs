@@ -62,20 +62,22 @@ export function stuckReason(state) {
 const keyOf = (state) =>
   JSON.stringify([state.pending, state.approvers, state.approvedBy, Object.entries(state.reading).map(([actor, write]) => [actor, write.label]).sort(), [...(state.finished ?? [])].sort()])
 
-export function explore({ locked }) {
-  const start = { ...initial, finished: [] }
+function search(start, keyOf, nextStates, problemsOf) {
   const parents = new Map([[keyOf(start), null]])
   const queue = [start]
-  const problems = new Map()
+  const found = new Map()
+  const graph = new Map()
   while (queue.length > 0) {
     const state = queue.shift()
-    const reason = stuckReason(state)
-    if (reason !== null && !problems.has(reason)) {
+    const moves = nextStates(state)
+    graph.set(keyOf(state), { state, nexts: moves.map(([, next]) => keyOf(next)) })
+    for (const reason of problemsOf(state)) {
+      if (found.has(reason)) continue
       const trace = []
       for (let key = keyOf(state); parents.get(key) !== null; key = parents.get(key)[1]) trace.unshift(parents.get(key)[0])
-      problems.set(reason, trace)
+      found.set(reason, trace)
     }
-    for (const [label, next] of nextStates(state, locked)) {
+    for (const [label, next] of moves) {
       const key = keyOf(next)
       if (!parents.has(key)) {
         parents.set(key, [label, keyOf(state)])
@@ -83,5 +85,110 @@ export function explore({ locked }) {
       }
     }
   }
-  return { states: parents.size, problems: [...problems].map(([reason, trace]) => ({ reason, trace })) }
+  return { states: parents.size, problems: [...found].map(([reason, trace]) => ({ reason, trace })), graph }
+}
+
+export function explore({ locked }) {
+  const reasons = (state) => {
+    const reason = stuckReason(state)
+    return reason === null ? [] : [reason]
+  }
+  const { states, problems } = search({ ...initial, finished: [] }, keyOf, (state) => nextStates(state, locked), reasons)
+  return { states, problems }
+}
+
+export const ROSTER = { needed: 2, approvers: ['a1', 'a2'], others: ['d', 'x'], maxApprovers: 3 }
+
+const PEOPLE = [...ROSTER.approvers, ...ROSTER.others]
+
+const rosterStart = { outcome: null, approvers: ROSTER.approvers, approvedBy: [], decisions: [], delegations: {} }
+
+const waitsOn = (state, person) => state.approvers.includes(person) && !state.approvedBy.includes(person)
+
+export function slotFor(state, person) {
+  if (waitsOn(state, person)) return person
+  return (
+    Object.entries(state.delegations)
+      .filter(([, deputy]) => deputy === person)
+      .map(([delegator]) => delegator)
+      .find((delegator) => waitsOn(state, delegator)) ?? null
+  )
+}
+
+const involves = (state, person) =>
+  state.approvers.includes(person) ||
+  Object.entries(state.delegations).some(([delegator, deputy]) => deputy === person && state.approvers.includes(delegator))
+
+function rosterMoves(state) {
+  if (state.outcome !== null) return []
+  const moves = []
+  for (const person of PEOPLE) {
+    const slot = slotFor(state, person)
+    if (slot !== null) {
+      const decisions = [...state.decisions, { person, slot }]
+      const enough = state.approvedBy.length + 1 >= ROSTER.needed
+      moves.push([
+        `${person} approves for ${slot}`,
+        enough ? { ...state, outcome: 'APPROVED', decisions } : { ...state, approvedBy: [...state.approvedBy, slot], decisions },
+      ])
+      moves.push([`${person} declines for ${slot}`, { ...state, outcome: 'DECLINED', decisions }])
+    }
+    if (!involves(state, person) && state.approvers.length < ROSTER.maxApprovers) {
+      moves.push([`staff adds ${person}`, { ...state, approvers: [...state.approvers, person] }])
+    }
+    if (waitsOn(state, person) && state.approvers.length - 1 >= ROSTER.needed) {
+      moves.push([`staff removes ${person}`, { ...state, approvers: state.approvers.filter((name) => name !== person) }])
+    }
+    for (const deputy of PEOPLE) {
+      if (deputy !== person && state.delegations[person] !== deputy) {
+        moves.push([`${person} delegates to ${deputy}`, { ...state, delegations: { ...state.delegations, [person]: deputy } }])
+      }
+    }
+    if (person in state.delegations) {
+      const delegations = { ...state.delegations }
+      delete delegations[person]
+      moves.push([`${person} clears the delegation`, { ...state, delegations }])
+    }
+  }
+  return moves
+}
+
+const rosterKey = (state) =>
+  JSON.stringify([
+    state.outcome,
+    [...state.approvers].sort(),
+    [...state.approvedBy].sort(),
+    state.decisions.map(({ person, slot }) => `${person}:${slot}`).sort(),
+    Object.entries(state.delegations).sort(),
+  ])
+
+export function rosterProblems(state) {
+  const found = []
+  if (new Set(state.approvedBy).size !== state.approvedBy.length) found.push('a slot counted twice')
+  const people = new Set(state.decisions.map(({ person }) => person)).size
+  if (state.outcome === 'APPROVED' && people < ROSTER.needed) {
+    found.push(`approved by ${people} person for ${ROSTER.needed} approvals`)
+  }
+  if (state.outcome === null && state.approvers.length < ROSTER.needed) found.push('fewer approvers than approvals needed')
+  return found
+}
+
+function cannotReach(graph, isGoal) {
+  const reaching = new Set([...graph].filter(([, { state }]) => isGoal(state)).map(([key]) => key))
+  let grew = true
+  while (grew) {
+    grew = false
+    for (const [key, { nexts }] of graph) {
+      if (!reaching.has(key) && nexts.some((next) => reaching.has(next))) {
+        reaching.add(key)
+        grew = true
+      }
+    }
+  }
+  return graph.size - reaching.size
+}
+
+export function exploreRoster() {
+  const { states, problems, graph } = search(rosterStart, rosterKey, rosterMoves, rosterProblems)
+  return { states, problems, undecidable: cannotReach(graph, (state) => state.outcome !== null) }
 }
