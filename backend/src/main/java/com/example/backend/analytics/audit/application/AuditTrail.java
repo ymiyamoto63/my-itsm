@@ -10,6 +10,7 @@ import com.example.backend.integration.automation.domain.AutomationRuleChanged;
 import com.example.backend.integration.notification.domain.CustomerNoticeChanged;
 import com.example.backend.itsm.change.domain.ChangeFreeze;
 import com.example.backend.itsm.change.domain.ChangeFreezeChanged;
+import com.example.backend.itsm.maintenancewindow.domain.MaintenanceWindowsChanged;
 import com.example.backend.platform.branding.domain.BrandingChanged;
 import com.example.backend.platform.department.domain.BusinessCalendar;
 import com.example.backend.platform.department.domain.DepartmentChanged;
@@ -253,6 +254,11 @@ class AuditTrail {
                 },
                 change.title(),
                 change.changes());
+    }
+
+    @EventListener
+    void maintenanceWindowsChanged(MaintenanceWindowsChanged change) {
+        log.record(change.actor(), AuditAction.MAINTENANCE_WINDOWS_CHANGED, change.company(), List.of(change.change()));
     }
 
     @EventListener

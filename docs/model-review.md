@@ -2,6 +2,14 @@
 
 ドメインモデルや DB のモデルを足す・変える・消す PR ごとに、モデル全体を見直した結果を記録する。手順と書き方は `.claude/skills/model-review/SKILL.md`。モデルを変えたのに新しい記録が無いと、`scripts/check-model-review.mjs` が CI を落とす。新しい記録は先頭に足す。
 
+## 2026-12-11 顧客のメンテナンスの時間帯 (フェーズ 56-2)
+
+- 変えたもの: V141 で `maintenance_windows` (顧客企業ごとの作業してよい曜日と時刻) を足した。新しい機能 `itsm/maintenancewindow` に、時間帯 `MaintenanceWindow`、企業の時間帯の並び `MaintenanceWindows`、変更が影響する企業 `AffectedCompany`、監査ログの出来事 `MaintenanceWindowsChanged` を置き、監査ログの操作 `AuditAction` に時間帯の変更を足した
+- 重複した概念: 主管部の営業時間 (`department_working_hours`) と同じ「曜日と時刻」の形だが、あちらは SLA の時間を数える自社の時間、こちらは顧客が作業を許す時間で、日をまたぐ時間帯を持つので分けた。変更の凍結期間 (56-1) とは、日付の期間か毎週の繰り返しか、全体か企業ごとかが違う。影響する顧客は、影響するサービスと契約から求め、依頼に顧客の列を足さない
+- 不要な実体: 時間帯の例外 (祝日など) と、時間帯の外の変更の承認は作らない。時間帯の ID は持たず、企業・曜日・開始を主キーにした (まるごと置き換えるため)
+- 複雑さ: 時間帯に収まるかの判定は `MaintenanceWindow.covers` の 1 か所 (日をまたぐ時間帯は前の日の開始も見る)。エージェントに見せる企業は、顧客のレポートと同じ `ItServiceReach.customerScopesOf` で絞る
+- 用語: 画面・マニュアル・用語集・DB の論理名を「メンテナンスの時間帯」「時間帯の中」「時間帯の外」にそろえた
+
 ## 2026-12-11 変更の凍結期間 (フェーズ 56-1)
 
 - 変えたもの: V140 で `change_freezes` (変更の凍結期間) を足した。機能 `itsm/change` に、凍結期間 `ChangeFreeze`、その ID `ChangeFreezeId`、監査ログの出来事 `ChangeFreezeChanged` を置き、監査ログの操作 `AuditAction` に凍結期間の追加と削除を足した

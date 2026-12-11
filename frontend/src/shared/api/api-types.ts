@@ -111,7 +111,7 @@ interface Schemas {
     id: string
   }
   "com.example.backend.analytics.audit.web.AuditLogController.EntryResponse": {
-    action: "USER_INVITED" | "ACCOUNT_CHANGED" | "SIGN_UP_CHANGED" | "ASSISTANT_CHANGED" | "SERVICE_DESK_RENAMED" | "BRAND_COLOR_CHANGED" | "LOGO_CHANGED" | "LOGO_REMOVED" | "CUSTOMER_COMPANY_CREATED" | "CUSTOMER_COMPANY_RENAMED" | "CUSTOMER_COMPANY_DELETED" | "DEPARTMENT_CREATED" | "DEPARTMENT_CHANGED" | "DEPARTMENT_DELETED" | "DEPARTMENT_DOCUMENT_ADDED" | "DEPARTMENT_DOCUMENT_DELETED" | "ORGANIZATION_CREATED" | "ORGANIZATION_RENAMED" | "ORGANIZATION_DELETED" | "ORGANIZATION_MOVED" | "ORGANIZATION_MEMBER_ADDED" | "ORGANIZATION_MEMBER_REMOVED" | "SERVICE_CREATED" | "SERVICE_DETAILS_CHANGED" | "PORTAL_CHANGED" | "CALENDAR_CHANGED" | "REQUEST_TYPE_CREATED" | "REQUEST_TYPE_CHANGED" | "REQUEST_TYPE_DELETED" | "EMAIL_CHANNEL_CHANGED" | "EMAIL_CHANNEL_DELETED" | "WEBHOOK_CREATED" | "WEBHOOK_DELETED" | "ON_CALL_CHANGED" | "ON_CALL_DELETED" | "ALERT_INTEGRATION_CREATED" | "ALERT_INTEGRATION_DELETED" | "ESCALATION_CHANGED" | "TEAM_CREATED" | "TEAM_CHANGED" | "TEAM_DELETED" | "STAFF_FIELDS_CHANGED" | "SLA_METRICS_CHANGED" | "WORKFLOW_CHANGED" | "SLA_GOALS_CHANGED" | "CUSTOMER_NOTICE_CHANGED" | "CUSTOMER_NOTICE_RESET" | "AUTOMATION_RULE_CREATED" | "AUTOMATION_RULE_CHANGED" | "AUTOMATION_RULE_DELETED" | "ASSET_TYPE_CREATED" | "ASSET_TYPE_CHANGED" | "ASSET_TYPE_DELETED" | "ANNOUNCEMENT_CREATED" | "ANNOUNCEMENT_CHANGED" | "ANNOUNCEMENT_DELETED" | "ANNOUNCEMENT_NOTIFIED" | "SERVICE_CHANGED" | "CONTRACT_CREATED" | "CONTRACT_CHANGED" | "CONTRACT_DELETED" | "PAST_REQUESTS_IMPORTED" | "MONTHLY_REPORT_CHANGED" | "CHANGE_FREEZE_ADDED" | "CHANGE_FREEZE_REMOVED"
+    action: "USER_INVITED" | "ACCOUNT_CHANGED" | "SIGN_UP_CHANGED" | "ASSISTANT_CHANGED" | "SERVICE_DESK_RENAMED" | "BRAND_COLOR_CHANGED" | "LOGO_CHANGED" | "LOGO_REMOVED" | "CUSTOMER_COMPANY_CREATED" | "CUSTOMER_COMPANY_RENAMED" | "CUSTOMER_COMPANY_DELETED" | "DEPARTMENT_CREATED" | "DEPARTMENT_CHANGED" | "DEPARTMENT_DELETED" | "DEPARTMENT_DOCUMENT_ADDED" | "DEPARTMENT_DOCUMENT_DELETED" | "ORGANIZATION_CREATED" | "ORGANIZATION_RENAMED" | "ORGANIZATION_DELETED" | "ORGANIZATION_MOVED" | "ORGANIZATION_MEMBER_ADDED" | "ORGANIZATION_MEMBER_REMOVED" | "SERVICE_CREATED" | "SERVICE_DETAILS_CHANGED" | "PORTAL_CHANGED" | "CALENDAR_CHANGED" | "REQUEST_TYPE_CREATED" | "REQUEST_TYPE_CHANGED" | "REQUEST_TYPE_DELETED" | "EMAIL_CHANNEL_CHANGED" | "EMAIL_CHANNEL_DELETED" | "WEBHOOK_CREATED" | "WEBHOOK_DELETED" | "ON_CALL_CHANGED" | "ON_CALL_DELETED" | "ALERT_INTEGRATION_CREATED" | "ALERT_INTEGRATION_DELETED" | "ESCALATION_CHANGED" | "TEAM_CREATED" | "TEAM_CHANGED" | "TEAM_DELETED" | "STAFF_FIELDS_CHANGED" | "SLA_METRICS_CHANGED" | "WORKFLOW_CHANGED" | "SLA_GOALS_CHANGED" | "CUSTOMER_NOTICE_CHANGED" | "CUSTOMER_NOTICE_RESET" | "AUTOMATION_RULE_CREATED" | "AUTOMATION_RULE_CHANGED" | "AUTOMATION_RULE_DELETED" | "ASSET_TYPE_CREATED" | "ASSET_TYPE_CHANGED" | "ASSET_TYPE_DELETED" | "ANNOUNCEMENT_CREATED" | "ANNOUNCEMENT_CHANGED" | "ANNOUNCEMENT_DELETED" | "ANNOUNCEMENT_NOTIFIED" | "SERVICE_CHANGED" | "CONTRACT_CREATED" | "CONTRACT_CHANGED" | "CONTRACT_DELETED" | "PAST_REQUESTS_IMPORTED" | "MONTHLY_REPORT_CHANGED" | "CHANGE_FREEZE_ADDED" | "CHANGE_FREEZE_REMOVED" | "MAINTENANCE_WINDOWS_CHANGED"
     actor: Schemas["com.example.backend.analytics.audit.web.AuditLogController.ActorResponse"]
     changes: (Schemas["com.example.backend.shared.domain.SettingChange"])[]
     id: string
@@ -646,6 +646,20 @@ interface Schemas {
   "com.example.backend.itsm.change.web.ChangeRecordController.ChangeReviewBody": {
     notes: string
     result: "SUCCESS" | "PARTIAL" | "FAILED"
+  }
+  "com.example.backend.itsm.maintenancewindow.web.MaintenanceWindowController.AffectedCompanyResponse": {
+    fits?: boolean | null
+    id: string
+    name: string
+    windows: (Schemas["com.example.backend.itsm.maintenancewindow.web.MaintenanceWindowController.WindowBody"])[]
+  }
+  "com.example.backend.itsm.maintenancewindow.web.MaintenanceWindowController.WindowBody": {
+    day: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY"
+    end: string
+    start: string
+  }
+  "com.example.backend.itsm.maintenancewindow.web.MaintenanceWindowController.WindowsBody": {
+    windows: (Schemas["com.example.backend.itsm.maintenancewindow.web.MaintenanceWindowController.WindowBody"])[]
   }
   "com.example.backend.itsm.majorincident.web.MajorIncidentController.DeclaredResponse": {
     assignee?: string | null
@@ -2296,6 +2310,22 @@ export interface Operations {
     body: never
     response: (Schemas["com.example.backend.configuration.contract.web.ContractController.ContractResponse"])[]
   }
+  "GET /api/customer-companies/{id}/maintenance-windows": {
+    path: {
+      id: string
+    }
+    query: never
+    body: never
+    response: Schemas["com.example.backend.itsm.maintenancewindow.web.MaintenanceWindowController.WindowsBody"]
+  }
+  "PUT /api/customer-companies/{id}/maintenance-windows": {
+    path: {
+      id: string
+    }
+    query: never
+    body: Schemas["com.example.backend.itsm.maintenancewindow.web.MaintenanceWindowController.WindowsBody"]
+    response: Schemas["com.example.backend.itsm.maintenancewindow.web.MaintenanceWindowController.WindowsBody"]
+  }
   "GET /api/customer-companies/{id}/monthly-report": {
     path: {
       id: string
@@ -2996,6 +3026,14 @@ export interface Operations {
     query: never
     body: never
     response: (Schemas["com.example.backend.servicedesk.link.web.RequestLinkResponse"])[]
+  }
+  "GET /api/requests/{key}/maintenance-windows": {
+    path: {
+      key: string
+    }
+    query: never
+    body: never
+    response: (Schemas["com.example.backend.itsm.maintenancewindow.web.MaintenanceWindowController.AffectedCompanyResponse"])[]
   }
   "GET /api/requests/{key}/major-incident": {
     path: {

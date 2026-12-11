@@ -88,6 +88,7 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("request_activity_kind_is_known", activityKinds()),
             Map.entry("request_activity_reply_review_is_known", namesOf(ReplyReview.State.values())),
             Map.entry("department_working_hours_day_of_week_is_known", namesOf(DayOfWeek.values())),
+            Map.entry("maintenance_windows_day_of_week_is_known", namesOf(DayOfWeek.values())),
             Map.entry("plan_sla_goals_priority_is_known", namesOf(Priority.values())),
             Map.entry("request_type_sla_goals_priority_is_known", namesOf(Priority.values())),
             Map.entry("sla_metrics_starts_on_is_known", namesOf(SlaStart.values())),
