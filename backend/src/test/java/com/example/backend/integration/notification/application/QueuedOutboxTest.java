@@ -13,11 +13,18 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.springframework.mail.MailSendException;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.TransactionStatus;
+import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.springframework.transaction.support.TransactionOperations;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 class QueuedOutboxTest {
 
@@ -208,5 +215,40 @@ class QueuedOutboxTest {
         outbox.retryDue();
 
         assertThat(carrier.carried).hasSize(QueuedOutbox.BATCH);
+    }
+
+    @Test
+    void aMailSentInATransactionGoesOutAfterTheCommitInATransactionOfItsOwn() {
+        List<TransactionDefinition> begun = new ArrayList<>();
+        PlatformTransactionManager transactions = new PlatformTransactionManager() {
+            @Override
+            public TransactionStatus getTransaction(@Nullable TransactionDefinition definition) {
+                begun.add(Objects.requireNonNull(definition));
+                return new SimpleTransactionStatus();
+            }
+
+            @Override
+            public void commit(TransactionStatus status) {}
+
+            @Override
+            public void rollback(TransactionStatus status) {}
+        };
+        FlakyCarrier carrier = new FlakyCarrier(0);
+        QueuedOutbox outbox = new QueuedOutbox(queue, carrier, Clock.fixed(NOW, ZoneOffset.UTC), transactions);
+
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            outbox.send(MAIL);
+            assertThat(carrier.carried).isEmpty();
+            TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit);
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+
+        assertThat(carrier.carried).containsExactly(MAIL);
+        assertThat(begun)
+                .singleElement()
+                .extracting(TransactionDefinition::getPropagationBehavior)
+                .isEqualTo(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 }

@@ -5,9 +5,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
 import com.example.backend.analytics.monthlyreport.application.MonthlyReportClock;
+import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -32,6 +34,7 @@ class MonthlyReportApiTest extends ApiTest {
     private String carolEmail = "";
     private String outsiderEmail = "";
     private String itServiceKey = "";
+    private String organization = "";
     private String company = "";
     private String companyName = "";
 
@@ -52,7 +55,7 @@ class MonthlyReportApiTest extends ApiTest {
                         Map.of("key", itServiceKey, "name", "回線 " + itServiceKey, "description", ""),
                         admin))
                 .hasStatus(HttpStatus.CREATED);
-        String organization = read(post("/api/organizations", Map.of("name", "月次の拠点 " + run), admin), "$.id");
+        organization = read(post("/api/organizations", Map.of("name", "月次の拠点 " + run), admin), "$.id");
         for (String email : List.of(aliceEmail, carolEmail)) {
             assertThat(post("/api/organizations/" + organization + "/members", Map.of("email", email), admin))
                     .hasStatus(HttpStatus.CREATED);
@@ -85,16 +88,30 @@ class MonthlyReportApiTest extends ApiTest {
         LocalDate today = LocalDate.now(TOKYO);
         YearMonth firstMonth = YearMonth.from(today).minusMonths(today.getDayOfMonth() >= 5 ? 0 : 1);
         assertThat(sentThrough()).isEqualTo(firstMonth.minusMonths(1).atDay(1));
-        assertThat(readAll(
-                        get("/api/audit-log?area=USERS", admin),
-                        "$.entries[?(@.action == 'MONTHLY_REPORT_CHANGED')].subject"))
-                .contains(companyName);
 
+        assertThat(put(
+                        uri(),
+                        Map.of("sendDay", 28, "recipientIds", List.of(idOf(aliceEmail), idOf(carolEmail))),
+                        admin))
+                .hasStatusOk();
         assertThat(put(uri(), schedule(28, idOf(carolEmail)), admin)).hasStatusOk();
         assertThat(sentThrough()).isEqualTo(firstMonth.minusMonths(1).atDay(1));
         assertThat(delete(uri(), admin)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(get(uri(), admin)).bodyJson().extractingPath("$.schedule").isNull();
         assertThat(delete(uri(), admin)).hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(JsonPath.<List<Map<String, String>>>read(
+                        body(get("/api/audit-log?area=USERS", admin)),
+                        "$.entries[?(@.subject == '" + companyName
+                                + "' && @.action == 'MONTHLY_REPORT_CHANGED')].changes[*]"))
+                .containsExactly(
+                        Map.of("field", "sendDay", "before", "28", "after", ""),
+                        Map.of("field", "reportRecipients", "before", "キャロル", "after", ""),
+                        Map.of("field", "reportRecipients", "before", "アリス、キャロル", "after", "キャロル"),
+                        Map.of("field", "sendDay", "before", "5", "after", "28"),
+                        Map.of("field", "reportRecipients", "before", "アリス", "after", "アリス、キャロル"),
+                        Map.of("field", "sendDay", "before", "", "after", "5"),
+                        Map.of("field", "reportRecipients", "before", "", "after", "アリス"));
     }
 
     @Test
@@ -108,6 +125,20 @@ class MonthlyReportApiTest extends ApiTest {
         assertThat(put(uri(), schedule(28, alice), admin)).hasStatusOk();
         assertThat(put(uri(), Map.of("sendDay", 5, "recipientIds", List.of()), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
+        List<String> twenty = new ArrayList<>(List.of(alice, idOf(carolEmail)));
+        for (int number = 3; number <= 21; number++) {
+            String email = "monthly-report." + run + ".customer" + number + "@example.com";
+            signedIn(email, "お客様 " + number, "CUSTOMER");
+            assertThat(post("/api/organizations/" + organization + "/members", Map.of("email", email), admin))
+                    .hasStatus(HttpStatus.CREATED);
+            twenty.add(idOf(email));
+        }
+        String twentyFirst = twenty.removeLast();
+        assertThat(put(uri(), Map.of("sendDay", 5, "recipientIds", twenty), admin))
+                .hasStatusOk();
+        twenty.add(twentyFirst);
+        assertThat(put(uri(), Map.of("sendDay", 5, "recipientIds", twenty), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(put(uri(), schedule(5, idOf(outsiderEmail)), admin)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(put(uri(), schedule(5, idOf("monthly-report.agent@example.com")), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
@@ -115,7 +146,9 @@ class MonthlyReportApiTest extends ApiTest {
                 .hasStatus(HttpStatus.NOT_FOUND);
 
         deactivate(carolEmail);
-        assertThat(readAll(get(uri(), admin), "$.candidates[*].displayName")).containsExactly("アリス");
+        assertThat(readAll(get(uri(), admin), "$.candidates[*].displayName"))
+                .contains("アリス")
+                .doesNotContain("キャロル");
         assertThat(put(uri(), schedule(5, idOf(carolEmail)), admin)).hasStatus(HttpStatus.BAD_REQUEST);
     }
 
