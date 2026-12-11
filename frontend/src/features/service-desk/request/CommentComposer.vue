@@ -15,11 +15,12 @@ const props = defineProps<{
   requestKey: string
   author: CommentAuthor
   needsApproval?: boolean
+  notesOnly?: boolean
 }>()
 
 const { t } = useI18n()
 const comment = useComment(() => props.requestKey, props.author)
-const internal = ref(false)
+const internal = ref(props.notesOnly)
 const body = useStoredDraft(() => `reply.${props.author}.${props.requestKey}`)
 const attachments = useAttachmentDrafts()
 const canSend = computed(
@@ -144,7 +145,7 @@ function send() {
       @drop.prevent="drop"
     >
       <div
-        v-if="author === 'staff'"
+        v-if="author === 'staff' && !notesOnly"
         role="radiogroup"
         :aria-label="t('request.composer.reply')"
         class="flex border-b border-line text-sm"

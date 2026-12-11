@@ -1,5 +1,5 @@
 <script setup lang="ts" generic="Row, Result extends CsvImportOutcome">
-import { computed, ref, shallowRef, useId } from 'vue'
+import { computed, ref, shallowRef, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { csvTemplate, decodeCsv } from '@/shared/csv/csv'
 import {
@@ -22,11 +22,13 @@ const props = defineProps<{
   check: (rows: Row[]) => Promise<Result>
   apply: (rows: Row[]) => Promise<Result>
   problemLabel: (problem: Result['problems'][number]['problem']) => string
+  revision?: number
 }>()
 
 const emit = defineEmits<{ close: [] }>()
 
 defineSlots<{
+  mapping?(props: { rows: Row[] }): unknown
   ready(props: { result: Result; fileName: string }): unknown
   done(props: { result: Result }): unknown
 }>()
@@ -60,9 +62,21 @@ async function choose(event: Event) {
     return
   }
   fileName.value = file.name
-  const read = props.read(decodeCsv(new Uint8Array(await file.arrayBuffer())))
-  parsed.value = read
-  if (read.missingColumns.length > 0 || read.rows.length === 0 || tooMany.value) return
+  parsed.value = props.read(decodeCsv(new Uint8Array(await file.arrayBuffer())))
+  await runCheck()
+}
+
+const readable = computed(
+  () =>
+    parsed.value !== null &&
+    parsed.value.missingColumns.length === 0 &&
+    parsed.value.rows.length > 0 &&
+    !tooMany.value,
+)
+
+async function runCheck() {
+  const read = parsed.value
+  if (read === null || !readable.value) return
   checking.value = true
   try {
     result.value = { current: await props.check(read.rows) }
@@ -72,6 +86,14 @@ async function choose(event: Event) {
     checking.value = false
   }
 }
+
+watch(
+  () => props.revision,
+  async () => {
+    result.value = null
+    await runCheck()
+  },
+)
 
 function lineOf(row: number) {
   return parsed.value?.lines[row - 1] ?? row + 1
@@ -114,6 +136,7 @@ async function submit() {
         @change="choose"
       />
     </div>
+    <slot v-if="parsed && readable" name="mapping" :rows="parsed.rows" />
     <p v-if="done" role="status" class="text-sm text-success">
       <slot name="done" :result="done.current" />
     </p>

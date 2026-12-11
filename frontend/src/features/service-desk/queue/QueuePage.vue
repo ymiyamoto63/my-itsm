@@ -3,7 +3,12 @@ import { ServiceMarkFor } from '@/features/platform/it-service'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router'
-import { PriorityLabel, StatusBadge, WorkCategoryBadge } from '@/features/service-desk/request'
+import {
+  MigratedBadge,
+  PriorityLabel,
+  StatusBadge,
+  WorkCategoryBadge,
+} from '@/features/service-desk/request'
 import PersonAvatar from '@/shared/ui/PersonAvatar.vue'
 import RelativeTime from '@/shared/ui/RelativeTime.vue'
 import {
@@ -358,6 +363,7 @@ const emptyMessage = computed(() =>
                       {{ request.summary }}
                     </RouterLink>
                     <span class="flex items-center gap-1.5 truncate text-xs text-muted">
+                      <MigratedBadge v-if="request.origin" />
                       <WorkCategoryBadge
                         v-if="request.workCategory !== 'SERVICE_REQUEST'"
                         :category="request.workCategory"

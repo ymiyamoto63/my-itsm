@@ -99,6 +99,8 @@ public class UserAdministration {
     }
 
     private UserAccount get(UserId id) {
-        return users.findAccountById(id).orElseThrow(() -> new NotFoundException("no user " + id.value()));
+        return users.findAccountById(id)
+                .filter(account -> !id.isMigrationAccount())
+                .orElseThrow(() -> new NotFoundException("no user " + id.value()));
     }
 }

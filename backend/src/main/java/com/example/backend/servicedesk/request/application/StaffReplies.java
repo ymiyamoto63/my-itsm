@@ -42,6 +42,7 @@ public class StaffReplies {
     @CanIgnoreReturnValue
     public Activity send(ServiceRequest request, User author, ActivityChange.Commented comment) {
         ItServiceKey itService = request.key().itService();
+        changes.requireReplyable(request, comment);
         if (comment.internal() || !needApproval(itService)) {
             return changes.comment(request.key(), Actor.of(author), comment);
         }

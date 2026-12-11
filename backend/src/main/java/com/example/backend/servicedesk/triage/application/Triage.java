@@ -29,7 +29,7 @@ public class Triage {
 
     @Transactional
     public Assessment assess(User agent, RequestKey key, Assessment assessment) {
-        assessments.save(requests.get(key).id(), assessment);
+        assessments.save(requests.editable(key).id(), assessment);
         requests.changePriority(key, Actor.of(agent), assessment.priority());
         return assessment;
     }

@@ -70,12 +70,26 @@ public class RequestChanges {
         return requests.findByKey(key).orElseThrow(() -> new NotFoundException("no request " + key.value()));
     }
 
+    public ServiceRequest editable(RequestKey key) {
+        ServiceRequest request = get(key);
+        if (request.isImported()) {
+            throw new ConflictException(key.value() + " is a record imported from a former system");
+        }
+        return request;
+    }
+
+    public void requireReplyable(ServiceRequest request, ActivityChange.Commented comment) {
+        if (request.isImported() && !comment.internal()) {
+            throw new ConflictException(request.key().value() + " takes only internal notes");
+        }
+    }
+
     public void lock(ServiceRequest first, ServiceRequest second) {
         requests.lock(Set.of(first.id(), second.id()));
     }
 
     public void moveTo(RequestKey key, Actor actor, StatusId to) {
-        ServiceRequest request = get(key);
+        ServiceRequest request = editable(key);
         WorkflowStatus next = request.nextStatuses().stream()
                 .filter(status -> status.id().equals(to))
                 .findFirst()
@@ -92,7 +106,7 @@ public class RequestChanges {
     }
 
     public void assign(RequestKey key, Actor actor, @Nullable UserId assigneeId) {
-        ServiceRequest request = get(key);
+        ServiceRequest request = editable(key);
         Participant assignee = assigneeId == null ? null : assignable(request, assigneeId);
         if (Objects.equals(request.assignee(), assignee)) {
             return;
@@ -102,11 +116,11 @@ public class RequestChanges {
     }
 
     public void assignTeam(RequestKey key, Actor actor, @Nullable TeamId teamId) {
-        handOver(get(key), actor, teamId == null ? null : teams.inItService(key.itService(), teamId));
+        handOver(editable(key), actor, teamId == null ? null : teams.inItService(key.itService(), teamId));
     }
 
     public void handOver(RequestKey key, Actor actor, TeamRef team) {
-        handOver(get(key), actor, team);
+        handOver(editable(key), actor, team);
     }
 
     private void handOver(ServiceRequest request, Actor actor, @Nullable TeamRef team) {
@@ -134,7 +148,7 @@ public class RequestChanges {
     }
 
     public void changePriority(RequestKey key, Actor actor, Priority priority) {
-        ServiceRequest request = get(key);
+        ServiceRequest request = editable(key);
         if (request.priority() == priority) {
             return;
         }
@@ -143,7 +157,7 @@ public class RequestChanges {
     }
 
     public void changeLabels(RequestKey key, Actor actor, Labels labels) {
-        ServiceRequest request = get(key);
+        ServiceRequest request = editable(key);
         if (request.labels().equals(labels)) {
             return;
         }
@@ -154,13 +168,14 @@ public class RequestChanges {
     @CanIgnoreReturnValue
     public Activity comment(RequestKey key, Actor actor, ActivityChange.Commented comment) {
         ServiceRequest request = get(key);
+        requireReplyable(request, comment);
         Activity recorded = history.record(request, actor, comment);
         requests.touch(request.id());
         return recorded;
     }
 
     public void planChange(RequestKey key, Actor actor, ChangePlan plan) {
-        ServiceRequest change = get(key);
+        ServiceRequest change = editable(key);
         if (change.workCategory() != WorkCategory.CHANGE) {
             throw new InvalidInputException("only a change has a plan");
         }

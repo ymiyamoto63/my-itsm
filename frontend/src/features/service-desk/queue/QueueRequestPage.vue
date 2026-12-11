@@ -34,6 +34,7 @@ import QueryState from '@/shared/ui/QueryState.vue'
 import ChangePlanCard from './ChangePlanCard.vue'
 import LinksCard from './LinksCard.vue'
 import MoveRequestCard from './MoveRequestCard.vue'
+import OriginCard from './OriginCard.vue'
 import RequestControls from './RequestControls.vue'
 import AppPage from '@/shared/ui/AppPage.vue'
 import { secondaryButtonClass } from '@/shared/ui/classes'
@@ -45,6 +46,7 @@ const { t } = useI18n()
 const request = useRequest(() => props.requestKey)
 const activity = useActivity(() => props.requestKey)
 const user = useCurrentUser()
+const origin = computed(() => request.data.value?.origin ?? null)
 const itService = useItService(() => request.data.value?.itServiceKey ?? '')
 const replyApprovals = useReplyApprovals()
 const reviewable = computed(() =>
@@ -107,6 +109,7 @@ function insert(text: string) {
         <div class="space-y-6">
           <RequestDetails :request="request.data.value" staff-view />
           <TasksCard
+            v-if="!origin"
             :key="`tasks-${request.data.value.key}`"
             :request-key="request.data.value.key"
             :it-service-key="request.data.value.itServiceKey"
@@ -131,6 +134,7 @@ function insert(text: string) {
           </section>
           <div class="space-y-3">
             <div
+              v-if="!origin"
               role="toolbar"
               :aria-label="t('queue.replyTools.label')"
               class="flex flex-wrap gap-2"
@@ -164,20 +168,24 @@ function insert(text: string) {
               ref="composer"
               :request-key="requestKey"
               author="staff"
+              :notes-only="origin !== null"
               :needs-approval="itService.data.value?.repliesNeedApproval === true"
             />
           </div>
         </div>
         <div class="flex flex-col gap-3">
-          <RequestControls :request="request.data.value" />
-          <AssessmentCard :key="`assessment-${requestKey}`" :request="request.data.value" />
-          <ApproverCard :request="request.data.value" />
+          <OriginCard v-if="origin" :origin="origin" />
+          <template v-else>
+            <RequestControls :request="request.data.value" />
+            <AssessmentCard :key="`assessment-${requestKey}`" :request="request.data.value" />
+            <ApproverCard :request="request.data.value" />
+          </template>
           <MajorIncidentCard
-            v-if="request.data.value.workCategory === 'INCIDENT'"
+            v-if="!origin && request.data.value.workCategory === 'INCIDENT'"
             :request="request.data.value"
           />
           <ChangePlanCard
-            v-if="request.data.value.workCategory === 'CHANGE'"
+            v-if="!origin && request.data.value.workCategory === 'CHANGE'"
             :request="request.data.value"
           />
           <ChangeRecordCard
@@ -191,35 +199,40 @@ function insert(text: string) {
           />
           <LinksCard :request="request.data.value" />
           <RequestAssets
+            v-if="!origin"
             :key="`assets-${request.data.value.key}`"
             :request-key="request.data.value.key"
           />
           <RequestServices
+            v-if="!origin"
             :key="`services-${request.data.value.key}`"
             :request-key="request.data.value.key"
           />
           <ParticipantsCard
-            v-if="user.data.value"
+            v-if="!origin && user.data.value"
             :request="request.data.value"
             can-manage
             :viewer-id="user.data.value.id"
           />
-          <StaffFieldCard :request-key="request.data.value.key" />
-          <WorkLogCard
-            :request-key="request.data.value.key"
-            :it-service-key="request.data.value.itServiceKey"
-          />
-          <RequestIntakeCard :request-key="requestKey" />
+          <template v-if="!origin">
+            <StaffFieldCard :request-key="request.data.value.key" />
+            <WorkLogCard
+              :request-key="request.data.value.key"
+              :it-service-key="request.data.value.itServiceKey"
+            />
+            <RequestIntakeCard :request-key="requestKey" />
+          </template>
           <RequestAnnouncementsCard
             v-if="
-              request.data.value.workCategory === 'INCIDENT' ||
-              request.data.value.workCategory === 'CHANGE'
+              !origin &&
+              (request.data.value.workCategory === 'INCIDENT' ||
+                request.data.value.workCategory === 'CHANGE')
             "
             :request="request.data.value"
             :admin="user.data.value?.role === 'ADMIN'"
           />
           <SatisfactionCard
-            v-if="!isOpen(request.data.value.status.category)"
+            v-if="!origin && !isOpen(request.data.value.status.category)"
             :request-key="request.data.value.key"
             :can-rate="false"
           />
@@ -228,6 +241,7 @@ function insert(text: string) {
             :request="request.data.value"
           />
           <MoveRequestCard
+            v-if="!origin"
             :key="`move-${request.data.value.key}`"
             :request="request.data.value"
             :failed="move.isError.value"

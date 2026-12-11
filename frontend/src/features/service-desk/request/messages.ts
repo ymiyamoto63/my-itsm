@@ -85,6 +85,7 @@ export const requestMessages = {
       MEDIUM: 'リスク中',
       HIGH: 'リスク高',
     },
+    migrated: '移行',
     priority: {
       HIGHEST: '最高',
       HIGH: '高',

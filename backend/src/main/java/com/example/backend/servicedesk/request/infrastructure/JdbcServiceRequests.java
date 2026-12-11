@@ -7,6 +7,7 @@ import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.FieldId;
 import com.example.backend.platform.itservice.domain.FieldKind;
 import com.example.backend.platform.itservice.domain.ItService;
+import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.itservice.domain.RequestType;
 import com.example.backend.platform.itservice.domain.RequestTypeId;
@@ -24,9 +25,11 @@ import com.example.backend.servicedesk.request.domain.Answer;
 import com.example.backend.servicedesk.request.domain.ChangePlan;
 import com.example.backend.servicedesk.request.domain.ChangeRisk;
 import com.example.backend.servicedesk.request.domain.DayCount;
+import com.example.backend.servicedesk.request.domain.ImportedOrigin;
 import com.example.backend.servicedesk.request.domain.Label;
 import com.example.backend.servicedesk.request.domain.LabelPrefix;
 import com.example.backend.servicedesk.request.domain.Labels;
+import com.example.backend.servicedesk.request.domain.PastRequest;
 import com.example.backend.servicedesk.request.domain.PendingApproval;
 import com.example.backend.servicedesk.request.domain.Priority;
 import com.example.backend.servicedesk.request.domain.QueueFilter;
@@ -68,7 +71,7 @@ class JdbcServiceRequests implements ServiceRequests {
                                ORDER BY next.position), '[]')
                     FROM workflow_transitions t
                     JOIN workflow_statuses next ON next.id = t.to_status_id
-                    WHERE t.from_status_id = r.status_id) AS next_statuses,
+                    WHERE t.from_status_id = r.status_id AND r.original_key IS NULL) AS next_statuses,
                    r.reporter_id, reporter.display_name AS reporter_name,
                    (SELECT COALESCE(json_agg(json_build_object('id', o.id, 'name', o.name)
                                ORDER BY lower(o.name), o.id), '[]')
@@ -109,7 +112,8 @@ class JdbcServiceRequests implements ServiceRequests {
                    r.change_risk, r.planned_start, r.planned_end,
                    (SELECT COALESCE(string_agg(rl.label, ' '), '')
                     FROM request_labels rl WHERE rl.request_id = r.id) AS labels,
-                   r.created_at, r.updated_at
+                   r.created_at, r.updated_at,
+                   r.original_key, r.original_reporter, r.original_customer, r.original_assignee
             FROM service_requests r
             JOIN services p ON p.id = r.service_id
             JOIN workflow_statuses status ON status.id = r.status_id
@@ -430,6 +434,10 @@ class JdbcServiceRequests implements ServiceRequests {
                  AND (lower(p.key || '-' || r.number)%1$s
                       OR lower(normalize(r.summary, NFKC))%1$s
                       OR lower(normalize(r.details, NFKC))%1$s
+                      OR lower(normalize(r.original_key, NFKC))%1$s
+                      OR lower(normalize(r.original_reporter, NFKC))%1$s
+                      OR lower(normalize(r.original_customer, NFKC))%1$s
+                      OR lower(normalize(r.original_assignee, NFKC))%1$s
                       OR EXISTS (
                           SELECT 1 FROM request_activity c
                           WHERE c.request_id = r.id AND c.kind = 'COMMENTED'
@@ -442,6 +450,8 @@ class JdbcServiceRequests implements ServiceRequests {
         return """
                  AND (lower(normalize(reporter.display_name, NFKC))%1$s
                       OR reporter.email%1$s
+                      OR lower(normalize(r.original_reporter, NFKC))%1$s
+                      OR lower(normalize(r.original_customer, NFKC))%1$s
                       OR EXISTS (
                           SELECT 1 FROM organization_members m
                           JOIN organizations o ON o.id = m.organization_id
@@ -611,6 +621,7 @@ class JdbcServiceRequests implements ServiceRequests {
     public List<ServiceRequest> findActiveInItServiceBetween(ItServiceKey itService, Instant from, Instant to) {
         return jdbc.sql(SELECT + """
                         WHERE p.key = :itService AND r.created_at < :to AND r.updated_at >= :from
+                          AND r.original_key IS NULL
                         ORDER BY r.created_at, r.id
                         """)
                 .param("itService", itService.value())
@@ -631,6 +642,142 @@ class JdbcServiceRequests implements ServiceRequests {
                 .param("to", OffsetDateTime.ofInstant(to, ZoneOffset.UTC))
                 .query(this::map)
                 .list();
+    }
+
+    @Override
+    public Set<String> findImportedKeys(ItServiceId itService) {
+        return Set.copyOf(jdbc.sql("""
+                        SELECT original_key FROM service_requests
+                        WHERE service_id = :itService AND original_key IS NOT NULL
+                        """)
+                .param("itService", itService.value())
+                .query(String.class)
+                .list());
+    }
+
+    @Override
+    public void importPast(ItService itService, WorkflowStatus from, WorkflowStatus closed, List<PastRequest> past) {
+        jdbc.sql("""
+                        WITH past AS (
+                            SELECT * FROM unnest(
+                                CAST(:keys AS text[]), CAST(:types AS uuid[]), CAST(:typeNames AS text[]),
+                                CAST(:categories AS text[]), CAST(:summaries AS text[]), CAST(:details AS text[]),
+                                CAST(:priorities AS text[]), CAST(:createdAt AS timestamptz[]),
+                                CAST(:closedAt AS timestamptz[]), CAST(:reporters AS text[]),
+                                CAST(:customers AS text[]), CAST(:assignees AS text[]))
+                                WITH ORDINALITY AS t(original_key, request_type_id, request_type_name, work_category,
+                                                     summary, details, priority, created_at, closed_at,
+                                                     original_reporter, original_customer, original_assignee,
+                                                     position)
+                        ),
+                        allocated AS (
+                            UPDATE services SET request_counter = request_counter + cardinality(CAST(:keys AS text[]))
+                            WHERE id = :itService
+                            RETURNING request_counter - cardinality(CAST(:keys AS text[])) AS before
+                        )
+                        INSERT INTO service_requests
+                            (service_id, number, request_type_id, request_type_name, work_category, summary, details,
+                             answers, status_id, reporter_id, priority, created_at, updated_at,
+                             original_key, original_reporter, original_customer, original_assignee)
+                        SELECT :itService, allocated.before + past.position, past.request_type_id,
+                               past.request_type_name, past.work_category, past.summary, past.details,
+                               '[]', :closed, :reporter, past.priority, past.created_at, past.closed_at,
+                               past.original_key, past.original_reporter, past.original_customer,
+                               past.original_assignee
+                        FROM past CROSS JOIN allocated
+                        """)
+                .param("itService", itService.id().value())
+                .param("closed", closed.id().value())
+                .param("reporter", UserId.MIGRATION_ACCOUNT.value())
+                .param(
+                        "keys",
+                        past.stream().map(request -> request.origin().key()).toArray(String[]::new))
+                .param(
+                        "types",
+                        past.stream()
+                                .map(request -> request.type() == null
+                                        ? null
+                                        : request.type().id().value())
+                                .toArray(UUID[]::new))
+                .param(
+                        "typeNames",
+                        past.stream()
+                                .map(request -> request.type() == null
+                                        ? ""
+                                        : request.type().name())
+                                .toArray(String[]::new))
+                .param(
+                        "categories",
+                        past.stream()
+                                .map(request -> (request.type() == null
+                                                ? WorkCategory.SERVICE_REQUEST
+                                                : request.type().workCategory())
+                                        .name())
+                                .toArray(String[]::new))
+                .param("summaries", past.stream().map(PastRequest::summary).toArray(String[]::new))
+                .param("details", past.stream().map(PastRequest::details).toArray(String[]::new))
+                .param(
+                        "priorities",
+                        past.stream().map(request -> request.priority().name()).toArray(String[]::new))
+                .param(
+                        "createdAt",
+                        past.stream()
+                                .map(request -> request.createdAt().toString())
+                                .toArray(String[]::new))
+                .param(
+                        "closedAt",
+                        past.stream()
+                                .map(request -> request.closedAt().toString())
+                                .toArray(String[]::new))
+                .param(
+                        "reporters",
+                        past.stream()
+                                .map(request -> request.origin().reporter())
+                                .toArray(String[]::new))
+                .param(
+                        "customers",
+                        past.stream()
+                                .map(request -> request.origin().customer())
+                                .toArray(String[]::new))
+                .param(
+                        "assignees",
+                        past.stream()
+                                .map(request -> request.origin().assignee())
+                                .toArray(String[]::new))
+                .update();
+        jdbc.sql("""
+                        INSERT INTO request_activity
+                            (request_id, actor_id, kind, from_value, to_value, from_name, to_name, created_at)
+                        SELECT r.id, :reporter, 'STATUS_CHANGED', :fromCategory, :closedCategory, :from, :closed,
+                               r.updated_at
+                        FROM service_requests r
+                        WHERE r.service_id = :itService AND r.original_key = ANY(:keys)
+                        """)
+                .param("itService", itService.id().value())
+                .param("reporter", UserId.MIGRATION_ACCOUNT.value())
+                .param("from", from.name())
+                .param("closed", closed.name())
+                .param("fromCategory", from.category().name())
+                .param("closedCategory", closed.category().name())
+                .param(
+                        "keys",
+                        past.stream().map(request -> request.origin().key()).toArray(String[]::new))
+                .update();
+        List<PastRequest> logged =
+                past.stream().filter(request -> !request.log().isEmpty()).toList();
+        jdbc.sql("""
+                        INSERT INTO request_activity (request_id, actor_id, kind, body, internal, created_at)
+                        SELECT r.id, :reporter, 'COMMENTED', logged.body, true, r.updated_at
+                        FROM unnest(CAST(:keys AS text[]), CAST(:logs AS text[])) AS logged(original_key, body)
+                        JOIN service_requests r ON r.service_id = :itService AND r.original_key = logged.original_key
+                        """)
+                .param("itService", itService.id().value())
+                .param("reporter", UserId.MIGRATION_ACCOUNT.value())
+                .param(
+                        "keys",
+                        logged.stream().map(request -> request.origin().key()).toArray(String[]::new))
+                .param("logs", logged.stream().map(PastRequest::log).toArray(String[]::new))
+                .update();
     }
 
     private ServiceRequest map(ResultSet rs, int rowNum) throws SQLException {
@@ -684,7 +831,19 @@ class JdbcServiceRequests implements ServiceRequests {
                 changePlan(rs),
                 Labels.parse(rs.getString("labels")),
                 rs.getObject("created_at", OffsetDateTime.class).toInstant(),
-                rs.getObject("updated_at", OffsetDateTime.class).toInstant());
+                rs.getObject("updated_at", OffsetDateTime.class).toInstant(),
+                origin(rs));
+    }
+
+    private static @Nullable ImportedOrigin origin(ResultSet rs) throws SQLException {
+        String key = rs.getString("original_key");
+        return key == null
+                ? null
+                : new ImportedOrigin(
+                        key,
+                        rs.getString("original_reporter"),
+                        rs.getString("original_customer"),
+                        rs.getString("original_assignee"));
     }
 
     private static @Nullable ChangePlan changePlan(ResultSet rs) throws SQLException {

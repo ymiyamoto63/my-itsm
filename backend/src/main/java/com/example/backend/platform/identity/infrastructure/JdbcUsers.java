@@ -80,11 +80,13 @@ class JdbcUsers implements Users {
     @Override
     public List<UserAccount> search(String text, @Nullable Role role, int limit) {
         return select("WHERE (:role::text IS NULL OR " + ROLE + " = :role)" + """
+                          AND id <> :migration
                           AND (strpos(lower(display_name), lower(:text)) > 0 OR strpos(email, lower(:text)) > 0)
                         ORDER BY display_name, email
                         LIMIT :limit
                         """)
                 .param("role", role == null ? null : role.name())
+                .param("migration", UserId.MIGRATION_ACCOUNT.value())
                 .param("text", text)
                 .param("limit", limit)
                 .query((rs, rowNum) -> account(rs))

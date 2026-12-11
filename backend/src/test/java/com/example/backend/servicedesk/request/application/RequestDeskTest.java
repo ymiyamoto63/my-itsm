@@ -76,7 +76,8 @@ class RequestDeskTest {
                 null,
                 Labels.of(List.of()),
                 Instant.EPOCH,
-                Instant.EPOCH);
+                Instant.EPOCH,
+                null);
         when(requests.findByKey(key)).thenReturn(Optional.of(request));
         when(requests.changeStatus(request.id(), waiting.id(), inProgress.id())).thenReturn(false);
 

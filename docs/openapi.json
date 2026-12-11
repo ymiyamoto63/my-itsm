@@ -729,7 +729,7 @@
     },
     "/api/assets/import" : {
       "post" : {
-        "operationId" : "apply_2",
+        "operationId" : "apply_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -757,7 +757,7 @@
     },
     "/api/assets/import/check" : {
       "post" : {
-        "operationId" : "check_2",
+        "operationId" : "check_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1518,7 +1518,7 @@
     },
     "/api/customer-companies/import" : {
       "post" : {
-        "operationId" : "apply_1",
+        "operationId" : "apply_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1546,7 +1546,7 @@
     },
     "/api/customer-companies/import/check" : {
       "post" : {
-        "operationId" : "check_1",
+        "operationId" : "check_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -2483,7 +2483,7 @@
     },
     "/api/oauth/authorizations" : {
       "get" : {
-        "operationId" : "check",
+        "operationId" : "check_1",
         "parameters" : [ {
           "in" : "query",
           "name" : "client_id",
@@ -3155,7 +3155,7 @@
     },
     "/api/queue/bulk" : {
       "post" : {
-        "operationId" : "apply",
+        "operationId" : "apply_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -7056,6 +7056,78 @@
         "tags" : [ "service-file-controller" ]
       }
     },
+    "/api/services/{key}/past-requests/import" : {
+      "post" : {
+        "operationId" : "apply",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/com.example.backend.servicedesk.requestimport.web.PastRequestImportController.ImportBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/com.example.backend.servicedesk.requestimport.web.PastRequestImportController.ImportResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "past-request-import-controller" ]
+      }
+    },
+    "/api/services/{key}/past-requests/import/check" : {
+      "post" : {
+        "operationId" : "check",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/com.example.backend.servicedesk.requestimport.web.PastRequestImportController.ImportBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/com.example.backend.servicedesk.requestimport.web.PastRequestImportController.ImportResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "past-request-import-controller" ]
+      }
+    },
     "/api/services/{key}/plan-slas" : {
       "get" : {
         "operationId" : "list_21",
@@ -9152,7 +9224,7 @@
         "properties" : {
           "action" : {
             "type" : "string",
-            "enum" : [ "USER_INVITED", "ACCOUNT_CHANGED", "SIGN_UP_CHANGED", "ASSISTANT_CHANGED", "SERVICE_DESK_RENAMED", "BRAND_COLOR_CHANGED", "LOGO_CHANGED", "LOGO_REMOVED", "CUSTOMER_COMPANY_CREATED", "CUSTOMER_COMPANY_RENAMED", "CUSTOMER_COMPANY_DELETED", "DEPARTMENT_CREATED", "DEPARTMENT_CHANGED", "DEPARTMENT_DELETED", "DEPARTMENT_DOCUMENT_ADDED", "DEPARTMENT_DOCUMENT_DELETED", "ORGANIZATION_CREATED", "ORGANIZATION_RENAMED", "ORGANIZATION_DELETED", "ORGANIZATION_MOVED", "ORGANIZATION_MEMBER_ADDED", "ORGANIZATION_MEMBER_REMOVED", "SERVICE_CREATED", "SERVICE_DETAILS_CHANGED", "PORTAL_CHANGED", "CALENDAR_CHANGED", "REQUEST_TYPE_CREATED", "REQUEST_TYPE_CHANGED", "REQUEST_TYPE_DELETED", "EMAIL_CHANNEL_CHANGED", "EMAIL_CHANNEL_DELETED", "WEBHOOK_CREATED", "WEBHOOK_DELETED", "ON_CALL_CHANGED", "ON_CALL_DELETED", "ALERT_INTEGRATION_CREATED", "ALERT_INTEGRATION_DELETED", "ESCALATION_CHANGED", "TEAM_CREATED", "TEAM_CHANGED", "TEAM_DELETED", "STAFF_FIELDS_CHANGED", "SLA_METRICS_CHANGED", "WORKFLOW_CHANGED", "SLA_GOALS_CHANGED", "CUSTOMER_NOTICE_CHANGED", "CUSTOMER_NOTICE_RESET", "AUTOMATION_RULE_CREATED", "AUTOMATION_RULE_CHANGED", "AUTOMATION_RULE_DELETED", "ASSET_TYPE_CREATED", "ASSET_TYPE_CHANGED", "ASSET_TYPE_DELETED", "ANNOUNCEMENT_CREATED", "ANNOUNCEMENT_CHANGED", "ANNOUNCEMENT_DELETED", "ANNOUNCEMENT_NOTIFIED", "SERVICE_CHANGED", "CONTRACT_CREATED", "CONTRACT_CHANGED", "CONTRACT_DELETED" ]
+            "enum" : [ "USER_INVITED", "ACCOUNT_CHANGED", "SIGN_UP_CHANGED", "ASSISTANT_CHANGED", "SERVICE_DESK_RENAMED", "BRAND_COLOR_CHANGED", "LOGO_CHANGED", "LOGO_REMOVED", "CUSTOMER_COMPANY_CREATED", "CUSTOMER_COMPANY_RENAMED", "CUSTOMER_COMPANY_DELETED", "DEPARTMENT_CREATED", "DEPARTMENT_CHANGED", "DEPARTMENT_DELETED", "DEPARTMENT_DOCUMENT_ADDED", "DEPARTMENT_DOCUMENT_DELETED", "ORGANIZATION_CREATED", "ORGANIZATION_RENAMED", "ORGANIZATION_DELETED", "ORGANIZATION_MOVED", "ORGANIZATION_MEMBER_ADDED", "ORGANIZATION_MEMBER_REMOVED", "SERVICE_CREATED", "SERVICE_DETAILS_CHANGED", "PORTAL_CHANGED", "CALENDAR_CHANGED", "REQUEST_TYPE_CREATED", "REQUEST_TYPE_CHANGED", "REQUEST_TYPE_DELETED", "EMAIL_CHANNEL_CHANGED", "EMAIL_CHANNEL_DELETED", "WEBHOOK_CREATED", "WEBHOOK_DELETED", "ON_CALL_CHANGED", "ON_CALL_DELETED", "ALERT_INTEGRATION_CREATED", "ALERT_INTEGRATION_DELETED", "ESCALATION_CHANGED", "TEAM_CREATED", "TEAM_CHANGED", "TEAM_DELETED", "STAFF_FIELDS_CHANGED", "SLA_METRICS_CHANGED", "WORKFLOW_CHANGED", "SLA_GOALS_CHANGED", "CUSTOMER_NOTICE_CHANGED", "CUSTOMER_NOTICE_RESET", "AUTOMATION_RULE_CREATED", "AUTOMATION_RULE_CHANGED", "AUTOMATION_RULE_DELETED", "ASSET_TYPE_CREATED", "ASSET_TYPE_CHANGED", "ASSET_TYPE_DELETED", "ANNOUNCEMENT_CREATED", "ANNOUNCEMENT_CHANGED", "ANNOUNCEMENT_DELETED", "ANNOUNCEMENT_NOTIFIED", "SERVICE_CHANGED", "CONTRACT_CREATED", "CONTRACT_CHANGED", "CONTRACT_DELETED", "PAST_REQUESTS_IMPORTED" ]
           },
           "actor" : {
             "$ref" : "#/components/schemas/com.example.backend.analytics.audit.web.AuditLogController.ActorResponse"
@@ -14060,6 +14132,13 @@
               "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.StatusResponse"
             }
           },
+          "origin" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.RequestResponse.Origin"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "participants" : {
             "type" : "array",
             "items" : {
@@ -14195,6 +14274,24 @@
           }
         },
         "required" : [ "id", "name" ]
+      },
+      "com.example.backend.servicedesk.request.web.RequestResponse.Origin" : {
+        "type" : "object",
+        "properties" : {
+          "assignee" : {
+            "type" : [ "string", "null" ]
+          },
+          "customer" : {
+            "type" : [ "string", "null" ]
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "reporter" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "key" ]
       },
       "com.example.backend.servicedesk.request.web.RequestResponse.Team" : {
         "type" : "object",
@@ -14342,6 +14439,99 @@
           }
         },
         "required" : [ "id", "published", "title" ]
+      },
+      "com.example.backend.servicedesk.requestimport.web.PastRequestImportController.ImportBody" : {
+        "type" : "object",
+        "properties" : {
+          "rows" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/com.example.backend.servicedesk.requestimport.web.PastRequestImportController.Row"
+            },
+            "maxItems" : 10000,
+            "minItems" : 0
+          },
+          "zone" : {
+            "type" : "string",
+            "maxLength" : 100,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "rows", "zone" ]
+      },
+      "com.example.backend.servicedesk.requestimport.web.PastRequestImportController.ImportResponse" : {
+        "type" : "object",
+        "properties" : {
+          "imported" : {
+            "type" : "boolean"
+          },
+          "problems" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/com.example.backend.servicedesk.requestimport.web.PastRequestImportController.ProblemResponse"
+            }
+          },
+          "rows" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "imported", "problems", "rows" ]
+      },
+      "com.example.backend.servicedesk.requestimport.web.PastRequestImportController.ProblemResponse" : {
+        "type" : "object",
+        "properties" : {
+          "problem" : {
+            "type" : "string",
+            "enum" : [ "ORIGINAL_KEY_MISSING", "ORIGINAL_KEY_TOO_LONG", "ORIGINAL_KEY_IMPORTED", "ORIGINAL_KEY_REPEATED", "SUMMARY_MISSING", "SUMMARY_TOO_LONG", "DETAILS_TOO_LONG", "CREATED_AT_MISSING", "CREATED_AT_INVALID", "CREATED_AT_IN_FUTURE", "CLOSED_AT_INVALID", "CLOSED_AT_IN_FUTURE", "CLOSED_BEFORE_CREATED", "ORIGINAL_REPORTER_TOO_LONG", "ORIGINAL_CUSTOMER_TOO_LONG", "ORIGINAL_ASSIGNEE_TOO_LONG", "LOG_TOO_LONG" ]
+          },
+          "row" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "problem", "row" ]
+      },
+      "com.example.backend.servicedesk.requestimport.web.PastRequestImportController.Row" : {
+        "type" : "object",
+        "properties" : {
+          "closedAt" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string"
+          },
+          "details" : {
+            "type" : "string"
+          },
+          "log" : {
+            "type" : "string"
+          },
+          "originalAssignee" : {
+            "type" : "string"
+          },
+          "originalCustomer" : {
+            "type" : "string"
+          },
+          "originalKey" : {
+            "type" : "string"
+          },
+          "originalReporter" : {
+            "type" : "string"
+          },
+          "priority" : {
+            "type" : "string",
+            "enum" : [ "HIGHEST", "HIGH", "MEDIUM", "LOW", "LOWEST" ]
+          },
+          "requestTypeId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          },
+          "summary" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "closedAt", "createdAt", "details", "log", "originalAssignee", "originalCustomer", "originalKey", "originalReporter", "priority", "summary" ]
       },
       "com.example.backend.servicedesk.requestmove.web.RequestMoveController.DestinationResponse" : {
         "type" : "object",

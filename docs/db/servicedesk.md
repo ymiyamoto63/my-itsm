@@ -83,6 +83,10 @@ erDiagram
 | 担当チーム | `team_id` | チームを消すと空になる |
 | SLA のプラン | `plan_id` | 依頼を作ったときに、報告者に効いていた契約のうち、いちばん上位のプラン。あとで契約を変えても変わらない。プランを消すと空になる |
 | 適用した契約 | `contract_id` | 依頼を作ったときに、報告者に効いていた契約のうち、いちばん上位のプランの契約。このアプリのサービスへの依頼や、契約が無ければ空。契約を消すと空になる |
+| 元の番号 | `original_key` | 前のシステムから取り込んだ問い合わせだけが持つ、前のシステムでの番号 (100 文字まで)。サービスの中で重ねない。持つ依頼は記録として扱い、報告者は移行用のアカウント、ステータスは完了の分類で、変えられない |
+| 元の報告者 | `original_reporter` | 取り込んだ問い合わせの、前のシステムでの報告者の名前 (255 文字まで)。アカウントとは結び付けない。空でもよい |
+| 元の顧客 | `original_customer` | 取り込んだ問い合わせの、前のシステムでの顧客の名前 (255 文字まで)。顧客企業とは結び付けない。空でもよい |
+| 元の担当者 | `original_assignee` | 取り込んだ問い合わせの、前のシステムでの担当者の名前 (255 文字まで)。アカウントとは結び付けない。空でもよい |
 
 ### 依頼の履歴 (`request_activity`)
 
@@ -607,6 +611,10 @@ erDiagram
 | 21 | `shared_with_company` | 共有先の顧客企業 | `uuid` | NULL |  | FK |
 | 22 | `plan_id` | SLA のプラン | `uuid` | NULL |  | FK |
 | 23 | `contract_id` | 適用した契約 | `uuid` | NULL |  | FK |
+| 24 | `original_key` | 元の番号 | `text` | NULL |  |  |
+| 25 | `original_reporter` | 元の報告者 | `text` | NULL |  |  |
+| 26 | `original_customer` | 元の顧客 | `text` | NULL |  |  |
+| 27 | `original_assignee` | 元の担当者 | `text` | NULL |  |  |
 
 制約
 
@@ -616,8 +624,11 @@ erDiagram
 | `service_requests_change_ends_after_it_starts` | 検査 |  | `CHECK ((planned_end > planned_start))` |
 | `service_requests_change_plan_is_whole` | 検査 |  | `CHECK ((((change_risk IS NULL) = (planned_start IS NULL)) AND ((planned_start IS NULL) = (planned_end IS NULL))))` |
 | `service_requests_change_risk_is_known` | 検査 |  | `CHECK ((change_risk = ANY (ARRAY['LOW'::text, 'MEDIUM'::text, 'HIGH'::text])))` |
+| `service_requests_imported_from_the_migration_account` | 検査 |  | `CHECK (((original_key IS NOT NULL) = (reporter_id = '00000000-0000-4000-8000-000000000001'::uuid)))` |
 | `service_requests_number_is_positive` | 検査 |  | `CHECK ((number > 0))` |
 | `service_requests_only_changes_are_planned` | 検査 |  | `CHECK (((change_risk IS NULL) OR (work_category = 'CHANGE'::text)))` |
+| `service_requests_original_fits` | 検査 |  | `CHECK ((((char_length(original_key) >= 1) AND (char_length(original_key) <= 100)) AND (char_length(original_reporter) <= 255) AND (char_length(original_customer) <= 255) AND (char_length(original_assignee) <= 255)))` |
+| `service_requests_original_only_when_imported` | 検査 |  | `CHECK (((original_key IS NOT NULL) OR ((original_reporter IS NULL) AND (original_customer IS NULL) AND (original_assignee IS NULL))))` |
 | `service_requests_priority_is_known` | 検査 |  | `CHECK ((priority = ANY (ARRAY['HIGHEST'::text, 'HIGH'::text, 'MEDIUM'::text, 'LOW'::text, 'LOWEST'::text])))` |
 | `service_requests_shared_with_one` | 検査 |  | `CHECK ((num_nonnulls(shared_with, shared_with_company) <= 1))` |
 | `service_requests_work_category_is_known` | 検査 |  | `CHECK ((work_category = ANY (ARRAY['SERVICE_REQUEST'::text, 'INCIDENT'::text, 'PROBLEM'::text, 'CHANGE'::text])))` |
@@ -639,6 +650,7 @@ erDiagram
 | --- | --- | --- | --- |
 | `service_requests_assignee` |  |  | `btree (assignee_id, updated_at DESC)` |
 | `service_requests_contract` |  |  | `btree (contract_id)` |
+| `service_requests_original_key` | 一意 |  | `btree (service_id, original_key) WHERE (original_key IS NOT NULL)` |
 | `service_requests_pkey` | 一意 | 制約 | `btree (id)` |
 | `service_requests_plan` |  |  | `btree (plan_id)` |
 | `service_requests_planned_start` |  |  | `btree (planned_start) WHERE (planned_start IS NOT NULL)` |

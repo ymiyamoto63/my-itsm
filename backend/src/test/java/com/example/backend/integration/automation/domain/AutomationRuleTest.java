@@ -339,6 +339,7 @@ class AutomationRuleTest {
                 request.changePlan(),
                 labels,
                 request.createdAt(),
-                request.updatedAt());
+                request.updatedAt(),
+                request.origin());
     }
 }

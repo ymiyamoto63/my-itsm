@@ -63,6 +63,7 @@ describe('manual', () => {
     expect(manualRoutes('ADMIN', 'CSV')).toEqual([
       'queue',
       'assets',
+      'services',
       'reports',
       'admin-organizations',
     ])

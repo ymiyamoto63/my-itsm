@@ -35,7 +35,14 @@ record RequestResponse(
         @Nullable ChangePlanResponse changePlan,
         List<String> labels,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        @Nullable Origin origin) {
+
+    record Origin(
+            String key,
+            @Nullable String reporter,
+            @Nullable String customer,
+            @Nullable String assignee) {}
 
     record Answer(UUID fieldId, String label, FieldKind kind, String value) {}
 
@@ -96,6 +103,13 @@ record RequestResponse(
                                 request.changePlan().end()),
                 viewer.role().isStaff() ? request.labels().names() : List.of(),
                 request.createdAt(),
-                request.updatedAt());
+                request.updatedAt(),
+                request.origin() == null || !viewer.role().isStaff()
+                        ? null
+                        : new Origin(
+                                request.origin().key(),
+                                request.origin().reporter(),
+                                request.origin().customer(),
+                                request.origin().assignee()));
     }
 }

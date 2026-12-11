@@ -12,6 +12,7 @@ import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import com.example.backend.shared.application.SignedIn;
+import com.example.backend.shared.domain.ConflictException;
 import com.example.backend.shared.domain.ForbiddenException;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
@@ -48,6 +49,9 @@ public class ParticipantRoster {
     @Transactional
     public List<Participant> add(User actor, RequestKey key, EmailAddress email) {
         ServiceRequest request = managedBy(actor, key);
+        if (request.isImported()) {
+            throw new ConflictException(key.value() + " is a record imported from a former system");
+        }
         User added = users.findAccountByEmail(email)
                 .map(UserAccount::user)
                 .orElseThrow(() -> new InvalidInputException("no user " + email.value()));

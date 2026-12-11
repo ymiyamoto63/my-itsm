@@ -64,7 +64,7 @@ public class TaskBoard {
 
     @Transactional
     public RequestTask add(User creator, RequestKey key, TaskDraft draft) {
-        ServiceRequest request = requests.get(key);
+        ServiceRequest request = requests.editable(key);
         if (tasks.countFor(request.id()) >= MAX_PER_REQUEST) {
             throw new InvalidInputException("a request has at most " + MAX_PER_REQUEST + " tasks");
         }
@@ -76,7 +76,7 @@ public class TaskBoard {
 
     @Transactional
     public RequestTask change(User actor, RequestKey key, TaskId id, TaskDraft draft, TaskStatus status) {
-        ServiceRequest request = requests.get(key);
+        ServiceRequest request = requests.editable(key);
         RequestTask before = existing(request, id);
         tasks.update(id, checked(request, draft, before.assignee()), status);
         RequestTask after = tasks.find(request.id(), id).orElseThrow();
@@ -86,7 +86,7 @@ public class TaskBoard {
 
     @Transactional
     public void remove(RequestKey key, TaskId id) {
-        ServiceRequest request = requests.get(key);
+        ServiceRequest request = requests.editable(key);
         tasks.delete(existing(request, id).id());
     }
 

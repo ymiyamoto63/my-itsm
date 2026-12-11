@@ -70,9 +70,9 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V130__add_availability_targets.sql` |
+| 最新のマイグレーション | `V131__add_imported_requests.sql` |
 | 表の数 | 91 |
-| 列の数 | 476 |
+| 列の数 | 480 |
 | 外部キーの数 | 160 |
 
 ## 表の一覧
