@@ -235,6 +235,58 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    void addressesOfTheReportersCompanyWithoutAnAccountGetTheRepliesByMail() {
+        inOneCompany(customerEmail, otherEmail);
+        String copied = "intake" + RUNS.get() + ".copied@example.com";
+        String stranger = "intake" + RUNS.get() + "@elsewhere.test";
+        String raw = mail(customerEmail, address, "上司にも共有", "")
+                .replace(
+                        "To: Help <" + address + ">\r\n",
+                        "To: Help <" + address + ">\r\nCc: " + copied + ", " + stranger + "\r\n");
+
+        String key = read(receive(raw), "$.request");
+        assertThat(readAll(get("/api/requests/" + key + "/mail-copies", customer), "$[*]"))
+                .containsExactly(copied);
+        assertThat(post("/api/requests/" + key + "/comments", Map.of("body", "確認しています", "internal", false), agent))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(post("/api/requests/" + key + "/comments", Map.of("body", "社内だけ", "internal", true), agent))
+                .hasStatus(HttpStatus.CREATED);
+
+        assertThat(mailpit.receivedBy(copied))
+                .extracting(ReceivedMail::subject)
+                .containsExactly("[" + key + "] 依頼を受け付けました: 上司にも共有", "[" + key + "] 担当者 さんから返信がありました");
+        assertThat(mailpit.receivedBy(stranger)).isEmpty();
+    }
+
+    @Test
+    void aReplyFromAMailCopyBecomesAnInternalNoteForTheAssignee() {
+        inOneCompany(customerEmail, otherEmail);
+        String copied = "intake" + RUNS.get() + ".boss@example.com";
+        String raw = mail(customerEmail, address, "上司の返信", "")
+                .replace("To: Help <" + address + ">\r\n", "To: Help <" + address + ">\r\nCc: " + copied + "\r\n");
+        String key = read(receive(raw), "$.request");
+        assertThat(put("/api/requests/" + key + "/assignee", Map.of("assigneeId", idOf(agentEmail)), agent))
+                .hasStatusOk();
+
+        MvcTestResult replied = receive(mail(copied, address, "Re: [" + key + "] 上司の返信", "急ぎでお願いします"));
+
+        assertThat(read(replied, "$.outcome")).isEqualTo("COMMENTED");
+        assertThat(readAll(
+                        get("/api/requests/" + key + "/activity", agent),
+                        "$[?(@.actor.type == 'MAIL_COPY')].actor.address"))
+                .containsExactly(copied);
+        assertThat(readAll(
+                        get("/api/requests/" + key + "/activity", customer),
+                        "$[?(@.change.type == 'COMMENTED')].change.body"))
+                .isEmpty();
+        assertThat(mailpit.receivedBy(agentEmail))
+                .extracting(ReceivedMail::subject)
+                .contains("[" + key + "] メールの共有先の " + copied + " さんから返信がありました");
+        assertThat(read(receive(mail("stranger@example.com", address, "Re: [" + key + "] 上司の返信", "私も")), "$.outcome"))
+                .isEqualTo("UNKNOWN_SENDER");
+    }
+
+    @Test
     void onlyAVerifiedReporterOrAgentSharesARequestByCopy() {
         String colleague = "intake" + RUNS.get() + ".colleague@example.com";
         signedIn(colleague, "キャロル", "CUSTOMER");

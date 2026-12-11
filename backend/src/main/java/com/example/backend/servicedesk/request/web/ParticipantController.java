@@ -30,11 +30,13 @@ class ParticipantController {
             @AuthenticationPrincipal SignedInUser signedIn,
             @PathVariable String key,
             @Valid @RequestBody ParticipantRequest request) {
-        EmailAddress email = EmailAddress.parse(request.email())
-                .orElseThrow(() -> new InvalidInputException("not an email address: " + request.email()));
-        return roster.add(signedIn.user(), RequestKey.parse(key), email).stream()
+        return roster.add(signedIn.user(), RequestKey.parse(key), emailOf(request.email())).stream()
                 .map(ParticipantResponse::of)
                 .toList();
+    }
+
+    private static EmailAddress emailOf(String raw) {
+        return EmailAddress.parse(raw).orElseThrow(() -> new InvalidInputException("not an email address: " + raw));
     }
 
     @DeleteMapping("/api/requests/{key}/participants/{userId}")

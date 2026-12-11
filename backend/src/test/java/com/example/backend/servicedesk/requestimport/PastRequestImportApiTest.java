@@ -192,6 +192,8 @@ class PastRequestImportApiTest extends ApiTest {
                         Map.of("email", "past-import.customer@example.com"),
                         agent))
                 .hasStatus(HttpStatus.CONFLICT);
+        assertThat(post("/api/requests/" + key + "/mail-copies", Map.of("email", "boss@example.com"), agent))
+                .hasStatus(HttpStatus.CONFLICT);
         assertThat(post(
                         "/api/requests/" + key + "/move",
                         Map.of("itServiceKey", itServiceKey, "requestTypeId", typeId),

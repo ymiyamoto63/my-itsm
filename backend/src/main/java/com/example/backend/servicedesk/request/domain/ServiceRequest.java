@@ -82,6 +82,10 @@ public record ServiceRequest(
         return participants.size() + adding <= MAX_PARTICIPANTS;
     }
 
+    public boolean mayChoosePeopleBy(User actor) {
+        return actor.role().isStaff() || isReportedBy(actor);
+    }
+
     public boolean participates(User viewer) {
         return participants.stream().anyMatch(participant -> participant.id().equals(viewer.id()));
     }

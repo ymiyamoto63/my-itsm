@@ -47,3 +47,27 @@ test('a customer adds a colleague who follows and answers the request', async ({
     page.getByRole('region', { name: '参加者' }).getByText('参加者はいません。'),
   ).toBeVisible()
 })
+
+test('a customer copies the request to a colleague without an account', async ({
+  page,
+  signIn,
+}) => {
+  const summary = `共有したい依頼 ${String(Date.now())}`
+  await signIn('customer', 'portal/NET')
+  await page.getByRole('link', { name: /通信の障害/ }).click()
+  await page.getByLabel('件名').fill(summary)
+  await page.getByLabel('影響の大きさ').selectOption('自分だけ')
+  await page.getByRole('radio', { name: /^自分だけ/ }).check()
+  await page.getByRole('button', { name: '送信' }).click()
+  await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
+
+  const card = page.getByRole('region', { name: 'メールの共有先' })
+  await openSection(page, 'メールの共有先')
+  await expect(card.getByText('メールの共有先はありません。')).toBeVisible()
+  await card.getByLabel('共有先のメールアドレス').fill('manager@example.com')
+  await card.getByRole('button', { name: '追加' }).click()
+  await expect(card.getByRole('listitem')).toContainText(['manager@example.com'])
+
+  await card.getByRole('button', { name: 'manager@example.com を外す' }).click()
+  await expect(card.getByText('メールの共有先はありません。')).toBeVisible()
+})

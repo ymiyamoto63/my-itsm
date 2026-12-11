@@ -12,6 +12,16 @@ export const requestMessages = {
       leave: 'この依頼から抜ける',
       failed: '参加者を変更できませんでした。登録済みのお客様のメールアドレスか確かめてください。',
     },
+    mailCopies: {
+      title: 'メールの共有先',
+      lead: 'アカウントの無いアドレスにも、お客様に見える返信とステータスの変更をメールで送ります。報告者と同じ顧客企業のお客様と同じドメインのアドレスだけを加えられます。',
+      none: 'メールの共有先はありません。',
+      email: '共有先のメールアドレス',
+      add: '追加',
+      remove: '{email} を外す',
+      failed:
+        'メールの共有先を変更できませんでした。アカウントの無い、報告者の会社のドメインのアドレスか確かめてください。',
+    },
     satisfaction: {
       title: '対応の満足度',
       ask: '今回の対応はいかがでしたか。5 段階で評価してください。',
@@ -102,6 +112,7 @@ export const requestMessages = {
       automated: '自動',
       person: '{name} さん',
       rule: '自動化ルール「{name}」',
+      mailCopy: 'メールの共有先 {address}',
       support: 'サポート',
       statusChanged: '{actor}がステータスを「{from}」から「{to}」に変更しました',
       assigned: '{actor}が担当者を {to} さんにしました',

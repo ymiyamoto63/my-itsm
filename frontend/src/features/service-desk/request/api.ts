@@ -160,6 +160,7 @@ const changeSchema = z.discriminatedUnion('type', [
 const actorSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('PERSON'), id: z.string(), displayName: z.string() }),
   z.object({ type: z.literal('RULE'), name: z.string() }),
+  z.object({ type: z.literal('MAIL_COPY'), address: z.string() }),
 ])
 export type Actor = z.infer<typeof actorSchema>
 
@@ -373,6 +374,40 @@ export function useRemoveParticipant(key: MaybeRefOrGetter<string>) {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['requests'] })
     },
+  })
+}
+
+const mailCopiesQuery = (key: string) =>
+  queryOptions({
+    queryKey: ['requests', key, 'mail-copies'],
+    queryFn: () =>
+      getJson('/api/requests/{key}/mail-copies', z.array(z.string()), { path: { key } }),
+  })
+
+export function useMailCopies(key: MaybeRefOrGetter<string>) {
+  return useQuery(computed(() => mailCopiesQuery(toValue(key))))
+}
+
+export function useAddMailCopy(key: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (email: string) =>
+      sendJson('POST', '/api/requests/{key}/mail-copies', { email }, z.array(z.string()), {
+        path: { key: toValue(key) },
+      }),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(mailCopiesQuery(toValue(key)).queryKey, saved)
+    },
+  })
+}
+
+export function useRemoveMailCopy(key: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (email: string) =>
+      remove('/api/requests/{key}/mail-copies/{email}', { path: { key: toValue(key), email } }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: mailCopiesQuery(toValue(key)).queryKey }),
   })
 }
 

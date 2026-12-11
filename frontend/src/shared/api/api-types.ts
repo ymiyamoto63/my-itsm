@@ -1310,6 +1310,9 @@ interface Schemas {
     id: string
     name: string
   }
+  "com.example.backend.servicedesk.mailcopy.web.MailCopyController.MailCopyBody": {
+    email: string
+  }
   "com.example.backend.servicedesk.onbehalf.web.BehalfRequestController.BehalfBody": {
     answers: Record<string, string>
     customerId: string
@@ -1347,7 +1350,7 @@ interface Schemas {
     name: string
   }
   "com.example.backend.servicedesk.request.web.ActivityResponse": {
-    actor: Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.Person"] | Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.Rule"]
+    actor: Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.MailCopy"] | Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.Person"] | Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.Rule"]
     at: string
     change: Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.ApprovalDecided"] | Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.AssigneeChanged"] | Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.ChangePlanned"] | Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.Commented"] | Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.LabelsChanged"] | Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.Moved"] | Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.PriorityChanged"] | Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.StatusChanged"] | Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.TeamChanged"]
   }
@@ -1390,6 +1393,10 @@ interface Schemas {
     from: (string)[]
     to: (string)[]
     type: "LABELS_CHANGED"
+  }
+  "com.example.backend.servicedesk.request.web.ActivityResponse.MailCopy": Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.ActorResponse"] & {
+    address: string
+    type: "MAIL_COPY"
   }
   "com.example.backend.servicedesk.request.web.ActivityResponse.Moved": Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.Change"] & {
     from: string
@@ -3026,6 +3033,31 @@ export interface Operations {
     query: never
     body: never
     response: (Schemas["com.example.backend.servicedesk.link.web.RequestLinkResponse"])[]
+  }
+  "GET /api/requests/{key}/mail-copies": {
+    path: {
+      key: string
+    }
+    query: never
+    body: never
+    response: (string)[]
+  }
+  "POST /api/requests/{key}/mail-copies": {
+    path: {
+      key: string
+    }
+    query: never
+    body: Schemas["com.example.backend.servicedesk.mailcopy.web.MailCopyController.MailCopyBody"]
+    response: (string)[]
+  }
+  "DELETE /api/requests/{key}/mail-copies/{email}": {
+    path: {
+      key: string
+      email: string
+    }
+    query: never
+    body: never
+    response: (string)[]
   }
   "GET /api/requests/{key}/maintenance-windows": {
     path: {
