@@ -126,20 +126,6 @@ docker compose logs tunnel | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com'
 
 Quick Tunnel は Server-Sent Events を通さないため、ほかの人の操作は、画面の移動や再読み込み、`/api/updates` の接続の張り直し (5 分ごと) のときに反映されます。同時に処理できるリクエストは 200 件までで、稼働の保証はありません。
 
-## アーキテクチャ図の公開
-
-`floorplan/` のアーキテクチャ図も、同じ仕組みで公開できます。`node floorplan/serve.mjs` の画面 (http://127.0.0.1:4378) をそのままトンネルに通すことはしません。このサーバーは、画面の質問欄から PC の Claude Code や Codex を自分のアカウントで動かすためのものです。`127.0.0.1` と `localhost` 以外の宛先からの接続を拒否するため、トンネル経由では開けません。代わりに、質問欄がなく PC のパスも含まない共有用のコピー (`--export`) を作り、それを `map` サービス (nginx) で配信します。
-
-```bash
-node scripts/check-floorplan.mjs --export
-```
-
-`floorplan/public/` に図 (`index.html`) と DB 設計 (`db.html`、論理設計の ER 図と物理設計) ができます。DB 設計は公開した URL の `/db.html` で開けます (図の「DB マイグレーション」の詳細にも書いてあります)。DB 設計を作るために Docker で使い捨ての PostgreSQL を起動します。
-
-`map` サービス (nginx) は `map` のプロファイルで起動します。`docker compose --profile map up --detach` で `floorplan/public/` を配信します。トンネルは付かないので、公開するには自分で用意した経路を `map:80` につなぎます。図にはコードの構成 (ファイル、エンドポイント、その説明) と DB のスキーマがすべて載っています。そのため見せる相手を限ります。
-
-図を作り直したら、またはマイグレーションを足したら `--export` をもう一度実行します。`map` サービスはファイルを読み直すので、再起動は要りません。
-
 ## 注意
 
 - **URL を知っていれば誰でも開け、開発用アカウント (パスワードはすべて `password`) でログインできます。** URL は見せる相手にだけ渡し、デモが終わったらすぐ止めます。データは compose の `db-data` ボリュームに残るので、見られて困るものは入れません。

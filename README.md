@@ -203,19 +203,6 @@ node scripts/check-bundle-size.mjs
 
 CI は、バックエンドとフロントエンドのコマンドと、E2E の後のサーバーのログを `scripts/fail-on-warnings.sh` 経由で確かめます。成功しても、出力に警告 (`WARN`、`WARNING`、`npm warn`、`[Vue warn]` など) やエラーがあれば失敗します。
 
-## アーキテクチャ図
-
-`floorplan/` に [floorplan](https://github.com/haydenschmitty/floorplan) のアーキテクチャ図の元データがあります。図を生成して開く:
-
-```bash
-node scripts/check-floorplan.mjs --write
-node floorplan/serve.mjs --no-open
-```
-
-`--write` は DB 設計のページ `floorplan/db.html` (http://127.0.0.1:4378/db.html) も作ります。論理設計 (ER 図) と物理設計 (列、型、制約、索引) を、マイグレーションを使い捨ての PostgreSQL に適用したカタログから毎回作るので、Docker が要ります。DB 設計だけを作るときは `node scripts/write-db-design.mjs <出力先.html>` です。
-
-`--no-open` はブラウザを自動で開かない指定です (WSL など `xdg-open` が無い環境では、これが無いと落ちます)。http://127.0.0.1:4378 を手で開くと、機能・ファイル・エンドポイントのつながりを拡大縮小しながら見られます。インターネットに公開する手順は [docs/demo.md](docs/demo.md) にあります。図は自動では更新されません。作り直すときは Claude Code に floorplan プラグインを入れて (`claude plugin marketplace add haydenschmitty/floorplan && claude plugin install floorplan@floorplan`)、「floorplan を更新して」と頼みます。
-
 ## DB マイグレーション
 
 `backend/src/main/resources/db/migration/` に `V<番号>__<説明>.sql` を追加します。起動時に Flyway が適用します。適用済みのファイルは編集しないでください (`node scripts/check-migrations.mjs` と CI が検出します)。

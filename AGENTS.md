@@ -51,12 +51,6 @@ ITSM (IT サービスマネジメント) のサービスデスク。主要な IT
 - 「用語集」(`/glossary`) は、画面で使う言葉を業務の領域 (サービスデスクの基本、依頼の対応、SLA、ITSM、当番とアラート、ナレッジ、資産、分析、自動化と連携、管理) ごとに説明する。本文は `frontend/src/app/glossary-messages.ts`。
 - 新しい言葉 (機能、画面の項目、状態や種類の名前) を画面に出す変更は、同じ PR で用語集にも足す。ロール、ステータスの分類、作業の種類、サービスの画面の設定のタブ、メニューの項目の名前は、用語集に無いと `src/app/__tests__/glossary.spec.ts` が落ちる。それ以外の言葉の漏れと説明の正しさは phase-review スキルで点検する。
 
-## アーキテクチャ図 (floorplan)
-
-- `floorplan/` に [floorplan](https://github.com/haydenschmitty/floorplan) で作ったアーキテクチャ図を置く。リポジトリに入れるのは手で書く元データ (`floorplan/architecture.json` と `floorplan/descriptions/*.json`) だけで、生成物 (`index.html`、`graph.json` など) は入れない。floorplan は自分のフォルダを丸ごと無視するので、元データは `git add -f` で追加する。
-- 図はユーザーが明示的に頼んだときだけ作り直す。アーキテクチャが変わっても、頼まれていなければ図は更新しないし、図が古いことを理由に作業を止めない。CI も図の鮮度を検査しない。
-- 図を作り直す手順は floorplan-update スキルに従う。
-
 ## コメント
 
 - コードにはコメントを原則書かない。コメントは実装が変わっても検査されず、乖離するため。意図は名前、型、テストで表す。
