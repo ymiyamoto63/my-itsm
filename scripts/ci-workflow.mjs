@@ -1,4 +1,3 @@
-export const CHECKS_RUN_ONLY_ON_REQUEST = ['check-floorplan.mjs']
 export const GATE_JOB = 'ci-passed'
 export const MAVEN_CACHE_WARMER = 'backend'
 
@@ -58,7 +57,7 @@ export function workflowProblems({ workflow, checkScripts, documents }) {
       problems.push(`ジョブ ${name} は ${MAVEN_CACHE_WARMER} が保存した Maven のキャッシュを、同じキーと fail-on-cache-miss: true で戻していない`)
     }
   }
-  for (const script of checkScripts.filter((name) => !CHECKS_RUN_ONLY_ON_REQUEST.includes(name))) {
+  for (const script of checkScripts) {
     if (!workflow.includes(`node scripts/${script}`)) problems.push(`CI が scripts/${script} を実行していない`)
     for (const [path, text] of Object.entries(documents)) {
       if (!text.includes(`node scripts/${script}`)) problems.push(`${path} のコミット前のチェックに scripts/${script} がない`)

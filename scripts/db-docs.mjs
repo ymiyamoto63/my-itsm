@@ -1,4 +1,4 @@
-import { relationshipsOf } from './db-design.mjs'
+import { relationshipsOf } from './db-relationships.mjs'
 
 export const DB_DOCS = 'docs/db'
 export const INDEX = `${DB_DOCS}/README.md`

@@ -2,17 +2,9 @@ export const HISTORY_DOCS = [/^docs\/roadmap\.md$/, /^docs\/model-review\.md$/, 
 
 export const NAMES_FROM_OUTSIDE = ['SuppressWarnings']
 
-export const GENERATED_PATHS = [
-  'floorplan/index.html',
-  'floorplan/db.html',
-  'floorplan/public',
-  'floorplan/public/index.html',
-  'floorplan/public/db.html',
-]
-
 const CODE_SPAN = /`([^`\n]+)`/g
 const TYPE_NAME = /(?<![\w.*])[A-Z][a-z0-9]+(?:[A-Z][a-z0-9]*)+(?![\w])/g
-const REPO_ROOTS = ['backend/', 'frontend/', 'scripts/', 'docs/', 'deploy/', 'floorplan/', '.github/', '.claude/', '.devcontainer/']
+const REPO_ROOTS = ['backend/', 'frontend/', 'scripts/', 'docs/', 'deploy/', '.github/', '.claude/', '.devcontainer/']
 const PLACEHOLDER = /[<>*{}$]|\.\.\./
 
 export function vendoredSkills(readme) {
@@ -42,7 +34,7 @@ export function docReferenceProblems(docs, codeWords, pathExists) {
           }
         }
         const path = span.trim().replace(/[/:]+$/, '')
-        if (REPO_ROOTS.some((root) => path.startsWith(root)) && !PLACEHOLDER.test(path) && !/\s/.test(path) && !GENERATED_PATHS.includes(path) && !pathExists(path)) {
+        if (REPO_ROOTS.some((root) => path.startsWith(root)) && !PLACEHOLDER.test(path) && !/\s/.test(path) && !pathExists(path)) {
           problems.push(`${doc.path}:${index + 1}: \`${path}\` はリポジトリに無い`)
         }
       }

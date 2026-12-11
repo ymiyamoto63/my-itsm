@@ -24,13 +24,13 @@ test('reports type names and repository paths that the code no longer has', () =
   )
 })
 
-test('leaves placeholders, patterns, outside names, generated files and prose alone', () => {
+test('leaves placeholders, patterns, outside names and prose alone', () => {
   assert.deepEqual(
     docReferenceProblems(
       [
         {
           path: 'docs/architecture.md',
-          text: '`*PropertyTest` と `@SuppressWarnings` と `docs/db/<グループ>.md` と `floorplan/db.html` と `backend/target/pit-reports/*.xml` と `./mvnw -B verify` と ApiTestOutsideBackticks',
+          text: '`*PropertyTest` と `@SuppressWarnings` と `docs/db/<グループ>.md` と `backend/target/pit-reports/*.xml` と `./mvnw -B verify` と ApiTestOutsideBackticks',
         },
       ],
       code,
