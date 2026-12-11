@@ -87,6 +87,14 @@ export const requestSchema = z.object({
   labels: z.array(z.string()),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
+  origin: z
+    .object({
+      key: z.string(),
+      reporter: z.string().nullable(),
+      customer: z.string().nullable(),
+      assignee: z.string().nullable(),
+    })
+    .nullable(),
 })
 export type ServiceRequest = z.infer<typeof requestSchema>
 

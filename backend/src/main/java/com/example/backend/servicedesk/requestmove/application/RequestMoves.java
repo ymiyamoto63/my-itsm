@@ -86,7 +86,7 @@ public class RequestMoves {
 
     @Transactional
     public ServiceRequest move(User actor, RequestKey key, ItServiceKey to, RequestTypeId typeId) {
-        ServiceRequest before = changes.get(key);
+        ServiceRequest before = changes.editable(key);
         if (to.equals(key.itService())) {
             throw new InvalidInputException(key.value() + " is already in " + to.value());
         }

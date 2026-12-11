@@ -63,6 +63,9 @@ public class BulkEditor {
     }
 
     private boolean applyTo(User actor, ServiceRequest request, BulkChange change) {
+        if (request.isImported()) {
+            return false;
+        }
         switch (change) {
             case BulkChange.Assign assign -> changes.assign(request.key(), Actor.of(actor), assign.assignee());
             case BulkChange.Prioritize prioritize ->

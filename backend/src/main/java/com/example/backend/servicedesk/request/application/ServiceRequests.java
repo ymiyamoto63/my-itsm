@@ -3,15 +3,18 @@ package com.example.backend.servicedesk.request.application;
 import com.example.backend.configuration.contract.domain.ContractId;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.ItService;
+import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.itservice.domain.RequestType;
 import com.example.backend.platform.organization.domain.CustomerScope;
 import com.example.backend.platform.team.domain.TeamId;
 import com.example.backend.platform.workflow.domain.StatusId;
+import com.example.backend.platform.workflow.domain.WorkflowStatus;
 import com.example.backend.servicedesk.request.domain.ChangePlan;
 import com.example.backend.servicedesk.request.domain.Label;
 import com.example.backend.servicedesk.request.domain.LabelPrefix;
 import com.example.backend.servicedesk.request.domain.Labels;
+import com.example.backend.servicedesk.request.domain.PastRequest;
 import com.example.backend.servicedesk.request.domain.Priority;
 import com.example.backend.servicedesk.request.domain.QueueFilter;
 import com.example.backend.servicedesk.request.domain.RequestContent;
@@ -78,4 +81,8 @@ public interface ServiceRequests {
     List<ServiceRequest> findActiveInItServiceBetween(ItServiceKey itService, Instant from, Instant to);
 
     List<ServiceRequest> findCreatedUnderContract(ContractId contract, Instant from, Instant to);
+
+    Set<String> findImportedKeys(ItServiceId itService);
+
+    void importPast(ItService itService, WorkflowStatus from, WorkflowStatus closed, List<PastRequest> past);
 }

@@ -96,7 +96,7 @@ public class StaffFieldBook {
 
     @Transactional
     public StaffAnswer answer(RequestKey key, StaffFieldId id, String value) {
-        ServiceRequest request = requests.get(key);
+        ServiceRequest request = requests.editable(key);
         StaffField field = fields.findByItService(itService(key.itService())).stream()
                 .filter(candidate -> candidate.id().equals(id))
                 .findFirst()

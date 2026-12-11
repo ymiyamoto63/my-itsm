@@ -19,6 +19,7 @@ import com.example.backend.platform.organization.domain.CustomerCompanyChanged;
 import com.example.backend.platform.organization.domain.OrganizationChanged;
 import com.example.backend.platform.workflow.domain.ItServiceProcessChanged;
 import com.example.backend.selfservice.announcement.domain.AnnouncementChanged;
+import com.example.backend.servicedesk.requestimport.domain.PastRequestsImported;
 import com.example.backend.shared.domain.SettingChange;
 import java.util.ArrayList;
 import java.util.List;
@@ -91,6 +92,15 @@ class AuditTrail {
                 created.itService().key().value(),
                 List.of(new SettingChange(
                         "name", "", created.itService().details().name())));
+    }
+
+    @EventListener
+    void pastRequestsImported(PastRequestsImported imported) {
+        log.record(
+                imported.actor(),
+                AuditAction.PAST_REQUESTS_IMPORTED,
+                imported.itService().value(),
+                List.of(new SettingChange("requests", "", String.valueOf(imported.count()))));
     }
 
     @EventListener

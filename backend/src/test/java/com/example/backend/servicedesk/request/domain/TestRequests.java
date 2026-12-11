@@ -61,7 +61,8 @@ public final class TestRequests {
                 null,
                 Labels.of(List.of()),
                 createdAt,
-                createdAt);
+                createdAt,
+                null);
     }
 
     public static ServiceRequest awaitingApprovalBy(ServiceRequest request, Participant approver) {
@@ -90,7 +91,8 @@ public final class TestRequests {
                 request.changePlan(),
                 Labels.of(List.of()),
                 request.createdAt(),
-                request.updatedAt());
+                request.updatedAt(),
+                request.origin());
     }
 
     public static ServiceRequest planned(ServiceRequest request, ChangePlan plan) {
@@ -114,7 +116,8 @@ public final class TestRequests {
                 plan,
                 Labels.of(List.of()),
                 request.createdAt(),
-                request.updatedAt());
+                request.updatedAt(),
+                request.origin());
     }
 
     public static ServiceRequest withParticipants(ServiceRequest request, List<Participant> participants) {
@@ -138,6 +141,7 @@ public final class TestRequests {
                 request.changePlan(),
                 Labels.of(List.of()),
                 request.createdAt(),
-                request.updatedAt());
+                request.updatedAt(),
+                request.origin());
     }
 }

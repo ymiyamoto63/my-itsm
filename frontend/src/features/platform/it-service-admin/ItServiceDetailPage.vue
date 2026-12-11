@@ -30,6 +30,7 @@ import {
 import { StaffFieldEditor } from '@/features/service-desk/staff-field'
 import DepartmentSelect from './DepartmentSelect.vue'
 import AutomationRules from './AutomationRules.vue'
+import PastRequestImportPanel from './PastRequestImportPanel.vue'
 import CustomerNoticesEditor from './CustomerNoticesEditor.vue'
 import EmailChannelEditor from './EmailChannelEditor.vue'
 import PortalLookEditor from './PortalLookEditor.vue'
@@ -106,17 +107,20 @@ const settingSections = [
   'webhooks',
   'notices',
   'automation',
+  'pastRequests',
 ] as const
 type Section = (typeof viewSections)[number] | (typeof settingSections)[number]
 const sections = computed<Section[]>(() => [
   ...viewSections.filter((item) => item !== 'contracts' || isAdmin.value),
-  ...(manageable.value ? settingSections : []),
+  ...(manageable.value
+    ? settingSections.filter((item) => item !== 'pastRequests' || isAdmin.value)
+    : []),
 ])
 const sectionGroups = computed(() =>
   (
     [
       ['view', ['overview', 'offering', 'contracts', 'assets']],
-      ['intake', ['requestTypes', 'workflow', 'staffFields', 'portal', 'email']],
+      ['intake', ['requestTypes', 'workflow', 'staffFields', 'portal', 'email', 'pastRequests']],
       ['slaAndNotices', ['sla', 'notices']],
       ['integrations', ['webhooks', 'automation']],
     ] as const
@@ -418,6 +422,13 @@ function saveSettings() {
 
             <div v-else-if="section === 'automation'" class="mt-6">
               <AutomationRules :it-service-key="itService.data.value.key" />
+            </div>
+
+            <div v-else-if="section === 'pastRequests'" class="mt-6">
+              <PastRequestImportPanel
+                :it-service-key="itService.data.value.key"
+                :request-types="requestTypes.data.value ?? []"
+              />
             </div>
 
             <div

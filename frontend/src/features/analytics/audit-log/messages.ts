@@ -70,6 +70,7 @@ export const auditLogMessages = {
       CONTRACT_CREATED: '契約を追加',
       CONTRACT_CHANGED: '契約を変更',
       CONTRACT_DELETED: '契約を削除',
+      PAST_REQUESTS_IMPORTED: '過去の問い合わせを取り込み',
       TEAM_CREATED: 'チームを作成',
       TEAM_CHANGED: 'チームを変更',
       TEAM_DELETED: 'チームを削除',
@@ -79,6 +80,7 @@ export const auditLogMessages = {
     fields: {
       customers: '見せる顧客',
       recipients: '送った人数',
+      requests: '取り込んだ件数',
       displayName: '表示名',
       role: 'ロール',
       active: 'ログイン',

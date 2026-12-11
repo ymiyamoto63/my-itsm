@@ -37,12 +37,17 @@ public record ServiceRequest(
         @Nullable ChangePlan changePlan,
         Labels labels,
         Instant createdAt,
-        Instant updatedAt) {
+        Instant updatedAt,
+        @Nullable ImportedOrigin origin) {
 
     public ServiceRequest {
         nextStatuses = List.copyOf(nextStatuses);
         reporterOrganizations = List.copyOf(reporterOrganizations);
         participants = List.copyOf(participants);
+    }
+
+    public boolean isImported() {
+        return origin != null;
     }
 
     public boolean fallsUnder(ApprovalScope scope) {
