@@ -9,5 +9,19 @@
   },
   "enabledPlugins": {
     "pstack@cursor-plugins": true
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/verify-before-push.mjs\"",
+            "timeout": 3600
+          }
+        ]
+      }
+    ]
   }
 }
