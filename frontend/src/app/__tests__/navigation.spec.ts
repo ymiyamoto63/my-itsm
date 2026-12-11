@@ -95,6 +95,13 @@ describe('navigation', () => {
     expect(items.find((item) => item.route === 'approvals')?.badge).toBeUndefined()
   })
 
+  it.each(['AGENT', 'ADMIN'] satisfies Role[])(
+    'shows the functional spec to %s, a member of a department or an administrator',
+    (role) => {
+      expect(routeNames(role)).toContain('functional-spec')
+    },
+  )
+
   it('keeps the admin group from agents', () => {
     expect(navigationFor(t, 'AGENT', { approvals: 0 }).map((group) => group.label)).not.toContain(
       '管理',

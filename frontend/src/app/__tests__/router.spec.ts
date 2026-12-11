@@ -68,6 +68,25 @@ describe('router', () => {
     expect(router.currentRoute.value.name).toBe('home')
   })
 
+  it('keeps customers out of the functional spec', async () => {
+    const router = routerFor({ ...agent, role: 'CUSTOMER' })
+
+    await router.push('/functional-spec')
+
+    expect(router.currentRoute.value.name).toBe('home')
+  })
+
+  it.each(['AGENT', 'ADMIN'] satisfies CurrentUser['role'][])(
+    'lets %s open the functional spec',
+    async (role) => {
+      const router = routerFor({ ...agent, role })
+
+      await router.push('/functional-spec')
+
+      expect(router.currentRoute.value.name).toBe('functional-spec')
+    },
+  )
+
   it('lets agents open the queue', async () => {
     const router = routerFor(agent)
 

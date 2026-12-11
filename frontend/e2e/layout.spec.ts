@@ -153,6 +153,7 @@ const pages = [
   '/admin/announcements',
   '/manual',
   '/glossary',
+  '/functional-spec',
 ]
 
 function stickyWithContentBelow(page: Page) {

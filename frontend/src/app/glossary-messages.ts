@@ -924,6 +924,11 @@ const categories = {
         term: '監査ログ',
         definition: 'ユーザーやサービスなどの設定を、誰がいつどう変えたかの記録です。',
       },
+      {
+        term: '機能仕様書',
+        definition:
+          'システム管理者と主管部の所属者向けに、機能ごとの権限、設定とその効果、状態の移り方、上限値、通知、運用の注意をまとめた文書です。スタッフだけがメニューの「ヘルプ」から開けます。',
+      },
     ],
   },
 } satisfies Record<GlossaryCategoryId, GlossaryCategory>

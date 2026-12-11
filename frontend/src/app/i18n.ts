@@ -36,6 +36,7 @@ import { userAdminMessages } from '@/features/platform/user-admin'
 import { brandingMessages } from '@/features/platform/branding'
 import { myWorkMessages } from '@/features/analytics/my-work'
 import { sharedMessages } from '@/shared/i18n/messages'
+import { functionalSpecMessages } from './functional-spec-messages'
 import { glossaryMessages } from './glossary-messages'
 import { manualMessages } from './manual-messages'
 
@@ -83,6 +84,7 @@ export const i18n = createI18n({
       ...auditLogMessages,
       ...manualMessages,
       ...glossaryMessages,
+      ...functionalSpecMessages,
     },
   },
 })

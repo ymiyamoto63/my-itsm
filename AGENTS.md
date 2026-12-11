@@ -13,6 +13,7 @@ ITSM のサービスデスク。ルールはチェック (lint・ArchUnit・テ�
 - 1 つの小フェーズを 1 つの PR にし、docs/roadmap.md の表とチェックを更新する。順序はマイグレーション → domain → application → infrastructure → web → テスト → フロントエンド → E2E → 開発用データ → マニュアル → ロードマップ
 - フェーズを終えたら phase-review スキルで点検してから次に進む。モデルを変える PR は model-review スキルで全体を見直す
 - 機能・使い方・画面の言葉が変わる PR は、マニュアル (`frontend/src/app/manual-messages.ts`) と用語集 (`frontend/src/app/glossary-messages.ts`) の内容も直す
+- 機能 (画面、操作、権限、設定、状態の移り方、上限値、通知) が変わる PR は、同じ PR で機能仕様書 (`frontend/src/app/functional-spec.ts`) も直し、`functionalSpecWrittenOn` をその日付にする
 - 誤りやチェックの失敗、点検の発見を直したら、同じ種類の誤りを機械的に見つけるチェックを同じ PR で足し、元の誤りで落ちることを確かめる。できないものだけ phase-review スキルに足す。直さずに受け入れたことは docs/decisions.md に書く
 - 見せてはいけないもの (他人の依頼など) は 403 ではなく 404 を返す
 - 文書とコードが食い違えばコードを正とし、ユーザーに報告して文書を直す。コードが誤りに見えるときと、利用者の目的を変える整理は、先にユーザーに確かめる
