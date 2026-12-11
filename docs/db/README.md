@@ -28,7 +28,7 @@ my-itsm が保存するデータの設計書。表をドメインに分け、ド
 | 基盤 (`platform`) | ほかのすべてのドメインが使う、利用者、顧客企業と組織、主管部、サービス、リクエストタイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、department、itservice、team、workflow、branding) が持つ。 | 29 | [platform.md](platform.md) |
 | 構成 (`configuration`) | 提供しているサービスと顧客企業との契約、依頼に結び付ける資産 (PC やライセンスなど)。バックエンドの `configuration` グループの機能 (servicecatalog、contract、asset) が持つ。 | 10 | [configuration.md](configuration.md) |
 | セルフサービス (`selfservice`) | お客様が自分で解決するための記事と、ポータルに出すお知らせ。バックエンドの `selfservice` グループの機能 (knowledge、helpcenter、announcement) が持つ。 | 6 | [selfservice.md](selfservice.md) |
-| サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、sla など) が持つ。 | 28 | [servicedesk.md](servicedesk.md) |
+| サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、sla など) が持つ。 | 29 | [servicedesk.md](servicedesk.md) |
 | ITSM (`itsm`) | 重大インシデント・問題・変更として扱う依頼に付ける記録と、依頼の影響するサービス。バックエンドの `itsm` グループの機能 (majorincident、problem、change、affectedservice、requestannouncement) が持つ。 | 5 | [itsm.md](itsm.md) |
 | 当番とアラート (`alerting`) | 監視ツールからのアラートを受け、オンコールの当番に知らせ、応答がなければエスカレーションする。バックエンドの `alerting` グループの機能 (alert、oncall) が持つ。 | 7 | [alerting.md](alerting.md) |
 | 自動化と連携 (`integration`) | メールや Webhook による依頼の受付、お客様への通知、自動化のルール、AI アシスタントへの同期の記録。バックエンドの `integration` グループの機能 (intake、notification、automation、assistant) が持つ。 | 6 | [integration.md](integration.md) |
@@ -70,10 +70,10 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V138__record_who_decided_each_approval.sql` |
-| 表の数 | 95 |
-| 列の数 | 499 |
-| 外部キーの数 | 166 |
+| 最新のマイグレーション | `V139__keep_sla_results.sql` |
+| 表の数 | 96 |
+| 列の数 | 504 |
+| 外部キーの数 | 167 |
 
 ## 表の一覧
 
@@ -143,6 +143,7 @@ flowchart LR
 | [`request_links`](servicedesk.md#request_links) | 依頼の関連 | `servicedesk` | 依頼 | `V25__create_request_links.sql` |
 | [`request_participants`](servicedesk.md#request_participants) | 依頼の関係者 | `servicedesk` | 依頼 | `V24__create_request_participants.sql` |
 | [`request_services`](itsm.md#request_services) | 依頼の影響するサービス | `itsm` | 影響するサービス | `V54__create_request_services.sql` |
+| [`request_sla_results`](servicedesk.md#request_sla_results) | 依頼の SLA の結果 | `servicedesk` | SLA | `V139__keep_sla_results.sql` |
 | [`request_tasks`](servicedesk.md#request_tasks) | 依頼のタスク | `servicedesk` | スタッフ用の項目とタスク | `V79__create_request_tasks.sql` |
 | [`request_type_fields`](platform.md#request_type_fields) | リクエストタイプのフィールド | `platform` | リクエストタイプとフィールド | `V3__create_service_projects.sql` |
 | [`request_type_options`](configuration.md#request_type_options) | リクエストタイプの必要なオプション | `configuration` | サービスと契約 | `V104__merge_services_into_support_desks.sql` |
