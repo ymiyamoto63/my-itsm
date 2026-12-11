@@ -1,5 +1,6 @@
 package com.example.backend.servicedesk.request.web;
 
+import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.platform.workflow.domain.StatusLabel;
@@ -24,13 +25,16 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
     @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
     @JsonSubTypes({
         @JsonSubTypes.Type(value = Person.class, name = "PERSON"),
-        @JsonSubTypes.Type(value = Rule.class, name = "RULE")
+        @JsonSubTypes.Type(value = Rule.class, name = "RULE"),
+        @JsonSubTypes.Type(value = MailCopy.class, name = "MAIL_COPY")
     })
     sealed interface ActorResponse {}
 
     record Person(UUID id, String displayName) implements ActorResponse {}
 
     record Rule(String name) implements ActorResponse {}
+
+    record MailCopy(String address) implements ActorResponse {}
 
     @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
     @JsonSubTypes({
@@ -103,6 +107,7 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
                 new Person(
                         person.participant().id().value(), person.participant().displayName());
             case Actor.Rule(String name) -> new Rule(name);
+            case Actor.MailCopy(EmailAddress address) -> new MailCopy(address.value());
         };
     }
 

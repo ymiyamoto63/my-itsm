@@ -1,5 +1,6 @@
 package com.example.backend.integration.notification.domain;
 
+import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.servicedesk.delegation.domain.ApprovalDelegation;
@@ -25,6 +26,44 @@ public record RequestNotices(URI baseUrl) {
     public List<Notice> forSubmission(ServiceRequest request, CustomerTemplates templates) {
         return toCustomer(
                 request.reporter(), customerMessage(request, templates.of(CustomerEvent.SUBMITTED), Map.of()));
+    }
+
+    public List<CopyNotice> forSubmissionCopies(
+            ServiceRequest request, CustomerTemplates templates, List<EmailAddress> copies) {
+        return toCopies(request, templates.of(CustomerEvent.SUBMITTED), Map.of(), copies);
+    }
+
+    public List<CopyNotice> forActivityCopies(
+            ServiceRequest request, Activity activity, CustomerTemplates templates, List<EmailAddress> copies) {
+        return switch (activity.change()) {
+            case ActivityChange.Commented comment
+            when comment.visibleToCustomer() ->
+                toCopies(
+                        request,
+                        templates.of(CustomerEvent.REPLIED),
+                        Map.of("sender", senderOf(activity.actor()), "comment", textOf(comment)),
+                        copies);
+            case ActivityChange.StatusChanged change ->
+                toCopies(
+                        request,
+                        templates.of(CustomerEvent.STATUS_CHANGED),
+                        Map.of("status", change.to().name(), "rating", ""),
+                        copies);
+            default -> List.of();
+        };
+    }
+
+    private List<CopyNotice> toCopies(
+            ServiceRequest request, NoticeTemplate template, Map<String, String> values, List<EmailAddress> copies) {
+        if (!template.enabled()) {
+            return List.of();
+        }
+        return copies.stream()
+                .map(copy -> {
+                    Letter letter = customerLetter(request, template, values, copy.value());
+                    return new CopyNotice(copy, letter.subject(), letter.body());
+                })
+                .toList();
     }
 
     public List<Notice> forActivity(ServiceRequest request, Activity activity, CustomerTemplates templates) {
@@ -191,6 +230,9 @@ public record RequestNotices(URI baseUrl) {
     }
 
     private static String senderOf(Actor actor) {
+        if (actor instanceof Actor.MailCopy(EmailAddress address)) {
+            return "メールの共有先の " + address.value() + " さん";
+        }
         return actor.person().map(person -> person.displayName() + " さん").orElse("サポート");
     }
 
@@ -206,17 +248,28 @@ public record RequestNotices(URI baseUrl) {
             return null;
         }
         return recipient -> {
-            Map<String, String> all = new HashMap<>(values);
-            all.put("name", recipient.displayName());
-            all.put("key", request.key().value());
-            all.put("summary", request.content().summary());
-            all.put("link", portalLink(request));
-            return new Notice(recipient.id(), subject(request, template.renderSubject(all)), template.renderBody(all));
+            Letter letter = customerLetter(request, template, values, recipient.displayName());
+            return new Notice(recipient.id(), letter.subject(), letter.body());
         };
+    }
+
+    private record Letter(String subject, String body) {}
+
+    private Letter customerLetter(
+            ServiceRequest request, NoticeTemplate template, Map<String, String> values, String name) {
+        Map<String, String> all = new HashMap<>(values);
+        all.put("name", name);
+        all.put("key", request.key().value());
+        all.put("summary", request.content().summary());
+        all.put("link", portalLink(request));
+        return new Letter(subject(request, template.renderSubject(all)), template.renderBody(all));
     }
 
     private List<Notice> commentNotices(
             ServiceRequest request, Actor actor, ActivityChange.Commented comment, CustomerTemplates templates) {
+        if (actor instanceof Actor.MailCopy) {
+            return toOtherThan(actor, request.assignee(), assigneeReply(request, senderOf(actor), textOf(comment)));
+        }
         if (!comment.visibleToCustomer()) {
             return List.of();
         }

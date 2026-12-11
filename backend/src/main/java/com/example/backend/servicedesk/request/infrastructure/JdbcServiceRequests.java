@@ -649,6 +649,26 @@ class JdbcServiceRequests implements ServiceRequests {
     }
 
     @Override
+    public void addParticipant(RequestId request, UserId participant) {
+        jdbc.sql("""
+                        INSERT INTO request_participants (request_id, user_id)
+                        VALUES (:request, :user)
+                        ON CONFLICT DO NOTHING
+                        """)
+                .param("request", request.value())
+                .param("user", participant.value())
+                .update();
+    }
+
+    @Override
+    public void removeParticipant(RequestId request, UserId participant) {
+        jdbc.sql("DELETE FROM request_participants WHERE request_id = :request AND user_id = :user")
+                .param("request", request.value())
+                .param("user", participant.value())
+                .update();
+    }
+
+    @Override
     public void planChange(RequestId change, ChangePlan plan) {
         jdbc.sql("""
                         UPDATE service_requests

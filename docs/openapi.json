@@ -216,7 +216,7 @@
     },
     "/api/account/tokens" : {
       "get" : {
-        "operationId" : "list_19",
+        "operationId" : "list_20",
         "responses" : {
           "200" : {
             "content" : {
@@ -437,7 +437,7 @@
     },
     "/api/announcements" : {
       "get" : {
-        "operationId" : "list_18",
+        "operationId" : "list_19",
         "responses" : {
           "200" : {
             "content" : {
@@ -616,7 +616,7 @@
     },
     "/api/asset-types" : {
       "get" : {
-        "operationId" : "list_17",
+        "operationId" : "list_18",
         "responses" : {
           "200" : {
             "content" : {
@@ -966,7 +966,7 @@
     },
     "/api/assets/{id}/relations" : {
       "get" : {
-        "operationId" : "list_16",
+        "operationId" : "list_17",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1381,7 +1381,7 @@
         "tags" : [ "change-freeze-controller" ]
       },
       "post" : {
-        "operationId" : "add_4",
+        "operationId" : "add_5",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1409,7 +1409,7 @@
     },
     "/api/change-freezes/{id}" : {
       "delete" : {
-        "operationId" : "remove_3",
+        "operationId" : "remove_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1608,7 +1608,7 @@
     },
     "/api/customer-companies" : {
       "get" : {
-        "operationId" : "list_15",
+        "operationId" : "list_16",
         "responses" : {
           "200" : {
             "content" : {
@@ -2088,7 +2088,7 @@
     },
     "/api/departments" : {
       "get" : {
-        "operationId" : "list_13",
+        "operationId" : "list_14",
         "responses" : {
           "200" : {
             "content" : {
@@ -2277,7 +2277,7 @@
     },
     "/api/departments/{id}/documents" : {
       "get" : {
-        "operationId" : "list_14",
+        "operationId" : "list_15",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2305,7 +2305,7 @@
         "tags" : [ "department-document-controller" ]
       },
       "post" : {
-        "operationId" : "add_3",
+        "operationId" : "add_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -3642,7 +3642,7 @@
     },
     "/api/queue/filters" : {
       "get" : {
-        "operationId" : "list_12",
+        "operationId" : "list_13",
         "responses" : {
           "200" : {
             "content" : {
@@ -3966,7 +3966,7 @@
     },
     "/api/requests/{key}/approval/approvers" : {
       "post" : {
-        "operationId" : "add_2",
+        "operationId" : "add_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -4002,7 +4002,7 @@
     },
     "/api/requests/{key}/approval/approvers/{userId}" : {
       "delete" : {
-        "operationId" : "remove_2",
+        "operationId" : "remove_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -4638,7 +4638,7 @@
     },
     "/api/requests/{key}/links" : {
       "get" : {
-        "operationId" : "list_11",
+        "operationId" : "list_12",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -4737,6 +4737,108 @@
           }
         },
         "tags" : [ "request-link-controller" ]
+      }
+    },
+    "/api/requests/{key}/mail-copies" : {
+      "get" : {
+        "operationId" : "list_11",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "mail-copy-controller" ]
+      },
+      "post" : {
+        "operationId" : "add_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/com.example.backend.servicedesk.mailcopy.web.MailCopyController.MailCopyBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "mail-copy-controller" ]
+      }
+    },
+    "/api/requests/{key}/mail-copies/{email}" : {
+      "delete" : {
+        "operationId" : "remove_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "email",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "type" : "string"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "mail-copy-controller" ]
       }
     },
     "/api/requests/{key}/maintenance-windows" : {
@@ -5726,7 +5828,7 @@
     },
     "/api/service-catalog" : {
       "get" : {
-        "operationId" : "list_24",
+        "operationId" : "list_25",
         "responses" : {
           "200" : {
             "content" : {
@@ -6504,7 +6606,7 @@
     },
     "/api/services/{key}/alerts" : {
       "get" : {
-        "operationId" : "list_23",
+        "operationId" : "list_24",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -7055,7 +7157,7 @@
     },
     "/api/services/{key}/customer-notices" : {
       "get" : {
-        "operationId" : "list_22",
+        "operationId" : "list_23",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -7438,7 +7540,7 @@
     },
     "/api/services/{key}/plan-slas" : {
       "get" : {
-        "operationId" : "list_21",
+        "operationId" : "list_22",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -8332,7 +8434,7 @@
     },
     "/api/services/{key}/teams" : {
       "get" : {
-        "operationId" : "list_20",
+        "operationId" : "list_21",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -13935,6 +14037,15 @@
         },
         "required" : [ "category", "id", "name" ]
       },
+      "com.example.backend.servicedesk.mailcopy.web.MailCopyController.MailCopyBody" : {
+        "type" : "object",
+        "properties" : {
+          "email" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "email" ]
+      },
       "com.example.backend.servicedesk.onbehalf.web.BehalfRequestController.BehalfBody" : {
         "type" : "object",
         "properties" : {
@@ -14058,6 +14169,8 @@
         "properties" : {
           "actor" : {
             "oneOf" : [ {
+              "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.ActivityResponse.MailCopy"
+            }, {
               "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.ActivityResponse.Person"
             }, {
               "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.ActivityResponse.Rule"
@@ -14272,6 +14385,23 @@
           }
         } ],
         "required" : [ "from", "to", "type" ]
+      },
+      "com.example.backend.servicedesk.request.web.ActivityResponse.MailCopy" : {
+        "allOf" : [ {
+          "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.ActivityResponse.ActorResponse"
+        }, {
+          "type" : "object",
+          "properties" : {
+            "address" : {
+              "type" : "string"
+            },
+            "type" : {
+              "type" : "string",
+              "enum" : [ "MAIL_COPY" ]
+            }
+          }
+        } ],
+        "required" : [ "address", "type" ]
       },
       "com.example.backend.servicedesk.request.web.ActivityResponse.Moved" : {
         "allOf" : [ {

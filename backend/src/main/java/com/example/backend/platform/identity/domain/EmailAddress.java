@@ -14,6 +14,10 @@ public record EmailAddress(String value) {
         }
     }
 
+    public String domain() {
+        return value.substring(value.indexOf('@') + 1);
+    }
+
     public static Optional<EmailAddress> parse(String raw) {
         String normalized = raw.strip().toLowerCase(Locale.ROOT);
         return SHAPE.matcher(normalized).matches() ? Optional.of(new EmailAddress(normalized)) : Optional.empty();

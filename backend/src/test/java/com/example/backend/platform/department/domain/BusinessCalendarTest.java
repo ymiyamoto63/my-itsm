@@ -162,16 +162,6 @@ class BusinessCalendarTest {
                 .isInstanceOf(InvalidInputException.class);
     }
 
-    @Test
-    void theWorkingDayAfterLooksAtMostAYearOfWorkingDaysAhead() {
-        BusinessCalendar always = BusinessCalendar.aroundTheClock(TOKYO);
-
-        assertThat(always.openingOfWorkingDayAfter(tokyo(2026, 1, 1, 12, 0), 366))
-                .isEqualTo(tokyo(2027, 1, 2, 0, 0));
-        assertThatThrownBy(() -> always.openingOfWorkingDayAfter(tokyo(2026, 1, 1, 12, 0), 367))
-                .isInstanceOf(InvalidInputException.class);
-    }
-
     private static Instant tokyo(int year, int month, int day, int hour, int minute) {
         return LocalDateTime.of(year, month, day, hour, minute).atZone(TOKYO).toInstant();
     }

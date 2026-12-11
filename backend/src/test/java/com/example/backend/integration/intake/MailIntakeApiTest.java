@@ -198,6 +198,129 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    void aParticipantRepliesByMail() {
+        inOneCompany(customerEmail, otherEmail);
+        String key = read(receive(mail(customerEmail, address, "アリスの依頼", "")), "$.request");
+        assertThat(post("/api/requests/" + key + "/participants", Map.of("email", otherEmail), customer))
+                .hasStatusOk();
+        assertThat(transition(key, "WAITING_FOR_CUSTOMER", agent)).hasStatusOk();
+
+        MvcTestResult replied = receive(mail(otherEmail, address, "Re: [" + key + "] アリスの依頼", "私も同じです"));
+
+        assertThat(read(replied, "$.outcome")).isEqualTo("COMMENTED");
+        assertThat(read(replied, "$.request")).isEqualTo(key);
+        assertThat(read(get("/api/requests/" + key, customer), "$.status.category"))
+                .isEqualTo("WAITING_FOR_SUPPORT");
+        assertThat(readAll(
+                        get("/api/requests/" + key + "/activity", customer),
+                        "$[?(@.change.type == 'COMMENTED')].change.body"))
+                .containsExactly("私も同じです");
+    }
+
+    @Test
+    void customersInTheCopyOfTheMailTakePart() {
+        inOneCompany(customerEmail, otherEmail);
+        String outsider = "intake" + RUNS.get() + ".outsider@example.com";
+        signedIn(outsider, "部外者", "CUSTOMER");
+        String raw = mail(customerEmail, address, "共有したい", "")
+                .replace(
+                        "To: Help <" + address + ">\r\n",
+                        "To: Help <" + address + ">\r\nCc: " + otherEmail + ", " + outsider + ", " + agentEmail + ", "
+                                + customerEmail + "\r\n");
+
+        String key = read(receive(raw), "$.request");
+
+        assertThat(readAll(get("/api/requests/" + key, customer), "$.participants[*].displayName"))
+                .containsExactly("ボブ");
+    }
+
+    @Test
+    void addressesOfTheReportersCompanyWithoutAnAccountGetTheRepliesByMail() {
+        inOneCompany(customerEmail, otherEmail);
+        String copied = "intake" + RUNS.get() + ".copied@example.com";
+        String stranger = "intake" + RUNS.get() + "@elsewhere.test";
+        String raw = mail(customerEmail, address, "上司にも共有", "")
+                .replace(
+                        "To: Help <" + address + ">\r\n",
+                        "To: Help <" + address + ">\r\nCc: " + copied + ", " + stranger + "\r\n");
+
+        String key = read(receive(raw), "$.request");
+        assertThat(readAll(get("/api/requests/" + key + "/mail-copies", customer), "$[*]"))
+                .containsExactly(copied);
+        assertThat(post("/api/requests/" + key + "/comments", Map.of("body", "確認しています", "internal", false), agent))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(post("/api/requests/" + key + "/comments", Map.of("body", "社内だけ", "internal", true), agent))
+                .hasStatus(HttpStatus.CREATED);
+
+        assertThat(mailpit.receivedBy(copied))
+                .extracting(ReceivedMail::subject)
+                .containsExactly("[" + key + "] 依頼を受け付けました: 上司にも共有", "[" + key + "] 担当者 さんから返信がありました");
+        assertThat(mailpit.receivedBy(stranger)).isEmpty();
+    }
+
+    @Test
+    void aReplyFromAMailCopyBecomesAnInternalNoteForTheAssignee() {
+        inOneCompany(customerEmail, otherEmail);
+        String copied = "intake" + RUNS.get() + ".boss@example.com";
+        String raw = mail(customerEmail, address, "上司の返信", "")
+                .replace("To: Help <" + address + ">\r\n", "To: Help <" + address + ">\r\nCc: " + copied + "\r\n");
+        String key = read(receive(raw), "$.request");
+        assertThat(put("/api/requests/" + key + "/assignee", Map.of("assigneeId", idOf(agentEmail)), agent))
+                .hasStatusOk();
+
+        MvcTestResult replied = receive(mail(copied, address, "Re: [" + key + "] 上司の返信", "急ぎでお願いします"));
+
+        assertThat(read(replied, "$.outcome")).isEqualTo("COMMENTED");
+        assertThat(readAll(
+                        get("/api/requests/" + key + "/activity", agent),
+                        "$[?(@.actor.type == 'MAIL_COPY')].actor.address"))
+                .containsExactly(copied);
+        assertThat(readAll(
+                        get("/api/requests/" + key + "/activity", customer),
+                        "$[?(@.change.type == 'COMMENTED')].change.body"))
+                .isEmpty();
+        assertThat(mailpit.receivedBy(agentEmail))
+                .extracting(ReceivedMail::subject)
+                .contains("[" + key + "] メールの共有先の " + copied + " さんから返信がありました");
+        assertThat(read(receive(mail("stranger@example.com", address, "Re: [" + key + "] 上司の返信", "私も")), "$.outcome"))
+                .isEqualTo("UNKNOWN_SENDER");
+    }
+
+    @Test
+    void onlyAVerifiedReporterOrAgentSharesARequestByCopy() {
+        String colleague = "intake" + RUNS.get() + ".colleague@example.com";
+        signedIn(colleague, "キャロル", "CUSTOMER");
+        inOneCompany(customerEmail, otherEmail, colleague);
+        String spoofed = unverified(mail(customerEmail, address, "なりすまし", ""))
+                .replace("To: Help <" + address + ">\r\n", "To: Help <" + address + ">, " + otherEmail + "\r\n");
+        String key = read(receive(spoofed), "$.request");
+        assertThat(readAll(get("/api/requests/" + key, customer), "$.participants"))
+                .isEmpty();
+        assertThat(post("/api/requests/" + key + "/participants", Map.of("email", otherEmail), customer))
+                .hasStatusOk();
+
+        String byParticipant = mail(otherEmail, address, "Re: [" + key + "] なりすまし", "共有します")
+                .replace("To: Help <" + address + ">\r\n", "To: Help <" + address + ">, " + colleague + "\r\n");
+
+        assertThat(read(receive(byParticipant), "$.outcome")).isEqualTo("COMMENTED");
+        assertThat(readAll(get("/api/requests/" + key, customer), "$.participants[*].displayName"))
+                .containsExactly("ボブ");
+    }
+
+    @Test
+    void customersCopiedOnAReplyTakePartToo() {
+        inOneCompany(customerEmail, otherEmail);
+        String key = read(receive(mail(customerEmail, address, "あとから共有", "")), "$.request");
+        String reply = mail(agentEmail, address, "Re: [" + key + "] あとから共有", "確認します")
+                .replace("To: Help <" + address + ">\r\n", "To: Help <" + address + ">, " + otherEmail + "\r\n");
+
+        assertThat(read(receive(reply), "$.outcome")).isEqualTo("COMMENTED");
+
+        assertThat(readAll(get("/api/requests/" + key, customer), "$.participants[*].displayName"))
+                .containsExactly("ボブ");
+    }
+
+    @Test
     void aReplyToAClosedRequestOpensANewOne() {
         String key = read(receive(mail(customerEmail, address, "終わった依頼", "")), "$.request");
         assertThat(transition(key, "RESOLVED", agent)).hasStatusOk();
