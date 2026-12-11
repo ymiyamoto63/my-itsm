@@ -1,6 +1,7 @@
 package com.example.backend.analytics.audit.application;
 
 import com.example.backend.analytics.audit.domain.AuditAction;
+import com.example.backend.analytics.monthlyreport.domain.MonthlyReportChanged;
 import com.example.backend.configuration.asset.domain.AssetTypeChanged;
 import com.example.backend.configuration.contract.domain.ContractChanged;
 import com.example.backend.configuration.servicecatalog.domain.CatalogEntryChanged;
@@ -139,6 +140,11 @@ class AuditTrail {
                 },
                 change.company(),
                 change.changes());
+    }
+
+    @EventListener
+    void monthlyReportChanged(MonthlyReportChanged change) {
+        log.record(change.actor(), AuditAction.MONTHLY_REPORT_CHANGED, change.company(), change.changes());
     }
 
     @EventListener

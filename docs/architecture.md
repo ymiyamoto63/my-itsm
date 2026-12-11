@@ -20,7 +20,7 @@ com.example.backend
 
 | グループ | 内容 | バックエンドの機能 | フロントエンドの機能 |
 | --- | --- | --- | --- |
-| `analytics` | 分析と監査、スタッフの仕事のまとめ | report, csvexport, worklog, audit | report, work-log, audit-log, my-work |
+| `analytics` | 分析と監査、スタッフの仕事のまとめ | report, csvexport, worklog, audit, monthlyreport | report, work-log, audit-log, my-work, monthly-report |
 | `integration` | 自動化と連携、AI アシスタントの同期、AI のエージェント向けの MCP サーバー | automation, notification, intake, assistant, mcp | (画面はサービスの画面の設定のタブにある) |
 | `alerting` | 当番とアラート | oncall, alert | on-call, alert |
 | `itsm` | 変更・問題・重大インシデント・お客様へのお知らせ | change, problem, majorincident, affectedservice, requestannouncement | change, problem, major-incident, request-announcement |

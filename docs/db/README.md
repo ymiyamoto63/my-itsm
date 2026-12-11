@@ -32,7 +32,7 @@ my-itsm が保存するデータの設計書。表をドメインに分け、ド
 | ITSM (`itsm`) | 重大インシデント・問題・変更として扱う依頼に付ける記録と、依頼の影響するサービス。バックエンドの `itsm` グループの機能 (majorincident、problem、change、affectedservice、requestannouncement) が持つ。 | 5 | [itsm.md](itsm.md) |
 | 当番とアラート (`alerting`) | 監視ツールからのアラートを受け、オンコールの当番に知らせ、応答がなければエスカレーションする。バックエンドの `alerting` グループの機能 (alert、oncall) が持つ。 | 7 | [alerting.md](alerting.md) |
 | 自動化と連携 (`integration`) | メールや Webhook による依頼の受付、お客様への通知、自動化のルール、AI アシスタントへの同期の記録。バックエンドの `integration` グループの機能 (intake、notification、automation、assistant) が持つ。 | 6 | [integration.md](integration.md) |
-| 分析と監査 (`analytics`) | 作業時間の記録と、管理者の設定変更の監査ログ。バックエンドの `analytics` グループの機能 (worklog、audit) が持つ。 | 2 | [analytics.md](analytics.md) |
+| 分析と監査 (`analytics`) | 作業時間の記録、管理者の設定変更の監査ログ、顧客企業への月次の報告の送り先。バックエンドの `analytics` グループの機能 (worklog、audit、monthlyreport) が持つ。 | 4 | [analytics.md](analytics.md) |
 
 ## ドメインの間の参照
 
@@ -60,7 +60,7 @@ flowchart LR
     alerting -->|1| servicedesk
     integration -->|2| platform
     integration -->|1| servicedesk
-    analytics -->|2| platform
+    analytics -->|4| platform
     analytics -->|1| servicedesk
 ```
 
@@ -70,10 +70,10 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V134__add_approval_delegations.sql` |
-| 表の数 | 93 |
-| 列の数 | 492 |
-| 外部キーの数 | 162 |
+| 最新のマイグレーション | `V135__add_monthly_reports.sql` |
+| 表の数 | 95 |
+| 列の数 | 497 |
+| 外部キーの数 | 165 |
 
 ## 表の一覧
 
@@ -115,6 +115,8 @@ flowchart LR
 | [`limited_attempts`](platform.md#limited_attempts) | 回数を制限する試行 | `platform` | 利用者と組織 | `V126__create_limited_attempts.sql` |
 | [`logos`](platform.md#logos) | ロゴ | `platform` | 利用者と組織 | `V86__serve_every_customer_from_one_service_desk.sql` |
 | [`major_incidents`](itsm.md#major_incidents) | 重大インシデント | `itsm` | 重大インシデント・問題・変更 | `V55__create_major_incidents.sql` |
+| [`monthly_report_recipients`](analytics.md#monthly_report_recipients) | 月次の報告の送り先 | `analytics` | 月次の報告 | `V135__add_monthly_reports.sql` |
+| [`monthly_reports`](analytics.md#monthly_reports) | 月次の報告 | `analytics` | 月次の報告 | `V135__add_monthly_reports.sql` |
 | [`oauth_clients`](platform.md#oauth_clients) | MCP のクライアント | `platform` | 利用者と組織 | `V122__create_oauth_clients.sql` |
 | [`oauth_codes`](platform.md#oauth_codes) | 認可コード | `platform` | 利用者と組織 | `V122__create_oauth_clients.sql` |
 | [`on_call_members`](alerting.md#on_call_members) | オンコールのメンバー | `alerting` | オンコール | `V37__create_on_call_rotations.sql` |
