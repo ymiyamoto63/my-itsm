@@ -182,9 +182,21 @@ class ParticipantApiTest extends ApiTest {
         assertThat(readAll(get(uri, bob), "$[*]")).containsExactly(copy);
         assertThat(get(uri, carol)).hasStatus(HttpStatus.NOT_FOUND);
 
+        String second = "second." + copy;
+        assertThat(post(uri, Map.of("email", second), alice)).hasStatusOk();
         assertThat(delete(uri + "/" + copy, bob)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(readAll(delete(uri + "/" + copy, alice), "$[*]")).isEmpty();
+        assertThat(readAll(delete(uri + "/" + copy, alice), "$[*]")).containsExactly(second);
         assertThat(delete(uri + "/" + copy, agent)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void theDomainOfAStaffMemberInTheReportersCompanyIsNotTheCompanys() {
+        signedIn("participant.staff@staff.test", "社内の担当者", "AGENT");
+        inOneCompany("participant.alice@example.com", "participant.staff@staff.test");
+        String uri = "/api/requests/" + submit() + "/mail-copies";
+
+        assertThat(post(uri, Map.of("email", "someone@staff.test"), alice)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(post(uri, Map.of("email", "someone@example.com"), alice)).hasStatusOk();
     }
 
     @Test
