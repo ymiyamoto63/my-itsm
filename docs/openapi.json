@@ -14166,6 +14166,22 @@
           "assigneeId" : {
             "type" : [ "string", "null" ],
             "format" : "uuid"
+          },
+          "seen" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.AssignRequest.SeenAssignee"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        }
+      },
+      "com.example.backend.servicedesk.request.web.AssignRequest.SeenAssignee" : {
+        "type" : "object",
+        "properties" : {
+          "assigneeId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
           }
         }
       },
@@ -14254,6 +14270,25 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "seen" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.LabelsRequest.SeenLabels"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "labels" ]
+      },
+      "com.example.backend.servicedesk.request.web.LabelsRequest.SeenLabels" : {
+        "type" : "object",
+        "properties" : {
+          "labels" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         },
         "required" : [ "labels" ]
@@ -14302,11 +14337,44 @@
           "priority" : {
             "type" : "string",
             "enum" : [ "HIGHEST", "HIGH", "MEDIUM", "LOW", "LOWEST" ]
+          },
+          "seen" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.PriorityRequest.SeenPriority"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "priority" ]
+      },
+      "com.example.backend.servicedesk.request.web.PriorityRequest.SeenPriority" : {
+        "type" : "object",
+        "properties" : {
+          "priority" : {
+            "type" : "string",
+            "enum" : [ "HIGHEST", "HIGH", "MEDIUM", "LOW", "LOWEST" ]
           }
         },
         "required" : [ "priority" ]
       },
       "com.example.backend.servicedesk.request.web.QueueController.TeamRequest" : {
+        "type" : "object",
+        "properties" : {
+          "seen" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.QueueController.TeamRequest.SeenTeam"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "teamId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        }
+      },
+      "com.example.backend.servicedesk.request.web.QueueController.TeamRequest.SeenTeam" : {
         "type" : "object",
         "properties" : {
           "teamId" : {

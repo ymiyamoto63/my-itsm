@@ -415,7 +415,8 @@ export type RequestChange =
   | { kind: 'changePlan'; plan: ChangePlan }
   | { kind: 'labels'; labels: string[] }
 
-function sendChange(key: string, change: RequestChange) {
+function sendChange(request: ServiceRequest, change: RequestChange) {
+  const key = request.key
   switch (change.kind) {
     case 'status':
       return sendJson(
@@ -429,19 +430,23 @@ function sendChange(key: string, change: RequestChange) {
       return sendJson(
         'PUT',
         '/api/requests/{key}/assignee',
-        { assigneeId: change.assigneeId },
+        { assigneeId: change.assigneeId, seen: { assigneeId: request.assignee?.id ?? null } },
         requestSchema,
         { path: { key } },
       )
     case 'team':
-      return sendJson('PUT', '/api/requests/{key}/team', { teamId: change.teamId }, requestSchema, {
-        path: { key },
-      })
+      return sendJson(
+        'PUT',
+        '/api/requests/{key}/team',
+        { teamId: change.teamId, seen: { teamId: request.team?.id ?? null } },
+        requestSchema,
+        { path: { key } },
+      )
     case 'priority':
       return sendJson(
         'PUT',
         '/api/requests/{key}/priority',
-        { priority: change.priority },
+        { priority: change.priority, seen: { priority: request.priority } },
         requestSchema,
         { path: { key } },
       )
@@ -453,7 +458,7 @@ function sendChange(key: string, change: RequestChange) {
       return sendJson(
         'PUT',
         '/api/requests/{key}/labels',
-        { labels: change.labels },
+        { labels: change.labels, seen: { labels: request.labels } },
         requestSchema,
         { path: { key } },
       )
@@ -470,11 +475,11 @@ function useRefreshAfterChange(key: MaybeRefOrGetter<string>) {
     ])
 }
 
-export function useChangeRequest(key: MaybeRefOrGetter<string>) {
+export function useChangeRequest(request: MaybeRefOrGetter<ServiceRequest>) {
   const queryClient = useQueryClient()
-  const refresh = useRefreshAfterChange(key)
+  const refresh = useRefreshAfterChange(() => toValue(request).key)
   return useMutation({
-    mutationFn: (change: RequestChange) => sendChange(toValue(key), change),
+    mutationFn: (change: RequestChange) => sendChange(toValue(request), change),
     onSettled: (_request, _error, change) => {
       switch (change.kind) {
         case 'changePlan':
