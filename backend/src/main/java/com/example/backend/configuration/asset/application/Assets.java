@@ -7,6 +7,7 @@ import com.example.backend.configuration.asset.domain.AssetName;
 import com.example.backend.configuration.asset.domain.AssetTypeId;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.CustomerReach;
+import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.platform.organization.domain.CustomerScopeId;
 import com.example.backend.platform.organization.domain.Memberships;
 import java.util.Collection;
@@ -39,6 +40,8 @@ public interface Assets {
             List<AssetAttribute> attributes);
 
     void delete(AssetId id);
+
+    int deleteHeldByCompany(CustomerCompanyId company);
 
     Set<AssetName> findNamed(Collection<String> names);
 

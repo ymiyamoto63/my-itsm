@@ -5,10 +5,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.example.backend.ApiTest;
 import com.example.backend.servicedesk.retention.application.RetentionClock;
 import com.jayway.jsonpath.JsonPath;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,7 +25,7 @@ class RetentionApiTest extends ApiTest {
 
     private static final AtomicInteger RUNS = new AtomicInteger();
     private static final Map<String, Integer> FIVE_YEARS =
-            Map.of("requestYears", 5, "attachmentYears", 3, "serviceFileDays", 30);
+            Map.of("requestYears", 5, "attachmentYears", 3, "serviceFileDays", 30, "endedCompanyDays", 90);
 
     @Autowired
     private RetentionClock retention;
@@ -82,7 +86,11 @@ class RetentionApiTest extends ApiTest {
         assertThat(put("/api/settings/retention", policy(5, 0, 30), admin)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(put("/api/settings/retention", policy(5, 5, -1), admin)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(put("/api/settings/retention", policy(5, 5, 3651), admin)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(put("/api/settings/retention", policy(30, 30, 3650), admin)).hasStatusOk();
+        assertThat(put("/api/settings/retention", policy(5, 5, 30, -1), admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put("/api/settings/retention", policy(5, 5, 30, 3651), admin))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(put("/api/settings/retention", policy(30, 30, 3650, 3650), admin))
+                .hasStatusOk();
         assertThat(put("/api/settings/retention", policy(1, 1, 0), admin))
                 .bodyJson()
                 .extractingPath("$.policy.requestYears")
@@ -224,6 +232,120 @@ class RetentionApiTest extends ApiTest {
         return readAll(get("/api/audit-log?area=USERS", admin), "$.entries[?(@.action == '" + action + "')].subject");
     }
 
+    @Test
+    void theDataOfACompanyIsDeletedSomeDaysAfterItsLastContractEnds() {
+        String bob = email("bob");
+        signedIn(bob, "ボブ", "CUSTOMER");
+        String organization =
+                read(post("/api/organizations", Map.of("name", "別の拠点 " + run, "companyId", company), admin), "$.id");
+        assertThat(post("/api/organizations/" + organization + "/members", Map.of("email", bob), admin))
+                .hasStatus(HttpStatus.CREATED);
+        String open = submit("契約の終わった会社の依頼");
+        String held = submit("保留した依頼");
+        assertThat(post("/api/legal-holds", Map.of("requestKey", held), admin)).hasStatusOk();
+        String service = serviceIdOf(itServiceKey);
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Tokyo"));
+        contract(service, today.minusYears(2), today.minusDays(200));
+        contract(service, today.minusYears(1), today.minusDays(91));
+        String assetType =
+                read(post("/api/asset-types", Map.of("name", "端末 " + run, "attributes", List.of()), admin), "$.id");
+        String asset = read(
+                post(
+                        "/api/assets",
+                        Map.of(
+                                "typeId",
+                                assetType,
+                                "name",
+                                "会社の端末 " + run,
+                                "attributes",
+                                Map.of(),
+                                "customer",
+                                Map.of("kind", "COMPANY", "id", company)),
+                        admin),
+                "$.id");
+        assertThat(put("/api/settings/retention", FIVE_YEARS, admin)).hasStatusOk();
+        assertThat(JsonPath.<Integer>read(body(get("/api/settings/retention", admin)), "$.due.endedCompanies"))
+                .isPositive();
+
+        retention.tick();
+
+        assertThat(get("/api/requests/" + open, admin)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get("/api/requests/" + held, admin)).hasStatusOk();
+        assertThat(get("/api/assets/" + asset, admin)).hasStatus(HttpStatus.NOT_FOUND);
+        for (String customer : List.of(email("alice"), bob)) {
+            assertThat(jdbc.sql("SELECT count(*) FROM users WHERE email = :email")
+                            .param("email", customer)
+                            .query(Integer.class)
+                            .single())
+                    .isZero();
+        }
+        assertThat(jdbc.sql("""
+                        SELECT count(*) FROM users u
+                        JOIN organization_members m ON m.user_id = u.id
+                        WHERE m.organization_id = :organization::uuid AND u.display_name = '削除したお客様'
+                          AND u.deactivated_at IS NOT NULL AND u.password_hash IS NULL
+                        """)
+                        .param("organization", organization)
+                        .query(Integer.class)
+                        .single())
+                .isOne();
+        MvcTestResult log = get("/api/audit-log?area=USERS", admin);
+        assertThat(readAll(log, "$.entries[?(@.action == 'DATA_PURGED')].changes[*].after"))
+                .contains(open);
+        String purged = "$.entries[?(@.action == 'DATA_PURGED')].changes[?(@.field == '%s')].after";
+        assertThat(readAll(log, purged.formatted("deletedAssets"))).first().isNotEqualTo("0");
+        assertThat(readAll(log, purged.formatted("anonymizedCustomers"))).first().isEqualTo("2");
+
+        retention.tick();
+        assertThat(readAll(get("/api/audit-log?area=USERS", admin), "$.entries[?(@.action == 'DATA_PURGED')].id"))
+                .hasSameSizeAs(readAll(log, "$.entries[?(@.action == 'DATA_PURGED')].id"));
+    }
+
+    @Test
+    void aCompanyWithAContractThatEndedLatelyOrNeverEndsKeepsItsData() {
+        String key = submit("契約中の会社の依頼");
+        String service = serviceIdOf(itServiceKey);
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Tokyo"));
+        contract(service, today.minusYears(1), today.minusDays(90));
+        assertThat(put("/api/settings/retention", FIVE_YEARS, admin)).hasStatusOk();
+
+        retention.tick();
+        assertThat(get("/api/requests/" + key, admin)).hasStatusOk();
+
+        contract(service, today.minusYears(3), null);
+        assertThat(put("/api/settings/retention", policy(5, 3, 30, 0), admin)).hasStatusOk();
+        retention.tick();
+        assertThat(get("/api/requests/" + key, admin)).hasStatusOk();
+    }
+
+    @Test
+    void aHeldCompanyKeepsItsDataAfterItsContractsEnd() {
+        String key = submit("保留した会社の依頼");
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Tokyo"));
+        contract(serviceIdOf(itServiceKey), today.minusYears(1), today.minusDays(100));
+        assertThat(post("/api/legal-holds", Map.of("companyId", company), admin))
+                .hasStatusOk();
+        assertThat(put("/api/settings/retention", FIVE_YEARS, admin)).hasStatusOk();
+
+        retention.tick();
+
+        assertThat(get("/api/requests/" + key, admin)).hasStatusOk();
+        assertThat(jdbc.sql("SELECT count(*) FROM users WHERE email = :email")
+                        .param("email", email("alice"))
+                        .query(Integer.class)
+                        .single())
+                .isOne();
+    }
+
+    private void contract(String service, LocalDate startsOn, @Nullable LocalDate endsOn) {
+        Map<String, @Nullable Object> body = new HashMap<>();
+        body.put("serviceId", service);
+        body.put("companyId", company);
+        body.put("startsOn", startsOn.toString());
+        body.put("endsOn", endsOn == null ? null : endsOn.toString());
+        assertThat(post("/api/contracts", body, admin)).hasStatus(HttpStatus.CREATED);
+    }
+
     private int dueRequests() {
         return JsonPath.<Integer>read(body(post("/api/settings/retention/preview", FIVE_YEARS, admin)), "$.requests");
     }
@@ -290,8 +412,20 @@ class RetentionApiTest extends ApiTest {
     }
 
     private static Map<String, Integer> policy(int requestYears, int attachmentYears, int serviceFileDays) {
+        return policy(requestYears, attachmentYears, serviceFileDays, 90);
+    }
+
+    private static Map<String, Integer> policy(
+            int requestYears, int attachmentYears, int serviceFileDays, int endedCompanyDays) {
         return Map.of(
-                "requestYears", requestYears, "attachmentYears", attachmentYears, "serviceFileDays", serviceFileDays);
+                "requestYears",
+                requestYears,
+                "attachmentYears",
+                attachmentYears,
+                "serviceFileDays",
+                serviceFileDays,
+                "endedCompanyDays",
+                endedCompanyDays);
     }
 
     private String email(String who) {

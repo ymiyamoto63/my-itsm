@@ -8,6 +8,7 @@ import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.platform.organization.domain.CustomerScope;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -34,4 +35,6 @@ public interface Contracts {
     void changeTerms(ContractId id, ContractTerms terms);
 
     void delete(ContractId id);
+
+    List<CustomerCompanyId> companiesWhoseContractsAllEndedBefore(LocalDate day);
 }

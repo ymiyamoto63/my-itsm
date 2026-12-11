@@ -38,6 +38,7 @@ const lift = useLiftHold()
 const requestYears = ref(5)
 const attachmentYears = ref(5)
 const serviceFileDays = ref(90)
+const endedCompanyDays = ref(90)
 const companyId = ref('')
 const requestKey = ref('')
 const previewing = ref(false)
@@ -48,6 +49,7 @@ watch(
     requestYears.value = policy?.requestYears ?? 5
     attachmentYears.value = policy?.attachmentYears ?? 5
     serviceFileDays.value = policy?.serviceFileDays ?? 90
+    endedCompanyDays.value = policy?.endedCompanyDays ?? 90
   },
   { immediate: true },
 )
@@ -71,6 +73,7 @@ async function submit() {
     requestYears: requestYears.value,
     attachmentYears: attachmentYears.value,
     serviceFileDays: serviceFileDays.value,
+    endedCompanyDays: endedCompanyDays.value,
   }
   previewing.value = true
   try {
@@ -194,6 +197,21 @@ async function liftHold(hold: LegalHold) {
                 :class="[inputClass, 'max-w-32']"
               />
               <p class="text-xs text-muted">{{ t('retention.policy.serviceFileHint') }}</p>
+            </div>
+            <div class="space-y-1.5">
+              <label for="retention-ended-company-days" class="block text-sm font-medium">
+                {{ t('retention.policy.endedCompanyDays') }}
+              </label>
+              <input
+                id="retention-ended-company-days"
+                v-model.number="endedCompanyDays"
+                type="number"
+                min="0"
+                max="3650"
+                required
+                :class="[inputClass, 'max-w-32']"
+              />
+              <p class="text-xs text-muted">{{ t('retention.policy.endedCompanyHint') }}</p>
             </div>
             <div class="flex flex-wrap gap-2">
               <button

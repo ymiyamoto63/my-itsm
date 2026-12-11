@@ -1646,11 +1646,13 @@ interface Schemas {
   }
   "com.example.backend.servicedesk.retention.domain.PurgeCounts": {
     attachments: number
+    endedCompanies: number
     requests: number
     serviceFiles: number
   }
   "com.example.backend.servicedesk.retention.domain.RetentionPolicy": {
     attachmentYears: number
+    endedCompanyDays: number
     requestYears: number
     serviceFileDays: number
   }
@@ -1675,6 +1677,7 @@ interface Schemas {
   }
   "com.example.backend.servicedesk.retention.web.RetentionController.PolicyBody": {
     attachmentYears: number
+    endedCompanyDays: number
     requestYears: number
     serviceFileDays: number
   }
