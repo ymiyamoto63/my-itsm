@@ -39,7 +39,7 @@ updates:
       - dependency-name: '*'
         update-types: [version-update:semver-major]
   - package-ecosystem: docker-compose
-    directory: /
+    directories: [/, /deploy]
     schedule:
       interval: weekly
     ignore:

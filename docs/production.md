@@ -58,7 +58,7 @@ TLS はアプリの前に置くロードバランサーかリバースプロキ�
 
 ## バックアップと復元
 
-DB (PostgreSQL) が、依頼・添付ファイル・設定のすべてを持ちます。バックアップは DB のダンプ (`pg_dump` の custom 形式) で取ります。compose で動かすサーバーでは、リポジトリのディレクトリで次を使います。compose のファイルを足して動かしているときは、`COMPOSE="docker compose -f compose.yaml -f deploy/compose.deploy.yaml"` のように渡します。
+DB (PostgreSQL) が、依頼・添付ファイル・設定のすべてを持ちます。バックアップは DB のダンプ (`pg_dump` の custom 形式) で取ります。compose で動かすサーバーでは、リポジトリのディレクトリで次を使います。compose のファイルを足して動かしているときは、`COMPOSE="docker compose -f compose.yaml -f deploy/compose.deploy.yaml"` のように渡します (GitHub Actions でデプロイした VM は `.env` の `COMPOSE_FILE` で決まるので要りません)。
 
 | スクリプト | 内容 |
 | --- | --- |
