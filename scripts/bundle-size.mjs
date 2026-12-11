@@ -15,6 +15,6 @@ export function bundleSizeProblems(sizes, budgets = BUDGETS) {
     .filter(([kind, budget]) => (sizes[kind] ?? 0) > budget)
     .map(
       ([kind, budget]) =>
-        `the first page load needs ${sizes[kind]} bytes of gzipped ${kind}, over the budget of ${budget}: load the new code lazily (a route or a dynamic import), or raise the budget in scripts/bundle-size.mjs with the reason in docs/roadmap.md`,
+        `the first page load needs ${sizes[kind]} bytes of gzipped ${kind}, over the budget of ${budget}: load the new code lazily (a route or a dynamic import), or raise the budget in scripts/bundle-size.mjs with the reason in docs/decisions.md`,
     )
 }
