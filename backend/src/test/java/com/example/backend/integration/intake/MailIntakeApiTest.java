@@ -6,6 +6,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -318,6 +319,79 @@ class MailIntakeApiTest extends ApiTest {
 
         assertThat(readAll(get("/api/requests/" + key, customer), "$.participants[*].displayName"))
                 .containsExactly("ボブ");
+    }
+
+    @Test
+    void onlyCustomersTheItServiceServesTakePartByCopy() {
+        inOneCompany(customerEmail, otherEmail);
+        openPortalOnlyTo(itServiceKey, List.of(customerEmail), List.of(), admin);
+        String raw = mail(customerEmail, address, "契約の無い同僚", "")
+                .replace("To: Help <" + address + ">\r\n", "To: Help <" + address + ">\r\nCc: " + otherEmail + "\r\n");
+
+        String key = read(receive(raw), "$.request");
+
+        assertThat(readAll(get("/api/requests/" + key, customer), "$.participants"))
+                .isEmpty();
+    }
+
+    @Test
+    void aCopyAddsParticipantsAndMailCopiesOnlyUpToTheLimit() {
+        int run = RUNS.get();
+        List<String> colleagues = new ArrayList<>();
+        for (int i = 0; i < 21; i++) {
+            String colleague = "intake" + run + ".colleague" + i + "@example.com";
+            signedIn(colleague, "同僚 " + i, "CUSTOMER");
+            colleagues.add(colleague);
+        }
+        List<String> everyone = new ArrayList<>(colleagues);
+        everyone.add(customerEmail);
+        inOneCompany(everyone.toArray(String[]::new));
+        String key = read(receive(mail(customerEmail, address, "大勢で共有", "")), "$.request");
+        for (String colleague : colleagues.subList(0, 19)) {
+            assertThat(post("/api/requests/" + key + "/participants", Map.of("email", colleague), customer))
+                    .hasStatusOk();
+        }
+        for (int i = 0; i < 19; i++) {
+            assertThat(post(
+                            "/api/requests/" + key + "/mail-copies",
+                            Map.of("email", "intake" + run + ".copy" + i + "@example.com"),
+                            customer))
+                    .hasStatusOk();
+        }
+        String reply = mail(customerEmail, address, "Re: [" + key + "] 大勢で共有", "皆さんへ")
+                .replace(
+                        "To: Help <" + address + ">\r\n",
+                        "To: Help <" + address + ">\r\nCc: " + colleagues.get(19) + ", " + colleagues.get(20)
+                                + ", intake" + run + ".copy19@example.com, intake" + run + ".copy20@example.com\r\n");
+
+        assertThat(read(receive(reply), "$.outcome")).isEqualTo("COMMENTED");
+
+        assertThat(readAll(get("/api/requests/" + key, customer), "$.participants[*].displayName"))
+                .hasSize(20)
+                .contains("同僚 19")
+                .doesNotContain("同僚 20");
+        assertThat(readAll(get("/api/requests/" + key + "/mail-copies", customer), "$[*]"))
+                .hasSize(20)
+                .contains("intake" + run + ".copy19@example.com")
+                .doesNotContain("intake" + run + ".copy20@example.com");
+    }
+
+    @Test
+    void anEmptyReplyFromAMailCopyIsIgnoredAndARealOneMovesTheRequestUp() {
+        inOneCompany(customerEmail, otherEmail);
+        String copied = "intake" + RUNS.get() + ".quiet@example.com";
+        String raw = mail(customerEmail, address, "共有先の空の返信", "")
+                .replace("To: Help <" + address + ">\r\n", "To: Help <" + address + ">\r\nCc: " + copied + "\r\n");
+        String key = read(receive(raw), "$.request");
+        String touchedBefore = read(get("/api/requests/" + key, agent), "$.updatedAt");
+
+        assertThat(read(receive(mail(copied, address, "Re: [" + key + "] 共有先の空の返信", "")), "$.outcome"))
+                .isEqualTo("EMPTY_REPLY");
+        assertThat(read(get("/api/requests/" + key, agent), "$.updatedAt")).isEqualTo(touchedBefore);
+
+        assertThat(read(receive(mail(copied, address, "Re: [" + key + "] 共有先の空の返信", "見ました")), "$.outcome"))
+                .isEqualTo("COMMENTED");
+        assertThat(read(get("/api/requests/" + key, agent), "$.updatedAt")).isNotEqualTo(touchedBefore);
     }
 
     @Test
