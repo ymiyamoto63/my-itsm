@@ -5,7 +5,8 @@ IT サービスマネジメント (ITSM) のサービスデスクです。提供
 | ドキュメント | 内容 |
 | --- | --- |
 | [docs/architecture.md](docs/architecture.md) | コードの構成と、CI が強制する品質チェック |
-| [docs/roadmap.md](docs/roadmap.md) | フェーズの計画と進捗、各フェーズの設計 |
+| [docs/roadmap.md](docs/roadmap.md) | これから作るフェーズの計画と進捗、設計、見送ったもの |
+| [docs/decisions.md](docs/decisions.md) | 点検で受け入れたことと、条件付きの見送り |
 | [docs/db/README.md](docs/db/README.md) | DB の論理設計と物理設計 (ドメインごとのファイルの目次) |
 | [docs/demo.md](docs/demo.md) | インターネットに公開してデモをする手順 (VM へのデプロイを含む) |
 | [docs/production.md](docs/production.md) | 本番で動かすときの設定 (環境変数、HTTPS、死活監視、ログ) |

@@ -61,9 +61,9 @@ public class PasswordSetup {
         UserAccount account = accountFor(token);
         users.setPasswordHash(account.user().id(), encoder.encode(password.value()));
         setups.clear(account.user().id());
+        tokens.deleteAll(account.user().id());
         LOG.info(
-                "API_TOKEN_REVOKED all {} of {} with the password setup",
-                tokens.deleteAll(account.user().id()),
+                "API_TOKEN_REVOKED all of {} with the password setup",
                 account.user().id().value());
     }
 

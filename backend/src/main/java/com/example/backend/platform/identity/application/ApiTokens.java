@@ -18,7 +18,7 @@ public interface ApiTokens {
 
     boolean delete(UserId user, ApiTokenId id);
 
-    int deleteAll(UserId user);
+    void deleteAll(UserId user);
 
     void deleteExpired(UserId user, Instant now);
 
