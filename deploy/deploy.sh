@@ -7,10 +7,14 @@ cd "$app_dir"
 
 gunzip -c images.tar.gz | docker load
 rm -f images.tar.gz
-sed -i '/^IMAGE_TAG=/d' .env
-printf 'IMAGE_TAG=%s\n' "$tag" >> .env
+compose_file=compose.yaml:deploy/compose.deploy.yaml
+if grep -q '^APP_BASE_URL=https://' .env; then
+  compose_file="$compose_file:deploy/compose.https.yaml"
+fi
+sed -i '/^IMAGE_TAG=/d; /^COMPOSE_FILE=/d' .env
+printf 'IMAGE_TAG=%s\nCOMPOSE_FILE=%s\n' "$tag" "$compose_file" >> .env
 
-docker compose -f compose.yaml -f deploy/compose.deploy.yaml up \
+docker compose up \
   --detach --no-build --remove-orphans --wait --wait-timeout 600
 
 docker images --format '{{.Repository}}:{{.Tag}}' \

@@ -3320,6 +3320,15 @@ SLA の目標が優先度ごとの 1 組しかなく、障害と問い合わせ�
 - マニュアル: アプリの機能と使い方は変わらないので変えていない。
 - 再発防止: 消したスクリプトやフォルダを文書が指し続けると、すでにある `scripts/check-doc-references.mjs` が落ちる。新しい検査は足していない。
 
+## デモの VM の HTTPS (2026-12-11)
+
+Azure の VM のデモを、費用をかけずに HTTPS で開けるようにした。
+
+- リポジトリの変数 `DEPLOY_BASE_URL` が `https://` で始まるとき、`deploy/deploy.sh` が `deploy/compose.https.yaml` を足して、Caddy を Web の前に置く。Caddy が Let's Encrypt から無料の証明書を取って更新し、80 番は HTTPS へ転送する。証明書は Docker のボリュームに残し、デプロイのたびに取り直さない。ホスト名は Azure の公開 IP の DNS 名 (`<ラベル>.<リージョン>.cloudapp.azure.com`) を使い、ドメインは買わない。
+- 使う compose のファイルを `/opt/my-itsm/.env` の `COMPOSE_FILE` に書くようにした。VM の上では `-f` を並べずに `docker compose ps` などで操作できる。
+- アプリは前から `X-Forwarded-Proto` を通して受け取る (nginx と `server.forward-headers-strategy`) ので、アプリの変更は無い。
+- 検証: `deploy/compose.https.yaml` を重ねた compose の設定の展開 (Web のポートが消え、Caddy が 80 と 443 を持つ)、Caddy の設定の変換、仮の Web を置いた Caddy で HTTPS の転送 (`X-Forwarded-Proto: https`) と HTTP からの転送 (308)。`scripts/deploy-script.test.mjs` に HTTP と HTTPS の `COMPOSE_FILE` のテストを足し、直す前の `deploy.sh` で落ちることを確かめた。Dependabot が `deploy/` の compose のイメージも更新するようにした。
+
 ## 外部のレビューの指摘の検証 (2026-12-11)
 
 - 背景: ユーザーが外部の品質・セキュリティの静的レビュー (指摘 F-01 から F-13) を渡し、指摘ごとに妥当かを今の main で確かめ、要るものを直すよう依頼した。F-08 (供給網) は別の作業で扱う。レビューは別の場所に移したリポジトリのコミットを対象にしており、CodeQL のジョブを外したという記述 (F-08 と付録 A の 2 件目) はこのリポジトリには当たらない (CI に CodeQL のジョブがある)。

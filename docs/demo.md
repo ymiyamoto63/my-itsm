@@ -13,13 +13,13 @@
 1. Actions でバックエンドと Web のイメージをビルドし (依存の層は Actions のキャッシュから使う)、`docker save` で 1 つのファイルにする
 2. SSH で VM に入り、`deploy/bootstrap.sh` を実行する。Docker と compose が無ければ入れ、ログの量に上限を付け、メモリが 4 GB 未満で swap が無ければ 2 GB の swap を作る。`/opt/my-itsm/.env` に DB のパスワードとメールの受信のトークンを乱数で作る (初回だけ。以後は同じ値を使う)。何度実行しても同じ状態になる
 3. イメージと `compose.yaml`、`deploy/` を `/opt/my-itsm` に送り、`deploy/deploy.sh` がイメージを読み込んで `docker compose up --wait` で起動する。古いイメージは消す
-4. Actions から `http://<VM>/readyz` が応答することを確かめる
+4. Actions から `<アプリの URL>/readyz` が応答することを確かめる
 
 VM で動くのは Docker だけで、ビルドはしません。DB のデータは VM の Docker のボリュームにあり、デプロイしても消えません。コンテナは VM を再起動しても自動で起動します。
 
 ### 公開されるもの
 
-- アプリ: `http://<VM の IP>/` (80 番)。HTTPS ではありません
+- アプリ: 既定は `http://<VM の IP>/` (80 番)。下の「HTTPS にする」をすると `https://<DNS 名>/` (443 番) になり、80 番は HTTPS へ転送します
 - Mailpit (送ったメールを見る画面) は VM の中 (`127.0.0.1:8025`) だけで開いています。手元から見るときは `ssh -L 8025:localhost:8025 <ユーザー>@<VM の IP>` でつなぎ、http://localhost:8025 を開きます
 
 アプリは開発用のプロファイル (`dev`) で動きます。開発用のサンプルのデータとアカウント (パスワードは `password`) が入るので、URL を知っている人は誰でもログインできます。見せてよいデータだけを入れてください。README に載っている管理者の API トークン (`mitsm_dev-admin-api-token`) も使えるので、URL を知っている人は管理者として操作できます。VM のネットワークの設定 (Azure なら NSG) で、80 番に入れる送信元の IP アドレスを、見せる相手に絞ってください。AI アシスタントの API キーを `.env` に書くと、その人たちの質問の費用もかかります。
@@ -55,7 +55,7 @@ VM のユーザー名を `azureuser`、IP を `203.0.113.10` (例) として書�
    | Variable | `DEPLOY_USER` | `azureuser` |
    | Variable | `DEPLOY_KNOWN_HOSTS` | `known_hosts.txt` の中身 |
    | Variable (任意) | `DEPLOY_SSH_PORT` | SSH のポート。既定は `22` |
-   | Variable (任意) | `DEPLOY_BASE_URL` | アプリの URL (メールのリンクに使う)。既定は `http://<DEPLOY_HOST>` |
+   | Variable (任意) | `DEPLOY_BASE_URL` | アプリの URL (メールのリンクに使う)。既定は `http://<DEPLOY_HOST>`。`https://` で始めると HTTPS で公開する (下の「HTTPS にする」) |
 
    ```bash
    gh secret set DEPLOY_SSH_KEY < my-itsm-deploy
@@ -69,6 +69,17 @@ VM のユーザー名を `azureuser`、IP を `203.0.113.10` (例) として書�
 
 `DEPLOY_USER` は、パスワードなしで `sudo` を使えるユーザーにします (Azure の VM を作ったときのユーザーはそうなっています)。
 
+### HTTPS にする
+
+費用はかかりません。Azure の公開 IP に付けられる無料の DNS 名 (`<ラベル>.<リージョン>.cloudapp.azure.com`) を使い、証明書は [Caddy](https://caddyserver.com/) が Let's Encrypt から無料で取って、期限の前に自動で更新します。
+
+1. Azure ポータルで VM の「パブリック IP アドレス」を開き、「構成」の「DNS 名ラベル」に名前 (例: `my-itsm-demo`) を入れて保存する。`my-itsm-demo.japaneast.cloudapp.azure.com` のような DNS 名ができる
+2. ネットワーク セキュリティ グループの受信の規則で、443 番 (TCP。HTTP/3 も使うなら UDP も) を送信元「Any」で開ける。80 番は証明書の取得 (Let's Encrypt からの確認) と HTTPS への転送に使うので、開けたままにする
+3. リポジトリの変数 `DEPLOY_BASE_URL` を `https://<DNS 名>` にする (`gh variable set DEPLOY_BASE_URL --body https://my-itsm-demo.japaneast.cloudapp.azure.com`)
+4. Actions の「Deploy」→「Run workflow」で実行する
+
+`DEPLOY_BASE_URL` が `https://` で始まると、`deploy/deploy.sh` が `deploy/compose.https.yaml` を足して、Caddy (`deploy/Caddyfile`) を Web の前に置きます。Caddy が 80 番と 443 番を受け、Web はポートを公開しません。証明書は Docker のボリューム (`caddy-data`) に残るので、デプロイのたびには取り直しません。HTTP に戻すときは、`DEPLOY_BASE_URL` を消して「Run workflow」を実行します (Caddy は止まって消え、Web が 80 番に戻ります)。
+
 ### VM を差し替える
 
 新しい VM で上の 2 と 3 をして、`DEPLOY_HOST` と `DEPLOY_KNOWN_HOSTS` (ユーザー名が違えば `DEPLOY_USER` も) を書き換え、「Run workflow」で実行します。新しい VM には Docker の準備から自動でされます。DB のデータは前の VM に残り、新しい VM には移りません (新しい VM は開発用のデータから始まります)。
@@ -77,9 +88,11 @@ VM のユーザー名を `azureuser`、IP を `203.0.113.10` (例) として書�
 
 ```bash
 cd /opt/my-itsm
-sudo docker compose -f compose.yaml -f deploy/compose.deploy.yaml ps
-sudo docker compose -f compose.yaml -f deploy/compose.deploy.yaml logs --follow backend
+sudo docker compose ps
+sudo docker compose logs --follow backend
 ```
+
+使う compose のファイルは、デプロイのときに `.env` の `COMPOSE_FILE` に書くので、`-f` を並べる必要はありません。
 
 DB のパスワードなどは `/opt/my-itsm/.env` (root だけが読める) にあります。データを消して初めからにするときは、`down --volumes` してから「Run workflow」を実行します。
 
