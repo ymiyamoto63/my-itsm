@@ -105,7 +105,7 @@ async function remove(file: ServiceFile) {
             <span class="rounded-full px-2 py-0.5 font-medium" :class="stateClass(file)">
               {{ t(`serviceFile.state.${file.state}`) }}
             </span>
-            <span v-if="expired(file)" class="rounded-full bg-sunken px-2 py-0.5 text-muted">
+            <span v-if="expired(file)" class="rounded-full bg-sunken px-2 py-0.5 text-secondary">
               {{ t('serviceFile.expired') }}
             </span>
             <span class="text-muted">{{ t(`knowledge.audience.${file.audience}`) }}</span>

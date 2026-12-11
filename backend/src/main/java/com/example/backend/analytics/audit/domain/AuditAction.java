@@ -69,7 +69,11 @@ public enum AuditAction {
     MONTHLY_REPORT_CHANGED(AuditArea.USERS),
     CHANGE_FREEZE_ADDED(AuditArea.SERVICES),
     CHANGE_FREEZE_REMOVED(AuditArea.SERVICES),
-    MAINTENANCE_WINDOWS_CHANGED(AuditArea.USERS);
+    MAINTENANCE_WINDOWS_CHANGED(AuditArea.USERS),
+    RETENTION_CHANGED(AuditArea.USERS),
+    LEGAL_HOLD_PLACED(AuditArea.USERS),
+    LEGAL_HOLD_LIFTED(AuditArea.USERS),
+    DATA_PURGED(AuditArea.USERS);
 
     private final AuditArea area;
 

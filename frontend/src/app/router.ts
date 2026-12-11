@@ -20,6 +20,7 @@ import { majorIncidentRoutes } from '@/features/itsm/major-incident'
 import { problemRoutes } from '@/features/itsm/problem'
 import { onBehalfRoutes } from '@/features/service-desk/on-behalf'
 import { auditLogRoutes } from '@/features/analytics/audit-log'
+import { retentionRoutes } from '@/features/service-desk/retention'
 import { userAdminRoutes } from '@/features/platform/user-admin'
 import { brandingRoutes } from '@/features/platform/branding'
 import { myWorkRoutes } from '@/features/analytics/my-work'
@@ -58,6 +59,7 @@ export function createAppRouter(
       ...userAdminRoutes,
       ...brandingRoutes,
       ...auditLogRoutes,
+      ...retentionRoutes,
       ...announcementRoutes,
       ...contractRoutes,
       ...majorIncidentRoutes,

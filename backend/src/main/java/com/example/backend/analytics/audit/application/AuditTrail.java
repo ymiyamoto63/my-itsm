@@ -24,11 +24,17 @@ import com.example.backend.platform.organization.domain.CustomerCompanyChanged;
 import com.example.backend.platform.organization.domain.OrganizationChanged;
 import com.example.backend.platform.workflow.domain.ItServiceProcessChanged;
 import com.example.backend.selfservice.announcement.domain.AnnouncementChanged;
+import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.servicedesk.requestimport.domain.PastRequestsImported;
+import com.example.backend.servicedesk.retention.domain.DataPurged;
+import com.example.backend.servicedesk.retention.domain.LegalHoldChanged;
+import com.example.backend.servicedesk.retention.domain.RetentionChanged;
+import com.example.backend.servicedesk.retention.domain.RetentionPolicy;
 import com.example.backend.shared.domain.SettingChange;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
@@ -107,6 +113,59 @@ class AuditTrail {
                 AuditAction.PAST_REQUESTS_IMPORTED,
                 imported.itService().value(),
                 List.of(new SettingChange("requests", "", String.valueOf(imported.count()))));
+    }
+
+    @EventListener
+    void retentionChanged(RetentionChanged change) {
+        RetentionPolicy before = change.before();
+        RetentionPolicy after = change.after();
+        log.record(
+                change.actor(),
+                AuditAction.RETENTION_CHANGED,
+                "",
+                List.of(
+                        new SettingChange(
+                                "requestYears",
+                                before == null ? "" : String.valueOf(before.requestYears()),
+                                after == null ? "" : String.valueOf(after.requestYears())),
+                        new SettingChange(
+                                "attachmentYears",
+                                before == null ? "" : String.valueOf(before.attachmentYears()),
+                                after == null ? "" : String.valueOf(after.attachmentYears())),
+                        new SettingChange(
+                                "serviceFileDays",
+                                before == null ? "" : String.valueOf(before.serviceFileDays()),
+                                after == null ? "" : String.valueOf(after.serviceFileDays()))));
+    }
+
+    @EventListener
+    void legalHoldChanged(LegalHoldChanged change) {
+        log.record(
+                change.actor(),
+                change.placed() ? AuditAction.LEGAL_HOLD_PLACED : AuditAction.LEGAL_HOLD_LIFTED,
+                change.target(),
+                List.of());
+    }
+
+    @EventListener
+    void dataPurged(DataPurged purged) {
+        log.record(
+                purged.actor(),
+                AuditAction.DATA_PURGED,
+                "",
+                List.of(
+                        new SettingChange(
+                                "deletedRequestCount",
+                                "",
+                                String.valueOf(purged.requests().size())),
+                        new SettingChange(
+                                "deletedRequests",
+                                "",
+                                purged.requests().stream()
+                                        .map(RequestKey::value)
+                                        .collect(Collectors.joining(" "))),
+                        new SettingChange("deletedAttachments", "", String.valueOf(purged.attachments())),
+                        new SettingChange("deletedServiceFiles", "", String.valueOf(purged.serviceFiles()))));
     }
 
     @EventListener

@@ -39,4 +39,15 @@ describe('shared classes', () => {
 
     expect(styledHeads).toEqual([])
   })
+
+  it('do not put the faintest text on the sunken background, which falls below the contrast ratio', () => {
+    const faint = sources.flatMap(([file, source]) =>
+      [...source.matchAll(/class="([^"]*)"/g)]
+        .map(([, classList]) => (classList ?? '').split(/\s+/))
+        .filter((names) => names.includes('bg-sunken') && names.includes('text-muted'))
+        .map((names) => `${file}: ${names.join(' ')}`),
+    )
+
+    expect(faint).toEqual([])
+  })
 })

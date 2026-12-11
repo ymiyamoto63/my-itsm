@@ -157,6 +157,21 @@ class JdbcServiceFiles implements ServiceFiles {
                 .update();
     }
 
+    @Override
+    public int countExpiredBefore(Instant before) {
+        return jdbc.sql("SELECT count(*) FROM service_files WHERE expires_at < :before")
+                .param("before", OffsetDateTime.ofInstant(before, ZoneOffset.UTC))
+                .query(Integer.class)
+                .single();
+    }
+
+    @Override
+    public int deleteExpiredBefore(Instant before) {
+        return jdbc.sql("DELETE FROM service_files WHERE expires_at < :before")
+                .param("before", OffsetDateTime.ofInstant(before, ZoneOffset.UTC))
+                .update();
+    }
+
     private static ServiceFile file(ResultSet rs, int rowNum) throws SQLException {
         String requestService = rs.getString("request_service");
         return new ServiceFile(

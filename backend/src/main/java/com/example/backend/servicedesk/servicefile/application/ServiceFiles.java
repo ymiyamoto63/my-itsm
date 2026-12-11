@@ -8,6 +8,7 @@ import com.example.backend.servicedesk.servicefile.domain.FileState;
 import com.example.backend.servicedesk.servicefile.domain.ServiceFile;
 import com.example.backend.servicedesk.servicefile.domain.ServiceFileDraft;
 import com.example.backend.servicedesk.servicefile.domain.ServiceFileId;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -33,4 +34,8 @@ public interface ServiceFiles {
     void conclude(ServiceFileId id, FileState state);
 
     void delete(ItServiceId itService, ServiceFileId id);
+
+    int countExpiredBefore(Instant before);
+
+    int deleteExpiredBefore(Instant before);
 }

@@ -11,17 +11,55 @@
     {
       "id": "R58-2-2",
       "behavior": "依頼のメールの共有先は 20 件まで",
-      "tests": ["ParticipantApiTest#aRequestIsCopiedToAtMostTwentyAddresses"]
+      "tests": [
+        "ParticipantApiTest#aRequestIsCopiedToAtMostTwentyAddresses"
+      ]
     },
     {
       "id": "R58-2-3",
       "behavior": "差出人を確かめられた報告者か担当者のメールの CC にある、アカウントの無いアドレスを共有先にする",
-      "tests": ["MailIntakeApiTest#customersInTheCopyOfTheMailTakePart", "MailIntakeApiTest#onlyAVerifiedReporterOrAgentSharesARequestByCopy"]
+      "tests": [
+        "MailIntakeApiTest#customersInTheCopyOfTheMailTakePart",
+        "MailIntakeApiTest#onlyAVerifiedReporterOrAgentSharesARequestByCopy"
+      ]
     },
     {
       "id": "R58-2-4",
       "behavior": "共有先からの返信は、お客様に見えない社内メモとして依頼に残し、担当者に知らせる",
-      "tests": ["MailIntakeApiTest#aReplyFromAMailCopyBecomesAnInternalNoteForTheAssignee"]
+      "tests": [
+        "MailIntakeApiTest#aReplyFromAMailCopyBecomesAnInternalNoteForTheAssignee"
+      ]
+    },
+    {
+      "id": "R59-1-1",
+      "behavior": "管理者だけが、データの保存期間と削除の保留を決められる",
+      "tests": [
+        "RetentionApiTest#onlyAnAdminSetsTheRetentionAndTheHolds",
+        "frontend/e2e/retention.spec.ts > an admin sets how long data is kept and holds a company back from deletion"
+      ]
+    },
+    {
+      "id": "R59-1-2",
+      "behavior": "添付ファイルの保存期間は依頼の保存期間より長くできない",
+      "tests": [
+        "RetentionApiTest#attachmentsAreNotKeptLongerThanRequests"
+      ]
+    },
+    {
+      "id": "R59-1-3",
+      "behavior": "毎日の削除は、保存期間を過ぎた終わった依頼、古い添付ファイル、公開の期限を過ぎた配布ファイルを消し、削除の保留を付けた依頼と顧客企業の依頼は残す",
+      "tests": [
+        "RetentionApiTest#theDailyRunDeletesClosedRequestsPastTheRetentionExceptHeldOnes",
+        "RetentionApiTest#aHoldOnTheCompanyKeepsTheRequestsOfItsCustomers",
+        "RetentionApiTest#oldAttachmentsAndExpiredServiceFilesAreDeletedToo"
+      ]
+    },
+    {
+      "id": "R59-1-4",
+      "behavior": "削除の保留は、ある顧客企業か依頼のどちらか 1 つに付ける",
+      "tests": [
+        "RetentionApiTest#aHoldNamesExactlyOneThingThatExists"
+      ]
     }
   ]
 }

@@ -1,0 +1,51 @@
+CREATE TABLE retention_policies (
+    id boolean PRIMARY KEY DEFAULT true,
+    request_years integer NOT NULL,
+    attachment_years integer NOT NULL,
+    service_file_days integer NOT NULL,
+    set_by uuid NOT NULL REFERENCES users (id),
+    CONSTRAINT retention_policies_has_one_row CHECK (id),
+    CONSTRAINT retention_policies_request_years_in_range CHECK (request_years BETWEEN 1 AND 30),
+    CONSTRAINT retention_policies_attachment_years_in_range CHECK (attachment_years BETWEEN 1 AND request_years),
+    CONSTRAINT retention_policies_service_file_days_in_range CHECK (service_file_days BETWEEN 0 AND 3650)
+);
+
+CREATE INDEX retention_policies_set_by_idx ON retention_policies (set_by);
+
+CREATE TABLE legal_holds (
+    id uuid PRIMARY KEY DEFAULT uuidv7(),
+    company_id uuid REFERENCES customer_companies (id) ON DELETE CASCADE,
+    request_id uuid REFERENCES service_requests (id) ON DELETE CASCADE,
+    placed_by uuid NOT NULL REFERENCES users (id),
+    placed_at timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT legal_holds_target_is_one CHECK (num_nonnulls(company_id, request_id) = 1),
+    CONSTRAINT legal_holds_company_id_key UNIQUE (company_id),
+    CONSTRAINT legal_holds_request_id_key UNIQUE (request_id)
+);
+
+CREATE INDEX legal_holds_placed_by_idx ON legal_holds (placed_by);
+
+CREATE INDEX attachments_uploaded_at_idx ON attachments (uploaded_at);
+
+ALTER TABLE audit_entries
+    DROP CONSTRAINT audit_entries_action_is_known,
+    ADD CONSTRAINT audit_entries_action_is_known CHECK (action IN (
+    'USER_INVITED', 'ACCOUNT_CHANGED', 'SIGN_UP_CHANGED', 'ASSISTANT_CHANGED', 'SERVICE_DESK_RENAMED', 'BRAND_COLOR_CHANGED',
+    'LOGO_CHANGED', 'LOGO_REMOVED', 'CUSTOMER_COMPANY_CREATED', 'CUSTOMER_COMPANY_RENAMED',
+    'CUSTOMER_COMPANY_DELETED', 'DEPARTMENT_CREATED', 'DEPARTMENT_CHANGED', 'DEPARTMENT_DELETED',
+    'DEPARTMENT_DOCUMENT_ADDED', 'DEPARTMENT_DOCUMENT_DELETED',
+    'ORGANIZATION_CREATED', 'ORGANIZATION_RENAMED', 'ORGANIZATION_DELETED', 'ORGANIZATION_MOVED',
+    'ORGANIZATION_MEMBER_ADDED', 'ORGANIZATION_MEMBER_REMOVED', 'SERVICE_CREATED',
+    'SERVICE_DETAILS_CHANGED', 'PORTAL_CHANGED', 'CALENDAR_CHANGED', 'REQUEST_TYPE_CREATED',
+    'REQUEST_TYPE_CHANGED', 'REQUEST_TYPE_DELETED', 'EMAIL_CHANNEL_CHANGED',
+    'EMAIL_CHANNEL_DELETED', 'WEBHOOK_CREATED', 'WEBHOOK_DELETED', 'ON_CALL_CHANGED',
+    'ON_CALL_DELETED', 'ALERT_INTEGRATION_CREATED', 'ALERT_INTEGRATION_DELETED',
+    'ESCALATION_CHANGED', 'TEAM_CREATED', 'TEAM_CHANGED', 'TEAM_DELETED', 'STAFF_FIELDS_CHANGED',
+    'SLA_METRICS_CHANGED', 'WORKFLOW_CHANGED', 'SLA_GOALS_CHANGED', 'CUSTOMER_NOTICE_CHANGED',
+    'CUSTOMER_NOTICE_RESET', 'AUTOMATION_RULE_CREATED', 'AUTOMATION_RULE_CHANGED',
+    'AUTOMATION_RULE_DELETED', 'ASSET_TYPE_CREATED', 'ASSET_TYPE_CHANGED', 'ASSET_TYPE_DELETED',
+    'ANNOUNCEMENT_CREATED', 'ANNOUNCEMENT_CHANGED', 'ANNOUNCEMENT_DELETED', 'ANNOUNCEMENT_NOTIFIED',
+    'SERVICE_CHANGED', 'CONTRACT_CREATED', 'CONTRACT_CHANGED', 'CONTRACT_DELETED', 'PAST_REQUESTS_IMPORTED',
+    'MONTHLY_REPORT_CHANGED', 'CHANGE_FREEZE_ADDED', 'CHANGE_FREEZE_REMOVED', 'MAINTENANCE_WINDOWS_CHANGED',
+    'RETENTION_CHANGED', 'LEGAL_HOLD_PLACED', 'LEGAL_HOLD_LIFTED', 'DATA_PURGED'
+    ));

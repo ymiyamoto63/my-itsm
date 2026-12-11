@@ -586,6 +586,47 @@ erDiagram
 | 顧客企業 | `company_id` | |
 | 組織 | `organization_id` | |
 
+## 保存期間と削除の保留
+
+終わった依頼や古い添付ファイル、公開の期限を過ぎた配布ファイルを消すまでの期間と、期間を過ぎても消さない保留。毎日 1 回、期間を過ぎたものを消す。
+
+```mermaid
+erDiagram
+    retention_policies["データの保存期間"]
+    legal_holds["削除の保留"]
+    customer_companies["顧客企業 [platform]"]
+    users["利用者 [platform]"]
+    service_requests["依頼"]
+    customer_companies |o--o| legal_holds : "顧客企業"
+    users ||--o{ legal_holds : "保留した人"
+    service_requests |o--o| legal_holds : "依頼"
+    users ||--o{ retention_policies : "決めた人"
+```
+
+### データの保存期間 (`retention_policies`)
+
+アプリ全体で 1 行だけ。行が無ければ何も消さない。管理者が決める。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 1 行目の印 | `id` | いつも真 |
+| 依頼の保存年数 | `request_years` | 1 から 30 年。解決か完了の依頼のうち、最後の更新からこの年数が過ぎたものを消す |
+| 添付ファイルの保存年数 | `attachment_years` | 1 年から依頼の保存年数まで。アップロードからこの年数が過ぎた添付ファイルを消す |
+| 配布ファイルを残す日数 | `service_file_days` | 0 から 3650 日。公開の期限からこの日数が過ぎた配布ファイルを消す |
+| 決めた人 | `set_by` | 監査ログに残す削除の記録は、この人の名前で残す |
+
+### 削除の保留 (`legal_holds`)
+
+保存期間を過ぎても消さない顧客企業か依頼。どちらか一方を持ち、同じものは 1 つだけ。顧客企業を保留すると、その会社のお客様が出した依頼と、その会社か組織に共有した依頼を消さない。顧客企業や依頼を消すと消える。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 保留 ID | `id` | |
+| 顧客企業 | `company_id` | |
+| 依頼 | `request_id` | |
+| 保留した人 | `placed_by` | |
+| 保留した日時 | `placed_at` | |
+
 ## 物理設計
 
 この節は `node scripts/check-db-docs.mjs --write` が、Flyway のマイグレーションを使い捨ての PostgreSQL に適用し、そのカタログから生成する。手で編集しない。表と列の論理名は前半の論理設計から取る。CI はマイグレーションとこの節が食い違うと失敗する。ほかのドメインの表への参照には `[ドメイン]` を付ける。DBMS とすべての表の一覧は [DB の設計書](README.md) にある。
@@ -624,6 +665,8 @@ erDiagram
 | [`satisfaction_ratings`](#satisfaction_ratings) | 満足度の評価 | 対応の支援 | `V22__create_satisfaction_ratings.sql` |
 | [`service_files`](#service_files) | 配布ファイル | 配布ファイル | `V129__add_service_files.sql` |
 | [`service_file_customers`](#service_file_customers) | 配布ファイルの顧客 | 配布ファイル | `V129__add_service_files.sql` |
+| [`retention_policies`](#retention_policies) | データの保存期間 | 保存期間と削除の保留 | `V143__add_retention.sql` |
+| [`legal_holds`](#legal_holds) | 削除の保留 | 保存期間と削除の保留 | `V143__add_retention.sql` |
 
 ### 依頼 の表
 
@@ -827,6 +870,7 @@ erDiagram
 | `attachments_activity_id_idx` |  |  | `btree (activity_id)` |
 | `attachments_pkey` | 一意 | 制約 | `btree (id)` |
 | `attachments_request_id_idx` |  |  | `btree (request_id)` |
+| `attachments_uploaded_at_idx` |  |  | `btree (uploaded_at)` |
 | `attachments_uploader_id_idx` |  |  | `btree (uploader_id)` |
 
 #### request_participants
@@ -1589,3 +1633,68 @@ erDiagram
 | `service_file_customers_company` |  |  | `btree (company_id)` |
 | `service_file_customers_key` | 一意 |  | `btree (file_id, COALESCE(company_id, organization_id))` |
 | `service_file_customers_organization` |  |  | `btree (organization_id)` |
+
+### 保存期間と削除の保留 の表
+
+#### retention_policies
+
+論理名: データの保存期間 / 主題領域: 保存期間と削除の保留 / 作成したマイグレーション: `V143__add_retention.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `id` | 1 行目の印 | `boolean` | NOT NULL | `true` | PK |
+| 2 | `request_years` | 依頼の保存年数 | `integer` | NOT NULL |  |  |
+| 3 | `attachment_years` | 添付ファイルの保存年数 | `integer` | NOT NULL |  |  |
+| 4 | `service_file_days` | 配布ファイルを残す日数 | `integer` | NOT NULL |  |  |
+| 5 | `set_by` | 決めた人 | `uuid` | NOT NULL |  | FK |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `retention_policies_attachment_years_in_range` | 検査 |  | `CHECK (((attachment_years >= 1) AND (attachment_years <= request_years)))` |
+| `retention_policies_has_one_row` | 検査 |  | `CHECK (id)` |
+| `retention_policies_request_years_in_range` | 検査 |  | `CHECK (((request_years >= 1) AND (request_years <= 30)))` |
+| `retention_policies_service_file_days_in_range` | 検査 |  | `CHECK (((service_file_days >= 0) AND (service_file_days <= 3650)))` |
+| `retention_policies_set_by_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (set_by) REFERENCES users(id)` |
+| `retention_policies_pkey` | 主キー |  | `PRIMARY KEY (id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `retention_policies_pkey` | 一意 | 制約 | `btree (id)` |
+| `retention_policies_set_by_idx` |  |  | `btree (set_by)` |
+
+#### legal_holds
+
+論理名: 削除の保留 / 主題領域: 保存期間と削除の保留 / 作成したマイグレーション: `V143__add_retention.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `id` | 保留 ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 2 | `company_id` | 顧客企業 | `uuid` | NULL |  | FK, UQ |
+| 3 | `request_id` | 依頼 | `uuid` | NULL |  | FK, UQ |
+| 4 | `placed_by` | 保留した人 | `uuid` | NOT NULL |  | FK |
+| 5 | `placed_at` | 保留した日時 | `timestamp with time zone` | NOT NULL | `now()` |  |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `legal_holds_target_is_one` | 検査 |  | `CHECK ((num_nonnulls(company_id, request_id) = 1))` |
+| `legal_holds_company_id_fkey` | 外部キー | [`customer_companies`](platform.md#customer_companies) [platform] | `FOREIGN KEY (company_id) REFERENCES customer_companies(id) ON DELETE CASCADE` |
+| `legal_holds_placed_by_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (placed_by) REFERENCES users(id)` |
+| `legal_holds_request_id_fkey` | 外部キー | [`service_requests`](#service_requests) | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
+| `legal_holds_pkey` | 主キー |  | `PRIMARY KEY (id)` |
+| `legal_holds_company_id_key` | 一意 |  | `UNIQUE (company_id)` |
+| `legal_holds_request_id_key` | 一意 |  | `UNIQUE (request_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `legal_holds_company_id_key` | 一意 | 制約 | `btree (company_id)` |
+| `legal_holds_pkey` | 一意 | 制約 | `btree (id)` |
+| `legal_holds_placed_by_idx` |  |  | `btree (placed_by)` |
+| `legal_holds_request_id_key` | 一意 | 制約 | `btree (request_id)` |
