@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.sql.DataSource;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -136,6 +137,36 @@ class RequestLinkApiTest extends ApiTest {
 
         assertThat(readAll(get("/api/requests/" + duplicate + "/activity", reporter), "$[*].change.body"))
                 .anySatisfy(body -> assertThat(body.toString()).contains(original, "VPN につながらない"));
+    }
+
+    @Test
+    void closingASharedRequestAsADuplicateNamesTheOriginalOnlyWhenItIsSharedWithTheSameOrganization() {
+        long id = System.nanoTime();
+        String branch = read(post("/api/organizations", Map.of("name", "共有の拠点 " + id), admin), "$.id");
+        String otherBranch = read(post("/api/organizations", Map.of("name", "別の拠点 " + id), admin), "$.id");
+
+        assertThat(closedAsDuplicateNaming(branch, null)).isFalse();
+        assertThat(closedAsDuplicateNaming(branch, otherBranch)).isFalse();
+        assertThat(closedAsDuplicateNaming(branch, branch)).isTrue();
+    }
+
+    private boolean closedAsDuplicateNaming(String duplicateSharedWith, @Nullable String originalSharedWith) {
+        String original = submit("共有のプリンターが動かない");
+        String duplicate = submit("共有の印刷ができない");
+        shareWith(duplicate, duplicateSharedWith);
+        shareWith(original, originalSharedWith);
+
+        assertThat(link(duplicate, "DUPLICATES", original, true)).hasStatusOk();
+
+        return readAll(get("/api/requests/" + duplicate + "/activity", alice), "$[*].change.body").stream()
+                .anyMatch(body -> String.valueOf(body).contains(original));
+    }
+
+    private void shareWith(String key, @Nullable String organization) {
+        jdbc.sql("""
+                        UPDATE service_requests r SET shared_with = :organization::uuid FROM services s
+                        WHERE s.id = r.service_id AND s.key || '-' || r.number = :key
+                        """).param("organization", organization).param("key", key).update();
     }
 
     @Test

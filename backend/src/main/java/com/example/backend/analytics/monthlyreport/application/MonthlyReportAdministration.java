@@ -98,7 +98,7 @@ public class MonthlyReportAdministration {
     private static String names(Optional<MonthlyReport> report) {
         return report.map(found -> found.recipients().stream()
                         .map(Participant::displayName)
-                        .collect(Collectors.joining(", ")))
+                        .collect(Collectors.joining("、")))
                 .orElse("");
     }
 
