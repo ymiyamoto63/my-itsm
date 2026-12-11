@@ -18,6 +18,7 @@ public record InboundMail(
         String subject,
         String text,
         boolean automated,
+        boolean senderVerified,
         List<FileUpload> files) {
 
     private static final Pattern REQUEST_KEY = Pattern.compile("\\[([A-Z][A-Z0-9]{1,9}-[1-9][0-9]{0,8})]");

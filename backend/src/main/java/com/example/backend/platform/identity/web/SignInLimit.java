@@ -8,6 +8,8 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
@@ -21,6 +23,8 @@ import org.springframework.security.web.authentication.AuthenticationFailureHand
 import org.springframework.web.filter.OncePerRequestFilter;
 
 final class SignInLimit extends OncePerRequestFilter {
+
+    private static final Logger LOG = LoggerFactory.getLogger(SignInLimit.class);
 
     static final String LOGIN = "/api/auth/login";
     static final String EMAIL = "email";
@@ -66,6 +70,7 @@ final class SignInLimit extends OncePerRequestFilter {
     }
 
     void signedIn(HttpServletRequest request) {
+        LOG.info("SIGN_IN_SUCCESS from {}", request.getRemoteAddr());
         limits.forget(AttemptKind.SIGN_IN_FAILURE, emailOf(request));
     }
 

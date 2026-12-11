@@ -38,14 +38,19 @@ import tools.jackson.databind.json.JsonMapper;
 @SpringBootTest(
         properties = {
             "app.inbound-mail.token=" + ApiTest.INBOUND_MAIL_TOKEN,
+            "app.inbound-mail.authserv-id=" + ApiTest.MAIL_RELAY,
             "app.automation.schedule=-",
             "app.alert.escalation-schedule=-",
-            "app.automation.webhooks.internal-addresses-allowed=true"
+            "app.automation.webhooks.internal-addresses-allowed=true",
+            "app.automation.webhooks.plain-http-allowed=true"
         })
 @AutoConfigureMockMvc
 public abstract class ApiTest {
 
     protected static final String INBOUND_MAIL_TOKEN = "test-inbound-mail-token";
+    protected static final String MAIL_RELAY = "relay.test";
+    protected static final String DMARC_PASSED =
+            "Authentication-Results: " + MAIL_RELAY + "; spf=pass; dkim=pass; dmarc=pass header.from=example.com\r\n";
     protected static final String SITE_URL = "http://localhost:8080/";
 
     @Autowired
@@ -125,6 +130,29 @@ public abstract class ApiTest {
                     .update();
         }
         return user(accounts.loadUserByUsername(email));
+    }
+
+    protected void inOneCompany(String... customerEmails) {
+        String name = "同じ会社 " + System.nanoTime();
+        UUID company = jdbc.sql("INSERT INTO customer_companies (name) VALUES (:name) RETURNING id")
+                .param("name", name)
+                .query(UUID.class)
+                .single();
+        UUID organization = jdbc.sql(
+                        "INSERT INTO organizations (name, company_id) VALUES (:name, :company) RETURNING id")
+                .param("name", name)
+                .param("company", company)
+                .query(UUID.class)
+                .single();
+        for (String email : customerEmails) {
+            jdbc.sql("""
+                            INSERT INTO organization_members (organization_id, user_id)
+                            SELECT :organization, id FROM users WHERE email = :email
+                            """)
+                    .param("organization", organization)
+                    .param("email", email)
+                    .update();
+        }
     }
 
     protected String testDepartment() {

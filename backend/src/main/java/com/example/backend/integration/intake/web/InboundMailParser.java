@@ -24,13 +24,19 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Properties;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 final class InboundMailParser {
 
     private InboundMailParser() {}
 
-    static InboundMail parse(byte[] raw) {
+    private static final Pattern AUTHENTICATION_RESULT = Pattern.compile("\\s*([^\\s;]+)[^;]*(;.*)", Pattern.DOTALL);
+    private static final Pattern DMARC_PASS =
+            Pattern.compile("(^|[;\\s])dmarc\\s*=\\s*pass(\\s|;|$)", Pattern.CASE_INSENSITIVE);
+
+    static InboundMail parse(byte[] raw, String trustedAuthservId) {
         try {
             MimeMessage message = new MimeMessage(Session.getInstance(new Properties()), new ByteArrayInputStream(raw));
             InternetAddress sender = internetAddresses(message.getFrom()).stream()
@@ -47,6 +53,7 @@ final class InboundMailParser {
                     Optional.ofNullable(message.getSubject()).orElse(""),
                     plainText(message).orElse(""),
                     isAutomated(message),
+                    passedDmarc(message, trustedAuthservId),
                     files(message));
         } catch (MessagingException | IOException e) {
             throw new InvalidInputException("the mail could not be read: " + e.getMessage());
@@ -102,6 +109,17 @@ final class InboundMailParser {
         try (InputStream content = part.getInputStream()) {
             return List.of(new FileUpload(MimeUtility.decodeText(name), part.getContentType(), content.readAllBytes()));
         }
+    }
+
+    private static boolean passedDmarc(MimeMessage message, String trustedAuthservId) throws MessagingException {
+        String[] results = message.getHeader("Authentication-Results");
+        if (trustedAuthservId.isBlank() || results == null || results.length == 0) {
+            return false;
+        }
+        Matcher topmost = AUTHENTICATION_RESULT.matcher(MimeUtility.unfold(results[0]));
+        return topmost.matches()
+                && topmost.group(1).equalsIgnoreCase(trustedAuthservId.strip())
+                && DMARC_PASS.matcher(topmost.group(2)).find();
     }
 
     private static boolean isAutomated(MimeMessage message) throws MessagingException {
