@@ -242,6 +242,14 @@ class JdbcServiceRequests implements ServiceRequests {
     }
 
     @Override
+    public Optional<ServiceRequest> findById(RequestId id) {
+        return jdbc.sql(SELECT + "WHERE r.id = :id")
+                .param("id", id.value())
+                .query(this::map)
+                .optional();
+    }
+
+    @Override
     public void lock(Set<RequestId> ids) {
         jdbc.sql("SELECT id FROM service_requests WHERE id = ANY(:ids) ORDER BY id FOR UPDATE")
                 .param("ids", ids.stream().map(RequestId::value).toArray(UUID[]::new))

@@ -150,6 +150,52 @@ class ReportApiTest extends ApiTest {
     }
 
     @Test
+    void theReportKeepsTheResultOfAMetricOnceItStops() {
+        String answered = submit(question);
+        assign(answered);
+        assertThat(post("/api/requests/" + answered + "/comments", Map.of("body", "直しました", "internal", false), agent))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(transition(answered, "RESOLVED", agent)).hasStatusOk();
+        submit(question);
+        backdate(answered, 10);
+        backdate(itServiceKey + "-2", 10);
+
+        assertThat(report(today.minusDays(10), today))
+                .bodyJson()
+                .extractingPath("$.sla")
+                .isEqualTo(List.of(
+                        Map.of("metric", "初回応答", "met", 1, "breached", 1),
+                        Map.of("metric", "解決", "met", 1, "breached", 1)));
+
+        assertThat(put(
+                        "/api/services/" + itServiceKey + "/sla-metrics",
+                        Map.of("metrics", List.of(customMetric("作業開始まで", "WORK_STARTED", "MEDIUM"))),
+                        admin))
+                .hasStatusOk();
+
+        assertThat(report(today.minusDays(10), today))
+                .bodyJson()
+                .extractingPath("$.sla")
+                .isEqualTo(List.of(
+                        Map.of("metric", "作業開始まで", "met", 0, "breached", 1),
+                        Map.of("metric", "初回応答", "met", 1, "breached", 0),
+                        Map.of("metric", "解決", "met", 1, "breached", 0)));
+    }
+
+    @Test
+    void reopeningARequestLetsItsResolutionBeMeasuredAgain() {
+        String reopened = submit(question);
+        assertThat(transition(reopened, "RESOLVED", agent)).hasStatusOk();
+        assertThat(keptMetrics(reopened)).containsExactly("初回応答", "解決");
+
+        assertThat(transition(reopened, "WAITING_FOR_SUPPORT", agent)).hasStatusOk();
+        assertThat(keptMetrics(reopened)).containsExactly("初回応答");
+
+        assertThat(transition(reopened, "RESOLVED", agent)).hasStatusOk();
+        assertThat(keptMetrics(reopened)).containsExactly("初回応答", "解決");
+    }
+
+    @Test
     void theReportCountsChangesByTheResultOfTheirReview() {
         String change = createType("サーバーの更新", "CHANGE");
         String succeeded = submit(change);
@@ -274,6 +320,15 @@ class ReportApiTest extends ApiTest {
                 .param("number", Integer.parseInt(key.substring(key.indexOf('-') + 1)))
                 .param("itService", itServiceKey)
                 .update();
+    }
+
+    private List<@Nullable String> keptMetrics(String key) {
+        return jdbc.sql("""
+                        SELECT k.metric_name FROM request_sla_results k
+                        JOIN service_requests r ON r.id = k.request_id JOIN services s ON s.id = r.service_id
+                        WHERE s.key || '-' || r.number = :key
+                        ORDER BY k.metric_name
+                        """).param("key", key).query(String.class).list();
     }
 
     private MvcTestResult report(LocalDate from, LocalDate to) {

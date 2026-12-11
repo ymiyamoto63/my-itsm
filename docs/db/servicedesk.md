@@ -337,12 +337,15 @@ erDiagram
     request_type_sla_goals["リクエストタイプの SLA 目標"]
     plan_sla_calendars["プランの SLA を測る時間"]
     plan_sla_goals["プランの SLA 目標"]
+    request_sla_results["依頼の SLA の結果"]
     service_plans["プラン [configuration]"]
+    service_requests["依頼"]
     request_types["リクエストタイプ [platform]"]
     services["サービス [platform]"]
     service_plans ||--o| plan_sla_calendars : "プラン"
     sla_metrics ||--o{ plan_sla_goals : "指標"
     service_plans ||--o{ plan_sla_goals : "プラン"
+    service_requests ||--o{ request_sla_results : "依頼"
     sla_metrics ||--o{ request_type_sla_goals : "指標"
     request_types ||--o{ request_type_sla_goals : "リクエストタイプ"
     sla_metrics ||--o{ sla_metric_goals : "指標"
@@ -403,6 +406,18 @@ erDiagram
 | 指標 | `metric_id` | 指標を消すと消える |
 | 優先度 | `priority` | |
 | 目標の分 | `target_minutes` | 1 から 60000 |
+
+### 依頼の SLA の結果 (`request_sla_results`)
+
+依頼の指標が止まったときに残す、その指標の結果。あとで指標・目標・営業時間を変えたり消したりしても、止まった指標はこの結果で数えるので、出したレポートが変わらない。依頼を再オープンして指標がまた動き出すと消え、次に止まったときに残し直す。解決した依頼は、ここにある結果だけを数える。依頼を別のサービスへ移すと消える。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 依頼 | `request_id` | 依頼を消すと消える |
+| 指標 | `metric_id` | 止まったときの指標の ID。指標を消しても結果は残るので、外部キーにしない |
+| 指標の名前 | `metric_name` | 止まったときの名前。指標が残っていればいまの名前で、消えていればこの名前で数える |
+| 目標の分 | `goal_minutes` | 止まったときに効いていた目標 (プラン・リクエストタイプ・サービスの順) |
+| 経過時間 | `elapsed_microseconds` | 止まるまでに数えた時間 (マイクロ秒)。目標を超えていれば超過、超えていなければ達成 |
 
 ## 依頼とほかの情報の結び付き
 
@@ -587,6 +602,7 @@ erDiagram
 | [`request_type_sla_goals`](#request_type_sla_goals) | リクエストタイプの SLA 目標 | SLA | `V60__create_request_type_sla_goals.sql` |
 | [`plan_sla_calendars`](#plan_sla_calendars) | プランの SLA を測る時間 | SLA | `V96__apply_plan_service_levels.sql` |
 | [`plan_sla_goals`](#plan_sla_goals) | プランの SLA 目標 | SLA | `V96__apply_plan_service_levels.sql` |
+| [`request_sla_results`](#request_sla_results) | 依頼の SLA の結果 | SLA | `V139__keep_sla_results.sql` |
 | [`request_assets`](#request_assets) | 依頼の資産 | 依頼とほかの情報の結び付き | `V20__create_assets.sql` |
 | [`request_articles`](#request_articles) | 依頼から作った記事 | 依頼とほかの情報の結び付き | `V85__create_request_articles.sql` |
 | [`reply_templates`](#reply_templates) | 返信の定型文 | 対応の支援 | `V43__create_reply_templates.sql` |
@@ -1283,6 +1299,33 @@ erDiagram
 | --- | --- | --- | --- |
 | `plan_sla_goals_metric_id_idx` |  |  | `btree (metric_id)` |
 | `plan_sla_goals_pkey` | 一意 | 制約 | `btree (plan_id, metric_id, priority)` |
+
+#### request_sla_results
+
+論理名: 依頼の SLA の結果 / 主題領域: SLA / 作成したマイグレーション: `V139__keep_sla_results.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `request_id` | 依頼 | `uuid` | NOT NULL |  | FK, PK |
+| 2 | `metric_id` | 指標 | `uuid` | NOT NULL |  | PK |
+| 3 | `metric_name` | 指標の名前 | `text` | NOT NULL |  |  |
+| 4 | `goal_minutes` | 目標の分 | `integer` | NOT NULL |  |  |
+| 5 | `elapsed_microseconds` | 経過時間 | `bigint` | NOT NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `request_sla_results_elapsed_fits` | 検査 |  | `CHECK ((elapsed_microseconds >= 0))` |
+| `request_sla_results_goal_fits` | 検査 |  | `CHECK (((goal_minutes >= 1) AND (goal_minutes <= 60000)))` |
+| `request_sla_results_request_id_fkey` | 外部キー | [`service_requests`](#service_requests) | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
+| `request_sla_results_pkey` | 主キー |  | `PRIMARY KEY (request_id, metric_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `request_sla_results_pkey` | 一意 | 制約 | `btree (request_id, metric_id)` |
 
 ### 依頼とほかの情報の結び付き の表
 

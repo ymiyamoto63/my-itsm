@@ -77,6 +77,26 @@ class RequestMoveApiTest extends ApiTest {
     }
 
     @Test
+    void aMovedRequestKeepsOnlyTheSlaResultsOfItsDestination() {
+        assertThat(post("/api/requests/" + key + "/comments", Map.of("body", "確認します", "internal", false), agent))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(keptMetricsOf(from)).isEqualTo(1);
+
+        String newKey = read(move(key, to, toType, agent), "$.key");
+
+        assertThat(keptMetricsOf(from)).isZero();
+        assertThat(get("/api/requests/" + newKey, agent)).hasStatusOk();
+    }
+
+    private long keptMetricsOf(String itService) {
+        return jdbc.sql("""
+                        SELECT count(*) FROM request_sla_results k
+                        JOIN sla_metrics m ON m.id = k.metric_id JOIN services s ON s.id = m.service_id
+                        WHERE s.key = :itService
+                        """).param("itService", itService).query(Long.class).single();
+    }
+
+    @Test
     void aMoveToAnotherDepartmentLeavesTheFormerTeamBehind() {
         String team = read(
                 post(
