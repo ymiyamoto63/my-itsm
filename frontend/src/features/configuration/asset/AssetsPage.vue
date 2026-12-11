@@ -131,7 +131,7 @@ function startImporting() {
                       @click="open(asset.id)"
                     >
                       <span class="block text-sm font-medium">{{ asset.name }}</span>
-                      <span class="block text-xs text-muted">
+                      <span class="block text-xs text-secondary">
                         {{ asset.type.name }}
                         <template v-if="asset.owner"> · {{ asset.owner.displayName }}</template>
                       </span>

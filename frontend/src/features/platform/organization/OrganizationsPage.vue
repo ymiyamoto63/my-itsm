@@ -167,8 +167,8 @@ function startImporting() {
               <li v-for="company in companies.data.value" :key="company.id">
                 <button
                   type="button"
-                  class="w-full rounded-md px-3 py-1.5 text-left text-xs font-semibold tracking-wide text-muted uppercase transition hover:bg-sunken"
-                  :class="{ 'bg-sunken ': isSelected('company', company.id) }"
+                  class="w-full rounded-md px-3 py-1.5 text-left text-xs font-semibold tracking-wide uppercase transition hover:bg-sunken hover:text-secondary"
+                  :class="isSelected('company', company.id) ? 'bg-sunken text-secondary' : 'text-muted'"
                   :aria-label="t('organization.company.entry', { name: company.name })"
                   :aria-current="isSelected('company', company.id) ? 'true' : undefined"
                   @click="select('company', company.id)"
