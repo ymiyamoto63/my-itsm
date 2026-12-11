@@ -64,6 +64,7 @@ class DatabaseSchemaTest extends ApiTest {
     private static final Pattern ASSIGNED_COLUMN = Pattern.compile("\\b\\w+\\s*=(?!=)");
 
     private static final Map<String, String> NAMES_THAT_MAY_REPEAT = Map.of(
+            "change_freezes", "the same name returns every year (year-end); the period tells them apart",
             "services", "the key identifies a service and is shown beside the name",
             "api_tokens", "a label the owner gives each token; the owner revokes tokens by their own row",
             "oauth_clients", "a client registers itself and shows its own name; the client ID identifies it",

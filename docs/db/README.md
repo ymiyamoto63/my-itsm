@@ -29,7 +29,7 @@ my-itsm が保存するデータの設計書。表をドメインに分け、ド
 | 構成 (`configuration`) | 提供しているサービスと顧客企業との契約、依頼に結び付ける資産 (PC やライセンスなど)。バックエンドの `configuration` グループの機能 (servicecatalog、contract、asset) が持つ。 | 10 | [configuration.md](configuration.md) |
 | セルフサービス (`selfservice`) | お客様が自分で解決するための記事と、ポータルに出すお知らせ。バックエンドの `selfservice` グループの機能 (knowledge、helpcenter、announcement) が持つ。 | 6 | [selfservice.md](selfservice.md) |
 | サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、sla など) が持つ。 | 29 | [servicedesk.md](servicedesk.md) |
-| ITSM (`itsm`) | 重大インシデント・問題・変更として扱う依頼に付ける記録と、依頼の影響するサービス。バックエンドの `itsm` グループの機能 (majorincident、problem、change、affectedservice、requestannouncement) が持つ。 | 5 | [itsm.md](itsm.md) |
+| ITSM (`itsm`) | 重大インシデント・問題・変更として扱う依頼に付ける記録、依頼の影響するサービス、変更の凍結期間。バックエンドの `itsm` グループの機能 (majorincident、problem、change、affectedservice、requestannouncement) が持つ。 | 6 | [itsm.md](itsm.md) |
 | 当番とアラート (`alerting`) | 監視ツールからのアラートを受け、オンコールの当番に知らせ、応答がなければエスカレーションする。バックエンドの `alerting` グループの機能 (alert、oncall) が持つ。 | 7 | [alerting.md](alerting.md) |
 | 自動化と連携 (`integration`) | メールや Webhook による依頼の受付、お客様への通知、自動化のルール、AI アシスタントへの同期の記録。バックエンドの `integration` グループの機能 (intake、notification、automation、assistant) が持つ。 | 6 | [integration.md](integration.md) |
 | 分析と監査 (`analytics`) | 作業時間の記録、管理者の設定変更の監査ログ、顧客企業への月次の報告の送り先。バックエンドの `analytics` グループの機能 (worklog、audit、monthlyreport) が持つ。 | 4 | [analytics.md](analytics.md) |
@@ -70,9 +70,9 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V139__keep_sla_results.sql` |
-| 表の数 | 96 |
-| 列の数 | 504 |
+| 最新のマイグレーション | `V140__add_change_freezes.sql` |
+| 表の数 | 97 |
+| 列の数 | 508 |
 | 外部キーの数 | 167 |
 
 ## 表の一覧
@@ -100,6 +100,7 @@ flowchart LR
 | [`automation_rules`](integration.md#automation_rules) | 自動化のルール | `integration` | 自動化 | `V16__create_automation_rules.sql` |
 | [`automation_runs`](integration.md#automation_runs) | 自動化の実行記録 | `integration` | 自動化 | `V16__create_automation_rules.sql` |
 | [`branding`](platform.md#branding) | サービスデスクの設定 | `platform` | 利用者と組織 | `V86__serve_every_customer_from_one_service_desk.sql` |
+| [`change_freezes`](itsm.md#change_freezes) | 変更の凍結期間 | `itsm` | 変更の凍結期間 | `V140__add_change_freezes.sql` |
 | [`change_records`](itsm.md#change_records) | 変更の記録 | `itsm` | 重大インシデント・問題・変更 | `V69__add_change_records.sql` |
 | [`contract_options`](configuration.md#contract_options) | 契約で足したオプション | `configuration` | サービスと契約 | `V94__choose_plans_in_contracts.sql` |
 | [`contracts`](configuration.md#contracts) | 契約 | `configuration` | サービスと契約 | `V89__add_contracts.sql` |

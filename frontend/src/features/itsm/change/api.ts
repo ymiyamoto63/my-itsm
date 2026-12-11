@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
-import { getJson, sendJson } from '@/shared/api/http'
+import { getJson, remove, sendJson } from '@/shared/api/http'
 
 const changeTypes = ['STANDARD', 'NORMAL', 'EMERGENCY'] as const
 export type ChangeType = (typeof changeTypes)[number]
@@ -54,5 +54,61 @@ export function useSaveChangeReview(key: MaybeRefOrGetter<string>) {
     onSuccess: (saved) => {
       queryClient.setQueryData(recordKey(toValue(key)), saved)
     },
+  })
+}
+
+const freezeSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  start: z.string(),
+  end: z.string(),
+})
+
+export type ChangeFreeze = z.infer<typeof freezeSchema>
+
+export const FREEZE_NAME_LIMIT = 100
+
+const freezesKey = ['change-freezes']
+
+export function useChangeFreezes(window: MaybeRefOrGetter<{ from: string; to: string } | null>) {
+  return useQuery(() => {
+    const current = toValue(window)
+    return {
+      queryKey: [...freezesKey, current?.from ?? '', current?.to ?? ''],
+      queryFn: () =>
+        getJson('/api/change-freezes', z.array(freezeSchema), {
+          query: { from: current?.from ?? '', to: current?.to ?? '' },
+        }),
+      enabled: current !== null,
+    }
+  })
+}
+
+export function freezesOverlapping(
+  freezes: readonly ChangeFreeze[],
+  from: string,
+  to: string,
+): ChangeFreeze[] {
+  const start = Date.parse(from)
+  const end = Date.parse(to)
+  return freezes.filter(
+    (freeze) => Date.parse(freeze.start) < end && start < Date.parse(freeze.end),
+  )
+}
+
+export function useAddChangeFreeze() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (freeze: { name: string; start: string; end: string }) =>
+      sendJson('POST', '/api/change-freezes', freeze, freezeSchema),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: freezesKey }),
+  })
+}
+
+export function useRemoveChangeFreeze() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => remove('/api/change-freezes/{id}', { path: { id } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: freezesKey }),
   })
 }
