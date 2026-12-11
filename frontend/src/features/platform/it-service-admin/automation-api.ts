@@ -13,9 +13,13 @@ export const triggers = [
   'PRIORITY_CHANGED',
   'ASSIGNEE_CHANGED',
   'REQUEST_IDLE',
+  'STATUS_UNCHANGED',
   'SLA_NEARLY_BREACHED',
 ] as const
 export type Trigger = (typeof triggers)[number]
+
+export const delayUnits = ['MINUTES', 'WORKING_MINUTES', 'BUSINESS_DAYS'] as const
+export type DelayUnit = (typeof delayUnits)[number]
 
 export const assigneePresences = ['ANY', 'ASSIGNED', 'UNASSIGNED'] as const
 
@@ -51,7 +55,8 @@ const ruleInputSchema = z.object({
   name: z.string(),
   enabled: z.boolean(),
   trigger: z.enum(triggers),
-  waitMinutes: z.number().int().nullable(),
+  delayAmount: z.number().int().nullable(),
+  delayUnit: z.enum(delayUnits).nullable(),
   conditions: z.object({
     requestTypes: z.array(z.string()),
     priorities: z.array(z.enum(priorities)),

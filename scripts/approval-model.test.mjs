@@ -20,17 +20,5 @@ test('decisions, delegations, added and removed approvers in any order always le
   const { states, problems, undecidable } = exploreRoster()
   assert.ok(states > 100000)
   assert.equal(undecidable, 0)
-  assert.deepEqual(
-    problems.map(({ reason }) => reason),
-    ['approved by 1 person for 2 approvals'],
-  )
-})
-
-test('until the DB review item C is fixed, an approver who is also the deputy of another fills both slots', () => {
-  const { problems } = exploreRoster()
-  assert.deepEqual(problems.find(({ reason }) => reason === 'approved by 1 person for 2 approvals').trace, [
-    'a1 approves for a1',
-    'a2 delegates to a1',
-    'a1 approves for a2',
-  ])
+  assert.deepEqual(problems, [])
 })

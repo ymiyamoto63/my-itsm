@@ -6,7 +6,7 @@ const C_STYLE = new Set(['.java', '.ts', '.mts', '.js', '.mjs', '.cjs', '.json',
 const WITH_REGEX_LITERALS = new Set(['.ts', '.mts', '.js', '.mjs', '.cjs', '.vue'])
 const REGEX_CAN_START_AFTER = /(?:^|[(,=:[!&|?{};+\-*%<>~^]|\b(?:return|typeof|case|of|in|await|yield))$/
 const HASH = new Set(['.properties', '.yaml', '.yml', '.conf', '.sh', '.config', '.example'])
-const HASH_NAMES = new Set(['Dockerfile', 'Caddyfile', '.gitignore', '.dockerignore', '.prettierignore', '.gitattributes', '.editorconfig', '.npmrc'])
+const HASH_NAMES = new Set(['Dockerfile', 'Caddyfile', '.gitignore', '.ignore', '.dockerignore', '.prettierignore', '.gitattributes', '.editorconfig', '.npmrc'])
 const MARKUP = new Set(['.vue', '.html', '.xml'])
 const SQL = new Set(['.sql'])
 const IGNORED = new Set(['.md', '.ico'])

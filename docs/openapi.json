@@ -10813,6 +10813,18 @@
           "conditions" : {
             "$ref" : "#/components/schemas/com.example.backend.integration.automation.web.RuleBody.ConditionsBody"
           },
+          "delayAmount" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "delayUnit" : {
+            "anyOf" : [ {
+              "type" : "string",
+              "enum" : [ "MINUTES", "WORKING_MINUTES", "BUSINESS_DAYS" ]
+            }, {
+              "type" : "null"
+            } ]
+          },
           "enabled" : {
             "type" : "boolean"
           },
@@ -10821,11 +10833,7 @@
           },
           "trigger" : {
             "type" : "string",
-            "enum" : [ "REQUEST_CREATED", "STATUS_CHANGED", "CUSTOMER_REPLIED", "COMMENT_ADDED", "PRIORITY_CHANGED", "ASSIGNEE_CHANGED", "REQUEST_IDLE", "SLA_NEARLY_BREACHED" ]
-          },
-          "waitMinutes" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
+            "enum" : [ "REQUEST_CREATED", "STATUS_CHANGED", "CUSTOMER_REPLIED", "COMMENT_ADDED", "PRIORITY_CHANGED", "ASSIGNEE_CHANGED", "REQUEST_IDLE", "STATUS_UNCHANGED", "SLA_NEARLY_BREACHED" ]
           }
         },
         "required" : [ "actions", "conditions", "enabled", "name", "trigger" ]
@@ -11111,6 +11119,18 @@
           "conditions" : {
             "$ref" : "#/components/schemas/com.example.backend.integration.automation.web.RuleBody.ConditionsBody"
           },
+          "delayAmount" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int32"
+          },
+          "delayUnit" : {
+            "anyOf" : [ {
+              "type" : "string",
+              "enum" : [ "MINUTES", "WORKING_MINUTES", "BUSINESS_DAYS" ]
+            }, {
+              "type" : "null"
+            } ]
+          },
           "enabled" : {
             "type" : "boolean"
           },
@@ -11123,11 +11143,7 @@
           },
           "trigger" : {
             "type" : "string",
-            "enum" : [ "REQUEST_CREATED", "STATUS_CHANGED", "CUSTOMER_REPLIED", "COMMENT_ADDED", "PRIORITY_CHANGED", "ASSIGNEE_CHANGED", "REQUEST_IDLE", "SLA_NEARLY_BREACHED" ]
-          },
-          "waitMinutes" : {
-            "type" : [ "integer", "null" ],
-            "format" : "int32"
+            "enum" : [ "REQUEST_CREATED", "STATUS_CHANGED", "CUSTOMER_REPLIED", "COMMENT_ADDED", "PRIORITY_CHANGED", "ASSIGNEE_CHANGED", "REQUEST_IDLE", "STATUS_UNCHANGED", "SLA_NEARLY_BREACHED" ]
           }
         },
         "required" : [ "actions", "conditions", "enabled", "id", "name", "trigger" ]
@@ -13831,6 +13847,13 @@
               "type" : "string",
               "enum" : [ "APPROVED", "DECLINED" ]
             },
+            "onBehalfOf" : {
+              "anyOf" : [ {
+                "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.ParticipantResponse"
+              }, {
+                "type" : "null"
+              } ]
+            },
             "type" : {
               "type" : "string",
               "enum" : [ "APPROVAL_DECIDED" ]
@@ -14150,6 +14173,22 @@
           "assigneeId" : {
             "type" : [ "string", "null" ],
             "format" : "uuid"
+          },
+          "seen" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.AssignRequest.SeenAssignee"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        }
+      },
+      "com.example.backend.servicedesk.request.web.AssignRequest.SeenAssignee" : {
+        "type" : "object",
+        "properties" : {
+          "assigneeId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
           }
         }
       },
@@ -14238,6 +14277,25 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "seen" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.LabelsRequest.SeenLabels"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "labels" ]
+      },
+      "com.example.backend.servicedesk.request.web.LabelsRequest.SeenLabels" : {
+        "type" : "object",
+        "properties" : {
+          "labels" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         },
         "required" : [ "labels" ]
@@ -14286,11 +14344,44 @@
           "priority" : {
             "type" : "string",
             "enum" : [ "HIGHEST", "HIGH", "MEDIUM", "LOW", "LOWEST" ]
+          },
+          "seen" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.PriorityRequest.SeenPriority"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "priority" ]
+      },
+      "com.example.backend.servicedesk.request.web.PriorityRequest.SeenPriority" : {
+        "type" : "object",
+        "properties" : {
+          "priority" : {
+            "type" : "string",
+            "enum" : [ "HIGHEST", "HIGH", "MEDIUM", "LOW", "LOWEST" ]
           }
         },
         "required" : [ "priority" ]
       },
       "com.example.backend.servicedesk.request.web.QueueController.TeamRequest" : {
+        "type" : "object",
+        "properties" : {
+          "seen" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.QueueController.TeamRequest.SeenTeam"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "teamId" : {
+            "type" : [ "string", "null" ],
+            "format" : "uuid"
+          }
+        }
+      },
+      "com.example.backend.servicedesk.request.web.QueueController.TeamRequest.SeenTeam" : {
         "type" : "object",
         "properties" : {
           "teamId" : {

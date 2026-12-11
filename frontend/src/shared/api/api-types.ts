@@ -499,10 +499,11 @@ interface Schemas {
   "com.example.backend.integration.automation.web.RuleBody": {
     actions: (Schemas["com.example.backend.integration.automation.web.RuleBody.AddLabel"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Assign"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Chat"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Comment"] | Schemas["com.example.backend.integration.automation.web.RuleBody.HandOver"] | Schemas["com.example.backend.integration.automation.web.RuleBody.MoveTo"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Notify"] | Schemas["com.example.backend.integration.automation.web.RuleBody.RemoveLabel"] | Schemas["com.example.backend.integration.automation.web.RuleBody.SetPriority"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Webhook"])[]
     conditions: Schemas["com.example.backend.integration.automation.web.RuleBody.ConditionsBody"]
+    delayAmount?: number | null
+    delayUnit?: "MINUTES" | "WORKING_MINUTES" | "BUSINESS_DAYS" | null
     enabled: boolean
     name: string
-    trigger: "REQUEST_CREATED" | "STATUS_CHANGED" | "CUSTOMER_REPLIED" | "COMMENT_ADDED" | "PRIORITY_CHANGED" | "ASSIGNEE_CHANGED" | "REQUEST_IDLE" | "SLA_NEARLY_BREACHED"
-    waitMinutes?: number | null
+    trigger: "REQUEST_CREATED" | "STATUS_CHANGED" | "CUSTOMER_REPLIED" | "COMMENT_ADDED" | "PRIORITY_CHANGED" | "ASSIGNEE_CHANGED" | "REQUEST_IDLE" | "STATUS_UNCHANGED" | "SLA_NEARLY_BREACHED"
   }
   "com.example.backend.integration.automation.web.RuleBody.ActionBody": {
     type: string
@@ -564,11 +565,12 @@ interface Schemas {
   "com.example.backend.integration.automation.web.RuleResponse": {
     actions: (Schemas["com.example.backend.integration.automation.web.RuleBody.AddLabel"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Assign"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Chat"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Comment"] | Schemas["com.example.backend.integration.automation.web.RuleBody.HandOver"] | Schemas["com.example.backend.integration.automation.web.RuleBody.MoveTo"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Notify"] | Schemas["com.example.backend.integration.automation.web.RuleBody.RemoveLabel"] | Schemas["com.example.backend.integration.automation.web.RuleBody.SetPriority"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Webhook"])[]
     conditions: Schemas["com.example.backend.integration.automation.web.RuleBody.ConditionsBody"]
+    delayAmount?: number | null
+    delayUnit?: "MINUTES" | "WORKING_MINUTES" | "BUSINESS_DAYS" | null
     enabled: boolean
     id: string
     name: string
-    trigger: "REQUEST_CREATED" | "STATUS_CHANGED" | "CUSTOMER_REPLIED" | "COMMENT_ADDED" | "PRIORITY_CHANGED" | "ASSIGNEE_CHANGED" | "REQUEST_IDLE" | "SLA_NEARLY_BREACHED"
-    waitMinutes?: number | null
+    trigger: "REQUEST_CREATED" | "STATUS_CHANGED" | "CUSTOMER_REPLIED" | "COMMENT_ADDED" | "PRIORITY_CHANGED" | "ASSIGNEE_CHANGED" | "REQUEST_IDLE" | "STATUS_UNCHANGED" | "SLA_NEARLY_BREACHED"
   }
   "com.example.backend.integration.automation.web.RunResponse": {
     at: string
@@ -1329,6 +1331,7 @@ interface Schemas {
   }
   "com.example.backend.servicedesk.request.web.ActivityResponse.ApprovalDecided": Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.Change"] & {
     decision: "APPROVED" | "DECLINED"
+    onBehalfOf?: Schemas["com.example.backend.servicedesk.request.web.ParticipantResponse"] | null
     type: "APPROVAL_DECIDED"
   }
   "com.example.backend.servicedesk.request.web.ActivityResponse.AssigneeChanged": Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.Change"] & {
@@ -1404,6 +1407,10 @@ interface Schemas {
   }
   "com.example.backend.servicedesk.request.web.AssignRequest": {
     assigneeId?: string | null
+    seen?: Schemas["com.example.backend.servicedesk.request.web.AssignRequest.SeenAssignee"] | null
+  }
+  "com.example.backend.servicedesk.request.web.AssignRequest.SeenAssignee": {
+    assigneeId?: string | null
   }
   "com.example.backend.servicedesk.request.web.AttachmentResponse": {
     contentType: string
@@ -1428,6 +1435,10 @@ interface Schemas {
   }
   "com.example.backend.servicedesk.request.web.LabelsRequest": {
     labels: (string)[]
+    seen?: Schemas["com.example.backend.servicedesk.request.web.LabelsRequest.SeenLabels"] | null
+  }
+  "com.example.backend.servicedesk.request.web.LabelsRequest.SeenLabels": {
+    labels: (string)[]
   }
   "com.example.backend.servicedesk.request.web.LinkedAssetResponse": {
     id: string
@@ -1443,8 +1454,16 @@ interface Schemas {
   }
   "com.example.backend.servicedesk.request.web.PriorityRequest": {
     priority: "HIGHEST" | "HIGH" | "MEDIUM" | "LOW" | "LOWEST"
+    seen?: Schemas["com.example.backend.servicedesk.request.web.PriorityRequest.SeenPriority"] | null
+  }
+  "com.example.backend.servicedesk.request.web.PriorityRequest.SeenPriority": {
+    priority: "HIGHEST" | "HIGH" | "MEDIUM" | "LOW" | "LOWEST"
   }
   "com.example.backend.servicedesk.request.web.QueueController.TeamRequest": {
+    seen?: Schemas["com.example.backend.servicedesk.request.web.QueueController.TeamRequest.SeenTeam"] | null
+    teamId?: string | null
+  }
+  "com.example.backend.servicedesk.request.web.QueueController.TeamRequest.SeenTeam": {
     teamId?: string | null
   }
   "com.example.backend.servicedesk.request.web.ReplyRequest": {
