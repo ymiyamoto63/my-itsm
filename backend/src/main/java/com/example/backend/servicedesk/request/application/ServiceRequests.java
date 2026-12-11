@@ -39,6 +39,8 @@ public interface ServiceRequests {
 
     Optional<ServiceRequest> findByKey(RequestKey key);
 
+    Optional<ServiceRequest> findById(RequestId id);
+
     void lock(Set<RequestId> ids);
 
     Optional<RequestKey> findMovedFrom(RequestKey old);
@@ -46,6 +48,8 @@ public interface ServiceRequests {
     ServiceRequest move(RequestId id, ItService to, RequestType type);
 
     List<ServiceRequest> findByKeys(List<RequestKey> keys);
+
+    List<RequestKey> findOpenWithTeamOfAnotherDepartment(ItServiceKey itService);
 
     List<ServiceRequest> findVisibleToCustomer(UserId customer);
 
@@ -73,6 +77,10 @@ public interface ServiceRequests {
     List<Label> labelsStartingWith(LabelPrefix prefix, Set<ItServiceKey> hidden, int limit);
 
     void touch(RequestId id);
+
+    void addParticipant(RequestId request, UserId participant);
+
+    void removeParticipant(RequestId request, UserId participant);
 
     void planChange(RequestId change, ChangePlan plan);
 

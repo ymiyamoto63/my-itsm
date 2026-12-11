@@ -12,12 +12,22 @@ import EmptyState from '@/shared/ui/EmptyState.vue'
 import QueryState from '@/shared/ui/QueryState.vue'
 import { addDays, dayOf, scheduleWindow, SCHEDULE_DAYS, startOfDay } from './change-window'
 import AppPage from '@/shared/ui/AppPage.vue'
+import { ChangeFreezePanel, freezesOverlapping, useChangeFreezes } from '@/features/itsm/change'
 
 const { t } = useI18n()
 
 const first = ref(startOfDay(new Date()))
 const window = computed(() => scheduleWindow(first.value))
 const schedule = useChangeSchedule(window)
+const freezes = useChangeFreezes(window)
+
+function frozenBy(change: ScheduledChange): string {
+  const plan = change.request.changePlan
+  if (plan === null) return ''
+  return freezesOverlapping(freezes.data.value ?? [], plan.start, plan.end)
+    .map((freeze) => freeze.name)
+    .join('、')
+}
 
 const dateFormat = new Intl.DateTimeFormat('ja-JP', {
   month: 'long',
@@ -72,6 +82,8 @@ function move(days: number) {
       <span class="ml-auto text-sm font-medium" aria-live="polite">{{ range }}</span>
     </div>
 
+    <ChangeFreezePanel :window="window" />
+
     <QueryState :queries="[schedule]">
       <EmptyState v-if="days.length === 0" class="mt-6" :message="t('queue.schedule.empty')" />
       <div v-else class="mt-6 space-y-6">
@@ -106,6 +118,9 @@ function move(days: number) {
               </RouterLink>
               <p v-if="change.overlaps.length > 0" class="text-xs font-medium text-warning">
                 ⚠ {{ t('queue.schedule.overlaps', { keys: change.overlaps.join('、') }) }}
+              </p>
+              <p v-if="frozenBy(change) !== ''" class="text-xs font-medium text-danger">
+                ⚠ {{ t('change.freeze.overlaps', { names: frozenBy(change) }) }}
               </p>
             </li>
           </ul>

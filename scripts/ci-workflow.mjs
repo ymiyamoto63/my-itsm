@@ -1,3 +1,5 @@
+import { VERIFY_COMMAND } from './verify-steps.mjs'
+
 export const GATE_JOB = 'ci-passed'
 export const MAVEN_CACHE_WARMER = 'backend'
 
@@ -59,9 +61,9 @@ export function workflowProblems({ workflow, checkScripts, documents }) {
   }
   for (const script of checkScripts) {
     if (!workflow.includes(`node scripts/${script}`)) problems.push(`CI が scripts/${script} を実行していない`)
-    for (const [path, text] of Object.entries(documents)) {
-      if (!text.includes(`node scripts/${script}`)) problems.push(`${path} のコミット前のチェックに scripts/${script} がない`)
-    }
+  }
+  for (const [path, text] of Object.entries(documents)) {
+    if (!text.includes(VERIFY_COMMAND)) problems.push(`${path} のコミット前のチェックに ${VERIFY_COMMAND} がない`)
   }
   return problems
 }

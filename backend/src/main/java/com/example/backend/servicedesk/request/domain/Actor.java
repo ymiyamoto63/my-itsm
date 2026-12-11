@@ -1,5 +1,6 @@
 package com.example.backend.servicedesk.request.domain;
 
+import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.shared.domain.Text;
@@ -29,6 +30,18 @@ public sealed interface Actor {
             name = Text.required(name, "rule name", 100);
         }
 
+        @Override
+        public Optional<Participant> person() {
+            return Optional.empty();
+        }
+
+        @Override
+        public boolean isStaff() {
+            return false;
+        }
+    }
+
+    record MailCopy(EmailAddress address) implements Actor {
         @Override
         public Optional<Participant> person() {
             return Optional.empty();

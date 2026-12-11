@@ -78,6 +78,9 @@ function nameOf(actor: Actor): string {
   if (actor.type === 'PERSON') {
     return actor.displayName
   }
+  if (actor.type === 'MAIL_COPY') {
+    return t('request.activity.mailCopy', { address: actor.address })
+  }
   return props.showRuleNames
     ? t('request.activity.rule', { name: actor.name })
     : t('request.activity.support')
@@ -110,10 +113,15 @@ function describe(activity: Activity): string {
       return change.to.length === 0
         ? t('request.activity.labelsCleared', { actor })
         : t('request.activity.labelsChanged', { actor, to: change.to.join(', ') })
-    case 'APPROVAL_DECIDED':
-      return t(`request.activity.${change.decision === 'APPROVED' ? 'approved' : 'declined'}`, {
-        actor,
-      })
+    case 'APPROVAL_DECIDED': {
+      const decided = change.decision === 'APPROVED' ? 'approved' : 'declined'
+      return change.onBehalfOf === null
+        ? t(`request.activity.${decided}`, { actor })
+        : t(`request.activity.${decided}OnBehalfOf`, {
+            actor,
+            approver: change.onBehalfOf.displayName,
+          })
+    }
     case 'CHANGE_PLANNED':
       return t('request.activity.changePlanned', {
         actor,

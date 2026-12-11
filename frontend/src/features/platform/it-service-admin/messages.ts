@@ -335,19 +335,33 @@ export const itServiceAdminMessages = {
         COMMENT_ADDED: 'コメントが付いたとき (社内メモも)',
         PRIORITY_CHANGED: '優先度が変わったとき',
         ASSIGNEE_CHANGED: '担当者が変わったとき',
-        REQUEST_IDLE: '更新がないまま時間がたったとき',
+        REQUEST_IDLE: 'お客様とのやり取りがないまま時間がたったとき',
+        STATUS_UNCHANGED: '同じステータスのまま時間がたったとき',
         SLA_NEARLY_BREACHED: 'SLA の期限が近づいたとき',
       },
       timedTriggers: {
-        REQUEST_IDLE: '{hours} 時間更新がないとき',
-        SLA_NEARLY_BREACHED: 'SLA の期限まで {hours} 時間を切ったとき',
+        REQUEST_IDLE: 'お客様とのやり取りがないまま {delay}たったとき',
+        STATUS_UNCHANGED: '同じステータスのまま {delay}たったとき',
+        SLA_NEARLY_BREACHED: 'SLA の期限まで {delay}を切ったとき',
+      },
+      delays: {
+        MINUTES: '{amount} 時間',
+        WORKING_MINUTES: '営業時間で {amount} 時間',
+        BUSINESS_DAYS: '{amount} 営業日',
       },
       waitHours: {
-        REQUEST_IDLE: '何時間更新がなければ動くか',
+        REQUEST_IDLE: 'どれだけやり取りがなければ動くか',
+        STATUS_UNCHANGED: 'どれだけ同じステータスのままなら動くか',
         SLA_NEARLY_BREACHED: '期限まで何時間を切ったら動くか',
       },
+      delayUnit: '数え方',
+      delayUnits: {
+        MINUTES: '時間',
+        WORKING_MINUTES: '営業時間 (時間)',
+        BUSINESS_DAYS: '営業日',
+      },
       waitHint:
-        '1.5 のように小数でも入れられます。最大 {longest} 時間。更新がないまま時間がたったときは、完了した依頼には動きません。同じ依頼には、次に更新されるまで (SLA は 1 回だけ) 動きます。SLA の期限は、サービスのどの指標の期限でも動きます。',
+        '時間は 1.5 のように小数でも入れられます。最大 {longest} 時間か {days} 営業日。営業時間と営業日は、サービスの主管部の営業時間カレンダーで数え、N 営業日は N 日目の営業日の始業の時刻に動きます。お客様とのやり取りは、お客様に見える返信とステータスの変更で、社内メモや担当者の変更では数え直しません。完了した依頼には動きません。同じ依頼には、数え始め (やり取りやステータスの変更) が変わるまで 1 回だけ動きます。SLA の期限は、サービスのどの指標の期限でも動きます。',
       actions: {
         ASSIGN: '担当者を変える',
         SET_PRIORITY: '優先度を変える',

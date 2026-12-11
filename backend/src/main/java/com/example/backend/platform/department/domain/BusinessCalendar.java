@@ -10,12 +10,14 @@ import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
 public record BusinessCalendar(ZoneId zone, List<WorkingDay> workingDays, List<Holiday> holidays) {
 
     public static final int MAX_HOLIDAYS = 400;
+    private static final int YEARS_SEARCHED = 10;
 
     public static BusinessCalendar standard() {
         return new BusinessCalendar(
@@ -69,13 +71,34 @@ public record BusinessCalendar(ZoneId zone, List<WorkingDay> workingDays, List<H
                 .reduce(Duration.ZERO, Duration::plus);
     }
 
-    private Duration workingTimeOn(LocalDate date, Instant from, Instant to) {
+    public Instant openingOfWorkingDayAfter(Instant from, int days) {
+        if (days < 1) {
+            throw new InvalidInputException("count at least one working day");
+        }
+        LocalDate date = from.atZone(zone).toLocalDate();
+        LocalDate giveUpAt = date.plusYears(YEARS_SEARCHED);
+        int counted = 0;
+        while (date.isBefore(giveUpAt)) {
+            date = date.plusDays(1);
+            Optional<WorkingDay> working = workingDayOn(date);
+            if (working.isPresent() && ++counted == days) {
+                return date.atTime(working.get().start()).atZone(zone).toInstant();
+            }
+        }
+        throw new IllegalStateException("no working day within " + YEARS_SEARCHED + " years");
+    }
+
+    private Optional<WorkingDay> workingDayOn(LocalDate date) {
         if (holidays.stream().anyMatch(holiday -> holiday.date().equals(date))) {
-            return Duration.ZERO;
+            return Optional.empty();
         }
         return workingDays.stream()
                 .filter(day -> day.day() == date.getDayOfWeek())
-                .findFirst()
+                .findFirst();
+    }
+
+    private Duration workingTimeOn(LocalDate date, Instant from, Instant to) {
+        return workingDayOn(date)
                 .map(day ->
                         overlap(date.atTime(day.start()).atZone(zone).toInstant(), day.closesAt(date, zone), from, to))
                 .orElse(Duration.ZERO);

@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import io.swagger.v3.core.converter.AnnotatedType;
+import io.swagger.v3.core.converter.ModelConverter;
 import io.swagger.v3.core.converter.ModelConverterContextImpl;
 import io.swagger.v3.core.jackson.ModelResolver;
 import io.swagger.v3.core.jackson.TypeNameResolver;
@@ -50,9 +51,20 @@ class RecordSchemasTest {
     }
 
     private static Schema<?> schemaOf(Class<?> type, String name) {
+        return schemaOf(type, name, 1);
+    }
+
+    private static Schema<?> schemaOf(Class<?> type, String name, int times) {
         var resolver = new ModelResolver(Json31.mapper(), new TypeNameResolver() {}).openapi31(true);
-        var context = new ModelConverterContextImpl(List.of(new RecordSchemas(), resolver));
+        var schemas = new RecordSchemas();
+        var context = new ModelConverterContextImpl(List.of(schemas, resolver));
         context.resolve(new AnnotatedType(type));
+        for (int time = 1; time < times; time++) {
+            schemas.resolve(
+                    new AnnotatedType(type),
+                    context,
+                    List.<ModelConverter>of(resolver).iterator());
+        }
         return Objects.requireNonNull(context.getDefinedModels().get(name), name);
     }
 
@@ -85,6 +97,17 @@ class RecordSchemasTest {
         assertThat(List.<Object>copyOf(anyOf(size, 0).getEnum())).containsExactly("SMALL", "LARGE");
         assertThat(anyOf(size, 1).getTypes()).containsExactly("null");
         assertThat(property(parent, "kid").get$ref()).isEqualTo("#/components/schemas/Child");
+    }
+
+    @Test
+    void aRecordDescribedTwiceMayBeNullOnlyOnce() {
+        Schema<?> parent = schemaOf(Parent.class, "Parent", 2);
+
+        assertThat(property(parent, "note").getTypes()).containsExactlyInAnyOrder("string", "null");
+        Schema<?> child = property(parent, "child");
+        assertThat(child.getAnyOf()).hasSize(2);
+        assertThat(anyOf(child, 0).get$ref()).isEqualTo("#/components/schemas/Child");
+        assertThat(anyOf(child, 1).getTypes()).containsExactly("null");
     }
 
     @Test

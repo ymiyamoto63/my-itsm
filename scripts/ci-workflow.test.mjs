@@ -44,12 +44,12 @@ test('rejects the setup-java Maven cache, which is never saved again once its ke
   ])
 })
 
-test('rejects a check script that CI does not run or the documents do not list', () => {
+test('rejects a check script that CI does not run, and documents that do not run every check before a commit', () => {
   const jobs = [...job('repository', '      - run: node scripts/check-a.mjs'), ...gate('repository')]
-  assert.deepEqual(problemsOf(jobs, ['check-a.mjs', 'check-b.mjs'], { 'AGENTS.md': 'node scripts/check-a.mjs node scripts/check-b.mjs' }), [
-    'CI が scripts/check-b.mjs を実行していない',
+  assert.deepEqual(problemsOf(jobs, ['check-a.mjs', 'check-b.mjs'], { 'AGENTS.md': 'node scripts/verify.mjs' }), ['CI が scripts/check-b.mjs を実行していない'])
+  assert.deepEqual(problemsOf(jobs, ['check-a.mjs'], { 'README.md': 'node scripts/check-a.mjs' }), [
+    'README.md のコミット前のチェックに node scripts/verify.mjs がない',
   ])
-  assert.deepEqual(problemsOf(jobs, ['check-a.mjs'], { 'README.md': '' }), ['README.md のコミット前のチェックに scripts/check-a.mjs がない'])
 })
 
 test('rejects an action that is not pinned to a commit SHA, since a tag can be moved to other code', () => {

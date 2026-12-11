@@ -1,5 +1,6 @@
 package com.example.backend.servicedesk.request.infrastructure;
 
+import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.UserId;
@@ -72,9 +73,9 @@ class JdbcRequestActivities implements RequestActivities {
         Row row = toRow(change);
         Map.Entry<UUID, OffsetDateTime> recorded = jdbc.sql("""
                         INSERT INTO request_activity
-                            (request_id, actor_id, rule_name, kind, from_value, to_value, from_name, to_name,
+                            (request_id, actor_id, rule_name, mail_copy, kind, from_value, to_value, from_name, to_name,
                              from_user_id, to_user_id, body, internal, reply_review, reviewer_id, decline_reason)
-                        VALUES (:request, :actor, :rule, :kind, :from, :to, :fromName, :toName,
+                        VALUES (:request, :actor, :rule, :mailCopy, :kind, :from, :to, :fromName, :toName,
                                 :fromUser, :toUser, :body, :internal, :review, :reviewer, :declineReason)
                         RETURNING id, created_at
                         """)
@@ -84,6 +85,10 @@ class JdbcRequestActivities implements RequestActivities {
                         actor.person().map(person -> person.id().value()).orElse(null),
                         Types.OTHER)
                 .param("rule", actor instanceof Actor.Rule(String name) ? name : null, Types.VARCHAR)
+                .param(
+                        "mailCopy",
+                        actor instanceof Actor.MailCopy(EmailAddress address) ? address.value() : null,
+                        Types.VARCHAR)
                 .param("kind", row.kind().name())
                 .param("from", row.from())
                 .param("to", row.to())
@@ -171,7 +176,7 @@ class JdbcRequestActivities implements RequestActivities {
                 .sql("""
                         SELECT a.id, a.request_id, a.kind, a.from_value, a.to_value, a.from_name AS from_status, a.to_name AS to_status, a.body, a.internal, a.edited_at, a.deleted, a.created_at,
                                a.reply_review, a.reviewer_id, reviewer.display_name AS reviewer_name, a.decline_reason,
-                               a.actor_id, actor.display_name AS actor_name, actor.role AS actor_role, a.rule_name,
+                               a.actor_id, actor.display_name AS actor_name, actor.role AS actor_role, a.rule_name, a.mail_copy,
                                a.from_user_id, from_user.display_name AS from_name,
                                a.to_user_id, to_user.display_name AS to_name
                         FROM request_activity a
@@ -278,8 +283,18 @@ class JdbcRequestActivities implements RequestActivities {
                         comment.body(),
                         comment.internal(),
                         comment.review());
-            case ActivityChange.ApprovalDecided(ApprovalDecision decision) ->
-                new Row(Kind.APPROVAL_DECIDED, null, decision.name(), null, null, null, null, null, false, null);
+            case ActivityChange.ApprovalDecided(ApprovalDecision decision, Participant onBehalfOf) ->
+                new Row(
+                        Kind.APPROVAL_DECIDED,
+                        null,
+                        decision.name(),
+                        null,
+                        null,
+                        null,
+                        idOf(onBehalfOf),
+                        null,
+                        false,
+                        null);
             case ActivityChange.ChangePlanned(ChangeRisk risk) ->
                 new Row(Kind.CHANGE_PLANNED, null, risk.name(), null, null, null, null, null, false, null);
             case ActivityChange.TeamChanged(String from, String to) ->
@@ -350,7 +365,10 @@ class JdbcRequestActivities implements RequestActivities {
                         instantOf(rs.getObject("edited_at", OffsetDateTime.class)),
                         rs.getBoolean("deleted"),
                         review(rs));
-            case APPROVAL_DECIDED -> new ActivityChange.ApprovalDecided(ApprovalDecision.valueOf(required(to)));
+            case APPROVAL_DECIDED ->
+                new ActivityChange.ApprovalDecided(
+                        ApprovalDecision.valueOf(required(to)),
+                        participant(rs.getObject("to_user_id", UUID.class), rs.getString("to_name")));
             case CHANGE_PLANNED -> new ActivityChange.ChangePlanned(ChangeRisk.valueOf(required(to)));
             case LABELS_CHANGED ->
                 new ActivityChange.LabelsChanged(Labels.parse(required(from)), Labels.parse(required(to)));
@@ -362,18 +380,25 @@ class JdbcRequestActivities implements RequestActivities {
                         required(rs.getString("from_status")),
                         required(rs.getString("to_status")));
         };
-        String rule = rs.getString("rule_name");
-        Actor actor = rule == null
-                ? new Actor.Person(
-                        new Participant(
-                                new UserId(rs.getObject("actor_id", UUID.class)), required(rs.getString("actor_name"))),
-                        Role.valueOf(required(rs.getString("actor_role"))).isStaff())
-                : new Actor.Rule(rule);
         return new Activity(
                 new ActivityId(rs.getObject("id", UUID.class)),
-                actor,
+                actorOf(rs),
                 change,
                 rs.getObject("created_at", OffsetDateTime.class).toInstant());
+    }
+
+    private static Actor actorOf(ResultSet rs) throws SQLException {
+        String rule = rs.getString("rule_name");
+        String mailCopy = rs.getString("mail_copy");
+        if (rule != null) {
+            return new Actor.Rule(rule);
+        }
+        if (mailCopy != null) {
+            return new Actor.MailCopy(new EmailAddress(mailCopy));
+        }
+        return new Actor.Person(
+                new Participant(new UserId(rs.getObject("actor_id", UUID.class)), required(rs.getString("actor_name"))),
+                Role.valueOf(required(rs.getString("actor_role"))).isStaff());
     }
 
     private static @Nullable Participant participant(@Nullable UUID id, @Nullable String name) {

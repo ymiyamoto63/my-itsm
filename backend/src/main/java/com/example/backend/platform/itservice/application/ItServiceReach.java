@@ -120,6 +120,12 @@ public class ItServiceReach {
 
     @MailGatewayOnly
     @Transactional(readOnly = true)
+    public boolean servesByMail(User customer, ItServiceKey key) {
+        return !customer.role().isStaff() && admitsCustomer(customer, key);
+    }
+
+    @MailGatewayOnly
+    @Transactional(readOnly = true)
     public boolean admitsMailFrom(@Nullable User sender, ItService itService, RequestTypeId type) {
         if (sender == null) {
             return itServices.openToEveryone().contains(itService.id());

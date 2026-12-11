@@ -1,6 +1,6 @@
 # ITSM (`itsm`)
 
-重大インシデント・問題・変更として扱う依頼に付ける記録と、依頼の影響するサービス。バックエンドの `itsm` グループの機能 (majorincident、problem、change、affectedservice、requestannouncement) が持つ。
+重大インシデント・問題・変更として扱う依頼に付ける記録、依頼の影響するサービス、変更の凍結期間、顧客企業ごとのメンテナンスの時間帯。バックエンドの `itsm` グループの機能 (majorincident、problem、change、affectedservice、requestannouncement、maintenancewindow) が持つ。
 
 前半の主題領域の節が論理設計 (実体・属性・関連) で、後半の「物理設計」の節が表・列・制約・索引。サービスデスク全体の方針とドメインの一覧は [DB の設計書](README.md) にある。
 
@@ -103,6 +103,48 @@ erDiagram
 | 依頼 | `request_id` | |
 | お知らせ | `announcement_id` | |
 
+## 変更の凍結期間
+
+年末年始など、変更をしない期間。依頼とは結び付かず、変更の予定の時間帯と重なるかを画面で示す。
+
+```mermaid
+erDiagram
+    change_freezes["変更の凍結期間"]
+```
+
+### 変更の凍結期間 (`change_freezes`)
+
+管理者が決める、変更をしない期間。すべてのサービスに効く。重なる変更の予定に印を付けるだけで、予定の保存は止めない。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 凍結期間 ID | `id` | |
+| 名前 | `name` | 1〜100 文字。毎年同じ名前 (年末年始など) を使えるので一意にしない |
+| 開始 | `starts_at` | |
+| 終了 | `ends_at` | 開始より後で、開始から 92 日まで (92 日まではアプリが確かめる) |
+
+## メンテナンスの時間帯
+
+顧客企業ごとに、作業してよい曜日と時刻。変更の依頼の影響するサービスを契約している企業の時間帯と、変更の予定を比べる。
+
+```mermaid
+erDiagram
+    maintenance_windows["メンテナンスの時間帯"]
+    customer_companies["顧客企業 [platform]"]
+    customer_companies ||--o{ maintenance_windows : "顧客企業"
+```
+
+### メンテナンスの時間帯 (`maintenance_windows`)
+
+顧客企業で作業してよい、毎週の曜日と時刻 (東京の時刻)。1 つの企業に 14 個まで (アプリが確かめる)。行の無い企業は、いつでも作業してよいものとする。企業を消すと消える。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 顧客企業 | `company_id` | |
+| 曜日 | `day_of_week` | 時間帯が始まる曜日 (`MONDAY`〜`SUNDAY`) |
+| 開始 | `starts_at` | 同じ企業・同じ曜日に、同じ開始の時間帯は 1 つだけ |
+| 終了 | `ends_at` | 開始と同じにはできない。開始より前なら、翌日のその時刻まで |
+
 ## 物理設計
 
 この節は `node scripts/check-db-docs.mjs --write` が、Flyway のマイグレーションを使い捨ての PostgreSQL に適用し、そのカタログから生成する。手で編集しない。表と列の論理名は前半の論理設計から取る。CI はマイグレーションとこの節が食い違うと失敗する。ほかのドメインの表への参照には `[ドメイン]` を付ける。DBMS とすべての表の一覧は [DB の設計書](README.md) にある。
@@ -116,6 +158,8 @@ erDiagram
 | [`change_records`](#change_records) | 変更の記録 | 重大インシデント・問題・変更 | `V69__add_change_records.sql` |
 | [`request_services`](#request_services) | 依頼の影響するサービス | 影響するサービス | `V54__create_request_services.sql` |
 | [`request_announcements`](#request_announcements) | 依頼のお知らせ | 依頼のお知らせ | `V116__add_request_announcements.sql` |
+| [`change_freezes`](#change_freezes) | 変更の凍結期間 | 変更の凍結期間 | `V140__add_change_freezes.sql` |
+| [`maintenance_windows`](#maintenance_windows) | メンテナンスの時間帯 | メンテナンスの時間帯 | `V141__add_maintenance_windows.sql` |
 
 ### 重大インシデント・問題・変更 の表
 
@@ -255,3 +299,58 @@ erDiagram
 | --- | --- | --- | --- |
 | `request_announcements_announcement` |  |  | `btree (announcement_id)` |
 | `request_announcements_pkey` | 一意 | 制約 | `btree (request_id, announcement_id)` |
+
+### 変更の凍結期間 の表
+
+#### change_freezes
+
+論理名: 変更の凍結期間 / 主題領域: 変更の凍結期間 / 作成したマイグレーション: `V140__add_change_freezes.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `id` | 凍結期間 ID | `uuid` | NOT NULL |  | PK |
+| 2 | `name` | 名前 | `text` | NOT NULL |  |  |
+| 3 | `starts_at` | 開始 | `timestamp with time zone` | NOT NULL |  |  |
+| 4 | `ends_at` | 終了 | `timestamp with time zone` | NOT NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `change_freezes_ends_after_start` | 検査 |  | `CHECK ((ends_at > starts_at))` |
+| `change_freezes_name_fits` | 検査 |  | `CHECK (((char_length(name) >= 1) AND (char_length(name) <= 100)))` |
+| `change_freezes_pkey` | 主キー |  | `PRIMARY KEY (id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `change_freezes_pkey` | 一意 | 制約 | `btree (id)` |
+
+### メンテナンスの時間帯 の表
+
+#### maintenance_windows
+
+論理名: メンテナンスの時間帯 / 主題領域: メンテナンスの時間帯 / 作成したマイグレーション: `V141__add_maintenance_windows.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `company_id` | 顧客企業 | `uuid` | NOT NULL |  | FK, PK |
+| 2 | `day_of_week` | 曜日 | `text` | NOT NULL |  | PK |
+| 3 | `starts_at` | 開始 | `time without time zone` | NOT NULL |  | PK |
+| 4 | `ends_at` | 終了 | `time without time zone` | NOT NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `maintenance_windows_day_of_week_is_known` | 検査 |  | `CHECK ((day_of_week = ANY (ARRAY['MONDAY'::text, 'TUESDAY'::text, 'WEDNESDAY'::text, 'THURSDAY'::text, 'FRIDAY'::text, 'SATURDAY'::text, 'SUNDAY'::text])))` |
+| `maintenance_windows_has_a_length` | 検査 |  | `CHECK ((ends_at <> starts_at))` |
+| `maintenance_windows_company_id_fkey` | 外部キー | [`customer_companies`](platform.md#customer_companies) [platform] | `FOREIGN KEY (company_id) REFERENCES customer_companies(id) ON DELETE CASCADE` |
+| `maintenance_windows_pkey` | 主キー |  | `PRIMARY KEY (company_id, day_of_week, starts_at)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `maintenance_windows_pkey` | 一意 | 制約 | `btree (company_id, day_of_week, starts_at)` |

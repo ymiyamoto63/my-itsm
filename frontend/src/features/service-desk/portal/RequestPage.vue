@@ -6,6 +6,7 @@ import {
   ActivityTimeline,
   CommentComposer,
   isOpen,
+  MailCopiesCard,
   ParticipantsCard,
   RequestDetails,
   SatisfactionCard,
@@ -118,6 +119,7 @@ if (submitted) {
             :viewer-id="user.data.value.id"
             @left="router.push({ name: 'my-requests' })"
           />
+          <MailCopiesCard :request-key="request.data.value.key" :can-manage="isReporter" />
         </div>
       </template>
     </QueryState>

@@ -13,6 +13,7 @@ public enum Trigger {
     PRIORITY_CHANGED(false),
     ASSIGNEE_CHANGED(false),
     REQUEST_IDLE(true),
+    STATUS_UNCHANGED(true),
     SLA_NEARLY_BREACHED(true);
 
     private final boolean timed;

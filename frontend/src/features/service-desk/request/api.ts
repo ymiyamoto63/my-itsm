@@ -137,7 +137,11 @@ const changeSchema = z.discriminatedUnion('type', [
       })
       .nullable(),
   }),
-  z.object({ type: z.literal('APPROVAL_DECIDED'), decision: z.enum(approvalDecisions) }),
+  z.object({
+    type: z.literal('APPROVAL_DECIDED'),
+    decision: z.enum(approvalDecisions),
+    onBehalfOf: participantSchema.nullable(),
+  }),
   z.object({ type: z.literal('CHANGE_PLANNED'), risk: z.enum(changeRisks) }),
   z.object({
     type: z.literal('TEAM_CHANGED'),
@@ -156,6 +160,7 @@ const changeSchema = z.discriminatedUnion('type', [
 const actorSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('PERSON'), id: z.string(), displayName: z.string() }),
   z.object({ type: z.literal('RULE'), name: z.string() }),
+  z.object({ type: z.literal('MAIL_COPY'), address: z.string() }),
 ])
 export type Actor = z.infer<typeof actorSchema>
 
@@ -372,6 +377,40 @@ export function useRemoveParticipant(key: MaybeRefOrGetter<string>) {
   })
 }
 
+const mailCopiesQuery = (key: string) =>
+  queryOptions({
+    queryKey: ['requests', key, 'mail-copies'],
+    queryFn: () =>
+      getJson('/api/requests/{key}/mail-copies', z.array(z.string()), { path: { key } }),
+  })
+
+export function useMailCopies(key: MaybeRefOrGetter<string>) {
+  return useQuery(computed(() => mailCopiesQuery(toValue(key))))
+}
+
+export function useAddMailCopy(key: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (email: string) =>
+      sendJson('POST', '/api/requests/{key}/mail-copies', { email }, z.array(z.string()), {
+        path: { key: toValue(key) },
+      }),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(mailCopiesQuery(toValue(key)).queryKey, saved)
+    },
+  })
+}
+
+export function useRemoveMailCopy(key: MaybeRefOrGetter<string>) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (email: string) =>
+      remove('/api/requests/{key}/mail-copies/{email}', { path: { key: toValue(key), email } }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: mailCopiesQuery(toValue(key)).queryKey }),
+  })
+}
+
 export function useStaff() {
   return useQuery(staffQuery)
 }
@@ -415,7 +454,8 @@ export type RequestChange =
   | { kind: 'changePlan'; plan: ChangePlan }
   | { kind: 'labels'; labels: string[] }
 
-function sendChange(key: string, change: RequestChange) {
+function sendChange(request: ServiceRequest, change: RequestChange) {
+  const key = request.key
   switch (change.kind) {
     case 'status':
       return sendJson(
@@ -429,19 +469,23 @@ function sendChange(key: string, change: RequestChange) {
       return sendJson(
         'PUT',
         '/api/requests/{key}/assignee',
-        { assigneeId: change.assigneeId },
+        { assigneeId: change.assigneeId, seen: { assigneeId: request.assignee?.id ?? null } },
         requestSchema,
         { path: { key } },
       )
     case 'team':
-      return sendJson('PUT', '/api/requests/{key}/team', { teamId: change.teamId }, requestSchema, {
-        path: { key },
-      })
+      return sendJson(
+        'PUT',
+        '/api/requests/{key}/team',
+        { teamId: change.teamId, seen: { teamId: request.team?.id ?? null } },
+        requestSchema,
+        { path: { key } },
+      )
     case 'priority':
       return sendJson(
         'PUT',
         '/api/requests/{key}/priority',
-        { priority: change.priority },
+        { priority: change.priority, seen: { priority: request.priority } },
         requestSchema,
         { path: { key } },
       )
@@ -453,7 +497,7 @@ function sendChange(key: string, change: RequestChange) {
       return sendJson(
         'PUT',
         '/api/requests/{key}/labels',
-        { labels: change.labels },
+        { labels: change.labels, seen: { labels: request.labels } },
         requestSchema,
         { path: { key } },
       )
@@ -470,11 +514,11 @@ function useRefreshAfterChange(key: MaybeRefOrGetter<string>) {
     ])
 }
 
-export function useChangeRequest(key: MaybeRefOrGetter<string>) {
+export function useChangeRequest(request: MaybeRefOrGetter<ServiceRequest>) {
   const queryClient = useQueryClient()
-  const refresh = useRefreshAfterChange(key)
+  const refresh = useRefreshAfterChange(() => toValue(request).key)
   return useMutation({
-    mutationFn: (change: RequestChange) => sendChange(toValue(key), change),
+    mutationFn: (change: RequestChange) => sendChange(toValue(request), change),
     onSettled: (_request, _error, change) => {
       switch (change.kind) {
         case 'changePlan':

@@ -111,7 +111,7 @@ interface Schemas {
     id: string
   }
   "com.example.backend.analytics.audit.web.AuditLogController.EntryResponse": {
-    action: "USER_INVITED" | "ACCOUNT_CHANGED" | "SIGN_UP_CHANGED" | "ASSISTANT_CHANGED" | "SERVICE_DESK_RENAMED" | "BRAND_COLOR_CHANGED" | "LOGO_CHANGED" | "LOGO_REMOVED" | "CUSTOMER_COMPANY_CREATED" | "CUSTOMER_COMPANY_RENAMED" | "CUSTOMER_COMPANY_DELETED" | "DEPARTMENT_CREATED" | "DEPARTMENT_CHANGED" | "DEPARTMENT_DELETED" | "DEPARTMENT_DOCUMENT_ADDED" | "DEPARTMENT_DOCUMENT_DELETED" | "ORGANIZATION_CREATED" | "ORGANIZATION_RENAMED" | "ORGANIZATION_DELETED" | "ORGANIZATION_MOVED" | "ORGANIZATION_MEMBER_ADDED" | "ORGANIZATION_MEMBER_REMOVED" | "SERVICE_CREATED" | "SERVICE_DETAILS_CHANGED" | "PORTAL_CHANGED" | "CALENDAR_CHANGED" | "REQUEST_TYPE_CREATED" | "REQUEST_TYPE_CHANGED" | "REQUEST_TYPE_DELETED" | "EMAIL_CHANNEL_CHANGED" | "EMAIL_CHANNEL_DELETED" | "WEBHOOK_CREATED" | "WEBHOOK_DELETED" | "ON_CALL_CHANGED" | "ON_CALL_DELETED" | "ALERT_INTEGRATION_CREATED" | "ALERT_INTEGRATION_DELETED" | "ESCALATION_CHANGED" | "TEAM_CREATED" | "TEAM_CHANGED" | "TEAM_DELETED" | "STAFF_FIELDS_CHANGED" | "SLA_METRICS_CHANGED" | "WORKFLOW_CHANGED" | "SLA_GOALS_CHANGED" | "CUSTOMER_NOTICE_CHANGED" | "CUSTOMER_NOTICE_RESET" | "AUTOMATION_RULE_CREATED" | "AUTOMATION_RULE_CHANGED" | "AUTOMATION_RULE_DELETED" | "ASSET_TYPE_CREATED" | "ASSET_TYPE_CHANGED" | "ASSET_TYPE_DELETED" | "ANNOUNCEMENT_CREATED" | "ANNOUNCEMENT_CHANGED" | "ANNOUNCEMENT_DELETED" | "ANNOUNCEMENT_NOTIFIED" | "SERVICE_CHANGED" | "CONTRACT_CREATED" | "CONTRACT_CHANGED" | "CONTRACT_DELETED" | "PAST_REQUESTS_IMPORTED"
+    action: "USER_INVITED" | "ACCOUNT_CHANGED" | "SIGN_UP_CHANGED" | "ASSISTANT_CHANGED" | "SERVICE_DESK_RENAMED" | "BRAND_COLOR_CHANGED" | "LOGO_CHANGED" | "LOGO_REMOVED" | "CUSTOMER_COMPANY_CREATED" | "CUSTOMER_COMPANY_RENAMED" | "CUSTOMER_COMPANY_DELETED" | "DEPARTMENT_CREATED" | "DEPARTMENT_CHANGED" | "DEPARTMENT_DELETED" | "DEPARTMENT_DOCUMENT_ADDED" | "DEPARTMENT_DOCUMENT_DELETED" | "ORGANIZATION_CREATED" | "ORGANIZATION_RENAMED" | "ORGANIZATION_DELETED" | "ORGANIZATION_MOVED" | "ORGANIZATION_MEMBER_ADDED" | "ORGANIZATION_MEMBER_REMOVED" | "SERVICE_CREATED" | "SERVICE_DETAILS_CHANGED" | "PORTAL_CHANGED" | "CALENDAR_CHANGED" | "REQUEST_TYPE_CREATED" | "REQUEST_TYPE_CHANGED" | "REQUEST_TYPE_DELETED" | "EMAIL_CHANNEL_CHANGED" | "EMAIL_CHANNEL_DELETED" | "WEBHOOK_CREATED" | "WEBHOOK_DELETED" | "ON_CALL_CHANGED" | "ON_CALL_DELETED" | "ALERT_INTEGRATION_CREATED" | "ALERT_INTEGRATION_DELETED" | "ESCALATION_CHANGED" | "TEAM_CREATED" | "TEAM_CHANGED" | "TEAM_DELETED" | "STAFF_FIELDS_CHANGED" | "SLA_METRICS_CHANGED" | "WORKFLOW_CHANGED" | "SLA_GOALS_CHANGED" | "CUSTOMER_NOTICE_CHANGED" | "CUSTOMER_NOTICE_RESET" | "AUTOMATION_RULE_CREATED" | "AUTOMATION_RULE_CHANGED" | "AUTOMATION_RULE_DELETED" | "ASSET_TYPE_CREATED" | "ASSET_TYPE_CHANGED" | "ASSET_TYPE_DELETED" | "ANNOUNCEMENT_CREATED" | "ANNOUNCEMENT_CHANGED" | "ANNOUNCEMENT_DELETED" | "ANNOUNCEMENT_NOTIFIED" | "SERVICE_CHANGED" | "CONTRACT_CREATED" | "CONTRACT_CHANGED" | "CONTRACT_DELETED" | "PAST_REQUESTS_IMPORTED" | "MONTHLY_REPORT_CHANGED" | "CHANGE_FREEZE_ADDED" | "CHANGE_FREEZE_REMOVED" | "MAINTENANCE_WINDOWS_CHANGED"
     actor: Schemas["com.example.backend.analytics.audit.web.AuditLogController.ActorResponse"]
     changes: (Schemas["com.example.backend.shared.domain.SettingChange"])[]
     id: string
@@ -121,6 +121,22 @@ interface Schemas {
   "com.example.backend.analytics.audit.web.AuditLogController.PageResponse": {
     entries: (Schemas["com.example.backend.analytics.audit.web.AuditLogController.EntryResponse"])[]
     next?: string | null
+  }
+  "com.example.backend.analytics.monthlyreport.web.MonthlyReportController.RecipientResponse": {
+    displayName: string
+    id: string
+  }
+  "com.example.backend.analytics.monthlyreport.web.MonthlyReportController.ScheduleBody": {
+    recipientIds: (string)[]
+    sendDay: number
+  }
+  "com.example.backend.analytics.monthlyreport.web.MonthlyReportController.ScheduleResponse": {
+    recipients: (Schemas["com.example.backend.analytics.monthlyreport.web.MonthlyReportController.RecipientResponse"])[]
+    sendDay: number
+  }
+  "com.example.backend.analytics.monthlyreport.web.MonthlyReportController.SettingResponse": {
+    candidates: (Schemas["com.example.backend.analytics.monthlyreport.web.MonthlyReportController.RecipientResponse"])[]
+    schedule?: Schemas["com.example.backend.analytics.monthlyreport.web.MonthlyReportController.ScheduleResponse"] | null
   }
   "com.example.backend.analytics.report.domain.ChangeOutcome": {
     changes: number
@@ -483,10 +499,11 @@ interface Schemas {
   "com.example.backend.integration.automation.web.RuleBody": {
     actions: (Schemas["com.example.backend.integration.automation.web.RuleBody.AddLabel"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Assign"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Chat"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Comment"] | Schemas["com.example.backend.integration.automation.web.RuleBody.HandOver"] | Schemas["com.example.backend.integration.automation.web.RuleBody.MoveTo"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Notify"] | Schemas["com.example.backend.integration.automation.web.RuleBody.RemoveLabel"] | Schemas["com.example.backend.integration.automation.web.RuleBody.SetPriority"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Webhook"])[]
     conditions: Schemas["com.example.backend.integration.automation.web.RuleBody.ConditionsBody"]
+    delayAmount?: number | null
+    delayUnit?: "MINUTES" | "WORKING_MINUTES" | "BUSINESS_DAYS" | null
     enabled: boolean
     name: string
-    trigger: "REQUEST_CREATED" | "STATUS_CHANGED" | "CUSTOMER_REPLIED" | "COMMENT_ADDED" | "PRIORITY_CHANGED" | "ASSIGNEE_CHANGED" | "REQUEST_IDLE" | "SLA_NEARLY_BREACHED"
-    waitMinutes?: number | null
+    trigger: "REQUEST_CREATED" | "STATUS_CHANGED" | "CUSTOMER_REPLIED" | "COMMENT_ADDED" | "PRIORITY_CHANGED" | "ASSIGNEE_CHANGED" | "REQUEST_IDLE" | "STATUS_UNCHANGED" | "SLA_NEARLY_BREACHED"
   }
   "com.example.backend.integration.automation.web.RuleBody.ActionBody": {
     type: string
@@ -548,11 +565,12 @@ interface Schemas {
   "com.example.backend.integration.automation.web.RuleResponse": {
     actions: (Schemas["com.example.backend.integration.automation.web.RuleBody.AddLabel"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Assign"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Chat"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Comment"] | Schemas["com.example.backend.integration.automation.web.RuleBody.HandOver"] | Schemas["com.example.backend.integration.automation.web.RuleBody.MoveTo"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Notify"] | Schemas["com.example.backend.integration.automation.web.RuleBody.RemoveLabel"] | Schemas["com.example.backend.integration.automation.web.RuleBody.SetPriority"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Webhook"])[]
     conditions: Schemas["com.example.backend.integration.automation.web.RuleBody.ConditionsBody"]
+    delayAmount?: number | null
+    delayUnit?: "MINUTES" | "WORKING_MINUTES" | "BUSINESS_DAYS" | null
     enabled: boolean
     id: string
     name: string
-    trigger: "REQUEST_CREATED" | "STATUS_CHANGED" | "CUSTOMER_REPLIED" | "COMMENT_ADDED" | "PRIORITY_CHANGED" | "ASSIGNEE_CHANGED" | "REQUEST_IDLE" | "SLA_NEARLY_BREACHED"
-    waitMinutes?: number | null
+    trigger: "REQUEST_CREATED" | "STATUS_CHANGED" | "CUSTOMER_REPLIED" | "COMMENT_ADDED" | "PRIORITY_CHANGED" | "ASSIGNEE_CHANGED" | "REQUEST_IDLE" | "STATUS_UNCHANGED" | "SLA_NEARLY_BREACHED"
   }
   "com.example.backend.integration.automation.web.RunResponse": {
     at: string
@@ -605,6 +623,17 @@ interface Schemas {
     category: "WAITING_FOR_SUPPORT" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "RESOLVED" | "CLOSED"
     name: string
   }
+  "com.example.backend.itsm.change.web.ChangeFreezeController.FreezeBody": {
+    end: string
+    name: string
+    start: string
+  }
+  "com.example.backend.itsm.change.web.ChangeFreezeController.FreezeResponse": {
+    end: string
+    id: string
+    name: string
+    start: string
+  }
   "com.example.backend.itsm.change.web.ChangeRecordController.ChangeRecordBody": {
     rollbackPlan: string
     type: "STANDARD" | "NORMAL" | "EMERGENCY"
@@ -617,6 +646,20 @@ interface Schemas {
   "com.example.backend.itsm.change.web.ChangeRecordController.ChangeReviewBody": {
     notes: string
     result: "SUCCESS" | "PARTIAL" | "FAILED"
+  }
+  "com.example.backend.itsm.maintenancewindow.web.MaintenanceWindowController.AffectedCompanyResponse": {
+    fits?: boolean | null
+    id: string
+    name: string
+    windows: (Schemas["com.example.backend.itsm.maintenancewindow.web.MaintenanceWindowController.WindowBody"])[]
+  }
+  "com.example.backend.itsm.maintenancewindow.web.MaintenanceWindowController.WindowBody": {
+    day: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY"
+    end: string
+    start: string
+  }
+  "com.example.backend.itsm.maintenancewindow.web.MaintenanceWindowController.WindowsBody": {
+    windows: (Schemas["com.example.backend.itsm.maintenancewindow.web.MaintenanceWindowController.WindowBody"])[]
   }
   "com.example.backend.itsm.majorincident.web.MajorIncidentController.DeclaredResponse": {
     assignee?: string | null
@@ -1267,6 +1310,9 @@ interface Schemas {
     id: string
     name: string
   }
+  "com.example.backend.servicedesk.mailcopy.web.MailCopyController.MailCopyBody": {
+    email: string
+  }
   "com.example.backend.servicedesk.onbehalf.web.BehalfRequestController.BehalfBody": {
     answers: Record<string, string>
     customerId: string
@@ -1304,7 +1350,7 @@ interface Schemas {
     name: string
   }
   "com.example.backend.servicedesk.request.web.ActivityResponse": {
-    actor: Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.Person"] | Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.Rule"]
+    actor: Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.MailCopy"] | Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.Person"] | Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.Rule"]
     at: string
     change: Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.ApprovalDecided"] | Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.AssigneeChanged"] | Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.ChangePlanned"] | Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.Commented"] | Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.LabelsChanged"] | Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.Moved"] | Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.PriorityChanged"] | Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.StatusChanged"] | Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.TeamChanged"]
   }
@@ -1313,6 +1359,7 @@ interface Schemas {
   }
   "com.example.backend.servicedesk.request.web.ActivityResponse.ApprovalDecided": Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.Change"] & {
     decision: "APPROVED" | "DECLINED"
+    onBehalfOf?: Schemas["com.example.backend.servicedesk.request.web.ParticipantResponse"] | null
     type: "APPROVAL_DECIDED"
   }
   "com.example.backend.servicedesk.request.web.ActivityResponse.AssigneeChanged": Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.Change"] & {
@@ -1346,6 +1393,10 @@ interface Schemas {
     from: (string)[]
     to: (string)[]
     type: "LABELS_CHANGED"
+  }
+  "com.example.backend.servicedesk.request.web.ActivityResponse.MailCopy": Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.ActorResponse"] & {
+    address: string
+    type: "MAIL_COPY"
   }
   "com.example.backend.servicedesk.request.web.ActivityResponse.Moved": Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.Change"] & {
     from: string
@@ -1388,6 +1439,10 @@ interface Schemas {
   }
   "com.example.backend.servicedesk.request.web.AssignRequest": {
     assigneeId?: string | null
+    seen?: Schemas["com.example.backend.servicedesk.request.web.AssignRequest.SeenAssignee"] | null
+  }
+  "com.example.backend.servicedesk.request.web.AssignRequest.SeenAssignee": {
+    assigneeId?: string | null
   }
   "com.example.backend.servicedesk.request.web.AttachmentResponse": {
     contentType: string
@@ -1412,6 +1467,10 @@ interface Schemas {
   }
   "com.example.backend.servicedesk.request.web.LabelsRequest": {
     labels: (string)[]
+    seen?: Schemas["com.example.backend.servicedesk.request.web.LabelsRequest.SeenLabels"] | null
+  }
+  "com.example.backend.servicedesk.request.web.LabelsRequest.SeenLabels": {
+    labels: (string)[]
   }
   "com.example.backend.servicedesk.request.web.LinkedAssetResponse": {
     id: string
@@ -1427,8 +1486,16 @@ interface Schemas {
   }
   "com.example.backend.servicedesk.request.web.PriorityRequest": {
     priority: "HIGHEST" | "HIGH" | "MEDIUM" | "LOW" | "LOWEST"
+    seen?: Schemas["com.example.backend.servicedesk.request.web.PriorityRequest.SeenPriority"] | null
+  }
+  "com.example.backend.servicedesk.request.web.PriorityRequest.SeenPriority": {
+    priority: "HIGHEST" | "HIGH" | "MEDIUM" | "LOW" | "LOWEST"
   }
   "com.example.backend.servicedesk.request.web.QueueController.TeamRequest": {
+    seen?: Schemas["com.example.backend.servicedesk.request.web.QueueController.TeamRequest.SeenTeam"] | null
+    teamId?: string | null
+  }
+  "com.example.backend.servicedesk.request.web.QueueController.TeamRequest.SeenTeam": {
     teamId?: string | null
   }
   "com.example.backend.servicedesk.request.web.ReplyRequest": {
@@ -2146,6 +2213,29 @@ export interface Operations {
     body: never
     response: string
   }
+  "GET /api/change-freezes": {
+    path: never
+    query: {
+      from: string
+      to: string
+    }
+    body: never
+    response: (Schemas["com.example.backend.itsm.change.web.ChangeFreezeController.FreezeResponse"])[]
+  }
+  "POST /api/change-freezes": {
+    path: never
+    query: never
+    body: Schemas["com.example.backend.itsm.change.web.ChangeFreezeController.FreezeBody"]
+    response: Schemas["com.example.backend.itsm.change.web.ChangeFreezeController.FreezeResponse"]
+  }
+  "DELETE /api/change-freezes/{id}": {
+    path: {
+      id: string
+    }
+    query: never
+    body: never
+    response: never
+  }
   "GET /api/changes": {
     path: never
     query: {
@@ -2226,6 +2316,46 @@ export interface Operations {
     query: never
     body: never
     response: (Schemas["com.example.backend.configuration.contract.web.ContractController.ContractResponse"])[]
+  }
+  "GET /api/customer-companies/{id}/maintenance-windows": {
+    path: {
+      id: string
+    }
+    query: never
+    body: never
+    response: Schemas["com.example.backend.itsm.maintenancewindow.web.MaintenanceWindowController.WindowsBody"]
+  }
+  "PUT /api/customer-companies/{id}/maintenance-windows": {
+    path: {
+      id: string
+    }
+    query: never
+    body: Schemas["com.example.backend.itsm.maintenancewindow.web.MaintenanceWindowController.WindowsBody"]
+    response: Schemas["com.example.backend.itsm.maintenancewindow.web.MaintenanceWindowController.WindowsBody"]
+  }
+  "GET /api/customer-companies/{id}/monthly-report": {
+    path: {
+      id: string
+    }
+    query: never
+    body: never
+    response: Schemas["com.example.backend.analytics.monthlyreport.web.MonthlyReportController.SettingResponse"]
+  }
+  "PUT /api/customer-companies/{id}/monthly-report": {
+    path: {
+      id: string
+    }
+    query: never
+    body: Schemas["com.example.backend.analytics.monthlyreport.web.MonthlyReportController.ScheduleBody"]
+    response: Schemas["com.example.backend.analytics.monthlyreport.web.MonthlyReportController.ScheduleResponse"]
+  }
+  "DELETE /api/customer-companies/{id}/monthly-report": {
+    path: {
+      id: string
+    }
+    query: never
+    body: never
+    response: never
   }
   "GET /api/customer-companies/{id}/report": {
     path: {
@@ -2903,6 +3033,39 @@ export interface Operations {
     query: never
     body: never
     response: (Schemas["com.example.backend.servicedesk.link.web.RequestLinkResponse"])[]
+  }
+  "GET /api/requests/{key}/mail-copies": {
+    path: {
+      key: string
+    }
+    query: never
+    body: never
+    response: (string)[]
+  }
+  "POST /api/requests/{key}/mail-copies": {
+    path: {
+      key: string
+    }
+    query: never
+    body: Schemas["com.example.backend.servicedesk.mailcopy.web.MailCopyController.MailCopyBody"]
+    response: (string)[]
+  }
+  "DELETE /api/requests/{key}/mail-copies/{email}": {
+    path: {
+      key: string
+      email: string
+    }
+    query: never
+    body: never
+    response: (string)[]
+  }
+  "GET /api/requests/{key}/maintenance-windows": {
+    path: {
+      key: string
+    }
+    query: never
+    body: never
+    response: (Schemas["com.example.backend.itsm.maintenancewindow.web.MaintenanceWindowController.AffectedCompanyResponse"])[]
   }
   "GET /api/requests/{key}/major-incident": {
     path: {

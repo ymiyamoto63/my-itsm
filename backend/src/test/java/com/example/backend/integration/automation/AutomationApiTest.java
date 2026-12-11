@@ -410,22 +410,38 @@ class AutomationApiTest extends ApiTest {
     void timedTriggersAndOnlyTheyNeedADelay() {
         Map<String, Object> idle = rule("放置", "REQUEST_IDLE", conditions(), comment("x"));
         assertThat(post(rules, idle, admin)).hasStatus(HttpStatus.BAD_REQUEST);
-        idle.put("waitMinutes", 0);
+        idle.putAll(minutes(0));
         assertThat(post(rules, idle, admin)).hasStatus(HttpStatus.BAD_REQUEST);
-        idle.put("waitMinutes", 30 * 24 * 60 + 1);
+        idle.putAll(minutes(30 * 24 * 60 + 1));
         assertThat(post(rules, idle, admin)).hasStatus(HttpStatus.BAD_REQUEST);
-        idle.put("waitMinutes", Long.MAX_VALUE);
+        idle.putAll(Map.of("delayAmount", Long.MAX_VALUE, "delayUnit", "MINUTES"));
+        assertThat(post(rules, idle, admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        idle.putAll(Map.of("delayAmount", 31, "delayUnit", "BUSINESS_DAYS"));
+        assertThat(post(rules, idle, admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        idle.remove("delayUnit");
         assertThat(post(rules, idle, admin)).hasStatus(HttpStatus.BAD_REQUEST);
         Map<String, Object> instant = rule("即時", "STATUS_CHANGED", conditions(), comment("x"));
-        instant.put("waitMinutes", 60);
+        instant.putAll(minutes(60));
         assertThat(post(rules, instant, admin)).hasStatus(HttpStatus.BAD_REQUEST);
+        Map<String, Object> sla = rule("SLA", "SLA_NEARLY_BREACHED", conditions(), comment("x"));
+        sla.putAll(Map.of("delayAmount", 60, "delayUnit", "WORKING_MINUTES"));
+        assertThat(post(rules, sla, admin)).hasStatus(HttpStatus.BAD_REQUEST);
 
-        idle.put("waitMinutes", 30 * 24 * 60);
-        assertThat(post(rules, idle, admin))
-                .hasStatus(HttpStatus.CREATED)
-                .bodyJson()
-                .extractingPath("$.waitMinutes")
-                .isEqualTo(30 * 24 * 60);
+        idle.putAll(minutes(30 * 24 * 60));
+        MvcTestResult created = post(rules, idle, admin);
+        assertThat(created).hasStatus(HttpStatus.CREATED);
+        assertThat(created).bodyJson().extractingPath("$.delayAmount").isEqualTo(30 * 24 * 60);
+        assertThat(created).bodyJson().extractingPath("$.delayUnit").isEqualTo("MINUTES");
+        Map<String, Object> held = rule("止まったまま", "STATUS_UNCHANGED", conditions(), comment("x"));
+        for (Map<String, Object> delay : List.of(
+                Map.<String, Object>of("delayAmount", 30, "delayUnit", "BUSINESS_DAYS"),
+                Map.<String, Object>of("delayAmount", 90, "delayUnit", "WORKING_MINUTES"))) {
+            held.putAll(delay);
+            MvcTestResult heldRule = post(rules, held, admin);
+            assertThat(heldRule).hasStatus(HttpStatus.CREATED);
+            assertThat(heldRule).bodyJson().extractingPath("$.delayAmount").isEqualTo(delay.get("delayAmount"));
+            assertThat(heldRule).bodyJson().extractingPath("$.delayUnit").isEqualTo(delay.get("delayUnit"));
+        }
     }
 
     @Test
@@ -436,7 +452,7 @@ class AutomationApiTest extends ApiTest {
                 conditions(List.of(), List.of(), List.of(statusOf(itServiceKey, "WAITING_FOR_CUSTOMER"))),
                 comment("ご返信がないため解決にしました"),
                 moveTo(statusOf(itServiceKey, "RESOLVED")));
-        body.put("waitMinutes", 72 * 60);
+        body.putAll(minutes(72 * 60));
         String ruleId = read(post(rules, body, admin), "$.id");
         String waiting = submit(typeId);
         String fresh = submit(typeId);
@@ -460,7 +476,7 @@ class AutomationApiTest extends ApiTest {
     @Test
     void idleRulesActOncePerQuietSpell() {
         Map<String, Object> body = rule("放置の確認", "REQUEST_IDLE", conditions(), internalComment("放置されています"));
-        body.put("waitMinutes", 60);
+        body.putAll(minutes(60));
         String ruleId = read(post(rules, body, admin), "$.id");
         String key = submit(typeId);
         String closed = submit(typeId);
@@ -480,10 +496,87 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
+    void idleRulesCountOnlyWhatTheCustomerSees() {
+        Map<String, Object> body = rule("やり取りが途絶えた", "REQUEST_IDLE", conditions(), internalComment("催促してください"));
+        body.putAll(minutes(60));
+        String ruleId = read(post(rules, body, admin), "$.id");
+        String noted = submit(typeId);
+        String answered = submit(typeId);
+        idleFor(noted, 2);
+        idleFor(answered, 2);
+        assertThat(post("/api/requests/" + noted + "/comments", Map.of("body", "社内で確認", "internal", true), agent))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(put(
+                        "/api/requests/" + noted + "/assignee",
+                        Map.of("assigneeId", idOf("auto.agent@example.com")),
+                        agent))
+                .hasStatusOk();
+        assertThat(post("/api/requests/" + answered + "/comments", Map.of("body", "確認しています", "internal", false), agent))
+                .hasStatus(HttpStatus.CREATED);
+
+        clock.tick();
+
+        assertThat(readAll(get(rules + "/" + ruleId + "/runs", admin), "$[*].requestKey"))
+                .containsExactly(noted);
+    }
+
+    @Test
+    void statusRulesCountFromTheLastChangeOfStatus() {
+        Map<String, Object> body = rule(
+                "返信待ちのまま",
+                "STATUS_UNCHANGED",
+                conditions(List.of(), List.of(), List.of(statusOf(itServiceKey, "WAITING_FOR_CUSTOMER"))),
+                comment("ご確認をお願いします"));
+        body.putAll(minutes(60));
+        String ruleId = read(post(rules, body, admin), "$.id");
+        String waiting = submit(typeId);
+        String reentered = submit(typeId);
+        assertThat(transition(waiting, "WAITING_FOR_CUSTOMER", agent)).hasStatusOk();
+        assertThat(transition(reentered, "WAITING_FOR_CUSTOMER", agent)).hasStatusOk();
+        idleFor(waiting, 2);
+        idleFor(reentered, 2);
+        assertThat(post("/api/requests/" + waiting + "/comments", Map.of("body", "まだですか", "internal", false), agent))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(transition(reentered, "IN_PROGRESS", agent)).hasStatusOk();
+        assertThat(transition(reentered, "WAITING_FOR_CUSTOMER", agent)).hasStatusOk();
+
+        clock.tick();
+        clock.tick();
+
+        assertThat(readAll(get(rules + "/" + ruleId + "/runs", admin), "$[*].requestKey"))
+                .containsExactly(waiting);
+    }
+
+    @Test
+    void businessDaysAndWorkingHoursFollowTheCalendarOfTheService() {
+        Map<String, Object> days = rule("5 営業日", "STATUS_UNCHANGED", conditions(), internalComment("5 営業日"));
+        days.putAll(Map.of("delayAmount", 5, "delayUnit", "BUSINESS_DAYS"));
+        String daysRule = read(post(rules, days, admin), "$.id");
+        Map<String, Object> hours = rule("40 営業時間", "STATUS_UNCHANGED", conditions(), internalComment("40 営業時間"));
+        hours.putAll(Map.of("delayAmount", 40 * 60, "delayUnit", "WORKING_MINUTES"));
+        String hoursRule = read(post(rules, hours, admin), "$.id");
+        String weekOld = submit(typeId);
+        String dayOld = submit(typeId);
+        String twoDaysOld = submit(typeId);
+        String fourDaysOld = submit(typeId);
+        idleFor(weekOld, 10 * 24);
+        idleFor(dayOld, 24);
+        idleFor(twoDaysOld, 48);
+        idleFor(fourDaysOld, 4 * 24 + 1);
+
+        clock.tick();
+
+        assertThat(readAll(get(rules + "/" + daysRule + "/runs", admin), "$[*].requestKey"))
+                .containsExactly(weekOld);
+        assertThat(readAll(get(rules + "/" + hoursRule + "/runs", admin), "$[*].requestKey"))
+                .containsExactly(weekOld);
+    }
+
+    @Test
     void requestsAboutToMissTheirSlaGetAnAssigneeOnce() {
         Map<String, Object> body =
                 rule("SLA の期限が近い", "SLA_NEARLY_BREACHED", conditions(), assign("auto.agent@example.com"));
-        body.put("waitMinutes", 60);
+        body.putAll(minutes(60));
         String ruleId = read(post(rules, body, admin), "$.id");
         String late = submit(typeId);
         String early = submit(typeId);
@@ -524,7 +617,7 @@ class AutomationApiTest extends ApiTest {
                 .hasStatusOk();
         Map<String, Object> body =
                 rule("作業の期限が近い", "SLA_NEARLY_BREACHED", conditions(), assign("auto.agent@example.com"));
-        body.put("waitMinutes", 60);
+        body.putAll(minutes(60));
         String ruleId = read(post(rules, body, admin), "$.id");
         String working = submit(typeId);
         String waiting = submit(typeId);
@@ -718,12 +811,22 @@ class AutomationApiTest extends ApiTest {
     }
 
     private void idleFor(String key, int hours) {
-        jdbc.sql("UPDATE service_requests SET updated_at = now() - make_interval(hours => :hours)"
-                        + " WHERE id = (SELECT r.id FROM service_requests r JOIN services p ON p.id = r.service_id"
-                        + " WHERE p.key || '-' || r.number = :key)")
+        String request = "(SELECT r.id FROM service_requests r JOIN services p ON p.id = r.service_id"
+                + " WHERE p.key || '-' || r.number = :key)";
+        jdbc.sql("UPDATE service_requests SET created_at = created_at - make_interval(hours => :hours),"
+                        + " updated_at = updated_at - make_interval(hours => :hours) WHERE id = " + request)
                 .param("hours", hours)
                 .param("key", key)
                 .update();
+        jdbc.sql("UPDATE request_activity SET created_at = created_at - make_interval(hours => :hours)"
+                        + " WHERE request_id = " + request)
+                .param("hours", hours)
+                .param("key", key)
+                .update();
+    }
+
+    private static Map<String, Object> minutes(int amount) {
+        return Map.of("delayAmount", amount, "delayUnit", "MINUTES");
     }
 
     private void submittedDaysAgo(String key, int days) {

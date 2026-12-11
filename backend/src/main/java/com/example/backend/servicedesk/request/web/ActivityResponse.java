@@ -1,5 +1,6 @@
 package com.example.backend.servicedesk.request.web;
 
+import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.platform.workflow.domain.StatusLabel;
@@ -24,13 +25,16 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
     @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
     @JsonSubTypes({
         @JsonSubTypes.Type(value = Person.class, name = "PERSON"),
-        @JsonSubTypes.Type(value = Rule.class, name = "RULE")
+        @JsonSubTypes.Type(value = Rule.class, name = "RULE"),
+        @JsonSubTypes.Type(value = MailCopy.class, name = "MAIL_COPY")
     })
     sealed interface ActorResponse {}
 
     record Person(UUID id, String displayName) implements ActorResponse {}
 
     record Rule(String name) implements ActorResponse {}
+
+    record MailCopy(String address) implements ActorResponse {}
 
     @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "type")
     @JsonSubTypes({
@@ -81,7 +85,8 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
         }
     }
 
-    record ApprovalDecided(ApprovalDecision decision) implements Change {}
+    record ApprovalDecided(
+            ApprovalDecision decision, @Nullable ParticipantResponse onBehalfOf) implements Change {}
 
     record ChangePlanned(ChangeRisk risk) implements Change {}
 
@@ -102,6 +107,7 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
                 new Person(
                         person.participant().id().value(), person.participant().displayName());
             case Actor.Rule(String name) -> new Rule(name);
+            case Actor.MailCopy(EmailAddress address) -> new MailCopy(address.value());
         };
     }
 
@@ -129,7 +135,8 @@ record ActivityResponse(ActorResponse actor, Instant at, Change change) {
                         comment.editedAt(),
                         comment.deleted(),
                         staff ? Review.ofNullable(comment.review()) : null);
-            case ActivityChange.ApprovalDecided(ApprovalDecision decision) -> new ApprovalDecided(decision);
+            case ActivityChange.ApprovalDecided decided ->
+                new ApprovalDecided(decided.decision(), ParticipantResponse.ofNullable(decided.onBehalfOf()));
             case ActivityChange.ChangePlanned(ChangeRisk risk) -> new ChangePlanned(risk);
             case ActivityChange.TeamChanged(String from, String to) -> new TeamChanged(from, to);
             case ActivityChange.Moved(RequestKey from, RequestKey to, String fromItService, String toItService) ->

@@ -1,5 +1,6 @@
 package com.example.backend.servicedesk.task.infrastructure;
 
+import com.example.backend.platform.itservice.domain.ItServiceKey;
 import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.platform.team.domain.TeamId;
 import com.example.backend.servicedesk.task.application.TaskTemplates;
@@ -47,5 +48,15 @@ class JdbcTaskTemplates implements TaskTemplates {
                     .param("team", team == null ? null : team.value())
                     .update();
         }
+    }
+
+    @Override
+    public void releaseTeamsOfAnotherDepartment(ItServiceKey itService) {
+        jdbc.sql("""
+                        UPDATE request_type_tasks k SET team_id = NULL
+                        FROM request_types type, services s, teams t
+                        WHERE type.id = k.request_type_id AND s.id = type.service_id AND t.id = k.team_id
+                          AND s.key = :itService AND t.department_id <> s.department_id
+                        """).param("itService", itService.value()).update();
     }
 }

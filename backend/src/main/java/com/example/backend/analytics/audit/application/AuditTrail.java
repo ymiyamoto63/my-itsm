@@ -1,13 +1,18 @@
 package com.example.backend.analytics.audit.application;
 
 import com.example.backend.analytics.audit.domain.AuditAction;
+import com.example.backend.analytics.monthlyreport.domain.MonthlyReportChanged;
 import com.example.backend.configuration.asset.domain.AssetTypeChanged;
 import com.example.backend.configuration.contract.domain.ContractChanged;
 import com.example.backend.configuration.servicecatalog.domain.CatalogEntryChanged;
 import com.example.backend.integration.assistant.domain.AssistantSettingChanged;
 import com.example.backend.integration.automation.domain.AutomationRuleChanged;
 import com.example.backend.integration.notification.domain.CustomerNoticeChanged;
+import com.example.backend.itsm.change.domain.ChangeFreeze;
+import com.example.backend.itsm.change.domain.ChangeFreezeChanged;
+import com.example.backend.itsm.maintenancewindow.domain.MaintenanceWindowsChanged;
 import com.example.backend.platform.branding.domain.BrandingChanged;
+import com.example.backend.platform.department.domain.BusinessCalendar;
 import com.example.backend.platform.department.domain.DepartmentChanged;
 import com.example.backend.platform.identity.domain.AccountChanged;
 import com.example.backend.platform.identity.domain.InvitationIssued;
@@ -21,6 +26,7 @@ import com.example.backend.platform.workflow.domain.ItServiceProcessChanged;
 import com.example.backend.selfservice.announcement.domain.AnnouncementChanged;
 import com.example.backend.servicedesk.requestimport.domain.PastRequestsImported;
 import com.example.backend.shared.domain.SettingChange;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.context.event.EventListener;
@@ -142,6 +148,11 @@ class AuditTrail {
     }
 
     @EventListener
+    void monthlyReportChanged(MonthlyReportChanged change) {
+        log.record(change.actor(), AuditAction.MONTHLY_REPORT_CHANGED, change.company(), change.changes());
+    }
+
+    @EventListener
     void departmentChanged(DepartmentChanged change) {
         log.record(
                 change.actor(),
@@ -243,6 +254,27 @@ class AuditTrail {
                 },
                 change.title(),
                 change.changes());
+    }
+
+    @EventListener
+    void maintenanceWindowsChanged(MaintenanceWindowsChanged change) {
+        log.record(change.actor(), AuditAction.MAINTENANCE_WINDOWS_CHANGED, change.company(), List.of(change.change()));
+    }
+
+    @EventListener
+    void changeFreezeChanged(ChangeFreezeChanged change) {
+        ChangeFreeze freeze = change.freeze();
+        DateTimeFormatter shown = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm")
+                .withZone(BusinessCalendar.standard().zone());
+        String period = shown.format(freeze.start()) + " 〜 " + shown.format(freeze.end());
+        log.record(
+                change.actor(),
+                change.added() ? AuditAction.CHANGE_FREEZE_ADDED : AuditAction.CHANGE_FREEZE_REMOVED,
+                freeze.name(),
+                List.of(
+                        change.added()
+                                ? new SettingChange("changeFreezePeriod", "", period)
+                                : new SettingChange("changeFreezePeriod", period, "")));
     }
 
     @EventListener

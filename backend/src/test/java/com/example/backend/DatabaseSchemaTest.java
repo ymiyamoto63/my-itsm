@@ -7,6 +7,7 @@ import com.example.backend.alerting.alert.domain.EscalationTarget;
 import com.example.backend.analytics.audit.domain.AuditAction;
 import com.example.backend.configuration.asset.domain.AssetRelationKind;
 import com.example.backend.configuration.servicecatalog.domain.ServiceTier;
+import com.example.backend.integration.automation.domain.Delay;
 import com.example.backend.integration.automation.domain.RuleRun;
 import com.example.backend.integration.automation.domain.Trigger;
 import com.example.backend.integration.notification.domain.CustomerEvent;
@@ -63,6 +64,7 @@ class DatabaseSchemaTest extends ApiTest {
     private static final Pattern ASSIGNED_COLUMN = Pattern.compile("\\b\\w+\\s*=(?!=)");
 
     private static final Map<String, String> NAMES_THAT_MAY_REPEAT = Map.of(
+            "change_freezes", "the same name returns every year (year-end); the period tells them apart",
             "services", "the key identifies a service and is shown beside the name",
             "api_tokens", "a label the owner gives each token; the owner revokes tokens by their own row",
             "oauth_clients", "a client registers itself and shows its own name; the client ID identifies it",
@@ -86,6 +88,7 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("request_activity_kind_is_known", activityKinds()),
             Map.entry("request_activity_reply_review_is_known", namesOf(ReplyReview.State.values())),
             Map.entry("department_working_hours_day_of_week_is_known", namesOf(DayOfWeek.values())),
+            Map.entry("maintenance_windows_day_of_week_is_known", namesOf(DayOfWeek.values())),
             Map.entry("plan_sla_goals_priority_is_known", namesOf(Priority.values())),
             Map.entry("request_type_sla_goals_priority_is_known", namesOf(Priority.values())),
             Map.entry("sla_metrics_starts_on_is_known", namesOf(SlaStart.values())),
@@ -97,6 +100,7 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("saved_queue_filters_sla_is_known", namesOf(SlaCondition.values())),
             Map.entry("saved_queue_filters_queue_order_is_known", namesOf(QueueOrder.values())),
             Map.entry("automation_rules_fires_on_is_known", namesOf(Trigger.values())),
+            Map.entry("automation_rules_delay_unit_is_known", namesOf(Delay.Unit.values())),
             Map.entry("automation_runs_outcome_is_known", namesOf(RuleRun.Outcome.values())),
             Map.entry("request_types_work_category_is_known", namesOf(WorkCategory.values())),
             Map.entry("service_requests_work_category_is_known", namesOf(WorkCategory.values())),

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  amountOf,
   hoursOf,
   isComplete,
   labelsOf,
@@ -8,7 +9,9 @@ import {
   newRule,
   toggle,
   trimmed,
+  withAmount,
   withTrigger,
+  withUnit,
 } from '../automation-draft'
 
 describe('automation rule drafts', () => {
@@ -84,15 +87,43 @@ describe('automation rule drafts', () => {
   it('waits only for timed triggers, a day unless told otherwise', () => {
     const rule = { ...newRule(), name: '受付', actions: [newAction('ASSIGN', '')] }
     const idle = withTrigger(rule, 'REQUEST_IDLE')
-    expect(idle.waitMinutes).toBe(24 * 60)
+    expect(idle).toMatchObject({ delayAmount: 24 * 60, delayUnit: 'MINUTES' })
     expect(isComplete(idle)).toBe(true)
-    expect(withTrigger({ ...idle, waitMinutes: 90 }, 'SLA_NEARLY_BREACHED').waitMinutes).toBe(90)
-    expect(withTrigger(idle, 'STATUS_CHANGED').waitMinutes).toBeNull()
-    expect(isComplete({ ...idle, waitMinutes: null })).toBe(false)
-    expect(isComplete({ ...idle, waitMinutes: 0 })).toBe(false)
-    expect(isComplete({ ...idle, waitMinutes: 30 * 24 * 60 })).toBe(true)
-    expect(isComplete({ ...idle, waitMinutes: 30 * 24 * 60 + 1 })).toBe(false)
-    expect(isComplete({ ...rule, waitMinutes: 60 })).toBe(false)
+    expect(withTrigger({ ...idle, delayAmount: 90 }, 'SLA_NEARLY_BREACHED').delayAmount).toBe(90)
+    expect(withTrigger(idle, 'STATUS_CHANGED')).toMatchObject({
+      delayAmount: null,
+      delayUnit: null,
+    })
+    expect(isComplete({ ...idle, delayAmount: null })).toBe(false)
+    expect(isComplete({ ...idle, delayUnit: null })).toBe(false)
+    expect(isComplete({ ...idle, delayAmount: 0 })).toBe(false)
+    expect(isComplete({ ...idle, delayAmount: 30 * 24 * 60 })).toBe(true)
+    expect(isComplete({ ...idle, delayAmount: 30 * 24 * 60 + 1 })).toBe(false)
+    expect(isComplete({ ...rule, delayAmount: 60, delayUnit: 'MINUTES' })).toBe(false)
+  })
+
+  it('counts in working hours or business days only while a request waits', () => {
+    const rule = { ...newRule(), name: '催促', actions: [newAction('ASSIGN', '')] }
+    const held = withUnit(withTrigger(rule, 'STATUS_UNCHANGED'), 'BUSINESS_DAYS')
+    expect(held).toMatchObject({ delayAmount: 5, delayUnit: 'BUSINESS_DAYS' })
+    expect(amountOf(held)).toBe('5')
+    expect(isComplete(held)).toBe(true)
+    expect(isComplete({ ...held, delayAmount: 30 })).toBe(true)
+    expect(isComplete({ ...held, delayAmount: 31 })).toBe(false)
+    expect(withAmount(held, '3').delayAmount).toBe(3)
+    expect(withAmount(held, '1.5').delayAmount).toBeNull()
+    expect(withAmount(held, ' ').delayAmount).toBeNull()
+
+    const working = withUnit(held, 'WORKING_MINUTES')
+    expect(working).toMatchObject({ delayAmount: 24 * 60, delayUnit: 'WORKING_MINUTES' })
+    expect(withUnit({ ...working, delayAmount: 90 }, 'MINUTES').delayAmount).toBe(90)
+    expect(amountOf(withAmount(working, '1.5'))).toBe('1.5')
+
+    const sla = withTrigger(working, 'SLA_NEARLY_BREACHED')
+    expect(sla).toMatchObject({ delayAmount: 24 * 60, delayUnit: 'MINUTES' })
+    expect(isComplete({ ...sla, delayUnit: 'WORKING_MINUTES' })).toBe(false)
+    expect(isComplete({ ...sla, delayUnit: 'BUSINESS_DAYS', delayAmount: 5 })).toBe(false)
+    expect(amountOf({ delayAmount: null, delayUnit: null })).toBe('')
   })
 
   it('converts between hours typed and minutes stored', () => {

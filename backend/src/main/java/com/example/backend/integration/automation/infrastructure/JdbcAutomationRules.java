@@ -1,10 +1,12 @@
 package com.example.backend.integration.automation.infrastructure;
 
 import com.example.backend.integration.automation.application.AutomationRules;
+import com.example.backend.integration.automation.application.WaitingRequest;
 import com.example.backend.integration.automation.domain.AssigneePresence;
 import com.example.backend.integration.automation.domain.AutomationRule;
 import com.example.backend.integration.automation.domain.ChatService;
 import com.example.backend.integration.automation.domain.Conditions;
+import com.example.backend.integration.automation.domain.Delay;
 import com.example.backend.integration.automation.domain.RuleAction;
 import com.example.backend.integration.automation.domain.RuleDraft;
 import com.example.backend.integration.automation.domain.RuleId;
@@ -30,10 +32,10 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 import java.time.Clock;
-import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -47,7 +49,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Repository
 class JdbcAutomationRules implements AutomationRules {
 
-    private static final String COLUMNS = "id, name, enabled, fires_on, wait_minutes, conditions, actions";
+    private static final String COLUMNS = "id, name, enabled, fires_on, delay_amount, delay_unit, conditions, actions";
     private static final TypeReference<List<ActionRow>> ACTION_ROWS = new TypeReference<>() {};
     private static final int RECENT_RUNS = 20;
     private static final String REQUESTS_OF_RULE = """
@@ -140,24 +142,48 @@ class JdbcAutomationRules implements AutomationRules {
     @Override
     public List<AutomationRule> findEnabledTimed() {
         return jdbc.sql("SELECT " + COLUMNS
-                        + " FROM automation_rules WHERE enabled AND wait_minutes IS NOT NULL ORDER BY created_at")
+                        + " FROM automation_rules WHERE enabled AND delay_amount IS NOT NULL ORDER BY created_at")
                 .query(this::rule)
                 .list();
     }
 
     @Override
-    public List<RequestKey> idleRequests(AutomationRule rule) {
-        return jdbc.sql(REQUESTS_OF_RULE + """
-                           AND status.category <> 'CLOSED'
-                           AND r.updated_at <= :now - make_interval(mins => rule.wait_minutes)
+    public List<WaitingRequest> waitingRequests(AutomationRule rule) {
+        return jdbc.sql("""
+                        WITH waiting AS (
+                            SELECT p.key AS service_key, r.number, r.id, r.service_id, rule.delay_amount, rule.delay_unit,
+                                   COALESCE((SELECT max(a.created_at) FROM request_activity a
+                                              WHERE a.request_id = r.id
+                                                AND (a.kind IN ('STATUS_CHANGED', 'MOVED')
+                                                     OR (rule.fires_on = 'REQUEST_IDLE' AND a.kind = 'COMMENTED'
+                                                         AND NOT a.internal
+                                                         AND a.reply_review IS DISTINCT FROM 'PENDING'
+                                                         AND a.reply_review IS DISTINCT FROM 'DECLINED'))),
+                                            r.created_at) AS since
+                              FROM automation_rules rule
+                              JOIN service_requests r ON r.service_id = rule.service_id
+                              JOIN services p ON p.id = r.service_id
+                              JOIN workflow_statuses status ON status.id = r.status_id
+                             WHERE rule.id = :rule AND status.category <> 'CLOSED'
+                        )
+                        SELECT service_key, number, service_id, since
+                          FROM waiting w
+                         WHERE w.since <= :now - make_interval(mins => :shortestMinutes)
                            AND NOT EXISTS (SELECT 1 FROM automation_runs run
-                                            WHERE run.rule_id = rule.id AND run.request_id = r.id
-                                              AND run.created_at >= r.updated_at)
-                         ORDER BY r.updated_at
+                                            WHERE run.rule_id = :rule AND run.request_id = w.id
+                                              AND run.created_at >= w.since)
+                         ORDER BY w.since
                         """)
                 .param("now", OffsetDateTime.now(clock))
                 .param("rule", rule.id().value())
-                .query(JdbcAutomationRules::requestKey)
+                .param(
+                        "shortestMinutes",
+                        Math.toIntExact(
+                                Objects.requireNonNull(rule.delay()).atLeast().toMinutes()))
+                .query((rs, row) -> new WaitingRequest(
+                        requestKey(rs, row),
+                        new ItServiceId(rs.getObject("service_id", UUID.class)),
+                        rs.getObject("since", OffsetDateTime.class).toInstant()))
                 .list();
     }
 
@@ -190,13 +216,15 @@ class JdbcAutomationRules implements AutomationRules {
     @Override
     public AutomationRule insert(ItServiceId itService, RuleDraft draft) {
         return jdbc.sql("""
-                        INSERT INTO automation_rules (service_id, name, enabled, fires_on, wait_minutes, conditions, actions)
-                        VALUES (:itService, :name, :enabled, :trigger, :wait,
+                        INSERT INTO automation_rules
+                            (service_id, name, enabled, fires_on, delay_amount, delay_unit, conditions, actions)
+                        VALUES (:itService, :name, :enabled, :trigger, :delayAmount, :delayUnit,
                                 CAST(:conditions AS jsonb), CAST(:actions AS jsonb))
                         RETURNING\s""" + COLUMNS)
                 .param("itService", itService.value())
                 .params(draftParams(draft))
-                .param("wait", draft.delay() == null ? null : draft.delay().toMinutes(), Types.INTEGER)
+                .param("delayAmount", amountOf(draft.delay()), Types.INTEGER)
+                .param("delayUnit", unitOf(draft.delay()), Types.VARCHAR)
                 .query(this::rule)
                 .single();
     }
@@ -205,14 +233,16 @@ class JdbcAutomationRules implements AutomationRules {
     public Optional<AutomationRule> update(ItServiceId itService, RuleId id, RuleDraft draft) {
         return jdbc.sql("""
                         UPDATE automation_rules
-                           SET name = :name, enabled = :enabled, fires_on = :trigger, wait_minutes = :wait,
+                           SET name = :name, enabled = :enabled, fires_on = :trigger,
+                               delay_amount = :delayAmount, delay_unit = :delayUnit,
                                conditions = CAST(:conditions AS jsonb), actions = CAST(:actions AS jsonb)
                          WHERE service_id = :itService AND id = :id
                         RETURNING\s""" + COLUMNS)
                 .param("itService", itService.value())
                 .param("id", id.value())
                 .params(draftParams(draft))
-                .param("wait", draft.delay() == null ? null : draft.delay().toMinutes(), Types.INTEGER)
+                .param("delayAmount", amountOf(draft.delay()), Types.INTEGER)
+                .param("delayUnit", unitOf(draft.delay()), Types.VARCHAR)
                 .query(this::rule)
                 .optional();
     }
@@ -318,8 +348,18 @@ class JdbcAutomationRules implements AutomationRules {
         };
     }
 
-    private static @Nullable Duration waitOf(@Nullable Integer minutes) {
-        return minutes == null ? null : Duration.ofMinutes(minutes);
+    private static @Nullable Integer amountOf(@Nullable Delay delay) {
+        return delay == null ? null : delay.amount();
+    }
+
+    private static @Nullable String unitOf(@Nullable Delay delay) {
+        return delay == null ? null : delay.unit().name();
+    }
+
+    private static @Nullable Delay delayOf(ResultSet rs) throws SQLException {
+        Integer amount = rs.getObject("delay_amount", Integer.class);
+        String unit = rs.getString("delay_unit");
+        return amount == null || unit == null ? null : Delay.of(Delay.Unit.valueOf(unit), amount);
     }
 
     private AutomationRule rule(ResultSet rs, int row) throws SQLException {
@@ -329,7 +369,7 @@ class JdbcAutomationRules implements AutomationRules {
                 rs.getString("name"),
                 rs.getBoolean("enabled"),
                 Trigger.valueOf(rs.getString("fires_on")),
-                waitOf(rs.getObject("wait_minutes", Integer.class)),
+                delayOf(rs),
                 new Conditions(
                         conditions.requestTypes().stream()
                                 .map(RequestTypeId::new)

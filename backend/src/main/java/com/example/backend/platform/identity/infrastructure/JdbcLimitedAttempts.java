@@ -22,8 +22,8 @@ class JdbcLimitedAttempts implements LimitedAttempts {
                 .sorted()
                 .forEach(key -> jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))")
                         .param("key", key)
-                        .query((rs, rowNum) -> rowNum)
-                        .list());
+                        .query()
+                        .listOfRows());
     }
 
     @Override

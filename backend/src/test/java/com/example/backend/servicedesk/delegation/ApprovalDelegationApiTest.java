@@ -88,6 +88,11 @@ class ApprovalDelegationApiTest extends ApiTest {
         assertThat(decide(key, "APPROVED", lead)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(read(get("/api/requests/" + key + "/activity", lead), "$[0].actor.displayName"))
                 .isEqualTo("代理");
+        assertThat(delete(DELEGATE, lead)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(readAll(
+                        get("/api/requests/" + key + "/activity", lead),
+                        "$[?(@.change.type == 'APPROVAL_DECIDED')].change.onBehalfOf.displayName"))
+                .containsExactly("部長");
 
         assertThat(decide(key, "APPROVED", colleague))
                 .bodyJson()
@@ -146,6 +151,30 @@ class ApprovalDelegationApiTest extends ApiTest {
                 .extractingPath("$.approval.awaitsYou")
                 .isEqualTo(true);
         assertThat(decide(key, "APPROVED", colleague))
+                .bodyJson()
+                .extractingPath("$.status.name")
+                .isEqualTo("対応中");
+    }
+
+    @Test
+    void anApproverWhoIsAlsoTheDeputyCastsOnlyOneVote() {
+        assertThat(put(DELEGATE, Map.of("email", colleagueEmail), lead)).hasStatusOk();
+        String key = read(submit(), "$.key");
+
+        assertThat(decide(key, "APPROVED", colleague)).hasStatusOk();
+
+        assertThat(decide(key, "APPROVED", colleague)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get("/api/requests/" + key, colleague))
+                .bodyJson()
+                .extractingPath("$.approval.awaitsYou")
+                .isEqualTo(false);
+        assertThat(readAll(get("/api/approvals", colleague), "$[*].key")).isEmpty();
+        assertThat(readAll(
+                        get("/api/requests/" + key + "/activity", lead),
+                        "$[?(@.change.type == 'APPROVAL_DECIDED')].change.onBehalfOf"))
+                .singleElement()
+                .isNull();
+        assertThat(decide(key, "APPROVED", lead))
                 .bodyJson()
                 .extractingPath("$.status.name")
                 .isEqualTo("対応中");
