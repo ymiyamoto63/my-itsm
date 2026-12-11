@@ -40,6 +40,8 @@ public record ServiceRequest(
         Instant updatedAt,
         @Nullable ImportedOrigin origin) {
 
+    public static final int MAX_PARTICIPANTS = 20;
+
     public ServiceRequest {
         nextStatuses = List.copyOf(nextStatuses);
         reporterOrganizations = List.copyOf(reporterOrganizations);
@@ -67,6 +69,17 @@ public record ServiceRequest(
 
     public boolean isReportedBy(User viewer) {
         return reporter.id().equals(viewer.id());
+    }
+
+    public boolean mayTakePart(User customer, Memberships reporters, Memberships customers, boolean served) {
+        return !customer.role().isStaff()
+                && !isReportedBy(customer)
+                && served
+                && reporters.sharesACompanyWith(customers);
+    }
+
+    public boolean hasRoomForParticipants(int adding) {
+        return participants.size() + adding <= MAX_PARTICIPANTS;
     }
 
     public boolean participates(User viewer) {

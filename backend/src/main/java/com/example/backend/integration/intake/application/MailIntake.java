@@ -12,10 +12,10 @@ import com.example.backend.platform.itservice.application.ItServiceAdministratio
 import com.example.backend.platform.itservice.application.ItServiceReach;
 import com.example.backend.platform.itservice.domain.MailRoute;
 import com.example.backend.platform.organization.application.Organizations;
+import com.example.backend.platform.organization.domain.Memberships;
 import com.example.backend.platform.workflow.domain.ReporterAction;
 import com.example.backend.servicedesk.request.application.AttachmentStore;
 import com.example.backend.servicedesk.request.application.Attachments;
-import com.example.backend.servicedesk.request.application.Participation;
 import com.example.backend.servicedesk.request.application.ReporterReplies;
 import com.example.backend.servicedesk.request.application.ServiceRequests;
 import com.example.backend.servicedesk.request.application.StaffReplies;
@@ -52,7 +52,6 @@ public class MailIntake {
     private final ItServiceReach reach;
     private final StaffReplies staffReplies;
     private final Organizations organizations;
-    private final Participation participation;
 
     public MailIntake(
             ItServiceAdministration itServices,
@@ -68,11 +67,9 @@ public class MailIntake {
             AgentScope scope,
             ItServiceReach reach,
             StaffReplies staffReplies,
-            Organizations organizations,
-            Participation participation) {
+            Organizations organizations) {
         this.staffReplies = staffReplies;
         this.organizations = organizations;
-        this.participation = participation;
         this.itServices = itServices;
         this.users = users;
         this.receivedMails = receivedMails;
@@ -143,8 +140,9 @@ public class MailIntake {
             return;
         }
         int added = 0;
+        Memberships reporters = organizations.membershipsOf(request.reporter().id());
         for (EmailAddress copied : mail.recipients()) {
-            if (Participation.isFull(request, added)) {
+            if (!request.hasRoomForParticipants(added + 1)) {
                 break;
             }
             Optional<User> customer = copied.equals(mail.from())
@@ -152,11 +150,12 @@ public class MailIntake {
                     : users.findAccountByEmail(copied).map(UserAccount::user);
             if (customer.isPresent()
                     && !request.participates(customer.get())
-                    && participation.mayTakePart(
-                            request,
+                    && request.mayTakePart(
                             customer.get(),
+                            reporters,
+                            organizations.membershipsOf(customer.get().id()),
                             reach.servesByMail(customer.get(), request.key().itService()))) {
-                participation.join(request, customer.get());
+                requests.addParticipant(request.id(), customer.get().id());
                 added++;
             }
         }

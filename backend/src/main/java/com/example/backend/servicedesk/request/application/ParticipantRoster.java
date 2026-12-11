@@ -7,6 +7,7 @@ import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.application.ItServiceReach;
+import com.example.backend.platform.organization.application.Organizations;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import com.example.backend.shared.application.SignedIn;
@@ -23,20 +24,20 @@ import org.springframework.transaction.annotation.Transactional;
 public class ParticipantRoster {
 
     private final RequestPortal portal;
-    private final RequestParticipants participants;
-    private final Participation participation;
+    private final ServiceRequests requests;
+    private final Organizations organizations;
     private final Users users;
     private final ItServiceReach reach;
 
     public ParticipantRoster(
             RequestPortal portal,
-            RequestParticipants participants,
-            Participation participation,
+            ServiceRequests requests,
+            Organizations organizations,
             Users users,
             ItServiceReach reach) {
         this.portal = portal;
-        this.participants = participants;
-        this.participation = participation;
+        this.requests = requests;
+        this.organizations = organizations;
         this.users = users;
         this.reach = reach;
     }
@@ -50,14 +51,18 @@ public class ParticipantRoster {
         User added = users.findAccountByEmail(email)
                 .map(UserAccount::user)
                 .orElseThrow(() -> new InvalidInputException("no user " + email.value()));
-        if (!participation.mayTakePart(request, added, reach.admits(added, key.itService()))) {
+        if (!request.mayTakePart(
+                added,
+                organizations.membershipsOf(request.reporter().id()),
+                organizations.membershipsOf(added.id()),
+                reach.admits(added, key.itService()))) {
             throw new InvalidInputException(email.value() + " cannot take part in " + key.value());
         }
-        if (!request.participates(added) && Participation.isFull(request, 0)) {
+        if (!request.participates(added) && !request.hasRoomForParticipants(1)) {
             throw new InvalidInputException(
-                    "a request has at most " + Participation.MAX_PARTICIPANTS + " participants");
+                    "a request has at most " + ServiceRequest.MAX_PARTICIPANTS + " participants");
         }
-        participation.join(request, added);
+        requests.addParticipant(request.id(), added.id());
         return portal.get(actor, key).participants();
     }
 
@@ -71,7 +76,7 @@ public class ParticipantRoster {
                 .noneMatch(participant -> participant.id().equals(removed))) {
             throw new NotFoundException("no participant " + removed.value() + " in " + key.value());
         }
-        participants.remove(request.id(), removed);
+        requests.removeParticipant(request.id(), removed);
         return actor.id().equals(removed) && !actor.role().isStaff()
                 ? List.of()
                 : portal.get(actor, key).participants();

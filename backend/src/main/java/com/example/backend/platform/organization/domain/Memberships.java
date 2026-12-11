@@ -11,6 +11,10 @@ public record Memberships(Set<OrganizationId> organizations, Set<CustomerCompany
         companies = Set.copyOf(companies);
     }
 
+    public boolean sharesACompanyWith(Memberships other) {
+        return companies.stream().anyMatch(other.companies::contains);
+    }
+
     public boolean include(CustomerScopeId target) {
         return switch (target.kind()) {
             case ORGANIZATION -> organizations.contains(new OrganizationId(target.id()));
