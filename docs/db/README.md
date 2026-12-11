@@ -70,9 +70,9 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V134__add_approval_delegations.sql` |
+| 最新のマイグレーション | `V135__measure_automation_delays.sql` |
 | 表の数 | 93 |
-| 列の数 | 492 |
+| 列の数 | 493 |
 | 外部キーの数 | 162 |
 
 ## 表の一覧

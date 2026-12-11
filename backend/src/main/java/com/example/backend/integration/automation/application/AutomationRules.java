@@ -20,7 +20,7 @@ public interface AutomationRules {
 
     List<AutomationRule> findEnabledTimed();
 
-    List<RequestKey> idleRequests(AutomationRule rule);
+    List<WaitingRequest> waitingRequests(AutomationRule rule);
 
     List<RequestKey> unhandledOpenRequests(AutomationRule rule);
 

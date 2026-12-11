@@ -147,6 +147,21 @@ class BusinessCalendarTest {
                 .isEqualTo(Duration.ofHours(24));
     }
 
+    @Test
+    void theWorkingDayAfterSkipsDaysOffAndHolidaysAndOpensOnTime() {
+        BusinessCalendar calendar = new BusinessCalendar(
+                TOKYO, List.of(MONDAY, FRIDAY), List.of(new Holiday(LocalDate.of(2026, 12, 14), "休み")));
+
+        assertThat(calendar.openingOfWorkingDayAfter(tokyo(2026, 12, 11, 12, 0), 1))
+                .isEqualTo(tokyo(2026, 12, 18, 10, 0));
+        assertThat(calendar.openingOfWorkingDayAfter(tokyo(2026, 12, 10, 23, 0), 2))
+                .isEqualTo(tokyo(2026, 12, 18, 10, 0));
+        assertThat(calendar.openingOfWorkingDayAfter(tokyo(2026, 12, 18, 0, 0), 1))
+                .isEqualTo(tokyo(2026, 12, 21, 9, 0));
+        assertThatThrownBy(() -> calendar.openingOfWorkingDayAfter(tokyo(2026, 12, 18, 0, 0), 0))
+                .isInstanceOf(InvalidInputException.class);
+    }
+
     private static Instant tokyo(int year, int month, int day, int hour, int minute) {
         return LocalDateTime.of(year, month, day, hour, minute).atZone(TOKYO).toInstant();
     }

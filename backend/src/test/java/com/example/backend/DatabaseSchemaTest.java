@@ -7,6 +7,7 @@ import com.example.backend.alerting.alert.domain.EscalationTarget;
 import com.example.backend.analytics.audit.domain.AuditAction;
 import com.example.backend.configuration.asset.domain.AssetRelationKind;
 import com.example.backend.configuration.servicecatalog.domain.ServiceTier;
+import com.example.backend.integration.automation.domain.Delay;
 import com.example.backend.integration.automation.domain.RuleRun;
 import com.example.backend.integration.automation.domain.Trigger;
 import com.example.backend.integration.notification.domain.CustomerEvent;
@@ -91,6 +92,7 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("saved_queue_filters_sla_is_known", namesOf(SlaCondition.values())),
             Map.entry("saved_queue_filters_queue_order_is_known", namesOf(QueueOrder.values())),
             Map.entry("automation_rules_fires_on_is_known", namesOf(Trigger.values())),
+            Map.entry("automation_rules_delay_unit_is_known", namesOf(Delay.Unit.values())),
             Map.entry("automation_runs_outcome_is_known", namesOf(RuleRun.Outcome.values())),
             Map.entry("request_types_work_category_is_known", namesOf(WorkCategory.values())),
             Map.entry("service_requests_work_category_is_known", namesOf(WorkCategory.values())),

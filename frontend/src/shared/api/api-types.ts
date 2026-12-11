@@ -483,10 +483,11 @@ interface Schemas {
   "com.example.backend.integration.automation.web.RuleBody": {
     actions: (Schemas["com.example.backend.integration.automation.web.RuleBody.AddLabel"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Assign"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Chat"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Comment"] | Schemas["com.example.backend.integration.automation.web.RuleBody.HandOver"] | Schemas["com.example.backend.integration.automation.web.RuleBody.MoveTo"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Notify"] | Schemas["com.example.backend.integration.automation.web.RuleBody.RemoveLabel"] | Schemas["com.example.backend.integration.automation.web.RuleBody.SetPriority"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Webhook"])[]
     conditions: Schemas["com.example.backend.integration.automation.web.RuleBody.ConditionsBody"]
+    delayAmount?: number | null
+    delayUnit?: "MINUTES" | "WORKING_MINUTES" | "BUSINESS_DAYS" | null
     enabled: boolean
     name: string
-    trigger: "REQUEST_CREATED" | "STATUS_CHANGED" | "CUSTOMER_REPLIED" | "COMMENT_ADDED" | "PRIORITY_CHANGED" | "ASSIGNEE_CHANGED" | "REQUEST_IDLE" | "SLA_NEARLY_BREACHED"
-    waitMinutes?: number | null
+    trigger: "REQUEST_CREATED" | "STATUS_CHANGED" | "CUSTOMER_REPLIED" | "COMMENT_ADDED" | "PRIORITY_CHANGED" | "ASSIGNEE_CHANGED" | "REQUEST_IDLE" | "STATUS_UNCHANGED" | "SLA_NEARLY_BREACHED"
   }
   "com.example.backend.integration.automation.web.RuleBody.ActionBody": {
     type: string
@@ -548,11 +549,12 @@ interface Schemas {
   "com.example.backend.integration.automation.web.RuleResponse": {
     actions: (Schemas["com.example.backend.integration.automation.web.RuleBody.AddLabel"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Assign"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Chat"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Comment"] | Schemas["com.example.backend.integration.automation.web.RuleBody.HandOver"] | Schemas["com.example.backend.integration.automation.web.RuleBody.MoveTo"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Notify"] | Schemas["com.example.backend.integration.automation.web.RuleBody.RemoveLabel"] | Schemas["com.example.backend.integration.automation.web.RuleBody.SetPriority"] | Schemas["com.example.backend.integration.automation.web.RuleBody.Webhook"])[]
     conditions: Schemas["com.example.backend.integration.automation.web.RuleBody.ConditionsBody"]
+    delayAmount?: number | null
+    delayUnit?: "MINUTES" | "WORKING_MINUTES" | "BUSINESS_DAYS" | null
     enabled: boolean
     id: string
     name: string
-    trigger: "REQUEST_CREATED" | "STATUS_CHANGED" | "CUSTOMER_REPLIED" | "COMMENT_ADDED" | "PRIORITY_CHANGED" | "ASSIGNEE_CHANGED" | "REQUEST_IDLE" | "SLA_NEARLY_BREACHED"
-    waitMinutes?: number | null
+    trigger: "REQUEST_CREATED" | "STATUS_CHANGED" | "CUSTOMER_REPLIED" | "COMMENT_ADDED" | "PRIORITY_CHANGED" | "ASSIGNEE_CHANGED" | "REQUEST_IDLE" | "STATUS_UNCHANGED" | "SLA_NEARLY_BREACHED"
   }
   "com.example.backend.integration.automation.web.RunResponse": {
     at: string

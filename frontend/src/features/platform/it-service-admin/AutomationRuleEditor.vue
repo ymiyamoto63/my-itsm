@@ -14,24 +14,29 @@ import {
 import {
   assigneePresences,
   chatServices,
+  delayUnits,
   recipients,
   triggers,
   useSaveAutomationRule,
+  type DelayUnit,
   type RuleInput,
 } from './automation-api'
 import {
   LONGEST_WAIT_HOURS,
   MAX_ACTIONS,
+  MOST_BUSINESS_DAYS,
   actionTypes,
-  hoursOf,
+  amountOf,
+  countsInUnits,
   isComplete,
   isTimed,
   labelsOf,
-  minutesOf,
   newAction,
   toggle,
   trimmed,
+  withAmount,
   withTrigger,
+  withUnit,
   type ActionType,
 } from './automation-draft'
 
@@ -117,17 +122,38 @@ function submit() {
         <label for="rule-wait" class="block text-sm font-medium">
           {{ t(`itServiceAdmin.automation.waitHours.${rule.trigger}`) }}
         </label>
-        <input
-          id="rule-wait"
-          :value="hoursOf(rule.waitMinutes)"
-          type="number"
-          min="0"
-          step="any"
-          :class="[inputClass, 'max-w-32']"
-          @input="rule.waitMinutes = minutesOf(($event.target as HTMLInputElement).value)"
-        />
+        <div class="flex flex-wrap items-center gap-2">
+          <input
+            id="rule-wait"
+            :value="amountOf(rule)"
+            type="number"
+            min="0"
+            :step="rule.delayUnit === 'BUSINESS_DAYS' ? 1 : 'any'"
+            :class="[inputClass, 'max-w-32']"
+            @input="rule = withAmount(rule, ($event.target as HTMLInputElement).value)"
+          />
+          <select
+            v-if="countsInUnits(rule.trigger)"
+            :value="rule.delayUnit"
+            :aria-label="t('itServiceAdmin.automation.delayUnit')"
+            :class="[inputClass, 'max-w-48']"
+            @change="rule = withUnit(rule, ($event.target as HTMLSelectElement).value as DelayUnit)"
+          >
+            <option v-for="unit in delayUnits" :key="unit" :value="unit">
+              {{ t(`itServiceAdmin.automation.delayUnits.${unit}`) }}
+            </option>
+          </select>
+          <span v-else class="text-sm">{{
+            t('itServiceAdmin.automation.delayUnits.MINUTES')
+          }}</span>
+        </div>
         <p class="text-xs text-muted">
-          {{ t('itServiceAdmin.automation.waitHint', { longest: LONGEST_WAIT_HOURS }) }}
+          {{
+            t('itServiceAdmin.automation.waitHint', {
+              longest: LONGEST_WAIT_HOURS,
+              days: MOST_BUSINESS_DAYS,
+            })
+          }}
         </p>
       </div>
     </fieldset>
