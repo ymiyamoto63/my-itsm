@@ -119,6 +119,17 @@ class MaintenanceWindowApiTest extends ApiTest {
                         Map.of("serviceId", catalogService, "companyId", quiet, "startsOn", "2000-01-01"),
                         admin))
                 .hasStatus(HttpStatus.CREATED);
+        String west = read(post("/api/customer-companies", Map.of("name", "西部電機 " + run), admin), "$.id");
+        assertThat(post(
+                        "/api/contracts",
+                        Map.of("serviceId", catalogService, "companyId", west, "startsOn", "2000-01-01"),
+                        admin))
+                .hasStatus(HttpStatus.CREATED);
+        assertThat(put(
+                        "/api/customer-companies/" + west + "/maintenance-windows",
+                        Map.of("windows", List.of(window("SUNDAY", "22:00", "02:00"))),
+                        admin))
+                .hasStatusOk();
         assertThat(put(uri(), Map.of("windows", List.of(window("TUESDAY", "01:00", "05:00"))), admin))
                 .hasStatusOk();
         String change = submit();
@@ -128,8 +139,12 @@ class MaintenanceWindowApiTest extends ApiTest {
         assertThat(get("/api/requests/" + change + "/maintenance-windows", agent))
                 .bodyJson()
                 .isLenientlyEqualTo("""
-                        [{"name": "%s", "windows": [{"day": "TUESDAY"}], "fits": null}]
-                        """.formatted(companyName));
+                        [{"name": "%s", "windows": [{"day": "TUESDAY"}], "fits": null},
+                         {"name": "西部電機 %s", "windows": [{"day": "SUNDAY"}], "fits": null}]
+                        """.formatted(companyName, run));
+        assertThat(JsonPath.<List<String>>read(
+                        body(get("/api/requests/" + change + "/maintenance-windows", agent)), "$[*].name"))
+                .containsExactly(companyName, "西部電機 " + run);
 
         plan(change, "2099-12-28T16:30:00Z", "2099-12-28T20:00:00Z");
         assertThat(JsonPath.<Boolean>read(
