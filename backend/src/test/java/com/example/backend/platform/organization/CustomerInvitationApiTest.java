@@ -125,6 +125,27 @@ class CustomerInvitationApiTest extends ApiTest {
                 .hasStatus(HttpStatus.BAD_REQUEST);
     }
 
+    @Test
+    void aLeadDoesNotPullACustomerOfAnotherCompanyIntoTheirContractor() {
+        String carolEmail = "invite" + run + ".carol@example.com";
+        signedIn(carolEmail, "キャロル", "CUSTOMER");
+        assertThat(post("/api/organizations/" + elsewhere + "/members", Map.of("email", carolEmail), admin))
+                .hasStatus(HttpStatus.CREATED);
+
+        assertThat(post("/api/organizations/" + tokyo + "/invitations", invitation(carolEmail, "キャロル"), lead))
+                .hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(readAll(get("/api/organizations/" + tokyo + "/members", admin), "$[*].email"))
+                .doesNotContain(carolEmail);
+        assertThat(post("/api/organizations/" + tokyo + "/invitations", invitation(carolEmail, "キャロル"), admin))
+                .hasStatusOk();
+
+        String aliceEmail = "invite" + run + ".alice@example.com";
+        assertThat(post("/api/organizations/" + tokyo + "/invitations", invitation(aliceEmail, "アリス"), lead))
+                .hasStatusOk();
+        assertThat(post("/api/organizations/" + osaka + "/invitations", invitation(aliceEmail, "アリス"), lead))
+                .hasStatusOk();
+    }
+
     private String organization(String name, String company) {
         return read(post("/api/organizations", Map.of("name", name, "companyId", company), admin), "$.id");
     }

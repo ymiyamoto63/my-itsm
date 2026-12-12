@@ -7,15 +7,17 @@ import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.organization.domain.CustomerCompany;
+import com.example.backend.platform.organization.domain.CustomerCompanyId;
 import com.example.backend.platform.organization.domain.InvitableOrganization;
 import com.example.backend.platform.organization.domain.Organization;
 import com.example.backend.platform.organization.domain.OrganizationId;
 import com.example.backend.shared.application.StaffOnly;
+import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Predicate;
 import org.springframework.stereotype.Service;
@@ -57,8 +59,6 @@ public class CustomerInvitations {
         return organizations.findAll().stream()
                 .filter(organization -> reachable.test(organization.id()))
                 .map(organization -> new InvitableOrganization(organization, companyNames.get(organization.id())))
-                .sorted(Comparator.comparing(
-                        invitable -> invitable.organization().name()))
                 .toList();
     }
 
@@ -69,12 +69,28 @@ public class CustomerInvitations {
                 .filter(found -> reachableBy(actor).test(found.id()))
                 .orElseThrow(() -> new NotFoundException("no organization " + id.value()));
         Optional<User> existing = users.findAccountByEmail(email).map(UserAccount::user);
+        if (existing.isPresent() && actor.role() != Role.ADMIN) {
+            requireSameCompany(id, existing.get());
+        }
         User customer = existing.orElseGet(() -> invitations
                 .invite(email, displayName, Role.CUSTOMER, actor)
                 .account()
                 .user());
         membership.add(organization, customer, actor);
         return existing.isEmpty();
+    }
+
+    private void requireSameCompany(OrganizationId target, User customer) {
+        Map<OrganizationId, CustomerCompanyId> companyOf = new HashMap<>();
+        for (CustomerCompany company : companies.findAll()) {
+            company.organizations().forEach(organization -> companyOf.put(organization.id(), company.id()));
+        }
+        CustomerCompanyId company = companyOf.get(target);
+        boolean elsewhere = organizations.findByMember(customer.id()).stream()
+                .anyMatch(organization -> !Objects.equals(companyOf.get(organization.id()), company));
+        if (elsewhere) {
+            throw new InvalidInputException("the customer belongs to another company");
+        }
     }
 
     private Predicate<OrganizationId> reachableBy(User actor) {
