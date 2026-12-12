@@ -16,7 +16,7 @@
       "path": "scripts/check-e2e-changes.mjs",
       "runs": "`scripts/check-e2e-changes.mjs`",
       "title": "画面の変更に伴う E2E",
-      "about": "main (main の上では 1 つ前のコミット) との差分 (まだコミットしていない変更を含む) で、`frontend/src/` の `.vue` を足すか変えたのに、`frontend/e2e/*.spec.ts` を 1 つも足すか変えていなければ失敗する。画面を変えたら、その振る舞いを確かめる E2E を同じ PR で足すか直すため。変えた E2E は `node scripts/verify.mjs` が手元でアプリを起動して流す (`scripts/local-e2e.mjs`)。判定の処理は `scripts/e2e-changes.mjs` にあり、`node --test scripts/e2e-changes.test.mjs` で検査する (CI の Repository rules で実行)。"
+      "about": "main (main の上では 1 つ前のコミット) との差分 (まだコミットしていない変更を含む) で、`frontend/src/` の `.vue` を足すか振る舞いを変えたのに、`frontend/e2e/*.spec.ts` を 1 つも足すか変えていなければ失敗する。画面を変えたら、その振る舞いを確かめる E2E を同じ PR で足すか直すため。見た目だけの変更 (`<style>` と静的な `class` 属性、空白だけが違う) は E2E が要らない。変えた E2E は `node scripts/verify.mjs` が手元で流す (`scripts/local-e2e.mjs`。verify-itsm スキルで `launch.sh dev` したアプリがあり、その起動のあとバックエンドが変わっていなければそれを使い、なければ起動して片付ける。同じフロントエンドとバックエンドで通った E2E は `.git/e2e-passed` に記録して流し直さない)。判定の処理は `scripts/e2e-changes.mjs` にあり、`node --test scripts/e2e-changes.test.mjs` で検査する (CI の Repository rules で実行)。"
     },
     {
       "path": "scripts/check-enum-sync.mjs",
