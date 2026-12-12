@@ -11,7 +11,7 @@ import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.itservice.application.EmailChannels;
 import com.example.backend.platform.itservice.domain.EmailChannel;
 import com.example.backend.servicedesk.delegation.application.ApprovalDelegations;
-import com.example.backend.servicedesk.mailcopy.application.MailCopies;
+import com.example.backend.servicedesk.participant.application.MailCopies;
 import com.example.backend.servicedesk.request.domain.ActivityRecorded;
 import com.example.backend.servicedesk.request.domain.ApprovalRequested;
 import com.example.backend.servicedesk.request.domain.ReplyApprovalRequested;

@@ -14,7 +14,7 @@ import com.example.backend.platform.itservice.domain.MailRoute;
 import com.example.backend.platform.organization.application.Organizations;
 import com.example.backend.platform.organization.domain.Memberships;
 import com.example.backend.platform.workflow.domain.ReporterAction;
-import com.example.backend.servicedesk.mailcopy.application.MailCopies;
+import com.example.backend.servicedesk.participant.application.MailCopies;
 import com.example.backend.servicedesk.request.application.AttachmentStore;
 import com.example.backend.servicedesk.request.application.Attachments;
 import com.example.backend.servicedesk.request.application.ReporterReplies;

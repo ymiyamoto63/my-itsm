@@ -1308,9 +1308,6 @@ interface Schemas {
     id: string
     name: string
   }
-  "com.example.backend.servicedesk.mailcopy.web.MailCopyController.MailCopyBody": {
-    email: string
-  }
   "com.example.backend.servicedesk.onbehalf.web.BehalfRequestController.BehalfBody": {
     answers: Record<string, string>
     customerId: string
@@ -1325,6 +1322,14 @@ interface Schemas {
     displayName: string
     email: string
     id: string
+  }
+  "com.example.backend.servicedesk.participant.web.RequestPeopleController.PersonBody": {
+    email: string
+  }
+  "com.example.backend.servicedesk.participant.web.RequestPeopleController.PersonResponse": {
+    account: boolean
+    id?: string | null
+    name: string
   }
   "com.example.backend.servicedesk.recurringwork.web.RecurringWorkController.RecurringWorkBody": {
     details: string
@@ -1512,9 +1517,6 @@ interface Schemas {
     id: string
     name: string
     typeName: string
-  }
-  "com.example.backend.servicedesk.request.web.ParticipantRequest": {
-    email: string
   }
   "com.example.backend.servicedesk.request.web.ParticipantResponse": {
     displayName: string
@@ -3129,31 +3131,6 @@ export interface Operations {
     body: never
     response: (Schemas["com.example.backend.servicedesk.link.web.RequestLinkResponse"])[]
   }
-  "GET /api/requests/{key}/mail-copies": {
-    path: {
-      key: string
-    }
-    query: never
-    body: never
-    response: (string)[]
-  }
-  "POST /api/requests/{key}/mail-copies": {
-    path: {
-      key: string
-    }
-    query: never
-    body: Schemas["com.example.backend.servicedesk.mailcopy.web.MailCopyController.MailCopyBody"]
-    response: (string)[]
-  }
-  "DELETE /api/requests/{key}/mail-copies/{email}": {
-    path: {
-      key: string
-      email: string
-    }
-    query: never
-    body: never
-    response: (string)[]
-  }
   "GET /api/requests/{key}/maintenance-windows": {
     path: {
       key: string
@@ -3202,13 +3179,21 @@ export interface Operations {
     body: Schemas["com.example.backend.servicedesk.requestmove.web.RequestMoveController.MoveBody"]
     response: Schemas["com.example.backend.servicedesk.requestmove.web.RequestMoveController.KeyResponse"]
   }
+  "GET /api/requests/{key}/participants": {
+    path: {
+      key: string
+    }
+    query: never
+    body: never
+    response: (Schemas["com.example.backend.servicedesk.participant.web.RequestPeopleController.PersonResponse"])[]
+  }
   "POST /api/requests/{key}/participants": {
     path: {
       key: string
     }
     query: never
-    body: Schemas["com.example.backend.servicedesk.request.web.ParticipantRequest"]
-    response: (Schemas["com.example.backend.servicedesk.request.web.ParticipantResponse"])[]
+    body: Schemas["com.example.backend.servicedesk.participant.web.RequestPeopleController.PersonBody"]
+    response: (Schemas["com.example.backend.servicedesk.participant.web.RequestPeopleController.PersonResponse"])[]
   }
   "DELETE /api/requests/{key}/participants/{userId}": {
     path: {
@@ -3217,7 +3202,16 @@ export interface Operations {
     }
     query: never
     body: never
-    response: (Schemas["com.example.backend.servicedesk.request.web.ParticipantResponse"])[]
+    response: (Schemas["com.example.backend.servicedesk.participant.web.RequestPeopleController.PersonResponse"])[]
+  }
+  "DELETE /api/requests/{key}/participants/emails/{email}": {
+    path: {
+      key: string
+      email: string
+    }
+    query: never
+    body: never
+    response: (Schemas["com.example.backend.servicedesk.participant.web.RequestPeopleController.PersonResponse"])[]
   }
   "PUT /api/requests/{key}/priority": {
     path: {
