@@ -18,6 +18,7 @@ function mountCard(record: object, resolved: boolean) {
   const wrapper = mount(ChangeCard, {
     props: { changeKey: 'IT-1', resolved },
     global: {
+      stubs: { RouterLink: true },
       plugins: [
         [VueQueryPlugin, { queryClient }],
         createI18n({ legacy: false, locale: 'ja', messages: { ja: changeMessages } }),
