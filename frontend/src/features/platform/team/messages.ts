@@ -13,6 +13,10 @@ export const teamMessages = {
     assignment: '担当者の割り当て',
     assignmentHint:
       '依頼にこのチームを付けたとき、担当者がいなければ、ログインできるメンバーから自動で選びます。',
+    digestAddress: 'まとめの宛先 (任意)',
+    digestAddressHint:
+      '入れると、営業日の毎朝 8:30 に、チームの未割り当ての依頼と、SLA の期限を過ぎた・近い依頼の一覧をこのアドレスに送ります。メーリングリストも使えます。',
+    digestTo: 'まとめの宛先: {address}',
     assignments: {
       MANUAL: '自動で割り当てない',
       ROUND_ROBIN: 'メンバーに順番に割り当てる',

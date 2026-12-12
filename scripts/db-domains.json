@@ -310,7 +310,7 @@
   {
     "name": "integration",
     "title": "自動化と連携",
-    "summary": "メールや Webhook による依頼の受付、お客様への通知、自動化のルール、AI アシスタントへの同期の記録。バックエンドの `integration` グループの機能 (intake、notification、automation、assistant) が持つ。",
+    "summary": "メールや Webhook による依頼の受付、お客様への通知、自動化のルール、AI アシスタントへの同期の記録、毎朝のまとめの設定。バックエンドの `integration` グループの機能 (intake、notification、automation、assistant、digest) が持つ。",
     "areas": [
       {
         "name": "受付チャネル",
@@ -340,6 +340,14 @@
         "about": "AI アシスタントを使えるかどうか。管理者が「ユーザー」の画面で切り替える。行は 1 つだけ。",
         "tables": [
           "assistant_settings"
+        ]
+      },
+      {
+        "name": "毎朝のまとめ",
+        "about": "未完了の依頼の一覧を営業日の朝にメールで送る、スタッフごとの設定と、チームごとに送った日。",
+        "tables": [
+          "staff_digests",
+          "team_digests"
         ]
       }
     ]

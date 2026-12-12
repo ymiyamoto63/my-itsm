@@ -583,6 +583,21 @@ interface Schemas {
     outcome: "SUCCEEDED" | "FAILED"
     requestKey: string
   }
+  "com.example.backend.integration.digest.web.DigestController.DigestResponse": {
+    setting?: Schemas["com.example.backend.integration.digest.web.DigestController.SettingResponse"] | null
+  }
+  "com.example.backend.integration.digest.web.DigestController.SettingBody": {
+    assigned: boolean
+    sendAt: string
+    sla: boolean
+    teamUnassigned: boolean
+  }
+  "com.example.backend.integration.digest.web.DigestController.SettingResponse": {
+    assigned: boolean
+    sendAt: string
+    sla: boolean
+    teamUnassigned: boolean
+  }
   "com.example.backend.integration.intake.web.MailOutcomeResponse": {
     outcome: "CREATED" | "COMMENTED" | "DUPLICATE" | "AUTOMATED" | "NO_SERVICE" | "UNKNOWN_SENDER" | "NOT_ADMITTED" | "EMPTY_REPLY" | "NO_APPROVER"
     request?: string | null
@@ -1100,11 +1115,13 @@ interface Schemas {
   }
   "com.example.backend.platform.team.web.TeamController.TeamBody": {
     assignment: "MANUAL" | "ROUND_ROBIN" | "FEWEST_OPEN"
+    digestAddress?: string | null
     memberIds: (string)[]
     name: string
   }
   "com.example.backend.platform.team.web.TeamController.TeamResponse": {
     assignment: "MANUAL" | "ROUND_ROBIN" | "FEWEST_OPEN"
+    digestAddress?: string | null
     id: string
     members: (Schemas["com.example.backend.platform.team.web.TeamController.Person"])[]
     name: string
@@ -2718,6 +2735,24 @@ export interface Operations {
     query: never
     body: never
     response: (Schemas["com.example.backend.itsm.majorincident.web.MajorIncidentController.DeclaredResponse"])[]
+  }
+  "GET /api/me/digest": {
+    path: never
+    query: never
+    body: never
+    response: Schemas["com.example.backend.integration.digest.web.DigestController.DigestResponse"]
+  }
+  "PUT /api/me/digest": {
+    path: never
+    query: never
+    body: Schemas["com.example.backend.integration.digest.web.DigestController.SettingBody"]
+    response: Schemas["com.example.backend.integration.digest.web.DigestController.SettingResponse"]
+  }
+  "DELETE /api/me/digest": {
+    path: never
+    query: never
+    body: never
+    response: never
   }
   "GET /api/oauth/authorizations": {
     path: never
