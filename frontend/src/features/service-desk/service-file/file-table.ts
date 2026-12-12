@@ -1,7 +1,7 @@
 import type { ServiceFile } from './api'
 
 export type SortColumn =
-  'title' | 'fileName' | 'size' | 'uploadedAt' | 'expiresAt' | 'state' | 'uploader'
+  'title' | 'kind' | 'fileName' | 'size' | 'uploadedAt' | 'expiresAt' | 'state' | 'uploader'
 type SortDirection = 'ascending' | 'descending'
 
 export interface FileSort {
@@ -13,7 +13,10 @@ export const newestFirst: FileSort = { column: 'uploadedAt', direction: 'descend
 
 const collator = new Intl.Collator('ja-JP', { numeric: true })
 
+const kindOrder = { DAILY_REPORT: 0, MONTHLY_REPORT: 1, MANUAL: 2, OTHER: 3 } as const
+
 function valueOf(file: ServiceFile, column: SortColumn): string | number | null {
+  if (column === 'kind') return kindOrder[file.kind]
   if (column === 'size') return file.size
   if (column === 'uploadedAt') return Date.parse(file.uploadedAt)
   if (column === 'expiresAt') return file.expiresAt === null ? null : Date.parse(file.expiresAt)

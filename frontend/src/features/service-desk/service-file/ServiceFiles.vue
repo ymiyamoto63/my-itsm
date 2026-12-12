@@ -36,8 +36,8 @@ const shown = computed(() => sortFiles(files.data.value ?? [], sort.value))
 const previewed = computed(() => shown.value.find((file) => file.id === previewing.value))
 const columns = computed<SortColumn[]>(() =>
   staff.value
-    ? ['title', 'fileName', 'size', 'uploadedAt', 'expiresAt', 'state', 'uploader']
-    : ['title', 'fileName', 'size', 'uploadedAt', 'expiresAt'],
+    ? ['title', 'kind', 'fileName', 'size', 'uploadedAt', 'expiresAt', 'state', 'uploader']
+    : ['title', 'kind', 'fileName', 'size', 'uploadedAt', 'expiresAt'],
 )
 const deleteError = computed(() => {
   const failure = deleteFile.error.value
@@ -164,6 +164,11 @@ async function remove(file: ServiceFile) {
               :class="['align-top', file.id === previewing ? 'bg-primary-soft/40' : '']"
             >
               <td class="min-w-40 px-3 py-2 font-medium break-words">{{ file.title }}</td>
+              <td class="px-3 py-2 whitespace-nowrap">
+                <span class="rounded-full bg-sunken px-2 py-0.5 text-xs text-secondary">
+                  {{ t(`serviceFile.kind.${file.kind}`) }}
+                </span>
+              </td>
               <td class="min-w-36 px-3 py-2 break-all text-secondary">{{ file.fileName }}</td>
               <td class="px-3 py-2 whitespace-nowrap tabular-nums">
                 {{ formatSize(file.size) }}

@@ -14,7 +14,7 @@ import {
 } from '@/shared/ui/classes'
 import { formatSize } from '@/shared/ui/file-size'
 import { notify } from '@/shared/ui/toast'
-import { useUploadServiceFile, type FileAudience } from './api'
+import { fileKinds, useUploadServiceFile, type FileAudience } from './api'
 import { addDrafts, MAX_FILES_AT_ONCE, readyToSend, type FileDraft } from './file-drafts'
 
 const props = defineProps<{ itServiceKey: string }>()
@@ -91,6 +91,7 @@ async function submit() {
       const saved = await upload.mutateAsync({
         file: draft.file,
         title: draft.title.trim(),
+        kind: draft.kind,
         audience: audience.value,
         customers,
         expiresAt,
@@ -158,6 +159,7 @@ async function submit() {
           <tr>
             <th class="px-3 py-2 font-normal">{{ t('serviceFile.column.fileName') }}</th>
             <th class="px-3 py-2 font-normal">{{ t('serviceFile.column.title') }}</th>
+            <th class="px-3 py-2 font-normal">{{ t('serviceFile.column.kind') }}</th>
             <th class="px-3 py-2 font-normal">
               <span class="sr-only">{{ t('serviceFile.column.actions') }}</span>
             </th>
@@ -179,6 +181,17 @@ async function submit() {
                 :aria-label="t('serviceFile.form.titleOf', { name: draft.file.name })"
                 :class="[inlineInputClass, 'w-full']"
               />
+            </td>
+            <td class="px-3 py-2">
+              <select
+                v-model="draft.kind"
+                :aria-label="t('serviceFile.form.kindOf', { name: draft.file.name })"
+                :class="inlineInputClass"
+              >
+                <option v-for="kind in fileKinds" :key="kind" :value="kind">
+                  {{ t(`serviceFile.kind.${kind}`) }}
+                </option>
+              </select>
             </td>
             <td class="px-3 py-2 text-right">
               <button

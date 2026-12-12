@@ -13,6 +13,7 @@ import org.jspecify.annotations.Nullable;
 public record ServiceFile(
         ServiceFileId id,
         String title,
+        FileKind kind,
         String fileName,
         String contentType,
         int size,
