@@ -2,23 +2,22 @@ services:
   web:
     ports: !reset []
 
-  caddy:
-    image: caddy:2.11.9-alpine
+  proxy:
+    image: nginx:1.31.11-alpine
     restart: unless-stopped
     environment:
-      APP_BASE_URL: ${APP_BASE_URL:?APP_BASE_URL is not set}
+      APP_HOST: ${APP_HOST:?APP_HOST is not set}
+      NGINX_ENVSUBST_OUTPUT_DIR: /etc/nginx
     ports:
       - "80:80"
       - "443:443"
       - "443:443/udp"
     volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy-data:/data
-      - caddy-config:/config
+      - ./deploy/nginx-https.conf:/etc/nginx/templates/nginx.conf.template:ro
+      - acme-state:/var/cache/nginx/acme
     depends_on:
       web:
         condition: service_started
 
 volumes:
-  caddy-data:
-  caddy-config:
+  acme-state:

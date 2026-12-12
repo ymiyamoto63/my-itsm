@@ -11,7 +11,7 @@ function found(path, source) {
 test('finds line and block comments in code', () => {
   assert.deepEqual(found('a.ts', 'const a = 1 // why\n/* how */\n'), ['1:why', '2:how'])
   assert.deepEqual(found('A.java', 'int a = 1; // why\n'), ['1:why'])
-  assert.deepEqual(found('deploy/Caddyfile', '# why\n{$APP_BASE_URL} {\n}\n'), ['1:why'])
+  assert.deepEqual(found('deploy/nginx-https.conf', '# why\nevents {\n}\n'), ['1:why'])
 })
 
 test('ignores comment markers inside strings and regular expressions', () => {
