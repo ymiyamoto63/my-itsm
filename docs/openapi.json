@@ -13692,22 +13692,6 @@
         },
         "required" : [ "displayName", "id" ]
       },
-      "com.example.backend.platform.team.web.TeamController.RequestTypeResponse" : {
-        "type" : "object",
-        "properties" : {
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "itServiceName" : {
-            "type" : "string"
-          },
-          "name" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "id", "itServiceName", "name" ]
-      },
       "com.example.backend.platform.team.web.TeamController.TeamBody" : {
         "type" : "object",
         "properties" : {
@@ -13725,17 +13709,9 @@
           },
           "name" : {
             "type" : "string"
-          },
-          "requestTypeIds" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string",
-              "format" : "uuid"
-            },
-            "uniqueItems" : true
           }
         },
-        "required" : [ "assignment", "memberIds", "name", "requestTypeIds" ]
+        "required" : [ "assignment", "memberIds", "name" ]
       },
       "com.example.backend.platform.team.web.TeamController.TeamResponse" : {
         "type" : "object",
@@ -13756,15 +13732,9 @@
           },
           "name" : {
             "type" : "string"
-          },
-          "requestTypes" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/com.example.backend.platform.team.web.TeamController.RequestTypeResponse"
-            }
           }
         },
-        "required" : [ "assignment", "id", "members", "name", "requestTypes" ]
+        "required" : [ "assignment", "id", "members", "name" ]
       },
       "com.example.backend.platform.workflow.web.WorkflowBody" : {
         "type" : "object",

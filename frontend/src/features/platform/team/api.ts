@@ -17,7 +17,6 @@ const teamSchema = z.object({
   name: z.string(),
   members: z.array(z.object({ id: z.uuid(), displayName: z.string() })),
   assignment: z.enum(assignmentMethods),
-  requestTypes: z.array(z.object({ id: z.uuid(), name: z.string(), itServiceName: z.string() })),
 })
 const teamsSchema = z.array(teamSchema)
 
@@ -26,7 +25,6 @@ export interface TeamBody {
   name: string
   memberIds: string[]
   assignment: AssignmentMethod
-  requestTypeIds: string[]
 }
 
 export const TEAM_NAME_LIMIT = 50

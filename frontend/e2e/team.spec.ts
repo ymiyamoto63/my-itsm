@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { choose, expect, signOut, test } from './fixtures'
+import { requirement } from './requirement'
 
 async function openTeams(page: Page, department: string) {
   await page.goto('departments')
@@ -65,42 +66,54 @@ test('an admin forms a team, an agent hands a request to it and narrows the queu
   await expect(page.getByRole('link', { name: /チームの確認/ })).toHaveCount(1)
 })
 
-test('a request of a type a team handles arrives with that team and a member as assignee', async ({
-  page,
-  signIn,
-}) => {
-  const key = `TR${String(Date.now() % 1_000_000)}`
-  const team = `回線 ${key}`
-  await signIn('admin', 'services')
-  await page.getByRole('button', { name: 'サービスを追加' }).click()
-  await page.getByLabel('名前').fill(`振り分け ${key}`)
-  await page.getByLabel('キー').fill(key)
-  await page.getByLabel('主管部').selectOption('システム管理部')
-  await page.getByRole('button', { name: '作成' }).click()
-  await page.getByRole('button', { name: /リクエストタイプを追加/ }).click()
-  await page.getByLabel('リクエストタイプ名').fill('回線の不調')
-  await page.getByRole('button', { name: '保存' }).click()
-  await expect(page.getByRole('button', { name: /回線の不調/ })).toBeVisible()
+test(
+  'an automation rule hands requests of one request type to a team',
+  requirement('R65-1-1'),
+  async ({ page, signIn }) => {
+    const key = `TR${String(Date.now() % 1_000_000)}`
+    const team = `回線 ${key}`
+    await signIn('admin', 'services')
+    await page.getByRole('button', { name: 'サービスを追加' }).click()
+    await page.getByLabel('名前').fill(`振り分け ${key}`)
+    await page.getByLabel('キー').fill(key)
+    await page.getByLabel('主管部').selectOption('システム管理部')
+    await page.getByRole('button', { name: '作成' }).click()
+    await page.getByRole('button', { name: /リクエストタイプを追加/ }).click()
+    await page.getByLabel('リクエストタイプ名').fill('回線の不調')
+    await page.getByRole('button', { name: '保存' }).click()
+    await expect(page.getByRole('button', { name: /回線の不調/ })).toBeVisible()
 
-  const teams = await openTeams(page, 'システム管理部')
-  await teams.getByRole('button', { name: 'チームを追加' }).click()
-  await teams.getByLabel('チームの名前').fill(team)
-  await teams.getByRole('checkbox', { name: 'エージェント 花子' }).check()
-  await teams.getByLabel('担当者の割り当て').selectOption({ label: 'メンバーに順番に割り当てる' })
-  await teams.getByRole('checkbox', { name: `振り分け ${key}: 回線の不調` }).check()
-  await teams.getByRole('button', { name: '保存' }).click()
-  await expect(teams.getByText(`受け持ち: 振り分け ${key}: 回線の不調`)).toBeVisible()
-  await signOut(page)
+    const teams = await openTeams(page, 'システム管理部')
+    await teams.getByRole('button', { name: 'チームを追加' }).click()
+    await teams.getByLabel('チームの名前').fill(team)
+    await teams.getByRole('checkbox', { name: 'エージェント 花子' }).check()
+    await teams.getByLabel('担当者の割り当て').selectOption({ label: 'メンバーに順番に割り当てる' })
+    await expect(teams.getByText('受け持つリクエストタイプ')).toHaveCount(0)
+    await teams.getByRole('button', { name: '保存' }).click()
+    await expect(teams.getByRole('heading', { name: team })).toBeVisible()
 
-  await signIn('customer', `portal/${key}`)
-  await page.getByRole('link', { name: /回線の不調/ }).click()
-  await page.getByLabel('件名').fill('社内の Wi-Fi がつながらない')
-  await page.getByRole('button', { name: '送信' }).click()
-  await expect(page.getByText('社内の Wi-Fi がつながらない')).toBeVisible()
-  const requestKey = page.url().split('/').at(-1) ?? ''
-  await signOut(page)
+    await page.goto(`services/${key}?section=automation`)
+    await page.getByRole('button', { name: 'ルールを追加' }).click()
+    await page.getByLabel('ルール名').fill('回線はチームへ')
+    await page.getByLabel('回線の不調').check()
+    await page.getByLabel('1 番目の操作').selectOption('HAND_OVER')
+    await page.getByLabel('チームに振り分ける').selectOption({ label: team })
+    await page.getByRole('button', { name: '保存' }).click()
+    await expect(page.getByRole('article', { name: '回線はチームへ' })).toContainText(
+      `チーム「${team}」に振り分ける`,
+    )
+    await signOut(page)
 
-  await signIn('agent', `queue/${requestKey}`)
-  await expect(page.getByLabel('担当チーム')).toHaveText(team)
-  await expect(page.getByLabel('担当者', { exact: true })).toContainText('エージェント 花子')
-})
+    await signIn('customer', `portal/${key}`)
+    await page.getByRole('link', { name: /回線の不調/ }).click()
+    await page.getByLabel('件名').fill('社内の Wi-Fi がつながらない')
+    await page.getByRole('button', { name: '送信' }).click()
+    await expect(page.getByText('社内の Wi-Fi がつながらない')).toBeVisible()
+    const requestKey = page.url().split('/').at(-1) ?? ''
+    await signOut(page)
+
+    await signIn('agent', `queue/${requestKey}`)
+    await expect(page.getByLabel('担当チーム')).toHaveText(team)
+    await expect(page.getByLabel('担当者', { exact: true })).toContainText('エージェント 花子')
+  },
+)

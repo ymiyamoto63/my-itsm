@@ -44,13 +44,6 @@ final class DatabaseInvariants {
                 JOIN teams t ON t.id = k.team_id
                 WHERE t.department_id <> s.department_id
                 """);
-        queries.put("a request type's team belongs to the department of the request type's service", """
-                SELECT rt.id::text || ' ' || t.id::text FROM request_type_teams rtt
-                JOIN request_types rt ON rt.id = rtt.request_type_id
-                JOIN services s ON s.id = rt.service_id
-                JOIN teams t ON t.id = rtt.team_id
-                WHERE t.department_id <> s.department_id
-                """);
         queries.put("a staff field value belongs to a field of the request's service", """
                 SELECT v.request_id::text || ' ' || v.field_id::text FROM staff_field_values v
                 JOIN staff_fields f ON f.id = v.field_id
