@@ -14,6 +14,7 @@
 - CodeQL で却下した `java/spring-disabled-csrf-protection` の 4 件は、管理用のポート・メールの受け口・Webhook とアラートの受け口と OAuth のトークン・API トークンの経路で、どれも Cookie を使わない。
 - npm の依存は OSV-Scanner で調べない (`npm audit` で調べる)。開発用の postgres と mailpit のイメージは自分でビルドしないので調べない。Trivy は GitHub Action が乗っ取られた (CVE-2026-33634) ので使わない。ZAP と zizmor はユーザーの判断で入れない。
 - Dependabot のセキュリティ更新と脆弱性のアラート、「Allow auto-merge」はリポジトリの設定でユーザーが有効にする。
+- 主管部の責任者は、契約を結ぶために、すべての顧客企業と組織の名前を見られる (フェーズ 62-2)。名前だけで、メンバーや契約は見せない。
 
 ## 運用
 

@@ -286,7 +286,6 @@ class PastRequestImportApiTest extends ApiTest {
         bodies.put("POST /api/requests/{key}/approval", Map.of("decision", "APPROVED"));
         bodies.put("POST /api/requests/{key}/approval/approvers", Map.of("email", "past-import.agent@example.com"));
         bodies.put("DELETE /api/requests/{key}/approval/approvers/{userId}", Map.of());
-        bodies.put("PUT /api/requests/{key}/assessment", Map.of("impact", "HIGH", "urgency", "HIGH"));
         bodies.put("PUT /api/requests/{key}/assets", Map.of("assetIds", List.of()));
         bodies.put("PUT /api/requests/{key}/assignee", Map.of("assigneeId", someone));
         bodies.put(

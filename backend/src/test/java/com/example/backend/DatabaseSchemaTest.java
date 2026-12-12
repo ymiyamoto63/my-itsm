@@ -39,8 +39,6 @@ import com.example.backend.servicedesk.servicefile.domain.FileState;
 import com.example.backend.servicedesk.sla.domain.SlaStart;
 import com.example.backend.servicedesk.sla.domain.SlaStop;
 import com.example.backend.servicedesk.task.domain.TaskStatus;
-import com.example.backend.servicedesk.triage.domain.ImpactLevel;
-import com.example.backend.servicedesk.triage.domain.Urgency;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -133,8 +131,6 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("service_files_state_is_known", namesOf(FileState.values())),
             Map.entry("change_records_result_is_known", namesOf(ChangeResult.values())),
             Map.entry("request_tasks_status_is_known", namesOf(TaskStatus.values())),
-            Map.entry("request_assessments_impact_is_known", namesOf(ImpactLevel.values())),
-            Map.entry("request_assessments_urgency_is_known", namesOf(Urgency.values())),
             Map.entry("services_tier_is_known", namesOf(ServiceTier.values())),
             Map.entry("department_members_role_is_known", namesOf(DepartmentRole.values())));
 

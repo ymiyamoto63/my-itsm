@@ -54,6 +54,15 @@ export function useServiceContracts(serviceId: MaybeRefOrGetter<string>) {
   }))
 }
 
+const partySchema = z.object({ kind: z.enum(partyKinds), id: z.uuid(), name: z.string() })
+
+export function useContractParties() {
+  return useQuery({
+    queryKey: ['contracts', 'parties'],
+    queryFn: () => getJson('/api/contract-parties', z.array(partySchema)),
+  })
+}
+
 export function useContractableServices() {
   return useQuery({
     queryKey: ['contracts', 'services'],

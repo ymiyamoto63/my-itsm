@@ -110,10 +110,6 @@ class CustomerLeakTest extends ApiTest {
                 read(
                         created(post("/api/requests/" + ids.get("request") + "/tasks", Map.of("title", MARK), admin)),
                         "$.id"));
-        ok(put(
-                "/api/requests/" + ids.get("request") + "/assessment",
-                Map.of("impact", "HIGH", "urgency", "LOW"),
-                admin));
         ids.put("attachment", attachment(admin));
         ok(post(
                 "/api/requests/" + ids.get("request") + "/comments",
@@ -169,7 +165,6 @@ class CustomerLeakTest extends ApiTest {
         return body(get("/api/requests/" + ids.get("request"), admin))
                 + body(get("/api/requests/" + ids.get("request") + "/activity", admin))
                 + body(get("/api/requests/" + ids.get("request") + "/tasks", admin))
-                + body(get("/api/requests/" + ids.get("request") + "/assessment", admin))
                 + body(get("/api/assets/" + ids.get("asset") + "/relations", admin))
                 + body(get("/api/service-catalog/" + service + "/assets", admin))
                 + body(get("/api/assets/" + ids.get("asset"), admin))

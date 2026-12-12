@@ -16,7 +16,7 @@
       "path": "scripts/check-e2e-changes.mjs",
       "runs": "`scripts/check-e2e-changes.mjs`",
       "title": "画面の変更に伴う E2E",
-      "about": "main (main の上では 1 つ前のコミット) との差分 (まだコミットしていない変更を含む) で、`frontend/src/` の `.vue` を足すか変えたのに、`frontend/e2e/*.spec.ts` を 1 つも足すか変えていなければ失敗する。画面を変えたら、その振る舞いを確かめる E2E を同じ PR で足すか直すため。変えた E2E は `node scripts/verify.mjs` が手元でアプリを起動して流す (`scripts/local-e2e.mjs`)。判定の処理は `scripts/e2e-changes.mjs` にあり、`node --test scripts/e2e-changes.test.mjs` で検査する (CI の Repository rules で実行)。"
+      "about": "main (main の上では 1 つ前のコミット) との差分 (まだコミットしていない変更を含む) で、`frontend/src/` の `.vue` を足すか振る舞いを変えたのに、`frontend/e2e/*.spec.ts` を 1 つも足すか変えていなければ失敗する。画面を変えたら、その振る舞いを確かめる E2E を同じ PR で足すか直すため。見た目だけの変更 (`<style>` と静的な `class` 属性、空白だけが違う) は E2E が要らない。変えた E2E は `node scripts/verify.mjs` が手元で流す (`scripts/local-e2e.mjs`。verify-itsm スキルで `launch.sh dev` したアプリがあり、その起動のあとバックエンドが変わっていなければそれを使い、なければ起動して片付ける。同じフロントエンドとバックエンドで通った E2E は `.git/e2e-passed` に記録して流し直さない)。判定の処理は `scripts/e2e-changes.mjs` にあり、`node --test scripts/e2e-changes.test.mjs` で検査する (CI の Repository rules で実行)。"
     },
     {
       "path": "scripts/check-enum-sync.mjs",
@@ -184,7 +184,7 @@
       "path": "scripts/verify.mjs",
       "runs": "`scripts/verify.mjs`",
       "title": "コミット前の確認",
-      "about": "main から変えたファイル (まだコミットしていないものを含む) に関わるチェックだけを選んで流す。`backend/` ならバックエンドの `spotless:apply verify`、`frontend/` (または未ビルド) ならフロントエンドの `format` と `check`、`scripts/` なら `scripts/*.test.mjs`、そして常に `run-checks.mjs`。出力は `scripts/quiet.sh` で絞る。整形や生成でファイルを書き換えたら、書き換えをコミットせずに通ったことにしないよう失敗する。通ったら作業ツリーの tree のハッシュを `.git/verify-passed` に残す。Claude Code の `PreToolUse` のフック (`.claude/settings.json` から `scripts/verify-before-push.mjs`) が `git push` の前に、push する HEAD の tree が通ったものと違えばこれを流し、失敗したら push を止める。コミット前に流すチェックを AGENTS.md に並べると、エージェントが読み飛ばしたり古いコマンドを使ったりするため、1 つのコマンドと自動の実行に置き換えた。AGENTS.md と README.md がこのコマンドを書いていることは `scripts/check-ci-workflow.mjs` が確かめる。選び方は `scripts/verify-steps.mjs` にあり、`scripts/verify-steps.test.mjs` で検査する。"
+      "about": "main から変えたファイル (まだコミットしていないものを含む) に関わるチェックだけを選んで流す。`backend/` ならバックエンドの `spotless:apply verify`、`frontend/` (または未ビルド) ならフロントエンドの `format` と `check`、`scripts/` なら `scripts/*.test.mjs`、変えた本番のクラスとテストが変わったクラスがあればそのクラスだけのミューテーションテスト (`scripts/local-mutation.mjs`。まず同じ機能のテストだけで解析し、生き残りがあればすべてのテストで解析し直す。`shared` のクラスは機能の外のテストが検出するので、はじめからすべてのテストで解析する)、変えた E2E の spec があればその E2E、そして常に `run-checks.mjs`。出力は `scripts/quiet.sh` で絞る。整形や生成でファイルを書き換えたら、書き換えをコミットせずに通ったことにしないよう失敗する。通ったら作業ツリーの tree のハッシュを `.git/verify-passed` に残す。Claude Code の `PreToolUse` のフック (`.claude/settings.json` から `scripts/verify-before-push.mjs`) が `git push` の前に、push する HEAD の tree が通ったものと違えばこれを流し、失敗したら push を止める。コミット前に流すチェックを AGENTS.md に並べると、エージェントが読み飛ばしたり古いコマンドを使ったりするため、1 つのコマンドと自動の実行に置き換えた。AGENTS.md と README.md がこのコマンドを書いていることは `scripts/check-ci-workflow.mjs` が確かめる。選び方は `scripts/verify-steps.mjs` にあり、`scripts/verify-steps.test.mjs` で検査する。"
     },
     {
       "path": "scripts/quiet.sh",
