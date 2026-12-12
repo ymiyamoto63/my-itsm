@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { explore, exploreRoster } from './approval-model.mjs'
+import { codeProblems, explore, exploreRoster } from './approval-model.mjs'
 
 test('when each decision and removal locks the approval, no interleaving leaves a request stuck', () => {
   const { states, problems } = explore({ locked: true })
@@ -21,4 +22,13 @@ test('decisions, delegations, added and removed approvers in any order always le
   assert.ok(states > 100000)
   assert.equal(undecidable, 0)
   assert.deepEqual(problems, [])
+})
+
+test('the approval code still makes the steps the model treats as atomic', () => {
+  assert.deepEqual(codeProblems((file) => readFileSync(file, 'utf8')), [])
+})
+
+test('the code check fails when a step stops locking first', () => {
+  const unlocked = (file) => readFileSync(file, 'utf8').replace('approvals.lock(changes.editable(key).id());\n        ServiceRequest request = changes.get(key);\n        PendingApproval approval = pending(request);\n        if (approval.approvers().stream().noneMatch', 'ServiceRequest request = changes.get(key);\n        PendingApproval approval = pending(request);\n        if (approval.approvers().stream().noneMatch')
+  assert.equal(codeProblems(unlocked).length, 1)
 })

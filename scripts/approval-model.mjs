@@ -193,3 +193,26 @@ export function exploreRoster() {
   const { states, problems, graph } = search(rosterStart, rosterKey, rosterMoves, rosterProblems)
   return { states, problems, undecidable: cannotReach(graph, (state) => state.outcome !== null) }
 }
+
+const BACKEND = 'backend/src/main/java/com/example/backend/servicedesk'
+
+export const COVERED = [
+  { file: `${BACKEND}/request/application/Approvals.java`, method: 'decide', first: /^approvals\.lock\(/, assumes: '決裁は依頼の承認の行をロックしてから読み直す' },
+  { file: `${BACKEND}/approver/application/ApproverRoster.java`, method: 'add', first: /^approvals\.lock\(/, assumes: '承認者の追加は依頼の承認の行をロックしてから読み直す' },
+  { file: `${BACKEND}/approver/application/ApproverRoster.java`, method: 'remove', first: /^approvals\.lock\(/, assumes: '承認者の削除は依頼の承認の行をロックしてから読み直す' },
+  { file: `${BACKEND}/request/domain/PendingApproval.java`, method: 'slotFor', first: /^if \(voters\.contains\(user\.id\(\)\)\)/, assumes: '決裁した人には枠を渡さない (1 人 1 票)' },
+]
+
+export function firstStatement(source, method) {
+  const start = source.search(new RegExp(`\\n    public [^\\n(]*\\b${method}\\(`))
+  if (start < 0) return null
+  const open = source.indexOf('{', source.indexOf(')', start))
+  return source.slice(open + 1).trimStart()
+}
+
+export function codeProblems(read) {
+  return COVERED.filter(({ file, method, first }) => {
+    const statement = firstStatement(read(file), method)
+    return statement === null || !first.test(statement)
+  }).map(({ file, method, assumes }) => `${file} の ${method} がモデルの前提 (${assumes}) から外れた: コードを戻すか、モデルを直してから COVERED を更新する`)
+}
