@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.recurringwork;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.servicedesk.recurringwork.application.RecurringWorkClock;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -56,6 +57,7 @@ class RecurringWorkApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R61-1-1", value = "主管部の責任者が決めた定期作業の予定から、時刻に依頼が 1 件だけ作られ、次の日時に進む")
     void aLeadSchedulesWorkAndTheClockRaisesTheRequestOnce() {
         LocalDate today = LocalDate.now(TOKYO);
         MvcTestResult added = post(uri(), daily("{日付} の点検", idOf(memberEmail)), lead);
@@ -104,6 +106,7 @@ class RecurringWorkApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R61-1-2", value = "定期作業を決められるのは、サービスの主管部の責任者と管理者だけ")
     void onlyLeadsOfTheOwningDepartmentAndAdminsScheduleWork() {
         Map<String, Object> work = daily("月次の点検", idOf(memberEmail));
         assertThat(post(uri(), work, member)).hasStatus(HttpStatus.FORBIDDEN);
@@ -116,6 +119,7 @@ class RecurringWorkApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R61-1-3", value = "定期作業の繰り返し・報告者・リクエストタイプは保存のときに確かめる")
     void aScheduleIsCheckedWhenItIsSaved() {
         Map<String, Object> weekly = daily("週次の点検", idOf(memberEmail));
         weekly.put("frequency", "WEEKLY");

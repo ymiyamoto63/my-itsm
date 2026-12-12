@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.platform.organization.EndpointSweep.Endpoint;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -38,6 +39,7 @@ class AgentLeakTest extends ApiTest {
     private String typeId = "";
 
     @Test
+    @Requirement(id = "I5", value = "スタッフは、担当しないサービスのものを読むことも変えることもできない")
     void nothingOfAServiceTheAgentDoesNotHandleCanBeReadOrChanged() {
         RequestPostProcessor admin = signedIn("agentleak.admin@example.com", "管理者", "ADMIN");
         RequestPostProcessor theirAgent = signedIn("agentleak.a@example.com", "A の担当者", "AGENT");

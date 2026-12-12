@@ -2,6 +2,7 @@ package com.example.backend.servicedesk.request.infrastructure;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
@@ -156,6 +157,7 @@ class CustomerVisibilityPropertyTest {
     }
 
     @Property(seed = "20261212", tries = 100, edgeCases = EdgeCasesMode.NONE)
+    @Requirement(id = "I1", value = "お客様は、自分の依頼と、組織や顧客企業に共有された依頼だけを見られ、ほかの組織の依頼は読むことも変えることもできない")
     void aCustomerSeesExactlyTheRequestsTheRulesShowThem(@ForAll("worlds") World world) {
         Ids ids = insert(world);
         JdbcServiceRequests requests =
@@ -182,6 +184,7 @@ class CustomerVisibilityPropertyTest {
     }
 
     @Property(seed = "20261213", tries = 100, edgeCases = EdgeCasesMode.NONE)
+    @Requirement(id = "I2", value = "承認者とその代理人は、自分が承認するはずの依頼だけを見て、承認を待つ")
     void approversAndTheirDelegatesSeeAndAwaitExactlyTheRequestsTheRulesSay(
             @ForAll("approvalWorlds") ApprovalWorld world) {
         List<User> people = new ArrayList<>();

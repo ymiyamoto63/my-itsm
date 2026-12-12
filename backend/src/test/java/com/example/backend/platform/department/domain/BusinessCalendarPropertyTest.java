@@ -2,6 +2,7 @@ package com.example.backend.platform.department.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import java.time.DayOfWeek;
 import java.time.Duration;
 import java.time.Instant;
@@ -30,6 +31,7 @@ class BusinessCalendarPropertyTest {
     private static final int THREE_WEEKS = 21 * 24 * 60;
 
     @Property(seed = "20261206")
+    @Requirement(id = "I7", value = "営業時間は、期間をどこで分けても合計が変わらず、期間の長さを超えず、24 時間営業ではすべての分を数える")
     void workingTimeAddsUpAcrossAnySplit(
             @ForAll("calendars") BusinessCalendar calendar,
             @ForAll @IntRange(max = MINUTES_IN_A_YEAR) int start,
@@ -44,6 +46,7 @@ class BusinessCalendarPropertyTest {
     }
 
     @Property(seed = "20261206")
+    @Requirement(id = "I7")
     void workingTimeIsNeverMoreThanTheTimeBetween(
             @ForAll("calendars") BusinessCalendar calendar,
             @ForAll @IntRange(max = MINUTES_IN_A_YEAR) int start,
@@ -56,6 +59,7 @@ class BusinessCalendarPropertyTest {
     }
 
     @Property(seed = "20261206")
+    @Requirement(id = "I7")
     void aroundTheClockCountsEveryMinute(
             @ForAll("zones") ZoneId zone,
             @ForAll @IntRange(max = MINUTES_IN_A_YEAR) int start,

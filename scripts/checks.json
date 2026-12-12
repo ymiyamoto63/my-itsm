@@ -154,7 +154,13 @@
       "path": "scripts/check-requirements.mjs",
       "runs": "`scripts/check-requirements.mjs`",
       "title": "要件と受け入れのテスト",
-      "about": "要件は `spec/requirements/<グループ>.json` に、ID (`R<フェーズ>-<小フェーズ>-<番号>`)、1 文の振る舞い (120 文字まで)、受け入れのテスト (`<テストのクラス>#<メソッド>` か `frontend/<パス>.spec.ts > <テストの名前>`) で持つ。ID の重なり、テストの無い要件、存在しないテストを指す要件で失敗する。docs/roadmap.md のフェーズ 59 からの設計の節は「- 要件: …」の行で ID を挙げ、無い ID を挙げると失敗する。自然言語の設計書を仕様にすると、実装が仕様を満たすかを確かめられないため、振る舞いは先に書いた受け入れのテストで固定し、文章は 1 文の索引にとどめる (BDD)。判定の処理は `scripts/requirements.mjs` にあり、`scripts/requirements.test.mjs` で検査する (CI の Repository rules で実行)。"
+      "about": "要件はテストのコードにだけ書く。Java のテストは `@Requirement(id = \"<ID>\", value = \"<1 文>\")`、E2E (`frontend/e2e/*.spec.ts`) とスクリプトのテスト (`scripts/*.test.mjs`) は `test('<名前>', requirement('<ID>', '<1 文>'), ...)` で付ける。1 つの要件を複数のテストが示すときは、文は 1 つのテストにだけ書き、ほかは ID だけを書く。振る舞いの ID は `R<フェーズ>-<小フェーズ>-<番号>`、どの入力でも成り立つ不変条件の ID は `I<番号>`。ID の書き方、文が無いか 2 つ以上ある要件、120 文字を超える文、テストでないメソッドに付けた `@Requirement`、読み取れない書き方で失敗する。docs/roadmap.md のフェーズ 59 からの設計の節は「- 要件: …」の行で ID を挙げ、どのテストにも無い ID を挙げると失敗する。台帳をコードの外に持つとコードとずれるため、テストを唯一の正とし、文章は 1 文の索引にとどめる (BDD)。読み取りの処理は `scripts/requirements.mjs` と `scripts/requirement-sources.mjs` にあり、`scripts/requirements.test.mjs` で検査する (CI の Repository rules で実行)。"
+    },
+    {
+      "path": "scripts/requirements-evidence.mjs",
+      "runs": "CI の Every test of every requirement ran and passed",
+      "title": "要件の証拠の報告書",
+      "about": "CI のバックエンドのテスト (JUnit の XML)、E2E (Playwright の JSON)、スクリプトのテスト (`scripts/test-events-reporter.mjs` の出力) の結果を、テストのコードから読んだ要件と突き合わせ、要件のテストが 1 つでも落ちたか、飛ばされたか、走らなかったら失敗する。テストがあるだけでは、そのコミットで要件が成り立つことを示せないため。要件ごとの証拠と、証拠の強さ (モデル検査、プロパティテスト、全 API の掃討、E2E、API・単体の例) ごとの件数を、確かめたコミットと CI の実行とともに報告書にする。報告書は CI の実行のサマリーと成果物 requirements-evidence にだけ置き、リポジトリには置かない (毎回コードと結果から作るので、ずれない)。読み取りと報告書の処理は `scripts/evidence.mjs` にあり、`scripts/evidence.test.mjs` で検査する。"
     },
     {
       "path": "scripts/verify.mjs",

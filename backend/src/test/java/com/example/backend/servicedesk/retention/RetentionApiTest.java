@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.retention;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.servicedesk.retention.application.RetentionClock;
 import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
@@ -69,6 +70,7 @@ class RetentionApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R59-1-1", value = "管理者だけが、データの保存期間と削除の保留を決められる")
     void onlyAnAdminSetsTheRetentionAndTheHolds() {
         for (RequestPostProcessor someone : List.of(agent, alice)) {
             assertThat(get("/api/settings/retention", someone)).hasStatus(HttpStatus.FORBIDDEN);
@@ -80,6 +82,7 @@ class RetentionApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R59-1-2", value = "添付ファイルの保存期間は依頼の保存期間より長くできない")
     void attachmentsAreNotKeptLongerThanRequests() {
         assertThat(put("/api/settings/retention", policy(5, 6, 30), admin)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(put("/api/settings/retention", policy(0, 0, 30), admin)).hasStatus(HttpStatus.BAD_REQUEST);
@@ -107,6 +110,7 @@ class RetentionApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R59-1-3", value = "毎日の削除は、保存期間を過ぎた終わった依頼、古い添付ファイル、公開の期限を過ぎた配布ファイルを消し、削除の保留を付けた依頼と顧客企業の依頼は残す")
     void theDailyRunDeletesClosedRequestsPastTheRetentionExceptHeldOnes() {
         String old = closed("古い依頼");
         String held = closed("保留した依頼");
@@ -144,6 +148,7 @@ class RetentionApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R59-1-3")
     void aHoldOnTheCompanyKeepsTheRequestsOfItsCustomers() {
         String key = closed("会社ごと保留");
         age(key, 6);
@@ -163,6 +168,7 @@ class RetentionApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R59-1-3")
     void oldAttachmentsAndExpiredServiceFilesAreDeletedToo() {
         String kept = closed("添付のある依頼");
         String held = closed("保留した添付");
@@ -202,6 +208,7 @@ class RetentionApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R59-1-4", value = "削除の保留は、ある顧客企業か依頼のどちらか 1 つに付ける")
     void aHoldNamesExactlyOneThingThatExists() {
         assertThat(post("/api/legal-holds", Map.of(), admin)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(post("/api/legal-holds", Map.of("companyId", company, "requestKey", "XX-1"), admin))
@@ -240,6 +247,7 @@ class RetentionApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R59-2-1", value = "契約がすべて終わった顧客企業は、最後の契約の終わりから決めた日数の後に、依頼と資産を消し、お客様のアカウントを止めて名前とメールアドレスを消す")
     void theDataOfACompanyIsDeletedSomeDaysAfterItsLastContractEnds() {
         String bob = email("bob");
         signedIn(bob, "ボブ", "CUSTOMER");
@@ -310,6 +318,7 @@ class RetentionApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R59-2-2", value = "終わっていない契約か、決めた日数がまだ過ぎていない契約がある顧客企業のデータは消さない")
     void aCompanyWithAContractThatEndedLatelyOrNeverEndsKeepsItsData() {
         String key = submit("契約中の会社の依頼");
         String service = serviceIdOf(itServiceKey);
@@ -327,6 +336,7 @@ class RetentionApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R59-2-3", value = "削除の保留を付けた顧客企業のデータは、契約が終わっても消さない")
     void aHeldCompanyKeepsItsDataAfterItsContractsEnd() {
         String key = submit("保留した会社の依頼");
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Tokyo"));

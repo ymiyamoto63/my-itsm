@@ -3,6 +3,7 @@ package com.example.backend.platform.organization;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.platform.organization.EndpointSweep.Endpoint;
 import java.util.Map;
 import java.util.Set;
@@ -40,6 +41,7 @@ class AnonymousSweepTest extends ApiTest {
     private RequestMappingHandlerMapping mappings;
 
     @Test
+    @Requirement(id = "I6", value = "ログインしていない人には、確かめて許した口のほかは、すべての API がログインを求める")
     void everyEndpointButTheReviewedOnesAsksPeopleToSignIn() {
         Set<String> open = new TreeSet<>();
         for (Endpoint endpoint : EndpointSweep.endpoints(

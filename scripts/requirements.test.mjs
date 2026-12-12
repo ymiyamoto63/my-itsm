@@ -1,44 +1,115 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { parseTest, requirementProblems, roadmapRequirementProblems } from './requirements.mjs'
+import { collectRequirements, fileRequirements, javaRequirements, roadmapRequirementProblems } from './requirements.mjs'
 
-const file = (requirements) => ({ 'spec/requirements/a.json': JSON.stringify({ requirements }) })
-const existing = new Set(['ATest#works', 'frontend/e2e/a.spec.ts > a customer does it'])
-const testExists = (test) =>
-  existing.has(test.kind === 'java' ? `${test.className}#${test.method}` : `${test.path} > ${test.title}`)
-const problemsOf = (requirements) => requirementProblems(file(requirements), testExists).problems
+const java = [
+  'class ATest {',
+  '    @Test',
+  '    @Requirement(id = "R1-1-1", value = "お客様が依頼を出せる")',
+  '    void works() {}',
+  '',
+  '    @Property(seed = "1", tries = 10)',
+  '    @Requirement(id = "R1-1-1")',
+  '    void holds(@ForAll int n) {}',
+  '',
+  '    @Requirement(id = "I1", value = "崩れない")',
+  '    @Test',
+  '    void keeps() {',
+  '        helper();',
+  '    }',
+  '',
+  '    @Requirement(id = "I2", value = "壊れない")',
+  '    private void helper() {}',
+  '}',
+].join('\n')
 
-test('accepts requirements whose acceptance tests exist', () => {
-  assert.deepEqual(problemsOf([{ id: 'R1-1-1', behavior: '動く', tests: ['ATest#works', 'frontend/e2e/a.spec.ts > a customer does it'] }]), [])
-})
-
-test('rejects a requirement whose test does not exist', () => {
-  assert.deepEqual(problemsOf([{ id: 'R1-1-1', behavior: '動く', tests: ['ATest#missing'] }]), [
-    'spec/requirements/a.json: R1-1-1: the test "ATest#missing" does not exist; write it (failing) before the code, or fix the reference',
+test('reads the requirements that Java tests declare, and refuses them on methods that are not tests', () => {
+  const { declarations, problems } = javaRequirements(java, 'backend/src/test/java/a/ATest.java')
+  assert.deepEqual(
+    declarations.map(({ id, behavior, test }) => [id, behavior, test]),
+    [
+      ['R1-1-1', 'お客様が依頼を出せる', 'ATest#works'],
+      ['R1-1-1', null, 'ATest#holds'],
+      ['I1', '崩れない', 'ATest#keeps'],
+    ],
+  )
+  assert.deepEqual(problems, [
+    'backend/src/test/java/a/ATest.java: helper has @Requirement but is not a test; put it on a @Test or @Property method',
   ])
 })
 
-test('rejects bad ids, repeated ids, long behaviors and requirements without tests', () => {
-  const problems = problemsOf([
-    { id: 'R1-1', behavior: '動く', tests: ['ATest#works'] },
-    { id: 'R1-1-2', behavior: 'あ'.repeat(121), tests: ['ATest#works'] },
-    { id: 'R1-1-2', behavior: '動く', tests: [] },
-    { id: 'R1-1-3', behavior: '動く', tests: ['somewhere'] },
+test('refuses a @Requirement it cannot read', () => {
+  const { problems } = javaRequirements('    @Test\n    @Requirement(value = "x", id = "R1-1-1")\n    void works() {}', 'ATest.java')
+  assert.match(problems[0], /write each @Requirement as @Requirement\(id = "<id>", value = "<one sentence>"\)/)
+})
+
+const spec = [
+  "import { expect, test } from './fixtures'",
+  "import { requirement } from './requirement'",
+  '',
+  "test('a customer does it', requirement('R1-1-1'), async ({ page }) => {})",
+  '',
+  'test(',
+  "  'an admin sets it',",
+  '  requirement(',
+  "    'R1-1-2',",
+  "    '管理者が決める',",
+  '  ),',
+  '  async ({ page }) => {},',
+  ')',
+  "test('plain', async () => {})",
+].join('\n')
+
+test('reads the requirements that E2E and script tests declare', () => {
+  const { declarations, problems } = fileRequirements(spec, 'frontend/e2e/a.spec.ts')
+  assert.deepEqual(problems, [])
+  assert.deepEqual(
+    declarations.map(({ id, behavior, test }) => [id, behavior, test]),
+    [
+      ['R1-1-1', null, 'frontend/e2e/a.spec.ts > a customer does it'],
+      ['R1-1-2', '管理者が決める', 'frontend/e2e/a.spec.ts > an admin sets it'],
+    ],
+  )
+  assert.deepEqual(fileRequirements(spec.replace("import { requirement } from './requirement'", ''), 'a.spec.ts').declarations, [])
+  assert.match(
+    fileRequirements(`${spec}\nconst details = requirement('R1-1-3', 'x')`, 'frontend/e2e/a.spec.ts').problems[0],
+    /write each requirement as test\('<title>', requirement/,
+  )
+})
+
+const declared = (id, behavior, test) => ({ id, behavior, test, where: 'ATest.java' })
+
+test('collects the tests of each requirement under the one sentence written for it', () => {
+  const { problems, requirements } = collectRequirements([
+    declared('R1-1-1', '動く', 'ATest#works'),
+    declared('R1-1-1', null, 'frontend/e2e/a.spec.ts > a customer does it'),
+    declared('I1', '崩れない', 'BPropertyTest#holds'),
+  ])
+  assert.deepEqual(problems, [])
+  assert.deepEqual(requirements, [
+    { id: 'R1-1-1', behavior: '動く', tests: ['ATest#works', 'frontend/e2e/a.spec.ts > a customer does it'] },
+    { id: 'I1', behavior: '崩れない', tests: ['BPropertyTest#holds'] },
+  ])
+})
+
+test('rejects bad ids, a sentence written twice or never, and long sentences', () => {
+  const { problems } = collectRequirements([
+    declared('R1-1', '動く', 'ATest#a'),
+    declared('R1-1-2', '動く', 'ATest#b'),
+    declared('R1-1-2', '動く', 'ATest#c'),
+    declared('R1-1-3', null, 'ATest#d'),
+    declared('I-1', '崩れない', 'ATest#e'),
+    declared('R1-1-4', 'あ'.repeat(121), 'ATest#f'),
   ])
   assert.equal(problems.length, 5)
-  assert.match(problems[0], /R1-1: name it R<phase>-<unit>-<number>/)
-  assert.match(problems[1], /at most 120 characters/)
-  assert.match(problems[2], /also used in/)
-  assert.match(problems[3], /list the acceptance tests/)
-  assert.match(problems[4], /"somewhere" is not/)
+  assert.match(problems[0], /R1-1 \(ATest.java\): name a behavior R<phase>-<unit>-<number>/)
+  assert.match(problems[1], /R1-1-2 .*exactly one of its tests \(found 2\)/)
+  assert.match(problems[2], /R1-1-3 .*exactly one of its tests \(found 0\)/)
+  assert.match(problems[3], /I-1 .*an invariant I<number>/)
+  assert.match(problems[4], /R1-1-4 .*at most 120 characters/)
 })
 
-test('parses Java and file test references', () => {
-  assert.deepEqual(parseTest('ATest#works'), { kind: 'java', className: 'ATest', method: 'works' })
-  assert.deepEqual(parseTest('frontend/src/a.spec.ts > shows it'), { kind: 'file', path: 'frontend/src/a.spec.ts', title: 'shows it' })
-})
-
-test('requires new phase designs to list known requirements', () => {
+test('requires new phase designs to list requirements that tests declare', () => {
   const roadmap = [
     '## フェーズ 58-1 の設計',
     '- データ: なし',
@@ -50,7 +121,7 @@ test('requires new phase designs to list known requirements', () => {
     '- 要件: R1-1-1',
   ].join('\n')
   assert.deepEqual(roadmapRequirementProblems(roadmap, new Set(['R59-2-1'])), [
-    'docs/roadmap.md: the design of phase 59-1 has no "- 要件: R59-1-1, ..." line; add the requirements to spec/requirements/<group>.json with their acceptance tests',
-    'docs/roadmap.md: the design of phase 59-2 lists R59-2-9, which is not in spec/requirements/',
+    'docs/roadmap.md: the design of phase 59-1 has no "- 要件: R59-1-1, ..." line; put the requirements on their acceptance tests and list the ids',
+    'docs/roadmap.md: the design of phase 59-2 lists R59-2-9, which no test declares',
   ])
 })

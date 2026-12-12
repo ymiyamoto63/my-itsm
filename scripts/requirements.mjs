@@ -1,56 +1,79 @@
-export const REQUIREMENTS_DIRECTORY = 'spec/requirements'
 export const REQUIRED_FROM_PHASE = 59
 export const MAX_BEHAVIOR_LENGTH = 120
 
-const ID = /^R(\d+)-(\d+)-(\d+)$/
-const JAVA_TEST = /^([A-Z][A-Za-z0-9]*)#([a-z][A-Za-z0-9]*)$/
-const FILE_TEST = /^(frontend\/\S+\.(?:spec|test)\.ts) > (.+)$/
+const ID = /^(?:R\d+-\d+-\d+|I\d+)$/
+const JAVA_TEST_ANNOTATION = /@(?:Test|Property|Example|ParameterizedTest|RepeatedTest)\b/
+const JAVA_ANNOTATION = String.raw`@[\w.]+(?:\s*\((?:"[^"]*"|[^()"])*\))?`
+const JAVA_METHOD = new RegExp(
+  String.raw`((?:\s*${JAVA_ANNOTATION})+)\s*(?:(?:public|protected|private|static|final)\s+)*void\s+(\w+)\s*\(`,
+  'g',
+)
+const JAVA_REQUIREMENT = /@Requirement\s*\(\s*id\s*=\s*"([^"]*)"\s*(?:,\s*value\s*=\s*"([^"]*)"\s*)?\)/
+const FILE_REQUIREMENT = /\btest\(\s*(['"`])((?:(?!\1).)+)\1\s*,\s*requirement\(\s*'([^']*)'\s*(?:,\s*'([^']*)'\s*)?,?\s*\)/gs
 const DESIGN_HEADING = /^## フェーズ (\d+)-(\d+) の設計$/
 const REQUIREMENT_LINE = /^- 要件: (.+)$/
 
-export function parseTest(reference) {
-  const java = JAVA_TEST.exec(reference)
-  if (java) return { kind: 'java', className: java[1], method: java[2] }
-  const file = FILE_TEST.exec(reference)
-  if (file) return { kind: 'file', path: file[1], title: file[2] }
-  return null
-}
+export const isInvariant = (id) => id.startsWith('I')
+export const declaresFileRequirements = (source) => /^import \{ requirement \} from '\.\/requirement(?:\.mjs)?'/m.test(source)
 
-export function requirementProblems(files, testExists) {
+export function javaRequirements(source, path) {
+  const className = path.split('/').pop().replace(/\.java$/, '')
+  const declarations = []
   const problems = []
-  const ids = new Map()
-  for (const [path, text] of Object.entries(files)) {
-    let parsed
-    try {
-      parsed = JSON.parse(text)
-    } catch (error) {
-      problems.push(`${path}: not valid JSON (${error.message})`)
+  for (const match of source.matchAll(JAVA_METHOD)) {
+    const requirement = JAVA_REQUIREMENT.exec(match[1])
+    if (requirement === null) continue
+    if (!JAVA_TEST_ANNOTATION.test(match[1])) {
+      problems.push(`${path}: ${match[2]} has @Requirement but is not a test; put it on a @Test or @Property method`)
       continue
     }
-    for (const requirement of parsed.requirements ?? []) {
-      const where = `${path}: ${requirement.id ?? '(no id)'}`
-      if (!ID.test(requirement.id ?? '')) problems.push(`${where}: name it R<phase>-<unit>-<number>, such as R58-2-1`)
-      if (ids.has(requirement.id)) problems.push(`${where}: the id is also used in ${ids.get(requirement.id)}`)
-      ids.set(requirement.id, path)
-      const behavior = requirement.behavior ?? ''
-      if (behavior.trim() === '' || behavior.includes('\n') || behavior.length > MAX_BEHAVIOR_LENGTH) {
-        problems.push(`${where}: write the behavior as one sentence of at most ${MAX_BEHAVIOR_LENGTH} characters; the tests carry the details`)
-      }
-      if (!Array.isArray(requirement.tests) || requirement.tests.length === 0) {
-        problems.push(`${where}: list the acceptance tests that show the behavior`)
-        continue
-      }
-      for (const reference of requirement.tests) {
-        const test = parseTest(reference)
-        if (test === null) {
-          problems.push(`${where}: "${reference}" is not <TestClass>#<method> or frontend/<path>.spec.ts > <test title>`)
-        } else if (!testExists(test)) {
-          problems.push(`${where}: the test "${reference}" does not exist; write it (failing) before the code, or fix the reference`)
-        }
-      }
-    }
+    declarations.push({ id: requirement[1], behavior: requirement[2] ?? null, test: `${className}#${match[2]}`, where: path })
   }
-  return { problems, ids: new Set(ids.keys()) }
+  const written = source.match(/@Requirement\b/g)?.length ?? 0
+  if (written !== declarations.length + problems.length) {
+    problems.push(`${path}: write each @Requirement as @Requirement(id = "<id>", value = "<one sentence>") or @Requirement(id = "<id>") on a test method`)
+  }
+  return { declarations, problems }
+}
+
+export function fileRequirements(source, path) {
+  if (!declaresFileRequirements(source)) return { declarations: [], problems: [] }
+  const declarations = [...source.matchAll(FILE_REQUIREMENT)].map((match) => ({
+    id: match[3],
+    behavior: match[4] ?? null,
+    test: `${path} > ${match[2]}`,
+    where: path,
+  }))
+  const written = source.match(/\brequirement\(/g)?.length ?? 0
+  const problems =
+    written === declarations.length
+      ? []
+      : [`${path}: write each requirement as test('<title>', requirement('<id>', '<one sentence>'), ...) or test('<title>', requirement('<id>'), ...)`]
+  return { declarations, problems }
+}
+
+export function collectRequirements(declarations) {
+  const problems = []
+  const byId = new Map()
+  for (const declaration of declarations) {
+    if (!byId.has(declaration.id)) byId.set(declaration.id, [])
+    byId.get(declaration.id).push(declaration)
+  }
+  const requirements = []
+  for (const [id, list] of byId) {
+    const where = `${id} (${[...new Set(list.map((declaration) => declaration.where))].join(', ')})`
+    if (!ID.test(id)) problems.push(`${where}: name a behavior R<phase>-<unit>-<number>, such as R58-2-1, and an invariant I<number>, such as I1`)
+    const sentences = list.filter((declaration) => declaration.behavior !== null)
+    if (sentences.length !== 1) {
+      problems.push(`${where}: write the sentence of the requirement on exactly one of its tests (found ${String(sentences.length)}); the other tests give only the id`)
+    }
+    const behavior = sentences[0]?.behavior ?? ''
+    if (sentences.length > 0 && (behavior.trim() === '' || behavior.length > MAX_BEHAVIOR_LENGTH)) {
+      problems.push(`${where}: write the behavior as one sentence of at most ${String(MAX_BEHAVIOR_LENGTH)} characters; the tests carry the details`)
+    }
+    requirements.push({ id, behavior, tests: list.map((declaration) => declaration.test) })
+  }
+  return { problems, requirements }
 }
 
 export function roadmapRequirementProblems(roadmap, ids) {
@@ -70,10 +93,12 @@ export function roadmapRequirementProblems(roadmap, ids) {
   }
   for (const [name, { phase, ids: unitIds }] of listed) {
     if (phase >= REQUIRED_FROM_PHASE && unitIds.length === 0) {
-      problems.push(`docs/roadmap.md: the design of phase ${name} has no "- 要件: R${name}-1, ..." line; add the requirements to ${REQUIREMENTS_DIRECTORY}/<group>.json with their acceptance tests`)
+      problems.push(
+        `docs/roadmap.md: the design of phase ${name} has no "- 要件: R${name}-1, ..." line; put the requirements on their acceptance tests and list the ids`,
+      )
     }
     for (const id of unitIds) {
-      if (!ids.has(id)) problems.push(`docs/roadmap.md: the design of phase ${name} lists ${id}, which is not in ${REQUIREMENTS_DIRECTORY}/`)
+      if (!ids.has(id)) problems.push(`docs/roadmap.md: the design of phase ${name} lists ${id}, which no test declares`)
     }
   }
   return problems
