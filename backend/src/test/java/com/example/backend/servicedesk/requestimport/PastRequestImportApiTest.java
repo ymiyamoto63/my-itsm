@@ -8,19 +8,51 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
 class PastRequestImportApiTest extends ApiTest {
 
     private static final ZoneId TOKYO = ZoneId.of("Asia/Tokyo");
     private static final DateTimeFormatter SLASHED = DateTimeFormatter.ofPattern("yyyy/M/d H:mm");
+
+    private static final Set<String> ALLOWED_ON_IMPORTED = Set.of(
+            "POST /api/requests/{key}/articles",
+            "POST /api/requests/{key}/links",
+            "DELETE /api/requests/{key}/links/{id}",
+            "PUT /api/requests/{key}/comments/{id}",
+            "DELETE /api/requests/{key}/comments/{id}");
+
+    private static final Set<String> ABSENT_ON_IMPORTED = Set.of(
+            "DELETE /api/requests/{key}/mail-copies/{email}",
+            "DELETE /api/requests/{key}/major-incident",
+            "PUT /api/requests/{key}/major-incident/review",
+            "DELETE /api/requests/{key}/participants/{userId}",
+            "POST /api/requests/{key}/comments/{id}/approval");
+
+    private static final Set<String> FOR_CUSTOMERS = Set.of(
+            "POST /api/requests/{key}/reopen",
+            "POST /api/requests/{key}/replies",
+            "POST /api/requests/{key}/resolve",
+            "PUT /api/requests/{key}/satisfaction",
+            "PUT /api/requests/{key}/sharing");
+
+    @Autowired
+    @Qualifier("requestMappingHandlerMapping")
+    private RequestMappingHandlerMapping handlers;
 
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
@@ -227,6 +259,109 @@ class PastRequestImportApiTest extends ApiTest {
     }
 
     @Test
+    void everyEndpointThatChangesARequestRefusesAnImportedOne() {
+        String change = typeOf("変更", "CHANGE");
+        String problem = typeOf("問題", "PROBLEM");
+        expectImported(List.of(
+                row("OLD-1", "記録", daysAgo(4), ""),
+                with(row("OLD-2", "変更の記録", daysAgo(3), ""), "requestTypeId", change),
+                with(row("OLD-3", "問題の記録", daysAgo(2), ""), "requestTypeId", problem)));
+        String key = itServiceKey + "-1";
+        String someone = idOf("past-import.agent@example.com");
+        String anyId = UUID.randomUUID().toString();
+        Map<String, Map<String, Object>> bodies = new HashMap<>();
+        bodies.put(
+                "POST /api/requests/{key}/announcements",
+                Map.of(
+                        "title",
+                        "t",
+                        "body",
+                        "b",
+                        "itServiceKey",
+                        itServiceKey,
+                        "startsAt",
+                        time.instant().toString(),
+                        "tone",
+                        "INFO"));
+        bodies.put("POST /api/requests/{key}/approval", Map.of("decision", "APPROVED"));
+        bodies.put("POST /api/requests/{key}/approval/approvers", Map.of("email", "past-import.agent@example.com"));
+        bodies.put("DELETE /api/requests/{key}/approval/approvers/{userId}", Map.of());
+        bodies.put("PUT /api/requests/{key}/assessment", Map.of("impact", "HIGH", "urgency", "HIGH"));
+        bodies.put("PUT /api/requests/{key}/assets", Map.of("assetIds", List.of()));
+        bodies.put("PUT /api/requests/{key}/assignee", Map.of("assigneeId", someone));
+        bodies.put(
+                "PUT /api/requests/{key}/change-plan",
+                Map.of(
+                        "start",
+                        time.instant().toString(),
+                        "end",
+                        time.instant().plus(Duration.ofHours(1)).toString(),
+                        "risk",
+                        "LOW"));
+        bodies.put("PUT /api/requests/{key}/change-record", Map.of("type", "NORMAL", "rollbackPlan", "戻す"));
+        bodies.put("PUT /api/requests/{key}/change-record/review", Map.of("result", "SUCCESS", "notes", ""));
+        bodies.put("POST /api/requests/{key}/comments", Map.of("body", "返信", "internal", false));
+        bodies.put("POST /api/requests/{key}/comments/{id}/approval", Map.of("decision", "APPROVED"));
+        bodies.put("PUT /api/requests/{key}/labels", Map.of("labels", List.of("移行")));
+        bodies.put("POST /api/requests/{key}/mail-copies", Map.of("email", "boss@example.com"));
+        bodies.put("DELETE /api/requests/{key}/mail-copies/{email}", Map.of());
+        bodies.put("PUT /api/requests/{key}/major-incident", Map.of());
+        bodies.put("DELETE /api/requests/{key}/major-incident", Map.of());
+        bodies.put("PUT /api/requests/{key}/major-incident/review", Map.of("cause", "c", "actions", "a"));
+        bodies.put("POST /api/requests/{key}/move", Map.of("itServiceKey", itServiceKey, "requestTypeId", typeId));
+        bodies.put("POST /api/requests/{key}/participants", Map.of("email", "past-import.customer@example.com"));
+        bodies.put("DELETE /api/requests/{key}/participants/{userId}", Map.of());
+        bodies.put("PUT /api/requests/{key}/priority", Map.of("priority", "LOW"));
+        bodies.put(
+                "PUT /api/requests/{key}/problem-record",
+                Map.of("rootCause", "r", "workaround", "", "knownError", false));
+        bodies.put("POST /api/requests/{key}/replies", Map.of("body", "返信"));
+        bodies.put("PUT /api/requests/{key}/services", Map.of("serviceIds", List.of()));
+        bodies.put("PUT /api/requests/{key}/staff-fields/{id}", Map.of("value", "v"));
+        bodies.put("POST /api/requests/{key}/tasks", Map.of("title", "t"));
+        bodies.put("PUT /api/requests/{key}/tasks/{id}", Map.of("title", "t", "status", "DONE"));
+        bodies.put("DELETE /api/requests/{key}/tasks/{id}", Map.of());
+        bodies.put("PUT /api/requests/{key}/team", Map.of());
+        bodies.put("POST /api/requests/{key}/transitions", Map.of("statusId", anyId));
+        bodies.put(
+                "POST /api/requests/{key}/work-logs",
+                Map.of("minutes", 30, "workedOn", LocalDate.now(TOKYO).toString(), "note", "調査"));
+        bodies.put("POST /api/requests/{key}/reopen", Map.of());
+        bodies.put("POST /api/requests/{key}/resolve", Map.of());
+        bodies.put("PUT /api/requests/{key}/satisfaction", Map.of("rating", 5, "comment", ""));
+        bodies.put("PUT /api/requests/{key}/sharing", Map.of());
+        List<String> unexpected = new ArrayList<>();
+        for (String endpoint : endpointsThatChangeARequest()) {
+            if (ALLOWED_ON_IMPORTED.contains(endpoint)) {
+                continue;
+            }
+            boolean forCustomers = FOR_CUSTOMERS.contains(endpoint);
+            HttpStatus expected =
+                    forCustomers || ABSENT_ON_IMPORTED.contains(endpoint) ? HttpStatus.NOT_FOUND : HttpStatus.CONFLICT;
+            Map<String, Object> body = bodies.get(endpoint);
+            if (body == null) {
+                unexpected.add(endpoint + " is not classified for imported requests");
+                continue;
+            }
+            String[] parts = endpoint.split(" ", 2);
+            String uri = parts[1].replace("{key}", keyFor(endpoint))
+                    .replace("{key}", key)
+                    .replace("{email}", "boss@example.com")
+                    .replaceAll("\\{[^}]+}", anyId);
+            RequestPostProcessor as = forCustomers ? customer : admin;
+            MvcTestResult result = switch (parts[0]) {
+                case "POST" -> post(uri, body, as);
+                case "PUT" -> put(uri, body, as);
+                default -> delete(uri, as);
+            };
+            if (result.getResponse().getStatus() != expected.value()) {
+                unexpected.add(endpoint + " -> " + result.getResponse().getStatus() + ", expected " + expected.value());
+            }
+        }
+        assertThat(unexpected).isEmpty();
+    }
+
+    @Test
     void theRecordsOfAnImportedChangeOrProblemStayAsTheyWere() {
         String change = typeOf("変更", "CHANGE");
         String problem = typeOf("問題", "PROBLEM");
@@ -286,6 +421,24 @@ class PastRequestImportApiTest extends ApiTest {
                 .hasStatus(HttpStatus.NOT_FOUND);
         assertThat(post("/api/users/" + migration + "/invitation", Map.of(), admin))
                 .hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    private String keyFor(String endpoint) {
+        if (endpoint.contains("/change-record")) {
+            return itServiceKey + "-2";
+        }
+        return endpoint.contains("/problem-record") ? itServiceKey + "-3" : "{key}";
+    }
+
+    private List<String> endpointsThatChangeARequest() {
+        return handlers.getHandlerMethods().keySet().stream()
+                .flatMap(info -> info.getMethodsCondition().getMethods().stream()
+                        .filter(method -> method != RequestMethod.GET)
+                        .flatMap(method -> info.getPatternValues().stream()
+                                .filter(pattern -> pattern.startsWith("/api/requests/{key}/"))
+                                .map(pattern -> method + " " + pattern)))
+                .sorted()
+                .toList();
     }
 
     private void expectImported(List<Map<String, Object>> rows) {
