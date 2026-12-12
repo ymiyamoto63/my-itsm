@@ -86,7 +86,7 @@ export function evidenceOf(declared, results) {
   return { problems, requirements }
 }
 
-const cell = (text) => text.replace(/\|/g, '\\|')
+const cell = (text) => text.replace(/[\\|]/g, (character) => `\\${character}`)
 const labelOf = (kind) => EVIDENCE_KINDS.find((entry) => entry.kind === kind).label
 
 export function renderEvidence({ requirements, commit, run }) {

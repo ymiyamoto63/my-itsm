@@ -100,14 +100,14 @@ test('fails a requirement whose test failed, was skipped or did not run', () => 
 test('reports each requirement with its evidence, the counts by strength and what it does not show', () => {
   const groups = [
     { id: 'I1', behavior: '崩れない', tests: ['BPropertyTest#holds'] },
-    { id: 'R1-1-1', behavior: 'A | B を選べる', tests: ['ATest#works'] },
+    { id: 'R1-1-1', behavior: 'A | B\\C を選べる', tests: ['ATest#works'] },
   ]
   const report = renderEvidence({ ...evidenceOf(groups, allResults()), commit: 'abc123', run: 'https://example.com/runs/1' })
   assert.match(report, /確かめたコミット: abc123/)
   assert.match(report, /振る舞い 1 件、不変条件 1 件/)
   assert.match(report, /すべての要件のテストが、このコミットで走って通った/)
   assert.match(report, /\| プロパティテスト \| [^|]+ \| 1 \|/)
-  assert.match(report, /\| R1-1-1 \| A \\\| B を選べる \| API・単体の例: `ATest#works` \(通った\) \|/)
+  assert.match(report, /\| R1-1-1 \| A \\\| B\\\\C を選べる \| API・単体の例: `ATest#works` \(通った\) \|/)
   assert.match(report, /## 不変条件\n\n\| ID \| 要件 \| 証拠 \|\n\|---\|---\|---\|\n\| I1 \|/)
   assert.match(report, /## この報告が示さないこと/)
 })
