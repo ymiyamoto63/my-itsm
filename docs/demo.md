@@ -71,14 +71,14 @@ VM のユーザー名を `azureuser`、IP を `203.0.113.10` (例) として書�
 
 ### HTTPS にする
 
-費用はかかりません。Azure の公開 IP に付けられる無料の DNS 名 (`<ラベル>.<リージョン>.cloudapp.azure.com`) を使い、証明書は [Caddy](https://caddyserver.com/) が Let's Encrypt から無料で取って、期限の前に自動で更新します。
+費用はかかりません。Azure の公開 IP に付けられる無料の DNS 名 (`<ラベル>.<リージョン>.cloudapp.azure.com`) を使い、証明書は nginx の [ACME モジュール](https://nginx.org/en/docs/http/ngx_http_acme_module.html) が Let's Encrypt から無料で取って、期限の前に自動で更新します。
 
 1. Azure ポータルで VM の「パブリック IP アドレス」を開き、「構成」の「DNS 名ラベル」に名前 (例: `my-itsm-demo`) を入れて保存する。`my-itsm-demo.japaneast.cloudapp.azure.com` のような DNS 名ができる
 2. ネットワーク セキュリティ グループの受信の規則で、443 番 (TCP。HTTP/3 も使うなら UDP も) を送信元「Any」で開ける。80 番は証明書の取得 (Let's Encrypt からの確認) と HTTPS への転送に使うので、開けたままにする
 3. リポジトリの変数 `DEPLOY_BASE_URL` を `https://<DNS 名>` にする (`gh variable set DEPLOY_BASE_URL --body https://my-itsm-demo.japaneast.cloudapp.azure.com`)
 4. Actions の「Deploy」→「Run workflow」で実行する
 
-`DEPLOY_BASE_URL` が `https://` で始まると、`deploy/deploy.sh` が `deploy/compose.https.yaml` を足して、Caddy (`deploy/Caddyfile`) を Web の前に置きます。Caddy が 80 番と 443 番を受け、Web はポートを公開しません。証明書は Docker のボリューム (`caddy-data`) に残るので、デプロイのたびには取り直しません。HTTP に戻すときは、`DEPLOY_BASE_URL` を消して「Run workflow」を実行します (Caddy は止まって消え、Web が 80 番に戻ります)。
+`DEPLOY_BASE_URL` が `https://` で始まると、`deploy/deploy.sh` が `deploy/compose.https.yaml` を足して、nginx のプロキシ (`deploy/nginx-https.conf`) を Web の前に置きます。プロキシが 80 番と 443 番を受け、80 番への接続は HTTPS へ転送し、Web はポートを公開しません。証明書の名前は `DEPLOY_BASE_URL` のホスト名で、`deploy/deploy.sh` が `.env` の `APP_HOST` に書きます。証明書は Docker のボリューム (`acme-state`) に残るので、デプロイのたびには取り直しません。HTTP に戻すときは、`DEPLOY_BASE_URL` を消して「Run workflow」を実行します (プロキシは止まって消え、Web が 80 番に戻ります)。
 
 ### VM を差し替える
 

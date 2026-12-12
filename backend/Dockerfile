@@ -15,7 +15,7 @@ RUN --mount=type=bind,from=maven-cache,target=/maven-cache \
 COPY src src
 RUN --mount=type=bind,from=maven-cache,target=/maven-cache \
     if [ -d /maven-cache/repository ]; then export MAVEN_OPTS="$MAVEN_OPTS -Dmaven.repo.local.tail=/maven-cache/repository"; fi; \
-    ./mvnw -B -q package -DskipTests \
+    ./mvnw -B -q package -P image \
  && java -Djarmode=tools -jar target/app.jar extract --destination app
 
 FROM eclipse-temurin:25-jre-alpine
