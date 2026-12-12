@@ -1,7 +1,7 @@
-package com.example.backend.servicedesk.mailcopy.infrastructure;
+package com.example.backend.servicedesk.participant.infrastructure;
 
 import com.example.backend.platform.identity.domain.EmailAddress;
-import com.example.backend.servicedesk.mailcopy.application.RequestMailCopies;
+import com.example.backend.servicedesk.participant.application.RequestMailCopies;
 import com.example.backend.servicedesk.request.domain.RequestId;
 import java.util.List;
 import org.springframework.jdbc.core.simple.JdbcClient;

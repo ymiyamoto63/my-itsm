@@ -1,4 +1,4 @@
-package com.example.backend.servicedesk.mailcopy.application;
+package com.example.backend.servicedesk.participant.application;
 
 import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.servicedesk.request.domain.RequestId;

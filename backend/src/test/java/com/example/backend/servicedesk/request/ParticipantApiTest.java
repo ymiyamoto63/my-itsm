@@ -57,7 +57,7 @@ class ParticipantApiTest extends ApiTest {
     void aParticipantSeesTheRequestAndRepliesToIt() {
         String key = submit();
 
-        assertThat(readAll(add(key, "participant.bob@example.com", alice), "$[*].displayName"))
+        assertThat(readAll(add(key, "participant.bob@example.com", alice), "$[*].name"))
                 .containsExactly("ボブ");
         assertThat(readAll(get("/api/requests/" + key, alice), "$.participants[*].displayName"))
                 .containsExactly("ボブ");
@@ -78,13 +78,13 @@ class ParticipantApiTest extends ApiTest {
 
         assertThat(add(key, "participant.dave@example.com", bob)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(add(key, "participant.dave@example.com", carol)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(readAll(add(key, "participant.dave@example.com", agent), "$[*].displayName"))
+        assertThat(readAll(add(key, "participant.dave@example.com", agent), "$[*].name"))
                 .containsExactly("ボブ", "デイブ");
-        assertThat(readAll(add(key, "participant.bob@example.com", alice), "$[*].displayName"))
+        assertThat(readAll(add(key, "participant.bob@example.com", alice), "$[*].name"))
                 .containsExactly("ボブ", "デイブ");
         assertThat(add(key, "participant.agent@example.com", alice)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(add(key, "participant.alice@example.com", alice)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(add(key, "nobody@example.com", alice)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(add(key, "nobody@elsewhere.test", alice)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(add(key, "not an address", alice)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(post("/api/requests/" + key + "/participants", Map.of(), alice))
                 .hasStatus(HttpStatus.BAD_REQUEST);
@@ -98,7 +98,7 @@ class ParticipantApiTest extends ApiTest {
         String daveId = idOf("participant.dave@example.com");
 
         assertThat(remove(key, daveId, bob)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(readAll(remove(key, daveId, agent), "$[*].displayName")).containsExactly("ボブ");
+        assertThat(readAll(remove(key, daveId, agent), "$[*].name")).containsExactly("ボブ");
         assertThat(remove(key, daveId, alice)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(readAll(remove(key, bobId, bob), "$[*]")).isEmpty();
         assertThat(get("/api/requests/" + key, bob)).hasStatus(HttpStatus.NOT_FOUND);
@@ -137,7 +137,7 @@ class ParticipantApiTest extends ApiTest {
         assertThat(add(key, "participant.erin@example.com", agent)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(add(key, "participant.erin@example.com", admin)).hasStatus(HttpStatus.BAD_REQUEST);
         inOneCompany("participant.alice@example.com", "participant.erin@example.com");
-        assertThat(readAll(add(key, "participant.erin@example.com", alice), "$[*].displayName"))
+        assertThat(readAll(add(key, "participant.erin@example.com", alice), "$[*].name"))
                 .containsExactly("エリン");
     }
 
@@ -160,7 +160,7 @@ class ParticipantApiTest extends ApiTest {
 
         assertThat(add(key, "participant.dave@example.com", agent)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(add(key, "participant.dave@example.com", alice)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(readAll(add(key, "participant.bob@example.com", agent), "$[*].displayName"))
+        assertThat(readAll(add(key, "participant.bob@example.com", agent), "$[*].name"))
                 .containsExactly("ボブ");
     }
 
@@ -169,33 +169,35 @@ class ParticipantApiTest extends ApiTest {
     void theReporterAndStaffCopyARequestToAddressesOfTheReportersCompany() {
         String key = submit();
         String copy = "copy." + itServiceKey.toLowerCase(java.util.Locale.ROOT) + "@example.com";
-        String uri = "/api/requests/" + key + "/mail-copies";
+        String uri = "/api/requests/" + key + "/participants";
 
-        assertThat(readAll(post(uri, Map.of("email", copy.toUpperCase(java.util.Locale.ROOT)), alice), "$[*]"))
+        assertThat(readAll(
+                        post(uri, Map.of("email", copy.toUpperCase(java.util.Locale.ROOT)), alice),
+                        "$[?(@.account == false)].name"))
                 .containsExactly(copy);
-        assertThat(readAll(post(uri, Map.of("email", copy), agent), "$[*]")).containsExactly(copy);
+        assertThat(readAll(post(uri, Map.of("email", copy), agent), "$[?(@.account == false)].name"))
+                .containsExactly(copy);
         assertThat(post(uri, Map.of("email", "someone@elsewhere.test"), alice)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(post(uri, Map.of("email", "participant.bob@example.com"), alice))
-                .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(post(uri, Map.of("email", "not an address"), alice)).hasStatus(HttpStatus.BAD_REQUEST);
         add(key, "participant.bob@example.com", alice);
         assertThat(post(uri, Map.of("email", "other@example.com"), bob)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(post(uri, Map.of("email", "other@example.com"), carol)).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(readAll(get(uri, bob), "$[*]")).containsExactly(copy);
+        assertThat(readAll(get(uri, bob), "$[?(@.account == false)].name")).containsExactly(copy);
         assertThat(get(uri, carol)).hasStatus(HttpStatus.NOT_FOUND);
 
         String second = "second." + copy;
         assertThat(post(uri, Map.of("email", second), alice)).hasStatusOk();
-        assertThat(delete(uri + "/" + copy, bob)).hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(readAll(delete(uri + "/" + copy, alice), "$[*]")).containsExactly(second);
-        assertThat(delete(uri + "/" + copy, agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(delete(uri + "/emails/" + copy, bob)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(readAll(delete(uri + "/emails/" + copy, alice), "$[?(@.account == false)].name"))
+                .containsExactly(second);
+        assertThat(delete(uri + "/emails/" + copy, agent)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     @Test
     void theDomainOfAStaffMemberInTheReportersCompanyIsNotTheCompanys() {
         signedIn("participant.staff@staff.test", "社内の担当者", "AGENT");
         inOneCompany("participant.alice@example.com", "participant.staff@staff.test");
-        String uri = "/api/requests/" + submit() + "/mail-copies";
+        String uri = "/api/requests/" + submit() + "/participants";
 
         assertThat(post(uri, Map.of("email", "someone@staff.test"), alice)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(post(uri, Map.of("email", "someone@example.com"), alice)).hasStatusOk();
@@ -205,7 +207,7 @@ class ParticipantApiTest extends ApiTest {
     @Requirement(id = "R58-2-2", value = "依頼のメールの共有先は 20 件まで")
     void aRequestIsCopiedToAtMostTwentyAddresses() {
         String key = submit();
-        String uri = "/api/requests/" + key + "/mail-copies";
+        String uri = "/api/requests/" + key + "/participants";
         IntStream.range(0, 20)
                 .forEach(index -> assertThat(post(uri, Map.of("email", "copy" + index + "@example.com"), agent))
                         .hasStatusOk());

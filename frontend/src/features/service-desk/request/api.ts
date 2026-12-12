@@ -355,60 +355,48 @@ export function useRate(key: MaybeRefOrGetter<string>) {
   })
 }
 
-export function useAddParticipant(key: MaybeRefOrGetter<string>) {
+const personSchema = z.object({ id: z.uuid().nullable(), name: z.string(), account: z.boolean() })
+export type RequestPerson = z.infer<typeof personSchema>
+
+const peopleQuery = (key: string) =>
+  queryOptions({
+    queryKey: ['requests', key, 'people'],
+    queryFn: () =>
+      getJson('/api/requests/{key}/participants', z.array(personSchema), { path: { key } }),
+  })
+
+export function usePeople(key: MaybeRefOrGetter<string>) {
+  return useQuery(computed(() => peopleQuery(toValue(key))))
+}
+
+export function useAddPerson(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (email: string) =>
-      sendJson('POST', '/api/requests/{key}/participants', { email }, z.array(participantSchema), {
+      sendJson('POST', '/api/requests/{key}/participants', { email }, z.array(personSchema), {
         path: { key: toValue(key) },
       }),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: requestQuery(toValue(key)).queryKey }),
+    onSuccess: (people) => {
+      queryClient.setQueryData(peopleQuery(toValue(key)).queryKey, people)
+      return queryClient.invalidateQueries({ queryKey: requestQuery(toValue(key)).queryKey })
+    },
   })
 }
 
-export function useRemoveParticipant(key: MaybeRefOrGetter<string>) {
+export function useRemovePerson(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (userId: string) =>
-      remove('/api/requests/{key}/participants/{userId}', { path: { key: toValue(key), userId } }),
+    mutationFn: (person: RequestPerson) =>
+      person.id === null
+        ? remove('/api/requests/{key}/participants/emails/{email}', {
+            path: { key: toValue(key), email: person.name },
+          })
+        : remove('/api/requests/{key}/participants/{userId}', {
+            path: { key: toValue(key), userId: person.id },
+          }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['requests'] })
     },
-  })
-}
-
-const mailCopiesQuery = (key: string) =>
-  queryOptions({
-    queryKey: ['requests', key, 'mail-copies'],
-    queryFn: () =>
-      getJson('/api/requests/{key}/mail-copies', z.array(z.string()), { path: { key } }),
-  })
-
-export function useMailCopies(key: MaybeRefOrGetter<string>) {
-  return useQuery(computed(() => mailCopiesQuery(toValue(key))))
-}
-
-export function useAddMailCopy(key: MaybeRefOrGetter<string>) {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (email: string) =>
-      sendJson('POST', '/api/requests/{key}/mail-copies', { email }, z.array(z.string()), {
-        path: { key: toValue(key) },
-      }),
-    onSuccess: (saved) => {
-      queryClient.setQueryData(mailCopiesQuery(toValue(key)).queryKey, saved)
-    },
-  })
-}
-
-export function useRemoveMailCopy(key: MaybeRefOrGetter<string>) {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (email: string) =>
-      remove('/api/requests/{key}/mail-copies/{email}', { path: { key: toValue(key), email } }),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: mailCopiesQuery(toValue(key)).queryKey }),
   })
 }
 
