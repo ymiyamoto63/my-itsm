@@ -28,7 +28,6 @@ import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -91,18 +90,13 @@ public class ContractBook {
             throw new ForbiddenException("only admins and leads of an owning department make contracts");
         }
         List<CustomerScope> parties = new ArrayList<>();
-        Set<OrganizationId> placed = new HashSet<>();
         for (CustomerCompany company : companies.findAll()) {
             parties.add(
                     new CustomerScope(CustomerScope.Kind.COMPANY, company.id().value(), company.name()));
             for (Organization organization : company.organizations()) {
-                placed.add(organization.id());
                 parties.add(organizationScope(organization));
             }
         }
-        organizations.findAll().stream()
-                .filter(organization -> !placed.contains(organization.id()))
-                .forEach(organization -> parties.add(organizationScope(organization)));
         return parties;
     }
 
@@ -144,7 +138,7 @@ public class ContractBook {
         if (!known) {
             throw new InvalidInputException("no " + party.name().toLowerCase(Locale.ROOT) + " " + partyId);
         }
-        Contract created = existing(contracts.insert(service, party, partyId, period, terms));
+        Contract created = saved(contracts.insert(service, party, partyId, period, terms));
         publish(
                 actor,
                 created,
@@ -161,7 +155,7 @@ public class ContractBook {
         Contract before = existing(actor, id);
         offered(offerings.of(before.service()), terms);
         contracts.changeTerms(id, terms);
-        Contract after = existing(id);
+        Contract after = saved(id);
         List<SettingChange> changes = SettingChange.differences(
                 new SettingChange("plan", before.plan().name(), after.plan().name()),
                 new SettingChange("contractOptions", addedNames(before), addedNames(after)));
@@ -191,7 +185,7 @@ public class ContractBook {
     public Contract changePeriod(ContractId id, ContractPeriod period, User actor) {
         Contract before = existing(actor, id);
         contracts.changePeriod(id, period);
-        Contract after = existing(id);
+        Contract after = saved(id);
         if (!before.period().equals(period)) {
             publish(
                     actor,
@@ -217,8 +211,8 @@ public class ContractBook {
         events.publishEvent(new ContractChanged(actor, contract.subject(), kind, changes));
     }
 
-    private Contract existing(ContractId id) {
-        return contracts.find(id).orElseThrow(() -> new NotFoundException("no contract " + id.value()));
+    private Contract saved(ContractId id) {
+        return contracts.find(id).orElseThrow();
     }
 
     private Contract existing(User actor, ContractId id) {

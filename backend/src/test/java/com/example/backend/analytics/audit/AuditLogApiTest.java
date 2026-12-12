@@ -42,20 +42,20 @@ class AuditLogApiTest extends ApiTest {
         Map<String, Object> update = Map.of("displayName", "監査 次郎", "role", "AGENT", "active", false);
         put("/api/users/" + userId, update, admin);
         put("/api/users/" + userId, update, admin);
-        put("/api/settings/sign-up", Map.of("open", true), admin);
-        put("/api/settings/sign-up", Map.of("open", true), admin);
-        put("/api/settings/sign-up", Map.of("open", false), admin);
+        put("/api/settings/assistant", Map.of("enabled", false), admin);
+        put("/api/settings/assistant", Map.of("enabled", false), admin);
+        put("/api/settings/assistant", Map.of("enabled", true), admin);
 
         assertThat(entries("USERS"))
                 .containsExactly(
                         Map.of(
-                                "action", "SIGN_UP_CHANGED",
+                                "action", "ASSISTANT_CHANGED",
                                 "subject", "",
-                                "changes", List.of(change("customerSignUp", "true", "false"))),
+                                "changes", List.of(change("assistantEnabled", "false", "true"))),
                         Map.of(
-                                "action", "SIGN_UP_CHANGED",
+                                "action", "ASSISTANT_CHANGED",
                                 "subject", "",
-                                "changes", List.of(change("customerSignUp", "false", "true"))),
+                                "changes", List.of(change("assistantEnabled", "true", "false"))),
                         Map.of(
                                 "action",
                                 "ACCOUNT_CHANGED",
@@ -200,8 +200,8 @@ class AuditLogApiTest extends ApiTest {
 
     @Test
     void theWholeLogListsEveryArea() {
-        put("/api/settings/sign-up", Map.of("open", true), admin);
-        put("/api/settings/sign-up", Map.of("open", false), admin);
+        put("/api/settings/assistant", Map.of("enabled", false), admin);
+        put("/api/settings/assistant", Map.of("enabled", true), admin);
         String key = "AW" + RUNS.incrementAndGet() + "X";
         post("/api/services", Map.of("key", key, "name", "全体", "description", ""), admin);
 
@@ -209,7 +209,7 @@ class AuditLogApiTest extends ApiTest {
 
         assertThat(all).hasStatusOk();
         assertThat(JsonPath.<List<String>>read(body(all), "$.entries[0:3].action"))
-                .containsExactly("SERVICE_CREATED", "SIGN_UP_CHANGED", "SIGN_UP_CHANGED");
+                .containsExactly("SERVICE_CREATED", "ASSISTANT_CHANGED", "ASSISTANT_CHANGED");
         assertThat(JsonPath.<String>read(body(all), "$.entries[0].actor.displayName"))
                 .isEqualTo("監査 管理者");
     }
@@ -217,8 +217,8 @@ class AuditLogApiTest extends ApiTest {
     @Test
     void olderEntriesComeInPages() {
         for (int i = 0; i < 26; i++) {
-            put("/api/settings/sign-up", Map.of("open", true), admin);
-            put("/api/settings/sign-up", Map.of("open", false), admin);
+            put("/api/settings/assistant", Map.of("enabled", false), admin);
+            put("/api/settings/assistant", Map.of("enabled", true), admin);
         }
 
         MvcTestResult first = get("/api/audit-log?area=USERS", admin);

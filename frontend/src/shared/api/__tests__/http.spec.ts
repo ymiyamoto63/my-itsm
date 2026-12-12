@@ -54,9 +54,9 @@ describe('http', () => {
 
   it('does not send the CSRF header on reads', async () => {
     document.cookie = 'XSRF-TOKEN=abc'
-    const fetchMock = stubFetch(Response.json({ open: true }))
+    const fetchMock = stubFetch(Response.json({ enabled: true }))
 
-    await getJson('/api/sign-up', z.object({ open: z.boolean() }))
+    await getJson('/api/assistant', z.object({ enabled: z.boolean() }))
 
     expect(sentHeaders(fetchMock).has('X-XSRF-TOKEN')).toBe(false)
   })
@@ -64,21 +64,21 @@ describe('http', () => {
   it('throws HttpError with the status on a failed response', async () => {
     stubFetch(new Response(null, { status: 401 }))
 
-    await expect(getJson('/api/sign-up', z.unknown())).rejects.toEqual(new HttpError(401))
+    await expect(getJson('/api/assistant', z.unknown())).rejects.toEqual(new HttpError(401))
   })
 
   it('reads no content as null', async () => {
     stubFetch(new Response(null, { status: 204 }))
 
     await expect(
-      getOptionalJson('/api/sign-up', z.object({ open: z.boolean() })),
+      getOptionalJson('/api/assistant', z.object({ enabled: z.boolean() })),
     ).resolves.toBeNull()
   })
 
   it('rejects a response that does not match the schema', async () => {
-    stubFetch(Response.json({ open: 'yes' }))
+    stubFetch(Response.json({ enabled: 'yes' }))
 
-    await expect(getJson('/api/sign-up', z.object({ open: z.boolean() }))).rejects.toThrow()
+    await expect(getJson('/api/assistant', z.object({ enabled: z.boolean() }))).rejects.toThrow()
   })
 })
 

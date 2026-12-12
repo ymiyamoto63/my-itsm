@@ -16,7 +16,6 @@ import com.example.backend.platform.department.domain.BusinessCalendar;
 import com.example.backend.platform.department.domain.DepartmentChanged;
 import com.example.backend.platform.identity.domain.AccountChanged;
 import com.example.backend.platform.identity.domain.InvitationIssued;
-import com.example.backend.platform.identity.domain.SignUpPolicyChanged;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.itservice.domain.ItServiceCreated;
 import com.example.backend.platform.itservice.domain.ItServiceSettingChanged;
@@ -64,16 +63,6 @@ class AuditTrail {
     @EventListener
     void accountChanged(AccountChanged change) {
         log.record(change.actor(), AuditAction.ACCOUNT_CHANGED, change.account().nameWithEmail(), change.changes());
-    }
-
-    @EventListener
-    void signUpChanged(SignUpPolicyChanged change) {
-        log.record(
-                change.actor(),
-                AuditAction.SIGN_UP_CHANGED,
-                "",
-                List.of(new SettingChange(
-                        "customerSignUp", String.valueOf(!change.open()), String.valueOf(change.open()))));
     }
 
     @EventListener
