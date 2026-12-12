@@ -4,14 +4,14 @@ import {
   DOMAINS,
   DB_DOCS,
   INDEX,
+  DOMAINS_DATA,
   WRITE_COMMAND,
-  combineLogicalDesigns,
   domainFileProblems,
   domainPath,
+  logicalDesignOf,
   logicalDesignProblems,
-  parseLogicalDesign,
+  renderDomain,
   renderIndex,
-  withPhysicalDesign,
 } from './db-docs.mjs'
 import { postgresImage, readSchema } from './db-schema.mjs'
 import { createdTables, tableOwners } from './table-ownership.mjs'
@@ -50,17 +50,15 @@ const owners = new Map(
 )
 
 const schema = readSchema()
-const texts = new Map(DOMAINS.map((domain) => [domain, readOrEmpty(domainPath(domain))]))
-const logical = combineLogicalDesigns(DOMAINS.map((domain) => parseLogicalDesign(texts.get(domain), domain)))
+const domains = JSON.parse(readFileSync(DOMAINS_DATA, 'utf8'))
+const logical = logicalDesignOf(domains, schema)
 const problems = [
   ...domainFileProblems(groups, domainFiles),
   ...strayEntries.map((path) => `${path} はドメインの設計書ではない。${DB_DOCS} には README.md と <ドメイン>.md だけを置く`),
-  ...logicalDesignProblems(schema, logical, owners),
+  ...logicalDesignProblems(schema, domains, owners),
 ]
 const expected = new Map([[INDEX, renderIndex(readOrEmpty(INDEX), schema, logical, postgresImage())]])
-for (const domain of DOMAINS) {
-  if (existsSync(domainPath(domain))) expected.set(domainPath(domain), withPhysicalDesign(texts.get(domain), schema, logical, domain))
-}
+for (const domain of DOMAINS) expected.set(domainPath(domain), renderDomain(schema, logical, domain))
 
 for (const [path, text] of expected) {
   if (readOrEmpty(path) === text) continue
@@ -69,7 +67,7 @@ for (const [path, text] of expected) {
     writeFileSync(path, text)
     console.log(`${path} を書き直した`)
   } else {
-    problems.push(`${path} がマイグレーションと合わない。${WRITE_COMMAND} で作り直す`)
+    problems.push(`${path} がマイグレーションか ${DOMAINS_DATA} と合わない。${WRITE_COMMAND} で作り直す`)
   }
 }
 

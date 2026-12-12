@@ -4,6 +4,8 @@
 
 前半の主題領域の節が論理設計 (実体・属性・関連) で、後半の「物理設計」の節が表・列・制約・索引。サービスデスク全体の方針とドメインの一覧は [DB の設計書](README.md) にある。
 
+このファイルは `node scripts/check-db-docs.mjs --write` が生成する。手で編集しない。実体と属性の論理名と説明はマイグレーション `R__comments.sql` の `COMMENT ON` (`<論理名>: <説明>`)、ドメインと主題領域は `scripts/db-domains.json` に書く。
+
 ## ナレッジ
 
 お客様が自分で解決するための記事と、その評価・サムネイル。
@@ -36,8 +38,8 @@ erDiagram
 | 題名 | `title` | |
 | 本文 | `body` | |
 | 公開 | `published` | 偽なら下書きで、エージェントだけが見る |
-| 公開範囲 | `audience` | `PUBLIC` (一般公開)・`CONTRACTED` (サービスを契約している顧客)・`CUSTOMERS` (指定した顧客)・`STAFF` (スタッフだけ) |
 | 更新日時 | `updated_at` | |
+| 公開範囲 | `audience` | `PUBLIC` (一般公開)・`CONTRACTED` (サービスを契約している顧客)・`CUSTOMERS` (指定した顧客)・`STAFF` (スタッフだけ) |
 
 ### 記事の顧客 (`article_customers`)
 

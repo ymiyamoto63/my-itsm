@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { isGitPush, verifySteps } from './verify-steps.mjs'
+import { isGitPush, rewrittenProblem, verifySteps } from './verify-steps.mjs'
 
 const names = (options) => verifySteps({ frontendInstalled: true, frontendBuilt: true, ...options }).map((step) => step.name)
 
@@ -27,4 +27,9 @@ test('recognizes a git push inside a shell command', () => {
   assert.equal(isGitPush('git status'), false)
   assert.equal(isGitPush('echo git pushes'), false)
   assert.equal(isGitPush('git fetch origin push-branch'), false)
+})
+
+test('fails a run whose steps rewrote the working tree, so that unformatted commits are not recorded as verified', () => {
+  assert.equal(rewrittenProblem('tree-a', 'tree-a'), null)
+  assert.match(rewrittenProblem('tree-a', 'tree-b'), /^verify rewrote files .* commit them, and run node scripts\/verify\.mjs again$/)
 })

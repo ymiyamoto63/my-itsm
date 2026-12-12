@@ -23,3 +23,8 @@ export function verifySteps({ changedPaths, frontendInstalled, frontendBuilt }) 
 }
 
 export const isGitPush = (command) => /(^|[\s;&|(])git(\s+-\S+(\s+[^-\s]\S*)?)*\s+push\b/.test(command)
+
+export function rewrittenProblem(before, after) {
+  if (before === after) return null
+  return `verify rewrote files (formatting or generated documents). Review the changes with git status and git diff, commit them, and run ${VERIFY_COMMAND} again`
+}

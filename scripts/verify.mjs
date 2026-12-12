@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { verifySteps } from './verify-steps.mjs'
+import { rewrittenProblem, verifySteps } from './verify-steps.mjs'
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
 const lines = (text) => text.split('\n').filter((line) => line !== '')
@@ -33,6 +33,7 @@ function changedPaths() {
 export function verify({ output = 1 } = {}) {
   process.chdir(git('rev-parse', '--show-toplevel').trim())
   const say = (text) => (output === 2 ? console.error(text) : console.log(text))
+  const tree = workingTree()
   const steps = verifySteps({
     changedPaths: changedPaths(),
     frontendInstalled: existsSync('frontend/node_modules'),
@@ -48,7 +49,12 @@ export function verify({ output = 1 } = {}) {
     console.error(`failed: ${failed.join(', ')}. Fix the causes above and run node scripts/verify.mjs again`)
     return false
   }
-  writeFileSync(passedRecord(), `${workingTree()}\n`)
+  const rewritten = rewrittenProblem(tree, workingTree())
+  if (rewritten !== null) {
+    console.error(rewritten)
+    return false
+  }
+  writeFileSync(passedRecord(), `${tree}\n`)
   say('all checks passed')
   return true
 }
