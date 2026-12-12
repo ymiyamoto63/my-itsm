@@ -420,16 +420,18 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
-    @Requirement(id = "R66-1-2", value = "アカウントの無い差出人からのメールは、誰でも使えるサービス宛てでも依頼もアカウントも作らない")
+    @Requirement(id = "R66-1-2", value = "アカウントの無い差出人からのメールは、どのサービス宛てでも差出人不明として扱い、依頼もアカウントも作らない")
     void anUnknownSenderGetsNeitherARequestNorAnAccount() {
         String stranger = "stranger" + RUNS.get() + "@example.com";
 
-        MvcTestResult received = receive(mail(stranger, address, "初めての相談", "アカウントがありません"));
+        MvcTestResult toEveryone = receive(mail(stranger, address, "初めての相談", "アカウントがありません"));
+        openPortalOnlyTo(itServiceKey, List.of(customerEmail), List.of(), admin);
+        MvcTestResult toContracted = receive(mail(stranger, address, "契約先への相談", ""));
 
-        assertThat(read(received, "$.outcome")).isEqualTo("UNKNOWN_SENDER");
-        assertThat(received).bodyJson().extractingPath("$.request").isNull();
-        assertThat(readAll(get("/api/users?q=" + stranger, admin), "$[*].email"))
-                .isEmpty();
+        assertThat(read(toEveryone, "$.outcome")).isEqualTo("UNKNOWN_SENDER");
+        assertThat(read(toContracted, "$.outcome")).isEqualTo("UNKNOWN_SENDER");
+        assertThat(toEveryone).bodyJson().extractingPath("$.request").isNull();
+        assertThat(readAll(get("/api/users?q=" + stranger, admin), "$[*].email")).isEmpty();
         assertThat(mailpit.receivedBy(stranger)).isEmpty();
     }
 
