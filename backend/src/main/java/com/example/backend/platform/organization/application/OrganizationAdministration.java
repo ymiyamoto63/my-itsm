@@ -3,7 +3,6 @@ package com.example.backend.platform.organization.application;
 import com.example.backend.platform.identity.application.UserAccount;
 import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.EmailAddress;
-import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.organization.domain.CustomerCompany;
@@ -33,13 +32,16 @@ public class OrganizationAdministration {
     private final CustomerCompanyAdministration companyAdministration;
     private final Users users;
     private final ApplicationEventPublisher events;
+    private final OrganizationMembership membership;
 
     public OrganizationAdministration(
             Organizations organizations,
             CustomerCompanies companies,
             CustomerCompanyAdministration companyAdministration,
             Users users,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            OrganizationMembership membership) {
+        this.membership = membership;
         this.organizations = organizations;
         this.companies = companies;
         this.companyAdministration = companyAdministration;
@@ -107,17 +109,7 @@ public class OrganizationAdministration {
         User user = users.findAccountByEmail(email)
                 .map(UserAccount::user)
                 .orElseThrow(() -> new NotFoundException("no user " + email.value()));
-        if (user.role() != Role.CUSTOMER) {
-            throw new InvalidInputException("only customers can belong to an organization");
-        }
-        if (!organizations.findMembers(id).contains(user)) {
-            organizations.addMember(organization.id(), user.id());
-            publish(
-                    actor,
-                    organization,
-                    OrganizationChanged.Kind.MEMBER_ADDED,
-                    List.of(new SettingChange("member", "", user.nameWithEmail())));
-        }
+        membership.add(organization, user, actor);
         return user;
     }
 
