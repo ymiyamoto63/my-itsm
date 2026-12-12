@@ -57,46 +57,17 @@ class InboundMailTest {
     void keepsItsOwnCopyOfTheRecipients() {
         List<EmailAddress> recipients = new ArrayList<>(List.of(new EmailAddress("it@support.example")));
         InboundMail mail = new InboundMail(
-                "<1@example>",
-                new EmailAddress("alice@example.com"),
-                "",
-                recipients,
-                "件名",
-                "",
-                false,
-                false,
-                List.of());
+                "<1@example>", new EmailAddress("alice@example.com"), recipients, "件名", "", false, false, List.of());
 
         recipients.clear();
 
         assertThat(mail.recipients()).containsExactly(new EmailAddress("it@support.example"));
     }
 
-    @Test
-    void namesTheSenderByThePersonalNameOrTheLocalPart() {
-        assertThat(from(" Alice Smith ").senderDisplayName()).isEqualTo("Alice Smith");
-        assertThat(from("  ").senderDisplayName()).isEqualTo("alice");
-        assertThat(from("あ".repeat(101)).senderDisplayName()).isEqualTo("あ".repeat(100));
-    }
-
-    private static InboundMail from(String senderName) {
-        return new InboundMail(
-                "<1@example>",
-                new EmailAddress("alice@example.com"),
-                senderName,
-                List.of(new EmailAddress("it@support.example")),
-                "件名",
-                "",
-                false,
-                false,
-                List.of());
-    }
-
     private static InboundMail mail(String subject, String text) {
         return new InboundMail(
                 "<1@example>",
                 new EmailAddress("alice@example.com"),
-                "",
                 List.of(new EmailAddress("it@support.example")),
                 subject,
                 text,

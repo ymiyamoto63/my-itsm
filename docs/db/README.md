@@ -25,7 +25,7 @@ my-itsm が保存するデータの設計書。表をドメインに分け、ド
 
 | ドメイン | 内容 | 表の数 | 設計書 |
 | --- | --- | ---: | --- |
-| 基盤 (`platform`) | ほかのすべてのドメインが使う、利用者、顧客企業と組織、主管部、サービス、リクエストタイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、department、itservice、team、workflow、branding) が持つ。 | 28 | [platform.md](platform.md) |
+| 基盤 (`platform`) | ほかのすべてのドメインが使う、利用者、顧客企業と組織、主管部、サービス、リクエストタイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、department、itservice、team、workflow、branding) が持つ。 | 27 | [platform.md](platform.md) |
 | 構成 (`configuration`) | 提供しているサービスと顧客企業との契約、依頼に結び付ける資産 (PC やライセンスなど)。バックエンドの `configuration` グループの機能 (servicecatalog、contract、asset) が持つ。 | 10 | [configuration.md](configuration.md) |
 | セルフサービス (`selfservice`) | お客様が自分で解決するための記事と、ポータルに出すお知らせ。バックエンドの `selfservice` グループの機能 (knowledge、helpcenter、announcement) が持つ。 | 6 | [selfservice.md](selfservice.md) |
 | サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、sla など) が持つ。 | 35 | [servicedesk.md](servicedesk.md) |
@@ -70,9 +70,9 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V148__drop_request_type_teams.sql` |
-| 表の数 | 103 |
-| 列の数 | 548 |
+| 最新のマイグレーション | `V149__drop_customer_sign_up.sql` |
+| 表の数 | 102 |
+| 列の数 | 546 |
 | 外部キーの数 | 176 |
 
 ## 表の一覧
@@ -169,7 +169,6 @@ flowchart LR
 | [`service_plans`](configuration.md#service_plans) | プラン | `configuration` | サービスと契約 | `V93__offer_plans_and_options.sql` |
 | [`service_requests`](servicedesk.md#service_requests) | 依頼 | `servicedesk` | 依頼 | `V4__create_service_requests.sql` |
 | [`services`](platform.md#services) | サービス | `platform` | サービス | `V105__rename_support_desks_to_services.sql` |
-| [`sign_up_settings`](platform.md#sign_up_settings) | お客様の登録の設定 | `platform` | 利用者と組織 | `V76__add_tenant_name_and_logo.sql` |
 | [`sla_metric_goals`](servicedesk.md#sla_metric_goals) | SLA の指標の目標 | `servicedesk` | SLA | `V61__create_sla_metrics.sql` |
 | [`sla_metrics`](servicedesk.md#sla_metrics) | SLA の指標 | `servicedesk` | SLA | `V61__create_sla_metrics.sql` |
 | [`staff_field_values`](servicedesk.md#staff_field_values) | スタッフ用の項目の値 | `servicedesk` | スタッフ用の項目とタスク | `V50__create_staff_fields.sql` |

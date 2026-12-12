@@ -16,7 +16,6 @@ const entrySchema = z.object({
   action: z.enum([
     'USER_INVITED',
     'ACCOUNT_CHANGED',
-    'SIGN_UP_CHANGED',
     'ASSISTANT_CHANGED',
     'SERVICE_DESK_RENAMED',
     'BRAND_COLOR_CHANGED',

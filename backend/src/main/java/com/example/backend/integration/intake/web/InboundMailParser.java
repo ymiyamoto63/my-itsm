@@ -21,7 +21,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.regex.Matcher;
@@ -45,7 +44,6 @@ final class InboundMailParser {
             return new InboundMail(
                     messageId(message, raw),
                     EmailAddress.parse(sender.getAddress()).orElseThrow(),
-                    Objects.requireNonNullElse(sender.getPersonal(), ""),
                     internetAddresses(message.getAllRecipients()).stream()
                             .map(address ->
                                     EmailAddress.parse(address.getAddress()).orElseThrow())
