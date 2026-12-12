@@ -4,7 +4,7 @@ WORKDIR /workspace
 COPY package.json package-lock.json .npmrc ./
 RUN --mount=type=cache,target=/root/.npm npm ci
 COPY . .
-RUN npm run build
+RUN npx vite build
 
 FROM nginx:1.31-alpine
 RUN apk upgrade --no-cache
