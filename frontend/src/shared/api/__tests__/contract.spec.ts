@@ -26,6 +26,14 @@ describe('the check that a screen schema fits the API', () => {
     }>()
   })
 
+  it('names an enum value the API added that the schema does not accept', () => {
+    expectTypeOf<
+      Mismatch<{ status: 'TODO' | 'DONE' | 'BLOCKED' }, { status: 'TODO' | 'DONE' }>
+    >().toEqualTypeOf<{
+      status: { api: 'TODO' | 'DONE' | 'BLOCKED'; schema: 'TODO' | 'DONE' }
+    }>()
+  })
+
   it('looks inside lists', () => {
     expectTypeOf<Mismatch<{ note: string | null }[], { note: string }[]>>().toEqualTypeOf<{
       note: 'the API may send null'
