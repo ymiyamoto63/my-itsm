@@ -126,9 +126,18 @@ class ContractController {
     }
 
     @GetMapping("/api/service-catalog/{id}/contracts")
-    List<ContractResponse> ofService(@PathVariable UUID id) {
-        return book.ofService(new ItServiceId(id)).stream()
+    List<ContractResponse> ofService(@AuthenticationPrincipal SignedInUser signedIn, @PathVariable UUID id) {
+        return book.ofService(new ItServiceId(id), signedIn.user()).stream()
                 .map(ContractResponse::of)
+                .toList();
+    }
+
+    record PartyResponse(CustomerScope.Kind kind, UUID id, String name) {}
+
+    @GetMapping("/api/contract-parties")
+    List<PartyResponse> parties(@AuthenticationPrincipal SignedInUser signedIn) {
+        return book.parties(signedIn.user()).stream()
+                .map(party -> new PartyResponse(party.kind(), party.id(), party.name()))
                 .toList();
     }
 

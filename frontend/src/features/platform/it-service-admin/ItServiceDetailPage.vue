@@ -113,7 +113,7 @@ const settingSections = [
 ] as const
 type Section = (typeof viewSections)[number] | (typeof settingSections)[number]
 const sections = computed<Section[]>(() => [
-  ...viewSections.filter((item) => item !== 'contracts' || isAdmin.value),
+  ...viewSections.filter((item) => item !== 'contracts' || manageable.value),
   ...(manageable.value
     ? settingSections.filter((item) => item !== 'pastRequests' || isAdmin.value)
     : []),
