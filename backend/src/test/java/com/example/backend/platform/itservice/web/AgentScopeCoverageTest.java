@@ -56,9 +56,7 @@ class AgentScopeCoverageTest extends ApiTest {
             Map.entry("/api/service-catalog/{id}/contracts", "ContractBook が、責任者の主管部のサービスでなければ見つからないにする"),
             Map.entry("/api/organizations/{id}", "管理者だけ"),
             Map.entry("/api/organizations/{id}/company", "管理者だけ"),
-            Map.entry(
-                    "/api/organizations/{id}/invitations",
-                    "CustomerInvitations が、主管部の責任者の契約先の組織でなければ見つからないにする"),
+            Map.entry("/api/organizations/{id}/invitations", "CustomerInvitations が、主管部の責任者の契約先の組織でなければ見つからないにする"),
             Map.entry("/api/organizations/{id}/members", "管理者だけ"),
             Map.entry("/api/organizations/{id}/members/{userId}", "管理者だけ"),
             Map.entry("/api/request-keys/{givenKey}", "RequestMoves.currentKeyOf が今の依頼の担当と見える人を確かめる"),
