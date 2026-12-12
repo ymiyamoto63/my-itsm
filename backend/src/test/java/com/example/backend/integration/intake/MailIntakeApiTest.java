@@ -431,7 +431,8 @@ class MailIntakeApiTest extends ApiTest {
         assertThat(read(toEveryone, "$.outcome")).isEqualTo("UNKNOWN_SENDER");
         assertThat(read(toContracted, "$.outcome")).isEqualTo("UNKNOWN_SENDER");
         assertThat(toEveryone).bodyJson().extractingPath("$.request").isNull();
-        assertThat(readAll(get("/api/users?q=" + stranger, admin), "$[*].email")).isEmpty();
+        assertThat(readAll(get("/api/users?q=" + stranger, admin), "$[*].email"))
+                .isEmpty();
         assertThat(mailpit.receivedBy(stranger)).isEmpty();
     }
 
