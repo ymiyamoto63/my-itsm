@@ -1894,15 +1894,6 @@ interface Schemas {
   "com.example.backend.servicedesk.task.web.TaskTemplateController.TemplatesBody": {
     tasks: (Schemas["com.example.backend.servicedesk.task.web.TaskTemplateController.TemplateBody"])[]
   }
-  "com.example.backend.servicedesk.triage.web.TriageController.AssessmentBody": {
-    impact: "HIGH" | "MEDIUM" | "LOW"
-    urgency: "HIGH" | "MEDIUM" | "LOW"
-  }
-  "com.example.backend.servicedesk.triage.web.TriageController.AssessmentResponse": {
-    impact?: "HIGH" | "MEDIUM" | "LOW" | null
-    priority?: "HIGHEST" | "HIGH" | "MEDIUM" | "LOW" | "LOWEST" | null
-    urgency?: "HIGH" | "MEDIUM" | "LOW" | null
-  }
   "com.example.backend.servicedesk.vendor.web.VendorController.TicketBody": {
     reference: string
     vendorId: string
@@ -2978,22 +2969,6 @@ export interface Operations {
     query: never
     body: never
     response: Schemas["com.example.backend.servicedesk.requestarticle.web.ArticleCaptureController.ArticleResponse"]
-  }
-  "GET /api/requests/{key}/assessment": {
-    path: {
-      key: string
-    }
-    query: never
-    body: never
-    response: Schemas["com.example.backend.servicedesk.triage.web.TriageController.AssessmentResponse"]
-  }
-  "PUT /api/requests/{key}/assessment": {
-    path: {
-      key: string
-    }
-    query: never
-    body: Schemas["com.example.backend.servicedesk.triage.web.TriageController.AssessmentBody"]
-    response: Schemas["com.example.backend.servicedesk.triage.web.TriageController.AssessmentResponse"]
   }
   "GET /api/requests/{key}/assets": {
     path: {

@@ -1,5 +1,19 @@
 export const queueMessages = {
   queue: {
+    priorityGuide: {
+      title: '優先度の目安',
+      hint: '影響度 (どれだけ広く困っているか) と緊急度 (どれだけ急ぐか) のマスを選ぶと、その組の優先度に変えます。今の優先度のマスに印が付きます。',
+      impact: '影響度',
+      urgency: '緊急度',
+      level: {
+        HIGH: '高',
+        MEDIUM: '中',
+        LOW: '低',
+      },
+      cell: '影響度 {impact}・緊急度 {urgency}: {priority}',
+      saving: '保存中…',
+      failed: '保存できませんでした。',
+    },
     nav: 'キュー',
     title: 'キュー',
     lead: '対応が必要な依頼です。更新が新しい順に並んでいます。',

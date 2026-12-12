@@ -1,6 +1,6 @@
 # サービスデスク (`servicedesk`)
 
-お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、sla など) が持つ。
+お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、sla など) が持つ。
 
 前半の主題領域の節が論理設計 (実体・属性・関連) で、後半の「物理設計」の節が表・列・制約・索引。サービスデスク全体の方針とドメインの一覧は [DB の設計書](README.md) にある。
 
@@ -254,7 +254,7 @@ erDiagram
 
 ## スタッフ用の項目とタスク
 
-エージェントだけが見る項目、リクエストタイプごとのタスクのテンプレートと依頼のタスク、影響度と緊急度。
+エージェントだけが見る項目、リクエストタイプごとのタスクのテンプレートと依頼のタスク。
 
 ```mermaid
 erDiagram
@@ -262,13 +262,11 @@ erDiagram
     staff_field_values["スタッフ用の項目の値"]
     request_type_tasks["リクエストタイプのタスクのテンプレート"]
     request_tasks["依頼のタスク"]
-    request_assessments["依頼の影響度と緊急度"]
-    service_requests["依頼"]
     users["利用者 [platform]"]
+    service_requests["依頼"]
     teams["チーム [platform]"]
     request_types["リクエストタイプ [platform]"]
     services["サービス [platform]"]
-    service_requests ||--o| request_assessments : "依頼"
     users |o--o{ request_tasks : "担当者"
     users |o--o{ request_tasks : "作った人"
     service_requests ||--o{ request_tasks : "依頼"
@@ -330,16 +328,6 @@ erDiagram
 | 作った人 | `created_by` | タスクのテンプレートから作ったタスクは空 |
 | 作成日時 | `created_at` | |
 | 完了日時 | `completed_at` | 完了にした日時。完了でなければ空 |
-
-### 依頼の影響度と緊急度 (`request_assessments`)
-
-エージェントが依頼に付けた影響度と緊急度。依頼ごとに 1 件。組から依頼の優先度を決める。スタッフだけが見る。
-
-| 属性 | 列 | 説明 |
-| --- | --- | --- |
-| 依頼 | `request_id` | |
-| 影響度 | `impact` | 高 (`HIGH`)・中 (`MEDIUM`)・低 (`LOW`) |
-| 緊急度 | `urgency` | 高 (`HIGH`)・中 (`MEDIUM`)・低 (`LOW`) |
 
 ## SLA
 
@@ -726,7 +714,6 @@ erDiagram
 | [`staff_field_values`](#staff_field_values) | スタッフ用の項目の値 | スタッフ用の項目とタスク | `V50__create_staff_fields.sql` |
 | [`request_type_tasks`](#request_type_tasks) | リクエストタイプのタスクのテンプレート | スタッフ用の項目とタスク | `V80__add_task_templates.sql` |
 | [`request_tasks`](#request_tasks) | 依頼のタスク | スタッフ用の項目とタスク | `V79__create_request_tasks.sql` |
-| [`request_assessments`](#request_assessments) | 依頼の影響度と緊急度 | スタッフ用の項目とタスク | `V83__create_request_assessments.sql` |
 | [`sla_metrics`](#sla_metrics) | SLA の指標 | SLA | `V61__create_sla_metrics.sql` |
 | [`sla_metric_goals`](#sla_metric_goals) | SLA の指標の目標 | SLA | `V61__create_sla_metrics.sql` |
 | [`request_type_sla_goals`](#request_type_sla_goals) | リクエストタイプの SLA 目標 | SLA | `V60__create_request_type_sla_goals.sql` |
@@ -1298,31 +1285,6 @@ erDiagram
 | `request_tasks_pkey` | 一意 | 制約 | `btree (id)` |
 | `request_tasks_request_id_idx` |  |  | `btree (request_id)` |
 | `request_tasks_team_id_idx` |  |  | `btree (team_id)` |
-
-#### request_assessments
-
-論理名: 依頼の影響度と緊急度 / 主題領域: スタッフ用の項目とタスク / 作成したマイグレーション: `V83__create_request_assessments.sql`
-
-| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
-| ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `request_id` | 依頼 | `uuid` | NOT NULL |  | FK, PK |
-| 2 | `impact` | 影響度 | `text` | NOT NULL |  |  |
-| 3 | `urgency` | 緊急度 | `text` | NOT NULL |  |  |
-
-制約
-
-| 名前 | 種類 | 参照先 | 定義 |
-| --- | --- | --- | --- |
-| `request_assessments_impact_is_known` | 検査 |  | `CHECK ((impact = ANY (ARRAY['HIGH'::text, 'MEDIUM'::text, 'LOW'::text])))` |
-| `request_assessments_urgency_is_known` | 検査 |  | `CHECK ((urgency = ANY (ARRAY['HIGH'::text, 'MEDIUM'::text, 'LOW'::text])))` |
-| `request_assessments_request_id_fkey` | 外部キー | [`service_requests`](#service_requests) | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
-| `request_assessments_pkey` | 主キー |  | `PRIMARY KEY (request_id)` |
-
-索引
-
-| 名前 | 一意 | 制約の索引 | 定義 |
-| --- | --- | --- | --- |
-| `request_assessments_pkey` | 一意 | 制約 | `btree (request_id)` |
 
 ### SLA の表
 
