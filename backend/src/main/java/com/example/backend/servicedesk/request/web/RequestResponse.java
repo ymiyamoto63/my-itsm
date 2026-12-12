@@ -5,7 +5,6 @@ import com.example.backend.platform.itservice.domain.FieldKind;
 import com.example.backend.platform.itservice.domain.WorkCategory;
 import com.example.backend.platform.organization.domain.CustomerScope;
 import com.example.backend.platform.workflow.domain.ReporterAction;
-import com.example.backend.servicedesk.request.domain.ChangeRisk;
 import com.example.backend.servicedesk.request.domain.Priority;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import java.time.Instant;
@@ -32,7 +31,6 @@ record RequestResponse(
         @Nullable CustomerScope sharedWith,
         List<ParticipantResponse> participants,
         @Nullable Approval approval,
-        @Nullable ChangePlanResponse changePlan,
         List<String> labels,
         Instant createdAt,
         Instant updatedAt,
@@ -49,8 +47,6 @@ record RequestResponse(
     record OrganizationRef(UUID id, String name) {}
 
     record Team(UUID id, String name) {}
-
-    record ChangePlanResponse(ChangeRisk risk, Instant start, Instant end) {}
 
     record Delegation(UUID approverId, ParticipantResponse delegate) {}
 
@@ -106,12 +102,6 @@ record RequestResponse(
                                         .toList(),
                                 request.approval().needed(),
                                 request.approval().awaits(viewer)),
-                request.changePlan() == null || !viewer.role().isStaff()
-                        ? null
-                        : new ChangePlanResponse(
-                                request.changePlan().risk(),
-                                request.changePlan().start(),
-                                request.changePlan().end()),
                 viewer.role().isStaff() ? request.labels().names() : List.of(),
                 request.createdAt(),
                 request.updatedAt(),

@@ -3,6 +3,7 @@ package com.example.backend.itsm.change;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,12 +38,12 @@ class ChangeRecordApiTest extends ApiTest {
     @Test
     void agentsRecordTheKindOfAChangeAndHowToRollItBack() {
         assertThat(get(recordOf(change), agent)).bodyJson().isStrictlyEqualTo("""
-                {"type": "NORMAL", "rollbackPlan": "", "review": null}""");
+                {"type": "NORMAL", "plan": null, "rollbackPlan": "", "review": null}""");
 
         MvcTestResult saved = put(recordOf(change), Map.of("type", "EMERGENCY", "rollbackPlan", " 前の版に戻す "), agent);
 
         assertThat(saved).hasStatusOk().bodyJson().isStrictlyEqualTo("""
-                {"type": "EMERGENCY", "rollbackPlan": "前の版に戻す", "review": null}""");
+                {"type": "EMERGENCY", "plan": null, "rollbackPlan": "前の版に戻す", "review": null}""");
         assertThat(get(recordOf(change), admin)).bodyJson().isStrictlyEqualTo(body(saved));
         assertThat(put(recordOf(change), Map.of("type", "NORMAL", "rollbackPlan", "x".repeat(10_000)), agent))
                 .hasStatusOk();
@@ -54,6 +55,29 @@ class ChangeRecordApiTest extends ApiTest {
                 .bodyJson()
                 .extractingPath("$.type")
                 .isEqualTo("NORMAL");
+    }
+
+    @Test
+    @Requirement(id = "R65-4-1", value = "変更の種類・リスク・実施の時間帯・切り戻し計画は 1 つの「変更」の記録で、一緒に保存して読める")
+    void oneChangeRecordHoldsItsKindPlanAndRollback() {
+        Map<String, Object> plan =
+                Map.of("risk", "HIGH", "start", "2031-02-01T01:00:00Z", "end", "2031-02-01T03:00:00Z");
+
+        MvcTestResult saved =
+                put(recordOf(change), Map.of("type", "EMERGENCY", "rollbackPlan", "前の版に戻す", "plan", plan), agent);
+
+        assertThat(saved).hasStatusOk().bodyJson().isStrictlyEqualTo("""
+                {"type": "EMERGENCY",
+                 "plan": {"risk": "HIGH", "start": "2031-02-01T01:00:00Z", "end": "2031-02-01T03:00:00Z"},
+                 "rollbackPlan": "前の版に戻す", "review": null}""");
+        assertThat(get(recordOf(change), agent)).bodyJson().isStrictlyEqualTo(body(saved));
+        Map<String, Object> withoutPlan = new HashMap<>(Map.of("type", "EMERGENCY", "rollbackPlan", "前の版に戻す"));
+        withoutPlan.put("plan", null);
+        assertThat(put(recordOf(change), withoutPlan, agent))
+                .hasStatusOk()
+                .bodyJson()
+                .extractingPath("$.plan")
+                .isNull();
     }
 
     @Test
@@ -74,7 +98,7 @@ class ChangeRecordApiTest extends ApiTest {
         MvcTestResult reviewed = put(reviewOf(change), Map.of("result", "PARTIAL", "notes", " 一部のサーバーで戻した "), agent);
 
         assertThat(reviewed).hasStatusOk().bodyJson().isStrictlyEqualTo("""
-                {"type": "NORMAL", "rollbackPlan": "前の版に戻す",
+                {"type": "NORMAL", "plan": null, "rollbackPlan": "前の版に戻す",
                  "review": {"result": "PARTIAL", "notes": "一部のサーバーで戻した"}}""");
         assertThat(put(recordOf(change), Map.of("type", "EMERGENCY", "rollbackPlan", "前の版に戻す"), agent))
                 .hasStatusOk()
@@ -92,7 +116,7 @@ class ChangeRecordApiTest extends ApiTest {
                 .hasStatusOk()
                 .bodyJson()
                 .isStrictlyEqualTo("""
-                {"type": "NORMAL", "rollbackPlan": "", "review": {"result": "SUCCESS", "notes": "予定どおり"}}""");
+                {"type": "NORMAL", "plan": null, "rollbackPlan": "", "review": {"result": "SUCCESS", "notes": "予定どおり"}}""");
     }
 
     @Test
@@ -127,7 +151,7 @@ class ChangeRecordApiTest extends ApiTest {
         assertThat(normal).bodyJson().extractingPath("$.approval").isNotNull();
         String key = read(standard, "$.key");
         assertThat(get(recordOf(key), agent)).bodyJson().isStrictlyEqualTo("""
-                {"type": "STANDARD", "rollbackPlan": "", "review": null}""");
+                {"type": "STANDARD", "plan": null, "rollbackPlan": "", "review": null}""");
         assertThat(put(recordOf(key), Map.of("type", "NORMAL", "rollbackPlan", ""), agent))
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(put(recordOf(key), Map.of("type", "STANDARD", "rollbackPlan", "古い証明書に戻す"), agent))
@@ -136,7 +160,7 @@ class ChangeRecordApiTest extends ApiTest {
         assertThat(put(typePath(standardType), typeBody("証明書の更新", "CHANGE", false), admin))
                 .hasStatusOk();
         assertThat(get(recordOf(key), agent)).bodyJson().isStrictlyEqualTo("""
-                {"type": "NORMAL", "rollbackPlan": "古い証明書に戻す", "review": null}""");
+                {"type": "NORMAL", "plan": null, "rollbackPlan": "古い証明書に戻す", "review": null}""");
     }
 
     @Test

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
 import { getJson, remove, sendJson } from '@/shared/api/http'
+import { changeRisks, statusCategories } from '@/features/service-desk/request'
 
 const changeTypes = ['STANDARD', 'NORMAL', 'EMERGENCY'] as const
 export type ChangeType = (typeof changeTypes)[number]
@@ -11,8 +12,17 @@ export type ChangeResult = (typeof changeResults)[number]
 
 const reviewSchema = z.object({ result: z.enum(changeResults), notes: z.string() })
 
+const planSchema = z.object({
+  risk: z.enum(changeRisks),
+  start: z.iso.datetime(),
+  end: z.iso.datetime(),
+})
+
+export type ChangePlan = z.infer<typeof planSchema>
+
 const recordSchema = z.object({
   type: z.enum(changeTypes),
+  plan: planSchema.nullable(),
   rollbackPlan: z.string(),
   review: reviewSchema.nullable(),
 })
@@ -34,12 +44,16 @@ export function useChangeRecord(key: MaybeRefOrGetter<string>) {
 export function useSaveChangeRecord(key: MaybeRefOrGetter<string>) {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (record: { type: ChangeType; rollbackPlan: string }) =>
+    mutationFn: (record: { type: ChangeType; plan: ChangePlan | null; rollbackPlan: string }) =>
       sendJson('PUT', '/api/requests/{key}/change-record', record, recordSchema, {
         path: { key: toValue(key) },
       }),
     onSuccess: (saved) => {
       queryClient.setQueryData(recordKey(toValue(key)), saved)
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: scheduleKey }),
+        queryClient.invalidateQueries({ queryKey: ['requests', toValue(key), 'activity'] }),
+      ])
     },
   })
 }
@@ -54,6 +68,32 @@ export function useSaveChangeReview(key: MaybeRefOrGetter<string>) {
     onSuccess: (saved) => {
       queryClient.setQueryData(recordKey(toValue(key)), saved)
     },
+  })
+}
+
+const scheduledChangeSchema = z.object({
+  key: z.string(),
+  summary: z.string(),
+  status: z.object({ name: z.string(), category: z.enum(statusCategories) }),
+  plan: planSchema,
+  overlaps: z.array(z.string()),
+})
+
+export type ScheduledChange = z.infer<typeof scheduledChangeSchema>
+
+const scheduleKey = ['changes']
+
+export function useChangeSchedule(window: MaybeRefOrGetter<{ from: string; to: string } | null>) {
+  return useQuery(() => {
+    const current = toValue(window)
+    return {
+      queryKey: [...scheduleKey, current?.from ?? '', current?.to ?? ''],
+      queryFn: () =>
+        getJson('/api/changes', z.array(scheduledChangeSchema), {
+          query: { from: current?.from ?? '', to: current?.to ?? '' },
+        }),
+      enabled: current !== null,
+    }
   })
 }
 

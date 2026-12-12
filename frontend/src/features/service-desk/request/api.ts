@@ -45,13 +45,6 @@ export type Priority = (typeof priorities)[number]
 export const changeRisks = ['LOW', 'MEDIUM', 'HIGH'] as const
 export type ChangeRisk = (typeof changeRisks)[number]
 
-const changePlanSchema = z.object({
-  risk: z.enum(changeRisks),
-  start: z.iso.datetime(),
-  end: z.iso.datetime(),
-})
-type ChangePlan = z.infer<typeof changePlanSchema>
-
 const participantSchema = z.object({ id: z.uuid(), displayName: z.string() })
 
 export const requestSchema = z.object({
@@ -85,7 +78,6 @@ export const requestSchema = z.object({
       awaitsYou: z.boolean(),
     })
     .nullable(),
-  changePlan: changePlanSchema.nullable(),
   labels: z.array(z.string()),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
@@ -207,19 +199,6 @@ function activityQuery(key: string) {
   })
 }
 
-const scheduledChangeSchema = z.object({
-  request: requestSchema,
-  overlaps: z.array(z.string()),
-})
-export type ScheduledChange = z.infer<typeof scheduledChangeSchema>
-
-function changeScheduleQuery(from: string, to: string) {
-  return queryOptions({
-    queryKey: ['changes', from, to],
-    queryFn: () => getJson('/api/changes', z.array(scheduledChangeSchema), { query: { from, to } }),
-  })
-}
-
 const satisfactionSchema = z.object({
   rating: z.number().int().min(1).max(5),
   comment: z.string(),
@@ -316,21 +295,6 @@ export function useRequestAttachments(key: MaybeRefOrGetter<string>) {
 
 export function useActivity(key: MaybeRefOrGetter<string>) {
   return useQuery(() => activityQuery(toValue(key)))
-}
-
-interface ScheduleWindow {
-  from: string
-  to: string
-}
-
-export function useChangeSchedule(window: MaybeRefOrGetter<ScheduleWindow | null>) {
-  return useQuery(() => {
-    const current = toValue(window)
-    return {
-      ...changeScheduleQuery(current?.from ?? '', current?.to ?? ''),
-      enabled: current !== null,
-    }
-  })
 }
 
 export function useSatisfaction(key: MaybeRefOrGetter<string>) {
@@ -440,7 +404,6 @@ export type RequestChange =
   | { kind: 'assignee'; assigneeId: string | null }
   | { kind: 'team'; teamId: string | null }
   | { kind: 'priority'; priority: Priority }
-  | { kind: 'changePlan'; plan: ChangePlan }
   | { kind: 'labels'; labels: string[] }
 
 function sendChange(request: ServiceRequest, change: RequestChange) {
@@ -478,10 +441,6 @@ function sendChange(request: ServiceRequest, change: RequestChange) {
         requestSchema,
         { path: { key } },
       )
-    case 'changePlan':
-      return sendJson('PUT', '/api/requests/{key}/change-plan', change.plan, requestSchema, {
-        path: { key },
-      })
     case 'labels':
       return sendJson(
         'PUT',
@@ -510,8 +469,6 @@ export function useChangeRequest(request: MaybeRefOrGetter<ServiceRequest>) {
     mutationFn: (change: RequestChange) => sendChange(toValue(request), change),
     onSettled: (_request, _error, change) => {
       switch (change.kind) {
-        case 'changePlan':
-          return Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: ['changes'] })])
         case 'labels':
           return Promise.all([refresh(), queryClient.invalidateQueries({ queryKey: ['labels'] })])
         case 'status':

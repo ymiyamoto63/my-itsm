@@ -8,7 +8,6 @@ import com.example.backend.platform.organization.domain.CustomerScope;
 import com.example.backend.platform.organization.domain.Memberships;
 import com.example.backend.platform.organization.domain.Organization;
 import com.example.backend.platform.team.domain.TeamRef;
-import com.example.backend.platform.workflow.domain.ApprovalScope;
 import com.example.backend.platform.workflow.domain.ReporterAction;
 import com.example.backend.platform.workflow.domain.WorkflowStatus;
 import java.time.Instant;
@@ -34,7 +33,6 @@ public record ServiceRequest(
         @Nullable CustomerScope sharedWith,
         List<Participant> participants,
         @Nullable PendingApproval approval,
-        @Nullable ChangePlan changePlan,
         Labels labels,
         Instant createdAt,
         Instant updatedAt,
@@ -50,13 +48,6 @@ public record ServiceRequest(
 
     public boolean isImported() {
         return origin != null;
-    }
-
-    public boolean fallsUnder(ApprovalScope scope) {
-        return switch (scope) {
-            case EVERY_REQUEST -> true;
-            case HIGH_RISK_CHANGES -> changePlan != null && changePlan.risk() == ChangeRisk.HIGH;
-        };
     }
 
     public boolean isVisibleTo(User viewer, Memberships memberships) {

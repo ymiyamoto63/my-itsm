@@ -19,7 +19,7 @@ import {
 } from '@/features/service-desk/request'
 import { useItService } from '@/features/platform/it-service'
 import { ApproverCard } from '@/features/service-desk/approver'
-import { ChangeRecordCard } from '@/features/itsm/change'
+import { ChangeCard } from '@/features/itsm/change'
 import { MajorIncidentCard } from '@/features/itsm/major-incident'
 import { ProblemRecordCard } from '@/features/itsm/problem'
 import { RequestAnnouncementsCard } from '@/features/itsm/request-announcement'
@@ -31,7 +31,6 @@ import { TasksCard } from '@/features/service-desk/task'
 import { RequestIntakeCard } from '@/features/configuration/contract'
 import { WorkLogCard } from '@/features/analytics/work-log'
 import QueryState from '@/shared/ui/QueryState.vue'
-import ChangePlanCard from './ChangePlanCard.vue'
 import LinksCard from './LinksCard.vue'
 import MoveRequestCard from './MoveRequestCard.vue'
 import OriginCard from './OriginCard.vue'
@@ -185,11 +184,7 @@ function insert(text: string) {
             v-if="!origin && request.data.value.workCategory === 'INCIDENT'"
             :request="request.data.value"
           />
-          <ChangePlanCard
-            v-if="!origin && request.data.value.workCategory === 'CHANGE'"
-            :request="request.data.value"
-          />
-          <ChangeRecordCard
+          <ChangeCard
             v-if="!origin && request.data.value.workCategory === 'CHANGE'"
             :change-key="request.data.value.key"
             :resolved="!isOpen(request.data.value.status.category)"

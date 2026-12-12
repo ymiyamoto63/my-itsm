@@ -12,23 +12,18 @@ import com.example.backend.servicedesk.request.domain.Activity;
 import com.example.backend.servicedesk.request.domain.ActivityChange;
 import com.example.backend.servicedesk.request.domain.Actor;
 import com.example.backend.servicedesk.request.domain.AttachmentId;
-import com.example.backend.servicedesk.request.domain.ChangePlan;
 import com.example.backend.servicedesk.request.domain.Label;
 import com.example.backend.servicedesk.request.domain.LabelPrefix;
 import com.example.backend.servicedesk.request.domain.Labels;
 import com.example.backend.servicedesk.request.domain.Priority;
 import com.example.backend.servicedesk.request.domain.QueueFilter;
 import com.example.backend.servicedesk.request.domain.RequestKey;
-import com.example.backend.servicedesk.request.domain.ScheduledChange;
 import com.example.backend.servicedesk.request.domain.Seen;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import com.example.backend.servicedesk.request.domain.SlaClock;
 import com.example.backend.servicedesk.request.domain.SlaCondition;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.ConflictException;
-import com.example.backend.shared.domain.InvalidInputException;
-import java.time.Duration;
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -43,7 +38,6 @@ public class RequestDesk {
 
     public static final int QUEUE_LIMIT = ServiceLevels.MAX_REQUESTS;
     public static final int LABEL_SUGGESTIONS = 10;
-    private static final Duration LONGEST_SCHEDULE = Duration.ofDays(92);
 
     private final ServiceRequests requests;
     private final RequestChanges changes;
@@ -124,23 +118,6 @@ public class RequestDesk {
     @Transactional(readOnly = true)
     public List<Label> labelsStartingWith(User viewer, String prefix) {
         return requests.labelsStartingWith(new LabelPrefix(prefix), scope.closedTo(viewer), LABEL_SUGGESTIONS);
-    }
-
-    @Transactional
-    public ServiceRequest planChange(User actor, RequestKey key, ChangePlan plan) {
-        changes.planChange(key, Actor.of(actor), plan);
-        return changes.get(key);
-    }
-
-    @Transactional(readOnly = true)
-    public List<ScheduledChange> changeSchedule(User viewer, Instant from, Instant to) {
-        if (!to.isAfter(from) || Duration.between(from, to).compareTo(LONGEST_SCHEDULE) > 0) {
-            throw new InvalidInputException("a schedule spans up to 92 days");
-        }
-        Set<ItServiceKey> closed = scope.closedTo(viewer);
-        return ScheduledChange.of(requests.findChangesPlannedBetween(from, to).stream()
-                .filter(request -> !closed.contains(request.key().itService()))
-                .toList());
     }
 
     @Transactional

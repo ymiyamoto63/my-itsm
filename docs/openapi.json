@@ -1454,7 +1454,7 @@
                 "schema" : {
                   "type" : "array",
                   "items" : {
-                    "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.ScheduledChangeResponse"
+                    "$ref" : "#/components/schemas/com.example.backend.itsm.change.web.ChangeRecordController.ScheduledChangeResponse"
                   }
                 }
               }
@@ -1462,7 +1462,7 @@
             "description" : "OK"
           }
         },
-        "tags" : [ "change-schedule-controller" ]
+        "tags" : [ "change-record-controller" ]
       }
     },
     "/api/contract-parties" : {
@@ -4375,42 +4375,6 @@
           }
         },
         "tags" : [ "attachment-controller" ]
-      }
-    },
-    "/api/requests/{key}/change-plan" : {
-      "put" : {
-        "operationId" : "plan",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "key",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.ChangePlanRequest"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.RequestResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "change-schedule-controller" ]
       }
     },
     "/api/requests/{key}/change-record" : {
@@ -12077,6 +12041,13 @@
       "com.example.backend.itsm.change.web.ChangeRecordController.ChangeRecordBody" : {
         "type" : "object",
         "properties" : {
+          "plan" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/com.example.backend.itsm.change.web.ChangeRecordController.PlanBody"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "rollbackPlan" : {
             "type" : "string"
           },
@@ -12090,6 +12061,13 @@
       "com.example.backend.itsm.change.web.ChangeRecordController.ChangeRecordResponse" : {
         "type" : "object",
         "properties" : {
+          "plan" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/com.example.backend.itsm.change.web.ChangeRecordController.PlanBody"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "review" : {
             "anyOf" : [ {
               "$ref" : "#/components/schemas/com.example.backend.itsm.change.web.ChangeRecordController.ChangeReviewBody"
@@ -12119,6 +12097,61 @@
           }
         },
         "required" : [ "notes", "result" ]
+      },
+      "com.example.backend.itsm.change.web.ChangeRecordController.PlanBody" : {
+        "type" : "object",
+        "properties" : {
+          "end" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "risk" : {
+            "type" : "string",
+            "enum" : [ "LOW", "MEDIUM", "HIGH" ]
+          },
+          "start" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "end", "risk", "start" ]
+      },
+      "com.example.backend.itsm.change.web.ChangeRecordController.ScheduledChangeResponse" : {
+        "type" : "object",
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "overlaps" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "plan" : {
+            "$ref" : "#/components/schemas/com.example.backend.itsm.change.web.ChangeRecordController.PlanBody"
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/com.example.backend.itsm.change.web.ChangeRecordController.Status"
+          },
+          "summary" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "key", "overlaps", "plan", "status", "summary" ]
+      },
+      "com.example.backend.itsm.change.web.ChangeRecordController.Status" : {
+        "type" : "object",
+        "properties" : {
+          "category" : {
+            "type" : "string",
+            "enum" : [ "WAITING_FOR_SUPPORT", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "WAITING_FOR_VENDOR", "RESOLVED", "CLOSED" ]
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "category", "name" ]
       },
       "com.example.backend.itsm.maintenancewindow.web.MaintenanceWindowController.AffectedCompanyResponse" : {
         "type" : "object",
@@ -15197,24 +15230,6 @@
         },
         "required" : [ "contentType", "fileName", "id", "image", "size" ]
       },
-      "com.example.backend.servicedesk.request.web.ChangePlanRequest" : {
-        "type" : "object",
-        "properties" : {
-          "end" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "risk" : {
-            "type" : "string",
-            "enum" : [ "LOW", "MEDIUM", "HIGH" ]
-          },
-          "start" : {
-            "type" : "string",
-            "format" : "date-time"
-          }
-        },
-        "required" : [ "end", "risk", "start" ]
-      },
       "com.example.backend.servicedesk.request.web.CommentRequest" : {
         "type" : "object",
         "properties" : {
@@ -15411,13 +15426,6 @@
               "type" : "null"
             } ]
           },
-          "changePlan" : {
-            "anyOf" : [ {
-              "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.RequestResponse.ChangePlanResponse"
-            }, {
-              "type" : "null"
-            } ]
-          },
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
@@ -15561,24 +15569,6 @@
         },
         "required" : [ "approvedBy", "approvers", "awaitsYou", "delegations", "needed" ]
       },
-      "com.example.backend.servicedesk.request.web.RequestResponse.ChangePlanResponse" : {
-        "type" : "object",
-        "properties" : {
-          "end" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "risk" : {
-            "type" : "string",
-            "enum" : [ "LOW", "MEDIUM", "HIGH" ]
-          },
-          "start" : {
-            "type" : "string",
-            "format" : "date-time"
-          }
-        },
-        "required" : [ "end", "risk", "start" ]
-      },
       "com.example.backend.servicedesk.request.web.RequestResponse.Delegation" : {
         "type" : "object",
         "properties" : {
@@ -15635,21 +15625,6 @@
           }
         },
         "required" : [ "id", "name" ]
-      },
-      "com.example.backend.servicedesk.request.web.ScheduledChangeResponse" : {
-        "type" : "object",
-        "properties" : {
-          "overlaps" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string"
-            }
-          },
-          "request" : {
-            "$ref" : "#/components/schemas/com.example.backend.servicedesk.request.web.RequestResponse"
-          }
-        },
-        "required" : [ "overlaps", "request" ]
       },
       "com.example.backend.servicedesk.request.web.SlaResponse" : {
         "type" : "object",

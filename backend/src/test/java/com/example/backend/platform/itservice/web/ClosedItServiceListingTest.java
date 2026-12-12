@@ -69,14 +69,20 @@ class ClosedItServiceListingTest extends ApiTest {
                         member))
                 .hasStatusOk();
         assertThat(put(
-                        "/api/requests/" + change + "/change-plan",
+                        "/api/requests/" + change + "/change-record",
                         Map.of(
-                                "risk",
-                                "LOW",
-                                "start",
-                                NOW.plus(1, ChronoUnit.HOURS).toString(),
-                                "end",
-                                NOW.plus(2, ChronoUnit.HOURS).toString()),
+                                "type",
+                                "NORMAL",
+                                "rollbackPlan",
+                                "",
+                                "plan",
+                                Map.of(
+                                        "risk",
+                                        "LOW",
+                                        "start",
+                                        NOW.plus(1, ChronoUnit.HOURS).toString(),
+                                        "end",
+                                        NOW.plus(2, ChronoUnit.HOURS).toString())),
                         member))
                 .hasStatusOk();
         Map<String, Object> task = new HashMap<>();

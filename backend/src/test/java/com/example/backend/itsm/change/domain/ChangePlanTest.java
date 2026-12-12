@@ -1,4 +1,4 @@
-package com.example.backend.servicedesk.request.domain;
+package com.example.backend.itsm.change.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -6,11 +6,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
-import com.example.backend.platform.workflow.domain.ApprovalScope;
 import com.example.backend.platform.workflow.domain.StatusCategory;
+import com.example.backend.servicedesk.request.domain.ChangeRisk;
+import com.example.backend.servicedesk.request.domain.Priority;
+import com.example.backend.servicedesk.request.domain.RequestKey;
+import com.example.backend.servicedesk.request.domain.ServiceRequest;
+import com.example.backend.servicedesk.request.domain.TestRequests;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -37,29 +43,23 @@ class ChangePlanTest {
     }
 
     @Test
-    void aHighRiskScopeCoversOnlyHighRiskChanges() {
-        ServiceRequest unplanned = request(1);
+    void theScheduleListsTheShownChangesInPlanOrderWithTheOnesTheyOverlap() {
+        ServiceRequest first = request(1);
+        ServiceRequest second = request(2);
+        ServiceRequest hidden = request(3);
+        ServiceRequest third = request(4);
+        Map<RequestKey, ChangePlan> plans = new LinkedHashMap<>();
+        plans.put(first.key(), plan(0, 4));
+        plans.put(second.key(), new ChangePlan(ChangeRisk.HIGH, hour(3), hour(6)));
+        plans.put(hidden.key(), plan(3, 4));
+        plans.put(third.key(), plan(5, 8));
 
-        assertThat(unplanned.fallsUnder(ApprovalScope.EVERY_REQUEST)).isTrue();
-        assertThat(unplanned.fallsUnder(ApprovalScope.HIGH_RISK_CHANGES)).isFalse();
-        assertThat(planned(1, ChangeRisk.MEDIUM, 0, 1).fallsUnder(ApprovalScope.HIGH_RISK_CHANGES))
-                .isFalse();
-        assertThat(planned(1, ChangeRisk.HIGH, 0, 1).fallsUnder(ApprovalScope.HIGH_RISK_CHANGES))
-                .isTrue();
-    }
-
-    @Test
-    void theScheduleListsPlannedChangesWithTheOnesTheyOverlap() {
-        ServiceRequest first = planned(1, ChangeRisk.LOW, 0, 4);
-        ServiceRequest second = planned(2, ChangeRisk.HIGH, 3, 6);
-        ServiceRequest third = planned(3, ChangeRisk.LOW, 5, 8);
-
-        List<ScheduledChange> schedule = ScheduledChange.of(List.of(first, request(4), second, third));
+        List<ScheduledChange> schedule = ScheduledChange.of(plans, List.of(third, second, first));
 
         assertThat(schedule).extracting(ScheduledChange::request).containsExactly(first, second, third);
         assertThat(schedule)
                 .extracting(ScheduledChange::plan)
-                .containsExactly(first.changePlan(), second.changePlan(), third.changePlan());
+                .containsExactly(plans.get(first.key()), plans.get(second.key()), plans.get(third.key()));
         assertThat(schedule)
                 .extracting(ScheduledChange::overlaps)
                 .containsExactly(List.of(second.key()), List.of(first.key(), third.key()), List.of(second.key()));
@@ -81,9 +81,5 @@ class ChangePlanTest {
                 new Participant(new UserId(UUID.randomUUID()), "アリス"),
                 null,
                 NOON);
-    }
-
-    private static ServiceRequest planned(int number, ChangeRisk risk, int start, int end) {
-        return TestRequests.planned(request(number), new ChangePlan(risk, hour(start), hour(end)));
     }
 }
