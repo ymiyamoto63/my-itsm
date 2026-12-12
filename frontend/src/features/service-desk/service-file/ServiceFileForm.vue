@@ -152,7 +152,7 @@ async function submit() {
         {{ t('serviceFile.form.tooMany', { count: MAX_FILES_AT_ONCE }) }}
       </p>
     </div>
-    <div v-if="drafts.length > 0" class="overflow-x-auto rounded-lg border border-line">
+    <div v-if="drafts.length > 0" class="relative overflow-x-auto rounded-lg border border-line">
       <table class="w-full text-sm" :aria-label="t('serviceFile.form.chosen')">
         <thead :class="tableHeadClass">
           <tr>

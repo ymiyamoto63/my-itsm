@@ -127,7 +127,7 @@ async function remove(file: ServiceFile) {
         previewed ? '@4xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : '',
       ]"
     >
-      <div :class="[cardClass, 'overflow-x-auto']">
+      <div :class="[cardClass, 'relative min-w-0 overflow-x-auto']">
         <table class="w-full text-sm" :aria-label="t('serviceFile.list')">
           <thead :class="tableHeadClass">
             <tr>
