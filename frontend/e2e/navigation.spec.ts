@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures'
+import { requirement } from './requirement'
 
 test('staff move around with the grouped sidebar and can fold it down to icons', async ({
   page,
@@ -33,7 +34,7 @@ test('customers see a short menu', async ({ page, signIn }) => {
     '依頼の状況',
     '契約',
     '資産',
-    '月次レポート',
+    '月次の実績',
     '稼働状況',
     'マニュアル',
     '用語集',
@@ -76,7 +77,7 @@ test('the manual explains only the menu items the reader can use', async ({ page
   await expect(page.getByRole('heading', { name: 'キュー', level: 3 })).toHaveCount(0)
 
   await page.getByRole('searchbox', { name: 'マニュアルを検索' }).fill('満足度')
-  await expect(page.getByRole('heading', { level: 3 })).toHaveText(['依頼の状況', '月次レポート'])
+  await expect(page.getByRole('heading', { level: 3 })).toHaveText(['依頼の状況', '月次の実績'])
   await page
     .getByRole('article', { name: '依頼の状況' })
     .getByRole('link', { name: /この画面を開く/ })
@@ -165,3 +166,20 @@ test('staff jump to a page or a request from the move dialog and fold a menu gro
   await knowledge.click()
   await expect(menu.getByRole('link', { name: '返信のテンプレート' })).toBeVisible()
 })
+
+test(
+  'the menus of figures are named apart from the reports handed out as files',
+  requirement(
+    'R64-4-1',
+    '依頼の集計のメニューは「依頼の統計」「顧客ごとの実績」「月次の実績」と呼び、配布ファイルの種別のレポートと名前が重ならない',
+  ),
+  async ({ page, signIn }) => {
+    await signIn('admin')
+    const menu = page.getByRole('navigation', { name: 'メインメニュー' })
+    await menu.getByRole('link', { name: '依頼の統計', exact: true }).click()
+    await expect(page.getByRole('heading', { name: '依頼の統計', level: 1 })).toBeVisible()
+    await menu.getByRole('link', { name: '顧客ごとの実績', exact: true }).click()
+    await expect(page.getByRole('heading', { name: '顧客ごとの実績', level: 1 })).toBeVisible()
+    await expect(menu.getByRole('link', { name: /レポート/ })).toHaveCount(0)
+  },
+)
