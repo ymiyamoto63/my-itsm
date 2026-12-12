@@ -338,12 +338,8 @@ erDiagram
 erDiagram
     teams["チーム"]
     team_members["チームのメンバー"]
-    request_type_teams["リクエストタイプの担当チーム"]
-    request_types["リクエストタイプ"]
     users["利用者"]
     departments["主管部"]
-    request_types ||--o| request_type_teams : "リクエストタイプ"
-    teams ||--o{ request_type_teams : "チーム"
     teams ||--o{ team_members : "チーム"
     users ||--o{ team_members : "メンバー"
     departments ||--o{ teams : "主管部"
@@ -366,15 +362,6 @@ erDiagram
 | --- | --- | --- |
 | チーム | `team_id` | |
 | メンバー | `user_id` | |
-
-### リクエストタイプの担当チーム (`request_type_teams`)
-
-そのリクエストタイプで作った依頼を自動で割り当てるチーム。リクエストタイプごとに 1 つまで。
-
-| 属性 | 列 | 説明 |
-| --- | --- | --- |
-| リクエストタイプ | `request_type_id` | チームの主管部のサービスのリクエストタイプだけ。サービスを別の主管部に移すと外れる |
-| チーム | `team_id` | |
 
 ## 営業時間
 
@@ -494,7 +481,6 @@ erDiagram
 | [`workflow_status_approvers`](#workflow_status_approvers) | ステータスの承認者 | ワークフロー | `V13__create_approvals.sql` |
 | [`teams`](#teams) | チーム | チーム | `V47__create_teams.sql` |
 | [`team_members`](#team_members) | チームのメンバー | チーム | `V47__create_teams.sql` |
-| [`request_type_teams`](#request_type_teams) | リクエストタイプの担当チーム | チーム | `V49__create_request_type_teams.sql` |
 | [`department_calendars`](#department_calendars) | 営業カレンダー | 営業時間 | `V106__move_business_calendars_to_departments.sql` |
 | [`department_working_hours`](#department_working_hours) | 営業時間 | 営業時間 | `V106__move_business_calendars_to_departments.sql` |
 | [`department_holidays`](#department_holidays) | 休日 | 営業時間 | `V106__move_business_calendars_to_departments.sql` |
@@ -1136,30 +1122,6 @@ erDiagram
 | --- | --- | --- | --- |
 | `team_members_pkey` | 一意 | 制約 | `btree (team_id, user_id)` |
 | `team_members_user_id_idx` |  |  | `btree (user_id)` |
-
-#### request_type_teams
-
-論理名: リクエストタイプの担当チーム / 主題領域: チーム / 作成したマイグレーション: `V49__create_request_type_teams.sql`
-
-| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
-| ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `request_type_id` | リクエストタイプ | `uuid` | NOT NULL |  | FK, PK |
-| 2 | `team_id` | チーム | `uuid` | NOT NULL |  | FK |
-
-制約
-
-| 名前 | 種類 | 参照先 | 定義 |
-| --- | --- | --- | --- |
-| `request_type_teams_request_type_id_fkey` | 外部キー | [`request_types`](#request_types) | `FOREIGN KEY (request_type_id) REFERENCES request_types(id) ON DELETE CASCADE` |
-| `request_type_teams_team_id_fkey` | 外部キー | [`teams`](#teams) | `FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE` |
-| `request_type_teams_pkey` | 主キー |  | `PRIMARY KEY (request_type_id)` |
-
-索引
-
-| 名前 | 一意 | 制約の索引 | 定義 |
-| --- | --- | --- | --- |
-| `request_type_teams_pkey` | 一意 | 制約 | `btree (request_type_id)` |
-| `request_type_teams_team_id_idx` |  |  | `btree (team_id)` |
 
 ### 営業時間 の表
 

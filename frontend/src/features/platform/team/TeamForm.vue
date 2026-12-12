@@ -1,13 +1,11 @@
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue'
+import { ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useItServices, useRequestTypesOf } from '@/features/platform/it-service'
 import { HttpError } from '@/shared/api/http'
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
 import { assignmentMethods, TEAM_NAME_LIMIT, type TeamBody } from './api'
 
 const props = defineProps<{
-  departmentId: string
   members: readonly { id: string; displayName: string }[]
   initial: TeamBody
   saving: boolean
@@ -17,20 +15,9 @@ const emit = defineEmits<{ save: [body: TeamBody]; cancel: [] }>()
 
 const { t } = useI18n()
 const id = useId()
-const itServices = useItServices()
-const servicesOfDepartment = computed(() =>
-  (itServices.data.value ?? []).filter((service) => service.departmentId === props.departmentId),
-)
 const name = ref(props.initial.name)
 const memberIds = ref<string[]>([...props.initial.memberIds])
 const assignment = ref(props.initial.assignment)
-const requestTypeIds = ref<string[]>([...props.initial.requestTypeIds])
-const requestTypes = useRequestTypesOf(() =>
-  servicesOfDepartment.value.map((service) => service.key),
-)
-const serviceNames = computed(
-  () => new Map(servicesOfDepartment.value.map((service) => [service.key, service.name])),
-)
 
 function save() {
   if (name.value.trim() === '') return
@@ -38,7 +25,6 @@ function save() {
     name: name.value,
     memberIds: memberIds.value,
     assignment: assignment.value,
-    requestTypeIds: requestTypeIds.value,
   })
 }
 </script>
@@ -76,20 +62,6 @@ function save() {
       </select>
       <p class="text-xs text-muted">{{ t('team.assignmentHint') }}</p>
     </div>
-    <fieldset class="space-y-1.5">
-      <legend class="text-sm font-medium">{{ t('team.requestTypes') }}</legend>
-      <p class="text-xs text-muted">{{ t('team.requestTypesHint') }}</p>
-      <div class="grid gap-1 sm:grid-cols-2">
-        <label
-          v-for="{ itService, type } in requestTypes"
-          :key="type.id"
-          class="flex items-center gap-2 text-sm"
-        >
-          <input v-model="requestTypeIds" type="checkbox" :value="type.id" />
-          {{ t('team.requestTypeOf', { service: serviceNames.get(itService), type: type.name }) }}
-        </label>
-      </div>
-    </fieldset>
     <p v-if="error" role="alert" class="text-sm text-danger">
       {{
         error instanceof HttpError && error.status === 409 ? t('team.duplicate') : t('team.failed')

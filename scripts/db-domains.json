@@ -59,8 +59,7 @@
         "about": "主管部の中でエージェントをまとめ、依頼を割り当てる単位。主管部のすべてのサービスで使う。",
         "tables": [
           "teams",
-          "team_members",
-          "request_type_teams"
+          "team_members"
         ]
       },
       {

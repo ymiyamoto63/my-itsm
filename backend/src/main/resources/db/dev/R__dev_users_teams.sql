@@ -15,10 +15,15 @@ JOIN users u ON u.email = 'agent@example.com'
 WHERE d.name = 'ネットワーク部' AND t.name = '回線'
 ON CONFLICT DO NOTHING;
 
-INSERT INTO request_type_teams (request_type_id, team_id)
-SELECT rt.id, t.id
+INSERT INTO automation_rules (service_id, name, enabled, fires_on, conditions, actions)
+SELECT p.id, '監視アカウントの申請はアカウントのチームへ', true, 'REQUEST_CREATED',
+       jsonb_build_object('requestTypes', jsonb_build_array(rt.id), 'priorities', '[]'::jsonb, 'statuses', '[]'::jsonb,
+                          'workCategories', '[]'::jsonb, 'labels', '[]'::jsonb, 'assignee', 'ANY'),
+       jsonb_build_array(jsonb_build_object('type', 'HAND_OVER', 'team', t.id))
 FROM request_types rt
 JOIN services p ON p.id = rt.service_id
 JOIN teams t ON t.department_id = p.department_id AND t.name = 'アカウント'
 WHERE p.key = 'NET' AND rt.name = '監視アカウントの申請'
-ON CONFLICT DO NOTHING;
+  AND NOT EXISTS (
+      SELECT 1 FROM automation_rules r
+      WHERE r.service_id = p.id AND r.name = '監視アカウントの申請はアカウントのチームへ');

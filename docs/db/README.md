@@ -25,7 +25,7 @@ my-itsm が保存するデータの設計書。表をドメインに分け、ド
 
 | ドメイン | 内容 | 表の数 | 設計書 |
 | --- | --- | ---: | --- |
-| 基盤 (`platform`) | ほかのすべてのドメインが使う、利用者、顧客企業と組織、主管部、サービス、リクエストタイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、department、itservice、team、workflow、branding) が持つ。 | 28 | [platform.md](platform.md) |
+| 基盤 (`platform`) | ほかのすべてのドメインが使う、利用者、顧客企業と組織、主管部、サービス、リクエストタイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、department、itservice、team、workflow、branding) が持つ。 | 27 | [platform.md](platform.md) |
 | 構成 (`configuration`) | 提供しているサービスと顧客企業との契約、依頼に結び付ける資産 (PC やライセンスなど)。バックエンドの `configuration` グループの機能 (servicecatalog、contract、asset) が持つ。 | 10 | [configuration.md](configuration.md) |
 | セルフサービス (`selfservice`) | お客様が自分で解決するための記事と、ポータルに出すお知らせ。バックエンドの `selfservice` グループの機能 (knowledge、helpcenter、announcement) が持つ。 | 6 | [selfservice.md](selfservice.md) |
 | サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、sla など) が持つ。 | 35 | [servicedesk.md](servicedesk.md) |
@@ -71,9 +71,9 @@ flowchart LR
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
 | 最新のマイグレーション | `V149__drop_customer_sign_up.sql` |
-| 表の数 | 103 |
-| 列の数 | 548 |
-| 外部キーの数 | 178 |
+| 表の数 | 102 |
+| 列の数 | 546 |
+| 外部キーの数 | 176 |
 
 ## 表の一覧
 
@@ -154,7 +154,6 @@ flowchart LR
 | [`request_type_options`](configuration.md#request_type_options) | リクエストタイプの必要なオプション | `configuration` | サービスと契約 | `V104__merge_services_into_support_desks.sql` |
 | [`request_type_sla_goals`](servicedesk.md#request_type_sla_goals) | リクエストタイプの SLA 目標 | `servicedesk` | SLA | `V60__create_request_type_sla_goals.sql` |
 | [`request_type_tasks`](servicedesk.md#request_type_tasks) | リクエストタイプのタスクのテンプレート | `servicedesk` | スタッフ用の項目とタスク | `V80__add_task_templates.sql` |
-| [`request_type_teams`](platform.md#request_type_teams) | リクエストタイプの担当チーム | `platform` | チーム | `V49__create_request_type_teams.sql` |
 | [`request_types`](platform.md#request_types) | リクエストタイプ | `platform` | リクエストタイプとフィールド | `V3__create_service_projects.sql` |
 | [`request_vendors`](servicedesk.md#request_vendors) | 依頼の委託先 | `servicedesk` | 委託先 | `V146__add_vendors.sql` |
 | [`request_webhooks`](platform.md#request_webhooks) | 依頼の Webhook | `platform` | 受付チャネルの設定 | `V34__create_request_webhooks.sql` |

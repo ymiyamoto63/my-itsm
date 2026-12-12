@@ -73,9 +73,7 @@ class TeamApiTest extends ApiTest {
                                 "memberIds",
                                 List.of(idOf("team.agent@example.com")),
                                 "assignment",
-                                "MANUAL",
-                                "requestTypeIds",
-                                List.of()),
+                                "MANUAL"),
                         admin))
                 .hasStatusOk()
                 .bodyJson()
@@ -83,15 +81,7 @@ class TeamApiTest extends ApiTest {
                         Map.of("name", "回線", "members", List.of(Map.of("displayName", "担当 花子")))));
         assertThat(put(
                         "/api/teams/" + network,
-                        Map.of(
-                                "name",
-                                "アカウント",
-                                "memberIds",
-                                List.of(),
-                                "assignment",
-                                "MANUAL",
-                                "requestTypeIds",
-                                List.of()),
+                        Map.of("name", "アカウント", "memberIds", List.of(), "assignment", "MANUAL"),
                         admin))
                 .hasStatus(HttpStatus.CONFLICT);
         assertThat(put(
@@ -102,9 +92,7 @@ class TeamApiTest extends ApiTest {
                                 "memberIds",
                                 List.of(idOf("team.alice@example.com")),
                                 "assignment",
-                                "MANUAL",
-                                "requestTypeIds",
-                                List.of()),
+                                "MANUAL"),
                         admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(delete("/api/teams/" + network, admin)).hasStatus(HttpStatus.NO_CONTENT);
@@ -112,15 +100,7 @@ class TeamApiTest extends ApiTest {
         assertThat(delete("/api/teams/" + network, admin)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(put(
                         "/api/teams/" + network,
-                        Map.of(
-                                "name",
-                                "a",
-                                "memberIds",
-                                List.of(),
-                                "assignment",
-                                "MANUAL",
-                                "requestTypeIds",
-                                List.of()),
+                        Map.of("name", "a", "memberIds", List.of(), "assignment", "MANUAL"),
                         admin))
                 .hasStatus(HttpStatus.NOT_FOUND);
 
@@ -179,15 +159,7 @@ class TeamApiTest extends ApiTest {
         assertThat(create("あ".repeat(50), List.of())).hasStatus(HttpStatus.CREATED);
         assertThat(post(
                         teamsOf(itServiceKey),
-                        Map.of(
-                                "name",
-                                "a",
-                                "memberIds",
-                                List.of(),
-                                "assignment",
-                                "MANUAL",
-                                "requestTypeIds",
-                                List.of()),
+                        Map.of("name", "a", "memberIds", List.of(), "assignment", "MANUAL"),
                         agent))
                 .hasStatus(HttpStatus.FORBIDDEN);
         assertThat(get(teamsPath(), alice)).hasStatus(HttpStatus.FORBIDDEN);
@@ -266,18 +238,7 @@ class TeamApiTest extends ApiTest {
         assertThat(post("/api/services", Map.of("key", elsewhere, "name", "別", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         String foreign = read(
-                post(
-                        teamsOf(elsewhere),
-                        Map.of(
-                                "name",
-                                "別",
-                                "memberIds",
-                                List.of(),
-                                "assignment",
-                                "MANUAL",
-                                "requestTypeIds",
-                                List.of()),
-                        admin),
+                post(teamsOf(elsewhere), Map.of("name", "別", "memberIds", List.of(), "assignment", "MANUAL"), admin),
                 "$.id");
         assertThat(put("/api/requests/" + vpn + "/team", Map.of("teamId", foreign), agent))
                 .hasStatus(HttpStatus.BAD_REQUEST);
@@ -296,7 +257,7 @@ class TeamApiTest extends ApiTest {
     }
 
     @Test
-    void aTeamHandlesTheRequestTypesOfEveryServiceOfItsDepartment() {
+    void aTeamServesEveryServiceOfItsDepartment() {
         String teams = teamsOf(itServiceKey);
         String department = teams.substring("/api/departments/".length(), teams.length() - "/teams".length());
         String sibling = "TS" + RUNS.incrementAndGet();
@@ -305,39 +266,11 @@ class TeamApiTest extends ApiTest {
                         Map.of("key", sibling, "name", "隣", "description", "", "departmentId", department),
                         admin))
                 .hasStatus(HttpStatus.CREATED);
-        String siblingType = read(
-                post(
-                        "/api/services/" + sibling + "/request-types",
-                        Map.of(
-                                "name",
-                                "隣の相談",
-                                "description",
-                                "",
-                                "workCategory",
-                                "SERVICE_REQUEST",
-                                "fields",
-                                List.of()),
-                        admin),
-                "$.id");
-        String shared = read(
-                post(
-                        teams,
-                        Map.of(
-                                "name",
-                                "共通",
-                                "memberIds",
-                                List.of(),
-                                "assignment",
-                                "MANUAL",
-                                "requestTypeIds",
-                                List.of(typeId, siblingType)),
-                        admin),
-                "$.id");
+        String shared =
+                read(post(teams, Map.of("name", "共通", "memberIds", List.of(), "assignment", "MANUAL"), admin), "$.id");
 
         assertThat(readAll(get("/api/services/" + sibling + "/teams", agent), "$[*].id"))
                 .containsExactly(shared);
-        assertThat(readAll(get(teams, agent), "$[0].requestTypes[*].itServiceName"))
-                .containsExactly("チーム", "隣");
 
         String other =
                 read(post("/api/departments", Map.of("name", "隣の移る先 " + sibling, "members", List.of()), admin), "$.id");
@@ -347,7 +280,6 @@ class TeamApiTest extends ApiTest {
                         admin))
                 .hasStatusOk();
 
-        assertThat(readAll(get(teams, agent), "$[0].requestTypes[*].id")).containsExactly(typeId);
         assertThat(readAll(get("/api/services/" + sibling + "/teams", agent), "$[*].id"))
                 .isEmpty();
         assertThat(get("/api/departments/" + UUID.randomUUID() + "/teams", agent))
@@ -359,15 +291,7 @@ class TeamApiTest extends ApiTest {
         String team = read(
                 post(
                         teamsOf(itServiceKey),
-                        Map.of(
-                                "name",
-                                "移る前",
-                                "memberIds",
-                                List.of(),
-                                "assignment",
-                                "MANUAL",
-                                "requestTypeIds",
-                                List.of()),
+                        Map.of("name", "移る前", "memberIds", List.of(), "assignment", "MANUAL"),
                         admin),
                 "$.id");
         String open = submit("まだ開いている");
@@ -446,10 +370,7 @@ class TeamApiTest extends ApiTest {
     }
 
     private MvcTestResult create(String name, List<String> members) {
-        return post(
-                teamsOf(itServiceKey),
-                Map.of("name", name, "memberIds", members, "assignment", "MANUAL", "requestTypeIds", List.of()),
-                admin);
+        return post(teamsOf(itServiceKey), Map.of("name", name, "memberIds", members, "assignment", "MANUAL"), admin);
     }
 
     private String submit(String summary) {

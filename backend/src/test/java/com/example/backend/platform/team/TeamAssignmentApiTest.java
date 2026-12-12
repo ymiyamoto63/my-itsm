@@ -94,15 +94,7 @@ class TeamAssignmentApiTest extends ApiTest {
         String empty = read(
                 post(
                         teamsOf(itServiceKey),
-                        Map.of(
-                                "name",
-                                "不在",
-                                "memberIds",
-                                List.of(away),
-                                "assignment",
-                                "ROUND_ROBIN",
-                                "requestTypeIds",
-                                List.of()),
+                        Map.of("name", "不在", "memberIds", List.of(away), "assignment", "ROUND_ROBIN"),
                         admin),
                 "$.id");
 
@@ -124,15 +116,7 @@ class TeamAssignmentApiTest extends ApiTest {
         assertThat(members).containsExactly(first);
         assertThat(put(
                         "/api/teams/" + team,
-                        Map.of(
-                                "name",
-                                "入れ替わり",
-                                "memberIds",
-                                members,
-                                "assignment",
-                                "ROUND_ROBIN",
-                                "requestTypeIds",
-                                List.of()),
+                        Map.of("name", "入れ替わり", "memberIds", members, "assignment", "ROUND_ROBIN"),
                         admin))
                 .hasStatusOk();
         assertThat(List.of(handOver(submit("一"), team), handOver(submit("二"), team)))
@@ -157,15 +141,7 @@ class TeamAssignmentApiTest extends ApiTest {
         return read(
                 post(
                         teamsOf(itServiceKey),
-                        Map.of(
-                                "name",
-                                name,
-                                "memberIds",
-                                List.of(first, second, away),
-                                "assignment",
-                                assignment,
-                                "requestTypeIds",
-                                List.of()),
+                        Map.of("name", name, "memberIds", List.of(first, second, away), "assignment", assignment),
                         admin),
                 "$.id");
     }

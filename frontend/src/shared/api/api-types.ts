@@ -1074,23 +1074,16 @@ interface Schemas {
     displayName: string
     id: string
   }
-  "com.example.backend.platform.team.web.TeamController.RequestTypeResponse": {
-    id: string
-    itServiceName: string
-    name: string
-  }
   "com.example.backend.platform.team.web.TeamController.TeamBody": {
     assignment: "MANUAL" | "ROUND_ROBIN" | "FEWEST_OPEN"
     memberIds: (string)[]
     name: string
-    requestTypeIds: (string)[]
   }
   "com.example.backend.platform.team.web.TeamController.TeamResponse": {
     assignment: "MANUAL" | "ROUND_ROBIN" | "FEWEST_OPEN"
     id: string
     members: (Schemas["com.example.backend.platform.team.web.TeamController.Person"])[]
     name: string
-    requestTypes: (Schemas["com.example.backend.platform.team.web.TeamController.RequestTypeResponse"])[]
   }
   "com.example.backend.platform.workflow.web.WorkflowBody": {
     initial: number
