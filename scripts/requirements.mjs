@@ -10,6 +10,7 @@ const JAVA_METHOD = new RegExp(
 )
 const JAVA_REQUIREMENT = /@Requirement\s*\(\s*id\s*=\s*"([^"]*)"\s*(?:,\s*value\s*=\s*"([^"]*)"\s*)?\)/
 const FILE_REQUIREMENT = /\btest\(\s*(['"`])((?:(?!\1).)+)\1\s*,\s*requirement\(\s*'([^']*)'\s*(?:,\s*'([^']*)'\s*)?,?\s*\)/gs
+const SUREFIRE_CLASS = /^(?:Test\w*|\w*Tests?|\w*TestCase)$/
 const DESIGN_HEADING = /^## フェーズ (\d+)-(\d+) の設計$/
 const REQUIREMENT_LINE = /^- 要件: (.+)$/
 
@@ -41,6 +42,9 @@ export function javaRequirements(source, path) {
   if (written !== declarations.length + problems.length) {
     problems.push(`${path}: write each @Requirement as @Requirement(id = "<id>", value = "<one sentence>") or @Requirement(id = "<id>") on a test method`)
   }
+  if (declarations.length > 0 && !SUREFIRE_CLASS.test(className)) {
+    problems.push(`${path}: Maven runs only test classes named Test*, *Test, *Tests or *TestCase; rename ${className} so that its requirement tests run`)
+  }
   return { declarations, problems }
 }
 
@@ -57,6 +61,7 @@ export function fileRequirements(source, path) {
     written === declarations.length
       ? []
       : [`${path}: write each requirement as test('<title>', requirement('<id>', '<one sentence>'), ...) or test('<title>', requirement('<id>'), ...)`]
+  if (/^scripts\/.+\//.test(path)) problems.push(`${path}: CI runs only scripts/*.test.mjs; move the test up to scripts/ so that its requirement tests run`)
   return { declarations, problems }
 }
 

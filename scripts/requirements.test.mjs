@@ -60,6 +60,21 @@ const spec = [
   "test('plain', async () => {})",
 ].join('\n')
 
+test('refuses requirement tests that CI would not run', () => {
+  const javaSource = '    @Test\n    @Requirement(id = "R1-1-1", value = "動く")\n    void works() {}'
+  assert.deepEqual(javaRequirements(javaSource, 'backend/src/test/java/a/AChecks.java').problems, [
+    'backend/src/test/java/a/AChecks.java: Maven runs only test classes named Test*, *Test, *Tests or *TestCase; rename AChecks so that its requirement tests run',
+  ])
+  for (const name of ['ATest', 'ATests', 'TestA', 'ATestCase']) {
+    assert.deepEqual(javaRequirements(javaSource, `backend/src/test/java/a/${name}.java`).problems, [])
+  }
+  const script = "import { requirement } from './requirement.mjs'\ntest('holds', requirement('I1', '崩れない'), () => {})"
+  assert.deepEqual(fileRequirements(script, 'scripts/a-model.test.mjs').problems, [])
+  assert.deepEqual(fileRequirements(script, 'scripts/models/a-model.test.mjs').problems, [
+    'scripts/models/a-model.test.mjs: CI runs only scripts/*.test.mjs; move the test up to scripts/ so that its requirement tests run',
+  ])
+})
+
 test('reads the requirements that E2E and script tests declare', () => {
   const { declarations, problems } = fileRequirements(spec, 'frontend/e2e/a.spec.ts')
   assert.deepEqual(problems, [])

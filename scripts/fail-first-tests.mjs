@@ -1,25 +1,23 @@
-import { execFileSync } from 'node:child_process'
 import { appendFileSync, existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { readSurefire } from './evidence.mjs'
-import { failFirstOutcome, newRequirementTests, surefireSelector } from './fail-first.mjs'
-import { readDeclarations } from './requirement-sources.mjs'
+import { failFirstOutcome, newRequirementTests, readSurefire, surefireSelector } from './fail-first.mjs'
+import { gitTree, readDeclarations } from './requirement-sources.mjs'
 import { javaTestMethods } from './requirements.mjs'
 
 const SELECTED = 'fail-first-tests.json'
 const [command, argument, compiled] = process.argv.slice(2)
-const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
 const summarize = (text) => {
   console.log(text)
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${text}\n`)
 }
 
 if (command === 'select' && argument !== undefined) {
+  const base = gitTree(argument)
   const baseTests = new Set(
-    git('ls-tree', '-r', '--name-only', argument, '--', 'backend/src/test/java')
-      .split('\n')
+    base
+      .list('backend/src/test/java')
       .filter((path) => path.endsWith('.java'))
-      .flatMap((path) => javaTestMethods(git('show', `${argument}:${path}`), path)),
+      .flatMap((path) => javaTestMethods(base.read(path), path)),
   )
   const tests = newRequirementTests(readDeclarations(), baseTests)
   writeFileSync(SELECTED, JSON.stringify(tests))

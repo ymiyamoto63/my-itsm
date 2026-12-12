@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { CANARY, failFirstOutcome, newRequirementTests, surefireSelector } from './fail-first.mjs'
+import { CANARY, failFirstOutcome, newRequirementTests, readSurefire, surefireSelector } from './fail-first.mjs'
 import { javaTestMethods } from './requirements.mjs'
 
 const declared = (id, test) => ({ id, behavior: null, test, where: `${test.split('#')[0]}.java` })
@@ -60,4 +60,26 @@ test('proves nothing when the application did not start before the change', () =
   const { problems } = failFirstOutcome(tests, { compiled: true, results })
   assert.equal(problems.length, 1)
   assert.match(problems[0], /did not pass on the code before this change \(failed\), so the application or its database did not start/)
+})
+
+test('reads surefire results by the references that requirements use', () => {
+  const results = new Map()
+  readSurefire(
+    `<testsuite>
+  <testcase name="works" classname="com.example.ATest" time="0.1"/>
+  <testcase name="breaks()" classname="com.example.ATest"><failure message="x">boom</failure></testcase>
+  <testcase name="waits" classname="com.example.ATest"><skipped/></testcase>
+  <testcase name="each(String)[1]" classname="com.example.ATest"/>
+  <testcase name="each(String)[2]" classname="com.example.ATest"><error message="y"/></testcase>
+  <testcase name="holds" classname="com.example.BPropertyTest$Inner"></testcase>
+</testsuite>`,
+    results,
+  )
+  assert.deepEqual(Object.fromEntries(results), {
+    'ATest#works': 'passed',
+    'ATest#breaks': 'failed',
+    'ATest#waits': 'skipped',
+    'ATest#each': 'failed',
+    'BPropertyTest#holds': 'passed',
+  })
 })
