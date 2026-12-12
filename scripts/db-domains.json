@@ -139,7 +139,7 @@
   {
     "name": "servicedesk",
     "title": "サービスデスク",
-    "summary": "お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、sla など) が持つ。",
+    "summary": "お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、sla など) が持つ。",
     "areas": [
       {
         "name": "依頼",
@@ -167,13 +167,12 @@
       },
       {
         "name": "スタッフ用の項目とタスク",
-        "about": "エージェントだけが見る項目、リクエストタイプごとのタスクのテンプレートと依頼のタスク、影響度と緊急度。",
+        "about": "エージェントだけが見る項目、リクエストタイプごとのタスクのテンプレートと依頼のタスク。",
         "tables": [
           "staff_fields",
           "staff_field_values",
           "request_type_tasks",
-          "request_tasks",
-          "request_assessments"
+          "request_tasks"
         ]
       },
       {

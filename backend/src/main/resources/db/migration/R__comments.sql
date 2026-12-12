@@ -376,10 +376,6 @@ COMMENT ON COLUMN request_tasks.status IS '状態: 未着手 (`TODO`)・作業�
 COMMENT ON COLUMN request_tasks.created_by IS '作った人: タスクのテンプレートから作ったタスクは空';
 COMMENT ON COLUMN request_tasks.created_at IS '作成日時';
 COMMENT ON COLUMN request_tasks.completed_at IS '完了日時: 完了にした日時。完了でなければ空';
-COMMENT ON TABLE request_assessments IS '依頼の影響度と緊急度: エージェントが依頼に付けた影響度と緊急度。依頼ごとに 1 件。組から依頼の優先度を決める。スタッフだけが見る。';
-COMMENT ON COLUMN request_assessments.request_id IS '依頼';
-COMMENT ON COLUMN request_assessments.impact IS '影響度: 高 (`HIGH`)・中 (`MEDIUM`)・低 (`LOW`)';
-COMMENT ON COLUMN request_assessments.urgency IS '緊急度: 高 (`HIGH`)・中 (`MEDIUM`)・低 (`LOW`)';
 COMMENT ON TABLE sla_metrics IS 'SLA の指標: サービスで測る時間。いつ数え始め、いつ終え、どのステータス分類の間は止めておくかを決める。新しいサービスには初回応答 (依頼の作成から最初の返信まで) と解決 (依頼の作成から解決まで、お客様の返信待ちの間は止める) を作る。1 つのサービスに 7 つまで。';
 COMMENT ON COLUMN sla_metrics.id IS '指標 ID: 保存し直しても、残した指標の ID は変わらない';
 COMMENT ON COLUMN sla_metrics.service_id IS 'サービス';

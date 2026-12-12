@@ -29,7 +29,6 @@ import { RequestServices } from '@/features/configuration/service-catalog'
 import { StaffFieldCard } from '@/features/service-desk/staff-field'
 import { VendorCard } from '@/features/service-desk/vendor'
 import { TasksCard } from '@/features/service-desk/task'
-import { AssessmentCard } from '@/features/service-desk/triage'
 import { RequestIntakeCard } from '@/features/configuration/contract'
 import { WorkLogCard } from '@/features/analytics/work-log'
 import QueryState from '@/shared/ui/QueryState.vue'
@@ -37,6 +36,7 @@ import ChangePlanCard from './ChangePlanCard.vue'
 import LinksCard from './LinksCard.vue'
 import MoveRequestCard from './MoveRequestCard.vue'
 import OriginCard from './OriginCard.vue'
+import PriorityGuideCard from './PriorityGuideCard.vue'
 import RequestControls from './RequestControls.vue'
 import AppPage from '@/shared/ui/AppPage.vue'
 import { secondaryButtonClass } from '@/shared/ui/classes'
@@ -179,7 +179,7 @@ function insert(text: string) {
           <OriginCard v-if="origin" :origin="origin" />
           <template v-else>
             <RequestControls :request="request.data.value" />
-            <AssessmentCard :key="`assessment-${requestKey}`" :request="request.data.value" />
+            <PriorityGuideCard :request="request.data.value" />
             <ApproverCard :request="request.data.value" />
           </template>
           <MajorIncidentCard

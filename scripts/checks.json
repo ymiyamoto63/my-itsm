@@ -16,13 +16,7 @@
       "path": "scripts/check-e2e-changes.mjs",
       "runs": "`scripts/check-e2e-changes.mjs`",
       "title": "画面の変更に伴う E2E",
-      "about": "main (main の上では 1 つ前のコミット) との差分 (まだコミットしていない変更を含む) で、`frontend/src/` の `.vue` を足すか変えたのに、`frontend/e2e/*.spec.ts` を 1 つも足すか変えていなければ失敗する。画面を変えたら、その振る舞いを確かめる E2E を同じ PR で足すか直すため。変えた E2E は `node scripts/verify.mjs` が手元でアプリを起動して流す (`scripts/local-e2e.mjs`)。判定の処理は `scripts/e2e-changes.mjs` にあり、`node --test scripts/e2e-changes.test.mjs` で検査する (CI の Repository rules で実行)。"
-    },
-    {
-      "path": "scripts/check-enum-sync.mjs",
-      "runs": "`scripts/check-enum-sync.mjs`",
-      "title": "列挙の食い違いの検出",
-      "about": "フロントエンドの一覧 (`z.enum([...])` と `[...] as const`) のうち、バックエンドの enum の定数と半分以上が重なるものを、その enum を写したものとみなし、enum の定数が欠けていれば失敗する。バックエンドに値を足してフロントエンドに足し忘れると、zod の検査で画面が読み込めなくなるため。画面だけの値 (逆向きのリンクなど) を足すのはかまわない。判定の処理は `scripts/enum-sync.mjs` にあり、`node --test scripts/enum-sync.test.mjs` で検査する (CI の Repository rules で実行)。"
+      "about": "main (main の上では 1 つ前のコミット) との差分 (まだコミットしていない変更を含む) で、`frontend/src/` の `.vue` を足すか振る舞いを変えたのに、`frontend/e2e/*.spec.ts` を 1 つも足すか変えていなければ失敗する。画面を変えたら、その振る舞いを確かめる E2E を同じ PR で足すか直すため。見た目だけの変更 (`<style>` と静的な `class` 属性、空白だけが違う) は E2E が要らない。変えた E2E は `node scripts/verify.mjs` が手元で流す (`scripts/local-e2e.mjs`。verify-itsm スキルで `launch.sh dev` したアプリがあり、その起動のあとバックエンドが変わっていなければそれを使い、なければ起動して片付ける。同じフロントエンドとバックエンドで通った E2E は `.git/e2e-passed` に記録して流し直さない)。判定の処理は `scripts/e2e-changes.mjs` にあり、`node --test scripts/e2e-changes.test.mjs` で検査する (CI の Repository rules で実行)。"
     },
     {
       "path": "scripts/check-upload-limits.mjs",
@@ -136,7 +130,7 @@
       "path": "scripts/check-api-types.mjs",
       "runs": "`scripts/check-api-types.mjs`",
       "title": "画面と API の型の突き合わせ",
-      "about": "画面の API の型 (`frontend/src/shared/api/api-types.ts`) が、リポジトリに置いた API の仕様 (`docs/openapi.json`) から作ったものと一致しなければ失敗する。`--write` で作り直す。仕様がバックエンドの出すものと一致することはバックエンドの `ApiDescriptionTest` が確かめる。同じテストが、応答の型 (応答からたどれるすべての型) に、名前に password や hash を含む項目が無いことも確かめる (パスワードやハッシュを画面に返さないため。発行したときに一度だけ見せるトークンの `secret` は対象外)。画面は `getJson`・`sendJson` などに仕様のパス (`/api/requests/{key}` の形) と `{ path, query }` を渡し、本文はその操作の本文の型で、応答を読む zod のスキーマは応答の型と食い違いが無いこと (null になりうる項目を null として受け取る、仕様に無い項目を読まない、列挙の値が仕様より狭くない) を型チェックで確かめる (`src/shared/api/contract.ts`)。クエリの引数をまとめた record は `@ParameterObject` を付けないと仕様で 1 つの引数になるので、型を作るときに失敗する。判定の処理は `scripts/api-types.mjs`。"
+      "about": "画面の API の型 (`frontend/src/shared/api/api-types.ts`) が、リポジトリに置いた API の仕様 (`docs/openapi.json`) から作ったものと一致しなければ失敗する。`--write` で作り直す。仕様がバックエンドの出すものと一致することはバックエンドの `ApiDescriptionTest` が確かめる。同じテストが、応答の型 (応答からたどれるすべての型) に、名前に password や hash を含む項目が無いことも確かめる (パスワードやハッシュを画面に返さないため。発行したときに一度だけ見せるトークンの `secret` は対象外)。画面は `getJson`・`sendJson` などに仕様のパス (`/api/requests/{key}` の形) と `{ path, query }` を渡し、本文はその操作の本文の型で、応答を読む zod のスキーマは応答の型と食い違いが無いこと (null になりうる項目を null として受け取る、仕様に無い項目を読まない、列挙の値が仕様より狭くない。バックエンドの enum に値を足すと、その値を受け取らない画面のスキーマは型チェックで落ちる) を型チェックで確かめる (`src/shared/api/contract.ts`)。クエリの引数をまとめた record は `@ParameterObject` を付けないと仕様で 1 つの引数になるので、型を作るときに失敗する。判定の処理は `scripts/api-types.mjs`。"
     },
     {
       "path": "scripts/check-agent-instructions.mjs",
@@ -184,7 +178,7 @@
       "path": "scripts/verify.mjs",
       "runs": "`scripts/verify.mjs`",
       "title": "コミット前の確認",
-      "about": "main から変えたファイル (まだコミットしていないものを含む) に関わるチェックだけを選んで流す。`backend/` ならバックエンドの `spotless:apply verify`、`frontend/` (または未ビルド) ならフロントエンドの `format` と `check`、`scripts/` なら `scripts/*.test.mjs`、そして常に `run-checks.mjs`。出力は `scripts/quiet.sh` で絞る。整形や生成でファイルを書き換えたら、書き換えをコミットせずに通ったことにしないよう失敗する。通ったら作業ツリーの tree のハッシュを `.git/verify-passed` に残す。Claude Code の `PreToolUse` のフック (`.claude/settings.json` から `scripts/verify-before-push.mjs`) が `git push` の前に、push する HEAD の tree が通ったものと違えばこれを流し、失敗したら push を止める。コミット前に流すチェックを AGENTS.md に並べると、エージェントが読み飛ばしたり古いコマンドを使ったりするため、1 つのコマンドと自動の実行に置き換えた。AGENTS.md と README.md がこのコマンドを書いていることは `scripts/check-ci-workflow.mjs` が確かめる。選び方は `scripts/verify-steps.mjs` にあり、`scripts/verify-steps.test.mjs` で検査する。"
+      "about": "main から変えたファイル (まだコミットしていないものを含む) に関わるチェックだけを選んで流す。`backend/` ならバックエンドの `spotless:apply verify`、`frontend/` (または未ビルド) ならフロントエンドの `format` と `check`、`scripts/` なら `scripts/*.test.mjs`、変えた本番のクラスとテストが変わったクラスがあればそのクラスだけのミューテーションテスト (`scripts/local-mutation.mjs`。まず同じ機能のテストだけで解析し、生き残りがあればすべてのテストで解析し直す。`shared` のクラスは機能の外のテストが検出するので、はじめからすべてのテストで解析する)、変えた E2E の spec があればその E2E、そして常に `run-checks.mjs`。出力は `scripts/quiet.sh` で絞る。整形や生成でファイルを書き換えたら、書き換えをコミットせずに通ったことにしないよう失敗する。通ったら作業ツリーの tree のハッシュを `.git/verify-passed` に残す。Claude Code の `PreToolUse` のフック (`.claude/settings.json` から `scripts/verify-before-push.mjs`) が `git push` の前に、push する HEAD の tree が通ったものと違えばこれを流し、失敗したら push を止める。コミット前に流すチェックを AGENTS.md に並べると、エージェントが読み飛ばしたり古いコマンドを使ったりするため、1 つのコマンドと自動の実行に置き換えた。AGENTS.md と README.md がこのコマンドを書いていることは `scripts/check-ci-workflow.mjs` が確かめる。選び方は `scripts/verify-steps.mjs` にあり、`scripts/verify-steps.test.mjs` で検査する。"
     },
     {
       "path": "scripts/quiet.sh",
