@@ -5,7 +5,9 @@ import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.Reader;
 import com.example.backend.platform.itservice.domain.Readership;
 import com.example.backend.servicedesk.request.domain.RequestKey;
+import com.example.backend.shared.domain.FilePreview;
 import java.time.Instant;
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 
 public record ServiceFile(
@@ -26,6 +28,10 @@ public record ServiceFile(
                 || (state == FileState.PUBLISHED
                         && (expiresAt == null || now.isBefore(expiresAt))
                         && reader.isShown(readership.audience(), readership.customers()));
+    }
+
+    public Optional<FilePreview> preview() {
+        return FilePreview.of(contentType, fileName);
     }
 
     public boolean isUploadedBy(UserId user) {

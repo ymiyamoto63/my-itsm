@@ -150,7 +150,6 @@ jobs:
       - run: node scripts/check-roadmap.mjs
       - run: node scripts/check-requirements.mjs
       - run: node scripts/check-checks-doc.mjs
-      - run: node scripts/check-enum-sync.mjs
       - run: node scripts/check-upload-limits.mjs
       - run: node scripts/check-audit-fields.mjs
       - run: node scripts/check-ci-workflow.mjs

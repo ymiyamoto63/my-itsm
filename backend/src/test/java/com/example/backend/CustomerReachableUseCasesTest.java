@@ -80,11 +80,10 @@ class CustomerReachableUseCasesTest {
             Map.entry("KnowledgeBase.thumbnail", "read で見える記事だけ"),
             Map.entry("MyContracts.of", "自分に当たる契約だけ"),
             Map.entry("CustomerReports.mine", "自分に当たる契約の件数と達成率だけで、依頼の中身やほかのお客様の名前は返さない"),
-            Map.entry("MailCopyRoster.add", "RequestPortal.get で見える依頼のうち、報告者かスタッフだけ。報告者の会社のドメインのアドレスだけ"),
-            Map.entry("MailCopyRoster.list", "RequestPortal.get で見える依頼の共有先だけ"),
-            Map.entry("MailCopyRoster.remove", "RequestPortal.get で見える依頼のうち、報告者かスタッフだけ"),
-            Map.entry("ParticipantRoster.add", "RequestPortal.get で見える依頼のうち、報告者かスタッフだけ"),
-            Map.entry("ParticipantRoster.remove", "RequestPortal.get で見える依頼。ほかの人を外すのは報告者かスタッフだけ"),
+            Map.entry("RequestPeople.add", "RequestPortal.get で見える依頼のうち、報告者かスタッフだけ。アカウントの無いアドレスは報告者の会社のドメインだけ"),
+            Map.entry("RequestPeople.list", "RequestPortal.get で見える依頼の関係者だけ"),
+            Map.entry("RequestPeople.removeAccount", "RequestPortal.get で見える依頼。ほかの人を外すのは報告者かスタッフだけ"),
+            Map.entry("RequestPeople.removeAddress", "RequestPortal.get で見える依頼のうち、報告者かスタッフだけ"),
             Map.entry("RequestAttachments.download", "アップロードした本人か、RequestPortal で見える依頼とコメントの添付だけ"),
             Map.entry("RequestAttachments.ofRequest", "RequestPortal.get で見える依頼だけ"),
             Map.entry("RequestAttachments.preview", "download と同じ絞り込み"),
@@ -105,6 +104,7 @@ class CustomerReachableUseCasesTest {
             Map.entry("SatisfactionSurvey.of", "RequestPortal.get で見える依頼。お客様は報告者だけ"),
             Map.entry("SatisfactionSurvey.rate", "RequestPortal.get で見える依頼の報告者だけ"),
             Map.entry("ServiceFileLibrary.download", "list と同じ絞り込み。お客様は公開中で期限内の、公開範囲に入るファイルだけ"),
+            Map.entry("ServiceFileLibrary.preview", "download と同じ絞り込みのうえ、ブラウザで安全に表示できる形式だけ"),
             Map.entry(
                     "ServiceFileLibrary.list",
                     "ServiceFile.isShownTo で、お客様は公開中で期限内の、公開範囲 (Reader) に入るファイルだけ。登録した人と承認の依頼は返さない"));

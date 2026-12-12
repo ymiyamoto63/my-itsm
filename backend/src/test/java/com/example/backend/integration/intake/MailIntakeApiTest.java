@@ -248,7 +248,7 @@ class MailIntakeApiTest extends ApiTest {
                         "To: Help <" + address + ">\r\nCc: " + copied + ", " + stranger + "\r\n");
 
         String key = read(receive(raw), "$.request");
-        assertThat(readAll(get("/api/requests/" + key + "/mail-copies", customer), "$[*]"))
+        assertThat(readAll(get("/api/requests/" + key + "/participants", customer), "$[?(@.account == false)].name"))
                 .containsExactly(copied);
         assertThat(post("/api/requests/" + key + "/comments", Map.of("body", "確認しています", "internal", false), agent))
                 .hasStatus(HttpStatus.CREATED);
@@ -357,7 +357,7 @@ class MailIntakeApiTest extends ApiTest {
         }
         for (int i = 0; i < 19; i++) {
             assertThat(post(
-                            "/api/requests/" + key + "/mail-copies",
+                            "/api/requests/" + key + "/participants",
                             Map.of("email", "intake" + run + ".copy" + i + "@example.com"),
                             customer))
                     .hasStatusOk();
@@ -374,7 +374,7 @@ class MailIntakeApiTest extends ApiTest {
                 .hasSize(20)
                 .contains("同僚 19")
                 .doesNotContain("同僚 20");
-        assertThat(readAll(get("/api/requests/" + key + "/mail-copies", customer), "$[*]"))
+        assertThat(readAll(get("/api/requests/" + key + "/participants", customer), "$[?(@.account == false)].name"))
                 .hasSize(20)
                 .contains("intake" + run + ".copy19@example.com")
                 .doesNotContain("intake" + run + ".copy20@example.com");

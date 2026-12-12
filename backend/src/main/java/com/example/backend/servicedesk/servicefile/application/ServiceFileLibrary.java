@@ -92,6 +92,15 @@ public class ServiceFileLibrary {
         return new ServiceFileContent(file, files.content(file.id()));
     }
 
+    @Transactional(readOnly = true)
+    public ServiceFileContent preview(User viewer, ItServiceKey key, ServiceFileId id) {
+        ServiceFileContent content = download(viewer, key, id);
+        if (content.file().preview().isEmpty()) {
+            throw new NotFoundException("no preview of " + id.value());
+        }
+        return content;
+    }
+
     @StaffOnly
     @Transactional
     public ServiceFile upload(User uploader, ItServiceKey key, AttachmentId upload, ServiceFileDraft draft) {

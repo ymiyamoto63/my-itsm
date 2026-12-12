@@ -22,6 +22,7 @@ export type NavRoute =
   | 'departments'
   | 'knowledge'
   | 'reply-templates'
+  | 'service-files'
   | 'reports'
   | 'customer-reports'
   | 'work-report'
@@ -141,6 +142,12 @@ const groupsOf = (t: Translate): { label: string; entries: NavEntry[] }[] => [
         route: 'reply-templates',
         label: t('replyTemplate.nav'),
         icon: 'message',
+        audience: 'staff',
+      },
+      {
+        route: 'service-files',
+        label: t('serviceFile.nav'),
+        icon: 'folder',
         audience: 'staff',
       },
     ],

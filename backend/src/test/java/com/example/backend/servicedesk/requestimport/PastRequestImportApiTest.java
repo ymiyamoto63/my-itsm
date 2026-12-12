@@ -37,7 +37,7 @@ class PastRequestImportApiTest extends ApiTest {
             "DELETE /api/requests/{key}/comments/{id}");
 
     private static final Set<String> ABSENT_ON_IMPORTED = Set.of(
-            "DELETE /api/requests/{key}/mail-copies/{email}",
+            "DELETE /api/requests/{key}/participants/emails/{email}",
             "DELETE /api/requests/{key}/major-incident",
             "PUT /api/requests/{key}/major-incident/review",
             "DELETE /api/requests/{key}/participants/{userId}",
@@ -224,7 +224,7 @@ class PastRequestImportApiTest extends ApiTest {
                         Map.of("email", "past-import.customer@example.com"),
                         agent))
                 .hasStatus(HttpStatus.CONFLICT);
-        assertThat(post("/api/requests/" + key + "/mail-copies", Map.of("email", "boss@example.com"), agent))
+        assertThat(post("/api/requests/" + key + "/participants", Map.of("email", "boss@example.com"), agent))
                 .hasStatus(HttpStatus.CONFLICT);
         assertThat(post(
                         "/api/requests/" + key + "/move",
@@ -302,8 +302,7 @@ class PastRequestImportApiTest extends ApiTest {
         bodies.put("POST /api/requests/{key}/comments", Map.of("body", "返信", "internal", false));
         bodies.put("POST /api/requests/{key}/comments/{id}/approval", Map.of("decision", "APPROVED"));
         bodies.put("PUT /api/requests/{key}/labels", Map.of("labels", List.of("移行")));
-        bodies.put("POST /api/requests/{key}/mail-copies", Map.of("email", "boss@example.com"));
-        bodies.put("DELETE /api/requests/{key}/mail-copies/{email}", Map.of());
+        bodies.put("DELETE /api/requests/{key}/participants/emails/{email}", Map.of());
         bodies.put("PUT /api/requests/{key}/major-incident", Map.of());
         bodies.put("DELETE /api/requests/{key}/major-incident", Map.of());
         bodies.put("PUT /api/requests/{key}/major-incident/review", Map.of("cause", "c", "actions", "a"));

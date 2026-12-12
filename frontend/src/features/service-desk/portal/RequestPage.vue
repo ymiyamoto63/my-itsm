@@ -6,8 +6,7 @@ import {
   ActivityTimeline,
   CommentComposer,
   isOpen,
-  MailCopiesCard,
-  ParticipantsCard,
+  PeopleCard,
   RequestDetails,
   SatisfactionCard,
   useActivity,
@@ -112,14 +111,13 @@ if (submitted) {
         <div class="mt-8 space-y-6 border-t border-line pt-6" data-test="request-settings">
           <SharingCard v-if="isReporter" :request="request.data.value" />
           <ReporterAssets :request-key="request.data.value.key" />
-          <ParticipantsCard
-            v-if="user.data.value && (isReporter || request.data.value.participants.length > 0)"
-            :request="request.data.value"
+          <PeopleCard
+            v-if="user.data.value"
+            :request-key="request.data.value.key"
             :can-manage="isReporter"
             :viewer-id="user.data.value.id"
             @left="router.push({ name: 'my-requests' })"
           />
-          <MailCopiesCard :request-key="request.data.value.key" :can-manage="isReporter" />
         </div>
       </template>
     </QueryState>

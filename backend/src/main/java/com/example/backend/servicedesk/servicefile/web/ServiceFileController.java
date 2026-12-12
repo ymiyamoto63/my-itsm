@@ -7,6 +7,7 @@ import com.example.backend.servicedesk.servicefile.application.ServiceFileLibrar
 import com.example.backend.servicedesk.servicefile.domain.ServiceFile;
 import com.example.backend.servicedesk.servicefile.domain.ServiceFileContent;
 import com.example.backend.servicedesk.servicefile.domain.ServiceFileId;
+import com.example.backend.shared.domain.FilePreview;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -30,6 +31,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/services/{key}/files")
 class ServiceFileController {
+
+    private static final String FRAMED = "default-src 'none'; frame-ancestors 'self'";
+    private static final String FRAMED_SANDBOX = FRAMED + "; sandbox";
 
     private final ServiceFileLibrary library;
 
@@ -70,6 +74,25 @@ class ServiceFileController {
                                 .build()
                                 .toString())
                 .body(content.content());
+    }
+
+    @GetMapping("/{id}/preview")
+    ResponseEntity<byte[]> preview(
+            @AuthenticationPrincipal SignedInUser signedIn, @PathVariable String key, @PathVariable UUID id) {
+        ServiceFileContent content = library.preview(signedIn.user(), new ItServiceKey(key), new ServiceFileId(id));
+        ServiceFile file = content.file();
+        FilePreview preview = file.preview().orElseThrow();
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(preview.mediaType(file.contentType(), file.fileName())))
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.inline()
+                                .filename(file.fileName(), StandardCharsets.UTF_8)
+                                .build()
+                                .toString())
+                .header("Content-Security-Policy", preview.sandboxed() ? FRAMED_SANDBOX : FRAMED)
+                .header("X-Frame-Options", "SAMEORIGIN")
+                .body(preview.body(content.content()));
     }
 
     @DeleteMapping("/{id}")

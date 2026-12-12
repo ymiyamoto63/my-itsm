@@ -17,6 +17,7 @@ const serviceFileSchema = z.object({
   fileName: z.string(),
   contentType: z.string(),
   size: z.number().int(),
+  previewable: z.boolean(),
   audience: z.enum(audiences),
   customers: z.array(customerSchema),
   state: z.enum(fileStates),
@@ -58,6 +59,12 @@ export function useServiceFiles(itServiceKey: MaybeRefOrGetter<string>) {
 
 export function fileUrl(itServiceKey: string, file: Pick<ServiceFile, 'id'>): string {
   return linkTo('/api/services/{key}/files/{id}', { path: { key: itServiceKey, id: file.id } })
+}
+
+export function previewUrl(itServiceKey: string, file: Pick<ServiceFile, 'id'>): string {
+  return linkTo('/api/services/{key}/files/{id}/preview', {
+    path: { key: itServiceKey, id: file.id },
+  })
 }
 
 export function useUploadServiceFile(itServiceKey: MaybeRefOrGetter<string>) {
