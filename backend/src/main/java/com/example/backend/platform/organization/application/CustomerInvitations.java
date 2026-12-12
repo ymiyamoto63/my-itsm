@@ -14,7 +14,6 @@ import com.example.backend.platform.organization.domain.OrganizationId;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -60,8 +59,6 @@ public class CustomerInvitations {
         return organizations.findAll().stream()
                 .filter(organization -> reachable.test(organization.id()))
                 .map(organization -> new InvitableOrganization(organization, companyNames.get(organization.id())))
-                .sorted(Comparator.comparing(
-                        invitable -> invitable.organization().name()))
                 .toList();
     }
 

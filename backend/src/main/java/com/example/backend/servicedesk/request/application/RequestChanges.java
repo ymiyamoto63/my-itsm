@@ -123,10 +123,6 @@ public class RequestChanges {
         handOver(editable(key), actor, teamId == null ? null : teams.inItService(key.itService(), teamId));
     }
 
-    public void handOver(RequestKey key, Actor actor, TeamRef team) {
-        handOver(editable(key), actor, team);
-    }
-
     private void handOver(ServiceRequest request, Actor actor, @Nullable TeamRef team) {
         if (Objects.equals(request.team(), team)) {
             return;
