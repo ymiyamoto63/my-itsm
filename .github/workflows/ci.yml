@@ -50,12 +50,6 @@ jobs:
             ~/.m2/wrapper
           key: maven-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
       - run: ../scripts/fail-on-warnings.sh ./mvnw -B verify
-      - name: Keep the results of the backend tests for the evidence of the requirements
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: test-results-backend
-          path: backend/target/surefire-reports/TEST-*.xml
-          if-no-files-found: error
       - name: The Maven dependencies, transitive and test ones included, have no known vulnerabilities
         run: |
           ../scripts/fail-on-warnings.sh ./mvnw -B -q org.cyclonedx:cyclonedx-maven-plugin:makeBom -DincludeTestScope=true -DoutputFormat=json -DoutputName=bom.cdx
@@ -148,17 +142,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - run: >-
-          mkdir -p test-results &&
-          node --test --test-reporter=spec --test-reporter-destination=stdout
-          --test-reporter=./scripts/test-events-reporter.mjs --test-reporter-destination=test-results/scripts.jsonl
-          scripts/*.test.mjs
-      - name: Keep the results of the script tests for the evidence of the requirements
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: test-results-repository
-          path: test-results/scripts.jsonl
-          if-no-files-found: error
+      - run: node --test scripts/*.test.mjs
       - run: node scripts/check-no-comments.mjs
       - run: node scripts/check-migrations.mjs
       - run: node scripts/check-roadmap.mjs
@@ -252,13 +236,6 @@ jobs:
       - if: matrix.suite.playwright
         run: npm run e2e -- --shard=${{ matrix.suite.playwright }}
         working-directory: frontend
-      - name: Keep the results of the end-to-end tests for the evidence of the requirements
-        if: matrix.suite.playwright
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: test-results-e2e-${{ strategy.job-index }}
-          path: frontend/playwright-report/results.json
-          if-no-files-found: error
       - name: Server logs have no warnings or errors
         if: always()
         run: scripts/fail-on-warnings.sh docker compose logs --no-color backend web
@@ -305,31 +282,54 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/code-scanning/alerts?ref=$GITHUB_REF&state=open&tool_name=CodeQL&per_page=100"
           | node scripts/fail-on-codeql-alerts.mjs "/language:${{ matrix.language }}"
 
-  requirements-evidence:
-    name: Every test of every requirement ran and passed (report of the requirements and their evidence)
-    needs: [changes, repository, backend, e2e]
-    if: needs.changes.outputs.code == 'true'
+  requirements-fail-first:
+    name: New requirement tests fail on the code before the change (backend, pull requests)
+    needs: [changes, backend]
+    if: needs.changes.outputs.code == 'true' && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: test-results-*
-          path: test-results
-      - run: node scripts/requirements-evidence.mjs test-results requirements-evidence.md
-      - name: Keep the report of the requirements and their evidence
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+          fetch-depth: 2
+      - id: select
+        run: node scripts/fail-first-tests.mjs select HEAD^1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.select.outputs.tests != ''
         with:
-          name: requirements-evidence
-          path: requirements-evidence.md
-          if-no-files-found: error
+          distribution: temurin
+          java-version: '25'
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.select.outputs.tests != ''
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
+          fail-on-cache-miss: true
+      - name: Put back the code and tests before the change, keeping the files of the new requirement tests
+        if: steps.select.outputs.tests != ''
+        env:
+          FILES: ${{ steps.select.outputs.files }}
+        run: |
+          git rm -rq backend/src/main backend/src/test
+          git checkout HEAD^1 -- backend/src/main backend/src/test
+          git checkout HEAD -- $FILES
+      - name: Run the new requirement tests on the code before the change
+        if: steps.select.outputs.tests != ''
+        working-directory: backend
+        env:
+          TESTS: ${{ steps.select.outputs.tests }}
+        run: |
+          compiled=true
+          ./mvnw -B -q test-compile || compiled=false
+          if [ "$compiled" = true ]; then ./mvnw -B test -Dtest="$TESTS" -Dsurefire.failIfNoSpecifiedTests=false || true; fi
+          cd .. && node scripts/fail-first-tests.mjs verify backend/target/surefire-reports "$compiled"
 
   ci-passed:
     name: CI passed
     if: always()
-    needs: [changes, repository, backend, mutation-scope, mutation, frontend, e2e, codeql, requirements-evidence]
+    needs: [changes, repository, backend, mutation-scope, mutation, frontend, e2e, codeql, requirements-fail-first]
     runs-on: ubuntu-latest
     steps:
       - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')

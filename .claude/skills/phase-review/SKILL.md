@@ -49,6 +49,7 @@ description: フェーズを終えたとき、次のフェーズに進む前に�
 - このフェーズで足した、表をまたぐ整合 (依頼のチームが依頼のサービスの主管部のものであるなど) が `backend/src/test/java/com/example/backend/DatabaseInvariants.java` にあり、それを破る変更で落ちる API テストがある。不変条件はテストが作った形のデータでしか確かめられないので、そのデータを作るテストが無いと素通りする
 - Dependabot の PR が開いたまま残っていない (CI が通れば自動でマージされるので、残っているのは CI が落ちたもの。原因を直すか、見送る理由と再開の条件を docs/decisions.md に書いて `.github/dependabot.yml` で無視する)。Dependabot はメジャーの更新を出さないので、`npm outdated` (frontend)、`./mvnw versions:display-dependency-updates versions:display-plugin-updates` (backend)、Docker イメージと GitHub Actions の新しい版を確かめ、上げられるものは上げる。docs/decisions.md に書いた見送りの再開の条件が満たされていないか
 - このフェーズで足した画面と操作が、キーボードだけで最後まで使える (タブの順、フォーカスが見えること、ダイアログやメニューを Esc で閉じて元の場所に戻ること)。axe (`layout.spec.ts`) はライトとダークの表示で、管理者が開いた最初の状態と、依頼の画面の優先度の選択肢とユーザーメニューしか見ないので、ほかの開いたダイアログやお客様の画面の違反は見つけない
+- 既存の機能に要件を付ける: 要件の付いていない機能グループ (`backend/src/main/java/com/example/backend/<グループ>`) を 1 つ選び、その振る舞いを 1 文の要件にして、それを示す既存のテストに `@Requirement` (E2E は `requirement()`) を付ける。示すテストが無い振る舞いはテストの穴なので、テストを足す。ID は点検しているフェーズの番号で `R<フェーズ>-0-<番号>` とする。すべてのグループに付いたら、この項目を消す
 - その他、全体を見て気になる点
 
 ## 記録と片付け

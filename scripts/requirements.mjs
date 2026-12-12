@@ -10,14 +10,23 @@ const JAVA_METHOD = new RegExp(
 )
 const JAVA_REQUIREMENT = /@Requirement\s*\(\s*id\s*=\s*"([^"]*)"\s*(?:,\s*value\s*=\s*"([^"]*)"\s*)?\)/
 const FILE_REQUIREMENT = /\btest\(\s*(['"`])((?:(?!\1).)+)\1\s*,\s*requirement\(\s*'([^']*)'\s*(?:,\s*'([^']*)'\s*)?,?\s*\)/gs
+const SUREFIRE_CLASS = /^(?:Test\w*|\w*Tests?|\w*TestCase)$/
 const DESIGN_HEADING = /^## フェーズ (\d+)-(\d+) の設計$/
 const REQUIREMENT_LINE = /^- 要件: (.+)$/
 
 export const isInvariant = (id) => id.startsWith('I')
 export const declaresFileRequirements = (source) => /^import \{ requirement \} from '\.\/requirement(?:\.mjs)?'/m.test(source)
 
+const classNameOf = (path) => path.split('/').pop().replace(/\.java$/, '')
+
+export function javaTestMethods(source, path) {
+  return [...source.matchAll(JAVA_METHOD)]
+    .filter((match) => JAVA_TEST_ANNOTATION.test(match[1]))
+    .map((match) => `${classNameOf(path)}#${match[2]}`)
+}
+
 export function javaRequirements(source, path) {
-  const className = path.split('/').pop().replace(/\.java$/, '')
+  const className = classNameOf(path)
   const declarations = []
   const problems = []
   for (const match of source.matchAll(JAVA_METHOD)) {
@@ -32,6 +41,9 @@ export function javaRequirements(source, path) {
   const written = source.match(/@Requirement\b/g)?.length ?? 0
   if (written !== declarations.length + problems.length) {
     problems.push(`${path}: write each @Requirement as @Requirement(id = "<id>", value = "<one sentence>") or @Requirement(id = "<id>") on a test method`)
+  }
+  if (declarations.length > 0 && !SUREFIRE_CLASS.test(className)) {
+    problems.push(`${path}: Maven runs only test classes named Test*, *Test, *Tests or *TestCase; rename ${className} so that its requirement tests run`)
   }
   return { declarations, problems }
 }
@@ -49,6 +61,7 @@ export function fileRequirements(source, path) {
     written === declarations.length
       ? []
       : [`${path}: write each requirement as test('<title>', requirement('<id>', '<one sentence>'), ...) or test('<title>', requirement('<id>'), ...)`]
+  if (/^scripts\/.+\//.test(path)) problems.push(`${path}: CI runs only scripts/*.test.mjs; move the test up to scripts/ so that its requirement tests run`)
   return { declarations, problems }
 }
 
