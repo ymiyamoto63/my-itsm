@@ -1,6 +1,7 @@
 package com.example.backend.platform.team.infrastructure;
 
 import com.example.backend.platform.department.domain.DepartmentId;
+import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.team.application.Teams;
@@ -25,7 +26,12 @@ import org.springframework.stereotype.Repository;
 @Repository
 class JdbcTeams implements Teams {
 
-    private record Row(TeamId id, DepartmentId department, String name, AssignmentMethod assignment) {}
+    private record Row(
+            TeamId id,
+            DepartmentId department,
+            String name,
+            AssignmentMethod assignment,
+            @Nullable EmailAddress digestAddress) {}
 
     private record Lock(
             AssignmentMethod assignment, @Nullable UserId lastAssigned) {}
@@ -39,7 +45,7 @@ class JdbcTeams implements Teams {
     @Override
     public List<Team> findByDepartment(DepartmentId department) {
         return withMembers(jdbc.sql("""
-                        SELECT t.id, t.department_id, t.name, t.assignment FROM teams t
+                        SELECT t.id, t.department_id, t.name, t.assignment, t.digest_address FROM teams t
                         WHERE t.department_id = :department ORDER BY t.name, t.id
                         """)
                 .param("department", department.value())
@@ -50,7 +56,7 @@ class JdbcTeams implements Teams {
     @Override
     public Optional<Team> findById(TeamId id) {
         return withMembers(jdbc.sql("""
-                                SELECT t.id, t.department_id, t.name, t.assignment FROM teams t
+                                SELECT t.id, t.department_id, t.name, t.assignment, t.digest_address FROM teams t
                                 WHERE t.id = :id
                                 """)
                         .param("id", id.value())
@@ -58,6 +64,26 @@ class JdbcTeams implements Teams {
                         .list())
                 .stream()
                 .findFirst();
+    }
+
+    @Override
+    public List<Team> findByMember(UserId member) {
+        return withMembers(jdbc.sql("""
+                        SELECT t.id, t.department_id, t.name, t.assignment, t.digest_address FROM teams t
+                        WHERE EXISTS (SELECT 1 FROM team_members m WHERE m.team_id = t.id AND m.user_id = :member)
+                        ORDER BY t.name, t.id
+                        """)
+                .param("member", member.value())
+                .query(JdbcTeams::row)
+                .list());
+    }
+
+    @Override
+    public List<Team> findWithDigestAddress() {
+        return withMembers(jdbc.sql("""
+                        SELECT t.id, t.department_id, t.name, t.assignment, t.digest_address FROM teams t
+                        WHERE t.digest_address IS NOT NULL ORDER BY t.name, t.id
+                        """).query(JdbcTeams::row).list());
     }
 
     @Override
@@ -72,9 +98,12 @@ class JdbcTeams implements Teams {
     public Team insert(DepartmentId department, TeamDraft draft) {
         UUID id;
         try {
-            id = jdbc.sql(
-                            "INSERT INTO teams (department_id, name, assignment) VALUES (:department, :name, :assignment) RETURNING id")
+            id = jdbc.sql("""
+                            INSERT INTO teams (department_id, name, assignment, digest_address)
+                            VALUES (:department, :name, :assignment, :digestAddress) RETURNING id
+                            """)
                     .param("department", department.value())
+                    .param("digestAddress", address(draft))
                     .param("name", draft.name())
                     .param("assignment", draft.assignment().name())
                     .query(UUID.class)
@@ -89,8 +118,12 @@ class JdbcTeams implements Teams {
     @Override
     public Team update(TeamId id, TeamDraft draft) {
         try {
-            jdbc.sql("UPDATE teams SET name = :name, assignment = :assignment WHERE id = :id")
+            jdbc.sql("""
+                            UPDATE teams SET name = :name, assignment = :assignment, digest_address = :digestAddress
+                            WHERE id = :id
+                            """)
                     .param("id", id.value())
+                    .param("digestAddress", address(draft))
                     .param("name", draft.name())
                     .param("assignment", draft.assignment().name())
                     .update();
@@ -183,7 +216,8 @@ class JdbcTeams implements Teams {
                         row.department(),
                         row.name(),
                         members.getOrDefault(row.id().value(), List.of()),
-                        row.assignment()))
+                        row.assignment(),
+                        row.digestAddress()))
                 .toList();
     }
 
@@ -192,7 +226,17 @@ class JdbcTeams implements Teams {
                 new TeamId(rs.getObject("id", UUID.class)),
                 new DepartmentId(rs.getObject("department_id", UUID.class)),
                 rs.getString("name"),
-                AssignmentMethod.valueOf(rs.getString("assignment")));
+                AssignmentMethod.valueOf(rs.getString("assignment")),
+                digestAddress(rs.getString("digest_address")));
+    }
+
+    private static @Nullable EmailAddress digestAddress(@Nullable String value) {
+        return value == null ? null : new EmailAddress(value);
+    }
+
+    private static @Nullable String address(TeamDraft draft) {
+        EmailAddress address = draft.digestAddress();
+        return address == null ? null : address.value();
     }
 
     private static ConflictException duplicateName(TeamDraft draft) {

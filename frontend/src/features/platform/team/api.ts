@@ -17,6 +17,7 @@ const teamSchema = z.object({
   name: z.string(),
   members: z.array(z.object({ id: z.uuid(), displayName: z.string() })),
   assignment: z.enum(assignmentMethods),
+  digestAddress: z.string().nullable(),
 })
 const teamsSchema = z.array(teamSchema)
 
@@ -25,9 +26,11 @@ export interface TeamBody {
   name: string
   memberIds: string[]
   assignment: AssignmentMethod
+  digestAddress: string | null
 }
 
 export const TEAM_NAME_LIMIT = 50
+export const TEAM_DIGEST_ADDRESS_LIMIT = 254
 export const MAX_TEAMS = 50
 
 function teamsQuery(itServiceKey: string) {

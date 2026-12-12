@@ -1,6 +1,6 @@
 # 自動化と連携 (`integration`)
 
-メールや Webhook による依頼の受付、お客様への通知、自動化のルール、AI アシスタントへの同期の記録。バックエンドの `integration` グループの機能 (intake、notification、automation、assistant) が持つ。
+メールや Webhook による依頼の受付、お客様への通知、自動化のルール、AI アシスタントへの同期の記録、毎朝のまとめの設定。バックエンドの `integration` グループの機能 (intake、notification、automation、assistant、digest) が持つ。
 
 前半の主題領域の節が論理設計 (実体・属性・関連) で、後半の「物理設計」の節が表・列・制約・索引。サービスデスク全体の方針とドメインの一覧は [DB の設計書](README.md) にある。
 
@@ -121,6 +121,42 @@ erDiagram
 | 行の印 | `id` | 常に true。行を 1 つに限る |
 | 使える | `enabled` | false なら、すべての人の画面から AI アシスタントのボタンが消え、質問は 404 になる |
 
+## 毎朝のまとめ
+
+未完了の依頼の一覧を営業日の朝にメールで送る、スタッフごとの設定と、チームごとに送った日。
+
+```mermaid
+erDiagram
+    staff_digests["スタッフの毎朝のまとめ"]
+    team_digests["チームの毎朝のまとめ"]
+    users["利用者 [platform]"]
+    teams["チーム [platform]"]
+    users ||--o| staff_digests : "スタッフ"
+    teams ||--o| team_digests : "チーム"
+```
+
+### スタッフの毎朝のまとめ (`staff_digests`)
+
+毎朝のまとめを受け取ると決めたスタッフの設定。行が無ければ受け取らない。利用者を消すと消える。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| スタッフ | `user_id` | |
+| 送る時刻 | `send_at` | 日本時間。この時刻から 1 時間の間に送る |
+| 自分の担当 | `assigned` | 自分が担当者の未完了の依頼を含めるか |
+| チームの未割り当て | `team_unassigned` | 自分のチームの、担当者のいない未完了の依頼を含めるか |
+| SLA の期限 | `sla` | 上の 2 つのうち SLA の期限を過ぎた・近い依頼を先頭の欄に分けるか。3 つのうち 1 つ以上は真 |
+| 送った日 | `sent_on` | 最後にまとめを確かめた日 (日本時間)。同じ日に 2 度送らないために使う。0 件で送らなかった日も入る |
+
+### チームの毎朝のまとめ (`team_digests`)
+
+チームのまとめの宛先 (teams.digest_address) に送った日。チームを消すと消える。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| チーム | `team_id` | |
+| 送った日 | `sent_on` | 最後にまとめを確かめた日 (日本時間)。0 件で送らなかった日も入る |
+
 ## 物理設計
 
 この節は `node scripts/check-db-docs.mjs --write` が、Flyway のマイグレーションを使い捨ての PostgreSQL に適用し、そのカタログから生成する。手で編集しない。表と列の論理名は前半の論理設計から取る。CI はマイグレーションとこの節が食い違うと失敗する。ほかのドメインの表への参照には `[ドメイン]` を付ける。DBMS とすべての表の一覧は [DB の設計書](README.md) にある。
@@ -135,6 +171,8 @@ erDiagram
 | [`automation_rules`](#automation_rules) | 自動化のルール | 自動化 | `V16__create_automation_rules.sql` |
 | [`automation_runs`](#automation_runs) | 自動化の実行記録 | 自動化 | `V16__create_automation_rules.sql` |
 | [`assistant_settings`](#assistant_settings) | AI アシスタントの設定 | AI アシスタントの設定 | `V120__add_assistant_settings.sql` |
+| [`staff_digests`](#staff_digests) | スタッフの毎朝のまとめ | 毎朝のまとめ | `V153__add_digests.sql` |
+| [`team_digests`](#team_digests) | チームの毎朝のまとめ | 毎朝のまとめ | `V153__add_digests.sql` |
 
 ### 受付チャネル の表
 
@@ -306,3 +344,54 @@ erDiagram
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `assistant_settings_pkey` | 一意 | 制約 | `btree (id)` |
+
+### 毎朝のまとめ の表
+
+#### staff_digests
+
+論理名: スタッフの毎朝のまとめ / 主題領域: 毎朝のまとめ / 作成したマイグレーション: `V153__add_digests.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `user_id` | スタッフ | `uuid` | NOT NULL |  | FK, PK |
+| 2 | `send_at` | 送る時刻 | `time without time zone` | NOT NULL |  |  |
+| 3 | `assigned` | 自分の担当 | `boolean` | NOT NULL |  |  |
+| 4 | `team_unassigned` | チームの未割り当て | `boolean` | NOT NULL |  |  |
+| 5 | `sla` | SLA の期限 | `boolean` | NOT NULL |  |  |
+| 6 | `sent_on` | 送った日 | `date` | NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `staff_digests_have_a_section` | 検査 |  | `CHECK ((assigned OR team_unassigned OR sla))` |
+| `staff_digests_user_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE` |
+| `staff_digests_pkey` | 主キー |  | `PRIMARY KEY (user_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `staff_digests_pkey` | 一意 | 制約 | `btree (user_id)` |
+
+#### team_digests
+
+論理名: チームの毎朝のまとめ / 主題領域: 毎朝のまとめ / 作成したマイグレーション: `V153__add_digests.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `team_id` | チーム | `uuid` | NOT NULL |  | FK, PK |
+| 2 | `sent_on` | 送った日 | `date` | NOT NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `team_digests_team_id_fkey` | 外部キー | [`teams`](platform.md#teams) [platform] | `FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE` |
+| `team_digests_pkey` | 主キー |  | `PRIMARY KEY (team_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `team_digests_pkey` | 一意 | 制約 | `btree (team_id)` |

@@ -85,7 +85,7 @@ async function removeTeam(team: Team) {
         <div v-if="adding" :class="[cardClass, 'p-5']">
           <TeamForm
             :members="members"
-            :initial="{ name: '', memberIds: [], assignment: 'MANUAL' }"
+            :initial="{ name: '', memberIds: [], assignment: 'MANUAL', digestAddress: null }"
             :saving="create.isPending.value"
             :error="create.error.value"
             @save="add"
@@ -113,6 +113,7 @@ async function removeTeam(team: Team) {
                 name: team.name,
                 memberIds: team.members.map((member) => member.id),
                 assignment: team.assignment,
+                digestAddress: team.digestAddress,
               }"
               :members="members"
               :saving="change.isPending.value"
@@ -132,6 +133,9 @@ async function removeTeam(team: Team) {
                 </p>
                 <p class="mt-1 text-xs text-muted">
                   {{ t(`team.assignments.${team.assignment}`) }}
+                </p>
+                <p v-if="team.digestAddress" class="mt-1 text-xs text-muted">
+                  {{ t('team.digestTo', { address: team.digestAddress }) }}
                 </p>
               </div>
               <button

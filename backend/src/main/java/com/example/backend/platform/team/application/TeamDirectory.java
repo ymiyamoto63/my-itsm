@@ -5,6 +5,7 @@ import com.example.backend.platform.department.application.Departments;
 import com.example.backend.platform.department.domain.Department;
 import com.example.backend.platform.department.domain.DepartmentChanged;
 import com.example.backend.platform.department.domain.DepartmentId;
+import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
@@ -139,7 +140,13 @@ public class TeamDirectory {
                 new SettingChange(
                         "assignment",
                         before == null ? "" : before.assignment().name(),
-                        after.assignment().name()));
+                        after.assignment().name()),
+                new SettingChange("digestAddress", before == null ? "" : address(before), address(after)));
+    }
+
+    private static String address(Team team) {
+        EmailAddress address = team.digestAddress();
+        return address == null ? "" : address.value();
     }
 
     private static String names(Team team) {

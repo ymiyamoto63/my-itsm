@@ -1900,7 +1900,7 @@
     },
     "/api/customer-companies/{id}/monthly-report" : {
       "delete" : {
-        "operationId" : "stop_1",
+        "operationId" : "stop_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2464,7 +2464,7 @@
         "tags" : [ "escalation-controller" ]
       },
       "put" : {
-        "operationId" : "save_2",
+        "operationId" : "save_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2544,7 +2544,7 @@
         "tags" : [ "on-call-controller" ]
       },
       "put" : {
-        "operationId" : "save_1",
+        "operationId" : "save_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2859,6 +2859,59 @@
           }
         },
         "tags" : [ "major-incident-controller" ]
+      }
+    },
+    "/api/me/digest" : {
+      "delete" : {
+        "operationId" : "stop_1",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "digest-controller" ]
+      },
+      "get" : {
+        "operationId" : "setting",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/com.example.backend.integration.digest.web.DigestController.DigestResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "digest-controller" ]
+      },
+      "put" : {
+        "operationId" : "save_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/com.example.backend.integration.digest.web.DigestController.SettingBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/com.example.backend.integration.digest.web.DigestController.SettingResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "digest-controller" ]
       }
     },
     "/api/oauth/authorizations" : {
@@ -11848,6 +11901,56 @@
         },
         "required" : [ "at", "detail", "outcome", "requestKey" ]
       },
+      "com.example.backend.integration.digest.web.DigestController.DigestResponse" : {
+        "type" : "object",
+        "properties" : {
+          "setting" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/com.example.backend.integration.digest.web.DigestController.SettingResponse"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        }
+      },
+      "com.example.backend.integration.digest.web.DigestController.SettingBody" : {
+        "type" : "object",
+        "properties" : {
+          "assigned" : {
+            "type" : "boolean"
+          },
+          "sendAt" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "sla" : {
+            "type" : "boolean"
+          },
+          "teamUnassigned" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "assigned", "sendAt", "sla", "teamUnassigned" ]
+      },
+      "com.example.backend.integration.digest.web.DigestController.SettingResponse" : {
+        "type" : "object",
+        "properties" : {
+          "assigned" : {
+            "type" : "boolean"
+          },
+          "sendAt" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "sla" : {
+            "type" : "boolean"
+          },
+          "teamUnassigned" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "assigned", "sendAt", "sla", "teamUnassigned" ]
+      },
       "com.example.backend.integration.intake.web.MailOutcomeResponse" : {
         "type" : "object",
         "properties" : {
@@ -13677,6 +13780,9 @@
             "type" : "string",
             "enum" : [ "MANUAL", "ROUND_ROBIN", "FEWEST_OPEN" ]
           },
+          "digestAddress" : {
+            "type" : [ "string", "null" ]
+          },
           "memberIds" : {
             "type" : "array",
             "items" : {
@@ -13697,6 +13803,9 @@
           "assignment" : {
             "type" : "string",
             "enum" : [ "MANUAL", "ROUND_ROBIN", "FEWEST_OPEN" ]
+          },
+          "digestAddress" : {
+            "type" : [ "string", "null" ]
           },
           "id" : {
             "type" : "string",

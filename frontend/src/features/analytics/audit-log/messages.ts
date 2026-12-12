@@ -141,6 +141,7 @@ export const auditLogMessages = {
       requiredOption: '必要なオプション',
       members: '当番のメンバー',
       teamMembers: 'チームのメンバー',
+      digestAddress: 'まとめの宛先',
       staffFields: 'スタッフ用の項目',
       slaMetrics: 'SLA の指標',
       slaCalendar: 'SLA を測る時間',

@@ -15,6 +15,10 @@ public interface Teams {
 
     Optional<Team> findById(TeamId id);
 
+    List<Team> findByMember(UserId member);
+
+    List<Team> findWithDigestAddress();
+
     int countByDepartment(DepartmentId department);
 
     Team insert(DepartmentId department, TeamDraft draft);
