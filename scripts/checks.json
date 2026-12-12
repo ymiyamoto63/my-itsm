@@ -52,7 +52,7 @@
       "path": "scripts/check-ci-workflow.mjs",
       "runs": "`scripts/check-ci-workflow.mjs`",
       "title": "CI の構成の検査",
-      "about": "`.github/workflows/ci.yml` で、`CI passed` の `needs` にほかのすべてのジョブがあること (ないジョブは落ちてもマージを止めない)、`scripts/check-*.mjs` を CI が実行し、AGENTS.md と README.md がコミット前の確認 (`node scripts/verify.mjs`) を書いていること、Maven のキャッシュを使うジョブが `backend` の後に動くこと、`.github/workflows/` のすべての `uses:` がコミットの SHA で固定されていること (タグは後から別のコードに差し替えられる) を検査する。検査スクリプトのテストは `node --test scripts/*.test.mjs` で、足したものも自動で実行される。判定の処理は `scripts/ci-workflow.mjs` にあり、`scripts/ci-workflow.test.mjs` で検査する (CI の Repository rules で実行)。"
+      "about": "`.github/workflows/ci.yml` で、`CI passed` の `needs` にほかのすべてのジョブがあること (ないジョブは落ちてもマージを止めない)、`scripts/check-*.mjs` を CI が実行し、AGENTS.md と README.md がコミット前の確認 (`node scripts/verify.mjs`) を書いていること、Maven のキャッシュを使うジョブが `backend` の後に動くこと、`.github/workflows/` のすべての `uses:` がコミットの SHA で固定されていること (タグは後から別のコードに差し替えられる)、OSV-Scanner に `pom.xml` を読ませていないこと (推移的な依存を解決できず、版を書いた直接の依存しか調べないまま成功する。Maven で書き出した SBOM を渡す) を検査する。検査スクリプトのテストは `node --test scripts/*.test.mjs` で、足したものも自動で実行される。判定の処理は `scripts/ci-workflow.mjs` にあり、`scripts/ci-workflow.test.mjs` で検査する (CI の Repository rules で実行)。"
     },
     {
       "path": "scripts/check-roadmap.mjs",
