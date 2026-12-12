@@ -2,13 +2,35 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { isGitPush, rewrittenProblem, verifySteps } from './verify-steps.mjs'
 
-const names = (options) => verifySteps({ frontendInstalled: true, frontendBuilt: true, ...options }).map((step) => step.name)
+const names = (options) => verifySteps({ frontendInstalled: true, frontendBuilt: true, exists: () => true, ...options }).map((step) => step.name)
 
 test('runs only the checks that the changed paths need, and always the repository checks', () => {
-  assert.deepEqual(names({ changedPaths: ['backend/src/main/java/A.java'] }), ['backend', 'repository checks'])
+  assert.deepEqual(names({ changedPaths: ['backend/pom.xml'] }), ['backend', 'repository checks'])
   assert.deepEqual(names({ changedPaths: ['frontend/src/a.ts'] }), ['frontend', 'repository checks'])
   assert.deepEqual(names({ changedPaths: ['scripts/a.mjs'] }), ['script tests', 'repository checks'])
   assert.deepEqual(names({ changedPaths: ['AGENTS.md'] }), ['repository checks'])
+})
+
+test('mutates only the changed backend classes and the classes whose tests changed', () => {
+  const steps = verifySteps({
+    changedPaths: [
+      'backend/src/main/java/com/example/backend/request/core/domain/Request.java',
+      'backend/src/test/java/com/example/backend/request/core/domain/RequestNumberTest.java',
+      'backend/src/main/java/com/example/backend/request/core/domain/Gone.java',
+    ],
+    frontendInstalled: true,
+    frontendBuilt: true,
+    exists: (path) => !path.endsWith('Gone.java'),
+  })
+  assert.deepEqual(
+    steps.map((step) => step.name),
+    ['backend', 'mutation testing of the changed classes', 'repository checks'],
+  )
+  assert.equal(
+    steps[1].command,
+    'node scripts/local-mutation.mjs com.example.backend.request.core.domain.Request com.example.backend.request.core.domain.RequestNumber',
+  )
+  assert.doesNotMatch(steps[1].command, /Gone/)
 })
 
 test('runs the changed E2E specs against a locally started app', () => {

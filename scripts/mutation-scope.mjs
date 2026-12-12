@@ -37,25 +37,29 @@ export function requestedMutationScope({ event, labels, changedPaths, exists }) 
   return { scope: 'skip', reason: `runs only when started by hand or on a pull request labelled ${MUTATION_LABEL}` }
 }
 
-export function mutationScope(changedPaths, exists) {
-  if (changedPaths.some((path) => BUILD_FILES.some((build) => path === build || (build.endsWith('/') && path.startsWith(build))))) {
-    return { scope: 'full', reason: 'the backend build changed' }
-  }
+export function changedMutatedClasses(changedPaths, exists) {
   const javaPaths = changedPaths.filter((path) => path.endsWith('.java'))
-  const deletedTest = javaPaths.find((path) => path.startsWith(TEST_SOURCES) && !exists(path))
-  if (deletedTest !== undefined) return { scope: 'full', reason: `${deletedTest} was deleted` }
   const mainSources = new Set(javaPaths.filter((path) => path.startsWith(MAIN_SOURCES) && exists(path)))
   for (const testPath of javaPaths.filter((path) => path.startsWith(TEST_SOURCES))) {
     const mainSource = testedMainSource(testPath)
     if (mainSource !== null && exists(mainSource)) mainSources.add(mainSource)
   }
-  const changed = [...mainSources].map((path) => classOf(path, MAIN_SOURCES)).filter(isMutated)
+  return [...mainSources].map((path) => classOf(path, MAIN_SOURCES)).filter(isMutated).sort()
+}
+
+export function mutationScope(changedPaths, exists) {
+  if (changedPaths.some((path) => BUILD_FILES.some((build) => path === build || (build.endsWith('/') && path.startsWith(build))))) {
+    return { scope: 'full', reason: 'the backend build changed' }
+  }
+  const deletedTest = changedPaths.find((path) => path.startsWith(TEST_SOURCES) && path.endsWith('.java') && !exists(path))
+  if (deletedTest !== undefined) return { scope: 'full', reason: `${deletedTest} was deleted` }
+  const changed = changedMutatedClasses(changedPaths, exists)
   if (changed.length === 0) return { scope: 'skip', reason: 'no mutated backend production code or its tests changed' }
   const classes = [...new Set(changed.map((name) => featureOf(name)))].sort()
   return { scope: 'classes', reason: `${String(changed.length)} changed classes in ${String(classes.length)} features`, classes }
 }
 
-function featureOf(className, levelsBelowFeature = 0) {
+export function featureOf(className, levelsBelowFeature = 0) {
   const parts = className.split('.')
   const depth = (parts[3] === SHARED ? 3 : 4) + levelsBelowFeature
   return parts.length > depth + 1 ? `${parts.slice(0, depth + 1).join('.')}.*` : className
