@@ -115,6 +115,9 @@ class BusinessCalendarTest {
 
         assertThat(calendar.workingTimeBetween(tokyo(2026, 12, 4, 17, 0), tokyo(2026, 12, 8, 10, 0)))
                 .isEqualTo(Duration.ofHours(2));
+        assertThat(calendar.isWorkingDay(LocalDate.of(2026, 12, 4))).isTrue();
+        assertThat(calendar.isWorkingDay(LocalDate.of(2026, 12, 5))).isFalse();
+        assertThat(calendar.isWorkingDay(LocalDate.of(2026, 12, 7))).isFalse();
     }
 
     @Test

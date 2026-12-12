@@ -229,6 +229,13 @@
           "vendors",
           "request_vendors"
         ]
+      },
+      {
+        "name": "定期作業",
+        "about": "決まった間隔で依頼を自動で作る、サービスごとの予定。",
+        "tables": [
+          "recurring_works"
+        ]
       }
     ]
   },
