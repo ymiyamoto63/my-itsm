@@ -12,6 +12,7 @@ export const contractMessages = {
     period: '{startsOn} 〜 {endsOn}',
     add: '契約を追加',
     pickService: 'サービスを選ぶ',
+    pickParty: '契約先を選ぶ',
     plan: 'プラン',
     options: 'オプション',
     planOf: 'プラン: {name}',

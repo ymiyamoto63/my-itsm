@@ -399,6 +399,11 @@ interface Schemas {
     kind: "ORGANIZATION" | "COMPANY"
     name: string
   }
+  "com.example.backend.configuration.contract.web.ContractController.PartyResponse": {
+    id: string
+    kind: "ORGANIZATION" | "COMPANY"
+    name: string
+  }
   "com.example.backend.configuration.contract.web.ContractController.PeriodBody": {
     endsOn?: string | null
     startsOn: string
@@ -2333,6 +2338,12 @@ export interface Operations {
     }
     body: never
     response: (Schemas["com.example.backend.servicedesk.request.web.ScheduledChangeResponse"])[]
+  }
+  "GET /api/contract-parties": {
+    path: never
+    query: never
+    body: never
+    response: (Schemas["com.example.backend.configuration.contract.web.ContractController.PartyResponse"])[]
   }
   "POST /api/contracts": {
     path: never
