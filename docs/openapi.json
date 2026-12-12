@@ -319,7 +319,7 @@
     },
     "/api/alerts/{id}" : {
       "get" : {
-        "operationId" : "get_9",
+        "operationId" : "get_8",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -877,7 +877,7 @@
         "tags" : [ "asset-controller" ]
       },
       "get" : {
-        "operationId" : "get_7",
+        "operationId" : "get_6",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1918,7 +1918,7 @@
         "tags" : [ "monthly-report-controller" ]
       },
       "get" : {
-        "operationId" : "get_6",
+        "operationId" : "get_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2174,7 +2174,7 @@
         "tags" : [ "department-controller" ]
       },
       "get" : {
-        "operationId" : "get_3",
+        "operationId" : "get_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2439,7 +2439,7 @@
     },
     "/api/departments/{id}/escalation" : {
       "get" : {
-        "operationId" : "get_5",
+        "operationId" : "get_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2519,7 +2519,7 @@
         "tags" : [ "on-call-controller" ]
       },
       "get" : {
-        "operationId" : "get_4",
+        "operationId" : "get_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -3913,7 +3913,7 @@
     },
     "/api/requests/{key}" : {
       "get" : {
-        "operationId" : "get_8",
+        "operationId" : "get_7",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -4186,66 +4186,6 @@
           }
         },
         "tags" : [ "article-capture-controller" ]
-      }
-    },
-    "/api/requests/{key}/assessment" : {
-      "get" : {
-        "operationId" : "get_2",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "key",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/com.example.backend.servicedesk.triage.web.TriageController.AssessmentResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "triage-controller" ]
-      },
-      "put" : {
-        "operationId" : "assess",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "key",
-          "required" : true,
-          "schema" : {
-            "type" : "string"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/com.example.backend.servicedesk.triage.web.TriageController.AssessmentBody"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/com.example.backend.servicedesk.triage.web.TriageController.AssessmentResponse"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "triage-controller" ]
       }
     },
     "/api/requests/{key}/assets" : {
@@ -16786,49 +16726,6 @@
           }
         },
         "required" : [ "tasks" ]
-      },
-      "com.example.backend.servicedesk.triage.web.TriageController.AssessmentBody" : {
-        "type" : "object",
-        "properties" : {
-          "impact" : {
-            "type" : "string",
-            "enum" : [ "HIGH", "MEDIUM", "LOW" ]
-          },
-          "urgency" : {
-            "type" : "string",
-            "enum" : [ "HIGH", "MEDIUM", "LOW" ]
-          }
-        },
-        "required" : [ "impact", "urgency" ]
-      },
-      "com.example.backend.servicedesk.triage.web.TriageController.AssessmentResponse" : {
-        "type" : "object",
-        "properties" : {
-          "impact" : {
-            "anyOf" : [ {
-              "type" : "string",
-              "enum" : [ "HIGH", "MEDIUM", "LOW" ]
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "priority" : {
-            "anyOf" : [ {
-              "type" : "string",
-              "enum" : [ "HIGHEST", "HIGH", "MEDIUM", "LOW", "LOWEST" ]
-            }, {
-              "type" : "null"
-            } ]
-          },
-          "urgency" : {
-            "anyOf" : [ {
-              "type" : "string",
-              "enum" : [ "HIGH", "MEDIUM", "LOW" ]
-            }, {
-              "type" : "null"
-            } ]
-          }
-        }
       },
       "com.example.backend.servicedesk.vendor.web.VendorController.TicketBody" : {
         "type" : "object",

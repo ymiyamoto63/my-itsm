@@ -31,7 +31,6 @@ import { approverMessages } from '@/features/service-desk/approver'
 import { changeMessages } from '@/features/itsm/change'
 import { requestAnnouncementMessages } from '@/features/itsm/request-announcement'
 import { taskMessages } from '@/features/service-desk/task'
-import { triageMessages } from '@/features/service-desk/triage'
 import { onBehalfMessages } from '@/features/service-desk/on-behalf'
 import { auditLogMessages } from '@/features/analytics/audit-log'
 import { userAdminMessages } from '@/features/platform/user-admin'
@@ -79,7 +78,6 @@ export const i18n = createI18n({
       ...changeMessages,
       ...requestAnnouncementMessages,
       ...taskMessages,
-      ...triageMessages,
       ...onBehalfMessages,
       ...onCallMessages,
       ...alertMessages,
