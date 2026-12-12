@@ -61,6 +61,43 @@ class RecurrenceTest {
     }
 
     @Test
+    void aHolidayMovesAtMostThirtyOneDays() {
+        LocalDate saturday = LocalDate.of(2026, 1, 3);
+        Recurrence once = recurrence(Frequency.WEEKLY, DayOfWeek.SATURDAY, null, 1, HolidayPolicy.AFTER, saturday);
+        LocalDateTime before = LocalDateTime.of(2026, 1, 1, 0, 0);
+        assertThat(next(once, before, date -> date.equals(saturday.plusDays(31))))
+                .contains(new Occurrence(saturday, saturday.plusDays(31).atTime(NINE)));
+        assertThat(next(once, before, date -> date.equals(saturday.plusDays(32))))
+                .isEmpty();
+    }
+
+    @Test
+    void theSearchForTheNextRunCoversThreeYears() {
+        Recurrence daily = recurrence(Frequency.DAILY, null, null, 1, HolidayPolicy.SKIP, null);
+        LocalDateTime before = LocalDateTime.of(2025, 12, 31, 0, 0);
+        assertThat(next(daily, before, date -> date.equals(START.plusDays(3 * 366 - 1))))
+                .isPresent();
+        assertThat(next(daily, before, date -> date.equals(START.plusDays(3 * 366))))
+                .isEmpty();
+    }
+
+    @Test
+    void aScheduleDescribesItself() {
+        assertThat(recurrence(Frequency.DAILY, null, null, 1, HolidayPolicy.KEEP, null)
+                        .describe())
+                .isEqualTo("毎日 09:00 KEEP 2026-01-01〜");
+        assertThat(recurrence(Frequency.WEEKLY, DayOfWeek.MONDAY, null, 1, HolidayPolicy.SKIP, START.plusDays(9))
+                        .describe())
+                .isEqualTo("毎週 MONDAY 09:00 SKIP 2026-01-01〜2026-01-10");
+        assertThat(recurrence(Frequency.MONTHLY, null, 5, 1, HolidayPolicy.AFTER, null)
+                        .describe())
+                .isEqualTo("毎月 5 日 09:00 AFTER 2026-01-01〜");
+        assertThat(recurrence(Frequency.MONTHLY, null, 5, 3, HolidayPolicy.BEFORE, null)
+                        .describe())
+                .isEqualTo("3 か月ごと 5 日 09:00 BEFORE 2026-01-01〜");
+    }
+
+    @Test
     void aScheduleStopsAfterItsLastDay() {
         Recurrence daily = recurrence(Frequency.DAILY, null, null, 1, HolidayPolicy.KEEP, LocalDate.of(2026, 1, 3));
         assertThat(next(daily, LocalDateTime.of(2026, 1, 3, 8, 0))).contains(at(2026, 1, 3, 3));
@@ -99,16 +136,30 @@ class RecurrenceTest {
 
     @Test
     void theSummaryNamesTheDayTheWorkIsFor() {
-        RecurringWork work = new RecurringWork(
+        RecurringWork work = work(" {年月} の点検 {日付} ", "");
+        assertThat(work.summaryFor(LocalDate.of(2026, 3, 9))).isEqualTo("2026年3月 の点検 2026年3月9日");
+        assertThat(work("x".repeat(250) + "{日付}", "").summaryFor(LocalDate.of(2026, 3, 9)))
+                .hasSize(255);
+    }
+
+    @Test
+    void aWorkKeepsItsTextWithinTheLimits() {
+        assertThat(work("x".repeat(255), "y".repeat(10000)).summary()).hasSize(255);
+        assertThatThrownBy(() -> work("x".repeat(256), "")).isInstanceOf(InvalidInputException.class);
+        assertThatThrownBy(() -> work("  ", "")).isInstanceOf(InvalidInputException.class);
+        assertThatThrownBy(() -> work("点検", "y".repeat(10001))).isInstanceOf(InvalidInputException.class);
+    }
+
+    private static RecurringWork work(String summary, String details) {
+        return new RecurringWork(
                 new RecurringWorkId(UUID.randomUUID()),
                 new RequestTypeId(UUID.randomUUID()),
-                " {年月} の点検 {日付} ",
-                "",
+                summary,
+                details,
                 new UserId(UUID.randomUUID()),
                 Priority.MEDIUM,
                 recurrence(Frequency.DAILY, null, null, 1, HolidayPolicy.KEEP, null),
                 true);
-        assertThat(work.summaryFor(LocalDate.of(2026, 3, 9))).isEqualTo("2026年3月 の点検 2026年3月9日");
     }
 
     private static Recurrence recurrence(

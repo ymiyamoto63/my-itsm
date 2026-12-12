@@ -37,8 +37,6 @@ public record RecurringWork(
                         DATE_PLACEHOLDER,
                         scheduledFor.getYear() + "年" + scheduledFor.getMonthValue() + "月" + scheduledFor.getDayOfMonth()
                                 + "日");
-        return filled.length() > FieldValue.SHORT_TEXT_LIMIT
-                ? filled.substring(0, FieldValue.SHORT_TEXT_LIMIT)
-                : filled;
+        return filled.substring(0, Math.min(filled.length(), FieldValue.SHORT_TEXT_LIMIT));
     }
 }

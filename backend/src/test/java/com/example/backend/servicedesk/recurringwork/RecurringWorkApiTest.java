@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.example.backend.ApiTest;
 import com.example.backend.Requirement;
 import com.example.backend.servicedesk.recurringwork.application.RecurringWorkClock;
+import com.example.backend.servicedesk.recurringwork.application.RecurringWorks;
+import com.example.backend.servicedesk.recurringwork.domain.RecurringWorkId;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -28,6 +31,9 @@ class RecurringWorkApiTest extends ApiTest {
 
     @Autowired
     private RecurringWorkClock clock;
+
+    @Autowired
+    private RecurringWorks works;
 
     private RequestPostProcessor admin;
     private RequestPostProcessor lead;
@@ -69,6 +75,14 @@ class RecurringWorkApiTest extends ApiTest {
                         get("/api/audit-log?area=SERVICES", admin),
                         "$.entries[?(@.action == 'RECURRING_WORK_ADDED')].subject"))
                 .contains(itServiceKey + " / {日付} の点検");
+        assertThat(readAll(
+                        get("/api/audit-log?area=SERVICES", admin),
+                        "$.entries[?(@.subject == '" + itServiceKey
+                                + " / {日付} の点検' && @.action == 'RECURRING_WORK_ADDED')].changes[0].after"))
+                .singleElement()
+                .asString()
+                .startsWith("{日付} の点検 / 毎日 00:00 KEEP ")
+                .endsWith("〜 / 担当 花子");
 
         jdbc.sql("UPDATE recurring_works SET next_run_at = :at::timestamptz WHERE id = :id::uuid")
                 .param("at", at(today))
@@ -76,6 +90,8 @@ class RecurringWorkApiTest extends ApiTest {
                 .update();
         clock.tick();
         clock.tick();
+        assertThat(works.advance(new RecurringWorkId(UUID.fromString(id)), Instant.EPOCH, null))
+                .isFalse();
 
         String summary = today.getYear() + "年" + today.getMonthValue() + "月" + today.getDayOfMonth() + "日 の点検";
         List<String> raised = jdbc.sql("""
@@ -96,6 +112,21 @@ class RecurringWorkApiTest extends ApiTest {
                 .bodyJson()
                 .extractingPath("$.nextRunAt")
                 .isNull();
+        assertThat(readAll(
+                        get("/api/audit-log?area=SERVICES", admin),
+                        "$.entries[?(@.action == 'RECURRING_WORK_CHANGED' && @.subject == '" + itServiceKey
+                                + " / {日付} の点検')].changes[0].after"))
+                .singleElement()
+                .asString()
+                .endsWith("〜 / 停止中 / 担当 花子");
+        assertThat(put(uri() + "/" + id, stopped, lead)).hasStatusOk();
+        assertThat(readAll(
+                        get("/api/audit-log?area=SERVICES", admin),
+                        "$.entries[?(@.action == 'RECURRING_WORK_CHANGED' && @.subject == '" + itServiceKey
+                                + " / {日付} の点検')].changes[0].before"))
+                .singleElement()
+                .asString()
+                .endsWith(" / 担当 花子");
         assertThat(delete(uri() + "/" + id, lead)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(readAll(get(uri(), member), "$[*].id")).isEmpty();
         assertThat(delete(uri() + "/" + id, lead)).hasStatus(HttpStatus.NOT_FOUND);
@@ -155,6 +186,20 @@ class RecurringWorkApiTest extends ApiTest {
         Map<String, Object> unknownType = daily("知らない種類", idOf(memberEmail));
         unknownType.put("requestTypeId", UUID.randomUUID().toString());
         assertThat(post(uri(), unknownType, lead)).hasStatus(HttpStatus.NOT_FOUND);
+
+        jdbc.sql("UPDATE users SET deactivated_at = now() WHERE email = :email")
+                .param("email", aliceEmail)
+                .update();
+        assertThat(post(uri(), daily("止めた人の依頼", idOf(aliceEmail)), lead)).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    @Requirement(id = "R61-1-4", value = "1 つのサービスの定期作業は 50 件まで")
+    void aServiceHoldsAtMostFiftyRecurringWorks() {
+        for (int i = 0; i < 50; i++) {
+            assertThat(post(uri(), daily("点検 " + i, idOf(memberEmail)), lead)).hasStatus(HttpStatus.CREATED);
+        }
+        assertThat(post(uri(), daily("点検 50", idOf(memberEmail)), lead)).hasStatus(HttpStatus.CONFLICT);
     }
 
     private String typeIn(String key) {
