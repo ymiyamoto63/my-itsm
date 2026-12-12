@@ -10,7 +10,6 @@ import com.example.backend.platform.organization.domain.CustomerScope;
 import com.example.backend.platform.team.domain.TeamId;
 import com.example.backend.platform.workflow.domain.StatusId;
 import com.example.backend.platform.workflow.domain.WorkflowStatus;
-import com.example.backend.servicedesk.request.domain.ChangePlan;
 import com.example.backend.servicedesk.request.domain.Label;
 import com.example.backend.servicedesk.request.domain.LabelPrefix;
 import com.example.backend.servicedesk.request.domain.Labels;
@@ -81,10 +80,6 @@ public interface ServiceRequests {
     void addParticipant(RequestId request, UserId participant);
 
     void removeParticipant(RequestId request, UserId participant);
-
-    void planChange(RequestId change, ChangePlan plan);
-
-    List<ServiceRequest> findChangesPlannedBetween(Instant from, Instant to);
 
     List<ServiceRequest> findActiveInItServiceBetween(ItServiceKey itService, Instant from, Instant to);
 

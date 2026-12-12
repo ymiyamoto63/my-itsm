@@ -288,15 +288,6 @@ class PastRequestImportApiTest extends ApiTest {
         bodies.put("DELETE /api/requests/{key}/approval/approvers/{userId}", Map.of());
         bodies.put("PUT /api/requests/{key}/assets", Map.of("assetIds", List.of()));
         bodies.put("PUT /api/requests/{key}/assignee", Map.of("assigneeId", someone));
-        bodies.put(
-                "PUT /api/requests/{key}/change-plan",
-                Map.of(
-                        "start",
-                        time.instant().toString(),
-                        "end",
-                        time.instant().plus(Duration.ofHours(1)).toString(),
-                        "risk",
-                        "LOW"));
         bodies.put("PUT /api/requests/{key}/change-record", Map.of("type", "NORMAL", "rollbackPlan", "戻す"));
         bodies.put("PUT /api/requests/{key}/change-record/review", Map.of("result", "SUCCESS", "notes", ""));
         bodies.put("POST /api/requests/{key}/comments", Map.of("body", "返信", "internal", false));

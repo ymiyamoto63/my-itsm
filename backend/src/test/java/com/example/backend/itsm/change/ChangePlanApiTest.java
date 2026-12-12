@@ -1,4 +1,4 @@
-package com.example.backend.servicedesk.request;
+package com.example.backend.itsm.change;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -51,7 +51,7 @@ class ChangePlanApiTest extends ApiTest {
         assertThat(plan(change, "MEDIUM", at(10), at(12), agent))
                 .hasStatusOk()
                 .bodyJson()
-                .extractingPath("$.changePlan")
+                .extractingPath("$.plan")
                 .isEqualTo(Map.of("risk", "MEDIUM", "start", at(10).toString(), "end", at(12).toString()));
         assertThat(plan(change, "MEDIUM", at(10), at(12), agent)).hasStatusOk();
         assertThat(plan(change, "HIGH", at(10), at(12), agent)).hasStatusOk();
@@ -61,6 +61,7 @@ class ChangePlanApiTest extends ApiTest {
         assertThat(readAll(get("/api/requests/" + change + "/activity", agent), "$[*].change.type"))
                 .containsExactly("CHANGE_PLANNED", "CHANGE_PLANNED");
         assertThat(plan(change, "LOW", at(10), at(12), alice)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get("/api/requests/" + change, agent)).bodyJson().doesNotHavePath("$.changePlan");
     }
 
     @Test
@@ -68,10 +69,7 @@ class ChangePlanApiTest extends ApiTest {
         String change = submit(changeType, alice);
         assertThat(plan(change, "LOW", at(1), at(2), agent)).hasStatusOk();
 
-        assertThat(get("/api/requests/" + change, alice))
-                .bodyJson()
-                .extractingPath("$.changePlan")
-                .isNull();
+        assertThat(get("/api/requests/" + change + "/change-record", alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(readAll(get("/api/requests/" + change + "/activity", alice), "$[*].change.type"))
                 .isEmpty();
     }
@@ -81,17 +79,16 @@ class ChangePlanApiTest extends ApiTest {
         String change = submit(changeType, agent);
         String question = submit(serviceType, alice);
 
-        assertThat(plan(question, "LOW", at(1), at(2), agent)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(plan(question, "LOW", at(1), at(2), agent)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(plan(change, "LOW", at(2), at(2), agent)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(plan(change, "LOW", at(2), at(1), agent)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(plan(change, "LOW", at(0), at(30 * 24), agent)).hasStatusOk();
         assertThat(plan(change, "LOW", at(0), at(30 * 24 + 1), agent)).hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(put("/api/requests/" + change + "/change-plan", Map.of("risk", "LOW"), agent))
+        assertThat(put(
+                        "/api/requests/" + change + "/change-record",
+                        Map.of("type", "NORMAL", "rollbackPlan", "", "plan", Map.of("risk", "LOW")),
+                        agent))
                 .hasStatus(HttpStatus.BAD_REQUEST);
-        assertThat(get("/api/requests/" + question, agent))
-                .bodyJson()
-                .extractingPath("$.changePlan")
-                .isNull();
     }
 
     @Test
@@ -109,17 +106,16 @@ class ChangePlanApiTest extends ApiTest {
         MvcTestResult schedule = schedule(at(0), at(24), agent);
 
         assertThat(schedule).hasStatusOk();
-        assertThat(readAll(schedule, "$[*].request.key")).containsExactly(early, late, apart);
+        assertThat(readAll(schedule, "$[*].key")).containsExactly(early, late, apart);
         assertThat(schedule).bodyJson().extractingPath("$[0].overlaps").isEqualTo(List.of(late));
         assertThat(schedule).bodyJson().extractingPath("$[1].overlaps").isEqualTo(List.of(early));
         assertThat(schedule).bodyJson().extractingPath("$[2].overlaps").isEqualTo(List.of());
-        assertThat(readAll(schedule(at(14), at(16), agent), "$[*].request.key")).containsExactly(late);
+        assertThat(readAll(schedule(at(14), at(16), agent), "$[*].key")).containsExactly(late);
 
         handOnlyTo(itServiceKey, List.of("change.agent@example.com"), admin);
         RequestPostProcessor outsider = signedIn("change.outsider@example.com", "別の担当者", "AGENT");
-        assertThat(readAll(schedule(at(0), at(24), agent), "$[*].request.key")).containsExactly(early, late, apart);
-        assertThat(readAll(schedule(at(0), at(24), outsider), "$[*].request.key"))
-                .doesNotContain(early, late, apart);
+        assertThat(readAll(schedule(at(0), at(24), agent), "$[*].key")).containsExactly(early, late, apart);
+        assertThat(readAll(schedule(at(0), at(24), outsider), "$[*].key")).doesNotContain(early, late, apart);
     }
 
     @Test
@@ -225,8 +221,14 @@ class ChangePlanApiTest extends ApiTest {
 
     private MvcTestResult plan(String key, String risk, Instant start, Instant end, RequestPostProcessor as) {
         return put(
-                "/api/requests/" + key + "/change-plan",
-                Map.of("risk", risk, "start", start.toString(), "end", end.toString()),
+                "/api/requests/" + key + "/change-record",
+                Map.of(
+                        "type",
+                        "NORMAL",
+                        "rollbackPlan",
+                        "",
+                        "plan",
+                        Map.of("risk", risk, "start", start.toString(), "end", end.toString())),
                 as);
     }
 

@@ -80,9 +80,6 @@ erDiagram
 | 共有先の組織 | `shared_with` | この組織のメンバーにも依頼を見せる。組織を消すと空になる |
 | ステータス | `status_id` | 同じサービスのステータス |
 | 作業の分類 | `work_category` | 依頼を作ったときのリクエストタイプの分類 |
-| 変更のリスク | `change_risk` | 変更だけが持つ。`LOW`・`MEDIUM`・`HIGH` |
-| 変更の開始予定 | `planned_start` | リスクと開始・終了予定は組で持つ |
-| 変更の終了予定 | `planned_end` | 開始予定より後 |
 | 担当チーム | `team_id` | チームを消すと空になる |
 | 共有先の顧客企業 | `shared_with_company` | この顧客企業のすべての組織のメンバーにも依頼を見せる。共有先の組織とどちらか一方だけ。企業を消すと空になる |
 | SLA のプラン | `plan_id` | 依頼を作ったときに、報告者に効いていた契約のうち、いちばん上位のプラン。あとで契約を変えても変わらない。プランを消すと空になる |
@@ -758,29 +755,22 @@ erDiagram
 | 14 | `shared_with` | 共有先の組織 | `uuid` | NULL |  | FK |
 | 15 | `status_id` | ステータス | `uuid` | NOT NULL |  | FK |
 | 16 | `work_category` | 作業の分類 | `text` | NOT NULL | `'SERVICE_REQUEST'::text` |  |
-| 17 | `change_risk` | 変更のリスク | `text` | NULL |  |  |
-| 18 | `planned_start` | 変更の開始予定 | `timestamp with time zone` | NULL |  |  |
-| 19 | `planned_end` | 変更の終了予定 | `timestamp with time zone` | NULL |  |  |
-| 20 | `team_id` | 担当チーム | `uuid` | NULL |  | FK |
-| 21 | `shared_with_company` | 共有先の顧客企業 | `uuid` | NULL |  | FK |
-| 22 | `plan_id` | SLA のプラン | `uuid` | NULL |  | FK |
-| 23 | `contract_id` | 適用した契約 | `uuid` | NULL |  | FK |
-| 24 | `original_key` | 元の番号 | `text` | NULL |  |  |
-| 25 | `original_reporter` | 元の報告者 | `text` | NULL |  |  |
-| 26 | `original_customer` | 元の顧客 | `text` | NULL |  |  |
-| 27 | `original_assignee` | 元の担当者 | `text` | NULL |  |  |
+| 17 | `team_id` | 担当チーム | `uuid` | NULL |  | FK |
+| 18 | `shared_with_company` | 共有先の顧客企業 | `uuid` | NULL |  | FK |
+| 19 | `plan_id` | SLA のプラン | `uuid` | NULL |  | FK |
+| 20 | `contract_id` | 適用した契約 | `uuid` | NULL |  | FK |
+| 21 | `original_key` | 元の番号 | `text` | NULL |  |  |
+| 22 | `original_reporter` | 元の報告者 | `text` | NULL |  |  |
+| 23 | `original_customer` | 元の顧客 | `text` | NULL |  |  |
+| 24 | `original_assignee` | 元の担当者 | `text` | NULL |  |  |
 
 制約
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
 | `service_requests_answers_is_array` | 検査 |  | `CHECK ((jsonb_typeof(answers) = 'array'::text))` |
-| `service_requests_change_ends_after_it_starts` | 検査 |  | `CHECK ((planned_end > planned_start))` |
-| `service_requests_change_plan_is_whole` | 検査 |  | `CHECK ((((change_risk IS NULL) = (planned_start IS NULL)) AND ((planned_start IS NULL) = (planned_end IS NULL))))` |
-| `service_requests_change_risk_is_known` | 検査 |  | `CHECK ((change_risk = ANY (ARRAY['LOW'::text, 'MEDIUM'::text, 'HIGH'::text])))` |
 | `service_requests_imported_from_the_migration_account` | 検査 |  | `CHECK (((original_key IS NOT NULL) = (reporter_id = '00000000-0000-4000-8000-000000000001'::uuid)))` |
 | `service_requests_number_is_positive` | 検査 |  | `CHECK ((number > 0))` |
-| `service_requests_only_changes_are_planned` | 検査 |  | `CHECK (((change_risk IS NULL) OR (work_category = 'CHANGE'::text)))` |
 | `service_requests_original_fits` | 検査 |  | `CHECK ((((char_length(original_key) >= 1) AND (char_length(original_key) <= 100)) AND (char_length(original_reporter) <= 255) AND (char_length(original_customer) <= 255) AND (char_length(original_assignee) <= 255)))` |
 | `service_requests_original_only_when_imported` | 検査 |  | `CHECK (((original_key IS NOT NULL) OR ((original_reporter IS NULL) AND (original_customer IS NULL) AND (original_assignee IS NULL))))` |
 | `service_requests_priority_is_known` | 検査 |  | `CHECK ((priority = ANY (ARRAY['HIGHEST'::text, 'HIGH'::text, 'MEDIUM'::text, 'LOW'::text, 'LOWEST'::text])))` |
@@ -807,7 +797,6 @@ erDiagram
 | `service_requests_original_key` | 一意 |  | `btree (service_id, original_key) WHERE (original_key IS NOT NULL)` |
 | `service_requests_pkey` | 一意 | 制約 | `btree (id)` |
 | `service_requests_plan` |  |  | `btree (plan_id)` |
-| `service_requests_planned_start` |  |  | `btree (planned_start) WHERE (planned_start IS NOT NULL)` |
 | `service_requests_reporter` |  |  | `btree (reporter_id, created_at DESC)` |
 | `service_requests_request_type_in_same_service_idx` |  |  | `btree (request_type_id, service_id)` |
 | `service_requests_service_number_key` | 一意 |  | `btree (service_id, number)` |

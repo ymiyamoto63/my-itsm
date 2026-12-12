@@ -34,10 +34,10 @@ test('a change planned outside the maintenance window of an affected customer is
     .getByRole('region', { name: '影響するサービス' })
     .getByLabel('サービスを付ける')
     .selectOption({ label: 'ネットワーク' })
-  const card = page.getByRole('region', { name: '変更の予定' })
+  const card = page.getByRole('region', { name: '変更', exact: true })
   await card.getByLabel('開始').fill(`${day}T10:00`)
   await card.getByLabel('終了').fill(`${day}T11:00`)
-  await card.getByRole('button', { name: '予定を保存' }).click()
+  await card.getByRole('button', { name: '保存', exact: true }).click()
   const customers = card.getByRole('group', { name: '顧客のメンテナンスの時間帯' })
   await expect(customers.getByRole('listitem').filter({ hasText: 'サンプル商事' })).toContainText(
     '時間帯の外です',

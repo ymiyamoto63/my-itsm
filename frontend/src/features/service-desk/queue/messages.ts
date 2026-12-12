@@ -113,21 +113,6 @@ export const queueMessages = {
       failed:
         '関連付けられませんでした。キー、関係に合う作業の種類か、すでに関連付けていないか、重複として閉じるなら元の依頼が解決済みでないかを確かめてください。',
     },
-    changePlan: {
-      title: '変更の予定',
-      lead: 'リスクと実施する時間帯を決めます。時間帯は {days} 日までです。',
-      risk: 'リスク',
-      start: '開始',
-      end: '終了',
-      save: '予定を保存',
-      saved: '保存しました',
-      problems: {
-        endsBeforeStart: '終了は開始より後にしてください。',
-        tooLong: '時間帯は {days} 日までにしてください。',
-      },
-      overlaps: '同じ時間帯に {count} 件の変更があります',
-      overlapHint: '{from} 〜 {to} に重なる変更です。影響し合わないか確かめてください。',
-    },
     schedule: {
       nav: '変更の予定',
       title: '変更の予定',

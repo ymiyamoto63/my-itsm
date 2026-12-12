@@ -23,8 +23,6 @@ import com.example.backend.platform.workflow.domain.WorkflowStatus;
 import com.example.backend.servicedesk.delegation.domain.ApprovalDelegation;
 import com.example.backend.servicedesk.request.application.ServiceRequests;
 import com.example.backend.servicedesk.request.domain.Answer;
-import com.example.backend.servicedesk.request.domain.ChangePlan;
-import com.example.backend.servicedesk.request.domain.ChangeRisk;
 import com.example.backend.servicedesk.request.domain.DayCount;
 import com.example.backend.servicedesk.request.domain.ImportedOrigin;
 import com.example.backend.servicedesk.request.domain.Label;
@@ -122,7 +120,6 @@ class JdbcServiceRequests implements ServiceRequests {
                     JOIN workflow_statuses approved ON approved.id = a.approved_status_id
                     JOIN workflow_statuses declined ON declined.id = a.declined_status_id
                     WHERE a.request_id = r.id AND a.status_id = r.status_id) AS approval,
-                   r.change_risk, r.planned_start, r.planned_end,
                    (SELECT COALESCE(string_agg(rl.label, ' '), '')
                     FROM request_labels rl WHERE rl.request_id = r.id) AS labels,
                    r.created_at, r.updated_at,
@@ -290,9 +287,6 @@ class JdbcServiceRequests implements ServiceRequests {
                         SET service_id = :to, number = allocated.request_counter,
                             request_type_id = :type, request_type_name = :typeName, work_category = :category,
                             status_id = initial.id, assignee_id = NULL, team_id = NULL,
-                            change_risk = CASE WHEN :category = 'CHANGE' THEN r.change_risk END,
-                            planned_start = CASE WHEN :category = 'CHANGE' THEN r.planned_start END,
-                            planned_end = CASE WHEN :category = 'CHANGE' THEN r.planned_end END,
                             contract_id = NULL, plan_id = NULL, updated_at = :now
                         FROM allocated
                         JOIN workflow_statuses initial ON initial.service_id = :to AND initial.initial
@@ -669,33 +663,6 @@ class JdbcServiceRequests implements ServiceRequests {
     }
 
     @Override
-    public void planChange(RequestId change, ChangePlan plan) {
-        jdbc.sql("""
-                        UPDATE service_requests
-                        SET change_risk = :risk, planned_start = :start, planned_end = :end, updated_at = :now
-                        WHERE id = :id
-                        """)
-                .param("now", OffsetDateTime.now(clock))
-                .param("id", change.value())
-                .param("risk", plan.risk().name())
-                .param("start", OffsetDateTime.ofInstant(plan.start(), ZoneOffset.UTC))
-                .param("end", OffsetDateTime.ofInstant(plan.end(), ZoneOffset.UTC))
-                .update();
-    }
-
-    @Override
-    public List<ServiceRequest> findChangesPlannedBetween(Instant from, Instant to) {
-        return jdbc.sql(SELECT + """
-                        WHERE r.planned_start < :to AND r.planned_end > :from
-                        ORDER BY r.planned_start, r.id
-                        """)
-                .param("from", OffsetDateTime.ofInstant(from, ZoneOffset.UTC))
-                .param("to", OffsetDateTime.ofInstant(to, ZoneOffset.UTC))
-                .query(this::map)
-                .list();
-    }
-
-    @Override
     public List<ServiceRequest> findActiveInItServiceBetween(ItServiceKey itService, Instant from, Instant to) {
         return jdbc.sql(SELECT + """
                         WHERE p.key = :itService AND r.created_at < :to AND r.updated_at >= :from
@@ -906,7 +873,6 @@ class JdbcServiceRequests implements ServiceRequests {
                         .map(row -> new Participant(new UserId(row.id()), row.displayName()))
                         .toList(),
                 approval == null ? null : pendingApproval(json.readValue(approval, ApprovalRow.class)),
-                changePlan(rs),
                 Labels.parse(rs.getString("labels")),
                 rs.getObject("created_at", OffsetDateTime.class).toInstant(),
                 rs.getObject("updated_at", OffsetDateTime.class).toInstant(),
@@ -922,16 +888,6 @@ class JdbcServiceRequests implements ServiceRequests {
                         rs.getString("original_reporter"),
                         rs.getString("original_customer"),
                         rs.getString("original_assignee"));
-    }
-
-    private static @Nullable ChangePlan changePlan(ResultSet rs) throws SQLException {
-        String risk = rs.getString("change_risk");
-        return risk == null
-                ? null
-                : new ChangePlan(
-                        ChangeRisk.valueOf(risk),
-                        rs.getObject("planned_start", OffsetDateTime.class).toInstant(),
-                        rs.getObject("planned_end", OffsetDateTime.class).toInstant());
     }
 
     private static PendingApproval pendingApproval(ApprovalRow row) {

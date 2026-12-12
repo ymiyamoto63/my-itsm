@@ -655,10 +655,12 @@ interface Schemas {
     start: string
   }
   "com.example.backend.itsm.change.web.ChangeRecordController.ChangeRecordBody": {
+    plan?: Schemas["com.example.backend.itsm.change.web.ChangeRecordController.PlanBody"] | null
     rollbackPlan: string
     type: "STANDARD" | "NORMAL" | "EMERGENCY"
   }
   "com.example.backend.itsm.change.web.ChangeRecordController.ChangeRecordResponse": {
+    plan?: Schemas["com.example.backend.itsm.change.web.ChangeRecordController.PlanBody"] | null
     review?: Schemas["com.example.backend.itsm.change.web.ChangeRecordController.ChangeReviewBody"] | null
     rollbackPlan: string
     type: "STANDARD" | "NORMAL" | "EMERGENCY"
@@ -666,6 +668,22 @@ interface Schemas {
   "com.example.backend.itsm.change.web.ChangeRecordController.ChangeReviewBody": {
     notes: string
     result: "SUCCESS" | "PARTIAL" | "FAILED"
+  }
+  "com.example.backend.itsm.change.web.ChangeRecordController.PlanBody": {
+    end: string
+    risk: "LOW" | "MEDIUM" | "HIGH"
+    start: string
+  }
+  "com.example.backend.itsm.change.web.ChangeRecordController.ScheduledChangeResponse": {
+    key: string
+    overlaps: (string)[]
+    plan: Schemas["com.example.backend.itsm.change.web.ChangeRecordController.PlanBody"]
+    status: Schemas["com.example.backend.itsm.change.web.ChangeRecordController.Status"]
+    summary: string
+  }
+  "com.example.backend.itsm.change.web.ChangeRecordController.Status": {
+    category: "WAITING_FOR_SUPPORT" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "WAITING_FOR_VENDOR" | "RESOLVED" | "CLOSED"
+    name: string
   }
   "com.example.backend.itsm.maintenancewindow.web.MaintenanceWindowController.AffectedCompanyResponse": {
     fits?: boolean | null
@@ -1514,11 +1532,6 @@ interface Schemas {
     image: boolean
     size: number
   }
-  "com.example.backend.servicedesk.request.web.ChangePlanRequest": {
-    end: string
-    risk: "LOW" | "MEDIUM" | "HIGH"
-    start: string
-  }
   "com.example.backend.servicedesk.request.web.CommentRequest": {
     attachmentIds?: (string)[] | null
     body: string
@@ -1569,7 +1582,6 @@ interface Schemas {
     answers: (Schemas["com.example.backend.servicedesk.request.web.RequestResponse.Answer"])[]
     approval?: Schemas["com.example.backend.servicedesk.request.web.RequestResponse.Approval"] | null
     assignee?: Schemas["com.example.backend.servicedesk.request.web.ParticipantResponse"] | null
-    changePlan?: Schemas["com.example.backend.servicedesk.request.web.RequestResponse.ChangePlanResponse"] | null
     createdAt: string
     details: string
     itServiceKey: string
@@ -1603,11 +1615,6 @@ interface Schemas {
     delegations: (Schemas["com.example.backend.servicedesk.request.web.RequestResponse.Delegation"])[]
     needed: number
   }
-  "com.example.backend.servicedesk.request.web.RequestResponse.ChangePlanResponse": {
-    end: string
-    risk: "LOW" | "MEDIUM" | "HIGH"
-    start: string
-  }
   "com.example.backend.servicedesk.request.web.RequestResponse.Delegation": {
     approverId: string
     delegate: Schemas["com.example.backend.servicedesk.request.web.ParticipantResponse"]
@@ -1625,10 +1632,6 @@ interface Schemas {
   "com.example.backend.servicedesk.request.web.RequestResponse.Team": {
     id: string
     name: string
-  }
-  "com.example.backend.servicedesk.request.web.ScheduledChangeResponse": {
-    overlaps: (string)[]
-    request: Schemas["com.example.backend.servicedesk.request.web.RequestResponse"]
   }
   "com.example.backend.servicedesk.request.web.SlaResponse": {
     clocks: (Schemas["com.example.backend.servicedesk.request.web.SlaResponse.Clock"])[]
@@ -2355,7 +2358,7 @@ export interface Operations {
       to: string
     }
     body: never
-    response: (Schemas["com.example.backend.servicedesk.request.web.ScheduledChangeResponse"])[]
+    response: (Schemas["com.example.backend.itsm.change.web.ChangeRecordController.ScheduledChangeResponse"])[]
   }
   "GET /api/contract-parties": {
     path: never
@@ -3071,14 +3074,6 @@ export interface Operations {
     query: never
     body: never
     response: (Schemas["com.example.backend.servicedesk.request.web.AttachmentResponse"])[]
-  }
-  "PUT /api/requests/{key}/change-plan": {
-    path: {
-      key: string
-    }
-    query: never
-    body: Schemas["com.example.backend.servicedesk.request.web.ChangePlanRequest"]
-    response: Schemas["com.example.backend.servicedesk.request.web.RequestResponse"]
   }
   "GET /api/requests/{key}/change-record": {
     path: {

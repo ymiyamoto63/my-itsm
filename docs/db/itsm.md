@@ -51,7 +51,7 @@ erDiagram
 
 ### 変更の記録 (`change_records`)
 
-変更の依頼の種類と、元へ戻す手順と、実施後のレビュー。依頼ごとに 1 件。標準の変更かどうかはリクエストタイプで決まり、ここには持たない。
+変更の依頼の種類、リスクと実施の時間帯、元へ戻す手順、実施後のレビュー。依頼ごとに 1 件。標準の変更かどうかはリクエストタイプで決まり、ここには持たない。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
@@ -60,6 +60,9 @@ erDiagram
 | 切り戻し計画 | `rollback_plan` | うまくいかなかったときに元へ戻す手順。空なら未記入 |
 | 結果 | `result` | 実施後のレビューの結果。`SUCCESS`・`PARTIAL`・`FAILED`。空ならまだレビューしていない |
 | 振り返り | `review_notes` | 実施後のレビューの文章。結果が成功でないときは必須 (アプリが検査)。結果が空なら空 |
+| リスク | `risk` | `LOW`・`MEDIUM`・`HIGH`。リスクと開始・終了の予定は組で持ち、空なら予定は未定 |
+| 開始の予定 | `planned_start` | |
+| 終了の予定 | `planned_end` | 開始より後で、開始から 30 日まで (30 日まではアプリが確かめる) |
 
 ## 影響するサービス
 
@@ -234,13 +237,19 @@ erDiagram
 | 3 | `rollback_plan` | 切り戻し計画 | `text` | NOT NULL |  |  |
 | 4 | `result` | 結果 | `text` | NULL |  |  |
 | 5 | `review_notes` | 振り返り | `text` | NOT NULL | `''::text` |  |
+| 6 | `risk` | リスク | `text` | NULL |  |  |
+| 7 | `planned_start` | 開始の予定 | `timestamp with time zone` | NULL |  |  |
+| 8 | `planned_end` | 終了の予定 | `timestamp with time zone` | NULL |  |  |
 
 制約
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
+| `change_records_ends_after_it_starts` | 検査 |  | `CHECK ((planned_end > planned_start))` |
+| `change_records_plan_is_whole` | 検査 |  | `CHECK ((((risk IS NULL) = (planned_start IS NULL)) AND ((planned_start IS NULL) = (planned_end IS NULL))))` |
 | `change_records_result_is_known` | 検査 |  | `CHECK ((result = ANY (ARRAY['SUCCESS'::text, 'PARTIAL'::text, 'FAILED'::text])))` |
 | `change_records_review_notes_need_a_result` | 検査 |  | `CHECK (((result IS NOT NULL) OR (review_notes = ''::text)))` |
+| `change_records_risk_is_known` | 検査 |  | `CHECK ((risk = ANY (ARRAY['LOW'::text, 'MEDIUM'::text, 'HIGH'::text])))` |
 | `change_records_request_id_fkey` | 外部キー | [`service_requests`](servicedesk.md#service_requests) [servicedesk] | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
 | `change_records_pkey` | 主キー |  | `PRIMARY KEY (request_id)` |
 
@@ -249,6 +258,7 @@ erDiagram
 | 名前 | 一意 | 制約の索引 | 定義 |
 | --- | --- | --- | --- |
 | `change_records_pkey` | 一意 | 制約 | `btree (request_id)` |
+| `change_records_planned_start` |  |  | `btree (planned_start) WHERE (planned_start IS NOT NULL)` |
 
 ### 影響するサービス の表
 

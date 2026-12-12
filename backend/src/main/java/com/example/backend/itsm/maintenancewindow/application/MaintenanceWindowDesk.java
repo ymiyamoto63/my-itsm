@@ -4,6 +4,9 @@ import com.example.backend.configuration.contract.application.Contracts;
 import com.example.backend.configuration.contract.domain.Contract;
 import com.example.backend.configuration.servicecatalog.domain.CatalogEntry;
 import com.example.backend.itsm.affectedservice.application.AffectedServices;
+import com.example.backend.itsm.change.application.ChangeRecords;
+import com.example.backend.itsm.change.domain.ChangePlan;
+import com.example.backend.itsm.change.domain.ChangeRecord;
 import com.example.backend.itsm.maintenancewindow.domain.AffectedCompany;
 import com.example.backend.itsm.maintenancewindow.domain.MaintenanceWindows;
 import com.example.backend.itsm.maintenancewindow.domain.MaintenanceWindowsChanged;
@@ -17,7 +20,6 @@ import com.example.backend.platform.organization.domain.CustomerScope;
 import com.example.backend.platform.organization.domain.CustomerScopeId;
 import com.example.backend.platform.organization.domain.OrganizationId;
 import com.example.backend.servicedesk.request.application.RequestChanges;
-import com.example.backend.servicedesk.request.domain.ChangePlan;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.application.StaffOnly;
@@ -45,6 +47,7 @@ public class MaintenanceWindowDesk {
     private final CompanyMaintenanceWindows windows;
     private final CustomerCompanies companies;
     private final RequestChanges changes;
+    private final ChangeRecords records;
     private final AffectedServices affectedServices;
     private final Contracts contracts;
     private final ItServiceReach reach;
@@ -55,6 +58,7 @@ public class MaintenanceWindowDesk {
             CompanyMaintenanceWindows windows,
             CustomerCompanies companies,
             RequestChanges changes,
+            ChangeRecords records,
             AffectedServices affectedServices,
             Contracts contracts,
             ItServiceReach reach,
@@ -63,6 +67,7 @@ public class MaintenanceWindowDesk {
         this.windows = windows;
         this.companies = companies;
         this.changes = changes;
+        this.records = records;
         this.affectedServices = affectedServices;
         this.contracts = contracts;
         this.reach = reach;
@@ -92,7 +97,8 @@ public class MaintenanceWindowDesk {
 
     @Transactional(readOnly = true)
     public List<AffectedCompany> affectedBy(RequestKey key, User viewer) {
-        ChangePlan plan = changes.get(key).changePlan();
+        ChangePlan plan =
+                records.find(changes.get(key).id()).map(ChangeRecord::plan).orElse(null);
         ZoneId zone = BusinessCalendar.standard().zone();
         LocalDate first = plan == null
                 ? LocalDate.now(clock.withZone(zone))
