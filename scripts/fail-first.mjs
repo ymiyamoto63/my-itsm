@@ -45,3 +45,30 @@ export function failFirstOutcome(tests, { compiled, results }) {
   }
   return { problems, lines }
 }
+
+const plainName = (name) => name.replace(/[([{].*$/s, '').trim()
+const simpleClassName = (className) => className.split('.').pop().split('$')[0]
+const attribute = (tag, name) => new RegExp(`\\b${name}="([^"]*)"`).exec(tag)?.[1]
+const unescapeXml = (text) =>
+  text.replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+
+function worse(a, b) {
+  const order = ['failed', 'skipped', 'passed']
+  return order.indexOf(a) <= order.indexOf(b) ? a : b
+}
+
+function record(results, key, status) {
+  results.set(key, results.has(key) ? worse(results.get(key), status) : status)
+}
+
+export function readSurefire(xml, results) {
+  for (const match of xml.matchAll(/<testcase\b([^>]*?)(\/>|>([\s\S]*?)<\/testcase>)/g)) {
+    const className = attribute(match[1], 'classname')
+    const name = attribute(match[1], 'name')
+    if (className === undefined || name === undefined) continue
+    const body = match[3] ?? ''
+    const status = /<(?:failure|error)\b/.test(body) ? 'failed' : /<skipped\b/.test(body) ? 'skipped' : 'passed'
+    record(results, `${simpleClassName(className)}#${plainName(unescapeXml(name))}`, status)
+  }
+}
+
