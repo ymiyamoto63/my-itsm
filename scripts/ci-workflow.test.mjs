@@ -7,7 +7,7 @@ const job = (name, ...lines) => [`  ${name}:`, '    runs-on: ubuntu-latest', ...
 const gate = (...needs) => job('ci-passed', `    needs: [${needs.join(', ')}]`)
 const problemsOf = (jobs, checkScripts = [], documents = {}) => workflowProblems({ workflow: workflow(jobs), checkScripts, documents })
 
-const warmer = ['      - uses: actions/cache@abc # v6', '          key: maven-k', '      - run: ./mvnw verify']
+const warmer = ['      - uses: actions/cache@abc # v6', '          key: maven-k', '          restore-keys: maven-', '      - run: ./mvnw verify']
 const restore = (key = 'maven-k', failOnMiss = true) => [
   '      - uses: actions/cache/restore@abc # v6',
   `          key: ${key}`,
@@ -44,6 +44,13 @@ test('rejects a Maven job that does not restore exactly the cache the backend jo
   assert.deepEqual(withMutation('      - run: ./mvnw pitest'), [missing])
   assert.deepEqual(withMutation(...restore('maven-other')), [missing])
   assert.deepEqual(withMutation(...restore('maven-k', false)), [missing])
+})
+
+test('rejects a Maven cache of the backend job without restore-keys, so that a changed pom.xml downloads everything again', () => {
+  const bare = warmer.filter((line) => !line.includes('restore-keys'))
+  assert.deepEqual(problemsOf([...job('backend', ...bare), ...gate('backend')]), [
+    'ジョブ backend の Maven のキャッシュに restore-keys がない (pom.xml を変えるたびに空のキャッシュで Maven Central からすべて取り、429 で落ちる)',
+  ])
 })
 
 test('rejects the setup-java Maven cache, which is never saved again once its key exists', () => {

@@ -16,7 +16,7 @@ function jobsOf(workflow) {
     if (!inJobs) continue
     const job = /^ {2}([\w-]+):\s*$/.exec(line)
     if (job) {
-      current = { needs: [], setupJavaCache: false, runsMaven: false, cacheStep: null, savedKey: null, restoredKey: null, failsOnMiss: false }
+      current = { needs: [], setupJavaCache: false, runsMaven: false, cacheStep: null, savedKey: null, savedRestoreKeys: false, restoredKey: null, failsOnMiss: false }
       jobs.set(job[1], current)
       continue
     }
@@ -30,6 +30,7 @@ function jobsOf(workflow) {
     const key = /^\s+key:\s*(.+?)\s*$/.exec(line)
     if (key && current.cacheStep === 'save') current.savedKey = key[1]
     if (key && current.cacheStep === 'restore') current.restoredKey = key[1]
+    if (/^\s+restore-keys:/.test(line) && current.cacheStep === 'save') current.savedRestoreKeys = true
     if (/^\s+fail-on-cache-miss:\s*true\s*$/.test(line)) current.failsOnMiss = true
   }
   return jobs
@@ -47,6 +48,9 @@ export function workflowProblems({ workflow, checkScripts, documents }) {
     }
   }
   const warmer = jobs.get(MAVEN_CACHE_WARMER)
+  if (warmer?.savedKey && !warmer.savedRestoreKeys) {
+    problems.push(`ジョブ ${MAVEN_CACHE_WARMER} の Maven のキャッシュに restore-keys がない (pom.xml を変えるたびに空のキャッシュで Maven Central からすべて取り、429 で落ちる)`)
+  }
   for (const [name, job] of jobs) {
     if (job.setupJavaCache) {
       problems.push(`ジョブ ${name} が setup-java の cache: maven を使う (キーがあると保存し直さないので、後から取ったプラグインがキャッシュに入らない)`)
