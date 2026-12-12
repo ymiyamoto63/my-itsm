@@ -1,8 +1,5 @@
 package com.example.backend.servicedesk.request.application;
 
-import com.example.backend.platform.identity.application.UserAccount;
-import com.example.backend.platform.identity.application.Users;
-import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
@@ -26,37 +23,28 @@ public class ParticipantRoster {
     private final RequestPortal portal;
     private final ServiceRequests requests;
     private final Organizations organizations;
-    private final Users users;
     private final ItServiceReach reach;
 
     public ParticipantRoster(
-            RequestPortal portal,
-            ServiceRequests requests,
-            Organizations organizations,
-            Users users,
-            ItServiceReach reach) {
+            RequestPortal portal, ServiceRequests requests, Organizations organizations, ItServiceReach reach) {
         this.portal = portal;
         this.requests = requests;
         this.organizations = organizations;
-        this.users = users;
         this.reach = reach;
     }
 
     @Transactional
-    public List<Participant> add(User actor, RequestKey key, EmailAddress email) {
+    public List<Participant> add(User actor, RequestKey key, User added) {
         ServiceRequest request = managedBy(actor, key);
         if (request.isImported()) {
             throw new ConflictException(key.value() + " is a record imported from a former system");
         }
-        User added = users.findAccountByEmail(email)
-                .map(UserAccount::user)
-                .orElseThrow(() -> new InvalidInputException("no user " + email.value()));
         if (!request.mayTakePart(
                 added,
                 organizations.membershipsOf(request.reporter().id()),
                 organizations.membershipsOf(added.id()),
                 reach.admits(added, key.itService()))) {
-            throw new InvalidInputException(email.value() + " cannot take part in " + key.value());
+            throw new InvalidInputException(added.email().value() + " cannot take part in " + key.value());
         }
         if (!request.participates(added) && !request.hasRoomForParticipants(1)) {
             throw new InvalidInputException(

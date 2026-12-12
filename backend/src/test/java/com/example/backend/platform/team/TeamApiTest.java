@@ -271,6 +271,7 @@ class TeamApiTest extends ApiTest {
 
         assertThat(readAll(get("/api/services/" + sibling + "/teams", agent), "$[*].id"))
                 .containsExactly(shared);
+        assertThat(readAll(get(teams, agent), "$[*].id")).containsExactly(shared);
 
         String other =
                 read(post("/api/departments", Map.of("name", "隣の移る先 " + sibling, "members", List.of()), admin), "$.id");

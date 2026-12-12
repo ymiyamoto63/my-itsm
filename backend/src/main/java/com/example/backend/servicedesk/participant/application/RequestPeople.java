@@ -1,5 +1,6 @@
 package com.example.backend.servicedesk.participant.application;
 
+import com.example.backend.platform.identity.application.UserAccount;
 import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.EmailAddress;
 import com.example.backend.platform.identity.domain.Participant;
@@ -15,6 +16,7 @@ import com.example.backend.shared.domain.ForbiddenException;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,8 +44,9 @@ public class RequestPeople {
 
     @Transactional
     public List<RequestPerson> add(User actor, RequestKey key, EmailAddress email) {
-        if (users.findAccountByEmail(email).isPresent()) {
-            List<Participant> now = participants.add(actor, key, email);
+        Optional<UserAccount> account = users.findAccountByEmail(email);
+        if (account.isPresent()) {
+            List<Participant> now = participants.add(actor, key, account.get().user());
             return combined(now, mailCopies.of(portal.get(actor, key).id()));
         }
         ServiceRequest request = managedBy(actor, key);
