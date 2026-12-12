@@ -138,9 +138,6 @@ COMMENT ON COLUMN teams.last_assigned_id IS '最後に割り当てた人: 順番
 COMMENT ON TABLE team_members IS 'チームのメンバー';
 COMMENT ON COLUMN team_members.team_id IS 'チーム';
 COMMENT ON COLUMN team_members.user_id IS 'メンバー';
-COMMENT ON TABLE request_type_teams IS 'リクエストタイプの担当チーム: そのリクエストタイプで作った依頼を自動で割り当てるチーム。リクエストタイプごとに 1 つまで。';
-COMMENT ON COLUMN request_type_teams.request_type_id IS 'リクエストタイプ: チームの主管部のサービスのリクエストタイプだけ。サービスを別の主管部に移すと外れる';
-COMMENT ON COLUMN request_type_teams.team_id IS 'チーム';
 COMMENT ON TABLE department_calendars IS '営業カレンダー: 主管部ごとに 1 つ。主管部を作ると、平日 9 時から 18 時 (日本時間) で作られる。';
 COMMENT ON COLUMN department_calendars.department_id IS '主管部';
 COMMENT ON COLUMN department_calendars.time_zone IS 'タイムゾーン: 営業時間と休日を解釈するタイムゾーン (`Asia/Tokyo` など)。契約の有効期間の今日もこのタイムゾーンで決める';

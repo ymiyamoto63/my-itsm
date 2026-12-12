@@ -13,11 +13,6 @@ export const teamMessages = {
     assignment: '担当者の割り当て',
     assignmentHint:
       '依頼にこのチームを付けたとき、担当者がいなければ、ログインできるメンバーから自動で選びます。',
-    requestTypes: '受け持つリクエストタイプ',
-    requestTypesHint:
-      '主管部のサービスのリクエストタイプから選びます。これらのリクエストタイプで届いた依頼に、このチームを担当チームとして付けます。1 つのリクエストタイプを受け持つのは 1 チームだけです。',
-    requestTypeOf: '{service}: {type}',
-    handles: '受け持ち: {types}',
     assignments: {
       MANUAL: '自動で割り当てない',
       ROUND_ROBIN: 'メンバーに順番に割り当てる',

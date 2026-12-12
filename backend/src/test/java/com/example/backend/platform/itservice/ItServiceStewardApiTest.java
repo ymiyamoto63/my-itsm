@@ -57,8 +57,7 @@ class ItServiceStewardApiTest extends ApiTest {
     void theLeadOfAnotherDepartmentChangesNothingOfThisOne() {
         String service = "/api/services/" + itServiceKey;
         String department = departmentPathOf(itServiceKey);
-        Map<String, Object> team =
-                Map.of("name", "一次対応", "memberIds", List.of(), "assignment", "MANUAL", "requestTypeIds", List.of());
+        Map<String, Object> team = Map.of("name", "一次対応", "memberIds", List.of(), "assignment", "MANUAL");
         String teamId = read(post(department + "/teams", team, lead), "$.id");
         Map<String, Object> onCall = Map.of(
                 "firstHandoff",
@@ -154,15 +153,8 @@ class ItServiceStewardApiTest extends ApiTest {
     @Test
     void theLeadChangesTheTeamsOnCallAndHoursOfTheDepartment() {
         String department = departmentPathOf(itServiceKey);
-        Map<String, Object> team = Map.of(
-                "name",
-                "一次対応",
-                "memberIds",
-                List.of(idOf(leadEmail)),
-                "assignment",
-                "MANUAL",
-                "requestTypeIds",
-                List.of());
+        Map<String, Object> team =
+                Map.of("name", "一次対応", "memberIds", List.of(idOf(leadEmail)), "assignment", "MANUAL");
         assertThat(post(department + "/teams", team, lead)).hasStatus(HttpStatus.CREATED);
         assertThat(post(department + "/teams", team, member)).hasStatus(HttpStatus.FORBIDDEN);
 
@@ -197,8 +189,7 @@ class ItServiceStewardApiTest extends ApiTest {
                 conditions,
                 "actions",
                 List.of(Map.of("type", "COMMENT", "body", "受付", "internal", false)));
-        Map<String, Object> team =
-                Map.of("name", "一次対応", "memberIds", List.of(), "assignment", "MANUAL", "requestTypeIds", List.of());
+        Map<String, Object> team = Map.of("name", "一次対応", "memberIds", List.of(), "assignment", "MANUAL");
 
         assertThat(put(service, details, member)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(delete(service + "/request-types" + missing, member)).hasStatus(HttpStatus.FORBIDDEN);
@@ -225,8 +216,7 @@ class ItServiceStewardApiTest extends ApiTest {
 
     @Test
     void anUnknownDepartmentIsNotFoundForItsLead() {
-        Map<String, Object> team =
-                Map.of("name", "一次対応", "memberIds", List.of(), "assignment", "MANUAL", "requestTypeIds", List.of());
+        Map<String, Object> team = Map.of("name", "一次対応", "memberIds", List.of(), "assignment", "MANUAL");
 
         assertThat(post("/api/departments/" + UUID.randomUUID() + "/teams", team, lead))
                 .hasStatus(HttpStatus.NOT_FOUND);

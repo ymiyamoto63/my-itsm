@@ -266,9 +266,7 @@ class AutomationApiTest extends ApiTest {
                                 "memberIds",
                                 List.of(idOf("auto.agent@example.com")),
                                 "assignment",
-                                "ROUND_ROBIN",
-                                "requestTypeIds",
-                                List.of()),
+                                "ROUND_ROBIN"),
                         admin),
                 "$.id");
         assertThat(post(

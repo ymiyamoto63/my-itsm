@@ -175,19 +175,7 @@ class TaskTemplateApiTest extends ApiTest {
 
     private String team(String key, String name, RequestPostProcessor as) {
         return read(
-                post(
-                        teamsOf(key),
-                        Map.of(
-                                "name",
-                                name,
-                                "memberIds",
-                                List.of(),
-                                "assignment",
-                                "MANUAL",
-                                "requestTypeIds",
-                                List.of()),
-                        as),
-                "$.id");
+                post(teamsOf(key), Map.of("name", name, "memberIds", List.of(), "assignment", "MANUAL"), as), "$.id");
     }
 
     private String submit(RequestPostProcessor as) {
