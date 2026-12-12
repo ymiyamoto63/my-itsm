@@ -88,6 +88,10 @@ public record BusinessCalendar(ZoneId zone, List<WorkingDay> workingDays, List<H
         throw new IllegalStateException("no working day within " + YEARS_SEARCHED + " years");
     }
 
+    public boolean isWorkingDay(LocalDate date) {
+        return workingDayOn(date).isPresent();
+    }
+
     private Optional<WorkingDay> workingDayOn(LocalDate date) {
         if (holidays.stream().anyMatch(holiday -> holiday.date().equals(date))) {
             return Optional.empty();

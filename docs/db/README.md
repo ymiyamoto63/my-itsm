@@ -28,7 +28,7 @@ my-itsm が保存するデータの設計書。表をドメインに分け、ド
 | 基盤 (`platform`) | ほかのすべてのドメインが使う、利用者、顧客企業と組織、主管部、サービス、リクエストタイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、department、itservice、team、workflow、branding) が持つ。 | 29 | [platform.md](platform.md) |
 | 構成 (`configuration`) | 提供しているサービスと顧客企業との契約、依頼に結び付ける資産 (PC やライセンスなど)。バックエンドの `configuration` グループの機能 (servicecatalog、contract、asset) が持つ。 | 10 | [configuration.md](configuration.md) |
 | セルフサービス (`selfservice`) | お客様が自分で解決するための記事と、ポータルに出すお知らせ。バックエンドの `selfservice` グループの機能 (knowledge、helpcenter、announcement) が持つ。 | 6 | [selfservice.md](selfservice.md) |
-| サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、sla など) が持つ。 | 34 | [servicedesk.md](servicedesk.md) |
+| サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、sla など) が持つ。 | 35 | [servicedesk.md](servicedesk.md) |
 | ITSM (`itsm`) | 重大インシデント・問題・変更として扱う依頼に付ける記録、依頼の影響するサービス、変更の凍結期間、顧客企業ごとのメンテナンスの時間帯。バックエンドの `itsm` グループの機能 (majorincident、problem、change、affectedservice、requestannouncement、maintenancewindow) が持つ。 | 7 | [itsm.md](itsm.md) |
 | 当番とアラート (`alerting`) | 監視ツールからのアラートを受け、オンコールの当番に知らせ、応答がなければエスカレーションする。バックエンドの `alerting` グループの機能 (alert、oncall) が持つ。 | 7 | [alerting.md](alerting.md) |
 | 自動化と連携 (`integration`) | メールや Webhook による依頼の受付、お客様への通知、自動化のルール、AI アシスタントへの同期の記録。バックエンドの `integration` グループの機能 (intake、notification、automation、assistant) が持つ。 | 6 | [integration.md](integration.md) |
@@ -50,7 +50,7 @@ flowchart LR
     analytics["分析と監査 (analytics)"]
     configuration -->|10| platform
     selfservice -->|7| platform
-    servicedesk -->|40| platform
+    servicedesk -->|43| platform
     servicedesk -->|5| configuration
     servicedesk -->|1| selfservice
     itsm -->|4| platform
@@ -70,10 +70,10 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V146__add_vendors.sql` |
-| 表の数 | 103 |
-| 列の数 | 533 |
-| 外部キーの数 | 175 |
+| 最新のマイグレーション | `V147__add_recurring_works.sql` |
+| 表の数 | 104 |
+| 列の数 | 550 |
+| 外部キーの数 | 178 |
 
 ## 表の一覧
 
@@ -133,6 +133,7 @@ flowchart LR
 | [`plan_sla_goals`](servicedesk.md#plan_sla_goals) | プランの SLA 目標 | `servicedesk` | SLA | `V96__apply_plan_service_levels.sql` |
 | [`problem_records`](itsm.md#problem_records) | 問題の記録 | `itsm` | 重大インシデント・問題・変更 | `V66__create_problem_records.sql` |
 | [`received_mails`](integration.md#received_mails) | 受信済みのメール | `integration` | 受付チャネル | `V9__create_email_channels.sql` |
+| [`recurring_works`](servicedesk.md#recurring_works) | 定期作業 | `servicedesk` | 定期作業 | `V147__add_recurring_works.sql` |
 | [`reply_templates`](servicedesk.md#reply_templates) | 返信の定型文 | `servicedesk` | 対応の支援 | `V43__create_reply_templates.sql` |
 | [`request_activity`](servicedesk.md#request_activity) | 依頼の履歴 | `servicedesk` | 依頼 | `V5__add_request_handling.sql` |
 | [`request_announcements`](itsm.md#request_announcements) | 依頼のお知らせ | `itsm` | 依頼のお知らせ | `V116__add_request_announcements.sql` |

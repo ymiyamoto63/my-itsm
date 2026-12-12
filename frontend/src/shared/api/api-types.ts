@@ -111,7 +111,7 @@ interface Schemas {
     id: string
   }
   "com.example.backend.analytics.audit.web.AuditLogController.EntryResponse": {
-    action: "USER_INVITED" | "ACCOUNT_CHANGED" | "SIGN_UP_CHANGED" | "ASSISTANT_CHANGED" | "SERVICE_DESK_RENAMED" | "BRAND_COLOR_CHANGED" | "LOGO_CHANGED" | "LOGO_REMOVED" | "CUSTOMER_COMPANY_CREATED" | "CUSTOMER_COMPANY_RENAMED" | "CUSTOMER_COMPANY_DELETED" | "DEPARTMENT_CREATED" | "DEPARTMENT_CHANGED" | "DEPARTMENT_DELETED" | "DEPARTMENT_DOCUMENT_ADDED" | "DEPARTMENT_DOCUMENT_DELETED" | "ORGANIZATION_CREATED" | "ORGANIZATION_RENAMED" | "ORGANIZATION_DELETED" | "ORGANIZATION_MOVED" | "ORGANIZATION_MEMBER_ADDED" | "ORGANIZATION_MEMBER_REMOVED" | "SERVICE_CREATED" | "SERVICE_DETAILS_CHANGED" | "PORTAL_CHANGED" | "CALENDAR_CHANGED" | "REQUEST_TYPE_CREATED" | "REQUEST_TYPE_CHANGED" | "REQUEST_TYPE_DELETED" | "EMAIL_CHANNEL_CHANGED" | "EMAIL_CHANNEL_DELETED" | "WEBHOOK_CREATED" | "WEBHOOK_DELETED" | "ON_CALL_CHANGED" | "ON_CALL_DELETED" | "ALERT_INTEGRATION_CREATED" | "ALERT_INTEGRATION_DELETED" | "ESCALATION_CHANGED" | "TEAM_CREATED" | "TEAM_CHANGED" | "TEAM_DELETED" | "STAFF_FIELDS_CHANGED" | "SLA_METRICS_CHANGED" | "WORKFLOW_CHANGED" | "SLA_GOALS_CHANGED" | "CUSTOMER_NOTICE_CHANGED" | "CUSTOMER_NOTICE_RESET" | "AUTOMATION_RULE_CREATED" | "AUTOMATION_RULE_CHANGED" | "AUTOMATION_RULE_DELETED" | "ASSET_TYPE_CREATED" | "ASSET_TYPE_CHANGED" | "ASSET_TYPE_DELETED" | "ANNOUNCEMENT_CREATED" | "ANNOUNCEMENT_CHANGED" | "ANNOUNCEMENT_DELETED" | "ANNOUNCEMENT_NOTIFIED" | "SERVICE_CHANGED" | "CONTRACT_CREATED" | "CONTRACT_CHANGED" | "CONTRACT_DELETED" | "PAST_REQUESTS_IMPORTED" | "MONTHLY_REPORT_CHANGED" | "CHANGE_FREEZE_ADDED" | "CHANGE_FREEZE_REMOVED" | "VENDOR_ADDED" | "VENDOR_CHANGED" | "VENDOR_REMOVED" | "MAINTENANCE_WINDOWS_CHANGED" | "RETENTION_CHANGED" | "LEGAL_HOLD_PLACED" | "LEGAL_HOLD_LIFTED" | "DATA_PURGED"
+    action: "USER_INVITED" | "ACCOUNT_CHANGED" | "SIGN_UP_CHANGED" | "ASSISTANT_CHANGED" | "SERVICE_DESK_RENAMED" | "BRAND_COLOR_CHANGED" | "LOGO_CHANGED" | "LOGO_REMOVED" | "CUSTOMER_COMPANY_CREATED" | "CUSTOMER_COMPANY_RENAMED" | "CUSTOMER_COMPANY_DELETED" | "DEPARTMENT_CREATED" | "DEPARTMENT_CHANGED" | "DEPARTMENT_DELETED" | "DEPARTMENT_DOCUMENT_ADDED" | "DEPARTMENT_DOCUMENT_DELETED" | "ORGANIZATION_CREATED" | "ORGANIZATION_RENAMED" | "ORGANIZATION_DELETED" | "ORGANIZATION_MOVED" | "ORGANIZATION_MEMBER_ADDED" | "ORGANIZATION_MEMBER_REMOVED" | "SERVICE_CREATED" | "SERVICE_DETAILS_CHANGED" | "PORTAL_CHANGED" | "CALENDAR_CHANGED" | "REQUEST_TYPE_CREATED" | "REQUEST_TYPE_CHANGED" | "REQUEST_TYPE_DELETED" | "EMAIL_CHANNEL_CHANGED" | "EMAIL_CHANNEL_DELETED" | "WEBHOOK_CREATED" | "WEBHOOK_DELETED" | "ON_CALL_CHANGED" | "ON_CALL_DELETED" | "ALERT_INTEGRATION_CREATED" | "ALERT_INTEGRATION_DELETED" | "ESCALATION_CHANGED" | "TEAM_CREATED" | "TEAM_CHANGED" | "TEAM_DELETED" | "STAFF_FIELDS_CHANGED" | "SLA_METRICS_CHANGED" | "WORKFLOW_CHANGED" | "SLA_GOALS_CHANGED" | "CUSTOMER_NOTICE_CHANGED" | "CUSTOMER_NOTICE_RESET" | "AUTOMATION_RULE_CREATED" | "AUTOMATION_RULE_CHANGED" | "AUTOMATION_RULE_DELETED" | "ASSET_TYPE_CREATED" | "ASSET_TYPE_CHANGED" | "ASSET_TYPE_DELETED" | "ANNOUNCEMENT_CREATED" | "ANNOUNCEMENT_CHANGED" | "ANNOUNCEMENT_DELETED" | "ANNOUNCEMENT_NOTIFIED" | "SERVICE_CHANGED" | "CONTRACT_CREATED" | "CONTRACT_CHANGED" | "CONTRACT_DELETED" | "PAST_REQUESTS_IMPORTED" | "MONTHLY_REPORT_CHANGED" | "CHANGE_FREEZE_ADDED" | "CHANGE_FREEZE_REMOVED" | "VENDOR_ADDED" | "VENDOR_CHANGED" | "VENDOR_REMOVED" | "RECURRING_WORK_ADDED" | "RECURRING_WORK_CHANGED" | "RECURRING_WORK_REMOVED" | "MAINTENANCE_WINDOWS_CHANGED" | "RETENTION_CHANGED" | "LEGAL_HOLD_PLACED" | "LEGAL_HOLD_LIFTED" | "DATA_PURGED"
     actor: Schemas["com.example.backend.analytics.audit.web.AuditLogController.ActorResponse"]
     changes: (Schemas["com.example.backend.shared.domain.SettingChange"])[]
     id: string
@@ -1326,6 +1326,44 @@ interface Schemas {
   "com.example.backend.servicedesk.onbehalf.web.BehalfRequestController.CustomerResponse": {
     displayName: string
     email: string
+    id: string
+  }
+  "com.example.backend.servicedesk.recurringwork.web.RecurringWorkController.RecurringWorkBody": {
+    details: string
+    enabled: boolean
+    endsOn?: string | null
+    frequency: "DAILY" | "WEEKLY" | "MONTHLY"
+    holidayPolicy: "KEEP" | "SKIP" | "BEFORE" | "AFTER"
+    intervalMonths: number
+    monthDay?: number | null
+    priority: "HIGHEST" | "HIGH" | "MEDIUM" | "LOW" | "LOWEST"
+    reporterId: string
+    requestTypeId: string
+    startsOn: string
+    summary: string
+    time: string
+    weekday?: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY" | null
+  }
+  "com.example.backend.servicedesk.recurringwork.web.RecurringWorkController.RecurringWorkResponse": {
+    details: string
+    enabled: boolean
+    endsOn?: string | null
+    frequency: "DAILY" | "WEEKLY" | "MONTHLY"
+    holidayPolicy: "KEEP" | "SKIP" | "BEFORE" | "AFTER"
+    id: string
+    intervalMonths: number
+    monthDay?: number | null
+    nextRunAt?: string | null
+    priority: "HIGHEST" | "HIGH" | "MEDIUM" | "LOW" | "LOWEST"
+    reporter: Schemas["com.example.backend.servicedesk.recurringwork.web.RecurringWorkController.ReporterResponse"]
+    requestTypeId: string
+    startsOn: string
+    summary: string
+    time: string
+    weekday?: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY" | null
+  }
+  "com.example.backend.servicedesk.recurringwork.web.RecurringWorkController.ReporterResponse": {
+    displayName: string
     id: string
   }
   "com.example.backend.servicedesk.replyapproval.web.HeldReplyResponse": {
@@ -3884,6 +3922,40 @@ export interface Operations {
     query: never
     body: Schemas["com.example.backend.platform.itservice.web.PortalRequest"]
     response: Schemas["com.example.backend.platform.itservice.web.ItServiceResponse"]
+  }
+  "GET /api/services/{key}/recurring-works": {
+    path: {
+      key: string
+    }
+    query: never
+    body: never
+    response: (Schemas["com.example.backend.servicedesk.recurringwork.web.RecurringWorkController.RecurringWorkResponse"])[]
+  }
+  "POST /api/services/{key}/recurring-works": {
+    path: {
+      key: string
+    }
+    query: never
+    body: Schemas["com.example.backend.servicedesk.recurringwork.web.RecurringWorkController.RecurringWorkBody"]
+    response: Schemas["com.example.backend.servicedesk.recurringwork.web.RecurringWorkController.RecurringWorkResponse"]
+  }
+  "PUT /api/services/{key}/recurring-works/{id}": {
+    path: {
+      key: string
+      id: string
+    }
+    query: never
+    body: Schemas["com.example.backend.servicedesk.recurringwork.web.RecurringWorkController.RecurringWorkBody"]
+    response: Schemas["com.example.backend.servicedesk.recurringwork.web.RecurringWorkController.RecurringWorkResponse"]
+  }
+  "DELETE /api/services/{key}/recurring-works/{id}": {
+    path: {
+      key: string
+      id: string
+    }
+    query: never
+    body: never
+    response: never
   }
   "GET /api/services/{key}/reply-templates": {
     path: {

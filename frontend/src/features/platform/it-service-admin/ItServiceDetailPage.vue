@@ -31,6 +31,7 @@ import { StaffFieldEditor } from '@/features/service-desk/staff-field'
 import DepartmentSelect from './DepartmentSelect.vue'
 import AutomationRules from './AutomationRules.vue'
 import PastRequestImportPanel from './PastRequestImportPanel.vue'
+import RecurringWorkEditor from './RecurringWorkEditor.vue'
 import CustomerNoticesEditor from './CustomerNoticesEditor.vue'
 import EmailChannelEditor from './EmailChannelEditor.vue'
 import PortalLookEditor from './PortalLookEditor.vue'
@@ -107,6 +108,7 @@ const settingSections = [
   'webhooks',
   'notices',
   'automation',
+  'recurringWork',
   'pastRequests',
 ] as const
 type Section = (typeof viewSections)[number] | (typeof settingSections)[number]
@@ -122,7 +124,7 @@ const sectionGroups = computed(() =>
       ['view', ['overview', 'offering', 'contracts', 'assets']],
       ['intake', ['requestTypes', 'workflow', 'staffFields', 'portal', 'email', 'pastRequests']],
       ['slaAndNotices', ['sla', 'notices']],
-      ['integrations', ['webhooks', 'automation']],
+      ['integrations', ['webhooks', 'automation', 'recurringWork']],
     ] as const
   )
     .map(([group, items]) => ({
@@ -422,6 +424,10 @@ function saveSettings() {
 
             <div v-else-if="section === 'automation'" class="mt-6">
               <AutomationRules :it-service-key="itService.data.value.key" />
+            </div>
+
+            <div v-else-if="section === 'recurringWork'" class="mt-6">
+              <RecurringWorkEditor :it-service-key="itService.data.value.key" />
             </div>
 
             <div v-else-if="section === 'pastRequests'" class="mt-6">
