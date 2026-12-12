@@ -1,3 +1,5 @@
+import type { FileKind } from './api'
+
 export const MAX_FILE_BYTES = 10 * 1024 * 1024
 export const MAX_FILES_AT_ONCE = 20
 
@@ -7,11 +9,19 @@ export interface FileDraft {
   key: number
   file: File
   title: string
+  kind: FileKind
   problem?: DraftProblem
 }
 
 export function titleOf(fileName: string): string {
   return fileName.replace(/\.[^.]+$/, '') || fileName
+}
+
+export function kindOf(fileName: string): FileKind {
+  if (/日報|日次|daily/i.test(fileName)) return 'DAILY_REPORT'
+  if (/月報|月次|monthly/i.test(fileName)) return 'MONTHLY_REPORT'
+  if (/マニュアル|手順書|manual/i.test(fileName)) return 'MANUAL'
+  return 'OTHER'
 }
 
 function problemOf(file: File): DraftProblem | undefined {
@@ -37,6 +47,7 @@ export function addDrafts(
       key: nextKey(),
       file,
       title: titleOf(file.name),
+      kind: kindOf(file.name),
       ...(problem === undefined ? {} : { problem }),
     })
   }

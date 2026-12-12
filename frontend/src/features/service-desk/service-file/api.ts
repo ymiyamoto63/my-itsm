@@ -7,6 +7,8 @@ import { getJson, linkTo, remove, sendFile, sendJson } from '@/shared/api/http'
 export type FileAudience = (typeof audiences)[number]
 
 const fileStates = ['AWAITING_APPROVAL', 'PUBLISHED', 'DECLINED'] as const
+export const fileKinds = ['DAILY_REPORT', 'MONTHLY_REPORT', 'MANUAL', 'OTHER'] as const
+export type FileKind = (typeof fileKinds)[number]
 
 const customerSchema = z.object({ kind: z.enum(['COMPANY', 'ORGANIZATION']), id: z.uuid() })
 type FileCustomer = z.infer<typeof customerSchema>
@@ -14,6 +16,7 @@ type FileCustomer = z.infer<typeof customerSchema>
 const serviceFileSchema = z.object({
   id: z.uuid(),
   title: z.string(),
+  kind: z.enum(fileKinds),
   fileName: z.string(),
   contentType: z.string(),
   size: z.number().int(),
@@ -34,6 +37,7 @@ const uploadedSchema = z.object({ id: z.uuid() })
 export interface ServiceFileInput {
   file: File
   title: string
+  kind: FileKind
   audience: FileAudience
   customers: FileCustomer[]
   expiresAt: string | null
@@ -78,6 +82,7 @@ export function useUploadServiceFile(itServiceKey: MaybeRefOrGetter<string>) {
         {
           attachmentId: uploaded.id,
           title: input.title,
+          kind: input.kind,
           audience: input.audience,
           customers: input.audience === 'CUSTOMERS' ? input.customers : [],
           expiresAt: input.expiresAt,

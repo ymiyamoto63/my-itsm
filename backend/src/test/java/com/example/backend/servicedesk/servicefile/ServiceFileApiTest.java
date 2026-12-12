@@ -291,6 +291,32 @@ class ServiceFileApiTest extends ApiTest {
                 .isEqualTo(text);
     }
 
+    @Test
+    @Requirement(id = "R64-2-1", value = "配布ファイルには種別 (日次レポート・月次レポート・マニュアル・その他) を付けて登録し、一覧で種別を返す")
+    void eachFileHasAKind() {
+        Map<String, Object> monthly = body(read(attach("11 月の報告", lead), "$.id"), "11 月の報告", "STAFF", List.of(), null);
+        monthly.put("kind", "MONTHLY_REPORT");
+        assertThat(post(files, monthly, lead))
+                .hasStatus(HttpStatus.CREATED)
+                .bodyJson()
+                .isLenientlyEqualTo("{\"kind\": \"MONTHLY_REPORT\"}");
+        Map<String, Object> manual = body(read(attach("手順書", lead), "$.id"), "手順書", "STAFF", List.of(), null);
+        manual.put("kind", "MANUAL");
+        assertThat(post(files, manual, lead)).hasStatus(HttpStatus.CREATED);
+
+        assertThat(get(files, regular))
+                .bodyJson()
+                .isLenientlyEqualTo(json.writeValueAsString(List.of(
+                        Map.of("title", "手順書", "kind", "MANUAL"),
+                        Map.of("title", "11 月の報告", "kind", "MONTHLY_REPORT"))));
+
+        Map<String, Object> unknown = body(read(attach("週報", lead), "$.id"), "週報", "STAFF", List.of(), null);
+        unknown.put("kind", "WEEKLY_REPORT");
+        assertThat(post(files, unknown, lead)).hasStatus(HttpStatus.BAD_REQUEST);
+        unknown.remove("kind");
+        assertThat(post(files, unknown, lead)).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
     private String publish(String fileName, String type, byte[] content) {
         String attachment = read(
                 mvc.post()
@@ -326,6 +352,7 @@ class ServiceFileApiTest extends ApiTest {
                         .map(id -> Map.of("kind", "ORGANIZATION", "id", id))
                         .toList());
         body.put("expiresAt", expiresAt);
+        body.put("kind", "OTHER");
         return body;
     }
 

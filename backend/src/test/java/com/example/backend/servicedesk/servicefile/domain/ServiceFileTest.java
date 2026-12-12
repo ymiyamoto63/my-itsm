@@ -58,6 +58,7 @@ class ServiceFileTest {
         return new ServiceFile(
                 new ServiceFileId(UUID.randomUUID()),
                 "手順書",
+                FileKind.MANUAL,
                 "手順書.pdf",
                 "application/pdf",
                 10,
