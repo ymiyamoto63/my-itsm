@@ -72,11 +72,8 @@ public class RetentionClock {
         companies.forEach(company -> requests.addAll(company.requests()));
         int attachments = purges.deleteAttachments(cutoffs.attachmentsUploadedBefore());
         int files = serviceFiles.deleteExpiredBefore(cutoffs.serviceFilesExpiredBefore());
-        if (requests.isEmpty() && attachments == 0 && files == 0 && companies.isEmpty()) {
-            return;
-        }
         users.findById(applied.setBy())
-                .ifPresent(actor -> events.publishEvent(new DataPurged(
+                .map(actor -> new DataPurged(
                         actor,
                         requests,
                         attachments,
@@ -85,6 +82,8 @@ public class RetentionClock {
                         companies.stream().mapToInt(EndedCompanyPurge::assets).sum(),
                         companies.stream()
                                 .mapToInt(EndedCompanyPurge::anonymizedCustomers)
-                                .sum())));
+                                .sum()))
+                .filter(purged -> !purged.isEmpty())
+                .ifPresent(events::publishEvent);
     }
 }

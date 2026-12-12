@@ -55,4 +55,5 @@ test('a deploy over HTTPS puts the TLS proxy in front of the web server', () => 
   const run = deploy('new', [], 'https://demo.example.test')
   assert.equal(run.status, 0, run.stderr)
   assert.match(run.env, /^COMPOSE_FILE=compose\.yaml:deploy\/compose\.deploy\.yaml:deploy\/compose\.https\.yaml$/m)
+  assert.match(run.env, /^APP_HOST=demo\.example\.test$/m)
 })

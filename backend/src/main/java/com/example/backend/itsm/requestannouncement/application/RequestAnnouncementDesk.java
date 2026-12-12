@@ -8,7 +8,6 @@ import com.example.backend.selfservice.announcement.domain.AnnouncementDraft;
 import com.example.backend.servicedesk.request.application.RequestChanges;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
-import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.application.StaffOnly;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.util.List;
@@ -37,7 +36,6 @@ public class RequestAnnouncementDesk {
         return board.listed(links.announcementsOf(changes.get(key).id()));
     }
 
-    @AdminOnly
     @Transactional
     public Announcement announce(RequestKey key, AnnouncementDraft draft, User actor) {
         ServiceRequest request = changes.editable(key);

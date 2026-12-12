@@ -29,6 +29,7 @@ import {
 import { isStaff, useCurrentUser } from '@/features/platform/auth'
 import { MajorIncidentBanner } from '@/features/itsm/major-incident'
 import { useOpenAlertTotal } from '@/features/alerting/alert'
+import { useItServices } from '@/features/platform/it-service'
 import { useQueueView } from '@/features/service-desk/queue'
 import { useApprovals, useReplyApprovals, useRequestUpdates } from '@/features/service-desk/request'
 import AppIcon from '@/shared/ui/AppIcon.vue'
@@ -64,6 +65,10 @@ const staffSignedIn = computed(
 const replyApprovals = useReplyApprovals(staffSignedIn)
 const unassigned = useQueueView('UNASSIGNED', staffSignedIn)
 const openAlerts = useOpenAlertTotal(staffSignedIn)
+const itServices = useItServices(staffSignedIn)
+const managesServices = computed(
+  () => itServices.data.value?.some((itService) => itService.manageable) === true,
+)
 const groups = computed(() =>
   user.value
     ? navigationFor(t, user.value.role, {
@@ -72,12 +77,20 @@ const groups = computed(() =>
           (staffSignedIn.value ? (replyApprovals.data.value?.length ?? 0) : 0),
         unassigned: staffSignedIn.value ? unassigned.data.value?.length : undefined,
         openAlerts: staffSignedIn.value ? openAlerts.value : undefined,
+        managesServices: managesServices.value,
       })
     : [],
 )
 
 const everyPage = computed(() =>
-  user.value ? navigationFor(t, user.value.role, { approvals: 1 }, 'everywhere') : [],
+  user.value
+    ? navigationFor(
+        t,
+        user.value.role,
+        { approvals: 1, managesServices: managesServices.value },
+        'everywhere',
+      )
+    : [],
 )
 const palette = ref<InstanceType<typeof CommandPalette>>()
 const place = useCurrentPlace(() => everyPage.value)
