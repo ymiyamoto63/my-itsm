@@ -34,6 +34,8 @@ import org.springframework.web.context.support.WebApplicationContextUtils;
 @EnableMethodSecurity
 class SecurityConfiguration {
 
+    private static final String FRAME_OPTIONS = "X-Frame-Options";
+
     @Bean
     @Order(0)
     SecurityFilterChain managementFilterChain(HttpSecurity http) {
@@ -131,8 +133,14 @@ class SecurityConfiguration {
                         .anyRequest()
                         .denyAll())
                 .csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokens))
-                .headers(headers -> headers.contentSecurityPolicy(
-                        csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'; sandbox")))
+                .headers(headers -> headers.frameOptions(frames -> frames.disable())
+                        .addHeaderWriter((request, response) -> {
+                            if (!response.containsHeader(FRAME_OPTIONS)) {
+                                response.setHeader(FRAME_OPTIONS, "DENY");
+                            }
+                        })
+                        .contentSecurityPolicy(
+                                csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'; sandbox")))
                 .formLogin(login -> login.loginProcessingUrl(SignInLimit.LOGIN)
                         .usernameParameter(SignInLimit.EMAIL)
                         .passwordParameter("password")
