@@ -49,6 +49,7 @@ jobs:
             ~/.m2/repository
             ~/.m2/wrapper
           key: maven-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: maven-
       - run: ../scripts/fail-on-warnings.sh ./mvnw -B verify
       - name: Keep the results of the backend tests for the evidence of the requirements
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
