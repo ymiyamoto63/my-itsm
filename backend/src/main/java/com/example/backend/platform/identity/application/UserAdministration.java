@@ -3,9 +3,7 @@ package com.example.backend.platform.identity.application;
 import com.example.backend.platform.identity.domain.AccountChanged;
 import com.example.backend.platform.identity.domain.AccountStatus;
 import com.example.backend.platform.identity.domain.EmailAddress;
-import com.example.backend.platform.identity.domain.InvitationIssued;
 import com.example.backend.platform.identity.domain.Role;
-import com.example.backend.platform.identity.domain.SetupPurpose;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.shared.application.AdminOnly;
@@ -14,7 +12,6 @@ import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
 import com.example.backend.shared.domain.Text;
-import java.net.URI;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
@@ -28,18 +25,18 @@ public class UserAdministration {
     public static final int SEARCH_LIMIT = 200;
     public static final int DISPLAY_NAME_LIMIT = 100;
 
+    private static final String ADMINS_COME_FROM_THE_SYSTEM_DEPARTMENT =
+            AccountInvitations.ADMINS_COME_FROM_THE_SYSTEM_DEPARTMENT;
+
     private final Users users;
-    private final SetupLinks links;
+    private final AccountInvitations invitations;
     private final ApplicationEventPublisher events;
 
-    public UserAdministration(Users users, SetupLinks links, ApplicationEventPublisher events) {
+    public UserAdministration(Users users, AccountInvitations invitations, ApplicationEventPublisher events) {
         this.users = users;
-        this.links = links;
+        this.invitations = invitations;
         this.events = events;
     }
-
-    private static final String ADMINS_COME_FROM_THE_SYSTEM_DEPARTMENT =
-            "admins are the leads of the system department; change them there";
 
     @Transactional(readOnly = true)
     public List<UserAccount> search(String text, @Nullable Role role) {
@@ -48,15 +45,7 @@ public class UserAdministration {
 
     @Transactional
     public Invitation invite(EmailAddress email, String displayName, Role role, User inviter) {
-        String name = Text.required(displayName, "displayName", DISPLAY_NAME_LIMIT);
-        if (role == Role.ADMIN) {
-            throw new InvalidInputException(ADMINS_COME_FROM_THE_SYSTEM_DEPARTMENT);
-        }
-        if (users.findAccountByEmail(email).isPresent()) {
-            throw new ConflictException("a user with " + email.value() + " already exists");
-        }
-        User invited = users.insert(email, name, role);
-        return issueInvitation(new UserAccount(invited, null, false), inviter);
+        return invitations.invite(email, displayName, role, inviter);
     }
 
     @Transactional
@@ -65,7 +54,7 @@ public class UserAdministration {
         if (account.status() != AccountStatus.INVITED) {
             throw new ConflictException("only invited users who have not set a password can be invited again");
         }
-        return issueInvitation(account, inviter);
+        return invitations.issue(account, inviter);
     }
 
     @Transactional
@@ -90,12 +79,6 @@ public class UserAdministration {
             events.publishEvent(new AccountChanged(actor, changed, changes));
         }
         return new UserAccount(changed, account.passwordHash(), !active);
-    }
-
-    private Invitation issueInvitation(UserAccount account, User inviter) {
-        URI link = links.issue(account.user().id(), SetupPurpose.INVITATION);
-        events.publishEvent(new InvitationIssued(account.user(), inviter, link));
-        return new Invitation(account, link);
     }
 
     private UserAccount get(UserId id) {

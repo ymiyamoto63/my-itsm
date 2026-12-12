@@ -1060,6 +1060,18 @@ interface Schemas {
     name: string
     organization: string
   }
+  "com.example.backend.platform.organization.web.CustomerInvitationController.InvitableResponse": {
+    companyName?: string | null
+    id: string
+    name: string
+  }
+  "com.example.backend.platform.organization.web.CustomerInvitationController.InvitationBody": {
+    displayName: string
+    email: string
+  }
+  "com.example.backend.platform.organization.web.CustomerInvitationController.InvitedResponse": {
+    invited: boolean
+  }
   "com.example.backend.platform.organization.web.MemberRequest": {
     email: string
   }
@@ -2785,6 +2797,14 @@ export interface Operations {
     body: Schemas["com.example.backend.platform.organization.web.MoveRequest"]
     response: Schemas["com.example.backend.platform.organization.web.OrganizationResponse"]
   }
+  "POST /api/organizations/{id}/invitations": {
+    path: {
+      id: string
+    }
+    query: never
+    body: Schemas["com.example.backend.platform.organization.web.CustomerInvitationController.InvitationBody"]
+    response: Schemas["com.example.backend.platform.organization.web.CustomerInvitationController.InvitedResponse"]
+  }
   "GET /api/organizations/{id}/members": {
     path: {
       id: string
@@ -2809,6 +2829,12 @@ export interface Operations {
     query: never
     body: never
     response: never
+  }
+  "GET /api/organizations/invitable": {
+    path: never
+    query: never
+    body: never
+    response: (Schemas["com.example.backend.platform.organization.web.CustomerInvitationController.InvitableResponse"])[]
   }
   "GET /api/organizations/mine": {
     path: never

@@ -3131,6 +3131,27 @@
         "tags" : [ "organization-controller" ]
       }
     },
+    "/api/organizations/invitable" : {
+      "get" : {
+        "operationId" : "invitable",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/com.example.backend.platform.organization.web.CustomerInvitationController.InvitableResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-invitation-controller" ]
+      }
+    },
     "/api/organizations/mine" : {
       "get" : {
         "operationId" : "mine_1",
@@ -3242,6 +3263,43 @@
           }
         },
         "tags" : [ "organization-controller" ]
+      }
+    },
+    "/api/organizations/{id}/invitations" : {
+      "post" : {
+        "operationId" : "invite_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/com.example.backend.platform.organization.web.CustomerInvitationController.InvitationBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/com.example.backend.platform.organization.web.CustomerInvitationController.InvitedResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "customer-invitation-controller" ]
       }
     },
     "/api/organizations/{id}/members" : {
@@ -13608,6 +13666,43 @@
           }
         },
         "required" : [ "company", "email", "name", "organization" ]
+      },
+      "com.example.backend.platform.organization.web.CustomerInvitationController.InvitableResponse" : {
+        "type" : "object",
+        "properties" : {
+          "companyName" : {
+            "type" : [ "string", "null" ]
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ]
+      },
+      "com.example.backend.platform.organization.web.CustomerInvitationController.InvitationBody" : {
+        "type" : "object",
+        "properties" : {
+          "displayName" : {
+            "type" : "string"
+          },
+          "email" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "displayName", "email" ]
+      },
+      "com.example.backend.platform.organization.web.CustomerInvitationController.InvitedResponse" : {
+        "type" : "object",
+        "properties" : {
+          "invited" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "invited" ]
       },
       "com.example.backend.platform.organization.web.MemberRequest" : {
         "type" : "object",
