@@ -141,20 +141,21 @@ class ContractApiTest extends ApiTest {
     }
 
     @Test
-    void onlyAdminsSeeAndManageContracts() {
+    void customersAndOtherStaffDoNotManageContracts() {
         String id = read(create(contract("companyId", company, "2026-04-01", null)), "$.id");
 
         for (RequestPostProcessor other : List.of(agent, alice)) {
             assertThat(get("/api/customer-companies/" + company + "/contracts", other))
                     .hasStatus(HttpStatus.FORBIDDEN);
-            assertThat(get("/api/service-catalog/" + service + "/contracts", other))
-                    .hasStatus(HttpStatus.FORBIDDEN);
             assertThat(post("/api/contracts", contract("companyId", company, "2026-04-01", null), other))
                     .hasStatus(HttpStatus.FORBIDDEN);
-            assertThat(put("/api/contracts/" + id, Map.of("startsOn", "2026-04-01"), other))
-                    .hasStatus(HttpStatus.FORBIDDEN);
-            assertThat(delete("/api/contracts/" + id, other)).hasStatus(HttpStatus.FORBIDDEN);
         }
+        assertThat(get("/api/service-catalog/" + service + "/contracts", alice)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(get("/api/service-catalog/" + service + "/contracts", agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(put("/api/contracts/" + id, Map.of("startsOn", "2026-04-01"), agent))
+                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(delete("/api/contracts/" + id, agent)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(delete("/api/contracts/" + id, alice)).hasStatus(HttpStatus.FORBIDDEN);
     }
 
     @Test
