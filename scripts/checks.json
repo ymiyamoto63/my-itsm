@@ -112,7 +112,7 @@
       "path": "scripts/check-doc-references.mjs",
       "runs": "`scripts/check-doc-references.mjs`",
       "title": "文書が指すコードの検査",
-      "about": "README、AGENTS.md、docs/ (経緯を残す `roadmap.md`・`adr/` を除く) と、このリポジトリのスキル (`.claude/skills/README.md` の表にある取り込んだスキルを除く) で、`` ` `` で囲んだクラスの名前 (大文字で始まる複数の語の名前) がコードのどこにも無いとき、`backend/` などで始まるパスがリポジトリに無いとき (無視するファイルを除く) に失敗する。テストやクラスの名前を変えたり消したりしても文書が古い名前を指し続け、点検の手順が存在しないテストを頼りにしていたため (総点検 2026-12-10)。コードに無い外部の名前は `NAMES_FROM_OUTSIDE` に足す。判定の処理は `scripts/doc-references.mjs` にあり、`node --test scripts/doc-references.test.mjs` で検査する (CI の Repository rules で実行)。"
+      "about": "README、AGENTS.md、docs/ (経緯を残す `roadmap.md` を除く) と、このリポジトリのスキル (`.claude/skills/README.md` の表にある取り込んだスキルを除く) で、`` ` `` で囲んだクラスの名前 (大文字で始まる複数の語の名前) がコードのどこにも無いとき、`backend/` などで始まるパスがリポジトリに無いとき (無視するファイルを除く) に失敗する。テストやクラスの名前を変えたり消したりしても文書が古い名前を指し続け、点検の手順が存在しないテストを頼りにしていたため (総点検 2026-12-10)。コードに無い外部の名前は `NAMES_FROM_OUTSIDE` に足す。判定の処理は `scripts/doc-references.mjs` にあり、`node --test scripts/doc-references.test.mjs` で検査する (CI の Repository rules で実行)。"
     },
     {
       "path": "scripts/check-architecture-doc.mjs",
