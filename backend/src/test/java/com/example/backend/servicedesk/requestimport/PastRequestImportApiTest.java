@@ -323,6 +323,8 @@ class PastRequestImportApiTest extends ApiTest {
         bodies.put("DELETE /api/requests/{key}/tasks/{id}", Map.of());
         bodies.put("PUT /api/requests/{key}/team", Map.of());
         bodies.put("POST /api/requests/{key}/transitions", Map.of("statusId", anyId));
+        bodies.put("PUT /api/requests/{key}/vendor", Map.of("vendorId", anyId, "reference", ""));
+        bodies.put("DELETE /api/requests/{key}/vendor", Map.of());
         bodies.put(
                 "POST /api/requests/{key}/work-logs",
                 Map.of("minutes", 30, "workedOn", LocalDate.now(TOKYO).toString(), "note", "調査"));

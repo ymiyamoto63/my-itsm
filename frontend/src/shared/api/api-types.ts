@@ -111,7 +111,7 @@ interface Schemas {
     id: string
   }
   "com.example.backend.analytics.audit.web.AuditLogController.EntryResponse": {
-    action: "USER_INVITED" | "ACCOUNT_CHANGED" | "SIGN_UP_CHANGED" | "ASSISTANT_CHANGED" | "SERVICE_DESK_RENAMED" | "BRAND_COLOR_CHANGED" | "LOGO_CHANGED" | "LOGO_REMOVED" | "CUSTOMER_COMPANY_CREATED" | "CUSTOMER_COMPANY_RENAMED" | "CUSTOMER_COMPANY_DELETED" | "DEPARTMENT_CREATED" | "DEPARTMENT_CHANGED" | "DEPARTMENT_DELETED" | "DEPARTMENT_DOCUMENT_ADDED" | "DEPARTMENT_DOCUMENT_DELETED" | "ORGANIZATION_CREATED" | "ORGANIZATION_RENAMED" | "ORGANIZATION_DELETED" | "ORGANIZATION_MOVED" | "ORGANIZATION_MEMBER_ADDED" | "ORGANIZATION_MEMBER_REMOVED" | "SERVICE_CREATED" | "SERVICE_DETAILS_CHANGED" | "PORTAL_CHANGED" | "CALENDAR_CHANGED" | "REQUEST_TYPE_CREATED" | "REQUEST_TYPE_CHANGED" | "REQUEST_TYPE_DELETED" | "EMAIL_CHANNEL_CHANGED" | "EMAIL_CHANNEL_DELETED" | "WEBHOOK_CREATED" | "WEBHOOK_DELETED" | "ON_CALL_CHANGED" | "ON_CALL_DELETED" | "ALERT_INTEGRATION_CREATED" | "ALERT_INTEGRATION_DELETED" | "ESCALATION_CHANGED" | "TEAM_CREATED" | "TEAM_CHANGED" | "TEAM_DELETED" | "STAFF_FIELDS_CHANGED" | "SLA_METRICS_CHANGED" | "WORKFLOW_CHANGED" | "SLA_GOALS_CHANGED" | "CUSTOMER_NOTICE_CHANGED" | "CUSTOMER_NOTICE_RESET" | "AUTOMATION_RULE_CREATED" | "AUTOMATION_RULE_CHANGED" | "AUTOMATION_RULE_DELETED" | "ASSET_TYPE_CREATED" | "ASSET_TYPE_CHANGED" | "ASSET_TYPE_DELETED" | "ANNOUNCEMENT_CREATED" | "ANNOUNCEMENT_CHANGED" | "ANNOUNCEMENT_DELETED" | "ANNOUNCEMENT_NOTIFIED" | "SERVICE_CHANGED" | "CONTRACT_CREATED" | "CONTRACT_CHANGED" | "CONTRACT_DELETED" | "PAST_REQUESTS_IMPORTED" | "MONTHLY_REPORT_CHANGED" | "CHANGE_FREEZE_ADDED" | "CHANGE_FREEZE_REMOVED" | "MAINTENANCE_WINDOWS_CHANGED" | "RETENTION_CHANGED" | "LEGAL_HOLD_PLACED" | "LEGAL_HOLD_LIFTED" | "DATA_PURGED"
+    action: "USER_INVITED" | "ACCOUNT_CHANGED" | "SIGN_UP_CHANGED" | "ASSISTANT_CHANGED" | "SERVICE_DESK_RENAMED" | "BRAND_COLOR_CHANGED" | "LOGO_CHANGED" | "LOGO_REMOVED" | "CUSTOMER_COMPANY_CREATED" | "CUSTOMER_COMPANY_RENAMED" | "CUSTOMER_COMPANY_DELETED" | "DEPARTMENT_CREATED" | "DEPARTMENT_CHANGED" | "DEPARTMENT_DELETED" | "DEPARTMENT_DOCUMENT_ADDED" | "DEPARTMENT_DOCUMENT_DELETED" | "ORGANIZATION_CREATED" | "ORGANIZATION_RENAMED" | "ORGANIZATION_DELETED" | "ORGANIZATION_MOVED" | "ORGANIZATION_MEMBER_ADDED" | "ORGANIZATION_MEMBER_REMOVED" | "SERVICE_CREATED" | "SERVICE_DETAILS_CHANGED" | "PORTAL_CHANGED" | "CALENDAR_CHANGED" | "REQUEST_TYPE_CREATED" | "REQUEST_TYPE_CHANGED" | "REQUEST_TYPE_DELETED" | "EMAIL_CHANNEL_CHANGED" | "EMAIL_CHANNEL_DELETED" | "WEBHOOK_CREATED" | "WEBHOOK_DELETED" | "ON_CALL_CHANGED" | "ON_CALL_DELETED" | "ALERT_INTEGRATION_CREATED" | "ALERT_INTEGRATION_DELETED" | "ESCALATION_CHANGED" | "TEAM_CREATED" | "TEAM_CHANGED" | "TEAM_DELETED" | "STAFF_FIELDS_CHANGED" | "SLA_METRICS_CHANGED" | "WORKFLOW_CHANGED" | "SLA_GOALS_CHANGED" | "CUSTOMER_NOTICE_CHANGED" | "CUSTOMER_NOTICE_RESET" | "AUTOMATION_RULE_CREATED" | "AUTOMATION_RULE_CHANGED" | "AUTOMATION_RULE_DELETED" | "ASSET_TYPE_CREATED" | "ASSET_TYPE_CHANGED" | "ASSET_TYPE_DELETED" | "ANNOUNCEMENT_CREATED" | "ANNOUNCEMENT_CHANGED" | "ANNOUNCEMENT_DELETED" | "ANNOUNCEMENT_NOTIFIED" | "SERVICE_CHANGED" | "CONTRACT_CREATED" | "CONTRACT_CHANGED" | "CONTRACT_DELETED" | "PAST_REQUESTS_IMPORTED" | "MONTHLY_REPORT_CHANGED" | "CHANGE_FREEZE_ADDED" | "CHANGE_FREEZE_REMOVED" | "VENDOR_ADDED" | "VENDOR_CHANGED" | "VENDOR_REMOVED" | "MAINTENANCE_WINDOWS_CHANGED" | "RETENTION_CHANGED" | "LEGAL_HOLD_PLACED" | "LEGAL_HOLD_LIFTED" | "DATA_PURGED"
     actor: Schemas["com.example.backend.analytics.audit.web.AuditLogController.ActorResponse"]
     changes: (Schemas["com.example.backend.shared.domain.SettingChange"])[]
     id: string
@@ -1872,6 +1872,23 @@ interface Schemas {
     priority?: "HIGHEST" | "HIGH" | "MEDIUM" | "LOW" | "LOWEST" | null
     urgency?: "HIGH" | "MEDIUM" | "LOW" | null
   }
+  "com.example.backend.servicedesk.vendor.web.VendorController.TicketBody": {
+    reference: string
+    vendorId: string
+  }
+  "com.example.backend.servicedesk.vendor.web.VendorController.TicketResponse": {
+    reference: string
+    vendor?: Schemas["com.example.backend.servicedesk.vendor.web.VendorController.VendorResponse"] | null
+  }
+  "com.example.backend.servicedesk.vendor.web.VendorController.VendorBody": {
+    contact: string
+    name: string
+  }
+  "com.example.backend.servicedesk.vendor.web.VendorController.VendorResponse": {
+    contact: string
+    id: string
+    name: string
+  }
   "com.example.backend.shared.domain.SettingChange": {
     after: string
     before: string
@@ -3356,6 +3373,30 @@ export interface Operations {
     body: Schemas["com.example.backend.servicedesk.request.web.TransitionRequest"]
     response: Schemas["com.example.backend.servicedesk.request.web.RequestResponse"]
   }
+  "GET /api/requests/{key}/vendor": {
+    path: {
+      key: string
+    }
+    query: never
+    body: never
+    response: Schemas["com.example.backend.servicedesk.vendor.web.VendorController.TicketResponse"]
+  }
+  "PUT /api/requests/{key}/vendor": {
+    path: {
+      key: string
+    }
+    query: never
+    body: Schemas["com.example.backend.servicedesk.vendor.web.VendorController.TicketBody"]
+    response: Schemas["com.example.backend.servicedesk.vendor.web.VendorController.TicketResponse"]
+  }
+  "DELETE /api/requests/{key}/vendor": {
+    path: {
+      key: string
+    }
+    query: never
+    body: never
+    response: never
+  }
   "GET /api/requests/{key}/work-logs": {
     path: {
       key: string
@@ -4245,6 +4286,34 @@ export interface Operations {
     query: never
     body: never
     response: Schemas["com.example.backend.platform.identity.web.InvitationResponse"]
+  }
+  "GET /api/vendors": {
+    path: never
+    query: never
+    body: never
+    response: (Schemas["com.example.backend.servicedesk.vendor.web.VendorController.VendorResponse"])[]
+  }
+  "POST /api/vendors": {
+    path: never
+    query: never
+    body: Schemas["com.example.backend.servicedesk.vendor.web.VendorController.VendorBody"]
+    response: Schemas["com.example.backend.servicedesk.vendor.web.VendorController.VendorResponse"]
+  }
+  "PUT /api/vendors/{id}": {
+    path: {
+      id: string
+    }
+    query: never
+    body: Schemas["com.example.backend.servicedesk.vendor.web.VendorController.VendorBody"]
+    response: Schemas["com.example.backend.servicedesk.vendor.web.VendorController.VendorResponse"]
+  }
+  "DELETE /api/vendors/{id}": {
+    path: {
+      id: string
+    }
+    query: never
+    body: never
+    response: never
   }
   "POST /api/webhooks/{secret}": {
     path: {

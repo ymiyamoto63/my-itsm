@@ -5,6 +5,7 @@ import { assistantMessages } from '@/features/platform/assistant'
 import { knowledgeMessages } from '@/features/self-service/knowledge'
 import { serviceFileMessages } from '@/features/service-desk/service-file'
 import { retentionMessages } from '@/features/service-desk/retention'
+import { vendorMessages } from '@/features/service-desk/vendor'
 import { alertMessages } from '@/features/alerting/alert'
 import { onCallMessages } from '@/features/alerting/on-call'
 import { replyTemplateMessages } from '@/features/service-desk/reply-template'
@@ -59,6 +60,7 @@ export const i18n = createI18n({
       ...knowledgeMessages,
       ...serviceFileMessages,
       ...retentionMessages,
+      ...vendorMessages,
       ...replyTemplateMessages,
       ...assetMessages,
       ...reportMessages,

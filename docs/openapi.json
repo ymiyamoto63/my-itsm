@@ -142,7 +142,7 @@
     },
     "/api/account/approval-delegate" : {
       "delete" : {
-        "operationId" : "clear",
+        "operationId" : "clear_1",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -216,7 +216,7 @@
     },
     "/api/account/tokens" : {
       "get" : {
-        "operationId" : "list_20",
+        "operationId" : "list_21",
         "responses" : {
           "200" : {
             "content" : {
@@ -437,7 +437,7 @@
     },
     "/api/announcements" : {
       "get" : {
-        "operationId" : "list_19",
+        "operationId" : "list_20",
         "responses" : {
           "200" : {
             "content" : {
@@ -531,7 +531,7 @@
         "tags" : [ "announcement-controller" ]
       },
       "put" : {
-        "operationId" : "change_6",
+        "operationId" : "change_7",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -616,7 +616,7 @@
     },
     "/api/asset-types" : {
       "get" : {
-        "operationId" : "list_18",
+        "operationId" : "list_19",
         "responses" : {
           "200" : {
             "content" : {
@@ -966,7 +966,7 @@
     },
     "/api/assets/{id}/relations" : {
       "get" : {
-        "operationId" : "list_17",
+        "operationId" : "list_18",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1381,7 +1381,7 @@
         "tags" : [ "change-freeze-controller" ]
       },
       "post" : {
-        "operationId" : "add_5",
+        "operationId" : "add_6",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1409,7 +1409,7 @@
     },
     "/api/change-freezes/{id}" : {
       "delete" : {
-        "operationId" : "remove_4",
+        "operationId" : "remove_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1534,7 +1534,7 @@
         "tags" : [ "contract-controller" ]
       },
       "put" : {
-        "operationId" : "change_5",
+        "operationId" : "change_6",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1608,7 +1608,7 @@
     },
     "/api/customer-companies" : {
       "get" : {
-        "operationId" : "list_16",
+        "operationId" : "list_17",
         "responses" : {
           "200" : {
             "content" : {
@@ -2088,7 +2088,7 @@
     },
     "/api/departments" : {
       "get" : {
-        "operationId" : "list_14",
+        "operationId" : "list_15",
         "responses" : {
           "200" : {
             "content" : {
@@ -2178,7 +2178,7 @@
         "tags" : [ "department-controller" ]
       },
       "put" : {
-        "operationId" : "change_4",
+        "operationId" : "change_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2277,7 +2277,7 @@
     },
     "/api/departments/{id}/documents" : {
       "get" : {
-        "operationId" : "list_15",
+        "operationId" : "list_16",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -2305,7 +2305,7 @@
         "tags" : [ "department-document-controller" ]
       },
       "post" : {
-        "operationId" : "add_4",
+        "operationId" : "add_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -3722,7 +3722,7 @@
     },
     "/api/queue/filters" : {
       "get" : {
-        "operationId" : "list_13",
+        "operationId" : "list_14",
         "responses" : {
           "200" : {
             "content" : {
@@ -4046,7 +4046,7 @@
     },
     "/api/requests/{key}/approval/approvers" : {
       "post" : {
-        "operationId" : "add_3",
+        "operationId" : "add_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -4082,7 +4082,7 @@
     },
     "/api/requests/{key}/approval/approvers/{userId}" : {
       "delete" : {
-        "operationId" : "remove_3",
+        "operationId" : "remove_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -4420,7 +4420,7 @@
         "tags" : [ "change-record-controller" ]
       },
       "put" : {
-        "operationId" : "record_1",
+        "operationId" : "record_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -4718,7 +4718,7 @@
     },
     "/api/requests/{key}/links" : {
       "get" : {
-        "operationId" : "list_12",
+        "operationId" : "list_13",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -4821,7 +4821,7 @@
     },
     "/api/requests/{key}/mail-copies" : {
       "get" : {
-        "operationId" : "list_11",
+        "operationId" : "list_12",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -4848,7 +4848,7 @@
         "tags" : [ "mail-copy-controller" ]
       },
       "post" : {
-        "operationId" : "add_2",
+        "operationId" : "add_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -4887,7 +4887,7 @@
     },
     "/api/requests/{key}/mail-copies/{email}" : {
       "delete" : {
-        "operationId" : "remove_2",
+        "operationId" : "remove_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -5091,7 +5091,7 @@
     },
     "/api/requests/{key}/participants" : {
       "post" : {
-        "operationId" : "add_1",
+        "operationId" : "add_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -5130,7 +5130,7 @@
     },
     "/api/requests/{key}/participants/{userId}" : {
       "delete" : {
-        "operationId" : "remove_1",
+        "operationId" : "remove_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -5227,7 +5227,7 @@
         "tags" : [ "problem-record-controller" ]
       },
       "put" : {
-        "operationId" : "record",
+        "operationId" : "record_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -5644,7 +5644,7 @@
     },
     "/api/requests/{key}/tasks" : {
       "get" : {
-        "operationId" : "list_10",
+        "operationId" : "list_11",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -5671,7 +5671,7 @@
         "tags" : [ "task-controller" ]
       },
       "post" : {
-        "operationId" : "add",
+        "operationId" : "add_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -5707,7 +5707,7 @@
     },
     "/api/requests/{key}/tasks/{id}" : {
       "delete" : {
-        "operationId" : "remove",
+        "operationId" : "remove_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -5732,7 +5732,7 @@
         "tags" : [ "task-controller" ]
       },
       "put" : {
-        "operationId" : "change_3",
+        "operationId" : "change_4",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -5846,9 +5846,86 @@
         "tags" : [ "queue-controller" ]
       }
     },
+    "/api/requests/{key}/vendor" : {
+      "delete" : {
+        "operationId" : "clear",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "vendor-controller" ]
+      },
+      "get" : {
+        "operationId" : "ticket",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/com.example.backend.servicedesk.vendor.web.VendorController.TicketResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "vendor-controller" ]
+      },
+      "put" : {
+        "operationId" : "record",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/com.example.backend.servicedesk.vendor.web.VendorController.TicketBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/com.example.backend.servicedesk.vendor.web.VendorController.TicketResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "vendor-controller" ]
+      }
+    },
     "/api/requests/{key}/work-logs" : {
       "get" : {
-        "operationId" : "list_9",
+        "operationId" : "list_10",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -5908,7 +5985,7 @@
     },
     "/api/service-catalog" : {
       "get" : {
-        "operationId" : "list_25",
+        "operationId" : "list_26",
         "responses" : {
           "200" : {
             "content" : {
@@ -6417,7 +6494,7 @@
     },
     "/api/services" : {
       "get" : {
-        "operationId" : "list_3",
+        "operationId" : "list_4",
         "responses" : {
           "200" : {
             "content" : {
@@ -6596,7 +6673,7 @@
     },
     "/api/services/{key}/alert-integrations" : {
       "get" : {
-        "operationId" : "list_8",
+        "operationId" : "list_9",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -6686,7 +6763,7 @@
     },
     "/api/services/{key}/alerts" : {
       "get" : {
-        "operationId" : "list_24",
+        "operationId" : "list_25",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -7068,7 +7145,7 @@
     },
     "/api/services/{key}/automation/rules" : {
       "get" : {
-        "operationId" : "list_7",
+        "operationId" : "list_8",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -7237,7 +7314,7 @@
     },
     "/api/services/{key}/customer-notices" : {
       "get" : {
-        "operationId" : "list_23",
+        "operationId" : "list_24",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -7425,7 +7502,7 @@
     },
     "/api/services/{key}/files" : {
       "get" : {
-        "operationId" : "list_6",
+        "operationId" : "list_7",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -7620,7 +7697,7 @@
     },
     "/api/services/{key}/plan-slas" : {
       "get" : {
-        "operationId" : "list_22",
+        "operationId" : "list_23",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -7729,7 +7806,7 @@
     },
     "/api/services/{key}/reply-templates" : {
       "get" : {
-        "operationId" : "list_5",
+        "operationId" : "list_6",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -7817,7 +7894,7 @@
         "tags" : [ "reply-template-controller" ]
       },
       "put" : {
-        "operationId" : "change_2",
+        "operationId" : "change_3",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -8514,7 +8591,7 @@
     },
     "/api/services/{key}/teams" : {
       "get" : {
-        "operationId" : "list_21",
+        "operationId" : "list_22",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -8543,7 +8620,7 @@
     },
     "/api/services/{key}/webhooks" : {
       "get" : {
-        "operationId" : "list_4",
+        "operationId" : "list_5",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -9100,7 +9177,7 @@
         "tags" : [ "team-controller" ]
       },
       "put" : {
-        "operationId" : "change_1",
+        "operationId" : "change_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -9279,6 +9356,108 @@
           }
         },
         "tags" : [ "user-administration-controller" ]
+      }
+    },
+    "/api/vendors" : {
+      "get" : {
+        "operationId" : "list_3",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/com.example.backend.servicedesk.vendor.web.VendorController.VendorResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "vendor-controller" ]
+      },
+      "post" : {
+        "operationId" : "add",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/com.example.backend.servicedesk.vendor.web.VendorController.VendorBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/com.example.backend.servicedesk.vendor.web.VendorController.VendorResponse"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "tags" : [ "vendor-controller" ]
+      }
+    },
+    "/api/vendors/{id}" : {
+      "delete" : {
+        "operationId" : "remove",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "tags" : [ "vendor-controller" ]
+      },
+      "put" : {
+        "operationId" : "change_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/com.example.backend.servicedesk.vendor.web.VendorController.VendorBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/com.example.backend.servicedesk.vendor.web.VendorController.VendorResponse"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "vendor-controller" ]
       }
     },
     "/api/webhooks/{secret}" : {
@@ -9795,7 +9974,7 @@
         "properties" : {
           "action" : {
             "type" : "string",
-            "enum" : [ "USER_INVITED", "ACCOUNT_CHANGED", "SIGN_UP_CHANGED", "ASSISTANT_CHANGED", "SERVICE_DESK_RENAMED", "BRAND_COLOR_CHANGED", "LOGO_CHANGED", "LOGO_REMOVED", "CUSTOMER_COMPANY_CREATED", "CUSTOMER_COMPANY_RENAMED", "CUSTOMER_COMPANY_DELETED", "DEPARTMENT_CREATED", "DEPARTMENT_CHANGED", "DEPARTMENT_DELETED", "DEPARTMENT_DOCUMENT_ADDED", "DEPARTMENT_DOCUMENT_DELETED", "ORGANIZATION_CREATED", "ORGANIZATION_RENAMED", "ORGANIZATION_DELETED", "ORGANIZATION_MOVED", "ORGANIZATION_MEMBER_ADDED", "ORGANIZATION_MEMBER_REMOVED", "SERVICE_CREATED", "SERVICE_DETAILS_CHANGED", "PORTAL_CHANGED", "CALENDAR_CHANGED", "REQUEST_TYPE_CREATED", "REQUEST_TYPE_CHANGED", "REQUEST_TYPE_DELETED", "EMAIL_CHANNEL_CHANGED", "EMAIL_CHANNEL_DELETED", "WEBHOOK_CREATED", "WEBHOOK_DELETED", "ON_CALL_CHANGED", "ON_CALL_DELETED", "ALERT_INTEGRATION_CREATED", "ALERT_INTEGRATION_DELETED", "ESCALATION_CHANGED", "TEAM_CREATED", "TEAM_CHANGED", "TEAM_DELETED", "STAFF_FIELDS_CHANGED", "SLA_METRICS_CHANGED", "WORKFLOW_CHANGED", "SLA_GOALS_CHANGED", "CUSTOMER_NOTICE_CHANGED", "CUSTOMER_NOTICE_RESET", "AUTOMATION_RULE_CREATED", "AUTOMATION_RULE_CHANGED", "AUTOMATION_RULE_DELETED", "ASSET_TYPE_CREATED", "ASSET_TYPE_CHANGED", "ASSET_TYPE_DELETED", "ANNOUNCEMENT_CREATED", "ANNOUNCEMENT_CHANGED", "ANNOUNCEMENT_DELETED", "ANNOUNCEMENT_NOTIFIED", "SERVICE_CHANGED", "CONTRACT_CREATED", "CONTRACT_CHANGED", "CONTRACT_DELETED", "PAST_REQUESTS_IMPORTED", "MONTHLY_REPORT_CHANGED", "CHANGE_FREEZE_ADDED", "CHANGE_FREEZE_REMOVED", "MAINTENANCE_WINDOWS_CHANGED", "RETENTION_CHANGED", "LEGAL_HOLD_PLACED", "LEGAL_HOLD_LIFTED", "DATA_PURGED" ]
+            "enum" : [ "USER_INVITED", "ACCOUNT_CHANGED", "SIGN_UP_CHANGED", "ASSISTANT_CHANGED", "SERVICE_DESK_RENAMED", "BRAND_COLOR_CHANGED", "LOGO_CHANGED", "LOGO_REMOVED", "CUSTOMER_COMPANY_CREATED", "CUSTOMER_COMPANY_RENAMED", "CUSTOMER_COMPANY_DELETED", "DEPARTMENT_CREATED", "DEPARTMENT_CHANGED", "DEPARTMENT_DELETED", "DEPARTMENT_DOCUMENT_ADDED", "DEPARTMENT_DOCUMENT_DELETED", "ORGANIZATION_CREATED", "ORGANIZATION_RENAMED", "ORGANIZATION_DELETED", "ORGANIZATION_MOVED", "ORGANIZATION_MEMBER_ADDED", "ORGANIZATION_MEMBER_REMOVED", "SERVICE_CREATED", "SERVICE_DETAILS_CHANGED", "PORTAL_CHANGED", "CALENDAR_CHANGED", "REQUEST_TYPE_CREATED", "REQUEST_TYPE_CHANGED", "REQUEST_TYPE_DELETED", "EMAIL_CHANNEL_CHANGED", "EMAIL_CHANNEL_DELETED", "WEBHOOK_CREATED", "WEBHOOK_DELETED", "ON_CALL_CHANGED", "ON_CALL_DELETED", "ALERT_INTEGRATION_CREATED", "ALERT_INTEGRATION_DELETED", "ESCALATION_CHANGED", "TEAM_CREATED", "TEAM_CHANGED", "TEAM_DELETED", "STAFF_FIELDS_CHANGED", "SLA_METRICS_CHANGED", "WORKFLOW_CHANGED", "SLA_GOALS_CHANGED", "CUSTOMER_NOTICE_CHANGED", "CUSTOMER_NOTICE_RESET", "AUTOMATION_RULE_CREATED", "AUTOMATION_RULE_CHANGED", "AUTOMATION_RULE_DELETED", "ASSET_TYPE_CREATED", "ASSET_TYPE_CHANGED", "ASSET_TYPE_DELETED", "ANNOUNCEMENT_CREATED", "ANNOUNCEMENT_CHANGED", "ANNOUNCEMENT_DELETED", "ANNOUNCEMENT_NOTIFIED", "SERVICE_CHANGED", "CONTRACT_CREATED", "CONTRACT_CHANGED", "CONTRACT_DELETED", "PAST_REQUESTS_IMPORTED", "MONTHLY_REPORT_CHANGED", "CHANGE_FREEZE_ADDED", "CHANGE_FREEZE_REMOVED", "VENDOR_ADDED", "VENDOR_CHANGED", "VENDOR_REMOVED", "MAINTENANCE_WINDOWS_CHANGED", "RETENTION_CHANGED", "LEGAL_HOLD_PLACED", "LEGAL_HOLD_LIFTED", "DATA_PURGED" ]
           },
           "actor" : {
             "$ref" : "#/components/schemas/com.example.backend.analytics.audit.web.AuditLogController.ActorResponse"
@@ -16364,6 +16543,63 @@
             } ]
           }
         }
+      },
+      "com.example.backend.servicedesk.vendor.web.VendorController.TicketBody" : {
+        "type" : "object",
+        "properties" : {
+          "reference" : {
+            "type" : "string"
+          },
+          "vendorId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "reference", "vendorId" ]
+      },
+      "com.example.backend.servicedesk.vendor.web.VendorController.TicketResponse" : {
+        "type" : "object",
+        "properties" : {
+          "reference" : {
+            "type" : "string"
+          },
+          "vendor" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/com.example.backend.servicedesk.vendor.web.VendorController.VendorResponse"
+            }, {
+              "type" : "null"
+            } ]
+          }
+        },
+        "required" : [ "reference" ]
+      },
+      "com.example.backend.servicedesk.vendor.web.VendorController.VendorBody" : {
+        "type" : "object",
+        "properties" : {
+          "contact" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "contact", "name" ]
+      },
+      "com.example.backend.servicedesk.vendor.web.VendorController.VendorResponse" : {
+        "type" : "object",
+        "properties" : {
+          "contact" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "contact", "id", "name" ]
       },
       "com.example.backend.shared.domain.SettingChange" : {
         "type" : "object",

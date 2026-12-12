@@ -102,6 +102,27 @@
       "tests": [
         "VendorWaitApiTest#anSlaClockPausesWhileTheRequestWaitsForTheVendor"
       ]
+    },
+    {
+      "id": "R60-2-1",
+      "behavior": "管理者は委託先の名前と連絡先を登録・変更・削除でき、スタッフはその一覧を見られる",
+      "tests": [
+        "VendorApiTest#anAdminKeepsTheListOfVendorsAndStaffSeeIt"
+      ]
+    },
+    {
+      "id": "R60-2-2",
+      "behavior": "スタッフは依頼ごとに委託先と先方の問い合わせ番号を記録し、外せる",
+      "tests": [
+        "VendorApiTest#staffRecordTheVendorAndItsTicketNumberOnARequest"
+      ]
+    },
+    {
+      "id": "R60-2-3",
+      "behavior": "エージェントは扱わないサービスの依頼に委託先を記録できない",
+      "tests": [
+        "VendorApiTest#aVendorIsNotRecordedOnARequestOfAServiceTheAgentDoesNotHandle"
+      ]
     }
   ]
 }

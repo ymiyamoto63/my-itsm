@@ -28,7 +28,7 @@ my-itsm が保存するデータの設計書。表をドメインに分け、ド
 | 基盤 (`platform`) | ほかのすべてのドメインが使う、利用者、顧客企業と組織、主管部、サービス、リクエストタイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、department、itservice、team、workflow、branding) が持つ。 | 29 | [platform.md](platform.md) |
 | 構成 (`configuration`) | 提供しているサービスと顧客企業との契約、依頼に結び付ける資産 (PC やライセンスなど)。バックエンドの `configuration` グループの機能 (servicecatalog、contract、asset) が持つ。 | 10 | [configuration.md](configuration.md) |
 | セルフサービス (`selfservice`) | お客様が自分で解決するための記事と、ポータルに出すお知らせ。バックエンドの `selfservice` グループの機能 (knowledge、helpcenter、announcement) が持つ。 | 6 | [selfservice.md](selfservice.md) |
-| サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、sla など) が持つ。 | 32 | [servicedesk.md](servicedesk.md) |
+| サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、triage、sla など) が持つ。 | 34 | [servicedesk.md](servicedesk.md) |
 | ITSM (`itsm`) | 重大インシデント・問題・変更として扱う依頼に付ける記録、依頼の影響するサービス、変更の凍結期間、顧客企業ごとのメンテナンスの時間帯。バックエンドの `itsm` グループの機能 (majorincident、problem、change、affectedservice、requestannouncement、maintenancewindow) が持つ。 | 7 | [itsm.md](itsm.md) |
 | 当番とアラート (`alerting`) | 監視ツールからのアラートを受け、オンコールの当番に知らせ、応答がなければエスカレーションする。バックエンドの `alerting` グループの機能 (alert、oncall) が持つ。 | 7 | [alerting.md](alerting.md) |
 | 自動化と連携 (`integration`) | メールや Webhook による依頼の受付、お客様への通知、自動化のルール、AI アシスタントへの同期の記録。バックエンドの `integration` グループの機能 (intake、notification、automation、assistant) が持つ。 | 6 | [integration.md](integration.md) |
@@ -70,10 +70,10 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V145__add_waiting_for_vendor.sql` |
-| 表の数 | 101 |
-| 列の数 | 527 |
-| 外部キーの数 | 173 |
+| 最新のマイグレーション | `V146__add_vendors.sql` |
+| 表の数 | 103 |
+| 列の数 | 533 |
+| 外部キーの数 | 175 |
 
 ## 表の一覧
 
@@ -155,6 +155,7 @@ flowchart LR
 | [`request_type_tasks`](servicedesk.md#request_type_tasks) | リクエストタイプのタスクのテンプレート | `servicedesk` | スタッフ用の項目とタスク | `V80__add_task_templates.sql` |
 | [`request_type_teams`](platform.md#request_type_teams) | リクエストタイプの担当チーム | `platform` | チーム | `V49__create_request_type_teams.sql` |
 | [`request_types`](platform.md#request_types) | リクエストタイプ | `platform` | リクエストタイプとフィールド | `V3__create_service_projects.sql` |
+| [`request_vendors`](servicedesk.md#request_vendors) | 依頼の委託先 | `servicedesk` | 委託先 | `V146__add_vendors.sql` |
 | [`request_webhooks`](platform.md#request_webhooks) | 依頼の Webhook | `platform` | 受付チャネルの設定 | `V34__create_request_webhooks.sql` |
 | [`retention_policies`](servicedesk.md#retention_policies) | データの保存期間 | `servicedesk` | 保存期間と削除の保留 | `V143__add_retention.sql` |
 | [`satisfaction_ratings`](servicedesk.md#satisfaction_ratings) | 満足度の評価 | `servicedesk` | 対応の支援 | `V22__create_satisfaction_ratings.sql` |
@@ -176,6 +177,7 @@ flowchart LR
 | [`team_members`](platform.md#team_members) | チームのメンバー | `platform` | チーム | `V47__create_teams.sql` |
 | [`teams`](platform.md#teams) | チーム | `platform` | チーム | `V47__create_teams.sql` |
 | [`users`](platform.md#users) | 利用者 | `platform` | 利用者と組織 | `V2__create_users.sql` |
+| [`vendors`](servicedesk.md#vendors) | 委託先 | `servicedesk` | 委託先 | `V146__add_vendors.sql` |
 | [`work_logs`](analytics.md#work_logs) | 作業時間 | `analytics` | 作業時間 | `V45__create_work_logs.sql` |
 | [`workflow_status_approvers`](platform.md#workflow_status_approvers) | ステータスの承認者 | `platform` | ワークフロー | `V13__create_approvals.sql` |
 | [`workflow_statuses`](platform.md#workflow_statuses) | ステータス | `platform` | ワークフロー | `V12__create_workflows.sql` |

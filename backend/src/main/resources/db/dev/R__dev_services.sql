@@ -35,9 +35,11 @@ CROSS JOIN (VALUES
     ('対応中', 'IN_PROGRESS', 1),
     ('お客様の返信待ち', 'WAITING_FOR_CUSTOMER', 2),
     ('解決済み', 'RESOLVED', 3),
-    ('完了', 'CLOSED', 4)
+    ('完了', 'CLOSED', 4),
+    ('委託先の対応待ち', 'WAITING_FOR_VENDOR', 5)
 ) AS s (name, category, position)
 WHERE p.key IN ('NET', 'CLD', 'SEC', 'SYS')
+  AND (s.category <> 'WAITING_FOR_VENDOR' OR p.key = 'NET')
   AND NOT EXISTS (SELECT 1 FROM workflow_statuses existing WHERE existing.service_id = p.id);
 
 INSERT INTO workflow_transitions (service_id, from_status_id, to_status_id)
@@ -55,7 +57,10 @@ JOIN (VALUES
     ('WAITING_FOR_CUSTOMER', 'IN_PROGRESS'),
     ('WAITING_FOR_CUSTOMER', 'RESOLVED'),
     ('RESOLVED', 'CLOSED'),
-    ('RESOLVED', 'WAITING_FOR_SUPPORT')
+    ('RESOLVED', 'WAITING_FOR_SUPPORT'),
+    ('IN_PROGRESS', 'WAITING_FOR_VENDOR'),
+    ('WAITING_FOR_VENDOR', 'IN_PROGRESS'),
+    ('WAITING_FOR_VENDOR', 'RESOLVED')
 ) AS edge (from_category, to_category)
     ON edge.from_category = f.category AND edge.to_category = t.category
 WHERE NOT EXISTS (SELECT 1 FROM workflow_transitions existing WHERE existing.service_id = f.service_id);
