@@ -26,8 +26,7 @@
         "about": "サービスを提供する自社の部門。サービスごとに 1 つを選び、所属するスタッフがそのサービスを扱う。1 人が複数の主管部に所属できる。",
         "tables": [
           "departments",
-          "department_members",
-          "department_documents"
+          "department_members"
         ]
       },
       {

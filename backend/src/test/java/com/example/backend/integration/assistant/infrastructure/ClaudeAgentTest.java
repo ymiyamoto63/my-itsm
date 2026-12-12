@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.integration.assistant.application.AssistantAgent;
 import com.example.backend.integration.assistant.application.AssistantTools;
 import com.example.backend.integration.assistant.domain.ConversationTurn;
@@ -19,8 +20,10 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -279,90 +282,53 @@ class ClaudeAgentTest extends ApiTest {
     }
 
     @Test
-    void searchesOnlyTheDocumentsOfTheAskersDepartmentsIncludingThoseInPdfs() throws IOException {
-        signedIn(email("member"), "所属者", "AGENT");
-        signedIn(email("contract"), "派遣", "AGENT");
-        String department = read(
-                post(
-                        "/api/departments",
-                        Map.of(
-                                "name",
-                                "回線部 " + stamp,
-                                "members",
-                                List.of(
-                                        Map.of("userId", idOf(email("member")), "role", "REGULAR"),
-                                        Map.of("userId", idOf(email("contract")), "role", "CONTRACT"))),
-                        admin),
-                "$.id");
-        assertThat(document(
-                        department, "ledger.txt", "text/plain", ("回線の台帳 " + stamp).getBytes(StandardCharsets.UTF_8)))
-                .hasStatus(HttpStatus.CREATED);
-        assertThat(document(department, "manual.pdf", "application/pdf", pdf("Router reset " + stamp)))
-                .hasStatus(HttpStatus.CREATED);
-        assertThat(document(department, "photo.png", "image/png", ("photo " + stamp).getBytes(StandardCharsets.UTF_8)))
-                .hasStatus(HttpStatus.CREATED);
+    @Requirement(
+            id = "R64-3-1",
+            value = "AI アシスタントは、スタッフの読める配布ファイルを題名・ファイル名・中身 (PDF とテキスト) で探し、出典として配布ファイルの画面を示す。お客様には使わせない")
+    void searchesTheServiceFilesStaffReadIncludingThoseInPdfs() throws IOException {
+        String ledger = serviceFile("ledger.txt", "text/plain", ("回線の台帳 " + stamp).getBytes(StandardCharsets.UTF_8));
+        serviceFile("manual.pdf", "application/pdf", pdf("Router reset " + stamp));
+        serviceFile("photo.png", "image/png", ("photo " + stamp).getBytes(StandardCharsets.UTF_8));
+        serviceFile("sjis.txt", "text/plain", ("経路の一覧 " + stamp).getBytes(Charset.forName("windows-31j")));
 
-        Answer member =
-                ask(email("contract"), ClaudeAgent.SEARCH_DEPARTMENT_DOCUMENTS, "{\"query\": \"台帳 " + stamp + "\"}");
-        String pdfText = tools.forAsker(signIn(email("member")).user()).searchDepartmentDocuments("reset " + stamp);
-        String outsider = tools.forAsker(signIn(email("agent")).user()).searchDepartmentDocuments(stamp);
-        String customer = tools.forAsker(signIn(email("alice")).user()).searchDepartmentDocuments(stamp);
+        Answer staff = ask(email("agent"), ClaudeAgent.SEARCH_SERVICE_FILES, "{\"query\": \"台帳 " + stamp + "\"}");
+        String customer = tools.forAsker(signIn(email("alice")).user()).searchServiceFiles(stamp);
+        AssistantTools.Toolbox toolbox = tools.forAsker(signIn(email("agent")).user());
 
-        assertThat(member.text()).contains("[1] ledger.txt (主管部 回線部 " + stamp + "、ファイル ledger.txt)\n回線の台帳 " + stamp);
-        assertThat(member.found())
-                .containsExactly(new SearchResult(
-                        1,
-                        member.found().getFirst().documentId(),
-                        "ledger.txt",
-                        "/departments/" + department + "/documents"));
-        assertThat(pdfText)
+        assertThat(staff.text())
+                .contains("[1] ledger.txt (サービス " + itServiceKey + " 回線、ファイル ledger.txt)\n回線の台帳 " + stamp);
+        assertThat(staff.found())
+                .containsExactly(
+                        new SearchResult(1, "SERVICE_FILE:" + ledger, "ledger.txt", "/service-files/" + itServiceKey));
+        assertThat(toolbox.searchServiceFiles("reset " + stamp))
                 .contains("manual.pdf")
                 .contains("Router reset " + stamp)
                 .doesNotContain("ledger");
-        assertThat(tools.forAsker(signIn(email("member")).user()).searchDepartmentDocuments("photo.png"))
-                .contains("(中身を読めないファイルです)");
-        assertThat(outsider).isEqualTo("該当する主管部の資料はありません。");
+        assertThat(toolbox.searchServiceFiles("経路の一覧 " + stamp)).contains("sjis.txt");
+        assertThat(toolbox.searchServiceFiles("photo.png")).contains("(中身を読めないファイルです)");
+        assertThat(toolbox.searchServiceFiles("無い言葉 " + stamp)).isEqualTo("該当する配布ファイルはありません。");
         assertThat(customer).isEqualTo("担当者だけが使えます。");
     }
 
     @Test
-    void searchesDocumentsWithNormalizedLiteralTermsAndAtMostTheResultLimit() {
-        signedIn(email("member"), "所属者", "AGENT");
-        String department = read(
-                post(
-                        "/api/departments",
-                        Map.of(
-                                "name",
-                                "経路部 " + stamp,
-                                "members",
-                                List.of(Map.of("userId", idOf(email("member")), "role", "REGULAR"))),
-                        admin),
-                "$.id");
+    void searchesServiceFilesWithNormalizedLiteralTermsAndAtMostTheResultLimit() {
         for (int i = 0; i <= AssistantTools.RESULT_LIMIT; i++) {
-            assertThat(document(
-                            department,
-                            "vpn" + i + ".txt",
-                            "text/plain",
-                            ("ＶＰＮ_手順 " + stamp).getBytes(StandardCharsets.UTF_8)))
-                    .hasStatus(HttpStatus.CREATED);
+            serviceFile("vpn" + i + ".txt", "text/plain", ("ＶＰＮ_手順 " + stamp).getBytes(StandardCharsets.UTF_8));
         }
-        assertThat(document(
-                        department, "wildcard.txt", "text/plain", ("VPNX手順 " + stamp).getBytes(StandardCharsets.UTF_8)))
-                .hasStatus(HttpStatus.CREATED);
-        assertThat(document(department, "slash.txt", "text/plain", ("経路\\表 " + stamp).getBytes(StandardCharsets.UTF_8)))
-                .hasStatus(HttpStatus.CREATED);
-        AssistantTools.Toolbox toolbox = tools.forAsker(signIn(email("member")).user());
+        serviceFile("wildcard.txt", "text/plain", ("VPNX手順 " + stamp).getBytes(StandardCharsets.UTF_8));
+        serviceFile("slash.txt", "text/plain", ("経路\\表 " + stamp).getBytes(StandardCharsets.UTF_8));
+        AssistantTools.Toolbox toolbox = tools.forAsker(signIn(email("agent")).user());
 
-        String found = toolbox.searchDepartmentDocuments("vpn_手順 " + stamp);
+        String found = toolbox.searchServiceFiles("vpn_手順 " + stamp);
 
         assertThat(found)
                 .contains("[" + AssistantTools.RESULT_LIMIT + "] ")
                 .doesNotContain("[" + (AssistantTools.RESULT_LIMIT + 1) + "] ")
                 .doesNotContain("wildcard.txt")
                 .contains("VPN_手順 " + stamp);
-        assertThat(toolbox.searchDepartmentDocuments("vpn%手順 " + stamp)).isEqualTo("該当する主管部の資料はありません。");
-        assertThat(toolbox.searchDepartmentDocuments("経路\\表 " + stamp)).contains("slash.txt");
-        assertThat(toolbox.searchDepartmentDocuments("経路表 " + stamp)).isEqualTo("該当する主管部の資料はありません。");
+        assertThat(toolbox.searchServiceFiles("vpn%手順 " + stamp)).isEqualTo("該当する配布ファイルはありません。");
+        assertThat(toolbox.searchServiceFiles("経路\\表 " + stamp)).contains("slash.txt");
+        assertThat(toolbox.searchServiceFiles("経路表 " + stamp)).isEqualTo("該当する配布ファイルはありません。");
     }
 
     @Test
@@ -564,7 +530,7 @@ class ClaudeAgentTest extends ApiTest {
                         ClaudeAgent.PROPOSE_REPLY);
         assertThat(model.offered.contains(ClaudeAgent.SEARCH_RESOLVED_REQUESTS))
                 .isEqualTo(asker.user().role().isStaff());
-        assertThat(model.offered.contains(ClaudeAgent.SEARCH_DEPARTMENT_DOCUMENTS))
+        assertThat(model.offered.contains(ClaudeAgent.SEARCH_SERVICE_FILES))
                 .isEqualTo(asker.user().role().isStaff());
         List<SearchResult> found = recorder.found;
         assertThat(found).isNotNull();
@@ -602,14 +568,24 @@ class ClaudeAgentTest extends ApiTest {
                 "$.id");
     }
 
-    private MvcTestResult document(String department, String name, String type, byte[] content) {
-        return mvc.post()
-                .uri("/api/departments/" + department + "/documents")
-                .multipart()
-                .file(new MockMultipartFile("file", name, type, content))
-                .with(admin)
-                .with(csrf())
-                .exchange();
+    private String serviceFile(String name, String type, byte[] content) {
+        String attachment = read(
+                mvc.post()
+                        .uri("/api/attachments")
+                        .multipart()
+                        .file(new MockMultipartFile("file", name, type, content))
+                        .with(admin)
+                        .with(csrf())
+                        .exchange(),
+                "$.id");
+        Map<String, Object> body = new HashMap<>();
+        body.put("attachmentId", attachment);
+        body.put("title", name);
+        body.put("kind", "MANUAL");
+        body.put("audience", "STAFF");
+        body.put("customers", List.of());
+        body.put("expiresAt", null);
+        return read(post("/api/services/" + itServiceKey + "/files", body, admin), "$.id");
     }
 
     private static byte[] pdf(String text) throws IOException {

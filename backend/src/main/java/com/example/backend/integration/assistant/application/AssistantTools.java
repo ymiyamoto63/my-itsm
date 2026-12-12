@@ -2,9 +2,6 @@ package com.example.backend.integration.assistant.application;
 
 import com.example.backend.integration.assistant.domain.Proposal;
 import com.example.backend.integration.assistant.domain.SearchResult;
-import com.example.backend.platform.department.application.DepartmentDocuments;
-import com.example.backend.platform.department.domain.DepartmentDocument;
-import com.example.backend.platform.department.domain.FoundDocument;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.itservice.application.ItServiceAdministration;
 import com.example.backend.platform.itservice.domain.FieldId;
@@ -26,6 +23,9 @@ import com.example.backend.servicedesk.request.domain.QueueQuery;
 import com.example.backend.servicedesk.request.domain.RequestContent;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
+import com.example.backend.servicedesk.servicefile.application.ServiceFileLibrary;
+import com.example.backend.servicedesk.servicefile.domain.FoundServiceFile;
+import com.example.backend.servicedesk.servicefile.domain.ServiceFile;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SearchTerms;
@@ -52,19 +52,19 @@ public class AssistantTools {
     private final RequestPortal requests;
     private final RequestDesk desk;
     private final ItServiceAdministration itServices;
-    private final DepartmentDocuments documents;
+    private final ServiceFileLibrary serviceFiles;
 
     AssistantTools(
             HelpCenter helpCenter,
             RequestPortal requests,
             RequestDesk desk,
             ItServiceAdministration itServices,
-            DepartmentDocuments documents) {
+            ServiceFileLibrary serviceFiles) {
         this.helpCenter = helpCenter;
         this.requests = requests;
         this.desk = desk;
         this.itServices = itServices;
-        this.documents = documents;
+        this.serviceFiles = serviceFiles;
     }
 
     public Toolbox forAsker(User asker) {
@@ -195,31 +195,33 @@ public class AssistantTools {
             });
         }
 
-        public synchronized String searchDepartmentDocuments(String query) {
+        public synchronized String searchServiceFiles(String query) {
             if (!forStaff()) {
                 return "担当者だけが使えます。";
             }
             return answering(() -> {
                 SearchTerms terms = new SearchTerms(query);
-                List<FoundDocument> found = documents.search(asker, terms, RESULT_LIMIT);
+                List<FoundServiceFile> found = serviceFiles.search(asker, terms, RESULT_LIMIT);
                 if (found.isEmpty()) {
-                    return "該当する主管部の資料はありません。";
+                    return "該当する配布ファイルはありません。";
                 }
                 StringBuilder text = new StringBuilder();
-                for (FoundDocument each : found) {
-                    DepartmentDocument document = each.document();
+                for (FoundServiceFile each : found) {
+                    ServiceFile file = each.file();
                     int n = cite(
-                            "DOCUMENT:" + document.id().value(),
-                            document.title(),
-                            "/departments/" + document.department().value() + "/documents");
+                            "SERVICE_FILE:" + file.id().value(),
+                            file.title(),
+                            "/service-files/" + each.service().value());
                     text.append('[')
                             .append(n)
                             .append("] ")
-                            .append(document.title())
-                            .append(" (主管部 ")
-                            .append(each.departmentName())
+                            .append(file.title())
+                            .append(" (サービス ")
+                            .append(each.service().value())
+                            .append(' ')
+                            .append(each.serviceName())
                             .append("、ファイル ")
-                            .append(document.fileName())
+                            .append(file.fileName())
                             .append(")\n")
                             .append(each.text().isEmpty() ? "(中身を読めないファイルです)" : excerpt(each.text(), terms))
                             .append("\n\n");

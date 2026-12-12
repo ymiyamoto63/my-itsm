@@ -563,6 +563,7 @@ erDiagram
 | 登録日時 | `uploaded_at` | |
 | 公開の期限 | `expires_at` | 過ぎるとお客様には見えない。空なら期限なし |
 | 種別 | `kind` | `DAILY_REPORT` (日次レポート)・`MONTHLY_REPORT` (月次レポート)・`MANUAL` (マニュアル)・`OTHER` (その他) |
+| 抜き出した文字 | `text_content` | AI アシスタントが探す、テキストと PDF から抜き出した文字 (20 万文字まで)。ほかの形式は空 |
 
 ### 配布ファイルの顧客 (`service_file_customers`)
 
@@ -1615,6 +1616,7 @@ erDiagram
 | 12 | `uploaded_at` | 登録日時 | `timestamp with time zone` | NOT NULL | `clock_timestamp()` |  |
 | 13 | `expires_at` | 公開の期限 | `timestamp with time zone` | NULL |  |  |
 | 14 | `kind` | 種別 | `text` | NOT NULL | `'OTHER'::text` |  |
+| 15 | `text_content` | 抜き出した文字 | `text` | NOT NULL | `''::text` |  |
 
 制約
 

@@ -18,6 +18,7 @@ import com.example.backend.servicedesk.request.domain.AttachmentFile;
 import com.example.backend.servicedesk.request.domain.AttachmentId;
 import com.example.backend.servicedesk.request.domain.RequestId;
 import com.example.backend.servicedesk.servicefile.domain.FileState;
+import com.example.backend.servicedesk.servicefile.domain.FoundServiceFile;
 import com.example.backend.servicedesk.servicefile.domain.ServiceFile;
 import com.example.backend.servicedesk.servicefile.domain.ServiceFileContent;
 import com.example.backend.servicedesk.servicefile.domain.ServiceFileDraft;
@@ -28,6 +29,7 @@ import com.example.backend.shared.domain.ConflictException;
 import com.example.backend.shared.domain.ForbiddenException;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
+import com.example.backend.shared.domain.SearchTerms;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -48,6 +50,7 @@ public class ServiceFileLibrary {
     private final Users users;
     private final Attachments attachments;
     private final FileApprovals approvals;
+    private final DocumentReader reader;
     private final Clock clock;
 
     public ServiceFileLibrary(
@@ -60,6 +63,7 @@ public class ServiceFileLibrary {
             Users users,
             Attachments attachments,
             FileApprovals approvals,
+            DocumentReader reader,
             Clock clock) {
         this.itServices = itServices;
         this.files = files;
@@ -70,6 +74,7 @@ public class ServiceFileLibrary {
         this.users = users;
         this.attachments = attachments;
         this.approvals = approvals;
+        this.reader = reader;
         this.clock = clock;
     }
 
@@ -115,11 +120,12 @@ public class ServiceFileLibrary {
                 .orElseThrow(() -> new InvalidInputException("no uploaded file " + upload.value()));
         AttachmentFile content = new AttachmentFile(
                 pending, attachments.find(upload).orElseThrow().file().content());
+        String text = reader.textOf(pending.fileName(), pending.contentType(), content.content());
         Department department =
                 departments.findById(itService.details().department()).orElseThrow();
         if (!draft.needsApproval(department.isLedBy(uploader.id()))) {
             attachments.deletePending(uploader.id(), upload);
-            return files.insert(itService.id(), draft, content, uploader.id(), FileState.PUBLISHED, null);
+            return files.insert(itService.id(), draft, content, uploader.id(), text, FileState.PUBLISHED, null);
         }
         List<User> approvers = department.members().stream()
                 .filter(member -> member.role() == DepartmentRole.LEAD)
@@ -132,7 +138,13 @@ public class ServiceFileLibrary {
             throw new ConflictException("no other lead of " + department.name() + " can approve the file");
         }
         RequestId request = approvals.request(uploader, key, draft, pending, approvers);
-        return files.insert(itService.id(), draft, content, uploader.id(), FileState.AWAITING_APPROVAL, request);
+        return files.insert(itService.id(), draft, content, uploader.id(), text, FileState.AWAITING_APPROVAL, request);
+    }
+
+    @StaffOnly
+    @Transactional(readOnly = true)
+    public List<FoundServiceFile> search(User viewer, SearchTerms terms, int limit) {
+        return files.searchPublished(terms, clock.instant(), limit);
     }
 
     @StaffOnly

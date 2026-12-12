@@ -191,10 +191,6 @@ async function pagesWithArguments(page: Page, request: APIRequestContext) {
   const requestTypes = (await portalForm.json()) as { id: string }[]
   const requestPages = found.map((each) => `/queue/${each.key}`)
   const formPages = requestTypes.slice(0, 1).map((type) => `/portal/NET/${type.id}`)
-  const departments = (await (await page.request.get('api/departments')).json()) as {
-    id: string
-  }[]
-  const documentPages = departments.slice(0, 1).map((each) => `/departments/${each.id}/documents`)
   const firstIds = async (path: string) =>
     ((await (await page.request.get(path)).json()) as { id: string }[])
       .slice(0, 1)
@@ -209,12 +205,11 @@ async function pagesWithArguments(page: Page, request: APIRequestContext) {
     ...requestPages,
     ...customerRequestPages,
     ...formPages,
-    ...documentPages,
     ...assetPages,
     ...alertPages,
     ...articlePages,
   ]
-  expect(opened).toHaveLength(7)
+  expect(opened).toHaveLength(6)
   return opened
 }
 
