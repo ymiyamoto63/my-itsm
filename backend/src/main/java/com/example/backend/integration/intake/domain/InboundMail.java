@@ -13,7 +13,6 @@ import java.util.regex.Pattern;
 public record InboundMail(
         String messageId,
         EmailAddress from,
-        String senderName,
         List<EmailAddress> recipients,
         String subject,
         String text,
@@ -39,11 +38,6 @@ public record InboundMail(
             }
         }
         return Optional.empty();
-    }
-
-    public String senderDisplayName() {
-        String name = senderName.strip();
-        return name.isEmpty() ? from.value().substring(0, from.value().indexOf('@')) : limited(name, 100);
     }
 
     public String summary() {

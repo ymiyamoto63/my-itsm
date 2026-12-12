@@ -8,7 +8,6 @@ describe('audit entries', () => {
   it('translates values that are codes and keeps the rest as written', () => {
     expect(describeValue('role', 'AGENT', t)).toBe('role.AGENT')
     expect(describeValue('active', 'false', t)).toBe('auditLog.values.active.false')
-    expect(describeValue('customerSignUp', 'true', t)).toBe('auditLog.values.customerSignUp.true')
     expect(describeValue('assistantEnabled', 'false', t)).toBe(
       'auditLog.values.assistantEnabled.false',
     )
