@@ -175,3 +175,39 @@ export function useApplyCustomerImport() {
     },
   })
 }
+
+const invitableSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  companyName: z.string().nullable(),
+})
+
+export function useInvitableOrganizations() {
+  return useQuery({
+    queryKey: ['organizations', 'invitable'],
+    queryFn: () => getJson('/api/organizations/invitable', z.array(invitableSchema)),
+  })
+}
+
+export function useInviteCustomer() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      organizationId,
+      email,
+      displayName,
+    }: {
+      organizationId: string
+      email: string
+      displayName: string
+    }) =>
+      sendJson(
+        'POST',
+        '/api/organizations/{id}/invitations',
+        { email, displayName },
+        z.object({ invited: z.boolean() }),
+        { path: { id: organizationId } },
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['organizations'] }),
+  })
+}
