@@ -66,6 +66,10 @@ class VendorApiTest extends ApiTest {
 
         assertThat(delete("/api/vendors/" + id, admin)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(readAll(get("/api/vendors", agent), "$[*].id")).doesNotContain(id);
+        assertThat(readAll(
+                        get("/api/audit-log?area=SERVICES", admin),
+                        "$.entries[?(@.action == 'VENDOR_REMOVED')].subject"))
+                .contains("回線事業者 A " + run);
         assertThat(delete("/api/vendors/" + id, admin)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
