@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { COMMENTS_MIGRATION } from './db-docs.mjs'
 import { MIGRATION_DIRECTORY, versionOf } from './migrations.mjs'
 
 const CATALOG_QUERY = `
@@ -12,6 +13,7 @@ WITH tables AS (
 )
 SELECT coalesce(json_agg(json_build_object(
     'name', t.relname,
+    'comment', obj_description(t.oid, 'pg_class'),
     'columns', (
         SELECT coalesce(json_agg(json_build_object(
             'name', a.attname,
@@ -19,7 +21,8 @@ SELECT coalesce(json_agg(json_build_object(
             'notNull', a.attnotnull,
             'default', pg_get_expr(d.adbin, d.adrelid),
             'identity', a.attidentity <> '',
-            'generated', a.attgenerated <> ''
+            'generated', a.attgenerated <> '',
+            'comment', col_description(a.attrelid, a.attnum)
         ) ORDER BY a.attnum), '[]')
         FROM pg_attribute a
         LEFT JOIN pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
@@ -88,6 +91,11 @@ export function migrationFiles(root = process.cwd()) {
     .map((name) => ({ name, sql: readFileSync(join(directory, name), 'utf8') }))
 }
 
+export function commentsMigration(root = process.cwd()) {
+  const path = join(root, MIGRATION_DIRECTORY, COMMENTS_MIGRATION)
+  return existsSync(path) ? readFileSync(path, 'utf8') : null
+}
+
 export function postgresImage(root = process.cwd()) {
   const match = /image:\s*(postgres:\S+)/.exec(readFileSync(join(root, 'compose.yaml'), 'utf8'))
   if (match === null) throw new Error('compose.yaml has no postgres image for the db service')
@@ -142,6 +150,14 @@ export function readSchema(root = process.cwd()) {
         throw new Error(`${migration.name} failed to apply: ${error.stderr || error.message}`)
       }
       recordCreations(createdBy, JSON.parse(psql(container, ['-At', '-c', TABLE_NAMES_QUERY])), migration.name)
+    }
+    const comments = commentsMigration(root)
+    if (comments !== null) {
+      try {
+        psql(container, ['--single-transaction', '-f', '-'], comments)
+      } catch (error) {
+        throw new Error(`${COMMENTS_MIGRATION} failed to apply: ${error.stderr || error.message}`)
+      }
     }
     const tables = JSON.parse(psql(container, ['-At', '-c', CATALOG_QUERY]))
     return {

@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.example.backend.configuration.contract.domain.Contract;
+import com.example.backend.configuration.contract.domain.ContractId;
 import com.example.backend.platform.department.domain.BusinessCalendar;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.application.ItServices;
@@ -19,6 +21,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -183,6 +186,27 @@ class PortalAudiencesPropertyTest {
 
     record Reach(Set<Integer> users, Set<Integer> organizations) {}
 
+    static Set<Integer> applyingTo(World world, int user) {
+        return IntStream.range(0, world.contracts().size())
+                .filter(c -> world.memberships().get(user).stream()
+                        .anyMatch(o -> world.contracts().get(c).covers(o, world.companyOf())))
+                .boxed()
+                .collect(Collectors.toSet());
+    }
+
+    static Set<Integer> governing(World world, int user, int service) {
+        List<Integer> candidates = applyingTo(world, user).stream()
+                .filter(c -> world.contracts().get(c).service() == service)
+                .filter(c -> world.contracts().get(c).effectiveOn(world.today(service)))
+                .toList();
+        Comparator<Integer> rank = Comparator.<Integer>comparingInt(
+                        c -> world.contracts().get(c).plan())
+                .thenComparingInt(c -> world.contracts().get(c).start());
+        return candidates.stream()
+                .filter(c -> candidates.stream().noneMatch(other -> rank.compare(other, c) > 0))
+                .collect(Collectors.toSet());
+    }
+
     record Ids(
             List<ItServiceId> services,
             List<UUID> plans,
@@ -190,7 +214,8 @@ class PortalAudiencesPropertyTest {
             List<RequestTypeId> requestTypes,
             List<CustomerCompanyId> companies,
             List<OrganizationId> organizations,
-            List<UserId> users) {}
+            List<UserId> users,
+            List<ContractId> contracts) {}
 
     @BeforeContainer
     static void startDatabase() {
@@ -266,6 +291,42 @@ class PortalAudiencesPropertyTest {
             assertThat(audiences.reachOf(map(handled, ids.services())))
                     .as("reach of services %s", handled)
                     .isEqualTo(expected);
+        }
+    }
+
+    @Property(seed = "20261211", tries = 100, edgeCases = EdgeCasesMode.NONE)
+    void contractsApplyAndGovernExactlyWhereTheRulesSay(@ForAll("worlds") World world) {
+        Ids ids = insert(world);
+        JdbcContracts contracts = new JdbcContracts(JDBC, Clock.fixed(world.now(), ZoneOffset.UTC));
+        for (int user = 0; user < USERS; user++) {
+            UserId customer = ids.users().get(user);
+            Set<Integer> applying = applyingTo(world, user);
+            assertThat(contracts.findApplyingTo(customer).stream()
+                            .map(Contract::id)
+                            .collect(Collectors.toSet()))
+                    .as("contracts applying to user %d", user)
+                    .isEqualTo(map(applying, ids.contracts()));
+            for (int service = 0; service < SERVICES; service++) {
+                int chosen = service;
+                assertThat(contracts.findApplyingTo(customer, ids.services().get(service)).stream()
+                                .map(Contract::id)
+                                .collect(Collectors.toSet()))
+                        .as("contracts of service %d applying to user %d", service, user)
+                        .isEqualTo(map(
+                                applying.stream()
+                                        .filter(c -> world.contracts().get(c).service() == chosen)
+                                        .collect(Collectors.toSet()),
+                                ids.contracts()));
+                Set<ContractId> expected = map(governing(world, user, service), ids.contracts());
+                Optional<ContractId> found =
+                        contracts.findGoverning(customer, ids.services().get(service));
+                assertThat(found.isPresent())
+                        .as("user %d has a governing contract for service %d", user, service)
+                        .isEqualTo(!expected.isEmpty());
+                assertThat(expected)
+                        .as("governing contract of service %d for user %d", service, user)
+                        .containsAll(found.stream().toList());
+            }
         }
     }
 
@@ -444,6 +505,7 @@ class PortalAudiencesPropertyTest {
                         .update();
             }
         }
+        List<ContractId> contracts = new ArrayList<>();
         for (ContractSpec contract : world.contracts()) {
             UUID id = JDBC.sql("""
                             INSERT INTO contracts (service_id, company_id, organization_id, starts_on, ends_on, plan_id)
@@ -465,6 +527,7 @@ class PortalAudiencesPropertyTest {
                     .param("plan", plans.get(contract.service() * PLANS + contract.plan()))
                     .query(UUID.class)
                     .single();
+            contracts.add(new ContractId(id));
             for (int option : contract.options()) {
                 JDBC.sql("INSERT INTO contract_options (contract_id, option_id) VALUES (:contract, :option)")
                         .param("contract", id)
@@ -472,7 +535,7 @@ class PortalAudiencesPropertyTest {
                         .update();
             }
         }
-        return new Ids(services, plans, options, requestTypes, companies, organizations, users);
+        return new Ids(services, plans, options, requestTypes, companies, organizations, users, contracts);
     }
 
     private static UUID insertNamed(String table) {
