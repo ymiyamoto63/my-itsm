@@ -163,6 +163,12 @@
       "about": "CI のバックエンドのテスト (JUnit の XML)、E2E (Playwright の JSON)、スクリプトのテスト (`scripts/test-events-reporter.mjs` の出力) の結果を、テストのコードから読んだ要件と突き合わせ、要件のテストが 1 つでも落ちたか、飛ばされたか、走らなかったら失敗する。テストがあるだけでは、そのコミットで要件が成り立つことを示せないため。要件ごとの証拠と、証拠の強さ (モデル検査、プロパティテスト、全 API の掃討、E2E、API・単体の例) ごとの件数を、確かめたコミットと CI の実行とともに報告書にする。報告書は CI の実行のサマリーと成果物 requirements-evidence にだけ置き、リポジトリには置かない (毎回コードと結果から作るので、ずれない)。読み取りと報告書の処理は `scripts/evidence.mjs` にあり、`scripts/evidence.test.mjs` で検査する。"
     },
     {
+      "path": "scripts/fail-first-tests.mjs",
+      "runs": "CI の New requirement tests fail on the code before the change (PR だけ)",
+      "title": "新しい要件のテストが変更前に落ちること",
+      "about": "PR で足した、要件を付けたバックエンドのテスト (変更前のコミットに無いテストのメソッド) を、変更前のコードとテスト (新しいテストのファイルだけは PR のもの) で走らせ、すべて落ちることを確かめる。変更前にも通るテストは、変更で足した振る舞いを確かめていないので失敗する。アプリが起動しなかったために落ちたのではないことを、変更前に通るはずのテスト (`DatabaseUserTest`) が通ることで確かめる。テストが変更前のコードでコンパイルできないときは、新しいコードに頼っているので落ちたとみなす。既にあるテストに後から要件を付けたものと、E2E は対象外。判定の処理は `scripts/fail-first.mjs` にあり、`scripts/fail-first.test.mjs` で検査する。"
+    },
+    {
       "path": "scripts/verify.mjs",
       "runs": "`scripts/verify.mjs`",
       "title": "コミット前の確認",
