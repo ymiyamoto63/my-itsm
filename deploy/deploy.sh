@@ -8,11 +8,12 @@ cd "$app_dir"
 gunzip -c images.tar.gz | docker load
 rm -f images.tar.gz
 compose_file=compose.yaml:deploy/compose.deploy.yaml
-if grep -q '^APP_BASE_URL=https://' .env; then
+app_host="$(sed -n 's#^APP_BASE_URL=https://\([^/:]*\).*#\1#p' .env)"
+if [ -n "$app_host" ]; then
   compose_file="$compose_file:deploy/compose.https.yaml"
 fi
-sed -i '/^IMAGE_TAG=/d; /^COMPOSE_FILE=/d' .env
-printf 'IMAGE_TAG=%s\nCOMPOSE_FILE=%s\n' "$tag" "$compose_file" >> .env
+sed -i '/^IMAGE_TAG=/d; /^COMPOSE_FILE=/d; /^APP_HOST=/d' .env
+printf 'IMAGE_TAG=%s\nCOMPOSE_FILE=%s\nAPP_HOST=%s\n' "$tag" "$compose_file" "$app_host" >> .env
 
 docker compose up \
   --detach --no-build --remove-orphans --wait --wait-timeout 600
