@@ -171,8 +171,8 @@ erDiagram
 | [`automation_rules`](#automation_rules) | 自動化のルール | 自動化 | `V16__create_automation_rules.sql` |
 | [`automation_runs`](#automation_runs) | 自動化の実行記録 | 自動化 | `V16__create_automation_rules.sql` |
 | [`assistant_settings`](#assistant_settings) | AI アシスタントの設定 | AI アシスタントの設定 | `V120__add_assistant_settings.sql` |
-| [`staff_digests`](#staff_digests) | スタッフの毎朝のまとめ | 毎朝のまとめ | `V152__add_digests.sql` |
-| [`team_digests`](#team_digests) | チームの毎朝のまとめ | 毎朝のまとめ | `V152__add_digests.sql` |
+| [`staff_digests`](#staff_digests) | スタッフの毎朝のまとめ | 毎朝のまとめ | `V153__add_digests.sql` |
+| [`team_digests`](#team_digests) | チームの毎朝のまとめ | 毎朝のまとめ | `V153__add_digests.sql` |
 
 ### 受付チャネル の表
 
@@ -349,7 +349,7 @@ erDiagram
 
 #### staff_digests
 
-論理名: スタッフの毎朝のまとめ / 主題領域: 毎朝のまとめ / 作成したマイグレーション: `V152__add_digests.sql`
+論理名: スタッフの毎朝のまとめ / 主題領域: 毎朝のまとめ / 作成したマイグレーション: `V153__add_digests.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -376,7 +376,7 @@ erDiagram
 
 #### team_digests
 
-論理名: チームの毎朝のまとめ / 主題領域: 毎朝のまとめ / 作成したマイグレーション: `V152__add_digests.sql`
+論理名: チームの毎朝のまとめ / 主題領域: 毎朝のまとめ / 作成したマイグレーション: `V153__add_digests.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
