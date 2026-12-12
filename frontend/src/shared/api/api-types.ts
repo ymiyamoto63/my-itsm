@@ -1786,6 +1786,7 @@ interface Schemas {
     audience: "PUBLIC" | "CONTRACTED" | "CUSTOMERS" | "STAFF"
     customers: (Schemas["com.example.backend.servicedesk.servicefile.web.FileCustomer"])[]
     expiresAt?: string | null
+    kind: "DAILY_REPORT" | "MONTHLY_REPORT" | "MANUAL" | "OTHER"
     title: string
   }
   "com.example.backend.servicedesk.servicefile.web.ServiceFileResponse": {
@@ -1796,6 +1797,7 @@ interface Schemas {
     expiresAt?: string | null
     fileName: string
     id: string
+    kind: "DAILY_REPORT" | "MONTHLY_REPORT" | "MANUAL" | "OTHER"
     previewable: boolean
     size: number
     state: "AWAITING_APPROVAL" | "PUBLISHED" | "DECLINED"

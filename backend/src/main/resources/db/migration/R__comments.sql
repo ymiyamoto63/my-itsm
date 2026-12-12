@@ -457,6 +457,7 @@ COMMENT ON COLUMN service_files.approval_request_id IS '承認の依頼: 承認�
 COMMENT ON COLUMN service_files.uploader_id IS '登録した人';
 COMMENT ON COLUMN service_files.uploaded_at IS '登録日時';
 COMMENT ON COLUMN service_files.expires_at IS '公開の期限: 過ぎるとお客様には見えない。空なら期限なし';
+COMMENT ON COLUMN service_files.kind IS '種別: `DAILY_REPORT` (日次レポート)・`MONTHLY_REPORT` (月次レポート)・`MANUAL` (マニュアル)・`OTHER` (その他)';
 COMMENT ON TABLE service_file_customers IS '配布ファイルの顧客: 公開範囲が指定した顧客の配布ファイルを読める顧客企業か組織。どちらか一方を持つ。';
 COMMENT ON COLUMN service_file_customers.file_id IS '配布ファイル';
 COMMENT ON COLUMN service_file_customers.company_id IS '顧客企業';

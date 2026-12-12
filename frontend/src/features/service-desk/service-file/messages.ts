@@ -16,8 +16,15 @@ export const serviceFileMessages = {
       PUBLISHED: '公開中',
       DECLINED: '却下',
     },
+    kind: {
+      DAILY_REPORT: '日次レポート',
+      MONTHLY_REPORT: '月次レポート',
+      MANUAL: 'マニュアル',
+      OTHER: 'その他',
+    },
     column: {
       title: '題名',
+      kind: '種別',
       fileName: 'ファイル名',
       size: '大きさ',
       uploadedAt: '登録日時',
@@ -44,6 +51,7 @@ export const serviceFileMessages = {
       tooMany: '一度に置けるのは {count} 件までです。残りは登録してから追加してください。',
       chosen: '追加するファイル',
       titleOf: '{name} の題名',
+      kindOf: '{name} の種別',
       remove: '{name} を外す',
       removeShort: '外す',
       problem: {

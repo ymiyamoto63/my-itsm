@@ -35,6 +35,7 @@ import com.example.backend.servicedesk.request.domain.Priority;
 import com.example.backend.servicedesk.request.domain.QueueOrder;
 import com.example.backend.servicedesk.request.domain.ReplyReview;
 import com.example.backend.servicedesk.request.domain.SlaCondition;
+import com.example.backend.servicedesk.servicefile.domain.FileKind;
 import com.example.backend.servicedesk.servicefile.domain.FileState;
 import com.example.backend.servicedesk.sla.domain.SlaStart;
 import com.example.backend.servicedesk.sla.domain.SlaStop;
@@ -129,6 +130,7 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("articles_audience_is_known", namesOf(Audience.values())),
             Map.entry("service_files_audience_is_known", namesOf(Audience.values())),
             Map.entry("service_files_state_is_known", namesOf(FileState.values())),
+            Map.entry("service_files_kind_is_known", namesOf(FileKind.values())),
             Map.entry("change_records_result_is_known", namesOf(ChangeResult.values())),
             Map.entry("request_tasks_status_is_known", namesOf(TaskStatus.values())),
             Map.entry("services_tier_is_known", namesOf(ServiceTier.values())),

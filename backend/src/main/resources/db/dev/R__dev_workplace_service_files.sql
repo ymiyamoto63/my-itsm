@@ -1,12 +1,15 @@
 SET LOCAL ROLE "${appDatabaseUser}";
 
-INSERT INTO service_files (id, service_id, title, file_name, content_type, size, content, audience, state, uploader_id)
-SELECT f.id, s.id, f.title, f.file_name, 'text/plain', octet_length(convert_to(f.body, 'UTF8')),
+INSERT INTO service_files (id, service_id, title, kind, file_name, content_type, size, content, audience, state,
+                           uploader_id)
+SELECT f.id, s.id, f.title, f.kind, f.file_name, 'text/plain', octet_length(convert_to(f.body, 'UTF8')),
        convert_to(f.body, 'UTF8'), f.audience, 'PUBLISHED', u.id
 FROM (VALUES
-    ('7b3f2a10-5c1d-4e8a-9f00-000000000001'::uuid, 'VPN クライアントの設定例', 'vpn-client-settings.txt',
-     'CUSTOMERS', E'接続先: vpn.example.com\nプロトコル: IKEv2\n認証: 証明書\n')
-) AS f (id, title, file_name, audience, body)
+    ('7b3f2a10-5c1d-4e8a-9f00-000000000001'::uuid, 'VPN クライアントの設定例', 'MANUAL', 'vpn-client-settings.txt',
+     'CUSTOMERS', E'接続先: vpn.example.com\nプロトコル: IKEv2\n認証: 証明書\n'),
+    ('7b3f2a10-5c1d-4e8a-9f00-000000000003'::uuid, '11 月の運用報告', 'MONTHLY_REPORT', 'operations-2026-11.txt',
+     'STAFF', E'障害 2 件 (いずれも 4 時間以内に復旧)\n変更 5 件\n')
+) AS f (id, title, kind, file_name, audience, body)
 JOIN services s ON s.key = 'NET'
 JOIN users u ON u.email = 'agent@example.com'
 ON CONFLICT DO NOTHING;

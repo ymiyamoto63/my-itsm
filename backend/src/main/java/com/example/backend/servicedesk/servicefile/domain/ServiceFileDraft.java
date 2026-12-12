@@ -7,7 +7,10 @@ import java.time.Instant;
 import org.jspecify.annotations.Nullable;
 
 public record ServiceFileDraft(
-        String title, Readership readership, @Nullable Instant expiresAt) {
+        String title,
+        FileKind kind,
+        Readership readership,
+        @Nullable Instant expiresAt) {
 
     public ServiceFileDraft {
         title = Text.required(title, "title", 200);

@@ -16295,11 +16295,15 @@
             "type" : [ "string", "null" ],
             "format" : "date-time"
           },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "DAILY_REPORT", "MONTHLY_REPORT", "MANUAL", "OTHER" ]
+          },
           "title" : {
             "type" : "string"
           }
         },
-        "required" : [ "attachmentId", "audience", "customers", "title" ]
+        "required" : [ "attachmentId", "audience", "customers", "kind", "title" ]
       },
       "com.example.backend.servicedesk.servicefile.web.ServiceFileResponse" : {
         "type" : "object",
@@ -16331,6 +16335,10 @@
             "type" : "string",
             "format" : "uuid"
           },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "DAILY_REPORT", "MONTHLY_REPORT", "MANUAL", "OTHER" ]
+          },
           "previewable" : {
             "type" : "boolean"
           },
@@ -16353,7 +16361,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "audience", "contentType", "customers", "fileName", "id", "previewable", "size", "state", "title", "uploadedAt" ]
+        "required" : [ "audience", "contentType", "customers", "fileName", "id", "kind", "previewable", "size", "state", "title", "uploadedAt" ]
       },
       "com.example.backend.servicedesk.sla.web.GoalsBody" : {
         "type" : "object",

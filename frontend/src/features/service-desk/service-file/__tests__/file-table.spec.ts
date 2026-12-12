@@ -6,6 +6,7 @@ function file(change: Partial<ServiceFile>): ServiceFile {
   return {
     id: '00000000-0000-4000-8000-000000000000',
     title: '',
+    kind: 'OTHER',
     fileName: '',
     contentType: 'text/plain',
     size: 1,
@@ -72,6 +73,23 @@ describe('sortFiles', () => {
       '手順 2',
       'あ',
       '手順 10',
+    ])
+  })
+})
+
+describe('sortFiles by kind', () => {
+  it('orders kinds as daily, monthly, manual, other', () => {
+    const kinds = [
+      file({ title: 'その他', kind: 'OTHER' }),
+      file({ title: '手順', kind: 'MANUAL' }),
+      file({ title: '日報', kind: 'DAILY_REPORT' }),
+      file({ title: '月報', kind: 'MONTHLY_REPORT' }),
+    ]
+    expect(titles(sortFiles(kinds, { column: 'kind', direction: 'ascending' }))).toEqual([
+      '日報',
+      '月報',
+      '手順',
+      'その他',
     ])
   })
 })

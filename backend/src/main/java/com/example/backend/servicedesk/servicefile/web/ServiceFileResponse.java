@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.servicefile.web;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.itservice.domain.Audience;
 import com.example.backend.servicedesk.request.domain.RequestKey;
+import com.example.backend.servicedesk.servicefile.domain.FileKind;
 import com.example.backend.servicedesk.servicefile.domain.FileState;
 import com.example.backend.servicedesk.servicefile.domain.ServiceFile;
 import java.time.Instant;
@@ -13,6 +14,7 @@ import org.jspecify.annotations.Nullable;
 record ServiceFileResponse(
         UUID id,
         String title,
+        FileKind kind,
         String fileName,
         String contentType,
         int size,
@@ -31,6 +33,7 @@ record ServiceFileResponse(
         return new ServiceFileResponse(
                 file.id().value(),
                 file.title(),
+                file.kind(),
                 file.fileName(),
                 file.contentType(),
                 file.size(),

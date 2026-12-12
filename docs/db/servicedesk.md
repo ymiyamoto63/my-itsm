@@ -565,6 +565,7 @@ erDiagram
 | 登録した人 | `uploader_id` | |
 | 登録日時 | `uploaded_at` | |
 | 公開の期限 | `expires_at` | 過ぎるとお客様には見えない。空なら期限なし |
+| 種別 | `kind` | `DAILY_REPORT` (日次レポート)・`MONTHLY_REPORT` (月次レポート)・`MANUAL` (マニュアル)・`OTHER` (その他) |
 
 ### 配布ファイルの顧客 (`service_file_customers`)
 
@@ -1624,12 +1625,14 @@ erDiagram
 | 11 | `uploader_id` | 登録した人 | `uuid` | NOT NULL |  | FK |
 | 12 | `uploaded_at` | 登録日時 | `timestamp with time zone` | NOT NULL | `clock_timestamp()` |  |
 | 13 | `expires_at` | 公開の期限 | `timestamp with time zone` | NULL |  |  |
+| 14 | `kind` | 種別 | `text` | NOT NULL | `'OTHER'::text` |  |
 
 制約
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
 | `service_files_audience_is_known` | 検査 |  | `CHECK ((audience = ANY (ARRAY['PUBLIC'::text, 'CONTRACTED'::text, 'CUSTOMERS'::text, 'STAFF'::text])))` |
+| `service_files_kind_is_known` | 検査 |  | `CHECK ((kind = ANY (ARRAY['DAILY_REPORT'::text, 'MONTHLY_REPORT'::text, 'MANUAL'::text, 'OTHER'::text])))` |
 | `service_files_size_check` | 検査 |  | `CHECK ((size > 0))` |
 | `service_files_state_is_known` | 検査 |  | `CHECK ((state = ANY (ARRAY['AWAITING_APPROVAL'::text, 'PUBLISHED'::text, 'DECLINED'::text])))` |
 | `service_files_title_check` | 検査 |  | `CHECK (((length(title) >= 1) AND (length(title) <= 200)))` |

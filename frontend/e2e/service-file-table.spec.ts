@@ -181,3 +181,40 @@ test(
     await deleteFile(page, files, sheet)
   },
 )
+
+test(
+  'staff give each file a kind and sort the list by it',
+  requirement(
+    'R64-2-2',
+    '配布ファイルの種別はファイルごとに選べ、名前から推した種別が初めから入り、一覧の種別の列で並べ替えられる',
+  ),
+  async ({ page, signIn }) => {
+    const stamp = String(Date.now())
+    await signIn('agent')
+    const files = await openNetworkFiles(page)
+    await files.getByRole('button', { name: 'ファイルを追加' }).click()
+    const form = files.getByRole('form', { name: 'ファイルを配る' })
+    await form.getByLabel('ファイル', { exact: true }).setInputFiles([
+      { name: `日報-${stamp}.txt`, mimeType: 'text/plain', buffer: Buffer.from('日報') },
+      { name: `ledger-${stamp}.txt`, mimeType: 'text/plain', buffer: Buffer.from('台帳') },
+    ])
+    await expect(form.getByLabel(`日報-${stamp}.txt の種別`)).toHaveValue('DAILY_REPORT')
+    await expect(form.getByLabel(`ledger-${stamp}.txt の種別`)).toHaveValue('OTHER')
+    await form.getByLabel(`ledger-${stamp}.txt の種別`).selectOption({ label: 'マニュアル' })
+    await form.getByRole('radio', { name: 'スタッフだけ' }).check()
+    await form.getByRole('button', { name: '2 件を登録する' }).click()
+    await expect(form).toHaveCount(0)
+
+    const list = files.getByRole('table', { name: '配布ファイルの一覧' })
+    const rows = list.getByRole('row').filter({ hasText: stamp })
+    await expect(rows.filter({ hasText: `ledger-${stamp}` })).toContainText('マニュアル')
+    await expect(rows.filter({ hasText: `日報-${stamp}` })).toContainText('日次レポート')
+    const byKind = list.getByRole('columnheader', { name: '種別' })
+    await byKind.getByRole('button').click()
+    await expect(byKind).toHaveAttribute('aria-sort', 'ascending')
+    await expect(rows.locator('td:first-child')).toHaveText([`日報-${stamp}`, `ledger-${stamp}`])
+
+    await deleteFile(page, files, `日報-${stamp}`)
+    await deleteFile(page, files, `ledger-${stamp}`)
+  },
+)
