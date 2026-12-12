@@ -146,6 +146,7 @@ jobs:
       - run: node --test scripts/*.test.mjs
       - run: node scripts/check-no-comments.mjs
       - run: node scripts/check-migrations.mjs
+      - run: node scripts/check-e2e-changes.mjs
       - run: node scripts/check-roadmap.mjs
       - run: node scripts/check-requirements.mjs
       - run: node scripts/check-checks-doc.mjs

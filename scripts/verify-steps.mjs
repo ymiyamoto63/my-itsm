@@ -1,3 +1,5 @@
+import { isE2eSpec } from './e2e-changes.mjs'
+
 export const VERIFY_COMMAND = 'node scripts/verify.mjs'
 
 const BACKEND = { name: 'backend', cwd: 'backend', command: '../scripts/quiet.sh ../scripts/fail-on-warnings.sh ./mvnw spotless:apply verify' }
@@ -8,6 +10,7 @@ const FRONTEND = {
   command: '../scripts/quiet.sh npm run format && ../scripts/quiet.sh ../scripts/fail-on-warnings.sh npm run check',
 }
 const SCRIPT_TESTS = { name: 'script tests', cwd: '.', command: 'scripts/quiet.sh node --test scripts/*.test.mjs' }
+const e2e = (specs) => ({ name: 'e2e', cwd: '.', command: `scripts/quiet.sh node scripts/local-e2e.mjs ${specs.join(' ')}` })
 const CHECKS = { name: 'repository checks', cwd: '.', command: 'node scripts/run-checks.mjs' }
 
 export function verifySteps({ changedPaths, frontendInstalled, frontendBuilt }) {
@@ -18,6 +21,8 @@ export function verifySteps({ changedPaths, frontendInstalled, frontendBuilt }) 
   if (!frontendInstalled) steps.push(FRONTEND_INSTALL)
   if (touches('frontend/') || !frontendBuilt) steps.push(FRONTEND)
   if (touches('scripts/')) steps.push(SCRIPT_TESTS)
+  const specs = all ? [] : changedPaths.filter(isE2eSpec)
+  if (specs.length > 0) steps.push(e2e(specs))
   steps.push(CHECKS)
   return steps
 }

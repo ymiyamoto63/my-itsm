@@ -4,7 +4,7 @@ ITSM のサービスデスク。ルールはチェック (lint・ArchUnit・テ�
 
 ## 確かめ方
 
-- コミットの前に `node scripts/verify.mjs` を通す (変えた所に関わるチェックだけを、出力を絞って流す。JDK 25 と Docker が要る)。Claude Code では `git push` の前にフックが流す
+- コミットの前に `node scripts/verify.mjs` を通す (変えた所に関わるチェックと変えた E2E だけを、出力を絞って流す。JDK 25 と Docker が要る)。Claude Code では `git push` の前にフックが流す
 - E2E と API のファジングは CI が流す。CI の失敗は `node scripts/ci-failures.mjs <PR の番号>` で読む
 - 警告も失敗。チェックを通すためにルールを無効化したり、抑制や除外を足したりしない。要るなら理由を添えてユーザーに確かめる
 

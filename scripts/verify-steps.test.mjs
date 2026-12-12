@@ -11,8 +11,18 @@ test('runs only the checks that the changed paths need, and always the repositor
   assert.deepEqual(names({ changedPaths: ['AGENTS.md'] }), ['repository checks'])
 })
 
+test('runs the changed E2E specs against a locally started app', () => {
+  const steps = verifySteps({ changedPaths: ['frontend/src/A.vue', 'frontend/e2e/a.spec.ts', 'frontend/e2e/fixtures.ts'], frontendInstalled: true, frontendBuilt: true })
+  assert.deepEqual(
+    steps.map((step) => step.name),
+    ['frontend', 'e2e', 'repository checks'],
+  )
+  assert.match(steps[1].command, /node scripts\/local-e2e\.mjs frontend\/e2e\/a\.spec\.ts$/)
+})
+
 test('runs everything when the changed paths are unknown', () => {
   assert.deepEqual(names({ changedPaths: null }), ['backend', 'frontend', 'script tests', 'repository checks'])
+  assert.deepEqual(names({ changedPaths: ['frontend/e2e/fixtures.ts'] }), ['frontend', 'repository checks'])
 })
 
 test('installs and builds the frontend that the repository checks read', () => {
