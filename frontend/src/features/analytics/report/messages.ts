@@ -1,7 +1,7 @@
 export const reportMessages = {
   report: {
-    nav: 'レポート',
-    title: 'レポート',
+    nav: '依頼の統計',
+    title: '依頼の統計',
     lead: 'サービスごとに、期間内の依頼の件数、SLA の達成率、満足度を見ます。',
     itService: 'サービス',
     from: '開始日',
@@ -42,8 +42,8 @@ export const reportMessages = {
     nothing: 'この期間に作成された依頼はありません。',
     noItServices: 'サービスがありません。',
     customer: {
-      nav: '顧客のレポート',
-      title: '顧客のレポート',
+      nav: '顧客ごとの実績',
+      title: '顧客ごとの実績',
       lead: '顧客企業ごとに、月の依頼の件数、SLA の達成率、稼働率、満足度を契約ごとに見ます。顧客への月次の報告に使えます。',
       company: '顧客企業',
       month: '月',
@@ -69,8 +69,8 @@ export const reportMessages = {
       },
       noCompanies: '担当する顧客企業がありません。',
       mine: {
-        nav: '月次レポート',
-        title: '月次レポート',
+        nav: '月次の実績',
+        title: '月次の実績',
         lead: 'あなたの会社と組織の契約ごとに、月の依頼の件数、SLA の達成率、サービスの稼働率、満足度を見ます。',
         period: '{from} から {to} まで',
       },

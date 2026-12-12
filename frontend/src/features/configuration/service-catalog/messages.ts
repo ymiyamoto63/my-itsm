@@ -31,7 +31,7 @@ export const serviceCatalogMessages = {
       noChoices: '先にオプションを追加すると、プランに含められます。',
       availabilityTarget: '稼働率の目標',
       availabilityTargetHint:
-        '月の稼働率の約束です (例: 99.9)。障害のお知らせの期間を停止時間として数え、顧客別のレポートで達成を示します。空なら目標なし。',
+        '月の稼働率の約束です (例: 99.9)。障害のお知らせの期間を停止時間として数え、顧客ごとの実績で達成を示します。空なら目標なし。',
       availabilityTargetInvalid: '0 より大きく 100 以下の数を、小数第 3 位までで入れてください。',
       targets: '稼働率の目標: {percent}%',
       nameTaken: 'このサービスに同じ名前のものがすでにあります。',
