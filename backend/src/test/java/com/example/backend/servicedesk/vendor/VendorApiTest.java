@@ -53,8 +53,13 @@ class VendorApiTest extends ApiTest {
                 .bodyJson()
                 .extractingPath("$.contact")
                 .isEqualTo("support@vendor.test");
-        assertThat(readAll(get("/api/audit-log?area=SERVICES", admin), "$.entries[?(@.action =~ /VENDOR_.*/)].subject"))
-                .contains("回線事業者 " + run, "回線事業者 A " + run);
+        assertThat(readAll(
+                        get("/api/audit-log?area=SERVICES", admin), "$.entries[?(@.action == 'VENDOR_ADDED')].subject"))
+                .contains("回線事業者 " + run);
+        assertThat(readAll(
+                        get("/api/audit-log?area=SERVICES", admin),
+                        "$.entries[?(@.action == 'VENDOR_CHANGED')].changes[0].after"))
+                .contains("回線事業者 A " + run + " (support@vendor.test)");
 
         assertThat(post("/api/vendors", vendor("回線事業者 A " + run, ""), admin)).hasStatus(HttpStatus.CONFLICT);
         assertThat(post("/api/vendors", vendor("", ""), admin)).hasStatus(HttpStatus.BAD_REQUEST);
