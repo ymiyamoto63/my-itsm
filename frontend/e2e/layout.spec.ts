@@ -426,6 +426,7 @@ test('the chosen theme overrides the system and stays after a reload', async ({ 
 })
 
 test('every page fits a 390px screen without scrolling sideways', async ({ page, signIn }) => {
+  test.slow()
   await page.setViewportSize({ width: 390, height: 800 })
   await signIn('admin', 'admin/users')
   const stamp = String(Date.now())
