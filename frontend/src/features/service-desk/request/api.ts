@@ -17,6 +17,7 @@ export const statusCategories = [
   'WAITING_FOR_SUPPORT',
   'IN_PROGRESS',
   'WAITING_FOR_CUSTOMER',
+  'WAITING_FOR_VENDOR',
   'RESOLVED',
   'CLOSED',
 ] as const

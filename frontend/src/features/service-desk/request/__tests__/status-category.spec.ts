@@ -7,6 +7,7 @@ describe('isOpen', () => {
       'WAITING_FOR_SUPPORT',
       'IN_PROGRESS',
       'WAITING_FOR_CUSTOMER',
+      'WAITING_FOR_VENDOR',
     ])
   })
 })

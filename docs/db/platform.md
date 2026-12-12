@@ -313,7 +313,7 @@ erDiagram
 | ステータス ID | `id` | |
 | サービス | `service_id` | |
 | 名前 | `name` | サービスの中で大文字と小文字を区別せずに一意 |
-| 分類 | `category` | `WAITING_FOR_SUPPORT`・`IN_PROGRESS`・`WAITING_FOR_CUSTOMER`・`RESOLVED`・`CLOSED`。SLA やキューの絞り込みはこの分類で判断する |
+| 分類 | `category` | `WAITING_FOR_SUPPORT`・`IN_PROGRESS`・`WAITING_FOR_CUSTOMER`・`WAITING_FOR_VENDOR` (委託先の対応待ち)・`RESOLVED`・`CLOSED`。SLA やキューの絞り込みはこの分類で判断する |
 | 表示順 | `position` | |
 | 初期ステータス | `initial` | 依頼を作ったときのステータス。サービスに 1 つだけで、分類は `WAITING_FOR_SUPPORT` |
 | 承認したときのステータス | `approved_status_id` | 承認が必要なステータスだけが持つ。同じサービスの別のステータス |
@@ -1044,7 +1044,7 @@ erDiagram
 | `workflow_statuses_approval_moves_on` | 検査 |  | `CHECK (((approved_status_id <> id) AND (declined_status_id <> id)))` |
 | `workflow_statuses_approval_scope_is_known` | 検査 |  | `CHECK ((approval_scope = ANY (ARRAY['EVERY_REQUEST'::text, 'HIGH_RISK_CHANGES'::text])))` |
 | `workflow_statuses_approvals_needed_in_range` | 検査 |  | `CHECK (((approvals_needed >= 1) AND (approvals_needed <= 10)))` |
-| `workflow_statuses_category_is_known` | 検査 |  | `CHECK ((category = ANY (ARRAY['WAITING_FOR_SUPPORT'::text, 'IN_PROGRESS'::text, 'WAITING_FOR_CUSTOMER'::text, 'RESOLVED'::text, 'CLOSED'::text])))` |
+| `workflow_statuses_category_is_known` | 検査 |  | `CHECK ((category = ANY (ARRAY['WAITING_FOR_SUPPORT'::text, 'IN_PROGRESS'::text, 'WAITING_FOR_CUSTOMER'::text, 'WAITING_FOR_VENDOR'::text, 'RESOLVED'::text, 'CLOSED'::text])))` |
 | `workflow_statuses_initial_waits_for_support` | 検査 |  | `CHECK (((NOT initial) OR (category = 'WAITING_FOR_SUPPORT'::text)))` |
 | `workflow_statuses_approved_in_same_service` | 外部キー | [`workflow_statuses`](#workflow_statuses) | `FOREIGN KEY (approved_status_id, service_id) REFERENCES workflow_statuses(id, service_id)` |
 | `workflow_statuses_declined_in_same_service` | 外部キー | [`workflow_statuses`](#workflow_statuses) | `FOREIGN KEY (declined_status_id, service_id) REFERENCES workflow_statuses(id, service_id)` |

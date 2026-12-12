@@ -154,6 +154,7 @@ export const itServiceAdminMessages = {
         WAITING_FOR_SUPPORT: 'サポート待ち',
         IN_PROGRESS: '対応中',
         WAITING_FOR_CUSTOMER: 'お客様の返信待ち',
+        WAITING_FOR_VENDOR: '委託先の対応待ち',
         RESOLVED: '解決済み',
         CLOSED: '完了',
       },

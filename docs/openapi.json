@@ -3380,7 +3380,7 @@
             "type" : [ "array", "null" ],
             "items" : {
               "type" : "string",
-              "enum" : [ "WAITING_FOR_SUPPORT", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "RESOLVED", "CLOSED" ]
+              "enum" : [ "WAITING_FOR_SUPPORT", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "WAITING_FOR_VENDOR", "RESOLVED", "CLOSED" ]
             }
           }
         }, {
@@ -3583,7 +3583,7 @@
             "type" : [ "array", "null" ],
             "items" : {
               "type" : "string",
-              "enum" : [ "WAITING_FOR_SUPPORT", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "RESOLVED", "CLOSED" ]
+              "enum" : [ "WAITING_FOR_SUPPORT", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "WAITING_FOR_VENDOR", "RESOLVED", "CLOSED" ]
             }
           }
         }, {
@@ -11750,7 +11750,7 @@
         "properties" : {
           "category" : {
             "type" : "string",
-            "enum" : [ "WAITING_FOR_SUPPORT", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "RESOLVED", "CLOSED" ]
+            "enum" : [ "WAITING_FOR_SUPPORT", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "WAITING_FOR_VENDOR", "RESOLVED", "CLOSED" ]
           },
           "name" : {
             "type" : "string"
@@ -11994,7 +11994,7 @@
         "properties" : {
           "category" : {
             "type" : "string",
-            "enum" : [ "WAITING_FOR_SUPPORT", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "RESOLVED", "CLOSED" ]
+            "enum" : [ "WAITING_FOR_SUPPORT", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "WAITING_FOR_VENDOR", "RESOLVED", "CLOSED" ]
           },
           "name" : {
             "type" : "string"
@@ -12065,7 +12065,7 @@
         "properties" : {
           "category" : {
             "type" : "string",
-            "enum" : [ "WAITING_FOR_SUPPORT", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "RESOLVED", "CLOSED" ]
+            "enum" : [ "WAITING_FOR_SUPPORT", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "WAITING_FOR_VENDOR", "RESOLVED", "CLOSED" ]
           },
           "name" : {
             "type" : "string"
@@ -13491,7 +13491,7 @@
           },
           "category" : {
             "type" : "string",
-            "enum" : [ "WAITING_FOR_SUPPORT", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "RESOLVED", "CLOSED" ]
+            "enum" : [ "WAITING_FOR_SUPPORT", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "WAITING_FOR_VENDOR", "RESOLVED", "CLOSED" ]
           },
           "id" : {
             "type" : [ "string", "null" ],
@@ -14186,7 +14186,7 @@
         "properties" : {
           "category" : {
             "type" : "string",
-            "enum" : [ "WAITING_FOR_SUPPORT", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "RESOLVED", "CLOSED" ]
+            "enum" : [ "WAITING_FOR_SUPPORT", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "WAITING_FOR_VENDOR", "RESOLVED", "CLOSED" ]
           },
           "id" : {
             "type" : "string",
@@ -14513,7 +14513,7 @@
         "properties" : {
           "category" : {
             "type" : "string",
-            "enum" : [ "WAITING_FOR_SUPPORT", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "RESOLVED", "CLOSED" ]
+            "enum" : [ "WAITING_FOR_SUPPORT", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "WAITING_FOR_VENDOR", "RESOLVED", "CLOSED" ]
           },
           "name" : {
             "type" : "string"
@@ -15275,7 +15275,7 @@
         "properties" : {
           "category" : {
             "type" : "string",
-            "enum" : [ "WAITING_FOR_SUPPORT", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "RESOLVED", "CLOSED" ]
+            "enum" : [ "WAITING_FOR_SUPPORT", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "WAITING_FOR_VENDOR", "RESOLVED", "CLOSED" ]
           },
           "id" : {
             "type" : "string",
@@ -15748,7 +15748,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "WAITING_FOR_SUPPORT", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "RESOLVED", "CLOSED" ]
+              "enum" : [ "WAITING_FOR_SUPPORT", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "WAITING_FOR_VENDOR", "RESOLVED", "CLOSED" ]
             }
           },
           "teams" : {
@@ -16039,7 +16039,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "WAITING_FOR_SUPPORT", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "RESOLVED", "CLOSED" ]
+              "enum" : [ "WAITING_FOR_SUPPORT", "IN_PROGRESS", "WAITING_FOR_CUSTOMER", "WAITING_FOR_VENDOR", "RESOLVED", "CLOSED" ]
             },
             "uniqueItems" : true
           },

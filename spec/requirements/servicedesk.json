@@ -81,6 +81,27 @@
       "tests": [
         "RetentionApiTest#aHeldCompanyKeepsItsDataAfterItsContractsEnd"
       ]
+    },
+    {
+      "id": "R60-1-1",
+      "behavior": "ステータスの分類「委託先の対応待ち」の依頼にお客様が返信しても、ステータスは変わらず、担当者にメールで知らせる",
+      "tests": [
+        "VendorWaitApiTest#aCustomerReplyLeavesTheRequestWaitingForTheVendorAndTellsTheAssignee"
+      ]
+    },
+    {
+      "id": "R60-1-2",
+      "behavior": "委託先の対応待ちの間も、報告者は返信と解決ができる",
+      "tests": [
+        "VendorWaitApiTest#theCustomerStillRepliesAndResolvesWhileTheRequestWaitsForTheVendor"
+      ]
+    },
+    {
+      "id": "R60-1-3",
+      "behavior": "SLA の指標は、委託先の対応待ちの間を止めておける",
+      "tests": [
+        "VendorWaitApiTest#anSlaClockPausesWhileTheRequestWaitsForTheVendor"
+      ]
     }
   ]
 }

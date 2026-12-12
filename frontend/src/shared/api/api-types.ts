@@ -620,7 +620,7 @@ interface Schemas {
     serviceIds: (string)[]
   }
   "com.example.backend.itsm.affectedservice.web.AffectedServiceController.Status": {
-    category: "WAITING_FOR_SUPPORT" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "RESOLVED" | "CLOSED"
+    category: "WAITING_FOR_SUPPORT" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "WAITING_FOR_VENDOR" | "RESOLVED" | "CLOSED"
     name: string
   }
   "com.example.backend.itsm.change.web.ChangeFreezeController.FreezeBody": {
@@ -689,7 +689,7 @@ interface Schemas {
     reviewedBy: string
   }
   "com.example.backend.itsm.majorincident.web.MajorIncidentController.Status": {
-    category: "WAITING_FOR_SUPPORT" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "RESOLVED" | "CLOSED"
+    category: "WAITING_FOR_SUPPORT" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "WAITING_FOR_VENDOR" | "RESOLVED" | "CLOSED"
     name: string
   }
   "com.example.backend.itsm.problem.web.ProblemRecordController.KnownErrorResponse": {
@@ -711,7 +711,7 @@ interface Schemas {
     summary: string
   }
   "com.example.backend.itsm.problem.web.ProblemRecordController.Status": {
-    category: "WAITING_FOR_SUPPORT" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "RESOLVED" | "CLOSED"
+    category: "WAITING_FOR_SUPPORT" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "WAITING_FOR_VENDOR" | "RESOLVED" | "CLOSED"
     name: string
   }
   "com.example.backend.itsm.requestannouncement.web.RequestAnnouncementController.AnnouncementBody": {
@@ -1117,7 +1117,7 @@ interface Schemas {
   }
   "com.example.backend.platform.workflow.web.WorkflowBody.Status": {
     approval?: Schemas["com.example.backend.platform.workflow.web.WorkflowBody.Approval"] | null
-    category: "WAITING_FOR_SUPPORT" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "RESOLVED" | "CLOSED"
+    category: "WAITING_FOR_SUPPORT" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "WAITING_FOR_VENDOR" | "RESOLVED" | "CLOSED"
     id?: string | null
     name: string
   }
@@ -1306,7 +1306,7 @@ interface Schemas {
     summary: string
   }
   "com.example.backend.servicedesk.link.web.RequestLinkResponse.Status": {
-    category: "WAITING_FOR_SUPPORT" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "RESOLVED" | "CLOSED"
+    category: "WAITING_FOR_SUPPORT" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "WAITING_FOR_VENDOR" | "RESOLVED" | "CLOSED"
     id: string
     name: string
   }
@@ -1386,7 +1386,7 @@ interface Schemas {
     type: "COMMENTED"
   }
   "com.example.backend.servicedesk.request.web.ActivityResponse.Label": {
-    category: "WAITING_FOR_SUPPORT" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "RESOLVED" | "CLOSED"
+    category: "WAITING_FOR_SUPPORT" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "WAITING_FOR_VENDOR" | "RESOLVED" | "CLOSED"
     name: string
   }
   "com.example.backend.servicedesk.request.web.ActivityResponse.LabelsChanged": Schemas["com.example.backend.servicedesk.request.web.ActivityResponse.Change"] & {
@@ -1581,7 +1581,7 @@ interface Schemas {
     phase: "RUNNING" | "PAUSED" | "STOPPED"
   }
   "com.example.backend.servicedesk.request.web.StatusResponse": {
-    category: "WAITING_FOR_SUPPORT" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "RESOLVED" | "CLOSED"
+    category: "WAITING_FOR_SUPPORT" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "WAITING_FOR_VENDOR" | "RESOLVED" | "CLOSED"
     id: string
     name: string
   }
@@ -1707,7 +1707,7 @@ interface Schemas {
     reporter: string
     requestTypes: (string)[]
     sla: "ANY" | "AT_RISK" | "BREACHED"
-    statuses: ("WAITING_FOR_SUPPORT" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "RESOLVED" | "CLOSED")[]
+    statuses: ("WAITING_FOR_SUPPORT" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "WAITING_FOR_VENDOR" | "RESOLVED" | "CLOSED")[]
     teams: (string)[]
     text: string
     workCategories: ("SERVICE_REQUEST" | "INCIDENT" | "PROBLEM" | "CHANGE")[]
@@ -1786,7 +1786,7 @@ interface Schemas {
     goals: (Schemas["com.example.backend.servicedesk.sla.web.SlaMetricController.Goal"])[]
     id?: string | null
     name: string
-    pausedIn: ("WAITING_FOR_SUPPORT" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "RESOLVED" | "CLOSED")[]
+    pausedIn: ("WAITING_FOR_SUPPORT" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "WAITING_FOR_VENDOR" | "RESOLVED" | "CLOSED")[]
     startsOn: "REQUEST_CREATED" | "WORK_STARTED"
     stopsOn: "FIRST_REPLY" | "WORK_STARTED" | "RESOLVED"
   }
@@ -2769,7 +2769,7 @@ export interface Operations {
       itService?: (string)[] | null
       requestType?: (string)[] | null
       workCategory?: ("SERVICE_REQUEST" | "INCIDENT" | "PROBLEM" | "CHANGE")[] | null
-      status?: ("WAITING_FOR_SUPPORT" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "RESOLVED" | "CLOSED")[] | null
+      status?: ("WAITING_FOR_SUPPORT" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "WAITING_FOR_VENDOR" | "RESOLVED" | "CLOSED")[] | null
       priority?: ("HIGHEST" | "HIGH" | "MEDIUM" | "LOW" | "LOWEST")[] | null
       assignee?: (string)[] | null
       team?: (string)[] | null
@@ -2798,7 +2798,7 @@ export interface Operations {
       itService?: (string)[] | null
       requestType?: (string)[] | null
       workCategory?: ("SERVICE_REQUEST" | "INCIDENT" | "PROBLEM" | "CHANGE")[] | null
-      status?: ("WAITING_FOR_SUPPORT" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "RESOLVED" | "CLOSED")[] | null
+      status?: ("WAITING_FOR_SUPPORT" | "IN_PROGRESS" | "WAITING_FOR_CUSTOMER" | "WAITING_FOR_VENDOR" | "RESOLVED" | "CLOSED")[] | null
       priority?: ("HIGHEST" | "HIGH" | "MEDIUM" | "LOW" | "LOWEST")[] | null
       assignee?: (string)[] | null
       team?: (string)[] | null

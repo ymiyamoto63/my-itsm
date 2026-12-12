@@ -73,6 +73,7 @@ final class SlaChanges {
             case WAITING_FOR_SUPPORT -> "サポート待ち";
             case IN_PROGRESS -> "対応中";
             case WAITING_FOR_CUSTOMER -> "お客様の返信待ち";
+            case WAITING_FOR_VENDOR -> "委託先の対応待ち";
             case RESOLVED -> "解決済み";
             case CLOSED -> "完了";
         };
