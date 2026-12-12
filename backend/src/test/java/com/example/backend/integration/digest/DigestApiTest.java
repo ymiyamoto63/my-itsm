@@ -51,7 +51,7 @@ class DigestApiTest extends ApiTest {
         me = signedIn(meEmail, "まとめ 一郎", "AGENT");
         signedIn(mateEmail, "まとめ 二郎", "AGENT");
         alice = signedIn("digest.alice@example.com", "アリス", "CUSTOMER");
-        itServiceKey = "DG" + run.substring(0, 4).toUpperCase(Locale.ROOT);
+        itServiceKey = "MD" + run.substring(0, 4).toUpperCase(Locale.ROOT);
         assertThat(post("/api/services", Map.of("key", itServiceKey, "name", "まとめ", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
         typeId = read(
