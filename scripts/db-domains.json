@@ -221,6 +221,14 @@
           "retention_policies",
           "legal_holds"
         ]
+      },
+      {
+        "name": "委託先",
+        "about": "メーカーや回線事業者など、依頼の対応を頼む外部の会社の一覧と、依頼ごとの委託先と先方の問い合わせ番号。",
+        "tables": [
+          "vendors",
+          "request_vendors"
+        ]
       }
     ]
   },

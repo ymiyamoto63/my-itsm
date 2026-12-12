@@ -626,3 +626,11 @@ COMMENT ON COLUMN monthly_reports.sent_through IS '送った月: 送り終えた
 COMMENT ON TABLE monthly_report_recipients IS '月次の報告の送り先: 月次の報告を受け取るお客様。送るときに、その企業の組織に入っていて、ログインを止めていないお客様だけに送る (外れた人は画面にも出ない)。お客様のアカウントや企業の設定を消すと消える。';
 COMMENT ON COLUMN monthly_report_recipients.company_id IS '顧客企業';
 COMMENT ON COLUMN monthly_report_recipients.user_id IS 'お客様';
+COMMENT ON TABLE vendors IS '委託先: メーカーや回線事業者など、依頼の対応を頼む外部の会社。管理者が決める。依頼に記録されている委託先は消せない。';
+COMMENT ON COLUMN vendors.id IS '委託先 ID';
+COMMENT ON COLUMN vendors.name IS '名前: 1〜100 文字で一意';
+COMMENT ON COLUMN vendors.contact IS '連絡先: 電話番号やサポートの窓口など。500 文字まで。空でもよい';
+COMMENT ON TABLE request_vendors IS '依頼の委託先: 依頼ごとに 1 つ。スタッフが記録し、お客様には見せない。依頼を消すと消える。';
+COMMENT ON COLUMN request_vendors.request_id IS '依頼';
+COMMENT ON COLUMN request_vendors.vendor_id IS '委託先';
+COMMENT ON COLUMN request_vendors.reference IS '先方の問い合わせ番号: 委託先が付けた番号。100 文字まで。空でもよい';

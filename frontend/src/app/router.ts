@@ -21,6 +21,7 @@ import { problemRoutes } from '@/features/itsm/problem'
 import { onBehalfRoutes } from '@/features/service-desk/on-behalf'
 import { auditLogRoutes } from '@/features/analytics/audit-log'
 import { retentionRoutes } from '@/features/service-desk/retention'
+import { vendorRoutes } from '@/features/service-desk/vendor'
 import { userAdminRoutes } from '@/features/platform/user-admin'
 import { brandingRoutes } from '@/features/platform/branding'
 import { myWorkRoutes } from '@/features/analytics/my-work'
@@ -60,6 +61,7 @@ export function createAppRouter(
       ...brandingRoutes,
       ...auditLogRoutes,
       ...retentionRoutes,
+      ...vendorRoutes,
       ...announcementRoutes,
       ...contractRoutes,
       ...majorIncidentRoutes,

@@ -630,6 +630,39 @@ erDiagram
 | 保留した人 | `placed_by` | |
 | 保留した日時 | `placed_at` | |
 
+## 委託先
+
+メーカーや回線事業者など、依頼の対応を頼む外部の会社の一覧と、依頼ごとの委託先と先方の問い合わせ番号。
+
+```mermaid
+erDiagram
+    vendors["委託先"]
+    request_vendors["依頼の委託先"]
+    service_requests["依頼"]
+    service_requests ||--o| request_vendors : "依頼"
+    vendors ||--o{ request_vendors : "委託先"
+```
+
+### 委託先 (`vendors`)
+
+メーカーや回線事業者など、依頼の対応を頼む外部の会社。管理者が決める。依頼に記録されている委託先は消せない。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 委託先 ID | `id` | |
+| 名前 | `name` | 1〜100 文字で一意 |
+| 連絡先 | `contact` | 電話番号やサポートの窓口など。500 文字まで。空でもよい |
+
+### 依頼の委託先 (`request_vendors`)
+
+依頼ごとに 1 つ。スタッフが記録し、お客様には見せない。依頼を消すと消える。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 依頼 | `request_id` | |
+| 委託先 | `vendor_id` | |
+| 先方の問い合わせ番号 | `reference` | 委託先が付けた番号。100 文字まで。空でもよい |
+
 ## 物理設計
 
 この節は `node scripts/check-db-docs.mjs --write` が、Flyway のマイグレーションを使い捨ての PostgreSQL に適用し、そのカタログから生成する。手で編集しない。表と列の論理名は前半の論理設計から取る。CI はマイグレーションとこの節が食い違うと失敗する。ほかのドメインの表への参照には `[ドメイン]` を付ける。DBMS とすべての表の一覧は [DB の設計書](README.md) にある。
@@ -670,6 +703,8 @@ erDiagram
 | [`service_file_customers`](#service_file_customers) | 配布ファイルの顧客 | 配布ファイル | `V129__add_service_files.sql` |
 | [`retention_policies`](#retention_policies) | データの保存期間 | 保存期間と削除の保留 | `V143__add_retention.sql` |
 | [`legal_holds`](#legal_holds) | 削除の保留 | 保存期間と削除の保留 | `V143__add_retention.sql` |
+| [`vendors`](#vendors) | 委託先 | 委託先 | `V146__add_vendors.sql` |
+| [`request_vendors`](#request_vendors) | 依頼の委託先 | 委託先 | `V146__add_vendors.sql` |
 
 ### 依頼 の表
 
@@ -1703,3 +1738,57 @@ erDiagram
 | `legal_holds_pkey` | 一意 | 制約 | `btree (id)` |
 | `legal_holds_placed_by_idx` |  |  | `btree (placed_by)` |
 | `legal_holds_request_id_key` | 一意 | 制約 | `btree (request_id)` |
+
+### 委託先 の表
+
+#### vendors
+
+論理名: 委託先 / 主題領域: 委託先 / 作成したマイグレーション: `V146__add_vendors.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `id` | 委託先 ID | `uuid` | NOT NULL |  | PK |
+| 2 | `name` | 名前 | `text` | NOT NULL |  | UQ |
+| 3 | `contact` | 連絡先 | `text` | NOT NULL | `''::text` |  |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `vendors_contact_fits` | 検査 |  | `CHECK ((char_length(contact) <= 500))` |
+| `vendors_name_fits` | 検査 |  | `CHECK (((char_length(name) >= 1) AND (char_length(name) <= 100)))` |
+| `vendors_pkey` | 主キー |  | `PRIMARY KEY (id)` |
+| `vendors_name_key` | 一意 |  | `UNIQUE (name)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `vendors_name_key` | 一意 | 制約 | `btree (name)` |
+| `vendors_pkey` | 一意 | 制約 | `btree (id)` |
+
+#### request_vendors
+
+論理名: 依頼の委託先 / 主題領域: 委託先 / 作成したマイグレーション: `V146__add_vendors.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `request_id` | 依頼 | `uuid` | NOT NULL |  | FK, PK |
+| 2 | `vendor_id` | 委託先 | `uuid` | NOT NULL |  | FK |
+| 3 | `reference` | 先方の問い合わせ番号 | `text` | NOT NULL | `''::text` |  |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `request_vendors_reference_fits` | 検査 |  | `CHECK ((char_length(reference) <= 100))` |
+| `request_vendors_request_id_fkey` | 外部キー | [`service_requests`](#service_requests) | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
+| `request_vendors_vendor_id_fkey` | 外部キー | [`vendors`](#vendors) | `FOREIGN KEY (vendor_id) REFERENCES vendors(id)` |
+| `request_vendors_pkey` | 主キー |  | `PRIMARY KEY (request_id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `request_vendors_pkey` | 一意 | 制約 | `btree (request_id)` |
+| `request_vendors_vendor_id_idx` |  |  | `btree (vendor_id)` |

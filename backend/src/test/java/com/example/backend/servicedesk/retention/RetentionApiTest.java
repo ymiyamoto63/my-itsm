@@ -7,6 +7,7 @@ import com.example.backend.servicedesk.retention.application.RetentionClock;
 import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -135,8 +136,7 @@ class RetentionApiTest extends ApiTest {
             assertThat(get("/api/requests/" + kept, admin)).hasStatusOk();
         }
         MvcTestResult log = get("/api/audit-log?area=USERS", admin);
-        assertThat(readAll(log, "$.entries[?(@.action == 'DATA_PURGED')].changes[*].after"))
-                .contains(old);
+        assertThat(purgedRequests(log)).contains(old);
         assertThat(readAll(log, "$.entries[?(@.action == 'LEGAL_HOLD_PLACED')].subject"))
                 .contains(held + " 保留した依頼");
         assertThat(readAll(log, "$.entries[?(@.action == 'RETENTION_CHANGED')].changes[*].after"))
@@ -297,8 +297,7 @@ class RetentionApiTest extends ApiTest {
                         .single())
                 .isOne();
         MvcTestResult log = get("/api/audit-log?area=USERS", admin);
-        assertThat(readAll(log, "$.entries[?(@.action == 'DATA_PURGED')].changes[*].after"))
-                .contains(open);
+        assertThat(purgedRequests(log)).contains(open);
         String purged = "$.entries[?(@.action == 'DATA_PURGED')].changes[?(@.field == '%s')].after";
         assertThat(readAll(log, purged.formatted("deletedAssets"))).first().isNotEqualTo("0");
         assertThat(readAll(log, purged.formatted("anonymizedCustomers")))
@@ -439,5 +438,12 @@ class RetentionApiTest extends ApiTest {
 
     private String email(String who) {
         return "retention." + run + "." + who + "@example.com";
+    }
+
+    private static List<String> purgedRequests(MvcTestResult log) {
+        return readAll(log, "$.entries[?(@.action == 'DATA_PURGED')].changes[?(@.field == 'deletedRequests')].after")
+                .stream()
+                .flatMap(keys -> Arrays.stream(keys.split(" ")))
+                .toList();
     }
 }

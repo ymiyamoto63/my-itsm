@@ -30,10 +30,13 @@ import com.example.backend.servicedesk.retention.domain.DataPurged;
 import com.example.backend.servicedesk.retention.domain.LegalHoldChanged;
 import com.example.backend.servicedesk.retention.domain.RetentionChanged;
 import com.example.backend.servicedesk.retention.domain.RetentionPolicy;
+import com.example.backend.servicedesk.vendor.domain.Vendor;
+import com.example.backend.servicedesk.vendor.domain.VendorChanged;
 import com.example.backend.shared.domain.SettingChange;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -325,6 +328,21 @@ class AuditTrail {
     @EventListener
     void maintenanceWindowsChanged(MaintenanceWindowsChanged change) {
         log.record(change.actor(), AuditAction.MAINTENANCE_WINDOWS_CHANGED, change.company(), List.of(change.change()));
+    }
+
+    @EventListener
+    void vendorChanged(VendorChanged change) {
+        Vendor before = change.before();
+        Vendor after = change.after();
+        AuditAction action = before == null
+                ? AuditAction.VENDOR_ADDED
+                : after == null ? AuditAction.VENDOR_REMOVED : AuditAction.VENDOR_CHANGED;
+        log.record(
+                change.actor(),
+                action,
+                after == null ? Objects.requireNonNull(before).name() : after.name(),
+                List.of(new SettingChange(
+                        "vendor", before == null ? "" : before.describe(), after == null ? "" : after.describe())));
     }
 
     @EventListener

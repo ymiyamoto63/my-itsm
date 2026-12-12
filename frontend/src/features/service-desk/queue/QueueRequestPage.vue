@@ -27,6 +27,7 @@ import { RequestAnnouncementsCard } from '@/features/itsm/request-announcement'
 import { ReplyTemplateFinder } from '@/features/service-desk/reply-template'
 import { RequestServices } from '@/features/configuration/service-catalog'
 import { StaffFieldCard } from '@/features/service-desk/staff-field'
+import { VendorCard } from '@/features/service-desk/vendor'
 import { TasksCard } from '@/features/service-desk/task'
 import { AssessmentCard } from '@/features/service-desk/triage'
 import { RequestIntakeCard } from '@/features/configuration/contract'
@@ -218,6 +219,7 @@ function insert(text: string) {
           <MailCopiesCard v-if="!origin" :request-key="request.data.value.key" can-manage />
           <template v-if="!origin">
             <StaffFieldCard :request-key="request.data.value.key" />
+            <VendorCard :request-key="request.data.value.key" />
             <WorkLogCard
               :request-key="request.data.value.key"
               :it-service-key="request.data.value.itServiceKey"
