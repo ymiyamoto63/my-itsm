@@ -40,7 +40,7 @@ public class EscalationClock {
         this.transactions = transactions;
     }
 
-    @Scheduled(cron = "${app.alert.escalation-schedule}")
+    @Scheduled(cron = "${app.alert.escalation-schedule}", zone = "Asia/Tokyo")
     public void tick() {
         transactions.executeWithoutResult(status -> escalateDue());
     }

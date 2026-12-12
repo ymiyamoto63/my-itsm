@@ -194,6 +194,11 @@ class RetentionApiTest extends ApiTest {
                         "$.entries[?(@.action == 'DATA_PURGED')].changes[?(@.field == 'deletedAttachments')].after"))
                 .first()
                 .isNotEqualTo("0");
+        assertThat(readAll(
+                        get("/api/audit-log?area=USERS", admin),
+                        "$.entries[?(@.action == 'DATA_PURGED')].changes[?(@.field == 'deletedServiceFiles')].after"))
+                .first()
+                .isNotEqualTo("0");
     }
 
     @Test
@@ -207,18 +212,20 @@ class RetentionApiTest extends ApiTest {
                 .hasStatus(HttpStatus.NOT_FOUND);
         assertThat(delete("/api/legal-holds/" + UUID.randomUUID(), admin)).hasStatus(HttpStatus.NOT_FOUND);
 
+        String companyName = jdbc.sql("SELECT name FROM customer_companies WHERE id = :id::uuid")
+                .param("id", company)
+                .query(String.class)
+                .single();
         assertThat(post("/api/legal-holds", Map.of("companyId", company), admin))
                 .hasStatusOk();
+        assertThat(heldSubjects("LEGAL_HOLD_PLACED")).containsOnlyOnce(companyName);
         MvcTestResult twice = post("/api/legal-holds", Map.of("companyId", company), admin);
         assertThat(readAll(twice, "$[?(@.company.id == '" + company + "')].placedBy"))
                 .containsExactly("管理 太郎");
         String key = closed("二度保留する依頼");
         assertThat(post("/api/legal-holds", Map.of("requestKey", key), admin)).hasStatusOk();
+        assertThat(heldSubjects("LEGAL_HOLD_PLACED")).containsOnlyOnce(key + " 二度保留する依頼");
         assertThat(post("/api/legal-holds", Map.of("requestKey", key), admin)).hasStatusOk();
-        String companyName = jdbc.sql("SELECT name FROM customer_companies WHERE id = :id::uuid")
-                .param("id", company)
-                .query(String.class)
-                .single();
         assertThat(heldSubjects("LEGAL_HOLD_PLACED")).containsOnlyOnce(companyName, key + " 二度保留する依頼");
 
         String hold = readAll(get("/api/legal-holds", admin), "$[?(@.company.id == '" + company + "')].id")

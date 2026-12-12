@@ -60,7 +60,7 @@ public class QueuedOutbox implements Outbox {
         }
     }
 
-    @Scheduled(cron = "${app.mail.retry-schedule}")
+    @Scheduled(cron = "${app.mail.retry-schedule}", zone = "Asia/Tokyo")
     public void retryDue() {
         Instant now = clock.instant();
         queue.forgetGivenUpBefore(now.minus(KEEP_GIVEN_UP));

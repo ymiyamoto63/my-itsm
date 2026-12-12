@@ -47,7 +47,7 @@ public class MonthlyReportClock {
         this.clock = clock;
     }
 
-    @Scheduled(cron = "${app.monthly-report.schedule}")
+    @Scheduled(cron = "${app.monthly-report.schedule}", zone = "Asia/Tokyo")
     public void tick() {
         LocalDate today =
                 LocalDate.now(clock.withZone(BusinessCalendar.standard().zone()));

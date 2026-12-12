@@ -11,6 +11,7 @@ import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 import com.example.backend.integration.notification.application.Outbox;
+import com.example.backend.platform.department.domain.BusinessCalendar;
 import com.example.backend.shared.application.ClockConfiguration;
 import com.google.errorprone.annotations.CheckReturnValue;
 import com.tngtech.archunit.base.DescribedPredicate;
@@ -35,6 +36,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Component;
 import org.springframework.stereotype.Service;
@@ -133,6 +135,22 @@ class ArchitectureTest {
             .should(beGuardedByAnAccessAnnotation())
             .because("authorization is decided in the application layer, so every use case must say who may call it"
                     + " with @AdminOnly, @StaffOnly, @SignedIn, @MailGatewayOnly or @Anyone");
+
+    @ArchTest
+    static final ArchRule scheduledJobsRunOnTokyoTime = methods()
+            .that()
+            .areAnnotatedWith(Scheduled.class)
+            .should(new ArchCondition<JavaMethod>("run on Tokyo time") {
+                @Override
+                public void check(JavaMethod method, ConditionEvents events) {
+                    String zone = method.getAnnotationOfType(Scheduled.class).zone();
+                    events.add(new SimpleConditionEvent(
+                            method,
+                            zone.equals(BusinessCalendar.standard().zone().getId()),
+                            method.getFullName() + " runs in zone '" + zone + "'"));
+                }
+            })
+            .because("a cron like 3:30 means 3:30 in Tokyo, which the manual promises, not the server's own zone");
 
     @ArchTest
     static final ArchRule servicesAreCalledThroughTheirPublicMethods = methods()
