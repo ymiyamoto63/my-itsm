@@ -2,6 +2,7 @@ package com.example.backend.servicedesk.sla.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.department.domain.BusinessCalendar;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
@@ -53,6 +54,7 @@ class SlaMetricPropertyTest {
     record Story(ServiceRequest request, List<Activity> history, Instant end) {}
 
     @Property(seed = "20261206")
+    @Requirement(id = "I4", value = "SLA の経過時間は減らず、受け付けからの営業時間を超えず、動いている時計だけが進む")
     void elapsedTimeNeverGoesDown(
             @ForAll("metrics") SlaMetric metric,
             @ForAll("stories") Story story,
@@ -67,6 +69,7 @@ class SlaMetricPropertyTest {
     }
 
     @Property(seed = "20261206")
+    @Requirement(id = "I4")
     void elapsedTimeIsAtMostTheWorkingTimeSinceSubmission(
             @ForAll("metrics") SlaMetric metric,
             @ForAll("stories") Story story,
@@ -79,6 +82,7 @@ class SlaMetricPropertyTest {
     }
 
     @Property(seed = "20261206")
+    @Requirement(id = "I4")
     void aRunningClockCountsEveryMinuteAndAnyOtherClockStandsStill(
             @ForAll("metrics") SlaMetric metric,
             @ForAll("stories") Story story,

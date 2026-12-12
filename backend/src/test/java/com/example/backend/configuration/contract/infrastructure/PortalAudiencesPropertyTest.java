@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.example.backend.Requirement;
 import com.example.backend.configuration.contract.domain.Contract;
 import com.example.backend.configuration.contract.domain.ContractId;
 import com.example.backend.platform.department.domain.BusinessCalendar;
@@ -238,6 +239,7 @@ class PortalAudiencesPropertyTest {
     }
 
     @Property(seed = "20261207", tries = 100, edgeCases = EdgeCasesMode.NONE)
+    @Requirement(id = "I8", value = "サービスは、契約の規則が認める人、組織、顧客企業にだけ開き、契約は規則の言う範囲にだけ効く")
     void contractsAdmitExactlyWhomTheRulesAdmit(@ForAll("worlds") World world) {
         Ids ids = insert(world);
         ItServices itServices = mock(ItServices.class);
@@ -295,6 +297,7 @@ class PortalAudiencesPropertyTest {
     }
 
     @Property(seed = "20261211", tries = 100, edgeCases = EdgeCasesMode.NONE)
+    @Requirement(id = "I8")
     void contractsApplyAndGovernExactlyWhereTheRulesSay(@ForAll("worlds") World world) {
         Ids ids = insert(world);
         JdbcContracts contracts = new JdbcContracts(JDBC, Clock.fixed(world.now(), ZoneOffset.UTC));

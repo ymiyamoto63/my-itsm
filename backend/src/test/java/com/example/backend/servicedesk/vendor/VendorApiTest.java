@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.vendor;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -42,6 +43,7 @@ class VendorApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R60-2-1", value = "管理者は委託先の名前と連絡先を登録・変更・削除でき、スタッフはその一覧を見られる")
     void anAdminKeepsTheListOfVendorsAndStaffSeeIt() {
         MvcTestResult added = post("/api/vendors", vendor("回線事業者 " + run, "03-0000-0000"), admin);
         assertThat(added).hasStatus(HttpStatus.CREATED);
@@ -79,6 +81,7 @@ class VendorApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R60-2-2", value = "スタッフは依頼ごとに委託先と先方の問い合わせ番号を記録し、外せる")
     void staffRecordTheVendorAndItsTicketNumberOnARequest() {
         String vendor = read(post("/api/vendors", vendor("メーカー " + run, ""), admin), "$.id");
         String key = submit();
@@ -106,6 +109,7 @@ class VendorApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R60-2-3", value = "エージェントは扱わないサービスの依頼に委託先を記録できない")
     void aVendorIsNotRecordedOnARequestOfAServiceTheAgentDoesNotHandle() {
         String vendor = read(post("/api/vendors", vendor("保守業者 " + run, ""), admin), "$.id");
         String key = submit();

@@ -5,6 +5,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
+import com.example.backend.Requirement;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -219,6 +220,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R58-2-3", value = "差出人を確かめられた報告者か担当者のメールの CC にある、アカウントの無いアドレスを共有先にする")
     void customersInTheCopyOfTheMailTakePart() {
         inOneCompany(customerEmail, otherEmail);
         String outsider = "intake" + RUNS.get() + ".outsider@example.com";
@@ -260,6 +262,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R58-2-4", value = "共有先からの返信は、お客様に見えない社内メモとして依頼に残し、担当者に知らせる")
     void aReplyFromAMailCopyBecomesAnInternalNoteForTheAssignee() {
         inOneCompany(customerEmail, otherEmail);
         String copied = "intake" + RUNS.get() + ".boss@example.com";
@@ -288,6 +291,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R58-2-3")
     void onlyAVerifiedReporterOrAgentSharesARequestByCopy() {
         String colleague = "intake" + RUNS.get() + ".colleague@example.com";
         signedIn(colleague, "キャロル", "CUSTOMER");
