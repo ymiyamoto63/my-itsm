@@ -1,4 +1,5 @@
 import { confirmIn, expect, signOut, statusMessage, test } from './fixtures'
+import { requirement } from './requirement'
 
 test('an admin posts an outage notice that customers see until it is removed', async ({
   page,
@@ -106,3 +107,27 @@ test('an admin mails a maintenance notice to the customers of the service', asyn
   await confirmIn(page, '削除')
   await expect(page.getByRole('heading', { name: title })).toHaveCount(0)
 })
+
+test(
+  'a lead of the owning department announces work on the own service',
+  requirement(
+    'R62-1-4',
+    '責任者はメニューの「お知らせの管理」から、自部門のサービスにだけお知らせを出せる',
+  ),
+  async ({ page, signIn }) => {
+    const title = `回線の工事 ${String(Date.now())}`
+    await signIn('agent', 'my-work')
+    await page.getByRole('link', { name: 'お知らせの管理' }).first().click()
+    await page.getByRole('button', { name: 'お知らせを追加' }).click()
+    const scope = page.getByLabel('出す場所')
+    await expect(scope.getByRole('option', { name: 'ヘルプセンター全体' })).toHaveCount(0)
+    await expect(scope.getByRole('option', { name: 'クラウド基盤' })).toHaveCount(0)
+    await scope.selectOption({ label: 'ネットワーク' })
+    await page.getByLabel('見出し').fill(title)
+    await page.getByRole('button', { name: '保存' }).click()
+    await expect(page.getByRole('listitem').filter({ hasText: title })).toContainText('NET')
+    await page.getByRole('button', { name: `${title} を削除` }).click()
+    await confirmIn(page, '削除')
+    await expect(page.getByRole('heading', { name: title })).toHaveCount(0)
+  },
+)

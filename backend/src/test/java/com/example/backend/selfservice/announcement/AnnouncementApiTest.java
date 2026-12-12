@@ -82,7 +82,7 @@ class AnnouncementApiTest extends ApiTest {
         assertThat(get("/api/announcements/current?itService=NONE", alice)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(get("/api/announcements/current", anonymous())).hasStatus(HttpStatus.UNAUTHORIZED);
         assertThat(mine(get("/api/announcements", admin))).hasSize(5);
-        assertThat(get("/api/announcements", agent)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(readAll(get("/api/announcements", agent), "$[*].title")).isEmpty();
     }
 
     @Test
