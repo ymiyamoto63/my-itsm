@@ -7,6 +7,7 @@
 | domain-modeling | mattpocock/skills `skills/engineering/domain-modeling` (called by grill-with-docs) |
 
 Copied from https://github.com/mattpocock/skills at commit `bbadaa631c37af594e5a05c9cefacd9956136b18`.
+This project does not keep ADRs, so the ADR parts of domain-modeling and grill-with-docs were removed.
 License: MIT (see `LICENSE-mattpocock-skills`).
 
 Besides these three mattpocock skills and pstack, the skills are this project's own `phase-review`, `full-audit`, `db-review`, `verify-approval` (formal check of approvals, from `/pstack:create-formal-verification-skill`) and `verify-itsm` (drives the running app, from `/pstack:create-verification-skill`; evidence goes to the ignored `.verify-evidence/`).

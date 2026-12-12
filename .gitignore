@@ -3,3 +3,4 @@ test-results/
 playwright-report/
 .schemathesis/
 /.verify-evidence/
+/fail-first-tests.json

@@ -16,8 +16,16 @@ const REQUIREMENT_LINE = /^- 要件: (.+)$/
 export const isInvariant = (id) => id.startsWith('I')
 export const declaresFileRequirements = (source) => /^import \{ requirement \} from '\.\/requirement(?:\.mjs)?'/m.test(source)
 
+const classNameOf = (path) => path.split('/').pop().replace(/\.java$/, '')
+
+export function javaTestMethods(source, path) {
+  return [...source.matchAll(JAVA_METHOD)]
+    .filter((match) => JAVA_TEST_ANNOTATION.test(match[1]))
+    .map((match) => `${classNameOf(path)}#${match[2]}`)
+}
+
 export function javaRequirements(source, path) {
-  const className = path.split('/').pop().replace(/\.java$/, '')
+  const className = classNameOf(path)
   const declarations = []
   const problems = []
   for (const match of source.matchAll(JAVA_METHOD)) {
