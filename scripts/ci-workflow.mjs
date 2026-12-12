@@ -59,6 +59,13 @@ export function workflowProblems({ workflow, checkScripts, documents }) {
       problems.push(`ジョブ ${name} は ${MAVEN_CACHE_WARMER} が保存した Maven のキャッシュを、同じキーと fail-on-cache-miss: true で戻していない`)
     }
   }
+  workflow.split('\n').forEach((line, index) => {
+    if (/osv-scanner/.test(line) && /pom\.xml/.test(line)) {
+      problems.push(
+        `${String(index + 1)} 行目で OSV-Scanner に pom.xml を読ませている (推移的な依存を解決できず、版を書いた直接の依存しか調べないのに成功する)。Maven の cyclonedx-maven-plugin:makeBom で書き出した SBOM (bom.cdx.json) を渡す`,
+      )
+    }
+  })
   for (const script of checkScripts) {
     if (!workflow.includes(`node scripts/${script}`)) problems.push(`CI が scripts/${script} を実行していない`)
   }

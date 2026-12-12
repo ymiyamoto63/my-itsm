@@ -30,6 +30,14 @@ test('rejects a Maven job that runs alongside the backend job instead of after i
   ])
 })
 
+test('rejects an OSV-Scanner run on pom.xml, which checks only the direct dependencies that state a version', () => {
+  const scan = (command) => problemsOf([...job('backend', `      - run: ${command}`), ...gate('backend')])
+  assert.deepEqual(scan('scripts/osv-scanner.sh scan source --lockfile backend/pom.xml'), [
+    '9 行目で OSV-Scanner に pom.xml を読ませている (推移的な依存を解決できず、版を書いた直接の依存しか調べないのに成功する)。Maven の cyclonedx-maven-plugin:makeBom で書き出した SBOM (bom.cdx.json) を渡す',
+  ])
+  assert.deepEqual(scan('../scripts/osv-scanner.sh scan source --lockfile target/bom.cdx.json'), [])
+})
+
 test('rejects a Maven job that does not restore exactly the cache the backend job saved', () => {
   const missing = 'ジョブ mutation は backend が保存した Maven のキャッシュを、同じキーと fail-on-cache-miss: true で戻していない'
   const withMutation = (...lines) => problemsOf([...job('backend', ...warmer), ...job('mutation', '    needs: backend', ...lines), ...gate('backend', 'mutation')])
