@@ -91,7 +91,7 @@ class ContractPlanApiTest extends ApiTest {
                 .containsExactly("プレミアム");
         assertThat(readAll(put(termsOf(id), terms(standard, List.of()), admin), "$.options[*].id"))
                 .isEmpty();
-        assertThat(put(termsOf(id), terms(standard, List.of()), agent)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(put(termsOf(id), terms(standard, List.of()), agent)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(put(termsOf(id), terms(standard, List.of()), alice)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(put(termsOf(UUID.randomUUID().toString()), terms(standard, List.of()), admin))
                 .hasStatus(HttpStatus.NOT_FOUND);

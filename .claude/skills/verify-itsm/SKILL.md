@@ -37,6 +37,7 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE=<chromium のパス> .claude/skills/verify-itsm/s
 - `.claude/skills/verify-itsm/scripts/journeys.mjs` の名前付きの手順を、`frontend` の `@playwright/test` の Chromium で動かす。いまある手順: `portal-request-reply`。
 - 手順は `({ page, expect, step, save, signIn, signOut, note })` を受け取る。`signIn('<アカウント>', '<パス>')` は README のアカウント (`customer`、`agent`、`admin` など) でログインしてそのパスを開く。`step('<見たこと>')` は全体のスクリーンショット、`save('<名前>.json', データ)` は API の応答を証拠に残す。
 - 部品は役割と名前 (`getByRole`、`getByLabel`) で探す。名前は画面の言葉のまま (`frontend/src/**/messages.ts`)。同じ操作の E2E が `frontend/e2e/` にあれば、その書き方をまねる。
+- `node scripts/verify.mjs` は、`dev` で起動したアプリがあり、そのあとバックエンドが変わっていなければ、変えた E2E をそのアプリで流す。push を繰り返すときは先に起動しておくと速い。
 - 画面を探りながら 1 回だけ操作するなら、`frontend` で `npx playwright-cli` を使ってもよい (playwright-cli スキル)。
 - 新しい振る舞いを確かめるときは、`journeys.mjs` に手順を足すか、その場の手順として同じ形で書く。
 - `PLAYWRIGHT_CHROMIUM_EXECUTABLE` は、Playwright が自分で入れた Chromium を使うなら要らない。クラウドのサンドボックスでは `ls -d /opt/pw-browsers/chromium-*/chrome-linux*/chrome`。

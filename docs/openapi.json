@@ -1465,6 +1465,27 @@
         "tags" : [ "change-schedule-controller" ]
       }
     },
+    "/api/contract-parties" : {
+      "get" : {
+        "operationId" : "parties",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/com.example.backend.configuration.contract.web.ContractController.PartyResponse"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "contract-controller" ]
+      }
+    },
     "/api/contracts" : {
       "post" : {
         "operationId" : "create_10",
@@ -11165,6 +11186,23 @@
         "required" : [ "added", "description", "id", "name" ]
       },
       "com.example.backend.configuration.contract.web.ContractController.PartyRef" : {
+        "type" : "object",
+        "properties" : {
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "ORGANIZATION", "COMPANY" ]
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "kind", "name" ]
+      },
+      "com.example.backend.configuration.contract.web.ContractController.PartyResponse" : {
         "type" : "object",
         "properties" : {
           "id" : {
