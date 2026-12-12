@@ -32,8 +32,6 @@ class CustomerReachableUseCasesTest {
             Map.entry("AttemptLimits.forget", "ログインに成功した後に、そのアカウントの失敗を消す"),
             Map.entry("ApiTokenSignIn.authenticate", "API トークンでのログイン。ハッシュで突き合わせ、取り消されていないこと・期限・範囲・利用者が有効なことを確かめる"),
             Map.entry("ClientRegistration.register", "MCP のクライアントの登録。戻り先は https か手元のアドレスに限り、何の権限も渡さない"),
-            Map.entry("CustomerSignUp.isOpen", "登録を受け付けているかだけを返す"),
-            Map.entry("CustomerSignUp.signUp", "お客様の登録。アドレスの有無を答えない"),
             Map.entry("PasswordSetup.complete", "1 回だけ使える期限付きのトークンでパスワードを決める"),
             Map.entry("PasswordSetup.find", "トークンが有効かと、そのアカウントのアドレスだけを返す"),
             Map.entry("PasswordSetup.requestReset", "再設定のメールを送る。アドレスの有無を答えない"),

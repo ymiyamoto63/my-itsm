@@ -26,8 +26,6 @@ class AnonymousSweepTest extends ApiTest {
             Map.entry("GET /api/auth/me", "ログインしていないことを返すだけ"),
             Map.entry("GET /api/branding", "ログインの画面に出す名前と色"),
             Map.entry("GET /api/branding/logo", "ログインの画面に出すロゴ"),
-            Map.entry("GET /api/sign-up", "登録を受け付けているかだけを返す"),
-            Map.entry("POST /api/sign-up", "お客様の登録。アドレスの有無を答えない"),
             Map.entry("GET /.well-known/oauth-authorization-server", "MCP のクライアントに認可サーバーの入口を示すだけ"),
             Map.entry("GET /.well-known/oauth-protected-resource", "MCP のクライアントに認可サーバーの場所を示すだけ"),
             Map.entry("GET /.well-known/oauth-protected-resource/api/mcp", "MCP のクライアントに認可サーバーの場所を示すだけ"),

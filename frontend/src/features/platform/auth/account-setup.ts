@@ -33,24 +33,6 @@ export function useChangePassword() {
   })
 }
 
-const signUpPolicySchema = z.object({ open: z.boolean() })
-
-export const signUpPolicyQuery = queryOptions({
-  queryKey: ['sign-up'],
-  queryFn: () => getJson('/api/sign-up', signUpPolicySchema),
-})
-
-export function useSignUpPolicy() {
-  return useQuery(signUpPolicyQuery)
-}
-
-export function useSignUp() {
-  return useMutation({
-    mutationFn: (account: { email: string; displayName: string }) =>
-      postJson('/api/sign-up', account),
-  })
-}
-
 export function useRequestReset() {
   return useMutation({
     mutationFn: (email: string) => postJson('/api/password-reset', { email }),

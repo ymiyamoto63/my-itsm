@@ -10,7 +10,6 @@ import { useAccounts, type Account, type AccountSearch } from './api'
 import { searchLimit } from './account-draft'
 import AccountEditor from './AccountEditor.vue'
 import InviteForm from './InviteForm.vue'
-import SignUpSetting from './SignUpSetting.vue'
 import AppPage from '@/shared/ui/AppPage.vue'
 
 const roles: Account['role'][] = ['CUSTOMER', 'AGENT', 'ADMIN']
@@ -37,7 +36,6 @@ const selected = computed(() =>
       <div class="grid gap-6 lg:grid-cols-[1fr_22rem] lg:items-start">
         <InviteForm />
         <div class="space-y-6">
-          <SignUpSetting />
           <AssistantSetting />
         </div>
       </div>

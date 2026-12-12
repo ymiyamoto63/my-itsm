@@ -20,7 +20,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -126,10 +125,7 @@ public class ItServiceReach {
 
     @MailGatewayOnly
     @Transactional(readOnly = true)
-    public boolean admitsMailFrom(@Nullable User sender, ItService itService, RequestTypeId type) {
-        if (sender == null) {
-            return itServices.openToEveryone().contains(itService.id());
-        }
+    public boolean admitsMailFrom(User sender, ItService itService, RequestTypeId type) {
         return sender.role().isStaff()
                 ? scope.handlesMailFrom(sender, itService.key())
                 : admitsCustomer(sender, itService.key())
