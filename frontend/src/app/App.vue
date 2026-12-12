@@ -38,7 +38,6 @@ import ToastHost from '@/shared/ui/ToastHost.vue'
 import { useDocumentTitle } from '@/shared/ui/page-title'
 import { readStored, writeStored } from '@/shared/ui/stored'
 import CommandPalette from './CommandPalette.vue'
-import HeaderSearch from './HeaderSearch.vue'
 import MainNav from './MainNav.vue'
 import { useCurrentPlace } from './active-route'
 import { navigationFor } from './navigation'
@@ -203,18 +202,20 @@ const iconButtonClass =
             <span class="truncate font-medium text-ink-soft">{{ place.item }}</span>
           </nav>
           <div class="flex-1" />
-          <HeaderSearch v-if="user && isStaff(user.role)" />
           <button
             v-if="user"
             type="button"
-            class="hidden items-center gap-2 rounded-lg border border-line px-2.5 py-1.5 text-sm whitespace-nowrap text-muted transition hover:bg-sunken md:flex"
-            :title="t('nav.palette.title')"
-            aria-keyshortcuts="Control+K Meta+K"
+            class="hidden w-72 items-center gap-2 rounded-lg border border-line bg-sunken/60 px-3 py-1.5 text-sm whitespace-nowrap text-muted transition hover:bg-sunken md:flex"
+            :title="t('nav.palette.hint')"
+            aria-keyshortcuts="/ Control+K Meta+K"
             @click="palette?.show()"
           >
+            <AppIcon name="search" class="size-4! text-faint" />
             {{ t('nav.palette.open') }}
-            <kbd aria-hidden="true" class="rounded border border-line px-1 font-sans text-xs"
-              >Ctrl K</kbd
+            <kbd
+              aria-hidden="true"
+              class="ml-auto rounded border border-line px-1.5 font-sans text-xs"
+              >/</kbd
             >
           </button>
           <template v-if="user">

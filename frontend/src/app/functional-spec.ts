@@ -117,6 +117,10 @@ export const functionalSpec: FunctionalSpecChapter[] = [
             kind: 'paragraph',
             text: 'メニューの件数バッジは「承認待ち」「未割り当て（キュー）」「未対応アラート」の3つ。',
           },
+          {
+            kind: 'paragraph',
+            text: '画面の上の「検索」（/ キーか Ctrl+K でも開く）が唯一の検索の入口。画面の名前と依頼の番号で移動でき、スタッフは入れた言葉でキューを探せる。',
+          },
         ],
       },
       {

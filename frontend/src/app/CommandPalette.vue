@@ -38,10 +38,26 @@ watch(open, (isOpen) => {
   if (isOpen) query.value = ''
 })
 
+function isTyping(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+  )
+}
+
 function toggleOnShortcut(event: KeyboardEvent) {
-  if (event.key.toLowerCase() !== 'k' || !(event.ctrlKey || event.metaKey) || event.altKey) return
+  const slash =
+    event.key === '/' &&
+    !event.ctrlKey &&
+    !event.metaKey &&
+    !event.altKey &&
+    !open.value &&
+    !isTyping(event.target)
+  const controlK =
+    event.key.toLowerCase() === 'k' && (event.ctrlKey || event.metaKey) && !event.altKey
+  if (!slash && !controlK) return
   event.preventDefault()
-  open.value = !open.value
+  open.value = controlK ? !open.value : true
 }
 
 onMounted(() => {
