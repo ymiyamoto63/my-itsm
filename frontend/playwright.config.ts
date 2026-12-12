@@ -9,7 +9,10 @@ export default defineConfig({
   forbidOnly: true,
   retries: 0,
   workers: 1,
-  reporter: process.env.CI === undefined ? 'list' : [['list'], ['github']],
+  reporter:
+    process.env.CI === undefined
+      ? 'list'
+      : [['list'], ['github'], ['json', { outputFile: 'playwright-report/results.json' }]],
   use: {
     baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:8080',
     trace: 'off',

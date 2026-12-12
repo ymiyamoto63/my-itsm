@@ -2,6 +2,7 @@ package com.example.backend.alerting.oncall.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.example.backend.Requirement;
 import com.example.backend.platform.identity.domain.UserId;
 import java.time.Duration;
 import java.time.Instant;
@@ -29,6 +30,7 @@ class OnCallRotationPropertyTest {
     private static final int SIXTY_DAYS = 60 * 24 * 60;
 
     @Property(seed = "20261206")
+    @Requirement(id = "I9", value = "当番の予定は期間を隙間も重なりもなく覆い、シフトのどの時点でもその人が当番になる")
     void theTimelineCoversTheWholeRangeWithoutGapsOrOverlaps(
             @ForAll("rotations") OnCallRotation rotation,
             @ForAll("zones") ZoneId zone,
@@ -53,6 +55,7 @@ class OnCallRotationPropertyTest {
     }
 
     @Property(seed = "20261206")
+    @Requirement(id = "I9")
     void everyMomentOfAShiftHasItsPersonOnCall(
             @ForAll("rotations") OnCallRotation rotation,
             @ForAll("zones") ZoneId zone,

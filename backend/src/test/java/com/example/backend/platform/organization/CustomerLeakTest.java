@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.platform.organization.EndpointSweep.Endpoint;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -37,6 +38,7 @@ class CustomerLeakTest extends ApiTest {
     private String service = "";
 
     @Test
+    @Requirement(id = "I1")
     void nothingOfAnotherCustomerOrganizationCanBeReadOrChanged() {
         RequestPostProcessor admin = signedIn("leak.admin@example.com", "管理者", "ADMIN");
         RequestPostProcessor theirCustomer = signedIn("leak.customer@example.com", "取引先のお客様", "CUSTOMER");

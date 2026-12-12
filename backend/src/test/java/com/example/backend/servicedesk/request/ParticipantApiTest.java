@@ -3,6 +3,7 @@ package com.example.backend.servicedesk.request;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -164,6 +165,7 @@ class ParticipantApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R58-2-1", value = "報告者とスタッフは、報告者と同じ顧客企業のドメインのアドレスを、依頼のメールの共有先に足し外しできる")
     void theReporterAndStaffCopyARequestToAddressesOfTheReportersCompany() {
         String key = submit();
         String copy = "copy." + itServiceKey.toLowerCase(java.util.Locale.ROOT) + "@example.com";
@@ -200,6 +202,7 @@ class ParticipantApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R58-2-2", value = "依頼のメールの共有先は 20 件まで")
     void aRequestIsCopiedToAtMostTwentyAddresses() {
         String key = submit();
         String uri = "/api/requests/" + key + "/mail-copies";

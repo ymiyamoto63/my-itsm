@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
+import com.example.backend.Requirement;
 import com.jayway.jsonpath.JsonPath;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -48,6 +49,7 @@ class VendorWaitApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R60-1-1", value = "ステータスの分類「委託先の対応待ち」の依頼にお客様が返信しても、ステータスは変わらず、担当者にメールで知らせる")
     void aCustomerReplyLeavesTheRequestWaitingForTheVendorAndTellsTheAssignee() {
         String key = waitingForTheVendor();
 
@@ -63,6 +65,7 @@ class VendorWaitApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R60-1-2", value = "委託先の対応待ちの間も、報告者は返信と解決ができる")
     void theCustomerStillRepliesAndResolvesWhileTheRequestWaitsForTheVendor() {
         String key = waitingForTheVendor();
 
@@ -71,6 +74,7 @@ class VendorWaitApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "R60-1-3", value = "SLA の指標は、委託先の対応待ちの間を止めておける")
     void anSlaClockPausesWhileTheRequestWaitsForTheVendor() {
         String metrics = "/api/services/" + itServiceKey + "/sla-metrics";
         Map<String, Object> resolution = new HashMap<>(Map.of(
