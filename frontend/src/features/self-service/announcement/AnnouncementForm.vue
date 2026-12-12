@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { AssetCustomerPicker } from '@/features/configuration/asset'
+import { useCurrentUser } from '@/features/platform/auth'
 import { useItServices } from '@/features/platform/it-service'
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
 import { BODY_LIMIT, TITLE_LIMIT, tones, type AnnouncementBody } from './api'
@@ -13,10 +14,23 @@ const emit = defineEmits<{ save: [body: AnnouncementBody]; cancel: [] }>()
 
 const { t } = useI18n()
 const itServices = useItServices()
+const { data: me } = useCurrentUser()
+const admin = computed(() => me.value?.role === 'ADMIN')
+const manageable = computed(() =>
+  (itServices.data.value ?? []).filter((itService) => itService.manageable),
+)
 const title = ref(props.initial.title)
 const body = ref(props.initial.body)
 const tone = ref(props.initial.tone)
 const scope = ref(props.initial.itServiceKey ?? '')
+watch(
+  [manageable, admin],
+  ([choices, isAdmin]) => {
+    const first = choices[0]
+    if (!isAdmin && scope.value === '' && first !== undefined) scope.value = first.key
+  },
+  { immediate: true },
+)
 const customerNames = useCustomerNames()
 const customers = ref(props.initial.customers.map((customer) => customer.id))
 
@@ -87,12 +101,8 @@ function submit() {
           {{ t('announcement.fields.scope') }}
         </label>
         <select id="announcement-scope" v-model="scope" :class="inputClass">
-          <option value="">{{ t('announcement.everywhere') }}</option>
-          <option
-            v-for="itService in itServices.data.value"
-            :key="itService.key"
-            :value="itService.key"
-          >
+          <option v-if="admin" value="">{{ t('announcement.everywhere') }}</option>
+          <option v-for="itService in manageable" :key="itService.key" :value="itService.key">
             {{ itService.name }}
           </option>
         </select>

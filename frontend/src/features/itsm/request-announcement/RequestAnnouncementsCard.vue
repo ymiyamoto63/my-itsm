@@ -6,13 +6,20 @@ import {
   formatPeriod,
   type AnnouncementBody,
 } from '@/features/self-service/announcement'
+import { useItServices } from '@/features/platform/it-service'
 import type { ServiceRequest } from '@/features/service-desk/request'
 import { secondaryButtonClass } from '@/shared/ui/classes'
 import { useAnnounceRequest, useRequestAnnouncements } from './api'
 
-const props = defineProps<{ request: ServiceRequest; admin: boolean }>()
+const props = defineProps<{ request: ServiceRequest }>()
 
 const { t } = useI18n()
+const itServices = useItServices()
+const manages = computed(
+  () =>
+    itServices.data.value?.find((itService) => itService.key === props.request.itServiceKey)
+      ?.manageable === true,
+)
 const announcements = useRequestAnnouncements(() => props.request.key)
 const announce = useAnnounceRequest(() => props.request.key)
 const writing = ref(false)
@@ -62,7 +69,7 @@ import SideCard from '@/shared/ui/SideCard.vue'
     <p v-else-if="announcements.data.value" class="text-sm text-muted">
       {{ t('requestAnnouncement.none') }}
     </p>
-    <template v-if="admin">
+    <template v-if="manages">
       <AnnouncementForm
         v-if="writing"
         :initial="initial"
