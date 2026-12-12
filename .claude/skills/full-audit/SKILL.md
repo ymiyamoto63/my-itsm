@@ -80,9 +80,9 @@ db-review スキルの観点 (1〜9) と「このリポジトリでの手がか�
 
 ### ドキュメント
 
-- 文書が指すクラスやファイルが実在するか: `scripts/check-doc-references.mjs` が、README・AGENTS.md・docs/ (計画と経緯の `roadmap.md`・`adr/` を除く)・このリポジトリのスキルを検査する。文章の中身 (動きの説明) は機械で確かめられないので読む。
+- 文書が指すクラスやファイルが実在するか: `scripts/check-doc-references.mjs` が、README・AGENTS.md・docs/ (計画と経緯の `roadmap.md` を除く)・このリポジトリのスキルを検査する。文章の中身 (動きの説明) は機械で確かめられないので読む。
 - README の開発用データ (アカウント、トークン、サービスのキー、URL) が `backend/src/main/resources/db/dev/` と合っているか。メールアドレスやキーを grep で突き合わせる。
-- 置き換えた ADR に「置き換えた」と書いてあるか。docs/ の手順書 (demo.md、production.md、copilot-studio.md) が今の設定の名前と合っているか。
+- docs/ の手順書 (demo.md、production.md、copilot-studio.md) が今の設定の名前と合っているか。
 - マニュアルと用語集が実際の画面と合っているか (phase-review の項目)。
 
 ### 表記の揺れ

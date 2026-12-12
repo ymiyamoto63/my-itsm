@@ -1,4 +1,4 @@
-export const HISTORY_DOCS = [/^docs\/roadmap\.md$/, /^docs\/adr\//]
+export const HISTORY_DOCS = [/^docs\/roadmap\.md$/]
 
 export const NAMES_FROM_OUTSIDE = ['SuppressWarnings']
 
