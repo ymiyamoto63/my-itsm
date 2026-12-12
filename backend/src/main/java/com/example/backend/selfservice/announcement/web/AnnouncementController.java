@@ -153,8 +153,10 @@ class AnnouncementController {
     }
 
     @GetMapping("/api/announcements")
-    List<ManagedAnnouncementResponse> list() {
-        return board.list().stream().map(ManagedAnnouncementResponse::of).toList();
+    List<ManagedAnnouncementResponse> list(@AuthenticationPrincipal SignedInUser signedIn) {
+        return board.list(signedIn.user()).stream()
+                .map(ManagedAnnouncementResponse::of)
+                .toList();
     }
 
     @GetMapping("/api/announcements/current")

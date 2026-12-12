@@ -3,6 +3,7 @@ package com.example.backend.itsm.requestannouncement;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -66,7 +67,8 @@ class RequestAnnouncementApiTest extends ApiTest {
     }
 
     @Test
-    void onlyAdminsAnnounceAndOnlyForAnIncidentOrAChange() {
+    @Requirement(id = "R62-1-5", value = "主管部の責任者は、自部門のサービスの障害や変更の依頼からお知らせを出せる")
+    void onlyStewardsAnnounceAndOnlyForAnIncidentOrAChange() {
         String incident = submit("INCIDENT", "回線が切れた");
         String question = submit("SERVICE_REQUEST", "使い方を知りたい");
 
@@ -79,6 +81,10 @@ class RequestAnnouncementApiTest extends ApiTest {
                 .isEmpty();
         assertThat(readAll(get("/api/announcements", admin), "$[?(@.title == '回線の障害 " + run + "')]"))
                 .isEmpty();
+        handOnlyTo(itService, List.of("announce.agent@example.com"), admin);
+        setDepartmentRole(itService, "announce.agent@example.com", "LEAD");
+        assertThat(post("/api/requests/" + incident + "/announcements", body("OUTAGE"), agent))
+                .hasStatus(HttpStatus.CREATED);
     }
 
     private Map<String, Object> body(String tone) {

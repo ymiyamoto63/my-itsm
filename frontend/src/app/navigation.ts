@@ -49,7 +49,7 @@ export interface NavGroup {
   items: NavItem[]
 }
 
-type Audience = 'everyone' | 'customer' | 'staff' | 'admin'
+type Audience = 'everyone' | 'customer' | 'staff' | 'steward' | 'admin'
 
 type NavEntry = Omit<NavItem, 'badge' | 'badgeLabel'> & {
   audience: Audience
@@ -60,6 +60,7 @@ export interface NavCounts {
   approvals: number
   unassigned?: number
   openAlerts?: number
+  managesServices?: boolean
 }
 
 export type NavPlace = 'sidebar' | 'everywhere'
@@ -177,7 +178,7 @@ const groupsOf = (t: Translate): { label: string; entries: NavEntry[] }[] => [
         route: 'admin-announcements',
         label: t('announcement.nav'),
         icon: 'megaphone',
-        audience: 'admin',
+        audience: 'steward',
       },
       {
         route: 'admin-vendors',
@@ -212,7 +213,7 @@ const groupsOf = (t: Translate): { label: string; entries: NavEntry[] }[] => [
 const audiences: Record<Role, Audience[]> = {
   CUSTOMER: ['everyone', 'customer'],
   AGENT: ['everyone', 'staff'],
-  ADMIN: ['everyone', 'staff', 'admin'],
+  ADMIN: ['everyone', 'staff', 'steward', 'admin'],
 }
 
 function badgeOf(
@@ -248,7 +249,11 @@ export function navigationFor(
     .map((group) => ({
       label: group.label,
       items: group.entries
-        .filter((entry) => audiences[role].includes(entry.audience))
+        .filter(
+          (entry) =>
+            audiences[role].includes(entry.audience) ||
+            (entry.audience === 'steward' && counts.managesServices === true),
+        )
         .filter((entry) => place === 'everywhere' || !staff || entry.inStaffSidebar !== false)
         .filter((entry) => entry.route !== 'approvals' || staff || counts.approvals > 0)
         .map(({ route, label, icon }): NavItem => ({
