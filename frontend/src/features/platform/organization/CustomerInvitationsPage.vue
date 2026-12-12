@@ -54,10 +54,13 @@ function submit() {
     { organizationId: organizationId.value, email: address, displayName: displayName.value.trim() },
     {
       onSuccess: (outcome) => {
-        result.value = t(outcome.invited ? 'organization.invite.invited' : 'organization.invite.added', {
-          email: address,
-          organization: organization?.name ?? '',
-        })
+        result.value = t(
+          outcome.invited ? 'organization.invite.invited' : 'organization.invite.added',
+          {
+            email: address,
+            organization: organization?.name ?? '',
+          },
+        )
         email.value = ''
         displayName.value = ''
       },

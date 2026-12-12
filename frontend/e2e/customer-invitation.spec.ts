@@ -3,7 +3,10 @@ import { requirement } from './requirement'
 
 test(
   'a lead of the owning department invites a customer into a contracting organization',
-  requirement('R62-3-4', '責任者はメニューの「お客様の招待」から、契約している組織にお客様を招待する'),
+  requirement(
+    'R62-3-4',
+    '責任者はメニューの「お客様の招待」から、契約している組織にお客様を招待する',
+  ),
   async ({ page, signIn }) => {
     const email = `invited-${String(Date.now())}@example.com`
     await signIn('agent', 'my-work')

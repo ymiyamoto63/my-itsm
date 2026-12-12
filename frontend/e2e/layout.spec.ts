@@ -148,6 +148,7 @@ const pages = [
   '/admin/branding',
   '/departments',
   '/admin/organizations',
+  '/customer-invitations',
   '/admin/audit-log',
   '/admin/retention',
   '/admin/vendors',
