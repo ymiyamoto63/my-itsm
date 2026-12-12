@@ -3,7 +3,6 @@ import { useQueryClient } from '@tanstack/vue-query'
 import { BrandMark, ServiceDeskName } from '@/features/platform/branding'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
-import { useSignUpPolicy } from './account-setup'
 import { currentUserQuery, homeRouteOf } from './current-user'
 import SignInForm from './SignInForm.vue'
 
@@ -11,7 +10,6 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const queryClient = useQueryClient()
-const signUpPolicy = useSignUpPolicy()
 const showDevAccounts = import.meta.env.DEV
 const devAccounts = ['admin@example.com', 'agent@example.com', 'customer@example.com']
 
@@ -64,13 +62,6 @@ async function goToRequestedPage() {
         <p class="mt-4 flex justify-center gap-4 text-sm">
           <RouterLink :to="{ name: 'password-reset' }" class="text-primary hover:underline">
             {{ t('auth.forgot') }}
-          </RouterLink>
-          <RouterLink
-            v-if="signUpPolicy.data.value?.open"
-            :to="{ name: 'sign-up' }"
-            class="text-primary hover:underline"
-          >
-            {{ t('auth.signUp') }}
           </RouterLink>
         </p>
         <div v-if="showDevAccounts" class="mt-6 text-xs text-muted">

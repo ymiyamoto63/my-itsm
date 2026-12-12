@@ -121,7 +121,6 @@ class SecurityConfiguration {
                                 "/api/branding/logo",
                                 "/api/account-setup/*",
                                 "/api/password-reset",
-                                "/api/sign-up",
                                 OAuthDiscoveryController.RESOURCE_METADATA,
                                 OAuthDiscoveryController.RESOURCE_METADATA + ApiTokenAuthentication.TOOLS,
                                 OAuthDiscoveryController.SERVER_METADATA)

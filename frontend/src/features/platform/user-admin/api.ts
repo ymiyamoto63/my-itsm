@@ -7,7 +7,6 @@ import {
 } from '@tanstack/vue-query'
 import { toValue, type MaybeRefOrGetter } from 'vue'
 import { z } from 'zod'
-import { signUpPolicyQuery } from '@/features/platform/auth'
 import { getJson, sendForJson, sendJson } from '@/shared/api/http'
 
 const roleSchema = z.enum(['CUSTOMER', 'AGENT', 'ADMIN'])
@@ -51,17 +50,6 @@ function useAccountMutation<T, R>(mutationFn: (input: T) => Promise<R>) {
   return useMutation({
     mutationFn,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['users'] }),
-  })
-}
-
-export function useSetSignUp() {
-  const queryClient = useQueryClient()
-  return useMutation({
-    mutationFn: (open: boolean) =>
-      sendJson('PUT', '/api/settings/sign-up', { open }, z.object({ open: z.boolean() })),
-    onSuccess: (policy) => {
-      queryClient.setQueryData(signUpPolicyQuery.queryKey, policy)
-    },
   })
 }
 

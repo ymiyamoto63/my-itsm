@@ -21,7 +21,6 @@ erDiagram
     customer_companies["顧客企業"]
     organizations["組織"]
     organization_members["組織のメンバー"]
-    sign_up_settings["お客様の登録の設定"]
     branding["サービスデスクの設定"]
     logos["ロゴ"]
     users ||--o{ api_tokens : "利用者"
@@ -59,12 +58,12 @@ erDiagram
 
 ### 回数を制限する試行 (`limited_attempts`)
 
-ログインの失敗、パスワードの再設定のメール、お客様の登録の記録。総当たりとメールの送りつけを防ぐため、アカウント (入力されたメールアドレス) ごとと送り元の IP アドレスごとに、決まった時間の中の数を数え、上限に達したら受け付けない。利用者の無いメールアドレスも数えるので、利用者は参照しない。いちばん長い時間 (1 時間) より古い行は、記録を足すときに消す。ログインに成功すると、そのアカウントのログインの失敗を消す。
+ログインの失敗、パスワードの再設定のメールの記録。総当たりとメールの送りつけを防ぐため、アカウント (入力されたメールアドレス) ごとと送り元の IP アドレスごとに、決まった時間の中の数を数え、上限に達したら受け付けない。利用者の無いメールアドレスも数えるので、利用者は参照しない。いちばん長い時間 (1 時間) より古い行は、記録を足すときに消す。ログインに成功すると、そのアカウントのログインの失敗を消す。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | ID | `id` | |
-| 種類 | `kind` | `SIGN_IN_FAILURE` (ログインの失敗。15 分にアカウントごと 5 回、IP アドレスごと 50 回まで)、`PASSWORD_RESET` (再設定のメール)・`SIGN_UP` (お客様の登録。どちらも 1 時間にアカウントごと 3 回、IP アドレスごと 20 回まで) |
+| 種類 | `kind` | `SIGN_IN_FAILURE` (ログインの失敗。15 分にアカウントごと 5 回、IP アドレスごと 50 回まで)、`PASSWORD_RESET` (再設定のメール。1 時間にアカウントごと 3 回、IP アドレスごと 20 回まで) |
 | アカウント | `account` | 入力されたメールアドレスを小文字にしたもの |
 | 送り元の IP アドレス | `client_address` | |
 | 試行の日時 | `attempted_at` | |
@@ -136,15 +135,6 @@ erDiagram
 | --- | --- | --- |
 | 組織 | `organization_id` | |
 | 利用者 | `user_id` | |
-
-### お客様の登録の設定 (`sign_up_settings`)
-
-お客様が自分でアカウントを作れるかの設定。全体で 0 か 1 件。行が無いときは受け付けない扱い。
-
-| 属性 | 列 | 説明 |
-| --- | --- | --- |
-| お客様の自己登録 | `customer_sign_up` | お客様が自分でアカウントを作れるか |
-| 行の印 | `id` | 常に真。1 件だけにするための主キー |
 
 ### サービスデスクの設定 (`branding`)
 
@@ -491,7 +481,6 @@ erDiagram
 | [`customer_companies`](#customer_companies) | 顧客企業 | 利用者と組織 | `V88__add_customer_companies.sql` |
 | [`organizations`](#organizations) | 組織 | 利用者と組織 | `V11__create_organizations.sql` |
 | [`organization_members`](#organization_members) | 組織のメンバー | 利用者と組織 | `V11__create_organizations.sql` |
-| [`sign_up_settings`](#sign_up_settings) | お客様の登録の設定 | 利用者と組織 | `V76__add_tenant_name_and_logo.sql` |
 | [`branding`](#branding) | サービスデスクの設定 | 利用者と組織 | `V86__serve_every_customer_from_one_service_desk.sql` |
 | [`logos`](#logos) | ロゴ | 利用者と組織 | `V86__serve_every_customer_from_one_service_desk.sql` |
 | [`departments`](#departments) | 主管部 | 主管部 | `V99__add_departments.sql` |
@@ -583,7 +572,7 @@ erDiagram
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
-| `limited_attempts_kind_is_known` | 検査 |  | `CHECK ((kind = ANY (ARRAY['SIGN_IN_FAILURE'::text, 'PASSWORD_RESET'::text, 'SIGN_UP'::text])))` |
+| `limited_attempts_kind_is_known` | 検査 |  | `CHECK ((kind = ANY (ARRAY['SIGN_IN_FAILURE'::text, 'PASSWORD_RESET'::text])))` |
 | `limited_attempts_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
 索引
@@ -750,28 +739,6 @@ erDiagram
 | --- | --- | --- | --- |
 | `organization_members_pkey` | 一意 | 制約 | `btree (organization_id, user_id)` |
 | `organization_members_user_id_idx` |  |  | `btree (user_id)` |
-
-#### sign_up_settings
-
-論理名: お客様の登録の設定 / 主題領域: 利用者と組織 / 作成したマイグレーション: `V76__add_tenant_name_and_logo.sql`
-
-| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
-| ---: | --- | --- | --- | --- | --- | --- |
-| 1 | `customer_sign_up` | お客様の自己登録 | `boolean` | NOT NULL | `false` |  |
-| 2 | `id` | 行の印 | `boolean` | NOT NULL | `true` | PK |
-
-制約
-
-| 名前 | 種類 | 参照先 | 定義 |
-| --- | --- | --- | --- |
-| `sign_up_settings_has_one_row` | 検査 |  | `CHECK (id)` |
-| `sign_up_settings_pkey` | 主キー |  | `PRIMARY KEY (id)` |
-
-索引
-
-| 名前 | 一意 | 制約の索引 | 定義 |
-| --- | --- | --- | --- |
-| `sign_up_settings_pkey` | 一意 | 制約 | `btree (id)` |
 
 #### branding
 

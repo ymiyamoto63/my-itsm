@@ -6,7 +6,6 @@ import java.util.List;
 public enum AuditAction {
     USER_INVITED(AuditArea.USERS),
     ACCOUNT_CHANGED(AuditArea.USERS),
-    SIGN_UP_CHANGED(AuditArea.USERS),
     ASSISTANT_CHANGED(AuditArea.USERS),
     SERVICE_DESK_RENAMED(AuditArea.USERS),
     BRAND_COLOR_CHANGED(AuditArea.USERS),

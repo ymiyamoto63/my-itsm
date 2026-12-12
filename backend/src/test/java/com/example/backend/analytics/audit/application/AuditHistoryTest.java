@@ -76,7 +76,7 @@ class AuditHistoryTest {
                             new AuditEntryId(UUID.randomUUID()),
                             Instant.EPOCH,
                             ADMIN,
-                            AuditAction.SIGN_UP_CHANGED,
+                            AuditAction.ASSISTANT_CHANGED,
                             "",
                             List.of()))
                     .toList();

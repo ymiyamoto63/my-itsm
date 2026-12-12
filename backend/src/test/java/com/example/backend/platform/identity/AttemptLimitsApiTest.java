@@ -134,20 +134,6 @@ class AttemptLimitsApiTest extends ApiTest {
     }
 
     @Test
-    void anEmailCanSignUpAtMostThreeTimesAnHour() {
-        jdbc.sql("""
-                        INSERT INTO sign_up_settings (customer_sign_up) VALUES (true)
-                        ON CONFLICT (id) DO UPDATE SET customer_sign_up = true
-                        """).update();
-        String newcomer = "newcomer@example.com";
-        for (int i = 0; i < 3; i++) {
-            assertThat(signUp(newcomer, OFFICE)).hasStatus(HttpStatus.NO_CONTENT);
-        }
-
-        assertThat(signUp(newcomer, ELSEWHERE)).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
-    }
-
-    @Test
     void attemptsOlderThanTheLongestWindowAreDeleted() {
         failSignIns(EMAIL, 2, OFFICE);
         time.advance(Duration.ofHours(1));
@@ -182,10 +168,6 @@ class AttemptLimitsApiTest extends ApiTest {
 
     private MvcTestResult requestReset(String email, String address) {
         return sendFrom("/api/password-reset", Map.of("email", email), address);
-    }
-
-    private MvcTestResult signUp(String email, String address) {
-        return sendFrom("/api/sign-up", Map.of("email", email, "displayName", "新しい お客様"), address);
     }
 
     private MvcTestResult sendFrom(String uri, Map<String, String> body, String address) {

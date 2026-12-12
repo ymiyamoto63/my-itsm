@@ -2,7 +2,6 @@ package com.example.backend.integration.intake.application;
 
 import com.example.backend.integration.intake.domain.InboundMail;
 import com.example.backend.integration.intake.domain.MailOutcome;
-import com.example.backend.platform.identity.application.CustomerAccounts;
 import com.example.backend.platform.identity.application.UserAccount;
 import com.example.backend.platform.identity.application.Users;
 import com.example.backend.platform.identity.domain.EmailAddress;
@@ -49,7 +48,6 @@ public class MailIntake {
     private final ReporterReplies replies;
     private final ApplicationEventPublisher events;
     private final StatusChanges statusChanges;
-    private final CustomerAccounts customers;
     private final AttachmentStore store;
     private final Attachments attachments;
     private final AgentScope scope;
@@ -67,7 +65,6 @@ public class MailIntake {
             ReporterReplies replies,
             ApplicationEventPublisher events,
             StatusChanges statusChanges,
-            CustomerAccounts customers,
             AttachmentStore store,
             Attachments attachments,
             AgentScope scope,
@@ -87,7 +84,6 @@ public class MailIntake {
         this.replies = replies;
         this.events = events;
         this.statusChanges = statusChanges;
-        this.customers = customers;
         this.store = store;
         this.attachments = attachments;
         this.scope = scope;
@@ -108,36 +104,27 @@ public class MailIntake {
         }
         Optional<User> known = users.findAccountByEmail(mail.from()).map(UserAccount::user);
         if (known.isEmpty()) {
-            Optional<ServiceRequest> copied = referenced(mail, route.get())
-                    .filter(request -> mailCopies.of(request.id()).contains(mail.from()));
-            if (copied.isPresent()) {
-                return noteFromCopy(copied.get(), mail);
-            }
+            return referenced(mail, route.get())
+                    .filter(request -> mailCopies.of(request.id()).contains(mail.from()))
+                    .map(copied -> noteFromCopy(copied, mail))
+                    .orElse(MailOutcome.ignored(MailOutcome.Kind.UNKNOWN_SENDER));
         }
-        if (known.isEmpty()
-                && !reach.admitsMailFrom(
-                        null, route.get().itService(), route.get().requestType().id())) {
-            return MailOutcome.ignored(MailOutcome.Kind.NOT_ADMITTED);
-        }
-        Optional<User> sender = known.or(() -> customers.registerIfOpen(mail.from(), mail.senderDisplayName()));
-        if (sender.isEmpty()) {
-            return MailOutcome.ignored(MailOutcome.Kind.UNKNOWN_SENDER);
-        }
+        User sender = known.get();
         Optional<ServiceRequest> thread =
-                referenced(mail, route.get()).filter(request -> canAnswerByMail(request, sender.get()));
+                referenced(mail, route.get()).filter(request -> canAnswerByMail(request, sender));
         if (thread.isPresent()) {
-            MailOutcome commented = comment(thread.get(), sender.get(), mail);
+            MailOutcome commented = comment(thread.get(), sender, mail);
             if (commented.kind() == MailOutcome.Kind.COMMENTED) {
-                shareWithCopiedCustomers(thread.get(), sender.get(), mail);
+                shareWithCopiedCustomers(thread.get(), sender, mail);
             }
             return commented;
         }
         if (!reach.admitsMailFrom(
-                sender.get(), route.get().itService(), route.get().requestType().id())) {
+                sender, route.get().itService(), route.get().requestType().id())) {
             return MailOutcome.ignored(MailOutcome.Kind.NOT_ADMITTED);
         }
-        ServiceRequest opened = open(route.get(), sender.get(), mail);
-        shareWithCopiedCustomers(opened, sender.get(), mail);
+        ServiceRequest opened = open(route.get(), sender, mail);
+        shareWithCopiedCustomers(opened, sender, mail);
         return new MailOutcome(MailOutcome.Kind.CREATED, opened.key());
     }
 

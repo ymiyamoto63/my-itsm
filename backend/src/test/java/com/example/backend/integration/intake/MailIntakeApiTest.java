@@ -420,26 +420,17 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
-    void anUnknownSenderBecomesACustomerWhileSignUpIsOpen() {
+    @Requirement(id = "R66-1-2", value = "アカウントの無い差出人からのメールは、誰でも使えるサービス宛てでも依頼もアカウントも作らない")
+    void anUnknownSenderGetsNeitherARequestNorAnAccount() {
         String stranger = "stranger" + RUNS.get() + "@example.com";
-        assertThat(put("/api/settings/sign-up", Map.of("open", true), admin)).hasStatusOk();
-        try {
-            MvcTestResult received = receive(mail(stranger, address, "初めての相談", "アカウントがありません"));
 
-            assertThat(read(received, "$.outcome")).isEqualTo("CREATED");
-            String key = read(received, "$.request");
-            assertThat(read(get("/api/users?q=" + stranger, admin), "$[0].displayName"))
-                    .isEqualTo("Sender");
-            assertThat(read(get("/api/users?q=" + stranger, admin), "$[0].status"))
-                    .isEqualTo("INVITED");
-            assertThat(read(get("/api/requests/" + key, agent), "$.reporter.id"))
-                    .isEqualTo(idOf(stranger));
-            assertThat(mailpit.receivedBy(stranger))
-                    .extracting(ReceivedMail::subject)
-                    .containsExactlyInAnyOrder("アカウントの登録", "[" + key + "] 依頼を受け付けました: 初めての相談");
-        } finally {
-            put("/api/settings/sign-up", Map.of("open", false), admin);
-        }
+        MvcTestResult received = receive(mail(stranger, address, "初めての相談", "アカウントがありません"));
+
+        assertThat(read(received, "$.outcome")).isEqualTo("UNKNOWN_SENDER");
+        assertThat(received).bodyJson().extractingPath("$.request").isNull();
+        assertThat(readAll(get("/api/users?q=" + stranger, admin), "$[*].email"))
+                .isEmpty();
+        assertThat(mailpit.receivedBy(stranger)).isEmpty();
     }
 
     @Test
@@ -489,21 +480,6 @@ class MailIntakeApiTest extends ApiTest {
                 .bodyJson()
                 .extractingPath("$.appliedPlan")
                 .isEqualTo("標準");
-    }
-
-    @Test
-    void anUnknownSenderIsNotSignedUpForAContractedItService() {
-        String stranger = "invited-only" + RUNS.get() + "@example.com";
-        openPortalOnlyTo(itServiceKey, List.of(customerEmail), List.of(), admin);
-        assertThat(put("/api/settings/sign-up", Map.of("open", true), admin)).hasStatusOk();
-        try {
-            assertThat(read(receive(mail(stranger, address, "初めての相談", "")), "$.outcome"))
-                    .isEqualTo("NOT_ADMITTED");
-            assertThat(readAll(get("/api/users?q=" + stranger, admin), "$[*].email"))
-                    .isEmpty();
-        } finally {
-            put("/api/settings/sign-up", Map.of("open", false), admin);
-        }
     }
 
     @Test
