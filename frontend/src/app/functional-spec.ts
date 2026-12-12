@@ -12,7 +12,7 @@ export interface FunctionalSpecChapter extends FunctionalSpecPart {
   subsections: FunctionalSpecPart[]
 }
 
-export const functionalSpecWrittenOn = '2026-12-11'
+export const functionalSpecWrittenOn = '2026-12-12'
 
 export const functionalSpec: FunctionalSpecChapter[] = [
   {
@@ -393,6 +393,10 @@ export const functionalSpec: FunctionalSpecChapter[] = [
           },
           {
             kind: 'paragraph',
+            text: '区分「委託先の対応待ち」は既定のワークフローに無く、管理者がステータスを足して使う。この区分ではお客様が返信しても状態は変わらず、担当者にメールで知らせる。SLA の指標の一時停止に選べる。',
+          },
+          {
+            kind: 'paragraph',
             text: '編集するときの決まり：',
           },
           {
@@ -559,7 +563,11 @@ export const functionalSpec: FunctionalSpecChapter[] = [
             kind: 'table',
             headers: ['操作', '条件', '結果'],
             rows: [
-              ['返信', '未解決または解決済み', 'お客様の返信待ちのときは最初の状態に戻る'],
+              [
+                '返信',
+                '未解決または解決済み',
+                'お客様の返信待ちのときは最初の状態に戻る（委託先の対応待ちのときは変わらない）',
+              ],
               ['解決', '報告者で、未解決のとき', '移り方に関係なく最初の「解決」状態へ'],
               ['再開', '報告者で、解決済みのとき', '最初の状態へ戻る'],
               ['満足度', '解決時', '1から5の評価とコメント（1,000文字）'],

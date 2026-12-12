@@ -115,7 +115,7 @@ COMMENT ON TABLE workflow_statuses IS 'ステータス';
 COMMENT ON COLUMN workflow_statuses.id IS 'ステータス ID';
 COMMENT ON COLUMN workflow_statuses.service_id IS 'サービス';
 COMMENT ON COLUMN workflow_statuses.name IS '名前: サービスの中で大文字と小文字を区別せずに一意';
-COMMENT ON COLUMN workflow_statuses.category IS '分類: `WAITING_FOR_SUPPORT`・`IN_PROGRESS`・`WAITING_FOR_CUSTOMER`・`RESOLVED`・`CLOSED`。SLA やキューの絞り込みはこの分類で判断する';
+COMMENT ON COLUMN workflow_statuses.category IS '分類: `WAITING_FOR_SUPPORT`・`IN_PROGRESS`・`WAITING_FOR_CUSTOMER`・`WAITING_FOR_VENDOR` (委託先の対応待ち)・`RESOLVED`・`CLOSED`。SLA やキューの絞り込みはこの分類で判断する';
 COMMENT ON COLUMN workflow_statuses.position IS '表示順';
 COMMENT ON COLUMN workflow_statuses.initial IS '初期ステータス: 依頼を作ったときのステータス。サービスに 1 つだけで、分類は `WAITING_FOR_SUPPORT`';
 COMMENT ON COLUMN workflow_statuses.approved_status_id IS '承認したときのステータス: 承認が必要なステータスだけが持つ。同じサービスの別のステータス';

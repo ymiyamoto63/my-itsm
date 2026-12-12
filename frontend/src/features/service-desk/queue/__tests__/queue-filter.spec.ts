@@ -77,7 +77,7 @@ describe('queue filter', () => {
 
   it('asks the API with the same parameters the address uses', () => {
     expect(toSearchParams(presetFilter('MINE'))).toBe(
-      'status=WAITING_FOR_SUPPORT&status=IN_PROGRESS&status=WAITING_FOR_CUSTOMER&assignee=me',
+      'status=WAITING_FOR_SUPPORT&status=IN_PROGRESS&status=WAITING_FOR_CUSTOMER&status=WAITING_FOR_VENDOR&assignee=me',
     )
     expect(toSearchParams(presetFilter('UNASSIGNED'))).toContain('assignee=none')
     expect(toSearchParams(presetFilter('OPEN'))).not.toContain('assignee')

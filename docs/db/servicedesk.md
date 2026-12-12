@@ -1269,7 +1269,7 @@ erDiagram
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
-| `sla_metrics_paused_in_is_known` | 検査 |  | `CHECK ((paused_in <@ ARRAY['WAITING_FOR_SUPPORT'::text, 'IN_PROGRESS'::text, 'WAITING_FOR_CUSTOMER'::text, 'RESOLVED'::text, 'CLOSED'::text]))` |
+| `sla_metrics_paused_in_is_known` | 検査 |  | `CHECK ((paused_in <@ ARRAY['WAITING_FOR_SUPPORT'::text, 'IN_PROGRESS'::text, 'WAITING_FOR_CUSTOMER'::text, 'WAITING_FOR_VENDOR'::text, 'RESOLVED'::text, 'CLOSED'::text]))` |
 | `sla_metrics_starts_on_is_known` | 検査 |  | `CHECK ((starts_on = ANY (ARRAY['REQUEST_CREATED'::text, 'WORK_STARTED'::text])))` |
 | `sla_metrics_stops_on_is_known` | 検査 |  | `CHECK ((stops_on = ANY (ARRAY['FIRST_REPLY'::text, 'WORK_STARTED'::text, 'RESOLVED'::text])))` |
 | `sla_metrics_service_id_fkey` | 外部キー | [`services`](platform.md#services) [platform] | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
@@ -1529,7 +1529,7 @@ erDiagram
 | `saved_queue_filters_priorities_is_known` | 検査 |  | `CHECK ((priorities <@ ARRAY['HIGHEST'::text, 'HIGH'::text, 'MEDIUM'::text, 'LOW'::text, 'LOWEST'::text]))` |
 | `saved_queue_filters_queue_order_is_known` | 検査 |  | `CHECK ((queue_order = ANY (ARRAY['RECENTLY_UPDATED'::text, 'LEAST_RECENTLY_UPDATED'::text, 'NEWEST'::text, 'OLDEST'::text, 'PRIORITY'::text, 'ORGANIZATION'::text])))` |
 | `saved_queue_filters_sla_is_known` | 検査 |  | `CHECK ((sla = ANY (ARRAY['ANY'::text, 'AT_RISK'::text, 'BREACHED'::text])))` |
-| `saved_queue_filters_statuses_is_known` | 検査 |  | `CHECK ((statuses <@ ARRAY['WAITING_FOR_SUPPORT'::text, 'IN_PROGRESS'::text, 'WAITING_FOR_CUSTOMER'::text, 'RESOLVED'::text, 'CLOSED'::text]))` |
+| `saved_queue_filters_statuses_is_known` | 検査 |  | `CHECK ((statuses <@ ARRAY['WAITING_FOR_SUPPORT'::text, 'IN_PROGRESS'::text, 'WAITING_FOR_CUSTOMER'::text, 'WAITING_FOR_VENDOR'::text, 'RESOLVED'::text, 'CLOSED'::text]))` |
 | `saved_queue_filters_work_categories_is_known` | 検査 |  | `CHECK ((work_categories <@ ARRAY['SERVICE_REQUEST'::text, 'INCIDENT'::text, 'PROBLEM'::text, 'CHANGE'::text]))` |
 | `saved_queue_filters_owner_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE` |
 | `saved_queue_filters_pkey` | 主キー |  | `PRIMARY KEY (id)` |

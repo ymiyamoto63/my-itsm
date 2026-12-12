@@ -52,6 +52,7 @@ const openStatuses: StatusCategory[] = [
   'WAITING_FOR_SUPPORT',
   'IN_PROGRESS',
   'WAITING_FOR_CUSTOMER',
+  'WAITING_FOR_VENDOR',
 ]
 
 export function emptyFilter(): QueueFilter {

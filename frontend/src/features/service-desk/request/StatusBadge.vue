@@ -8,6 +8,7 @@ const tone: Record<StatusCategory, string> = {
     'bg-warning-soft text-warning-strong ring-warning-line before:bg-warning-solid',
   IN_PROGRESS: 'bg-info-soft text-info-strong ring-info-line before:bg-info-solid',
   WAITING_FOR_CUSTOMER: 'bg-sunken text-ink-soft ring-line before:bg-faint',
+  WAITING_FOR_VENDOR: 'bg-sunken text-ink-soft ring-line before:bg-info-solid',
   RESOLVED: 'bg-success-soft text-success-strong ring-success-line before:bg-success-solid',
   CLOSED: 'bg-sunken text-muted ring-line before:bg-faint',
 }

@@ -70,7 +70,7 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V144__delete_data_of_ended_companies.sql` |
+| 最新のマイグレーション | `V145__add_waiting_for_vendor.sql` |
 | 表の数 | 101 |
 | 列の数 | 527 |
 | 外部キーの数 | 173 |
