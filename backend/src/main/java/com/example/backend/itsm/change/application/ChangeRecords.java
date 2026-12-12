@@ -1,9 +1,12 @@
 package com.example.backend.itsm.change.application;
 
+import com.example.backend.itsm.change.domain.ChangePlan;
 import com.example.backend.itsm.change.domain.ChangeRecord;
 import com.example.backend.itsm.change.domain.ChangeResult;
 import com.example.backend.itsm.change.domain.ChangeReview;
 import com.example.backend.servicedesk.request.domain.RequestId;
+import com.example.backend.servicedesk.request.domain.RequestKey;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -19,4 +22,6 @@ public interface ChangeRecords {
     void delete(RequestId change);
 
     void saveReview(RequestId change, ChangeReview review);
+
+    Map<RequestKey, ChangePlan> findPlannedBetween(Instant from, Instant to);
 }

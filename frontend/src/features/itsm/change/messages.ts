@@ -1,8 +1,8 @@
 export const changeMessages = {
   change: {
     record: {
-      title: '変更の種類と切り戻し',
-      lead: '変更の種類と、うまくいかなかったときに元へ戻す手順を残します。',
+      title: '変更',
+      lead: '変更の種類、リスクと実施する時間帯 ({days} 日まで)、うまくいかなかったときに元へ戻す手順を残します。',
       type: '変更の種類',
       types: {
         STANDARD: '標準の変更',
@@ -10,6 +10,16 @@ export const changeMessages = {
         EMERGENCY: '緊急の変更',
       },
       standardNote: '依頼の種類で標準の変更と決まっています。承認を待たずに進みます。',
+      risk: 'リスク',
+      start: '開始',
+      end: '終了',
+      problems: {
+        missing: '時間帯は開始と終了の両方を入れてください。',
+        endsBeforeStart: '終了は開始より後にしてください。',
+        tooLong: '時間帯は {days} 日までにしてください。',
+      },
+      overlaps: '同じ時間帯に {count} 件の変更があります',
+      overlapHint: '{from} 〜 {to} に重なる変更です。影響し合わないか確かめてください。',
       rollbackPlan: '切り戻し計画',
       save: '保存',
       saving: '保存中…',

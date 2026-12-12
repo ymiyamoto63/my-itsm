@@ -348,7 +348,6 @@ class AutomationRuleTest {
                 request.sharedWith(),
                 request.participants(),
                 request.approval(),
-                request.changePlan(),
                 labels,
                 request.createdAt(),
                 request.updatedAt(),

@@ -23,7 +23,6 @@ export {
   requestSchema,
   statusCategories,
   useActivity,
-  useChangeSchedule,
   useApprovals,
   useReplyApprovals,
   useChangeRequest,
@@ -37,7 +36,6 @@ export {
   useSubmitRequest,
   type ChangeRisk,
   type Priority,
-  type ScheduledChange,
   type StatusCategory,
   type ServiceRequest,
 } from './api'

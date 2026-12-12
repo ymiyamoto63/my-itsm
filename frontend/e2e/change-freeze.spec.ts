@@ -31,10 +31,10 @@ test('an admin freezes changes and a change planned in the freeze is marked', as
   await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
   const key = page.url().split('/').at(-1) ?? ''
   await page.goto(`queue/${key}`)
-  const card = page.getByRole('region', { name: '変更の予定' })
+  const card = page.getByRole('region', { name: '変更', exact: true })
   await card.getByLabel('開始').fill(`${day}T11:00`)
   await card.getByLabel('終了').fill(`${day}T13:00`)
-  await card.getByRole('button', { name: '予定を保存' }).click()
+  await card.getByRole('button', { name: '保存', exact: true }).click()
   await expect(card.getByText(`凍結期間「${freezeName}」と重なっています`)).toBeVisible()
 
   await page.goto('changes')

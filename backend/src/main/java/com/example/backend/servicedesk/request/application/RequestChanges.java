@@ -7,7 +7,6 @@ import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.application.ItServiceHandlers;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
-import com.example.backend.platform.itservice.domain.WorkCategory;
 import com.example.backend.platform.team.application.TeamDirectory;
 import com.example.backend.platform.team.domain.TeamId;
 import com.example.backend.platform.team.domain.TeamRef;
@@ -16,7 +15,6 @@ import com.example.backend.platform.workflow.domain.WorkflowStatus;
 import com.example.backend.servicedesk.request.domain.Activity;
 import com.example.backend.servicedesk.request.domain.ActivityChange;
 import com.example.backend.servicedesk.request.domain.Actor;
-import com.example.backend.servicedesk.request.domain.ChangePlan;
 import com.example.backend.servicedesk.request.domain.Labels;
 import com.example.backend.servicedesk.request.domain.Priority;
 import com.example.backend.servicedesk.request.domain.RequestId;
@@ -123,10 +121,6 @@ public class RequestChanges {
         handOver(editable(key), actor, teamId == null ? null : teams.inItService(key.itService(), teamId));
     }
 
-    public void handOver(RequestKey key, Actor actor, TeamRef team) {
-        handOver(editable(key), actor, team);
-    }
-
     private void handOver(ServiceRequest request, Actor actor, @Nullable TeamRef team) {
         if (Objects.equals(request.team(), team)) {
             return;
@@ -176,18 +170,6 @@ public class RequestChanges {
         Activity recorded = history.record(request, actor, comment);
         requests.touch(request.id());
         return recorded;
-    }
-
-    public void planChange(RequestKey key, Actor actor, ChangePlan plan) {
-        ServiceRequest change = editable(key);
-        if (change.workCategory() != WorkCategory.CHANGE) {
-            throw new InvalidInputException("only a change has a plan");
-        }
-        if (plan.equals(change.changePlan())) {
-            return;
-        }
-        requests.planChange(change.id(), plan);
-        history.record(change, actor, new ActivityChange.ChangePlanned(plan.risk()));
     }
 
     public List<Participant> mentionable(ServiceRequest request, Collection<UserId> ids) {

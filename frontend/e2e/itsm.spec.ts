@@ -1,4 +1,5 @@
 import { expect, openSection, statusMessage, test } from './fixtures'
+import { requirement } from './requirement'
 
 test('an agent ties incidents to the problem behind them', async ({ page, signIn, browser }) => {
   const stamp = String(Date.now())
@@ -47,7 +48,7 @@ test('an agent ties incidents to the problem behind them', async ({ page, signIn
   await record.getByLabel('既知のエラーにする').check()
   await expect(record.getByRole('button', { name: '保存' })).toBeDisabled()
   await record.getByLabel('回避策', { exact: true }).fill('古いログを消してから再起動する')
-  await record.getByRole('button', { name: '保存' }).click()
+  await record.getByRole('button', { name: '保存', exact: true }).click()
   await expect(record.getByText('保存しました。')).toBeVisible()
 
   await agent.goto(`queue/${incident}`)
@@ -57,64 +58,73 @@ test('an agent ties incidents to the problem behind them', async ({ page, signIn
   await agentContext.close()
 })
 
-test('an agent plans changes and sees where they overlap', async ({ page, signIn }) => {
-  const stamp = String(Date.now())
-  const tomorrow = new Date()
-  tomorrow.setDate(tomorrow.getDate() + 1)
-  const day = `${String(tomorrow.getFullYear())}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`
+test(
+  'an agent plans changes and sees where they overlap',
+  requirement('R65-4-1'),
+  async ({ page, signIn }) => {
+    const stamp = String(Date.now())
+    const tomorrow = new Date()
+    tomorrow.setDate(tomorrow.getDate() + 1)
+    const day = `${String(tomorrow.getFullYear())}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`
 
-  async function planChange(summary: string, risk: string, start: string, end: string) {
-    await page.goto('portal/NET')
-    await page.getByRole('link', { name: /構成の変更/ }).click()
-    await page.getByLabel('件名').fill(summary)
-    await page.getByRole('button', { name: '送信' }).click()
-    await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
-    const key = page.url().split('/').at(-1) ?? ''
-    await page.goto(`queue/${key}`)
-    const card = page.getByRole('region', { name: '変更の予定' })
-    await card.getByLabel('リスク').selectOption({ label: risk })
-    await card.getByLabel('開始').fill(`${day}T${start}`)
-    await card.getByLabel('終了').fill(`${day}T${end}`)
-    await card.getByRole('button', { name: '予定を保存' }).click()
-    await expect(statusMessage(card)).toHaveText('保存しました')
-    return key
-  }
+    async function planChange(summary: string, risk: string, start: string, end: string) {
+      await page.goto('portal/NET')
+      await page.getByRole('link', { name: /構成の変更/ }).click()
+      await page.getByLabel('件名').fill(summary)
+      await page.getByRole('button', { name: '送信' }).click()
+      await expect(page).toHaveURL(/\/requests\/NET-\d+$/)
+      const key = page.url().split('/').at(-1) ?? ''
+      await page.goto(`queue/${key}`)
+      const card = page.getByRole('region', { name: '変更', exact: true })
+      await card.getByLabel('リスク').selectOption({ label: risk })
+      await card.getByLabel('開始').fill(`${day}T${start}`)
+      await card.getByLabel('終了').fill(`${day}T${end}`)
+      await card.getByRole('button', { name: '保存', exact: true }).click()
+      await expect(statusMessage(card)).toHaveText('保存しました。')
+      return key
+    }
 
-  await signIn('agent', 'portal/NET')
-  const database = await planChange(`データベースの更新 ${stamp}`, 'リスク高', '01:00', '03:00')
-  const network = await planChange(`ネットワークの切り替え ${stamp}`, 'リスク低', '02:00', '04:00')
+    await signIn('agent', 'portal/NET')
+    const database = await planChange(`データベースの更新 ${stamp}`, 'リスク高', '01:00', '03:00')
+    const network = await planChange(
+      `ネットワークの切り替え ${stamp}`,
+      'リスク低',
+      '02:00',
+      '04:00',
+    )
 
-  const card = page.getByRole('region', { name: '変更の予定' })
-  await expect(card.getByRole('link', { name: new RegExp(database) })).toBeVisible()
-  await expect(page.getByText('変更の予定を決めました (リスク低)')).toBeVisible()
+    const card = page.getByRole('region', { name: '変更', exact: true })
+    await expect(card.getByRole('link', { name: new RegExp(database) })).toBeVisible()
+    await expect(page.getByText('変更の予定を決めました (リスク低)')).toBeVisible()
 
-  await page.getByRole('link', { name: '変更の予定' }).click()
-  await expect(page).toHaveURL(/\/changes$/)
-  const entry = page.getByRole('listitem').filter({ hasText: `データベースの更新 ${stamp}` })
-  await expect(entry.getByText('リスク高')).toBeVisible()
-  await expect(entry.getByText(new RegExp(`${network}.*と重なっています`))).toBeVisible()
+    await page.getByRole('link', { name: '変更の予定' }).click()
+    await expect(page).toHaveURL(/\/changes$/)
+    const entry = page.getByRole('listitem').filter({ hasText: `データベースの更新 ${stamp}` })
+    await expect(entry.getByText('リスク高')).toBeVisible()
+    await expect(entry.getByText(new RegExp(`${network}.*と重なっています`))).toBeVisible()
 
-  await page.goto(`queue/${network}`)
-  const record = page.getByRole('region', { name: '変更の種類と切り戻し' })
-  await record.getByLabel('変更の種類').selectOption({ label: '緊急の変更' })
-  await record.getByLabel('切り戻し計画').fill('元の経路に戻す')
-  await record.getByRole('button', { name: '保存' }).click()
-  await expect(statusMessage(record)).toHaveText('保存しました。')
-  await page.reload()
-  await expect(record.getByLabel('変更の種類')).toHaveValue('EMERGENCY')
-  await expect(record.getByLabel('切り戻し計画')).toHaveValue('元の経路に戻す')
+    await page.goto(`queue/${network}`)
+    const record = page.getByRole('region', { name: '変更', exact: true })
+    await record.getByLabel('変更の種類').selectOption({ label: '緊急の変更' })
+    await record.getByLabel('切り戻し計画').fill('元の経路に戻す')
+    await record.getByRole('button', { name: '保存', exact: true }).click()
+    await expect(statusMessage(record)).toHaveText('保存しました。')
+    await page.reload()
+    await expect(record.getByLabel('変更の種類')).toHaveValue('EMERGENCY')
+    await expect(record.getByLabel('切り戻し計画')).toHaveValue('元の経路に戻す')
 
-  await expect(record.getByText('依頼を解決にすると、レビューを残せます。')).toBeVisible()
-  await page.getByRole('button', { name: '解決済み', exact: true }).click()
-  await record.getByLabel('結果').selectOption({ label: '一部失敗' })
-  await expect(record.getByRole('button', { name: 'レビューを保存' })).toBeDisabled()
-  await record.getByLabel('振り返り').fill('一部の拠点で切り戻した')
-  await record.getByRole('button', { name: 'レビューを保存' }).click()
-  await expect(statusMessage(record)).toHaveText('保存しました。')
-  await page.reload()
-  await expect(record.getByLabel('結果')).toHaveValue('PARTIAL')
-  await expect(record.getByLabel('振り返り')).toHaveValue('一部の拠点で切り戻した')
-})
+    await expect(record.getByText('依頼を解決にすると、レビューを残せます。')).toBeVisible()
+    await page.getByRole('button', { name: '解決済み', exact: true }).click()
+    await record.getByLabel('結果').selectOption({ label: '一部失敗' })
+    await expect(record.getByRole('button', { name: 'レビューを保存' })).toBeDisabled()
+    await record.getByLabel('振り返り').fill('一部の拠点で切り戻した')
+    await record.getByRole('button', { name: 'レビューを保存' }).click()
+    await expect(statusMessage(record)).toHaveText('保存しました。')
+    await page.reload()
+    await expect(record.getByLabel('結果')).toHaveValue('PARTIAL')
+    await expect(record.getByLabel('振り返り')).toHaveValue('一部の拠点で切り戻した')
+  },
+)
 
 test('an agent finds a known error and the change that fixes it', async ({ page, signIn }) => {
   const stamp = String(Date.now())
@@ -138,7 +148,7 @@ test('an agent finds a known error and the change that fixes it', async ({ page,
   await record.getByLabel('根本原因').fill('古いドライバ')
   await record.getByLabel('回避策', { exact: true }).fill('印刷キューを消してから印刷し直す')
   await record.getByLabel('既知のエラーにする').check()
-  await record.getByRole('button', { name: '保存' }).click()
+  await record.getByRole('button', { name: '保存', exact: true }).click()
   await expect(record.getByText('保存しました。')).toBeVisible()
   const links = page.getByRole('region', { name: '関連する依頼' })
   await openSection(page, '関連する依頼')

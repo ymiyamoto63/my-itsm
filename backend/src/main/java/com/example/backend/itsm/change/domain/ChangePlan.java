@@ -1,5 +1,6 @@
-package com.example.backend.servicedesk.request.domain;
+package com.example.backend.itsm.change.domain;
 
+import com.example.backend.servicedesk.request.domain.ChangeRisk;
 import com.example.backend.shared.domain.InvalidInputException;
 import java.time.Duration;
 import java.time.Instant;

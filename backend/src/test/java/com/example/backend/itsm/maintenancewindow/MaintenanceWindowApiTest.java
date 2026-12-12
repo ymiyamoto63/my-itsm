@@ -160,8 +160,20 @@ class MaintenanceWindowApiTest extends ApiTest {
 
     private void plan(String change, String start, String end) {
         assertThat(put(
-                        "/api/requests/" + change + "/change-plan",
-                        Map.of("risk", "LOW", "start", Instant.parse(start).toString(), "end", end),
+                        "/api/requests/" + change + "/change-record",
+                        Map.of(
+                                "type",
+                                "NORMAL",
+                                "rollbackPlan",
+                                "",
+                                "plan",
+                                Map.of(
+                                        "risk",
+                                        "LOW",
+                                        "start",
+                                        Instant.parse(start).toString(),
+                                        "end",
+                                        end)),
                         agent))
                 .hasStatusOk();
     }
