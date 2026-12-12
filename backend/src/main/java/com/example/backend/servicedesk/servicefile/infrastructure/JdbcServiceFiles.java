@@ -13,6 +13,7 @@ import com.example.backend.servicedesk.request.domain.AttachmentFile;
 import com.example.backend.servicedesk.request.domain.RequestId;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.servicedesk.servicefile.application.ServiceFiles;
+import com.example.backend.servicedesk.servicefile.domain.FileKind;
 import com.example.backend.servicedesk.servicefile.domain.FileState;
 import com.example.backend.servicedesk.servicefile.domain.ServiceFile;
 import com.example.backend.servicedesk.servicefile.domain.ServiceFileDraft;
@@ -35,7 +36,7 @@ import org.springframework.stereotype.Repository;
 class JdbcServiceFiles implements ServiceFiles {
 
     private static final String SELECT = """
-            SELECT f.id, f.title, f.file_name, f.content_type, f.size, f.audience, f.state,
+            SELECT f.id, f.title, f.kind, f.file_name, f.content_type, f.size, f.audience, f.state,
                    p.key AS request_service, r.number AS request_number,
                    f.uploader_id, u.display_name AS uploader_name, f.uploaded_at, f.expires_at,
                    ARRAY(
@@ -95,14 +96,15 @@ class JdbcServiceFiles implements ServiceFiles {
         UUID id = UUID.randomUUID();
         jdbc.sql("""
                         INSERT INTO service_files
-                            (id, service_id, title, file_name, content_type, size, content, audience, state,
+                            (id, service_id, title, kind, file_name, content_type, size, content, audience, state,
                              approval_request_id, uploader_id, expires_at)
-                        VALUES (:id, :itService, :title, :fileName, :contentType, :size, :content, :audience, :state,
-                                :request, :uploader, :expiresAt)
+                        VALUES (:id, :itService, :title, :kind, :fileName, :contentType, :size, :content, :audience,
+                                :state, :request, :uploader, :expiresAt)
                         """)
                 .param("id", id)
                 .param("itService", itService.value())
                 .param("title", draft.title())
+                .param("kind", draft.kind().name())
                 .param("fileName", attachment.fileName())
                 .param("contentType", attachment.contentType())
                 .param("size", attachment.size())
@@ -177,6 +179,7 @@ class JdbcServiceFiles implements ServiceFiles {
         return new ServiceFile(
                 new ServiceFileId(rs.getObject("id", UUID.class)),
                 rs.getString("title"),
+                FileKind.valueOf(rs.getString("kind")),
                 rs.getString("file_name"),
                 rs.getString("content_type"),
                 rs.getInt("size"),

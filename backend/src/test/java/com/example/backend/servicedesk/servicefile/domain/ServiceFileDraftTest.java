@@ -38,9 +38,11 @@ class ServiceFileDraftTest {
 
     @Test
     void theTitleIsRequired() {
-        assertThatThrownBy(() -> new ServiceFileDraft(" ", new Readership(Audience.STAFF, List.of()), null))
+        assertThatThrownBy(() ->
+                        new ServiceFileDraft(" ", FileKind.OTHER, new Readership(Audience.STAFF, List.of()), null))
                 .isInstanceOf(InvalidInputException.class);
-        assertThat(new ServiceFileDraft(" 手順書 ", new Readership(Audience.STAFF, List.of()), null).title())
+        assertThat(new ServiceFileDraft(" 手順書 ", FileKind.OTHER, new Readership(Audience.STAFF, List.of()), null)
+                        .title())
                 .isEqualTo("手順書");
     }
 
@@ -48,6 +50,6 @@ class ServiceFileDraftTest {
         List<CustomerScopeId> customers = audience == Audience.CUSTOMERS
                 ? List.of(new CustomerScopeId(CustomerScope.Kind.COMPANY, UUID.randomUUID()))
                 : List.of();
-        return new ServiceFileDraft("手順書", new Readership(audience, customers), expiresAt);
+        return new ServiceFileDraft("手順書", FileKind.OTHER, new Readership(audience, customers), expiresAt);
     }
 }
