@@ -24,6 +24,7 @@ import com.example.backend.platform.organization.domain.CustomerCompanyChanged;
 import com.example.backend.platform.organization.domain.OrganizationChanged;
 import com.example.backend.platform.workflow.domain.ItServiceProcessChanged;
 import com.example.backend.selfservice.announcement.domain.AnnouncementChanged;
+import com.example.backend.servicedesk.recurringwork.domain.RecurringWorkChanged;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.servicedesk.requestimport.domain.PastRequestsImported;
 import com.example.backend.servicedesk.retention.domain.DataPurged;
@@ -343,6 +344,21 @@ class AuditTrail {
                 after == null ? Objects.requireNonNull(before).name() : after.name(),
                 List.of(new SettingChange(
                         "vendor", before == null ? "" : before.describe(), after == null ? "" : after.describe())));
+    }
+
+    @EventListener
+    void recurringWorkChanged(RecurringWorkChanged change) {
+        AuditAction action = change.before() == null
+                ? AuditAction.RECURRING_WORK_ADDED
+                : change.after() == null ? AuditAction.RECURRING_WORK_REMOVED : AuditAction.RECURRING_WORK_CHANGED;
+        log.record(
+                change.actor(),
+                action,
+                change.itService().value() + " / " + change.summary(),
+                List.of(new SettingChange(
+                        "recurringWork",
+                        Objects.requireNonNullElse(change.before(), ""),
+                        Objects.requireNonNullElse(change.after(), ""))));
     }
 
     @EventListener

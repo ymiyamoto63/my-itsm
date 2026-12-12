@@ -110,4 +110,14 @@ describe('navigation', () => {
       '管理',
     )
   })
+
+  it('shows the announcements to agents who lead the department of a service', () => {
+    const routes = (managesServices: boolean) =>
+      navigationFor(t, 'AGENT', { approvals: 0, managesServices }).flatMap((group) =>
+        group.items.map((item) => item.route),
+      )
+    expect(routes(false)).not.toContain('admin-announcements')
+    expect(routes(true)).toContain('admin-announcements')
+    expect(routes(true)).not.toContain('admin-users')
+  })
 })

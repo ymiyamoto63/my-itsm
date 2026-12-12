@@ -49,6 +49,7 @@ jobs:
             ~/.m2/repository
             ~/.m2/wrapper
           key: maven-${{ hashFiles('backend/pom.xml', 'backend/.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: maven-
       - run: ../scripts/fail-on-warnings.sh ./mvnw -B verify
       - name: The Maven dependencies, transitive and test ones included, have no known vulnerabilities
         run: |
@@ -145,6 +146,7 @@ jobs:
       - run: node --test scripts/*.test.mjs
       - run: node scripts/check-no-comments.mjs
       - run: node scripts/check-migrations.mjs
+      - run: node scripts/check-e2e-changes.mjs
       - run: node scripts/check-roadmap.mjs
       - run: node scripts/check-requirements.mjs
       - run: node scripts/check-checks-doc.mjs
@@ -157,6 +159,7 @@ jobs:
       - run: node scripts/check-layout-pages.mjs
       - run: node scripts/check-invisible-characters.mjs
       - run: node scripts/check-conflict-markers.mjs
+      - run: node scripts/check-section-references.mjs
       - run: node scripts/check-architecture-doc.mjs
       - run: node scripts/check-api-types.mjs
       - run: node scripts/check-agent-instructions.mjs

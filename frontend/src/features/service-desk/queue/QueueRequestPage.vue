@@ -233,7 +233,6 @@ function insert(text: string) {
                 request.data.value.workCategory === 'CHANGE')
             "
             :request="request.data.value"
-            :admin="user.data.value?.role === 'ADMIN'"
           />
           <SatisfactionCard
             v-if="!origin && !isOpen(request.data.value.status.category)"

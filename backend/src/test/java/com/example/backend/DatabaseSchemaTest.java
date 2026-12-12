@@ -27,6 +27,8 @@ import com.example.backend.platform.workflow.domain.ApprovalScope;
 import com.example.backend.platform.workflow.domain.StatusCategory;
 import com.example.backend.selfservice.announcement.domain.Tone;
 import com.example.backend.servicedesk.link.domain.LinkKind;
+import com.example.backend.servicedesk.recurringwork.domain.Frequency;
+import com.example.backend.servicedesk.recurringwork.domain.HolidayPolicy;
 import com.example.backend.servicedesk.request.domain.ActivityChange;
 import com.example.backend.servicedesk.request.domain.ChangeRisk;
 import com.example.backend.servicedesk.request.domain.Priority;
@@ -89,6 +91,10 @@ class DatabaseSchemaTest extends ApiTest {
             Map.entry("request_activity_reply_review_is_known", namesOf(ReplyReview.State.values())),
             Map.entry("department_working_hours_day_of_week_is_known", namesOf(DayOfWeek.values())),
             Map.entry("maintenance_windows_day_of_week_is_known", namesOf(DayOfWeek.values())),
+            Map.entry("recurring_works_weekday_is_known", namesOf(DayOfWeek.values())),
+            Map.entry("recurring_works_priority_is_known", namesOf(Priority.values())),
+            Map.entry("recurring_works_frequency_is_known", namesOf(Frequency.values())),
+            Map.entry("recurring_works_holiday_policy_is_known", namesOf(HolidayPolicy.values())),
             Map.entry("plan_sla_goals_priority_is_known", namesOf(Priority.values())),
             Map.entry("request_type_sla_goals_priority_is_known", namesOf(Priority.values())),
             Map.entry("sla_metrics_starts_on_is_known", namesOf(SlaStart.values())),

@@ -3,16 +3,12 @@ package com.example.backend.servicedesk.request.application;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.itservice.application.ItServiceAdministration;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
-import com.example.backend.platform.itservice.domain.RequestType;
 import com.example.backend.platform.itservice.domain.RequestTypeId;
-import com.example.backend.servicedesk.request.domain.Actor;
 import com.example.backend.servicedesk.request.domain.Priority;
 import com.example.backend.servicedesk.request.domain.RequestContent;
-import com.example.backend.servicedesk.request.domain.RequestSubmitted;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import com.example.backend.shared.application.StaffOnly;
 import java.util.List;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,22 +16,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class RequestRaising {
 
     private final ItServiceAdministration itServices;
-    private final ServiceRequests requests;
-    private final RequestChanges changes;
-    private final StatusChanges statusChanges;
-    private final ApplicationEventPublisher events;
+    private final RequestOpening opening;
 
-    public RequestRaising(
-            ItServiceAdministration itServices,
-            ServiceRequests requests,
-            RequestChanges changes,
-            StatusChanges statusChanges,
-            ApplicationEventPublisher events) {
+    public RequestRaising(ItServiceAdministration itServices, RequestOpening opening) {
         this.itServices = itServices;
-        this.requests = requests;
-        this.changes = changes;
-        this.statusChanges = statusChanges;
-        this.events = events;
+        this.opening = opening;
     }
 
     @StaffOnly
@@ -47,16 +32,11 @@ public class RequestRaising {
             String summary,
             String details,
             Priority priority) {
-        RequestType type = itServices.getRequestType(itService, typeId);
-        ServiceRequest opened = requests.open(
+        return opening.open(
+                actor,
                 itServices.getItService(itService),
-                type,
+                itServices.getRequestType(itService, typeId),
                 new RequestContent(summary, details, List.of()),
-                actor.id(),
-                null);
-        events.publishEvent(new RequestSubmitted(opened));
-        statusChanges.arrived(opened, Actor.of(actor));
-        changes.changePriority(opened.key(), Actor.of(actor), priority);
-        return changes.get(opened.key());
+                priority);
     }
 }

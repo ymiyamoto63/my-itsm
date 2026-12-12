@@ -663,6 +663,45 @@ erDiagram
 | 委託先 | `vendor_id` | |
 | 先方の問い合わせ番号 | `reference` | 委託先が付けた番号。100 文字まで。空でもよい |
 
+## 定期作業
+
+決まった間隔で依頼を自動で作る、サービスごとの予定。
+
+```mermaid
+erDiagram
+    recurring_works["定期作業"]
+    users["利用者 [platform]"]
+    request_types["リクエストタイプ [platform]"]
+    services["サービス [platform]"]
+    users ||--o{ recurring_works : "報告者"
+    request_types ||--o{ recurring_works : "リクエストタイプ"
+    services ||--o{ recurring_works : "サービス"
+```
+
+### 定期作業 (`recurring_works`)
+
+サービスごとの、決まった間隔で依頼を作る予定。主管部の責任者と管理者が決める。サービスかリクエストタイプを消すと消える。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| 定期作業 ID | `id` | |
+| サービス | `service_id` | |
+| リクエストタイプ | `request_type_id` | 作る依頼の種類 |
+| 件名 | `summary` | 1〜255 文字。{年月} と {日付} を作る日の値に置き換える |
+| 詳細 | `details` | 10,000 文字まで |
+| 報告者 | `reporter_id` | サービスを扱うスタッフか、サービスを使えるお客様 |
+| 優先度 | `priority` | |
+| 繰り返し | `frequency` | DAILY (毎日)、WEEKLY (毎週)、MONTHLY (毎月) |
+| 曜日 | `weekday` | 毎週のときだけ |
+| 日 | `month_day` | 毎月のときだけ。1〜31。月の日数より大きければ月末 |
+| 間隔 (か月) | `interval_months` | 毎月のときは 1〜12、ほかは 1。開始日の月から数える |
+| 時刻 | `time_of_day` | 主管部のカレンダーの時間帯で |
+| 開始日 | `starts_on` | |
+| 終了日 | `ends_on` | 空なら終わらない |
+| 休みの日の扱い | `holiday_policy` | KEEP (そのまま作る)、SKIP (作らない)、BEFORE (前の営業日)、AFTER (次の営業日)。営業日は主管部のカレンダーで決める |
+| 有効 | `enabled` | 止めると作らない |
+| 次に作る日時 | `next_run_at` | 止めたときと、終了日を過ぎたときは空 |
+
 ## 物理設計
 
 この節は `node scripts/check-db-docs.mjs --write` が、Flyway のマイグレーションを使い捨ての PostgreSQL に適用し、そのカタログから生成する。手で編集しない。表と列の論理名は前半の論理設計から取る。CI はマイグレーションとこの節が食い違うと失敗する。ほかのドメインの表への参照には `[ドメイン]` を付ける。DBMS とすべての表の一覧は [DB の設計書](README.md) にある。
@@ -705,6 +744,7 @@ erDiagram
 | [`legal_holds`](#legal_holds) | 削除の保留 | 保存期間と削除の保留 | `V143__add_retention.sql` |
 | [`vendors`](#vendors) | 委託先 | 委託先 | `V146__add_vendors.sql` |
 | [`request_vendors`](#request_vendors) | 依頼の委託先 | 委託先 | `V146__add_vendors.sql` |
+| [`recurring_works`](#recurring_works) | 定期作業 | 定期作業 | `V147__add_recurring_works.sql` |
 
 ### 依頼 の表
 
@@ -1792,3 +1832,59 @@ erDiagram
 | --- | --- | --- | --- |
 | `request_vendors_pkey` | 一意 | 制約 | `btree (request_id)` |
 | `request_vendors_vendor_id_idx` |  |  | `btree (vendor_id)` |
+
+### 定期作業 の表
+
+#### recurring_works
+
+論理名: 定期作業 / 主題領域: 定期作業 / 作成したマイグレーション: `V147__add_recurring_works.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `id` | 定期作業 ID | `uuid` | NOT NULL |  | PK |
+| 2 | `service_id` | サービス | `uuid` | NOT NULL |  | FK |
+| 3 | `request_type_id` | リクエストタイプ | `uuid` | NOT NULL |  | FK |
+| 4 | `summary` | 件名 | `text` | NOT NULL |  |  |
+| 5 | `details` | 詳細 | `text` | NOT NULL | `''::text` |  |
+| 6 | `reporter_id` | 報告者 | `uuid` | NOT NULL |  | FK |
+| 7 | `priority` | 優先度 | `text` | NOT NULL |  |  |
+| 8 | `frequency` | 繰り返し | `text` | NOT NULL |  |  |
+| 9 | `weekday` | 曜日 | `text` | NULL |  |  |
+| 10 | `month_day` | 日 | `smallint` | NULL |  |  |
+| 11 | `interval_months` | 間隔 (か月) | `smallint` | NOT NULL | `1` |  |
+| 12 | `time_of_day` | 時刻 | `time without time zone` | NOT NULL |  |  |
+| 13 | `starts_on` | 開始日 | `date` | NOT NULL |  |  |
+| 14 | `ends_on` | 終了日 | `date` | NULL |  |  |
+| 15 | `holiday_policy` | 休みの日の扱い | `text` | NOT NULL |  |  |
+| 16 | `enabled` | 有効 | `boolean` | NOT NULL | `true` |  |
+| 17 | `next_run_at` | 次に作る日時 | `timestamp with time zone` | NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `recurring_works_details_fit` | 検査 |  | `CHECK ((char_length(details) <= 10000))` |
+| `recurring_works_ends_after_start` | 検査 |  | `CHECK ((ends_on >= starts_on))` |
+| `recurring_works_frequency_is_known` | 検査 |  | `CHECK ((frequency = ANY (ARRAY['DAILY'::text, 'WEEKLY'::text, 'MONTHLY'::text])))` |
+| `recurring_works_holiday_policy_is_known` | 検査 |  | `CHECK ((holiday_policy = ANY (ARRAY['KEEP'::text, 'SKIP'::text, 'BEFORE'::text, 'AFTER'::text])))` |
+| `recurring_works_interval_fits` | 検査 |  | `CHECK (((interval_months >= 1) AND (interval_months <= 12)))` |
+| `recurring_works_month_day_fits` | 検査 |  | `CHECK (((month_day >= 1) AND (month_day <= 31)))` |
+| `recurring_works_month_day_only_monthly` | 検査 |  | `CHECK (((frequency = 'MONTHLY'::text) = (month_day IS NOT NULL)))` |
+| `recurring_works_priority_is_known` | 検査 |  | `CHECK ((priority = ANY (ARRAY['HIGHEST'::text, 'HIGH'::text, 'MEDIUM'::text, 'LOW'::text, 'LOWEST'::text])))` |
+| `recurring_works_summary_fits` | 検査 |  | `CHECK (((char_length(summary) >= 1) AND (char_length(summary) <= 255)))` |
+| `recurring_works_weekday_is_known` | 検査 |  | `CHECK ((weekday = ANY (ARRAY['MONDAY'::text, 'TUESDAY'::text, 'WEDNESDAY'::text, 'THURSDAY'::text, 'FRIDAY'::text, 'SATURDAY'::text, 'SUNDAY'::text])))` |
+| `recurring_works_weekday_only_weekly` | 検査 |  | `CHECK (((frequency = 'WEEKLY'::text) = (weekday IS NOT NULL)))` |
+| `recurring_works_reporter_id_fkey` | 外部キー | [`users`](platform.md#users) [platform] | `FOREIGN KEY (reporter_id) REFERENCES users(id)` |
+| `recurring_works_request_type_id_fkey` | 外部キー | [`request_types`](platform.md#request_types) [platform] | `FOREIGN KEY (request_type_id) REFERENCES request_types(id) ON DELETE CASCADE` |
+| `recurring_works_service_id_fkey` | 外部キー | [`services`](platform.md#services) [platform] | `FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE` |
+| `recurring_works_pkey` | 主キー |  | `PRIMARY KEY (id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `recurring_works_next_run_at_idx` |  |  | `btree (next_run_at) WHERE enabled` |
+| `recurring_works_pkey` | 一意 | 制約 | `btree (id)` |
+| `recurring_works_reporter_id_idx` |  |  | `btree (reporter_id)` |
+| `recurring_works_request_type_id_idx` |  |  | `btree (request_type_id)` |
+| `recurring_works_service_id_idx` |  |  | `btree (service_id)` |

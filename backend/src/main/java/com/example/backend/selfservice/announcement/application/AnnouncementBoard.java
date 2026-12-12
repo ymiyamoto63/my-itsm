@@ -3,10 +3,12 @@ package com.example.backend.selfservice.announcement.application;
 import com.example.backend.platform.department.application.Departments;
 import com.example.backend.platform.department.domain.Department;
 import com.example.backend.platform.department.domain.DepartmentId;
+import com.example.backend.platform.identity.domain.Role;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.application.ItServiceAdministration;
 import com.example.backend.platform.itservice.application.ItServiceReach;
+import com.example.backend.platform.itservice.application.ItServiceStewards;
 import com.example.backend.platform.itservice.application.ItServices;
 import com.example.backend.platform.itservice.application.PortalAudiences;
 import com.example.backend.platform.itservice.domain.ItService;
@@ -23,9 +25,9 @@ import com.example.backend.selfservice.announcement.domain.AnnouncementId;
 import com.example.backend.selfservice.announcement.domain.AnnouncementMailed;
 import com.example.backend.selfservice.announcement.domain.ServiceStatus;
 import com.example.backend.selfservice.announcement.domain.StatusPage;
-import com.example.backend.shared.application.AdminOnly;
 import com.example.backend.shared.application.SignedIn;
 import com.example.backend.shared.application.StaffOnly;
+import com.example.backend.shared.domain.ForbiddenException;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import com.example.backend.shared.domain.SettingChange;
@@ -46,7 +48,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
-@AdminOnly
+@StaffOnly
 public class AnnouncementBoard {
 
     public static final int MAX_ANNOUNCEMENTS = 200;
@@ -60,6 +62,7 @@ public class AnnouncementBoard {
     private final Organizations organizations;
     private final PortalAudiences audiences;
     private final Departments departments;
+    private final ItServiceStewards stewards;
 
     public AnnouncementBoard(
             ItServices itServices,
@@ -70,7 +73,9 @@ public class AnnouncementBoard {
             ItServiceReach reach,
             Organizations organizations,
             PortalAudiences audiences,
-            Departments departments) {
+            Departments departments,
+            ItServiceStewards stewards) {
+        this.stewards = stewards;
         this.audiences = audiences;
         this.departments = departments;
         this.clock = clock;
@@ -83,8 +88,10 @@ public class AnnouncementBoard {
     }
 
     @Transactional(readOnly = true)
-    public List<Announcement> list() {
-        return announcements.findAll();
+    public List<Announcement> list(User actor) {
+        return announcements.findAll().stream()
+                .filter(announcement -> manages(actor, announcement.draft()))
+                .toList();
     }
 
     @SignedIn
@@ -184,7 +191,6 @@ public class AnnouncementBoard {
                 .toList();
     }
 
-    @StaffOnly
     @Transactional(readOnly = true)
     public List<Announcement> listed(Collection<AnnouncementId> ids) {
         return announcements.findByIds(ids);
@@ -195,6 +201,7 @@ public class AnnouncementBoard {
         if (announcements.count() >= MAX_ANNOUNCEMENTS) {
             throw new InvalidInputException("there are at most " + MAX_ANNOUNCEMENTS + " announcements");
         }
+        checkManages(actor, draft);
         List<CustomerScope> customers = customersOf(actor, draft);
         Announcement created = announcements.insert(scope(draft), draft);
         publish(actor, created, AnnouncementChanged.Kind.CREATED, changes(null, List.of(), draft, customers));
@@ -203,7 +210,8 @@ public class AnnouncementBoard {
 
     @Transactional
     public Announcement change(AnnouncementId id, AnnouncementDraft draft, User actor) {
-        Announcement before = existing(id);
+        Announcement before = existing(actor, id);
+        checkManages(actor, draft);
         List<CustomerScope> customers = customersOf(actor, draft);
         List<CustomerScope> customersBefore = namesOf(actor, before.draft());
         Announcement after = announcements.update(id, scope(draft), draft);
@@ -216,7 +224,7 @@ public class AnnouncementBoard {
 
     @Transactional
     public int mail(AnnouncementId id, User actor) {
-        Announcement announcement = existing(id);
+        Announcement announcement = existing(actor, id);
         ItServiceKey key = announcement.draft().itService();
         if (key == null) {
             throw new InvalidInputException("only an announcement of a service is mailed");
@@ -241,7 +249,7 @@ public class AnnouncementBoard {
 
     @Transactional
     public void delete(AnnouncementId id, User actor) {
-        Announcement announcement = existing(id);
+        Announcement announcement = existing(actor, id);
         announcements.delete(id);
         publish(
                 actor,
@@ -297,7 +305,22 @@ public class AnnouncementBoard {
                 .id();
     }
 
-    private Announcement existing(AnnouncementId id) {
-        return announcements.find(id).orElseThrow(() -> new NotFoundException("no announcement " + id.value()));
+    private Announcement existing(User actor, AnnouncementId id) {
+        return announcements
+                .find(id)
+                .filter(announcement -> manages(actor, announcement.draft()))
+                .orElseThrow(() -> new NotFoundException("no announcement " + id.value()));
+    }
+
+    private boolean manages(User actor, AnnouncementDraft draft) {
+        ItServiceKey itService = draft.itService();
+        return itService == null ? actor.role() == Role.ADMIN : stewards.manages(actor, itService);
+    }
+
+    private void checkManages(User actor, AnnouncementDraft draft) {
+        if (!manages(actor, draft)) {
+            throw new ForbiddenException(
+                    "only admins and leads of the owning department manage the announcements of a service");
+        }
     }
 }

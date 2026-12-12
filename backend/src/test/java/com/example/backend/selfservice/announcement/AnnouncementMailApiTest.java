@@ -92,14 +92,14 @@ class AnnouncementMailApiTest extends ApiTest {
     }
 
     @Test
-    void onlyAdminsMailAnnouncementsOfAService() {
+    void onlyStewardsMailAnnouncementsOfAService() {
         String everywhere = create(body(null, "全体のお知らせ", "INFO"));
         String ofService = create(body(itService, "サービスのお知らせ", "INFO"));
 
         assertThat(post("/api/announcements/" + everywhere + "/mail", Map.of(), admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(post("/api/announcements/" + ofService + "/mail", Map.of(), agent))
-                .hasStatus(HttpStatus.FORBIDDEN);
+                .hasStatus(HttpStatus.NOT_FOUND);
         assertThat(post("/api/announcements/" + UUID.randomUUID() + "/mail", Map.of(), admin))
                 .hasStatus(HttpStatus.NOT_FOUND);
         assertThat(readAll(get("/api/announcements", admin), "$[?(@.id == '" + ofService + "')].notifiedAt"))

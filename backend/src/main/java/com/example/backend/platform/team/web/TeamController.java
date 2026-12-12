@@ -4,7 +4,6 @@ import com.example.backend.platform.department.domain.DepartmentId;
 import com.example.backend.platform.identity.application.SignedInUser;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
-import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.platform.team.application.TeamDirectory;
 import com.example.backend.platform.team.domain.AssignmentMethod;
 import com.example.backend.platform.team.domain.Team;
@@ -33,28 +32,16 @@ class TeamController {
     record TeamBody(
             @NotNull String name,
             @NotNull Set<@NotNull UUID> memberIds,
-            @NotNull AssignmentMethod assignment,
-            @NotNull Set<@NotNull UUID> requestTypeIds) {
+            @NotNull AssignmentMethod assignment) {
 
         TeamDraft toDraft() {
-            return new TeamDraft(
-                    name,
-                    memberIds.stream().map(UserId::new).collect(Collectors.toSet()),
-                    assignment,
-                    requestTypeIds.stream().map(RequestTypeId::new).collect(Collectors.toSet()));
+            return new TeamDraft(name, memberIds.stream().map(UserId::new).collect(Collectors.toSet()), assignment);
         }
     }
 
     record Person(UUID id, String displayName) {}
 
-    record RequestTypeResponse(UUID id, String name, String itServiceName) {}
-
-    record TeamResponse(
-            UUID id,
-            String name,
-            List<Person> members,
-            AssignmentMethod assignment,
-            List<RequestTypeResponse> requestTypes) {
+    record TeamResponse(UUID id, String name, List<Person> members, AssignmentMethod assignment) {
 
         static TeamResponse of(Team team) {
             return new TeamResponse(
@@ -63,10 +50,7 @@ class TeamController {
                     team.members().stream()
                             .map(member -> new Person(member.id().value(), member.displayName()))
                             .toList(),
-                    team.assignment(),
-                    team.requestTypes().stream()
-                            .map(type -> new RequestTypeResponse(type.id().value(), type.name(), type.itServiceName()))
-                            .toList());
+                    team.assignment());
         }
     }
 

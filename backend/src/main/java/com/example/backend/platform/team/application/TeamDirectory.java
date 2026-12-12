@@ -10,7 +10,6 @@ import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.application.ItServices;
 import com.example.backend.platform.itservice.domain.ItServiceKey;
-import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.platform.team.domain.Team;
 import com.example.backend.platform.team.domain.TeamDraft;
 import com.example.backend.platform.team.domain.TeamId;
@@ -118,12 +117,6 @@ public class TeamDirectory {
     }
 
     @Anyone
-    @Transactional(readOnly = true)
-    public Optional<TeamRef> handling(RequestTypeId type) {
-        return teams.findByRequestType(type);
-    }
-
-    @Anyone
     @Transactional
     public Optional<Participant> nextAssignee(TeamId id, Workload workload, Predicate<UserId> eligible) {
         Optional<Participant> next = teams.lockRotation(id).flatMap(rotation -> rotation.next(workload, eligible));
@@ -146,14 +139,7 @@ public class TeamDirectory {
                 new SettingChange(
                         "assignment",
                         before == null ? "" : before.assignment().name(),
-                        after.assignment().name()),
-                new SettingChange("requestTypes", before == null ? "" : typeNames(before), typeNames(after)));
-    }
-
-    private static String typeNames(Team team) {
-        return team.requestTypes().stream()
-                .map(type -> type.itServiceName() + ": " + type.name())
-                .collect(Collectors.joining("、"));
+                        after.assignment().name()));
     }
 
     private static String names(Team team) {

@@ -13,6 +13,12 @@
       "about": "main (main の上では 1 つ前のコミット) との差分で、適用済みの `V*.sql` の変更・削除と、新しいマイグレーションの名前の誤り・番号の重複・適用済みの最大より小さい番号を検出して失敗する。CI のテスト用 DB は毎回空から作るので、Flyway のチェックサム検査ではこれらを見つけられない。判定の処理は `scripts/migrations.mjs` にあり、`node --test scripts/migrations.test.mjs` で検査する (CI の Repository rules で実行)。"
     },
     {
+      "path": "scripts/check-e2e-changes.mjs",
+      "runs": "`scripts/check-e2e-changes.mjs`",
+      "title": "画面の変更に伴う E2E",
+      "about": "main (main の上では 1 つ前のコミット) との差分 (まだコミットしていない変更を含む) で、`frontend/src/` の `.vue` を足すか変えたのに、`frontend/e2e/*.spec.ts` を 1 つも足すか変えていなければ失敗する。画面を変えたら、その振る舞いを確かめる E2E を同じ PR で足すか直すため。変えた E2E は `node scripts/verify.mjs` が手元でアプリを起動して流す (`scripts/local-e2e.mjs`)。判定の処理は `scripts/e2e-changes.mjs` にあり、`node --test scripts/e2e-changes.test.mjs` で検査する (CI の Repository rules で実行)。"
+    },
+    {
       "path": "scripts/check-enum-sync.mjs",
       "runs": "`scripts/check-enum-sync.mjs`",
       "title": "列挙の食い違いの検出",
@@ -52,7 +58,7 @@
       "path": "scripts/check-ci-workflow.mjs",
       "runs": "`scripts/check-ci-workflow.mjs`",
       "title": "CI の構成の検査",
-      "about": "`.github/workflows/ci.yml` で、`CI passed` の `needs` にほかのすべてのジョブがあること (ないジョブは落ちてもマージを止めない)、`scripts/check-*.mjs` を CI が実行し、AGENTS.md と README.md がコミット前の確認 (`node scripts/verify.mjs`) を書いていること、Maven のキャッシュを使うジョブが `backend` の後に動くこと、`.github/workflows/` のすべての `uses:` がコミットの SHA で固定されていること (タグは後から別のコードに差し替えられる)、OSV-Scanner に `pom.xml` を読ませていないこと (推移的な依存を解決できず、版を書いた直接の依存しか調べないまま成功する。Maven で書き出した SBOM を渡す) を検査する。検査スクリプトのテストは `node --test scripts/*.test.mjs` で、足したものも自動で実行される。判定の処理は `scripts/ci-workflow.mjs` にあり、`scripts/ci-workflow.test.mjs` で検査する (CI の Repository rules で実行)。"
+      "about": "`.github/workflows/ci.yml` で、`CI passed` の `needs` にほかのすべてのジョブがあること (ないジョブは落ちてもマージを止めない)、`scripts/check-*.mjs` を CI が実行し、AGENTS.md と README.md がコミット前の確認 (`node scripts/verify.mjs`) を書いていること、Maven のキャッシュを使うジョブが `backend` の後に動くこと、`backend` の Maven のキャッシュに `restore-keys` があること (ないと `pom.xml` を変えるたびに Maven Central からすべて取り直し、429 で落ちる)、`.github/workflows/` のすべての `uses:` がコミットの SHA で固定されていること (タグは後から別のコードに差し替えられる)、OSV-Scanner に `pom.xml` を読ませていないこと (推移的な依存を解決できず、版を書いた直接の依存しか調べないまま成功する。Maven で書き出した SBOM を渡す) を検査する。検査スクリプトのテストは `node --test scripts/*.test.mjs` で、足したものも自動で実行される。判定の処理は `scripts/ci-workflow.mjs` にあり、`scripts/ci-workflow.test.mjs` で検査する (CI の Repository rules で実行)。"
     },
     {
       "path": "scripts/check-roadmap.mjs",
@@ -83,6 +89,12 @@
       "runs": "`scripts/check-conflict-markers.mjs`",
       "title": "衝突の印の検査",
       "about": "main をマージして衝突を解いたときに、`<<<<<<<`・`|||||||`・`>>>>>>>` で始まる行が残っていれば失敗する (Markdown の見出しの下線と区別できない `=======` は見ない)。判定の処理は `scripts/conflict-markers.mjs` にあり、`scripts/conflict-markers.test.mjs` で検査する。"
+    },
+    {
+      "path": "scripts/check-section-references.mjs",
+      "runs": "`scripts/check-section-references.mjs`",
+      "title": "文書の節への参照の検査",
+      "about": "Markdown の文書とスキルが `AGENTS.md「進め方」` や `decisions.md の「セキュリティ」` の形で指す節が、その文書の見出しにあるかを確かめる。見出しの名前を変えたのに、指す側が古い名前のまま残るのを防ぐ。判定の処理は `scripts/section-references.mjs` にあり、`scripts/section-references.test.mjs` で検査する。"
     },
     {
       "path": "scripts/check-retired-words.mjs",

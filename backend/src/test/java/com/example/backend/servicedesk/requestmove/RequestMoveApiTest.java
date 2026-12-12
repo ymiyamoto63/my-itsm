@@ -107,9 +107,7 @@ class RequestMoveApiTest extends ApiTest {
                                 "memberIds",
                                 List.of(idOf("move.admin@example.com")),
                                 "assignment",
-                                "MANUAL",
-                                "requestTypeIds",
-                                List.of()),
+                                "MANUAL"),
                         admin),
                 "$.id");
         assertThat(get(teamsOf(to), admin)).hasStatusOk();
@@ -242,8 +240,7 @@ class RequestMoveApiTest extends ApiTest {
         String field = read(get("/api/services/" + from + "/staff-fields", agent), "$[0].id");
         assertThat(put("/api/requests/" + key + "/staff-fields/" + field, Map.of("value", "L-100"), agent))
                 .hasStatusOk();
-        Map<String, Object> team = Map.of(
-                "name", "回線 " + from, "memberIds", List.of(), "assignment", "MANUAL", "requestTypeIds", List.of());
+        Map<String, Object> team = Map.of("name", "回線 " + from, "memberIds", List.of(), "assignment", "MANUAL");
         String teamId = read(post(teamsOf(from), team, admin), "$.id");
         Map<String, Object> task = new HashMap<>();
         task.put("title", "回線を調べる");
