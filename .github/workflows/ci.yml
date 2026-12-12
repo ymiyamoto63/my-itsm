@@ -158,6 +158,7 @@ jobs:
       - run: node scripts/check-layout-pages.mjs
       - run: node scripts/check-invisible-characters.mjs
       - run: node scripts/check-conflict-markers.mjs
+      - run: node scripts/check-section-references.mjs
       - run: node scripts/check-architecture-doc.mjs
       - run: node scripts/check-api-types.mjs
       - run: node scripts/check-agent-instructions.mjs
