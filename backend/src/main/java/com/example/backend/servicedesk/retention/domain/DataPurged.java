@@ -17,4 +17,8 @@ public record DataPurged(
         requests = List.copyOf(requests);
         endedCompanies = List.copyOf(endedCompanies);
     }
+
+    public boolean isEmpty() {
+        return requests.isEmpty() && attachments == 0 && serviceFiles == 0 && endedCompanies.isEmpty();
+    }
 }
