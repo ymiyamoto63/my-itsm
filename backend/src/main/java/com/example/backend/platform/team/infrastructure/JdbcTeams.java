@@ -3,17 +3,13 @@ package com.example.backend.platform.team.infrastructure;
 import com.example.backend.platform.department.domain.DepartmentId;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
-import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.platform.team.application.Teams;
 import com.example.backend.platform.team.domain.AssignmentMethod;
-import com.example.backend.platform.team.domain.HandledRequestType;
 import com.example.backend.platform.team.domain.Rotation;
 import com.example.backend.platform.team.domain.Team;
 import com.example.backend.platform.team.domain.TeamDraft;
 import com.example.backend.platform.team.domain.TeamId;
-import com.example.backend.platform.team.domain.TeamRef;
 import com.example.backend.shared.domain.ConflictException;
-import com.example.backend.shared.domain.InvalidInputException;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
@@ -87,7 +83,6 @@ class JdbcTeams implements Teams {
             throw duplicateName(draft);
         }
         replaceMembers(new TeamId(id), draft);
-        replaceRequestTypes(new TeamId(id), draft);
         return findById(new TeamId(id)).orElseThrow();
     }
 
@@ -103,24 +98,12 @@ class JdbcTeams implements Teams {
             throw duplicateName(draft);
         }
         replaceMembers(id, draft);
-        replaceRequestTypes(id, draft);
         return findById(id).orElseThrow();
     }
 
     @Override
     public void delete(TeamId id) {
         jdbc.sql("DELETE FROM teams WHERE id = :id").param("id", id.value()).update();
-    }
-
-    @Override
-    public Optional<TeamRef> findByRequestType(RequestTypeId type) {
-        return jdbc.sql("""
-                        SELECT t.id, t.name FROM request_type_teams rt JOIN teams t ON t.id = rt.team_id
-                        WHERE rt.request_type_id = :type
-                        """)
-                .param("type", type.value())
-                .query((rs, rowNum) -> new TeamRef(new TeamId(rs.getObject("id", UUID.class)), rs.getString("name")))
-                .optional();
     }
 
     @Override
@@ -173,16 +156,6 @@ class JdbcTeams implements Teams {
                         """).update();
     }
 
-    @Override
-    public void releaseRequestTypesOfOtherDepartments() {
-        jdbc.sql("""
-                        DELETE FROM request_type_teams rt
-                        USING teams t, request_types type, services s
-                        WHERE t.id = rt.team_id AND type.id = rt.request_type_id AND s.id = type.service_id
-                          AND s.department_id <> t.department_id
-                        """).update();
-    }
-
     private static @Nullable UserId lastAssigned(@Nullable UUID id) {
         return id == null ? null : new UserId(id);
     }
@@ -201,48 +174,8 @@ class JdbcTeams implements Teams {
                 .update();
     }
 
-    private void replaceRequestTypes(TeamId id, TeamDraft draft) {
-        UUID[] types = draft.requestTypes().stream().map(RequestTypeId::value).toArray(UUID[]::new);
-        jdbc.sql("DELETE FROM request_type_teams WHERE team_id = :team OR request_type_id = ANY(:types)")
-                .param("team", id.value())
-                .param("types", types)
-                .update();
-        int handled =
-                jdbc.sql("""
-                        INSERT INTO request_type_teams (request_type_id, team_id)
-                        SELECT type.id, team.id
-                        FROM request_types type
-                        JOIN services s ON s.id = type.service_id
-                        JOIN teams team ON team.department_id = s.department_id
-                        WHERE team.id = :team AND type.id = ANY(:types)
-                        """).param("team", id.value()).param("types", types).update();
-        if (handled != types.length) {
-            throw new InvalidInputException("a team handles only request types of its department's services");
-        }
-    }
-
     private List<Team> withMembers(List<Row> rows) {
         UUID[] ids = rows.stream().map(row -> row.id().value()).toArray(UUID[]::new);
-        Map<UUID, List<HandledRequestType>> handled = jdbc
-                .sql("""
-                        SELECT rt.team_id, type.id, type.name, s.name AS service_name
-                        FROM request_type_teams rt
-                        JOIN request_types type ON type.id = rt.request_type_id
-                        JOIN services s ON s.id = type.service_id
-                        WHERE rt.team_id = ANY(:teams)
-                        ORDER BY s.name, type.name, type.id
-                        """)
-                .param("teams", ids)
-                .query((rs, row) -> Map.entry(
-                        rs.getObject("team_id", UUID.class),
-                        new HandledRequestType(
-                                new RequestTypeId(rs.getObject("id", UUID.class)),
-                                rs.getString("name"),
-                                rs.getString("service_name"))))
-                .list()
-                .stream()
-                .collect(Collectors.groupingBy(
-                        Map.Entry::getKey, Collectors.mapping(Map.Entry::getValue, Collectors.toList())));
         Map<UUID, List<Participant>> members = activeStaff(ids);
         return rows.stream()
                 .map(row -> new Team(
@@ -250,8 +183,7 @@ class JdbcTeams implements Teams {
                         row.department(),
                         row.name(),
                         members.getOrDefault(row.id().value(), List.of()),
-                        row.assignment(),
-                        handled.getOrDefault(row.id().value(), List.of())))
+                        row.assignment()))
                 .toList();
     }
 
