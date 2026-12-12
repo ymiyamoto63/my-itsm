@@ -45,6 +45,7 @@ const clickableControls = [
   'select',
   "input[type='checkbox']",
   "input[type='radio']",
+  "input[type='file']:not(.sr-only)",
   "[role='button']",
   "[role='tab']",
   "[role='switch']",

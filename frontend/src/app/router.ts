@@ -11,6 +11,7 @@ import { portalRoutes } from '@/features/service-desk/portal'
 import { itServiceAdminRoutes } from '@/features/platform/it-service-admin'
 import { queueRoutes } from '@/features/service-desk/queue'
 import { replyTemplateRoutes } from '@/features/service-desk/reply-template'
+import { serviceFileRoutes } from '@/features/service-desk/service-file'
 import { reportRoutes } from '@/features/analytics/report'
 import { workLogRoutes } from '@/features/analytics/work-log'
 import { taskRoutes } from '@/features/service-desk/task'
@@ -48,6 +49,7 @@ export function createAppRouter(
       ...queueRoutes,
       ...knowledgeRoutes,
       ...replyTemplateRoutes,
+      ...serviceFileRoutes,
       ...assetRoutes,
       ...reportRoutes,
       ...workLogRoutes,

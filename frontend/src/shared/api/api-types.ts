@@ -1789,6 +1789,7 @@ interface Schemas {
     expiresAt?: string | null
     fileName: string
     id: string
+    previewable: boolean
     size: number
     state: "AWAITING_APPROVAL" | "PUBLISHED" | "DECLINED"
     title: string
@@ -3885,6 +3886,15 @@ export interface Operations {
     query: never
     body: never
     response: never
+  }
+  "GET /api/services/{key}/files/{id}/preview": {
+    path: {
+      key: string
+      id: string
+    }
+    query: never
+    body: never
+    response: string
   }
   "POST /api/services/{key}/past-requests/import": {
     path: {
