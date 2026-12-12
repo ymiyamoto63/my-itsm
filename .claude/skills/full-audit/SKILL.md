@@ -11,7 +11,7 @@ description: リポジトリ全体の総点検 (アーキテクチャ、コー�
 
 ## 1. 基準をそろえる
 
-- AGENTS.md「コミット前に必ず通すこと」のすべてを手元で通す (バックエンドの verify、フロントエンドの check、リポジトリ全体の検査)。
+- AGENTS.md「確かめ方」のチェックを、変えたファイルに絞らずすべて手元で通す (`backend` の `./mvnw verify`、`frontend` の `npm run check`、`node scripts/run-checks.mjs`)。
 - 全クラスのミューテーションテストを main で手動で起動する (`gh api -X POST repos/<owner>/<repo>/actions/workflows/ci.yml/dispatches -f ref=main`)。時間がかかるので最初に起動し、ほかの点検と並べて進める。生き残りと時間切れは直す。成功したら `node scripts/record-mutation-durations.mjs <run id>` で記録を更新する。
 - main の CodeQL の開いた警告と、Security のタブで却下した警告の理由が今も成り立つか (認証の方式を変えたのに CSRF の警告を却下したまま、など)。
 - main の CI と Deploy の直近の結果、開いたままの PR (Dependabot を含む)、依存の新しい版 (`npm outdated`、`./mvnw versions:display-dependency-updates`) を確かめる。外部の一時的な失敗 (Maven Central の 429 など) と、docs/decisions.md に理由を書いた見送りは除く。
@@ -94,5 +94,5 @@ db-review スキルの観点 (1〜9) と「このリポジトリでの手がか�
 
 - 見つけたこと、直したこと、足したチェックと、足さなかった理由を PR の説明に書く。直さずに受け入れたことは docs/decisions.md に書き、別の作業にしたものは docs/roadmap.md の「進行中・予定の作業」に足す。
 - DB で見つけたものは db-review スキルの重要度 (リリース阻害・リリース前に対処推奨・改善候補)、セキュリティで見つけたものは重大さ (高・中・低) で分け、それぞれ直したか、受け入れたか (ユーザーの判断が要るものは推奨を添えて確かめる) を分けて書く。
-- 文書とコードの食い違いは、どのファイルのどの記述がどう違ったかをユーザーに報告する (AGENTS.md「ドキュメントと実装の乖離」)。
-- 1 つの PR にまとめ、CI が通ったらマージする (AGENTS.md「PR の進め方」)。
+- 文書とコードの食い違いは、どのファイルのどの記述がどう違ったかをユーザーに報告する (AGENTS.md「進め方」)。
+- 1 つの PR にまとめ、CI が通ったらマージする (AGENTS.md「PR」)。

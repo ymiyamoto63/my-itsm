@@ -85,6 +85,12 @@
       "about": "main をマージして衝突を解いたときに、`<<<<<<<`・`|||||||`・`>>>>>>>` で始まる行が残っていれば失敗する (Markdown の見出しの下線と区別できない `=======` は見ない)。判定の処理は `scripts/conflict-markers.mjs` にあり、`scripts/conflict-markers.test.mjs` で検査する。"
     },
     {
+      "path": "scripts/check-section-references.mjs",
+      "runs": "`scripts/check-section-references.mjs`",
+      "title": "文書の節への参照の検査",
+      "about": "Markdown の文書とスキルが `AGENTS.md「進め方」` や `decisions.md の「セキュリティ」` の形で指す節が、その文書の見出しにあるかを確かめる。見出しの名前を変えたのに、指す側が古い名前のまま残るのを防ぐ。判定の処理は `scripts/section-references.mjs` にあり、`scripts/section-references.test.mjs` で検査する。"
+    },
+    {
       "path": "scripts/check-retired-words.mjs",
       "runs": "`scripts/check-retired-words.mjs`",
       "title": "廃止した仕組みの語の検査",
