@@ -141,6 +141,7 @@ const pages = [
   '/raise-request',
   '/knowledge',
   '/reply-templates',
+  '/service-files',
   '/on-call',
   '/alerts',
   '/services/NET',

@@ -5,6 +5,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
+import com.example.backend.Requirement;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.HashMap;
@@ -14,6 +16,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
@@ -223,6 +226,82 @@ class ServiceFileApiTest extends ApiTest {
         assertThat(delete(files + "/" + byLead, otherLead)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(delete(files + "/" + byLead, otherLead)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(readAll(get(files, lead), "$[*].title")).isEmpty();
+    }
+
+    @Test
+    @Requirement(id = "R64-1-1", value = "PDF・画像・テキストの配布ファイルは、読める人がアプリの画面の中でプレビューでき、ほかの形式はプレビューさせない")
+    void readersPreviewOnlyTheFilesThatABrowserShowsSafely() {
+        String pdf = publish("runbook.pdf", "application/pdf", "%PDF-1.4 手順".getBytes(StandardCharsets.UTF_8));
+        String image = publish("diagram.png", "image/png", "png".getBytes(StandardCharsets.UTF_8));
+        String text = publish("vpn.txt", "text/plain", "VPN の手順".getBytes(StandardCharsets.UTF_8));
+        String html = publish("page.html", "text/html", "<script>alert(1)</script>".getBytes(StandardCharsets.UTF_8));
+        String svg = publish("logo.svg", "image/svg+xml", "<svg/>".getBytes(StandardCharsets.UTF_8));
+        String sheet = publish("ledger.xlsx", "application/octet-stream", "xlsx".getBytes(StandardCharsets.UTF_8));
+        String log = publish("server.log", "application/octet-stream", "起動した".getBytes(StandardCharsets.UTF_8));
+
+        assertThat(get(files, alice))
+                .bodyJson()
+                .isLenientlyEqualTo(json.writeValueAsString(List.of(
+                        Map.of("fileName", "server.log", "previewable", true),
+                        Map.of("fileName", "ledger.xlsx", "previewable", false),
+                        Map.of("fileName", "logo.svg", "previewable", false),
+                        Map.of("fileName", "page.html", "previewable", false),
+                        Map.of("fileName", "vpn.txt", "previewable", true),
+                        Map.of("fileName", "diagram.png", "previewable", true),
+                        Map.of("fileName", "runbook.pdf", "previewable", true))));
+
+        MvcTestResult shown = get(files + "/" + pdf + "/preview", alice);
+        assertThat(shown).hasStatusOk();
+        assertThat(shown.getResponse().getContentType()).isEqualTo("application/pdf");
+        assertThat(shown.getResponse().getHeader(HttpHeaders.CONTENT_DISPOSITION))
+                .startsWith("inline")
+                .contains("runbook.pdf");
+        assertThat(shown.getResponse().getHeader("Content-Security-Policy"))
+                .isEqualTo("default-src 'none'; frame-ancestors 'self'");
+        assertThat(shown.getResponse().getHeader("X-Frame-Options")).isEqualTo("SAMEORIGIN");
+        assertThat(shown.getResponse().getHeader("X-Content-Type-Options")).isEqualTo("nosniff");
+
+        MvcTestResult picture = get(files + "/" + image + "/preview", regular);
+        assertThat(picture.getResponse().getContentType()).isEqualTo("image/png");
+        assertThat(picture.getResponse().getHeader("Content-Security-Policy"))
+                .isEqualTo("default-src 'none'; frame-ancestors 'self'; sandbox");
+        assertThat(get(files + "/" + text + "/preview", regular).getResponse().getContentType())
+                .isEqualTo("text/plain;charset=UTF-8");
+        assertThat(get(files + "/" + log + "/preview", regular).getResponse().getContentType())
+                .isEqualTo("text/plain;charset=UTF-8");
+        assertThat(get(files + "/" + pdf, alice).getResponse().getHeader("X-Frame-Options"))
+                .isEqualTo("DENY");
+
+        for (String hidden : List.of(html, svg, sheet)) {
+            assertThat(get(files + "/" + hidden + "/preview", lead)).hasStatus(HttpStatus.NOT_FOUND);
+        }
+        assertThat(get(files + "/" + pdf + "/preview", bob)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get(files + "/" + pdf + "/preview", outsider)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(get(files + "/" + UUID.randomUUID() + "/preview", lead)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    @Requirement(id = "R64-1-1")
+    void aPreviewOfTextInShiftJisReadsAsUtf8() throws Exception {
+        String text = "社内の手順 (Shift_JIS)";
+        String id = publish("sjis.txt", "text/plain", text.getBytes(Charset.forName("windows-31j")));
+
+        MvcTestResult shown = get(files + "/" + id + "/preview", regular);
+        assertThat(shown.getResponse().getContentAsString(StandardCharsets.UTF_8))
+                .isEqualTo(text);
+    }
+
+    private String publish(String fileName, String type, byte[] content) {
+        String attachment = read(
+                mvc.post()
+                        .uri("/api/attachments")
+                        .multipart()
+                        .file(new MockMultipartFile("file", fileName, type, content))
+                        .with(lead)
+                        .with(csrf())
+                        .exchange(),
+                "$.id");
+        return read(post(files, body(attachment, fileName, "CUSTOMERS", List.of(organizationA), null), lead), "$.id");
     }
 
     private MvcTestResult upload(

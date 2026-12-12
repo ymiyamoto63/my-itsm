@@ -1227,7 +1227,7 @@
     },
     "/api/attachments/{id}/preview" : {
       "get" : {
-        "operationId" : "preview_1",
+        "operationId" : "preview_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -7591,6 +7591,41 @@
       },
       "get" : {
         "operationId" : "download",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "key",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "service-file-controller" ]
+      }
+    },
+    "/api/services/{key}/files/{id}/preview" : {
+      "get" : {
+        "operationId" : "preview_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -16093,6 +16128,9 @@
             "type" : "string",
             "format" : "uuid"
           },
+          "previewable" : {
+            "type" : "boolean"
+          },
           "size" : {
             "type" : "integer",
             "format" : "int32"
@@ -16112,7 +16150,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "audience", "contentType", "customers", "fileName", "id", "size", "state", "title", "uploadedAt" ]
+        "required" : [ "audience", "contentType", "customers", "fileName", "id", "previewable", "size", "state", "title", "uploadedAt" ]
       },
       "com.example.backend.servicedesk.sla.web.GoalsBody" : {
         "type" : "object",

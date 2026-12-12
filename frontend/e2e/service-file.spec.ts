@@ -3,7 +3,7 @@ import { contractService, createService, expect, signOut, test } from './fixture
 test('a customer downloads a file the department hands out', async ({ page, signIn }) => {
   await signIn('customer', 'portal/NET')
   const files = page.getByRole('region', { name: '配布ファイル' })
-  const sample = files.getByRole('link', { name: 'VPN クライアントの設定例' })
+  const sample = files.getByRole('link', { name: 'VPN クライアントの設定例 をダウンロード' })
   await expect(sample).toBeVisible()
   await expect(files.getByRole('button', { name: 'ファイルを追加' })).toHaveCount(0)
   const download = page.waitForEvent('download')
@@ -31,15 +31,15 @@ test('a file for every customer waits for another lead to approve it', async ({ 
     mimeType: 'text/plain',
     buffer: Buffer.from('手順'),
   })
-  await files.getByLabel('題名').fill(title)
+  await files.getByLabel('手順書.txt の題名').fill(title)
   await files.getByRole('radio', { name: 'サービスを契約している顧客' }).check()
-  await files.getByRole('button', { name: '登録する' }).click()
-  const item = files.getByRole('listitem').filter({ hasText: title })
+  await files.getByRole('button', { name: '1 件を登録する' }).click()
+  const item = files.getByRole('row').filter({ hasText: title })
   await expect(item.getByText('承認待ち')).toBeVisible()
   await signOut(page)
 
   await signIn('customer', `portal/${key}`)
-  await expect(page.getByRole('link', { name: title })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: `${title} をダウンロード` })).toHaveCount(0)
   await signOut(page)
 
   await signIn('admin')
@@ -51,5 +51,5 @@ test('a file for every customer waits for another lead to approve it', async ({ 
   await signOut(page)
 
   await signIn('customer', `portal/${key}`)
-  await expect(page.getByRole('link', { name: title })).toBeVisible()
+  await expect(page.getByRole('link', { name: `${title} をダウンロード` })).toBeVisible()
 })

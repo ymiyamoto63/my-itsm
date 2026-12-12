@@ -1,14 +1,20 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { isStaff, useCurrentUser } from '@/features/platform/auth'
 import { formatDateTime } from '@/features/service-desk/request'
 import { formatSize } from '@/shared/ui/file-size'
 import { HttpError } from '@/shared/api/http'
-import { cardClass, quietButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
+import {
+  cardClass,
+  quietButtonClass,
+  secondaryButtonClass,
+  tableHeadClass,
+} from '@/shared/ui/classes'
 import { confirmAction } from '@/shared/ui/confirm'
 import { notify } from '@/shared/ui/toast'
-import { fileUrl, useDeleteServiceFile, useServiceFiles, type ServiceFile } from './api'
+import { fileUrl, previewUrl, useDeleteServiceFile, useServiceFiles, type ServiceFile } from './api'
+import { newestFirst, nextSort, sortFiles, type FileSort, type SortColumn } from './file-table'
 import ServiceFileForm from './ServiceFileForm.vue'
 
 const props = defineProps<{ itServiceKey: string }>()
@@ -18,12 +24,21 @@ const user = useCurrentUser()
 const files = useServiceFiles(() => props.itServiceKey)
 const deleteFile = useDeleteServiceFile(() => props.itServiceKey)
 const adding = ref(false)
+const sort = ref<FileSort>(newestFirst)
+const previewing = ref<string | null>(null)
+const previewHeading = useTemplateRef<HTMLElement>('previewHeading')
 
 const staff = computed(() => {
   const current = user.data.value
   return current !== undefined && current !== null && isStaff(current.role)
 })
-const shown = computed(() => files.data.value ?? [])
+const shown = computed(() => sortFiles(files.data.value ?? [], sort.value))
+const previewed = computed(() => shown.value.find((file) => file.id === previewing.value))
+const columns = computed<SortColumn[]>(() =>
+  staff.value
+    ? ['title', 'fileName', 'size', 'uploadedAt', 'expiresAt', 'state', 'uploader']
+    : ['title', 'fileName', 'size', 'uploadedAt', 'expiresAt'],
+)
 const deleteError = computed(() => {
   const failure = deleteFile.error.value
   if (failure === null) return null
@@ -31,6 +46,14 @@ const deleteError = computed(() => {
     ? failure.detail
     : t('common.saveFailed')
 })
+
+function ariaSort(column: SortColumn) {
+  return sort.value.column === column ? sort.value.direction : undefined
+}
+
+function sortBy(column: SortColumn) {
+  sort.value = nextSort(sort.value, column)
+}
 
 function expired(file: ServiceFile) {
   return file.expiresAt !== null && new Date(file.expiresAt).getTime() <= Date.now()
@@ -42,6 +65,12 @@ function stateClass(file: ServiceFile) {
   return 'bg-sunken text-muted'
 }
 
+async function preview(file: ServiceFile) {
+  previewing.value = file.id
+  await nextTick()
+  previewHeading.value?.focus()
+}
+
 async function remove(file: ServiceFile) {
   const confirmed = await confirmAction({
     message: t('serviceFile.deleteConfirm', { title: file.title }),
@@ -51,6 +80,7 @@ async function remove(file: ServiceFile) {
   if (!confirmed) return
   deleteFile.mutate(file.id, {
     onSuccess: () => {
+      if (previewing.value === file.id) previewing.value = null
       notify(t('common.deleted', { name: file.title }))
     },
   })
@@ -58,7 +88,11 @@ async function remove(file: ServiceFile) {
 </script>
 
 <template>
-  <section v-if="staff || shown.length > 0" :aria-labelledby="`service-files-${itServiceKey}`">
+  <section
+    v-if="staff || shown.length > 0"
+    :aria-labelledby="`service-files-${itServiceKey}`"
+    class="@container"
+  >
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h2 :id="`service-files-${itServiceKey}`" class="text-sm font-semibold text-muted">
         {{ t('serviceFile.heading') }}
@@ -86,51 +120,161 @@ async function remove(file: ServiceFile) {
     >
       {{ t('serviceFile.empty') }}
     </p>
-    <ul v-else :class="[cardClass, 'mt-3 divide-y divide-line']">
-      <li v-for="file in shown" :key="file.id" class="flex flex-wrap items-start gap-3 px-5 py-4">
-        <span class="min-w-0 flex-1">
-          <a
-            :href="fileUrl(itServiceKey, file)"
-            :download="file.fileName"
-            class="font-medium text-primary hover:underline"
-            >{{ file.title }}</a
-          >
-          <span class="mt-0.5 block text-sm text-muted">
-            {{ file.fileName }} · {{ formatSize(file.size) }}
-            <template v-if="file.expiresAt">
-              · {{ t('serviceFile.expires', { date: formatDateTime(file.expiresAt) }) }}
-            </template>
-          </span>
-          <span v-if="staff" class="mt-1 flex flex-wrap items-center gap-2 text-xs">
-            <span class="rounded-full px-2 py-0.5 font-medium" :class="stateClass(file)">
-              {{ t(`serviceFile.state.${file.state}`) }}
-            </span>
-            <span v-if="expired(file)" class="rounded-full bg-sunken px-2 py-0.5 text-secondary">
-              {{ t('serviceFile.expired') }}
-            </span>
-            <span class="text-muted">{{ t(`knowledge.audience.${file.audience}`) }}</span>
-            <span v-if="file.uploader" class="text-muted">
-              {{ t('serviceFile.uploadedBy', { name: file.uploader }) }}
-            </span>
-            <RouterLink
-              v-if="file.approvalRequest"
-              :to="{ name: 'queue-request', params: { requestKey: file.approvalRequest } }"
-              class="text-primary hover:underline"
+    <div
+      v-else
+      :class="[
+        'mt-3 grid items-start gap-4',
+        previewed ? '@4xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : '',
+      ]"
+    >
+      <div :class="[cardClass, 'overflow-x-auto']">
+        <table class="w-full text-sm" :aria-label="t('serviceFile.list')">
+          <thead :class="tableHeadClass">
+            <tr>
+              <th
+                v-for="column in columns"
+                :key="column"
+                :aria-sort="ariaSort(column)"
+                class="px-3 py-2 font-normal whitespace-nowrap"
+              >
+                <button
+                  type="button"
+                  class="inline-flex items-center gap-1 rounded hover:text-ink"
+                  @click="sortBy(column)"
+                >
+                  {{ t(`serviceFile.column.${column}`) }}
+                  <span aria-hidden="true" class="w-3 text-faint">{{
+                    ariaSort(column) === 'ascending'
+                      ? '▲'
+                      : ariaSort(column) === 'descending'
+                        ? '▼'
+                        : ''
+                  }}</span>
+                </button>
+              </th>
+              <th class="px-3 py-2 font-normal">
+                <span class="sr-only">{{ t('serviceFile.column.actions') }}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-line">
+            <tr
+              v-for="file in shown"
+              :key="file.id"
+              :class="['align-top', file.id === previewing ? 'bg-primary-soft/40' : '']"
             >
-              {{ t('serviceFile.approvalRequest', { key: file.approvalRequest }) }}
-            </RouterLink>
-          </span>
-        </span>
-        <button
-          v-if="staff"
-          type="button"
-          :class="[quietButtonClass, 'text-danger']"
-          :disabled="deleteFile.isPending.value"
-          @click="remove(file)"
-        >
-          {{ t('common.delete') }}
-        </button>
-      </li>
-    </ul>
+              <td class="min-w-40 px-3 py-2 font-medium break-words">{{ file.title }}</td>
+              <td class="min-w-36 px-3 py-2 break-all text-secondary">{{ file.fileName }}</td>
+              <td class="px-3 py-2 whitespace-nowrap tabular-nums">
+                {{ formatSize(file.size) }}
+              </td>
+              <td class="px-3 py-2 whitespace-nowrap tabular-nums">
+                {{ formatDateTime(file.uploadedAt) }}
+              </td>
+              <td class="px-3 py-2 whitespace-nowrap tabular-nums">
+                <template v-if="file.expiresAt">{{ formatDateTime(file.expiresAt) }}</template>
+                <span
+                  v-if="staff && expired(file)"
+                  class="ml-1 rounded-full bg-sunken px-2 py-0.5 text-xs text-secondary"
+                >
+                  {{ t('serviceFile.expired') }}
+                </span>
+              </td>
+              <template v-if="staff">
+                <td class="min-w-24 px-3 py-2">
+                  <span
+                    class="rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap"
+                    :class="stateClass(file)"
+                  >
+                    {{ t(`serviceFile.state.${file.state}`) }}
+                  </span>
+                  <span class="mt-1 block text-xs text-muted">
+                    {{ t(`knowledge.audience.${file.audience}`) }}
+                  </span>
+                  <RouterLink
+                    v-if="file.approvalRequest"
+                    :to="{ name: 'queue-request', params: { requestKey: file.approvalRequest } }"
+                    class="mt-1 block text-xs text-primary hover:underline"
+                  >
+                    {{ t('serviceFile.approvalRequest', { key: file.approvalRequest }) }}
+                  </RouterLink>
+                </td>
+                <td class="min-w-24 px-3 py-2 text-secondary">{{ file.uploader }}</td>
+              </template>
+              <td class="px-3 py-2">
+                <div class="flex justify-end gap-1 whitespace-nowrap">
+                  <button
+                    v-if="file.previewable"
+                    type="button"
+                    :class="quietButtonClass"
+                    :aria-label="t('serviceFile.previewOf', { title: file.title })"
+                    :aria-pressed="file.id === previewing"
+                    @click="preview(file)"
+                  >
+                    {{ t('serviceFile.preview') }}
+                  </button>
+                  <a
+                    :href="fileUrl(itServiceKey, file)"
+                    :download="file.fileName"
+                    :class="quietButtonClass"
+                    :aria-label="t('serviceFile.downloadOf', { title: file.title })"
+                  >
+                    {{ t('serviceFile.download') }}
+                  </a>
+                  <button
+                    v-if="staff"
+                    type="button"
+                    :class="[quietButtonClass, 'text-danger']"
+                    :aria-label="t('serviceFile.deleteOf', { title: file.title })"
+                    :disabled="deleteFile.isPending.value"
+                    @click="remove(file)"
+                  >
+                    {{ t('common.delete') }}
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <section
+        v-if="previewed"
+        :aria-label="t('serviceFile.previewPane', { title: previewed.title })"
+        :class="[cardClass, 'flex flex-col overflow-hidden @4xl:sticky @4xl:top-20']"
+      >
+        <div class="flex items-center gap-2 border-b border-line px-4 py-2">
+          <h3
+            ref="previewHeading"
+            tabindex="-1"
+            class="min-w-0 flex-1 truncate text-sm font-semibold"
+          >
+            {{ previewed.title }}
+          </h3>
+          <a
+            :href="fileUrl(itServiceKey, previewed)"
+            :download="previewed.fileName"
+            :class="quietButtonClass"
+            :aria-label="t('serviceFile.downloadOf', { title: previewed.title })"
+          >
+            {{ t('serviceFile.download') }}
+          </a>
+          <button
+            type="button"
+            :class="quietButtonClass"
+            :aria-label="t('serviceFile.closePreview')"
+            @click="previewing = null"
+          >
+            ×
+          </button>
+        </div>
+        <iframe
+          :key="previewed.id"
+          :src="previewUrl(itServiceKey, previewed)"
+          :title="t('serviceFile.previewPane', { title: previewed.title })"
+          referrerpolicy="no-referrer"
+          class="h-[70vh] w-full bg-surface"
+        />
+      </section>
+    </div>
   </section>
 </template>

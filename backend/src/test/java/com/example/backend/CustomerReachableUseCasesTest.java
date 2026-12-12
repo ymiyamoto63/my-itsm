@@ -107,6 +107,7 @@ class CustomerReachableUseCasesTest {
             Map.entry("SatisfactionSurvey.of", "RequestPortal.get で見える依頼。お客様は報告者だけ"),
             Map.entry("SatisfactionSurvey.rate", "RequestPortal.get で見える依頼の報告者だけ"),
             Map.entry("ServiceFileLibrary.download", "list と同じ絞り込み。お客様は公開中で期限内の、公開範囲に入るファイルだけ"),
+            Map.entry("ServiceFileLibrary.preview", "download と同じ絞り込みのうえ、ブラウザで安全に表示できる形式だけ"),
             Map.entry(
                     "ServiceFileLibrary.list",
                     "ServiceFile.isShownTo で、お客様は公開中で期限内の、公開範囲 (Reader) に入るファイルだけ。登録した人と承認の依頼は返さない"));

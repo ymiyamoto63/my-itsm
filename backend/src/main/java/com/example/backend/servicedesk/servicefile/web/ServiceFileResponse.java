@@ -16,6 +16,7 @@ record ServiceFileResponse(
         String fileName,
         String contentType,
         int size,
+        boolean previewable,
         Audience audience,
         List<FileCustomer> customers,
         FileState state,
@@ -33,6 +34,7 @@ record ServiceFileResponse(
                 file.fileName(),
                 file.contentType(),
                 file.size(),
+                file.preview().isPresent(),
                 file.readership().audience(),
                 staff
                         ? file.readership().customers().stream()
