@@ -2,6 +2,7 @@ package com.example.backend.platform.organization;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -43,6 +44,10 @@ final class EndpointSweep {
     }
 
     static MvcTestResult call(MockMvcTester mvc, Endpoint endpoint, RequestPostProcessor as) {
+        return call(mvc, endpoint, as, "{}");
+    }
+
+    static MvcTestResult call(MockMvcTester mvc, Endpoint endpoint, RequestPostProcessor as, String body) {
         var request = switch (endpoint.verb()) {
             case POST -> mvc.post();
             case PUT -> mvc.put();
@@ -54,8 +59,12 @@ final class EndpointSweep {
                 .with(as)
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{}")
+                .content(body)
                 .exchange();
+    }
+
+    static String body(MvcTestResult result) {
+        return new String(result.getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
     }
 
     static String ownerOf(String before) {
@@ -67,7 +76,7 @@ final class EndpointSweep {
         return verbs.isEmpty() ? Set.of(RequestMethod.GET) : verbs;
     }
 
-    private static String fill(String pattern, BiFunction<String, String, String> valueFor) {
+    static String fill(String pattern, BiFunction<String, String, String> valueFor) {
         StringBuilder path = new StringBuilder();
         Matcher variable = VARIABLE.matcher(pattern);
         while (variable.find()) {
