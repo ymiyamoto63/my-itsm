@@ -1,6 +1,6 @@
 import type { DeepReadonly } from 'vue'
 import { z } from 'zod'
-import { postForEvents } from '@/shared/api/http'
+import { HttpError, postForEvents } from '@/shared/api/http'
 import type { AssistantContext } from './context'
 
 const citationSchema = z.object({ n: z.number(), title: z.string(), path: z.string() })
@@ -42,6 +42,7 @@ export interface AssistantQuestion {
 export type AssistantReply =
   | { kind: 'answer'; text: string; citations: Citation[]; proposals: Proposal[] }
   | { kind: 'not-connected' }
+  | { kind: 'limited' }
   | { kind: 'failed' }
 
 export type AssistantReplier = (
@@ -72,7 +73,7 @@ export const serverReplier: AssistantReplier = async (question, onText) => {
     proposals: [],
     ending: null,
   }
-  await postForEvents(
+  const sent = await postForEvents(
     '/api/assistant/replies',
     {
       history: question.history,
@@ -97,7 +98,14 @@ export const serverReplier: AssistantReplier = async (question, onText) => {
         reply.ending ??= 'done'
       }
     },
+  ).then(
+    () => true,
+    (error: unknown) => {
+      if (error instanceof HttpError && error.status === 429) return false
+      throw error
+    },
   )
+  if (!sent) return { kind: 'limited' }
   if (reply.ending === 'not-connected') return { kind: 'not-connected' }
   if (reply.ending === 'done')
     return {
