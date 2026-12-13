@@ -4,8 +4,11 @@ import com.example.backend.alerting.alert.application.AlertIntake;
 import com.example.backend.alerting.alert.domain.AlertId;
 import com.example.backend.alerting.alert.domain.IncomingAlert;
 import com.example.backend.alerting.alert.domain.IntakeOutcome;
+import com.example.backend.platform.identity.application.AttemptLimits;
+import com.example.backend.platform.identity.domain.AttemptKind;
 import com.example.backend.platform.identity.domain.SecretToken;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.Optional;
@@ -33,15 +36,20 @@ class AlertIntakeController {
             IntakeOutcome.Kind outcome, @Nullable UUID alert) {}
 
     private final AlertIntake intake;
+    private final AttemptLimits limits;
 
-    AlertIntakeController(AlertIntake intake) {
+    AlertIntakeController(AlertIntake intake, AttemptLimits limits) {
         this.intake = intake;
+        this.limits = limits;
     }
 
     @PostMapping("/api/alert-intake/{secret}")
-    ResponseEntity<OutcomeResponse> receive(@PathVariable String secret, @Valid @RequestBody AlertBody body) {
+    ResponseEntity<OutcomeResponse> receive(
+            @PathVariable String secret, @Valid @RequestBody AlertBody body, HttpServletRequest request) {
+        SecretToken token = new SecretToken(secret);
+        limits.admit(AttemptKind.ALERT_INTAKE, token.hash(), request.getRemoteAddr());
         IntakeOutcome outcome = intake.receive(
-                new SecretToken(secret),
+                token,
                 IncomingAlert.of(
                         body.summary(),
                         body.details(),

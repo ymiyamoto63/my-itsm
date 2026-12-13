@@ -5,7 +5,9 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
+import com.example.backend.Requirement;
 import com.example.backend.platform.identity.application.SignedInUser;
+import com.jayway.jsonpath.JsonPath;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -78,6 +80,29 @@ class AccountApiTest extends ApiTest {
         assertThat(postSignIn(NEW_PASSWORD)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(put("/api/account/password", Map.of("currentPassword", "x", "password", NEW_PASSWORD), anonymous()))
                 .hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
+    @Requirement(id = "R67-2-1")
+    void aPasswordChangeIsRecordedInTheAuditLog() {
+        RequestPostProcessor admin = signedIn("account.audit." + UUID.randomUUID() + "@example.com", "管理者", "ADMIN");
+        assertThat(put(
+                        "/api/account/password",
+                        Map.of("currentPassword", PASSWORD, "password", NEW_PASSWORD, "revokeApiTokens", true),
+                        self))
+                .hasStatus(HttpStatus.NO_CONTENT);
+
+        List<Map<String, Object>> entries = JsonPath.read(
+                body(get("/api/audit-log?area=USERS", admin)),
+                "$.entries[?(@.actor.id == '" + idOf(email) + "')]['action','subject','changes']");
+        assertThat(entries)
+                .containsExactly(Map.of(
+                        "action",
+                        "PASSWORD_CHANGED",
+                        "subject",
+                        "アカウント 七郎 <" + email + ">",
+                        "changes",
+                        List.of(Map.of("field", "apiTokensRevoked", "before", "", "after", "true"))));
     }
 
     @Test

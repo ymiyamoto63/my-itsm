@@ -69,7 +69,7 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V2__outgoing_webhooks.sql` |
+| 最新のマイグレーション | `V3__audit_credentials_and_limit_intake.sql` |
 | 表の数 | 103 |
 | 列の数 | 552 |
 | 外部キーの数 | 177 |

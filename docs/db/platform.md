@@ -58,13 +58,13 @@ erDiagram
 
 ### 回数を制限する試行 (`limited_attempts`)
 
-ログインの失敗、パスワードの再設定のメール、AI アシスタントへの質問の記録。総当たりとメールの送りつけと AI の使いすぎを防ぐため、アカウントごとと送り元の IP アドレスごとに、決まった時間の中の数を数え、上限に達したら受け付けない。利用者の無いメールアドレスも数えるので、利用者は参照しない。いちばん長い時間 (1 時間) より古い行は、記録を足すときに消す。ログインに成功すると、そのアカウントのログインの失敗を消す。
+ログインの失敗、パスワードの再設定のメール、AI アシスタントへの質問、メールとアラートの受け付け、OAuth のクライアントの登録の記録。総当たりとメールの送りつけと AI の使いすぎと受け口の濫用を防ぐため、アカウントごとと送り元の IP アドレスごとに、決まった時間の中の数を数え、上限に達したら受け付けない。利用者の無いメールアドレスも数えるので、利用者は参照しない。いちばん長い時間 (1 時間) より古い行は、記録を足すときに消す。ログインに成功すると、そのアカウントのログインの失敗を消す。
 
 | 属性 | 列 | 説明 |
 | --- | --- | --- |
 | ID | `id` | |
-| 種類 | `kind` | `SIGN_IN_FAILURE` (ログインの失敗。15 分にアカウントごと 5 回、IP アドレスごと 50 回まで)、`PASSWORD_RESET` (再設定のメール。1 時間にアカウントごと 3 回、IP アドレスごと 20 回まで)、`ASSISTANT_QUESTION` (AI アシスタントへの質問。1 時間にアカウントごと 60 回、IP アドレスごと 600 回まで) |
-| アカウント | `account` | ログインと再設定は入力されたメールアドレスを小文字にしたもの、AI アシスタントは質問した利用者の ID |
+| 種類 | `kind` | `SIGN_IN_FAILURE` (ログインの失敗。15 分にアカウントごと 5 回、IP アドレスごと 50 回まで)、`PASSWORD_RESET` (再設定のメール。1 時間にアカウントごと 3 回、IP アドレスごと 20 回まで)、`ASSISTANT_QUESTION` (AI アシスタントへの質問。1 時間にアカウントごと 60 回、IP アドレスごと 600 回まで)、`MAIL_INTAKE` (受け取ったメール。1 時間に差出人ごと 120 通、IP アドレスごと 3000 通まで)、`ALERT_INTAKE` (受け取ったアラート。1 時間に受け口ごと 1200 件、IP アドレスごと 6000 件まで)、`OAUTH_CLIENT_REGISTRATION` (OAuth のクライアントの登録。1 時間に IP アドレスごと 10 件まで) |
+| アカウント | `account` | ログインと再設定は入力されたメールアドレスを小文字にしたもの、AI アシスタントは質問した利用者の ID、メールは差出人のメールアドレスを小文字にしたもの、アラートは受け口の秘密の SHA-256、OAuth のクライアントの登録は送り元の IP アドレス |
 | 送り元の IP アドレス | `client_address` | |
 | 試行の日時 | `attempted_at` | |
 
@@ -538,7 +538,7 @@ erDiagram
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
-| `limited_attempts_kind_is_known` | 検査 |  | `CHECK ((kind = ANY (ARRAY['SIGN_IN_FAILURE'::text, 'PASSWORD_RESET'::text, 'ASSISTANT_QUESTION'::text])))` |
+| `limited_attempts_kind_is_known` | 検査 |  | `CHECK ((kind = ANY (ARRAY['SIGN_IN_FAILURE'::text, 'PASSWORD_RESET'::text, 'ASSISTANT_QUESTION'::text, 'MAIL_INTAKE'::text, 'ALERT_INTAKE'::text, 'OAUTH_CLIENT_REGISTRATION'::text])))` |
 | `limited_attempts_pkey` | 主キー |  | `PRIMARY KEY (id)` |
 
 索引

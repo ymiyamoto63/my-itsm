@@ -15,6 +15,7 @@ import com.example.backend.platform.branding.domain.BrandingChanged;
 import com.example.backend.platform.department.domain.BusinessCalendar;
 import com.example.backend.platform.department.domain.DepartmentChanged;
 import com.example.backend.platform.identity.domain.AccountChanged;
+import com.example.backend.platform.identity.domain.CredentialChanged;
 import com.example.backend.platform.identity.domain.InvitationIssued;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.platform.itservice.domain.ItServiceCreated;
@@ -63,6 +64,20 @@ class AuditTrail {
     @EventListener
     void accountChanged(AccountChanged change) {
         log.record(change.actor(), AuditAction.ACCOUNT_CHANGED, change.account().nameWithEmail(), change.changes());
+    }
+
+    @EventListener
+    void credentialChanged(CredentialChanged change) {
+        log.record(
+                change.user(),
+                switch (change.change()) {
+                    case API_TOKEN_ISSUED -> AuditAction.API_TOKEN_ISSUED;
+                    case API_TOKEN_REVOKED -> AuditAction.API_TOKEN_REVOKED;
+                    case APP_AUTHORIZED -> AuditAction.APP_AUTHORIZED;
+                    case PASSWORD_CHANGED -> AuditAction.PASSWORD_CHANGED;
+                },
+                change.user().nameWithEmail(),
+                change.details());
     }
 
     @EventListener

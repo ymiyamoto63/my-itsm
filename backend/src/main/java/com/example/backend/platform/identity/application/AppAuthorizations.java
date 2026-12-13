@@ -3,15 +3,20 @@ package com.example.backend.platform.identity.application;
 import com.example.backend.platform.identity.domain.AuthorizationCode;
 import com.example.backend.platform.identity.domain.AuthorizationRequest;
 import com.example.backend.platform.identity.domain.CodeChallenge;
+import com.example.backend.platform.identity.domain.CredentialChange;
+import com.example.backend.platform.identity.domain.CredentialChanged;
 import com.example.backend.platform.identity.domain.OAuthClient;
 import com.example.backend.platform.identity.domain.OAuthClientId;
 import com.example.backend.platform.identity.domain.SecretToken;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.shared.application.SignedIn;
 import com.example.backend.shared.domain.InvalidInputException;
+import com.example.backend.shared.domain.SettingChange;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.Clock;
+import java.util.List;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,12 +28,19 @@ public class AppAuthorizations {
     private final AuthorizationCodes codes;
     private final ApiTokens tokens;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
-    public AppAuthorizations(OAuthClients clients, AuthorizationCodes codes, ApiTokens tokens, Clock clock) {
+    public AppAuthorizations(
+            OAuthClients clients,
+            AuthorizationCodes codes,
+            ApiTokens tokens,
+            Clock clock,
+            ApplicationEventPublisher events) {
         this.clients = clients;
         this.codes = codes;
         this.tokens = tokens;
         this.clock = clock;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -48,6 +60,10 @@ public class AppAuthorizations {
                 code,
                 AuthorizationCode.issue(
                         request.client().id(), user.id(), request.redirectUri(), request.challenge(), clock.instant()));
+        events.publishEvent(new CredentialChanged(
+                user,
+                CredentialChange.APP_AUTHORIZED,
+                List.of(new SettingChange("app", "", request.client().name()))));
         return request.approvedWith(code);
     }
 

@@ -1,12 +1,15 @@
 package com.example.backend.platform.identity.web;
 
+import com.example.backend.platform.identity.application.AttemptLimits;
 import com.example.backend.platform.identity.application.ClientRegistration;
 import com.example.backend.platform.identity.application.IssuedClient;
+import com.example.backend.platform.identity.domain.AttemptKind;
 import com.example.backend.platform.identity.domain.AuthorizationRequest;
 import com.example.backend.platform.identity.domain.OAuthClient;
 import com.example.backend.platform.identity.domain.SecretToken;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.net.URI;
@@ -59,14 +62,17 @@ class OAuthClientController {
             @JsonProperty("error_description") @Nullable String errorDescription) {}
 
     private final ClientRegistration registration;
+    private final AttemptLimits limits;
 
-    OAuthClientController(ClientRegistration registration) {
+    OAuthClientController(ClientRegistration registration, AttemptLimits limits) {
         this.registration = registration;
+        this.limits = limits;
     }
 
     @PostMapping(OAuthDiscoveryController.REGISTRATION)
     @ResponseStatus(HttpStatus.CREATED)
-    RegisteredClient register(@Valid @RequestBody RegistrationBody body) {
+    RegisteredClient register(@Valid @RequestBody RegistrationBody body, HttpServletRequest request) {
+        limits.admit(AttemptKind.OAUTH_CLIENT_REGISTRATION, request.getRemoteAddr(), request.getRemoteAddr());
         return RegisteredClient.of(
                 registration.register(body.clientName(), body.redirectUris(), body.tokenEndpointAuthMethod()),
                 body.tokenEndpointAuthMethod());

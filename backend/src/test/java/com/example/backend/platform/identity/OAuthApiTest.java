@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
+import com.jayway.jsonpath.JsonPath;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -117,6 +119,62 @@ class OAuthApiTest extends ApiTest {
                         .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
                         .exchange())
                 .hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    @Requirement(id = "R67-2-1")
+    void theConsentAndTheTokenItBringsAreRecordedInTheAuditLog() {
+        RequestPostProcessor admin = signedIn("oauth.audit." + UUID.randomUUID() + "@example.com", "管理者", "ADMIN");
+        String client = register("Claude Code", REDIRECT);
+        URI redirect = decide(authorizeQuery(client, REDIRECT), true);
+        assertThat(token(client, codeOf(redirect), REDIRECT, verifier)).hasStatusOk();
+
+        List<Map<String, Object>> entries = JsonPath.read(
+                body(get("/api/audit-log?area=USERS", admin)),
+                "$.entries[?(@.actor.id == '" + idOf(agentEmail) + "')]['action','changes']");
+        assertThat(entries)
+                .containsExactly(
+                        Map.of(
+                                "action",
+                                "API_TOKEN_ISSUED",
+                                "changes",
+                                List.of(Map.of("field", "name", "before", "", "after", "Claude Code"))),
+                        Map.of(
+                                "action",
+                                "APP_AUTHORIZED",
+                                "changes",
+                                List.of(Map.of("field", "app", "before", "", "after", "Claude Code"))));
+    }
+
+    @Test
+    @Requirement(id = "R67-2-4", value = "1 つの IP アドレスから登録できる OAuth のクライアントは 1 時間に 10 件までで、超えると 429 を返す")
+    void oneAddressRegistersTenClientsAnHour() {
+        for (int i = 0; i < 10; i++) {
+            register("Claude Code " + i, REDIRECT);
+        }
+
+        assertThat(mvc.post()
+                        .uri("/api/oauth/clients")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(
+                                Map.of("client_name", "11", "redirect_uris", List.of(REDIRECT))))
+                        .exchange())
+                .hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(mvc.post()
+                        .uri("/api/oauth/clients")
+                        .with(request -> {
+                            request.setRemoteAddr("198.51.100.30");
+                            return request;
+                        })
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json.writeValueAsString(
+                                Map.of("client_name", "11", "redirect_uris", List.of(REDIRECT))))
+                        .exchange())
+                .hasStatus(HttpStatus.CREATED);
+
+        time.advance(Duration.ofHours(1));
+
+        register("Claude Code", REDIRECT);
     }
 
     @Test
