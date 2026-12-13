@@ -80,12 +80,8 @@ describe('serverReplier', () => {
   })
 
   it('tells the asker to wait when too many questions were sent', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn<typeof fetch>().mockResolvedValue(
-        new Response(null, { status: 429, headers: { 'Retry-After': '3600' } }),
-      ),
-    )
+    const limited = new Response(null, { status: 429, headers: { 'Retry-After': '3600' } })
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>().mockResolvedValue(limited))
 
     expect(await serverReplier({ text: 'VPN', context: null, history: [] }, vi.fn())).toEqual({
       kind: 'limited',
