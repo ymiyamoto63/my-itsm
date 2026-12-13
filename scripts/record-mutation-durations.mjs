@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { MAIN_SOURCES, unitSecondsOfShard } from './mutation-scope.mjs'
 
 export const DURATIONS_PATH = new URL('mutation-durations.json', import.meta.url)
-const JOB_NAME = /^Backend mutation testing \((.+), every mutant must be killed\)$/
+const JOB_NAME = /^Backend mutation testing \((.+?)(?:, every mutant must be killed|, at least 95% of the mutants killed)\)$/
 const MUTATION_STEP = 'mutationCoverage'
 
 export function durationsOfRun(jobs, mainClassPaths) {

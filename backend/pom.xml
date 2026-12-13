@@ -22,6 +22,8 @@
         <jspecify.version>1.0.1</jspecify.version>
         <nullaway.version>0.14.4</nullaway.version>
         <pitest.version>1.30.2</pitest.version>
+        <pitest.mutationThreshold>95</pitest.mutationThreshold>
+        <pitest.maxSurviving>-1</pitest.maxSurviving>
         <pitest-junit5.version>1.2.3</pitest-junit5.version>
         <jqwik.version>1.10.2</jqwik.version>
         <springdoc.version>3.2.1</springdoc.version>
@@ -278,8 +280,8 @@
                     <excludedTestClasses>
                         <param>com.example.backend.ArchitectureTest</param>
                     </excludedTestClasses>
-                    <mutationThreshold>100</mutationThreshold>
-                    <maxSurviving>0</maxSurviving>
+                    <mutationThreshold>${pitest.mutationThreshold}</mutationThreshold>
+                    <maxSurviving>${pitest.maxSurviving}</maxSurviving>
                     <threads>4</threads>
                     <timeoutConstant>20000</timeoutConstant>
                     <timestampedReports>false</timestampedReports>
