@@ -133,12 +133,10 @@ public class DigestClock {
         Set<ItServiceKey> closed = staff.role() == Role.AGENT ? handlers.closedTo(staff.id()) : Set.of();
         Set<TeamId> teamIds =
                 teams.findByMember(staff.id()).stream().map(Team::id).collect(Collectors.toSet());
-        List<ServiceRequest> assigned = setting.assigned() || setting.sla()
-                ? open(staff.id(), new AssigneeFilter(true, false, Set.of()), Set.of(), closed)
-                : List.of();
-        List<ServiceRequest> unassigned = (setting.teamUnassigned() || setting.sla()) && !teamIds.isEmpty()
-                ? open(staff.id(), new AssigneeFilter(false, true, Set.of()), teamIds, closed)
-                : List.of();
+        List<ServiceRequest> assigned = open(staff.id(), new AssigneeFilter(true, false, Set.of()), Set.of(), closed);
+        List<ServiceRequest> unassigned = teamIds.isEmpty()
+                ? List.of()
+                : open(staff.id(), new AssigneeFilter(false, true, Set.of()), teamIds, closed);
         List<ServiceRequest> both = new ArrayList<>(assigned);
         both.addAll(unassigned);
         Map<RequestKey, SlaMark> marks = marks(both);
@@ -210,9 +208,7 @@ public class DigestClock {
         Map<RequestKey, List<SlaClock>> clocks = meter.measure(found);
         return found.stream()
                 .collect(Collectors.toMap(
-                        ServiceRequest::key,
-                        request -> SlaMark.of(clocks.getOrDefault(request.key(), List.of())),
-                        (first, second) -> first));
+                        ServiceRequest::key, request -> SlaMark.of(clocks.getOrDefault(request.key(), List.of()))));
     }
 
     private static List<DigestLine> attention(List<ServiceRequest> found, Map<RequestKey, SlaMark> marks) {
