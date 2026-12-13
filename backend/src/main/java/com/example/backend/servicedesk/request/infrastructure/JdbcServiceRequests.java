@@ -61,7 +61,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Repository
 class JdbcServiceRequests implements ServiceRequests {
 
-    private static final String SELECT = """
+    private static final String SELECT = ApproverScope.within("""
             SELECT r.id, p.key AS service_key, r.number, r.request_type_id, r.request_type_name, r.work_category,
                    r.summary, r.details, r.answers, r.priority,
                    r.status_id, status.name AS status_name, status.category AS status_category,
@@ -93,21 +93,23 @@ class JdbcServiceRequests implements ServiceRequests {
                           JOIN organization_members rm ON rm.organization_id = ro.id
                           WHERE pm.user_id = rp.user_id AND rm.user_id = r.reporter_id)) AS participants,
                    (SELECT json_build_object(
-                               'approvers', (SELECT json_agg(json_build_object(
+                               'approvers', (SELECT COALESCE(json_agg(json_build_object(
                                                      'id', approver.id, 'displayName', approver.display_name)
-                                                     ORDER BY approver.display_name, approver.id)
+                                                     ORDER BY approver.display_name, approver.id), '[]')
                                              FROM request_approval_approvers ap
                                              JOIN users approver ON approver.id = ap.user_id
-                                             WHERE ap.approval_id = a.id),
+                                             WHERE ap.approval_id = a.id AND MAY_DECIDE(ap)),
                                'approvedBy', (SELECT COALESCE(json_agg(json_build_object(
                                                      'id', approver.id, 'displayName', approver.display_name)
                                                      ORDER BY ap.approved_at, approver.id), '[]')
                                               FROM request_approval_approvers ap
                                               JOIN users approver ON approver.id = ap.user_id
-                                              WHERE ap.approval_id = a.id AND ap.approved_at IS NOT NULL),
+                                              WHERE ap.approval_id = a.id AND ap.approved_at IS NOT NULL
+                                                AND MAY_DECIDE(ap)),
                                'voters', (SELECT COALESCE(json_agg(ap.decided_by), '[]')
                                           FROM request_approval_approvers ap
-                                          WHERE ap.approval_id = a.id AND ap.decided_by IS NOT NULL),
+                                          WHERE ap.approval_id = a.id AND ap.decided_by IS NOT NULL
+                                            AND MAY_DECIDE(ap)),
                                'delegations', (SELECT COALESCE(json_agg(json_build_object(
                                                      'delegator', d.user_id, 'id', delegate.id,
                                                      'displayName', delegate.display_name)
@@ -116,8 +118,11 @@ class JdbcServiceRequests implements ServiceRequests {
                                                JOIN approval_delegations d ON d.user_id = ap.user_id
                                                JOIN users delegate ON delegate.id = d.delegate_id
                                                WHERE ap.approval_id = a.id AND delegate.role <> 'CUSTOMER'
-                                                 AND delegate.deactivated_at IS NULL),
-                               'needed', a.approvals_needed,
+                                                 AND delegate.deactivated_at IS NULL
+                                                 AND MAY_DECIDE(ap)),
+                               'needed', LEAST(a.approvals_needed, (
+                                   SELECT count(*) FROM request_approval_approvers ap
+                                   WHERE ap.approval_id = a.id AND MAY_DECIDE(ap))),
                                'approved', json_build_object(
                                    'id', approved.id, 'name', approved.name, 'category', approved.category),
                                'declined', json_build_object(
@@ -138,7 +143,7 @@ class JdbcServiceRequests implements ServiceRequests {
             LEFT JOIN teams team ON team.id = r.team_id
             LEFT JOIN organizations shared ON shared.id = r.shared_with
             LEFT JOIN customer_companies shared_company ON shared_company.id = r.shared_with_company
-            """;
+            """);
 
     private static final String NEWEST_FIRST = " ORDER BY r.updated_at DESC, r.id DESC";
     private static final String PRIORITY_RANK = Arrays.stream(Priority.values())
@@ -371,25 +376,28 @@ class JdbcServiceRequests implements ServiceRequests {
 
     @Override
     public List<ServiceRequest> findAwaitingApproval(UserId approver) {
-        return jdbc.sql(SELECT + """
+        return jdbc.sql(ApproverScope.within(SELECT + """
                         WHERE EXISTS (
                             SELECT 1
                             FROM request_approvals a
                             JOIN request_approval_approvers ap ON ap.approval_id = a.id
                             WHERE a.request_id = r.id AND a.status_id = r.status_id AND ap.approved_at IS NULL
+                              AND MAY_DECIDE(ap)
                               AND NOT EXISTS (
                                   SELECT 1 FROM request_approval_approvers voted
-                                  WHERE voted.approval_id = a.id AND voted.decided_by = :approver)
+                                  WHERE voted.approval_id = a.id AND voted.decided_by = :approver
+                                    AND MAY_DECIDE(voted))
                               AND (ap.user_id = :approver OR (
                                   NOT EXISTS (
                                       SELECT 1 FROM request_approval_approvers own
-                                      WHERE own.approval_id = a.id AND own.user_id = :approver)
+                                      WHERE own.approval_id = a.id AND own.user_id = :approver
+                                        AND MAY_DECIDE(own))
                                   AND EXISTS (
                                       SELECT 1 FROM approval_delegations d
                                       JOIN users delegate ON delegate.id = d.delegate_id
                                       WHERE d.user_id = ap.user_id AND d.delegate_id = :approver
                                         AND delegate.role <> 'CUSTOMER' AND delegate.deactivated_at IS NULL))))
-                        """ + NEWEST_FIRST)
+                        """ + NEWEST_FIRST))
                 .param("approver", approver.value())
                 .query(this::map)
                 .list();
