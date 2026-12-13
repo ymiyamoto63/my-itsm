@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 
 public interface RequestActivities {
 
@@ -21,7 +22,7 @@ public interface RequestActivities {
 
     Optional<Activity> find(RequestId request, ActivityId id);
 
-    void replaceComment(ActivityId id, ActivityChange.Commented comment);
+    boolean replaceComment(ActivityId id, ActivityChange.Commented before, ActivityChange.Commented after);
 
-    boolean decideReply(ActivityId id, ReplyReview decided, Instant at);
+    boolean decideReply(ActivityId id, @Nullable Instant seenEditedAt, ReplyReview decided, Instant at);
 }

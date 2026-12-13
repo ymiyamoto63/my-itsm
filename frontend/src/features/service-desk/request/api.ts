@@ -252,14 +252,16 @@ export function useDecideReply(key: MaybeRefOrGetter<string>) {
       id,
       decision,
       reason,
+      editedAt,
     }: {
       id: string
       decision: ApprovalDecision
       reason: string | null
+      editedAt: string | null
     }) =>
       postJson(
         '/api/requests/{key}/comments/{id}/approval',
-        { decision, reason },
+        { decision, reason, editedAt },
         { path: { key: toValue(key), id } },
       ),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['requests'] }),

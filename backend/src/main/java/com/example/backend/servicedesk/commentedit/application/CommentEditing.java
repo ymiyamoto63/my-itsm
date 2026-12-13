@@ -9,6 +9,7 @@ import com.example.backend.servicedesk.request.domain.ActivityChange;
 import com.example.backend.servicedesk.request.domain.ActivityId;
 import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.shared.application.StaffOnly;
+import com.example.backend.shared.domain.ConflictException;
 import com.example.backend.shared.domain.ForbiddenException;
 import com.example.backend.shared.domain.NotFoundException;
 import java.time.Clock;
@@ -35,7 +36,7 @@ public class CommentEditing {
         if (!isAuthor(editor, activity)) {
             throw new ForbiddenException("only the author can edit a comment");
         }
-        activities.replaceComment(id, comment(activity).edited(body, clock.instant()));
+        replace(id, comment(activity), comment(activity).edited(body, clock.instant()));
     }
 
     @Transactional
@@ -44,7 +45,13 @@ public class CommentEditing {
         if (!isAuthor(user, activity) && user.role() != Role.ADMIN) {
             throw new ForbiddenException("only the author or an admin can delete a comment");
         }
-        activities.replaceComment(id, comment(activity).removed());
+        replace(id, comment(activity), comment(activity).removed());
+    }
+
+    private void replace(ActivityId id, ActivityChange.Commented before, ActivityChange.Commented after) {
+        if (!activities.replaceComment(id, before, after)) {
+            throw new ConflictException("the comment changed since it was read");
+        }
     }
 
     private Activity find(RequestKey key, ActivityId id) {
