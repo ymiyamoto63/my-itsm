@@ -16,6 +16,7 @@ class FilePreviewTest {
         assertThat(FilePreview.of("image/webp", "a.webp")).contains(FilePreview.IMAGE);
         assertThat(FilePreview.of("application/octet-stream", "a.md")).contains(FilePreview.TEXT);
         assertThat(FilePreview.of("application/octet-stream", ".csv")).contains(FilePreview.TEXT);
+        assertThat(FilePreview.of("application/octet-stream", ".txt")).contains(FilePreview.TEXT);
         assertThat(FilePreview.of("text/csv", "a.csv")).contains(FilePreview.TEXT);
         assertThat(FilePreview.of("Text/Plain; charset=Shift_JIS", "a")).contains(FilePreview.TEXT);
         assertThat(FilePreview.of("", "a.png")).contains(FilePreview.IMAGE);

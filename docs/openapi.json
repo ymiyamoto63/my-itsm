@@ -216,7 +216,7 @@
     },
     "/api/account/tokens" : {
       "get" : {
-        "operationId" : "list_22",
+        "operationId" : "list_21",
         "responses" : {
           "200" : {
             "content" : {
@@ -437,7 +437,7 @@
     },
     "/api/announcements" : {
       "get" : {
-        "operationId" : "list_21",
+        "operationId" : "list_20",
         "responses" : {
           "200" : {
             "content" : {
@@ -616,7 +616,7 @@
     },
     "/api/asset-types" : {
       "get" : {
-        "operationId" : "list_20",
+        "operationId" : "list_19",
         "responses" : {
           "200" : {
             "content" : {
@@ -966,7 +966,7 @@
     },
     "/api/assets/{id}/relations" : {
       "get" : {
-        "operationId" : "list_19",
+        "operationId" : "list_18",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1199,7 +1199,7 @@
     },
     "/api/attachments/{id}" : {
       "get" : {
-        "operationId" : "download_2",
+        "operationId" : "download_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -1381,7 +1381,7 @@
         "tags" : [ "change-freeze-controller" ]
       },
       "post" : {
-        "operationId" : "add_6",
+        "operationId" : "add_5",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1629,7 +1629,7 @@
     },
     "/api/customer-companies" : {
       "get" : {
-        "operationId" : "list_18",
+        "operationId" : "list_17",
         "responses" : {
           "200" : {
             "content" : {
@@ -2294,147 +2294,6 @@
           }
         },
         "tags" : [ "department-controller" ]
-      }
-    },
-    "/api/departments/{id}/documents" : {
-      "get" : {
-        "operationId" : "list_17",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "type" : "array",
-                  "items" : {
-                    "$ref" : "#/components/schemas/com.example.backend.platform.department.web.DepartmentDocumentController.DocumentResponse"
-                  }
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "department-document-controller" ]
-      },
-      "post" : {
-        "operationId" : "add_5",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        }, {
-          "in" : "query",
-          "name" : "title",
-          "required" : false,
-          "schema" : {
-            "type" : "string",
-            "default" : ""
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "type" : "object",
-                "properties" : {
-                  "file" : {
-                    "type" : "string",
-                    "format" : "binary"
-                  }
-                },
-                "required" : [ "file" ]
-              }
-            }
-          }
-        },
-        "responses" : {
-          "201" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/com.example.backend.platform.department.web.DepartmentDocumentController.DocumentResponse"
-                }
-              }
-            },
-            "description" : "Created"
-          }
-        },
-        "tags" : [ "department-document-controller" ]
-      }
-    },
-    "/api/departments/{id}/documents/{documentId}" : {
-      "delete" : {
-        "operationId" : "delete_16",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        }, {
-          "in" : "path",
-          "name" : "documentId",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        } ],
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
-          }
-        },
-        "tags" : [ "department-document-controller" ]
-      },
-      "get" : {
-        "operationId" : "download_1",
-        "parameters" : [ {
-          "in" : "path",
-          "name" : "id",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        }, {
-          "in" : "path",
-          "name" : "documentId",
-          "required" : true,
-          "schema" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        } ],
-        "responses" : {
-          "200" : {
-            "content" : {
-              "*/*" : {
-                "schema" : {
-                  "type" : "string",
-                  "format" : "byte"
-                }
-              }
-            },
-            "description" : "OK"
-          }
-        },
-        "tags" : [ "department-document-controller" ]
       }
     },
     "/api/departments/{id}/escalation" : {
@@ -5982,7 +5841,7 @@
     },
     "/api/service-catalog" : {
       "get" : {
-        "operationId" : "list_27",
+        "operationId" : "list_26",
         "responses" : {
           "200" : {
             "content" : {
@@ -6733,7 +6592,7 @@
     },
     "/api/services/{key}/alert-integrations/{id}" : {
       "delete" : {
-        "operationId" : "delete_18",
+        "operationId" : "delete_17",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -6760,7 +6619,7 @@
     },
     "/api/services/{key}/alerts" : {
       "get" : {
-        "operationId" : "list_26",
+        "operationId" : "list_25",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -7311,7 +7170,7 @@
     },
     "/api/services/{key}/customer-notices" : {
       "get" : {
-        "operationId" : "list_25",
+        "operationId" : "list_24",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -7729,7 +7588,7 @@
     },
     "/api/services/{key}/plan-slas" : {
       "get" : {
-        "operationId" : "list_24",
+        "operationId" : "list_23",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -8755,7 +8614,7 @@
     },
     "/api/services/{key}/teams" : {
       "get" : {
-        "operationId" : "list_23",
+        "operationId" : "list_22",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -8847,7 +8706,7 @@
     },
     "/api/services/{key}/webhooks/{id}" : {
       "delete" : {
-        "operationId" : "delete_17",
+        "operationId" : "delete_16",
         "parameters" : [ {
           "in" : "path",
           "name" : "key",
@@ -10073,7 +9932,7 @@
         "properties" : {
           "action" : {
             "type" : "string",
-            "enum" : [ "USER_INVITED", "ACCOUNT_CHANGED", "ASSISTANT_CHANGED", "SERVICE_DESK_RENAMED", "BRAND_COLOR_CHANGED", "LOGO_CHANGED", "LOGO_REMOVED", "CUSTOMER_COMPANY_CREATED", "CUSTOMER_COMPANY_RENAMED", "CUSTOMER_COMPANY_DELETED", "DEPARTMENT_CREATED", "DEPARTMENT_CHANGED", "DEPARTMENT_DELETED", "DEPARTMENT_DOCUMENT_ADDED", "DEPARTMENT_DOCUMENT_DELETED", "ORGANIZATION_CREATED", "ORGANIZATION_RENAMED", "ORGANIZATION_DELETED", "ORGANIZATION_MOVED", "ORGANIZATION_MEMBER_ADDED", "ORGANIZATION_MEMBER_REMOVED", "SERVICE_CREATED", "SERVICE_DETAILS_CHANGED", "PORTAL_CHANGED", "CALENDAR_CHANGED", "REQUEST_TYPE_CREATED", "REQUEST_TYPE_CHANGED", "REQUEST_TYPE_DELETED", "EMAIL_CHANNEL_CHANGED", "EMAIL_CHANNEL_DELETED", "WEBHOOK_CREATED", "WEBHOOK_DELETED", "ON_CALL_CHANGED", "ON_CALL_DELETED", "ALERT_INTEGRATION_CREATED", "ALERT_INTEGRATION_DELETED", "ESCALATION_CHANGED", "TEAM_CREATED", "TEAM_CHANGED", "TEAM_DELETED", "STAFF_FIELDS_CHANGED", "SLA_METRICS_CHANGED", "WORKFLOW_CHANGED", "SLA_GOALS_CHANGED", "CUSTOMER_NOTICE_CHANGED", "CUSTOMER_NOTICE_RESET", "AUTOMATION_RULE_CREATED", "AUTOMATION_RULE_CHANGED", "AUTOMATION_RULE_DELETED", "ASSET_TYPE_CREATED", "ASSET_TYPE_CHANGED", "ASSET_TYPE_DELETED", "ANNOUNCEMENT_CREATED", "ANNOUNCEMENT_CHANGED", "ANNOUNCEMENT_DELETED", "ANNOUNCEMENT_NOTIFIED", "SERVICE_CHANGED", "CONTRACT_CREATED", "CONTRACT_CHANGED", "CONTRACT_DELETED", "PAST_REQUESTS_IMPORTED", "MONTHLY_REPORT_CHANGED", "CHANGE_FREEZE_ADDED", "CHANGE_FREEZE_REMOVED", "VENDOR_ADDED", "VENDOR_CHANGED", "VENDOR_REMOVED", "RECURRING_WORK_ADDED", "RECURRING_WORK_CHANGED", "RECURRING_WORK_REMOVED", "MAINTENANCE_WINDOWS_CHANGED", "RETENTION_CHANGED", "LEGAL_HOLD_PLACED", "LEGAL_HOLD_LIFTED", "DATA_PURGED" ]
+            "enum" : [ "USER_INVITED", "ACCOUNT_CHANGED", "ASSISTANT_CHANGED", "SERVICE_DESK_RENAMED", "BRAND_COLOR_CHANGED", "LOGO_CHANGED", "LOGO_REMOVED", "CUSTOMER_COMPANY_CREATED", "CUSTOMER_COMPANY_RENAMED", "CUSTOMER_COMPANY_DELETED", "DEPARTMENT_CREATED", "DEPARTMENT_CHANGED", "DEPARTMENT_DELETED", "ORGANIZATION_CREATED", "ORGANIZATION_RENAMED", "ORGANIZATION_DELETED", "ORGANIZATION_MOVED", "ORGANIZATION_MEMBER_ADDED", "ORGANIZATION_MEMBER_REMOVED", "SERVICE_CREATED", "SERVICE_DETAILS_CHANGED", "PORTAL_CHANGED", "CALENDAR_CHANGED", "REQUEST_TYPE_CREATED", "REQUEST_TYPE_CHANGED", "REQUEST_TYPE_DELETED", "EMAIL_CHANNEL_CHANGED", "EMAIL_CHANNEL_DELETED", "WEBHOOK_CREATED", "WEBHOOK_DELETED", "ON_CALL_CHANGED", "ON_CALL_DELETED", "ALERT_INTEGRATION_CREATED", "ALERT_INTEGRATION_DELETED", "ESCALATION_CHANGED", "TEAM_CREATED", "TEAM_CHANGED", "TEAM_DELETED", "STAFF_FIELDS_CHANGED", "SLA_METRICS_CHANGED", "WORKFLOW_CHANGED", "SLA_GOALS_CHANGED", "CUSTOMER_NOTICE_CHANGED", "CUSTOMER_NOTICE_RESET", "AUTOMATION_RULE_CREATED", "AUTOMATION_RULE_CHANGED", "AUTOMATION_RULE_DELETED", "ASSET_TYPE_CREATED", "ASSET_TYPE_CHANGED", "ASSET_TYPE_DELETED", "ANNOUNCEMENT_CREATED", "ANNOUNCEMENT_CHANGED", "ANNOUNCEMENT_DELETED", "ANNOUNCEMENT_NOTIFIED", "SERVICE_CHANGED", "CONTRACT_CREATED", "CONTRACT_CHANGED", "CONTRACT_DELETED", "PAST_REQUESTS_IMPORTED", "MONTHLY_REPORT_CHANGED", "CHANGE_FREEZE_ADDED", "CHANGE_FREEZE_REMOVED", "VENDOR_ADDED", "VENDOR_CHANGED", "VENDOR_REMOVED", "RECURRING_WORK_ADDED", "RECURRING_WORK_CHANGED", "RECURRING_WORK_REMOVED", "MAINTENANCE_WINDOWS_CHANGED", "RETENTION_CHANGED", "LEGAL_HOLD_PLACED", "LEGAL_HOLD_LIFTED", "DATA_PURGED" ]
           },
           "actor" : {
             "$ref" : "#/components/schemas/com.example.backend.analytics.audit.web.AuditLogController.ActorResponse"
@@ -12776,39 +12635,6 @@
           }
         },
         "required" : [ "displayName", "id", "role" ]
-      },
-      "com.example.backend.platform.department.web.DepartmentDocumentController.DocumentResponse" : {
-        "type" : "object",
-        "properties" : {
-          "contentType" : {
-            "type" : "string"
-          },
-          "fileName" : {
-            "type" : "string"
-          },
-          "id" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "readable" : {
-            "type" : "boolean"
-          },
-          "size" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "title" : {
-            "type" : "string"
-          },
-          "uploadedAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "uploadedBy" : {
-            "type" : [ "string", "null" ]
-          }
-        },
-        "required" : [ "contentType", "fileName", "id", "readable", "size", "title", "uploadedAt" ]
       },
       "com.example.backend.platform.identity.web.AccountController.NameBody" : {
         "type" : "object",

@@ -15,9 +15,11 @@ import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.example.backend.servicedesk.servicefile.application.ServiceFiles;
 import com.example.backend.servicedesk.servicefile.domain.FileKind;
 import com.example.backend.servicedesk.servicefile.domain.FileState;
+import com.example.backend.servicedesk.servicefile.domain.FoundServiceFile;
 import com.example.backend.servicedesk.servicefile.domain.ServiceFile;
 import com.example.backend.servicedesk.servicefile.domain.ServiceFileDraft;
 import com.example.backend.servicedesk.servicefile.domain.ServiceFileId;
+import com.example.backend.shared.domain.SearchTerms;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
@@ -28,6 +30,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -89,6 +93,7 @@ class JdbcServiceFiles implements ServiceFiles {
             ServiceFileDraft draft,
             AttachmentFile file,
             UserId uploader,
+            String text,
             FileState state,
             @Nullable RequestId approvalRequest) {
         Attachment attachment = file.attachment();
@@ -96,10 +101,10 @@ class JdbcServiceFiles implements ServiceFiles {
         UUID id = UUID.randomUUID();
         jdbc.sql("""
                         INSERT INTO service_files
-                            (id, service_id, title, kind, file_name, content_type, size, content, audience, state,
-                             approval_request_id, uploader_id, expires_at)
-                        VALUES (:id, :itService, :title, :kind, :fileName, :contentType, :size, :content, :audience,
-                                :state, :request, :uploader, :expiresAt)
+                            (id, service_id, title, kind, file_name, content_type, size, content, text_content, audience,
+                             state, approval_request_id, uploader_id, expires_at)
+                        VALUES (:id, :itService, :title, :kind, :fileName, :contentType, :size, :content, :text,
+                                :audience, :state, :request, :uploader, :expiresAt)
                         """)
                 .param("id", id)
                 .param("itService", itService.value())
@@ -109,6 +114,7 @@ class JdbcServiceFiles implements ServiceFiles {
                 .param("contentType", attachment.contentType())
                 .param("size", attachment.size())
                 .param("content", file.content())
+                .param("text", text)
                 .param("audience", draft.readership().audience().name())
                 .param("state", state.name())
                 .param("request", approvalRequest == null ? null : approvalRequest.value(), Types.OTHER)
@@ -132,6 +138,42 @@ class JdbcServiceFiles implements ServiceFiles {
                     .update();
         }
         return find(itService, new ServiceFileId(id)).orElseThrow();
+    }
+
+    @Override
+    public List<FoundServiceFile> searchPublished(SearchTerms terms, Instant now, int limit) {
+        List<String> words = terms.terms();
+        String matchesEveryTerm = IntStream.range(0, words.size())
+                .mapToObj(i -> " AND (" + matches("f.title", i) + " OR " + matches("f.file_name", i) + " OR "
+                        + matches("f.text_content", i) + ")")
+                .collect(Collectors.joining());
+        JdbcClient.StatementSpec statement = jdbc.sql(SELECT.replace(
+                                "SELECT f.id,",
+                                "SELECT s.key AS service_key, s.name AS service_name, f.text_content, f.id,")
+                        + "JOIN services s ON s.id = f.service_id WHERE f.state = :published"
+                        + " AND (f.expires_at IS NULL OR f.expires_at > :now)" + matchesEveryTerm
+                        + " ORDER BY f.uploaded_at DESC, f.id DESC LIMIT :limit")
+                .param("published", FileState.PUBLISHED.name())
+                .param("now", OffsetDateTime.ofInstant(now, ZoneOffset.UTC))
+                .param("limit", limit);
+        for (int i = 0; i < words.size(); i++) {
+            statement = statement.param("term" + i, "%" + escapeLike(words.get(i)) + "%");
+        }
+        return statement
+                .query((rs, rowNum) -> new FoundServiceFile(
+                        file(rs, rowNum),
+                        new ItServiceKey(rs.getString("service_key")),
+                        rs.getString("service_name"),
+                        rs.getString("text_content")))
+                .list();
+    }
+
+    private static String matches(String column, int term) {
+        return "lower(normalize(" + column + ", NFKC)) LIKE :term" + term + " ESCAPE '\\'";
+    }
+
+    private static String escapeLike(String term) {
+        return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
     @Override

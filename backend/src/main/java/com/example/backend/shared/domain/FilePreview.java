@@ -71,10 +71,10 @@ public enum FilePreview {
         if (this != TEXT) {
             return content;
         }
-        return decoded(content).getBytes(StandardCharsets.UTF_8);
+        return text(content).getBytes(StandardCharsets.UTF_8);
     }
 
-    private static String decoded(byte[] content) {
+    public static String text(byte[] content) {
         try {
             return StandardCharsets.UTF_8
                     .newDecoder()

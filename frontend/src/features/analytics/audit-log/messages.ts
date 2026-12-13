@@ -24,8 +24,6 @@ export const auditLogMessages = {
       DEPARTMENT_CREATED: '主管部を追加',
       DEPARTMENT_CHANGED: '主管部を変更',
       DEPARTMENT_DELETED: '主管部を削除',
-      DEPARTMENT_DOCUMENT_ADDED: '主管部の資料を追加',
-      DEPARTMENT_DOCUMENT_DELETED: '主管部の資料を削除',
       CUSTOMER_COMPANY_CREATED: '顧客企業を追加',
       CUSTOMER_COMPANY_RENAMED: '顧客企業の名前を変更',
       CUSTOMER_COMPANY_DELETED: '顧客企業を削除',
