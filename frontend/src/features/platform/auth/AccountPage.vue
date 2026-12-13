@@ -8,6 +8,7 @@ import { useApiTokens } from './api-tokens'
 import { passwordMinLength, passwordProblem, useChangePassword } from './account-setup'
 import { isStaff, useCurrentUser, useRename } from './current-user'
 import AppPage from '@/shared/ui/AppPage.vue'
+import { DigestCard } from '@/features/service-desk/digest'
 
 const { t } = useI18n()
 const { data: user } = useCurrentUser()
@@ -191,6 +192,7 @@ function savePassword() {
         </div>
       </form>
 
+      <DigestCard v-if="isStaff(user.role)" />
       <ApiTokensPanel v-if="isStaff(user.role)" />
       <details
         v-else

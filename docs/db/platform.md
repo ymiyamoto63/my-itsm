@@ -335,6 +335,7 @@ erDiagram
 | 割り当て方 | `assignment` | `MANUAL` (手動)・`ROUND_ROBIN` (順番)・`FEWEST_OPEN` (未解決が最も少ない人) |
 | 最後に割り当てた人 | `last_assigned_id` | 順番の割り当てで次の人を決めるのに使う |
 | 主管部 | `department_id` | チームを持つ主管部。主管部のすべてのサービスの依頼に付けられる |
+| まとめの宛先 | `digest_address` | 空でなければ、主管部の営業日の 8:30 からの 1 時間に、チームの未割り当てと SLA の期限を過ぎた・近い依頼の一覧を送る。メーリングリストでもよい。254 文字まで |
 
 ### チームのメンバー (`team_members`)
 
@@ -1025,12 +1026,14 @@ erDiagram
 | 3 | `assignment` | 割り当て方 | `text` | NOT NULL | `'MANUAL'::text` |  |
 | 4 | `last_assigned_id` | 最後に割り当てた人 | `uuid` | NULL |  | FK |
 | 5 | `department_id` | 主管部 | `uuid` | NOT NULL |  | FK, UQ |
+| 6 | `digest_address` | まとめの宛先 | `text` | NULL |  |  |
 
 制約
 
 | 名前 | 種類 | 参照先 | 定義 |
 | --- | --- | --- | --- |
 | `teams_assignment_is_known` | 検査 |  | `CHECK ((assignment = ANY (ARRAY['MANUAL'::text, 'ROUND_ROBIN'::text, 'FEWEST_OPEN'::text])))` |
+| `teams_digest_address_fits` | 検査 |  | `CHECK (((char_length(digest_address) >= 3) AND (char_length(digest_address) <= 254)))` |
 | `teams_department_id_fkey` | 外部キー | [`departments`](#departments) | `FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE CASCADE` |
 | `teams_last_assigned_id_fkey` | 外部キー | [`users`](#users) | `FOREIGN KEY (last_assigned_id) REFERENCES users(id) ON DELETE SET NULL (last_assigned_id)` |
 | `teams_pkey` | 主キー |  | `PRIMARY KEY (id)` |

@@ -3,7 +3,7 @@ import { ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { HttpError } from '@/shared/api/http'
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '@/shared/ui/classes'
-import { assignmentMethods, TEAM_NAME_LIMIT, type TeamBody } from './api'
+import { assignmentMethods, TEAM_DIGEST_ADDRESS_LIMIT, TEAM_NAME_LIMIT, type TeamBody } from './api'
 
 const props = defineProps<{
   members: readonly { id: string; displayName: string }[]
@@ -18,6 +18,7 @@ const id = useId()
 const name = ref(props.initial.name)
 const memberIds = ref<string[]>([...props.initial.memberIds])
 const assignment = ref(props.initial.assignment)
+const digestAddress = ref(props.initial.digestAddress ?? '')
 
 function save() {
   if (name.value.trim() === '') return
@@ -25,6 +26,7 @@ function save() {
     name: name.value,
     memberIds: memberIds.value,
     assignment: assignment.value,
+    digestAddress: digestAddress.value.trim() === '' ? null : digestAddress.value.trim(),
   })
 }
 </script>
@@ -61,6 +63,19 @@ function save() {
         </option>
       </select>
       <p class="text-xs text-muted">{{ t('team.assignmentHint') }}</p>
+    </div>
+    <div class="space-y-1.5">
+      <label :for="`${id}-digest`" class="block text-sm font-medium">
+        {{ t('team.digestAddress') }}
+      </label>
+      <input
+        :id="`${id}-digest`"
+        v-model="digestAddress"
+        type="email"
+        :maxlength="TEAM_DIGEST_ADDRESS_LIMIT"
+        :class="inputClass"
+      />
+      <p class="text-xs text-muted">{{ t('team.digestAddressHint') }}</p>
     </div>
     <p v-if="error" role="alert" class="text-sm text-danger">
       {{

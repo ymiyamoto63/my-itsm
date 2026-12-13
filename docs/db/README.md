@@ -31,7 +31,7 @@ my-itsm が保存するデータの設計書。表をドメインに分け、ド
 | サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、sla など) が持つ。 | 34 | [servicedesk.md](servicedesk.md) |
 | ITSM (`itsm`) | 重大インシデント・問題・変更として扱う依頼に付ける記録、依頼の影響するサービス、変更の凍結期間、顧客企業ごとのメンテナンスの時間帯。バックエンドの `itsm` グループの機能 (majorincident、problem、change、affectedservice、requestannouncement、maintenancewindow) が持つ。 | 7 | [itsm.md](itsm.md) |
 | 当番とアラート (`alerting`) | 監視ツールからのアラートを受け、オンコールの当番に知らせ、応答がなければエスカレーションする。バックエンドの `alerting` グループの機能 (alert、oncall) が持つ。 | 7 | [alerting.md](alerting.md) |
-| 自動化と連携 (`integration`) | メールや Webhook による依頼の受付、お客様への通知、自動化のルール、AI アシスタントへの同期の記録。バックエンドの `integration` グループの機能 (intake、notification、automation、assistant) が持つ。 | 6 | [integration.md](integration.md) |
+| 自動化と連携 (`integration`) | メールや Webhook による依頼の受付、お客様への通知、自動化のルール、AI アシスタントへの同期の記録、毎朝のまとめの設定。バックエンドの `integration` グループの機能 (intake、notification、automation、assistant、digest) が持つ。 | 8 | [integration.md](integration.md) |
 | 分析と監査 (`analytics`) | 作業時間の記録、管理者の設定変更の監査ログ、顧客企業への月次の報告の送り先。バックエンドの `analytics` グループの機能 (worklog、audit、monthlyreport) が持つ。 | 4 | [analytics.md](analytics.md) |
 
 ## ドメインの間の参照
@@ -58,7 +58,7 @@ flowchart LR
     itsm -->|5| servicedesk
     alerting -->|10| platform
     alerting -->|1| servicedesk
-    integration -->|2| platform
+    integration -->|4| platform
     integration -->|1| servicedesk
     analytics -->|4| platform
     analytics -->|1| servicedesk
@@ -70,10 +70,10 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V153__move_department_documents_to_service_files.sql` |
-| 表の数 | 100 |
-| 列の数 | 535 |
-| 外部キーの数 | 173 |
+| 最新のマイグレーション | `V154__move_department_documents_to_service_files.sql` |
+| 表の数 | 102 |
+| 列の数 | 544 |
+| 外部キーの数 | 175 |
 
 ## 表の一覧
 
@@ -169,8 +169,10 @@ flowchart LR
 | [`services`](platform.md#services) | サービス | `platform` | サービス | `V105__rename_support_desks_to_services.sql` |
 | [`sla_metric_goals`](servicedesk.md#sla_metric_goals) | SLA の指標の目標 | `servicedesk` | SLA | `V61__create_sla_metrics.sql` |
 | [`sla_metrics`](servicedesk.md#sla_metrics) | SLA の指標 | `servicedesk` | SLA | `V61__create_sla_metrics.sql` |
+| [`staff_digests`](integration.md#staff_digests) | スタッフの毎朝のまとめ | `integration` | 毎朝のまとめ | `V153__add_digests.sql` |
 | [`staff_field_values`](servicedesk.md#staff_field_values) | スタッフ用の項目の値 | `servicedesk` | スタッフ用の項目とタスク | `V50__create_staff_fields.sql` |
 | [`staff_fields`](servicedesk.md#staff_fields) | スタッフ用の項目 | `servicedesk` | スタッフ用の項目とタスク | `V50__create_staff_fields.sql` |
+| [`team_digests`](integration.md#team_digests) | チームの毎朝のまとめ | `integration` | 毎朝のまとめ | `V153__add_digests.sql` |
 | [`team_members`](platform.md#team_members) | チームのメンバー | `platform` | チーム | `V47__create_teams.sql` |
 | [`teams`](platform.md#teams) | チーム | `platform` | チーム | `V47__create_teams.sql` |
 | [`users`](platform.md#users) | 利用者 | `platform` | 利用者と組織 | `V2__create_users.sql` |

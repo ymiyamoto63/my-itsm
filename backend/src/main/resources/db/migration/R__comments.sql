@@ -633,3 +633,14 @@ COMMENT ON COLUMN recurring_works.ends_on IS '終了日: 空なら終わらな�
 COMMENT ON COLUMN recurring_works.holiday_policy IS '休みの日の扱い: KEEP (そのまま作る)、SKIP (作らない)、BEFORE (前の営業日)、AFTER (次の営業日)。営業日は主管部のカレンダーで決める';
 COMMENT ON COLUMN recurring_works.enabled IS '有効: 止めると作らない';
 COMMENT ON COLUMN recurring_works.next_run_at IS '次に作る日時: 止めたときと、終了日を過ぎたときは空';
+COMMENT ON TABLE staff_digests IS 'スタッフの毎朝のまとめ: 毎朝のまとめを受け取ると決めたスタッフの設定。行が無ければ受け取らない。利用者を消すと消える。';
+COMMENT ON COLUMN staff_digests.user_id IS 'スタッフ';
+COMMENT ON COLUMN staff_digests.send_at IS '送る時刻: 日本時間。この時刻から 1 時間の間に送る';
+COMMENT ON COLUMN staff_digests.assigned IS '自分の担当: 自分が担当者の未完了の依頼を含めるか';
+COMMENT ON COLUMN staff_digests.team_unassigned IS 'チームの未割り当て: 自分のチームの、担当者のいない未完了の依頼を含めるか';
+COMMENT ON COLUMN staff_digests.sla IS 'SLA の期限: 上の 2 つのうち SLA の期限を過ぎた・近い依頼を先頭の欄に分けるか。3 つのうち 1 つ以上は真';
+COMMENT ON COLUMN staff_digests.sent_on IS '送った日: 最後にまとめを確かめた日 (日本時間)。同じ日に 2 度送らないために使う。0 件で送らなかった日も入る';
+COMMENT ON TABLE team_digests IS 'チームの毎朝のまとめ: チームのまとめの宛先 (teams.digest_address) に送った日。チームを消すと消える。';
+COMMENT ON COLUMN team_digests.team_id IS 'チーム';
+COMMENT ON COLUMN team_digests.sent_on IS '送った日: 最後にまとめを確かめた日 (日本時間)。0 件で送らなかった日も入る';
+COMMENT ON COLUMN teams.digest_address IS 'まとめの宛先: 空でなければ、主管部の営業日の 8:30 からの 1 時間に、チームの未割り当てと SLA の期限を過ぎた・近い依頼の一覧を送る。メーリングリストでもよい。254 文字まで';
