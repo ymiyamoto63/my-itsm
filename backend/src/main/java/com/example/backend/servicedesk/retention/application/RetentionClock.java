@@ -57,6 +57,7 @@ public class RetentionClock {
     }
 
     private void purge(AppliedPolicy applied) {
+        purges.waitForHoldsBeingPlaced();
         Instant now = clock.instant();
         PurgeCutoffs cutoffs =
                 applied.policy().cutoffs(now, BusinessCalendar.standard().zone());
