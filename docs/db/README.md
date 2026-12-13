@@ -70,7 +70,7 @@ flowchart LR
 | --- | --- |
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
-| 最新のマイグレーション | `V155__move_department_documents_to_service_files.sql` |
+| 最新のマイグレーション | `V1__init.sql` |
 | 表の数 | 102 |
 | 列の数 | 544 |
 | 外部キーの数 | 175 |
@@ -79,105 +79,105 @@ flowchart LR
 
 | 表 | 論理名 | ドメイン | 主題領域 | 作成したマイグレーション |
 | --- | --- | --- | --- | --- |
-| [`activity_mentions`](servicedesk.md#activity_mentions) | メンション | `servicedesk` | 依頼 | `V44__create_activity_mentions.sql` |
-| [`alert_escalations`](alerting.md#alert_escalations) | アラートのエスカレーション | `alerting` | アラート | `V39__create_escalation_steps.sql` |
-| [`alert_integrations`](alerting.md#alert_integrations) | アラートの連携 | `alerting` | アラート | `V38__create_alerts.sql` |
-| [`alerts`](alerting.md#alerts) | アラート | `alerting` | アラート | `V38__create_alerts.sql` |
-| [`announcement_customers`](selfservice.md#announcement_customers) | お知らせの顧客 | `selfservice` | お知らせ | `V114__add_announcement_customers.sql` |
-| [`announcements`](selfservice.md#announcements) | お知らせ | `selfservice` | お知らせ | `V52__create_announcements.sql` |
-| [`api_tokens`](platform.md#api_tokens) | API トークン | `platform` | 利用者と組織 | `V33__create_api_tokens.sql` |
-| [`approval_delegations`](servicedesk.md#approval_delegations) | 承認の代理 | `servicedesk` | 承認 | `V134__add_approval_delegations.sql` |
-| [`article_customers`](selfservice.md#article_customers) | 記事の顧客 | `selfservice` | ナレッジ | `V117__add_article_audiences.sql` |
-| [`article_feedback`](selfservice.md#article_feedback) | 記事の評価 | `selfservice` | ナレッジ | `V15__create_article_feedback.sql` |
-| [`article_thumbnails`](selfservice.md#article_thumbnails) | 記事のサムネイル | `selfservice` | ナレッジ | `V21__create_article_thumbnails.sql` |
-| [`articles`](selfservice.md#articles) | 記事 | `selfservice` | ナレッジ | `V14__create_articles.sql` |
-| [`asset_relations`](configuration.md#asset_relations) | 資産の関係 | `configuration` | 資産 | `V81__create_asset_relations.sql` |
-| [`asset_types`](configuration.md#asset_types) | 資産の種類 | `configuration` | 資産 | `V20__create_assets.sql` |
-| [`assets`](configuration.md#assets) | 資産 | `configuration` | 資産 | `V20__create_assets.sql` |
-| [`assistant_settings`](integration.md#assistant_settings) | AI アシスタントの設定 | `integration` | AI アシスタントの設定 | `V120__add_assistant_settings.sql` |
-| [`attachments`](servicedesk.md#attachments) | 添付ファイル | `servicedesk` | 依頼 | `V35__create_attachments.sql` |
-| [`audit_entries`](analytics.md#audit_entries) | 監査ログ | `analytics` | 監査ログ | `V31__create_audit_entries.sql` |
-| [`automation_rules`](integration.md#automation_rules) | 自動化のルール | `integration` | 自動化 | `V16__create_automation_rules.sql` |
-| [`automation_runs`](integration.md#automation_runs) | 自動化の実行記録 | `integration` | 自動化 | `V16__create_automation_rules.sql` |
-| [`branding`](platform.md#branding) | サービスデスクの設定 | `platform` | 利用者と組織 | `V86__serve_every_customer_from_one_service_desk.sql` |
-| [`change_freezes`](itsm.md#change_freezes) | 変更の凍結期間 | `itsm` | 変更の凍結期間 | `V140__add_change_freezes.sql` |
-| [`change_records`](itsm.md#change_records) | 変更の記録 | `itsm` | 重大インシデント・問題・変更 | `V69__add_change_records.sql` |
-| [`contract_options`](configuration.md#contract_options) | 契約で足したオプション | `configuration` | サービスと契約 | `V94__choose_plans_in_contracts.sql` |
-| [`contracts`](configuration.md#contracts) | 契約 | `configuration` | サービスと契約 | `V89__add_contracts.sql` |
-| [`customer_companies`](platform.md#customer_companies) | 顧客企業 | `platform` | 利用者と組織 | `V88__add_customer_companies.sql` |
-| [`customer_notice_templates`](integration.md#customer_notice_templates) | お客様への通知のテンプレート | `integration` | お客様への通知 | `V26__create_customer_notice_templates.sql` |
-| [`department_calendars`](platform.md#department_calendars) | 営業カレンダー | `platform` | 営業時間 | `V106__move_business_calendars_to_departments.sql` |
-| [`department_holidays`](platform.md#department_holidays) | 休日 | `platform` | 営業時間 | `V106__move_business_calendars_to_departments.sql` |
-| [`department_members`](platform.md#department_members) | 主管部の所属者 | `platform` | 主管部 | `V99__add_departments.sql` |
-| [`department_working_hours`](platform.md#department_working_hours) | 営業時間 | `platform` | 営業時間 | `V106__move_business_calendars_to_departments.sql` |
-| [`departments`](platform.md#departments) | 主管部 | `platform` | 主管部 | `V99__add_departments.sql` |
-| [`escalation_steps`](alerting.md#escalation_steps) | エスカレーションの手順 | `alerting` | アラート | `V39__create_escalation_steps.sql` |
-| [`legal_holds`](servicedesk.md#legal_holds) | 削除の保留 | `servicedesk` | 保存期間と削除の保留 | `V143__add_retention.sql` |
-| [`limited_attempts`](platform.md#limited_attempts) | 回数を制限する試行 | `platform` | 利用者と組織 | `V126__create_limited_attempts.sql` |
-| [`logos`](platform.md#logos) | ロゴ | `platform` | 利用者と組織 | `V86__serve_every_customer_from_one_service_desk.sql` |
-| [`maintenance_windows`](itsm.md#maintenance_windows) | メンテナンスの時間帯 | `itsm` | メンテナンスの時間帯 | `V141__add_maintenance_windows.sql` |
-| [`major_incidents`](itsm.md#major_incidents) | 重大インシデント | `itsm` | 重大インシデント・問題・変更 | `V55__create_major_incidents.sql` |
-| [`monthly_report_recipients`](analytics.md#monthly_report_recipients) | 月次の報告の送り先 | `analytics` | 月次の報告 | `V136__add_monthly_reports.sql` |
-| [`monthly_reports`](analytics.md#monthly_reports) | 月次の報告 | `analytics` | 月次の報告 | `V136__add_monthly_reports.sql` |
-| [`oauth_clients`](platform.md#oauth_clients) | MCP のクライアント | `platform` | 利用者と組織 | `V122__create_oauth_clients.sql` |
-| [`oauth_codes`](platform.md#oauth_codes) | 認可コード | `platform` | 利用者と組織 | `V122__create_oauth_clients.sql` |
-| [`on_call_members`](alerting.md#on_call_members) | オンコールのメンバー | `alerting` | オンコール | `V37__create_on_call_rotations.sql` |
-| [`on_call_overrides`](alerting.md#on_call_overrides) | オンコールの代わり | `alerting` | オンコール | `V37__create_on_call_rotations.sql` |
-| [`on_call_rotations`](alerting.md#on_call_rotations) | オンコールのローテーション | `alerting` | オンコール | `V37__create_on_call_rotations.sql` |
-| [`organization_members`](platform.md#organization_members) | 組織のメンバー | `platform` | 利用者と組織 | `V11__create_organizations.sql` |
-| [`organizations`](platform.md#organizations) | 組織 | `platform` | 利用者と組織 | `V11__create_organizations.sql` |
-| [`outgoing_mails`](integration.md#outgoing_mails) | 送信待ちのメール | `integration` | お客様への通知 | `V133__create_outgoing_mails.sql` |
-| [`password_setup_tokens`](platform.md#password_setup_tokens) | パスワード設定トークン | `platform` | 利用者と組織 | `V29__add_account_management.sql` |
-| [`plan_sla_calendars`](servicedesk.md#plan_sla_calendars) | プランの SLA を測る時間 | `servicedesk` | SLA | `V96__apply_plan_service_levels.sql` |
-| [`plan_sla_goals`](servicedesk.md#plan_sla_goals) | プランの SLA 目標 | `servicedesk` | SLA | `V96__apply_plan_service_levels.sql` |
-| [`problem_records`](itsm.md#problem_records) | 問題の記録 | `itsm` | 重大インシデント・問題・変更 | `V66__create_problem_records.sql` |
-| [`received_mails`](integration.md#received_mails) | 受信済みのメール | `integration` | 受付チャネル | `V9__create_email_channels.sql` |
-| [`recurring_works`](servicedesk.md#recurring_works) | 定期作業 | `servicedesk` | 定期作業 | `V147__add_recurring_works.sql` |
-| [`reply_templates`](servicedesk.md#reply_templates) | 返信の定型文 | `servicedesk` | 対応の支援 | `V43__create_reply_templates.sql` |
-| [`request_activity`](servicedesk.md#request_activity) | 依頼の履歴 | `servicedesk` | 依頼 | `V5__add_request_handling.sql` |
-| [`request_announcements`](itsm.md#request_announcements) | 依頼のお知らせ | `itsm` | 依頼のお知らせ | `V116__add_request_announcements.sql` |
-| [`request_approval_approvers`](servicedesk.md#request_approval_approvers) | 依頼の承認者 | `servicedesk` | 承認 | `V13__create_approvals.sql` |
-| [`request_approvals`](servicedesk.md#request_approvals) | 依頼の承認 | `servicedesk` | 承認 | `V13__create_approvals.sql` |
-| [`request_articles`](servicedesk.md#request_articles) | 依頼から作った記事 | `servicedesk` | 依頼とほかの情報の結び付き | `V85__create_request_articles.sql` |
-| [`request_assets`](servicedesk.md#request_assets) | 依頼の資産 | `servicedesk` | 依頼とほかの情報の結び付き | `V20__create_assets.sql` |
-| [`request_key_aliases`](servicedesk.md#request_key_aliases) | 依頼の元の番号 | `servicedesk` | 依頼 | `V109__create_request_key_aliases.sql` |
-| [`request_labels`](servicedesk.md#request_labels) | 依頼のラベル | `servicedesk` | 依頼 | `V41__create_request_labels.sql` |
-| [`request_links`](servicedesk.md#request_links) | 依頼の関連 | `servicedesk` | 依頼 | `V25__create_request_links.sql` |
-| [`request_mail_copies`](servicedesk.md#request_mail_copies) | 依頼のメールだけの関係者 | `servicedesk` | 依頼 | `V142__add_request_mail_copies.sql` |
-| [`request_participants`](servicedesk.md#request_participants) | 依頼の関係者 | `servicedesk` | 依頼 | `V24__create_request_participants.sql` |
-| [`request_services`](itsm.md#request_services) | 依頼の影響するサービス | `itsm` | 影響するサービス | `V54__create_request_services.sql` |
-| [`request_sla_results`](servicedesk.md#request_sla_results) | 依頼の SLA の結果 | `servicedesk` | SLA | `V139__keep_sla_results.sql` |
-| [`request_tasks`](servicedesk.md#request_tasks) | 依頼のタスク | `servicedesk` | スタッフ用の項目とタスク | `V79__create_request_tasks.sql` |
-| [`request_type_fields`](platform.md#request_type_fields) | リクエストタイプのフィールド | `platform` | リクエストタイプとフィールド | `V3__create_service_projects.sql` |
-| [`request_type_options`](configuration.md#request_type_options) | リクエストタイプの必要なオプション | `configuration` | サービスと契約 | `V104__merge_services_into_support_desks.sql` |
-| [`request_type_sla_goals`](servicedesk.md#request_type_sla_goals) | リクエストタイプの SLA 目標 | `servicedesk` | SLA | `V60__create_request_type_sla_goals.sql` |
-| [`request_type_tasks`](servicedesk.md#request_type_tasks) | リクエストタイプのタスクのテンプレート | `servicedesk` | スタッフ用の項目とタスク | `V80__add_task_templates.sql` |
-| [`request_types`](platform.md#request_types) | リクエストタイプ | `platform` | リクエストタイプとフィールド | `V3__create_service_projects.sql` |
-| [`request_vendors`](servicedesk.md#request_vendors) | 依頼の委託先 | `servicedesk` | 委託先 | `V146__add_vendors.sql` |
-| [`request_webhooks`](platform.md#request_webhooks) | 依頼の Webhook | `platform` | 受付チャネルの設定 | `V34__create_request_webhooks.sql` |
-| [`retention_policies`](servicedesk.md#retention_policies) | データの保存期間 | `servicedesk` | 保存期間と削除の保留 | `V143__add_retention.sql` |
-| [`satisfaction_ratings`](servicedesk.md#satisfaction_ratings) | 満足度の評価 | `servicedesk` | 対応の支援 | `V22__create_satisfaction_ratings.sql` |
-| [`saved_queue_filters`](servicedesk.md#saved_queue_filters) | 保存フィルター | `servicedesk` | 対応の支援 | `V10__create_saved_queue_filters.sql` |
-| [`service_assets`](configuration.md#service_assets) | サービスを支える資産 | `configuration` | 資産 | `V82__create_service_assets.sql` |
-| [`service_email_channels`](platform.md#service_email_channels) | メールの受け口 | `platform` | 受付チャネルの設定 | `V105__rename_support_desks_to_services.sql` |
-| [`service_file_customers`](servicedesk.md#service_file_customers) | 配布ファイルの顧客 | `servicedesk` | 配布ファイル | `V129__add_service_files.sql` |
-| [`service_files`](servicedesk.md#service_files) | 配布ファイル | `servicedesk` | 配布ファイル | `V129__add_service_files.sql` |
-| [`service_options`](configuration.md#service_options) | オプション | `configuration` | サービスと契約 | `V93__offer_plans_and_options.sql` |
-| [`service_plan_options`](configuration.md#service_plan_options) | プランが含むオプション | `configuration` | サービスと契約 | `V93__offer_plans_and_options.sql` |
-| [`service_plans`](configuration.md#service_plans) | プラン | `configuration` | サービスと契約 | `V93__offer_plans_and_options.sql` |
-| [`service_requests`](servicedesk.md#service_requests) | 依頼 | `servicedesk` | 依頼 | `V4__create_service_requests.sql` |
-| [`services`](platform.md#services) | サービス | `platform` | サービス | `V105__rename_support_desks_to_services.sql` |
-| [`sla_metric_goals`](servicedesk.md#sla_metric_goals) | SLA の指標の目標 | `servicedesk` | SLA | `V61__create_sla_metrics.sql` |
-| [`sla_metrics`](servicedesk.md#sla_metrics) | SLA の指標 | `servicedesk` | SLA | `V61__create_sla_metrics.sql` |
-| [`staff_digests`](integration.md#staff_digests) | スタッフの毎朝のまとめ | `integration` | 毎朝のまとめ | `V153__add_digests.sql` |
-| [`staff_field_values`](servicedesk.md#staff_field_values) | スタッフ用の項目の値 | `servicedesk` | スタッフ用の項目とタスク | `V50__create_staff_fields.sql` |
-| [`staff_fields`](servicedesk.md#staff_fields) | スタッフ用の項目 | `servicedesk` | スタッフ用の項目とタスク | `V50__create_staff_fields.sql` |
-| [`team_digests`](integration.md#team_digests) | チームの毎朝のまとめ | `integration` | 毎朝のまとめ | `V153__add_digests.sql` |
-| [`team_members`](platform.md#team_members) | チームのメンバー | `platform` | チーム | `V47__create_teams.sql` |
-| [`teams`](platform.md#teams) | チーム | `platform` | チーム | `V47__create_teams.sql` |
-| [`users`](platform.md#users) | 利用者 | `platform` | 利用者と組織 | `V2__create_users.sql` |
-| [`vendors`](servicedesk.md#vendors) | 委託先 | `servicedesk` | 委託先 | `V146__add_vendors.sql` |
-| [`work_logs`](analytics.md#work_logs) | 作業時間 | `analytics` | 作業時間 | `V45__create_work_logs.sql` |
-| [`workflow_status_approvers`](platform.md#workflow_status_approvers) | ステータスの承認者 | `platform` | ワークフロー | `V13__create_approvals.sql` |
-| [`workflow_statuses`](platform.md#workflow_statuses) | ステータス | `platform` | ワークフロー | `V12__create_workflows.sql` |
-| [`workflow_transitions`](platform.md#workflow_transitions) | ステータスの遷移 | `platform` | ワークフロー | `V12__create_workflows.sql` |
+| [`activity_mentions`](servicedesk.md#activity_mentions) | メンション | `servicedesk` | 依頼 | `V1__init.sql` |
+| [`alert_escalations`](alerting.md#alert_escalations) | アラートのエスカレーション | `alerting` | アラート | `V1__init.sql` |
+| [`alert_integrations`](alerting.md#alert_integrations) | アラートの連携 | `alerting` | アラート | `V1__init.sql` |
+| [`alerts`](alerting.md#alerts) | アラート | `alerting` | アラート | `V1__init.sql` |
+| [`announcement_customers`](selfservice.md#announcement_customers) | お知らせの顧客 | `selfservice` | お知らせ | `V1__init.sql` |
+| [`announcements`](selfservice.md#announcements) | お知らせ | `selfservice` | お知らせ | `V1__init.sql` |
+| [`api_tokens`](platform.md#api_tokens) | API トークン | `platform` | 利用者と組織 | `V1__init.sql` |
+| [`approval_delegations`](servicedesk.md#approval_delegations) | 承認の代理 | `servicedesk` | 承認 | `V1__init.sql` |
+| [`article_customers`](selfservice.md#article_customers) | 記事の顧客 | `selfservice` | ナレッジ | `V1__init.sql` |
+| [`article_feedback`](selfservice.md#article_feedback) | 記事の評価 | `selfservice` | ナレッジ | `V1__init.sql` |
+| [`article_thumbnails`](selfservice.md#article_thumbnails) | 記事のサムネイル | `selfservice` | ナレッジ | `V1__init.sql` |
+| [`articles`](selfservice.md#articles) | 記事 | `selfservice` | ナレッジ | `V1__init.sql` |
+| [`asset_relations`](configuration.md#asset_relations) | 資産の関係 | `configuration` | 資産 | `V1__init.sql` |
+| [`asset_types`](configuration.md#asset_types) | 資産の種類 | `configuration` | 資産 | `V1__init.sql` |
+| [`assets`](configuration.md#assets) | 資産 | `configuration` | 資産 | `V1__init.sql` |
+| [`assistant_settings`](integration.md#assistant_settings) | AI アシスタントの設定 | `integration` | AI アシスタントの設定 | `V1__init.sql` |
+| [`attachments`](servicedesk.md#attachments) | 添付ファイル | `servicedesk` | 依頼 | `V1__init.sql` |
+| [`audit_entries`](analytics.md#audit_entries) | 監査ログ | `analytics` | 監査ログ | `V1__init.sql` |
+| [`automation_rules`](integration.md#automation_rules) | 自動化のルール | `integration` | 自動化 | `V1__init.sql` |
+| [`automation_runs`](integration.md#automation_runs) | 自動化の実行記録 | `integration` | 自動化 | `V1__init.sql` |
+| [`branding`](platform.md#branding) | サービスデスクの設定 | `platform` | 利用者と組織 | `V1__init.sql` |
+| [`change_freezes`](itsm.md#change_freezes) | 変更の凍結期間 | `itsm` | 変更の凍結期間 | `V1__init.sql` |
+| [`change_records`](itsm.md#change_records) | 変更の記録 | `itsm` | 重大インシデント・問題・変更 | `V1__init.sql` |
+| [`contract_options`](configuration.md#contract_options) | 契約で足したオプション | `configuration` | サービスと契約 | `V1__init.sql` |
+| [`contracts`](configuration.md#contracts) | 契約 | `configuration` | サービスと契約 | `V1__init.sql` |
+| [`customer_companies`](platform.md#customer_companies) | 顧客企業 | `platform` | 利用者と組織 | `V1__init.sql` |
+| [`customer_notice_templates`](integration.md#customer_notice_templates) | お客様への通知のテンプレート | `integration` | お客様への通知 | `V1__init.sql` |
+| [`department_calendars`](platform.md#department_calendars) | 営業カレンダー | `platform` | 営業時間 | `V1__init.sql` |
+| [`department_holidays`](platform.md#department_holidays) | 休日 | `platform` | 営業時間 | `V1__init.sql` |
+| [`department_members`](platform.md#department_members) | 主管部の所属者 | `platform` | 主管部 | `V1__init.sql` |
+| [`department_working_hours`](platform.md#department_working_hours) | 営業時間 | `platform` | 営業時間 | `V1__init.sql` |
+| [`departments`](platform.md#departments) | 主管部 | `platform` | 主管部 | `V1__init.sql` |
+| [`escalation_steps`](alerting.md#escalation_steps) | エスカレーションの手順 | `alerting` | アラート | `V1__init.sql` |
+| [`legal_holds`](servicedesk.md#legal_holds) | 削除の保留 | `servicedesk` | 保存期間と削除の保留 | `V1__init.sql` |
+| [`limited_attempts`](platform.md#limited_attempts) | 回数を制限する試行 | `platform` | 利用者と組織 | `V1__init.sql` |
+| [`logos`](platform.md#logos) | ロゴ | `platform` | 利用者と組織 | `V1__init.sql` |
+| [`maintenance_windows`](itsm.md#maintenance_windows) | メンテナンスの時間帯 | `itsm` | メンテナンスの時間帯 | `V1__init.sql` |
+| [`major_incidents`](itsm.md#major_incidents) | 重大インシデント | `itsm` | 重大インシデント・問題・変更 | `V1__init.sql` |
+| [`monthly_report_recipients`](analytics.md#monthly_report_recipients) | 月次の報告の送り先 | `analytics` | 月次の報告 | `V1__init.sql` |
+| [`monthly_reports`](analytics.md#monthly_reports) | 月次の報告 | `analytics` | 月次の報告 | `V1__init.sql` |
+| [`oauth_clients`](platform.md#oauth_clients) | MCP のクライアント | `platform` | 利用者と組織 | `V1__init.sql` |
+| [`oauth_codes`](platform.md#oauth_codes) | 認可コード | `platform` | 利用者と組織 | `V1__init.sql` |
+| [`on_call_members`](alerting.md#on_call_members) | オンコールのメンバー | `alerting` | オンコール | `V1__init.sql` |
+| [`on_call_overrides`](alerting.md#on_call_overrides) | オンコールの代わり | `alerting` | オンコール | `V1__init.sql` |
+| [`on_call_rotations`](alerting.md#on_call_rotations) | オンコールのローテーション | `alerting` | オンコール | `V1__init.sql` |
+| [`organization_members`](platform.md#organization_members) | 組織のメンバー | `platform` | 利用者と組織 | `V1__init.sql` |
+| [`organizations`](platform.md#organizations) | 組織 | `platform` | 利用者と組織 | `V1__init.sql` |
+| [`outgoing_mails`](integration.md#outgoing_mails) | 送信待ちのメール | `integration` | お客様への通知 | `V1__init.sql` |
+| [`password_setup_tokens`](platform.md#password_setup_tokens) | パスワード設定トークン | `platform` | 利用者と組織 | `V1__init.sql` |
+| [`plan_sla_calendars`](servicedesk.md#plan_sla_calendars) | プランの SLA を測る時間 | `servicedesk` | SLA | `V1__init.sql` |
+| [`plan_sla_goals`](servicedesk.md#plan_sla_goals) | プランの SLA 目標 | `servicedesk` | SLA | `V1__init.sql` |
+| [`problem_records`](itsm.md#problem_records) | 問題の記録 | `itsm` | 重大インシデント・問題・変更 | `V1__init.sql` |
+| [`received_mails`](integration.md#received_mails) | 受信済みのメール | `integration` | 受付チャネル | `V1__init.sql` |
+| [`recurring_works`](servicedesk.md#recurring_works) | 定期作業 | `servicedesk` | 定期作業 | `V1__init.sql` |
+| [`reply_templates`](servicedesk.md#reply_templates) | 返信の定型文 | `servicedesk` | 対応の支援 | `V1__init.sql` |
+| [`request_activity`](servicedesk.md#request_activity) | 依頼の履歴 | `servicedesk` | 依頼 | `V1__init.sql` |
+| [`request_announcements`](itsm.md#request_announcements) | 依頼のお知らせ | `itsm` | 依頼のお知らせ | `V1__init.sql` |
+| [`request_approval_approvers`](servicedesk.md#request_approval_approvers) | 依頼の承認者 | `servicedesk` | 承認 | `V1__init.sql` |
+| [`request_approvals`](servicedesk.md#request_approvals) | 依頼の承認 | `servicedesk` | 承認 | `V1__init.sql` |
+| [`request_articles`](servicedesk.md#request_articles) | 依頼から作った記事 | `servicedesk` | 依頼とほかの情報の結び付き | `V1__init.sql` |
+| [`request_assets`](servicedesk.md#request_assets) | 依頼の資産 | `servicedesk` | 依頼とほかの情報の結び付き | `V1__init.sql` |
+| [`request_key_aliases`](servicedesk.md#request_key_aliases) | 依頼の元の番号 | `servicedesk` | 依頼 | `V1__init.sql` |
+| [`request_labels`](servicedesk.md#request_labels) | 依頼のラベル | `servicedesk` | 依頼 | `V1__init.sql` |
+| [`request_links`](servicedesk.md#request_links) | 依頼の関連 | `servicedesk` | 依頼 | `V1__init.sql` |
+| [`request_mail_copies`](servicedesk.md#request_mail_copies) | 依頼のメールだけの関係者 | `servicedesk` | 依頼 | `V1__init.sql` |
+| [`request_participants`](servicedesk.md#request_participants) | 依頼の関係者 | `servicedesk` | 依頼 | `V1__init.sql` |
+| [`request_services`](itsm.md#request_services) | 依頼の影響するサービス | `itsm` | 影響するサービス | `V1__init.sql` |
+| [`request_sla_results`](servicedesk.md#request_sla_results) | 依頼の SLA の結果 | `servicedesk` | SLA | `V1__init.sql` |
+| [`request_tasks`](servicedesk.md#request_tasks) | 依頼のタスク | `servicedesk` | スタッフ用の項目とタスク | `V1__init.sql` |
+| [`request_type_fields`](platform.md#request_type_fields) | リクエストタイプのフィールド | `platform` | リクエストタイプとフィールド | `V1__init.sql` |
+| [`request_type_options`](configuration.md#request_type_options) | リクエストタイプの必要なオプション | `configuration` | サービスと契約 | `V1__init.sql` |
+| [`request_type_sla_goals`](servicedesk.md#request_type_sla_goals) | リクエストタイプの SLA 目標 | `servicedesk` | SLA | `V1__init.sql` |
+| [`request_type_tasks`](servicedesk.md#request_type_tasks) | リクエストタイプのタスクのテンプレート | `servicedesk` | スタッフ用の項目とタスク | `V1__init.sql` |
+| [`request_types`](platform.md#request_types) | リクエストタイプ | `platform` | リクエストタイプとフィールド | `V1__init.sql` |
+| [`request_vendors`](servicedesk.md#request_vendors) | 依頼の委託先 | `servicedesk` | 委託先 | `V1__init.sql` |
+| [`request_webhooks`](platform.md#request_webhooks) | 依頼の Webhook | `platform` | 受付チャネルの設定 | `V1__init.sql` |
+| [`retention_policies`](servicedesk.md#retention_policies) | データの保存期間 | `servicedesk` | 保存期間と削除の保留 | `V1__init.sql` |
+| [`satisfaction_ratings`](servicedesk.md#satisfaction_ratings) | 満足度の評価 | `servicedesk` | 対応の支援 | `V1__init.sql` |
+| [`saved_queue_filters`](servicedesk.md#saved_queue_filters) | 保存フィルター | `servicedesk` | 対応の支援 | `V1__init.sql` |
+| [`service_assets`](configuration.md#service_assets) | サービスを支える資産 | `configuration` | 資産 | `V1__init.sql` |
+| [`service_email_channels`](platform.md#service_email_channels) | メールの受け口 | `platform` | 受付チャネルの設定 | `V1__init.sql` |
+| [`service_file_customers`](servicedesk.md#service_file_customers) | 配布ファイルの顧客 | `servicedesk` | 配布ファイル | `V1__init.sql` |
+| [`service_files`](servicedesk.md#service_files) | 配布ファイル | `servicedesk` | 配布ファイル | `V1__init.sql` |
+| [`service_options`](configuration.md#service_options) | オプション | `configuration` | サービスと契約 | `V1__init.sql` |
+| [`service_plan_options`](configuration.md#service_plan_options) | プランが含むオプション | `configuration` | サービスと契約 | `V1__init.sql` |
+| [`service_plans`](configuration.md#service_plans) | プラン | `configuration` | サービスと契約 | `V1__init.sql` |
+| [`service_requests`](servicedesk.md#service_requests) | 依頼 | `servicedesk` | 依頼 | `V1__init.sql` |
+| [`services`](platform.md#services) | サービス | `platform` | サービス | `V1__init.sql` |
+| [`sla_metric_goals`](servicedesk.md#sla_metric_goals) | SLA の指標の目標 | `servicedesk` | SLA | `V1__init.sql` |
+| [`sla_metrics`](servicedesk.md#sla_metrics) | SLA の指標 | `servicedesk` | SLA | `V1__init.sql` |
+| [`staff_digests`](integration.md#staff_digests) | スタッフの毎朝のまとめ | `integration` | 毎朝のまとめ | `V1__init.sql` |
+| [`staff_field_values`](servicedesk.md#staff_field_values) | スタッフ用の項目の値 | `servicedesk` | スタッフ用の項目とタスク | `V1__init.sql` |
+| [`staff_fields`](servicedesk.md#staff_fields) | スタッフ用の項目 | `servicedesk` | スタッフ用の項目とタスク | `V1__init.sql` |
+| [`team_digests`](integration.md#team_digests) | チームの毎朝のまとめ | `integration` | 毎朝のまとめ | `V1__init.sql` |
+| [`team_members`](platform.md#team_members) | チームのメンバー | `platform` | チーム | `V1__init.sql` |
+| [`teams`](platform.md#teams) | チーム | `platform` | チーム | `V1__init.sql` |
+| [`users`](platform.md#users) | 利用者 | `platform` | 利用者と組織 | `V1__init.sql` |
+| [`vendors`](servicedesk.md#vendors) | 委託先 | `servicedesk` | 委託先 | `V1__init.sql` |
+| [`work_logs`](analytics.md#work_logs) | 作業時間 | `analytics` | 作業時間 | `V1__init.sql` |
+| [`workflow_status_approvers`](platform.md#workflow_status_approvers) | ステータスの承認者 | `platform` | ワークフロー | `V1__init.sql` |
+| [`workflow_statuses`](platform.md#workflow_statuses) | ステータス | `platform` | ワークフロー | `V1__init.sql` |
+| [`workflow_transitions`](platform.md#workflow_transitions) | ステータスの遷移 | `platform` | ワークフロー | `V1__init.sql` |

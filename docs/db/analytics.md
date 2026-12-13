@@ -98,16 +98,16 @@ erDiagram
 
 | 表 | 論理名 | 主題領域 | 作成したマイグレーション |
 | --- | --- | --- | --- |
-| [`work_logs`](#work_logs) | 作業時間 | 作業時間 | `V45__create_work_logs.sql` |
-| [`audit_entries`](#audit_entries) | 監査ログ | 監査ログ | `V31__create_audit_entries.sql` |
-| [`monthly_reports`](#monthly_reports) | 月次の報告 | 月次の報告 | `V136__add_monthly_reports.sql` |
-| [`monthly_report_recipients`](#monthly_report_recipients) | 月次の報告の送り先 | 月次の報告 | `V136__add_monthly_reports.sql` |
+| [`work_logs`](#work_logs) | 作業時間 | 作業時間 | `V1__init.sql` |
+| [`audit_entries`](#audit_entries) | 監査ログ | 監査ログ | `V1__init.sql` |
+| [`monthly_reports`](#monthly_reports) | 月次の報告 | 月次の報告 | `V1__init.sql` |
+| [`monthly_report_recipients`](#monthly_report_recipients) | 月次の報告の送り先 | 月次の報告 | `V1__init.sql` |
 
 ### 作業時間 の表
 
 #### work_logs
 
-論理名: 作業時間 / 主題領域: 作業時間 / 作成したマイグレーション: `V45__create_work_logs.sql`
+論理名: 作業時間 / 主題領域: 作業時間 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -140,7 +140,7 @@ erDiagram
 
 #### audit_entries
 
-論理名: 監査ログ / 主題領域: 監査ログ / 作成したマイグレーション: `V31__create_audit_entries.sql`
+論理名: 監査ログ / 主題領域: 監査ログ / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -170,7 +170,7 @@ erDiagram
 
 #### monthly_reports
 
-論理名: 月次の報告 / 主題領域: 月次の報告 / 作成したマイグレーション: `V136__add_monthly_reports.sql`
+論理名: 月次の報告 / 主題領域: 月次の報告 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -195,7 +195,7 @@ erDiagram
 
 #### monthly_report_recipients
 
-論理名: 月次の報告の送り先 / 主題領域: 月次の報告 / 作成したマイグレーション: `V136__add_monthly_reports.sql`
+論理名: 月次の報告の送り先 / 主題領域: 月次の報告 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |

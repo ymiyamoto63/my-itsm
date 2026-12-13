@@ -122,18 +122,18 @@ erDiagram
 
 | 表 | 論理名 | 主題領域 | 作成したマイグレーション |
 | --- | --- | --- | --- |
-| [`articles`](#articles) | 記事 | ナレッジ | `V14__create_articles.sql` |
-| [`article_customers`](#article_customers) | 記事の顧客 | ナレッジ | `V117__add_article_audiences.sql` |
-| [`article_feedback`](#article_feedback) | 記事の評価 | ナレッジ | `V15__create_article_feedback.sql` |
-| [`article_thumbnails`](#article_thumbnails) | 記事のサムネイル | ナレッジ | `V21__create_article_thumbnails.sql` |
-| [`announcements`](#announcements) | お知らせ | お知らせ | `V52__create_announcements.sql` |
-| [`announcement_customers`](#announcement_customers) | お知らせの顧客 | お知らせ | `V114__add_announcement_customers.sql` |
+| [`articles`](#articles) | 記事 | ナレッジ | `V1__init.sql` |
+| [`article_customers`](#article_customers) | 記事の顧客 | ナレッジ | `V1__init.sql` |
+| [`article_feedback`](#article_feedback) | 記事の評価 | ナレッジ | `V1__init.sql` |
+| [`article_thumbnails`](#article_thumbnails) | 記事のサムネイル | ナレッジ | `V1__init.sql` |
+| [`announcements`](#announcements) | お知らせ | お知らせ | `V1__init.sql` |
+| [`announcement_customers`](#announcement_customers) | お知らせの顧客 | お知らせ | `V1__init.sql` |
 
 ### ナレッジ の表
 
 #### articles
 
-論理名: 記事 / 主題領域: ナレッジ / 作成したマイグレーション: `V14__create_articles.sql`
+論理名: 記事 / 主題領域: ナレッジ / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -162,7 +162,7 @@ erDiagram
 
 #### article_customers
 
-論理名: 記事の顧客 / 主題領域: ナレッジ / 作成したマイグレーション: `V117__add_article_audiences.sql`
+論理名: 記事の顧客 / 主題領域: ナレッジ / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -189,7 +189,7 @@ erDiagram
 
 #### article_feedback
 
-論理名: 記事の評価 / 主題領域: ナレッジ / 作成したマイグレーション: `V15__create_article_feedback.sql`
+論理名: 記事の評価 / 主題領域: ナレッジ / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -215,7 +215,7 @@ erDiagram
 
 #### article_thumbnails
 
-論理名: 記事のサムネイル / 主題領域: ナレッジ / 作成したマイグレーション: `V21__create_article_thumbnails.sql`
+論理名: 記事のサムネイル / 主題領域: ナレッジ / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -240,7 +240,7 @@ erDiagram
 
 #### announcements
 
-論理名: お知らせ / 主題領域: お知らせ / 作成したマイグレーション: `V52__create_announcements.sql`
+論理名: お知らせ / 主題領域: お知らせ / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -271,7 +271,7 @@ erDiagram
 
 #### announcement_customers
 
-論理名: お知らせの顧客 / 主題領域: お知らせ / 作成したマイグレーション: `V114__add_announcement_customers.sql`
+論理名: お知らせの顧客 / 主題領域: お知らせ / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |

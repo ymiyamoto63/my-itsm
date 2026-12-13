@@ -182,7 +182,7 @@ CI は、バックエンドとフロントエンドのコマンドと、E2E の�
 
 ## DB マイグレーション
 
-`backend/src/main/resources/db/migration/` に `V<番号>__<説明>.sql` を追加します。起動時に Flyway が適用します。適用済みのファイルは編集しないでください (`node scripts/check-migrations.mjs` と CI が検出します)。
+`backend/src/main/resources/db/migration/` に `V<番号>__<説明>.sql` を追加します。起動時に Flyway が適用します。適用済みのファイルは編集しないでください (`node scripts/check-migrations.mjs` と CI が検出します)。リリース前は、すべてのマイグレーションを `V1__init.sql` の 1 つにまとめ直すことがあります。そのときは、既存の DB (デモ環境を含む) を空から作り直します。
 
 アプリケーションは、表を持たない専用の DB ユーザー (`spring.datasource.username`。マイグレーションは `spring.flyway.user`) で接続します。マイグレーションは表の持ち主のユーザーで適用し、専用のユーザーには `R__app_database_user.sql` で読み書きの権限だけを渡します (`DatabaseUserTest` が検査します)。
 

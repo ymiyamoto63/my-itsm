@@ -1,2 +1,0 @@
-DROP TABLE assistant_synced_entitlements;
-DROP TABLE assistant_synced_documents;

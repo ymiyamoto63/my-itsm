@@ -440,38 +440,38 @@ erDiagram
 
 | 表 | 論理名 | 主題領域 | 作成したマイグレーション |
 | --- | --- | --- | --- |
-| [`users`](#users) | 利用者 | 利用者と組織 | `V2__create_users.sql` |
-| [`password_setup_tokens`](#password_setup_tokens) | パスワード設定トークン | 利用者と組織 | `V29__add_account_management.sql` |
-| [`limited_attempts`](#limited_attempts) | 回数を制限する試行 | 利用者と組織 | `V126__create_limited_attempts.sql` |
-| [`api_tokens`](#api_tokens) | API トークン | 利用者と組織 | `V33__create_api_tokens.sql` |
-| [`oauth_clients`](#oauth_clients) | MCP のクライアント | 利用者と組織 | `V122__create_oauth_clients.sql` |
-| [`oauth_codes`](#oauth_codes) | 認可コード | 利用者と組織 | `V122__create_oauth_clients.sql` |
-| [`customer_companies`](#customer_companies) | 顧客企業 | 利用者と組織 | `V88__add_customer_companies.sql` |
-| [`organizations`](#organizations) | 組織 | 利用者と組織 | `V11__create_organizations.sql` |
-| [`organization_members`](#organization_members) | 組織のメンバー | 利用者と組織 | `V11__create_organizations.sql` |
-| [`branding`](#branding) | サービスデスクの設定 | 利用者と組織 | `V86__serve_every_customer_from_one_service_desk.sql` |
-| [`logos`](#logos) | ロゴ | 利用者と組織 | `V86__serve_every_customer_from_one_service_desk.sql` |
-| [`departments`](#departments) | 主管部 | 主管部 | `V99__add_departments.sql` |
-| [`department_members`](#department_members) | 主管部の所属者 | 主管部 | `V99__add_departments.sql` |
-| [`services`](#services) | サービス | サービス | `V105__rename_support_desks_to_services.sql` |
-| [`request_types`](#request_types) | リクエストタイプ | リクエストタイプとフィールド | `V3__create_service_projects.sql` |
-| [`request_type_fields`](#request_type_fields) | リクエストタイプのフィールド | リクエストタイプとフィールド | `V3__create_service_projects.sql` |
-| [`workflow_statuses`](#workflow_statuses) | ステータス | ワークフロー | `V12__create_workflows.sql` |
-| [`workflow_transitions`](#workflow_transitions) | ステータスの遷移 | ワークフロー | `V12__create_workflows.sql` |
-| [`workflow_status_approvers`](#workflow_status_approvers) | ステータスの承認者 | ワークフロー | `V13__create_approvals.sql` |
-| [`teams`](#teams) | チーム | チーム | `V47__create_teams.sql` |
-| [`team_members`](#team_members) | チームのメンバー | チーム | `V47__create_teams.sql` |
-| [`department_calendars`](#department_calendars) | 営業カレンダー | 営業時間 | `V106__move_business_calendars_to_departments.sql` |
-| [`department_working_hours`](#department_working_hours) | 営業時間 | 営業時間 | `V106__move_business_calendars_to_departments.sql` |
-| [`department_holidays`](#department_holidays) | 休日 | 営業時間 | `V106__move_business_calendars_to_departments.sql` |
-| [`service_email_channels`](#service_email_channels) | メールの受け口 | 受付チャネルの設定 | `V105__rename_support_desks_to_services.sql` |
-| [`request_webhooks`](#request_webhooks) | 依頼の Webhook | 受付チャネルの設定 | `V34__create_request_webhooks.sql` |
+| [`users`](#users) | 利用者 | 利用者と組織 | `V1__init.sql` |
+| [`password_setup_tokens`](#password_setup_tokens) | パスワード設定トークン | 利用者と組織 | `V1__init.sql` |
+| [`limited_attempts`](#limited_attempts) | 回数を制限する試行 | 利用者と組織 | `V1__init.sql` |
+| [`api_tokens`](#api_tokens) | API トークン | 利用者と組織 | `V1__init.sql` |
+| [`oauth_clients`](#oauth_clients) | MCP のクライアント | 利用者と組織 | `V1__init.sql` |
+| [`oauth_codes`](#oauth_codes) | 認可コード | 利用者と組織 | `V1__init.sql` |
+| [`customer_companies`](#customer_companies) | 顧客企業 | 利用者と組織 | `V1__init.sql` |
+| [`organizations`](#organizations) | 組織 | 利用者と組織 | `V1__init.sql` |
+| [`organization_members`](#organization_members) | 組織のメンバー | 利用者と組織 | `V1__init.sql` |
+| [`branding`](#branding) | サービスデスクの設定 | 利用者と組織 | `V1__init.sql` |
+| [`logos`](#logos) | ロゴ | 利用者と組織 | `V1__init.sql` |
+| [`departments`](#departments) | 主管部 | 主管部 | `V1__init.sql` |
+| [`department_members`](#department_members) | 主管部の所属者 | 主管部 | `V1__init.sql` |
+| [`services`](#services) | サービス | サービス | `V1__init.sql` |
+| [`request_types`](#request_types) | リクエストタイプ | リクエストタイプとフィールド | `V1__init.sql` |
+| [`request_type_fields`](#request_type_fields) | リクエストタイプのフィールド | リクエストタイプとフィールド | `V1__init.sql` |
+| [`workflow_statuses`](#workflow_statuses) | ステータス | ワークフロー | `V1__init.sql` |
+| [`workflow_transitions`](#workflow_transitions) | ステータスの遷移 | ワークフロー | `V1__init.sql` |
+| [`workflow_status_approvers`](#workflow_status_approvers) | ステータスの承認者 | ワークフロー | `V1__init.sql` |
+| [`teams`](#teams) | チーム | チーム | `V1__init.sql` |
+| [`team_members`](#team_members) | チームのメンバー | チーム | `V1__init.sql` |
+| [`department_calendars`](#department_calendars) | 営業カレンダー | 営業時間 | `V1__init.sql` |
+| [`department_working_hours`](#department_working_hours) | 営業時間 | 営業時間 | `V1__init.sql` |
+| [`department_holidays`](#department_holidays) | 休日 | 営業時間 | `V1__init.sql` |
+| [`service_email_channels`](#service_email_channels) | メールの受け口 | 受付チャネルの設定 | `V1__init.sql` |
+| [`request_webhooks`](#request_webhooks) | 依頼の Webhook | 受付チャネルの設定 | `V1__init.sql` |
 
 ### 利用者と組織 の表
 
 #### users
 
-論理名: 利用者 / 主題領域: 利用者と組織 / 作成したマイグレーション: `V2__create_users.sql`
+論理名: 利用者 / 主題領域: 利用者と組織 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -500,7 +500,7 @@ erDiagram
 
 #### password_setup_tokens
 
-論理名: パスワード設定トークン / 主題領域: 利用者と組織 / 作成したマイグレーション: `V29__add_account_management.sql`
+論理名: パスワード設定トークン / 主題領域: 利用者と組織 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -524,7 +524,7 @@ erDiagram
 
 #### limited_attempts
 
-論理名: 回数を制限する試行 / 主題領域: 利用者と組織 / 作成したマイグレーション: `V126__create_limited_attempts.sql`
+論理名: 回数を制限する試行 / 主題領域: 利用者と組織 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -552,7 +552,7 @@ erDiagram
 
 #### api_tokens
 
-論理名: API トークン / 主題領域: 利用者と組織 / 作成したマイグレーション: `V33__create_api_tokens.sql`
+論理名: API トークン / 主題領域: 利用者と組織 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -584,7 +584,7 @@ erDiagram
 
 #### oauth_clients
 
-論理名: MCP のクライアント / 主題領域: 利用者と組織 / 作成したマイグレーション: `V122__create_oauth_clients.sql`
+論理名: MCP のクライアント / 主題領域: 利用者と組織 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -607,7 +607,7 @@ erDiagram
 
 #### oauth_codes
 
-論理名: 認可コード / 主題領域: 利用者と組織 / 作成したマイグレーション: `V122__create_oauth_clients.sql`
+論理名: 認可コード / 主題領域: 利用者と組織 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -636,7 +636,7 @@ erDiagram
 
 #### customer_companies
 
-論理名: 顧客企業 / 主題領域: 利用者と組織 / 作成したマイグレーション: `V88__add_customer_companies.sql`
+論理名: 顧客企業 / 主題領域: 利用者と組織 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -658,7 +658,7 @@ erDiagram
 
 #### organizations
 
-論理名: 組織 / 主題領域: 利用者と組織 / 作成したマイグレーション: `V11__create_organizations.sql`
+論理名: 組織 / 主題領域: 利用者と組織 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -684,7 +684,7 @@ erDiagram
 
 #### organization_members
 
-論理名: 組織のメンバー / 主題領域: 利用者と組織 / 作成したマイグレーション: `V11__create_organizations.sql`
+論理名: 組織のメンバー / 主題領域: 利用者と組織 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -708,7 +708,7 @@ erDiagram
 
 #### branding
 
-論理名: サービスデスクの設定 / 主題領域: 利用者と組織 / 作成したマイグレーション: `V86__serve_every_customer_from_one_service_desk.sql`
+論理名: サービスデスクの設定 / 主題領域: 利用者と組織 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -733,7 +733,7 @@ erDiagram
 
 #### logos
 
-論理名: ロゴ / 主題領域: 利用者と組織 / 作成したマイグレーション: `V86__serve_every_customer_from_one_service_desk.sql`
+論理名: ロゴ / 主題領域: 利用者と組織 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -758,7 +758,7 @@ erDiagram
 
 #### departments
 
-論理名: 主管部 / 主題領域: 主管部 / 作成したマイグレーション: `V99__add_departments.sql`
+論理名: 主管部 / 主題領域: 主管部 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -784,7 +784,7 @@ erDiagram
 
 #### department_members
 
-論理名: 主管部の所属者 / 主題領域: 主管部 / 作成したマイグレーション: `V99__add_departments.sql`
+論理名: 主管部の所属者 / 主題領域: 主管部 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -812,7 +812,7 @@ erDiagram
 
 #### services
 
-論理名: サービス / 主題領域: サービス / 作成したマイグレーション: `V105__rename_support_desks_to_services.sql`
+論理名: サービス / 主題領域: サービス / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -852,7 +852,7 @@ erDiagram
 
 #### request_types
 
-論理名: リクエストタイプ / 主題領域: リクエストタイプとフィールド / 作成したマイグレーション: `V3__create_service_projects.sql`
+論理名: リクエストタイプ / 主題領域: リクエストタイプとフィールド / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -884,7 +884,7 @@ erDiagram
 
 #### request_type_fields
 
-論理名: リクエストタイプのフィールド / 主題領域: リクエストタイプとフィールド / 作成したマイグレーション: `V3__create_service_projects.sql`
+論理名: リクエストタイプのフィールド / 主題領域: リクエストタイプとフィールド / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -920,7 +920,7 @@ erDiagram
 
 #### workflow_statuses
 
-論理名: ステータス / 主題領域: ワークフロー / 作成したマイグレーション: `V12__create_workflows.sql`
+論理名: ステータス / 主題領域: ワークフロー / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -963,7 +963,7 @@ erDiagram
 
 #### workflow_transitions
 
-論理名: ステータスの遷移 / 主題領域: ワークフロー / 作成したマイグレーション: `V12__create_workflows.sql`
+論理名: ステータスの遷移 / 主題領域: ワークフロー / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -991,7 +991,7 @@ erDiagram
 
 #### workflow_status_approvers
 
-論理名: ステータスの承認者 / 主題領域: ワークフロー / 作成したマイグレーション: `V13__create_approvals.sql`
+論理名: ステータスの承認者 / 主題領域: ワークフロー / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1017,7 +1017,7 @@ erDiagram
 
 #### teams
 
-論理名: チーム / 主題領域: チーム / 作成したマイグレーション: `V47__create_teams.sql`
+論理名: チーム / 主題領域: チーム / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1049,7 +1049,7 @@ erDiagram
 
 #### team_members
 
-論理名: チームのメンバー / 主題領域: チーム / 作成したマイグレーション: `V47__create_teams.sql`
+論理名: チームのメンバー / 主題領域: チーム / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1075,7 +1075,7 @@ erDiagram
 
 #### department_calendars
 
-論理名: 営業カレンダー / 主題領域: 営業時間 / 作成したマイグレーション: `V106__move_business_calendars_to_departments.sql`
+論理名: 営業カレンダー / 主題領域: 営業時間 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1097,7 +1097,7 @@ erDiagram
 
 #### department_working_hours
 
-論理名: 営業時間 / 主題領域: 営業時間 / 作成したマイグレーション: `V106__move_business_calendars_to_departments.sql`
+論理名: 営業時間 / 主題領域: 営業時間 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1123,7 +1123,7 @@ erDiagram
 
 #### department_holidays
 
-論理名: 休日 / 主題領域: 営業時間 / 作成したマイグレーション: `V106__move_business_calendars_to_departments.sql`
+論理名: 休日 / 主題領域: 営業時間 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1148,7 +1148,7 @@ erDiagram
 
 #### service_email_channels
 
-論理名: メールの受け口 / 主題領域: 受付チャネルの設定 / 作成したマイグレーション: `V105__rename_support_desks_to_services.sql`
+論理名: メールの受け口 / 主題領域: 受付チャネルの設定 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1175,7 +1175,7 @@ erDiagram
 
 #### request_webhooks
 
-論理名: 依頼の Webhook / 主題領域: 受付チャネルの設定 / 作成したマイグレーション: `V34__create_request_webhooks.sql`
+論理名: 依頼の Webhook / 主題領域: 受付チャネルの設定 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |

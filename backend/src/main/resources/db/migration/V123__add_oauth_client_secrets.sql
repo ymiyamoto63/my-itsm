@@ -1,1 +1,0 @@
-ALTER TABLE oauth_clients ADD COLUMN secret_hash text;
