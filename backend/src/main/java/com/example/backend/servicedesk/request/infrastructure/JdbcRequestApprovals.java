@@ -50,14 +50,6 @@ class JdbcRequestApprovals implements RequestApprovals {
     }
 
     @Override
-    public void lock(RequestId request) {
-        jdbc.sql("SELECT id FROM request_approvals WHERE request_id = :request FOR UPDATE")
-                .param("request", request.value())
-                .query(UUID.class)
-                .list();
-    }
-
-    @Override
     public void approve(RequestId request, UserId approver, UserId decidedBy, Instant at) {
         jdbc.sql("""
                         UPDATE request_approval_approvers ap

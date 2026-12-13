@@ -34,13 +34,15 @@ class RequestDeskTest {
 
     private final ServiceRequests requests = mock();
     private final RequestActivities activities = mock();
+    private final RequestLocks locks = mock();
     private final RequestHistory history = new RequestHistory(activities, mock());
     private final RequestDesk desk = new RequestDesk(
             requests,
             new RequestChanges(
                     requests,
+                    locks,
                     history,
-                    new StatusChanges(requests, history, mock(), mock()),
+                    new StatusChanges(requests, locks, history, mock(), mock()),
                     mock(),
                     mock(),
                     mock(),
@@ -78,6 +80,7 @@ class RequestDeskTest {
                 Instant.EPOCH,
                 null);
         when(requests.findByKey(key)).thenReturn(Optional.of(request));
+        when(locks.lock(key)).thenReturn(request);
         when(requests.changeStatus(request.id(), waiting.id(), inProgress.id())).thenReturn(false);
 
         assertThatThrownBy(() -> desk.changeStatus(agent, key, inProgress.id())).isInstanceOf(ConflictException.class);

@@ -197,9 +197,9 @@ export function exploreRoster() {
 const BACKEND = 'backend/src/main/java/com/example/backend/servicedesk'
 
 export const COVERED = [
-  { file: `${BACKEND}/request/application/Approvals.java`, method: 'decide', first: /^approvals\.lock\(/, assumes: '決裁は依頼の承認の行をロックしてから読み直す' },
-  { file: `${BACKEND}/approver/application/ApproverRoster.java`, method: 'add', first: /^approvals\.lock\(/, assumes: '承認者の追加は依頼の承認の行をロックしてから読み直す' },
-  { file: `${BACKEND}/approver/application/ApproverRoster.java`, method: 'remove', first: /^approvals\.lock\(/, assumes: '承認者の削除は依頼の承認の行をロックしてから読み直す' },
+  { file: `${BACKEND}/request/application/Approvals.java`, method: 'decide', first: /^ServiceRequest request = locks\.lock\(/, assumes: '決裁は依頼の行をロックしてから読み直す' },
+  { file: `${BACKEND}/approver/application/ApproverRoster.java`, method: 'add', first: /^ServiceRequest request = changes\.editable\(/, assumes: '承認者の追加は依頼の行をロックしてから読み直す' },
+  { file: `${BACKEND}/approver/application/ApproverRoster.java`, method: 'remove', first: /^ServiceRequest request = changes\.editable\(/, assumes: '承認者の削除は依頼の行をロックしてから読み直す' },
   { file: `${BACKEND}/request/domain/PendingApproval.java`, method: 'slotFor', first: /^if \(voters\.contains\(user\.id\(\)\)\)/, assumes: '決裁した人には枠を渡さない (1 人 1 票)' },
 ]
 

@@ -28,6 +28,7 @@ public class Approvals {
     private final RequestHistory history;
     private final StatusChanges statusChanges;
     private final RequestApprovals approvals;
+    private final RequestLocks locks;
     private final ItServiceReach reach;
     private final Clock clock;
 
@@ -37,6 +38,7 @@ public class Approvals {
             RequestHistory history,
             StatusChanges statusChanges,
             RequestApprovals approvals,
+            RequestLocks locks,
             ItServiceReach reach,
             Clock clock) {
         this.clock = clock;
@@ -45,6 +47,7 @@ public class Approvals {
         this.history = history;
         this.statusChanges = statusChanges;
         this.approvals = approvals;
+        this.locks = locks;
         this.reach = reach;
     }
 
@@ -55,8 +58,7 @@ public class Approvals {
 
     @Transactional
     public ServiceRequest decide(User approver, RequestKey key, ApprovalDecision decision) {
-        approvals.lock(portal.get(approver, key).id());
-        ServiceRequest request = portal.get(approver, key);
+        ServiceRequest request = locks.lock(portal.get(approver, key).key());
         PendingApproval approval = request.approval();
         if (approval == null) {
             throw new ConflictException(key.value() + " is not waiting for approval");

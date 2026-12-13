@@ -144,8 +144,7 @@ public class RequestDesk {
         if (seen == null) {
             return;
         }
-        requests.lock(Set.of(changes.get(key).id()));
-        if (!seen.isStill(field.apply(changes.get(key)))) {
+        if (!seen.isStill(field.apply(changes.locked(key)))) {
             throw new ConflictException(key.value() + " was changed by someone else; reload it before changing it");
         }
     }

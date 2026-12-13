@@ -3,24 +3,40 @@ package com.example.backend.servicedesk.request;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
+import com.example.backend.platform.workflow.application.ItServiceWorkflows;
+import com.example.backend.platform.workflow.domain.StatusCategory;
+import com.example.backend.servicedesk.request.domain.RequestKey;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 class ConcurrentChangeApiTest extends ApiTest {
 
     private static final AtomicInteger KEYS = new AtomicInteger();
 
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
+    @Autowired
+    private ItServiceWorkflows workflows;
+
+    private RequestPostProcessor customer;
     private RequestPostProcessor first;
     private RequestPostProcessor second;
     private String firstId = "";
@@ -32,7 +48,7 @@ class ConcurrentChangeApiTest extends ApiTest {
         RequestPostProcessor admin = signedIn("concurrent.admin@example.com", "管理者", "ADMIN");
         first = signedIn("concurrent.first@example.com", "先の担当者", "AGENT");
         second = signedIn("concurrent.second@example.com", "後の担当者", "AGENT");
-        RequestPostProcessor customer = signedIn("concurrent.customer@example.com", "お客様", "CUSTOMER");
+        customer = signedIn("concurrent.customer@example.com", "お客様", "CUSTOMER");
         firstId = idOf("concurrent.first@example.com");
         secondId = idOf("concurrent.second@example.com");
         String itService = "CC" + KEYS.incrementAndGet();
@@ -105,6 +121,47 @@ class ConcurrentChangeApiTest extends ApiTest {
                         Map.of("labels", List.of("pc", "vpn"), "seen", Map.of("labels", List.of("vpn"))),
                         second))
                 .hasStatusOk();
+    }
+
+    @Test
+    @Requirement(id = "I13", value = "同じ依頼への操作は依頼の行をロックして順に動き、同時のステータスの変更でお客様の返信が取り消されない")
+    void aReplySentWhileTheStatusChangesIsKept() throws InterruptedException {
+        assertThat(transition(key, "WAITING_FOR_CUSTOMER", first)).hasStatusOk();
+        UUID inProgress = statusOf(StatusCategory.IN_PROGRESS);
+        CountDownLatch changed = new CountDownLatch(1);
+
+        CompletableFuture<Void> changing = CompletableFuture.runAsync(() -> new TransactionTemplate(transactionManager)
+                .executeWithoutResult(status -> {
+                    jdbc.sql("""
+                                    UPDATE service_requests SET status_id = :to
+                                    WHERE id = (SELECT r.id FROM service_requests r JOIN services s ON s.id = r.service_id
+                                        WHERE s.key || '-' || r.number = :key)
+                                    """).param("to", inProgress).param("key", key).update();
+                    changed.countDown();
+                    try {
+                        Thread.sleep(1500);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }));
+        changed.await();
+        MvcTestResult reply = post("/api/requests/" + key + "/replies", Map.of("body", "再起動しました"), customer);
+        changing.join();
+
+        assertThat(reply).hasStatus(HttpStatus.CREATED);
+        assertThat(readAll(get("/api/requests/" + key + "/activity", first), "$[*].change.body"))
+                .contains("再起動しました");
+        assertThat(read(get("/api/requests/" + key, first), "$.status.category"))
+                .isEqualTo("IN_PROGRESS");
+    }
+
+    private UUID statusOf(StatusCategory category) {
+        return workflows.find(RequestKey.parse(key).itService()).statuses().stream()
+                .filter(status -> status.category() == category)
+                .findFirst()
+                .orElseThrow()
+                .id()
+                .value();
     }
 
     private MvcTestResult assign(
