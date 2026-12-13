@@ -5,17 +5,14 @@ import com.example.backend.integration.notification.domain.QueuedMail;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.concurrent.Executor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.TransactionDefinition;
-import org.springframework.transaction.support.TransactionOperations;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
-import org.springframework.transaction.support.TransactionTemplate;
 
 @Component
 public class QueuedOutbox implements Outbox {
@@ -31,18 +28,18 @@ public class QueuedOutbox implements Outbox {
     private final MailQueue queue;
     private final MailCarrier carrier;
     private final Clock clock;
-    private final TransactionOperations separately;
+    private final Executor dispatch;
 
     @Autowired
-    QueuedOutbox(MailQueue queue, MailCarrier carrier, Clock clock, PlatformTransactionManager transactions) {
-        this(queue, carrier, clock, separate(transactions));
+    QueuedOutbox(MailQueue queue, MailCarrier carrier, Clock clock, MailDispatch dispatch) {
+        this(queue, carrier, clock, (Executor) dispatch::dispatch);
     }
 
-    QueuedOutbox(MailQueue queue, MailCarrier carrier, Clock clock, TransactionOperations separately) {
+    QueuedOutbox(MailQueue queue, MailCarrier carrier, Clock clock, Executor dispatch) {
         this.queue = queue;
         this.carrier = carrier;
         this.clock = clock;
-        this.separately = separately;
+        this.dispatch = dispatch;
     }
 
     @Override
@@ -52,11 +49,11 @@ public class QueuedOutbox implements Outbox {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
                 public void afterCommit() {
-                    separately.executeWithoutResult(status -> attempt(queued));
+                    dispatch.execute(() -> attempt(queued));
                 }
             });
         } else {
-            attempt(queued);
+            dispatch.execute(() -> attempt(queued));
         }
     }
 
@@ -67,12 +64,6 @@ public class QueuedOutbox implements Outbox {
         for (QueuedMail mail : queue.claimDue(now, now.plus(CLAIM), BATCH)) {
             attempt(mail);
         }
-    }
-
-    private static TransactionOperations separate(PlatformTransactionManager transactions) {
-        TransactionTemplate template = new TransactionTemplate(transactions);
-        template.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-        return template;
     }
 
     private void attempt(QueuedMail mail) {

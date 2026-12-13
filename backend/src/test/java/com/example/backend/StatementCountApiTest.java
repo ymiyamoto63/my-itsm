@@ -81,6 +81,7 @@ class StatementCountApiTest extends ApiTest {
     }
 
     private int statementsFor(Supplier<MvcTestResult> request) {
+        mailpit.awaitTheDispatch();
         StatementCounter.Counted<MvcTestResult> counted = counter.count(request);
         assertThat(counted.result()).hasStatusOk();
         assertThat(counted.statements())
