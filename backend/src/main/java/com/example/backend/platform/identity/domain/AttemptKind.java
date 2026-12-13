@@ -4,7 +4,8 @@ import java.time.Duration;
 
 public enum AttemptKind {
     SIGN_IN_FAILURE(5, 50, Duration.ofMinutes(15)),
-    PASSWORD_RESET(3, 20, Duration.ofHours(1));
+    PASSWORD_RESET(3, 20, Duration.ofHours(1)),
+    ASSISTANT_QUESTION(60, 600, Duration.ofHours(1));
 
     public static final Duration LONGEST_WINDOW = Duration.ofHours(1);
 

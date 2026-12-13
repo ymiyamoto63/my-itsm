@@ -10,10 +10,10 @@ COMMENT ON TABLE password_setup_tokens IS 'パスワード設定トークン: �
 COMMENT ON COLUMN password_setup_tokens.token_hash IS 'トークンのハッシュ';
 COMMENT ON COLUMN password_setup_tokens.user_id IS '利用者: パスワードを設定する利用者';
 COMMENT ON COLUMN password_setup_tokens.expires_at IS '有効期限';
-COMMENT ON TABLE limited_attempts IS '回数を制限する試行: ログインの失敗、パスワードの再設定のメールの記録。総当たりとメールの送りつけを防ぐため、アカウント (入力されたメールアドレス) ごとと送り元の IP アドレスごとに、決まった時間の中の数を数え、上限に達したら受け付けない。利用者の無いメールアドレスも数えるので、利用者は参照しない。いちばん長い時間 (1 時間) より古い行は、記録を足すときに消す。ログインに成功すると、そのアカウントのログインの失敗を消す。';
+COMMENT ON TABLE limited_attempts IS '回数を制限する試行: ログインの失敗、パスワードの再設定のメール、AI アシスタントへの質問の記録。総当たりとメールの送りつけと AI の使いすぎを防ぐため、アカウントごとと送り元の IP アドレスごとに、決まった時間の中の数を数え、上限に達したら受け付けない。利用者の無いメールアドレスも数えるので、利用者は参照しない。いちばん長い時間 (1 時間) より古い行は、記録を足すときに消す。ログインに成功すると、そのアカウントのログインの失敗を消す。';
 COMMENT ON COLUMN limited_attempts.id IS 'ID';
-COMMENT ON COLUMN limited_attempts.kind IS '種類: `SIGN_IN_FAILURE` (ログインの失敗。15 分にアカウントごと 5 回、IP アドレスごと 50 回まで)、`PASSWORD_RESET` (再設定のメール。1 時間にアカウントごと 3 回、IP アドレスごと 20 回まで)';
-COMMENT ON COLUMN limited_attempts.account IS 'アカウント: 入力されたメールアドレスを小文字にしたもの';
+COMMENT ON COLUMN limited_attempts.kind IS '種類: `SIGN_IN_FAILURE` (ログインの失敗。15 分にアカウントごと 5 回、IP アドレスごと 50 回まで)、`PASSWORD_RESET` (再設定のメール。1 時間にアカウントごと 3 回、IP アドレスごと 20 回まで)、`ASSISTANT_QUESTION` (AI アシスタントへの質問。1 時間にアカウントごと 60 回、IP アドレスごと 600 回まで)';
+COMMENT ON COLUMN limited_attempts.account IS 'アカウント: ログインと再設定は入力されたメールアドレスを小文字にしたもの、AI アシスタントは質問した利用者の ID';
 COMMENT ON COLUMN limited_attempts.client_address IS '送り元の IP アドレス';
 COMMENT ON COLUMN limited_attempts.attempted_at IS '試行の日時';
 COMMENT ON TABLE api_tokens IS 'API トークン: 利用者が REST API を使うためのトークン。利用者が自分で発行し、取り消す。アプリの接続 (OAuth) の許可でもできる。パスワードを再設定するとすべて消す。';
@@ -276,7 +276,7 @@ COMMENT ON COLUMN request_activity.to_user_id IS '変更後の利用者: 担当�
 COMMENT ON COLUMN request_activity.from_name IS '変更前の名前: ステータスやチームの変更の前の名前と、移す前のサービスの名前。名前を変えても記録は変わらない';
 COMMENT ON COLUMN request_activity.to_name IS '変更後の名前';
 COMMENT ON COLUMN request_activity.rule_name IS '自動化のルール名: 自動化のルールが操作したときのルールの名前';
-COMMENT ON COLUMN request_activity.mail_copy IS 'メールの共有先: 依頼のメールの共有先が返信したときのアドレス。作者 (人・ルール・共有先) はどれか 1 つだけ';
+COMMENT ON COLUMN request_activity.mail_copy IS 'メールだけの関係者: 依頼のメールだけの関係者が返信したときのアドレス。作者 (人・ルール・メールだけの関係者) はどれか 1 つだけ';
 COMMENT ON COLUMN request_activity.edited_at IS '編集日時: コメントを編集した日時';
 COMMENT ON COLUMN request_activity.deleted IS '削除済み: コメントを削除したか';
 COMMENT ON COLUMN request_activity.reply_review IS '回答の承認: 承認が要る回答だけが持つ。`PENDING` (承認待ち)・`APPROVED` (承認済み)・`DECLINED` (却下)。承認済みになるまでお客様には見えない';
@@ -299,7 +299,7 @@ COMMENT ON TABLE request_participants IS '依頼の関係者: 報告者のほか
 COMMENT ON COLUMN request_participants.request_id IS '依頼';
 COMMENT ON COLUMN request_participants.user_id IS '関係者';
 COMMENT ON COLUMN request_participants.added_at IS '追加日時';
-COMMENT ON TABLE request_mail_copies IS '依頼のメールの共有先: アカウントの無い人に、お客様に見える返信とステータスの変更をメールで送るアドレス。報告者と同じ顧客企業のお客様と同じドメインのものだけ。依頼ごとに 20 件まで。依頼を消すと消える。';
+COMMENT ON TABLE request_mail_copies IS '依頼のメールだけの関係者: アカウントの無い人に、お客様に見える返信とステータスの変更をメールで送るアドレス。報告者と同じ顧客企業のお客様と同じドメインのものだけ。依頼ごとに 20 件まで。依頼を消すと消える。';
 COMMENT ON COLUMN request_mail_copies.request_id IS '依頼';
 COMMENT ON COLUMN request_mail_copies.email IS 'メールアドレス: 小文字。アカウントのあるアドレスは入れない (参加者にする)';
 COMMENT ON COLUMN request_mail_copies.added_at IS '追加日時';

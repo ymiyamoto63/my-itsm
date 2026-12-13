@@ -39,6 +39,8 @@ class DigestApiTest extends ApiTest {
     private String mateEmail = "";
     private String teamAddress = "";
     private String itServiceKey = "";
+    private String otherKey = "";
+    private String otherTypeId = "";
     private String typeId = "";
 
     @BeforeEach
@@ -61,13 +63,18 @@ class DigestApiTest extends ApiTest {
                         admin),
                 "$.id");
         handOnlyTo(itServiceKey, List.of(meEmail, mateEmail), admin);
-        List<Map<String, String>> weekdays = Arrays.stream(DayOfWeek.values())
-                .filter(day -> day != DayOfWeek.SATURDAY && day != DayOfWeek.SUNDAY)
-                .map(day -> Map.of("day", day.name(), "start", "00:00", "end", "23:59:59"))
-                .toList();
+        otherKey = "MX" + run.substring(0, 4).toUpperCase(Locale.ROOT);
+        assertThat(post("/api/services", Map.of("key", otherKey, "name", "まとめの外", "description", ""), admin))
+                .hasStatus(HttpStatus.CREATED);
+        otherTypeId = read(
+                post(
+                        "/api/services/" + otherKey + "/request-types",
+                        Map.of("name", "相談", "description", "", "workCategory", "SERVICE_REQUEST", "fields", List.of()),
+                        admin),
+                "$.id");
         assertThat(put(
                         calendarOf(itServiceKey),
-                        Map.of("timeZone", "Asia/Tokyo", "workingHours", weekdays, "holidays", List.of()),
+                        Map.of("timeZone", "Asia/Tokyo", "workingHours", weekdays(), "holidays", List.of()),
                         admin))
                 .hasStatusOk();
     }
@@ -96,6 +103,23 @@ class DigestApiTest extends ApiTest {
         assertThat(put("/api/requests/" + others + "/assignee", Map.of("assigneeId", idOf(mateEmail)), admin))
                 .hasStatusOk();
         assertThat(transition(done, "RESOLVED", admin)).hasStatusOk();
+        String closed = read(
+                post(
+                        "/api/services/" + otherKey + "/requests",
+                        Map.of(
+                                "requestTypeId",
+                                otherTypeId,
+                                "summary",
+                                "扱わなくなったサービス",
+                                "details",
+                                "",
+                                "answers",
+                                Map.of()),
+                        alice),
+                "$.key");
+        assertThat(put("/api/requests/" + closed + "/assignee", Map.of("assigneeId", idOf(meEmail)), admin))
+                .hasStatusOk();
+        handOnlyTo(otherKey, List.of(mateEmail), admin);
         age(late, Duration.ofDays(30));
         age(soon, Duration.ofMinutes(210));
 
@@ -105,7 +129,8 @@ class DigestApiTest extends ApiTest {
         List<ReceivedMail> mails = digestsTo(meEmail);
         assertThat(mails).hasSize(1);
         String text = mails.getFirst().text();
-        assertThat(text).contains(mine, unassigned, late, soon).doesNotContain(done, others);
+        assertThat(text).contains(mine, unassigned, late, soon).doesNotContain(done, others, closed);
+        assertThat(text.split(late + " ", -1)).hasSize(2);
         assertThat(text.indexOf("[期限切れ] " + late)).isNotNegative().isLessThan(text.indexOf(mine));
         assertThat(text.indexOf("[期限間近] " + soon)).isNotNegative().isLessThan(text.indexOf(mine));
     }
@@ -113,8 +138,9 @@ class DigestApiTest extends ApiTest {
     @Test
     @Requirement(id = "R63-1-2", value = "毎朝のまとめは、決めた時刻の前と、未完了の依頼が 0 件の日には送らない")
     void noDigestBeforeTheTimeOrWithoutOpenRequests() {
-        assertThat(put("/api/me/digest", setting("09:00", true, false, false), me))
+        assertThat(put("/api/me/digest", setting("09:00", true, true, false), me))
                 .hasStatusOk();
+        String noTeam = submit("どのチームでもない依頼", null);
         moveTo(nextWorkingDay(), LocalTime.of(8, 50));
         digests.tick();
         assertThat(digestsTo(meEmail)).isEmpty();
@@ -123,9 +149,34 @@ class DigestApiTest extends ApiTest {
         digests.tick();
         assertThat(digestsTo(meEmail)).isEmpty();
 
-        submit("まとめの対象", meEmail);
+        String target = submit("まとめの対象", meEmail);
         time.advance(Duration.ofDays(1));
         moveTo(nextWorkingDay(), LocalTime.of(9, 5));
+        digests.tick();
+        assertThat(digestsTo(meEmail))
+                .singleElement()
+                .extracting(ReceivedMail::text)
+                .asString()
+                .contains(target)
+                .doesNotContain(noTeam, "SLA の期限を過ぎた・近い依頼");
+
+        jdbc.sql("""
+                        DELETE FROM department_members m USING users u, services s
+                        WHERE u.id = m.user_id AND u.email = :email AND s.key = :key AND m.department_id <> s.department_id
+                        """).param("email", meEmail).param("key", itServiceKey).update();
+        LocalDate holiday = nextWorkingDay();
+        assertThat(put(
+                        calendarOf(itServiceKey),
+                        Map.of(
+                                "timeZone",
+                                "Asia/Tokyo",
+                                "workingHours",
+                                weekdays(),
+                                "holidays",
+                                List.of(Map.of("date", holiday.toString(), "name", "部門の休み"))),
+                        admin))
+                .hasStatusOk();
+        moveTo(holiday, LocalTime.of(9, 5));
         digests.tick();
         assertThat(digestsTo(meEmail)).hasSize(1);
     }
@@ -178,12 +229,36 @@ class DigestApiTest extends ApiTest {
                                 "not-an-address"),
                         admin))
                 .hasStatus(HttpStatus.BAD_REQUEST);
-        String team = team(teamAddress);
+        String team = team("digest." + run + ".old@example.com");
+        assertThat(put(
+                        "/api/teams/" + team,
+                        Map.of(
+                                "name",
+                                "まとめの班",
+                                "memberIds",
+                                List.of(idOf(meEmail)),
+                                "assignment",
+                                "MANUAL",
+                                "digestAddress",
+                                teamAddress),
+                        admin))
+                .hasStatusOk();
         assertThat(get(teamsOf(itServiceKey), admin))
                 .bodyJson()
                 .extractingPath("$[?(@.id == '" + team + "')].digestAddress")
                 .asArray()
                 .containsExactly(teamAddress);
+        assertThat(get("/api/audit-log?area=USERS", admin))
+                .bodyJson()
+                .extractingPath("$.entries[?(@.action == 'TEAM_CHANGED')].changes[?(@.field == 'digestAddress')]")
+                .asArray()
+                .contains(Map.of(
+                        "field",
+                        "digestAddress",
+                        "before",
+                        "digest." + run + ".old@example.com",
+                        "after",
+                        teamAddress));
         moveTo(nextWorkingDay(), LocalTime.of(8, 40));
         String unassigned = submit("チームの未割り当て", null);
         handTo(unassigned, team);
@@ -200,12 +275,20 @@ class DigestApiTest extends ApiTest {
 
         digests.tick();
         digests.tick();
+        digests.tick();
 
         List<ReceivedMail> mails = digestsTo(teamAddress);
         assertThat(mails).hasSize(1);
         assertThat(mails.getFirst().text())
                 .contains(unassigned, "[期限切れ] " + late)
                 .doesNotContain(calm, outside);
+    }
+
+    private static List<Map<String, String>> weekdays() {
+        return Arrays.stream(DayOfWeek.values())
+                .filter(day -> day != DayOfWeek.SATURDAY && day != DayOfWeek.SUNDAY)
+                .map(day -> Map.of("day", day.name(), "start", "00:00", "end", "23:59:59"))
+                .toList();
     }
 
     private List<ReceivedMail> digestsTo(String email) {

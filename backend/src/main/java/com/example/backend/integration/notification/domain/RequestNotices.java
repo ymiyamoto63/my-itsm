@@ -231,7 +231,7 @@ public record RequestNotices(URI baseUrl) {
 
     private static String senderOf(Actor actor) {
         if (actor instanceof Actor.MailCopy(EmailAddress address)) {
-            return "メールの共有先の " + address.value() + " さん";
+            return "メールだけの関係者の " + address.value() + " さん";
         }
         return actor.person().map(person -> person.displayName() + " さん").orElse("サポート");
     }

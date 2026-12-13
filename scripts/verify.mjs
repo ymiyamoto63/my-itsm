@@ -21,6 +21,8 @@ export function workingTree() {
 
 export const passedRecord = () => git('rev-parse', '--git-path', 'verify-passed').trim()
 
+export const quickPassedRecord = () => git('rev-parse', '--git-path', 'verify-quick-passed').trim()
+
 function changedPaths() {
   try {
     const base = git('merge-base', 'origin/main', 'HEAD').trim()
@@ -30,7 +32,7 @@ function changedPaths() {
   }
 }
 
-export function verify({ output = 1 } = {}) {
+export function verify({ output = 1, quick = false } = {}) {
   process.chdir(git('rev-parse', '--show-toplevel').trim())
   const say = (text) => (output === 2 ? console.error(text) : console.log(text))
   const tree = workingTree()
@@ -38,6 +40,7 @@ export function verify({ output = 1 } = {}) {
     changedPaths: changedPaths(),
     frontendInstalled: existsSync('frontend/node_modules'),
     frontendBuilt: existsSync('frontend/dist/index.html'),
+    quick,
   })
   const failed = []
   for (const step of steps) {
@@ -54,9 +57,9 @@ export function verify({ output = 1 } = {}) {
     console.error(rewritten)
     return false
   }
-  writeFileSync(passedRecord(), `${tree}\n`)
+  writeFileSync(quick ? quickPassedRecord() : passedRecord(), `${tree}\n`)
   say('all checks passed')
   return true
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) process.exit(verify() ? 0 : 1)
+if (import.meta.url === pathToFileURL(process.argv[1]).href) process.exit(verify({ quick: process.argv.includes('--quick') }) ? 0 : 1)

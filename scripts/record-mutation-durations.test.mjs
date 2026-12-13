@@ -22,10 +22,10 @@ function job(name, seconds, conclusion = 'success') {
   }
 }
 
-test('records the mutation time of every successful shard of a run', () => {
+test('records the mutation time of every successful shard of a run, under the old and the new job names', () => {
   const sources = [`${MAIN}platform/a/A.java`, `${MAIN}platform/b/B.java`, `${MAIN}platform/c/C.java`]
   const jobs = [
-    job('Backend mutation testing (platform.a + platform.b, every mutant must be killed)', SHARD_OVERHEAD_SECONDS + 100),
+    job('Backend mutation testing (platform.a + platform.b, at least 95% of the mutants killed)', SHARD_OVERHEAD_SECONDS + 100),
     job('Backend mutation testing (platform.c, every mutant must be killed)', SHARD_OVERHEAD_SECONDS + 100, 'failure'),
     job('Backend (format, Error Prone, NullAway, ArchUnit, tests)', 1000),
   ]

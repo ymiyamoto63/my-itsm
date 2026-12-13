@@ -7,14 +7,11 @@ export const sharedMessages = {
     helpCenter: 'ヘルプセンター',
     userMenu: 'ユーザーメニュー',
     account: 'アカウント設定',
-    search: {
-      label: '依頼を検索',
-      placeholder: '依頼を検索 (番号・件名・本文)',
-    },
     place: '今いる場所',
     skipToMain: '本文へ移動',
     palette: {
-      open: '移動',
+      open: '検索',
+      hint: '依頼や画面を探す (/ か Ctrl+K)',
       title: '画面や依頼へ移動',
       description: '画面の名前や依頼の番号を入れ、矢印で選んで Enter で開きます。',
       placeholder: '画面の名前、依頼の番号 (例: NET-12)',

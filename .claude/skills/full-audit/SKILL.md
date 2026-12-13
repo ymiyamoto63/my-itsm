@@ -7,18 +7,19 @@ description: リポジトリ全体の総点検 (アーキテクチャ、コー�
 
 フェーズの区切りの点検 (phase-review スキル) は、そのフェーズで変えた所を中心に見る。総点検は、フェーズに関係なくリポジトリ全体を見直し、不要なもの、非効率な処理、過度な抽象化、過不足、DB の設計の誤り、セキュリティの不備、表記の揺れ、文書とコードの乖離を探す。
 
-見つけた問題は、直すのと同じ PR で、同じ種類の誤りを機械的に見つけるチェック (lint・ArchUnit・テスト・`scripts/check-*.mjs`) を足し、そのチェックが元の誤りで落ちることを確かめる。機械で見つけられないものだけを phase-review スキルの点検項目に足す (AGENTS.md「進め方」)。
+見つけた問題のうち、AGENTS.md「進め方」でチェックが要るもの (同じ種類が前にも起きた、または害が大きい) は、直すのと同じ PR で、同じ種類の誤りを機械的に見つけるチェック (lint・ArchUnit・テスト・`scripts/check-*.mjs`) を足し、そのチェックが元の誤りで落ちることを確かめる。機械で見つけられないものだけを phase-review スキルの点検項目に足す (AGENTS.md「進め方」)。
 
 ## 1. 基準をそろえる
 
 - AGENTS.md「確かめ方」のチェックを、変えたファイルに絞らずすべて手元で通す (`backend` の `./mvnw verify`、`frontend` の `npm run check`、`node scripts/run-checks.mjs`)。
-- 全クラスのミューテーションテストを main で手動で起動する (`gh api -X POST repos/<owner>/<repo>/actions/workflows/ci.yml/dispatches -f ref=main`)。時間がかかるので最初に起動し、ほかの点検と並べて進める。生き残りと時間切れは直す。成功したら `node scripts/record-mutation-durations.mjs <run id>` で記録を更新する。
+- 全クラスのミューテーションテストを main で手動で起動する (`gh api -X POST repos/<owner>/<repo>/actions/workflows/ci.yml/dispatches -f ref=main`)。時間がかかるので最初に起動し、ほかの点検と並べて進める。時間切れと、割合が 95% を下回った分の生き残りは直す。成功したら `node scripts/record-mutation-durations.mjs <run id>` で記録を更新する。
 - main の CodeQL の開いた警告と、Security のタブで却下した警告の理由が今も成り立つか (認証の方式を変えたのに CSRF の警告を却下したまま、など)。
 - main の CI と Deploy の直近の結果、開いたままの PR (Dependabot を含む)、依存の新しい版 (`npm outdated`、`./mvnw versions:display-dependency-updates`) を確かめる。外部の一時的な失敗 (Maven Central の 429 など) と、docs/decisions.md に理由を書いた見送りは除く。
+- Dependabot の PR が開いたまま残っていない (CI が通れば自動でマージされるので、残っているのは CI が落ちたもの。原因を直すか、見送る理由と再開の条件を docs/decisions.md に書いて `.github/dependabot.yml` で無視する)。Dependabot はメジャーの更新を出さないので、`npm outdated` (frontend)、`./mvnw versions:display-dependency-updates versions:display-plugin-updates` (backend)、Docker イメージと GitHub Actions の新しい版を確かめ、上げられるものは上げる。docs/decisions.md に書いた見送りの再開の条件が満たされていないか
 
 ## 2. phase-review の項目を全体に当てる
 
-phase-review スキルの項目を、直前のフェーズだけでなく全体に当てる。
+phase-review スキルの項目を、「触れた領域なら見ること」も含めてすべて、直前のフェーズだけでなく全体に当てる。
 
 ## 3. 全体を見る観点
 

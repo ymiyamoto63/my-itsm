@@ -35,6 +35,7 @@ export const RETIRED = [
   { pattern: /マイリクエスト/, concept: '依頼の状況の古い呼び名 (2026-12-05 にお客様のメニューを「依頼の状況」に統一)' },
   { pattern: /要約(?!し|す)/, concept: '件名の古い呼び名 (フェーズ 49 で、お客様にも分かる「件名」に統一)' },
   { pattern: /クローズ/, concept: '解決済み・完了の別の呼び名 (フェーズ 49 で、アラートも依頼と同じ「解決済み」に統一)' },
+  { pattern: /メールの共有先/, concept: 'メールだけの関係者の古い呼び名 (フェーズ 65-3 で参加者とまとめて「関係者」にした)' },
   { pattern: /(自分|組織)の問い合わせ/, concept: '依頼の別の呼び名 (2026-12-05 にポータルのタブを「自分の依頼」「組織の依頼」に統一)' },
 ]
 
@@ -42,11 +43,15 @@ const HISTORY = [/^backend\/src\/main\/resources\/db\/migration\/V\d+__/, /^scri
 
 const MIGRATION_NAME = /V\d+__\w+\.sql/g
 
+const SHOWN = [/^frontend\/src\//, /^backend\/src\/main\//, /^docs\/openapi\.json$/, /^docs\/db\//]
+
 export const keepsHistory = (path) => HISTORY.some((pattern) => pattern.test(path))
+
+export const isShown = (path) => SHOWN.some((pattern) => pattern.test(path)) && !keepsHistory(path)
 
 export function retiredWordProblems(files) {
   return files
-    .filter((file) => !keepsHistory(file.path))
+    .filter((file) => isShown(file.path))
     .flatMap((file) =>
       file.text.split('\n').flatMap((line, index) =>
         RETIRED.filter((word) => word.pattern.test(line.replace(MIGRATION_NAME, ''))).map(

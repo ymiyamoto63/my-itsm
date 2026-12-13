@@ -165,7 +165,7 @@ class ParticipantApiTest extends ApiTest {
     }
 
     @Test
-    @Requirement(id = "R58-2-1", value = "報告者とスタッフは、報告者と同じ顧客企業のドメインのアドレスを、依頼のメールの共有先に足し外しできる")
+    @Requirement(id = "R58-2-1", value = "報告者とスタッフは、報告者と同じ顧客企業のドメインのアドレスを、依頼のメールだけの関係者に足し外しできる")
     void theReporterAndStaffCopyARequestToAddressesOfTheReportersCompany() {
         String key = submit();
         String copy = "copy." + itServiceKey.toLowerCase(java.util.Locale.ROOT) + "@example.com";
@@ -204,7 +204,7 @@ class ParticipantApiTest extends ApiTest {
     }
 
     @Test
-    @Requirement(id = "R58-2-2", value = "依頼のメールの共有先は 20 件まで")
+    @Requirement(id = "R58-2-2", value = "依頼のメールだけの関係者は 20 件まで")
     void aRequestIsCopiedToAtMostTwentyAddresses() {
         String key = submit();
         String uri = "/api/requests/" + key + "/participants";

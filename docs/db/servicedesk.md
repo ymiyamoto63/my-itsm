@@ -17,7 +17,7 @@ erDiagram
     activity_mentions["メンション"]
     attachments["添付ファイル"]
     request_participants["依頼の関係者"]
-    request_mail_copies["依頼のメールの共有先"]
+    request_mail_copies["依頼のメールだけの関係者"]
     request_labels["依頼のラベル"]
     request_links["依頼の関連"]
     request_key_aliases["依頼の元の番号"]
@@ -114,7 +114,7 @@ erDiagram
 | 回答の承認 | `reply_review` | 承認が要る回答だけが持つ。`PENDING` (承認待ち)・`APPROVED` (承認済み)・`DECLINED` (却下)。承認済みになるまでお客様には見えない |
 | 承認・却下した人 | `reviewer_id` | 承認か却下を決めた人。承認待ちのあいだは空 |
 | 却下の理由 | `decline_reason` | 却下したときだけ持つ |
-| メールの共有先 | `mail_copy` | 依頼のメールの共有先が返信したときのアドレス。作者 (人・ルール・共有先) はどれか 1 つだけ |
+| メールだけの関係者 | `mail_copy` | 依頼のメールだけの関係者が返信したときのアドレス。作者 (人・ルール・メールだけの関係者) はどれか 1 つだけ |
 
 ### メンション (`activity_mentions`)
 
@@ -151,7 +151,7 @@ erDiagram
 | 関係者 | `user_id` | |
 | 追加日時 | `added_at` | |
 
-### 依頼のメールの共有先 (`request_mail_copies`)
+### 依頼のメールだけの関係者 (`request_mail_copies`)
 
 アカウントの無い人に、お客様に見える返信とステータスの変更をメールで送るアドレス。報告者と同じ顧客企業のお客様と同じドメインのものだけ。依頼ごとに 20 件まで。依頼を消すと消える。
 
@@ -702,7 +702,7 @@ erDiagram
 | [`activity_mentions`](#activity_mentions) | メンション | 依頼 | `V44__create_activity_mentions.sql` |
 | [`attachments`](#attachments) | 添付ファイル | 依頼 | `V35__create_attachments.sql` |
 | [`request_participants`](#request_participants) | 依頼の関係者 | 依頼 | `V24__create_request_participants.sql` |
-| [`request_mail_copies`](#request_mail_copies) | 依頼のメールの共有先 | 依頼 | `V142__add_request_mail_copies.sql` |
+| [`request_mail_copies`](#request_mail_copies) | 依頼のメールだけの関係者 | 依頼 | `V142__add_request_mail_copies.sql` |
 | [`request_labels`](#request_labels) | 依頼のラベル | 依頼 | `V41__create_request_labels.sql` |
 | [`request_links`](#request_links) | 依頼の関連 | 依頼 | `V25__create_request_links.sql` |
 | [`request_key_aliases`](#request_key_aliases) | 依頼の元の番号 | 依頼 | `V109__create_request_key_aliases.sql` |
@@ -831,7 +831,7 @@ erDiagram
 | 17 | `reply_review` | 回答の承認 | `text` | NULL |  |  |
 | 18 | `reviewer_id` | 承認・却下した人 | `uuid` | NULL |  | FK |
 | 19 | `decline_reason` | 却下の理由 | `text` | NULL |  |  |
-| 20 | `mail_copy` | メールの共有先 | `text` | NULL |  |  |
+| 20 | `mail_copy` | メールだけの関係者 | `text` | NULL |  |  |
 
 制約
 
@@ -956,7 +956,7 @@ erDiagram
 
 #### request_mail_copies
 
-論理名: 依頼のメールの共有先 / 主題領域: 依頼 / 作成したマイグレーション: `V142__add_request_mail_copies.sql`
+論理名: 依頼のメールだけの関係者 / 主題領域: 依頼 / 作成したマイグレーション: `V142__add_request_mail_copies.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |

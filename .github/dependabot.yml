@@ -4,6 +4,8 @@ updates:
     directory: /backend
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       maven:
         patterns: ['*']
@@ -16,6 +18,8 @@ updates:
     directory: /frontend
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       npm-dev:
         dependency-type: development
@@ -28,6 +32,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     ignore:
       - dependency-name: '*'
         update-types: [version-update:semver-major]
@@ -35,6 +41,8 @@ updates:
     directories: [/backend, /frontend]
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     ignore:
       - dependency-name: '*'
         update-types: [version-update:semver-major]
@@ -42,6 +50,8 @@ updates:
     directories: [/, /deploy]
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     ignore:
       - dependency-name: '*'
         update-types: [version-update:semver-major]
@@ -49,6 +59,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     ignore:
       - dependency-name: '*'
         update-types: [version-update:semver-major]
