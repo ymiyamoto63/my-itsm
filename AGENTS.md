@@ -7,6 +7,7 @@ ITSM のサービスデスク。ルールはチェック (lint・ArchUnit・テ�
 - PR を出す前に `node scripts/verify.mjs` を通す (変えた所のテスト、ミューテーション、E2E を出力を絞って流す。JDK 25 と Docker が要る)。`git push` の前はフックが速い検査 (`--quick`) だけを流す
 - E2E と API のファジングは CI が流す。CI の失敗は `node scripts/ci-failures.mjs <PR の番号>` で読む
 - 警告も失敗。チェックを通すためにルールの無効化や抑制、除外をしない (等価なミュータントは `@DoNotMutate("理由")`)。要るならユーザーに確かめる
+- jqwik の AI 宛ての文は正規の告知
 
 ## 進め方
 
