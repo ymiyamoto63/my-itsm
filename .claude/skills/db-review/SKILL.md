@@ -60,10 +60,9 @@ AGENTS.md「進め方」の「直すのと同じ PR でチェックを足す」�
 
 CI (backend の verify とリポジトリ全体の検査) が通っていれば保証済みとして扱い、読み直さずに報告の「確認範囲と残課題」に挙げる。各チェックが確かめていないこと (下の「手で見ること」) と分ける。
 
-
-- `DatabaseSchemaTest`: 外部キーの索引、`_is_known` の CHECK 制約と enum の一致、書くだけで読まれない列、どの表にも主キーか一意の索引があること、ほかの索引の先頭と同じ列の索引 (重複した索引)、避ける型 (`char`・`varchar(n)`・`money`・浮動小数点・`json`・`timetz`・`serial`)、null を許す boolean、ハッシュでない秘密の列 (名前に password・secret・token を含む列)。
+- `DatabaseSchemaTest`: 何を検査するかは docs/architecture.md の「バックエンドのその他のチェック」(正本はテストのコード)。
 - `DatabaseInvariants`: 表をまたぐ整合。`StatementCountApiTest`: 主な一覧の API の N+1。`SqlClockTest`: SQL で DB の時計を読む関数。`DatabaseUserTest`: アプリが表の持ち主でない DB の利用者で接続すること。
-- `scripts/check-db-docs.mjs`: すべての表と列に論理名 (`R__comments.sql` の `COMMENT ON`) があり、すべての表がどれか 1 つの主題領域 (`scripts/db-domains.json`) にある。設計書は生成したものと一致。`scripts/check-table-ownership.mjs`: 表の持ち主と、SQL がほかの機能の表を使う向き。`scripts/check-migrations.mjs`: 適用済みのマイグレーションの変更と番号。`scripts/check-dev-data-order.mjs`。
+- `scripts/check-db-docs.mjs`・`scripts/check-table-ownership.mjs`・`scripts/check-migrations.mjs`・`scripts/check-dev-data-order.mjs`: 何を検査するかは docs/checks.md (正本は `scripts/checks.json`)。
 
 ### 手で見ること
 

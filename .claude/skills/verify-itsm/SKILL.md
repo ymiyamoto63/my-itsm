@@ -5,7 +5,7 @@ description: my-itsm のサービスデスク (Web の画面と API) を実際�
 
 # アプリを動かして確かめる
 
-E2E のテスト (`frontend/e2e/`) は CI が流す。このスキルは、変更した振る舞いを利用者と同じ経路で 1 回動かし、証拠を残すためのもの。どの機能をどう動かすかは [features/README.md](features/README.md) を読む。
+E2E のテスト (`frontend/e2e/`) は CI が流す。このスキルは、変更した振る舞いを利用者と同じ経路で 1 回動かし、証拠を残すためのもの。どの機能をどう動かすかは、`.claude/skills/verify-itsm/scripts/journeys.mjs` の手順と、同じ操作の E2E (`frontend/e2e/`) を読む。
 
 ## 起動 (Launch)
 
@@ -41,6 +41,13 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE=<chromium のパス> .claude/skills/verify-itsm/s
 - 画面を探りながら 1 回だけ操作するなら、`frontend` で `npx playwright-cli` を使ってもよい (playwright-cli スキル)。
 - 新しい振る舞いを確かめるときは、`journeys.mjs` に手順を足すか、その場の手順として同じ形で書く。
 - `PLAYWRIGHT_CHROMIUM_EXECUTABLE` は、Playwright が自分で入れた Chromium を使うなら要らない。クラウドのサンドボックスでは `ls -d /opt/pw-browsers/chromium-*/chrome-linux*/chrome`。
+
+## 注意
+
+- 依頼の件名には時刻を入れて、前の試行の依頼と区別する。開発用データの依頼 (NET の例など) は変えない。
+- 「未割り当ての依頼を見る」は `getByRole('button')` では見つからない。テキストで探す。
+- `dev` では Mailpit のポートが毎回変わる (Testcontainers)。通知のメールを確かめるなら `compose` で http://localhost:8025 を見る。
+- 見せてはいけないものの 404 も「400 以上の応答」として記録され、結果が `NOT PROVEN` になる。記録された 404 が狙った API だけであることを `log.txt` で確かめて、期待どおりと報告する。
 
 ## 証拠 (Evidence)
 

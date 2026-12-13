@@ -136,7 +136,7 @@ cd backend && ./mvnw verify
 
 JDK 25 が必要です (`JAVA_HOME` を JDK 25 に向けてください)。Maven 本体は `./mvnw` が自動でダウンロードします。
 
-ミューテーションテスト (すべてのクラスで 30 分ほどかかります。`verify.mjs` は変えたクラスだけを流します。CI はフェーズの区切りで手動で起動したときと、ラベル `mutation-testing` を付けた PR でだけ流します。範囲の絞り方は [docs/architecture.md](docs/architecture.md)):
+ミューテーションテスト (すべてのクラスで 30 分ほどかかります。いつ流すかと範囲の絞り方は [docs/architecture.md](docs/architecture.md)):
 
 ```bash
 cd backend && ../scripts/fail-on-warnings.sh ./mvnw test-compile pitest:mutationCoverage
@@ -172,13 +172,11 @@ API の型: API の仕様を `docs/openapi.json` に置き、画面はそこか�
 
 ## 品質チェック
 
-フォーマット、静的解析、アーキテクチャのルールは CI で強制します。内容は [docs/architecture.md](docs/architecture.md) を参照してください。コミットの前に次を通します。`verify.mjs` は、main から変えたファイルに関わるチェック (バックエンドの `./mvnw spotless:apply verify`、フロントエンドの `npm run format` と `npm run check`、`scripts/*.test.mjs`) と、`scripts/check-*.mjs` のすべて (`run-checks.mjs`) を流し、出力を `scripts/quiet.sh` で絞ります (成功なら 1 行、失敗ならエラーの行と末尾だけ)。JDK 25 と Docker が必要です。Claude Code では、`git push` の前にフック (`.claude/settings.json`) が速い検査だけの `node scripts/verify.mjs --quick` (バックエンドの整形とコンパイル、フロントエンドの整形・ESLint・ビルド、`scripts/*.test.mjs`、`run-checks.mjs`) を流し、失敗すると push を止めます (通ったときと同じ中身なら流し直しません)。テスト、ミューテーションテスト、E2E は PR を出す前の `verify.mjs` と CI が受け持ちます。E2E と API のファジングは CI が流します。CI の失敗は `node scripts/ci-failures.mjs <PR の番号 | コミット>` で、落ちたジョブの落ちたステップだけを表示できます。
+フォーマット、静的解析、アーキテクチャのルールは CI で強制します。内容は [docs/architecture.md](docs/architecture.md) と [docs/checks.md](docs/checks.md) を参照してください。コミットの前に次を通します (何を流すかは AGENTS.md の「確かめ方」と docs/checks.md の `verify.mjs`)。
 
 ```bash
 node scripts/verify.mjs
 ```
-
-CI は、バックエンドとフロントエンドのコマンドと、E2E の後のサーバーのログを `scripts/fail-on-warnings.sh` 経由で確かめます。成功しても、出力に警告 (`WARN`、`WARNING`、`npm warn`、`[Vue warn]` など) やエラーがあれば失敗します。
 
 ## DB マイグレーション
 
