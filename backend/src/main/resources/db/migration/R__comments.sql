@@ -287,7 +287,7 @@ COMMENT ON COLUMN request_activity.to_user_id IS '変更後の利用者: 担当�
 COMMENT ON COLUMN request_activity.from_name IS '変更前の名前: ステータスやチームの変更の前の名前と、移す前のサービスの名前。名前を変えても記録は変わらない';
 COMMENT ON COLUMN request_activity.to_name IS '変更後の名前';
 COMMENT ON COLUMN request_activity.rule_name IS '自動化のルール名: 自動化のルールが操作したときのルールの名前';
-COMMENT ON COLUMN request_activity.mail_copy IS 'メールの共有先: 依頼のメールの共有先が返信したときのアドレス。作者 (人・ルール・共有先) はどれか 1 つだけ';
+COMMENT ON COLUMN request_activity.mail_copy IS 'メールだけの関係者: 依頼のメールだけの関係者が返信したときのアドレス。作者 (人・ルール・メールだけの関係者) はどれか 1 つだけ';
 COMMENT ON COLUMN request_activity.edited_at IS '編集日時: コメントを編集した日時';
 COMMENT ON COLUMN request_activity.deleted IS '削除済み: コメントを削除したか';
 COMMENT ON COLUMN request_activity.reply_review IS '回答の承認: 承認が要る回答だけが持つ。`PENDING` (承認待ち)・`APPROVED` (承認済み)・`DECLINED` (却下)。承認済みになるまでお客様には見えない';
@@ -310,7 +310,7 @@ COMMENT ON TABLE request_participants IS '依頼の関係者: 報告者のほか
 COMMENT ON COLUMN request_participants.request_id IS '依頼';
 COMMENT ON COLUMN request_participants.user_id IS '関係者';
 COMMENT ON COLUMN request_participants.added_at IS '追加日時';
-COMMENT ON TABLE request_mail_copies IS '依頼のメールの共有先: アカウントの無い人に、お客様に見える返信とステータスの変更をメールで送るアドレス。報告者と同じ顧客企業のお客様と同じドメインのものだけ。依頼ごとに 20 件まで。依頼を消すと消える。';
+COMMENT ON TABLE request_mail_copies IS '依頼のメールだけの関係者: アカウントの無い人に、お客様に見える返信とステータスの変更をメールで送るアドレス。報告者と同じ顧客企業のお客様と同じドメインのものだけ。依頼ごとに 20 件まで。依頼を消すと消える。';
 COMMENT ON COLUMN request_mail_copies.request_id IS '依頼';
 COMMENT ON COLUMN request_mail_copies.email IS 'メールアドレス: 小文字。アカウントのあるアドレスは入れない (参加者にする)';
 COMMENT ON COLUMN request_mail_copies.added_at IS '追加日時';
