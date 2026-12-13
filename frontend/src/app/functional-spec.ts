@@ -1219,34 +1219,11 @@ export const functionalSpec: FunctionalSpecChapter[] = [
     blocks: [],
     subsections: [
       {
-        title: '18.1 主な環境変数',
+        title: '18.1 環境変数',
         blocks: [
           {
-            kind: 'table',
-            headers: ['変数', '用途'],
-            rows: [
-              ['APP_BASE_URL', '外部から見えるアプリの URL。メールのリンクと OAuth に使う'],
-              ['APP_INBOUND_MAIL_TOKEN', 'メール受信 API の認証（32文字以上）'],
-              ['APP_INBOUND_MAIL_AUTHSERV_ID', '信頼する認証結果ヘッダーの識別子'],
-              ['APP_MAIL_FROM', '送信元アドレス'],
-              ['MAIL_HOST, MAIL_PORT（既定587）, MAIL_USERNAME, MAIL_PASSWORD', 'SMTP の接続先'],
-              ['MAIL_SMTP_AUTH, MAIL_STARTTLS_REQUIRED', '既定はどちらも有効'],
-              ['SESSION_TIMEOUT', 'セッションの長さ（既定8時間）'],
-              ['MANAGEMENT_PORT', '管理用ポート（既定8081）'],
-              [
-                'SPRING_DATASOURCE_*, SPRING_FLYWAY_USER, SPRING_FLYWAY_PASSWORD',
-                'データベース接続（アプリ用と所有者用）',
-              ],
-              ['APP_ASSISTANT_CLAUDE_*', 'AI アシスタントの接続先、キー、モデル'],
-              [
-                'APP_AUTOMATION_WEBHOOKS_INTERNAL_ADDRESSES_ALLOWED',
-                '自動化の送信先に社内アドレスを許すか（既定は許さない）',
-              ],
-              [
-                'APP_AUTOMATION_WEBHOOKS_PLAIN_HTTP_ALLOWED',
-                '自動化の送信先に http を許すか（既定は許さない）',
-              ],
-            ],
+            kind: 'paragraph',
+            text: '本番で設定する環境変数（URL、メールの送受信、DB の接続、AI アシスタント、自動化の送信先など）と既定値は、運用の担当者がリポジトリの docs/production.md で確かめる。',
           },
         ],
       },

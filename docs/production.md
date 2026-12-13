@@ -21,9 +21,8 @@
 | `MANAGEMENT_PORT` | メトリクスを出すポート。外に公開しない | `8081` |
 | `SPRING_DATASOURCE_URL`・`SPRING_DATASOURCE_USERNAME`・`SPRING_DATASOURCE_PASSWORD` | アプリが使う DB の接続 (権限を絞った利用者) | なし |
 | `SPRING_FLYWAY_USER`・`SPRING_FLYWAY_PASSWORD` | マイグレーションに使う DB の所有者 | なし |
-| `APP_ASSISTANT_CLAUDE_*` | AI アシスタント (README の「AI アシスタント」) | 空 (使わない) |
+| `APP_ASSISTANT_CLAUDE_*` | AI アシスタントの接続先・キー・モデル (README の「開発用データ」の AI アシスタントの段落) | 空 (使わない) |
 | `APP_AUTOMATION_WEBHOOKS_INTERNAL_ADDRESSES_ALLOWED` | 自動化の Webhook とチャットの通知を、内部のアドレス (ループバック、プライベート、リンクローカル、共有のアドレス空間、マルチキャスト) に送ってよいか。社内のネットワークの受け口に送るときだけ `true` にする | `false` |
-
 | `APP_AUTOMATION_WEBHOOKS_PLAIN_HTTP_ALLOWED` | 自動化の Webhook とチャットの通知に、暗号化しない `http://` の URL を保存・送信してよいか。`false` では `https://` だけを受け付ける | `false` |
 
 秘密の値 (トークン、パスワード、API キー) はリポジトリに書かず、ホスティング先の秘密情報の仕組みで渡します。
