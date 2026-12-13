@@ -52,6 +52,17 @@ test('installs and builds the frontend that the repository checks read', () => {
   assert.deepEqual(names({ changedPaths: [], frontendBuilt: false }), ['frontend', 'repository checks'])
 })
 
+test('runs only the fast steps before a push, leaving the tests, mutation testing and E2E to verify.mjs and CI', () => {
+  const quick = (options) => names({ quick: true, ...options })
+  assert.deepEqual(
+    quick({ changedPaths: ['backend/src/main/java/com/example/backend/request/core/domain/Request.java', 'frontend/src/A.vue', 'frontend/e2e/a.spec.ts', 'scripts/a.mjs'] }),
+    ['backend compile', 'frontend lint and build', 'script tests', 'repository checks'],
+  )
+  assert.deepEqual(quick({ changedPaths: ['AGENTS.md'] }), ['repository checks'])
+  assert.deepEqual(quick({ changedPaths: [], frontendInstalled: false, frontendBuilt: false }), ['frontend install', 'frontend lint and build', 'repository checks'])
+  assert.match(verifySteps({ changedPaths: ['backend/pom.xml'], frontendInstalled: true, frontendBuilt: true, quick: true })[0].command, /spotless:apply test-compile$/)
+})
+
 test('recognizes a git push inside a shell command', () => {
   assert.equal(isGitPush('git push -u origin work'), true)
   assert.equal(isGitPush('cd repo && git push origin work'), true)
