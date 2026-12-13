@@ -1,9 +1,8 @@
-package com.example.backend.platform.department.infrastructure;
+package com.example.backend.servicedesk.servicefile.infrastructure;
 
-import com.example.backend.platform.department.application.DocumentReader;
-import com.example.backend.platform.department.domain.DocumentUpload;
+import com.example.backend.servicedesk.servicefile.application.DocumentReader;
+import com.example.backend.shared.domain.FilePreview;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Set;
 import org.apache.pdfbox.Loader;
@@ -25,14 +24,14 @@ class TextDocumentReader implements DocumentReader {
             Set.of("txt", "md", "csv", "tsv", "json", "xml", "yaml", "yml", "log");
 
     @Override
-    public String textOf(DocumentUpload upload) {
-        String type = upload.contentType();
-        String extension = extensionOf(upload.fileName());
+    public String textOf(String fileName, String contentType, byte[] content) {
+        String type = contentType.split(";", 2)[0].strip().toLowerCase(Locale.ROOT);
+        String extension = extensionOf(fileName);
         String text;
         if (type.equals("application/pdf") || extension.equals("pdf")) {
-            text = pdfText(upload);
+            text = pdfText(fileName, content);
         } else if (type.startsWith("text/") || TEXT_TYPES.contains(type) || TEXT_EXTENSIONS.contains(extension)) {
-            text = new String(upload.content(), StandardCharsets.UTF_8);
+            text = FilePreview.text(content);
         } else {
             text = "";
         }
@@ -40,16 +39,12 @@ class TextDocumentReader implements DocumentReader {
         return stripped.substring(0, Math.min(stripped.length(), TEXT_LIMIT));
     }
 
-    private static String pdfText(DocumentUpload upload) {
+    private static String pdfText(String fileName, byte[] content) {
         try (PDDocument pdf = Loader.loadPDF(
-                upload.content(),
-                "",
-                null,
-                null,
-                MemoryUsageSetting.setupMainMemoryOnly(PDF_MEMORY_LIMIT).streamCache)) {
+                content, "", null, null, MemoryUsageSetting.setupMainMemoryOnly(PDF_MEMORY_LIMIT).streamCache)) {
             return new PDFTextStripper().getText(pdf);
         } catch (IOException unreadable) {
-            LOG.info("could not read the text of {}: {}", upload.fileName(), unreadable.getMessage());
+            LOG.info("could not read the text of {}: {}", fileName, unreadable.getMessage());
             return "";
         }
     }

@@ -25,7 +25,7 @@ my-itsm が保存するデータの設計書。表をドメインに分け、ド
 
 | ドメイン | 内容 | 表の数 | 設計書 |
 | --- | --- | ---: | --- |
-| 基盤 (`platform`) | ほかのすべてのドメインが使う、利用者、顧客企業と組織、主管部、サービス、リクエストタイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、department、itservice、team、workflow、branding) が持つ。 | 27 | [platform.md](platform.md) |
+| 基盤 (`platform`) | ほかのすべてのドメインが使う、利用者、顧客企業と組織、主管部、サービス、リクエストタイプ、ワークフロー、チーム、営業時間と、サービスデスク全体の設定。バックエンドの `platform` グループの機能 (identity、organization、department、itservice、team、workflow、branding) が持つ。 | 26 | [platform.md](platform.md) |
 | 構成 (`configuration`) | 提供しているサービスと顧客企業との契約、依頼に結び付ける資産 (PC やライセンスなど)。バックエンドの `configuration` グループの機能 (servicecatalog、contract、asset) が持つ。 | 10 | [configuration.md](configuration.md) |
 | セルフサービス (`selfservice`) | お客様が自分で解決するための記事と、ポータルに出すお知らせ。バックエンドの `selfservice` グループの機能 (knowledge、helpcenter、announcement) が持つ。 | 6 | [selfservice.md](selfservice.md) |
 | サービスデスク (`servicedesk`) | お客様やエージェントが出した依頼と、その対応の記録。バックエンドの `servicedesk` グループの機能 (request、task、stafffield、sla など) が持つ。 | 34 | [servicedesk.md](servicedesk.md) |
@@ -71,9 +71,9 @@ flowchart LR
 | DBMS | PostgreSQL (`postgres:18.7-alpine`) |
 | スキーマ | `public` |
 | 最新のマイグレーション | `V1__init.sql` |
-| 表の数 | 103 |
-| 列の数 | 553 |
-| 外部キーの数 | 177 |
+| 表の数 | 102 |
+| 列の数 | 544 |
+| 外部キーの数 | 175 |
 
 ## 表の一覧
 
@@ -107,7 +107,6 @@ flowchart LR
 | [`customer_companies`](platform.md#customer_companies) | 顧客企業 | `platform` | 利用者と組織 | `V1__init.sql` |
 | [`customer_notice_templates`](integration.md#customer_notice_templates) | お客様への通知のテンプレート | `integration` | お客様への通知 | `V1__init.sql` |
 | [`department_calendars`](platform.md#department_calendars) | 営業カレンダー | `platform` | 営業時間 | `V1__init.sql` |
-| [`department_documents`](platform.md#department_documents) | 主管部の資料 | `platform` | 主管部 | `V1__init.sql` |
 | [`department_holidays`](platform.md#department_holidays) | 休日 | `platform` | 営業時間 | `V1__init.sql` |
 | [`department_members`](platform.md#department_members) | 主管部の所属者 | `platform` | 主管部 | `V1__init.sql` |
 | [`department_working_hours`](platform.md#department_working_hours) | 営業時間 | `platform` | 営業時間 | `V1__init.sql` |

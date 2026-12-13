@@ -5,9 +5,11 @@ import com.example.backend.platform.itservice.domain.ItServiceId;
 import com.example.backend.servicedesk.request.domain.AttachmentFile;
 import com.example.backend.servicedesk.request.domain.RequestId;
 import com.example.backend.servicedesk.servicefile.domain.FileState;
+import com.example.backend.servicedesk.servicefile.domain.FoundServiceFile;
 import com.example.backend.servicedesk.servicefile.domain.ServiceFile;
 import com.example.backend.servicedesk.servicefile.domain.ServiceFileDraft;
 import com.example.backend.servicedesk.servicefile.domain.ServiceFileId;
+import com.example.backend.shared.domain.SearchTerms;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -26,8 +28,11 @@ public interface ServiceFiles {
             ServiceFileDraft draft,
             AttachmentFile file,
             UserId uploader,
+            String text,
             FileState state,
             @Nullable RequestId approvalRequest);
+
+    List<FoundServiceFile> searchPublished(SearchTerms terms, Instant now, int limit);
 
     Optional<ServiceFileId> findAwaiting(RequestId approvalRequest);
 

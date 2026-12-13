@@ -533,7 +533,7 @@ CREATE TABLE audit_entries (
     changes jsonb NOT NULL,
     CONSTRAINT audit_entries_pkey PRIMARY KEY (id),
     CONSTRAINT audit_entries_actor_id_fkey FOREIGN KEY (actor_id) REFERENCES users(id),
-    CONSTRAINT audit_entries_action_is_known CHECK ((action = ANY (ARRAY['USER_INVITED'::text, 'ACCOUNT_CHANGED'::text, 'ASSISTANT_CHANGED'::text, 'SERVICE_DESK_RENAMED'::text, 'BRAND_COLOR_CHANGED'::text, 'LOGO_CHANGED'::text, 'LOGO_REMOVED'::text, 'CUSTOMER_COMPANY_CREATED'::text, 'CUSTOMER_COMPANY_RENAMED'::text, 'CUSTOMER_COMPANY_DELETED'::text, 'DEPARTMENT_CREATED'::text, 'DEPARTMENT_CHANGED'::text, 'DEPARTMENT_DELETED'::text, 'DEPARTMENT_DOCUMENT_ADDED'::text, 'DEPARTMENT_DOCUMENT_DELETED'::text, 'ORGANIZATION_CREATED'::text, 'ORGANIZATION_RENAMED'::text, 'ORGANIZATION_DELETED'::text, 'ORGANIZATION_MOVED'::text, 'ORGANIZATION_MEMBER_ADDED'::text, 'ORGANIZATION_MEMBER_REMOVED'::text, 'SERVICE_CREATED'::text, 'SERVICE_DETAILS_CHANGED'::text, 'PORTAL_CHANGED'::text, 'CALENDAR_CHANGED'::text, 'REQUEST_TYPE_CREATED'::text, 'REQUEST_TYPE_CHANGED'::text, 'REQUEST_TYPE_DELETED'::text, 'EMAIL_CHANNEL_CHANGED'::text, 'EMAIL_CHANNEL_DELETED'::text, 'WEBHOOK_CREATED'::text, 'WEBHOOK_DELETED'::text, 'ON_CALL_CHANGED'::text, 'ON_CALL_DELETED'::text, 'ALERT_INTEGRATION_CREATED'::text, 'ALERT_INTEGRATION_DELETED'::text, 'ESCALATION_CHANGED'::text, 'TEAM_CREATED'::text, 'TEAM_CHANGED'::text, 'TEAM_DELETED'::text, 'STAFF_FIELDS_CHANGED'::text, 'SLA_METRICS_CHANGED'::text, 'WORKFLOW_CHANGED'::text, 'SLA_GOALS_CHANGED'::text, 'CUSTOMER_NOTICE_CHANGED'::text, 'CUSTOMER_NOTICE_RESET'::text, 'AUTOMATION_RULE_CREATED'::text, 'AUTOMATION_RULE_CHANGED'::text, 'AUTOMATION_RULE_DELETED'::text, 'ASSET_TYPE_CREATED'::text, 'ASSET_TYPE_CHANGED'::text, 'ASSET_TYPE_DELETED'::text, 'ANNOUNCEMENT_CREATED'::text, 'ANNOUNCEMENT_CHANGED'::text, 'ANNOUNCEMENT_DELETED'::text, 'ANNOUNCEMENT_NOTIFIED'::text, 'SERVICE_CHANGED'::text, 'CONTRACT_CREATED'::text, 'CONTRACT_CHANGED'::text, 'CONTRACT_DELETED'::text, 'PAST_REQUESTS_IMPORTED'::text, 'MONTHLY_REPORT_CHANGED'::text, 'CHANGE_FREEZE_ADDED'::text, 'CHANGE_FREEZE_REMOVED'::text, 'MAINTENANCE_WINDOWS_CHANGED'::text, 'RETENTION_CHANGED'::text, 'LEGAL_HOLD_PLACED'::text, 'LEGAL_HOLD_LIFTED'::text, 'DATA_PURGED'::text, 'VENDOR_ADDED'::text, 'VENDOR_CHANGED'::text, 'VENDOR_REMOVED'::text, 'RECURRING_WORK_ADDED'::text, 'RECURRING_WORK_CHANGED'::text, 'RECURRING_WORK_REMOVED'::text])))
+    CONSTRAINT audit_entries_action_is_known CHECK ((action = ANY (ARRAY['USER_INVITED'::text, 'ACCOUNT_CHANGED'::text, 'ASSISTANT_CHANGED'::text, 'SERVICE_DESK_RENAMED'::text, 'BRAND_COLOR_CHANGED'::text, 'LOGO_CHANGED'::text, 'LOGO_REMOVED'::text, 'CUSTOMER_COMPANY_CREATED'::text, 'CUSTOMER_COMPANY_RENAMED'::text, 'CUSTOMER_COMPANY_DELETED'::text, 'DEPARTMENT_CREATED'::text, 'DEPARTMENT_CHANGED'::text, 'DEPARTMENT_DELETED'::text, 'ORGANIZATION_CREATED'::text, 'ORGANIZATION_RENAMED'::text, 'ORGANIZATION_DELETED'::text, 'ORGANIZATION_MOVED'::text, 'ORGANIZATION_MEMBER_ADDED'::text, 'ORGANIZATION_MEMBER_REMOVED'::text, 'SERVICE_CREATED'::text, 'SERVICE_DETAILS_CHANGED'::text, 'PORTAL_CHANGED'::text, 'CALENDAR_CHANGED'::text, 'REQUEST_TYPE_CREATED'::text, 'REQUEST_TYPE_CHANGED'::text, 'REQUEST_TYPE_DELETED'::text, 'EMAIL_CHANNEL_CHANGED'::text, 'EMAIL_CHANNEL_DELETED'::text, 'WEBHOOK_CREATED'::text, 'WEBHOOK_DELETED'::text, 'ON_CALL_CHANGED'::text, 'ON_CALL_DELETED'::text, 'ALERT_INTEGRATION_CREATED'::text, 'ALERT_INTEGRATION_DELETED'::text, 'ESCALATION_CHANGED'::text, 'TEAM_CREATED'::text, 'TEAM_CHANGED'::text, 'TEAM_DELETED'::text, 'STAFF_FIELDS_CHANGED'::text, 'SLA_METRICS_CHANGED'::text, 'WORKFLOW_CHANGED'::text, 'SLA_GOALS_CHANGED'::text, 'CUSTOMER_NOTICE_CHANGED'::text, 'CUSTOMER_NOTICE_RESET'::text, 'AUTOMATION_RULE_CREATED'::text, 'AUTOMATION_RULE_CHANGED'::text, 'AUTOMATION_RULE_DELETED'::text, 'ASSET_TYPE_CREATED'::text, 'ASSET_TYPE_CHANGED'::text, 'ASSET_TYPE_DELETED'::text, 'ANNOUNCEMENT_CREATED'::text, 'ANNOUNCEMENT_CHANGED'::text, 'ANNOUNCEMENT_DELETED'::text, 'ANNOUNCEMENT_NOTIFIED'::text, 'SERVICE_CHANGED'::text, 'CONTRACT_CREATED'::text, 'CONTRACT_CHANGED'::text, 'CONTRACT_DELETED'::text, 'PAST_REQUESTS_IMPORTED'::text, 'MONTHLY_REPORT_CHANGED'::text, 'CHANGE_FREEZE_ADDED'::text, 'CHANGE_FREEZE_REMOVED'::text, 'MAINTENANCE_WINDOWS_CHANGED'::text, 'RETENTION_CHANGED'::text, 'LEGAL_HOLD_PLACED'::text, 'LEGAL_HOLD_LIFTED'::text, 'DATA_PURGED'::text, 'VENDOR_ADDED'::text, 'VENDOR_CHANGED'::text, 'VENDOR_REMOVED'::text, 'RECURRING_WORK_ADDED'::text, 'RECURRING_WORK_CHANGED'::text, 'RECURRING_WORK_REMOVED'::text])))
 );
 CREATE INDEX audit_entries_actor_id_idx ON audit_entries (actor_id);
 
@@ -649,25 +649,6 @@ CREATE TABLE department_calendars (
     CONSTRAINT department_calendars_pkey PRIMARY KEY (department_id),
     CONSTRAINT department_calendars_department_id_fkey FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE CASCADE
 );
-
-CREATE TABLE department_documents (
-    id uuid DEFAULT uuidv7() NOT NULL,
-    department_id uuid NOT NULL,
-    title text NOT NULL,
-    file_name text NOT NULL,
-    content_type text NOT NULL,
-    size_bytes integer NOT NULL,
-    content bytea NOT NULL,
-    text_content text NOT NULL,
-    uploader_id uuid,
-    uploaded_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT department_documents_pkey PRIMARY KEY (id),
-    CONSTRAINT department_documents_department_id_fkey FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE CASCADE,
-    CONSTRAINT department_documents_uploader_id_fkey FOREIGN KEY (uploader_id) REFERENCES users(id) ON DELETE SET NULL,
-    CONSTRAINT department_documents_size_matches_content CHECK (((size_bytes > 0) AND (size_bytes = octet_length(content))))
-);
-CREATE INDEX department_documents_department_id_idx ON department_documents (department_id);
-CREATE INDEX department_documents_uploader_id_idx ON department_documents (uploader_id);
 
 CREATE TABLE department_holidays (
     department_id uuid NOT NULL,
@@ -1343,6 +1324,7 @@ CREATE TABLE service_files (
     uploaded_at timestamp with time zone DEFAULT clock_timestamp() NOT NULL,
     expires_at timestamp with time zone,
     kind text DEFAULT 'OTHER'::text NOT NULL,
+    text_content text DEFAULT ''::text NOT NULL,
     CONSTRAINT service_files_pkey PRIMARY KEY (id),
     CONSTRAINT service_files_approval_request_id_fkey FOREIGN KEY (approval_request_id) REFERENCES service_requests(id) ON DELETE SET NULL,
     CONSTRAINT service_files_service_id_fkey FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE,
