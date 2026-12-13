@@ -39,6 +39,7 @@ class ApprovalApiTest extends ApiTest {
         reporter = signedIn("approval.reporter@example.com", "アリス", "CUSTOMER");
         manager = signedIn(managerEmail, "部長", "CUSTOMER");
         stranger = signedIn("approval.stranger@example.com", "ボブ", "CUSTOMER");
+        inOneCompany("approval.reporter@example.com", managerEmail);
         itServiceKey = "AP" + run;
         assertThat(post("/api/services", Map.of("key", itServiceKey, "name", "承認", "description", ""), admin))
                 .hasStatus(HttpStatus.CREATED);
@@ -356,6 +357,35 @@ class ApprovalApiTest extends ApiTest {
         assertThat(get("/api/requests/" + key, outsider)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(readAll(get("/api/approvals", outsider), "$[*].key")).doesNotContain(key);
         assertThat(addApprover(key, colleagueEmail, agent)).hasStatusOk();
+    }
+
+    @Test
+    @Requirement(id = "I13", value = "お客様が報告した依頼では、報告者と同じ顧客企業にいないお客様の承認者は、その依頼を見ず、承認を求められず、承認に要る人数からも外れる")
+    void aCustomerApproverOutsideTheReportersCompanyDropsOutOfTheApproval() {
+        assertThat(askForApprovalOnArrival(itServiceKey, List.of(managerEmail, agentEmail), "EVERY_REQUEST", 2, admin))
+                .isEqualTo(200);
+        String key = read(submit(), "$.key");
+        assertThat(get("/api/requests/" + key, manager)).hasStatusOk();
+
+        jdbc.sql("DELETE FROM organization_members WHERE user_id = (SELECT id FROM users WHERE email = :email)")
+                .param("email", managerEmail)
+                .update();
+        inOneCompany(managerEmail);
+
+        assertThat(get("/api/requests/" + key, manager)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(readAll(get("/api/approvals", manager), "$[*].key")).doesNotContain(key);
+        assertThat(decide(key, "APPROVED", manager)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(readAll(get("/api/requests/" + key, agent), "$.approval.approvers[*].displayName"))
+                .containsExactly("担当者");
+
+        String later = read(submit(), "$.key");
+        assertThat(mailpit.receivedBy(managerEmail))
+                .extracting(ReceivedMail::subject)
+                .noneMatch(subject -> subject.contains(later));
+
+        MvcTestResult approved = decide(key, "APPROVED", agent);
+        assertThat(approved).hasStatusOk();
+        assertThat(approved).bodyJson().extractingPath("$.status.name").isEqualTo("対応中");
     }
 
     @Test

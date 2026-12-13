@@ -1,6 +1,7 @@
 package com.example.backend.servicedesk.request.application;
 
 import com.example.backend.platform.identity.domain.Participant;
+import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.platform.itservice.application.RequestTypes;
 import com.example.backend.platform.itservice.domain.RequestTypeId;
 import com.example.backend.platform.itservice.domain.WorkCategory;
@@ -13,6 +14,7 @@ import com.example.backend.servicedesk.request.domain.ApprovalRequested;
 import com.example.backend.servicedesk.request.domain.ServiceRequest;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
@@ -60,9 +62,12 @@ class ApprovalSteps {
         if (!fallsUnder(request, step.scope()) || isStandardChange(request)) {
             return Optional.of(step.approved());
         }
-        List<Participant> approvers =
-                step.approvers().stream().map(Approver::participant).toList();
         approvals.open(request.id(), status, step);
+        Set<UserId> deciding = approvals.approversWhoMayDecide(request.id());
+        List<Participant> approvers = step.approvers().stream()
+                .map(Approver::participant)
+                .filter(approver -> deciding.contains(approver.id()))
+                .toList();
         events.publishEvent(new ApprovalRequested(request, approvers));
         return Optional.empty();
     }
