@@ -14685,6 +14685,10 @@
             "type" : "string",
             "enum" : [ "APPROVED", "DECLINED" ]
           },
+          "editedAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
           "reason" : {
             "type" : [ "string", "null" ]
           }

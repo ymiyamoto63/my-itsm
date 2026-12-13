@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { HttpError } from '@/shared/api/http'
 import {
   inputClass,
   primaryButtonClass,
@@ -9,19 +10,32 @@ import {
 } from '@/shared/ui/classes'
 import { useDecideReply } from './api'
 
-const props = defineProps<{ requestKey: string; activityId: string }>()
+const props = defineProps<{ requestKey: string; activityId: string; editedAt: string | null }>()
 
 const { t } = useI18n()
 const decide = useDecideReply(() => props.requestKey)
 const declining = ref(false)
 const reason = ref('')
+const changed = computed(
+  () => decide.error.value instanceof HttpError && decide.error.value.status === 409,
+)
 
 function approve() {
-  decide.mutate({ id: props.activityId, decision: 'APPROVED', reason: null })
+  decide.mutate({
+    id: props.activityId,
+    decision: 'APPROVED',
+    reason: null,
+    editedAt: props.editedAt,
+  })
 }
 
 function decline() {
-  decide.mutate({ id: props.activityId, decision: 'DECLINED', reason: reason.value.trim() })
+  decide.mutate({
+    id: props.activityId,
+    decision: 'DECLINED',
+    reason: reason.value.trim(),
+    editedAt: props.editedAt,
+  })
 }
 </script>
 
@@ -65,7 +79,7 @@ function decline() {
       </button>
     </div>
     <p v-if="decide.isError.value" role="alert" class="mt-2 text-danger">
-      {{ t('request.replyReview.failed') }}
+      {{ changed ? t('request.replyReview.changed') : t('request.replyReview.failed') }}
     </p>
   </div>
 </template>

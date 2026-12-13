@@ -23,6 +23,7 @@ import com.example.backend.shared.domain.ForbiddenException;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
@@ -71,7 +72,12 @@ public class ReplyApprovals {
 
     @Transactional
     public void decide(
-            User approver, RequestKey key, ActivityId id, ApprovalDecision decision, @Nullable String reason) {
+            User approver,
+            RequestKey key,
+            ActivityId id,
+            @Nullable Instant seenEditedAt,
+            ApprovalDecision decision,
+            @Nullable String reason) {
         ServiceRequest request = changes.get(key);
         Activity reply = activities
                 .find(request.id(), id)
@@ -93,8 +99,8 @@ public class ReplyApprovals {
                 yield ReplyReview.declinedBy(Participant.of(approver), reason);
             }
         };
-        if (!activities.decideReply(id, decided, clock.instant())) {
-            throw new ConflictException("the reply was already decided");
+        if (!activities.decideReply(id, seenEditedAt, decided, clock.instant())) {
+            throw new ConflictException("the reply was decided or changed since it was read");
         }
         Activity decidedReply = activities.find(request.id(), id).orElseThrow();
         if (decision == ApprovalDecision.APPROVED) {

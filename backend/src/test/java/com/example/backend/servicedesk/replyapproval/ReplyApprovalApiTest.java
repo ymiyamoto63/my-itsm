@@ -4,14 +4,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
+import com.example.backend.Requirement;
 import com.example.backend.platform.identity.domain.Participant;
 import com.example.backend.platform.identity.domain.UserId;
 import com.example.backend.servicedesk.request.application.RequestActivities;
+import com.example.backend.servicedesk.request.domain.ActivityChange;
 import com.example.backend.servicedesk.request.domain.ActivityId;
 import com.example.backend.servicedesk.request.domain.ReplyReview;
+import com.example.backend.servicedesk.request.domain.RequestId;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -106,6 +110,7 @@ class ReplyApprovalApiTest extends ApiTest {
         assertThat(read(get("/api/requests/" + key, author), "$.updatedAt")).isNotEqualTo(updatedBefore);
         assertThat(activities.decideReply(
                         new ActivityId(UUID.fromString(read(held, "$.change.id"))),
+                        null,
                         ReplyReview.declinedBy(
                                 new Participant(new UserId(UUID.fromString(idOf(approverEmail))), "確かめる人"), "遅い"),
                         Instant.now()))
@@ -155,6 +160,66 @@ class ReplyApprovalApiTest extends ApiTest {
         assertThat(decide(key, id, "APPROVED", null, approver)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(put("/api/requests/" + key + "/comments/" + id, Map.of("body", "あとから直す"), author))
                 .hasStatus(HttpStatus.CONFLICT);
+    }
+
+    @Test
+    @Requirement(id = "I11", value = "承認された回答は、承認者が見たときの本文のままで、承認のあとに書き換わらない")
+    void anApproverApprovesOnlyTheReplyAsTheySawIt() {
+        String key = submit();
+        String id = read(comment(key, "再起動してください", false, author), "$.change.id");
+        String seen = editedAtOf(key, id);
+        assertThat(put("/api/requests/" + key + "/comments/" + id, Map.of("body", "初期化してください"), author))
+                .hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(decideSeen(key, id, "APPROVED", null, seen, approver)).hasStatus(HttpStatus.CONFLICT);
+
+        assertThat(reviewOf(key, id)).isEqualTo("PENDING");
+        assertThat(mailpit.receivedBy(reporterEmail))
+                .extracting(ReceivedMail::text)
+                .noneMatch(text -> text.contains("初期化してください"));
+        assertThat(decide(key, id, "APPROVED", null, approver)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(readAll(get("/api/requests/" + key + "/activity", reporter), "$[*].change.body"))
+                .containsExactly("初期化してください");
+    }
+
+    @Test
+    @Requirement(id = "I11")
+    void anEditMadeFromAStaleViewDoesNotUndoAnApproval() {
+        String key = submit();
+        String id = read(comment(key, "再起動してください", false, author), "$.change.id");
+        ActivityId activity = new ActivityId(UUID.fromString(id));
+        ActivityChange.Commented before = (ActivityChange.Commented)
+                activities.find(requestIdOf(key), activity).orElseThrow().change();
+
+        assertThat(decide(key, id, "APPROVED", null, approver)).hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(activities.replaceComment(activity, before, before.edited("あとから直す", Instant.now())))
+                .isFalse();
+        assertThat(reviewOf(key, id)).isEqualTo("APPROVED");
+        assertThat(readAll(get("/api/requests/" + key + "/activity", reporter), "$[*].change.body"))
+                .containsExactly("再起動してください");
+    }
+
+    @Test
+    void approvingAndEditingAtOnceLeaveTheApprovedReplyAsSeen() {
+        for (int attempt = 0; attempt < 10; attempt++) {
+            String key = submit();
+            String id = read(comment(key, "再起動してください", false, author), "$.change.id");
+            String seen = editedAtOf(key, id);
+
+            List<Integer> statuses = atOnce(
+                    () -> decideSeen(key, id, "APPROVED", null, seen, approver),
+                    () -> put("/api/requests/" + key + "/comments/" + id, Map.of("body", "初期化してください"), author));
+
+            assertThat(statuses).containsExactlyInAnyOrder(204, 409);
+            if (statuses.getFirst() == 204) {
+                assertThat(reviewOf(key, id)).isEqualTo("APPROVED");
+                assertThat(readAll(get("/api/requests/" + key + "/activity", reporter), "$[*].change.body"))
+                        .containsExactly("再起動してください");
+            } else {
+                assertThat(reviewOf(key, id)).isEqualTo("PENDING");
+            }
+        }
     }
 
     @Test
@@ -297,8 +362,41 @@ class ReplyApprovalApiTest extends ApiTest {
 
     private MvcTestResult decide(
             String key, String id, String decision, @Nullable String reason, RequestPostProcessor as) {
-        Map<String, Object> body =
-                reason == null ? Map.of("decision", decision) : Map.of("decision", decision, "reason", reason);
+        return decideSeen(key, id, decision, reason, editedAtOf(key, id), as);
+    }
+
+    private MvcTestResult decideSeen(
+            String key,
+            String id,
+            String decision,
+            @Nullable String reason,
+            @Nullable String seenEditedAt,
+            RequestPostProcessor as) {
+        Map<String, @Nullable Object> body = new HashMap<>();
+        body.put("decision", decision);
+        body.put("reason", reason);
+        body.put("editedAt", seenEditedAt);
         return post("/api/requests/" + key + "/comments/" + id + "/approval", body, as);
+    }
+
+    private @Nullable String editedAtOf(String key, String id) {
+        List<String> found = readAll(
+                get("/api/requests/" + key + "/activity", admin), "$[?(@.change.id == '" + id + "')].change.editedAt");
+        return found.isEmpty() ? null : found.getFirst();
+    }
+
+    private RequestId requestIdOf(String key) {
+        return new RequestId(jdbc.sql("""
+                        SELECT r.id FROM service_requests r JOIN services s ON s.id = r.service_id
+                        WHERE s.key || '-' || r.number = :key
+                        """).param("key", key).query(UUID.class).single());
+    }
+
+    private String reviewOf(String key, String id) {
+        return readAll(
+                        get("/api/requests/" + key + "/activity", admin),
+                        "$[?(@.change.id == '" + id + "')].change.review.state")
+                .getFirst()
+                .toString();
     }
 }

@@ -147,6 +147,8 @@ export const requestMessages = {
       decline: '却下',
       confirmDecline: '却下する',
       failed: '承認・却下できませんでした。画面を読み込み直してください。',
+      changed:
+        '読んでいる間に回答が書き換えられたため、承認・却下していません。新しい本文を読んでから決めてください。',
     },
   },
 }

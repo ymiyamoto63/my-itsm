@@ -1409,6 +1409,7 @@ interface Schemas {
   }
   "com.example.backend.servicedesk.replyapproval.web.ReplyDecisionRequest": {
     decision: "APPROVED" | "DECLINED"
+    editedAt?: string | null
     reason?: string | null
   }
   "com.example.backend.servicedesk.replytemplate.web.ReplyTemplateController.TemplateBody": {

@@ -320,6 +320,7 @@ function describe(activity: Activity): string {
           v-if="editor && reviewable?.includes(activity.change.id)"
           :request-key="editor.requestKey"
           :activity-id="activity.change.id"
+          :edited-at="activity.change.editedAt"
         />
       </article>
       <p v-else class="flex flex-wrap gap-x-2 px-1 text-xs text-muted">

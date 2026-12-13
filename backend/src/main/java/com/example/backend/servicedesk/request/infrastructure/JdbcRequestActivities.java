@@ -204,14 +204,16 @@ class JdbcRequestActivities implements RequestActivities {
     }
 
     @Override
-    public boolean decideReply(ActivityId id, ReplyReview decided, Instant at) {
+    public boolean decideReply(ActivityId id, @Nullable Instant seenEditedAt, ReplyReview decided, Instant at) {
         return jdbc.sql("""
                         UPDATE request_activity
                         SET reply_review = :review, reviewer_id = :reviewer, decline_reason = :declineReason,
                             created_at = CASE WHEN :review = 'APPROVED' THEN :at ELSE created_at END
                         WHERE id = :id AND reply_review = 'PENDING' AND NOT deleted
+                          AND edited_at IS NOT DISTINCT FROM :seenEditedAt
                         """)
                         .param("id", id.value())
+                        .param("seenEditedAt", timestampOf(seenEditedAt), Types.TIMESTAMP_WITH_TIMEZONE)
                         .param("review", stateOf(decided), Types.VARCHAR)
                         .param("reviewer", reviewerOf(decided), Types.OTHER)
                         .param("declineReason", reasonOf(decided), Types.VARCHAR)
@@ -221,23 +223,27 @@ class JdbcRequestActivities implements RequestActivities {
     }
 
     @Override
-    public void replaceComment(ActivityId id, ActivityChange.Commented comment) {
-        Instant editedAt = comment.editedAt();
-        jdbc.sql("""
-                        UPDATE request_activity
-                        SET body = :body, edited_at = :editedAt, deleted = :deleted,
-                            reply_review = :review, reviewer_id = :reviewer, decline_reason = :declineReason
-                        WHERE id = :id AND kind = 'COMMENTED'
-                        """)
-                .param("id", id.value())
-                .param("review", stateOf(comment.review()), Types.VARCHAR)
-                .param("reviewer", reviewerOf(comment.review()), Types.OTHER)
-                .param("declineReason", reasonOf(comment.review()), Types.VARCHAR)
-                .param("body", comment.body())
-                .param("editedAt", editedAt == null ? null : OffsetDateTime.ofInstant(editedAt, ZoneOffset.UTC))
-                .param("deleted", comment.deleted())
-                .update();
-        if (comment.deleted()) {
+    public boolean replaceComment(ActivityId id, ActivityChange.Commented before, ActivityChange.Commented comment) {
+        boolean replaced = jdbc.sql("""
+                                UPDATE request_activity
+                                SET body = :body, edited_at = :editedAt, deleted = :deleted,
+                                    reply_review = :review, reviewer_id = :reviewer, decline_reason = :declineReason
+                                WHERE id = :id AND kind = 'COMMENTED' AND NOT deleted
+                                  AND edited_at IS NOT DISTINCT FROM :editedBefore
+                                  AND reply_review IS NOT DISTINCT FROM :reviewBefore
+                                """)
+                        .param("id", id.value())
+                        .param("review", stateOf(comment.review()), Types.VARCHAR)
+                        .param("reviewer", reviewerOf(comment.review()), Types.OTHER)
+                        .param("declineReason", reasonOf(comment.review()), Types.VARCHAR)
+                        .param("body", comment.body())
+                        .param("editedAt", timestampOf(comment.editedAt()), Types.TIMESTAMP_WITH_TIMEZONE)
+                        .param("deleted", comment.deleted())
+                        .param("editedBefore", timestampOf(before.editedAt()), Types.TIMESTAMP_WITH_TIMEZONE)
+                        .param("reviewBefore", stateOf(before.review()), Types.VARCHAR)
+                        .update()
+                == 1;
+        if (replaced && comment.deleted()) {
             jdbc.sql("DELETE FROM attachments WHERE activity_id = :id")
                     .param("id", id.value())
                     .update();
@@ -245,6 +251,11 @@ class JdbcRequestActivities implements RequestActivities {
                     .param("id", id.value())
                     .update();
         }
+        return replaced;
+    }
+
+    private static @Nullable OffsetDateTime timestampOf(@Nullable Instant at) {
+        return at == null ? null : OffsetDateTime.ofInstant(at, ZoneOffset.UTC);
     }
 
     private static @Nullable Instant instantOf(@Nullable OffsetDateTime at) {

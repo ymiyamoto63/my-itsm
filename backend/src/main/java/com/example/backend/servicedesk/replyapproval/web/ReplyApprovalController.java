@@ -39,6 +39,12 @@ class ReplyApprovalController {
             @PathVariable String key,
             @PathVariable UUID id,
             @Valid @RequestBody ReplyDecisionRequest body) {
-        approvals.decide(signedIn.user(), RequestKey.parse(key), new ActivityId(id), body.decision(), body.reason());
+        approvals.decide(
+                signedIn.user(),
+                RequestKey.parse(key),
+                new ActivityId(id),
+                body.editedAt(),
+                body.decision(),
+                body.reason());
     }
 }
