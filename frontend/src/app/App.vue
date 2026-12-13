@@ -205,7 +205,7 @@ const iconButtonClass =
           <button
             v-if="user"
             type="button"
-            class="hidden w-72 items-center gap-2 rounded-lg border border-line bg-sunken/60 px-3 py-1.5 text-sm whitespace-nowrap text-muted transition hover:bg-sunken md:flex"
+            class="hidden w-72 items-center gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm whitespace-nowrap text-ink-soft transition hover:bg-sunken md:flex"
             :title="t('nav.palette.hint')"
             aria-keyshortcuts="/ Control+K Meta+K"
             @click="palette?.show()"
