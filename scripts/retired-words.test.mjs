@@ -2,12 +2,12 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { retiredWordProblems } from './retired-words.mjs'
 
-test('reports the retired concepts wherever the code or the docs still name them', () => {
+test('reports the retired concepts where people or API clients would see them', () => {
   assert.deepEqual(
     retiredWordProblems([
       { path: 'backend/src/main/java/A.java', text: 'class A {}\nCurrentTenant tenant;' },
       { path: 'frontend/src/b.ts', text: "const label = 'サービスアカウント'\nconst id = serviceAccountId" },
-      { path: 'docs/architecture.md', text: '`@OperatorOnly` で宣言する' },
+      { path: 'backend/src/main/java/E.java', text: '@OperatorOnly' },
       { path: 'backend/src/test/java/C.java', text: 'private UserDetailsService accounts;' },
       { path: 'backend/src/main/java/D.java', text: 'ProjectKey key;\nget("/api/projects/IT")\nservice_projects\nhelpDesk' },
       { path: 'frontend/src/c.ts', text: "nav: 'プロジェクト'\nlabel: '受け付けるヘルプデスク'\nsummary: '会議室のプロジェクター'" },
@@ -20,7 +20,7 @@ test('reports the retired concepts wherever the code or the docs still name them
       'backend/src/main/java/A.java:2: 廃止した テナント (フェーズ 31 で廃止。顧客企業は組織で表す) の語が残っている',
       'frontend/src/b.ts:1: 廃止した サービスアカウント (フェーズ 31 で廃止。顧客企業は組織で表す) の語が残っている',
       'frontend/src/b.ts:2: 廃止した サービスアカウント (フェーズ 31 で廃止。顧客企業は組織で表す) の語が残っている',
-      'docs/architecture.md:1: 廃止した 運営者 (フェーズ 31 で廃止。提供する会社は 1 つ) の語が残っている',
+      'backend/src/main/java/E.java:1: 廃止した 運営者 (フェーズ 31 で廃止。提供する会社は 1 つ) の語が残っている',
       'backend/src/main/java/D.java:1: 廃止した サービスの古い識別子 (2026-12-05 に support desk、さらに service に改名) の語が残っている',
       'backend/src/main/java/D.java:2: 廃止した サービスの古い識別子 (2026-12-05 に support desk、さらに service に改名) の語が残っている',
       'backend/src/main/java/D.java:3: 廃止した サービスの古い識別子 (2026-12-05 に support desk、さらに service に改名) の語が残っている',
@@ -48,17 +48,22 @@ test('reports the retired concepts wherever the code or the docs still name them
   )
 })
 
-test('leaves the applied migrations and their names alone, but checks the roadmap', () => {
+test('leaves the applied migrations, the design notes and the tests alone', () => {
   assert.deepEqual(
     retiredWordProblems([
       { path: 'backend/src/main/resources/db/migration/V71__add_tenants.sql', text: 'CREATE TABLE tenants ();' },
       { path: 'docs/roadmap.md', text: 'フェーズ 26: テナント' },
+      { path: 'docs/decisions.md', text: 'サポート窓口をサービスにまとめた' },
+      { path: 'AGENTS.md', text: 'クローズした依頼' },
+      { path: 'backend/src/test/java/A.java', text: 'void closesTenant() {}' },
+      { path: 'frontend/e2e/a.spec.ts', text: "test('プロジェクト')" },
       { path: 'docs/db/platform.md', text: '作成したマイグレーション: `V76__add_tenant_name_and_logo.sql`' },
       { path: 'backend/src/main/resources/db/dev/R__dev_tenants.sql', text: 'INSERT INTO tenants;' },
+      { path: 'docs/openapi.json', text: '"/api/projects": {}' },
     ]),
     [
-      'docs/roadmap.md:1: 廃止した テナント (フェーズ 31 で廃止。顧客企業は組織で表す) の語が残っている',
       'backend/src/main/resources/db/dev/R__dev_tenants.sql:1: 廃止した テナント (フェーズ 31 で廃止。顧客企業は組織で表す) の語が残っている',
+      'docs/openapi.json:1: 廃止した サービスの古い識別子 (2026-12-05 に support desk、さらに service に改名) の語が残っている',
     ],
   )
 })

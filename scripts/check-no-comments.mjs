@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { basename } from 'node:path'
-import { ALLOWED_PREFIX, commentsOf, isAllowed } from './comments.mjs'
+import { commentsOf, isAllowed } from './comments.mjs'
 
 const VENDORED_DIRECTORIES = ['.claude']
 const VENDORED_NAMES = new Set(['mvnw', 'mvnw.cmd', 'package-lock.json'])
@@ -31,7 +31,8 @@ for (const problem of problems) console.error(problem)
 if (problems.length > 0) {
   console.error(
     `\n${problems.length} comment(s) found. Express the intent with names, types and tests instead. ` +
-      `A one-line comment about an outside fact the code cannot show (such as a library bug) must start with "${ALLOWED_PREFIX}".`,
+      'A one-line comment may start with "external:" for an outside fact the code cannot show (such as a library bug), ' +
+      'or with "why:" for a reason the code cannot show (such as why the locks are taken in this order).',
   )
 }
 process.exit(problems.length > 0 || unknown.length > 0 ? 1 : 0)
