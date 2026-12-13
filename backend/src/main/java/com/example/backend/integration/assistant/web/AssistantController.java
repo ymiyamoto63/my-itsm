@@ -8,7 +8,10 @@ import com.example.backend.integration.assistant.domain.Citation;
 import com.example.backend.integration.assistant.domain.ConversationTurn;
 import com.example.backend.integration.assistant.domain.Proposal;
 import com.example.backend.integration.assistant.domain.ScreenContext;
+import com.example.backend.platform.identity.application.AttemptLimits;
 import com.example.backend.platform.identity.application.SignedInUser;
+import com.example.backend.platform.identity.domain.AttemptKind;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -100,10 +103,12 @@ class AssistantController {
 
     private final AssistantSettings settings;
     private final AssistantReplies replies;
+    private final AttemptLimits limits;
 
-    AssistantController(AssistantSettings settings, AssistantReplies replies) {
+    AssistantController(AssistantSettings settings, AssistantReplies replies, AttemptLimits limits) {
         this.settings = settings;
         this.replies = replies;
+        this.limits = limits;
     }
 
     @GetMapping("/api/assistant")
@@ -117,7 +122,10 @@ class AssistantController {
     }
 
     @PostMapping(value = "/api/assistant/replies", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    SseEmitter reply(@AuthenticationPrincipal SignedInUser signedIn, @Valid @RequestBody Question body) {
+    SseEmitter reply(
+            @AuthenticationPrincipal SignedInUser signedIn,
+            @Valid @RequestBody Question body,
+            HttpServletRequest request) {
         Context context = body.context();
         AssistantReplies.Conversation conversation = replies.prepare(
                 signedIn.user(),
@@ -129,6 +137,8 @@ class AssistantController {
                         context == null
                                 ? null
                                 : new ScreenContext(context.kind(), context.key(), context.itService())));
+        limits.admit(
+                AttemptKind.ASSISTANT_QUESTION, signedIn.user().id().value().toString(), request.getRemoteAddr());
         SseEmitter emitter = new SseEmitter(ANSWER_TIMEOUT.toMillis());
         Thread.startVirtualThread(DelegatingSecurityContextRunnable.create(() -> answer(conversation, emitter), null));
         return emitter;
