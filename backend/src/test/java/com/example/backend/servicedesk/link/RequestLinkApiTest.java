@@ -125,6 +125,7 @@ class RequestLinkApiTest extends ApiTest {
         String reporterEmail = "link.reporter." + id + "@example.com";
         RequestPostProcessor colleague = signedIn(colleagueEmail, "同僚", "CUSTOMER");
         RequestPostProcessor reporter = signedIn(reporterEmail, "報告者", "CUSTOMER");
+        inOneCompany(colleagueEmail, reporterEmail);
         String original = submit(itServiceKey, typeId, "VPN につながらない", colleague);
         jdbc.sql("""
                         INSERT INTO request_participants (request_id, user_id)

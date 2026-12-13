@@ -307,6 +307,7 @@ class ApprovalApiTest extends ApiTest {
         String key = read(submit(), "$.key");
         String deactivatedEmail = "approval" + RUNS.get() + ".left@example.com";
         signedIn(deactivatedEmail, "退職", "CUSTOMER");
+        inOneCompany("approval.reporter@example.com", deactivatedEmail);
         jdbc.sql("UPDATE users SET deactivated_at = now() WHERE email = :email")
                 .param("email", deactivatedEmail)
                 .update();
