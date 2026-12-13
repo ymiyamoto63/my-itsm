@@ -12,7 +12,7 @@ export interface FunctionalSpecChapter extends FunctionalSpecPart {
   subsections: FunctionalSpecPart[]
 }
 
-export const functionalSpecWrittenOn = '2026-12-13'
+export const functionalSpecWrittenOn = '2026-12-14'
 
 export const functionalSpec: FunctionalSpecChapter[] = [
   {
@@ -947,6 +947,8 @@ export const functionalSpec: FunctionalSpecChapter[] = [
               'ルール名は100文字まで。URL は2,000文字まで。',
               '本番では https だけ、社内向けアドレスへの送信は禁止（環境変数で変更可能）。DNS の名前解決をすり替える攻撃への対策はない（許容したリスク）。',
               'ルールは1件ずつ別の処理として実行され、失敗は実行履歴に「失敗」として残る。',
+              'Webhook 呼び出しとチャット投稿は、ルールの変更が確定した後に送る。送れなくてもルールのほかのアクションは取り消さない。',
+              '送れなかった Webhook とチャット投稿は、1分後から待ち時間を倍にしながら（最長1時間）送り直す。10回失敗したら諦め、実行履歴に「失敗」として残す。送り直しでは、ルールが動いた時点の内容を送る。',
             ],
           },
         ],
@@ -1278,6 +1280,7 @@ export const functionalSpec: FunctionalSpecChapter[] = [
               ['自動化の時間トリガー', '毎分0秒'],
               ['アラートのエスカレーション', '毎分30秒'],
               ['メールの再送', '毎分15秒'],
+              ['Webhook とチャット投稿の再送', '毎分45秒'],
               ['保存期間を過ぎたデータの削除', '毎日3時30分（日本時間）'],
               ['定期作業の依頼の作成', '5分ごと（日本時間）'],
               ['毎朝のまとめの送信', '5分ごと（日本時間）'],
@@ -1337,8 +1340,8 @@ export const functionalSpec: FunctionalSpecChapter[] = [
               'X-Forwarded-For を信用する。',
               '管理者も API トークンを発行できる。',
               'OAuth にリフレッシュトークンがない。',
-              'メールが二重に届くことがある。',
-              '諦めたメールを再送する画面がない。',
+              'メールと Webhook が二重に届くことがある。送り直した Webhook は、後の出来事の Webhook より遅れて届くことがある。',
+              '諦めたメールと Webhook を再送する画面がない。',
               'バックエンドは1台だけ。',
             ],
           },

@@ -70,11 +70,14 @@ erDiagram
 erDiagram
     automation_rules["自動化のルール"]
     automation_runs["自動化の実行記録"]
+    outgoing_webhooks["送信待ちの Webhook"]
     services["サービス [platform]"]
     service_requests["依頼 [servicedesk]"]
     services ||--o{ automation_rules : "サービス"
     service_requests ||--o{ automation_runs : "依頼"
     automation_rules ||--o{ automation_runs : "ルール"
+    service_requests ||--o{ outgoing_webhooks : "依頼"
+    automation_rules ||--o{ outgoing_webhooks : "ルール"
 ```
 
 ### 自動化のルール (`automation_rules`)
@@ -104,6 +107,21 @@ erDiagram
 | 結果 | `outcome` | `SUCCEEDED` か `FAILED` |
 | 詳細 | `detail` | 行った操作や失敗の理由 |
 | 実行日時 | `created_at` | |
+
+### 送信待ちの Webhook (`outgoing_webhooks`)
+
+自動化のルールが送る Webhook とチャットの通知を、ルールの変更と一緒に記録し、送れたら消す。送れなかったものは、待ち時間を 1 分から倍にしながら (最長 1 時間) 送り直し、10 回失敗したら諦めてルールの実行記録に失敗を残し、調べられるように 30 日残す。
+
+| 属性 | 列 | 説明 |
+| --- | --- | --- |
+| Webhook ID | `id` | |
+| ルール | `rule_id` | 送ったルール。ルールを消すと送信待ちからも消える |
+| 依頼 | `request_id` | 送るきっかけになった依頼 |
+| 送り先 | `url` | |
+| 本文 | `payload` | 送る JSON。送り直しでも、ルールが動いた時点の内容をそのまま送る |
+| 失敗した回数 | `attempts` | |
+| 次に送る日時 | `next_attempt_at` | 送っている間は、ほかの送り直しが同じ Webhook を送らないように先へずらす |
+| 諦めた日時 | `given_up_at` | 空でなければ、もう送り直さない |
 
 ## AI アシスタントの設定
 
@@ -170,6 +188,7 @@ erDiagram
 | [`outgoing_mails`](#outgoing_mails) | 送信待ちのメール | お客様への通知 | `V1__init.sql` |
 | [`automation_rules`](#automation_rules) | 自動化のルール | 自動化 | `V1__init.sql` |
 | [`automation_runs`](#automation_runs) | 自動化の実行記録 | 自動化 | `V1__init.sql` |
+| [`outgoing_webhooks`](#outgoing_webhooks) | 送信待ちの Webhook | 自動化 | `V2__outgoing_webhooks.sql` |
 | [`assistant_settings`](#assistant_settings) | AI アシスタントの設定 | AI アシスタントの設定 | `V1__init.sql` |
 | [`staff_digests`](#staff_digests) | スタッフの毎朝のまとめ | 毎朝のまとめ | `V1__init.sql` |
 | [`team_digests`](#team_digests) | チームの毎朝のまとめ | 毎朝のまとめ | `V1__init.sql` |
@@ -320,6 +339,38 @@ erDiagram
 | `automation_runs_request_id_idx` |  |  | `btree (request_id)` |
 | `automation_runs_rule` |  |  | `btree (rule_id, created_at DESC)` |
 | `automation_runs_rule_request` |  |  | `btree (rule_id, request_id, created_at)` |
+
+#### outgoing_webhooks
+
+論理名: 送信待ちの Webhook / 主題領域: 自動化 / 作成したマイグレーション: `V2__outgoing_webhooks.sql`
+
+| # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | `id` | Webhook ID | `uuid` | NOT NULL | `uuidv7()` | PK |
+| 2 | `rule_id` | ルール | `uuid` | NOT NULL |  | FK |
+| 3 | `request_id` | 依頼 | `uuid` | NOT NULL |  | FK |
+| 4 | `url` | 送り先 | `text` | NOT NULL |  |  |
+| 5 | `payload` | 本文 | `text` | NOT NULL |  |  |
+| 6 | `attempts` | 失敗した回数 | `integer` | NOT NULL |  |  |
+| 7 | `next_attempt_at` | 次に送る日時 | `timestamp with time zone` | NOT NULL |  |  |
+| 8 | `given_up_at` | 諦めた日時 | `timestamp with time zone` | NULL |  |  |
+
+制約
+
+| 名前 | 種類 | 参照先 | 定義 |
+| --- | --- | --- | --- |
+| `outgoing_webhooks_request_id_fkey` | 外部キー | [`service_requests`](servicedesk.md#service_requests) [servicedesk] | `FOREIGN KEY (request_id) REFERENCES service_requests(id) ON DELETE CASCADE` |
+| `outgoing_webhooks_rule_id_fkey` | 外部キー | [`automation_rules`](#automation_rules) | `FOREIGN KEY (rule_id) REFERENCES automation_rules(id) ON DELETE CASCADE` |
+| `outgoing_webhooks_pkey` | 主キー |  | `PRIMARY KEY (id)` |
+
+索引
+
+| 名前 | 一意 | 制約の索引 | 定義 |
+| --- | --- | --- | --- |
+| `outgoing_webhooks_due_idx` |  |  | `btree (next_attempt_at) WHERE (given_up_at IS NULL)` |
+| `outgoing_webhooks_pkey` | 一意 | 制約 | `btree (id)` |
+| `outgoing_webhooks_request_id_idx` |  |  | `btree (request_id)` |
+| `outgoing_webhooks_rule_id_idx` |  |  | `btree (rule_id)` |
 
 ### AI アシスタントの設定 の表
 
