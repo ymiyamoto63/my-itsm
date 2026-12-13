@@ -3,17 +3,21 @@ package com.example.backend.platform.identity.application;
 import com.example.backend.platform.identity.domain.ApiToken;
 import com.example.backend.platform.identity.domain.ApiTokenId;
 import com.example.backend.platform.identity.domain.ApiTokenScope;
+import com.example.backend.platform.identity.domain.CredentialChange;
+import com.example.backend.platform.identity.domain.CredentialChanged;
 import com.example.backend.platform.identity.domain.SecretToken;
 import com.example.backend.platform.identity.domain.User;
 import com.example.backend.shared.application.SignedIn;
 import com.example.backend.shared.domain.InvalidInputException;
 import com.example.backend.shared.domain.NotFoundException;
+import com.example.backend.shared.domain.SettingChange;
 import com.example.backend.shared.domain.Text;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,10 +32,12 @@ public class ApiTokenSettings {
 
     private final ApiTokens tokens;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
-    public ApiTokenSettings(ApiTokens tokens, Clock clock) {
+    public ApiTokenSettings(ApiTokens tokens, Clock clock, ApplicationEventPublisher events) {
         this.tokens = tokens;
         this.clock = clock;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -55,14 +61,22 @@ public class ApiTokenSettings {
                 issued.id().value(),
                 owner.id().value(),
                 expiresAt);
+        events.publishEvent(new CredentialChanged(
+                owner, CredentialChange.API_TOKEN_ISSUED, List.of(new SettingChange("name", "", label))));
         return new IssuedApiToken(issued, secret);
     }
 
     @Transactional
     public void revoke(User owner, ApiTokenId id) {
+        ApiToken revoked = tokens.findByUser(owner.id()).stream()
+                .filter(token -> token.id().equals(id))
+                .findFirst()
+                .orElseThrow(() -> new NotFoundException("no API token " + id.value()));
         if (!tokens.delete(owner.id(), id)) {
             throw new NotFoundException("no API token " + id.value());
         }
         LOG.info("API_TOKEN_REVOKED {} of {}", id.value(), owner.id().value());
+        events.publishEvent(new CredentialChanged(
+                owner, CredentialChange.API_TOKEN_REVOKED, List.of(new SettingChange("name", revoked.name(), ""))));
     }
 }

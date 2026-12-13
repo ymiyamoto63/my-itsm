@@ -76,7 +76,11 @@ public enum AuditAction {
     RETENTION_CHANGED(AuditArea.USERS),
     LEGAL_HOLD_PLACED(AuditArea.USERS),
     LEGAL_HOLD_LIFTED(AuditArea.USERS),
-    DATA_PURGED(AuditArea.USERS);
+    DATA_PURGED(AuditArea.USERS),
+    API_TOKEN_ISSUED(AuditArea.USERS),
+    API_TOKEN_REVOKED(AuditArea.USERS),
+    APP_AUTHORIZED(AuditArea.USERS),
+    PASSWORD_CHANGED(AuditArea.USERS);
 
     private final AuditArea area;
 

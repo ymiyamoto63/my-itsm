@@ -7,6 +7,7 @@ import com.example.backend.ApiTest;
 import com.example.backend.Mailpit.ReceivedMail;
 import com.example.backend.Requirement;
 import java.nio.charset.StandardCharsets;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -75,6 +76,24 @@ class MailIntakeApiTest extends ApiTest {
         List<ReceivedMail> notified = mailpit.receivedBy(customerEmail);
         assertThat(notified).extracting(ReceivedMail::subject).containsExactly("[" + key + "] 依頼を受け付けました: PC が動かない");
         assertThat(notified.getFirst().replyTo()).containsExactly(address);
+    }
+
+    @Test
+    @Requirement(id = "R67-2-2", value = "1 人の差出人から受け取るメールは 1 時間に 120 通までで、超えると 429 を返す")
+    void oneSenderMailsOneHundredTwentyTimesAnHour() {
+        jdbc.sql("""
+                        INSERT INTO limited_attempts (kind, account, client_address, attempted_at)
+                        SELECT 'MAIL_INTAKE', :account, '127.0.0.1', :now
+                        FROM generate_series(1, 120) AS n
+                        """)
+                .param("account", customerEmail)
+                .param("now", OffsetDateTime.now(time))
+                .update();
+
+        assertThat(receive(mail(customerEmail.toUpperCase(Locale.ROOT), address, "多すぎるメール", "本文")))
+                .hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(read(receive(mail(otherEmail, address, "別の人のメール", "本文")), "$.outcome"))
+                .isEqualTo("CREATED");
     }
 
     @Test
