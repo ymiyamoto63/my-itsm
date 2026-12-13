@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.tuple;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 
 import com.example.backend.ApiTest;
+import com.example.backend.Requirement;
 import com.example.backend.integration.assistant.domain.ConversationTurn;
 import com.example.backend.integration.assistant.domain.Proposal;
 import com.example.backend.integration.assistant.domain.SearchResult;
@@ -18,6 +19,7 @@ import com.example.backend.servicedesk.request.domain.RequestKey;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.OffsetDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -326,6 +328,47 @@ class AssistantApiTest extends ApiTest {
     @Test
     void refusesAnEmptyQuestion() {
         assertThat(ask(" ", null, alice)).hasStatus(HttpStatus.BAD_REQUEST);
+    }
+
+    @Test
+    @Requirement(id = "R67-1-1", value = "1 人が AI アシスタントに送れる質問は 1 時間に 60 件までで、超えると 429 と再試行までの秒数を返す")
+    void oneAccountCanAskSixtyQuestionsAnHour() {
+        for (int i = 0; i < 60; i++) {
+            assertThat(ask("VPN " + i, null, alice)).hasStatusOk();
+        }
+
+        MvcTestResult limited = ask("VPN", null, alice);
+        assertThat(limited).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(limited).headers().hasValue("Retry-After", "3600");
+        assertThat(ask("VPN", null, bob)).hasStatusOk();
+
+        time.advance(Duration.ofHours(1));
+
+        assertThat(ask("VPN", null, alice)).hasStatusOk();
+    }
+
+    @Test
+    @Requirement(id = "R67-1-2", value = "1 つの IP アドレスから AI アシスタントに送れる質問は 1 時間に 600 件まで")
+    void oneAddressCanAskSixHundredQuestionsAnHour() {
+        jdbc.sql("""
+                        INSERT INTO limited_attempts (kind, account, client_address, attempted_at)
+                        SELECT 'ASSISTANT_QUESTION', 'someone-' || n, '127.0.0.1', :now
+                        FROM generate_series(1, 600) AS n
+                        """).param("now", OffsetDateTime.now(time)).update();
+
+        assertThat(ask("VPN", null, alice)).hasStatus(HttpStatus.TOO_MANY_REQUESTS);
+        assertThat(mvc.post()
+                        .uri(REPLIES)
+                        .with(bob)
+                        .with(csrf())
+                        .with(request -> {
+                            request.setRemoteAddr("198.51.100.20");
+                            return request;
+                        })
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"history\": [], \"text\": \"VPN\", \"context\": null}")
+                        .exchange(STREAM_WAIT))
+                .hasStatusOk();
     }
 
     private MvcTestResult ask(String text, @Nullable Map<String, Object> context, RequestPostProcessor as) {

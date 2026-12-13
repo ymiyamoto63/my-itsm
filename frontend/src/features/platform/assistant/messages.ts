@@ -22,6 +22,7 @@ export const assistantMessages = {
     replies: {
       'not-connected': 'まだ AI に接続されていないため、お答えできません。',
       failed: '応答を受け取れませんでした。もう一度送ってください。',
+      limited: '質問が多すぎます。しばらく待ってから送ってください。',
     },
     input: 'AI アシスタントへのメッセージ',
     placeholder: 'メッセージを入力 (Enter で送信、Shift+Enter で改行)',

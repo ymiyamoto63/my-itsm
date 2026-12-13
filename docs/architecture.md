@@ -142,6 +142,6 @@ pull request と main への push で、変わったファイルがすべて `ba
 
 Backend、Backend mutation testing、Frontend のジョブは、コマンドを `scripts/fail-on-warnings.sh` 経由で実行し、出力に警告があれば失敗します。End-to-end は、ブラウザのコンソールの警告を `e2e/fixtures.ts` で、サーバーのログの警告を `scripts/fail-on-warnings.sh` で検出します。
 
-依存パッケージ、GitHub Actions、Docker イメージの更新は Dependabot が毎週 PR を作ります。メジャーの更新は出しません (フェーズの完了時の点検で確かめます)。Dependabot の PR は、`CI passed` が通ると `.github/workflows/dependabot-auto-merge.yml` が自動でマージします。テストの Testcontainers は compose.yaml と同じイメージを使います (`ComposeImages` が compose.yaml から読みます)。
+依存パッケージ、GitHub Actions、Docker イメージの更新は Dependabot が毎週 PR を作ります。公開から 7 日たった版だけを出し (`cooldown`)、乗っ取られた版が見つかって取り下げられるまでの間に入れないようにします (脆弱性を直す更新は待たずに出ます)。メジャーの更新は出しません (フェーズの完了時の点検で確かめます)。Dependabot の PR は、`CI passed` が通ると `.github/workflows/dependabot-auto-merge.yml` が自動でマージします。テストの Testcontainers は compose.yaml と同じイメージを使います (`ComposeImages` が compose.yaml から読みます)。
 
 デモ用の VM へのデプロイは、CI とは別の `.github/workflows/deploy.yml` が行います (main へのアプリの変更のマージと手動の起動で動く。手順は docs/demo.md)。
