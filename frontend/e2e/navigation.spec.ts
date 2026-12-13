@@ -107,30 +107,43 @@ test('the glossary explains the words by business domain', async ({ page, signIn
   await expect(page.getByRole('definition')).toContainText(['5 段階'])
 })
 
-test('staff see where they are and search requests from the header', async ({ page, signIn }) => {
-  await page.setViewportSize({ width: 1280, height: 800 })
-  await signIn('admin', 'assets')
-  await expect(page.getByRole('navigation', { name: '今いる場所' })).toHaveText(
-    /変更と資産\s*\/\s*資産/,
-  )
+test(
+  'staff see where they are and search requests from the one search box in the header',
+  requirement(
+    'R65-5-1',
+    '上の検索の入口は 1 つで、/ キーか Ctrl+K で開き、画面への移動と依頼の検索 (スタッフだけ) を同じ欄で行う',
+  ),
+  async ({ page, signIn }) => {
+    await page.setViewportSize({ width: 1280, height: 800 })
+    await signIn('admin', 'assets')
+    await expect(page.getByRole('navigation', { name: '今いる場所' })).toHaveText(
+      /変更と資産\s*\/\s*資産/,
+    )
+    await expect(page.getByRole('banner').getByRole('searchbox')).toHaveCount(0)
 
-  await page.keyboard.press('/')
-  await expect(page.getByRole('searchbox', { name: '依頼を検索' })).toBeFocused()
-  await page.keyboard.type('NET-1')
-  await page.keyboard.press('Enter')
-  await expect(page).toHaveURL(/\/queue\?view=custom&text=NET-1$/)
-  await expect(
-    page.getByRole('searchbox', { name: '番号・件名・詳細・コメントを検索' }),
-  ).toHaveValue('NET-1')
-  await expect(page.getByRole('navigation', { name: '今いる場所' })).toHaveText(
-    /サービスデスク\s*\/\s*キュー/,
-  )
-})
+    await page.keyboard.press('/')
+    const search = page.getByRole('combobox', { name: '画面や依頼へ移動' })
+    await expect(search).toBeFocused()
+    await page.keyboard.type('プリンター')
+    await expect(page.getByRole('option').first()).toHaveText('キューで「プリンター」を探す')
+    await page.keyboard.press('Enter')
+    await expect(page).toHaveURL(/\/queue\?view=custom&text=%E3%83%97/)
+    await expect(
+      page.getByRole('searchbox', { name: '番号・件名・詳細・コメントを検索' }),
+    ).toHaveValue('プリンター')
+    await expect(page.getByRole('navigation', { name: '今いる場所' })).toHaveText(
+      /サービスデスク\s*\/\s*キュー/,
+    )
+  },
+)
 
-test('customers have no request search in the header', async ({ page, signIn }) => {
+test('customers open the same search box but find no queue', async ({ page, signIn }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await signIn('customer')
-  await expect(page.getByRole('searchbox', { name: '依頼を検索' })).toHaveCount(0)
+  await page.getByRole('button', { name: '検索', exact: true }).click()
+  const search = page.getByRole('combobox', { name: '画面や依頼へ移動' })
+  await search.fill('プリンター')
+  await expect(page.getByRole('option')).toHaveCount(0)
 })
 
 test('staff jump to a page or a request from the move dialog and fold a menu group', async ({
@@ -147,7 +160,7 @@ test('staff jump to a page or a request from the move dialog and fold a menu gro
   await search.press('Enter')
   await expect(page).toHaveURL(/\/on-call$/)
 
-  await page.getByRole('button', { name: '移動', exact: true }).click()
+  await page.getByRole('button', { name: '検索', exact: true }).click()
   await search.fill('依頼の状況')
   await page.getByRole('option', { name: '依頼の状況 自分の作業' }).click()
   await expect(page).toHaveURL(/\/requests$/)
