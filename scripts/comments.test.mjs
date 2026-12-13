@@ -30,8 +30,12 @@ test('reads slashes in java as division, not regular expressions', () => {
   assert.deepEqual(found('A.java', 'int a = b / c; // why\nString s = "/x/";\n'), ['1:why'])
 })
 
-test('allows only external facts and what the tools need', () => {
+test('allows only external facts, reasons and what the tools need', () => {
   assert.deepEqual(found('a.ts', '// external: works around a library bug\n'), [])
+  assert.deepEqual(found('A.java', 'lock(a); // why: always lock the older request first to avoid deadlocks\n'), [])
+  assert.deepEqual(found('a.sql', '-- why: the index serves the overdue list\n'), [])
+  assert.deepEqual(found('a.ts', '// reads the user\n// const old = 1\n'), ['1:reads the user', '2:const old = 1'])
+  assert.deepEqual(found('a.ts', '/* why: spans\nlines */\n'), ['1:why: spans'])
   assert.deepEqual(found('a.ts', '/// <reference types="vite/client" />\n'), [])
   assert.deepEqual(found('a.sh', '#!/usr/bin/env bash\n# why\n'), ['2:why'])
   assert.deepEqual(found('a.ts', '/* external: spans\nlines */\n'), ['1:external: spans'])

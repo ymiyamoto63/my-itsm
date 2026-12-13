@@ -1,6 +1,6 @@
 import { basename, extname } from 'node:path'
 
-export const ALLOWED_PREFIX = 'external:'
+export const ALLOWED_PREFIXES = ['external:', 'why:']
 
 const C_STYLE = new Set(['.java', '.ts', '.mts', '.js', '.mjs', '.cjs', '.json', '.css'])
 const WITH_REGEX_LITERALS = new Set(['.ts', '.mts', '.js', '.mjs', '.cjs', '.vue'])
@@ -107,7 +107,7 @@ function scriptsOf(vueSource) {
 export function isAllowed(path, comment, source) {
   const text = comment.text.trim()
   if (comment.multiline) return false
-  if (text.startsWith(ALLOWED_PREFIX)) return true
+  if (ALLOWED_PREFIXES.some((prefix) => text.startsWith(prefix))) return true
   if (comment.text.startsWith('/ <reference')) return true
   if (comment.line === 1 && source.startsWith('#!')) return true
   if (comment.line === 1 && basename(path) === 'Dockerfile' && text.startsWith('syntax=')) return true

@@ -42,11 +42,15 @@ const HISTORY = [/^backend\/src\/main\/resources\/db\/migration\/V\d+__/, /^scri
 
 const MIGRATION_NAME = /V\d+__\w+\.sql/g
 
+const SHOWN = [/^frontend\/src\//, /^backend\/src\/main\//, /^docs\/openapi\.json$/, /^docs\/db\//]
+
 export const keepsHistory = (path) => HISTORY.some((pattern) => pattern.test(path))
+
+export const isShown = (path) => SHOWN.some((pattern) => pattern.test(path)) && !keepsHistory(path)
 
 export function retiredWordProblems(files) {
   return files
-    .filter((file) => !keepsHistory(file.path))
+    .filter((file) => isShown(file.path))
     .flatMap((file) =>
       file.text.split('\n').flatMap((line, index) =>
         RETIRED.filter((word) => word.pattern.test(line.replace(MIGRATION_NAME, ''))).map(
