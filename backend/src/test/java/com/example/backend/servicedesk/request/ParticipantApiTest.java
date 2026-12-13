@@ -142,6 +142,33 @@ class ParticipantApiTest extends ApiTest {
     }
 
     @Test
+    @Requirement(id = "I10")
+    void aParticipantWhoLeavesTheReportersCompanyNoLongerSeesTheRequest() {
+        String graceEmail = "participant.grace" + KEYS.get() + "@example.com";
+        RequestPostProcessor grace = signedIn(graceEmail, "グレース", "CUSTOMER");
+        inOneCompany("participant.alice@example.com", graceEmail);
+        String key = submit();
+        assertThat(add(key, graceEmail, alice)).hasStatusOk();
+        assertThat(get("/api/requests/" + key, grace)).hasStatusOk();
+
+        jdbc.sql("DELETE FROM organization_members WHERE user_id = (SELECT id FROM users WHERE email = :email)")
+                .param("email", graceEmail)
+                .update();
+        inOneCompany(graceEmail, "participant.erin@example.com");
+        int mailsBefore = mailpit.receivedBy(graceEmail).size();
+        assertThat(post("/api/requests/" + key + "/comments", Map.of("body", "確認します", "internal", false), agent))
+                .hasStatus(HttpStatus.CREATED);
+
+        assertThat(get("/api/requests/" + key, grace)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(readAll(get("/api/requests/mine", grace), "$[*].key")).doesNotContain(key);
+        assertThat(post("/api/requests/" + key + "/replies", Map.of("body", "まだ見えますか"), grace))
+                .hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(readAll(get("/api/requests/" + key, agent), "$.participants[*].displayName"))
+                .doesNotContain("グレース");
+        assertThat(mailpit.receivedBy(graceEmail)).hasSize(mailsBefore);
+    }
+
+    @Test
     void customersOutsideEveryCompanyTakeNoPart() {
         String key = submit();
         signedIn("participant.loner@example.com", "ひとり", "CUSTOMER");
