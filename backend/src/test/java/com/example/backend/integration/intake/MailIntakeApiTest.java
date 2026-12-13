@@ -220,7 +220,7 @@ class MailIntakeApiTest extends ApiTest {
     }
 
     @Test
-    @Requirement(id = "R58-2-3", value = "差出人を確かめられた報告者か担当者のメールの CC にある、アカウントの無いアドレスを共有先にする")
+    @Requirement(id = "R58-2-3", value = "差出人を確かめられた報告者か担当者のメールの CC にある、アカウントの無いアドレスをメールだけの関係者にする")
     void customersInTheCopyOfTheMailTakePart() {
         inOneCompany(customerEmail, otherEmail);
         String outsider = "intake" + RUNS.get() + ".outsider@example.com";
@@ -285,7 +285,7 @@ class MailIntakeApiTest extends ApiTest {
                 .isEmpty();
         assertThat(mailpit.receivedBy(agentEmail))
                 .extracting(ReceivedMail::subject)
-                .contains("[" + key + "] メールの共有先の " + copied + " さんから返信がありました");
+                .contains("[" + key + "] メールだけの関係者の " + copied + " さんから返信がありました");
         assertThat(read(receive(mail("stranger@example.com", address, "Re: [" + key + "] 上司の返信", "私も")), "$.outcome"))
                 .isEqualTo("UNKNOWN_SENDER");
     }

@@ -105,7 +105,7 @@ export const requestMessages = {
       automated: '自動',
       person: '{name} さん',
       rule: '自動化ルール「{name}」',
-      mailCopy: 'メールの共有先 {address}',
+      mailCopy: 'メールだけの関係者 {address}',
       support: 'サポート',
       statusChanged: '{actor}がステータスを「{from}」から「{to}」に変更しました',
       assigned: '{actor}が担当者を {to} さんにしました',

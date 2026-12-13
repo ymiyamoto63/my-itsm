@@ -144,7 +144,7 @@ flowchart LR
 | [`request_key_aliases`](servicedesk.md#request_key_aliases) | 依頼の元の番号 | `servicedesk` | 依頼 | `V109__create_request_key_aliases.sql` |
 | [`request_labels`](servicedesk.md#request_labels) | 依頼のラベル | `servicedesk` | 依頼 | `V41__create_request_labels.sql` |
 | [`request_links`](servicedesk.md#request_links) | 依頼の関連 | `servicedesk` | 依頼 | `V25__create_request_links.sql` |
-| [`request_mail_copies`](servicedesk.md#request_mail_copies) | 依頼のメールの共有先 | `servicedesk` | 依頼 | `V142__add_request_mail_copies.sql` |
+| [`request_mail_copies`](servicedesk.md#request_mail_copies) | 依頼のメールだけの関係者 | `servicedesk` | 依頼 | `V142__add_request_mail_copies.sql` |
 | [`request_participants`](servicedesk.md#request_participants) | 依頼の関係者 | `servicedesk` | 依頼 | `V24__create_request_participants.sql` |
 | [`request_services`](itsm.md#request_services) | 依頼の影響するサービス | `itsm` | 影響するサービス | `V54__create_request_services.sql` |
 | [`request_sla_results`](servicedesk.md#request_sla_results) | 依頼の SLA の結果 | `servicedesk` | SLA | `V139__keep_sla_results.sql` |
