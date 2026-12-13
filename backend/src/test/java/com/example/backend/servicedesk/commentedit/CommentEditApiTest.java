@@ -3,12 +3,17 @@ package com.example.backend.servicedesk.commentedit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.example.backend.ApiTest;
+import com.example.backend.servicedesk.request.application.RequestActivities;
+import com.example.backend.servicedesk.request.domain.ActivityChange;
+import com.example.backend.servicedesk.request.domain.ActivityId;
+import com.example.backend.servicedesk.request.domain.RequestId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -16,6 +21,9 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 class CommentEditApiTest extends ApiTest {
 
     private static final AtomicInteger RUNS = new AtomicInteger();
+
+    @Autowired
+    private RequestActivities activities;
 
     private RequestPostProcessor admin;
     private RequestPostProcessor agent;
@@ -102,6 +110,38 @@ class CommentEditApiTest extends ApiTest {
         assertThat(priorityChange).isEqualTo("PRIORITY_CHANGED");
         assertThat(delete(path(UUID.randomUUID().toString()), agent)).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(delete("/api/requests/NOPE-1/comments/" + id, agent)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void aDeleteFromAStaleViewLeavesTheNewerCommentAndItsMentions() {
+        String id = comment("確認します", false, List.of(idOf("edit.other@example.com")), agent);
+        ActivityId activity = new ActivityId(UUID.fromString(id));
+        ActivityChange.Commented before = (ActivityChange.Commented)
+                activities.find(requestId(), activity).orElseThrow().change();
+        assertThat(put(path(id), Map.of("body", "確認しています"), agent)).hasStatus(HttpStatus.NO_CONTENT);
+
+        assertThat(activities.replaceComment(activity, before, before.removed()))
+                .isFalse();
+        assertThat(read(get("/api/requests/" + key + "/activity", agent), "$[0].change.body"))
+                .isEqualTo("確認しています");
+        assertThat(mentionsOf(id)).isEqualTo(1);
+
+        assertThat(delete(path(id), agent)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(mentionsOf(id)).isZero();
+    }
+
+    private RequestId requestId() {
+        return new RequestId(jdbc.sql("""
+                        SELECT r.id FROM service_requests r JOIN services s ON s.id = r.service_id
+                        WHERE s.key || '-' || r.number = :key
+                        """).param("key", key).query(UUID.class).single());
+    }
+
+    private long mentionsOf(String id) {
+        return jdbc.sql("SELECT count(*) FROM activity_mentions WHERE activity_id = :id")
+                .param("id", UUID.fromString(id))
+                .query(Long.class)
+                .single();
     }
 
     private String comment(String body, boolean internal) {
