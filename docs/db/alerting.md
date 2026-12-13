@@ -148,19 +148,19 @@ erDiagram
 
 | 表 | 論理名 | 主題領域 | 作成したマイグレーション |
 | --- | --- | --- | --- |
-| [`alert_integrations`](#alert_integrations) | アラートの連携 | アラート | `V38__create_alerts.sql` |
-| [`alerts`](#alerts) | アラート | アラート | `V38__create_alerts.sql` |
-| [`escalation_steps`](#escalation_steps) | エスカレーションの手順 | アラート | `V39__create_escalation_steps.sql` |
-| [`alert_escalations`](#alert_escalations) | アラートのエスカレーション | アラート | `V39__create_escalation_steps.sql` |
-| [`on_call_rotations`](#on_call_rotations) | オンコールのローテーション | オンコール | `V37__create_on_call_rotations.sql` |
-| [`on_call_members`](#on_call_members) | オンコールのメンバー | オンコール | `V37__create_on_call_rotations.sql` |
-| [`on_call_overrides`](#on_call_overrides) | オンコールの代わり | オンコール | `V37__create_on_call_rotations.sql` |
+| [`alert_integrations`](#alert_integrations) | アラートの連携 | アラート | `V1__init.sql` |
+| [`alerts`](#alerts) | アラート | アラート | `V1__init.sql` |
+| [`escalation_steps`](#escalation_steps) | エスカレーションの手順 | アラート | `V1__init.sql` |
+| [`alert_escalations`](#alert_escalations) | アラートのエスカレーション | アラート | `V1__init.sql` |
+| [`on_call_rotations`](#on_call_rotations) | オンコールのローテーション | オンコール | `V1__init.sql` |
+| [`on_call_members`](#on_call_members) | オンコールのメンバー | オンコール | `V1__init.sql` |
+| [`on_call_overrides`](#on_call_overrides) | オンコールの代わり | オンコール | `V1__init.sql` |
 
 ### アラート の表
 
 #### alert_integrations
 
-論理名: アラートの連携 / 主題領域: アラート / 作成したマイグレーション: `V38__create_alerts.sql`
+論理名: アラートの連携 / 主題領域: アラート / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -189,7 +189,7 @@ erDiagram
 
 #### alerts
 
-論理名: アラート / 主題領域: アラート / 作成したマイグレーション: `V38__create_alerts.sql`
+論理名: アラート / 主題領域: アラート / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -242,7 +242,7 @@ erDiagram
 
 #### escalation_steps
 
-論理名: エスカレーションの手順 / 主題領域: アラート / 作成したマイグレーション: `V39__create_escalation_steps.sql`
+論理名: エスカレーションの手順 / 主題領域: アラート / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -273,7 +273,7 @@ erDiagram
 
 #### alert_escalations
 
-論理名: アラートのエスカレーション / 主題領域: アラート / 作成したマイグレーション: `V39__create_escalation_steps.sql`
+論理名: アラートのエスカレーション / 主題領域: アラート / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -298,7 +298,7 @@ erDiagram
 
 #### on_call_rotations
 
-論理名: オンコールのローテーション / 主題領域: オンコール / 作成したマイグレーション: `V37__create_on_call_rotations.sql`
+論理名: オンコールのローテーション / 主題領域: オンコール / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -322,7 +322,7 @@ erDiagram
 
 #### on_call_members
 
-論理名: オンコールのメンバー / 主題領域: オンコール / 作成したマイグレーション: `V37__create_on_call_rotations.sql`
+論理名: オンコールのメンバー / 主題領域: オンコール / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -350,7 +350,7 @@ erDiagram
 
 #### on_call_overrides
 
-論理名: オンコールの代わり / 主題領域: オンコール / 作成したマイグレーション: `V37__create_on_call_rotations.sql`
+論理名: オンコールの代わり / 主題領域: オンコール / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |

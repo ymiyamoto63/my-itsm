@@ -696,46 +696,46 @@ erDiagram
 
 | 表 | 論理名 | 主題領域 | 作成したマイグレーション |
 | --- | --- | --- | --- |
-| [`service_requests`](#service_requests) | 依頼 | 依頼 | `V4__create_service_requests.sql` |
-| [`request_activity`](#request_activity) | 依頼の履歴 | 依頼 | `V5__add_request_handling.sql` |
-| [`activity_mentions`](#activity_mentions) | メンション | 依頼 | `V44__create_activity_mentions.sql` |
-| [`attachments`](#attachments) | 添付ファイル | 依頼 | `V35__create_attachments.sql` |
-| [`request_participants`](#request_participants) | 依頼の関係者 | 依頼 | `V24__create_request_participants.sql` |
-| [`request_mail_copies`](#request_mail_copies) | 依頼のメールだけの関係者 | 依頼 | `V142__add_request_mail_copies.sql` |
-| [`request_labels`](#request_labels) | 依頼のラベル | 依頼 | `V41__create_request_labels.sql` |
-| [`request_links`](#request_links) | 依頼の関連 | 依頼 | `V25__create_request_links.sql` |
-| [`request_key_aliases`](#request_key_aliases) | 依頼の元の番号 | 依頼 | `V109__create_request_key_aliases.sql` |
-| [`request_approvals`](#request_approvals) | 依頼の承認 | 承認 | `V13__create_approvals.sql` |
-| [`request_approval_approvers`](#request_approval_approvers) | 依頼の承認者 | 承認 | `V13__create_approvals.sql` |
-| [`approval_delegations`](#approval_delegations) | 承認の代理 | 承認 | `V134__add_approval_delegations.sql` |
-| [`staff_fields`](#staff_fields) | スタッフ用の項目 | スタッフ用の項目とタスク | `V50__create_staff_fields.sql` |
-| [`staff_field_values`](#staff_field_values) | スタッフ用の項目の値 | スタッフ用の項目とタスク | `V50__create_staff_fields.sql` |
-| [`request_type_tasks`](#request_type_tasks) | リクエストタイプのタスクのテンプレート | スタッフ用の項目とタスク | `V80__add_task_templates.sql` |
-| [`request_tasks`](#request_tasks) | 依頼のタスク | スタッフ用の項目とタスク | `V79__create_request_tasks.sql` |
-| [`sla_metrics`](#sla_metrics) | SLA の指標 | SLA | `V61__create_sla_metrics.sql` |
-| [`sla_metric_goals`](#sla_metric_goals) | SLA の指標の目標 | SLA | `V61__create_sla_metrics.sql` |
-| [`request_type_sla_goals`](#request_type_sla_goals) | リクエストタイプの SLA 目標 | SLA | `V60__create_request_type_sla_goals.sql` |
-| [`plan_sla_calendars`](#plan_sla_calendars) | プランの SLA を測る時間 | SLA | `V96__apply_plan_service_levels.sql` |
-| [`plan_sla_goals`](#plan_sla_goals) | プランの SLA 目標 | SLA | `V96__apply_plan_service_levels.sql` |
-| [`request_sla_results`](#request_sla_results) | 依頼の SLA の結果 | SLA | `V139__keep_sla_results.sql` |
-| [`request_assets`](#request_assets) | 依頼の資産 | 依頼とほかの情報の結び付き | `V20__create_assets.sql` |
-| [`request_articles`](#request_articles) | 依頼から作った記事 | 依頼とほかの情報の結び付き | `V85__create_request_articles.sql` |
-| [`reply_templates`](#reply_templates) | 返信の定型文 | 対応の支援 | `V43__create_reply_templates.sql` |
-| [`saved_queue_filters`](#saved_queue_filters) | 保存フィルター | 対応の支援 | `V10__create_saved_queue_filters.sql` |
-| [`satisfaction_ratings`](#satisfaction_ratings) | 満足度の評価 | 対応の支援 | `V22__create_satisfaction_ratings.sql` |
-| [`service_files`](#service_files) | 配布ファイル | 配布ファイル | `V129__add_service_files.sql` |
-| [`service_file_customers`](#service_file_customers) | 配布ファイルの顧客 | 配布ファイル | `V129__add_service_files.sql` |
-| [`retention_policies`](#retention_policies) | データの保存期間 | 保存期間と削除の保留 | `V143__add_retention.sql` |
-| [`legal_holds`](#legal_holds) | 削除の保留 | 保存期間と削除の保留 | `V143__add_retention.sql` |
-| [`vendors`](#vendors) | 委託先 | 委託先 | `V146__add_vendors.sql` |
-| [`request_vendors`](#request_vendors) | 依頼の委託先 | 委託先 | `V146__add_vendors.sql` |
-| [`recurring_works`](#recurring_works) | 定期作業 | 定期作業 | `V147__add_recurring_works.sql` |
+| [`service_requests`](#service_requests) | 依頼 | 依頼 | `V1__init.sql` |
+| [`request_activity`](#request_activity) | 依頼の履歴 | 依頼 | `V1__init.sql` |
+| [`activity_mentions`](#activity_mentions) | メンション | 依頼 | `V1__init.sql` |
+| [`attachments`](#attachments) | 添付ファイル | 依頼 | `V1__init.sql` |
+| [`request_participants`](#request_participants) | 依頼の関係者 | 依頼 | `V1__init.sql` |
+| [`request_mail_copies`](#request_mail_copies) | 依頼のメールだけの関係者 | 依頼 | `V1__init.sql` |
+| [`request_labels`](#request_labels) | 依頼のラベル | 依頼 | `V1__init.sql` |
+| [`request_links`](#request_links) | 依頼の関連 | 依頼 | `V1__init.sql` |
+| [`request_key_aliases`](#request_key_aliases) | 依頼の元の番号 | 依頼 | `V1__init.sql` |
+| [`request_approvals`](#request_approvals) | 依頼の承認 | 承認 | `V1__init.sql` |
+| [`request_approval_approvers`](#request_approval_approvers) | 依頼の承認者 | 承認 | `V1__init.sql` |
+| [`approval_delegations`](#approval_delegations) | 承認の代理 | 承認 | `V1__init.sql` |
+| [`staff_fields`](#staff_fields) | スタッフ用の項目 | スタッフ用の項目とタスク | `V1__init.sql` |
+| [`staff_field_values`](#staff_field_values) | スタッフ用の項目の値 | スタッフ用の項目とタスク | `V1__init.sql` |
+| [`request_type_tasks`](#request_type_tasks) | リクエストタイプのタスクのテンプレート | スタッフ用の項目とタスク | `V1__init.sql` |
+| [`request_tasks`](#request_tasks) | 依頼のタスク | スタッフ用の項目とタスク | `V1__init.sql` |
+| [`sla_metrics`](#sla_metrics) | SLA の指標 | SLA | `V1__init.sql` |
+| [`sla_metric_goals`](#sla_metric_goals) | SLA の指標の目標 | SLA | `V1__init.sql` |
+| [`request_type_sla_goals`](#request_type_sla_goals) | リクエストタイプの SLA 目標 | SLA | `V1__init.sql` |
+| [`plan_sla_calendars`](#plan_sla_calendars) | プランの SLA を測る時間 | SLA | `V1__init.sql` |
+| [`plan_sla_goals`](#plan_sla_goals) | プランの SLA 目標 | SLA | `V1__init.sql` |
+| [`request_sla_results`](#request_sla_results) | 依頼の SLA の結果 | SLA | `V1__init.sql` |
+| [`request_assets`](#request_assets) | 依頼の資産 | 依頼とほかの情報の結び付き | `V1__init.sql` |
+| [`request_articles`](#request_articles) | 依頼から作った記事 | 依頼とほかの情報の結び付き | `V1__init.sql` |
+| [`reply_templates`](#reply_templates) | 返信の定型文 | 対応の支援 | `V1__init.sql` |
+| [`saved_queue_filters`](#saved_queue_filters) | 保存フィルター | 対応の支援 | `V1__init.sql` |
+| [`satisfaction_ratings`](#satisfaction_ratings) | 満足度の評価 | 対応の支援 | `V1__init.sql` |
+| [`service_files`](#service_files) | 配布ファイル | 配布ファイル | `V1__init.sql` |
+| [`service_file_customers`](#service_file_customers) | 配布ファイルの顧客 | 配布ファイル | `V1__init.sql` |
+| [`retention_policies`](#retention_policies) | データの保存期間 | 保存期間と削除の保留 | `V1__init.sql` |
+| [`legal_holds`](#legal_holds) | 削除の保留 | 保存期間と削除の保留 | `V1__init.sql` |
+| [`vendors`](#vendors) | 委託先 | 委託先 | `V1__init.sql` |
+| [`request_vendors`](#request_vendors) | 依頼の委託先 | 委託先 | `V1__init.sql` |
+| [`recurring_works`](#recurring_works) | 定期作業 | 定期作業 | `V1__init.sql` |
 
 ### 依頼 の表
 
 #### service_requests
 
-論理名: 依頼 / 主題領域: 依頼 / 作成したマイグレーション: `V4__create_service_requests.sql`
+論理名: 依頼 / 主題領域: 依頼 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -807,7 +807,7 @@ erDiagram
 
 #### request_activity
 
-論理名: 依頼の履歴 / 主題領域: 依頼 / 作成したマイグレーション: `V5__add_request_handling.sql`
+論理名: 依頼の履歴 / 主題領域: 依頼 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -869,7 +869,7 @@ erDiagram
 
 #### activity_mentions
 
-論理名: メンション / 主題領域: 依頼 / 作成したマイグレーション: `V44__create_activity_mentions.sql`
+論理名: メンション / 主題領域: 依頼 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -893,7 +893,7 @@ erDiagram
 
 #### attachments
 
-論理名: 添付ファイル / 主題領域: 依頼 / 作成したマイグレーション: `V35__create_attachments.sql`
+論理名: 添付ファイル / 主題領域: 依頼 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -930,7 +930,7 @@ erDiagram
 
 #### request_participants
 
-論理名: 依頼の関係者 / 主題領域: 依頼 / 作成したマイグレーション: `V24__create_request_participants.sql`
+論理名: 依頼の関係者 / 主題領域: 依頼 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -955,7 +955,7 @@ erDiagram
 
 #### request_mail_copies
 
-論理名: 依頼のメールだけの関係者 / 主題領域: 依頼 / 作成したマイグレーション: `V142__add_request_mail_copies.sql`
+論理名: 依頼のメールだけの関係者 / 主題領域: 依頼 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -979,7 +979,7 @@ erDiagram
 
 #### request_labels
 
-論理名: 依頼のラベル / 主題領域: 依頼 / 作成したマイグレーション: `V41__create_request_labels.sql`
+論理名: 依頼のラベル / 主題領域: 依頼 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1003,7 +1003,7 @@ erDiagram
 
 #### request_links
 
-論理名: 依頼の関連 / 主題領域: 依頼 / 作成したマイグレーション: `V25__create_request_links.sql`
+論理名: 依頼の関連 / 主題領域: 依頼 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1036,7 +1036,7 @@ erDiagram
 
 #### request_key_aliases
 
-論理名: 依頼の元の番号 / 主題領域: 依頼 / 作成したマイグレーション: `V109__create_request_key_aliases.sql`
+論理名: 依頼の元の番号 / 主題領域: 依頼 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1064,7 +1064,7 @@ erDiagram
 
 #### request_approvals
 
-論理名: 依頼の承認 / 主題領域: 承認 / 作成したマイグレーション: `V13__create_approvals.sql`
+論理名: 依頼の承認 / 主題領域: 承認 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1099,7 +1099,7 @@ erDiagram
 
 #### request_approval_approvers
 
-論理名: 依頼の承認者 / 主題領域: 承認 / 作成したマイグレーション: `V13__create_approvals.sql`
+論理名: 依頼の承認者 / 主題領域: 承認 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1128,7 +1128,7 @@ erDiagram
 
 #### approval_delegations
 
-論理名: 承認の代理 / 主題領域: 承認 / 作成したマイグレーション: `V134__add_approval_delegations.sql`
+論理名: 承認の代理 / 主題領域: 承認 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1155,7 +1155,7 @@ erDiagram
 
 #### staff_fields
 
-論理名: スタッフ用の項目 / 主題領域: スタッフ用の項目とタスク / 作成したマイグレーション: `V50__create_staff_fields.sql`
+論理名: スタッフ用の項目 / 主題領域: スタッフ用の項目とタスク / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1184,7 +1184,7 @@ erDiagram
 
 #### staff_field_values
 
-論理名: スタッフ用の項目の値 / 主題領域: スタッフ用の項目とタスク / 作成したマイグレーション: `V50__create_staff_fields.sql`
+論理名: スタッフ用の項目の値 / 主題領域: スタッフ用の項目とタスク / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1209,7 +1209,7 @@ erDiagram
 
 #### request_type_tasks
 
-論理名: リクエストタイプのタスクのテンプレート / 主題領域: スタッフ用の項目とタスク / 作成したマイグレーション: `V80__add_task_templates.sql`
+論理名: リクエストタイプのタスクのテンプレート / 主題領域: スタッフ用の項目とタスク / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1239,7 +1239,7 @@ erDiagram
 
 #### request_tasks
 
-論理名: 依頼のタスク / 主題領域: スタッフ用の項目とタスク / 作成したマイグレーション: `V79__create_request_tasks.sql`
+論理名: 依頼のタスク / 主題領域: スタッフ用の項目とタスク / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1280,7 +1280,7 @@ erDiagram
 
 #### sla_metrics
 
-論理名: SLA の指標 / 主題領域: SLA / 作成したマイグレーション: `V61__create_sla_metrics.sql`
+論理名: SLA の指標 / 主題領域: SLA / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1312,7 +1312,7 @@ erDiagram
 
 #### sla_metric_goals
 
-論理名: SLA の指標の目標 / 主題領域: SLA / 作成したマイグレーション: `V61__create_sla_metrics.sql`
+論理名: SLA の指標の目標 / 主題領域: SLA / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1337,7 +1337,7 @@ erDiagram
 
 #### request_type_sla_goals
 
-論理名: リクエストタイプの SLA 目標 / 主題領域: SLA / 作成したマイグレーション: `V60__create_request_type_sla_goals.sql`
+論理名: リクエストタイプの SLA 目標 / 主題領域: SLA / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1365,7 +1365,7 @@ erDiagram
 
 #### plan_sla_calendars
 
-論理名: プランの SLA を測る時間 / 主題領域: SLA / 作成したマイグレーション: `V96__apply_plan_service_levels.sql`
+論理名: プランの SLA を測る時間 / 主題領域: SLA / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1387,7 +1387,7 @@ erDiagram
 
 #### plan_sla_goals
 
-論理名: プランの SLA 目標 / 主題領域: SLA / 作成したマイグレーション: `V96__apply_plan_service_levels.sql`
+論理名: プランの SLA 目標 / 主題領域: SLA / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1415,7 +1415,7 @@ erDiagram
 
 #### request_sla_results
 
-論理名: 依頼の SLA の結果 / 主題領域: SLA / 作成したマイグレーション: `V139__keep_sla_results.sql`
+論理名: 依頼の SLA の結果 / 主題領域: SLA / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1444,7 +1444,7 @@ erDiagram
 
 #### request_assets
 
-論理名: 依頼の資産 / 主題領域: 依頼とほかの情報の結び付き / 作成したマイグレーション: `V20__create_assets.sql`
+論理名: 依頼の資産 / 主題領域: 依頼とほかの情報の結び付き / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1468,7 +1468,7 @@ erDiagram
 
 #### request_articles
 
-論理名: 依頼から作った記事 / 主題領域: 依頼とほかの情報の結び付き / 作成したマイグレーション: `V85__create_request_articles.sql`
+論理名: 依頼から作った記事 / 主題領域: 依頼とほかの情報の結び付き / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1494,7 +1494,7 @@ erDiagram
 
 #### reply_templates
 
-論理名: 返信の定型文 / 主題領域: 対応の支援 / 作成したマイグレーション: `V43__create_reply_templates.sql`
+論理名: 返信の定型文 / 主題領域: 対応の支援 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1520,7 +1520,7 @@ erDiagram
 
 #### saved_queue_filters
 
-論理名: 保存フィルター / 主題領域: 対応の支援 / 作成したマイグレーション: `V10__create_saved_queue_filters.sql`
+論理名: 保存フィルター / 主題領域: 対応の支援 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1570,7 +1570,7 @@ erDiagram
 
 #### satisfaction_ratings
 
-論理名: 満足度の評価 / 主題領域: 対応の支援 / 作成したマイグレーション: `V22__create_satisfaction_ratings.sql`
+論理名: 満足度の評価 / 主題領域: 対応の支援 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1597,7 +1597,7 @@ erDiagram
 
 #### service_files
 
-論理名: 配布ファイル / 主題領域: 配布ファイル / 作成したマイグレーション: `V129__add_service_files.sql`
+論理名: 配布ファイル / 主題領域: 配布ファイル / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1641,7 +1641,7 @@ erDiagram
 
 #### service_file_customers
 
-論理名: 配布ファイルの顧客 / 主題領域: 配布ファイル / 作成したマイグレーション: `V129__add_service_files.sql`
+論理名: 配布ファイルの顧客 / 主題領域: 配布ファイル / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1670,7 +1670,7 @@ erDiagram
 
 #### retention_policies
 
-論理名: データの保存期間 / 主題領域: 保存期間と削除の保留 / 作成したマイグレーション: `V143__add_retention.sql`
+論理名: データの保存期間 / 主題領域: 保存期間と削除の保留 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1702,7 +1702,7 @@ erDiagram
 
 #### legal_holds
 
-論理名: 削除の保留 / 主題領域: 保存期間と削除の保留 / 作成したマイグレーション: `V143__add_retention.sql`
+論理名: 削除の保留 / 主題領域: 保存期間と削除の保留 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1737,7 +1737,7 @@ erDiagram
 
 #### vendors
 
-論理名: 委託先 / 主題領域: 委託先 / 作成したマイグレーション: `V146__add_vendors.sql`
+論理名: 委託先 / 主題領域: 委託先 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1763,7 +1763,7 @@ erDiagram
 
 #### request_vendors
 
-論理名: 依頼の委託先 / 主題領域: 委託先 / 作成したマイグレーション: `V146__add_vendors.sql`
+論理名: 依頼の委託先 / 主題領域: 委託先 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -1791,7 +1791,7 @@ erDiagram
 
 #### recurring_works
 
-論理名: 定期作業 / 主題領域: 定期作業 / 作成したマイグレーション: `V147__add_recurring_works.sql`
+論理名: 定期作業 / 主題領域: 定期作業 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |

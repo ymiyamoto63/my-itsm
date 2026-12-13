@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { migrationProblems, versionOf } from './migrations.mjs'
+import { isSquash, migrationProblems, versionOf } from './migrations.mjs'
 
 const dir = 'backend/src/main/resources/db/migration/'
 const applied = [`${dir}V1__init.sql`, `${dir}V2__add_users.sql`]
@@ -47,4 +47,43 @@ test('lets a repeatable migration be added and changed, since it reruns whenever
   const withRepeatable = [...applied, `${dir}R__roles.sql`]
   assert.deepEqual(migrationProblems(applied, [{ status: 'A', path: `${dir}R__roles.sql` }]), [])
   assert.deepEqual(migrationProblems(withRepeatable, [{ status: 'M', path: `${dir}R__roles.sql` }]), [])
+})
+
+test('lets every versioned migration be squashed into one V1, since the databases are then made again from empty', () => {
+  const many = [`${dir}V1__init.sql`, `${dir}V2__add_users.sql`, `${dir}V3__add_plans.sql`, `${dir}R__roles.sql`]
+  const squashed = [
+    { status: 'M', path: `${dir}V1__init.sql` },
+    { status: 'D', path: `${dir}V2__add_users.sql` },
+    { status: 'D', path: `${dir}V3__add_plans.sql` },
+  ]
+  assert.equal(isSquash(many, squashed), true)
+  assert.deepEqual(migrationProblems(many, squashed), [])
+  assert.deepEqual(
+    migrationProblems(many, [
+      { status: 'D', path: `${dir}V1__init.sql` },
+      { status: 'D', path: `${dir}V2__add_users.sql` },
+      { status: 'D', path: `${dir}V3__add_plans.sql` },
+      { status: 'A', path: `${dir}V1__baseline.sql` },
+    ]),
+    [],
+  )
+})
+
+test('rejects a partial squash that leaves later migrations or starts above V1', () => {
+  const many = [`${dir}V1__init.sql`, `${dir}V2__add_users.sql`, `${dir}V3__add_plans.sql`]
+  assert.equal(
+    migrationProblems(many, [
+      { status: 'M', path: `${dir}V1__init.sql` },
+      { status: 'D', path: `${dir}V2__add_users.sql` },
+    ]).length,
+    2,
+  )
+  assert.notDeepEqual(
+    migrationProblems(many, [
+      { status: 'D', path: `${dir}V1__init.sql` },
+      { status: 'D', path: `${dir}V2__add_users.sql` },
+      { status: 'M', path: `${dir}V3__add_plans.sql` },
+    ]),
+    [],
+  )
 })

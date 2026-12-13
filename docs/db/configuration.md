@@ -177,22 +177,22 @@ erDiagram
 
 | 表 | 論理名 | 主題領域 | 作成したマイグレーション |
 | --- | --- | --- | --- |
-| [`service_plans`](#service_plans) | プラン | サービスと契約 | `V93__offer_plans_and_options.sql` |
-| [`service_options`](#service_options) | オプション | サービスと契約 | `V93__offer_plans_and_options.sql` |
-| [`service_plan_options`](#service_plan_options) | プランが含むオプション | サービスと契約 | `V93__offer_plans_and_options.sql` |
-| [`contracts`](#contracts) | 契約 | サービスと契約 | `V89__add_contracts.sql` |
-| [`contract_options`](#contract_options) | 契約で足したオプション | サービスと契約 | `V94__choose_plans_in_contracts.sql` |
-| [`request_type_options`](#request_type_options) | リクエストタイプの必要なオプション | サービスと契約 | `V104__merge_services_into_support_desks.sql` |
-| [`asset_types`](#asset_types) | 資産の種類 | 資産 | `V20__create_assets.sql` |
-| [`assets`](#assets) | 資産 | 資産 | `V20__create_assets.sql` |
-| [`asset_relations`](#asset_relations) | 資産の関係 | 資産 | `V81__create_asset_relations.sql` |
-| [`service_assets`](#service_assets) | サービスを支える資産 | 資産 | `V82__create_service_assets.sql` |
+| [`service_plans`](#service_plans) | プラン | サービスと契約 | `V1__init.sql` |
+| [`service_options`](#service_options) | オプション | サービスと契約 | `V1__init.sql` |
+| [`service_plan_options`](#service_plan_options) | プランが含むオプション | サービスと契約 | `V1__init.sql` |
+| [`contracts`](#contracts) | 契約 | サービスと契約 | `V1__init.sql` |
+| [`contract_options`](#contract_options) | 契約で足したオプション | サービスと契約 | `V1__init.sql` |
+| [`request_type_options`](#request_type_options) | リクエストタイプの必要なオプション | サービスと契約 | `V1__init.sql` |
+| [`asset_types`](#asset_types) | 資産の種類 | 資産 | `V1__init.sql` |
+| [`assets`](#assets) | 資産 | 資産 | `V1__init.sql` |
+| [`asset_relations`](#asset_relations) | 資産の関係 | 資産 | `V1__init.sql` |
+| [`service_assets`](#service_assets) | サービスを支える資産 | 資産 | `V1__init.sql` |
 
 ### サービスと契約 の表
 
 #### service_plans
 
-論理名: プラン / 主題領域: サービスと契約 / 作成したマイグレーション: `V93__offer_plans_and_options.sql`
+論理名: プラン / 主題領域: サービスと契約 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -220,7 +220,7 @@ erDiagram
 
 #### service_options
 
-論理名: オプション / 主題領域: サービスと契約 / 作成したマイグレーション: `V93__offer_plans_and_options.sql`
+論理名: オプション / 主題領域: サービスと契約 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -245,7 +245,7 @@ erDiagram
 
 #### service_plan_options
 
-論理名: プランが含むオプション / 主題領域: サービスと契約 / 作成したマイグレーション: `V93__offer_plans_and_options.sql`
+論理名: プランが含むオプション / 主題領域: サービスと契約 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -269,7 +269,7 @@ erDiagram
 
 #### contracts
 
-論理名: 契約 / 主題領域: サービスと契約 / 作成したマイグレーション: `V89__add_contracts.sql`
+論理名: 契約 / 主題領域: サービスと契約 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -305,7 +305,7 @@ erDiagram
 
 #### contract_options
 
-論理名: 契約で足したオプション / 主題領域: サービスと契約 / 作成したマイグレーション: `V94__choose_plans_in_contracts.sql`
+論理名: 契約で足したオプション / 主題領域: サービスと契約 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -329,7 +329,7 @@ erDiagram
 
 #### request_type_options
 
-論理名: リクエストタイプの必要なオプション / 主題領域: サービスと契約 / 作成したマイグレーション: `V104__merge_services_into_support_desks.sql`
+論理名: リクエストタイプの必要なオプション / 主題領域: サービスと契約 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -355,7 +355,7 @@ erDiagram
 
 #### asset_types
 
-論理名: 資産の種類 / 主題領域: 資産 / 作成したマイグレーション: `V20__create_assets.sql`
+論理名: 資産の種類 / 主題領域: 資産 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -380,7 +380,7 @@ erDiagram
 
 #### assets
 
-論理名: 資産 / 主題領域: 資産 / 作成したマイグレーション: `V20__create_assets.sql`
+論理名: 資産 / 主題領域: 資産 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -418,7 +418,7 @@ erDiagram
 
 #### asset_relations
 
-論理名: 資産の関係 / 主題領域: 資産 / 作成したマイグレーション: `V81__create_asset_relations.sql`
+論理名: 資産の関係 / 主題領域: 資産 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -449,7 +449,7 @@ erDiagram
 
 #### service_assets
 
-論理名: サービスを支える資産 / 主題領域: 資産 / 作成したマイグレーション: `V82__create_service_assets.sql`
+論理名: サービスを支える資産 / 主題領域: 資産 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |

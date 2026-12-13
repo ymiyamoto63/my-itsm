@@ -158,19 +158,19 @@ erDiagram
 
 | 表 | 論理名 | 主題領域 | 作成したマイグレーション |
 | --- | --- | --- | --- |
-| [`major_incidents`](#major_incidents) | 重大インシデント | 重大インシデント・問題・変更 | `V55__create_major_incidents.sql` |
-| [`problem_records`](#problem_records) | 問題の記録 | 重大インシデント・問題・変更 | `V66__create_problem_records.sql` |
-| [`change_records`](#change_records) | 変更の記録 | 重大インシデント・問題・変更 | `V69__add_change_records.sql` |
-| [`request_services`](#request_services) | 依頼の影響するサービス | 影響するサービス | `V54__create_request_services.sql` |
-| [`request_announcements`](#request_announcements) | 依頼のお知らせ | 依頼のお知らせ | `V116__add_request_announcements.sql` |
-| [`change_freezes`](#change_freezes) | 変更の凍結期間 | 変更の凍結期間 | `V140__add_change_freezes.sql` |
-| [`maintenance_windows`](#maintenance_windows) | メンテナンスの時間帯 | メンテナンスの時間帯 | `V141__add_maintenance_windows.sql` |
+| [`major_incidents`](#major_incidents) | 重大インシデント | 重大インシデント・問題・変更 | `V1__init.sql` |
+| [`problem_records`](#problem_records) | 問題の記録 | 重大インシデント・問題・変更 | `V1__init.sql` |
+| [`change_records`](#change_records) | 変更の記録 | 重大インシデント・問題・変更 | `V1__init.sql` |
+| [`request_services`](#request_services) | 依頼の影響するサービス | 影響するサービス | `V1__init.sql` |
+| [`request_announcements`](#request_announcements) | 依頼のお知らせ | 依頼のお知らせ | `V1__init.sql` |
+| [`change_freezes`](#change_freezes) | 変更の凍結期間 | 変更の凍結期間 | `V1__init.sql` |
+| [`maintenance_windows`](#maintenance_windows) | メンテナンスの時間帯 | メンテナンスの時間帯 | `V1__init.sql` |
 
 ### 重大インシデント・問題・変更 の表
 
 #### major_incidents
 
-論理名: 重大インシデント / 主題領域: 重大インシデント・問題・変更 / 作成したマイグレーション: `V55__create_major_incidents.sql`
+論理名: 重大インシデント / 主題領域: 重大インシデント・問題・変更 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -202,7 +202,7 @@ erDiagram
 
 #### problem_records
 
-論理名: 問題の記録 / 主題領域: 重大インシデント・問題・変更 / 作成したマイグレーション: `V66__create_problem_records.sql`
+論理名: 問題の記録 / 主題領域: 重大インシデント・問題・変更 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -228,7 +228,7 @@ erDiagram
 
 #### change_records
 
-論理名: 変更の記録 / 主題領域: 重大インシデント・問題・変更 / 作成したマイグレーション: `V69__add_change_records.sql`
+論理名: 変更の記録 / 主題領域: 重大インシデント・問題・変更 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -264,7 +264,7 @@ erDiagram
 
 #### request_services
 
-論理名: 依頼の影響するサービス / 主題領域: 影響するサービス / 作成したマイグレーション: `V54__create_request_services.sql`
+論理名: 依頼の影響するサービス / 主題領域: 影響するサービス / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -290,7 +290,7 @@ erDiagram
 
 #### request_announcements
 
-論理名: 依頼のお知らせ / 主題領域: 依頼のお知らせ / 作成したマイグレーション: `V116__add_request_announcements.sql`
+論理名: 依頼のお知らせ / 主題領域: 依頼のお知らせ / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -316,7 +316,7 @@ erDiagram
 
 #### change_freezes
 
-論理名: 変更の凍結期間 / 主題領域: 変更の凍結期間 / 作成したマイグレーション: `V140__add_change_freezes.sql`
+論理名: 変更の凍結期間 / 主題領域: 変更の凍結期間 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -343,7 +343,7 @@ erDiagram
 
 #### maintenance_windows
 
-論理名: メンテナンスの時間帯 / 主題領域: メンテナンスの時間帯 / 作成したマイグレーション: `V141__add_maintenance_windows.sql`
+論理名: メンテナンスの時間帯 / 主題領域: メンテナンスの時間帯 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |

@@ -5,7 +5,6 @@ import { commentsOf, isAllowed } from './comments.mjs'
 
 const VENDORED_DIRECTORIES = ['.claude']
 const VENDORED_NAMES = new Set(['mvnw', 'mvnw.cmd', 'package-lock.json'])
-const APPLIED_MIGRATIONS_THAT_CANNOT_CHANGE = new Set(['backend/src/main/resources/db/migration/V1__init.sql'])
 
 const files = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], { encoding: 'utf8' })
   .split('\0')
@@ -14,7 +13,7 @@ const problems = []
 const unknown = []
 for (const path of files) {
   const vendored = VENDORED_DIRECTORIES.some((dir) => path.startsWith(`${dir}/`)) || VENDORED_NAMES.has(basename(path))
-  if (vendored || APPLIED_MIGRATIONS_THAT_CANNOT_CHANGE.has(path)) continue
+  if (vendored) continue
   const source = readFileSync(path, 'utf8')
   const comments = commentsOf(path, source)
   if (comments === null) {

@@ -165,20 +165,20 @@ erDiagram
 
 | 表 | 論理名 | 主題領域 | 作成したマイグレーション |
 | --- | --- | --- | --- |
-| [`received_mails`](#received_mails) | 受信済みのメール | 受付チャネル | `V9__create_email_channels.sql` |
-| [`customer_notice_templates`](#customer_notice_templates) | お客様への通知のテンプレート | お客様への通知 | `V26__create_customer_notice_templates.sql` |
-| [`outgoing_mails`](#outgoing_mails) | 送信待ちのメール | お客様への通知 | `V133__create_outgoing_mails.sql` |
-| [`automation_rules`](#automation_rules) | 自動化のルール | 自動化 | `V16__create_automation_rules.sql` |
-| [`automation_runs`](#automation_runs) | 自動化の実行記録 | 自動化 | `V16__create_automation_rules.sql` |
-| [`assistant_settings`](#assistant_settings) | AI アシスタントの設定 | AI アシスタントの設定 | `V120__add_assistant_settings.sql` |
-| [`staff_digests`](#staff_digests) | スタッフの毎朝のまとめ | 毎朝のまとめ | `V153__add_digests.sql` |
-| [`team_digests`](#team_digests) | チームの毎朝のまとめ | 毎朝のまとめ | `V153__add_digests.sql` |
+| [`received_mails`](#received_mails) | 受信済みのメール | 受付チャネル | `V1__init.sql` |
+| [`customer_notice_templates`](#customer_notice_templates) | お客様への通知のテンプレート | お客様への通知 | `V1__init.sql` |
+| [`outgoing_mails`](#outgoing_mails) | 送信待ちのメール | お客様への通知 | `V1__init.sql` |
+| [`automation_rules`](#automation_rules) | 自動化のルール | 自動化 | `V1__init.sql` |
+| [`automation_runs`](#automation_runs) | 自動化の実行記録 | 自動化 | `V1__init.sql` |
+| [`assistant_settings`](#assistant_settings) | AI アシスタントの設定 | AI アシスタントの設定 | `V1__init.sql` |
+| [`staff_digests`](#staff_digests) | スタッフの毎朝のまとめ | 毎朝のまとめ | `V1__init.sql` |
+| [`team_digests`](#team_digests) | チームの毎朝のまとめ | 毎朝のまとめ | `V1__init.sql` |
 
 ### 受付チャネル の表
 
 #### received_mails
 
-論理名: 受信済みのメール / 主題領域: 受付チャネル / 作成したマイグレーション: `V9__create_email_channels.sql`
+論理名: 受信済みのメール / 主題領域: 受付チャネル / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -200,7 +200,7 @@ erDiagram
 
 #### customer_notice_templates
 
-論理名: お客様への通知のテンプレート / 主題領域: お客様への通知 / 作成したマイグレーション: `V26__create_customer_notice_templates.sql`
+論理名: お客様への通知のテンプレート / 主題領域: お客様への通知 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -226,7 +226,7 @@ erDiagram
 
 #### outgoing_mails
 
-論理名: 送信待ちのメール / 主題領域: お客様への通知 / 作成したマイグレーション: `V133__create_outgoing_mails.sql`
+論理名: 送信待ちのメール / 主題領域: お客様への通知 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -256,7 +256,7 @@ erDiagram
 
 #### automation_rules
 
-論理名: 自動化のルール / 主題領域: 自動化 / 作成したマイグレーション: `V16__create_automation_rules.sql`
+論理名: 自動化のルール / 主題領域: 自動化 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -292,7 +292,7 @@ erDiagram
 
 #### automation_runs
 
-論理名: 自動化の実行記録 / 主題領域: 自動化 / 作成したマイグレーション: `V16__create_automation_rules.sql`
+論理名: 自動化の実行記録 / 主題領域: 自動化 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -325,7 +325,7 @@ erDiagram
 
 #### assistant_settings
 
-論理名: AI アシスタントの設定 / 主題領域: AI アシスタントの設定 / 作成したマイグレーション: `V120__add_assistant_settings.sql`
+論理名: AI アシスタントの設定 / 主題領域: AI アシスタントの設定 / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -349,7 +349,7 @@ erDiagram
 
 #### staff_digests
 
-論理名: スタッフの毎朝のまとめ / 主題領域: 毎朝のまとめ / 作成したマイグレーション: `V153__add_digests.sql`
+論理名: スタッフの毎朝のまとめ / 主題領域: 毎朝のまとめ / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
@@ -376,7 +376,7 @@ erDiagram
 
 #### team_digests
 
-論理名: チームの毎朝のまとめ / 主題領域: 毎朝のまとめ / 作成したマイグレーション: `V153__add_digests.sql`
+論理名: チームの毎朝のまとめ / 主題領域: 毎朝のまとめ / 作成したマイグレーション: `V1__init.sql`
 
 | # | 列 | 論理名 | 型 | NULL | 既定値 | キー |
 | ---: | --- | --- | --- | --- | --- | --- |
