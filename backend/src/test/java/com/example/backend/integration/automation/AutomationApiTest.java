@@ -762,7 +762,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
-    @Requirement(id = "R68-1-1", value = "自動化の Webhook はルールの変更がコミットされた後に送り、送れなくてもルールのほかの操作は取り消さない")
+    @Requirement(id = "R69-1-1", value = "自動化の Webhook はルールの変更がコミットされた後に送り、送れなくてもルールのほかの操作は取り消さない")
     void webhooksHearAboutTheRequestAndAFailureKeepsTheRestOfTheRule() throws IOException {
         List<String> received = new CopyOnWriteArrayList<>();
         HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
@@ -809,7 +809,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
-    @Requirement(id = "R68-1-2", value = "送れなかった Webhook は 1 分後から待ち時間を倍にしながら送り直し、届いたら送信待ちから消える")
+    @Requirement(id = "R69-1-2", value = "送れなかった Webhook は 1 分後から待ち時間を倍にしながら送り直し、届いたら送信待ちから消える")
     void aWebhookThatFailedGoesOutAgainOnceItsRetryIsDue() throws IOException {
         AtomicInteger calls = new AtomicInteger();
         HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
@@ -842,7 +842,7 @@ class AutomationApiTest extends ApiTest {
     }
 
     @Test
-    @Requirement(id = "R68-1-3", value = "Webhook が 10 回続けて送れなければ送り直しをやめ、ルールの実行記録に失敗として残す")
+    @Requirement(id = "R69-1-3", value = "Webhook が 10 回続けて送れなければ送り直しをやめ、ルールの実行記録に失敗として残す")
     void aWebhookThatKeepsFailingIsGivenUpAndRecordedAsAFailedRun() throws IOException {
         AtomicInteger calls = new AtomicInteger();
         HttpServer server = HttpServer.create(new InetSocketAddress("localhost", 0), 0);
